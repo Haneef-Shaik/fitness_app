@@ -199,9 +199,15 @@ function isModuleSource(node) {
   return Boolean(parent) && parent.source === node && /^(Import|Export(All|Named))Declaration$|^ImportExpression$/.test(parent.type);
 }
 
+/**
+ * SVG id references, which look like hex but name an element: `url(#fade)`, `url('#bad')`,
+ * `href="#bed"` and `xlink:href='#ace'`. They are removed before the hex search.
+ */
+const idReference = /url\(\s*['"]?#[\w-]+|(?:xlink:)?href\s*=\s*['"]#[\w-]+/gi;
+
 /** The colour found in a string, without its separator ("#ACABA4", "rgba("), or null. */
 function colourIn(text) {
-  const hex = embeddedHex.exec(text);
+  const hex = embeddedHex.exec(text.replace(idReference, ''));
   if (hex) return hex[0].replace(/^[^#]/, '');
   const fn = colorFunction.exec(text);
   return fn ? fn[0] : null;

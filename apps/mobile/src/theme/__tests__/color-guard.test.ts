@@ -126,8 +126,18 @@ describe('no-literal-color allows semantic roles and non-colours', () => {
     ['an import path', 'import x from "#internal/colours"; export default x;'],
     ['a numeric opacity', 'export const s = { opacity: 0.5, shadowOpacity: 1 };'],
     ['an argb helper name', 'export const name = "argb(";'],
+    ['an SVG paint reference to a gradient id', 'export const icon = "<svg><path fill=\\"url(#fade)\\"/></svg>";'],
+    ['an SVG paint reference with a quoted id', 'export const icon = <Path fill="url(\'#bad\')" />;'],
+    ['an href fragment in markup', 'export const use = "<use href=\\"#bed\\"/>";'],
+    ['an xlink:href fragment in markup', 'export const use = "<use xlink:href=\'#ace\'/>";'],
   ])('allows %s', (_name, code) => {
     expect(lint(code)).toEqual([]);
+  });
+
+  it('still rejects a real fill beside a gradient reference in the same markup', () => {
+    const found = lint('export const icon = "<svg><path fill=\\"url(#fade)\\"/><path fill=\\"#CAFD00\\"/></svg>";');
+    expect(found).toHaveLength(1);
+    expect(found[0]?.message).toContain('#CAFD00');
   });
 
   /** The L2 positions stay narrow: Reanimated is resolved through imports, and only colours are flagged. */

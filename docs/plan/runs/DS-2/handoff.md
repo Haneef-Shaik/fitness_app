@@ -51,7 +51,7 @@ Each: back up, break, run the named test, restore; `git status` clean afterwards
 |---|---|---|
 | M1 | lint: `fontFamily` removed from the selector | `typography-guard.test.ts › rejects a font family …`, `… StyleSheet.create …`, `… inline JSX style …` (3 failed) |
 | M1b | lint: `fontSize` removed | `› rejects a font size …` + 2 more (3 failed) |
-| M2–M8 | attempt 1 (ramp size, faux bold, Hindi line box, cap, registry version, loader, notice fidelity) | see attempt 1's record; the guarded code is unchanged and its tests pass here; the tdd-guide audit re-ran M7 and the ramp mutation on this HEAD (fail as expected) |
+| M2–M8 | attempt 1 (ramp size, faux bold, Hindi line box, cap, registry version, loader, notice fidelity) | see attempt 1's record; the guarded code is unchanged and its tests pass here; re-run on this branch: M2 (displayMedium 44→45 fails `› has the display, headline … sizes from docs/22 §4`), M4 (Hindi ratio 1.6→1.2 fails `font-files.test.ts › gives every Hindi style on android a line box at least …`), M5 (`fixedFromSize` 100→200 fails `› grows larger display text … stops at 100 dp`), M7 (tdd-guide; licence-inventory test fails). M3, M6, M8 not re-run (code unchanged) |
 | guard bypass | original one-line selector (main) | 6 bypass fixtures fail (`template literal`, `quoted key`, `conditional`, `fallback`, `font weight`, `letter spacing`) |
 | M9 | AppText: `allowFontScaling={false}` removed (native scaling back) | `app-text.test.tsx › scales size and line height together itself instead of through native scaling` |
 | M10 | AppText: system text size ignored | 3 failed incl. `› doubles body text and holds hero figures at their cap` |

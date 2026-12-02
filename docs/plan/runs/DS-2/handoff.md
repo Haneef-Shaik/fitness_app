@@ -14,7 +14,7 @@ Attempt 1's work (branch `codex/checkpoint-2026-11-02-ds2-type`, commit `03bbb4b
 
 | Box | Met | Evidence |
 |-----|-----|----------|
-| The ramp (Display 56/44/36, numbers up to 112) is in the tokens with tests, and the lint guard rejects a literal font size or family (seen to fail) | yes | **Ramp:** `apps/mobile/src/theme/tokens.ts` `typeScale` (24 steps); `typography.test.ts › has the display, headline, title, body, label and figure sizes from docs/22 §4` asserts `[56, 44, 36]` and `[112, 72, 48, 32, 22, 16]`. **Guard:** `apps/mobile/eslint.config.js` typography entry; `src/theme/__tests__/typography-guard.test.ts` lints 15 planted forms against the real config in `src/ui`, `src/features` and `src/app` (plain, `StyleSheet.create`, inline JSX, template, quoted key, conditional, nested conditional, `\|\|` fallback, negative, `as`/`satisfies`, `fontWeight`, `letterSpacing`) and accepts theme tokens. **Seen to fail:** M1/M1b, M16, M17 below (removing `fontFamily` or `fontSize` from the selector fails 3 named tests; the original one-line selector fails all 6 bypass fixtures). Run: `pnpm --filter @fitlog/mobile exec jest --runInBand src/theme` → `Tests: … passed` (see Gates) |
+| The ramp (Display 56/44/36, numbers up to 112) is in the tokens with tests, and the lint guard rejects a literal font size or family (seen to fail) | yes | **Ramp:** `apps/mobile/src/theme/tokens.ts` `typeScale` (24 steps); `typography.test.ts › has the display, headline, title, body, label and figure sizes from docs/22 §4` asserts `[56, 44, 36]` and `[112, 72, 48, 32, 22, 16]`. **Guard:** `apps/mobile/eslint.config.js` typography entry; `src/theme/__tests__/typography-guard.test.ts` lints 15 planted forms (17 tests) against the real config in `src/ui`, `src/features` and `src/app` (plain, `StyleSheet.create`, inline JSX, template, quoted key, conditional, nested conditional, `\|\|` fallback, negative, `as`/`satisfies`, `fontWeight`, `letterSpacing`) and accepts theme tokens. **Seen to fail:** M1/M1b, M16, M17 below (on the final six-alternative selector, removing `fontFamily` fails 5 named tests and removing `fontSize` fails 7; the original one-line selector fails all 6 bypass fixtures). Run: `pnpm --filter @fitlog/mobile exec jest --runInBand src/theme` → `Test Suites: 7 passed, 7 total` / `Tests: 176 passed, 176 total` (3 Dec 2026, HEAD of this branch) |
 | Each bundled font's licence file is in the repo and listed in the in-app licences data | yes | `apps/mobile/assets/licenses/` (4 notices) and `apps/mobile/src/theme/font-licences.ts` (4 entries). `font-licences.test.ts` checks: every `@expo-google-fonts` package in `pnpm-lock.yaml` is registered at its locked version; each notice is byte-identical to the `LICENSE_FONT` its package ships; the root layout loads exactly the registered text fonts. **Release artifact:** the release APK's 7 `.ttf` resources hash-match exactly the 7 files of the 4 registered packages (`docs/evidence/DS-2/README.md` §3). `expo export` lists the same 7 |
 | English and Devanagari samples render at 100% and 200% text on an Android release build without clipping (`docs/evidence/DS-2/`) | yes | `docs/evidence/DS-2/android-text-scaling.md`: release variant (Hermes, minified, debug-signed for local evidence), API 34 emulator `fitlog-test`, dark and light, `font_scale` 1.0 and 2.0, all 24 steps via the QA-only `TypeSpecimen`. Edge-ink probe (`probes/edge-ink.py`): 42 samples × 2 edges per run, **0 inked edges** in all four runs of the final build; the first build had 8 inked edges at 200% (positive control). Captures in `docs/evidence/DS-2/captures/`, before/after comparison `compare-titleLarge-200pct-before-after.png` |
 
@@ -30,7 +30,7 @@ Attempt 1's work (branch `codex/checkpoint-2026-11-02-ds2-type`, commit `03bbb4b
 |------|---------|--------|
 | Frozen install | `pnpm install --frozen-lockfile` | done, no lockfile change |
 | Root check | `pnpm check` | exit 0: typecheck, lint + `Design rules verified…`, mobile `Test Suites: 22 passed` / `Tests: 400 passed`, domain and plan suites `# fail 0`, `plan.json and board.html match GOALS.md` (run on the last code commit `ef6347c`) |
-| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | `iOS Bundled … (1303 modules)`, `Android Bundled … (1696 modules)`, 7 font assets, `Exported: .expo/export-native`; the bundle does not contain the string `EXPO_PUBLIC_TYPE_SPECIMEN` (flag inlined) |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | re-run on the final app code (`ef6347c`, 3 Dec): `iOS Bundled … (1498 modules)`, `Android Bundled … (1697 modules)`, 7 font assets (the 7 `.ttf` of the 4 registered packages), `Exported: .expo/export-native`; no exported file contains the string `EXPO_PUBLIC_TYPE_SPECIMEN` (flag inlined) |
 | Android release build | `EXPO_PUBLIC_TYPE_SPECIMEN=1 NODE_ENV=production ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` (JDK 17, generated project) on `ef6347c` | `BUILD SUCCESSFUL`; APK SHA-256 `5be158fd…41cd90`; captures as above |
 | Backend | `pnpm backend:test` | not required: no `supabase/`, `packages/domain/`, `scripts/backend/` or `src/data/` change |
 
@@ -49,8 +49,8 @@ Each: back up, break, run the named test, restore; `git status` clean afterwards
 
 | # | Guard → how broken | Test that failed |
 |---|---|---|
-| M1 | lint: `fontFamily` removed from the selector | `typography-guard.test.ts › rejects a font family …`, `… StyleSheet.create …`, `… inline JSX style …` (3 failed) |
-| M1b | lint: `fontSize` removed | `› rejects a font size …` + 2 more (3 failed) |
+| M1 | lint: `fontFamily` removed from every alternative of the final selector (re-run 3 Dec on this HEAD) | `typography-guard.test.ts › rejects a font family …`, `… inside StyleSheet.create …`, `… in an inline JSX style …`, `… a font family in a template literal …`, `… a font family as a fallback …` (5 failed of 17) |
+| M1b | lint: `fontSize` removed from every alternative (same run) | `› rejects a font size …`, `… StyleSheet.create …`, `… inline JSX style …`, `… under a quoted key …`, `… in a conditional …`, `… with as or satisfies …`, `… in a nested conditional …` (7 failed of 17) |
 | M2–M8 | attempt 1 (ramp size, faux bold, Hindi line box, cap, registry version, loader, notice fidelity) | see attempt 1's record; the guarded code is unchanged and its tests pass here; re-run on this branch: M2 (displayMedium 44→45 fails `› has the display, headline … sizes from docs/22 §4`), M4 (Hindi ratio 1.6→1.2 fails `font-files.test.ts › gives every Hindi style on android a line box at least …`), M5 (`fixedFromSize` 100→200 fails `› grows larger display text … stops at 100 dp`), M7 (tdd-guide; licence-inventory test fails). M3, M6, M8 not re-run (code unchanged) |
 | guard bypass | original one-line selector (main) | 6 bypass fixtures fail (`template literal`, `quoted key`, `conditional`, `fallback`, `font weight`, `letter spacing`) |
 | M9 | AppText: `allowFontScaling={false}` removed (native scaling back) | `app-text.test.tsx › scales size and line height together itself instead of through native scaling` |
@@ -73,6 +73,14 @@ Reviews: `code-reviewer` (twice), `security-reviewer`, `tdd-guide` (twice). The 
 high (Android 14 line boxes at 200%) was confirmed on the device and fixed (D6). No critical or high
 remains.
 
+- **Medium** · no guard stops a screen from importing raw `react-native` `Text`/`TextInput` outside
+  `src/ui`; such text would still scale natively (and, on Android 14, with the line-box problem D6
+  fixes). Today only the web-only tab layouts and `ReceiptScreen`'s print path use raw typography.
+  For DS-1 / DS-4 (a lint rule restricting those imports to `src/ui`). tdd-guide round 2.
+- **Medium, closed (not applicable on native)** · code-review round 2: the member tab labels use raw
+  `theme.typography`. Android and iOS resolve `src/app/(member)/_layout.native.tsx` (platform
+  `NativeTabs`, labels drawn by the OS); the JS `Tabs` file is web only. Noted under "Found for other
+  goals" for web.
 - **Low** · `src/ui/AppText.tsx` · a `fontSize`/`lineHeight` a caller passes in `style` is used as-is
   (native scaling is off), so it would not follow the system size. No call site does this; DS-4 should
   forbid size keys in `AppText`'s `style` or scale them.
@@ -139,7 +147,12 @@ remains.
   edges clipped at 200%. `textStyleFor` scales size and line height by one capped factor from
   `ThemeProvider`'s `fontScale`; `AppText` and `Field` set `allowFontScaling={false}`. Text still follows
   the user's setting; on Android 14 mid-size text now grows more than native scaling would (e.g.
-  titleLarge 22 → 44 dp at 200%, natively about 35).
+  titleLarge 22 → 44 dp at 200%, natively about 35). PRD §23.1 asks for text scaling "up to 200%"
+  without clipping, and THEMING.md says "keep text scaling enabled": text scaling stays on, it is
+  applied by the theme rather than by the native prop (R4 asks THEMING.md to say so). One visible
+  change on iOS: before this goal `AppText` passed no cap, so the largest accessibility sizes (about
+  3.1×) grew without limit; now each variant stops at its cap (2× up to 24 dp), the PRD's 200%.
+  This affects every screen's text.
 - **D7 · Type specimen is a build-time QA mode.** `EXPO_PUBLIC_TYPE_SPECIMEN=1` makes the root layout
   render `TypeSpecimen` instead of the app; normal builds never show it.
 

@@ -11,8 +11,9 @@ how text scales (§4).
 
 Source: `apps/mobile/src/theme/tokens.ts` (`typeScale`, `fontFiles`, `fontScaling`,
 `devanagariLineHeightRatio`), built by `apps/mobile/src/theme/typography.ts`. Pinned by
-`src/theme/__tests__/typography.test.ts`. Sizes and line heights are dp; the 200% columns use React
-Native's `maxFontSizeMultiplier` cap (`theme.maxFontSizeMultiplier[variant]`) under linear scaling.
+`src/theme/__tests__/typography.test.ts`. Sizes and line heights are dp; the 200% columns are what
+`textStyleFor` renders: size and line height times the variant's cap
+(`theme.maxFontSizeMultiplier[variant]`), applied by the theme (D6), not by native scaling.
 
 | Variant | Latin size / line | Weight · family | Hindi line (Noto Sans Devanagari) | Cap | At 200%: size / line |
 |---|---|---|---|---|---|

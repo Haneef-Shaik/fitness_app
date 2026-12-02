@@ -4,7 +4,7 @@
 |---|---|
 | Attempt | 2 (orchestrator), 2–3 Dec 2026 |
 | Branch | `plan/ds-2-type-ramp`, from `main` `5255e35`, with attempt 1's checkpoint commit `03bbb4b` merged in (`cbee7d3`) |
-| State | Implementation done; device captures in progress; handoff next |
+| State | Done: implementation, device evidence and handoff; awaiting verification |
 
 ## Steps done (attempt 2)
 

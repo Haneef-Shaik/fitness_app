@@ -1,3 +1,5 @@
+// HISTORICAL (attempt 1): R2 has since landed in apps/mobile/eslint.config.js (attempt 2); the live
+// proof is src/theme/__tests__/typography-guard.test.ts. Kept as the record of the pre-R2 check.
 // DS-2 evidence probe: verifies the proposed literal-font selector (request R2 to DS-1) without editing the repo.
 // Usage (from the repo root): node docs/evidence/DS-2/probes/guard-patch.cjs "$PWD/apps/mobile" [current]
 // `current` swaps in today's selector to show which bypasses it misses. Exit 1 when any case differs.

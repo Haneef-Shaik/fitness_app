@@ -73,7 +73,7 @@ now draws `secondaryContainer`, the same as Figma, with a test and a mutation ch
 
 | Mutation | Tests that failed |
 |---|---|
-| The exclusive transaction put back | 3 of 5 |
+| The exclusive transaction put back | 5 of 8 (every test that writes): `✕ writes and reads back through the keyed connection…`, `✕ reopens the same file…`, `✕ replaces a file left without a key…`, `✕ gives the recovery another chance…`, `✕ opens one owner at a time…`. Each fails with "file is not a database". |
 | Recovery allowed with a stored key | `✕ never deletes a file whose stored key exists…` |
 | No readability probe | `✕ replaces a file left without a key…` |
 | No per-member serialization | `✕ opens one owner at a time on first launch…` |

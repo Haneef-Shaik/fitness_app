@@ -15,7 +15,7 @@ checkpoint `77f565d`
    - `app.config.ts` gained the id `com.fitlog.app` and a splash image.
    - The native tab colours were themed.
    - Today was captured in Dark and Light on a release build, beside Figma page 02.
-4. Gates are green: `pnpm check` (732 mobile tests) and the both-platform export. The handoff is written.
+4. Gates are green: `pnpm check` (736 mobile tests) and the both-platform export. The handoff is written.
 
 ## Next step
 

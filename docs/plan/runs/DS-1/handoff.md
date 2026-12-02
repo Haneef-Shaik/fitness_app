@@ -1,4 +1,4 @@
-# Handoff — DS-1 · Colour tokens and theme        attempt 2 · plan/ds-1-colour-tokens · last source commit 992f758 (test-only e79e8f6; this handoff is committed after them)
+# Handoff — DS-1 · Colour tokens and theme        attempt 2 · plan/ds-1-colour-tokens · last production-source commit 992f758 (later commits change only tests and docs)
 
 **Outcome claimed.** Every colour in `apps/mobile/src` now comes from Momentum's semantic roles, in
 Dark and Light. Four things show it:
@@ -40,9 +40,9 @@ The earlier attempt's 602-line Codex handoff is in git history at `77f565d:docs/
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| Root check | `pnpm check` (typecheck, lint, test, plan:build --check) at `e79e8f6` | exit 0. Mobile: `Test Suites: 23 passed, 23 total` · `Tests: 732 passed, 732 total`. `Design rules verified: … fitlog-colors/no-literal-color is wired …`. Domain and plan tests: `# fail 0`. `plan.json and board.html match GOALS.md`. |
+| Root check | `pnpm check` (typecheck, lint, test, plan:build --check) on the final tree (with the tdd-guide follow-up tests) | exit 0. Mobile: `Test Suites: 23 passed, 23 total` · `Tests: 736 passed, 736 total`. `Design rules verified: … fitlog-colors/no-literal-color is wired …`. Domain and plan tests: `# fail 0`. `plan.json and board.html match GOALS.md`. |
 | Palette | `pnpm --filter @fitlog/mobile theme:generate` | `… 33 recorded curations, no diff.` |
-| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` at `992f758` | exit 0: `› ios bundles (1)`, `› android bundles (1)`, `Exported: .expo/export-native`. The only commit after it, `e79e8f6`, moves imports in a test file. |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` at `992f758` | exit 0: `› ios bundles (1)`, `› android bundles (1)`, `Exported: .expo/export-native`. Every later commit changes only tests or docs, so the bundle is unchanged. |
 | Release build | `expo prebuild --platform android --no-install --clean`, then `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` | `BUILD SUCCESSFUL` from the committed config, with no prebuild or resource workaround. The only local change is cleartext HTTP to the local evidence backend. |
 | Backend | not run | `src/data/cache.native.ts` is device-local storage: no backend code and no contract. Its tests run in `pnpm check`. No `supabase/`, `packages/domain/` or `scripts/backend/` file changed. |
 
@@ -73,24 +73,54 @@ and `today-release-capture.md`.
 - **AppButton focus:** F1 fails 29 of 29, F2 fails 24 of 29, F3 fails 29 of 29.
 - **Release cache fix** (`src/data/__tests__/cache-native.test.ts`, RED first with the device's exact
   "file is not a database"):
-  - exclusive transaction put back: 3 of 5 fail;
+  - exclusive transaction put back: 5 of 8 fail (every test that writes, starting with `✕ writes and
+    reads back through the keyed connection…`), each with "file is not a database";
   - recovery allowed with a stored key: `✕ never deletes a file whose stored key exists…`;
   - no readability probe: `✕ replaces a file left without a key…`;
   - no per-member serialization: `✕ opens one owner at a time on first launch…`;
   - key saved before the file opens: `✕ gives the recovery another chance…`.
-- **Config:** `app-config.test.ts` was RED on the id and splash cases before the change.
+  - Four more tests were added after the `tdd-guide` re-review. They describe code that already behaved
+    correctly, so each was proven by mutating that code:
+    - M1, `getItemAsync(…).catch(() => null)`: `✕ never treats a failed key read as "no key"…`;
+    - M2, a failed `setItemAsync` swallowed: `✕ fails the first open when the new key cannot be saved…`;
+    - M3, `closeAsync()` without `.catch` in the probe: `✕ still replaces an orphan file when closing…
+      also fails`;
+    - M4, `clear()` as a no-op: `✕ clears the member cache on sign-out`.
+
+    M3 and M4 were applied together and each failed only its own test.
+- **Config:** `app-config.test.ts` was RED on the id and splash cases before the change. The id is now
+  pinned exactly: changing it to `com.fitlog.other` fails `✕ gives both platforms the same reverse-DNS
+  application id`.
 - **Tab colours:** dropping `indicatorColor` fails `✕ draws the selected pill and icons in the Figma
   roles` in both schemes.
 
 ## Review findings left open
 `code-reviewer`, `security-reviewer` and `tdd-guide` reviewed `git diff main...HEAD`. `code-reviewer` and
-`security-reviewer` reviewed the cache, config and tab follow-up again. None found anything critical.
+`security-reviewer` reviewed the cache, config and tab follow-up again, and `tdd-guide` audited it
+(`d3fe7a8..HEAD`). None found anything critical. `tdd-guide` confirmed every test commit came before its
+fix; it checked this by running the tests at each commit.
 
-Fixed, each test first:
-- the tdd high (asset glyphs in the light lime);
-- the mediums: guard false positives on `url(#…)`/`href`, guard scope per folder, cache recovery
-  getting only one chance, and racing first-launch opens;
-- the low on `closeAsync` hiding the original error.
+Fixed:
+- each test first:
+  - the tdd high (asset glyphs in the light lime);
+  - the mediums: guard false positives on `url(#…)`/`href`, guard scope per folder, cache recovery
+    getting only one chance, and racing first-launch opens;
+  - the low on `closeAsync` hiding the original error.
+- `tdd-guide`'s two highs on the follow-up. The code was right, but no test would have caught it
+  breaking:
+  - a failed SecureStore read, such as a locked keychain, being taken for "no key" and so deleting
+    unsynced work;
+  - a failed save of the new key being swallowed.
+
+  Tests were added and proven by mutations M1 and M2.
+- Its lows:
+  - the `closeAsync`-masking claim now has a test (M3);
+  - `clear()` is tested (M4);
+  - the app id is pinned exactly;
+  - the dark splash image is pinned.
+
+`tdd-guide` medium, recorded but not fixed: the guard that only "file is not a database" allows recovery
+landed in `085bb6d`, one commit before its test (`e93c437`). The test now covers it.
 
 Left open (none high):
 - **medium · `no-literal-color.cjs:28`.** A short hex after a space in plain text (`"Set #100"`) is
@@ -195,6 +225,10 @@ Left open (none high):
   - The only local change is cleartext HTTP to the local backend.
 
 ## Traps hit
+- **One branch commit lacks DS-1 in its subject:** `77f565d chore(checkpoint): preserve unfinished
+  ds1-theme progress`. It is the adopted Codex checkpoint. History was not rewritten.
+- **The branch changes nothing in `apps/mobile/src/theme/{index,theme,tokens}.ts`**, so DS-2 should not
+  conflict with it there.
 - **SQLCipher bugs appear only in release builds.** Jest and the dev client never exercise SQLCipher. In
   expo-sqlite 57, `withExclusiveTransactionAsync` opens a new, unkeyed connection.
 - **A clean uninstall and install did not clear the error**, so a stale file was ruled out. The cause was

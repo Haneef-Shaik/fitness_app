@@ -1,4 +1,66 @@
-# Handoff — PL-1 · Hosted CI green and main protected        attempt 2 · `plan/pl-1-hosted-ci` · `4242b65` + this handoff commit
+# Handoff — PL-1 · Hosted CI green and main protected        attempt 3 · `plan/pl-1-backend-diff` · from `main` `af4027a`
+
+## Attempt 3 (3 December 2026): the hosted `backend` failure at `db diff`
+
+**Hosted result handed back.** On `main` `2422e52`:
+- CI guard 46941552011 and Mobile foundation 46941551970: **success**;
+- Backend replay 46941551912: **failure** at step 13, `node scripts/ci/backend-ci.mjs diff` (exit 1). Steps 1–12 passed.
+
+**Cause (found and reproduced).** Supabase CLI 2.121.0 prints the one-line JSON summary that `diff` and `lint` read only when it detects an AI agent (`CLAUDECODE`, `AI_AGENT`, `CODEX_*`).
+- Every local and AR-1 run had such a variable. A GitHub runner has none, so no summary appeared, and the check correctly failed closed.
+- I reproduced it with the **Linux** CLI in a container with no agent variable, on a disposable project (573xx, `fitlog_pl1_linux_20261203`): `found 0 JSON results with "diff"`. `lint` failed the same way.
+- The schema itself was clean throughout.
+- Details: [backend-diff-diagnosis.md](../../../evidence/PL-1/attempt-3/backend-diff-diagnosis.md).
+
+**Fix.** `backend-ci.mjs` runs `db diff` and `db lint` with `--output-format json --agent no`.
+- On Linux with no agent variable, from empty, `replay`, `diff` and `lint` now pass ([linux-repro-after-fix.log](../../../evidence/PL-1/attempt-3/linux-repro-after-fix.log)).
+- So does the rest of `backend:test` ([linux-backend-test-after-fix.log](../../../evidence/PL-1/attempt-3/linux-backend-test-after-fix.log)). Two unit tests fail there because the clone moved the port and project on purpose.
+- Inside an agent session the same arguments still print exactly one summary line ([linux-flag-variants.log](../../../evidence/PL-1/attempt-3/linux-flag-variants.log)).
+
+**Diagnosability (task 1).** New `scripts/ci/annotate.mjs`. Inside GitHub Actions only:
+- **Errors:** `backend-ci.mjs` and `workflow-guard.mjs` print each problem as one `::error title=PL-1 <script> <command>::…` annotation.
+- **Each line is:**
+  - redacted (connection passwords, `password=`, `PGPASSWORD=`, JWTs, `sb_` and `sbp_` keys);
+  - escaped as `@actions/core` escapes (`%25`, `%0D`, `%0A`; `%3A` and `%2C` in titles);
+  - capped at 4000 characters, cut at a whole escape;
+  - at most 10 per step, with the 10th counting the rest.
+- **CLI output:** a failed `diff` or `lint` adds one `::warning` with the end of the CLI's last 60 lines, where the error is.
+- **CLI error:** a failed CLI run's problem names the CLI's `{"_tag":"Error"}` code and message.
+- **Log text:** text written to the job log is redacted, and any line the runner would read as a command is prefixed `| `, so the CLI's output cannot silence the annotations.
+
+### Gates and tests (attempt 3)
+| Gate | Command | Result |
+|---|---|---|
+| CI tests | `node --test scripts/ci/*.test.mjs` | `# tests 60`, `# pass 60`, `# fail 0`. Also 60/60 with `GITHUB_ACTIONS=true CI=1`, and no stray `::` line on the real stdout |
+| workflow guard | `node scripts/ci/workflow-guard.mjs` | `CI workflows as reviewed: …`, exit 0 (no workflow file changed) |
+| check | `pnpm check` | exit 0: Jest `264 passed`; `plan.json and board.html match GOALS.md` |
+| RED, test-first | the argument pin and the review-fix tests, before the code | `not ok 16` (argument arrays); `annotate.mjs` missing, then `logSafe` missing; `not ok 24` and `not ok 25` (CLI error, marked log) |
+| mutations | `node docs/evidence/PL-1/attempt-3/mutate-annotations.mjs` | `24 of 24 killed` ([log](../../../evidence/PL-1/attempt-3/mutation-annotations.log)) |
+| shared stack | — | **Not used.** All stack work ran on the disposable Linux project. Its volumes and network were removed by name; the shared stack's 11 containers stayed up |
+
+### Reviews (attempt 3), and what is left open
+- **Fixed** (code-reviewer M1 and M2; tdd-guide H1 and M3–M4 and L5–L8; security-reviewer L1–L3):
+  - the warning keeps the end of the output;
+  - the CLI's error object is named;
+  - boundary tests for 10, 11 and 4000;
+  - the title cap;
+  - tests that set `env` themselves;
+  - the guard's thrown-error annotation is tested;
+  - log lines that look like commands are marked;
+  - the redaction patterns are widened;
+  - the fixture keys are obviously fake.
+- **Open, low:** the evidence scripts pull `node:22-bookworm` by tag, not digest, and `supabase stop` inside that container exits 1 with Debian's old Docker CLI (cleanup is by hand). They are evidence tools, not CI.
+- **Open, informational:** what JSON mode prints for a real drift or real lint findings has not been seen on Linux. Either way the parser fails closed.
+
+### For the coordinator
+- **What to expect.** Merge and push this branch to `main`, then read the Backend replay annotations.
+  - Expected: no `::error` annotations, and steps 13–15 succeed.
+  - If something still fails, the annotations now carry the problem and the end of the CLI output.
+- **Box 1** needs all three runs green on one `main` head. Box 2's probe must be rebuilt on that head.
+
+---
+
+# Attempt 2 (kept for the record) · `plan/pl-1-hosted-ci` · `4242b65` + its handoff commit
 
 **Outcome claimed.** The branch is ready for the hosted run:
 - the hosted `check` failure on `5255e35` is fixed, and that check can no longer go red because Expo publishes a patch;

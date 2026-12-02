@@ -38,7 +38,6 @@ We recommend updating regularly for new features and bug fixes: https://supabase
 All 15 migrations (20261017161031 to 20261025234317) are recorded as applied in supabase_db_fitlog_pl1_linux_20261203 at http://127.0.0.1:57321, and no other
 -- exit 0
 == node scripts/ci/backend-ci.mjs diff
-supabase db diff found no difference between the replayed schemas (public, private, storage) and a fresh shadow replay of every migration, in supabase_db_fitlog_pl1_linux_20261203 at http://127.0.0.1:57321
 Creating shadow database...
 Initialising schema...
 Seeding globals from roles.sql...
@@ -64,6 +63,7 @@ No schema changes found
 A new version of Supabase CLI is available: v3.5.0 (currently installed v2.121.0)
 We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli
 {"diff":"","file":null,"files":[],"schemas":["public","private","storage"],"engine":"pg-delta","dropStatements":[],"message":"Diff complete."}
+supabase db diff found no difference between the replayed schemas (public, private, storage) and a fresh shadow replay of every migration, in supabase_db_fitlog_pl1_linux_20261203 at http://127.0.0.1:57321
 -- exit 0
 == node scripts/ci/backend-ci.mjs lint
 Connecting to local database...

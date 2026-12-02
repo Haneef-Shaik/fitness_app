@@ -300,10 +300,11 @@ the ledger.
      commit's parent, so files earlier commits touched are never demanded. The script takes its
      own path as the rule's, so renaming or moving it restarts the rule at that commit. When no
      commit adding it can be found, CI fails, and so does a local run whose `HEAD` holds it; only
-     before the script is committed do just uncommitted edits count. The base only moves forward:
-     when that parent is already behind the fork point, as after merging a newer `main` into the
-     branch that adds the script, the fork point stays the base, so files changed only on `main`
-     never count as touched. Locally, committed, staged and unstaged edits all count, and an
+     before the script is committed do just uncommitted edits count. The base never steps back
+     along `main`: when that parent is an ancestor of the fork point, as after merging a newer
+     `main` into a branch whose first commit adds the script, the fork point stays the base, so
+     files changed only on `main` do not count as touched. A branch with its own commits before
+     that one should rebase rather than merge `main` until `main` holds the rule. Locally, committed, staged and unstaged edits all count, and an
      untracked file counts once it is added.
      Touching a file means formatting all of it. Untouched files are never checked, so nothing
      is mass-formatted. Deleted paths, every other file type, `node_modules` paths and the

@@ -8,7 +8,7 @@
 | Result | **Exit 0.** 285 tests (40 + 97 + 126 + 22). Format step: **19 files**, `Base: main@2a95726912c6, from 4a7ee2100bff, which adds scripts/quality/touched-format.mjs`, **33** not JavaScript or TypeScript. Domain lines **535/583**, branches **273/313**, functions **106/117** |
 | Cuts | Each `…` line marks lines left out: the 97 quality tests' TAP output and the 22 plan tests' TAP output. The guard and format lines, everything about the domain package, the mobile summary and the plan build are kept whole. The full output, 892 lines, was written by the tool to the session's background-task file `b4csctutd.output` and read back with Read and Grep |
 | Normalization | Node prints one space after the last `\|` on each domain coverage-table row whose "uncovered lines" column is empty. That space is left out of the 5 such rows below, as Codex decided for the outputs of phases 3D and 3E. No other character differs from the captured output |
-| Redaction | The full output was searched with Grep for `token`, `secret`, `password`, `api_key`/`api-key`, `bearer`, `sk-…` and `eyJ…`. The only match was "semantic tokens" in the design-rules line. **Nothing was removed.** Absolute paths under `/Users/Adya/.codex/worktrees/fitlog-qa9/` are kept, as in every QA-9 record |
+| Redaction | The full output was searched with Grep for `token`, `secret`, `password`, `api_key`/`api-key`, `bearer`, `sk-…` and `eyJ…`. The only match was "semantic tokens" in the design-rules line. **Nothing was removed.** Absolute paths under `$HOME/.codex/worktrees/fitlog-qa9/` are kept, as in every QA-9 record |
 | Run numbers | The checkpoint's, under "Commands run in phase 3G" |
 | Written | After the commit, uncommitted. This file is untracked |
 
@@ -80,7 +80,7 @@ Run once, in the background, with no file edited until it finished.
 
 ```text
 
-> fitlog@ check /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app
+> fitlog@ check $HOME/.codex/worktrees/fitlog-qa9/fitness_app
 > node scripts/quality/coverage-ratchet.mjs && node scripts/quality/touched-format.mjs && pnpm typecheck && pnpm lint && pnpm test && pnpm plan:build --check
 
 Coverage ratchet verified. Mobile (apps/mobile/coverage-thresholds.json): statements 12.23, branches 10.57, functions 10.23, lines 18.67. Domain (packages/domain/package.json test): lines 91.42, branches 86.9, functions 90.59. Nothing is below the floor or 2 Git baseline(s). No @ts-ignore, @ts-nocheck or @ts-expect-error without a reason is in the 142 TypeScript files under apps/mobile and packages/domain. No Babel configuration is among the 210 entries under apps/mobile, apps/mobile/eslint.config.js is as reviewed, and the 131 other files it lints hold no eslint-disable without rules and a reason, and no inline rule configuration. No coverage-suppression comment is in the 141 files under apps/mobile/src and packages/domain/src.
@@ -89,32 +89,32 @@ Coverage ratchet verified. Mobile (apps/mobile/coverage-thresholds.json): statem
   the floor is not anchored yet: no trusted baseline (main locally, FITLOG_CONTRACT_BASELINE in CI) records scripts/quality/coverage-floor.json. Until the ratchet is on main, a change that lowers the floor and a threshold together passes this guard; until then the quality tests hold the floor to docs/evidence/QA-9/coverage-baseline.md §5, and a reviewer compares the two at the exact commit that is merged
 Formatting verified: the 19 touched JavaScript and TypeScript files match Prettier 3.6.2 with .prettierrc.json. Base: main@2a95726912c6, from 4a7ee2100bff, which adds scripts/quality/touched-format.mjs. Not checked: 33 not JavaScript or TypeScript. Untouched and untracked files are never checked.
 
-> fitlog@ typecheck /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app
+> fitlog@ typecheck $HOME/.codex/worktrees/fitlog-qa9/fitness_app
 > pnpm --filter @fitlog/domain typecheck && pnpm --filter @fitlog/mobile typecheck
 
 
-> @fitlog/domain@0.1.0 typecheck /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app/packages/domain
+> @fitlog/domain@0.1.0 typecheck $HOME/.codex/worktrees/fitlog-qa9/fitness_app/packages/domain
 > tsc --noEmit && tsc -p tsconfig.client.json --noEmit
 
 
-> @fitlog/mobile@0.1.0 typecheck /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app/apps/mobile
+> @fitlog/mobile@0.1.0 typecheck $HOME/.codex/worktrees/fitlog-qa9/fitness_app/apps/mobile
 > tsc --noEmit
 
 
-> fitlog@ lint /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app
+> fitlog@ lint $HOME/.codex/worktrees/fitlog-qa9/fitness_app
 > pnpm --filter @fitlog/mobile lint
 
 
-> @fitlog/mobile@0.1.0 lint /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app/apps/mobile
+> @fitlog/mobile@0.1.0 lint $HOME/.codex/worktrees/fitlog-qa9/fitness_app/apps/mobile
 > eslint . --max-warnings=0 && node scripts/test-design-rules.cjs
 
 Design rules verified: raw visual values fail; semantic tokens pass.
 
-> fitlog@ test /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app
+> fitlog@ test $HOME/.codex/worktrees/fitlog-qa9/fitness_app
 > pnpm --filter @fitlog/domain test && pnpm --filter @fitlog/mobile test:ci && pnpm plan:test
 
 
-> @fitlog/domain@0.1.0 test /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app/packages/domain
+> @fitlog/domain@0.1.0 test $HOME/.codex/worktrees/fitlog-qa9/fitness_app/packages/domain
 > node ../../scripts/quality/coverage-ratchet.mjs && node --import tsx --enable-source-maps --test --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-coverage-exclude='src/**/*.test.ts' --test-coverage-lines=91.42 --test-coverage-branches=86.90 --test-coverage-functions=90.59 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=../../scripts/quality/exact-coverage-reporter.mjs --test-reporter-destination=stdout src/*.test.ts
 
 Coverage ratchet verified. Mobile (apps/mobile/coverage-thresholds.json): statements 12.23, branches 10.57, functions 10.23, lines 18.67. Domain (packages/domain/package.json test): lines 91.42, branches 86.9, functions 90.59. Nothing is below the floor or 2 Git baseline(s). No @ts-ignore, @ts-nocheck or @ts-expect-error without a reason is in the 142 TypeScript files under apps/mobile and packages/domain. No Babel configuration is among the 210 entries under apps/mobile, apps/mobile/eslint.config.js is as reviewed, and the 131 other files it lints hold no eslint-disable without rules and a reason, and no inline rule configuration. No coverage-suppression comment is in the 141 files under apps/mobile/src and packages/domain/src.
@@ -196,7 +196,7 @@ Exact branches coverage 273/313 (87.2204%) meets the threshold of 86.9%
 Exact functions coverage 106/117 (90.5983%) meets the threshold of 90.59%
 Coverage counts all 8 files that --test-coverage-include matches
 
-> @fitlog/mobile@0.1.0 test:ci /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app/apps/mobile
+> @fitlog/mobile@0.1.0 test:ci $HOME/.codex/worktrees/fitlog-qa9/fitness_app/apps/mobile
 > node --test ../../scripts/quality/*.test.mjs && node ../../scripts/quality/coverage-ratchet.mjs && jest --runInBand --ci --coverage --no-watchman
 
 TAP version 13
@@ -235,7 +235,7 @@ Snapshots:   0 total
 Time:        1.179 s
 Ran all test suites.
 
-> fitlog@ plan:test /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app
+> fitlog@ plan:test $HOME/.codex/worktrees/fitlog-qa9/fitness_app
 > node --test scripts/plan/lib.test.mjs
 
 TAP version 13
@@ -250,7 +250,7 @@ TAP version 13
 # todo 0
 # duration_ms 585.140917
 
-> fitlog@ plan:build /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app
+> fitlog@ plan:build $HOME/.codex/worktrees/fitlog-qa9/fitness_app
 > node scripts/plan/build.mjs --check
 
 GOALS.md: 114 goals, 230 needs, 10 lanes; ACCEPTANCE.md: 94 ledger rows, every PRD scenario and decision covered

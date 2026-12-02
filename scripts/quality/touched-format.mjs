@@ -162,10 +162,13 @@ function isAncestor(git, root, ancestor, commit, label) {
  * The rule applies from the commit that adds it. When the fork point already holds RULE, it is the base. When it does
  * not, as on the first hosted run, whose base predates the rule and whose range holds earlier goals' commits, the base
  * moves to the parent of the first commit after it that adds RULE; with no such commit yet, locally and only while RULE
- * is uncommitted, to HEAD, so only uncommitted edits count. The base only ever moves forward: when that parent is already
- * behind the fork point, as when the branch adding RULE merged a newer main that lacks it, the fork point stays the base,
- * so main's own files never count as touched. A change is never asked to format what commits before the rule touched,
- * and once main holds the rule, every base does, so this changes nothing.
+ * is uncommitted, to HEAD, so only uncommitted edits count. The base never steps back along main: when that parent is
+ * an ancestor of the fork point, as when a branch whose first commit adds RULE merged a newer main that lacks it, the
+ * fork point stays the base, so main's own files do not count as touched. Residual: if the branch has its own commits
+ * before the one adding RULE and then merges a newer main, the parent and the fork point are unordered, the parent stays
+ * the base, and main's newer files count as touched; rebase such a branch instead. Only branches that hold RULE before
+ * main does can take either shape. A change is never asked to format what commits before the rule touched, and once
+ * main holds the rule, every base does, so none of this applies.
  */
 function ruleStart(git, root, env, fork, label) {
   if (holdsRule(git, root, fork, label)) return { base: fork, label };

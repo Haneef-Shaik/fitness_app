@@ -18,7 +18,7 @@
 This accepts the phase only, not the goal: the floor stays unanchored until it is integrated into `main` at the exact merge commit, and Prettier and the hosted CI run are still open.
 
 ## What I ran
-- **Node:** `rtk proxy node --version` gave `v22.23.1`, and `rtk proxy which node` gave `/Users/Adya/.local/bin/node`. Inside `pnpm check` the reporter test printed `Node 22.23.1 truncated …`, so the package scripts ran on the pinned Node too.
+- **Node:** `rtk proxy node --version` gave `v22.23.1`, and `rtk proxy which node` gave `$HOME/.local/bin/node`. Inside `pnpm check` the reporter test printed `Node 22.23.1 truncated …`, so the package scripts ran on the pinned Node too.
 - **Quality tests:** `rtk proxy node --test scripts/quality/*.test.mjs` passed 65 of 65.
 - **`rtk proxy pnpm check`:** exit 0, ending at `plan.json and board.html match GOALS.md`.
   - The guard counted 210 entries, 131 linted files and 141 scanned source files.

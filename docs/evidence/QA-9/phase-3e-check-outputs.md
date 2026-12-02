@@ -53,7 +53,7 @@ Exact lines coverage 533/583 (91.4237%) meets the threshold of 91.42%
 Error: exact branches coverage 271/312 (86.8590%) does not meet the threshold of 86.9%
 Exact functions coverage 106/117 (90.5983%) meets the threshold of 90.59%
 Coverage counts all 8 files that --test-coverage-include matches
-/Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app/packages/domain:
+$HOME/.codex/worktrees/fitlog-qa9/fitness_app/packages/domain:
  ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @fitlog/domain@0.1.0 test: `node ../../scripts/quality/coverage-ratchet.mjs && node --import tsx --enable-source-maps --test --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-coverage-exclude='src/**/*.test.ts' --test-coverage-lines=91.42 --test-coverage-branches=86.90 --test-coverage-functions=90.59 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=../../scripts/quality/exact-coverage-reporter.mjs --test-reporter-destination=stdout src/*.test.ts`
 Exit status 1
  WARN   Local package.json exists, but node_modules missing, did you mean to install?
@@ -62,7 +62,7 @@ Exit status 1
 ## Run 10: the final test (three new tests), `rtk proxy pnpm --filter @fitlog/domain test`, exit 0
 
 ```
-> @fitlog/domain@0.1.0 test /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app/packages/domain
+> @fitlog/domain@0.1.0 test $HOME/.codex/worktrees/fitlog-qa9/fitness_app/packages/domain
 > node ../../scripts/quality/coverage-ratchet.mjs && node --import tsx --enable-source-maps --test --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-coverage-exclude='src/**/*.test.ts' --test-coverage-lines=91.42 --test-coverage-branches=86.90 --test-coverage-functions=90.59 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=../../scripts/quality/exact-coverage-reporter.mjs --test-reporter-destination=stdout src/*.test.ts
 
 …
@@ -116,7 +116,7 @@ Coverage counts all 8 files that --test-coverage-include matches
 The guard, the format step, typecheck and lint:
 
 ```
-> fitlog@ check /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app
+> fitlog@ check $HOME/.codex/worktrees/fitlog-qa9/fitness_app
 > node scripts/quality/coverage-ratchet.mjs && node scripts/quality/touched-format.mjs && pnpm typecheck && pnpm lint && pnpm test && pnpm plan:build --check
 
 …
@@ -125,23 +125,23 @@ The guard, the format step, typecheck and lint:
 …
 Formatting verified: the 19 touched JavaScript and TypeScript files match Prettier 3.6.2 with .prettierrc.json. Base: main@2a95726912c6, from 4a7ee2100bff, which adds scripts/quality/touched-format.mjs. Not checked: 26 not JavaScript or TypeScript. Untouched and untracked files are never checked.
 
-> fitlog@ typecheck /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app
+> fitlog@ typecheck $HOME/.codex/worktrees/fitlog-qa9/fitness_app
 > pnpm --filter @fitlog/domain typecheck && pnpm --filter @fitlog/mobile typecheck
 
 
-> @fitlog/domain@0.1.0 typecheck /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app/packages/domain
+> @fitlog/domain@0.1.0 typecheck $HOME/.codex/worktrees/fitlog-qa9/fitness_app/packages/domain
 > tsc --noEmit && tsc -p tsconfig.client.json --noEmit
 
 
-> @fitlog/mobile@0.1.0 typecheck /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app/apps/mobile
+> @fitlog/mobile@0.1.0 typecheck $HOME/.codex/worktrees/fitlog-qa9/fitness_app/apps/mobile
 > tsc --noEmit
 
 
-> fitlog@ lint /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app
+> fitlog@ lint $HOME/.codex/worktrees/fitlog-qa9/fitness_app
 > pnpm --filter @fitlog/mobile lint
 
 
-> @fitlog/mobile@0.1.0 lint /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app/apps/mobile
+> @fitlog/mobile@0.1.0 lint $HOME/.codex/worktrees/fitlog-qa9/fitness_app/apps/mobile
 > eslint . --max-warnings=0 && node scripts/test-design-rules.cjs
 
 Design rules verified: raw visual values fail; semantic tokens pass.
@@ -215,7 +215,7 @@ Tests:       126 passed, 126 total
 # todo 0
 # duration_ms 595.101833
 
-> fitlog@ plan:build /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app
+> fitlog@ plan:build $HOME/.codex/worktrees/fitlog-qa9/fitness_app
 > node scripts/plan/build.mjs --check
 
 GOALS.md: 114 goals, 230 needs, 10 lanes; ACCEPTANCE.md: 94 ledger rows, every PRD scenario and decision covered

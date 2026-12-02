@@ -128,10 +128,10 @@ So the new tip differs from `c84bb4c` by those five Markdown files only. No code
 Run 18, `rtk proxy mktemp -d -t fitlog-qa9-floor`:
 
 ```text
-/var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6
+$TMPDIR/fitlog-qa9-floor.dGGhev2tS6
 ```
 
-That is the owned disposable folder's literal path. Run 19, `rtk proxy git -C /var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6 rev-parse --show-toplevel`, exit 128:
+That is the owned disposable folder's literal path. Run 19, `rtk proxy git -C $TMPDIR/fitlog-qa9-floor.dGGhev2tS6 rev-parse --show-toplevel`, exit 128:
 
 ```text
 fatal: not a git repository (or any of the parent directories): .git
@@ -187,7 +187,7 @@ So this repository's `main` is still `c8a5d57`, and `HEAD` is the new records co
 
 Each of the following is a forecast or a reading. None was run.
 
-- **The folder:** reuse `/var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6`, which holds no file and is owned. Or make a new one with `mktemp`.
+- **The folder:** reuse `$TMPDIR/fitlog-qa9-floor.dGGhev2tS6`, which holds no file and is owned. Or make a new one with `mktemp`.
 - **The empty template and hooks need one of these. Codex makes the routine choice.** Either:
   - an allowed `rtk proxy mkdir` of the three literal subfolders; or
   - Git's own forms, which need no folder: `git clone --template=` (empty, so no template is copied) and `-c core.hooksPath=/dev/null`, with `TMPDIR` set to the disposable folder itself.

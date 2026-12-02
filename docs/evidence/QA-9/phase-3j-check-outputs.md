@@ -4,7 +4,7 @@
 |---|---|
 | What | The outputs of phase 3J. It runs the floor proof that phase 3I stopped: a local clone of this worktree at the exact tip `961e1f41104e414f045d5a9a42e8e9ca44acf083`, with `main` set to `HEAD` inside the clone only, an offline frozen install with `--ignore-scripts`, and **one** `pnpm check` |
 | Who | The phase-3J implementer, a local Claude session under Codex's phase-3J brief (AUTH-01). Session `62ebc6ab-7078-4826-9214-f1871d560324`, as named in the path of the background task's output file, which the tool printed (run 36). **These are implementer runs, not independent evidence** |
-| Node | `v22.23.1` at `/Users/Adya/.hermes/node/bin/node` (runs 4–5), equal to `.node-version` in this worktree and in the clone. The gate used the `node` on `PATH`, with no `PATH` change |
+| Node | `v22.23.1` at `$HOME/.hermes/node/bin/node` (runs 4–5), equal to `.node-version` in this worktree and in the clone. The gate used the `node` on `PATH`, with no `PATH` change |
 | pnpm | `v10.27.0`, from the install's own output (run 31), equal to `packageManager` in the root `package.json` |
 | Git | `git version 2.54.0 (Apple Git-157)` (run 10) |
 | Timestamps (UTC, `rtk proxy date -u`) | Start of phase **04:38:17Z** (run 1). Install: **04:40:04Z** before, **04:40:21Z** after. Gate: **04:40:29Z** just before it started, **04:41:42Z** just after its completion notice. So the gate took at most 73 seconds |
@@ -44,7 +44,7 @@ Run 3, `rtk proxy git rev-parse HEAD main`:
 c8a5d57c3a0999760ad21fd1aca4899ca76b5adf
 ```
 
-Run 4, `rtk proxy node --version`: `v22.23.1`. Run 5, `rtk proxy node -p process.execPath`: `/Users/Adya/.hermes/node/bin/node`.
+Run 4, `rtk proxy node --version`: `v22.23.1`. Run 5, `rtk proxy node -p process.execPath`: `$HOME/.hermes/node/bin/node`.
 
 Run 6, `rtk proxy sha256sum` of six files, before any write:
 
@@ -59,7 +59,7 @@ f8d23c1fc7ed98713d99da8b2b9019ce7b91e221d6156e84ffba401cf7695380  docs/evidence/
 
 ## Runs 7–12: the disposable folder, checked, then set up
 
-The folder is phase 3I's `mktemp` folder, `/var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6`, called `<root>` below.
+The folder is phase 3I's `mktemp` folder, `$TMPDIR/fitlog-qa9-floor.dGGhev2tS6`, called `<root>` below.
 
 Run 7, `rtk proxy git -C <root> rev-parse --show-toplevel`, exit 128:
 
@@ -72,7 +72,7 @@ So `<root>` is outside every Git repository.
 Run 8, a read-only listing with `rtk proxy node -e` (`fs.lstatSync`, `fs.realpathSync` and `fs.readdirSync` of `<root>`):
 
 ```text
-{"realpath":"/private/var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6","isDirectory":true,"isSymbolicLink":false,"mode":"700","uid":502,"entries":[]}
+{"realpath":"$TMPDIR/fitlog-qa9-floor.dGGhev2tS6","isDirectory":true,"isSymbolicLink":false,"mode":"700","uid":502,"entries":[]}
 ```
 
 So `<root>` was **empty**, hidden entries included, before use. It is a real directory, not a link, and only its owner can open it.
@@ -88,13 +88,13 @@ Runs 11 and 12, `rtk proxy mkdir <root>/empty-template` and `rtk proxy mkdir <ro
 Run 13:
 
 ```text
-rtk proxy git clone --template=<root>/empty-template -c core.hooksPath=<root>/empty-hooks --no-hardlinks --branch codex/qa9-quality-ratchets /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app <root>/clone
+rtk proxy git clone --template=<root>/empty-template -c core.hooksPath=<root>/empty-hooks --no-hardlinks --branch codex/qa9-quality-ratchets $HOME/.codex/worktrees/fitlog-qa9/fitness_app <root>/clone
 ```
 
 with `<root>` written out in full. Output:
 
 ```text
-Cloning into '/var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/clone'...
+Cloning into '$TMPDIR/fitlog-qa9-floor.dGGhev2tS6/clone'...
 done.
 ```
 
@@ -111,8 +111,8 @@ file:.git/config	core.bare=false
 file:.git/config	core.logallrefupdates=true
 file:.git/config	core.ignorecase=true
 file:.git/config	core.precomposeunicode=true
-file:.git/config	core.hookspath=/var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/empty-hooks
-file:.git/config	remote.origin.url=/Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app
+file:.git/config	core.hookspath=$TMPDIR/fitlog-qa9-floor.dGGhev2tS6/empty-hooks
+file:.git/config	remote.origin.url=$HOME/.codex/worktrees/fitlog-qa9/fitness_app
 file:.git/config	remote.origin.fetch=+refs/heads/*:refs/remotes/origin/*
 file:.git/config	branch.codex/qa9-quality-ratchets.remote=origin
 file:.git/config	branch.codex/qa9-quality-ratchets.merge=refs/heads/codex/qa9-quality-ratchets
@@ -157,11 +157,11 @@ Run 22, `rtk proxy git rev-parse HEAD main`, in this worktree: `961e1f41104e414f
 Run 23, `rtk proxy sha256sum` of five files:
 
 ```text
-f0d4017c37f5bbd9ecba809d628f96f7bf12db7f0796e01329c2c0c16d646a4b  /var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/clone/scripts/quality/coverage-floor.json
-f8d23c1fc7ed98713d99da8b2b9019ce7b91e221d6156e84ffba401cf7695380  /var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/clone/docs/evidence/QA-9/coverage-baseline.md
-8aaac7f03b9aa141d8a0d4b9a91006799bb256d05051e26d81caee52ce0ea2b7  /var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/clone/pnpm-lock.yaml
-8aaac7f03b9aa141d8a0d4b9a91006799bb256d05051e26d81caee52ce0ea2b7  /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app/pnpm-lock.yaml
-7d2df647f25529bd87500319c41564e032e2be642e565350fa6136d7a1ec4d10  /var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/clone/.node-version
+f0d4017c37f5bbd9ecba809d628f96f7bf12db7f0796e01329c2c0c16d646a4b  $TMPDIR/fitlog-qa9-floor.dGGhev2tS6/clone/scripts/quality/coverage-floor.json
+f8d23c1fc7ed98713d99da8b2b9019ce7b91e221d6156e84ffba401cf7695380  $TMPDIR/fitlog-qa9-floor.dGGhev2tS6/clone/docs/evidence/QA-9/coverage-baseline.md
+8aaac7f03b9aa141d8a0d4b9a91006799bb256d05051e26d81caee52ce0ea2b7  $TMPDIR/fitlog-qa9-floor.dGGhev2tS6/clone/pnpm-lock.yaml
+8aaac7f03b9aa141d8a0d4b9a91006799bb256d05051e26d81caee52ce0ea2b7  $HOME/.codex/worktrees/fitlog-qa9/fitness_app/pnpm-lock.yaml
+7d2df647f25529bd87500319c41564e032e2be642e565350fa6136d7a1ec4d10  $TMPDIR/fitlog-qa9-floor.dGGhev2tS6/clone/.node-version
 ```
 
 The clone's floor and §5 evidence hash the same as this worktree's (run 6), and so do the two lockfiles. Read shows the clone's `.node-version` as `22.23.1`.
@@ -208,7 +208,7 @@ Once `main` records the floor, quality test 2 checks only that the floor is not 
 
 ## Runs 27–34: the offline install, in the clone
 
-Run 27, `cd <root>/clone`: no output. The harness then named the clone as the working directory. Run 28, `rtk proxy node -p "process.cwd()"`: `/private/var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/clone`.
+Run 27, `cd <root>/clone`: no output. The harness then named the clone as the working directory. Run 28, `rtk proxy node -p "process.cwd()"`: `$TMPDIR/fitlog-qa9-floor.dGGhev2tS6/clone`.
 
 Run 29, `rtk proxy node -e` with `fs.existsSync` of the three `node_modules` folders:
 
@@ -247,11 +247,11 @@ Run 32, `date -u`: `2026-10-27T04:40:21Z`. Run 33, `rtk proxy git -C <root>/clon
 
 Run 35, `date -u`: `2026-10-27T04:40:29Z`.
 
-Run 36, `rtk proxy pnpm check`, in the clone, run once as background task `b2ytqnhul`, with no file edited until it finished. The harness reported **exit code 0**. The raw output file, `/private/tmp/claude-502/-Users-Adya--codex-worktrees-fitlog-qa9-fitness-app/62ebc6ab-7078-4826-9214-f1871d560324/tasks/b2ytqnhul.output`, is **44,207 bytes**, **889 lines and a final newline**, with sha256 **`6dc7f0ba16205dd6b070132630f57ab6b628dd40fa9b1d5cac5749005f6add2c`** (runs 41 and 44). It has no tab and no carriage return. Copied whole, with only the five trailing spaces removed (see "Normalization"):
+Run 36, `rtk proxy pnpm check`, in the clone, run once as background task `b2ytqnhul`, with no file edited until it finished. The harness reported **exit code 0**. The raw output file, `$TMPDIR/-Users-Adya--codex-worktrees-fitlog-qa9-fitness-app/62ebc6ab-7078-4826-9214-f1871d560324/tasks/b2ytqnhul.output`, is **44,207 bytes**, **889 lines and a final newline**, with sha256 **`6dc7f0ba16205dd6b070132630f57ab6b628dd40fa9b1d5cac5749005f6add2c`** (runs 41 and 44). It has no tab and no carriage return. Copied whole, with only the five trailing spaces removed (see "Normalization"):
 
 ```text
 
-> fitlog@ check /private/var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/clone
+> fitlog@ check $TMPDIR/fitlog-qa9-floor.dGGhev2tS6/clone
 > node scripts/quality/coverage-ratchet.mjs && node scripts/quality/touched-format.mjs && pnpm typecheck && pnpm lint && pnpm test && pnpm plan:build --check
 
 Coverage ratchet verified. Mobile (apps/mobile/coverage-thresholds.json): statements 12.23, branches 10.57, functions 10.23, lines 18.67. Domain (packages/domain/package.json test): lines 91.42, branches 86.9, functions 90.59. Nothing is below the floor or 1 Git baseline(s). No @ts-ignore, @ts-nocheck or @ts-expect-error without a reason is in the 142 TypeScript files under apps/mobile and packages/domain. No Babel configuration is among the 207 entries under apps/mobile, apps/mobile/eslint.config.js is as reviewed, and the 131 other files it lints hold no eslint-disable without rules and a reason, and no inline rule configuration. No coverage-suppression comment is in the 141 files under apps/mobile/src and packages/domain/src.
@@ -259,32 +259,32 @@ Coverage ratchet verified. Mobile (apps/mobile/coverage-thresholds.json): statem
   main@961e1f41104e: same commit as an earlier baseline
 Formatting verified: the 0 touched JavaScript and TypeScript files match Prettier 3.6.2 with .prettierrc.json. Base: main@961e1f41104e. No other tracked path was touched. Untouched and untracked files are never checked.
 
-> fitlog@ typecheck /private/var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/clone
+> fitlog@ typecheck $TMPDIR/fitlog-qa9-floor.dGGhev2tS6/clone
 > pnpm --filter @fitlog/domain typecheck && pnpm --filter @fitlog/mobile typecheck
 
 
-> @fitlog/domain@0.1.0 typecheck /private/var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/clone/packages/domain
+> @fitlog/domain@0.1.0 typecheck $TMPDIR/fitlog-qa9-floor.dGGhev2tS6/clone/packages/domain
 > tsc --noEmit && tsc -p tsconfig.client.json --noEmit
 
 
-> @fitlog/mobile@0.1.0 typecheck /private/var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/clone/apps/mobile
+> @fitlog/mobile@0.1.0 typecheck $TMPDIR/fitlog-qa9-floor.dGGhev2tS6/clone/apps/mobile
 > tsc --noEmit
 
 
-> fitlog@ lint /private/var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/clone
+> fitlog@ lint $TMPDIR/fitlog-qa9-floor.dGGhev2tS6/clone
 > pnpm --filter @fitlog/mobile lint
 
 
-> @fitlog/mobile@0.1.0 lint /private/var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/clone/apps/mobile
+> @fitlog/mobile@0.1.0 lint $TMPDIR/fitlog-qa9-floor.dGGhev2tS6/clone/apps/mobile
 > eslint . --max-warnings=0 && node scripts/test-design-rules.cjs
 
 Design rules verified: raw visual values fail; semantic tokens pass.
 
-> fitlog@ test /private/var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/clone
+> fitlog@ test $TMPDIR/fitlog-qa9-floor.dGGhev2tS6/clone
 > pnpm --filter @fitlog/domain test && pnpm --filter @fitlog/mobile test:ci && pnpm plan:test
 
 
-> @fitlog/domain@0.1.0 test /private/var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/clone/packages/domain
+> @fitlog/domain@0.1.0 test $TMPDIR/fitlog-qa9-floor.dGGhev2tS6/clone/packages/domain
 > node ../../scripts/quality/coverage-ratchet.mjs && node --import tsx --enable-source-maps --test --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-coverage-exclude='src/**/*.test.ts' --test-coverage-lines=91.42 --test-coverage-branches=86.90 --test-coverage-functions=90.59 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=../../scripts/quality/exact-coverage-reporter.mjs --test-reporter-destination=stdout src/*.test.ts
 
 Coverage ratchet verified. Mobile (apps/mobile/coverage-thresholds.json): statements 12.23, branches 10.57, functions 10.23, lines 18.67. Domain (packages/domain/package.json test): lines 91.42, branches 86.9, functions 90.59. Nothing is below the floor or 1 Git baseline(s). No @ts-ignore, @ts-nocheck or @ts-expect-error without a reason is in the 142 TypeScript files under apps/mobile and packages/domain. No Babel configuration is among the 207 entries under apps/mobile, apps/mobile/eslint.config.js is as reviewed, and the 131 other files it lints hold no eslint-disable without rules and a reason, and no inline rule configuration. No coverage-suppression comment is in the 141 files under apps/mobile/src and packages/domain/src.
@@ -365,7 +365,7 @@ Exact branches coverage 273/313 (87.2204%) meets the threshold of 86.9%
 Exact functions coverage 106/117 (90.5983%) meets the threshold of 90.59%
 Coverage counts all 8 files that --test-coverage-include matches
 
-> @fitlog/mobile@0.1.0 test:ci /private/var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/clone/apps/mobile
+> @fitlog/mobile@0.1.0 test:ci $TMPDIR/fitlog-qa9-floor.dGGhev2tS6/clone/apps/mobile
 > node --test ../../scripts/quality/*.test.mjs && node ../../scripts/quality/coverage-ratchet.mjs && jest --runInBand --ci --coverage --no-watchman
 
 TAP version 13
@@ -986,7 +986,7 @@ Snapshots:   0 total
 Time:        6.267 s
 Ran all test suites.
 
-> fitlog@ plan:test /private/var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/clone
+> fitlog@ plan:test $TMPDIR/fitlog-qa9-floor.dGGhev2tS6/clone
 > node --test scripts/plan/lib.test.mjs
 
 TAP version 13
@@ -1132,7 +1132,7 @@ ok 22 - the gate report says whether a milestone can be declared and why not
 # todo 0
 # duration_ms 592.821292
 
-> fitlog@ plan:build /private/var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/clone
+> fitlog@ plan:build $TMPDIR/fitlog-qa9-floor.dGGhev2tS6/clone
 > node scripts/plan/build.mjs --check
 
 GOALS.md: 114 goals, 230 needs, 10 lanes; ACCEPTANCE.md: 94 ledger rows, every PRD scenario and decision covered
@@ -1141,7 +1141,7 @@ plan.json and board.html match GOALS.md
 [exited with code 0]
 ```
 
-Run 37, while the gate ran, read-only: `rtk proxy git -C /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app rev-parse main`: `c8a5d57c3a0999760ad21fd1aca4899ca76b5adf`. Run 38, `date -u` after the completion notice: `2026-10-27T04:41:42Z`.
+Run 37, while the gate ran, read-only: `rtk proxy git -C $HOME/.codex/worktrees/fitlog-qa9/fitness_app rev-parse main`: `c8a5d57c3a0999760ad21fd1aca4899ca76b5adf`. Run 38, `date -u` after the completion notice: `2026-10-27T04:41:42Z`.
 
 ## Against the brief's expectations
 
@@ -1169,12 +1169,12 @@ Run 39, `rtk proxy git -C <root>/clone status --porcelain=v1 -b -uall`: `## main
 Run 41, `rtk proxy sha256sum` of the raw output, the clone's floor and the clone's lockfile:
 
 ```text
-6dc7f0ba16205dd6b070132630f57ab6b628dd40fa9b1d5cac5749005f6add2c  /private/tmp/claude-502/-Users-Adya--codex-worktrees-fitlog-qa9-fitness-app/62ebc6ab-7078-4826-9214-f1871d560324/tasks/b2ytqnhul.output
-f0d4017c37f5bbd9ecba809d628f96f7bf12db7f0796e01329c2c0c16d646a4b  /var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/clone/scripts/quality/coverage-floor.json
-8aaac7f03b9aa141d8a0d4b9a91006799bb256d05051e26d81caee52ce0ea2b7  /var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/fitlog-qa9-floor.dGGhev2tS6/clone/pnpm-lock.yaml
+6dc7f0ba16205dd6b070132630f57ab6b628dd40fa9b1d5cac5749005f6add2c  $TMPDIR/-Users-Adya--codex-worktrees-fitlog-qa9-fitness-app/62ebc6ab-7078-4826-9214-f1871d560324/tasks/b2ytqnhul.output
+f0d4017c37f5bbd9ecba809d628f96f7bf12db7f0796e01329c2c0c16d646a4b  $TMPDIR/fitlog-qa9-floor.dGGhev2tS6/clone/scripts/quality/coverage-floor.json
+8aaac7f03b9aa141d8a0d4b9a91006799bb256d05051e26d81caee52ce0ea2b7  $TMPDIR/fitlog-qa9-floor.dGGhev2tS6/clone/pnpm-lock.yaml
 ```
 
-Run 42, `rtk proxy git -C /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app rev-parse HEAD main`: `961e1f4…` and `c8a5d57…`, unchanged. Run 43, `rtk proxy git -C /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app status --porcelain=v1 -b -uall`: the same four paths as run 2, before any record was written.
+Run 42, `rtk proxy git -C $HOME/.codex/worktrees/fitlog-qa9/fitness_app rev-parse HEAD main`: `961e1f4…` and `c8a5d57…`, unchanged. Run 43, `rtk proxy git -C $HOME/.codex/worktrees/fitlog-qa9/fitness_app status --porcelain=v1 -b -uall`: the same four paths as run 2, before any record was written.
 
 Run 44, a read-only count of the raw output with `rtk proxy node -e`:
 
@@ -1190,7 +1190,7 @@ Run 44, a read-only count of the raw output with `rtk proxy node -e`:
 
 - **`--ignore-scripts`** on the install, as Codex chose. CI's install runs the allowed builds. This run shows that `pnpm check` needs none of the three skipped builds (`supabase`, `esbuild`, `unrs-resolver`). It doesn't show that for `backend:test` or the exports.
 - **Local mode.** No `GITHUB_ACTIONS` and no `FITLOG_CONTRACT_BASELINE`, so the baselines are `HEAD` and `main`. The CI-mode imitation stays deferred.
-- **No `TMPDIR` change.** The allowlist has only the exact `pnpm check` form, so the gate ran with the session's default `TMPDIR`, the per-user `/var/folders/0s/4k0smcx56zl9hdj404qnz2s80000gp/T/`. The quality tests' scratch repositories, and any tool cache such as Jest's, went there, outside `<root>` but inside this user's temporary folder. Whether the tests removed their own folders afterwards wasn't checked. This phase deleted nothing.
+- **No `TMPDIR` change.** The allowlist has only the exact `pnpm check` form, so the gate ran with the session's default `TMPDIR`, the per-user `$TMPDIR/`. The quality tests' scratch repositories, and any tool cache such as Jest's, went there, outside `<root>` but inside this user's temporary folder. Whether the tests removed their own folders afterwards wasn't checked. This phase deleted nothing.
 - **pnpm's store.** The install reused pnpm's local store. Whether pnpm wrote any metadata to the store wasn't observed.
 - **This is a simulation of `HEAD` = `main` at the same commit, not integration.** This repository's `main` is still `c8a5d57`, and the real anchoring happens only when `main` takes the QA-9 commits.
 

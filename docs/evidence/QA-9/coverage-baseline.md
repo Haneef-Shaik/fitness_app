@@ -4,7 +4,7 @@
 |---|---|
 | Goal | QA-9 · Lint, type and coverage gates that only go up. Attempt 1, phase 1 (measure only) |
 | Date | 26 October 2026 |
-| Worktree | `/Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app`, branch `codex/qa9-quality-ratchets`, based on `main` at `2a95726` (AR-1 Done) |
+| Worktree | `$HOME/.codex/worktrees/fitlog-qa9/fitness_app`, branch `codex/qa9-quality-ratchets`, based on `main` at `2a95726` (AR-1 Done) |
 | Machine | Local macOS (Darwin 27.0.0). Not a device or release-build measurement; coverage is a unit-test metric |
 | Runtime | pnpm 10.27.0 (install output); Jest 29.7.0 with the `jest-expo` ~57.0.6 preset; tsx 4.21.0; Node's built-in test runner. The local `node --version` was not captured: it is outside this session's allowed commands. The repository pins Node 22.23.1 (`.node-version`), which CI uses. *Phase 2B:* `rtk proxy node --version` printed `v22.23.1`, the pinned version, so these measurements and the truncation finding were made on the pinned Node |
 | Install | `pnpm install --frozen-lockfile`: lockfile up to date, no package or lockfile change |

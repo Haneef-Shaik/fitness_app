@@ -169,7 +169,7 @@ const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** A §5 row of the evidence: package (or blank, continuing the row above), metric, and the bold proposed threshold. */
 const EVIDENCE_ROW =
   /^\|\s*([^|]*?)\s*\|\s*`?(?:--test-coverage-)?(statements|branches|functions|lines)`?\s*\|\s*\*\*(\d+(?:\.\d+)?)\*\*\s*\|/;
-/** The initial floor as the phase-1 evidence records it: the thresholds proposed in §5 and the mobile scope in §1. */
+/** The initial floor as the baseline evidence records it (re-measured in attempt 2): the thresholds proposed in §5 and the mobile scope in §1. */
 function initialEvidence() {
   const text = readFileSync(join(repoRoot, EVIDENCE), 'utf8');
   const section = text.split(/^## /m).find((part) => part.startsWith('5. '));
@@ -208,7 +208,7 @@ test('this repository passes under its own environment, so in CI it is judged ag
   );
 });
 
-test('the floor never sits below the phase-1 evidence, and equals it exactly until main anchors it', () => {
+test('the floor never sits below the baseline evidence, and equals it exactly until main anchors it', () => {
   const evidence = initialEvidence();
   assert.deepEqual(
     Object.keys(evidence.mobile).sort(),

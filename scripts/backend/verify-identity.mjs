@@ -90,7 +90,16 @@ async function identitySuite({ apiUrl, publishableKey, secretKey }, io, { send, 
   const rpc = (name, body, token, headers) => call('/rest/v1/rpc/' + name, { method: 'POST', body, token, headers });
   async function signIn(email, password) {
     const login = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } });
-    assert.equal(login.ok, true, `Fixture sign-in failed: HTTP ${login.status}`); return login.data.access_token;
+    assert.equal(login.ok, true, `Fixture sign-in failed: HTTP ${login.status}`);
+    refreshTokens.set(login.data.access_token, login.data.refresh_token); return login.data.access_token;
+  }
+  const refreshTokens = new Map();
+  /** A revoked session must not come back through its refresh token either (a fresh access token would be a live session). */
+  async function cannotRefresh(token) {
+    const refresh = refreshTokens.get(token); assert.ok(refresh, 'no refresh token was kept for this session');
+    const out = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: refresh } });
+    assert.ok(out.status >= 400 && out.status < 500, `the refresh token was accepted: ${brief(out)}`);
+    assert.equal(out.data?.access_token, undefined, 'a new access token was issued');
   }
   async function account(label, letter) {
     if (stopping) throw new Error(`stopping: the ${label} fixture was not created`);
@@ -178,9 +187,11 @@ async function identitySuite({ apiUrl, publishableKey, secretKey }, io, { send, 
     await check('a disabled account reads no profile', async () => noRows(await profile(b, b1)));
     await check('a disabled account cannot update its profile', async () => { noRows(await rename(b, b1)); unchanged(await stored(b), b); });
     await check('a disabled account cannot re-run onboarding', async () => refused(await rpc('complete_onboarding', onboarding('1995-01-01'), b1), 403, '42501'));
+    await check('a disabled account is told its status rather than sent back to onboarding', async () => assert.equal((await rpc('account_status_v1', {}, b1)).data, 'disabled'));
     // Deletion revokes access at once (PRD 22.3). B's session is still live, so only the profile status can refuse it.
     await setStatus(b, 'deletion_pending');
     await check('a deletion-pending account reads no profile', async () => noRows(await profile(b, b1)));
+    await check('a deletion-pending account is told its status', async () => assert.equal((await rpc('account_status_v1', {}, b1)).data, 'deletion_pending'));
     // A banned account (auth.users.banned_until) reads no profile. The run prints GoTrue's answer to C's session after the
     // ban: if the session is still live, the ban itself refused the read; if GoTrue ended it, the session check did.
     await check('an active account reads its own profile before it is banned', async () => assert.deepEqual((await profile(c, c2)).data?.map((row) => row.id), [c.id]));
@@ -193,6 +204,8 @@ async function identitySuite({ apiUrl, publishableKey, secretKey }, io, { send, 
     // One revoked session: its still-unexpired access token fails on the next request, on every path.
     await logout(a1, 'local');
     await check('the auth server rejects a revoked session', async () => refused(await call('/auth/v1/user', { token: a1 }), 403, 'session_not_found'));
+    await check('a signed-out session cannot be renewed with its refresh token', async () => cannotRefresh(a1));
+    await check('a revoked session cannot read its account status', async () => refused(await rpc('account_status_v1', {}, a1), 403, '42501'));
     await check('a revoked session reads no profile', async () => noRows(await profile(a, a1)));
     await check('a revoked session cannot update its profile', async () => { noRows(await rename(a, a1)); unchanged(await stored(a), a); });
     await check('a revoked session cannot complete onboarding', async () => refused(await rpc('complete_onboarding', onboarding('1995-01-01'), a1), 403, '42501'));
@@ -208,6 +221,7 @@ async function identitySuite({ apiUrl, publishableKey, secretKey }, io, { send, 
     await logout(a2, 'others');
     await check('the auth server rejects a session revoked from another device', async () => refused(await call('/auth/v1/user', { token: a3 }), 403, 'session_not_found'));
     await check('a session revoked from another device reads no profile', async () => noRows(await profile(a, a3)));
+    await check('a session revoked from another device cannot be renewed with its refresh token', async () => cannotRefresh(a3));
     await check('the revoking session stays live', async () => assert.deepEqual((await profile(a, a2)).data?.map((row) => row.id), [a.id]));
 
     // Security settings (PRD 5.1): the member lists their own sessions and revokes one by ID.
@@ -231,6 +245,7 @@ async function identitySuite({ apiUrl, publishableKey, secretKey }, io, { send, 
       refused(await call('/auth/v1/user', { token: a4 }), 403, 'session_not_found');
       noRows(await profile(a, a4));
       refused(await rpc('my_sessions_v1', {}, a4), 403, '42501');
+      await cannotRefresh(a4);
       assert.deepEqual((await profile(a, a2)).data?.map((row) => row.id), [a.id]);
     });
     await check('a revoked session cannot list or revoke sessions', async () => refused(await rpc('revoke_session_v1', { p_session: sessionOf(a2) }, a1), 403, '42501'));
@@ -255,4 +270,7 @@ export async function main({ io = process, fetch: send = globalThis.fetch, signa
   try { target = await stackStatus(options); } catch (error) { io.stderr.write(`verify-identity refused: ${error.message}\n`); return 1; }
   try { return await identitySuite(target, io, { send, signals, exit, settleMs, runId }); } catch (error) { io.stderr.write(`verify-identity setup failed: ${String(error?.message ?? error).split('\n')[0]}\n`); return 1; }
 }
-if (invokedDirectly(import.meta.url)) process.exitCode = await main();
+if (invokedDirectly(import.meta.url)) {
+  const [projectDir, expectedApiUrl] = process.argv.slice(2);
+  process.exitCode = await main(projectDir ? { projectDir, expectedApiUrl } : {});
+}

@@ -406,6 +406,76 @@ test('the rule applies from the commit that adds it, so a base that predates it 
   assert.match((await verify(root)).problems.join('\n'), notFormatted('apps/mobile/src/before.ts'));
 });
 
+/**
+ * QA-9 attempt 2: the branch that adds the rule forks from an old main; main then moves on with unformatted files of its
+ * own, and the branch merges main before main holds the rule. The fork point is now main's tip, which lacks the rule but
+ * comes after the parent of the commit adding it, so the base must stay at the fork point, never step back behind it.
+ */
+function mergedMainRepo(t) {
+  const root = scratch(t);
+  git(root, 'init', '-q', '-b', 'main');
+  write(root, PRETTIER_CONFIG, `${JSON.stringify(PRETTIER_OPTIONS, null, 2)}\n`);
+  write(root, 'apps/mobile/src/old.ts', UNFORMATTED);
+  commitAll(root, 'old main, before the rule');
+  git(root, 'checkout', '-q', '-b', 'work');
+  write(root, RULE, ruleText);
+  write(root, 'apps/mobile/src/with-rule.ts', FORMATTED);
+  commitAll(root, 'the rule arrives');
+  const adding = git(root, 'rev-parse', 'HEAD');
+  git(root, 'checkout', '-q', 'main');
+  write(root, 'apps/mobile/src/main-only.ts', UNFORMATTED);
+  write(root, 'apps/mobile/src/old.ts', `${UNFORMATTED}export const editedOnMain = 1;\n`);
+  commitAll(root, 'main moves on, still without the rule');
+  git(root, 'checkout', '-q', 'work');
+  git(root, 'merge', '-q', '--no-ff', '--no-edit', 'main');
+  write(root, 'apps/mobile/src/after.ts', FORMATTED);
+  commitAll(root, 'the branch goes on after merging main');
+  return { root, adding, main: git(root, 'rev-parse', 'main') };
+}
+
+test('a branch that merged main before main holds the rule is measured from the fork point, so main-only files never count as touched', async (t) => {
+  const { root, adding, main } = mergedMainRepo(t);
+  for (const env of [{}, { GITHUB_ACTIONS: 'true', [BASELINE_ENV]: main }]) {
+    const touched = select(root, env);
+    assert.equal(
+      touched.base,
+      main,
+      'the fork point, not the parent of the commit that adds the rule',
+    );
+    assert.match(
+      touched.label,
+      new RegExp(
+        `@${main.slice(0, 12)}, after the parent of ${adding.slice(0, 12)}, which adds scripts/quality/touched-format\\.mjs$`,
+      ),
+    );
+    assert.deepEqual(touched.files, [
+      'apps/mobile/src/after.ts',
+      'apps/mobile/src/with-rule.ts',
+      RULE,
+    ]);
+    assert.deepEqual((await verify(root, env)).problems, [], JSON.stringify(env));
+  }
+  // The branch still answers for a main-only file once it touches it.
+  write(root, 'apps/mobile/src/main-only.ts', `${UNFORMATTED}export const touchedHere = 1;\n`);
+  commitAll(root, 'the branch touches a main-only file');
+  assert.match(
+    (await verify(root)).problems.join('\n'),
+    notFormatted('apps/mobile/src/main-only.ts'),
+  );
+});
+
+test('when the ancestry of the rule start cannot be read, the base is never guessed', (t) => {
+  const { root } = mergedMainRepo(t);
+  const failing = (dir, args) =>
+    args[0] === 'merge-base' && args[1] === '--is-ancestor'
+      ? { status: 128, stdout: Buffer.alloc(0), stderr: 'fatal: simulated failure' }
+      : runner(dir, args);
+  assert.throws(
+    () => touchedFiles({ root, env: {}, git: failing }),
+    /^Error: main@[0-9a-f]{12}: git merge-base --is-ancestor failed \(exit 128: fatal: simulated failure\)/,
+  );
+});
+
 test('a touched link or unmerged path fails closed and is never followed', (t) => {
   const root = changeRepo(t);
   symlinkSync('edited.ts', join(root, 'apps/mobile/src/link.ts'));

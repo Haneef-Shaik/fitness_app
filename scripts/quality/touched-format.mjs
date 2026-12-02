@@ -146,11 +146,26 @@ function refuseLostStart(git, root, env, label) {
 }
 
 /**
+ * Whether `ancestor` is an ancestor of (or is) `commit`. `git merge-base --is-ancestor` exits 0 for yes and 1 for no;
+ * any other result throws, so a damaged repository never picks a base.
+ */
+function isAncestor(git, root, ancestor, commit, label) {
+  const run = git(root, ['merge-base', '--is-ancestor', ancestor, commit]);
+  if (run.status === 0) return true;
+  if (run.status === 1) return false;
+  throw new Error(
+    `${label}: git merge-base --is-ancestor failed (${why(run)}), so where the format rule starts cannot be told`,
+  );
+}
+
+/**
  * The rule applies from the commit that adds it. When the fork point already holds RULE, it is the base. When it does
  * not, as on the first hosted run, whose base predates the rule and whose range holds earlier goals' commits, the base
  * moves to the parent of the first commit after it that adds RULE; with no such commit yet, locally and only while RULE
- * is uncommitted, to HEAD, so only uncommitted edits count. A change is never asked to format what commits before the
- * rule touched, and once main holds the rule, every base does, so this changes nothing.
+ * is uncommitted, to HEAD, so only uncommitted edits count. The base only ever moves forward: when that parent is already
+ * behind the fork point, as when the branch adding RULE merged a newer main that lacks it, the fork point stays the base,
+ * so main's own files never count as touched. A change is never asked to format what commits before the rule touched,
+ * and once main holds the rule, every base does, so this changes nothing.
  */
 function ruleStart(git, root, env, fork, label) {
   if (holdsRule(git, root, fork, label)) return { base: fork, label };
@@ -179,6 +194,12 @@ function ruleStart(git, root, env, fork, label) {
     throw new Error(
       `${label}: the commit the format rule starts from cannot be read (${why(start)})`,
     );
+  }
+  if (first && isAncestor(git, root, out(start), fork, label)) {
+    return {
+      base: fork,
+      label: `${label}, after the parent of ${first.slice(0, 12)}, which adds ${RULE}`,
+    };
   }
   return {
     base: out(start),

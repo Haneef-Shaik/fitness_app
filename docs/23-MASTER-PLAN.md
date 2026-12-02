@@ -300,10 +300,11 @@ the ledger.
      commit's parent, so files earlier commits touched are never demanded. The script takes its
      own path as the rule's, so renaming or moving it restarts the rule at that commit. When no
      commit adding it can be found, CI fails, and so does a local run whose `HEAD` holds it; only
-     before the script is committed do just uncommitted edits count. Merge `main` into a branch
-     only once `main` holds the rule; until then, rebase, or files changed only on `main` count
-     as touched. Locally, committed,
-     staged and unstaged edits all count, and an untracked file counts once it is added.
+     before the script is committed do just uncommitted edits count. The base only moves forward:
+     when that parent is already behind the fork point, as after merging a newer `main` into the
+     branch that adds the script, the fork point stays the base, so files changed only on `main`
+     never count as touched. Locally, committed, staged and unstaged edits all count, and an
+     untracked file counts once it is added.
      Touching a file means formatting all of it. Untouched files are never checked, so nothing
      is mass-formatted. Deleted paths, every other file type, `node_modules` paths and the
      generated `apps/mobile/src/data/database.types.ts` are not checked. A missing base, no Git,

@@ -204,6 +204,47 @@ R06-minimum-above-default-maximum [src/lib/i18n/format.ts] a requested minimum a
   ✕ raises the default maximum to a requested minimum, as Intl does (1 ms)
 ```
 
+## Run 4: the LanguageProvider mount and onboarding locale (`mutation/attempt-2-mount.json`, 4 mutations)
+
+`root-language.test.tsx` was written before the change. RED on `ec2731c`, before the mount and the
+onboarding fix (the third test is a control that passes either way):
+
+```
+✕ signs a Hindi device up in Hindi and keeps Hindi on the device (130 ms)
+    ✕ opens signed out in the language saved on the device, over the device language (1007 ms)
+    ✓ opens signed out in the device language when nothing is saved (3 ms)
+    Expected: "hi"
+    Received: "en"
+    Unable to find an element with text: Train. Eat.
+Tests:       2 failed, 1 passed, 3 total
+```
+
+GREEN on `647da88`. Mutations run on `647da88`:
+
+```
+S01-onboarding-sends-english [src/features/auth/OnboardingScreen.tsx] onboarding sends 'en' whatever the device language
+  exit=1 Tests:       1 failed, 2 passed, 3 total
+  ✕ signs a Hindi device up in Hindi and keeps Hindi on the device (132 ms)
+
+S02-provider-unmounted [src/app/_layout.tsx] LanguageProvider removed from the root layout
+  exit=1 Tests:       2 failed, 1 passed, 3 total
+  ✕ signs a Hindi device up in Hindi and keeps Hindi on the device (1145 ms)
+  ✕ opens signed out in the language saved on the device, over the device language (1007 ms)
+
+S03-provider-inside-member [src/app/_layout.tsx] LanguageProvider moved inside MemberProvider, so the signed-out screens and the profile load sit outside it
+  exit=1 Tests:       2 failed, 1 passed, 3 total
+  ✕ signs a Hindi device up in Hindi and keeps Hindi on the device (1103 ms)
+  ✕ opens signed out in the language saved on the device, over the device language (1009 ms)
+
+S04-store-ignores-saved [src/lib/i18n/language-store.ts] the saved device language is read but never applied
+  exit=1 Tests:       1 failed, 2 passed, 3 total
+  ✕ opens signed out in the language saved on the device, over the device language (1012 ms)
+```
+
+A first attempt at run 4 used malformed S02/S03 specs: S02 broke the file's syntax (`Tests: 0 total`)
+and S03 nested a second provider rather than moving it. Those results were discarded, the specs were
+corrected to the ones committed, and the run above is the corrected one.
+
 ## Totals
 
-36 mutations across the three runs; 36 killed, 0 survived.
+40 mutations across four runs; 40 killed, 0 survived.

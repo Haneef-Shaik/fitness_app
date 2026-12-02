@@ -184,9 +184,10 @@ grant, the own-row policy and the onboarding check from the migrations, and driv
 network faked. Local persistence in the shipping app is the encrypted member cache (`__profile`), which
 predates this goal and is now tested end to end, including an offline relaunch.
 
-The device copy (`language-store.ts`, `LanguageProvider`) is for screens before sign-in and is **not
-mounted**: the mount belongs to S3 (root layout) and must land with onboarding sending the device
-language, or a Hindi-device sign-up would save English on the device (review M5, D-G14-5).
+The device copy (`language-store.ts`, `LanguageProvider`) is for screens before sign-in. It is mounted
+in the root layout around `MemberProvider`, and onboarding sends `getCurrentLocale()`, so a Hindi-device
+sign-up saves Hindi (`root-language.test.tsx`; review M5 resolved under D-G14-5). The coordinator waived
+lane ownership of `_layout.tsx` and `OnboardingScreen.tsx` for this change.
 
 ### Contract request to MB-1 (S8)
 

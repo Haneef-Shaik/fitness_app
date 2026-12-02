@@ -1,8 +1,8 @@
 {
-  "source": "docs/evidence/QA-9/coverage-baseline.md, measured 26 October 2026 at 2a95726",
+  "source": "docs/evidence/QA-9/coverage-baseline.md, re-measured 3 December 2026 on main at 1235bf7 (attempt 2)",
   "mobile": {
     "collectCoverageFrom": ["src/**/*.{ts,tsx}", "!src/**/__tests__/**"],
-    "global": { "statements": 12.23, "branches": 10.57, "functions": 10.23, "lines": 18.67 }
+    "global": { "statements": 36.19, "branches": 31.17, "functions": 27.44, "lines": 49.96 }
   },
-  "domain": { "lines": 91.42, "branches": 86.90, "functions": 90.59 }
+  "domain": { "lines": 91.42, "branches": 87.22, "functions": 90.59 }
 }

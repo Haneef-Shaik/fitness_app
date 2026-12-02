@@ -31,6 +31,10 @@
 > - **Domain files no test loads** now fail the run instead of going uncounted (§1's "Node lists only
 >   the files a test loads").
 
+> **Attempt 2 update (3 December 2026).** §5 now holds the thresholds re-measured on `main` at
+> `1235bf7`. §3 and §4 below remain the phase-1 record. Mobile `src/` is now at **36.19 %**
+> statements over 2,448 statements, and domain branches rose to 273 / 313.
+
 **Headline.** All of mobile `src/` is at **12.23 % statements**. The old configuration measured only
 `src/theme` and `src/ui`, whose 103 statements stand at 73.78 %. That figure described 5 % of the code.
 The domain package is at **91.42–91.94 % lines**. Nothing is near QA-10's 80 % for mobile, and this
@@ -227,19 +231,28 @@ line flips, and which lines flip is not established. No per-line list was made i
 - **Branches** (41, from lcov `BRDA … 0`): `calculations.ts` 16, `cli/snapshot-contract.ts` 16,
   `finance.ts` 4, `contract.ts` 3, `dates.ts` 2.
 
-## 5. Proposed baseline thresholds (phase 1 proposal; enforced in phase 2, see ratchet-enforcement.md)
+## 5. Baseline thresholds (attempt 2: re-measured on current main, 3 December 2026)
 
-These are today's measured values. They are not the 80 % target, which belongs to QA-10.
+The phase-1 values (26 October 2026, at `2a95726`) were 12.23 / 10.57 / 10.23 / 18.67 for mobile and
+91.42 / 86.90 / 90.59 for domain. Attempt 2 re-measured them on `main` at `1235bf7`, after DS-3, PL-1,
+G14.app and QA-2 had added tests, and set every threshold at the new measured value. No value went
+down. These are still not the 80 % target, which belongs to QA-10.
 
-| Package | Metric | Proposed threshold | Why this exact value |
+**Method.** Local macOS (Darwin 27.2.0), Node v22.23.1, `pnpm install --frozen-lockfile`, worktree
+branch `plan/qa-9-ratchet-gates` after merging `main` at `1235bf7`; no source change to either package.
+Mobile: `npx jest --runInBand --ci --coverage --no-watchman` in `apps/mobile`, 2 runs, identical (19
+suites, 264 tests). Domain: `pnpm test` in `packages/domain`, 5 runs (all branches and functions counts
+identical; lines 533 to 537 of 583).
+
+| Package | Metric | Threshold | Why this exact value |
 |---|---|---|---|
-| Mobile (`coverageThreshold.global`) | statements | **12.23** | Jest fails when the floored percentage is below the threshold. Deterministic in 2 of 2 runs |
-| | branches | **10.57** | as above |
-| | functions | **10.23** | as above |
-| | lines | **18.67** | as above |
-| Domain (Node flags) | `--test-coverage-lines` | **91.42** | The lowest of 5 runs (533/583 = 91.4236…), so instrument noise cannot fail a correct change |
-| | `--test-coverage-branches` | **86.90** | 272/313 = 86.9009… ≥ 86.90 |
-| | `--test-coverage-functions` | **90.59** | 106/117 = 90.598…, which Node prints as 90.60. *Phase 2 checked this:* Node truncates each flag to a whole number (90.60 is enforced as 90), so `scripts/quality/exact-coverage-reporter.mjs` compares unrounded: 90.59 passes and 90.60 fails (M4b) |
+| Mobile (`coverageThreshold.global`) | statements | **36.19** | 886 / 2448 = 36.192…, reported floored to 2 decimals. Deterministic in 2 of 2 runs |
+| | branches | **31.17** | 553 / 1774 = 31.172… |
+| | functions | **27.44** | 255 / 929 = 27.448…, floored to 27.44 |
+| | lines | **49.96** | 664 / 1329 = 49.962… |
+| Domain (Node flags) | `--test-coverage-lines` | **91.42** | The lowest count seen (533 / 583 = 91.4236…); unchanged, since runs vary from 533 to 537 |
+| | `--test-coverage-branches` | **87.22** | 273 / 313 = 87.2204… in 5 of 5 runs (was 272 / 313 at 86.90) |
+| | `--test-coverage-functions` | **90.59** | 106 / 117 = 90.598…, unchanged; `exact-coverage-reporter.mjs` compares unrounded |
 
 The ratchet as built (where thresholds live, the guard that fails when one is lowered, and the
 mutation checks) is in [ratchet-enforcement.md](ratchet-enforcement.md).

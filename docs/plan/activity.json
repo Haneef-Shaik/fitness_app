@@ -665,5 +665,17 @@
     "by": "session:S4",
     "at": "2026-12-02T18:04:40.369Z",
     "id": "a-1796234680369-yeratp"
+  },
+  {
+    "kind": "update",
+    "goal": "QA-2",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S7",
+    "ref": "plan/qa-2-docs-reconcile",
+    "note": "attempt 2 implemented; independent verification running",
+    "by": "session:S7",
+    "at": "2026-12-02T18:28:33.848Z",
+    "id": "a-1796236113848-2ktn6p"
   }
 ]

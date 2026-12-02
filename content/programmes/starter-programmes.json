@@ -46,7 +46,7 @@
           ]
         },
         {
-          "slug": "day-3", "name": "Full body 3", "notes": "Start with five minutes of easy movement, then do one or two light sets of the first exercise. If an exercise hurts, stop it and skip it for today. Hold the side plank for up to 30 seconds on each side; shorter holds are fine at first.", "weekdays": [5], "hi": "G14.hi",
+          "slug": "day-3", "name": "Full body 3", "notes": "Start with five minutes of easy movement, then do one or two light sets of the first exercise. If an exercise hurts, stop it and skip it for today. Hold the side plank for up to 30 seconds on each side; shorter holds, or a side plank with your knees bent, are fine at first.", "weekdays": [5], "hi": "G14.hi",
           "items": [
             { "exercise": "dumbbell-reverse-lunge", "sets": 3, "repsMin": 8, "repsMax": 12, "restSeconds": 90 },
             { "exercise": "machine-chest-press", "sets": 3, "repsMin": 8, "repsMax": 12, "restSeconds": 90 },
@@ -82,7 +82,7 @@
       },
       "days": [
         {
-          "slug": "day-1", "name": "Upper 1", "notes": "Start with five minutes of easy movement, then do one or two light sets of the first exercise. If an exercise hurts, stop it and skip it for today.", "weekdays": [1], "hi": "G14.hi",
+          "slug": "day-1", "name": "Upper 1", "notes": "Start with five minutes of easy movement, then do one or two light sets of the first exercise. If an exercise hurts, stop it and skip it for today. Choose a load that leaves one or two good repetitions in reserve; if the next weight up is too big a jump, add a repetition or a set first.", "weekdays": [1], "hi": "G14.hi",
           "items": [
             { "exercise": "barbell-bench-press", "sets": 4, "repsMin": 6, "repsMax": 10, "restSeconds": 150 },
             { "exercise": "dumbbell-chest-supported-row", "sets": 4, "repsMin": 8, "repsMax": 12, "restSeconds": 120 },
@@ -93,7 +93,7 @@
           ]
         },
         {
-          "slug": "day-2", "name": "Lower 1", "notes": "Start with five minutes of easy movement, then do one or two light sets of the first exercise. If an exercise hurts, stop it and skip it for today.", "weekdays": [2], "hi": "G14.hi",
+          "slug": "day-2", "name": "Lower 1", "notes": "Start with five minutes of easy movement, then do one or two light sets of the first exercise. If an exercise hurts, stop it and skip it for today. Choose a load that leaves one or two good repetitions in reserve; if the next weight up is too big a jump, add a repetition or a set first. On the hanging knee raise, add repetitions or lower your legs more slowly instead of adding load.", "weekdays": [2], "hi": "G14.hi",
           "items": [
             { "exercise": "barbell-back-squat", "sets": 4, "repsMin": 6, "repsMax": 10, "restSeconds": 180 },
             { "exercise": "barbell-romanian-deadlift", "sets": 3, "repsMin": 8, "repsMax": 10, "restSeconds": 150 },
@@ -104,7 +104,7 @@
           ]
         },
         {
-          "slug": "day-3", "name": "Upper 2", "notes": "Start with five minutes of easy movement, then do one or two light sets of the first exercise. If an exercise hurts, stop it and skip it for today.", "weekdays": [4], "hi": "G14.hi",
+          "slug": "day-3", "name": "Upper 2", "notes": "Start with five minutes of easy movement, then do one or two light sets of the first exercise. If an exercise hurts, stop it and skip it for today. Choose a load that leaves one or two good repetitions in reserve; if the next weight up is too big a jump, add a repetition or a set first.", "weekdays": [4], "hi": "G14.hi",
           "items": [
             { "exercise": "dumbbell-incline-bench-press", "sets": 4, "repsMin": 8, "repsMax": 12, "restSeconds": 120 },
             { "exercise": "cable-seated-row", "sets": 3, "repsMin": 8, "repsMax": 12, "restSeconds": 120 },
@@ -116,7 +116,7 @@
           ]
         },
         {
-          "slug": "day-4", "name": "Lower 2", "notes": "Start with five minutes of easy movement, then do one or two light sets of the first exercise. If an exercise hurts, stop it and skip it for today.", "weekdays": [5], "hi": "G14.hi",
+          "slug": "day-4", "name": "Lower 2", "notes": "Start with five minutes of easy movement, then do one or two light sets of the first exercise. If an exercise hurts, stop it and skip it for today. Choose a load that leaves one or two good repetitions in reserve; if the next weight up is too big a jump, add a repetition or a set first.", "weekdays": [5], "hi": "G14.hi",
           "items": [
             { "exercise": "barbell-deadlift", "sets": 3, "repsMin": 5, "repsMax": 8, "restSeconds": 180 },
             { "exercise": "dumbbell-bulgarian-split-squat", "sets": 3, "repsMin": 8, "repsMax": 12, "restSeconds": 120 },
@@ -173,7 +173,7 @@
           ]
         },
         {
-          "slug": "day-3", "name": "Home 3", "notes": "Start with five minutes of easy movement, then do one or two light sets of the first exercise. If an exercise hurts, stop it and skip it for today. Hold the side plank for up to 30 seconds on each side; shorter holds are fine at first.", "weekdays": [6], "hi": "G14.hi",
+          "slug": "day-3", "name": "Home 3", "notes": "Start with five minutes of easy movement, then do one or two light sets of the first exercise. If an exercise hurts, stop it and skip it for today. Hold the side plank for up to 30 seconds on each side; shorter holds, or a side plank with your knees bent, are fine at first.", "weekdays": [6], "hi": "G14.hi",
           "items": [
             { "exercise": "reverse-lunge", "sets": 3, "repsMin": 8, "repsMax": 12, "restSeconds": 90 },
             { "exercise": "dumbbell-single-arm-shoulder-press", "sets": 3, "repsMin": 8, "repsMax": 12, "restSeconds": 60 },

@@ -80,3 +80,32 @@ the belt at a slow pace, then step onto it while holding the handrails."
 
 All of F1–F17 have a disposition above. None is left open in CT-1. The qualified human review (OW-13) may
 still file corrections against CT-1.
+
+## Confirmation pass of content 2026-12-02.1 (same day)
+
+| Field | Value |
+|---|---|
+| Reviewer | Claude content reviewer, independent sub-agent, under AUTH-01 (a second fresh sub-agent, id `a3d13acb0c25896e2`) |
+| Date | 2026-12-02 |
+| Input | The shipped `starter-programmes.json`, every referenced exercise record and `treadmill-walk`. It also had the F1–F17 and L9 finding texts, but not the dispositions above. It did not read `docs/` or `scripts/`, and it made no edits |
+| Asked | Is each earlier finding resolved in the shipped text? Is there anything new at high or medium severity? The four newly prescribed exercises were checked in particular |
+| Verdict | **No new high or medium findings.** Resolved: F2–F5, F7–F12, F14, F16, L9. Partly resolved: F1, F6, F13, F15, F17 |
+
+The reviewer was again a technical content reviewer, not a qualified coach or clinician.
+
+### Dispositions of the partly resolved findings and the new lows
+
+These changes are in the same content version, `2026-12-02.1`. None of these records has been seeded.
+
+| Item | Remaining point | Disposition |
+|---|---|---|
+| F1 | Back squat: no grip cue, and no hook height or lift-off | **Fixed.** "Set the hooks at mid-chest height and the catch pins just below the lowest point of your squat. Grip the bar just outside your shoulders, set it across your upper back and stand up to lift it off the hooks, then step back…" |
+| F6 | Upper/lower: the hanging knee raise only gets "add load" | **Fixed.** Lower 1's notes add "On the hanging knee raise, add repetitions or lower your legs more slowly instead of adding load." |
+| F13 | Upper/lower chest volume still at the low end (8 sets a week) | **Left as is.** It is low severity and defensible for a pull-biased intermediate plan. Recorded for OW-13 |
+| F15 | Side plank: shorter holds only, no easier version | **Fixed.** "…shorter holds, or a side plank with your knees bent, are fine at first." Whether one set means each side is MB-2's per-side semantics (review M2) |
+| F17 | Upper/lower: no guidance on load choice or on jumps that are too big | **Fixed.** Every upper/lower day's notes add "Choose a load that leaves one or two good repetitions in reserve; if the next weight up is too big a jump, add a repetition or a set first." The description is near its 600-character limit, so this went into the notes |
+| Low 1 | No cue for getting into position on incline press, lying triceps extension and chest-supported row | **Partly fixed.** The lying triceps extension now starts seated with the dumbbells on the thighs. The other two are listed for OW-13 |
+| Low 2 | Lying triceps extension has no "upper arms still" cue and no "slowly" | **Fixed.** "Keeping your upper arms still, bend your elbows to lower the weights slowly beside your head." |
+| Low 3 | Per-side logging cues are inconsistent | **Left as is.** This is review L2 / MB-2 (persist `repsPerSide` and show the cue in the logger) |
+| Low 4 | The incline push-up never names its harder version | **Left as is.** It is polish. Listed for OW-13 |
+| Low 5 | Barbell bench catch-arm height could be read as standing height; cable overhead extension gives no pulley height | **Bench fixed:** "just below your chest as you lie on the bench". The cable pulley height is listed for OW-13 |

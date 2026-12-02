@@ -52,8 +52,8 @@ function roundedDigits(value: number, digits: number): { integer: string; fracti
 
 export function formatNumber(value: number, options: NumberOptions = {}, locale: Locale = getCurrentLocale()): string {
   if (!Number.isFinite(value)) throw new RangeError('Only finite numbers can be shown');
-  const maximum = checkDigits(options.maximumFractionDigits ?? DEFAULT_FRACTION_DIGITS, 'maximumFractionDigits');
   const minimum = checkDigits(options.minimumFractionDigits ?? 0, 'minimumFractionDigits');
+  const maximum = checkDigits(options.maximumFractionDigits ?? Math.max(minimum, DEFAULT_FRACTION_DIGITS), 'maximumFractionDigits');
   if (minimum > maximum) throw new RangeError('minimumFractionDigits cannot exceed maximumFractionDigits');
   const symbols = NUMBER_SYMBOLS[locale];
   const { integer, fraction } = roundedDigits(value, maximum);
@@ -185,16 +185,17 @@ export function labelWithUnit(label: string, unit: MeasureUnit, locale: Locale =
 
 /**
  * Only the number of a measure, at the unit's PRD §4.2 precision, for layouts that draw the number
- * and the unit (unitLabel) in different type styles. null or undefined shows a dash, never zero.
+ * and the unit (unitLabel) in different type styles. A missing or non-finite value shows a dash,
+ * never zero or NaN, so one bad stored value cannot take a screen down.
  */
 export function formatMeasureNumber(value: number | null | undefined, unit: MeasureUnit, locale: Locale = getCurrentLocale()): string {
-  if (value === null || value === undefined) return MISSING;
+  if (value === null || value === undefined || !Number.isFinite(value)) return MISSING;
   return formatNumber(value, { maximumFractionDigits: UNIT_DIGITS[unit] }, locale);
 }
 
 /** A value already in `unit`. null or undefined shows a dash, never zero (PRD §4.2). */
 export function formatMeasure(value: number | null | undefined, unit: MeasureUnit, locale: Locale = getCurrentLocale()): string {
-  if (value === null || value === undefined) return MISSING;
+  if (value === null || value === undefined || !Number.isFinite(value)) return MISSING;
   return withUnit(formatMeasureNumber(value, unit, locale), unit, locale);
 }
 

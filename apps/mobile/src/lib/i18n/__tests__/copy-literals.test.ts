@@ -84,17 +84,17 @@ const fs = jest.requireActual<{
   readFileSync(path: string, encoding: 'utf8'): string;
 }>('fs');
 
-/** Source directories found by walking src/ here, independently of the scanner's own walk. */
-function sourceDirectoriesOnDisk(): string[] {
-  const found = new Set<string>();
+/** Every .ts/.tsx file under src/ outside __tests__, found here independently of the scanner's own walk. */
+function sourceFilesOnDisk(): string[] {
+  const found: string[] = [];
   const walk = (relative: string) => {
     for (const entry of fs.readdirSync(`${scan.appRoot}/${relative}`, { withFileTypes: true })) {
       if (entry.isDirectory()) { if (entry.name !== '__tests__') walk(`${relative}/${entry.name}`); }
-      else if (/\.tsx?$/.test(entry.name)) found.add(relative);
+      else if (/\.tsx?$/.test(entry.name)) found.push(`${relative}/${entry.name}`);
     }
   };
   walk('src');
-  return [...found].sort();
+  return found.sort();
 }
 
 function screenDirectories(): string[] {
@@ -156,7 +156,7 @@ describe('user-facing literal rules', () => {
 });
 
 // Review finding M3 (27 Oct): literals reached through a same-file const or a display-call object.
-// Planted regressions and translation-safe controls. UNRUN.
+// Planted regressions and translation-safe controls.
 describe('same-file constants and display objects', () => {
   it('follows a same-file const to the literal it holds, but not keys, conditions or other fields', () => {
     const found = scan.scanSource('src/features/x/X.tsx', [
@@ -284,7 +284,8 @@ describe('the app source tree', () => {
     ]) expect(directories).toContain(directory);
     expect(screenDirectories()).toEqual(expect.arrayContaining(['src/app/gym/[gymId]/(tabs)', 'src/features/training', 'src/data']));
     expect(files.filter((file) => file.includes('__tests__'))).toEqual([]);
-    expect(directories.sort()).toEqual(sourceDirectoriesOnDisk());
+    expect([...files].sort()).toEqual(sourceFilesOnDisk());
+    expect([...directories].sort()).toEqual([...new Set(sourceFilesOnDisk().map(directoryOf))].sort());
   });
 
   it('is the guard docs/23 §9 names for the rule that every string on a screen goes through the catalog', () => {
@@ -328,7 +329,7 @@ describe('the app source tree', () => {
   });
 
   // M3 on a real screen: a planted const, alert button and screen title fail; a planted module const
-  // that the screen's own useState `error` shadows does not. UNRUN.
+  // that the screen's own useState `error` shadows does not.
   it('fails a real screen on a planted const, alert button or screen title, but not on a shadowed module const', () => {
     const file = 'src/features/today/TodayScreen.tsx';
     const source = scan.readSource(scan.appRoot, file);
@@ -359,7 +360,7 @@ describe('the app source tree', () => {
   });
 });
 
-// Review finding M4 (27 Oct): the baseline may only lose entries of the pinned original 13. UNRUN.
+// Review finding M4 (27 Oct): the baseline may only lose entries of the pinned original 13.
 describe('the shrink-only baseline', () => {
   it('holds only entries from the pinned original 13, for known owners, outside migrated screens', () => {
     expect(ORIGINAL_BASELINE).toHaveLength(13);

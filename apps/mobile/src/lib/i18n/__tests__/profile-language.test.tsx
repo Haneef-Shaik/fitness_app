@@ -14,7 +14,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { Text } from 'react-native';
 import type { Database } from '@/data/database.types';
 import { MemberProvider } from '@/data/MemberProvider';
-import { type LocalCache, type MemberData, type Profile } from '@/data/types';
+import { emptyMemberData, type LocalCache, type MemberData, type Profile } from '@/data/types';
 import type { Operation } from '@fitlog/domain';
 import { ProfileScreen } from '@/features/settings/ProfileScreen';
 import { createLanguageStore, getCurrentLocale, languageStorageKey, LANGUAGE_NAMES, setCurrentLocale, SUPPORTED_LOCALES, t } from '..';
@@ -101,8 +101,8 @@ function memoryCache(): LocalCache & { saved(): { data: MemberData; operations: 
   };
 }
 
-function memoryStorage() {
-  let value: string | null = null;
+function memoryStorage(initial: string | null = null) {
+  let value: string | null = initial;
   return { getItem: jest.fn(async () => value), setItem: jest.fn(async (_key: string, next: string) => { value = next; }) };
 }
 
@@ -112,9 +112,13 @@ async function launch(element: React.ReactElement) {
   const themeStore = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
   await themeStore.hydrate();
   const result = render(<ThemeProvider store={themeStore}><MemberProvider>{element}</MemberProvider></ThemeProvider>);
-  // Let the session, profile and cache reads settle inside act, as the app would before first use.
-  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+  await settle();
   return result;
+}
+
+/** Lets pending reads, writes and state updates finish inside act. */
+async function settle() {
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
 }
 
 beforeEach(() => {
@@ -152,74 +156,101 @@ describe('the profile contract for the language preference', () => {
   });
 });
 
-describe('a language chosen on the profile screen', () => {
-  it('is written through the profile contract and kept on the device, then restored offline after a relaunch', async () => {
-    mockBackend.loadProfile.mockResolvedValue(accountProfile);
-    const deviceStorage = memoryStorage();
-    const deviceStore = createLanguageStore(deviceStorage);
-    const stopDevice = deviceStore.start();
-    await deviceStore.hydrate();
+const savedCache = () => (mockBackend.cache as ReturnType<typeof memoryCache>).saved();
 
-    const first = await launch(<ProfileScreen />);
-    await screen.findByText(LANGUAGE_NAMES.hi);
-    expect(getCurrentLocale()).toBe('en');
-    fireEvent.press(screen.getByText(LANGUAGE_NAMES.hi));
+/** Chooses Hindi on the real profile screen and saves. */
+async function chooseHindiOnProfileScreen() {
+  await screen.findByText(LANGUAGE_NAMES.hi);
+  fireEvent.press(screen.getByText(LANGUAGE_NAMES.hi));
+  await act(async () => {
     fireEvent.press(screen.getByText(t('save', 'en')));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+describe('the language preference in the shipping app (profile contract and encrypted member cache)', () => {
+  it('is written through the profile contract, applied, and kept in the member cache on the device', async () => {
+    mockBackend.loadProfile.mockResolvedValue(accountProfile);
+    await launch(<ProfileScreen />);
+    expect(getCurrentLocale()).toBe('en');
+    await chooseHindiOnProfileScreen();
     await waitFor(() => expect(mockBackend.writes).toHaveLength(1));
-
-    // Through the profile contract: one own-row update of profiles carrying the language.
-    const [write] = mockBackend.writes;
-    expect(write).toMatchObject({ table: 'profiles', column: 'id', value: owner, patch: { locale: 'hi' } });
-    // Applied now, saved in the member cache, and saved on the device for before sign-in.
+    // One own-row update of profiles carrying the language column.
+    expect(mockBackend.writes[0]).toMatchObject({ table: 'profiles', column: 'id', value: owner, patch: { locale: 'hi' } });
     await waitFor(() => expect(getCurrentLocale()).toBe('hi'));
-    await deviceStore.settled();
-    expect(deviceStorage.setItem).toHaveBeenLastCalledWith(languageStorageKey, 'hi');
-    await waitFor(() => expect((mockBackend.cache as ReturnType<typeof memoryCache>).saved()?.drafts.__profile).toMatchObject({ locale: 'hi' }));
-    first.unmount();
-    stopDevice();
+    await waitFor(() => expect(savedCache()?.drafts.__profile).toMatchObject({ id: owner, locale: 'hi' }));
+    await settle();
+  });
 
-    // Relaunch with no network: the cached account profile brings the language back.
-    setCurrentLocale(undefined);
+  it('comes back from the member cache after a relaunch with no network', async () => {
+    await mockBackend.cache?.write(emptyMemberData(), [], { __profile: { ...accountProfile, locale: 'hi' } });
     mockBackend.loadProfile.mockRejectedValue(new Error('Network request failed'));
     await launch(<SaveLabel />);
     expect(await screen.findByText(t('save', 'hi'))).toBeTruthy();
     expect(getCurrentLocale()).toBe('hi');
-
-    // Relaunch signed out: the device copy alone restores it.
-    setCurrentLocale(undefined);
-    await act(async () => { await createLanguageStore(deviceStorage).hydrate(); });
-    expect(getCurrentLocale()).toBe('hi');
   });
 
-  it('applies the account language when the profile loads, so the account is the source of truth', async () => {
+  it('applies the account language when the profile loads online, over the cached copy', async () => {
+    await mockBackend.cache?.write(emptyMemberData(), [], { __profile: { ...accountProfile, locale: 'en' } });
     mockBackend.loadProfile.mockResolvedValue({ ...accountProfile, locale: 'hi' });
-    const deviceStorage = memoryStorage();
-    const deviceStore = createLanguageStore(deviceStorage);
-    const stopDevice = deviceStore.start();
     await launch(<SaveLabel />);
     expect(await screen.findByText(t('save', 'hi'))).toBeTruthy();
-    await deviceStore.settled();
-    expect(deviceStorage.setItem).toHaveBeenLastCalledWith(languageStorageKey, 'hi');
-    stopDevice();
+    expect(savedCache()?.drafts.__profile).toMatchObject({ locale: 'hi' });
   });
 
   it('keeps the old language everywhere when the profile write fails', async () => {
     mockBackend.loadProfile.mockResolvedValue(accountProfile);
     mockBackend.failWrite = true;
+    await launch(<ProfileScreen />);
+    await chooseHindiOnProfileScreen();
+    expect(await screen.findByText('Network request failed')).toBeTruthy();
+    expect(getCurrentLocale()).toBe('en');
+    expect(savedCache()?.drafts.__profile).toMatchObject({ locale: 'en' });
+    await settle();
+  });
+});
+
+/**
+ * The device copy for signed-out screens (language-store.ts). LanguageProvider is NOT mounted in the app
+ * yet: the root layout belongs to S3 and the mount waits on onboarding sending the device language
+ * (handoff, requests). These tests start the store as the mounted provider would, around MemberProvider.
+ */
+describe('the device language copy, once LanguageProvider is mounted (S3 request)', () => {
+  it('mirrors the language saved on the profile screen and restores it signed out', async () => {
+    mockBackend.loadProfile.mockResolvedValue(accountProfile);
     const deviceStorage = memoryStorage();
     const deviceStore = createLanguageStore(deviceStorage);
     const stopDevice = deviceStore.start();
-    await launch(<ProfileScreen />);
-    await screen.findByText(LANGUAGE_NAMES.hi);
-    await deviceStore.settled();
-    deviceStorage.setItem.mockClear();
-    fireEvent.press(screen.getByText(LANGUAGE_NAMES.hi));
-    fireEvent.press(screen.getByText(t('save', 'en')));
-    expect(await screen.findByText('Network request failed')).toBeTruthy();
-    expect(getCurrentLocale()).toBe('en');
-    await deviceStore.settled();
-    expect(deviceStorage.setItem).not.toHaveBeenCalled();
-    expect((mockBackend.cache as ReturnType<typeof memoryCache>).saved()?.drafts.__profile).toMatchObject({ locale: 'en' });
-    stopDevice();
+    try {
+      await deviceStore.hydrate();
+      await launch(<ProfileScreen />);
+      await chooseHindiOnProfileScreen();
+      await waitFor(() => expect(getCurrentLocale()).toBe('hi'));
+      await deviceStore.settled();
+      expect(deviceStorage.setItem).toHaveBeenLastCalledWith(languageStorageKey, 'hi');
+      await settle();
+    } finally {
+      stopDevice();
+    }
+    setCurrentLocale(undefined);
+    await act(async () => { await createLanguageStore(deviceStorage).hydrate(); });
+    expect(getCurrentLocale()).toBe('hi');
+  });
+
+  it('lets the account language override an older device choice (D-G14-5)', async () => {
+    mockBackend.loadProfile.mockResolvedValue(accountProfile);
+    const deviceStorage = memoryStorage('hi');
+    const deviceStore = createLanguageStore(deviceStorage);
+    const stopDevice = deviceStore.start();
+    try {
+      await deviceStore.hydrate();
+      expect(getCurrentLocale()).toBe('hi');
+      await launch(<SaveLabel />);
+      expect(await screen.findByText(t('save', 'en'))).toBeTruthy();
+      await deviceStore.settled();
+      expect(deviceStorage.setItem).toHaveBeenLastCalledWith(languageStorageKey, 'en');
+    } finally {
+      stopDevice();
+    }
   });
 });

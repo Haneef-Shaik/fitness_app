@@ -213,8 +213,9 @@ the ledger.
    screen goes through the catalog, including on a screen you only touch: copy through `t()` or
    `tf()`, and numbers, money, dates, plurals and units through the `lib/i18n` formatters. The literal
    scan (`apps/mobile/scripts/copy-literal-scan.cjs`, run by `pnpm check` through
-   `src/lib/i18n/__tests__/copy-literals.test.ts`) enforces it. Its baseline of older literals in
-   other lanes' screens can only shrink.
+   `src/lib/i18n/__tests__/copy-literals.test.ts`) fails when literal text reaches a screen; its
+   baseline of older literals in other lanes' screens can only shrink. It does not detect a number or
+   date formatted outside the formatters (`toFixed`, `toLocaleString`, `Intl`), so review checks that.
 5. **Contract first (SP3).** A backend goal merges its migrations, commands and contract before the
    screens that use them start. Regenerate `database.types.ts` from the migrations.
 6. **Product invariants.** These hold in every goal:

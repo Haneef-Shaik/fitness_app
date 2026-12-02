@@ -1,5 +1,5 @@
 import {
-  CM_PER_INCH, KG_PER_LB, formatCount, formatDate, formatDateTime, formatLength, formatMeasure, formatMoney,
+  CM_PER_INCH, KG_PER_LB, formatCount, formatDate, formatDateTime, formatLength, formatMeasure, formatMeasureNumber, formatMoney,
   formatNumber, formatTime, formatWeight, labelWithUnit, pluralCategory, setCurrentLocale, unitLabel, weekdayName, withUnit,
 } from '..';
 
@@ -40,6 +40,11 @@ describe('numbers in en-IN and hi-IN', () => {
     expect(() => formatNumber(Number.POSITIVE_INFINITY, {}, 'en')).toThrow(RangeError);
     expect(() => formatNumber(1, { maximumFractionDigits: 7 }, 'en')).toThrow(RangeError);
     expect(() => formatNumber(1, { minimumFractionDigits: 3, maximumFractionDigits: 2 }, 'en')).toThrow(RangeError);
+  });
+
+  it('raises the default maximum to a requested minimum, as Intl does', () => {
+    expect(formatNumber(1.5, { minimumFractionDigits: 3 }, 'en')).toBe('1.500');
+    expect(formatNumber(1.23456, { minimumFractionDigits: 3 }, 'hi')).toBe('1.235');
   });
 
   it('uses the current language when none is passed', () => {
@@ -155,6 +160,14 @@ describe('plurals', () => {
 });
 
 describe('units', () => {
+  it('shows a dash, never a crash or NaN, for a measure that is missing or not a finite number', () => {
+    for (const value of [null, undefined, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(formatMeasure(value, 'kg', 'en')).toBe('—');
+      expect(formatMeasureNumber(value, 'kg', 'hi')).toBe('—');
+    }
+    expect(formatMeasureNumber(82.456, 'kg', 'en')).toBe('82.46');
+  });
+
   it('formats canonical measures with the PRD §4.2 display precision', () => {
     expect(formatMeasure(82.5, 'kg', 'en')).toBe('82.5 kg');
     expect(formatMeasure(102.456, 'kg', 'en')).toBe('102.46 kg');

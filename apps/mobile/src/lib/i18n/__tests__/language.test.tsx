@@ -86,6 +86,40 @@ describe('language preference stored on the device', () => {
     expect(store.getSnapshot()).toEqual({ saved: 'hi', hydrated: true, error: null });
   });
 
+  it('keeps a profile language applied elsewhere while the device value is still being read', async () => {
+    const read = deferred<string | null>();
+    const storage = { getItem: jest.fn(() => read.promise), setItem: jest.fn(async (_key: string, _value: string) => {}) };
+    const store = createLanguageStore(storage);
+    const stop = store.start();
+    try {
+      const hydration = store.hydrate();
+      setCurrentLocale('hi');
+      read.resolve('en');
+      await hydration;
+      await store.settled();
+      expect(getCurrentLocale()).toBe('hi');
+      expect(store.getSnapshot()).toEqual({ saved: 'hi', hydrated: true, error: null });
+      expect(storage.setItem.mock.calls.map(([, value]) => value)).toEqual(['hi']);
+    } finally {
+      stop();
+    }
+  });
+
+  it('opens in Hindi on a Hindi device when nothing has been chosen (PRD §5.3)', () => {
+    const device = jest.spyOn(Intl, 'DateTimeFormat').mockImplementation(
+      (() => ({ resolvedOptions: () => ({ locale: 'hi-IN' }) })) as unknown as typeof Intl.DateTimeFormat,
+    );
+    try {
+      jest.isolateModules(() => {
+        const fresh = jest.requireActual<typeof import('../locale') & typeof import('../translate')>('..');
+        expect(fresh.getCurrentLocale()).toBe('hi');
+        expect(fresh.t('save')).toBe(t('save', 'hi'));
+      });
+    } finally {
+      device.mockRestore();
+    }
+  });
+
   it('writes choices in order so the last one wins', async () => {
     const storage = memoryStorage();
     const store = createLanguageStore(storage);

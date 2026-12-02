@@ -66,12 +66,12 @@
       "at": "2026-10-26T03:49:26.192Z"
     },
     "MB-1": {
-      "status": "claimed",
+      "status": "in review",
       "who": "S8",
-      "ref": "orchestrator",
-      "note": "attempt 2 (Claude coordinator session, 2 Dec 2026)",
+      "ref": "plan/mb-1-identity",
+      "note": "attempt 2 implemented; independent verification running",
       "by": "session:S8",
-      "at": "2026-12-02T18:03:16.205Z"
+      "at": "2026-12-02T19:22:08.158Z"
     },
     "QA-9": {
       "status": "claimed",
@@ -90,12 +90,12 @@
       "at": "2026-12-02T18:41:44.143Z"
     },
     "DS-1": {
-      "status": "claimed",
+      "status": "in review",
       "who": "S3",
-      "ref": "orchestrator",
-      "note": "attempt 2 (Claude coordinator session, 2 Dec 2026)",
+      "ref": "plan/ds-1-colour-tokens",
+      "note": "attempt 2 implemented; independent verification running",
       "by": "session:S3",
-      "at": "2026-12-02T18:03:16.018Z"
+      "at": "2026-12-02T19:20:31.421Z"
     },
     "DS-2": {
       "status": "claimed",

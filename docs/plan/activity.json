@@ -749,5 +749,29 @@
     "by": "session:integrator",
     "at": "2026-12-02T18:57:47.356Z",
     "id": "a-1796237867356-j48w7t"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-1",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S3",
+    "ref": "plan/ds-1-colour-tokens",
+    "note": "attempt 2 implemented; independent verification running",
+    "by": "session:S3",
+    "at": "2026-12-02T19:20:31.421Z",
+    "id": "a-1796239231421-6z75kj"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-1",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S8",
+    "ref": "plan/mb-1-identity",
+    "note": "attempt 2 implemented; independent verification running",
+    "by": "session:S8",
+    "at": "2026-12-02T19:22:08.158Z",
+    "id": "a-1796239328158-d7uvd4"
   }
 ]

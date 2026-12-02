@@ -88,6 +88,27 @@ function mapScale<T>(scale: Scale, toValue: (token: TypeToken) => T): ByVariant<
   return { ...named, ...aliased } as ByVariant<T>;
 }
 
+/** The script a run of text is set in: Latin words and figures, or Hindi words. */
+export type TextScript = 'latin' | 'devanagari';
+
+/** The theme's typography, as `createTheme` exposes it. */
+export interface ThemeTypography {
+  readonly typography: ByVariant<TextStyleToken>;
+  readonly devanagariTypography: ByVariant<TextStyleToken>;
+  readonly maxFontSizeMultiplier: ByVariant<number>;
+}
+
+/**
+ * The style and text-scaling cap for a variant in a script. Text components use this, so Hindi gets
+ * its own line box and every variant its cap; figures stay in the figure face in either script.
+ */
+export function textStyleFor(theme: ThemeTypography, variant: TypeVariant, script: TextScript) {
+  return {
+    style: script === 'devanagari' ? theme.devanagariTypography[variant] : theme.typography[variant],
+    maxFontSizeMultiplier: theme.maxFontSizeMultiplier[variant],
+  } as const;
+}
+
 /** Every variant, by name, for Latin and Hindi text, with its text-scaling cap. */
 export function createTypography(platform: ThemePlatform) {
   const scale = scaleFor(platform);

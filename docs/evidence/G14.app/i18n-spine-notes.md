@@ -2,10 +2,10 @@
 
 Attempt 1, 27 October 2026. Worktree branch `codex/fitlog-g14-i18n`, base `c8a5d57`.
 
-**Proof status.** Everything here comes from reading the source and writing code. The Bash tool was
-denied for the whole session and `node_modules` is not installed in the worktree. No test, type check,
-lint or export ran, so this note contains **no runtime proof**. The commands that turn it into proof
-are at the end.
+**Proof status (attempt 2, 2 December 2026).** Attempt 1 had no shell, so everything it wrote was
+unrun. Attempt 2 ran it all: the i18n suites, `pnpm check`, the native JS export and 36 mutation checks
+(all killed, `mutation-checks.md`). Where attempt 1's text below predicts a result, the attempt-2 runs
+are the evidence. §3's conclusion is superseded as stated there.
 
 ## 1. What the spine provides (`apps/mobile/src/lib/i18n/`)
 
@@ -174,11 +174,19 @@ reading, not a run.
 | Device | Only the signed-in, profile-scoped cache draft `__profile`. Nothing before sign-in | `apps/mobile/src/data/MemberProvider.tsx:55` |
 | Contract | AR-1 record §5: "Identity and profile ... get and update profile and preferences" is **Partial, owner MB-1**. Profile updates carry no revision (§4.7). `packages/domain` has no locale schema | `docs/architecture/003-architecture-freeze.md:770, 1005` |
 
-**Conclusion.** No frozen profile-preferences contract exists yet, so G14.app did not build against
-one. The device side is implemented: `LanguageProvider` saves every `setCurrentLocale` call, which
-MemberProvider makes on profile load and ProfileScreen makes on save. That gives local persistence
-without touching `src/data` or the profile screen. The profile-contract half of box 3 stays unproved
-until MB-1 publishes the contract (SP3).
+**Conclusion (attempt 2, superseding attempt 1's).** The profile contract for the language exists on
+`main` as AR-1 froze it: a direct, own-row column update of `profiles.locale`, constrained to
+`en`/`hi`, plus `complete_onboarding(p_locale)`. It is "Partial" only because MB-1 has not yet added the
+versioned envelope, revision and load-time validation below. G14.app therefore wires to it rather than
+around it: `src/lib/i18n/__tests__/profile-language.test.tsx` reads the column constraint, the update
+grant, the own-row policy and the onboarding check from the migrations, and drives the shipping path
+(MemberProvider, ProfileScreen, the member store and its cache) over that contract with only the
+network faked. Local persistence in the shipping app is the encrypted member cache (`__profile`), which
+predates this goal and is now tested end to end, including an offline relaunch.
+
+The device copy (`language-store.ts`, `LanguageProvider`) is for screens before sign-in and is **not
+mounted**: the mount belongs to S3 (root layout) and must land with onboarding sending the device
+language, or a Hindi-device sign-up would save English on the device (review M5, D-G14-5).
 
 ### Contract request to MB-1 (S8)
 

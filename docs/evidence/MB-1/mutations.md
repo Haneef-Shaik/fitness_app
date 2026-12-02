@@ -21,6 +21,11 @@ guards SQL 41, AC16 SQL.
 
 | Guard | Broken how | Killed by (failing check) |
 |---|---|---|
+| Adult on the member's local date (`activate_member`) | `interval '18 years'` → `interval '17 years 364 days'` | onboarding: `a date of birth 18 years before today in Kiritimati is still under 18 in Pago Pago`, `one day short of 18 in the member's own zone is refused`, `the legacy onboarding RPC refuses under-18 too` (+1) |
+| Current privacy version required (`activate_member`) | `or p_privacy is distinct from private.current_notice('privacy')` removed | onboarding: `a notice version that is not the current one is refused` (+6) |
+| Current notices required on the v1 path (`activate_member`) | `if p_strict and` → `if false and` | onboarding: `a notice version that is not the current one is refused` (+6) |
+| Both acceptances recorded (`activate_member`) | terms row removed from the consent insert | onboarding: `the accepted notice versions are recorded on the profile and as consent events` (+6) |
+| Setup never skips ahead, even one step (`save_setup_step`) | `if at > reached` → `if at > reached + 1` | onboarding: `setup refuses to skip ahead, even by one step` |
 | Resume point never moves back (`save_setup_step`) | `case when at = reached then steps[at + 1] else setup_step end` → `steps[at + 1]` | onboarding: `repeating an answered step after a lost response does not move the resume point back` (+2) |
 | Setup answers: null and missing are refused (`save_setup_step`) | `if not coalesce(valid, false)` → `if valid = false` | onboarding: `missing, null or malformed answers are refused and do not move the resume point` |
 | Setup equipment unique (`save_setup_step`) | `and count(distinct e) = count(*)` removed | onboarding: same check |
@@ -28,7 +33,7 @@ guards SQL 41, AC16 SQL.
 | Notifications merge key by key (`update_preferences`) | deep merge → replace | onboarding: `a partial notification change keeps the other notification and preference choices` |
 | Legacy RPC records consent only for published versions (`activate_member`) | `where exists (… published_at <= now())` removed | onboarding: `the legacy onboarding RPC records no consent event for a version that was never published` |
 | Consent events append-only (trigger) | `drop trigger consent_events_append_only` | onboarding: `consent events are append-only even for the service role` |
-| Consent events cannot be truncated (trigger) | `drop trigger consent_events_no_truncate` | guards SQL: `consent events were truncated` |
+| Consent events cannot be truncated (trigger) | `drop trigger consent_events_no_truncate` | guards SQL: `consent events were truncated` (run when the check truncated inside its rolled-back transaction; the check now reads the trigger from `pg_trigger` instead, so it never locks the shared table, and a dropped trigger fails it the same way) |
 | API roles cannot write consent events (grants) | `grant insert on public.consent_events to authenticated` | guards SQL: `authenticated has INSERT on public.consent_events` |
 | Only published notices are listed (policy `notice_versions_read`) | `using (true)` | guards SQL: `anon lists a notice version published in the future` |
 | A future notice is not current (`current_notice`) | `and published_at <= now()` removed | guards SQL: `a future terms version became current; strict activation accepted a terms version published in the future; …` |

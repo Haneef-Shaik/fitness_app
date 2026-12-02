@@ -39,8 +39,9 @@ Paths in evidence files have the worktree replaced by `<repo>` and the session s
 ## Mutation checks
 All database mutations ran on the disposable replay (`fitlog_mb1_replay`, 564xx ports), never on 55321. Full table and raw
 output: [mutations.md](../../../evidence/MB-1/mutations.md), [mutations-hardened.txt](../../../evidence/MB-1/mutations-hardened.txt).
-26 guards broken one at a time on a fresh replay; every one was killed and passed again once restored, except three
+31 guards broken one at a time on a fresh replay; every one was killed and passed again once restored, except three
 equivalent mutants (layered null guards, a length bound implied by uniqueness), whose combination was killed. Examples:
+- `activate_member` `interval '18 years'` → `'17 years 364 days'` → onboarding `not ok - one day short of 18 in the member's own zone is refused` (4 of 29 failed).
 - `guard_identity_link` trigger dropped → providers `not ok - a provider email that matches an existing account is not merged into it` (8 of 17 failed).
 - `and subject = new.provider_id` removed → `not ok - while a link request is open, a sign-in with another provider account of the same email is still not merged`.
 - `profile_read` reverted to `id=(select auth.uid())` → identity `not ok - a revoked session reads no profile` (6 of 37 failed).
@@ -63,7 +64,22 @@ with a profile, the append-only trigger no longer depends on RLS, skipped local 
 refused, the replay refuses any 553xx port, and the tests for skipping one step, a wrong privacy version, null DOB/zone,
 banned status and the email config pins.
 
+Round 3 (`dd93bc4` only, code-reviewer and security-reviewer): no critical or high. Fixed from it: the identity-guards
+TRUNCATE check now reads `pg_trigger` instead of truncating, so it never locks the shared table. The rest is listed below.
+
 Open (none above medium):
+- MEDIUM · `20261203090000_mb1_identity_hardening.sql` `local_day_bounds` · the skipped-date refusal also refuses the real
+  day just before a skipped date (`2011-12-29`, Pacific/Apia raises 22023; TypeScript returns its range) because the end
+  bound looks only for local date `p_date + 1` · the migration is now applied on 55321, so the fix needs a new migration:
+  compute the end as the first instant whose local date is after `p_date`, and add an Apia 2011-12-29 vector to AC16.
+  Only historic Samoa/Tokelau-style date-line jumps hit it.
+- MEDIUM · consent erasure gate · the append-only trigger lets any deletion of the profile (dashboard delete, service-role
+  delete) remove consent events, not only the erasure job (003 §3.3) · needs an erasure-job record to gate on, which
+  belongs with the deletion/erasure goal and DEC-04.
+- LOW · `activate_member` · if the profile is deleted between the conflict and the re-select, the call returns an all-null
+  profile instead of 42501 (`if not found or …`).
+- LOW · `replay-project.mjs verify` leaves its `fitlog-mb1-replay-*` temp copy behind, and a failing `stop` would mask
+  the first error.
 - MEDIUM · `supabase/migrations/20261203090000_mb1_identity_hardening.sql` `private.begin_identity_link` · a stolen
   access token could start a link and attach the thief's own Google/Apple account, which survives session revocation ·
   left because linking is unreachable while `enable_manual_linking = false` (S1's config); the S1 request makes enabling
@@ -127,7 +143,7 @@ Open (none above medium):
   `expo-secure-store`, cleared on sign-out and on an age refusal) and route with `resumeStep` + `account_status_v1`.
 - **S2:** `verify-gym.mjs` and `verify-freezes.mjs` activate with the legacy RPC and the unpublished text `'development'`;
   please move them to `complete_onboarding_v1` with the current notices so the legacy RPC can be retired.
-- **Shared files touched (minimal diffs):** `package.json` (`backend:test` appends six MB-1 suites; new
+- **Shared files touched (minimal diffs):** `package.json` (`backend:test` appends five MB-1 suites; new
   `backend:test:replay`), `packages/domain/src/index.ts` (exports identity and units), `apps/mobile/src/data/database.types.ts`
   (regenerated), `scripts/backend/verify-contracts.test.mjs` (reads the latest version from the manifest instead of a
   hard-coded 0.1.0).

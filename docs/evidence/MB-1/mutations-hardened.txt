@@ -321,3 +321,110 @@ ok - a refused activation leaves no profile and no consent event
 ok - missing, null or malformed answers are refused and do not move the resume point
 ok - preferences outside the contract are refused and change nothing
 onboarding passed, 29 checks on http://127.0.0.1:56421
+
+# Box 2 activation and setup guards (same replay r3, restarted from the same migrations), 2026-12-03
+-- mutated (adult-age, suite onboarding):
+not ok - a date of birth 18 years before today in Kiritimati is still under 18 in Pago Pago
+not ok - one day short of 18 in the member's own zone is refused
+not ok - the legacy onboarding RPC refuses under-18 too
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+not ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+4 of 29 onboarding checks failed: a date of birth 18 years before today in Kiritimati is still under 18 in Pago Pago; one day short of 18 in the member's own zone is refused; the legacy onboarding RPC refuses under-18 too; a refused activation leaves no profile and no consent event
+-- restored:
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+onboarding passed, 29 checks on http://127.0.0.1:56421
+
+-- mutated (privacy-current, suite onboarding):
+ok - one day short of 18 in the member's own zone is refused
+not ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+not ok - a refused activation leaves no profile and no consent event
+not ok - the accepted notice versions are recorded on the profile and as consent events
+not ok - a retried activation records nothing twice
+not ok - the member reads their own consent events
+not ok - consent events cannot be written, edited or deleted by the member
+not ok - consent events are append-only even for the service role
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+7 of 29 onboarding checks failed: a notice version that is not the current one is refused; a refused activation leaves no profile and no consent event; the accepted notice versions are recorded on the profile and as consent events; a retried activation records nothing twice; the member reads their own consent events; consent events cannot be written, edited or deleted by the member; consent events are append-only even for the service role
+-- restored:
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+onboarding passed, 29 checks on http://127.0.0.1:56421
+
+-- mutated (strict-notices, suite onboarding):
+ok - one day short of 18 in the member's own zone is refused
+not ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+not ok - a refused activation leaves no profile and no consent event
+not ok - the accepted notice versions are recorded on the profile and as consent events
+not ok - a retried activation records nothing twice
+not ok - the member reads their own consent events
+not ok - consent events cannot be written, edited or deleted by the member
+not ok - consent events are append-only even for the service role
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+7 of 29 onboarding checks failed: a notice version that is not the current one is refused; a refused activation leaves no profile and no consent event; the accepted notice versions are recorded on the profile and as consent events; a retried activation records nothing twice; the member reads their own consent events; consent events cannot be written, edited or deleted by the member; consent events are append-only even for the service role
+-- restored:
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+onboarding passed, 29 checks on http://127.0.0.1:56421
+
+-- mutated (acceptances-recorded, suite onboarding):
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+not ok - the accepted notice versions are recorded on the profile and as consent events
+not ok - a retried activation records nothing twice
+not ok - the member reads their own consent events
+not ok - consent events cannot be written, edited or deleted by the member
+not ok - consent events are append-only even for the service role
+not ok - a member never reads another member's consent events
+ok - missing, null or malformed answers are refused and do not move the resume point
+not ok - the remaining steps, with the optional body step skipped, finish setup
+ok - preferences outside the contract are refused and change nothing
+7 of 29 onboarding checks failed: the accepted notice versions are recorded on the profile and as consent events; a retried activation records nothing twice; the member reads their own consent events; consent events cannot be written, edited or deleted by the member; consent events are append-only even for the service role; a member never reads another member's consent events; the remaining steps, with the optional body step skipped, finish setup
+-- restored:
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+onboarding passed, 29 checks on http://127.0.0.1:56421
+
+-- mutated (skip-one-step, suite onboarding):
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+not ok - setup refuses to skip ahead, even by one step
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+1 of 29 onboarding checks failed: setup refuses to skip ahead, even by one step
+-- restored:
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+onboarding passed, 29 checks on http://127.0.0.1:56421
+

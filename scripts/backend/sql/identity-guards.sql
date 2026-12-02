@@ -27,13 +27,13 @@ begin
  checks := checks + 1;
  if has_table_privilege('anon', 'public.consent_events', 'SELECT') then failures := failures || 'anon can read consent events'::text; end if;
 
- -- 2. TRUNCATE is refused even for the table owner's session.
+ -- 2. TRUNCATE is refused even for the table owner's session. Checked in the catalog, not by truncating: this file also runs
+ -- on the shared stack, and a TRUNCATE attempt would lock every member's consent events while it waits.
  checks := checks + 1;
- begin
-  truncate public.consent_events;
-  failures := failures || 'consent events were truncated'::text;
- exception when sqlstate '42501' then null;
- end;
+ if not exists (select 1 from pg_catalog.pg_trigger t where t.tgrelid = 'public.consent_events'::regclass and t.tgname = 'consent_events_no_truncate'
+   and t.tgenabled <> 'D' and (t.tgtype & 32) <> 0 and t.tgfoid = 'private.consent_events_no_truncate()'::regprocedure) then
+  failures := failures || 'consent events were truncated: no enabled TRUNCATE guard trigger'::text;
+ end if;
 
  -- 3. A notice published in the future is neither listed nor current, strict activation refuses it, and the legacy RPC
  -- records no consent event for it.

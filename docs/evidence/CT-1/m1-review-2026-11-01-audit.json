@@ -22,13 +22,13 @@
     {
       "name": "Read",
       "input": {
-        "file_path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/docs/evidence/CT-1/source-review-disposition-2026-11-01.md"
+        "file_path": "<ct1-worktree>/docs/evidence/CT-1/source-review-disposition-2026-11-01.md"
       }
     },
     {
       "name": "Read",
       "input": {
-        "file_path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/docs/evidence/CT-1/m1-implementer-2026-11-01-collected.md"
+        "file_path": "<ct1-worktree>/docs/evidence/CT-1/m1-implementer-2026-11-01-collected.md"
       }
     },
     {
@@ -40,32 +40,32 @@
     {
       "name": "Read",
       "input": {
-        "file_path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/scripts/content/seed.mjs"
+        "file_path": "<ct1-worktree>/scripts/content/seed.mjs"
       }
     },
     {
       "name": "Read",
       "input": {
-        "file_path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/scripts/content/verify-seed.mjs"
+        "file_path": "<ct1-worktree>/scripts/content/verify-seed.mjs"
       }
     },
     {
       "name": "Read",
       "input": {
-        "file_path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/scripts/content/verify-seed.test.mjs"
+        "file_path": "<ct1-worktree>/scripts/content/verify-seed.test.mjs"
       }
     },
     {
       "name": "Read",
       "input": {
-        "file_path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/scripts/content/seed.test.mjs"
+        "file_path": "<ct1-worktree>/scripts/content/seed.test.mjs"
       }
     },
     {
       "name": "Grep",
       "input": {
         "pattern": ".",
-        "path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/scripts/content/sql",
+        "path": "<ct1-worktree>/scripts/content/sql",
         "output_mode": "files_with_matches"
       }
     },
@@ -73,7 +73,7 @@
       "name": "Grep",
       "input": {
         "pattern": "exercises",
-        "path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/supabase/migrations",
+        "path": "<ct1-worktree>/supabase/migrations",
         "output_mode": "content",
         "-n": true
       }
@@ -81,7 +81,7 @@
     {
       "name": "Read",
       "input": {
-        "file_path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/supabase/migrations/20261017161031_member_core.sql",
+        "file_path": "<ct1-worktree>/supabase/migrations/20261017161031_member_core.sql",
         "offset": 36,
         "limit": 24
       }
@@ -89,26 +89,26 @@
     {
       "name": "Read",
       "input": {
-        "file_path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/scripts/content/sql/seed-check-setup.sql"
+        "file_path": "<ct1-worktree>/scripts/content/sql/seed-check-setup.sql"
       }
     },
     {
       "name": "Read",
       "input": {
-        "file_path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/scripts/content/sql/seed-check-assert.sql"
+        "file_path": "<ct1-worktree>/scripts/content/sql/seed-check-assert.sql"
       }
     },
     {
       "name": "Read",
       "input": {
-        "file_path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/scripts/content/sql/seed-check-after-first.sql"
+        "file_path": "<ct1-worktree>/scripts/content/sql/seed-check-after-first.sql"
       }
     },
     {
       "name": "Grep",
       "input": {
         "pattern": "create (or replace )?trigger|on public\\.exercises",
-        "path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/supabase/migrations",
+        "path": "<ct1-worktree>/supabase/migrations",
         "output_mode": "content",
         "-n": true,
         "-i": true
@@ -118,7 +118,7 @@
       "name": "Grep",
       "input": {
         "pattern": "check|seedSql|buildExerciseSeedSql|writeFile|\\.sql",
-        "path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/scripts/content/build-seed.mjs",
+        "path": "<ct1-worktree>/scripts/content/build-seed.mjs",
         "output_mode": "content",
         "-n": true
       }
@@ -127,7 +127,7 @@
       "name": "Grep",
       "input": {
         "pattern": "export (function|const) (psqlFailure|localDatabase)|psql exited",
-        "path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/scripts/backend/local-stack.mjs",
+        "path": "<ct1-worktree>/scripts/backend/local-stack.mjs",
         "output_mode": "content",
         "-n": true,
         "-A": 4
@@ -137,7 +137,7 @@
       "name": "Grep",
       "input": {
         "pattern": "ct1_seed|is held by a member-owned row|member_version",
-        "path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app",
+        "path": "<ct1-worktree>",
         "output_mode": "files_with_matches"
       }
     },
@@ -145,7 +145,7 @@
       "name": "Grep",
       "input": {
         "pattern": "export function uuidv5|toString\\(16\\)|padStart|toLowerCase|join\\('-'\\)|slice\\(",
-        "path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/scripts/content/ids.mjs",
+        "path": "<ct1-worktree>/scripts/content/ids.mjs",
         "output_mode": "content",
         "-n": true
       }
@@ -154,7 +154,7 @@
       "name": "Grep",
       "input": {
         "pattern": "ct1_seed|is held by a member-owned row|member_version|sha256|payloadSha256|catalogue key|statement|writing nothing",
-        "path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/scripts/content/build-seed.test.mjs",
+        "path": "<ct1-worktree>/scripts/content/build-seed.test.mjs",
         "output_mode": "content",
         "-n": true,
         "-C": 2
@@ -163,7 +163,7 @@
     {
       "name": "Read",
       "input": {
-        "file_path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/scripts/content/build-seed.test.mjs",
+        "file_path": "<ct1-worktree>/scripts/content/build-seed.test.mjs",
         "offset": 1,
         "limit": 42
       }
@@ -172,7 +172,7 @@
       "name": "Grep",
       "input": {
         "pattern": "Review M1 correction|^8\\. \\(M1, 1 Nov\\)|Under READ COMMITTED|member-side half of QA-1 F-6",
-        "path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/docs/plan/runs/CT-1/handoff.md",
+        "path": "<ct1-worktree>/docs/plan/runs/CT-1/handoff.md",
         "output_mode": "content",
         "-n": true
       }
@@ -181,7 +181,7 @@
       "name": "Grep",
       "input": {
         "pattern": "M1 correction|READ COMMITTED race|twice, conflict, crossVersion and drift",
-        "path": "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/docs/plan/runs/CT-1/checkpoint.md",
+        "path": "<ct1-worktree>/docs/plan/runs/CT-1/checkpoint.md",
         "output_mode": "content",
         "-n": true
       }

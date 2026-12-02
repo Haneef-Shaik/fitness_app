@@ -14,14 +14,14 @@
     }
   ],
   "writePaths": [
-    "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/content/README.md",
-    "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/content/exercises/dumbbell.json",
-    "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/docs/plan/runs/CT-1/checkpoint.md",
-    "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/docs/plan/runs/CT-1/handoff.md",
-    "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/scripts/content/catalogue.mjs",
-    "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/scripts/content/catalogue.test.mjs",
-    "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/scripts/content/seed.test.mjs",
-    "/Users/Adya/.codex/worktrees/fitlog-ct1-content/fitness_app/scripts/content/templates.test.mjs"
+    "<ct1-worktree>/content/README.md",
+    "<ct1-worktree>/content/exercises/dumbbell.json",
+    "<ct1-worktree>/docs/plan/runs/CT-1/checkpoint.md",
+    "<ct1-worktree>/docs/plan/runs/CT-1/handoff.md",
+    "<ct1-worktree>/scripts/content/catalogue.mjs",
+    "<ct1-worktree>/scripts/content/catalogue.test.mjs",
+    "<ct1-worktree>/scripts/content/seed.test.mjs",
+    "<ct1-worktree>/scripts/content/templates.test.mjs"
   ],
   "permissionDenials": [],
   "complete": true,

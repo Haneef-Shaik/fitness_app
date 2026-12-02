@@ -5,7 +5,7 @@
 | Date | 27 October 2026 |
 | Review | [final-2026-10-27T0535Z.md](final-2026-10-27T0535Z.md): 0 Critical, 2 High, 2 Medium, 6 Low |
 | Corrected later | Review [0705](final-2026-10-27T0705Z.md) found that H1's claim below held only after the mobile steps before `pnpm check` were pinned (F1), and that the residual risks were too narrow (F2) and the YAML-parse note too narrow (F6). See [review-0705-corrections.md](review-0705-corrections.md). The text below is otherwise this phase's record |
-| Worktree | `/Users/Adya/.codex/worktrees/fitlog-pl1-ci/fitness_app`, branch `codex/fitlog-pl1-ci`, `HEAD` = local `main` = `c8a5d57c3a09…`. Nothing committed or staged, by instruction |
+| Worktree | `<home>/.codex/worktrees/fitlog-pl1-ci/fitness_app`, branch `codex/fitlog-pl1-ci`, `HEAD` = local `main` = `c8a5d57c3a09…`. Nothing committed or staged, by instruction |
 | Authority | Codex's brief for this phase, acting under the owner's AUTH-01 delegation (EXECUTION.md, "Decision authority"). M2 is Codex's delegated decision, not a personal owner review |
 | What ran | Only the offline CI tests in `scripts/ci/`, through `rtk proxy node --test`. Before running them I checked what they touch. They read repository files and write scratch Git repositories and workflow copies under the OS temporary folder, which they remove. Git runs with an isolated configuration. Supabase, Docker and psql are injected fakes. They make no network, database or real-repository writes |
 | What did not run | Prettier, a YAML parser, the earlier external mutation script, `scripts/backend` tests, `pnpm check`, `pnpm backend:test`, Docker, Supabase, any network call, and any hosted run, push, pull request or GitHub API call |

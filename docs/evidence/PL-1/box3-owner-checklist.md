@@ -27,6 +27,10 @@ The classic Settings → Branches rule works too; the same values apply.
   - [ ] "Require branches to be up to date before merging": on
   - [ ] add `check`, `backend` and `ci-guard`, each with source **GitHub Actions** (not "any source")
 
+## Also recommended (Settings → Actions → General)
+
+- [ ] **Fork pull request workflows from outside collaborators:** "Require approval for all outside collaborators". A fork pull request runs its own copy of the guard that judges it (`ci-guard.yml`), so it could loosen the guard and the workflows together. Approval means a person looks at the pull request before any of its code runs. This is the security review's low finding L3; the repository is public
+
 ## Captures to save in `docs/evidence/PL-1/`
 
 Show no token, secret or personal data.

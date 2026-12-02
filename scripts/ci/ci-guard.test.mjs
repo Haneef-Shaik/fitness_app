@@ -68,7 +68,7 @@ const GUARD_RUN = '        run: node scripts/ci/workflow-guard.mjs\n';
 const CHECK = '      - run: pnpm check\n';
 const INSTALL = '      - run: pnpm install --frozen-lockfile --strict-peer-dependencies\n';
 const PNPM_ACTION =
-  '      - uses: pnpm/action-setup@f520eceda224fe1a4aed5a2a27a194379a409996 # v6\n';
+  '      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10\n';
 const FETCH_DEPTH = '          fetch-depth: 0\n';
 const NODE_VERSION_FILE = '          node-version-file: .node-version\n';
 const OLD_SHA = '5fefc31d6d87fab87289c3732888302171f595d4';
@@ -80,7 +80,7 @@ const FORK_SHA = '1'.repeat(40);
 const MOBILE_ACTIONS = [
   [1, 'actions/checkout', '3d3c42e5aac5ba805825da76410c181273ba90b1'],
   [3, 'actions/setup-node', '949feb2413d6458794dcd2491c4babbbce0c15c1'],
-  [4, 'pnpm/action-setup', 'f520eceda224fe1a4aed5a2a27a194379a409996'],
+  [4, 'pnpm/action-setup', '0977fd99725f1db4007ccb2928dbb4e90d06cc86'],
 ];
 const ON = 'on:\n  pull_request:\n  push:\n    branches: [main, v2/develop]\n';
 const SHELL_DEFAULT = 'defaults:\n  run:\n    shell: true {0}\npermissions:\n';
@@ -429,7 +429,7 @@ test('every mobile-ci.yml step up to and including pnpm check is exactly as revi
     [
       'pnpm/action-setup given inputs',
       edit(MOBILE, PNPM_ACTION, `${PNPM_ACTION}        with:\n          version: 8\n`)[MOBILE],
-      /jobs\.check step 4 is \{"uses":"pnpm\/action-setup@f520eceda224fe1a4aed5a2a27a194379a409996","with":\{"version":"8"\}\}, not the reviewed \{"uses":"pnpm\/action-setup@f520eceda224fe1a4aed5a2a27a194379a409996"\}/,
+      /jobs\.check step 4 is \{"uses":"pnpm\/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86","with":\{"version":"8"\}\}, not the reviewed \{"uses":"pnpm\/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86"\}/,
     ],
     [
       'the install line chained to a script rewrite',
@@ -575,12 +575,14 @@ test('a quote, [ or { left open on its line is refused wherever it sits, so YAML
   const LINT =
     '      - name: The replayed schemas lint clean\n        run: node scripts/ci/backend-ci.mjs lint\n';
   const TESTS = '      - run: pnpm backend:test\n';
-  // The first step after `pnpm check`, read from the reviewed file rather than copied from it, so a change to
-  // that unpinned step's text does not break this fixture (PL-1 attempt 2, PL1-D3).
+  // The first `- run:` step after `pnpm check`, read from the reviewed file rather than copied from it, so the
+  // wording of that step (pinned by its own test below, not by this fixture) cannot break it (PL-1 attempt 2).
+  assert.ok(reviewed[MOBILE]?.includes(CHECK), `${MOBILE} runs pnpm check`);
   const AFTER_CHECK = /^ {6}- run: .*\n/m.exec(
     reviewed[MOBILE].slice(reviewed[MOBILE].indexOf(CHECK) + CHECK.length),
   )?.[0];
   assert.ok(AFTER_CHECK, `${MOBILE} has a run step after pnpm check`);
+  assert.equal(reviewed[MOBILE].split(AFTER_CHECK).length, 2, 'that step is unique, so editEach edits it');
   const ungrouped = mobileWithoutConcurrency();
   /**
    * mobile-ci.yml's top level from fixed text: `fixed` in place of the pinned permissions, with QA-9's own
@@ -1208,14 +1210,38 @@ test('a plain key whose value the guard does not read is named as such, and only
   assert.deepEqual(wrong, [], 'each refused key line says which part this guard does not read');
 });
 
+/** The one Expo dependency check mobile-ci.yml may run: offline, against the locked expo package. */
+const EXPO_CHECK_STEP = '      - run: EXPO_OFFLINE=1 pnpm --filter @fitlog/mobile exec expo install --check';
+/**
+ * Problems with mobile-ci.yml's Expo dependency checks. Comment lines are dropped and all whitespace, line breaks
+ * included, is collapsed, so a second check spelled with extra spaces or folded over lines is still counted.
+ */
+function expoCheckProblems(text) {
+  if (typeof text !== 'string') return [`${MOBILE} is missing`];
+  const lines = text.split('\n');
+  const flat = lines.filter((line) => !/^\s*#/.test(line)).join(' ').replace(/\s+/g, ' ');
+  const problems = [];
+  const installs = flat.match(/\bexpo install\b/g)?.length ?? 0;
+  if (installs !== 1) problems.push(`it runs expo install ${installs} times, not once`);
+  if (lines.filter((line) => line === EXPO_CHECK_STEP).length !== 1) {
+    problems.push('it has no step that is exactly the offline check');
+  }
+  return problems;
+}
+
 test('mobile-ci.yml checks Expo dependencies against the locked expo package, so a new Expo patch cannot turn main red on its own (PL-1 attempt 2)', () => {
-  const steps = reviewed[MOBILE].split('\n').filter(
-    (line) => /expo install --check/.test(line) && !/^\s*#/.test(line),
-  );
-  assert.equal(steps.length, 1, `${MOBILE} runs expo install --check in exactly one step`);
-  assert.match(
-    steps[0],
-    /^ {6}- run: EXPO_OFFLINE=1 pnpm --filter @fitlog\/mobile exec expo install --check$/,
-    'the check reads expo/bundledNativeModules.json from the lockfile, not the live versions endpoint',
-  );
+  assert.deepEqual(expoCheckProblems(reviewed[MOBILE]), [], 'the reviewed workflow has exactly the offline check');
+  const step = `${EXPO_CHECK_STEP}\n`;
+  const online = '      - run: pnpm --filter @fitlog/mobile exec expo install --check\n';
+  const mutants = [
+    ['the check run online', step, online],
+    ['a second online check with doubled spaces', step, `${step}      - run: pnpm --filter @fitlog/mobile exec expo  install --check\n`],
+    ['a second online check folded over two lines', step, `${step}      - run: >-\n          npx expo install\n          --check\n`],
+    ['the flag moved to a step env block', step, '      - run: pnpm --filter @fitlog/mobile exec expo install --check\n        env:\n          EXPO_OFFLINE: 1\n'],
+  ];
+  const missed = mutants
+    .filter(([, from, to]) => expoCheckProblems(edit(MOBILE, from, to)[MOBILE]).length === 0)
+    .map(([label]) => label);
+  assert.deepEqual(missed, [], 'every mutant of the offline check is refused');
+  assert.deepEqual(expoCheckProblems(null), [`${MOBILE} is missing`]);
 });

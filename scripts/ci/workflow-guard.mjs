@@ -69,7 +69,7 @@ const PINNED = /^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/;
 const ACTION = Object.freeze({
   checkout: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1',
   setupNode: 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1',
-  pnpm: 'pnpm/action-setup@f520eceda224fe1a4aed5a2a27a194379a409996',
+  pnpm: 'pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86',
 });
 const CHECKOUT = {
   uses: ACTION.checkout,

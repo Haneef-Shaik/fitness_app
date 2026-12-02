@@ -4,6 +4,9 @@
 set -u
 REPO="$1"; BEFORE="$2"
 cd "$REPO"
+# Refuse anything but the scratch clone that dryrun-stack.sh moved to the disposable project.
+if git remote get-url origin > /dev/null 2>&1; then echo "REFUSING: $REPO has an origin remote, so it is not the scratch clone"; exit 3; fi
+if ! grep -q '^project_id = "fitlog_pl1_ci_20261202"' supabase/config.toml; then echo "REFUSING: not the disposable project; run dryrun-stack.sh first"; exit 3; fi
 export CI=1 GITHUB_ACTIONS=true GITHUB_EVENT_NAME=push GITHUB_EVENT_PATH="$REPO/../event.json"
 export FITLOG_BASE_REF="$BEFORE" FITLOG_CONTRACT_BASELINE="$BEFORE"
 for s in check-sql-sources verify verify-gym verify-freeze-projection verify-freezes verify-contracts verify-fixtures; do

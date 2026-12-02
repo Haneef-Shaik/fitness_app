@@ -170,7 +170,7 @@ try {
 > concurrency group and comments have changed, and `ci-guard.yml` did not exist. **Neither current workflow has
 > been through a YAML parser.**
 
-Run as `rtk proxy node yaml-parse.cjs /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app/node_modules/yaml <worktree>`.
+Run as `rtk proxy node yaml-parse.cjs <home>/.codex/worktrees/fitlog-qa9/fitness_app/node_modules/yaml <worktree>`.
 It only reads.
 
 ```js

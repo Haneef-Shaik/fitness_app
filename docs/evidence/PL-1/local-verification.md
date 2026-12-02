@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Date | 27 October 2026 |
-| Worktree | `/Users/Adya/.codex/worktrees/fitlog-pl1-ci/fitness_app`, branch `codex/fitlog-pl1-ci`, `HEAD` `c8a5d57`, PL-1 files uncommitted |
+| Worktree | `<home>/.codex/worktrees/fitlog-pl1-ci/fitness_app`, branch `codex/fitlog-pl1-ci`, `HEAD` `c8a5d57`, PL-1 files uncommitted |
 | Runtime | `rtk proxy node --version` → `v22.23.1` (the `.node-version` pin). macOS. No Linux run: the first one is the hosted run |
 | What ran | Node tests, Git in scratch repositories and a scratch clone under the OS temporary directory, and read-only uses of Prettier 3.6.2 and `yaml` installed in QA-9's worktree |
 | What did not run | Docker, Supabase, any database, `pnpm install`, `pnpm check`, `pnpm backend:test`, any network call, push, pull request or GitHub API call |
@@ -109,7 +109,7 @@ and formatted with the Prettier 3.6.2 installed in QA-9's worktree, loaded by pa
 `.prettierrc.json`, and reading no config:
 
 ```bash
-rtk proxy node /Users/Adya/.codex/worktrees/fitlog-qa9/fitness_app/node_modules/prettier/bin/prettier.cjs \
+rtk proxy node <home>/.codex/worktrees/fitlog-qa9/fitness_app/node_modules/prettier/bin/prettier.cjs \
   --no-config --no-editorconfig --print-width 100 --single-quote --check \
   scripts/ci/backend-ci.mjs scripts/ci/backend-ci.test.mjs scripts/ci/workflow-guard.mjs scripts/ci/workflow-guard.test.mjs
 ```

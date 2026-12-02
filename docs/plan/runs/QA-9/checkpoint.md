@@ -8,7 +8,7 @@
   re-checked the RPC inventory; prepared the lint probe on `plan/qa-9-probe-lint` (`54555c3`); ran
   `pnpm check`, CI-mode check, `pnpm backend:test` and the native export. Evidence:
   `docs/evidence/QA-9/attempt-2.md`.
-- Next: self-review sub-agents, then the handoff. Box 3 needs the owner's hosted run (handoff).
+- Done after that: reviews (no critical or high; fixes in 8cd8ceb) and the handoff. Next: box 3 needs the owner's hosted run (handoff, "Getting the hosted run").
 - Everything below is the attempt-1 record.
 
 | Field | Value |

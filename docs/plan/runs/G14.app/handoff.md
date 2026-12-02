@@ -1,286 +1,272 @@
-# Handoff — G14.app · Strings catalog, locale formats and the Hindi spine        attempt 1 · `codex/fitlog-g14-i18n` · uncommitted on `c8a5d57`
+# Handoff — G14.app · Strings catalog, locale formats and the Hindi spine        attempt 2 · `plan/g14.app-i18n-hindi-spine` · see final commit
 
-**Outcome claimed.** Not met, and no Done-when box is met. The source is written and ready for
-independent review: the catalog spine, the en-IN and hi-IN formatters, the device language store and
-the user-facing literal scan, all with tests.
+**Outcome claimed.** The spine is in place: the catalog, the en-IN and hi-IN formatters, the
+user-facing literal scan and the language preference. Each is backed by tests that ran, and each guard
+was mutation-checked (36 mutations, all killed). The language preference is proven against the profile
+contract already on `main`.
 
-The latest phase (27 Oct, under Codex AUTH-01 delegation) was a **source-only correction** of
-independent-review findings M3 and M4 in the literal scan and its test. It made no acceptance claim.
-**No test has run in any phase.**
-- Bash was denied in the first two sessions, and this phase was limited to Read, Grep, Edit and Write.
-- The worktree has no `node_modules`.
+One part is not live. The device-only copy of the language, for screens before sign-in, is built but
+not mounted. That mount is a request to S3; see box 3.
 
-So every result below is source review, not runtime proof. Every test and mutation check named here is
-**UNRUN**: none has been seen to fail (RED) or pass (GREEN). Nothing was committed. Nothing here is
-integrated, and nothing claims Done.
+Attempt 1 (Codex) had no shell and left every test unrun. Attempt 2 adopted that work through merge
+`b91a34d`, then ran it, fixed it and extended it. Nothing in this handoff rests on an unrun claim.
 
 ## Done when
 
 | Box | Met | Evidence |
 |-----|-----|----------|
-| The catalog parity test and a source scan for user-facing literals each fail on a planted literal, and the scan covers every directory that holds screens | no (written, UNRUN) | `src/lib/i18n/__tests__/catalog.test.ts` "fails on a planted literal that only one catalog carries". `src/lib/i18n/__tests__/copy-literals.test.ts` "fails on a planted literal in every screen directory (scratch copy only)", "passes a real screen as it is and fails it with one planted literal", "covers every directory that holds a screen, including route groups". The 27 Oct M3/M4 tests are listed under "This phase". Scanner `apps/mobile/scripts/copy-literal-scan.cjs`, baseline `apps/mobile/scripts/copy-literal-baseline.json` (unchanged, 13 entries). Command: `rtk pnpm --filter @fitlog/mobile exec jest --runInBand src/lib/i18n`, **UNRUN** |
-| en-IN and hi-IN formatter tests pass (₹1,00,000, dates, plurals, units) | no (written, UNRUN) | `src/lib/i18n/__tests__/format.test.ts`: Indian grouping in both locales, `₹1,00,000.00` and `₹1,00,000`, CLDR cross-checks against Node `Intl` for grouping, INR and plural rules, dates and times in both languages including a zone date boundary, Hindi `0 रसीद` / `2 रसीदें`, units with PRD §4.2 precision and kg/lb and cm/in conversion. Same command, **UNRUN** |
-| The language preference persists locally and through the profile contract, and docs/23 §9 states the rule: every string on a screen goes through the catalog | no | **Locally:** `language-store.ts` and `LanguageProvider.tsx`, with tests in `__tests__/language.test.tsx` (UNRUN). The provider is not mounted, and the mount request is **on hold** until the persistence policy is coherent (review M5, below). **Profile contract:** no frozen preferences contract exists. MB-1 owns it (AR-1 record §5, line 1005), so this part stays unproved; the contract request is in [the evidence note](../../../evidence/G14.app/i18n-spine-notes.md) §3. **docs/23 §9:** rule 4 already says "Every user-facing string goes through `t()`, including on a screen you only touch." A wording update naming the new guard is requested from the docs/23 owner (QA-2) below |
+| The catalog parity test and a source scan for user-facing literals each fail on a planted literal, and the scan covers every directory that holds screens | yes | See [box 1 evidence](#box-1-evidence) |
+| en-IN and hi-IN formatter tests pass (₹1,00,000, dates, plurals, units) | yes | See [box 2 evidence](#box-2-evidence) |
+| The language preference persists locally and through the profile contract, and docs/23 §9 states the rule: every string on a screen goes through the catalog | yes, on the shipping path; the device-only copy is pending S3 | See [box 3 evidence](#box-3-evidence) |
 
-## This phase: M3 and M4 source correction (27 Oct)
+### Box 1 evidence
 
-Scope was review findings M3 and M4 only (`docs/evidence/G14.app/final-2026-10-27T1335Z-collected.md`).
-The order of work:
-1. The regression tests were written before the scanner change.
-2. They are UNRUN, so no RED was observed.
+**Command:** `pnpm --filter @fitlog/mobile exec jest --runInBand src/lib/i18n` → `Tests: 87 passed, 87 total`.
 
-The baseline JSON and every screen were left untouched.
+**Parity test** (`catalog.test.ts`):
+- "fails on a planted literal that only one catalog carries";
+- "fails on empty copy and on placeholders that differ between languages".
 
-**Changed files in this phase**
-- `apps/mobile/scripts/copy-literal-scan.cjs`
-- `apps/mobile/src/lib/i18n/__tests__/copy-literals.test.ts`
-- `docs/evidence/G14.app/i18n-spine-notes.md` (§2: rules, precise limits, baseline policy)
-- `docs/plan/runs/G14.app/handoff.md` (this file)
-- `docs/plan/runs/G14.app/checkpoint.md`
+**Scan tests** (`copy-literals.test.ts`):
+- "fails on a planted literal in every screen directory (scratch copy only)";
+- "passes a real screen as it is and fails it with one planted literal";
+- "fails a real screen on a planted const, alert button or screen title…".
 
-**M3, scan strength (source written, UNRUN).**
-- **Same-file const references.** Followed with lexical scope resolution: the nearest binding wins, and
-  only a plain `const name = value` is followed. Parameters, `let`, hoisted `var`, destructuring,
-  imports, functions, classes, catch and loop bindings shadow it.
-- **Cycles.** A per-display-site visited set expands each const once, so cyclic aliases end. The work
-  per site is bounded by the file's consts. There is no cross-file resolver.
-- **Display calls.** Objects and arrays of objects in display-call arguments are read only at
-  user-facing keys, so `Alert.alert(t(..), t(..), [{ text: 'Delete' }])` is caught. `setOptions` is now
-  a display call, so `navigation.setOptions({ title: 'Home' })` is caught. Shorthand `{ title }` is
-  followed too.
-- **Not mistaken for copy.** Translation keys in consts (`t(key)`), conditions (`const isEdit = a === 'b'`)
-  and unrelated fields (`style`, `onPress`, `headerShown`, router `params`) are not reported.
-- **Remaining limits.** Stated precisely in the evidence note §2, "Known limits".
+**Coverage** ("covers every directory that holds a screen, including route groups"):
+- The test lists the screen directories by name: `(member)`, `gym/[gymId]/(tabs)` and `src/data`, which
+  holds MemberProvider's screens.
+- It also asserts that the scanner's file list equals an independent walk of every `.ts` and `.tsx`
+  file under `src/`.
 
-**M4, baseline cannot grow (source written, UNRUN).**
-- Findings match entries on file, **kind** and text.
-- The test pins the original 13 `(file, kind, text, owner)` tuples. They were copied from the JSON,
-  and Grep confirmed a byte match of the Devanagari, `×` and `·` entries.
-- Through the new `baselineProblems(entries, policy)`, the test requires the JSON to be a multiset
-  subset of the pin. The same pinned policy also checks:
-  - the entry shape;
-  - known owners: SC-1, SC-4, SC-6, G17.app;
-  - `G14.app` never owns an entry;
-  - no entry sits in a migrated screen: PlatesScreen, EditSetScreen, ProgrammeScreen, HistoryScreen,
-    ScheduleScreen, `features/today/`, `features/progress/`, `lib/i18n/`.
-- Every existing guard test is kept unchanged, including `toBeLessThanOrEqual(13)` and the owner and
-  directory patterns.
+**Scan CLI:** `node apps/mobile/scripts/copy-literal-scan.cjs` → `Copy literal scan passed: 141 files, 13 baselined literals in other lanes' screens`.
 
-**Tests written in this phase (all UNRUN), in `copy-literals.test.ts`**
+**Mutations killed:**
+- inherited guards M01–M14 (run 1);
+- N02 and R04 (runs 2 and 3), recorded in `docs/evidence/G14.app/mutation-checks.md`.
 
-*Describe "same-file constants and display objects":*
-1. "follows a same-file const to the literal it holds, but not keys, conditions or other fields"
-2. "respects lexical shadowing: only the nearest binding counts, and only a const is followed". It
-   covers a parameter, an inner const, `let`, a hoisted `var`, `for…of`, a `.map` parameter, `catch`,
-   a nested block and a later module const.
-3. "does not follow imports: no cross-file resolution"
-4. "stops safely on cyclic and self-referencing consts"
-5. "reads display-call arrays and objects only at user-facing fields". It covers Alert buttons inline
-   and through a const, `setOptions` literal and shorthand, and controls.
-6. "follows a const option object to its user-facing fields only"
+### Box 2 evidence
 
-*Describe "the app source tree":*
+**Tests** (`format.test.ts`, 26 tests):
+- "en/hi shows ₹1,00,000 with Indian grouping";
+- "en/hi groups digits the Indian way and keeps Latin digits";
+- "agrees with the CLDR grouping the platform ships";
+- "agrees with CLDR currency formatting for INR";
+- "formats a local date in English" and "formats the same dates in Hindi";
+- "names weekdays in both languages";
+- "handles leap days and refuses dates that do not exist";
+- "shows a 12-hour wall clock in the given IANA zone";
+- "places an instant on the local date of its zone";
+- "follows the CLDR one/other rules for English and Hindi";
+- "formats counted nouns with grouped numbers";
+- "chooses the plural form from the number it shows";
+- "formats canonical measures with the PRD §4.2 display precision";
+- "formats the same measures in Hindi";
+- "converts from canonical kg and cm with the PRD factors";
+- "shows a dash, never a crash or NaN…".
 
-7. "fails a real screen on a planted const, alert button or screen title, but not on a shadowed module
-   const". It uses a TodayScreen scratch copy; the screen's `useState` `error` shadows a planted module
-   `const error`.
+**Command:** same as box 1, which passes.
 
-*Describe "the shrink-only baseline":*
+**Mutations killed:** M15 (Indian grouping), M16 (Hindi plural), N05 (L1), R05 and R06.
 
-8. "holds only entries from the pinned original 13, for known owners, outside migrated screens" (the
-   real JSON)
-9. "accepts the original and any shrink of it" (legitimate shrink, including one of a duplicate pair,
-   and empty)
-10. "rejects a new entry swapped in for a removed one, even at the same count"
-11. "rejects a kind swap, in the baseline and when matching findings"
-12. "rejects duplicate growth, including a duplicate swapped in for a removed entry"
-13. "rejects an unknown owner, G14.app as owner and a changed owner"
-14. "rejects an entry in any screen G14.app migrated, whoever owns it"
-15. "rejects a malformed entry or entries list"
+### Box 3 evidence
 
-**Predicted new findings from the stronger M3 rules (by reading, UNRUN): none.**
-- Grep found no `Alert.alert` or `setOptions` call in `src/`.
-- No display call takes a name, object or array argument.
-- Every bare name in a display position resolves to a parameter, a hook or `useState` destructuring,
-  a call result, or a const without a lettered literal.
-- The 13 predicted kinds were re-read against FoodScreen, GymPlansScreen, ProfileScreen and
-  WorkoutScreen, and agree with the rules.
+**Through the profile contract** (`profile-language.test.tsx`).
 
-If the first run shows any new finding, its owner corrects the source. It must not be baselined, and
-under M4 it cannot be. Literals the scan still cannot see, for future correction by their owners:
-- CustomExerciseScreen:29-30 `label={v}` (SC-2);
-- `{role}` in GymHomeScreens:20,45 and GymMembersScreen:43 (G17.app);
-- English error text reaching screens through `e.message` from `src/data` (MB-1, SC-7).
+The contract on `main` is the AR-1 binding "direct profiles column update". The tests below assert it
+against the migrations:
+- "constrains profiles.locale to exactly the languages the catalog ships": the `check (locale in ('en','hi'))` constraint equals `SUPPORTED_LOCALES`, and no later migration alters it;
+- "lets a member update their own locale column, and onboarding validates the same set": `grant update(…locale…)` after the last revoke, the own-row `profile_update` policy, and `complete_onboarding`'s `p_locale` check;
+- "exposes locale on the generated profile row and update types": types, enforced by `tsc` in `pnpm check`.
+
+"is written through the profile contract, applied, and kept in the member cache on the device" drives
+the real MemberProvider and ProfileScreen. Picking हिन्दी and saving sends exactly one
+`profiles.update({…locale:'hi'…}).eq('id', <own id>)`.
+
+**Locally (the shipping app):**
+- The same test shows the language saved as `__profile.locale` in the encrypted member cache.
+- "comes back from the member cache after a relaunch with no network" shows the real MemberProvider
+  restores Hindi offline.
+- "applies the account language when the profile loads online, over the cached copy".
+- "keeps the old language everywhere when the profile write fails".
+
+**Mutations killed:**
+- N08: ProfileScreen stops writing `locale`;
+- N09: ProfileScreen stops applying the language;
+- N10: MemberProvider ignores the profile language;
+- N12: the migration allows `'ta'`;
+- N13: the grant is dropped.
+
+**Device-only copy (before sign-in):**
+- `language-store.ts` and `LanguageProvider.tsx` are tested:
+  - "mirrors the language saved on the profile screen and restores it signed out";
+  - "lets the account language override an older device choice (D-G14-5)";
+  - the hydration-race tests;
+  - "opens in Hindi on a Hindi device".
+- **They are not mounted in the app.** See "Left undone" and request 1.
+- Until then, screens before sign-in follow the device language. That is the PRD §5.3 default.
+
+**docs/23 §9 rule 4** now reads "Every string on a screen goes through the catalog…" and names the
+literal scan and its test. The test "is the guard docs/23 §9 names…" pins this text. Mutation N01
+killed it.
 
 ## Acceptance evidence
 
-`status.mjs show` could not run, so this was checked by reading `docs/plan/ACCEPTANCE.md`: no row
-names G14.app. No ledger row was written. No independent acceptance happened in this phase.
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| none | — | — | `status.mjs show G14.app` lists no ledger row, and `ACCEPTANCE.md` does not name G14.app | no |
 
-## Gates (all UNRUN)
+## Gates
+
+All gates ran on this branch on 2 December 2026, on `e751b9b`, the last code commit. Only this handoff
+and the checkpoint follow it.
 
 | Gate | Command | Result |
 |------|---------|--------|
-| Install | `rtk pnpm install --frozen-lockfile` | UNRUN |
-| Focused scan tests | `rtk pnpm --filter @fitlog/mobile exec jest --runInBand src/lib/i18n/__tests__/copy-literals.test.ts` | UNRUN |
-| i18n tests | `rtk pnpm --filter @fitlog/mobile exec jest --runInBand src/lib/i18n` | UNRUN |
-| Types | `rtk pnpm --filter @fitlog/mobile typecheck` | UNRUN |
-| Lint and design guard | `rtk pnpm --filter @fitlog/mobile lint` | UNRUN |
-| Literal scan CLI | `rtk proxy node apps/mobile/scripts/copy-literal-scan.cjs` | UNRUN |
-| `pnpm check` | `rtk pnpm check` | UNRUN |
-| Native JS export | `rtk pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | UNRUN |
-| Mutation checks | table below | UNRUN |
-| Backend | not required: no change under `supabase/`, `packages/domain/`, `scripts/backend/` or `src/data/` | n/a |
+| Install | `pnpm install --frozen-lockfile` | exit 0 |
+| Standard check | `pnpm check` | exit 0. Domain `# pass 37 # fail 0`. Mobile `Test Suites: 18 passed, 18 total` and `Tests: 261 passed, 261 total`. Plan `# pass 22 # fail 0`. `Design rules verified…`. `plan.json and board.html match GOALS.md` |
+| i18n suites | `pnpm --filter @fitlog/mobile exec jest --runInBand src/lib/i18n` | `Test Suites: 6 passed`, `Tests: 87 passed, 87 total` |
+| Native JS export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0. `Android Bundled … (1697 modules)` and `iOS Bundled … (1579 modules)`, `Exported: .expo/export-native` |
+| Plan build | `node scripts/plan/build.mjs --check` | `plan.json and board.html match GOALS.md` |
+| Backend | `pnpm backend:test` | Not required: no change under `supabase/`, `packages/domain/`, `scripts/backend/` or `src/data/`. The shared stack on port 55321 was not touched |
 
 ## Inherited and used
 
 | From | Claim | Held? |
 |------|-------|-------|
-| QA-1 | Foundation on `main`; `pnpm check` passed with 7 mobile suites | Not re-run (no shell). Read only |
-| AR-1 | Profile and preferences binding is a direct `profiles` column update, Partial, owner MB-1; no profile revision | Held, by reading `docs/architecture/003-architecture-freeze.md` lines 132–143, 770 and 1005 |
-| Existing `lib/i18n` | Typed `en.ts`/`hi.ts` with a key-parity test | Held and adopted. Keys unchanged; `t(key, locale?)` keeps its signature. Parity is now a reusable `catalogProblems` check that also catches empty copy and placeholder mismatches |
+| Attempt 1 (Codex) | Catalog spine, formatters, scan, baseline and device store, all written but never run | **Held.** All 67 inherited tests passed on the first run, and all 17 planned mutations were killed (run 1) |
+| Attempt 1 | "No frozen preferences contract exists; box 3's contract half unprovable until MB-1" | **Did not hold.** `profiles.locale` (check, grant and policy) is the AR-1 binding on `main`. It is now tested |
+| QA-1 | `pnpm check` green on `main` | Held, re-run as part of this branch's gate |
+| AR-1 | Profile binding is a direct `profiles` column update, Partial, owner MB-1 | Held (`docs/architecture/003-architecture-freeze.md:1005`). The migration tests check the parts it names |
 
-## Mutation checks (all UNRUN)
+## Mutation checks
 
-None was run. Each was planned with the test meant to catch it, and must be run and its output line
-recorded before verification.
+All of them are in `docs/evidence/G14.app/mutation-checks.md`, with the runner and the specs in
+`docs/evidence/G14.app/mutation/`. There were 36 mutations; all 36 were killed.
 
-| Guard | Break it by | Expected failing test |
-|---|---|---|
-| Parity: missing keys | Return `[]` from the first filter in `keyProblems` (`parity.ts`) | catalog.test "fails on a planted literal that only one catalog carries" |
-| Scan: JSX text rule | Delete the `ts.isJsxText` branch | copy-literals "fails on a planted literal in every screen directory", "passes a real screen as it is and fails it with one planted literal" |
-| Scan: directory coverage | Add `'(member)'` to `SKIPPED_DIRECTORIES` | copy-literals "covers every directory that holds a screen, including route groups" and the planted-per-directory test |
-| Scan: baseline shrink-only | Drop the stale-entry loop in `compareWithBaseline` | copy-literals "has no user-facing literal beyond the shrink-only baseline" (after deleting one migrated literal's baseline line, or by adding a bogus entry) |
-| Scan: const following (M3) | Make `follow` return without calling `next` | "follows a same-file const…", "respects lexical shadowing…", "stops safely on cyclic…", "fails a real screen on a planted const…" |
-| Scan: shadowing (M3) | In `constantResolver`, stop only on a const (`if (bindings.get(name)) return …`), so opaque bindings are skipped | "respects lexical shadowing…" (Param, Mutable, Loop, Mapped, Caught report "Module title"); "fails a real screen…" (the shadowed module `error` is reported) |
-| Scan: `var` hoisting (M3) | Return `own` only for a function body in `scopeBindings` (drop `hoistedVars`) | "respects lexical shadowing…" (Hoisted reports "Module title") |
-| Scan: cycle guard (M3) | Delete the `trail.seen.has(declaration)` check in `follow` | "stops safely on cyclic and self-referencing consts" (unbounded recursion) |
-| Scan: display-call objects (M3) | Delete the `userFacingKeys(argument, …)` call in `visit` | "reads display-call arrays and objects…", "fails a real screen…" |
-| Scan: separate sites (M3) | Share one `site()` between the `rendered` and `userFacingKeys` passes of a display-call argument | "reads display-call arrays and objects…" ("Keep" is missing) |
-| Scan: `setOptions` (M3) | Remove `setOptions` from `DISPLAY_CALLS` | "reads display-call arrays and objects…", "fails a real screen…" |
-| Baseline: kind in the match (M4) | Drop `item.kind` from the key in `compareWithBaseline` | "rejects a kind swap…", "rejects duplicate growth…" (its `compareWithBaseline` assertion) |
-| Baseline: multiset (M4) | Stop decrementing the allowance in `baselineProblems` | "rejects duplicate growth…" |
-| Baseline: subset (M4) | Skip the "not in the original baseline" problem | "rejects a new entry swapped in…", "rejects a kind swap…", "rejects an unknown owner…" |
-| Baseline: G14.app owner (M4) | Delete the `forbiddenOwners` branch | "rejects an unknown owner, G14.app as owner…" (it reports "unknown owner G14.app" instead) |
-| Baseline: migrated screens (M4) | Make `migrated()` return `false` | "rejects an entry in any screen G14.app migrated…", "rejects a new entry swapped in…" |
-| Baseline: shape (M4) | Return `[]` from `entryShapeProblems` | "rejects a malformed entry or entries list" |
-| Indian grouping | Change `(\d{2})+` to `(\d{3})+` in `groupDigits` | format.test "groups digits the Indian way", "shows ₹1,00,000 with Indian grouping", the CLDR cross-checks |
-| Hindi plural rule | Make Hindi `one` only for `n === 1` | format.test "follows the CLDR one/other rules" (0 and 0.5) and `0 रसीद` |
-| Hydration race | Remove the `revision === initialRevision` check in `hydrate` | language.test "keeps a choice made while the old value is still being read" |
+Representative lines:
+- M01 parity ignores missing keys → `✕ fails on a planted literal that only one catalog carries`
+- M02 scan drops the JSX text rule → `✕ fails on a planted literal in every screen directory (scratch copy only)`
+- M05 scan skips `src/data` → `✕ covers every directory that holds a screen, including route groups`
+- M15 thousands grouping → `✕ en shows ₹1,00,000 with Indian grouping`
+- N03 Progress puts the Hindi unit in the number face → `✕ Progress shows body weight as a number with its Hindi unit in a Devanagari font`
+- N08 ProfileScreen drops `locale` from the update → `✕ is written through the profile contract…`
+- N10 MemberProvider ignores the profile language → two box-3 tests fail
+- N12 the migration allows `'ta'` → `✕ constrains profiles.locale to exactly the languages the catalog ships`
+- R01 the device language is always English → `✕ opens in Hindi on a Hindi device when nothing has been chosen (PRD §5.3)`
+- R03 an older device choice beats the account → `✕ lets the account language override an older device choice (D-G14-5)`
 
 ## Review findings left open
 
-These come from the independent review in `docs/evidence/G14.app/final-2026-10-27T1335Z-collected.md`.
-- **M3 and M4** have a source correction in this phase, UNRUN, and stay open until a run and an
-  independent re-review confirm them.
-- **The others are open.** Their source files were out of scope for this phase and were not edited.
+The self-review used code-reviewer, security-reviewer and tdd-guide on `git diff main...HEAD`.
 
-| Finding | Owner | Status |
-|---|---|---|
-| **M1** · Hindi unit drawn in the `number` variant on ProgressScreen:23,28, so Devanagari gets the Latin number font and line height | **G14.app.** ProgressScreen is a screen this goal migrated, so the fix cannot be deferred to another lane | Open. The minimum fix: `formatNumber` in the number variant and `unitLabel('kg')` in a body or label variant, as TodayScreen:67-68 does. No clipping claim is made either way: the earlier "Not clipped" note was untested and has been removed |
-| **M2** · "This week · 3 of 4" is assembled from pieces (TodayScreen:46), so Hindi word order needs code | **G14.app** for a complete phrase in the catalog (one `tf()` key such as `'{done} of {goal}'`); **G14.hi** for the Hindi wording review | Open |
-| **M3** · scan misses literals held in a variable or passed in display-call objects | G14.app | Corrected in source, UNRUN (above) |
-| **M4** · baseline could grow by substitution at the same count | G14.app | Corrected in source, UNRUN (above) |
-| **M5** · once mounted, the device store would keep the account's default `'en'` over the device language (PRD §5.3) | **G14.app** for the device persistence policy (D-G14-5); **S3/SC-5** for onboarding sending the device locale; **MB-1** for the profile contract and which language wins | Open. **Hold the S3 mount request** (request 1 below) until the three agree on one coherent policy |
-| **M6** · no locale-aware number parser, so EditSet distance `"1,500"` and Programme `Number("1,500")` go wrong | **SC-2** owns the parser fix on EditSetScreen and ProgrammeScreen; **G14.app** owns a design follow-up for a shared `parseDecimal(text, locale)` in the spine that refuses ambiguous grouping | Open |
-| **L1** · plural chosen from the raw count but text from the rounded count (`format.ts:76-79`) | G14.app | Open |
-| **L2** · `setCurrentLocale` throws on an unsupported value; a corrupted cached profile shows an English error with a Retry that keeps failing offline | **MB-1** validates `locale` when the profile is loaded or cached; **G14.app** makes the locale boundary treat an unsupported value as "follow the device" | Open |
-| **L3** · device language recomputed with a new `Intl.DateTimeFormat` on every call; `LanguageProvider` never shows the store's `error` | G14.app. A read timeout stays **optional**, as the review says | Open |
-
-Still open from the first self-review:
-- low · e1RM and the 7-day body-weight average now show up to 2 decimals (the PRD §4.2 load rule)
-  instead of `toFixed(1)`.
-- info · the 13 baseline findings were predicted by reading, not observed. Including `kind` in the
-  match makes a wrong predicted kind fail the first run.
+- **high · `src/lib/i18n/LanguageProvider.tsx` (unmounted) · the device copy of the language does not
+  run in the app.**
+  - Left open because the root layout `src/app/_layout.tsx` is S3's file, and the card does not name it.
+  - Mounting it alone would also cause a regression: `OnboardingScreen` (S3) still sends `p_locale: 'en'`.
+    With the mirror policy, a Hindi-device sign-up would then save English on the device, so signed-out
+    screens would stop following the device language (PRD §5.3).
+  - Both changes ship together as request 1.
+  - The box-3 claim does not rest on this provider; it rests on the member cache path.
+- **medium · tdd-guide gap 8 · dates are spot-checked.**
+  - Only October and March are pinned in Hindi.
+  - Node's CLDR spells Hindi October अक्टूबर, while the app's table has अक्तूबर.
+  - Handed to G14.hi, the Hindi reviewer, for spelling.
+- **low · format.ts · `formatNumber`, `formatDate` and `weekdayName` still throw on bad input during
+  render.**
+  - Measures now show `—` instead.
+  - No reachable path was found: dates are Zod-validated, and the weekly goal is 1–7.
+  - The app has no error boundary (S3/SC-7).
+- **low · `copy-literal-scan.cjs` `scanSource` (~127 lines) · long closure.** A refactor would risk the
+  mutation-checked behaviour for no functional gain.
+- **low · `copy-literal-scan.cjs:419` · `removeTree` accepts any `fitlog-copy-scan-*` folder in the temp
+  directory.** Only tests call it, and it cannot reach outside the temp directory.
+- **low · `copy-literal-scan.cjs:408` · `writeScratchTree` leaves its temp folder behind when it rejects a
+  path.** Test-only.
+- **low · `format.ts` `formatDateTime` · builds the wall clock twice per call.**
+- **low · `locale.ts` · the device language is cached for the life of the process.** An Android
+  language change applies on restart; Android normally restarts the activity anyway.
+- **low · six migrated screens have no Hindi render test:** EditSet, History, Plates, Programme,
+  Schedule and NewGoal. The literal scan covers their text, and SC-2/SC-3 own their screen tests.
+- **info · sign-out keeps the device language.** It is a display preference, not personal data.
 
 ## Left undone, and why
 
-- Every runtime proof (tests, types, lint, export, mutation checks): there was no shell in any phase.
-- Mounting `LanguageProvider` in the root layout: S3 owns `src/app/_layout.tsx`, and the request is on
-  hold for M5.
-- The profile-contract half of box 3: MB-1 has not published a preferences contract (request in the
-  evidence note §3).
-- Literals in other lanes' screens: baselined with owners rather than edited.
-- Review findings M1, M2, M5, M6 and L1–L3: outside this phase's scope (M3 and M4 only).
+- **Mounting `LanguageProvider`.** The file belongs to the S3 lane, and the mount depends on the
+  onboarding fix (request 1).
+- **The MB-1 parts of the profile contract.** The binding exists, but MB-1 still has to add:
+  - a versioned preferences command and envelope;
+  - a profile revision or a stated concurrency rule;
+  - a `localeSchema` in `packages/domain`;
+  - `loadProfile` parsing `locale` instead of casting it (`src/data/api.ts:25`).
+
+  `setCurrentLocale` now tolerates a bad value (L2), so a corrupted cache can no longer lock the app.
+- **M6, a locale-aware decimal parser.** It is not on the card. See "Found for other goals".
 
 ## Found for other goals
 
-- **Decimal input.** `value.replace(',', '.')` turns `1,000` into `1`, and en-IN uses `,` for grouping.
-  - Affected: WorkoutScreen, EditSetScreen, AddFoodScreen, TargetsScreen, BodyEntryScreen.
-  - Owners: SC-1, SC-2, SC-3, SC-4, MB-3.
-  - Review M6: **SC-2** owns the EditSetScreen and ProgrammeScreen parser fix, and G14.app owns the
-    shared parser design follow-up.
-- **Raw enum values shown to members.** The scan cannot see these, because they are data rather than
-  literals:
-  - CustomExerciseScreen choice labels (`resistance`, `per_hand`, ...): SC-2;
-  - `loadBasis` and `equipment` in WorkoutScreen and ExerciseDetailScreen: SC-1, SC-2;
-  - `{role}` and `{p.method}` in GymHomeScreens: G17.app;
-  - `{o.kind}` in SyncScreen: SC-7.
-- **Dates with no locale or zone.** `toLocaleString()` in GymHomeScreens and SyncScreen, and
-  ReceiptScreen's hard-coded `'en-IN'` and `<html lang="en">`. Use `formatDateTime(instant, zone)`.
-  Owners: G17.app, SC-7.
-- **English error text reaching screens through `e.message`.** Sources: domain `parseRupees`,
-  `Account mismatch`, Postgres messages, and the `src/data` strings listed in the evidence note §2,
-  limit 9. Map AR-1 error codes to catalog keys. Owners: MB-1, SC-7.
-- **Units preference ignored.** The profile's `weightUnit` and `lengthUnit` aren't applied anywhere
-  yet. `formatWeight` and `formatLength` are ready. Owners: SC-3, MB-1 (AC16).
-- **Live language switch.** Screens call `t()` while rendering, and nothing re-renders the open
-  screens when the language changes. `useLocale()` is ready for the shell and `AppText`. Owners: SC-6,
-  S3.
-- **Literals in other lanes' screens.** Each owner removes its baseline entries; the baseline can only
-  shrink:
-  - SC-1 WorkoutScreen: `labelWithUnit`, `formatMeasure`, `formatCount`;
-  - SC-4 FoodScreen: `formatMeasure(..., 'g' | 'kcal')`;
-  - SC-6 ProfileScreen: `LANGUAGE_NAMES`;
-  - G17.app GymPlansScreen: a catalog key for the plan version, and `formatMoney` in place of the
-    gym-local `inr()`.
+- **MB-1:**
+  - the profile-contract gaps listed above;
+  - mapping AR-1 error codes to catalog keys, because raw `e.message` English reaches screens.
+- **SC-2:** `value.replace(',', '.')` and `Number("1,500")` misread Indian grouping in EditSetScreen
+  and ProgrammeScreen (review M6). A shared `parseDecimal(text, locale)` in the spine is the natural
+  home.
+- **SC-1, SC-4, SC-6, G17.app:** remove your baseline entries in
+  `apps/mobile/scripts/copy-literal-baseline.json`. The baseline is pinned shrink-only.
+- **SC-7, G17.app:** `toLocaleString` and raw `Intl` in SyncScreen, GymHomeScreens, ReceiptScreen and
+  FreezeScreen should use `formatDateTime`.
+- **SC-3, MB-1:** the profile `weightUnit` and `lengthUnit` are not applied yet. `formatWeight` and
+  `formatLength` are ready.
+- **G14.hi:**
+  - review the Hindi `weekProgress` wording (`इस हफ़्ते · {goal} में से {done}`);
+  - review the unit symbols and the month spellings.
+- **Domain (S8):** `platePairs` loops forever on huge finite targets such as `1e300`. Cap the target.
 
 ## Requests for other lanes' files
 
-1. **S3, root layout** (`apps/mobile/src/app/_layout.tsx`). **On hold (review M5):** do not mount
-   until G14.app, S3/SC-5 and MB-1 agree a coherent persistence policy. The intended mount, inside the
-   theme provider:
-   ```tsx
-   import { LanguageProvider } from '@/lib/i18n/LanguageProvider';
-   // ...
-   return <SafeAreaProvider><ThemeProvider><LanguageProvider><AppLayout /></LanguageProvider></ThemeProvider></SafeAreaProvider>;
-   ```
-   The splash stays up until the saved language is read, because `AppLayout` mounts after hydration.
-2. **S3, `src/ui/AppText.tsx`.** Use `useLocale()` instead of `getCurrentLocale()`, so the Hindi font
-   switches on re-render.
-3. **S3 / SC-5, `src/features/auth/OnboardingScreen.tsx:15`.** Send `p_locale: getCurrentLocale()`
-   instead of `'en'`, so new accounts keep the device language (PRD §5.3). Part of the M5 policy.
-4. **MB-1 / S8.** Publish the profile preferences contract described in the evidence note §3, and
-   validate `locale` on profile load and cache (review L2).
-5. **QA-2, owner of `docs/23-MASTER-PLAN.md`.** In §9 rule 4, replace "The lint guards enforce both."
-   with: "The design guard (`apps/mobile/scripts/test-design-rules.cjs`) enforces tokens. The literal
-   scan (`apps/mobile/scripts/copy-literal-scan.cjs`, run by `pnpm check` through
-   `src/lib/i18n/__tests__/copy-literals.test.ts`) enforces strings, with a shrink-only baseline for
-   literals that predate it."
+1. **S3: `src/app/_layout.tsx` and `src/features/auth/OnboardingScreen.tsx`, as one change.**
+   1. In OnboardingScreen, send `p_locale: getCurrentLocale()` instead of `'en'`, so a new account
+      keeps the device language (PRD §5.3).
+   2. Mount the provider *around* `MemberProvider`, so the store subscribes before the profile applies
+      its language:
+      ```tsx
+      import { LanguageProvider } from '@/lib/i18n/LanguageProvider';
+      // in AppLayout, replacing <MemberProvider>…</MemberProvider>:
+      <LanguageProvider><MemberProvider><Stack … /></MemberProvider></LanguageProvider>
+      ```
+   3. `src/ui/AppText.tsx`: use `useLocale()` rather than `getCurrentLocale()`, so a language change
+      re-renders the open screens.
+2. **SC-6: `ProfileScreen.tsx`.** Use `LANGUAGE_NAMES` from `@/lib/i18n` for the two choices. That
+   removes 2 baseline entries.
+3. **MB-1: `src/data/api.ts` `loadProfile`.** Validate `locale` instead of casting it.
 
 ## Decisions forced (for the tracker decision log)
 
-- **D-G14-1, money.** Money shows 2 decimals by default, per PRD §4.2 ("money 2"), for example
-  `₹1,00,000.00`. `{ wholeUnits: true }` gives the card's `₹1,00,000` for whole rupees. Paise are
-  integers and never rounded.
-- **D-G14-2, digits and grouping.** Numbers use Latin digits and Indian grouping in both languages,
-  the CLDR default for hi-IN. Output is built from tables, not `Intl`, so it is identical on every
-  engine. `Intl` is used only for time-zone wall-clock parts, as `packages/domain` already does.
-- **D-G14-3, unit precision.** PRD §4.2 precision is applied as a maximum with trailing zeros trimmed
-  for every unit. The PRD states trimming only for load. Money stays fixed at 2 decimals.
-- **D-G14-4, baseline.** Existing literals in other lanes' screens go into a shrink-only baseline that
-  names the owning goal. Those screens were not edited. Since 27 Oct the test pins the original 13
-  tuples, so the baseline can only lose entries.
-- **D-G14-5, device store.** The device store holds only the language code. After the profile loads,
-  the account's language wins and is copied to the device. **Under review (M5):** this policy must be
-  revisited with S3/SC-5 and MB-1 before the provider is mounted.
+- **D-G14-1, money.** Money shows 2 decimals by default, per PRD §4.2. `{ wholeUnits: true }` gives
+  `₹1,00,000` for whole rupees. Paise are integers and are never rounded.
+- **D-G14-2, digits and grouping.** Both languages use Latin digits and Indian grouping, as the CLDR
+  hi-IN default does. Output is built from tables rather than `Intl`; `Intl` is used only for
+  wall-clock parts.
+- **D-G14-3, unit precision.** The PRD §4.2 precision is a maximum, with trailing zeros trimmed.
+  Missing or non-finite values show `—`.
+- **D-G14-4, baseline.** Literals already in other lanes' screens sit in a shrink-only baseline pinned
+  in the test, each naming its owning goal. G14.app may not own an entry.
+- **D-G14-5, device language copy (decided).**
+  - The account language is the source of truth once the profile loads.
+  - The device copy mirrors every explicit language: a profile load or a profile save.
+  - Before sign-in, and with nothing saved, the app follows the device language.
+  - An unsupported stored or profile value falls back to following the device.
+  - This needs onboarding to send the device language (request 1). A test pins it: "lets the account
+    language override an older device choice (D-G14-5)".
+- **D-G14-6, phrases with numbers.** A phrase that contains numbers is one catalog entry with named
+  placeholders, for example `weekProgress`. It is never built from pieces, so Hindi word order is a
+  translation choice.
 
 ## Traps hit
 
-- Bash was denied in "don't ask" mode, so none of git, rtk, pnpm or the plan tooling could run. The
-  27 Oct phase was limited to Read, Grep, Edit and Write by its delegation.
-- `tsconfig` limits `types` to `react` and `jest`, so Node APIs are not typed in the app's TS. The
-  scanner is plain CommonJS, which TS does not check, and the test loads it through
-  `jest.requireActual`. Whether the `jest-expo` preset resolves the `.cjs` file is unverified.
-- Hermes does not guarantee `Intl.PluralRules`, so the plural rules are written out and
-  cross-checked against Node in tests.
+- In the test environment the device locale is en-US, and English is also the fallback, so
+  "follows the device" tests cannot catch a change to "always English". The fix is an isolated module
+  with a spied `Intl.DateTimeFormat` that resolves `hi-IN` (R01).
+- `act` warnings from MemberProvider's async session read and ProfileScreen's `finally`. The fix is a
+  `settle()` helper that flushes inside `act`.
+- Mutating other lanes' files and migrations is fine *temporarily*, to prove a test can fail. The
+  runner restores them in `finally`, and `git status` stayed clean.

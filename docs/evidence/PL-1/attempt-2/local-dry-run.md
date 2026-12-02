@@ -22,6 +22,12 @@ Run in the worktree after the Expo fix:
 
 **RED first for the offline check.** With only `expo` bumped to `~57.0.34`, the offline check failed and named the six stale packages ([expo-offline-red.log](expo-offline-red.log), `exit=1`). So the offline check catches a mismatch against the locked `expo` package's `bundledNativeModules.json`. It is not a check that always passes.
 
+**Same tree, both modes.** On a scratch clone at `5255e35`, the commit whose hosted `check` failed, [dryrun-scripts/expo-modes-at-base.sh](dry-run-scripts/expo-modes-at-base.sh) gave ([expo-modes-at-5255e35.log](expo-modes-at-5255e35.log)):
+- **online:** the hosted failure exactly (seven packages, `exit 1`);
+- **offline:** `Dependencies are up to date`, `exit 0`.
+
+So the offline mode does not read the live endpoint, and the CI result depends only on the lockfile.
+
 ## CI guard · job `ci-guard` (ci-guard.yml)
 
 `node scripts/ci/workflow-guard.mjs` gives `CI workflows as reviewed: …`, exit 0. `node --test scripts/ci/*.test.mjs` gives `# tests 43`, `# pass 43`, `# fail 0`.

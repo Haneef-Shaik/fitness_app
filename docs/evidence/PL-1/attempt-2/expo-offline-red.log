@@ -9,6 +9,6 @@ The following packages should be updated for best compatibility with the install
 Your project may not work correctly until you install the expected versions of the packages.
 Found outdated dependencies
 undefined
-/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a2018a807750be514/apps/mobile:
+<worktree>/apps/mobile:
  ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: expo install --check
 exit=1

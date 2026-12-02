@@ -4,7 +4,7 @@ not ok 1 - mobile-ci.yml checks Expo dependencies against the locked expo packag
   ---
   duration_ms: 0.747834
   type: 'test'
-  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a2018a807750be514/scripts/ci/ci-guard.test.mjs:1211:1'
+  location: '<worktree>/scripts/ci/ci-guard.test.mjs:1211:1'
   failureType: 'testCodeFailure'
   error: 'the check reads expo/bundledNativeModules.json from the lockfile, not the live versions endpoint'
   code: 'ERR_ASSERTION'
@@ -13,7 +13,7 @@ not ok 1 - mobile-ci.yml checks Expo dependencies against the locked expo packag
   actual: '      - run: pnpm --filter @fitlog/mobile exec expo install --check'
   operator: 'match'
   stack: |-
-    TestContext.<anonymous> (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a2018a807750be514/scripts/ci/ci-guard.test.mjs:1216:10)
+    TestContext.<anonymous> (file://<worktree>/scripts/ci/ci-guard.test.mjs:1216:10)
     Test.runInAsyncScope (node:async_hooks:214:14)
     Test.run (node:internal/test_runner/test:1047:25)
     Test.start (node:internal/test_runner/test:944:17)

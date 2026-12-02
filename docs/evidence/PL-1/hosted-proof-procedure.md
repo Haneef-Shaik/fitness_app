@@ -9,6 +9,20 @@
 | Boxes it proves | PL-1 box 1 (a green run of the jobs on `main`'s head, linked in the tracker), box 3 (branch protection, captured here) and box 2 (a failing check blocks merging, run linked). It also gives AR-1's open hosted pair and QA-9 R10's first Linux run |
 | Order | Pre-flight (visibility, plan and allowance first) → box 1 (first push) → box 3 → box 2 → optional §4b → box 1 again on the head after the evidence merge (§2.5). Box 3 needs each check name to have run once; box 2 and §4b need box 3 |
 
+## Attempt 2 updates (2 December 2026), which override the text below where they differ
+
+- **The diff now also changes** `.github/workflows/mobile-ci.yml`, `apps/mobile/package.json` and `pnpm-lock.yaml`:
+  - the Expo SDK 57 patch bumps;
+  - `@expo/metro-runtime` as a direct dependency;
+  - `EXPO_OFFLINE=1` on the `expo install --check` step.
+
+  So §0.1's "`mobile-ci.yml` is unchanged" no longer holds.
+- **The CI tests** count `# tests 43`.
+- **When workflows run.** All three workflows run only on `pull_request` and on `push` to `main` or `v2/develop`. Pushing the goal branch alone starts **no** run. A run needs either a pull request from the branch, or the branch integrated and pushed to `main`.
+- **Back-to-back pushes.** `mobile-ci.yml`'s concurrency group is `mobile-${{ github.ref }}` with `cancel-in-progress: true`, so a second push to `main` within a few minutes cancels the first push's `check` run. Space the pushes out, or box 1's run can show `cancelled`.
+- **`gh` on this machine is not authenticated.** The owner does the §3 and §4 settings and captures in the GitHub web UI, or with their own authenticated `gh`. [box3-owner-checklist.md](box3-owner-checklist.md) is the short form.
+- **Box 2's probe** is prepared as the local branch `plan/pl-1-probe-blocked-merge`, as §4.2 describes (see the handoff).
+
 ## 0. Preconditions
 
 1. The PL-1 diff has passed a fresh independent review. It is committed with `PL-1` in the subject and integrated into local `main` by the integrator. The diff is exactly:

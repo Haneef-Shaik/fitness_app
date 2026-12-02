@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkOutPath, main, parseArgs } from './build-seed.mjs';
+import { checkOutPath, inMigrations, main, parseArgs } from './build-seed.mjs';
 import { CONTENT_ROOT, loadCatalogue } from './catalogue.mjs';
 import { buildExerciseSeedSql } from './seed.mjs';
 
@@ -41,20 +41,39 @@ test('sql prints the seed; --out writes the same bytes to a .sql file', (t) => {
   assert.match(written.out.join(''), /^Wrote .*seed\.sql: \d+ catalogue rows, payload sha256 [0-9a-f]{64}\n$/);
 });
 
+/** A scratch tree with its own supabase/migrations/, so a broken guard can never write into this repository's. */
+const tree = (t) => {
+  const dir = scratch(t);
+  mkdirSync(join(dir, 'supabase/migrations'), { recursive: true });
+  return dir;
+};
+
 test('the seed is never written into supabase/migrations/ or to a non-.sql path', (t) => {
+  const dir = tree(t);
   const target = 'supabase/migrations/20991231235959_ct1_seed.sql';
   const refused = io();
-  assert.equal(main(['sql', '--out', target], { io: refused.io, cwd: repoRoot }), 1);
+  assert.equal(main(['sql', '--out', target], { io: refused.io, cwd: dir }), 1);
   assert.match(refused.err.join(''), /inside supabase\/migrations\/; the seed is not a migration/);
-  assert.equal(existsSync(join(repoRoot, target)), false);
-  assert.throws(() => checkOutPath('./supabase/migrations/../migrations/x.sql', repoRoot), /inside supabase\/migrations/);
+  assert.equal(existsSync(join(dir, target)), false);
+  assert.throws(() => checkOutPath('./supabase/migrations/../migrations/x.sql', dir), /inside supabase\/migrations/);
+  assert.throws(() => checkOutPath(join(repoRoot, target)), /inside supabase\/migrations/, 'this repository, by absolute path');
   assert.throws(() => checkOutPath('seed.txt', scratch(t)), /must name a \.sql file/);
 });
 
+test('the path check finds supabase/migrations at any depth, in any letter case or Unicode variant, without touching the disk', () => {
+  for (const path of ['/a/supabase/migrations/x.sql', '/a/Supabase/MIGRATIONS/x.sql', '/a/supaba\u017Fe/migrations/x.sql', 'other/checkout/supabase/migrations/sub/x.sql', 'C:\\a\\supabase\\migrations\\x.sql']) {
+    assert.equal(inMigrations(path), true, path);
+  }
+  for (const path of ['/a/supabase/seed.sql', '/a/migrations/supabase/x.sql', '/a/supabase-migrations/x.sql']) assert.equal(inMigrations(path), false, path);
+});
+
 test('the migrations guard holds through letter case and symlinks, and --out never overwrites a file it did not write (review L3)', (t) => {
-  assert.throws(() => checkOutPath('Supabase/Migrations/20991231235959_ct1_seed.sql', repoRoot), /inside supabase\/migrations/, 'letter case');
+  const root = tree(t);
+  for (const spelling of ['Supabase/Migrations', 'SUPABASE/migrations', 'supaba\u017Fe/migrations']) {
+    assert.throws(() => checkOutPath(`${spelling}/20991231235959_ct1_seed.sql`, root), /inside supabase\/migrations/, `spelling ${spelling}, even where the file system is case-sensitive`);
+  }
   const dir = scratch(t);
-  symlinkSync(join(repoRoot, 'supabase/migrations'), join(dir, 'linked'));
+  symlinkSync(join(root, 'supabase/migrations'), join(dir, 'linked'));
   assert.throws(() => checkOutPath('linked/20991231235959_ct1_seed.sql', dir), /inside supabase\/migrations/, 'symlinked directory');
   writeFileSync(join(dir, 'seed.sql'), 'insert into somewhere values (1);\n');
   const refused = io();

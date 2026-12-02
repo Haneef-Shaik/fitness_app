@@ -36,19 +36,25 @@ export function parseArgs(argv) {
 /** The first line of every seed this builder writes; --out overwrites only a file that starts with it. */
 export const SEED_HEADER = '-- FitLog launch exercise catalogue (CT-1)';
 
+/** True when any two consecutive path segments are supabase/migrations, ignoring letter case and Unicode variants. */
+export const inMigrations = (path) => {
+  const parts = path.split(/[\\/]+/).map((part) => part.normalize('NFKC').toLowerCase());
+  return parts.some((part, index) => part === 'supabase' && parts[index + 1] === 'migrations');
+};
+
 /**
- * A .sql target anywhere except supabase/migrations/, which holds append-only migrations only. The directory is
- * resolved through symlinks and compared without letter case (macOS file systems ignore it), and an existing file is
- * replaced only when it is a regular file this builder wrote earlier (review L3).
+ * A .sql target anywhere except a supabase/migrations/ directory (this checkout's or any other), which holds append-only
+ * migrations only. The check runs on the path as given, before anything is resolved (so a case-sensitive file system
+ * cannot turn it into a missing-directory error), and again after the operating system resolves symlinks. An existing
+ * file is replaced only when it is a regular file this builder wrote earlier (review L3).
  */
 export function checkOutPath(out, cwd = process.cwd()) {
   const resolved = resolve(cwd, out);
   if (!resolved.endsWith('.sql')) throw new Error(`--out ${out} must name a .sql file`);
-  const target = join(realpathSync(dirname(resolved)), basename(resolved));
-  const inRepo = relative(realpathSync(REPO_ROOT), target);
-  if (inRepo && !inRepo.startsWith('..') && !isAbsolute(inRepo) && inRepo.split(sep).slice(0, 2).join('/').toLowerCase() === 'supabase/migrations') {
-    throw new Error(`--out ${out} is inside supabase/migrations/; the seed is not a migration`);
-  }
+  const refuse = () => { throw new Error(`--out ${out} is inside supabase/migrations/; the seed is not a migration`); };
+  if (inMigrations(resolved)) refuse();
+  const target = join(realpathSync.native(dirname(resolved)), basename(resolved));
+  if (inMigrations(target)) refuse();
   const existing = lstatSync(target, { throwIfNoEntry: false });
   if (existing) {
     if (existing.isSymbolicLink()) throw new Error(`--out ${out} is a symbolic link; name the file itself`);

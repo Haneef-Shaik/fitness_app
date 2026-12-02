@@ -171,3 +171,39 @@ N13-contract-grant [../../supabase/migrations/20261017162313_explicit_api_grants
   exit=1 Tests:       1 failed, 5 passed, 6 total
   ✕ lets a member update their own locale column, and onboarding validates the same set (2 ms)
 ```
+
+## Run 3: tests added after self-review (`mutation/attempt-2-gaps.json`, 6 mutations)
+
+Run on `bc5a5e2`.
+
+```
+R01-device-always-english [src/lib/i18n/locale.ts] device language ignored: always English
+  exit=1 Tests:       1 failed, 14 passed, 15 total
+  ✕ opens in Hindi on a Hindi device when nothing has been chosen (PRD §5.3) (2 ms)
+
+R02-hydration-overwrites-profile [src/lib/i18n/language-store.ts] a device read finishing late overwrites a profile language applied meanwhile
+  exit=1 Tests:       2 failed, 13 passed, 15 total
+  ✕ keeps a choice made while the old value is still being read (2 ms)
+  ✕ keeps a profile language applied elsewhere while the device value is still being read
+
+R03-device-choice-beats-account [src/lib/i18n/language-store.ts] an older device choice is kept over the account language (D-G14-5 broken)
+  exit=1 Tests:       2 failed, 7 passed, 9 total
+  ✕ mirrors the language saved on the profile screen and restores it signed out (8 ms)
+  ✕ lets the account language override an older device choice (D-G14-5) (2 ms)
+
+R04-scan-drops-layout-files [scripts/copy-literal-scan.cjs] scan silently skips _layout files while every directory still has other files
+  exit=1 Tests:       1 failed, 26 passed, 27 total
+  ✕ covers every directory that holds a screen, including route groups (5 ms)
+
+R05-measure-nan [src/lib/i18n/format.ts] a non-finite measure throws during render instead of showing a dash
+  exit=1 Tests:       1 failed, 25 passed, 26 total
+  ✕ shows a dash, never a crash or NaN, for a measure that is missing or not a finite number
+
+R06-minimum-above-default-maximum [src/lib/i18n/format.ts] a requested minimum above 2 throws instead of raising the maximum
+  exit=1 Tests:       1 failed, 25 passed, 26 total
+  ✕ raises the default maximum to a requested minimum, as Intl does (1 ms)
+```
+
+## Totals
+
+36 mutations across the three runs; 36 killed, 0 survived.

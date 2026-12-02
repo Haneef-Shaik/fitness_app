@@ -90,7 +90,7 @@ function sourceFilesOnDisk(): string[] {
   const walk = (relative: string) => {
     for (const entry of fs.readdirSync(`${scan.appRoot}/${relative}`, { withFileTypes: true })) {
       if (entry.isDirectory()) { if (entry.name !== '__tests__') walk(`${relative}/${entry.name}`); }
-      else if (/\.tsx?$/.test(entry.name)) found.push(`${relative}/${entry.name}`);
+      else if (/\.tsx?$/.test(entry.name) && !entry.name.endsWith('.d.ts')) found.push(`${relative}/${entry.name}`);
     }
   };
   walk('src');

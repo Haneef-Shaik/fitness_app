@@ -581,5 +581,89 @@
     "by": "session:Codex",
     "at": "2026-11-02T04:07:33.265Z",
     "id": "a-1793592453265-4be9ej"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-1",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S3",
+    "ref": "orchestrator",
+    "note": "attempt 2 (Claude coordinator session, 2 Dec 2026)",
+    "by": "session:S3",
+    "at": "2026-12-02T18:03:16.018Z",
+    "id": "a-1796234596018-psbkfk"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-2",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S3",
+    "ref": "orchestrator",
+    "note": "attempt 2 (Claude coordinator session, 2 Dec 2026)",
+    "by": "session:S3",
+    "at": "2026-12-02T18:03:16.063Z",
+    "id": "a-1796234596063-bxiqcx"
+  },
+  {
+    "kind": "update",
+    "goal": "G14.app",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S4",
+    "ref": "orchestrator",
+    "note": "attempt 2 (Claude coordinator session, 2 Dec 2026)",
+    "by": "session:S4",
+    "at": "2026-12-02T18:03:16.107Z",
+    "id": "a-1796234596107-j7opa2"
+  },
+  {
+    "kind": "update",
+    "goal": "QA-2",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S7",
+    "ref": "orchestrator",
+    "note": "attempt 2 (Claude coordinator session, 2 Dec 2026)",
+    "by": "session:S7",
+    "at": "2026-12-02T18:03:16.162Z",
+    "id": "a-1796234596162-g0wfwl"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-1",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S8",
+    "ref": "orchestrator",
+    "note": "attempt 2 (Claude coordinator session, 2 Dec 2026)",
+    "by": "session:S8",
+    "at": "2026-12-02T18:03:16.205Z",
+    "id": "a-1796234596205-8wkp76"
+  },
+  {
+    "kind": "update",
+    "goal": "PL-1",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S1",
+    "ref": "orchestrator",
+    "note": "attempt 2 (Claude coordinator session, 2 Dec 2026)",
+    "by": "session:S1",
+    "at": "2026-12-02T18:04:16.601Z",
+    "id": "a-1796234656601-mshlsa"
+  },
+  {
+    "kind": "update",
+    "goal": "CT-1",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S4",
+    "ref": "orchestrator",
+    "note": "attempt 2 (Claude coordinator session, 2 Dec 2026)",
+    "by": "session:S4",
+    "at": "2026-12-02T18:04:40.369Z",
+    "id": "a-1796234680369-yeratp"
   }
 ]

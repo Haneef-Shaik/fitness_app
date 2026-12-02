@@ -2,12 +2,12 @@
   "source": "docs/23 audit, 7 Oct 2026",
   "goals": {
     "PL-1": {
-      "status": "not started",
-      "who": "Codex",
-      "ref": "codex/fitlog-pl1-ci",
-      "note": "Owner-requested idle-state reconciliation: no active assigned worker; return to Ready. Existing implementation, accepted prerequisite evidence, branch and checkpoints retained. Remaining verification/integration and external gates still apply. Claim again only after a bounded worker is confirmed active.",
-      "by": "session:Codex",
-      "at": "2026-11-02T04:07:32.810Z"
+      "status": "claimed",
+      "who": "S1",
+      "ref": "orchestrator",
+      "note": "attempt 2 (Claude coordinator session, 2 Dec 2026)",
+      "by": "session:S1",
+      "at": "2026-12-02T18:04:16.601Z"
     },
     "QA-1": {
       "status": "done",
@@ -66,12 +66,12 @@
       "at": "2026-10-26T03:49:26.192Z"
     },
     "MB-1": {
-      "status": "not started",
-      "who": "Codex",
-      "ref": "codex/mb1-identity",
-      "note": "Owner-requested idle-state reconciliation: no active assigned worker; return to Ready. Existing implementation, accepted prerequisite evidence, branch and checkpoints retained. Remaining verification/integration and external gates still apply. Claim again only after a bounded worker is confirmed active.",
-      "by": "session:Codex",
-      "at": "2026-11-02T04:07:33.186Z"
+      "status": "claimed",
+      "who": "S8",
+      "ref": "orchestrator",
+      "note": "attempt 2 (Claude coordinator session, 2 Dec 2026)",
+      "by": "session:S8",
+      "at": "2026-12-02T18:03:16.205Z"
     },
     "QA-9": {
       "status": "not started",
@@ -82,28 +82,28 @@
       "at": "2026-11-02T04:07:32.739Z"
     },
     "QA-2": {
-      "status": "not started",
-      "who": "Codex",
-      "ref": "codex/fitlog-qa2-docs",
-      "note": "Owner-requested idle-state reconciliation: no active assigned worker; return to Ready. Existing implementation, accepted prerequisite evidence, branch and checkpoints retained. Remaining verification/integration and external gates still apply. Claim again only after a bounded worker is confirmed active.",
-      "by": "session:Codex",
-      "at": "2026-11-02T04:07:32.650Z"
+      "status": "claimed",
+      "who": "S7",
+      "ref": "orchestrator",
+      "note": "attempt 2 (Claude coordinator session, 2 Dec 2026)",
+      "by": "session:S7",
+      "at": "2026-12-02T18:03:16.162Z"
     },
     "DS-1": {
-      "status": "not started",
-      "who": "Codex",
-      "ref": "codex/fitlog-ds1-theme",
-      "note": "Owner-requested idle-state reconciliation: no active assigned worker; return to Ready. Existing implementation, accepted prerequisite evidence, branch and checkpoints retained. Remaining verification/integration and external gates still apply. Claim again only after a bounded worker is confirmed active.",
-      "by": "session:Codex",
-      "at": "2026-11-02T04:07:32.880Z"
+      "status": "claimed",
+      "who": "S3",
+      "ref": "orchestrator",
+      "note": "attempt 2 (Claude coordinator session, 2 Dec 2026)",
+      "by": "session:S3",
+      "at": "2026-12-02T18:03:16.018Z"
     },
     "DS-2": {
-      "status": "not started",
-      "who": "Codex",
-      "ref": "codex/fitlog-ds2-type",
-      "note": "Owner-requested idle-state reconciliation: no active assigned worker; return to Ready. Existing implementation, accepted prerequisite evidence, branch and checkpoints retained. Remaining verification/integration and external gates still apply. Claim again only after a bounded worker is confirmed active.",
-      "by": "session:Codex",
-      "at": "2026-11-02T04:07:32.955Z"
+      "status": "claimed",
+      "who": "S3",
+      "ref": "orchestrator",
+      "note": "attempt 2 (Claude coordinator session, 2 Dec 2026)",
+      "by": "session:S3",
+      "at": "2026-12-02T18:03:16.063Z"
     },
     "DS-3": {
       "status": "done",
@@ -114,20 +114,20 @@
       "at": "2026-10-27T14:05:20.508Z"
     },
     "G14.app": {
-      "status": "not started",
-      "who": "Codex",
-      "ref": "codex/fitlog-g14-i18n",
-      "note": "Owner-requested idle-state reconciliation: no active assigned worker; return to Ready. Existing implementation, accepted prerequisite evidence, branch and checkpoints retained. Remaining verification/integration and external gates still apply. Claim again only after a bounded worker is confirmed active.",
-      "by": "session:Codex",
-      "at": "2026-11-02T04:07:33.030Z"
+      "status": "claimed",
+      "who": "S4",
+      "ref": "orchestrator",
+      "note": "attempt 2 (Claude coordinator session, 2 Dec 2026)",
+      "by": "session:S4",
+      "at": "2026-12-02T18:03:16.107Z"
     },
     "CT-1": {
-      "status": "not started",
-      "who": "Codex",
-      "ref": "codex/fitlog-ct1-content",
-      "note": "Owner-requested idle-state reconciliation: no active assigned worker; return to Ready. Existing implementation, accepted prerequisite evidence, branch and checkpoints retained. Remaining verification/integration and external gates still apply. Claim again only after a bounded worker is confirmed active.",
-      "by": "session:Codex",
-      "at": "2026-11-02T04:07:33.107Z"
+      "status": "claimed",
+      "who": "S4",
+      "ref": "orchestrator",
+      "note": "attempt 2 (Claude coordinator session, 2 Dec 2026)",
+      "by": "session:S4",
+      "at": "2026-12-02T18:04:40.369Z"
     },
     "DS-6": {
       "status": "not started",

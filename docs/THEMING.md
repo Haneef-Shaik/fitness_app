@@ -104,8 +104,12 @@ What the matrix does not prove:
 
 Literal colours belong only in `src/theme/themes/`. `scripts/lint-rules/no-literal-color.cjs` is the
 DS-1 colour guard. It catches hex, `rgb()`/`hsl()`/`hwb()`, named colours in colour positions, colours
-inside longer strings and template literals, numeric colours, and `PlatformColor`/`DynamicColorIOS`.
-Until it is wired into `eslint.config.js`, the older selector there guards plain hex/rgb/hsl strings. The gallery is reachable through Appearance in development and hidden
+inside longer strings and template literals, numeric colours, and `PlatformColor`/`DynamicColorIOS`
+(including aliased and computed calls), `tint`/`…Tint` props, and Reanimated `withTiming`/`withSpring`
+targets and `interpolateColor` output ranges. `eslint.config.js` wires it through `colorGuardConfig()`
+over all of `src/`, exempting only `src/theme/themes/` and tests, so `pnpm lint` fails on a literal
+colour anywhere else; `scripts/test-design-rules.cjs` asserts the wiring. Bundled Momentum SVGs paint
+with `currentColor`, and `MomentumAsset` fills them from their role in `momentumAssetRoles`. The gallery is reachable through Appearance in development and hidden
 in production. It shows primary/secondary actions, loading/disabled states and type styles.
 
 Google Sans Flex, Roboto Condensed and Noto Sans Devanagari are bundled through explicit font-weight

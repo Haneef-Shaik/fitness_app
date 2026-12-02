@@ -18,8 +18,8 @@ export interface ProviderAuthClient {
   signInWithIdToken(credentials: IdTokenCredentials): Promise<{ data: { session: unknown | null }; error: AuthFailure | null }>;
   linkIdentity(credentials: IdTokenCredentials): Promise<{ data: unknown; error: AuthFailure | null }>;
 }
-/** Records that this live session asked to link a provider (public.begin_identity_link_v1). */
-export type BeginLink = (authProvider: string) => Promise<{ error: AuthFailure | null }>;
+/** Records that this live session asked to link this provider account (public.begin_identity_link_v1(provider, subject)). */
+export type BeginLink = (authProvider: string, subject: string) => Promise<{ error: AuthFailure | null }>;
 export interface NonceTools { randomHex(bytes: number): string; sha256Hex(text: string): Promise<string> }
 
 export type ProviderOutcome =
@@ -28,6 +28,19 @@ export type ProviderOutcome =
    * signs in to that account and links the provider from Security settings. */
   | { readonly status: 'account_exists' }
   | { readonly status: 'already_linked' | 'not_allowed' | 'failed'; readonly reason: string };
+
+/** The provider account's subject (`sub`) from an ID token. Not a verification: Auth verifies the token itself, and the
+ * server accepts the link only if the identity it creates has this subject. */
+export function subjectOf(idToken: string): string | null {
+  try {
+    const payload = idToken.split('.')[1];
+    if (!payload) return null;
+    const json = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(payload.length / 4) * 4, '='))) as { sub?: unknown };
+    return typeof json.sub === 'string' && json.sub.length > 0 && json.sub.length <= 255 ? json.sub : null;
+  } catch {
+    return null;
+  }
+}
 
 // Supabase Auth reports the server's link guard (private.guard_identity_link) as "Error creating identity".
 const LINKING_REFUSED = /^error creating identity$/i;
@@ -53,17 +66,25 @@ export function createProviderAdapter(configuration: ProviderConfiguration, auth
       if (error) return classify(error);
       return data.session ? { status: 'signed_in' } : { status: 'failed', reason: 'no_session' };
     },
-    /** Links a provider to the signed-in account. The server accepts it only after this session's explicit request. */
+    /**
+     * Links a provider account to the signed-in account. The member picks the provider account first; the server then
+     * records a request for exactly that account, and accepts only an identity with that subject. A cancelled sheet
+     * leaves no request behind.
+     */
     async link(provider: SocialProvider): Promise<ProviderOutcome> {
       const slot = configuration[provider];
-      const intent = await beginLink(slot.authProvider);
-      if (intent.error) return intent.error.code === '23505' ? { status: 'already_linked', reason: intent.error.code } : { status: 'not_allowed', reason: intent.error.code ?? intent.error.message };
       const request = await credentialFor(slot, provider, nonce);
       if (!request) return { status: 'cancelled' };
+      const subject = subjectOf(request.token);
+      if (!subject) return { status: 'failed', reason: 'invalid_token' };
+      const intent = await beginLink(slot.authProvider, subject);
+      if (intent.error) return intent.error.code === '23505' ? { status: 'already_linked', reason: intent.error.code } : { status: 'not_allowed', reason: intent.error.code ?? intent.error.message };
       const { error } = await auth.linkIdentity(request);
       if (!error) return { status: 'linked' };
       // An identity that belongs to another account is never moved: Auth refuses it (identity_already_exists).
-      return error.code === 'identity_already_exists' ? { status: 'already_linked', reason: error.code } : classify(error);
+      if (error.code === 'identity_already_exists') return { status: 'already_linked', reason: error.code };
+      // Here the guard's refusal means the request expired or did not match: the member is already on their account.
+      return classify(error).status === 'account_exists' ? { status: 'not_allowed', reason: 'link_request_expired' } : classify(error);
     },
   };
 }

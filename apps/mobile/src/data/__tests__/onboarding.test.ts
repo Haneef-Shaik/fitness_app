@@ -13,13 +13,17 @@ function disk() {
 }
 
 test('resume step follows session, verification, activation and the server setup step', () => {
-  expect(resumeStep({ session: null, profile: null })).toBe('sign_in');
-  expect(resumeStep({ session: { userId: user, emailVerified: false }, profile: null })).toBe('verify_email');
-  expect(resumeStep({ session: { userId: user, emailVerified: true }, profile: null })).toBe('eligibility');
-  expect(resumeStep({ session: { userId: user, emailVerified: true }, profile: { setupStep: 'units' } })).toBe('units');
-  expect(resumeStep({ session: { userId: user, emailVerified: true }, profile: { setupStep: 'schedule' } })).toBe('schedule');
-  expect(resumeStep({ session: { userId: user, emailVerified: true }, profile: { setupStep: 'done' } })).toBe('home');
-  expect(() => resumeStep({ session: { userId: user, emailVerified: true }, profile: { setupStep: 'bogus' as never } })).toThrow();
+  const verified = { userId: user, emailVerified: true };
+  expect(resumeStep({ session: null, accountStatus: 'none', profile: null })).toBe('sign_in');
+  expect(resumeStep({ session: { userId: user, emailVerified: false }, accountStatus: 'none', profile: null })).toBe('verify_email');
+  expect(resumeStep({ session: verified, accountStatus: 'none', profile: null })).toBe('eligibility');
+  // A disabled or deletion-pending account reads no profile row, and must not be sent back into onboarding.
+  expect(resumeStep({ session: verified, accountStatus: 'disabled', profile: null })).toBe('unavailable');
+  expect(resumeStep({ session: verified, accountStatus: 'deletion_pending', profile: null })).toBe('unavailable');
+  expect(resumeStep({ session: verified, accountStatus: 'active', profile: { setupStep: 'units' } })).toBe('units');
+  expect(resumeStep({ session: verified, accountStatus: 'active', profile: { setupStep: 'schedule' } })).toBe('schedule');
+  expect(resumeStep({ session: verified, accountStatus: 'active', profile: { setupStep: 'done' } })).toBe('home');
+  expect(() => resumeStep({ session: verified, accountStatus: 'active', profile: { setupStep: 'bogus' as never } })).toThrow();
 });
 
 test('an eligibility draft saved before a kill is restored by a new app process', async () => {

@@ -132,7 +132,7 @@ export async function runSuite(name, suite, { io = process, fetch: send = global
   const c = checker(io);
   let code = 1;
   try {
-    await suite({ target, h, check: c.check, io, send });
+    await suite({ target, h, check: c.check, io, send, options });
     const failures = c.failures();
     io.stdout.write(failures.length ? `\n${failures.length} of ${c.results.length} ${name} checks failed: ${failures.join('; ')}\n` : `\n${name} passed, ${c.results.length} checks on ${target.apiUrl}\n`);
     code = failures.length || !c.results.length ? 1 : 0;

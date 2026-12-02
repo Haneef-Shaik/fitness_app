@@ -5,16 +5,20 @@ import { z } from 'zod';
 // cloud, so the eligibility answers live in a device-local draft; after activation the server's profile.setup_step is
 // the only resume point, so a reinstall or a second device resumes at the same step.
 
-export type OnboardingStep = 'sign_in' | 'verify_email' | 'eligibility' | Exclude<SetupStep, 'done'> | 'home';
+export type OnboardingStep = 'sign_in' | 'verify_email' | 'unavailable' | 'eligibility' | Exclude<SetupStep, 'done'> | 'home';
+/** public.account_status_v1(): 'none' before activation. A disabled or deletion-pending account reads no profile row. */
+export type AccountStatus = 'none' | 'active' | 'disabled' | 'deletion_pending';
 export interface OnboardingState {
   readonly session: null | { readonly userId: string; readonly emailVerified: boolean };
+  readonly accountStatus: AccountStatus;
   /** null when the account has no profile yet (not activated). */
   readonly profile: null | { readonly setupStep: SetupStep };
 }
 
-export function resumeStep({ session, profile }: OnboardingState): OnboardingStep {
+export function resumeStep({ session, accountStatus, profile }: OnboardingState): OnboardingStep {
   if (!session) return 'sign_in';
   if (!session.emailVerified) return 'verify_email';
+  if (accountStatus === 'disabled' || accountStatus === 'deletion_pending') return 'unavailable';
   if (!profile) return 'eligibility';
   const step = setupStepSchema.parse(profile.setupStep);
   return step === 'done' ? 'home' : step;

@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { gitRunner, MIGRATION_NAME } from '../backend/check-sql-sources.mjs';
+import { annotate, tail } from './annotate.mjs';
 import { invokedDirectly, localDatabase, psqlFailure, REPO_ROOT } from '../backend/local-stack.mjs';
 
 // PL-1: the steps of the hosted backend job (.github/workflows/backend-ci.yml) that need more than one shell
@@ -47,6 +48,8 @@ export const REPLAY_QUERY =
   'select version from supabase_migrations.schema_migrations order by version';
 /** A shadow replay of every migration can take minutes on a hosted runner; the job's own timeout still applies. */
 const CLI_TIMEOUT_MS = 15 * 60 * 1000;
+/** How many of the CLI's last output lines a failed diff or lint leaves in its annotation. */
+const CLI_TAIL_LINES = 60;
 
 const quoted = (value) => (value === undefined ? 'unset' : JSON.stringify(value));
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -331,7 +334,12 @@ function cliCheck(args, problemsOf, done, { io, root, run, database }) {
   for (const text of [result.stderr, result.stdout]) {
     if (text) io.stderr.write(text.endsWith('\n') ? text : `${text}\n`);
   }
-  return { problems: problemsOf(result), line: `${done}, in ${db.container} at ${db.apiUrl}` };
+  return {
+    problems: problemsOf(result),
+    line: `${done}, in ${db.container} at ${db.apiUrl}`,
+    // The end of what the CLI printed, in log order, for the annotation a failure leaves (PL-1 hosted diagnosis).
+    context: tail(`${result.stderr ?? ''}\n${result.stdout ?? ''}`, CLI_TAIL_LINES),
+  };
 }
 
 export const COMMANDS = {
@@ -393,10 +401,24 @@ export function main(
     io.stderr.write(`${USAGE}\n`);
     return 2;
   }
+  const title = `PL-1 backend-ci ${command}`;
   try {
-    const { problems, line } = COMMANDS[command]({ io, env, root, git, run, database, readEvent });
+    const { problems, line, context } = COMMANDS[command]({
+      io,
+      env,
+      root,
+      git,
+      run,
+      database,
+      readEvent,
+    });
     if (problems.length) {
       io.stderr.write(`backend-ci ${command} failed:\n- ${problems.join('\n- ')}\n`);
+      annotate(io, env, {
+        title,
+        problems,
+        context: { title: `${title}: supabase CLI output (last ${CLI_TAIL_LINES} lines)`, text: context },
+      });
       return 1;
     }
     io.stdout.write(`${line}\n`);
@@ -404,6 +426,7 @@ export function main(
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     io.stderr.write(`backend-ci ${command} failed: ${message}\n`);
+    annotate(io, env, { title, problems: [message] });
     return 1;
   }
 }

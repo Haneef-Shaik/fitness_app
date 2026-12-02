@@ -1002,8 +1002,20 @@ test('the guard command prints one line and exits 0, or names every problem and 
   mkdirSync(join(dir, 'nested'));
   symlinkSync('backend-ci.yml', join(dir, 'link.yml'));
   const bad = io();
-  assert.equal(guard.main([], { root, io: bad.io }), 1);
-  assert.deepEqual(bad.out, []);
+  assert.equal(guard.main([], { root, io: bad.io, env: {} }), 1);
+  assert.deepEqual(bad.out, [], 'outside GitHub Actions no annotation is printed');
+  // Inside Actions each problem is also an annotation, readable without signing in (PL-1 hosted diagnosis).
+  const hosted = io();
+  assert.equal(guard.main([], { root, io: hosted.io, env: { GITHUB_ACTIONS: 'true' } }), 1);
+  assert.deepEqual(hosted.err, bad.err, 'the log text is the same either way');
+  assert.ok(hosted.out.length > 1, 'one annotation per problem');
+  for (const line of hosted.out) {
+    assert.match(line, /^::error title=PL-1 workflow-guard::[^\r\n]+\n$/, 'one escaped line each');
+  }
+  assert.ok(
+    hosted.out.some((line) => line.includes('jobs.ci-guard sets if')),
+    'the annotations name the problems',
+  );
   const text = bad.err.join('');
   assert.match(text, /^workflow-guard failed:\n- /);
   assert.match(text, /jobs\.ci-guard sets if/);

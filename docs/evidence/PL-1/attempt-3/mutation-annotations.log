@@ -1,0 +1,28 @@
+KILLED · newlines are not escaped
+    not ok 1 - data and property escaping match the GitHub Actions toolkit
+    not ok 2 - each problem is one ::error line with an escaped title, so no problem text can start a command
+    not ok 3 - the context annotation is a warning, and no annotation is printed for no problems and no context
+    not ok 4 - a long message is cut, at a whole escape, to the cap, and says how much was cut
+    not ok 29 - inside GitHub Actions a failed command also prints each problem as an annotation, with the end of the CLI output (PL-1 hosted diagnosis)
+KILLED · the title is not escaped as a property
+    not ok 2 - each problem is one ::error line with an escaped title, so no problem text can start a command
+    not ok 29 - inside GitHub Actions a failed command also prints each problem as an annotation, with the end of the CLI output (PL-1 hosted diagnosis)
+KILLED · nothing is redacted
+    not ok 6 - connection passwords, JWTs and Supabase keys are redacted before anything is printed
+KILLED · no cap on a line
+    not ok 4 - a long message is cut, at a whole escape, to the cap, and says how much was cut
+KILLED · no cap on the count
+    not ok 5 - more problems than GitHub keeps for a step are folded into a last line that counts the rest
+KILLED · annotations outside Actions too
+    not ok 24 - a refused stack stops diff and lint before the CLI runs, and a failing CLI exits 1
+    not ok 29 - inside GitHub Actions a failed command also prints each problem as an annotation, with the end of the CLI output (PL-1 hosted diagnosis)
+    not ok 41 - the guard command prints one line and exits 0, or names every problem and exits 1
+KILLED · backend-ci prints no annotation for problems
+    not ok 29 - inside GitHub Actions a failed command also prints each problem as an annotation, with the end of the CLI output (PL-1 hosted diagnosis)
+KILLED · backend-ci prints no annotation for a thrown error
+    not ok 26 - base, vendored and local-main print one line and exit 0, or name the problem and exit 1
+    not ok 29 - inside GitHub Actions a failed command also prints each problem as an annotation, with the end of the CLI output (PL-1 hosted diagnosis)
+KILLED · backend-ci leaves no CLI output context
+    not ok 29 - inside GitHub Actions a failed command also prints each problem as an annotation, with the end of the CLI output (PL-1 hosted diagnosis)
+KILLED · workflow-guard prints no annotation
+    not ok 41 - the guard command prints one line and exits 0, or names every problem and exits 1

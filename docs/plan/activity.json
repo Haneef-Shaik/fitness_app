@@ -713,5 +713,41 @@
     "by": "session:integrator",
     "at": "2026-12-02T18:41:44.143Z",
     "id": "a-1796236904143-ppoyes"
+  },
+  {
+    "kind": "update",
+    "goal": "QA-9",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S7",
+    "ref": "orchestrator",
+    "note": "attempt 2 (Claude coordinator session)",
+    "by": "session:S7",
+    "at": "2026-12-02T18:42:17.475Z",
+    "id": "a-1796236937475-x5a05g"
+  },
+  {
+    "kind": "update",
+    "goal": "CT-1",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S4",
+    "ref": "plan/ct-1-catalogue-programmes",
+    "note": "attempt 2 implemented; independent verification running",
+    "by": "session:S4",
+    "at": "2026-12-02T18:52:42.953Z",
+    "id": "a-1796237562953-z1yih7"
+  },
+  {
+    "kind": "update",
+    "goal": "CT-1",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "e214a72",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-02T18:57:47.356Z",
+    "id": "a-1796237867356-j48w7t"
   }
 ]

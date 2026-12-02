@@ -13,6 +13,9 @@ dist-native/
 dist-verified/
 build/
 .expo/
+# native projects from `expo prebuild` (generated locally, never committed)
+apps/mobile/android/
+apps/mobile/ios/
 .next/
 coverage/
 .pytest_cache/

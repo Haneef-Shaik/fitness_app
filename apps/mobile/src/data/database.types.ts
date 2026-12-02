@@ -765,11 +765,14 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "apply_operation_v1":
+            "account_status_v1":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"apply_operation_v1":
 { Args: { "p_operation": Json }; Returns: Json
                            },
 "begin_identity_link_v1":
-{ Args: { "p_provider": string }; Returns: string
+{ Args: { "p_provider": string,"p_subject": string }; Returns: string
                            },
 "complete_onboarding":
 { Args: { "p_dob": string,"p_locale": string,"p_name": string,"p_privacy": string,"p_terms": string,"p_timezone": string }; Returns: {

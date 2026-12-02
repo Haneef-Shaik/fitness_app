@@ -26,7 +26,8 @@
 
 ### Box 2 probe, prepared and not pushed
 
-- **Branch and commit:** branch `plan/pl-1-probe-blocked-merge`, one commit `test(PL-1): probe that an edited base migration blocks merging`.
+- **Branch and commit:** branch `plan/pl-1-probe-blocked-merge`, one commit `029af4c` on this branch's head `93549dd`: `test(PL-1): probe that an edited base migration blocks merging`.
+- **Do not push `plan/pl-1-probe-superseded`** (`be4c3c8`, on `18e2018`). It is the stale first copy of this probe and can be deleted.
 - **The change:** one appended line, `-- PL-1 probe: must never merge`, at the end of `supabase/migrations/20261025234317_training_formula_v1.sql`, a migration already on the base.
 - **Base:** it sits on this branch's final head. If `main` ends up at a different commit, cherry-pick that one commit onto the current `main` first. Otherwise the "up to date" rule shows `BEHIND`, not `BLOCKED`.
 - **Expected hosted result:**
@@ -48,7 +49,7 @@
 | None. PL-1 is in no `ACCEPTANCE.md` row | — | — | — | no |
 
 ## Gates
-All on 2 December 2026 (macOS arm64, Node 22.23.1, pnpm 10.27.0).
+On 2 December 2026 (macOS arm64, Node 22.23.1, pnpm 10.27.0). `pnpm check`, the workflow guard and the CI tests were re-run on `93549dd` with the same results.
 
 | Gate | Command | Result |
 |------|---------|--------|
@@ -123,9 +124,10 @@ All on 2 December 2026 (macOS arm64, Node 22.23.1, pnpm 10.27.0).
 ## Traps hit
 - **Coordinator, please act: an accidental write to the shared stack.**
   - The scratchpad directory is shared between sessions.
-  - The `tdd-guide` sub-agent ran another session's `probe.mjs` left there (from `agent-a21461ee9952b619e`). It created **one confirmed auth user on the shared 55321 stack**: id `622b8d50-994a-4b59-bb17-84598bae155b`, email `probe-<uuid>@example.invalid`.
-  - Its other two calls failed with `provider_disabled`.
-  - I did not delete the user, since that would be another write to the shared stack. The owner or the coordinator should decide whether to remove it.
+  - **The `tdd-guide` sub-agent reported this; I have not verified it,** since checking would mean querying the shared stack.
+  - It says it ran another session's `probe.mjs` left there (from `agent-a21461ee9952b619e`), and that this created one confirmed auth user on the shared 55321 stack: id `622b8d50-994a-4b59-bb17-84598bae155b`, email `probe-<uuid>@example.invalid`.
+  - It says the script's other two calls failed with `provider_disabled`.
+  - I did not look for the user or delete it, since either would go beyond running `pnpm backend:test`. The owner or the coordinator should check and decide.
 - **pnpm kept the auto-installed `@expo/metro-runtime` at 57.0.17** after the bumps, leaving an unmet peer. `--frozen-lockfile --strict-peer-dependencies` does not catch this, because it skips resolution. `--resolution-only --strict-peer-dependencies` does.
 - **The worktree sandbox refuses shell commands that mention `.github` together with git.** Edit the workflows with the editor tool, or through a script file.
 - **`main` moved** to `f273746` (one docs commit) during the attempt. The branch is based on `5255e35`; the integrator rebases.

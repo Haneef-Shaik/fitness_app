@@ -22,6 +22,13 @@ const EVENT_BASE = {
 };
 export const DIFF_SCHEMAS = ['public', 'private', 'storage'];
 export const LINT_SCHEMAS = ['public', 'private'];
+/**
+ * The CLI prints the one-line JSON summary these checks read only when asked to. By default it does so only
+ * when it detects an AI agent (CLAUDECODE, AI_AGENT, CODEX_*), which every local run had and no GitHub runner
+ * has, so the first hosted run found no summary (PL-1 attempt 3, evidence/PL-1/attempt-3). Ask for JSON, and
+ * turn agent detection off, so the output is the same wherever it runs.
+ */
+const JSON_OUTPUT = ['--output-format', 'json', '--agent', 'no'];
 /** AR-1 box 3's replay checks, as run with the pinned Supabase CLI 2.121.0 (evidence/AR-1/replay-verification.md). */
 export const DIFF_ARGS = [
   'exec',
@@ -32,6 +39,7 @@ export const DIFF_ARGS = [
   '--schema',
   DIFF_SCHEMAS.join(','),
   '--strict-coverage',
+  ...JSON_OUTPUT,
 ];
 export const LINT_ARGS = [
   'exec',
@@ -43,6 +51,7 @@ export const LINT_ARGS = [
   LINT_SCHEMAS.join(','),
   '--level',
   'warning',
+  ...JSON_OUTPUT,
 ];
 export const REPLAY_QUERY =
   'select version from supabase_migrations.schema_migrations order by version';

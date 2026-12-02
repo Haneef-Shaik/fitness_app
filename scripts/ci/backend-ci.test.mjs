@@ -442,6 +442,12 @@ test('diff and lint confirm the local stack, then run the pinned CLI as argument
     '--schema',
     'public,private,storage',
     '--strict-coverage',
+    // The CLI prints its JSON summary only when it detects an AI agent (CLAUDECODE, AI_AGENT, CODEX_*), so
+    // every local run had it and the hosted run did not (PL-1 attempt 3). Ask for JSON, never for agent mode.
+    '--output-format',
+    'json',
+    '--agent',
+    'no',
   ]);
   assert.deepEqual(LINT_ARGS, [
     'exec',
@@ -453,6 +459,10 @@ test('diff and lint confirm the local stack, then run the pinned CLI as argument
     'public,private',
     '--level',
     'warning',
+    '--output-format',
+    'json',
+    '--agent',
+    'no',
   ]);
   const cases = [
     [

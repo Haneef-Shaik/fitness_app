@@ -15,7 +15,13 @@ module.exports = defineConfig([
           message: 'Use semantic theme colors. Define palette values in src/theme/themes/.',
         },
         {
-          selector: 'Property[key.name=/^(fontSize|lineHeight|fontFamily|borderRadius)$/] > Literal',
+          // Plain, quoted-key, template, conditional and fallback literals (DS-2 typography guard).
+          selector: [
+            'Property[key.name=/^(fontSize|lineHeight|fontFamily|fontWeight|letterSpacing|borderRadius)$/] > Literal',
+            'Property[key.value=/^(fontSize|lineHeight|fontFamily|fontWeight|letterSpacing|borderRadius)$/] > Literal.value',
+            'Property[key.name=/^(fontSize|lineHeight|fontFamily|fontWeight|letterSpacing)$/] > TemplateLiteral',
+            'Property[key.name=/^(fontSize|lineHeight|fontFamily|fontWeight|letterSpacing)$/] > :matches(ConditionalExpression, LogicalExpression) > Literal',
+          ].join(', '),
           message: 'Use the shared typography or radius tokens from useTheme().',
         },
       ],

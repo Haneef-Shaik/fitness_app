@@ -144,6 +144,14 @@ describe('plurals', () => {
     expect(formatCount('receiptCount', 1, 'hi')).toBe('1 रसीद');
     expect(formatCount('receiptCount', 2, 'hi')).toBe('2 रसीदें');
   });
+
+  it('chooses the plural form from the number it shows, not the raw count', () => {
+    expect(formatCount('setCount', 1.004, 'en')).toBe('1 set');
+    expect(formatCount('setCount', 0.999, 'en')).toBe('1 set');
+    expect(formatCount('setCount', 1.5, 'en')).toBe('1.5 sets');
+    expect(formatCount('receiptCount', 1.996, 'hi')).toBe('2 रसीदें');
+    expect(formatCount('receiptCount', 0.004, 'hi')).toBe('0 रसीद');
+  });
 });
 
 describe('units', () => {

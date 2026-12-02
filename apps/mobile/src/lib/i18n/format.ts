@@ -16,6 +16,7 @@ const NUMBER_SYMBOLS: Readonly<Record<Locale, { readonly decimal: string; readon
 };
 const CALENDARS: Readonly<Record<Locale, CalendarNames>> = { en: calendarEn, hi: calendarHi };
 const MAX_FRACTION_DIGITS = 6;
+const DEFAULT_FRACTION_DIGITS = 2;
 const MISSING = '—';
 const RUPEE = '₹';
 
@@ -51,7 +52,7 @@ function roundedDigits(value: number, digits: number): { integer: string; fracti
 
 export function formatNumber(value: number, options: NumberOptions = {}, locale: Locale = getCurrentLocale()): string {
   if (!Number.isFinite(value)) throw new RangeError('Only finite numbers can be shown');
-  const maximum = checkDigits(options.maximumFractionDigits ?? 2, 'maximumFractionDigits');
+  const maximum = checkDigits(options.maximumFractionDigits ?? DEFAULT_FRACTION_DIGITS, 'maximumFractionDigits');
   const minimum = checkDigits(options.minimumFractionDigits ?? 0, 'minimumFractionDigits');
   if (minimum > maximum) throw new RangeError('minimumFractionDigits cannot exceed maximumFractionDigits');
   const symbols = NUMBER_SYMBOLS[locale];
@@ -75,7 +76,10 @@ export function formatMoney(paise: number, options: { readonly wholeUnits?: bool
 
 export function formatCount(key: PluralKey, count: number, locale: Locale = getCurrentLocale()): string {
   const forms = (locale === 'hi' ? pluralsHi : pluralsEn)[key];
-  return interpolate(forms[pluralCategory(count, locale)], { count: formatNumber(count, {}, locale) });
+  const shown = formatNumber(count, {}, locale);
+  // The plural form agrees with the number the member reads: 1.004 shows as "1", so "1 set".
+  const { integer, fraction } = roundedDigits(count, DEFAULT_FRACTION_DIGITS);
+  return interpolate(forms[pluralCategory(Number(`${integer}.${fraction || '0'}`), locale)], { count: shown });
 }
 
 export type DateStyle = 'numeric' | 'medium' | 'long' | 'full' | 'dayMonth' | 'weekdayDayMonth';
@@ -179,10 +183,19 @@ export function labelWithUnit(label: string, unit: MeasureUnit, locale: Locale =
   return tf('labelWithUnit', { label, unit: unitLabel(unit, locale) }, locale);
 }
 
+/**
+ * Only the number of a measure, at the unit's PRD §4.2 precision, for layouts that draw the number
+ * and the unit (unitLabel) in different type styles. null or undefined shows a dash, never zero.
+ */
+export function formatMeasureNumber(value: number | null | undefined, unit: MeasureUnit, locale: Locale = getCurrentLocale()): string {
+  if (value === null || value === undefined) return MISSING;
+  return formatNumber(value, { maximumFractionDigits: UNIT_DIGITS[unit] }, locale);
+}
+
 /** A value already in `unit`. null or undefined shows a dash, never zero (PRD §4.2). */
 export function formatMeasure(value: number | null | undefined, unit: MeasureUnit, locale: Locale = getCurrentLocale()): string {
   if (value === null || value === undefined) return MISSING;
-  return withUnit(formatNumber(value, { maximumFractionDigits: UNIT_DIGITS[unit] }, locale), unit, locale);
+  return withUnit(formatMeasureNumber(value, unit, locale), unit, locale);
 }
 
 export function weightFromKg(kg: number, unit: 'kg' | 'lb'): number {

@@ -4,8 +4,7 @@
  *   node scripts/copy-literal-scan.cjs   (from apps/mobile)
  * It is separate from the colour and font guard in scripts/test-design-rules.cjs.
  *
- * Proof status: every test below is UNRUN. The 27 Oct source-correction phase (review findings M3
- * and M4) had no shell, so none of these tests has been seen to fail or to pass yet.
+ * Each guard here was mutation-checked in G14.app attempt 2 (docs/evidence/G14.app/mutation-checks.md).
  */
 interface Finding { file: string; line: number; column: number; kind: string; text: string }
 interface BaselineEntry { file: string; kind: string; text: string; owner: string }

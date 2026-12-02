@@ -17,8 +17,12 @@ export function resolveLocale(deviceLocale: string): Locale {
   return deviceLocale.toLowerCase().split(/[-_]/)[0] === 'hi' ? 'hi' : 'en';
 }
 
+let device: Locale | undefined;
+
+/** Read once: building an Intl formatter on every t() call is costly on Hermes (review L3). */
 function deviceLocale(): Locale {
-  return resolveLocale(Intl.DateTimeFormat().resolvedOptions().locale);
+  device ??= resolveLocale(Intl.DateTimeFormat().resolvedOptions().locale);
+  return device;
 }
 
 /** The explicit choice, from the account profile or the device store. undefined follows the device. */
@@ -29,11 +33,16 @@ export function getCurrentLocale(): Locale {
   return explicitLocale ?? deviceLocale();
 }
 
+/**
+ * Sets the explicit choice. A value the catalog does not have (a corrupted or newer cached profile)
+ * follows the device instead of throwing, so the app still opens offline (review L2). User choices
+ * are refused earlier, by the language store's setLanguage.
+ */
 export function setCurrentLocale(locale: Locale | undefined): void {
-  if (locale !== undefined && !isLocale(locale)) throw new Error('Unsupported language');
-  if (locale === explicitLocale) return;
-  explicitLocale = locale;
-  [...listeners].forEach((listener) => listener(locale));
+  const next = isLocale(locale) ? locale : undefined;
+  if (next === explicitLocale) return;
+  explicitLocale = next;
+  [...listeners].forEach((listener) => listener(next));
 }
 
 /** Notified with the new explicit choice whenever it changes. Returns an unsubscribe function. */

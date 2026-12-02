@@ -15,7 +15,7 @@ export { interpolate, placeholders, t, tf, type CopyParams } from './translate';
 export { pluralCategory, type PluralCategory } from './plural-rules';
 export type { PluralForms, PluralKey } from './plurals';
 export {
-  CM_PER_INCH, KG_PER_LB, formatCount, formatDate, formatDateTime, formatLength, formatMeasure, formatMoney, formatNumber,
+  CM_PER_INCH, KG_PER_LB, formatCount, formatDate, formatDateTime, formatLength, formatMeasure, formatMeasureNumber, formatMoney, formatNumber,
   formatTime, formatWeight, labelWithUnit, lengthFromCm, unitLabel, weekdayName, weightFromKg, withUnit,
   type DateStyle, type MeasureUnit, type NumberOptions, type WeekdayWidth,
 } from './format';

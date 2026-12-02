@@ -22,6 +22,7 @@ export const formatCopyEn = {
   timeAm: 'am',
   timePm: 'pm',
   e1rmFormula: 'Epley e1RM v1',
+  weekProgress: 'This week · {done} of {goal}',
 } as const;
 
 export const formatCopyHi = {
@@ -42,4 +43,5 @@ export const formatCopyHi = {
   timeAm: 'am',
   timePm: 'pm',
   e1rmFormula: 'एप्ली e1RM v1',
+  weekProgress: 'इस हफ़्ते · {goal} में से {done}',
 } as const satisfies Record<keyof typeof formatCopyEn, string>;

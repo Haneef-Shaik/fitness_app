@@ -113,10 +113,36 @@ describe('language preference stored on the device', () => {
     expect(store.getSnapshot()).toEqual({ saved: 'hi', hydrated: false, error: null });
   });
 
-  it('refuses a language the catalog does not have', () => {
-    const store = createLanguageStore(memoryStorage());
+  it('refuses a language the catalog does not have as a user choice', async () => {
+    const storage = memoryStorage();
+    const store = createLanguageStore(storage);
     expect(() => store.setLanguage('fr' as never)).toThrow('Unsupported language');
-    expect(() => setCurrentLocale('fr' as never)).toThrow('Unsupported language');
+    await store.settled();
+    expect(storage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('follows the device when the account holds a language the catalog does not have (review L2)', async () => {
+    const storage = memoryStorage();
+    const store = createLanguageStore(storage);
+    const stop = store.start();
+    setCurrentLocale('hi');
+    await store.settled();
+    expect(() => setCurrentLocale('fr' as never)).not.toThrow();
+    expect(getCurrentLocale()).toBe(deviceLocale());
+    await store.settled();
+    expect(storage.setItem.mock.calls.map(([, value]) => value)).toEqual(['hi']);
+    stop();
+  });
+
+  it('reads the device language once, not on every lookup (review L3)', () => {
+    getCurrentLocale();
+    const reads = jest.spyOn(Intl, 'DateTimeFormat');
+    try {
+      for (let i = 0; i < 20; i += 1) { getCurrentLocale(); t('save'); }
+      expect(reads).not.toHaveBeenCalled();
+    } finally {
+      reads.mockRestore();
+    }
   });
 
   it('re-renders components that read the language through useLocale', () => {

@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { addDays, latestDailyWeights, localDateAt, nutritionTotals, weekStart } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
-import { formatCount, formatDate, formatMeasure, formatNumber, t, unitLabel, weekdayName } from '@/lib/i18n';
+import { formatCount, formatDate, formatMeasure, formatNumber, t, tf, unitLabel, weekdayName } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Header, Screen } from '@/ui';
 import { ProgressRing } from '@/ui/ProgressRing';
@@ -43,7 +43,7 @@ export function TodayScreen() {
     </Card>
     {!!error && <AppText tone="error">{error}</AppText>}
     <Card>
-      <AppText variant="title">{t('thisWeek')} · {completed.length} {t('of')} {profile.weeklyGoal}</AppText>
+      <AppText variant="title">{tf('weekProgress', { done: formatNumber(completed.length), goal: formatNumber(profile.weeklyGoal) })}</AppText>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         {Array.from({ length: 7 }, (_, i) => addDays(week, i)).map((d) => {
           const logged = completed.some((s) => s.localDate === d);

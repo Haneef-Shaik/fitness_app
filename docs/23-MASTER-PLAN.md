@@ -208,8 +208,13 @@ the ledger.
    see a named test fail.
 3. **Quality only goes up.** Never lower a coverage threshold, skip or weaken a test, or add an
    unexplained `eslint-disable`. Thresholds rise when coverage rises (QA-9 ratchet).
-4. **Tokens and strings.** Colours, fonts, radii and sizes come from the theme. Every user-facing
-   string goes through `t()`, including on a screen you only touch. The lint guards enforce both.
+4. **Tokens and strings.** Colours, fonts, radii and sizes come from the theme; the design guard
+   (`apps/mobile/scripts/test-design-rules.cjs`, run by `pnpm lint`) enforces them. Every string on a
+   screen goes through the catalog, including on a screen you only touch: copy through `t()` or
+   `tf()`, and numbers, money, dates, plurals and units through the `lib/i18n` formatters. The literal
+   scan (`apps/mobile/scripts/copy-literal-scan.cjs`, run by `pnpm check` through
+   `src/lib/i18n/__tests__/copy-literals.test.ts`) enforces it. Its baseline of older literals in
+   other lanes' screens can only shrink.
 5. **Contract first (SP3).** A backend goal merges its migrations, commands and contract before the
    screens that use them start. Regenerate `database.types.ts` from the migrations.
 6. **Product invariants.** These hold in every goal:

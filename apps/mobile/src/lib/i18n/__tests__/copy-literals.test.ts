@@ -78,6 +78,25 @@ const without = <T>(items: readonly T[], index: number): T[] => [...items.slice(
 const originalWithText = (text: string) => ORIGINAL_BASELINE.find((entry) => entry.text === text)!;
 
 /** Directories holding a route or a component that renders the shared Screen. */
+interface DirectoryEntry { name: string; isDirectory(): boolean }
+const fs = jest.requireActual<{
+  readdirSync(path: string, options: { withFileTypes: true }): DirectoryEntry[];
+  readFileSync(path: string, encoding: 'utf8'): string;
+}>('fs');
+
+/** Source directories found by walking src/ here, independently of the scanner's own walk. */
+function sourceDirectoriesOnDisk(): string[] {
+  const found = new Set<string>();
+  const walk = (relative: string) => {
+    for (const entry of fs.readdirSync(`${scan.appRoot}/${relative}`, { withFileTypes: true })) {
+      if (entry.isDirectory()) { if (entry.name !== '__tests__') walk(`${relative}/${entry.name}`); }
+      else if (/\.tsx?$/.test(entry.name)) found.add(relative);
+    }
+  };
+  walk('src');
+  return [...found].sort();
+}
+
 function screenDirectories(): string[] {
   const files = scan.listSourceFiles(scan.appRoot).filter((file) => file.endsWith('.tsx'));
   const screens = files.filter((file) => file.startsWith('src/app/') || /<Screen[\s>]/.test(scan.readSource(scan.appRoot, file)));
@@ -265,6 +284,15 @@ describe('the app source tree', () => {
     ]) expect(directories).toContain(directory);
     expect(screenDirectories()).toEqual(expect.arrayContaining(['src/app/gym/[gymId]/(tabs)', 'src/features/training', 'src/data']));
     expect(files.filter((file) => file.includes('__tests__'))).toEqual([]);
+    expect(directories.sort()).toEqual(sourceDirectoriesOnDisk());
+  });
+
+  it('is the guard docs/23 §9 names for the rule that every string on a screen goes through the catalog', () => {
+    const plan = fs.readFileSync(`${scan.appRoot}/../../docs/23-MASTER-PLAN.md`, 'utf8');
+    const rule = /\n4\. \*\*Tokens and strings\.\*\*([\s\S]*?)\n5\. /.exec(plan)?.[1]?.replace(/\s+/g, ' ') ?? '';
+    expect(rule).toContain('Every string on a screen goes through the catalog');
+    expect(rule).toContain('apps/mobile/scripts/copy-literal-scan.cjs');
+    expect(rule).toContain('src/lib/i18n/__tests__/copy-literals.test.ts');
   });
 
   it('fails on a planted literal in every screen directory (scratch copy only)', () => {

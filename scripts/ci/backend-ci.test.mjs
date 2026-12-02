@@ -442,6 +442,12 @@ test('diff and lint confirm the local stack, then run the pinned CLI as argument
     '--schema',
     'public,private,storage',
     '--strict-coverage',
+    // The CLI prints its JSON summary only when it detects an AI agent (CLAUDECODE, AI_AGENT, CODEX_*), so
+    // every local run had it and the hosted run did not (PL-1 attempt 3). Ask for JSON, never for agent mode.
+    '--output-format',
+    'json',
+    '--agent',
+    'no',
   ]);
   assert.deepEqual(LINT_ARGS, [
     'exec',
@@ -453,6 +459,10 @@ test('diff and lint confirm the local stack, then run the pinned CLI as argument
     'public,private',
     '--level',
     'warning',
+    '--output-format',
+    'json',
+    '--agent',
+    'no',
   ]);
   const cases = [
     [
@@ -507,7 +517,7 @@ test('a refused stack stops diff and lint before the CLI runs, and a failing CLI
     const run = () => {
       ran = true;
     };
-    assert.equal(main([command], { io: refused.io, database: refuse, run }), 1);
+    assert.equal(main([command], { io: refused.io, env: {}, database: refuse, run }), 1);
     assert.equal(ran, false);
     assert.match(
       refused.err.join(''),
@@ -515,7 +525,10 @@ test('a refused stack stops diff and lint before the CLI runs, and a failing CLI
     );
     const failed = io();
     const boom = () => ({ status: 3, stdout: '', stderr: 'boom\n' });
-    assert.equal(main([command], { io: failed.io, database: () => LOCAL, run: boom }), 1);
+    assert.equal(
+      main([command], { io: failed.io, env: {}, database: () => LOCAL, run: boom }),
+      1,
+    );
     assert.equal(
       failed.err.join(''),
       `boom\nbackend-ci ${command} failed:\n- supabase db ${command} exited 3\n`,
@@ -567,7 +580,9 @@ test('base, vendored and local-main print one line and exit 0, or name the probl
   ]);
   assert.deepEqual(ran(['base'], { env: { ...env, [CONTRACT_ENV]: '' } }), {
     status: 1,
-    out: [],
+    out: [
+      '::error title=PL-1 backend-ci base::FITLOG_CONTRACT_BASELINE is blank; the workflow sets it from the event\n',
+    ],
     err: [
       'backend-ci base failed: FITLOG_CONTRACT_BASELINE is blank; the workflow sets it from the event\n',
     ],
@@ -656,4 +671,97 @@ test('the default runner keeps the exit code and both streams, and passes argume
   assert.equal(missing.status, null);
   assert.match(missing.error, /ENOENT/);
   assert.deepEqual(diffProblems(missing), [`supabase db diff did not run (${missing.error})`]);
+});
+
+test('inside GitHub Actions a failed command also prints each problem as an annotation, with the end of the CLI output (PL-1 hosted diagnosis)', () => {
+  const actionsEnv = { GITHUB_ACTIONS: 'true' };
+  const cli = {
+    status: 3,
+    stdout: '{"partial":true}\n',
+    stderr: 'Creating shadow database...\nerror: boom\n',
+  };
+  const failing = () => cli;
+  for (const command of ['diff', 'lint']) {
+    const failed = io();
+    const options = { io: failed.io, env: actionsEnv, database: () => LOCAL, run: failing };
+    assert.equal(main([command], options), 1);
+    assert.deepEqual(failed.out, [
+      `::error title=PL-1 backend-ci ${command}::supabase db ${command} exited 3\n`,
+      `::warning title=PL-1 backend-ci ${command}%3A supabase CLI output (last 60 lines)::Creating shadow database...%0Aerror: boom%0A{"partial":true}\n`,
+    ]);
+    const outside = io();
+    assert.equal(main([command], { ...options, io: outside.io, env: {} }), 1);
+    assert.deepEqual(outside.out, [], 'outside Actions nothing is printed on stdout');
+    assert.equal(outside.err.join(''), failed.err.join(''), 'the log text is the same either way');
+  }
+
+  const summary = JSON.stringify({
+    diff: 'DROP TABLE "public"."x";\n',
+    schemas: ['public', 'private', 'storage'],
+    dropStatements: ['DROP TABLE "public"."x"'],
+  });
+  const drifted = io();
+  const drift = () => ({ status: 0, stdout: `${summary}\n`, stderr: '' });
+  const driftOptions = { io: drifted.io, env: actionsEnv, database: () => LOCAL, run: drift };
+  assert.equal(main(['diff'], driftOptions), 1);
+  assert.deepEqual(drifted.out, [
+    '::error title=PL-1 backend-ci diff::the replayed schema differs from a fresh shadow replay of the migrations:%0ADROP TABLE "public"."x";\n',
+    '::error title=PL-1 backend-ci diff::it would drop: DROP TABLE "public"."x"\n',
+    `::warning title=PL-1 backend-ci diff%3A supabase CLI output (last 60 lines)::${summary}\n`,
+  ]);
+
+  const refused = io();
+  const refuse = () => {
+    throw new Error(
+      'Refusing to run against http://127.0.0.1:54321: expected http://127.0.0.1:55321',
+    );
+  };
+  assert.equal(main(['replay'], { io: refused.io, env: actionsEnv, database: refuse }), 1);
+  assert.deepEqual(refused.out, [
+    '::error title=PL-1 backend-ci replay::Refusing to run against http://127.0.0.1:54321: expected http://127.0.0.1:55321\n',
+  ]);
+});
+
+test('a replay problem inside Actions is an error annotation only: no CLI ran, so there is no output warning', (t) => {
+  const root = scratch(t);
+  write(root, 'supabase/migrations/20260101000000_one.sql', 'select 1;\n');
+  const database = () => ({ ...LOCAL, psql: () => ({ status: 0, stdout: '', stderr: '' }) });
+  const out = io();
+  assert.equal(main(['replay'], { io: out.io, env: { GITHUB_ACTIONS: 'true' }, root, database }), 1);
+  assert.deepEqual(out.out, [
+    '::error title=PL-1 backend-ci replay::migration 20260101000000 is in supabase/migrations, but the database does not record it as applied\n',
+  ]);
+});
+
+test("a failed CLI run names the CLI's own error, which JSON mode prints only on stdout (PL-1 attempt 3)", () => {
+  // As CLI 2.121.0 printed it with --output-format json --agent no, against a closed port.
+  const failure = {
+    status: 1,
+    stdout:
+      '{"_tag":"Error","error":{"code":"DbConnectError","message":"failed to connect to postgres: dial error (connect ECONNREFUSED 127.0.0.1:1)","suggestion":"Is the database running?"}}\n',
+    stderr: 'Connecting to local database...\n',
+  };
+  assert.deepEqual(lintProblems(failure), [
+    'supabase db lint exited 1: DbConnectError: failed to connect to postgres: dial error (connect ECONNREFUSED 127.0.0.1:1)',
+  ]);
+  assert.deepEqual(diffProblems({ ...failure, stdout: '{"_tag":"Error"}\nnot json {\n' }), [
+    'supabase db diff exited 1',
+  ]);
+});
+
+test('CLI output that would start a workflow command is marked in the log, so it cannot silence the annotations', () => {
+  const out = io();
+  const run = () => ({
+    status: 2,
+    stdout: '',
+    stderr: 'Diffing schemas\n  ::stop-commands::pause\n::error::forged\n',
+  });
+  assert.equal(
+    main(['diff'], { io: out.io, env: { GITHUB_ACTIONS: 'true' }, database: () => LOCAL, run }),
+    1,
+  );
+  const log = out.err.join('');
+  assert.match(log, /^Diffing schemas\n\|   ::stop-commands::pause\n\| ::error::forged\n/);
+  for (const line of log.split('\n')) assert.doesNotMatch(line.trimStart(), /^::/);
+  assert.equal(out.out.length, 2, 'the error and the CLI-output warning are still printed');
 });

@@ -984,12 +984,12 @@ test('no other workflow file may run, and none of the three may be missing, a li
 
 test('the guard command prints one line and exits 0, or names every problem and exits 1', (t) => {
   const ok = io();
-  assert.equal(guard.main([], { root: repoRoot, io: ok.io }), 0, ok.err.join(''));
+  assert.equal(guard.main([], { root: repoRoot, io: ok.io, env: {} }), 0, ok.err.join(''));
   assert.deepEqual(ok.out, [
     'CI workflows as reviewed: backend-ci.yml (job backend), ci-guard.yml (job ci-guard) and mobile-ci.yml (job check), each judged from both the backend and the ci-guard job; no other workflow file\n',
   ]);
   const usage = io();
-  assert.equal(guard.main(['extra'], { root: repoRoot, io: usage.io }), 2);
+  assert.equal(guard.main(['extra'], { root: repoRoot, io: usage.io, env: {} }), 2);
   assert.deepEqual(usage.err, ['usage: node scripts/ci/workflow-guard.mjs\n']);
 
   const root = mkdtempSync(join(tmpdir(), 'fitlog-ci-guard-'));
@@ -1002,8 +1002,20 @@ test('the guard command prints one line and exits 0, or names every problem and 
   mkdirSync(join(dir, 'nested'));
   symlinkSync('backend-ci.yml', join(dir, 'link.yml'));
   const bad = io();
-  assert.equal(guard.main([], { root, io: bad.io }), 1);
-  assert.deepEqual(bad.out, []);
+  assert.equal(guard.main([], { root, io: bad.io, env: {} }), 1);
+  assert.deepEqual(bad.out, [], 'outside GitHub Actions no annotation is printed');
+  // Inside Actions each problem is also an annotation, readable without signing in (PL-1 hosted diagnosis).
+  const hosted = io();
+  assert.equal(guard.main([], { root, io: hosted.io, env: { GITHUB_ACTIONS: 'true' } }), 1);
+  assert.deepEqual(hosted.err, bad.err, 'the log text is the same either way');
+  assert.ok(hosted.out.length > 1, 'one annotation per problem');
+  for (const line of hosted.out) {
+    assert.match(line, /^::error title=PL-1 workflow-guard::[^\r\n]+\n$/, 'one escaped line each');
+  }
+  assert.ok(
+    hosted.out.some((line) => line.includes('jobs.ci-guard sets if')),
+    'the annotations name the problems',
+  );
   const text = bad.err.join('');
   assert.match(text, /^workflow-guard failed:\n- /);
   assert.match(text, /jobs\.ci-guard sets if/);
@@ -1023,8 +1035,20 @@ test('the guard command prints one line and exits 0, or names every problem and 
   const empty = mkdtempSync(join(tmpdir(), 'fitlog-ci-guard-'));
   t.after(() => rmSync(empty, { recursive: true, force: true }));
   const none = io();
-  assert.equal(guard.main([], { root: empty, io: none.io }), 1);
+  assert.equal(guard.main([], { root: empty, io: none.io, env: {} }), 1);
   assert.match(none.err.join(''), /- \.github\/workflows is missing or unreadable/);
+
+  // A workflow the guard cannot read at all (here a directory in its place) fails through the thrown-error path,
+  // which inside Actions is one escaped annotation too.
+  const unreadable = mkdtempSync(join(tmpdir(), 'fitlog-ci-guard-'));
+  t.after(() => rmSync(unreadable, { recursive: true, force: true }));
+  mkdirSync(join(unreadable, BACKEND), { recursive: true });
+  const thrown = io();
+  assert.equal(guard.main([], { root: unreadable, io: thrown.io, env: { GITHUB_ACTIONS: 'true' } }), 1);
+  assert.match(thrown.err.join(''), /^workflow-guard failed: "EISDIR/);
+  assert.deepEqual(thrown.out, [
+    '::error title=PL-1 workflow-guard::"EISDIR: illegal operation on a directory, read"\n',
+  ]);
 });
 
 test('only the value check skips a block scalar body, which is script or text: the block ends at the first nonblank line, comment lines included, indented no deeper than its key, and a script line that looks like key: | opens no block (review 1102 L2, PL1-D1)', () => {

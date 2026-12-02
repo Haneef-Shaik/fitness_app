@@ -1,0 +1,28 @@
+start exit 0
+not ok 20 - any other API URL is refused before the database is touched, and no key is printed
+not ok 23 - config.toml must name exactly one valid top-level project_id
+# tests 39
+# pass 37
+# fail 2
+== node scripts/backend/check-sql-sources.mjs
+SQL sources verified: 15 migrations (15 unchanged since af4027a2778a3c1c38b9d0457b8a6f61b6a2a196@af4027a2778a, 0 new); configured seeds supabase/seed.sql, supabase/development-catalogue.sql; no other 
+-- exit 0
+== node scripts/backend/verify.mjs
+Local backend integration passed: adult eligibility, status protection, owner isolation, one active workout, idempotence, stale-revision conflicts, set commit and finish.
+-- exit 0
+== node scripts/backend/verify-gym.mjs
+Gym integration passed: tenant isolation, live roles/revocation, retired role rejection, month-end dates, overlap rejection, immutable money, idempotent receipts, disjoint corrections, waiver/credit, 
+-- exit 0
+== node scripts/backend/verify-freeze-projection.mjs
+Freeze projection passed: PRD October/November fixture, optional early-return gap, sold zero/remaining allowance, overlapping freezes, leap/DST calendar dates and started-renewal rejection.
+-- exit 0
+== node scripts/backend/verify-freezes.mjs
+Freeze integration passed: member/staff requests, permissions, pending isolation, atomic renewal shifts, stale previews, idempotence, overlap/allowance checks, early-return gap, rejection/cancellation
+-- exit 0
+== node scripts/backend/verify-contracts.mjs
+private.contracts matches the persisted section of contract 0.1.0 (packages/domain/contracts/0.1.0.json, sha256 74914ca920f1f9c97957e74ea8b1bf5eea62dfbd26f7c5c80ba9cf91cdcc88e4, as manifest.json recor
+-- exit 0
+== node scripts/backend/verify-fixtures.mjs
+training.v1 SQL check passed for packages/domain/fixtures/ac03-training.v1.json (sha256 bc0672b5d26aa93b1e9be41219a0b20db1997913a37d6a9a0b2aac01ed1e1877, received unchanged): training.v1: 16 set vecto
+-- exit 0
+stopped: 1

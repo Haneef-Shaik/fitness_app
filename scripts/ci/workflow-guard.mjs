@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { annotate } from './annotate.mjs';
 import {
   block,
   bodyLines,
@@ -558,9 +559,14 @@ function readText(root, path) {
 const DONE =
   'CI workflows as reviewed: backend-ci.yml (job backend), ci-guard.yml (job ci-guard) and mobile-ci.yml (job check), each judged from both the backend and the ci-guard job; no other workflow file';
 const USAGE = 'usage: node scripts/ci/workflow-guard.mjs';
+/** Inside GitHub Actions a failure is also told as annotations, readable without signing in. */
+const ANNOTATION_TITLE = 'PL-1 workflow-guard';
 
 /** Prints one line and exits 0, or names every problem and exits 1; any argument is a usage error (2). */
-export function main(argv = process.argv.slice(2), { root = REPO_ROOT, io = process } = {}) {
+export function main(
+  argv = process.argv.slice(2),
+  { root = REPO_ROOT, io = process, env = process.env } = {},
+) {
   if (argv.length) {
     io.stderr.write(`${USAGE}\n`);
     return 2;
@@ -569,14 +575,15 @@ export function main(argv = process.argv.slice(2), { root = REPO_ROOT, io = proc
     const problems = ciWorkflowProblems((path) => readText(root, path), listWorkflows(root));
     if (problems.length) {
       io.stderr.write(`workflow-guard failed:\n- ${problems.join('\n- ')}\n`);
+      annotate(io, env, { title: ANNOTATION_TITLE, problems });
       return 1;
     }
     io.stdout.write(`${DONE}\n`);
     return 0;
   } catch (error) {
-    io.stderr.write(
-      `workflow-guard failed: ${show(error instanceof Error ? error.message : String(error))}\n`,
-    );
+    const message = show(error instanceof Error ? error.message : String(error));
+    io.stderr.write(`workflow-guard failed: ${message}\n`);
+    annotate(io, env, { title: ANNOTATION_TITLE, problems: [message] });
     return 1;
   }
 }

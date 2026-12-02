@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { gitRunner, MIGRATION_NAME } from '../backend/check-sql-sources.mjs';
+import { annotate, logSafe, tail } from './annotate.mjs';
 import { invokedDirectly, localDatabase, psqlFailure, REPO_ROOT } from '../backend/local-stack.mjs';
 
 // PL-1: the steps of the hosted backend job (.github/workflows/backend-ci.yml) that need more than one shell
@@ -21,6 +22,13 @@ const EVENT_BASE = {
 };
 export const DIFF_SCHEMAS = ['public', 'private', 'storage'];
 export const LINT_SCHEMAS = ['public', 'private'];
+/**
+ * The CLI prints the one-line JSON summary these checks read only when asked to. By default it does so only
+ * when it detects an AI agent (CLAUDECODE, AI_AGENT, CODEX_*), which every local run had and no GitHub runner
+ * has, so the first hosted run found no summary (PL-1 attempt 3, evidence/PL-1/attempt-3). Ask for JSON, and
+ * turn agent detection off, so the output is the same wherever it runs.
+ */
+const JSON_OUTPUT = ['--output-format', 'json', '--agent', 'no'];
 /** AR-1 box 3's replay checks, as run with the pinned Supabase CLI 2.121.0 (evidence/AR-1/replay-verification.md). */
 export const DIFF_ARGS = [
   'exec',
@@ -31,6 +39,7 @@ export const DIFF_ARGS = [
   '--schema',
   DIFF_SCHEMAS.join(','),
   '--strict-coverage',
+  ...JSON_OUTPUT,
 ];
 export const LINT_ARGS = [
   'exec',
@@ -42,11 +51,14 @@ export const LINT_ARGS = [
   LINT_SCHEMAS.join(','),
   '--level',
   'warning',
+  ...JSON_OUTPUT,
 ];
 export const REPLAY_QUERY =
   'select version from supabase_migrations.schema_migrations order by version';
 /** A shadow replay of every migration can take minutes on a hosted runner; the job's own timeout still applies. */
 const CLI_TIMEOUT_MS = 15 * 60 * 1000;
+/** How many of the CLI's last output lines a failed diff or lint leaves in its annotation. */
+const CLI_TAIL_LINES = 60;
 
 const quoted = (value) => (value === undefined ? 'unset' : JSON.stringify(value));
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -258,8 +270,28 @@ export function cliResult(output, key) {
 }
 
 /** The summary of one run, from either stream: the CLI 2.121.0 prints it as the last line of its output. */
+/**
+ * The CLI's own error, `: <code>: <message>`, from the `{"_tag":"Error",…}` line that JSON mode prints on stdout
+ * when a command fails; '' when there is none.
+ */
+function cliError(output) {
+  for (const text of output.split(/\r?\n/)) {
+    if (!text.trim().startsWith('{')) continue;
+    try {
+      const value = JSON.parse(text);
+      const { code, message } = value?._tag === 'Error' && isObject(value.error) ? value.error : {};
+      if (typeof message === 'string') return `: ${typeof code === 'string' ? `${code}: ` : ''}${message}`;
+    } catch {
+      // Not JSON; the CLI prints other lines too.
+    }
+  }
+  return '';
+}
+
 function summaryOf(label, run, key) {
-  if (run.status !== 0) return { problems: [`${label} ${why(run)}`] };
+  if (run.status !== 0) {
+    return { problems: [`${label} ${why(run)}${cliError(`${run.stdout ?? ''}\n${run.stderr ?? ''}`)}`] };
+  }
   try {
     return { result: cliResult(`${run.stdout ?? ''}\n${run.stderr ?? ''}`, key) };
   } catch (error) {
@@ -329,9 +361,14 @@ function cliCheck(args, problemsOf, done, { io, root, run, database }) {
   const db = database();
   const result = run('pnpm', args, { cwd: root });
   for (const text of [result.stderr, result.stdout]) {
-    if (text) io.stderr.write(text.endsWith('\n') ? text : `${text}\n`);
+    if (text) io.stderr.write(logSafe(text.endsWith('\n') ? text : `${text}\n`));
   }
-  return { problems: problemsOf(result), line: `${done}, in ${db.container} at ${db.apiUrl}` };
+  return {
+    problems: problemsOf(result),
+    line: `${done}, in ${db.container} at ${db.apiUrl}`,
+    // The end of what the CLI printed, in log order, for the annotation a failure leaves (PL-1 hosted diagnosis).
+    context: tail(`${result.stderr ?? ''}\n${result.stdout ?? ''}`, CLI_TAIL_LINES),
+  };
 }
 
 export const COMMANDS = {
@@ -393,17 +430,32 @@ export function main(
     io.stderr.write(`${USAGE}\n`);
     return 2;
   }
+  const title = `PL-1 backend-ci ${command}`;
   try {
-    const { problems, line } = COMMANDS[command]({ io, env, root, git, run, database, readEvent });
+    const { problems, line, context } = COMMANDS[command]({
+      io,
+      env,
+      root,
+      git,
+      run,
+      database,
+      readEvent,
+    });
     if (problems.length) {
-      io.stderr.write(`backend-ci ${command} failed:\n- ${problems.join('\n- ')}\n`);
+      io.stderr.write(logSafe(`backend-ci ${command} failed:\n- ${problems.join('\n- ')}\n`));
+      annotate(io, env, {
+        title,
+        problems,
+        context: { title: `${title}: supabase CLI output (last ${CLI_TAIL_LINES} lines)`, text: context },
+      });
       return 1;
     }
     io.stdout.write(`${line}\n`);
     return 0;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    io.stderr.write(`backend-ci ${command} failed: ${message}\n`);
+    io.stderr.write(logSafe(`backend-ci ${command} failed: ${message}\n`));
+    annotate(io, env, { title, problems: [message] });
     return 1;
   }
 }

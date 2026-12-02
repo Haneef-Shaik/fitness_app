@@ -1,38 +1,39 @@
-# Handoff — QA-9 · Lint, type and coverage gates that only go up        attempt 2 (retry) · plan/qa-9-ratchet-gates · rebased onto `main@43d41dc`; code head `8d677de` (handoff commits follow)
+# Handoff — QA-9 · Lint, type and coverage gates that only go up        attempt 2 (retry) · plan/qa-9-ratchet-gates · rebased onto `main@4280463`; code head `ee45569` (handoff commits follow)
 
 **Outcome claimed.** Coverage for all of mobile `src/` and for the domain package is enforced in
 `pnpm check` at thresholds re-measured on current `main`, a ratchet guard fails `pnpm check` when any
 threshold (or the floor) is lowered, Prettier runs on touched files only, the RPC inventory lists all
 9 exposed RPCs with their tests, and the ratchet rule is in docs/23 §9. The hosted failing lint run
-(box 3) was pushed to `main` by the coordinator as `699ec93` (reverted in `0c6b2ed`); its hosted run
-link and result are **pending** (placeholder below).
+(box 3) was pushed to `main` as `699ec93` and its hosted run failed on the lint rule:
+[run 46949129622](https://github.com/Haneef-Shaik/fitness_app/actions/runs/46949129622).
 
 Attempt 1 (Codex, October 2026) built the guard; its full record is the attempt-1 version of this file
 in Git history (`git show ce7b701:docs/plan/runs/QA-9/handoff.md`) and the checkpoint. This attempt
 merged that work onto `main` at `1235bf7`, verified it, fixed one bug it exposed, and raised the
-thresholds. On the coordinator's retry it was **rebased onto `main@43d41dc`** (CT-1, the probe and its
+thresholds. On the coordinator's retry it was **rebased onto `main@43d41dc`**, then onto the rewritten
+`main@4280463` (same tree plus a status-only commit; old SHA kept as `backup/main-before-secret-rewrite`) (CT-1, the probe and its
 revert, PL-1's annotation fix) and the root-`test` pin was updated for CT-1's content gate.
 Attempt-2 evidence: [attempt-2.md](../../../evidence/QA-9/attempt-2.md).
 
 **Hashes.** Hashes quoted from before the rebase (`8cd8ceb`, `bccb219`, `69f3f18`, `54555c3`, and
 `ce7b701` for attempt 1's handoff) stay reachable on the backup branch
-`plan/qa-9-ratchet-gates-pre-rebase` and on `codex/checkpoint-2026-11-02-qa9`. Rebased equivalents:
-`1ae1cc5` (attempt 1's main commit, was `06c8220`), `9527a91` (touched-format fix, was `b5a0a8e`),
-`2f941c9` (thresholds, was `bccb219`), `e4f7c73` (review fixes, was `8cd8ceb`).
+`plan/qa-9-ratchet-gates-pre-rebase` and on `codex/checkpoint-2026-11-02-qa9`. Current equivalents on
+`main@4280463`:
+`b3660d3` (attempt 1's main commit, was `06c8220`), `c656596` (touched-format fix, was `b5a0a8e`),
+`449c2a2` (thresholds, was `bccb219`), `37617b2` (review fixes, was `8cd8ceb`), `ee45569` (CT-1 pin).
 
 ## Done when
 | Box | Met | Evidence |
 |-----|-----|----------|
 | `apps/mobile/jest.config.cjs` collects coverage from all of `src/` with thresholds at the measured values, and `pnpm check` fails when one is lowered (seen once) | yes | `jest.config.cjs` reads scope `src/**/*.{ts,tsx}` minus `__tests__` and `global` thresholds from `apps/mobile/coverage-thresholds.json`: 36.19 / 31.17 / 27.44 / 49.96, exactly the measured 886/2448, 553/1774, 255/929, 664/1329 (2 identical runs; [coverage-baseline.md §5](../../../evidence/QA-9/coverage-baseline.md)). Lowering statements to 36.18 → `pnpm check` exit 1: `apps/mobile/coverage-thresholds.json global.statements is 36.18, below 36.19 at the floor (scripts/quality/coverage-floor.json); coverage thresholds never go down` ([attempt-2.md §3](../../../evidence/QA-9/attempt-2.md)) |
 | Domain coverage is measured with a threshold, and the backend inventory lists every exposed RPC with its test | yes | Domain `test` runs Node coverage with lines 91.42 / branches 87.22 / functions 90.59, checked unrounded by `scripts/quality/exact-coverage-reporter.mjs`; `pnpm check` prints `Exact branches coverage 273/313 (87.2204%) meets the threshold of 87.22%`. Lowering branches and the floor together to 87.21 → exit 1 against `HEAD@bccb219a5e65`. Inventory: [rpc-test-inventory.md](../../../evidence/QA-9/rpc-test-inventory.md), 9 RPCs, re-checked on `1235bf7`: no migration or `scripts/backend` change since its head `2a95726`, and a search finds exactly 9 `public` functions |
-| CI fails on a lint error (seen once, run linked), and the ratchet rule is in docs/23 §9 | **pending** (half met) | **HOSTED RUN — PLACEHOLDER: probe `699ec93` pushed to `main` about 19:05Z on 2026-12-02, reverted in `0c6b2ed`. Run URL: `<pending from coordinator>`. Result: `<pending>`. Failing step and log line: `<pending; must be the no-restricted-syntax error under pnpm lint>`.** Ratchet rule: docs/23 §9 rule 3 (followed by main's rule 4). Local proof: probe branch `plan/qa-9-probe-lint` at `54555c3` (the same one-file change as `699ec93`) fails a simulated hosted run (`CI=1 GITHUB_ACTIONS=true FITLOG_CONTRACT_BASELINE=1235bf7… pnpm check`) at `pnpm lint` only: `3:29 error Use semantic theme colors… no-restricted-syntax`, after ratchet, format and typecheck passed ([attempt-2.md §4](../../../evidence/QA-9/attempt-2.md)). The hosted run is linked only when the coordinator sends it |
+| CI fails on a lint error (seen once, run linked), and the ratchet rule is in docs/23 §9 | yes | **Hosted run: [Mobile foundation, run 46949129622](https://github.com/Haneef-Shaik/fitness_app/actions/runs/46949129622)**, push of probe `699ec93` to `main`, created 2026-12-02T19:13:59Z, concluded **failure** (not cancelled). Job `check` (143705318893): checkout, baseline check, setup-node, pnpm setup and `pnpm install` passed; `Run pnpm check` failed; later steps skipped. Public annotation (`GET /repos/Haneef-Shaik/fitness_app/check-runs/143705318893/annotations`): `failure apps/mobile/src/qa9-lint-probe.ts line 3: "Use semantic theme colors. Define palette values in src/theme/themes/…"`, the `no-restricted-syntax` ESLint message, plus `Process completed with exit code 1.` The revert `0c6b2ed` was pushed only after the run completed. Details: [attempt-2.md §6](../../../evidence/QA-9/attempt-2.md). Ratchet rule: docs/23 §9 rule 3 (followed by main's rule 4). Local proof: probe branch `plan/qa-9-probe-lint` at `54555c3` (the same one-file change as `699ec93`) fails a simulated hosted run (`CI=1 GITHUB_ACTIONS=true FITLOG_CONTRACT_BASELINE=1235bf7… pnpm check`) at `pnpm lint` only: `3:29 error Use semantic theme colors… no-restricted-syntax`, after ratchet, format and typecheck passed ([attempt-2.md §4](../../../evidence/QA-9/attempt-2.md)). Caveat: the full job log needs auth; the coordinator read the steps and the public annotation, which names the lint rule on the probe's line. The probe ran on pre-QA-9 `main`, whose `check` is typecheck then lint, so typecheck passed first |
 
 ### Getting the hosted run (box 3) — for the owner
 
-**Status (retry):** the coordinator took the fallback: probe `699ec93` pushed to `main`, revert `0c6b2ed`
-pushed after it. Check that the probe's own run on `699ec93` concluded **failed**, not cancelled (both
-pushes share the `mobile-refs/heads/main` group with cancel-in-progress). The options below are kept for
-the record.
+**Done (retry):** the coordinator took the fallback: probe `699ec93` pushed to `main`; the revert
+`0c6b2ed` was pushed only after [run 46949129622](https://github.com/Haneef-Shaik/fitness_app/actions/runs/46949129622) had concluded **failure**, so it was
+not cancelled. The options below are kept for the record.
 
 `.github/workflows/mobile-ci.yml` runs on `pull_request` and on `push` to `main`, with
 `concurrency: group: mobile-${{ github.ref }}, cancel-in-progress: true`.
@@ -70,8 +71,8 @@ the record.
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| Check (rebased) | `pnpm check` | exit 0 at `8d677de` on `main@43d41dc`; mobile `Statements 36.19% (886/2448)`, `Branches 31.17% (553/1774)`, `Functions 27.44% (255/929)`, `Lines 49.96% (664/1329)`, `Tests: 264 passed`; domain exact 533/583, 273/313, 106/117; quality 99 pass; `content:test` ran and passed; `plan.json and board.html match GOALS.md` |
-| Check, hosted shape (rebased) | `CI=1 GITHUB_ACTIONS=true FITLOG_CONTRACT_BASELINE=43d41dc156d292fe0c12ee6c03e9bea9df10c74d pnpm check` | exit 0 at `8d677de`; `Formatting verified: the 19 touched … files … Base: FITLOG_CONTRACT_BASELINE@43d41dc156d2, after the parent of 1ae1cc542ada` |
+| Check (rebased) | `pnpm check` | exit 0 on `main@4280463` (re-run after the second rebase; the first run was at the pre-rewrite `8d677de` on `43d41dc`, same tree); mobile `Statements 36.19% (886/2448)`, `Branches 31.17% (553/1774)`, `Functions 27.44% (255/929)`, `Lines 49.96% (664/1329)`, `Tests: 264 passed`; domain exact 533/583, 273/313, 106/117; quality 99 pass; `content:test` ran and passed; `plan.json and board.html match GOALS.md` |
+| Check, hosted shape (rebased) | `CI=1 GITHUB_ACTIONS=true FITLOG_CONTRACT_BASELINE=43d41dc156d292fe0c12ee6c03e9bea9df10c74d pnpm check` | exit 0 at pre-rewrite `8d677de` on `43d41dc` (tree identical to the current branch apart from records); `Formatting verified: the 19 touched … files … Base: FITLOG_CONTRACT_BASELINE@43d41dc156d2` |
 | Quality tests | `node --test scripts/quality/*.test.mjs` | 99 pass, 0 fail (inside `pnpm check`) |
 | CI scripts | `node --test scripts/ci/*.test.mjs` | 60 pass, 0 fail (PL-1's new annotation tests included); no workflow or `scripts/ci/*` file changed by QA-9 |
 | Backend (rebased) | `pnpm backend:test` (shared stack, read-only) | exit 0; `# tests 39`, `# pass 39` |
@@ -127,7 +128,6 @@ Reviews run on `git diff main...HEAD`: code-reviewer, security-reviewer, tdd-gui
   in history; a squash on integration would drop them from `main`.
 
 ## Left undone, and why
-- **Box 3's hosted run link.** Pending from the coordinator (placeholder in box 3 and attempt-2.md §6).
 - The local probe branch `plan/qa-9-probe-lint` still points at the pre-rebase `54555c3`; `main`'s
   `699ec93` is the same one-file change.
 
@@ -164,7 +164,7 @@ Reviews run on `git diff main...HEAD`: code-reviewer, security-reviewer, tdd-gui
   plan:test && pnpm content:test`), `content:test` and `content:seed-check`.
 
 ## Traps hit
-- **The rebase** dropped the merge commit and replayed attempt 1's commit as `1ae1cc5`; the docs/23 §9
+- **The rebase** dropped the merge commit and replayed attempt 1's commit (now `b3660d3`); the docs/23 §9
   and `package.json` conflicts came back there and were resolved as above (QA-9's rule 3 with all its
   sub-bullets, then `main`'s rule 4). The later commits applied cleanly.
 - **Coverage margin.** Mobile statements sit exactly at 36.19 (886/2448). On the rebased tree the

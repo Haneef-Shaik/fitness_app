@@ -110,7 +110,12 @@ still owed: see the handoff for how to get it.
 | `pnpm backend:test` | exit 0; `# tests 39`, `# pass 39`; every integration suite passed |
 | `expo export --platform ios --platform android` | exit 0, `Exported: .expo/export-native` |
 
-## 6. Retry: rebased onto `main@43d41dc` (3 December 2026)
+## 6. Retry: rebased onto `main@43d41dc`, then onto the rewritten `main@4280463` (3 December 2026)
+
+`main@4280463` has the tree of `43d41dc` plus a status-only commit (the coordinator rewrote an
+unpushed range after GitHub push protection; the old SHA is kept as `backup/main-before-secret-rewrite`).
+The branch was moved with `git rebase --onto main 43d41dc plan/qa-9-ratchet-gates`; attempt 1's main
+commit is now `b3660d3`. The outputs below were taken at the pre-rewrite `8d677de`, same tree.
 
 Pre-rebase hashes above (`bccb219`, `69f3f18`, `54555c3`) stay reachable on
 `plan/qa-9-ratchet-gates-pre-rebase`. The rebase replayed every QA-9 commit onto `main@43d41dc`
@@ -128,16 +133,18 @@ Pre-rebase hashes above (`bccb219`, `69f3f18`, `54555c3`) stay reachable on
   so nothing was re-measured and nothing lowered. Domain `Exact lines coverage 533/583`, branches 273/313,
   functions 106/117.
 - **Hosted shape** (`CI=1 GITHUB_ACTIONS=true FITLOG_CONTRACT_BASELINE=43d41dc156d292fe0c12ee6c03e9bea9df10c74d pnpm check`): exit 0;
-  `Formatting verified: the 19 touched JavaScript and TypeScript files … Base: FITLOG_CONTRACT_BASELINE@43d41dc156d2, after the parent of 1ae1cc542ada`.
+  `Formatting verified: the 19 touched JavaScript and TypeScript files … Base: FITLOG_CONTRACT_BASELINE@43d41dc156d2, after the parent of 1ae1cc542ada` (that commit is now `b3660d3`).
   None of PL-1's `scripts/ci/*.mjs` files counts as touched.
 - `node --test scripts/ci/*.test.mjs`: 60 pass, 0 fail. `pnpm backend:test`: exit 0, 39/39. Native export: exit 0.
 
-### Box 3 hosted run — PLACEHOLDER (pending from the coordinator)
+### Box 3 hosted run (reported by the coordinator, 3 December 2026)
 
 | Field | Value |
 |---|---|
 | Commit | `699ec93` on `main` (same one-file change as `54555c3`), pushed about 19:05Z on 2026-12-02; reverted by `0c6b2ed` |
 | Workflow | Mobile foundation (`.github/workflows/mobile-ci.yml`), job `check` |
-| Run URL | `<PENDING>` |
-| Conclusion | `<PENDING>`: must be **failure**, not cancelled |
-| Failing step and log line | `<PENDING>`: must be `pnpm check` failing at `pnpm lint` with `error  Use semantic theme colors. Define palette values in src/theme/themes/  no-restricted-syntax`, after the ratchet, format and typecheck lines |
+| Run URL | https://github.com/Haneef-Shaik/fitness_app/actions/runs/46949129622 (created 2026-12-02T19:13:59Z) |
+| Conclusion | **failure**, not cancelled. The revert `0c6b2ed` was pushed only after the run completed |
+| Job and steps | `check` (job 143705318893): checkout, the baseline check, setup-node, pnpm setup and `pnpm install` passed; `Run pnpm check` failed; the later steps (`expo install --check`, web and native export) were skipped |
+| Failing check (public evidence) | Annotations, `GET /repos/Haneef-Shaik/fitness_app/check-runs/143705318893/annotations`: `failure apps/mobile/src/qa9-lint-probe.ts line 3: "Use semantic theme colors. Define palette values in src/theme/themes/…"`, the design-token `no-restricted-syntax` ESLint message surfaced by the problem matcher; and `failure: Process completed with exit code 1.` |
+| Limits | The full job log needs auth and was not read. The probe ran on pre-QA-9 `main`, whose `check` is `pnpm typecheck && pnpm lint && …`, so the lint annotation means typecheck passed first. The run proves hosted CI fails on a lint error; QA-9's own ratchet and format steps have not yet run on GitHub |

@@ -1287,6 +1287,16 @@
     }
   },
   "schemas": {
+    "accountStatusSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "enum": [
+        "none",
+        "active",
+        "disabled",
+        "deletion_pending"
+      ],
+      "type": "string"
+    },
     "activationSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": false,
@@ -1501,6 +1511,16 @@
       ],
       "type": "string"
     },
+    "dashboardOrderSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "items": {
+        "pattern": "^[a-z][a-z_]{0,39}$",
+        "type": "string"
+      },
+      "maxItems": 20,
+      "type": "array",
+      "uniqueItems": true
+    },
     "enteredQuantitySchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": false,
@@ -1530,6 +1550,23 @@
         "unit"
       ],
       "type": "object"
+    },
+    "equipmentListSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "items": {
+        "enum": [
+          "bodyweight",
+          "dumbbells",
+          "barbell",
+          "machines",
+          "full_gym"
+        ],
+        "type": "string"
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
     },
     "exerciseSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2021,6 +2058,21 @@
       ],
       "type": "string"
     },
+    "loggerFieldsSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "items": {
+        "enum": [
+          "rpe",
+          "rir",
+          "notes",
+          "tempo"
+        ],
+        "type": "string"
+      },
+      "maxItems": 4,
+      "type": "array",
+      "uniqueItems": true
+    },
     "mealItemSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": false,
@@ -2247,7 +2299,8 @@
                 "type": "string"
               },
               "maxItems": 20,
-              "type": "array"
+              "type": "array",
+              "uniqueItems": true
             },
             "haptics": {
               "type": "boolean"
@@ -2262,7 +2315,9 @@
                 ],
                 "type": "string"
               },
-              "type": "array"
+              "maxItems": 4,
+              "type": "array",
+              "uniqueItems": true
             },
             "notifications": {
               "additionalProperties": false,
@@ -2376,7 +2431,8 @@
                   },
                   "maxItems": 5,
                   "minItems": 1,
-                  "type": "array"
+                  "type": "array",
+                  "uniqueItems": true
                 },
                 "trainingDays": {
                   "maximum": 7,
@@ -3208,7 +3264,8 @@
             "type": "string"
           },
           "maxItems": 20,
-          "type": "array"
+          "type": "array",
+          "uniqueItems": true
         },
         "haptics": {
           "type": "boolean"
@@ -3223,7 +3280,9 @@
             ],
             "type": "string"
           },
-          "type": "array"
+          "maxItems": 4,
+          "type": "array",
+          "uniqueItems": true
         },
         "notifications": {
           "additionalProperties": false,
@@ -3269,7 +3328,8 @@
             "type": "string"
           },
           "maxItems": 20,
-          "type": "array"
+          "type": "array",
+          "uniqueItems": true
         },
         "haptics": {
           "type": "boolean"
@@ -3298,7 +3358,9 @@
             ],
             "type": "string"
           },
-          "type": "array"
+          "maxItems": 4,
+          "type": "array",
+          "uniqueItems": true
         },
         "notifications": {
           "additionalProperties": false,
@@ -4957,7 +5019,8 @@
               },
               "maxItems": 5,
               "minItems": 1,
-              "type": "array"
+              "type": "array",
+              "uniqueItems": true
             },
             "trainingDays": {
               "maximum": 7,

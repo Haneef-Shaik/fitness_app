@@ -1,7 +1,7 @@
 import { createProviderAdapter, subjectOf, type ProviderAuthClient, type ProviderConfiguration } from '../identity-providers';
 
 const nonce = { randomHex: () => 'raw-nonce', sha256Hex: async (text: string) => `sha256(${text})` };
-const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+const encode = (value: object) => btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 /** A token shaped like a provider ID token; the adapter only reads its subject, and Auth verifies the real thing. */
 const idToken = (claims: object) => `${encode({ alg: 'RS256' })}.${encode(claims)}.signature`;
 function setup({ cancelled = false, token = (hashedNonce: string) => idToken({ sub: 'provider-sub', nonce: hashedNonce }) } = {}) {

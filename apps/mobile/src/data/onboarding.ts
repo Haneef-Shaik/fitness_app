@@ -1,4 +1,4 @@
-import { activationSchema, setupStepSchema, type Activation, type SetupStep } from '@fitlog/domain';
+import { activationSchema, setupStepSchema, type AccountStatus, type Activation, type SetupStep } from '@fitlog/domain';
 import { z } from 'zod';
 
 // Where onboarding resumes after the app is killed (MB-1, PRD 5.2). Before activation nothing may be written to the
@@ -6,8 +6,7 @@ import { z } from 'zod';
 // the only resume point, so a reinstall or a second device resumes at the same step.
 
 export type OnboardingStep = 'sign_in' | 'verify_email' | 'unavailable' | 'eligibility' | Exclude<SetupStep, 'done'> | 'home';
-/** public.account_status_v1(): 'none' before activation. A disabled or deletion-pending account reads no profile row. */
-export type AccountStatus = 'none' | 'active' | 'disabled' | 'deletion_pending';
+export type { AccountStatus };
 export interface OnboardingState {
   readonly session: null | { readonly userId: string; readonly emailVerified: boolean };
   readonly accountStatus: AccountStatus;

@@ -13,6 +13,7 @@ import {
 import { CONTRACT_VERSION, contractSchemas, contractSnapshotJson, persistedContracts } from './contract.ts';
 import { paise } from './finance.ts';
 import { bodyEntrySchema, goalSchema, name, prescriptionSchema, timezone } from './models.ts';
+import { dashboardOrderSchema, equipmentListSchema, loggerFieldsSchema } from './identity.ts';
 
 const snapshotCommand = 'pnpm --filter @fitlog/domain contract:snapshot';
 const committed = directory(contractsDir);
@@ -260,6 +261,12 @@ const refinementVectors: readonly (readonly [string, z.ZodType, unknown, readonl
   ['a body entry with only a measurement', bodyEntrySchema, { ...bodyEntry, notes: '', measurements: { waist: 80 } }, []],
   ['a body entry whose note is blank', bodyEntrySchema, { ...bodyEntry, notes: '  ' }, ['custom@']],
   ['an empty body entry', bodyEntrySchema, { ...bodyEntry, notes: '' }, ['custom@']],
+  ['different equipment', equipmentListSchema, ['barbell', 'dumbbells'], []],
+  ['the same equipment twice', equipmentListSchema, ['barbell', 'barbell'], ['custom@']],
+  ['a dashboard order of different cards', dashboardOrderSchema, ['volume', 'streak'], []],
+  ['a dashboard card twice', dashboardOrderSchema, ['volume', 'volume'], ['custom@']],
+  ['four different logger fields', loggerFieldsSchema, ['rpe', 'rir', 'notes', 'tempo'], []],
+  ['a logger field twice', loggerFieldsSchema, ['rpe', 'rpe'], ['custom@']],
 ];
 
 test('rules JSON Schema cannot express hold at their accept and reject boundaries', () => {
@@ -270,7 +277,7 @@ test('rules JSON Schema cannot express hold at their accept and reject boundarie
 
 test('the refines and transforms the snapshot drops are exactly the ones the vectors cover', () => {
   assert.deepEqual(dropped(Object.values(contractSchemas).flatMap((schema) => reachable(schema))),
-    ['bodyEntrySchema: custom', 'goalSchema: custom', 'name: overwrite', 'prescriptionSchema: custom', 'timezone: custom']);
+    ['bodyEntrySchema: custom', 'dashboardOrderSchema: custom', 'equipmentListSchema: custom', 'goalSchema: custom', 'loggerFieldsSchema: custom', 'name: overwrite', 'prescriptionSchema: custom', 'timezone: custom']);
   assert.deepEqual(Object.fromEntries(Object.entries(persistedContracts).map(([key, schema]) => [key, dropped(reachable(schema))])), {
     days: ['name: overwrite', 'prescriptionSchema: custom'], exercise: ['name: overwrite'], food: ['name: overwrite'], goal: ['goalSchema: custom', 'name: overwrite'],
     instances: ['name: overwrite', 'prescriptionSchema: custom'], measurements: [], nutrients: [], set: [],

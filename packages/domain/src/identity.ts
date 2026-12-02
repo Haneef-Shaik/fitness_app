@@ -27,13 +27,21 @@ export const activationSchema = z.strictObject({
 export type Activation = z.infer<typeof activationSchema>;
 
 /** Personal setup after activation, in order. `done` means nothing is left to resume. */
+/** A list whose entries are all different, as the server requires (count(distinct) = count). */
+const unique = <T extends z.ZodType>(item: T) => z.array(item).refine((list) => new Set(list).size === list.length, { message: 'Entries must be unique' }).meta({ uniqueItems: true });
+
+/** Lists the server keeps unique and bounded (save_setup_step_v1, update_preferences_v1). */
+export const equipmentListSchema = unique(z.enum(['bodyweight', 'dumbbells', 'barbell', 'machines', 'full_gym'])).min(1).max(5);
+export const dashboardOrderSchema = unique(z.string().regex(/^[a-z][a-z_]{0,39}$/)).max(20);
+export const loggerFieldsSchema = unique(z.enum(['rpe', 'rir', 'notes', 'tempo'])).max(4);
+
 export const setupStepSchema = z.enum(['units', 'experience', 'schedule', 'goal', 'body', 'done']);
 export type SetupStep = z.infer<typeof setupStepSchema>;
 export const SETUP_STEPS = setupStepSchema.options;
 export const setupAnswersSchema = z.strictObject({
   units: z.strictObject({ weightUnit: weightUnitSchema, lengthUnit: lengthUnitSchema, timezone }).optional(),
   experience: z.strictObject({ experience: z.enum(['new', 'returning', 'experienced']) }).optional(),
-  schedule: z.strictObject({ trainingDays: z.number().int().min(1).max(7), equipment: z.array(z.enum(['bodyweight', 'dumbbells', 'barbell', 'machines', 'full_gym'])).min(1).max(5) }).optional(),
+  schedule: z.strictObject({ trainingDays: z.number().int().min(1).max(7), equipment: equipmentListSchema }).optional(),
   goal: z.strictObject({ goal: z.enum(['strength', 'muscle', 'fat_loss', 'fitness', 'consistency']) }).optional(),
   /** Optional: saving it with no answers is Skip. */
   body: z.strictObject({ heightCm: z.number().min(50).max(272).optional(), activity: z.enum(['low', 'moderate', 'high']).optional() }).optional(),
@@ -46,14 +54,18 @@ export const preferencesSchema = z.strictObject({
   restSeconds: z.number().int().min(0).max(900).optional(),
   sound: z.boolean().optional(),
   haptics: z.boolean().optional(),
-  dashboardOrder: z.array(z.string().regex(/^[a-z][a-z_]{0,39}$/)).max(20).optional(),
-  loggerFields: z.array(z.enum(['rpe', 'rir', 'notes', 'tempo'])).optional(),
+  dashboardOrder: dashboardOrderSchema.optional(),
+  loggerFields: loggerFieldsSchema.optional(),
   notifications: z.strictObject({ workoutReminders: z.boolean().optional(), restTimer: z.boolean().optional(), gymUpdates: z.boolean().optional() }).optional(),
 });
 export type Preferences = z.infer<typeof preferencesSchema>;
 /** One update_preferences_v1 call: profile columns and preferences together. */
 export const preferencesUpdateSchema = preferencesSchema.extend({ locale: localeSchema.optional(), weightUnit: weightUnitSchema.optional(), lengthUnit: lengthUnitSchema.optional(), timezone: timezone.optional() });
 export type PreferencesUpdate = z.infer<typeof preferencesUpdateSchema>;
+
+/** account_status_v1(): 'none' before activation; a disabled or deletion-pending account reads no profile row. */
+export const accountStatusSchema = z.enum(['none', 'active', 'disabled', 'deletion_pending']);
+export type AccountStatus = z.infer<typeof accountStatusSchema>;
 
 export const memberProfileSchema = z.strictObject({
   id, displayName: name, timezone, locale: localeSchema, weightUnit: weightUnitSchema, lengthUnit: lengthUnitSchema,

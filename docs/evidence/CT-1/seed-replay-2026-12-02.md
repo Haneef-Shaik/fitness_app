@@ -5,7 +5,8 @@ Card box 3: "The seed is idempotent and never touches user rows (a test seeds tw
 ## Method
 
 **Command.** `node scripts/content/seed-check-replay.mjs` (or `pnpm content:seed-check`), run from the worktree
-root. The source is commit `b22686e` or later; later commits change no seed or check code.
+root. The seed and check code is from commit `b22686e`; later commits do not change it. The final content is from
+commit `9933c63`.
 
 **Project.**
 - The harness copies `supabase/` into a fresh `mkdtemp` directory: the migrations, `seed.sql` and
@@ -70,22 +71,27 @@ The verifier checks that the notice's row and template counts equal the content'
 volumes filtered by `fitlog_ct1_replay` and fails if any are left. After each run below, a manual
 `docker ps -a | grep -c fitlog_ct1` and `docker volume ls | grep -c fitlog_ct1` both gave `0`.
 
-**Sample.** One passing run on the final source, and four mutated runs on that source.
+**Sample.** One passing run on the final source and content, plus mutated runs on the same seed and check code. The
+mutated runs used the content before the confirmation-pass edits, so only the payload text differed.
 - Earlier runs, on source before the review fixes, also passed. One run, at 18:20Z, failed in the harness's own
   digest SQL (`uuid = uuid[]`). That was fixed, and a static test now pins it.
 
-## Result (run started 2026-12-02T18:40:35Z, exit 0)
+## Result (run started 2026-12-02T18:51:02Z, exit 0)
 
 ```
-CT-1 seed check passed (content 2026-12-02.1, seed payload sha256 7426bd2f1ee010962d6b794c67b6783b11565252219a51ea51105a4076445f30): CT-1 seed check: 238 catalogue rows present once after two runs; the second run changed nothing; 21 pre-existing exercise rows and 29 other public tables unchanged; 3 starter templates accepted by the programme contract; a member-owned catalogue key stopped the seed; a member-owned row on another version of a catalogue id stopped the seed; a drifted catalogue row stopped the seed [supabase_db_fitlog_ct1_replay at http://127.0.0.1:56521]
-committed double seed: 238 catalogue rows after each of two separate seed sessions; the second session changed no catalogue row; committed member rows unchanged (catalogue rows before 0; member digest bfb626218ca7c0fb833e451fc1ad2600) [supabase_db_fitlog_ct1_replay at http://127.0.0.1:56521]
+CT-1 seed check passed (content 2026-12-02.1, seed payload sha256 15b38623bede5b801cf989d8ba8898ddafa531d848e2202760852e16cb397bf7): CT-1 seed check: 238 catalogue rows present once after two runs; the second run changed nothing; 21 pre-existing exercise rows and 29 other public tables unchanged; 3 starter templates accepted by the programme contract; a member-owned catalogue key stopped the seed; a member-owned row on another version of a catalogue id stopped the seed; a drifted catalogue row stopped the seed [supabase_db_fitlog_ct1_replay at http://127.0.0.1:56521]
+committed double seed: 238 catalogue rows after each of two separate seed sessions; the second session changed no catalogue row; committed member rows unchanged (catalogue rows before 0; member digest 073f9ede810e3d4989321c36895f20dc) [supabase_db_fitlog_ct1_replay at http://127.0.0.1:56521]
 replay project fitlog_ct1_replay stopped, its volumes deleted and its copy removed
 ```
+
+An earlier run on this code, at 18:40:35Z, also passed. It used the pre-confirmation content, payload sha256
+`7426bd2f…5f30`. The member digest differs between runs because the synthetic rows carry `now()` timestamps. Each
+run compares the digest only with itself.
 
 The 21 pre-existing exercise rows are the 20 development-fixture rows, which `supabase start` loads from
 `development-catalogue.sql`, plus the synthetic member's own exercise.
 
-## Database mutation checks (final source)
+## Database mutation checks (final seed and check code)
 
 Each check applied one exact-string edit to `scripts/content/seed.mjs`, ran the whole replay, and then restored
 the file byte for byte. `git status` was clean afterwards. Every mutated run tore its project down.

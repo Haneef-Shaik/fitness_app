@@ -1,15 +1,26 @@
 # Handoff — G14.app · Strings catalog, locale formats and the Hindi spine        attempt 2 · `plan/g14.app-i18n-hindi-spine` · see final commit
 
-**Outcome claimed.** The spine is in place: the catalog, the en-IN and hi-IN formatters, the
-user-facing literal scan and the language preference. Each is backed by tests that ran, and each guard
-was mutation-checked (36 mutations, all killed). The language preference is proven against the profile
-contract already on `main`.
+**Outcome claimed.** The spine is in place and live in the app:
+- the catalog;
+- the en-IN and hi-IN formatters;
+- the user-facing literal scan;
+- the language preference.
 
-One part is not live. The device-only copy of the language, for screens before sign-in, is built but
-not mounted. That mount is a request to S3; see box 3.
+Each part is backed by tests that ran, and every guard was mutation-checked: 40 deliberate breaks, all
+caught by a named failing test.
+
+The language preference is saved three ways:
+- through the profile contract already on `main`;
+- in the encrypted member cache;
+- on the device, for screens before sign-in. `LanguageProvider` is mounted in the root layout, and
+  onboarding sends the device language.
 
 Attempt 1 (Codex) had no shell and left every test unrun. Attempt 2 adopted that work through merge
 `b91a34d`, then ran it, fixed it and extended it. Nothing in this handoff rests on an unrun claim.
+
+The coordinator waived lane ownership of `src/app/_layout.tsx` (S3) and
+`src/features/auth/OnboardingScreen.tsx` (S3) for the mount change, because the owner is a solo
+developer and lanes are not separate people. Those are the only out-of-lane code files in the diff.
 
 ## Done when
 
@@ -17,11 +28,11 @@ Attempt 1 (Codex) had no shell and left every test unrun. Attempt 2 adopted that
 |-----|-----|----------|
 | The catalog parity test and a source scan for user-facing literals each fail on a planted literal, and the scan covers every directory that holds screens | yes | See [box 1 evidence](#box-1-evidence) |
 | en-IN and hi-IN formatter tests pass (₹1,00,000, dates, plurals, units) | yes | See [box 2 evidence](#box-2-evidence) |
-| The language preference persists locally and through the profile contract, and docs/23 §9 states the rule: every string on a screen goes through the catalog | yes, on the shipping path; the device-only copy is pending S3 | See [box 3 evidence](#box-3-evidence) |
+| The language preference persists locally and through the profile contract, and docs/23 §9 states the rule: every string on a screen goes through the catalog | yes | See [box 3 evidence](#box-3-evidence) |
 
 ### Box 1 evidence
 
-**Command:** `pnpm --filter @fitlog/mobile exec jest --runInBand src/lib/i18n` → `Tests: 87 passed, 87 total`.
+**Command:** `pnpm --filter @fitlog/mobile exec jest --runInBand src/lib/i18n` → `Tests: 90 passed, 90 total`.
 
 **Parity test** (`catalog.test.ts`):
 - "fails on a planted literal that only one catalog carries";
@@ -41,8 +52,10 @@ Attempt 1 (Codex) had no shell and left every test unrun. Attempt 2 adopted that
 **Scan CLI:** `node apps/mobile/scripts/copy-literal-scan.cjs` → `Copy literal scan passed: 141 files, 13 baselined literals in other lanes' screens`.
 
 **Mutations killed:**
-- inherited guards M01–M14 (run 1);
-- N02 and R04 (runs 2 and 3), recorded in `docs/evidence/G14.app/mutation-checks.md`.
+- inherited guards M01–M14;
+- N02 and R04.
+
+All are recorded in `docs/evidence/G14.app/mutation-checks.md`.
 
 ### Box 2 evidence
 
@@ -82,32 +95,46 @@ against the migrations:
 the real MemberProvider and ProfileScreen. Picking हिन्दी and saving sends exactly one
 `profiles.update({…locale:'hi'…}).eq('id', <own id>)`.
 
-**Locally (the shipping app):**
-- The same test shows the language saved as `__profile.locale` in the encrypted member cache.
-- "comes back from the member cache after a relaunch with no network" shows the real MemberProvider
-  restores Hindi offline.
+**Locally, signed in (encrypted member cache):**
+- The test above shows the language saved as `__profile.locale`.
+- "comes back from the member cache after a relaunch with no network".
 - "applies the account language when the profile loads online, over the cached copy".
 - "keeps the old language everywhere when the profile write fails".
 
+**Locally, before sign-in (device copy, through the real root layout)** (`root-language.test.tsx`).
+This file runs on a simulated Hindi device and renders the real `RootLayout`:
+- "signs a Hindi device up in Hindi and keeps Hindi on the device":
+  - onboarding is shown in Hindi;
+  - `complete_onboarding` receives `p_locale: 'hi'`;
+  - the device copy is then written once, as `'hi'`. English is never written.
+- "opens signed out in the language saved on the device, over the device language": a saved `'en'`
+  opens the sign-in screen in English on a Hindi device.
+- "opens signed out in the device language when nothing is saved": control.
+- Store-level tests in `profile-language.test.tsx` and `language.test.tsx`:
+  - the account overrides an older device choice (D-G14-5);
+  - the hydration races;
+  - "opens in Hindi on a Hindi device".
+
+**RED before the change**, on `ec2731c`:
+- `Expected: "hi" Received: "en"` (onboarding sent `'en'`);
+- `Unable to find an element with text: Train. Eat.` (the saved language was ignored).
+
+The output is in `mutation-checks.md`, run 4.
+
 **Mutations killed:**
 - N08: ProfileScreen stops writing `locale`;
-- N09: ProfileScreen stops applying the language;
+- N09: it stops applying the language;
 - N10: MemberProvider ignores the profile language;
 - N12: the migration allows `'ta'`;
-- N13: the grant is dropped.
+- N13: the grant is dropped;
+- S01: onboarding sends `'en'`;
+- S02: the provider is unmounted;
+- S03: the provider is moved inside MemberProvider;
+- S04: the saved device value is never applied.
 
-**Device-only copy (before sign-in):**
-- `language-store.ts` and `LanguageProvider.tsx` are tested:
-  - "mirrors the language saved on the profile screen and restores it signed out";
-  - "lets the account language override an older device choice (D-G14-5)";
-  - the hydration-race tests;
-  - "opens in Hindi on a Hindi device".
-- **They are not mounted in the app.** See "Left undone" and request 1.
-- Until then, screens before sign-in follow the device language. That is the PRD §5.3 default.
-
-**docs/23 §9 rule 4** now reads "Every string on a screen goes through the catalog…" and names the
-literal scan and its test. The test "is the guard docs/23 §9 names…" pins this text. Mutation N01
-killed it.
+**docs/23 §9 rule 4** now reads "Every string on a screen goes through the catalog…", names the literal
+scan and its test, and says what the scan does not detect. The test "is the guard docs/23 §9 names…"
+pins the text, and mutation N01 was killed.
 
 ## Acceptance evidence
 
@@ -117,15 +144,15 @@ killed it.
 
 ## Gates
 
-All gates ran on this branch on 2 December 2026, on `e751b9b`, the last code commit. Only this handoff
-and the checkpoint follow it.
+All gates ran on this branch on 3 December 2026, on `798c28a`, the last code and evidence commit. Only
+this handoff and the checkpoint follow it.
 
 | Gate | Command | Result |
 |------|---------|--------|
 | Install | `pnpm install --frozen-lockfile` | exit 0 |
-| Standard check | `pnpm check` | exit 0. Domain `# pass 37 # fail 0`. Mobile `Test Suites: 18 passed, 18 total` and `Tests: 261 passed, 261 total`. Plan `# pass 22 # fail 0`. `Design rules verified…`. `plan.json and board.html match GOALS.md` |
-| i18n suites | `pnpm --filter @fitlog/mobile exec jest --runInBand src/lib/i18n` | `Test Suites: 6 passed`, `Tests: 87 passed, 87 total` |
-| Native JS export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0. `Android Bundled … (1697 modules)` and `iOS Bundled … (1579 modules)`, `Exported: .expo/export-native` |
+| Standard check | `pnpm check` | exit 0. Domain `# pass 37 # fail 0`. Mobile `Test Suites: 19 passed, 19 total` and `Tests: 264 passed, 264 total`. Plan `# pass 22 # fail 0`. `Design rules verified…`. `plan.json and board.html match GOALS.md` |
+| i18n suites | `pnpm --filter @fitlog/mobile exec jest --runInBand src/lib/i18n` | `Tests: 90 passed, 90 total` |
+| Native JS export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0. `iOS Bundled … (1560 modules)` and `Android Bundled … (1704 modules)`, `Exported: .expo/export-native` |
 | Plan build | `node scripts/plan/build.mjs --check` | `plan.json and board.html match GOALS.md` |
 | Backend | `pnpm backend:test` | Not required: no change under `supabase/`, `packages/domain/`, `scripts/backend/` or `src/data/`. The shared stack on port 55321 was not touched |
 
@@ -140,33 +167,30 @@ and the checkpoint follow it.
 
 ## Mutation checks
 
-All of them are in `docs/evidence/G14.app/mutation-checks.md`, with the runner and the specs in
-`docs/evidence/G14.app/mutation/`. There were 36 mutations; all 36 were killed.
+All 40 are in `docs/evidence/G14.app/mutation-checks.md` (four runs; 40 killed, 0 survived). The runner
+and the specs are in `docs/evidence/G14.app/mutation/`.
+
+A first attempt at run 4 used malformed specs for S02 and S03. Those results were discarded and the
+specs corrected, as the evidence file explains.
 
 Representative lines:
 - M01 parity ignores missing keys → `✕ fails on a planted literal that only one catalog carries`
-- M02 scan drops the JSX text rule → `✕ fails on a planted literal in every screen directory (scratch copy only)`
 - M05 scan skips `src/data` → `✕ covers every directory that holds a screen, including route groups`
 - M15 thousands grouping → `✕ en shows ₹1,00,000 with Indian grouping`
 - N03 Progress puts the Hindi unit in the number face → `✕ Progress shows body weight as a number with its Hindi unit in a Devanagari font`
 - N08 ProfileScreen drops `locale` from the update → `✕ is written through the profile contract…`
-- N10 MemberProvider ignores the profile language → two box-3 tests fail
 - N12 the migration allows `'ta'` → `✕ constrains profiles.locale to exactly the languages the catalog ships`
 - R01 the device language is always English → `✕ opens in Hindi on a Hindi device when nothing has been chosen (PRD §5.3)`
-- R03 an older device choice beats the account → `✕ lets the account language override an older device choice (D-G14-5)`
+- S01 onboarding sends `'en'` → `✕ signs a Hindi device up in Hindi and keeps Hindi on the device`
+- S02 the provider is unmounted → `✕ signs a Hindi device up…` and `✕ opens signed out in the language saved on the device…`
+- S03 the provider is moved inside MemberProvider → the same two tests fail
 
 ## Review findings left open
 
-The self-review used code-reviewer, security-reviewer and tdd-guide on `git diff main...HEAD`.
+The self-review used code-reviewer, security-reviewer and tdd-guide on `git diff main...HEAD`. The one
+High finding, that `LanguageProvider` was unmounted, is **resolved**: it is mounted with the onboarding
+fix (`647da88`). No critical or high finding remains.
 
-- **high · `src/lib/i18n/LanguageProvider.tsx` (unmounted) · the device copy of the language does not
-  run in the app.**
-  - Left open because the root layout `src/app/_layout.tsx` is S3's file, and the card does not name it.
-  - Mounting it alone would also cause a regression: `OnboardingScreen` (S3) still sends `p_locale: 'en'`.
-    With the mirror policy, a Hindi-device sign-up would then save English on the device, so signed-out
-    screens would stop following the device language (PRD §5.3).
-  - Both changes ship together as request 1.
-  - The box-3 claim does not rest on this provider; it rests on the member cache path.
 - **medium · tdd-guide gap 8 · dates are spot-checked.**
   - Only October and March are pinned in Hindi.
   - Node's CLDR spells Hindi October अक्टूबर, while the app's table has अक्तूबर.
@@ -187,12 +211,14 @@ The self-review used code-reviewer, security-reviewer and tdd-guide on `git diff
   language change applies on restart; Android normally restarts the activity anyway.
 - **low · six migrated screens have no Hindi render test:** EditSet, History, Plates, Programme,
   Schedule and NewGoal. The literal scan covers their text, and SC-2/SC-3 own their screen tests.
+- **info · existing accounts keep `'en'` and write it to the device.**
+  - Accounts created before this change have `profiles.locale = 'en'`, the old onboarding default.
+  - Under D-G14-5 the account wins, so after their next sign-in the device copy becomes `'en'`.
+  - They can switch on the profile screen.
 - **info · sign-out keeps the device language.** It is a display preference, not personal data.
 
 ## Left undone, and why
 
-- **Mounting `LanguageProvider`.** The file belongs to the S3 lane, and the mount depends on the
-  onboarding fix (request 1).
 - **The MB-1 parts of the profile contract.** The binding exists, but MB-1 still has to add:
   - a versioned preferences command and envelope;
   - a profile revision or a stated concurrency rule;
@@ -201,6 +227,8 @@ The self-review used code-reviewer, security-reviewer and tdd-guide on `git diff
 
   `setCurrentLocale` now tolerates a bad value (L2), so a corrupted cache can no longer lock the app.
 - **M6, a locale-aware decimal parser.** It is not on the card. See "Found for other goals".
+- **A language picker before sign-in.** No such screen exists. The device copy is kept from the
+  account and restored before sign-in. A picker on the auth screens would be SC-5's.
 
 ## Found for other goals
 
@@ -223,18 +251,8 @@ The self-review used code-reviewer, security-reviewer and tdd-guide on `git diff
 
 ## Requests for other lanes' files
 
-1. **S3: `src/app/_layout.tsx` and `src/features/auth/OnboardingScreen.tsx`, as one change.**
-   1. In OnboardingScreen, send `p_locale: getCurrentLocale()` instead of `'en'`, so a new account
-      keeps the device language (PRD §5.3).
-   2. Mount the provider *around* `MemberProvider`, so the store subscribes before the profile applies
-      its language:
-      ```tsx
-      import { LanguageProvider } from '@/lib/i18n/LanguageProvider';
-      // in AppLayout, replacing <MemberProvider>…</MemberProvider>:
-      <LanguageProvider><MemberProvider><Stack … /></MemberProvider></LanguageProvider>
-      ```
-   3. `src/ui/AppText.tsx`: use `useLocale()` rather than `getCurrentLocale()`, so a language change
-      re-renders the open screens.
+1. **S3: `src/ui/AppText.tsx`.** Use `useLocale()` rather than `getCurrentLocale()`, so a language
+   change re-renders the open screens without navigating.
 2. **SC-6: `ProfileScreen.tsx`.** Use `LANGUAGE_NAMES` from `@/lib/i18n` for the two choices. That
    removes 2 baseline entries.
 3. **MB-1: `src/data/api.ts` `loadProfile`.** Validate `locale` instead of casting it.
@@ -250,23 +268,32 @@ The self-review used code-reviewer, security-reviewer and tdd-guide on `git diff
   Missing or non-finite values show `—`.
 - **D-G14-4, baseline.** Literals already in other lanes' screens sit in a shrink-only baseline pinned
   in the test, each naming its owning goal. G14.app may not own an entry.
-- **D-G14-5, device language copy (decided).**
+- **D-G14-5, device language copy (decided and live).**
   - The account language is the source of truth once the profile loads.
-  - The device copy mirrors every explicit language: a profile load or a profile save.
-  - Before sign-in, and with nothing saved, the app follows the device language.
+  - The device copy, held by `LanguageProvider` around `MemberProvider`, mirrors every explicit
+    language: a profile load or a profile save.
+  - Before sign-in, the saved device copy applies. With nothing saved, the app follows the device
+    language.
+  - Onboarding sends the current language, so a new account starts in the device's language.
   - An unsupported stored or profile value falls back to following the device.
-  - This needs onboarding to send the device language (request 1). A test pins it: "lets the account
-    language override an older device choice (D-G14-5)".
 - **D-G14-6, phrases with numbers.** A phrase that contains numbers is one catalog entry with named
   placeholders, for example `weekProgress`. It is never built from pieces, so Hindi word order is a
   translation choice.
+- **D-G14-7, lane waiver.** The coordinator waived S3 ownership of `_layout.tsx` and
+  `OnboardingScreen.tsx` for the provider mount and onboarding locale. The reason is that the owner is a
+  solo developer.
 
 ## Traps hit
 
 - In the test environment the device locale is en-US, and English is also the fallback, so
-  "follows the device" tests cannot catch a change to "always English". The fix is an isolated module
-  with a spied `Intl.DateTimeFormat` that resolves `hi-IN` (R01).
-- `act` warnings from MemberProvider's async session read and ProfileScreen's `finally`. The fix is a
-  `settle()` helper that flushes inside `act`.
+  "follows the device" tests cannot catch a change to "always English". Fixes:
+  - in `language.test.tsx`, an isolated module with a spied `Intl.DateTimeFormat` that resolves `hi-IN`;
+  - in `root-language.test.tsx`, the same spy installed before anything reads the device language.
+
+  The spy has to keep the `timeZone` that OnboardingScreen reads.
+- `act` warnings from MemberProvider's async session read and ProfileScreen's `finally`. The fix is to
+  flush inside `act`.
+- `LanguageProvider` renders its fallback while it reads, after the splash has hidden. The layout
+  passes its loading view, so there is no blank frame.
 - Mutating other lanes' files and migrations is fine *temporarily*, to prove a test can fail. The
   runner restores them in `finally`, and `git status` stayed clean.

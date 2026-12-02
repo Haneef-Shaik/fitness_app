@@ -20,7 +20,13 @@ Attempt 2 · branch `plan/g14.app-i18n-hindi-spine` · base `main` 5255e35. It a
    - mutation run 3: 6 mutations, all killed (`3075650`);
    - updated the notes (`e751b9b`).
 7. **Gates passed on `e751b9b`**: `pnpm check` and the native export.
-8. **Handoff written.**
+8. **Handoff written** (`ec2731c`).
+9. **Coordinator follow-up: the open High fixed.** Lane ownership was waived for this change.
+   - Wrote `root-language.test.tsx` first and saw it fail (RED on `ec2731c`).
+   - Mounted `LanguageProvider` around `MemberProvider`, and onboarding now sends `getCurrentLocale()`
+     (`647da88`).
+   - Mutation run 4: 4 mutations, all killed (`798c28a`).
+   - Gates re-run green on `798c28a`, and the handoff was updated.
 
 ## Next step
 
@@ -30,5 +36,5 @@ None in this goal. The verifier reads `handoff.md`.
 
 - The profile contract for the language already exists on `main`: the `profiles.locale` check, the update
   grant and the own-row policy. Attempt 1 called it missing.
-- Local persistence in the shipping app is the encrypted member cache, which predates this goal. The
-  device-copy provider is unmounted, and its mount is an S3 request that depends on onboarding.
+- Local persistence was first only the encrypted member cache, which predates this goal. The device copy is
+  now mounted too, together with the onboarding fix, which it needed to avoid a PRD §5.3 regression.

@@ -95,6 +95,10 @@ these font assets (final run on this branch):
 @expo-google-fonts/roboto-condensed/700Bold/RobotoCondensed_700Bold.ttf (146KB)
 ```
 
+**Release APK (attempt 2).** The APK's 7 `.ttf` resources (obfuscated names under `res/`) were
+hashed with `unzip -p … | shasum -a 256` and matched against `node_modules/@expo-google-fonts`: they
+are exactly the 7 files above, from the 4 registered packages, and nothing else.
+
 Material Symbols was not in the earlier inventory. `expo-router`'s Android native-tabs icon converter
 imports `expo-symbols`, which bundles it. Its Apache-2.0 licence is now in the repo, and it is in the
 registry as a transitive dependency.

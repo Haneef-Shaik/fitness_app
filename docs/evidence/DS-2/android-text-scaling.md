@@ -1,44 +1,103 @@
 # DS-2 box 3 · English and Devanagari at 100% and 200% on an Android release build
 
-**Status: BLOCKED. No capture exists.** This session had no Android device or emulator and no
-release-build permission. The coordinator also ruled out device builds in this parallel phase.
-Nothing below is a measurement. It is the exact procedure and pass rule for whoever holds the
-device gate.
+**Result: pass.** On a release build, every ramp step renders its English and Hindi sample (and the
+figure steps their figures) with no glyph reaching the edge of its line box, at 100% and 200% system
+text, in dark and light: 42 samples × 2 edges × 4 runs, 336 of 336 edges clean. The first release
+build (before the fix below) failed the same check at 200% on 8 of 84 edges.
 
-## What blocks it
+## Build and device
 
-| Need | State on 27 Oct 2026 |
+| Item | Value |
 |---|---|
-| Android release build (APK/AAB, release variant) of the merged commit | not built (device builds out of scope for this phase) |
-| Reference low-end Android (PRD §23.1; model in `docs/evidence/devices.md` once QA-11 records it) | not available to this session |
-| A screen that renders the type specimen in both scripts | not present. The dev gallery is S5/DS-4's file and shows only 3 styles; see the handoff's requests |
-| `AppText` using `theme.devanagariTypography` and `theme.maxFontSizeMultiplier` | not yet; `src/ui/` is DS-4's (handoff request R1). Until then Hindi renders with `AppText`'s older ×1.2 rule |
+| App code | branch `plan/ds-2-type-ramp`, commit `44e4a3d` (`apps/mobile/src` is identical at the handoff HEAD; later commits touch tests and docs only) |
+| Native project | `pnpm --filter @fitlog/mobile exec expo prebuild --platform android --no-install` (CI=1), not committed (`apps/mobile/android/` is git-ignored) |
+| Build | `EXPO_PUBLIC_TYPE_SPECIMEN=1 NODE_ENV=production ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` with JDK 17. **Release variant, Hermes, minified JS, signed with the debug keystore** that prebuild configures for `release` (local evidence only, not a store build) |
+| Local-only build workarounds (not committed) | `app.config.ts` has no `android.package`, so prebuild ran with a temporary `android: { package: 'dev.fitlog.local' }` (reverted after prebuild); `app.config.ts` sets no splash image, so a 1 dp transparent `res/drawable/splashscreen_logo.xml` was added to the generated project to pass `processReleaseResources` |
+| APK | `app-release.apk`, 50,983,498 bytes, SHA-256 `d52ff383…f9292f` |
+| Device | Android Emulator AVD `fitlog-test`: Android 14 (API 34), arm64-v8a, 1080 × 2400 px, 420 dpi (2.625 px/dp, 411 × 914 dp) |
+| Text size | `adb shell settings put system font_scale 1.0` and `2.0` (restored to 1.0 afterwards); app force-stopped and relaunched after each change |
+| Theme | `adb shell cmd uimode night yes` / `no` (restored afterwards) |
+| Date | 2–3 Dec 2026 |
 
-## Procedure
+## What is on screen
 
-1. Build a release variant of one `main` commit that includes DS-2 and the R1 `AppText` change. Name it
-   by version, build number and commit.
-2. Install on the reference low-end Android (Android 12 class), and on one Android 14+ device. The
-   Android 14+ device is needed to test the non-linear line-height risk in README §4.
-3. Open a specimen that renders every variant in `theme.typography` with the English sample, and
-   every variant in `theme.devanagariTypography` with the Hindi sample. Each style must be on a single
-   line, and also wrapped to three lines at 360 dp width.
-   - English: `Today Log set 80 kg × 8 Week 8 locked in Protein 44 g to go, Join gym? Quickly (jog)`
-   - Figures: `₹1,00,000 · 142.5 kg · 12:45 · 98%`
-   - Hindi: `आज सेट दर्ज करें प्रगति शुक्रवार पूर्ण ईंधन हृदय कृपया द्वितीय अर्ध स्क्वाट डेडलिफ़्ट ऊँचाई`
-4. Capture each screen at system font size 100% and at the largest setting (200% on Android 14+).
-   Use Settings › Display › Font size, with display size at default, in both dark and light.
-5. Save the captures here as `android-<device>-<100|200>-<en|hi>-<dark|light>.png`. Add a
-   `measurement.md` stating build, device, OS version, font scale and sample count.
+The build flag makes the root layout render `TypeSpecimen` (`apps/mobile/src/ui/TypeSpecimen.tsx`)
+instead of the app; a normal build never shows it (`root-layout-gate.test.tsx`, and the flag is
+inlined: the default `expo export` bundle does not contain the name `EXPO_PUBLIC_TYPE_SPECIMEN`). The
+specimen renders every one of the 24 ramp steps through `AppText`, the production text component:
 
-## Pass rule
+- each word step twice: English (`welcome` / `welcomeBody`, Latin capitals and g j p y descenders) and
+  Hindi (`welcomeBody`, `freezeRejected` अस्वीकृत, `cancel` रद्द करें, `thigh` जाँघ: reph, ृ below
+  the base, the stacked conjunct द्द, chandrabindu, ि ी े ै ों matras);
+- each figure step with `1,00,000 · 142.5 · 12:45`;
+- each sample on a tinted box, which is its line box;
+- a label above each step with the rendered size/line height for both scripts, and a header with the
+  system `fontScale`, so each capture states its own scale.
 
-- No glyph is cut at the top or bottom of any line: matras, reph, anusvara, chandrabindu, below-base
-  marks, and Latin descenders (g, j, p, q, y) and capitals.
-- Wrapped Hindi lines do not overlap one another.
-- At 200%, `numberHero` stays at 112 dp, so a five-character figure fits a 360 dp screen.
-- Small text (≤ 24 dp) visibly doubles.
-- If Android 14+ shows tighter Hindi leading than Android 12 at 200%, record it. It confirms the
-  non-linear line-height risk; raise it with DS-2/DS-4 before release.
+## Method
 
-Until this file holds those captures, box 3 is **not met**.
+`docs/evidence/DS-2/probes/capture-specimen.sh` takes the shared emulator lock, then for each theme
+and scale relaunches the app and pages through the specimen (`input swipe` 900 px per page) until the
+screen stops changing. Each page has a `screencap` PNG and a `uiautomator dump` XML. The XML gives the
+pixel bounds of every sample by its testID (`specimen-<en|hi|figures>-<variant>`).
+
+`docs/evidence/DS-2/probes/edge-ink.py` then checks every sample's top two and bottom two pixel rows,
+on any page where that edge is on screen, for text pixels (luminance more than 60 from the box tint).
+Ink in an edge row means a glyph reaches the line box edge, where it can be cut or touch the next
+line. The check is a positive control too: it finds the clipping in the first build.
+
+| Run | Samples | Edges checked | Edges with ink |
+|---|---|---|---|
+| First build, dark, 100% | 42 | 84 | 0 |
+| **First build, dark, 200%** | 42 | 84 | **8**: titleLarge en bottom (26 px), titleLarge hi top (277), headlineSmall en bottom (28), headlineSmall hi top (87), bodyLarge hi top (113), bodySmall en bottom (6), labelMedium en bottom (9), numberSmall figures bottom (6) |
+| Fixed build, dark, 100% | 42 | 84 | 0 |
+| Fixed build, dark, 200% | 42 | 84 | 0 |
+| Fixed build, light, 100% | 42 | 84 | 0 |
+| Fixed build, light, 200% | 42 | 84 | 0 |
+
+Visual check of the same pages: no wrapped Hindi lines overlap, matras and below-base marks sit
+inside their boxes, small text visibly doubles at 200% (bodyLarge 16 → 32 dp) and `numberHero` stays
+at 112/120 dp, so the figures fit the 411 dp screen.
+
+## What the first build showed, and the fix
+
+At `font_scale 2.0` the first build's specimen labels (11/16, `maxFontSizeMultiplier` 1, one line)
+measured 28.2 dp tall, against 16 dp at 1.0 (uiautomator bounds ÷ 2.625). React Native 0.86 on the new
+architecture converts `lineHeight` with `PixelUtil.toPixelFromSP` and no cap
+(`TextAttributeProps.lineHeight`), and Android 14 converts sp non-linearly (16 sp → 28 dp at 2.0).
+Font size takes its own path through the same curve, capped. Line boxes therefore shrank relative to
+their text: the 8 edges above.
+
+Decision D6: the theme applies the system text size itself. `textStyleFor` scales size and line
+height by one factor, `min(fontScale, cap)` per variant, from the `fontScale` that `ThemeProvider`
+reads once; `AppText` and `Field` render with `allowFontScaling={false}`. Text still follows the
+user's setting (small text doubles), and the line-box ratios that `font-files.test.ts` proves at 1×
+now hold at every scale.
+
+## Captures in this folder
+
+`captures/` keeps a subset of the pages (the full runs stayed in the session scratchpad): PNG and
+uiautomator XML for each.
+
+| File | Shows |
+|---|---|
+| `compare-titleLarge-200pct-before-after.png` | titleLarge, 200%, first build (left: descenders and matras on the box edges) and fixed build (right) |
+| `before-scale2.0-p03/p04` | first build, dark, 200%: headlineSmall and titleLarge |
+| `dark-scale1.0-p01/p05/p08/p10` | fixed, dark, 100%: display, title, label and figure steps |
+| `dark-scale2.0-p01/p03/p13/p18/p22/p24` | fixed, dark, 200%: displayLarge, display/headline, titleLarge, body, labels, numberHero |
+| `light-scale1.0-p01/p05`, `light-scale2.0-p13/p24` | fixed, light, 100% and 200% |
+
+Re-run the check on them: `python3 -I docs/evidence/DS-2/probes/edge-ink.py docs/evidence/DS-2/captures dark-scale2.0`
+(the subset covers fewer samples than the full runs above; all its edges are clean, and the two
+`before-` pages show 4 inked edges).
+
+## Not covered
+
+- One device class: an API 34 emulator. A low-end physical Android (PRD §23.1, QA-11's reference
+  models) was not available.
+- Raw React Native `Text` outside `AppText` (tab labels in the two tab layouts, `ReceiptScreen`) still
+  scales natively; see the handoff.
+- One ANR (input dispatch timed out, 5.5 s) occurred once while paging the 100% specimen on the
+  fixed build, with the host under load (load average about 8). It did not recur in any later run (the
+  rest of that session at 200%, a 100% rerun, and the four final runs): the emulator's `am_anr` count
+  for the app stayed at 1.

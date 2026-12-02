@@ -40,7 +40,10 @@ finding as if a real user's data were at stake.
   Whether consent events must instead be kept after erasure is still open: it is R-4, a legal
   position reserved to the owner and counsel under DEC-04 (003 §3.3, §11; PRD §27). No review or
   code change decides it, and it stays open until DEC-04's external review is recorded. Until then,
-  a change that deletes consent events, even in the erasure job, is a finding. The AI entry points
+  follow 003 §3.3 as frozen: the erasure job deleting the erased account's own consent events is
+  not by itself a finding; any other deletion of consent events is. A change that settles R-4
+  either way (keeping consent events after erasure, or declaring the deletion final) is a finding
+  that names R-4 and DEC-04. The AI entry points
   above are create, retry and reanalyse (003 §4.14). Confirming a proposal that is already ready,
   and manual food, need neither `PRO_REQUIRED` nor AI permission (PRD §10.3; 003 §4.14).
 - **Input:**

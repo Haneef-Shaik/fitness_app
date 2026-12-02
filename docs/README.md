@@ -31,6 +31,16 @@ keeps evidence and decisions for the new implementation. Historical documents th
 removed application, older UI directions or superseded plans have been removed. Where a current
 document keeps a historical section, that section says so; it is context, not an instruction.
 
+**Dated records are historical as a whole.** Everything under `docs/evidence/` and
+`docs/plan/runs/`, the tracker's handoff log, [plan/EXECUTION.md](plan/EXECUTION.md), the archived
+drafts in `docs/plan/owner-packs/`, the `note` fields in `docs/plan/status.json` and
+`docs/plan/activity.json`, and the cards of goals already Done each describe their own date. A
+deleted path, command, branch or document named in them (for example `services/api`, `uv run`,
+`pytest`, `alembic`, Maestro, `v2/develop` or a removed `docs/NN-` file) is a record of that time,
+never an instruction. The current commands are in [docs/23 §7](23-MASTER-PLAN.md#7-evidence-and-gates)
+and the skills under `.claude/skills/`. The full search and its dispositions are in
+[evidence/QA-2/stale-paths.md](evidence/QA-2/stale-paths.md).
+
 ## 11 October product decisions
 
 PRD v2.1 selects India public launch and removes the trainer role/private staff health access.

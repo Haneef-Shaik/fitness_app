@@ -3,6 +3,7 @@ name: Mobile foundation
 on:
   pull_request:
   push:
+    # v2/develop is historical (docs/23 §6: main is the integration branch); PL-1 may drop it.
     branches: [main, v2/develop]
 
 permissions:

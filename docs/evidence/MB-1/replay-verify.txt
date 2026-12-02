@@ -1,0 +1,111 @@
+# pnpm backend:test:replay on a fresh disposable replay (fitlog_mb1_replay, 564xx), 2026-12-03, HEAD dd93bc4
+
+> fitlog@ backend:test:replay <repo>
+> node scripts/backend/replay-project.mjs verify
+
+ok - google sign-in through the adapter creates a new account for a new email
+ok - apple sign-in through the adapter creates a new account for a new email
+ok - a provider email that matches an existing account is not merged into it
+ok - an unverified provider email that matches an existing account signs in to nothing and is not merged
+ok - an unverified provider email gets no session and no verified account
+ok - a signed-in account that is not activated cannot start a link
+ok - email and phone cannot be requested as provider links
+ok - an identity link without a request is refused even with a valid session
+ok - a request to link one provider does not allow linking another
+ok - a request for one provider account does not allow linking a different account of that provider
+ok - while a link request is open, a sign-in with another provider account of the same email is still not merged
+ok - an expired link request is refused
+ok - the activated account links the provider account through the adapter after asking for it
+ok - the linked provider account then signs in to the same account
+ok - a provider already linked cannot be linked again
+ok - an identity that belongs to another account is never moved to the caller
+ok - a cancelled provider sheet changes nothing
+
+identity providers passed, 17 checks on http://127.0.0.1:56421
+ok - a live session reads its own profile
+ok - a guessed ID of another member's profile returns no row
+ok - an unfiltered profile read returns only the caller
+ok - another member's profile cannot be updated
+ok - the anonymous role cannot read profiles
+ok - a member cannot insert their own profile directly
+ok - the private onboarding definer is not reachable over the API
+ok - a session revoked before onboarding cannot complete it
+ok - a new session of the same account can complete onboarding
+ok - a disabled account reads no profile
+ok - a disabled account cannot update its profile
+ok - a disabled account cannot re-run onboarding
+ok - a disabled account is told its status rather than sent back to onboarding
+ok - a deletion-pending account reads no profile
+ok - a deletion-pending account is told its status
+ok - an active account reads its own profile before it is banned
+# after the ban, GoTrue answers member C's session with HTTP 403 {"code":"user_banned","message":"User is banned"}
+ok - a banned account reads no profile
+ok - a banned account is told it is unavailable
+ok - the auth server rejects a revoked session
+ok - a signed-out session cannot be renewed with its refresh token
+ok - a revoked session cannot read its account status
+ok - a revoked session reads no profile
+ok - a revoked session cannot update its profile
+ok - a revoked session cannot complete onboarding
+ok - a revoked session cannot start a sync
+ok - a revoked session reads no personal rows
+ok - a revoked session cannot write personal rows
+ok - revoking one session leaves the account's other sessions live
+ok - the auth server rejects a session revoked from another device
+ok - a session revoked from another device reads no profile
+ok - a session revoked from another device cannot be renewed with its refresh token
+ok - the revoking session stays live
+ok - the session list shows only the caller's live sessions and marks the current one
+ok - a member cannot revoke another member's session
+ok - a session revoked from the session list fails its next request
+ok - a revoked session cannot list or revoke sessions
+ok - tripwire: GraphQL is closed (pg_graphql is not enabled)
+
+Local identity integration passed, 37 checks: profile ownership; no direct or private onboarding path; disabled, deletion-pending and banned accounts and revoked sessions refused on GoTrue and PostgREST; GraphQL closed (tripwire).
+ok - the current notice versions are readable before sign-in
+ok - notice versions cannot be written without the service role
+ok - a date of birth 18 years before today in Kiritimati is still under 18 in Pago Pago
+ok - one day short of 18 in the member's own zone is refused
+ok - the legacy onboarding RPC records no consent event for a version that was never published
+ok - the legacy onboarding RPC refuses under-18 too
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - exactly 18 today in the member's zone activates
+ok - the accepted notice versions are recorded on the profile and as consent events
+ok - a retried activation records nothing twice
+ok - the member reads their own consent events
+ok - consent events cannot be written, edited or deleted by the member
+ok - consent events are append-only even for the service role
+ok - the account status is active for an activated member and none before activation
+ok - a member never reads another member's consent events
+ok - a new account starts personal setup at units
+ok - setup refuses to skip ahead, even by one step
+ok - setup refuses answers outside the contract
+ok - saved setup steps advance the resume point
+ok - after a kill, a new session resumes at the next unanswered step with earlier answers kept
+ok - repeating an answered step after a lost response does not move the resume point back
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - the remaining steps, with the optional body step skipped, finish setup
+ok - preferences save language, units, theme and logger choices
+ok - preferences outside the contract are refused and change nothing
+ok - a partial notification change keeps the other notification and preference choices
+ok - an account that is not activated cannot save setup or preferences, and the RPCs act only on the caller
+
+onboarding passed, 29 checks on http://127.0.0.1:56421
+ok - a password shorter than 12 characters is refused at signup
+ok - signup returns no session before the address is verified
+ok - an unverified address cannot sign in
+ok - signup for an address that already has an account answers like a new signup
+ok - the verification link signs the member in once and marks the address verified
+ok - a verified member can activate with the current notices
+ok - reset answers the same for an address with and without an account
+ok - the reset link signs the member in and lets them set a new password
+ok - a reset link that was already used is refused
+ok - a reset token cannot be replayed through the verify API either
+
+auth email passed, 10 checks on http://127.0.0.1:56421
+AC16 SQL check passed for packages/domain/fixtures/ac16-dates-units.v1.json (sha256 336686b3e45bf348ac788343ec961328db11201a6019c8488a1d9a8b785e1b0a, received unchanged): ac16: 10 conversions, 4 display conversions, 9 local dates, 7 day ranges, 3 weeks and 1 preference changes passed in SQL [scripts/backend/sql/ac16-fixtures.sql in supabase_db_fitlog_mb1_replay at http://127.0.0.1:56421]
+identity guards: 41 checks passed in SQL; anon lists only published notice versions [scripts/backend/sql/identity-guards.sql in supabase_db_fitlog_mb1_replay at http://127.0.0.1:56421]
+
+MB-1 replay: all 6 suites passed on a fresh fitlog_mb1_replay (http://127.0.0.1:56421); the replay was stopped

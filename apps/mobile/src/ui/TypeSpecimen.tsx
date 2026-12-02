@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { t } from '@/lib/i18n';
-import { useTheme } from '@/theme';
+import { textStyleFor, useTheme, type TextScript } from '@/theme';
 import { typeScale } from '@/theme/tokens';
 import { AppText } from './AppText';
 import { Screen } from './Screen';
@@ -37,17 +37,27 @@ export const SPECIMEN_SAMPLES = {
 const SHORT_SAMPLE_FROM_SIZE = 24;
 type ScaleName = keyof typeof typeScale;
 const SCALE_NAMES = Object.keys(typeScale) as ScaleName[];
+const dp = (value: number) => Number(value.toFixed(1));
+
+/** The rendered size/line height of a variant in a script, as the capture label states it. */
+function useRenderedSize(variant: ScaleName, script: TextScript) {
+  const { theme, fontScale } = useTheme();
+  const { style } = textStyleFor(theme, variant, script, fontScale);
+  return `${dp(style.fontSize)}/${dp(style.lineHeight)}`;
+}
 
 function SpecimenRow({ variant }: { variant: ScaleName }) {
   const { theme } = useTheme();
-  const token = typeScale[variant];
+  const figures = typeScale[variant].role === 'figures';
+  const latin = useRenderedSize(variant, 'latin');
+  const hindi = useRenderedSize(variant, 'devanagari');
   const box = { backgroundColor: theme.colors.surfaceHigh };
-  const samples = token.fontSize > SHORT_SAMPLE_FROM_SIZE ? SPECIMEN_SAMPLES.short : SPECIMEN_SAMPLES.long;
+  const samples = typeScale[variant].fontSize > SHORT_SAMPLE_FROM_SIZE ? SPECIMEN_SAMPLES.short : SPECIMEN_SAMPLES.long;
   return <View style={{ gap: theme.spacing.xs }}>
-    <AppText variant="labelSmall" tone="muted" lang="en" maxFontSizeMultiplier={1}>
-      {`${variant} ${token.fontSize}/${token.lineHeight}`}
+    <AppText testID={`specimen-label-${variant}`} variant="labelSmall" tone="muted" lang="en" allowFontScaling={false}>
+      {figures ? `${variant} ${latin}` : `${variant} en ${latin} · hi ${hindi}`}
     </AppText>
-    {token.role === 'figures'
+    {figures
       ? <AppText testID={`specimen-figures-${variant}`} variant={variant} lang="en" style={box}>{SPECIMEN_SAMPLES.figures}</AppText>
       : <>
         <AppText testID={`specimen-en-${variant}`} variant={variant} lang="en" style={box}>{samples.en}</AppText>
@@ -57,7 +67,9 @@ function SpecimenRow({ variant }: { variant: ScaleName }) {
 }
 
 export function TypeSpecimen() {
+  const { fontScale } = useTheme();
   return <Screen>
+    <AppText testID="specimen-font-scale" variant="labelLarge" lang="en" allowFontScaling={false}>{`fontScale ${fontScale}`}</AppText>
     {SCALE_NAMES.map((variant) => <SpecimenRow key={variant} variant={variant} />)}
   </Screen>;
 }

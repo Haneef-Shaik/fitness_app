@@ -19,11 +19,11 @@ import { NotoSansDevanagari_700Bold } from '@expo-google-fonts/noto-sans-devanag
 
 void SplashScreen.preventAutoHideAsync();
 
-/** Build-time only: a QA build for the DS-2 type captures shows the specimen instead of the app. */
-const TYPE_SPECIMEN = isTypeSpecimenBuild(process.env.EXPO_PUBLIC_TYPE_SPECIMEN);
-
 function AppLayout() {
   const { theme, hydrated } = useTheme();
+  // Build-time only (the bundler inlines the value): a QA build for the DS-2 type captures shows the
+  // specimen instead of the app. Production builds leave the flag unset.
+  const typeSpecimen = isTypeSpecimenBuild(process.env.EXPO_PUBLIC_TYPE_SPECIMEN);
   const [fontsLoaded, fontError] = useFonts({ GoogleSansFlex_400Regular, GoogleSansFlex_600SemiBold, GoogleSansFlex_700Bold,
     RobotoCondensed_700Bold, NotoSansDevanagari_400Regular, NotoSansDevanagari_700Bold });
   const ready = hydrated && (fontsLoaded || !!fontError);
@@ -38,7 +38,7 @@ function AppLayout() {
 
   return <View style={{ flex: 1, backgroundColor: theme.colors.surface }}>
     <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
-    {ready && TYPE_SPECIMEN ? <TypeSpecimen /> : ready ? <MemberProvider><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.surface } }} /></MemberProvider> :
+    {ready && typeSpecimen ? <TypeSpecimen /> : ready ? <MemberProvider><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.surface } }} /></MemberProvider> :
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={theme.colors.primary} accessibilityLabel={t('loading')} />
       </View>}

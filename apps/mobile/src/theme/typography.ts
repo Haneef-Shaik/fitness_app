@@ -56,7 +56,10 @@ export function maxFontSizeMultiplierFor(fontSize: number): number {
   return Math.round((1 + (maxFontScale - 1) * share) * 100) / 100;
 }
 
-/** The scale React Native applies for an OS font scale: a cap of 1 or more limits it, 0 means none. */
+/**
+ * The scale for an OS font scale under a cap, with React Native's `maxFontSizeMultiplier` semantics:
+ * a cap of 1 or more limits it, below 1 means none. `textStyleFor` applies it to size and line height.
+ */
 export function effectiveFontScale(fontScale: number, maxFontSizeMultiplier: number): number {
   return maxFontSizeMultiplier >= 1 ? Math.min(fontScale, maxFontSizeMultiplier) : fontScale;
 }
@@ -99,14 +102,26 @@ export interface ThemeTypography {
 }
 
 /**
- * The style and text-scaling cap for a variant in a script. Text components use this, so Hindi gets
- * its own line box and every variant its cap; figures stay in the figure face in either script.
+ * The rendered style for a variant in a script at the system text size (`fontScale`). Hindi gets its
+ * own line box; figures stay in the figure face in either script.
+ *
+ * Size and line height scale by one factor, capped per variant (or by `cap`; below 1 means none).
+ * Android 14+ native scaling converts the two separately and non-linearly, which shrinks line boxes
+ * relative to the text and clipped glyphs at 200% (docs/evidence/DS-2). So text components render
+ * this style with native font scaling off: the system size is still honoured, just linearly.
  */
-export function textStyleFor(theme: ThemeTypography, variant: TypeVariant, script: TextScript) {
-  return {
-    style: script === 'devanagari' ? theme.devanagariTypography[variant] : theme.typography[variant],
-    maxFontSizeMultiplier: theme.maxFontSizeMultiplier[variant],
-  } as const;
+export function textStyleFor(
+  theme: ThemeTypography,
+  variant: TypeVariant,
+  script: TextScript,
+  fontScale: number,
+  cap: number = theme.maxFontSizeMultiplier[variant],
+) {
+  const base = script === 'devanagari' ? theme.devanagariTypography[variant] : theme.typography[variant];
+  const scale = effectiveFontScale(fontScale, cap);
+  const style: TextStyleToken = scale === 1 ? base
+    : { ...base, fontSize: base.fontSize * scale, lineHeight: base.lineHeight * scale };
+  return { style, scale } as const;
 }
 
 /** Every variant, by name, for Latin and Hindi text, with its text-scaling cap. */

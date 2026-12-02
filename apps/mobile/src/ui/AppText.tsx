@@ -9,8 +9,8 @@ interface AppTextProps extends TextProps {
   lang?: Locale;
 }
 
-export function AppText({ variant = 'body', tone = 'default', lang, style, ...props }: AppTextProps) {
-  const { theme } = useTheme();
+export function AppText({ variant = 'body', tone = 'default', lang, style, allowFontScaling = true, maxFontSizeMultiplier, ...props }: AppTextProps) {
+  const { theme, fontScale } = useTheme();
   const color = {
     default: theme.colors.onSurface,
     muted: theme.colors.onSurfaceVariant,
@@ -18,6 +18,8 @@ export function AppText({ variant = 'body', tone = 'default', lang, style, ...pr
     error: theme.colors.error,
   }[tone];
   const script = (lang ?? getCurrentLocale()) === 'hi' ? 'devanagari' : 'latin';
-  const type = textStyleFor(theme, variant, script);
-  return <Text maxFontSizeMultiplier={type.maxFontSizeMultiplier} {...props} style={[type.style, { color }, style]} />;
+  const type = textStyleFor(theme, variant, script, allowFontScaling ? fontScale : 1, maxFontSizeMultiplier ?? undefined);
+  // Not an opt-out of text scaling: `textStyleFor` applies the system text size itself, scaling size and
+  // line height together. Native Android 14+ scaling would shrink the line box and clip glyphs.
+  return <Text {...props} allowFontScaling={false} style={[type.style, { color }, style]} />;
 }

@@ -20,14 +20,18 @@
    (read once in `ThemeProvider`); `AppText` and `Field` set `allowFontScaling={false}`.
 7. Mutation checks M9–M15 on this branch (see handoff).
 
+8. Review follow-ups: `useTextStyle` hook, Field honours caller scaling props, guard catches
+   negative / `as` / `satisfies` / nested-conditional literals, gate waits for fonts (M16–M20).
+9. Final release build of `ef6347c`, captured dark and light at 1.0 and 2.0: 336/336 line-box edges
+   clean. Evidence note, captures and probes in `docs/evidence/DS-2/`. Handoff written.
+
 ## Next
 
-- Finish the "after" captures (1.0 and 2.0), run `edgecheck.py`-style edge-ink check, write
-  `docs/evidence/DS-2/android-text-scaling.md`, copy the chosen captures into `docs/evidence/DS-2/`.
-- Root `pnpm check`, Expo export, reviewers' follow-ups, handoff.
+- Verification by the goal verifier (handoff `docs/plan/runs/DS-2/handoff.md`).
 
 ## Surprises
 
 - `expo prebuild` output fails `processReleaseResources`: `app.config.ts` sets no splash image, so
   `drawable/splashscreen_logo` is missing. Worked around in the ignored native project only.
-- The "after" run at 1.0 hit an ANR during a swipe (input dispatch timed out); under investigation.
+- One ANR on an intermediate build under host load; not reproduced in later runs.
+- `src/app/(member)/_layout.tsx` is web only; native builds use `_layout.native.tsx`.

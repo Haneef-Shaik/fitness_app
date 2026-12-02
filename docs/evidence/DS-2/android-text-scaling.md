@@ -9,15 +9,15 @@ build (before the fix below) failed the same check at 200% on 8 of 84 edges.
 
 | Item | Value |
 |---|---|
-| App code | branch `plan/ds-2-type-ramp`, commit `44e4a3d` (`apps/mobile/src` is identical at the handoff HEAD; later commits touch tests and docs only) |
+| App code | branch `plan/ds-2-type-ramp`, commit `ef6347c` (the last commit touching app code; later commits are docs only). The first build ("before") was commit `9d08c57`; an intermediate build of `44e4a3d` gave the same clean result |
 | Native project | `pnpm --filter @fitlog/mobile exec expo prebuild --platform android --no-install` (CI=1), not committed (`apps/mobile/android/` is git-ignored) |
 | Build | `EXPO_PUBLIC_TYPE_SPECIMEN=1 NODE_ENV=production ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` with JDK 17. **Release variant, Hermes, minified JS, signed with the debug keystore** that prebuild configures for `release` (local evidence only, not a store build) |
 | Local-only build workarounds (not committed) | `app.config.ts` has no `android.package`, so prebuild ran with a temporary `android: { package: 'dev.fitlog.local' }` (reverted after prebuild); `app.config.ts` sets no splash image, so a 1 dp transparent `res/drawable/splashscreen_logo.xml` was added to the generated project to pass `processReleaseResources` |
-| APK | `app-release.apk`, 50,983,498 bytes, SHA-256 `d52ff383…f9292f` |
+| APK | `app-release.apk`, 50,983,938 bytes, SHA-256 `5be158fd…41cd90` |
 | Device | Android Emulator AVD `fitlog-test`: Android 14 (API 34), arm64-v8a, 1080 × 2400 px, 420 dpi (2.625 px/dp, 411 × 914 dp) |
 | Text size | `adb shell settings put system font_scale 1.0` and `2.0` (restored to 1.0 afterwards); app force-stopped and relaunched after each change |
 | Theme | `adb shell cmd uimode night yes` / `no` (restored afterwards) |
-| Date | 2–3 Dec 2026 |
+| Date | 2–3 Dec 2026 (final runs 3 Dec, 00:28–00:38 IST) |
 
 ## What is on screen
 
@@ -98,6 +98,6 @@ Re-run the check on them: `python3 -I docs/evidence/DS-2/probes/edge-ink.py docs
 - Raw React Native `Text` outside `AppText` (tab labels in the two tab layouts, `ReceiptScreen`) still
   scales natively; see the handoff.
 - One ANR (input dispatch timed out, 5.5 s) occurred once while paging the 100% specimen on the
-  fixed build, with the host under load (load average about 8). It did not recur in any later run (the
-  rest of that session at 200%, a 100% rerun, and the four final runs): the emulator's `am_anr` count
-  for the app stayed at 1.
+  intermediate `44e4a3d` build, with the host under load (load average about 8). It did not recur in any later run (the
+  rest of that session at 200%, a 100% rerun, and two full sets of four runs, the last on the final
+  build): the emulator's `am_anr` count for the app stayed at 1.

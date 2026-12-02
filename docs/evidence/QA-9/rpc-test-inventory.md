@@ -8,6 +8,13 @@
 | Method | Read-only source reading of the migrations, `supabase/config.toml` and `scripts/backend/`. **No database, Docker, Supabase or test user was used, and no backend test was run in this phase** (MB-1 owns the only database test lane). Whether each suite passes is not re-checked here; AR-1's records report the four live suites passing on the coordinator's stack (`docs/plan/runs/AR-1/checkpoint.md`) |
 | Exposed | PostgREST serves only `schemas = ["public", "graphql_public"]` (`supabase/config.toml:13`). An **exposed RPC** here is a function in `public` that a client role (`anon` or `authenticated`) may execute at head |
 
+> **Attempt 2 re-check (3 December 2026).** On `main` at `1235bf7`, `git diff --stat 2a95726 HEAD --
+> supabase scripts/backend packages/domain/src/models.ts` is empty: the 15 migrations and every
+> `scripts/backend/` test line cited below are unchanged. A search of the migrations for
+> `create [or replace] function public.*` finds exactly the 9 functions in §1, and none is moved into
+> `public` by `alter … set schema`. Spot checks: `verify.mjs:25` (under-18 refused) and `verify.mjs:44–47`
+> (`session.create` and idempotent replay) still read as cited.
+
 Final grants were worked out by following every `create`, `create or replace` (which keeps existing
 privileges), `alter … rename`, `alter … set schema`, `drop`, `grant` and `revoke` in migration order.
 No migration grants any public function to `anon`. Each one revokes `PUBLIC` and `anon` at its own grant

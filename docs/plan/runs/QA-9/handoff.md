@@ -1,4 +1,4 @@
-# Handoff — QA-9 · Lint, type and coverage gates that only go up        attempt 2 · plan/qa-9-ratchet-gates · see the summary block for HEAD
+# Handoff — QA-9 · Lint, type and coverage gates that only go up        attempt 2 · plan/qa-9-ratchet-gates · code head `8cd8ceb` (the handoff commit follows it)
 
 **Outcome claimed.** Coverage for all of mobile `src/` and for the domain package is enforced in
 `pnpm check` at thresholds re-measured on current `main`, a ratchet guard fails `pnpm check` when any
@@ -29,11 +29,19 @@ thresholds. Attempt-2 evidence: [attempt-2.md](../../../evidence/QA-9/attempt-2.
    - The run's ref is `refs/pull/<n>/merge`, its own concurrency group, so nothing cancels it, and
      `main` never goes red. Mobile CI should fail at the `pnpm check` step with the
      `no-restricted-syntax` error above. (The backend job runs too; its result is not part of this box.)
+   - **What counts:** the run proves box 3 only if the failing step's log shows the
+     `no-restricted-syntax` error from `eslint` under `pnpm lint`, after the ratchet, format and
+     typecheck lines passed. A failure at an earlier step (for example because `main` moved and a pin
+     no longer matches) does not count; tell the coordinator instead.
    - Paste the run URL into the box-3 evidence, then **close the PR unmerged** and delete the branch
      (`git push origin --delete plan/qa-9-probe-lint`).
    - The probe sits on top of this goal's branch (before the last docs commits), so the run also shows
      the QA-9 ratchet and format steps passing on GitHub's Linux runner, the first hosted run of them.
      If QA-9 is merged first, cherry-pick `54555c3` onto `main` in a fresh branch instead.
+   - Optional but useful: the probe run stops at lint, so it never runs the 99 quality tests or the
+     domain line threshold on Linux. The same web-UI flow on `plan/qa-9-ratchet-gates` (PR closed
+     unmerged) gives a green hosted run before the integration push, the first place R3 line noise or a
+     Linux difference would show.
 2. **Fallback: push the probe to `main`, then revert.** Both pushes share the group `mobile-refs/heads/main`
    with cancel-in-progress, so pushing the revert while the probe run is still going **cancels** it, and
    it shows as cancelled, not failed. Wait until the probe run has concluded as **failed**, then push the
@@ -95,7 +103,9 @@ Reviews run on `git diff main...HEAD`: code-reviewer, security-reviewer, tdd-gui
 - low · a few error paths untested (`coverage-ratchet.mjs` blank baseline and unrelated-history
   baseline; `touched-format.mjs` unreadable rule-start commit); the same cases are tested for the
   sibling script.
-- low · attempt-1 evidence held local home and temp paths; replaced with `$HOME` / `$TMPDIR` here.
+- low · attempt-1 evidence held local home and temp paths; replaced with `$HOME` / `$TMPDIR` in the
+  current tree (`8cd8ceb`). Earlier commits on the branch, and the probe tip `54555c3`, still hold them
+  in history; a squash on integration would drop them from `main`.
 
 ## Left undone, and why
 - **Box 3's hosted run.** No push or PR is possible from this session. The probe and the steps are
@@ -111,6 +121,13 @@ Reviews run on `git diff main...HEAD`: code-reviewer, security-reviewer, tdd-gui
 
 ## Requests for other lanes' files
 - None. No workflow file or `scripts/ci/*` changed, so PL-1's guard is untouched.
+- **PL-1, heads-up.** `plan/pl-1-backend-diff` changes no workflow file (`git diff --stat
+  main...plan/pl-1-backend-diff -- .github/workflows/` is empty), so QA-9's `gate-wiring.mjs` pin of
+  `mobile-ci.yml` is unaffected. But it adds and edits `scripts/ci/*.mjs`. Whichever of QA-9 and PL-1
+  integrates second must keep `pnpm check` green: if QA-9 lands first, PL-1's touched JS files must be
+  Prettier-formatted (`pnpm exec prettier --write <file>`); `scripts/ci/ci-guard.test.mjs` and
+  `workflow-guard.test.mjs` are not formatted today. A future change to `mobile-ci.yml` must update
+  both `scripts/ci/workflow-guard.mjs` and `scripts/quality/gate-wiring.mjs`.
 
 ## Decisions forced (for the tracker decision log)
 - **Thresholds re-measured and raised** (mobile 12.23/10.57/10.23/18.67 → 36.19/31.17/27.44/49.96;
@@ -123,6 +140,14 @@ Reviews run on `git diff main...HEAD`: code-reviewer, security-reviewer, tdd-gui
 - **Box-3 probe via a web-UI pull request**, not push-and-revert on `main`.
 
 ## Traps hit
+- **Integrating by rebase** (as `integrate-goal` does) drops the merge commit and replays `06c8220`
+  onto `main`; the docs/23 §9 conflict returns at that commit. Resolution used here: keep QA-9's
+  rule-3 text with all its sub-bullets, then `main`'s newer rule 4 ("Tokens and strings", design guard
+  and literal scan) in place of the old rule 4. The touched-format trap below does not arise on a
+  rebase.
+- **Thresholds were measured at `1235bf7`.** If `main` gains untested mobile source before
+  integration, the rebased tip can fall below 36.19 and fail. Re-measuring then is not "lowering"
+  (`main` has no mobile thresholds yet), but it is a coordinator decision, not the integrator's.
 - `ruleStart` moved the base *backwards* after a `main` merge (above). Integrating by rebase (as
   `integrate-goal` does) also works: the replayed adding commit's parent is then on `main`.
 - Domain line coverage is not deterministic; take the minimum over several runs.

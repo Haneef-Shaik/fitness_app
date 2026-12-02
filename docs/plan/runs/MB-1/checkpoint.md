@@ -14,12 +14,12 @@ Branch `plan/mb-1-identity`. Attempt 1's long checkpoint is kept in git history 
 | 5 | Box 1: email signup/verify/reset, Google/Apple adapters, no auto-merge linking | done |
 | 6 | Contract snapshot bump + database.types.ts regeneration | done (0.2.0 regenerated after hardening) |
 | 7a | First review round -> `20261203090000_mb1_identity_hardening.sql` + tests (b2058ed..) | done |
-| 7b | Second review round fixes, edited into the hardening migration (NOT yet applied to 55321, not on main) | next |
-| 7c | Rebuild replay r2 from scratch, all five suites green, re-run mutants, save evidence | |
-| 7d | `pnpm exec supabase migration up --local` on 55321, `pnpm backend:test`, `pnpm check`, expo export | |
-| 7e | Handoff, stop replay (`node scripts/backend/replay-project.mjs stop <scratchpad>/r2`) | |
+| 7b | Second review round fixes, edited into the hardening migration | done (dd93bc4) |
+| 7c | Fresh replay: `pnpm backend:test:replay` all 6 suites green; mutants re-run on replay r3 | done |
+| 7d | Hardening applied to 55321; `pnpm backend:test`, `pnpm check`, expo export all exit 0 | done |
+| 7e | Handoff written; replay r3 stopped (no replay containers left) | done |
 
-Resume notes: the hardening migration is applied on replay r2 only. Mutation runner lives in the scratchpad
+Resume notes: every MB-1 migration is now applied on 55321 too (no more schema changes there without a new migration). Mutation runner lives in the scratchpad
 (`runmut.mjs`); results of the first hardened run are in `mutations-hardening.txt` there. Survivors
 `prefs-null-allowed` and `prefs-logger-unbounded` are equivalent mutants (record, do not chase).
 

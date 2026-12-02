@@ -1,0 +1,323 @@
+# MB-1 mutation runs on the disposable replay fitlog_mb1_replay (r3, fresh from the committed migrations at dd93bc4), 2026-12-03.
+# Each block: one guard broken on the replay database, the suite's failing lines, the committed definition restored, the suite re-run.
+
+-- mutated (resume-regress, suite onboarding):
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+not ok - repeating an answered step after a lost response does not move the resume point back
+not ok - missing, null or malformed answers are refused and do not move the resume point
+not ok - the remaining steps, with the optional body step skipped, finish setup
+ok - preferences outside the contract are refused and change nothing
+3 of 29 onboarding checks failed: repeating an answered step after a lost response does not move the resume point back; missing, null or malformed answers are refused and do not move the resume point; the remaining steps, with the optional body step skipped, finish setup
+-- restored:
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+onboarding passed, 29 checks on http://127.0.0.1:56421
+
+-- mutated (setup-null-unsafe, suite onboarding):
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+not ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+1 of 29 onboarding checks failed: missing, null or malformed answers are refused and do not move the resume point
+-- restored:
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+onboarding passed, 29 checks on http://127.0.0.1:56421
+
+-- mutated (setup-equipment-duplicates, suite onboarding):
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+not ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+1 of 29 onboarding checks failed: missing, null or malformed answers are refused and do not move the resume point
+-- restored:
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+onboarding passed, 29 checks on http://127.0.0.1:56421
+
+-- mutated (prefs-coalesce, suite onboarding):
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+onboarding passed, 29 checks on http://127.0.0.1:56421
+-- restored:
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+onboarding passed, 29 checks on http://127.0.0.1:56421
+
+-- mutated (prefs-null-allowed, suite onboarding):
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+onboarding passed, 29 checks on http://127.0.0.1:56421
+-- restored:
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+onboarding passed, 29 checks on http://127.0.0.1:56421
+
+-- mutated (prefs-logger-unbounded, suite onboarding):
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+onboarding passed, 29 checks on http://127.0.0.1:56421
+-- restored:
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+onboarding passed, 29 checks on http://127.0.0.1:56421
+
+-- mutated (prefs-notifications-replace, suite onboarding):
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+not ok - a partial notification change keeps the other notification and preference choices
+1 of 29 onboarding checks failed: a partial notification change keeps the other notification and preference choices
+-- restored:
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+onboarding passed, 29 checks on http://127.0.0.1:56421
+
+-- mutated (legacy-consent-unpublished, suite onboarding):
+ok - one day short of 18 in the member's own zone is refused
+not ok - the legacy onboarding RPC records no consent event for a version that was never published
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+1 of 29 onboarding checks failed: the legacy onboarding RPC records no consent event for a version that was never published
+-- restored:
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+onboarding passed, 29 checks on http://127.0.0.1:56421
+
+-- mutated (append-only, suite onboarding):
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+not ok - consent events are append-only even for the service role
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+1 of 29 onboarding checks failed: consent events are append-only even for the service role
+-- restored:
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+onboarding passed, 29 checks on http://127.0.0.1:56421
+
+-- mutated (notice-list-unpublished, suite guards):
+psql:<stdin>:125: NOTICE:  identity guards: 41 checks passed in SQL
+psql:<stdin>:137: ERROR:  MB-1 identity guards failed in SQL: anon lists a notice version published in the future
+-- restored:
+identity guards: 41 checks passed in SQL; anon lists only published notice versions [scripts/backend/sql/identity-guards.sql in supabase_db_fitlog_mb1_replay at http://127.0.0.1:56421]
+
+-- mutated (current-notice-future, suite guards):
+psql:<stdin>:125: ERROR:  MB-1 identity guards failed in SQL: a future terms version became current; strict activation accepted a terms version published in the future; strict activation with the current notices failed: Accept the current terms and privacy notice; strict activation with the current notices recorded 1 consent events, expected 2; a repeated activation failed: Accept the current terms and privacy notice; a repeated activation changed the consent events to 1
+-- restored:
+identity guards: 41 checks passed in SQL; anon lists only published notice versions [scripts/backend/sql/identity-guards.sql in supabase_db_fitlog_mb1_replay at http://127.0.0.1:56421]
+
+-- mutated (consent-grant-insert, suite guards):
+psql:<stdin>:125: ERROR:  MB-1 identity guards failed in SQL: authenticated has INSERT on public.consent_events
+-- restored:
+identity guards: 41 checks passed in SQL; anon lists only published notice versions [scripts/backend/sql/identity-guards.sql in supabase_db_fitlog_mb1_replay at http://127.0.0.1:56421]
+
+-- mutated (truncate-trigger, suite guards):
+psql:<stdin>:125: ERROR:  MB-1 identity guards failed in SQL: consent events were truncated
+-- restored:
+identity guards: 41 checks passed in SQL; anon lists only published notice versions [scripts/backend/sql/identity-guards.sql in supabase_db_fitlog_mb1_replay at http://127.0.0.1:56421]
+
+-- mutated (account-status-banned, suite guards):
+psql:<stdin>:125: ERROR:  MB-1 identity guards failed in SQL: a banned account has status active, expected disabled
+-- restored:
+identity guards: 41 checks passed in SQL; anon lists only published notice versions [scripts/backend/sql/identity-guards.sql in supabase_db_fitlog_mb1_replay at http://127.0.0.1:56421]
+
+-- mutated (account-status-no-session, suite identity):
+not ok - a revoked session cannot read its account status
+1 of 37 identity checks failed: a revoked session cannot read its account status
+-- restored:
+Local identity integration passed, 37 checks: profile ownership; no direct or private onboarding path; disabled, deletion-pending and banned accounts and revoked sessions refused on GoTrue and PostgREST; GraphQL closed (tripwire).
+
+-- mutated (link-guard-sql-account, suite guards):
+psql:<stdin>:125: ERROR:  MB-1 identity guards failed in SQL: a provider identity was added to an activated account without a link request
+-- restored:
+identity guards: 41 checks passed in SQL; anon lists only published notice versions [scripts/backend/sql/identity-guards.sql in supabase_db_fitlog_mb1_replay at http://127.0.0.1:56421]
+
+-- mutated (day-bounds-skipped-date, suite guards):
+psql:<stdin>:125: ERROR:  MB-1 identity guards failed in SQL: local_day_bounds gave bounds for a date Samoa skipped
+-- restored:
+identity guards: 41 checks passed in SQL; anon lists only published notice versions [scripts/backend/sql/identity-guards.sql in supabase_db_fitlog_mb1_replay at http://127.0.0.1:56421]
+
+-- mutated (from-canonical-finite, suite guards):
+psql:<stdin>:125: ERROR:  MB-1 identity guards failed in SQL: from_canonical accepted Infinity
+-- restored:
+identity guards: 41 checks passed in SQL; anon lists only published notice versions [scripts/backend/sql/identity-guards.sql in supabase_db_fitlog_mb1_replay at http://127.0.0.1:56421]
+
+-- mutated (day-bounds-later-midnight, suite ac16):
+psql:<stdin>:137: ERROR:  AC16 fixture failed in SQL: havana-midnight-twice: ["2026-11-01 05:00:00+00","2026-11-02 05:00:00+00"), expected [2026-11-01T04:00:00Z,2026-11-02T05:00:00Z) of 1500 minutes
+-- restored:
+AC16 SQL check passed for packages/domain/fixtures/ac16-dates-units.v1.json (sha256 336686b3e45bf348ac788343ec961328db11201a6019c8488a1d9a8b785e1b0a, received unchanged): ac16: 10 conversions, 4 display conversions, 9 local dates, 7 day ranges, 3 weeks and 1 preference changes passed in SQL [scripts/backend/sql/ac16-fixtures.sql in supabase_db_fitlog_mb1_replay at http://127.0.0.1:56421]
+
+-- mutated (revoke-any-session, suite identity):
+not ok - a member cannot revoke another member's session
+not ok - a session revoked from the session list fails its next request
+2 of 37 identity checks failed: a member cannot revoke another member's session; a session revoked from the session list fails its next request
+-- restored:
+Local identity integration passed, 37 checks: profile ownership; no direct or private onboarding path; disabled, deletion-pending and banned accounts and revoked sessions refused on GoTrue and PostgREST; GraphQL closed (tripwire).
+
+-- mutated (sessions-any-user, suite identity):
+not ok - the session list shows only the caller's live sessions and marks the current one
+1 of 37 identity checks failed: the session list shows only the caller's live sessions and marks the current one
+-- restored:
+Local identity integration passed, 37 checks: profile ownership; no direct or private onboarding path; disabled, deletion-pending and banned accounts and revoked sessions refused on GoTrue and PostgREST; GraphQL closed (tripwire).
+
+-- mutated (profile-read-no-session, suite identity):
+not ok - a disabled account reads no profile
+not ok - a deletion-pending account reads no profile
+not ok - a banned account reads no profile
+not ok - a revoked session reads no profile
+not ok - a session revoked from another device reads no profile
+not ok - a session revoked from the session list fails its next request
+6 of 37 identity checks failed: a disabled account reads no profile; a deletion-pending account reads no profile; a banned account reads no profile; a revoked session reads no profile; a session revoked from another device reads no profile; a session revoked from the session list fails its next request
+-- restored:
+Local identity integration passed, 37 checks: profile ownership; no direct or private onboarding path; disabled, deletion-pending and banned accounts and revoked sessions refused on GoTrue and PostgREST; GraphQL closed (tripwire).
+
+-- mutated (link-guard, suite providers):
+not ok - a provider email that matches an existing account is not merged into it
+not ok - an identity link without a request is refused even with a valid session
+  the link was not refused: accepted
+not ok - a request to link one provider does not allow linking another
+  the link was not refused: accepted
+not ok - a request for one provider account does not allow linking a different account of that provider
+not ok - while a link request is open, a sign-in with another provider account of the same email is still not merged
+not ok - an expired link request is refused
+not ok - the activated account links the provider account through the adapter after asking for it
+not ok - an identity that belongs to another account is never moved to the caller
+8 of 17 identity providers checks failed: a provider email that matches an existing account is not merged into it; an identity link without a request is refused even with a valid session; a request to link one provider does not allow linking another; a request for one provider account does not allow linking a different account of that provider; while a link request is open, a sign-in with another provider account of the same email is still not merged; an expired link request is refused; the activated account links the provider account through the adapter after asking for it; an identity that belongs to another account is never moved to the caller
+-- restored:
+ok - an identity link without a request is refused even with a valid session
+ok - an expired link request is refused
+identity providers passed, 17 checks on http://127.0.0.1:56421
+
+-- mutated (link-intent-provider, suite providers):
+ok - an identity link without a request is refused even with a valid session
+not ok - a request to link one provider does not allow linking another
+  the link was not refused: accepted
+not ok - a request for one provider account does not allow linking a different account of that provider
+not ok - while a link request is open, a sign-in with another provider account of the same email is still not merged
+not ok - an expired link request is refused
+not ok - the activated account links the provider account through the adapter after asking for it
+5 of 17 identity providers checks failed: a request to link one provider does not allow linking another; a request for one provider account does not allow linking a different account of that provider; while a link request is open, a sign-in with another provider account of the same email is still not merged; an expired link request is refused; the activated account links the provider account through the adapter after asking for it
+-- restored:
+ok - an identity link without a request is refused even with a valid session
+ok - an expired link request is refused
+identity providers passed, 17 checks on http://127.0.0.1:56421
+
+-- mutated (link-intent-subject, suite providers):
+ok - an identity link without a request is refused even with a valid session
+not ok - a request for one provider account does not allow linking a different account of that provider
+  the link was not refused: accepted
+not ok - while a link request is open, a sign-in with another provider account of the same email is still not merged
+not ok - an expired link request is refused
+not ok - the activated account links the provider account through the adapter after asking for it
+4 of 17 identity providers checks failed: a request for one provider account does not allow linking a different account of that provider; while a link request is open, a sign-in with another provider account of the same email is still not merged; an expired link request is refused; the activated account links the provider account through the adapter after asking for it
+-- restored:
+ok - an identity link without a request is refused even with a valid session
+ok - an expired link request is refused
+identity providers passed, 17 checks on http://127.0.0.1:56421
+
+-- mutated (link-intent-expiry, suite providers):
+ok - an identity link without a request is refused even with a valid session
+not ok - an expired link request is refused
+  the link was not refused: accepted
+not ok - the activated account links the provider account through the adapter after asking for it
+2 of 17 identity providers checks failed: an expired link request is refused; the activated account links the provider account through the adapter after asking for it
+-- restored:
+ok - an identity link without a request is refused even with a valid session
+ok - an expired link request is refused
+identity providers passed, 17 checks on http://127.0.0.1:56421
+
+-- mutated (link-needs-active, suite providers):
+not ok - a signed-in account that is not activated cannot start a link
+not ok - an identity link without a request is refused even with a valid session
+not ok - a request to link one provider does not allow linking another
+not ok - a request for one provider account does not allow linking a different account of that provider
+not ok - while a link request is open, a sign-in with another provider account of the same email is still not merged
+not ok - an expired link request is refused
+not ok - the activated account links the provider account through the adapter after asking for it
+7 of 17 identity providers checks failed: a signed-in account that is not activated cannot start a link; an identity link without a request is refused even with a valid session; a request to link one provider does not allow linking another; a request for one provider account does not allow linking a different account of that provider; while a link request is open, a sign-in with another provider account of the same email is still not merged; an expired link request is refused; the activated account links the provider account through the adapter after asking for it
+-- restored:
+ok - an identity link without a request is refused even with a valid session
+ok - an expired link request is refused
+identity providers passed, 17 checks on http://127.0.0.1:56421
+
+-- mutated (prefs-null-both, suite onboarding):
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+not ok - preferences outside the contract are refused and change nothing
+not ok - a partial notification change keeps the other notification and preference choices
+2 of 29 onboarding checks failed: preferences outside the contract are refused and change nothing; a partial notification change keeps the other notification and preference choices
+-- restored:
+ok - one day short of 18 in the member's own zone is refused
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - preferences outside the contract are refused and change nothing
+onboarding passed, 29 checks on http://127.0.0.1:56421

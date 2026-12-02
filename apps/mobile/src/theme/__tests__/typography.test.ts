@@ -6,6 +6,7 @@ import {
   fontFamilyFor,
   maxFontSizeMultiplierFor,
   nearestBundledWeight,
+  textStyleFor,
   type TypeVariant,
 } from '../typography';
 
@@ -24,10 +25,10 @@ function sizes(theme: AppTheme, names: readonly TypeVariant[]) {
   return names.map((name) => theme.typography[name].fontSize);
 }
 
+/** What AppText renders: the theme applies the system text size itself (see text-style.test.ts). */
 function rendered(theme: AppTheme, variant: TypeVariant, fontScale: number, script: 'latin' | 'devanagari' = 'latin') {
-  const style = script === 'latin' ? theme.typography[variant] : theme.devanagariTypography[variant];
-  const scale = effectiveFontScale(fontScale, theme.maxFontSizeMultiplier[variant]);
-  return { fontSize: style.fontSize * scale, lineHeight: style.lineHeight * scale };
+  const { fontSize, lineHeight } = textStyleFor(theme, variant, script, fontScale).style;
+  return { fontSize, lineHeight };
 }
 
 function isBundled(fontFamily: string, fontWeight: string) {
@@ -67,7 +68,7 @@ describe('Momentum type ramp', () => {
     }
   });
 
-  it('keeps the original variant names rendering as before', () => {
+  it('keeps the original variant names; only display gets a taller line box (48 to 52)', () => {
     expect(Object.keys(typeAliases).sort()).toEqual(['body', 'caption', 'display', 'headline', 'label', 'number', 'title']);
     const t = android.typography;
     expect(t.headline).toEqual({ fontFamily: 'GoogleSansFlex_700Bold', fontSize: 32, lineHeight: 40, fontWeight: '700' });

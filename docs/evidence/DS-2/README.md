@@ -1,9 +1,11 @@
 # DS-2 · Type ramp and fonts — evidence
 
-Branch `codex/fitlog-ds2-type`, base `c8a5d57`, attempt 1, 27 Oct 2026. Environment: macOS worktree,
-Node 22.23.1, pnpm 10.27.0, dependencies from `pnpm install --frozen-lockfile` (no package or lockfile
-change), React Native 0.86.3, Expo 57. **None of this is device evidence.** Box 3 (Android release
-build at 100% and 200%) is blocked; see [android-text-scaling.md](android-text-scaling.md).
+Sections 1–3 were written in attempt 1 (branch `codex/fitlog-ds2-type`, base `c8a5d57`, 27 Oct 2026)
+and re-checked in attempt 2 (branch `plan/ds-2-type-ramp`, 2 Dec 2026): the tests they cite pass on
+this branch. Environment: macOS worktree, Node 22, pnpm 10.27.0, `pnpm install --frozen-lockfile` (no
+package or lockfile change), React Native 0.86.3, Expo 57. The device evidence for box 3 (Android
+release build at 100% and 200%) is in [android-text-scaling.md](android-text-scaling.md); it changed
+how text scales (§4).
 
 ## 1 · The ramp in the tokens (box 1)
 
@@ -110,20 +112,29 @@ copyright line because the licence the package ships has none. Whether upstream 
 carries one could not be checked from a primary web source in this session (no web tool). It is
 left for DEC-16.
 
-## 4 · Text-scaling model and its limit
+## 4 · Text scaling: measured on Android 14, and the fix
 
-`maxFontSizeMultiplier` is 2 up to 24 dp. It tapers linearly to 1 at 100 dp, so hero figures stay on
-screen, in the manner of Android 14's non-linear scaling. Tests check:
+`maxFontSizeMultiplier` is 2 up to 24 dp and tapers linearly to 1 at 100 dp, so hero figures stay on
+screen. Attempt 1 flagged a risk it could not settle without a device: React Native 0.86 converts
+`fontSize` and `lineHeight` separately through `PixelUtil.toPixelFromSP`
+(`TypedValue.applyDimension(COMPLEX_UNIT_SP, …)`), and on Android 14+ that conversion is non-linear.
 
-- text up to 24 dp doubles at 200%;
-- no style shrinks or exceeds 2×;
-- a smaller step never renders larger at 1×, 1.3×, 1.5× or 2×;
-- Hindi line ratios hold at 200%.
+**Measured (attempt 2, API 34 emulator, release build).** At `font_scale 2.0`, a one-line 11/16
+specimen label with a cap of 1 measured 28.2 dp tall (16 dp at 1.0), and titleLarge English descenders
+and Hindi matras met the edges of their tinted line boxes. So on the new architecture
+(`TextAttributeProps.lineHeight`):
 
-**Limit, read from RN 0.86 source.** `TextAttributes.effectiveFontSize` and `effectiveLineHeight`
-each call `PixelUtil.toPixelFromSP`, which uses `TypedValue.applyDimension(COMPLEX_UNIT_SP, …)` on
-`DisplayMetricsHolder`'s copied metrics. On Android 14+, if that copy keeps the platform's non-linear
-`fontScaleConverter`, line heights (larger sp values) grow less than font sizes. Leading would then
-shrink at 200%, Hindi most of all. Whether the converter survives the copy (`setTo` then
-`getRealMetrics`) cannot be settled without a device. This is the main thing the Android capture
-must check.
+- the line height goes through Android's non-linear converter (16 sp → 28 dp at 2.0, not 32);
+- it ignores `maxFontSizeMultiplier` (the label's cap of 1 did not hold its line height);
+- the font size is converted on its own curve, so line boxes shrink relative to the text as it grows.
+
+Details, captures and numbers: [android-text-scaling.md](android-text-scaling.md).
+
+**Fix (decision D6).** `textStyleFor(theme, variant, script, fontScale, cap?)` scales size and line
+height by one factor, `min(fontScale, cap)`. `ThemeProvider` reads the system `fontScale` once
+(`useWindowDimensions`), and `AppText` and `Field` render that style with `allowFontScaling={false}`.
+This is not an opt-out of text scaling: the system size is applied by the theme, linearly, on both
+platforms, so the ratios the font-file tests prove at 1× hold at every scale. Tests:
+`text-style.test.ts`, `app-text.test.tsx`, `field-type.test.tsx`, and the existing
+`typography.test.ts` ordering and ratio checks (whose linear model is now what Android renders).
+Raw `Text` outside `AppText` still scales natively (see the handoff's "Found for other goals").

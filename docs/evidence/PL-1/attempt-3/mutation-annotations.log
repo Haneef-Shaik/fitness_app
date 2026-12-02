@@ -3,26 +3,64 @@ KILLED · newlines are not escaped
     not ok 2 - each problem is one ::error line with an escaped title, so no problem text can start a command
     not ok 3 - the context annotation is a warning, and no annotation is printed for no problems and no context
     not ok 4 - a long message is cut, at a whole escape, to the cap, and says how much was cut
-    not ok 29 - inside GitHub Actions a failed command also prints each problem as an annotation, with the end of the CLI output (PL-1 hosted diagnosis)
+    not ok 35 - inside GitHub Actions a failed command also prints each problem as an annotation, with the end of the CLI output (PL-1 hosted diagnosis)
 KILLED · the title is not escaped as a property
     not ok 2 - each problem is one ::error line with an escaped title, so no problem text can start a command
-    not ok 29 - inside GitHub Actions a failed command also prints each problem as an annotation, with the end of the CLI output (PL-1 hosted diagnosis)
+    not ok 35 - inside GitHub Actions a failed command also prints each problem as an annotation, with the end of the CLI output (PL-1 hosted diagnosis)
 KILLED · nothing is redacted
     not ok 6 - connection passwords, JWTs and Supabase keys are redacted before anything is printed
+    not ok 13 - log text cannot start a workflow command: lines that would are marked, and secrets are redacted
 KILLED · no cap on a line
     not ok 4 - a long message is cut, at a whole escape, to the cap, and says how much was cut
+    not ok 10 - a line exactly at the cap is not cut, and one character more is
+    not ok 11 - a CLI output longer than the cap keeps its end, where the error is, and says how much came before
+KILLED · a line exactly at the cap is cut
+    not ok 10 - a line exactly at the cap is not cut, and one character more is
 KILLED · no cap on the count
     not ok 5 - more problems than GitHub keeps for a step are folded into a last line that counts the rest
+    not ok 9 - exactly ten problems are all shown; eleven keep the first nine and count the other two
+KILLED · exactly ten problems are folded
+    not ok 9 - exactly ten problems are all shown; eleven keep the first nine and count the other two
+KILLED · the last nine problems kept, not the first
+    not ok 9 - exactly ten problems are all shown; eleven keep the first nine and count the other two
+KILLED · twelve errors a step
+    not ok 8 - the caps are the ten errors GitHub keeps per step and 4000 characters a line
+    not ok 9 - exactly ten problems are all shown; eleven keep the first nine and count the other two
+KILLED · CLI output keeps its start
+    not ok 11 - a CLI output longer than the cap keeps its end, where the error is, and says how much came before
+KILLED · a warning for any context object
+    not ok 36 - a replay problem inside Actions is an error annotation only: no CLI ran, so there is no output warning
+KILLED · no title limit
+    not ok 12 - a title too long to leave room for any message is refused, so no line can pass the cap
+KILLED · log text is not marked
+    not ok 13 - log text cannot start a workflow command: lines that would are marked, and secrets are redacted
+    not ok 38 - CLI output that would start a workflow command is marked in the log, so it cannot silence the annotations
+KILLED · tail of zero gives everything
+    not ok 7 - tail keeps the last lines of a command output, without blank lines
 KILLED · annotations outside Actions too
-    not ok 24 - a refused stack stops diff and lint before the CLI runs, and a failing CLI exits 1
-    not ok 29 - inside GitHub Actions a failed command also prints each problem as an annotation, with the end of the CLI output (PL-1 hosted diagnosis)
-    not ok 41 - the guard command prints one line and exits 0, or names every problem and exits 1
+    not ok 30 - a refused stack stops diff and lint before the CLI runs, and a failing CLI exits 1
+    not ok 35 - inside GitHub Actions a failed command also prints each problem as an annotation, with the end of the CLI output (PL-1 hosted diagnosis)
+    not ok 50 - the guard command prints one line and exits 0, or names every problem and exits 1
 KILLED · backend-ci prints no annotation for problems
-    not ok 29 - inside GitHub Actions a failed command also prints each problem as an annotation, with the end of the CLI output (PL-1 hosted diagnosis)
+    not ok 35 - inside GitHub Actions a failed command also prints each problem as an annotation, with the end of the CLI output (PL-1 hosted diagnosis)
+    not ok 36 - a replay problem inside Actions is an error annotation only: no CLI ran, so there is no output warning
+    not ok 38 - CLI output that would start a workflow command is marked in the log, so it cannot silence the annotations
 KILLED · backend-ci prints no annotation for a thrown error
-    not ok 26 - base, vendored and local-main print one line and exit 0, or name the problem and exit 1
-    not ok 29 - inside GitHub Actions a failed command also prints each problem as an annotation, with the end of the CLI output (PL-1 hosted diagnosis)
+    not ok 32 - base, vendored and local-main print one line and exit 0, or name the problem and exit 1
+    not ok 35 - inside GitHub Actions a failed command also prints each problem as an annotation, with the end of the CLI output (PL-1 hosted diagnosis)
 KILLED · backend-ci leaves no CLI output context
-    not ok 29 - inside GitHub Actions a failed command also prints each problem as an annotation, with the end of the CLI output (PL-1 hosted diagnosis)
+    not ok 35 - inside GitHub Actions a failed command also prints each problem as an annotation, with the end of the CLI output (PL-1 hosted diagnosis)
+    not ok 38 - CLI output that would start a workflow command is marked in the log, so it cannot silence the annotations
+KILLED · backend-ci echoes the CLI unmarked
+    not ok 38 - CLI output that would start a workflow command is marked in the log, so it cannot silence the annotations
+KILLED · a failed run drops the CLI's own error
+    not ok 37 - a failed CLI run names the CLI's own error, which JSON mode prints only on stdout (PL-1 attempt 3)
+KILLED · diff without --output-format json
+    not ok 29 - diff and lint confirm the local stack, then run the pinned CLI as argument arrays
+KILLED · diff without --agent no
+    not ok 29 - diff and lint confirm the local stack, then run the pinned CLI as argument arrays
 KILLED · workflow-guard prints no annotation
-    not ok 41 - the guard command prints one line and exits 0, or names every problem and exits 1
+    not ok 50 - the guard command prints one line and exits 0, or names every problem and exits 1
+KILLED · workflow-guard prints no annotation for a thrown error
+    not ok 50 - the guard command prints one line and exits 0, or names every problem and exits 1
+24 of 24 killed

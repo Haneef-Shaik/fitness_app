@@ -35,6 +35,9 @@ All Linux runs used a **disposable** project in a scratch clone: `project_id` `f
    | `--output-format json` | the same summary | the same summary |
    | `--output-format json --agent no` | the same summary | the same summary |
    | none, with `AI_AGENT=1` in the environment | — | `{"results":[],"message":"db lint"}` |
+   | `--output-format json --agent no`, with `AI_AGENT=1` and `CLAUDECODE=1` | exactly one summary line | exactly one summary line |
+
+   The last row shows the fixed arguments behave the same inside an agent session, with no doubled summary.
 
 3. **After the fix: the Linux CLI with no agent variable, from empty** ([log](linux-repro-after-fix.log)). `replay`, `diff` (`found no difference …`) and `lint` (`found no warning or error …`) all exit 0.
 4. **The rest of `pnpm backend:test` on Linux with no agent variable** ([linux-backend-test.sh](linux-backend-test.sh), [log](linux-backend-test-after-fix.log)).
@@ -60,4 +63,12 @@ Each line is:
 - escaped as `@actions/core` escapes (`%25`, `%0D`, `%0A`, and `%3A`/`%2C` in the title);
 - cut to 4000 characters at a whole escape.
 
-So a failure can be read from the public annotations API. Ten mutants of this code are all killed ([mutation-annotations.log](mutation-annotations.log)).
+So a failure can be read from the public annotations API.
+
+**After review:**
+- The CLI-output warning now keeps the **end** of the output, where the error is, and counts what came before it.
+- A failed CLI run's problem now names the CLI's own `{"_tag":"Error"}` code and message. In JSON mode the CLI prints that only on stdout.
+- Text written to the log is redacted, and any line the runner would read as a workflow command (`::…`, `##[…`) is marked with `| `. So CLI output or diff SQL can no longer silence the annotations with `::stop-commands::`.
+- Titles over 200 characters are refused, so no line can pass the cap.
+
+All 24 mutants of this code and of the argument fix are killed ([mutation-annotations.log](mutation-annotations.log)).

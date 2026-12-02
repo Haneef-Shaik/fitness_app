@@ -24,6 +24,11 @@ docker run --rm --network host \
     done
     echo "== db lint, no flag, AI_AGENT=1 in the environment"
     AI_AGENT=1 pnpm exec supabase db lint --local --schema public,private --level warning 2>&1 | json; echo "-- exit ${PIPESTATUS[0]}"
+    # The fixed arguments inside an agent session: still exactly one summary line each.
+    echo "== db diff … --output-format json --agent no, with AI_AGENT=1 and CLAUDECODE=1"
+    AI_AGENT=1 CLAUDECODE=1 pnpm exec supabase db diff --local --schema public,private,storage --strict-coverage --output-format json --agent no 2>&1 | json; echo "-- exit ${PIPESTATUS[0]}"
+    echo "== db lint … --output-format json --agent no, with AI_AGENT=1 and CLAUDECODE=1"
+    AI_AGENT=1 CLAUDECODE=1 pnpm exec supabase db lint --local --schema public,private --level warning --output-format json --agent no 2>&1 | json; echo "-- exit ${PIPESTATUS[0]}"
     pnpm exec supabase stop --no-backup > /dev/null 2>&1; echo "stopped: $?"
   ' > "$OUT" 2>&1
 echo "done: $OUT"

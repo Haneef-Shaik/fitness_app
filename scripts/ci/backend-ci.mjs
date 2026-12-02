@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { gitRunner, MIGRATION_NAME } from '../backend/check-sql-sources.mjs';
-import { annotate, tail } from './annotate.mjs';
+import { annotate, logSafe, tail } from './annotate.mjs';
 import { invokedDirectly, localDatabase, psqlFailure, REPO_ROOT } from '../backend/local-stack.mjs';
 
 // PL-1: the steps of the hosted backend job (.github/workflows/backend-ci.yml) that need more than one shell
@@ -270,8 +270,28 @@ export function cliResult(output, key) {
 }
 
 /** The summary of one run, from either stream: the CLI 2.121.0 prints it as the last line of its output. */
+/**
+ * The CLI's own error, `: <code>: <message>`, from the `{"_tag":"Error",…}` line that JSON mode prints on stdout
+ * when a command fails; '' when there is none.
+ */
+function cliError(output) {
+  for (const text of output.split(/\r?\n/)) {
+    if (!text.trim().startsWith('{')) continue;
+    try {
+      const value = JSON.parse(text);
+      const { code, message } = value?._tag === 'Error' && isObject(value.error) ? value.error : {};
+      if (typeof message === 'string') return `: ${typeof code === 'string' ? `${code}: ` : ''}${message}`;
+    } catch {
+      // Not JSON; the CLI prints other lines too.
+    }
+  }
+  return '';
+}
+
 function summaryOf(label, run, key) {
-  if (run.status !== 0) return { problems: [`${label} ${why(run)}`] };
+  if (run.status !== 0) {
+    return { problems: [`${label} ${why(run)}${cliError(`${run.stdout ?? ''}\n${run.stderr ?? ''}`)}`] };
+  }
   try {
     return { result: cliResult(`${run.stdout ?? ''}\n${run.stderr ?? ''}`, key) };
   } catch (error) {
@@ -341,7 +361,7 @@ function cliCheck(args, problemsOf, done, { io, root, run, database }) {
   const db = database();
   const result = run('pnpm', args, { cwd: root });
   for (const text of [result.stderr, result.stdout]) {
-    if (text) io.stderr.write(text.endsWith('\n') ? text : `${text}\n`);
+    if (text) io.stderr.write(logSafe(text.endsWith('\n') ? text : `${text}\n`));
   }
   return {
     problems: problemsOf(result),
@@ -422,7 +442,7 @@ export function main(
       readEvent,
     });
     if (problems.length) {
-      io.stderr.write(`backend-ci ${command} failed:\n- ${problems.join('\n- ')}\n`);
+      io.stderr.write(logSafe(`backend-ci ${command} failed:\n- ${problems.join('\n- ')}\n`));
       annotate(io, env, {
         title,
         problems,
@@ -434,7 +454,7 @@ export function main(
     return 0;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    io.stderr.write(`backend-ci ${command} failed: ${message}\n`);
+    io.stderr.write(logSafe(`backend-ci ${command} failed: ${message}\n`));
     annotate(io, env, { title, problems: [message] });
     return 1;
   }

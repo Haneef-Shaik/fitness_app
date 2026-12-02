@@ -4,6 +4,7 @@ import {
   annotationLines,
   escapeData,
   escapeProperty,
+  logSafe,
   MAX_ANNOTATION_CHARS,
   MAX_ANNOTATIONS,
   redact,
@@ -57,11 +58,16 @@ test('more problems than GitHub keeps for a step are folded into a last line tha
 });
 
 test('connection passwords, JWTs and Supabase keys are redacted before anything is printed', () => {
+  // Obviously fake values in the real shapes, so no secret scanner mistakes this file for a leak.
   const text = [
     'connecting to postgresql://postgres:postgres@127.0.0.1:55322/postgres',
     'postgres://supabase_admin:s3cr%40t@db:5432/postgres?sslmode=disable',
+    'postgresql://u:pa/ss@word@host:5432/db',
+    'host=127.0.0.1 user=postgres password=TESTONLYpass dbname=postgres',
+    'PGPASSWORD=TESTONLYpass psql',
     'anon eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiYW5vbiJ9.c2lnbmF0dXJlLXBhcnQ',
     'keys sb_secret_TESTONLY0000000000 and sb_publishable_TESTONLY0000000000',
+    'token sbp_TESTONLY0000000000000000',
   ].join('\n');
   const clean = redact(text);
   assert.equal(
@@ -69,16 +75,95 @@ test('connection passwords, JWTs and Supabase keys are redacted before anything 
     [
       'connecting to postgresql://<redacted>@127.0.0.1:55322/postgres',
       'postgres://<redacted>@db:5432/postgres?sslmode=disable',
+      'postgresql://<redacted>@host:5432/db',
+      'host=127.0.0.1 user=postgres password=<redacted> dbname=postgres',
+      'PGPASSWORD=<redacted> psql',
       'anon <redacted-jwt>',
       'keys <redacted-key> and <redacted-key>',
+      'token <redacted-key>',
     ].join('\n'),
   );
   const [line] = annotationLines({ title: 't', problems: [text] });
-  assert.doesNotMatch(line, /postgres:postgres@|eyJ|sb_secret_|sb_publishable_/);
+  assert.doesNotMatch(line, /postgres:postgres@|TESTONLY|eyJ|sb_secret_|sb_publishable_|sbp_/);
 });
 
 test('tail keeps the last lines of a command output, without blank lines', () => {
   assert.equal(tail('a\n\nb\r\nc\n\n', 2), 'b\nc');
   assert.equal(tail('', 5), '');
   assert.equal(tail('only', 5), 'only');
+  assert.equal(tail('a\nb', 0), '', 'no lines asked, none given');
+});
+
+test('the caps are the ten errors GitHub keeps per step and 4000 characters a line', () => {
+  assert.equal(MAX_ANNOTATIONS, 10);
+  assert.equal(MAX_ANNOTATION_CHARS, 4000);
+});
+
+test('exactly ten problems are all shown; eleven keep the first nine and count the other two', () => {
+  const problems = (count) => Array.from({ length: count }, (_, i) => `problem ${i + 1}`);
+  assert.deepEqual(
+    annotationLines({ title: 't', problems: problems(10) }),
+    problems(10).map((text) => `::error title=t::${text}`),
+  );
+  assert.deepEqual(annotationLines({ title: 't', problems: problems(11) }), [
+    ...problems(9).map((text) => `::error title=t::${text}`),
+    '::error title=t::and 2 more problems; see the job log',
+  ]);
+});
+
+test('a line exactly at the cap is not cut, and one character more is', () => {
+  const prefix = '::error title=t::';
+  const fits = 'x'.repeat(MAX_ANNOTATION_CHARS - prefix.length);
+  assert.deepEqual(annotationLines({ title: 't', problems: [fits] }), [prefix + fits]);
+  const [over] = annotationLines({ title: 't', problems: [`${fits}y`] });
+  assert.ok(over.length <= MAX_ANNOTATION_CHARS);
+  assert.match(over, / \[cut: \d+ more characters; see the job log\]$/);
+  assert.ok(over.length > MAX_ANNOTATION_CHARS - 60, 'the cut keeps nearly the whole budget');
+});
+
+test('a CLI output longer than the cap keeps its end, where the error is, and says how much came before', () => {
+  const lines = Array.from(
+    { length: 59 },
+    (_, i) => `Applying migration 2026101716${String(i).padStart(4, '0')}_member_operations_and_gym_read_models.sql...`,
+  );
+  const text = [...lines, 'ERROR: function private.missing() does not exist (SQLSTATE 42883)'].join('\n');
+  assert.ok(text.length > MAX_ANNOTATION_CHARS, 'the fixture is longer than the cap');
+  const [, warning] = annotationLines({ title: 't', problems: ['p'], context: { title: 'c', text } });
+  assert.ok(warning.length <= MAX_ANNOTATION_CHARS, `${warning.length} <= ${MAX_ANNOTATION_CHARS}`);
+  assert.ok(warning.length > MAX_ANNOTATION_CHARS - 120, 'the cut keeps nearly the whole budget');
+  assert.match(warning, /^::warning title=c::\[cut: \d+ earlier characters; see the job log\] /);
+  assert.match(warning, /ERROR: function private\.missing\(\) does not exist \(SQLSTATE 42883\)$/);
+});
+
+test('a title too long to leave room for any message is refused, so no line can pass the cap', () => {
+  assert.throws(
+    () => annotationLines({ title: 't'.repeat(MAX_ANNOTATION_CHARS), problems: ['p'] }),
+    /annotation title is \d+ characters; at most 200 are allowed/,
+  );
+});
+
+test('log text cannot start a workflow command: lines that would are marked, and secrets are redacted', () => {
+  const raw = [
+    'Applying migration x.sql...',
+    '::stop-commands::pause',
+    '   ::error::forged',
+    '##[set-output name=x;]y',
+    'password=TESTONLYpass',
+    '',
+  ].join('\n');
+  assert.equal(
+    logSafe(raw),
+    [
+      'Applying migration x.sql...',
+      '| ::stop-commands::pause',
+      '|    ::error::forged',
+      '| ##[set-output name=x;]y',
+      'password=<redacted>',
+      '',
+    ].join('\n'),
+  );
+  assert.equal(logSafe('plain\r\n::x::y'), 'plain\r\n| ::x::y');
+  for (const line of logSafe(raw).split(/\r?\n|\r/)) {
+    assert.doesNotMatch(line.trimStart(), /^(?:::|##\[)/);
+  }
 });

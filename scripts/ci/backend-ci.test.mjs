@@ -517,7 +517,7 @@ test('a refused stack stops diff and lint before the CLI runs, and a failing CLI
     const run = () => {
       ran = true;
     };
-    assert.equal(main([command], { io: refused.io, database: refuse, run }), 1);
+    assert.equal(main([command], { io: refused.io, env: {}, database: refuse, run }), 1);
     assert.equal(ran, false);
     assert.match(
       refused.err.join(''),
@@ -720,4 +720,48 @@ test('inside GitHub Actions a failed command also prints each problem as an anno
   assert.deepEqual(refused.out, [
     '::error title=PL-1 backend-ci replay::Refusing to run against http://127.0.0.1:54321: expected http://127.0.0.1:55321\n',
   ]);
+});
+
+test('a replay problem inside Actions is an error annotation only: no CLI ran, so there is no output warning', (t) => {
+  const root = scratch(t);
+  write(root, 'supabase/migrations/20260101000000_one.sql', 'select 1;\n');
+  const database = () => ({ ...LOCAL, psql: () => ({ status: 0, stdout: '', stderr: '' }) });
+  const out = io();
+  assert.equal(main(['replay'], { io: out.io, env: { GITHUB_ACTIONS: 'true' }, root, database }), 1);
+  assert.deepEqual(out.out, [
+    '::error title=PL-1 backend-ci replay::migration 20260101000000 is in supabase/migrations, but the database does not record it as applied\n',
+  ]);
+});
+
+test("a failed CLI run names the CLI's own error, which JSON mode prints only on stdout (PL-1 attempt 3)", () => {
+  // As CLI 2.121.0 printed it with --output-format json --agent no, against a closed port.
+  const failure = {
+    status: 1,
+    stdout:
+      '{"_tag":"Error","error":{"code":"DbConnectError","message":"failed to connect to postgres: dial error (connect ECONNREFUSED 127.0.0.1:1)","suggestion":"Is the database running?"}}\n',
+    stderr: 'Connecting to local database...\n',
+  };
+  assert.deepEqual(lintProblems(failure), [
+    'supabase db lint exited 1: DbConnectError: failed to connect to postgres: dial error (connect ECONNREFUSED 127.0.0.1:1)',
+  ]);
+  assert.deepEqual(diffProblems({ ...failure, stdout: '{"_tag":"Error"}\nnot json {\n' }), [
+    'supabase db diff exited 1',
+  ]);
+});
+
+test('CLI output that would start a workflow command is marked in the log, so it cannot silence the annotations', () => {
+  const out = io();
+  const run = () => ({
+    status: 2,
+    stdout: '',
+    stderr: 'Diffing schemas\n  ::stop-commands::pause\n::error::forged\n',
+  });
+  assert.equal(
+    main(['diff'], { io: out.io, env: { GITHUB_ACTIONS: 'true' }, database: () => LOCAL, run }),
+    1,
+  );
+  const log = out.err.join('');
+  assert.match(log, /^Diffing schemas\n\|   ::stop-commands::pause\n\| ::error::forged\n/);
+  for (const line of log.split('\n')) assert.doesNotMatch(line.trimStart(), /^::/);
+  assert.equal(out.out.length, 2, 'the error and the CLI-output warning are still printed');
 });

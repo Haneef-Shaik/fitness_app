@@ -18,12 +18,14 @@ describe('app.config native identity and splash', () => {
     const id = /^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*){2,}$/;
     expect(config.android?.package).toMatch(id);
     expect(config.ios?.bundleIdentifier).toBe(config.android?.package);
+    // Pinned exactly: a store-uploaded id can never change, so any change here must be deliberate (OW-1).
+    expect(config.android?.package).toBe('com.fitlog.app');
   });
 
   it('gives the splash an image that exists, in both schemes', () => {
     expect(splash?.image).toBeDefined();
     expect(existsSync(join(appRoot, splash?.image ?? 'missing'))).toBe(true);
-    expect(splash?.dark?.image ?? splash?.image).toBe(splash?.image);
+    expect(splash?.dark?.image).toBe(splash?.image);
   });
 
   it('keeps the splash on the Momentum surface of each scheme', () => {

@@ -1,4 +1,4 @@
-# Handoff — CT-1 · Exercise catalogue and three starter programmes        attempt 2 · plan/ct-1-catalogue-programmes · c66baf0 (+ this handoff commit)
+# Handoff — CT-1 · Exercise catalogue and three starter programmes        attempt 2 · plan/ct-1-catalogue-programmes · see the summary block for HEAD (this file is updated in the last commit)
 
 **Outcome claimed.** The launch content is ready to seed:
 - 238 original exercises with provenance, licence and version metadata;
@@ -11,58 +11,12 @@ Every claim below was produced by commands run in this session. Attempt 1 ran no
 
 ## Done when
 
-**Box 1 — met.** "At least 200 distinct exercises with muscles, equipment, English instructions and source,
-licence and version metadata; a test counts them and rejects a record without provenance."
-- Content: `content/exercises/*.json`, 238 records:
-
-  | Category | Records |
-  |---|---|
-  | barbell | 37 |
-  | dumbbell | 46 |
-  | machine | 32 |
-  | cable | 29 |
-  | bodyweight | 46 |
-  | kettlebell | 17 |
-  | band | 17 |
-  | cardio | 14 |
-
-- Each record has `provenance {source, sourceVersion, licence, method}`.
-- `node scripts/content/build-seed.mjs check` → `CT-1 content 2026-12-02.1 valid: 238 exercises (…), 21 muscles in 7 regions, 27 equipment types, 3 starter programmes (10 days, 56 prescriptions); Hindi: 0 records complete, 306 listed for G14.hi; qualified review pending at OW-13`.
-- Tests in `scripts/content/catalogue.test.mjs`:
-  - › "box 1 count: at least 200 distinct exercises…";
-  - › "the count guard fails at 199 exercises";
-  - › "exactly 200 exercises pass the count guard";
-  - › "a record without provenance, or with any provenance field missing, is rejected and named".
-- `node --test scripts/content/*.test.mjs` → `# tests 75 # pass 75 # fail 0`.
-
-**Box 2 — met.** "Three starter programmes with prescriptions exist, with the reviewer and date recorded in
-`docs/evidence/CT-1/`."
-- Content: `content/programmes/starter-programmes.json` has 3 programmes, 10 days and 56 prescriptions.
-- Reviewer: **"Claude content reviewer, independent sub-agent, under AUTH-01"**. Date: **2026-12-02**.
-- The reviewer, findings F1–F17 and their dispositions are in `docs/evidence/CT-1/programme-review-2026-12-02.md`.
-  Each programme's `review.technical` records the same entry.
-- **This is not a human or qualified-coach review.** `review.qualified` stays `pending` at OW-13, as the
-  coordinator directed.
-- Tests in `catalogue.test.mjs`:
-  - › "box 2: three starter programmes…";
-  - › "box 2: every starter programme records the independent content review of 2026-12-02, and its findings file names the reviewer and date";
-  - › "starter days carry warm-up and stop guidance, and introductory programmes leave out the moves the content review flagged…".
-
-**Box 3 — met.** "The seed is idempotent and never touches user rows (a test seeds twice over existing user data)."
-- Run: `node scripts/content/seed-check-replay.mjs` on the disposable project `fitlog_ct1_replay` (ports 56521–56529). It started 2026-12-02T18:40:35Z and exited 0. Its result lines:
-  - `CT-1 seed check passed (content 2026-12-02.1, seed payload sha256 7426bd2f…5f30): … 238 catalogue rows present once after two runs; the second run changed nothing; 21 pre-existing exercise rows and 29 other public tables unchanged; 3 starter templates accepted …; a member-owned catalogue key stopped the seed; a member-owned row on another version … stopped the seed; a drifted catalogue row stopped the seed`
-  - `committed double seed: 238 catalogue rows after each of two separate seed sessions; the second session changed no catalogue row; committed member rows unchanged`
-- Method, database mutation checks and limits: `docs/evidence/CT-1/seed-replay-2026-12-02.md`.
-- Static tests: `seed.test.mjs`, `verify-seed.test.mjs` and `seed-check-replay.test.mjs`.
-- The shared 55321 stack was never touched.
-
-**Box 4 — met, by the list route.** "Every record has a Hindi name and instructions, or is listed for G14.hi."
-- Every record (306 in all) carries `"hi": "G14.hi"`: regions, muscles, equipment, exercises, programmes and days.
-- The list handed to G14.hi is `docs/evidence/CT-1/g14-hi-backlog-2026-12-02.json`, from `build-seed.mjs hi-backlog`.
-- No machine Hindi was written.
-- Tests:
-  - `catalogue.test.mjs` › "box 4: every record has Hindi text or is listed for G14.hi", which also rejects English in `hi.instructions`;
-  - `templates.test.mjs` › "box 4: the committed G14.hi hand-off list is exactly what hi-backlog prints…".
+| Box | Met | Evidence |
+|-----|-----|----------|
+| At least 200 distinct exercises with muscles, equipment, English instructions and source, licence and version metadata; a test counts them and rejects a record without provenance | yes | 238 records in `content/exercises/*.json`, each with `provenance {source, sourceVersion, licence, method}`. `node scripts/content/build-seed.mjs check` → `CT-1 content 2026-12-02.1 valid: 238 exercises (barbell 37, dumbbell 46, machine 32, cable 29, bodyweight 46, kettlebell 17, band 17, cardio 14), 21 muscles in 7 regions, 27 equipment types, 3 starter programmes (10 days, 56 prescriptions); Hindi: 0 records complete, 306 listed for G14.hi; qualified review pending at OW-13`. Tests in `scripts/content/catalogue.test.mjs`: "box 1 count: at least 200 distinct exercises…", "the count guard fails at 199 exercises", "exactly 200 exercises pass the count guard", "a record without provenance, or with any provenance field missing, is rejected and named". `node --test scripts/content/*.test.mjs` → `# tests 75 # pass 75 # fail 0` |
+| Three starter programmes with prescriptions exist, with the reviewer and date recorded in `docs/evidence/CT-1/` | yes | `content/programmes/starter-programmes.json`: 3 programmes, 10 days, 56 prescriptions. The reviewer is **"Claude content reviewer, independent sub-agent, under AUTH-01"** and the date is **2026-12-02**. The record is `docs/evidence/CT-1/programme-review-2026-12-02.md`: the first review's F1–F17 with dispositions, then a confirmation pass of the shipped `2026-12-02.1` with no new high or medium findings. The same entry is in each programme's `review.technical`. **This is not a human or qualified-coach review.** `review.qualified` stays pending at OW-13. Tests in `catalogue.test.mjs`: "box 2: three starter programmes…", "box 2: every starter programme records the independent content review of 2026-12-02, and its findings file names the reviewer and date", "starter days carry warm-up and stop guidance…" |
+| The seed is idempotent and never touches user rows (a test seeds twice over existing user data) | yes | `node scripts/content/seed-check-replay.mjs` on the disposable `fitlog_ct1_replay` (ports 56521–56529). Run 2026-12-02T18:51:02Z, exit 0. Output: `CT-1 seed check passed (content 2026-12-02.1, seed payload sha256 15b38623…97bf7): … 238 catalogue rows present once after two runs; the second run changed nothing; 21 pre-existing exercise rows and 29 other public tables unchanged; 3 starter templates accepted by the programme contract; a member-owned catalogue key stopped the seed; a member-owned row on another version of a catalogue id stopped the seed; a drifted catalogue row stopped the seed`, then `committed double seed: 238 catalogue rows after each of two separate seed sessions; the second session changed no catalogue row; committed member rows unchanged`. Afterwards no container or volume was left. Method, database mutation checks (DB-M5, DB-M8, DB-M11 all red) and limits are in `docs/evidence/CT-1/seed-replay-2026-12-02.md`. The static tests are in `seed.test.mjs`, `verify-seed.test.mjs` and `seed-check-replay.test.mjs`. The shared 55321 stack was never touched |
+| Every record has a Hindi name and instructions, or is listed for G14.hi | yes (list route) | All 306 records (regions, muscles, equipment, exercises, programmes and days) carry `"hi": "G14.hi"`. The list handed to G14.hi is `docs/evidence/CT-1/g14-hi-backlog-2026-12-02.json`, the output of `build-seed.mjs hi-backlog`. No machine Hindi was written. Tests: `catalogue.test.mjs` › "box 4: every record has Hindi text or is listed for G14.hi", which also rejects English in `hi.instructions`, and `templates.test.mjs` › "box 4: the committed G14.hi hand-off list is exactly what hi-backlog prints…" |
 
 ## Acceptance evidence
 
@@ -77,7 +31,7 @@ licence and version metadata; a test counts them and rejects a record without pr
 | Frozen install | `pnpm install --frozen-lockfile` | `Done in 8.1s` |
 | Standard | `pnpm check` | exit 0. domain `# pass 37`, mobile `Tests: 176 passed`, plan `# pass 22`, content `# pass 75`, then the content check line, then `plan.json and board.html match GOALS.md` |
 | CT-1 content | `pnpm content:test` (now inside `pnpm test`) | 75/75, plus the check line above |
-| Box 3 database | `node scripts/content/seed-check-replay.mjs` | exit 0 (lines above). Afterwards `docker ps -a \| grep -c fitlog_ct1` → 0 and `docker volume ls \| grep -c fitlog_ct1` → 0 |
+| Box 3 database | `node scripts/content/seed-check-replay.mjs` | exit 0 at 2026-12-02T18:51:02Z (lines above). Afterwards `docker ps -a \| grep -c fitlog_ct1` → 0 and `docker volume ls \| grep -c fitlog_ct1` → 0 |
 | `pnpm backend:test` | not run | Not required. The diff touches no file in `supabase/`, `packages/domain/`, `scripts/backend/` or `src/data/`. It also targets the shared stack, which this goal must not write to |
 | Expo export | not run | No `apps/mobile/` change |
 | `plan:build --check` | inside `pnpm check` | pass. No `GOALS.md` or `ACCEPTANCE.md` change |

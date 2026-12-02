@@ -38,3 +38,4 @@ docs/plan/plan.json.next
 
 # Claude Code: worktrees made for isolated sub-agents (goal-implementer)
 .claude/worktrees/
+error.log

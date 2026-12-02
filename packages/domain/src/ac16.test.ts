@@ -13,11 +13,11 @@ const vectorId = z.string().regex(/^[a-z0-9]+([.-][a-z0-9]+)*$/);
 const instant = z.iso.datetime();
 const date = z.iso.date();
 const fixtureSchema = z.strictObject({
-  fixture: z.literal('ac16-dates-units'), fixtureVersion: z.literal(1), source: z.string().min(1), decimal: z.string().min(1), intervals: z.string().min(1),
+  fixture: z.literal('ac16-dates-units'), fixtureVersion: z.literal(1), source: z.string().min(1), decimal: z.string().min(1), intervals: z.string().min(1), scope: z.string().min(1),
   conversions: z.array(z.strictObject({ id: vectorId, value: decimal.nullable(), unit: measureUnit, canonicalUnit: measureUnit, canonical: decimal.nullable() })).min(8),
   inDisplayUnit: z.array(z.strictObject({ id: vectorId, canonical: decimal, canonicalUnit: measureUnit, unit: measureUnit, value: decimal })).min(3),
   localDates: z.array(z.strictObject({ id: vectorId, instant, zone: z.string(), localDate: date })).min(8),
-  dayRanges: z.array(z.strictObject({ id: vectorId, date, zone: z.string(), start: instant, end: instant, minutes: z.number().int().positive() })).min(5),
+  dayRanges: z.array(z.strictObject({ id: vectorId, date, zone: z.string(), start: instant, end: instant, minutes: z.number().int().positive() })).min(6),
   weeks: z.array(z.strictObject({ id: vectorId, date, weekStart: date, weekEndExclusive: date })).min(3),
   nonexistentLocalTimes: z.array(z.strictObject({ id: vectorId, date, time: z.string().regex(/^\d{2}:\d{2}$/), zone: z.string() })).min(1),
   preferenceChanges: z.array(z.strictObject({

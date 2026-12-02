@@ -1,0 +1,7 @@
+# AC16 SQL check on the shared stack (55321) before 20261203090000_mb1_identity_hardening.sql: the Havana vector fails
+verify-ac16 failed:
+- psql exited 3:
+psql:<stdin>:137: NOTICE:  ac16 fixture text sha256 336686b3e45bf348ac788343ec961328db11201a6019c8488a1d9a8b785e1b0a
+psql:<stdin>:137: ERROR:  AC16 fixture failed in SQL: havana-midnight-twice: ["2026-11-01 05:00:00+00","2026-11-02 05:00:00+00"), expected [2026-11-01T04:00:00Z,2026-11-02T05:00:00Z) of 1500 minutes
+CONTEXT:  PL/pgSQL function inline_code_block line 114 at RAISE
+exit 1

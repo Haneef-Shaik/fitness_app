@@ -1,0 +1,38 @@
+# onboarding suite on 55321 before the hardening migration
+ok - the current notice versions are readable before sign-in
+ok - notice versions cannot be written without the service role
+ok - a date of birth 18 years before today in Kiritimati is still under 18 in Pago Pago
+ok - one day short of 18 in the member's own zone is refused
+not ok - the legacy onboarding RPC records no consent event for a version that was never published
+  Expected values to be strictly deep-equal:
+ok - the legacy onboarding RPC refuses under-18 too
+ok - a notice version that is not the current one is refused
+ok - a refused activation leaves no profile and no consent event
+ok - exactly 18 today in the member's zone activates
+ok - the accepted notice versions are recorded on the profile and as consent events
+ok - a retried activation records nothing twice
+ok - the member reads their own consent events
+ok - consent events cannot be written, edited or deleted by the member
+ok - consent events are append-only even for the service role
+not ok - the account status is active for an activated member and none before activation
+  HTTP 404 {"code":"PGRST202","message":"Could not find the function public.account_status_v1 without parameters in the schema cache"}
+ok - a member never reads another member's consent events
+ok - a new account starts personal setup at units
+ok - setup refuses to skip ahead
+ok - setup refuses answers outside the contract
+ok - saved setup steps advance the resume point
+ok - after a kill, a new session resumes at the next unanswered step with earlier answers kept
+ok - repeating an answered step after a lost response does not move the resume point back
+not ok - missing, null or malformed answers are refused and do not move the resume point
+  experience {}
+not ok - the remaining steps, with the optional body step skipped, finish setup
+  Expected values to be strictly equal:
+ok - preferences save language, units, theme and logger choices
+not ok - preferences outside the contract are refused and change nothing
+  {"theme":null}
+not ok - a partial notification change keeps the other notification and preference choices
+  Expected values to be strictly deep-equal:
+ok - an account that is not activated cannot save setup or preferences, and the RPCs act only on the caller
+
+6 of 28 onboarding checks failed: the legacy onboarding RPC records no consent event for a version that was never published; the account status is active for an activated member and none before activation; missing, null or malformed answers are refused and do not move the resume point; the remaining steps, with the optional body step skipped, finish setup; preferences outside the contract are refused and change nothing; a partial notification change keeps the other notification and preference choices
+exit 1

@@ -5,9 +5,13 @@ import { appRoot, path } from './node';
 jest.mock('eslint-config-expo/flat', () => []);
 
 const appConfig = jest.requireActual<Linter.Config[]>('../../../eslint.config.js');
+// Fixtures are TypeScript (`as`, `satisfies`), parsed as the app's own files are, by the TS parser.
 const parseJsx: Linter.Config = {
   files: ['**/*.{ts,tsx}'],
-  languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+  languageOptions: {
+    parser: jest.requireActual<Linter.Parser>('@typescript-eslint/parser'),
+    parserOptions: { ecmaFeatures: { jsx: true } },
+  },
 };
 const linter = new Linter({ cwd: appRoot });
 

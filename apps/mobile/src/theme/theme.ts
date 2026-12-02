@@ -21,7 +21,7 @@ export function createTheme(definition: ThemeDefinition, scheme: ColorScheme, pl
     /** Latin text styles by variant; Hindi text uses `devanagariTypography` with the same names. */
     typography: type.latin,
     devanagariTypography: type.devanagari,
-    /** Pass as `<Text maxFontSizeMultiplier>` for the same variant (PRD §23.1 text scaling). */
+    /** Each variant's cap on growth with the system text size (PRD §23.1); applied by `textStyleFor`. */
     maxFontSizeMultiplier: type.maxFontSizeMultiplier,
   } as const;
 }

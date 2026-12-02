@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -49,6 +49,24 @@ test('the seed is never written into supabase/migrations/ or to a non-.sql path'
   assert.equal(existsSync(join(repoRoot, target)), false);
   assert.throws(() => checkOutPath('./supabase/migrations/../migrations/x.sql', repoRoot), /inside supabase\/migrations/);
   assert.throws(() => checkOutPath('seed.txt', scratch(t)), /must name a \.sql file/);
+});
+
+test('the migrations guard holds through letter case and symlinks, and --out never overwrites a file it did not write (review L3)', (t) => {
+  assert.throws(() => checkOutPath('Supabase/Migrations/20991231235959_ct1_seed.sql', repoRoot), /inside supabase\/migrations/, 'letter case');
+  const dir = scratch(t);
+  symlinkSync(join(repoRoot, 'supabase/migrations'), join(dir, 'linked'));
+  assert.throws(() => checkOutPath('linked/20991231235959_ct1_seed.sql', dir), /inside supabase\/migrations/, 'symlinked directory');
+  writeFileSync(join(dir, 'seed.sql'), 'insert into somewhere values (1);\n');
+  const refused = io();
+  assert.equal(main(['sql', '--out', 'seed.sql'], { io: refused.io, cwd: dir }), 1);
+  assert.match(refused.err.join(''), /--out seed\.sql would overwrite a file this builder did not write/);
+  assert.equal(readFileSync(join(dir, 'seed.sql'), 'utf8'), 'insert into somewhere values (1);\n', 'the foreign file is untouched');
+  symlinkSync(join(dir, 'seed.sql'), join(dir, 'pointer.sql'));
+  assert.throws(() => checkOutPath('pointer.sql', dir), /is a symbolic link/);
+  const own = io();
+  assert.equal(main(['sql', '--out', 'ours.sql'], { io: own.io, cwd: dir }), 0, own.err.join(''));
+  const again = io();
+  assert.equal(main(['sql', '--out', 'ours.sql'], { io: again.io, cwd: dir }), 0, 'its own earlier output may be regenerated');
 });
 
 test('usage errors exit 2', () => {

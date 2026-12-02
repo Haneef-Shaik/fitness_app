@@ -1,5 +1,5 @@
-import { realpathSync, writeFileSync } from 'node:fs';
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { lstatSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONTENT_ROOT, ContentError, loadCatalogue, summarise } from './catalogue.mjs';
 import { buildExerciseSeedSql } from './seed.mjs';
@@ -33,13 +33,26 @@ export function parseArgs(argv) {
   return options;
 }
 
-/** A .sql target anywhere except supabase/migrations/, which holds append-only migrations only. */
+/** The first line of every seed this builder writes; --out overwrites only a file that starts with it. */
+export const SEED_HEADER = '-- FitLog launch exercise catalogue (CT-1)';
+
+/**
+ * A .sql target anywhere except supabase/migrations/, which holds append-only migrations only. The directory is
+ * resolved through symlinks and compared without letter case (macOS file systems ignore it), and an existing file is
+ * replaced only when it is a regular file this builder wrote earlier (review L3).
+ */
 export function checkOutPath(out, cwd = process.cwd()) {
-  const target = resolve(cwd, out);
-  if (!target.endsWith('.sql')) throw new Error(`--out ${out} must name a .sql file`);
-  const inRepo = relative(REPO_ROOT, target);
-  if (inRepo && !inRepo.startsWith('..') && !isAbsolute(inRepo) && inRepo.split(sep).slice(0, 2).join('/') === 'supabase/migrations') {
+  const resolved = resolve(cwd, out);
+  if (!resolved.endsWith('.sql')) throw new Error(`--out ${out} must name a .sql file`);
+  const target = join(realpathSync(dirname(resolved)), basename(resolved));
+  const inRepo = relative(realpathSync(REPO_ROOT), target);
+  if (inRepo && !inRepo.startsWith('..') && !isAbsolute(inRepo) && inRepo.split(sep).slice(0, 2).join('/').toLowerCase() === 'supabase/migrations') {
     throw new Error(`--out ${out} is inside supabase/migrations/; the seed is not a migration`);
+  }
+  const existing = lstatSync(target, { throwIfNoEntry: false });
+  if (existing) {
+    if (existing.isSymbolicLink()) throw new Error(`--out ${out} is a symbolic link; name the file itself`);
+    if (!readFileSync(target, 'utf8').startsWith(SEED_HEADER)) throw new Error(`--out ${out} would overwrite a file this builder did not write`);
   }
   return target;
 }

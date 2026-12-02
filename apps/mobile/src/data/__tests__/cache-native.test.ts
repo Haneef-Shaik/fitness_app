@@ -1,3 +1,6 @@
+import { openCache } from '../cache.native';
+import { emptyMemberData } from '../types';
+
 /**
  * The encrypted member cache (SQLCipher, key in SecureStore) on a native build.
  *
@@ -73,8 +76,6 @@ jest.mock('expo-secure-store', () => ({
 let mockByte = 0;
 jest.mock('expo-crypto', () => ({ getRandomBytes: (n: number) => Uint8Array.from({ length: n }, () => (mockByte += 7) % 256) }));
 
-import { openCache } from '../cache.native';
-import { emptyMemberData } from '../types';
 
 const owner = '00000000-0000-4000-8000-0000000000aa';
 const dbName = `fitlog_${owner}.db`;

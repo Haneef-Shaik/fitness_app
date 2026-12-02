@@ -112,6 +112,8 @@ export async function suite({ h, check }) {
   await check('repeating an answered step after a lost response does not move the resume point back', async () => {
     const repeat = await step(afterKill, 'experience', { experience: 'experienced' });
     assert.equal(repeat.ok, true, brief(repeat)); assert.equal(repeat.data.setup_step, 'schedule'); assert.equal(repeat.data.setup_answers.experience.experience, 'experienced');
+    const earlier = await step(afterKill, 'units', { weightUnit: 'lb', lengthUnit: 'in', timezone: 'America/New_York' });
+    assert.equal(earlier.ok, true, brief(earlier)); assert.equal(earlier.data.setup_step, 'schedule');
   });
   await check('the remaining steps, with the optional body step skipped, finish setup', async () => {
     assert.equal((await step(afterKill, 'schedule', { trainingDays: 4, equipment: ['dumbbells', 'barbell'] })).data?.weekly_goal, 4);

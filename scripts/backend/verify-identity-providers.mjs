@@ -96,6 +96,14 @@ export async function suite({ target, h, check }) {
       assert.ok(direct.error, 'the link was accepted without a request');
       assert.deepEqual(await identities(existing.id), ['email']);
     });
+    await check('a request to link one provider does not allow linking another', async () => {
+      const other = await member.client.rpc('begin_identity_link_v1', { p_provider: 'apple' });
+      assert.equal(other.error, null, other.error?.message);
+      const raw = nonceTools.randomHex(16);
+      const direct = await member.client.auth.linkIdentity({ provider: FAKE_AUTH_PROVIDER, token: issuer.idToken({ ...providerAccount(h.email('other-provider')), nonce: await nonceTools.sha256Hex(raw) }), nonce: raw });
+      assert.ok(direct.error, `the link was accepted under another provider's request`);
+      assert.deepEqual(await identities(existing.id), ['email']);
+    });
     await check('the activated account links the provider through the adapter after asking for it', async () => {
       assert.deepEqual(await member.adapter.link('google'), { status: 'linked' });
       assert.deepEqual(await identities(existing.id), ['email', FAKE_AUTH_PROVIDER].sort());

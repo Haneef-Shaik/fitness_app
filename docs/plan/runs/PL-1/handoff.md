@@ -1,175 +1,131 @@
-# Handoff — PL-1 · Hosted CI green and main protected        attempt 1, phase for PL1-D1, PL1-D2 and review 1205's L-1 and L-2 · `codex/fitlog-pl1-ci` · `c8a5d57` + uncommitted
+# Handoff — PL-1 · Hosted CI green and main protected        attempt 2 · `plan/pl-1-hosted-ci` · `4242b65` + this handoff commit
 
-**Outcome claimed.** All four items were done test-first, with code changes in `scripts/ci/workflow-text.mjs` and `scripts/ci/ci-guard.test.mjs` only.
-- **PL1-D1.** The line scan now tracks real YAML block-scalar bodies and skips only the value check inside them. A body ends at the first nonblank line, comment lines included, indented no deeper than its key; after `- run: |` that key is at column 8. A script line that looks like `key: |` opens nothing. The character checks and the 1102 comment-expression check still run on every line. A QA-9 step after `pnpm check` holding `[ -s f ] || exit 1`, `"$X" --flag`, `echo "a: 'b'"` or `! grep -q …` is now accepted.
-- **PL1-D2.** A plain key with a refused value now reads "a plain key with a value this guard does not read". Only a line with no plain key says "which is not a plain key".
-- **L-1.** Test 30's comment and expression counts are taken across the three workflows. Test 28's concurrency fixtures no longer depend on QA-9's group.
-- **L-2.** Test 28 now has a `? ` indicator case.
+**Outcome claimed.** The branch is ready for the hosted run:
+- the hosted `check` failure on `5255e35` is fixed, and that check can no longer go red because Expo publishes a patch;
+- the backend job (`backend`) and the guard job (`ci-guard`) pass a full local dry run, which started a disposable stack from empty;
+- box 2's probe branch is prepared;
+- box 3's settings and owner checklist are prepared.
 
-L5 (U+2028) is untouched. **None of the three Done-when boxes is met**: all three need outward actions. PL-1 is not Done. A **fresh independent review** is next.
+**No box is met yet.** All three need GitHub: boxes 1 and 2 need the coordinator's push and runs, and box 3 needs the owner. Status is `partial`.
 
-| Field | Value |
-|---|---|
-| Phase | One bounded offline test-first phase under Codex's brief (AUTH-01). No sub-agents, by instruction, so `code-reviewer`, `security-reviewer` and `tdd-guide` were not run (self-review below). The UTC time is UNRUN (`date -u` was denied in the 1005 phase and has not been retried) |
-| Review | [final-2026-10-27T1205Z-collected.md](../../../evidence/PL-1/final-2026-10-27T1205Z-collected.md), the independent review of the 1132Z phase, kept verbatim. Codex accepted it (40/40 on Node v22.23.1; C0/H0/M0) |
-| Lane | S1 Platform. Files written in this phase: <br>- `scripts/ci/workflow-text.mjs` and `scripts/ci/ci-guard.test.mjs`; <br>- `docs/evidence/PL-1/review-1205-corrections.md` (new); <br>- this handoff and the checkpoint. <br>**Not edited:** `workflow-guard.mjs`, `workflow-guard.test.mjs` (L5), `backend-ci*.mjs`, all three workflows, dependencies, QA-9's files and every raw final |
-| Git | **Nothing committed or staged**, by instruction. `HEAD` = local `main` = `c8a5d57c3a0999760ad21fd1aca4899ca76b5adf` (executed). No tracked file changed (`git status`, executed). `package.json`, `status.json`, GOALS and ACCEPTANCE are untouched |
-| Full results | [review-1205-corrections.md](../../../evidence/PL-1/review-1205-corrections.md). Earlier phases: [1102](../../../evidence/PL-1/review-1102-corrections.md), [1005](../../../evidence/PL-1/review-1005-corrections.md), [0905](../../../evidence/PL-1/review-0905-corrections.md), [0705](../../../evidence/PL-1/review-0705-corrections.md), [0535](../../../evidence/PL-1/review-0535-corrections.md) |
+## How to get the hosted run (read first)
+
+- **A branch push starts nothing.** The three workflows run only on `pull_request`, and on `push` to `main` or `v2/develop`.
+  - **Rehearsal:** open a pull request from `plan/pl-1-hosted-ci` into `main`. `gh` is not authenticated here, so the owner opens it in the web UI.
+  - **Box 1 itself** is the **push** runs on `main`'s head after integration: three runs (Mobile foundation, Backend replay, CI guard), all `success`, on one SHA.
+- **Don't push to `main` twice in quick succession.** `mobile-ci.yml`'s concurrency group is `mobile-${{ github.ref }}` with cancel-in-progress, so a second push cancels the first push's `check` run.
+- **Expected step lines** are in `docs/evidence/PL-1/hosted-proof-procedure.md` §2.3. The CI tests now give `# tests 43`.
+- **The first `backend` run** pulls every Supabase image cold. Expect several minutes for "Start the local stack"; the job's limit is 30 minutes.
 
 ## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| A green run of both CI jobs on `main`'s head is linked in the tracker | no, waiting on the hosted run | Local dry run of all three jobs, all green: [local-dry-run.md](../../../evidence/PL-1/attempt-2/local-dry-run.md). Hosted: needs the coordinator's push |
+| A deliberately failing check on a branch is shown to block merging (run linked) | no, needs box 3 first | Probe branch `plan/pl-1-probe-blocked-merge` (below). Locally, `CI=1 FITLOG_BASE_REF=<PL-1 head> node scripts/backend/check-sql-sources.mjs` on it gives `…/20261025234317_training_formula_v1.sql was modified since the base …`, exit 1 |
+| Branch protection with the required checks is on (owner; capture in `docs/evidence/PL-1/`) | no, **owner-blocked** | Settings and captures: [box3-owner-checklist.md](../../../evidence/PL-1/box3-owner-checklist.md). Required checks: `check`, `backend`, `ci-guard`, each sourced from GitHub Actions, with no bypass |
 
-| Box (verbatim) | Met | Evidence |
-|---|---|---|
-| A green run of both CI jobs on `main`'s head is linked in the tracker | **No** | Needs the owner-authorised push. Every required job (`check`, `backend`, `ci-guard`) must conclude `success`, not `skipped`, on one head. After protection, the proof is the post-merge **push** run ([procedure §2](../../../evidence/PL-1/hosted-proof-procedure.md#2-box-1-a-green-run-of-every-required-job-on-mains-head)) |
-| A deliberately failing check on a branch is shown to block merging (run linked) | **No** | Needs box 3 with no bypass, then the probe pull request captured after Ready for review, with `isDraft:false` and `BLOCKED` ([§4](../../../evidence/PL-1/hosted-proof-procedure.md#4-box-2-a-deliberately-failing-check-blocks-merging)). Optional §4b proves the skip design |
-| Branch protection with the required checks is on (owner; capture in `docs/evidence/PL-1/`) | **No** | Owner. Requires `check`, `backend` and `ci-guard`, each **sourced from GitHub Actions** (the `app_id` or `integration_id` matching `check-sources.json`), up to date, no force push or deletion, and **no bypass** ([§3](../../../evidence/PL-1/hosted-proof-procedure.md#3-box-3-branch-protection-on-main-owner)) |
+### Box 2 probe, prepared and not pushed
+
+- **Branch and commit:** branch `plan/pl-1-probe-blocked-merge`, one commit `test(PL-1): probe that an edited base migration blocks merging`.
+- **The change:** one appended line, `-- PL-1 probe: must never merge`, at the end of `supabase/migrations/20261025234317_training_formula_v1.sql`, a migration already on the base.
+- **Base:** it sits on this branch's final head. If `main` ends up at a different commit, cherry-pick that one commit onto the current `main` first. Otherwise the "up to date" rule shows `BEHIND`, not `BLOCKED`.
+- **Expected hosted result:**
+  - `check` and `ci-guard` pass;
+  - in `backend`, every step through lint passes;
+  - `pnpm backend:test` fails at its first command (check-sql-sources test 18 reports the migration was modified).
+- **Order:**
+  1. after box 3, push the probe;
+  2. open a **draft** pull request titled `PL-1 probe - do not merge`;
+  3. once the runs finish, mark it Ready for review;
+  4. capture `mergeStateStatus: BLOCKED`, and save `merge-blocked.png` / `merge-blocked.json` into `docs/evidence/PL-1/`;
+  5. close the pull request unmerged and delete the branch.
+
+  Full steps: procedure §4.
 
 ## Acceptance evidence
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| None. PL-1 is in no `ACCEPTANCE.md` row | — | — | — | no |
 
-PL-1 is in no `ACCEPTANCE.md` row. No row is written and none is owed.
-
-## Gates (this phase)
+## Gates
+All on 2 December 2026 (macOS arm64, Node 22.23.1, pnpm 10.27.0).
 
 | Gate | Command | Result |
-|---|---|---|
-| Runtime | `rtk proxy node --version` | `v22.23.1` (executed) |
-| RED, tests first | `rtk proxy node --test --test-name-pattern="review 1005 M1\|review 1102" scripts/ci/ci-guard.test.mjs`, reader unchanged | `# tests 5`, `# pass 2`, `# fail 3` (executed). Tests 28 and 35 got the old wording; test 34 failed; tests 29 and 30 passed |
-| RED detail | `rtk proxy node --test --test-name-pattern="review 1102 L2" scripts/ci/ci-guard.test.mjs`, reader unchanged | `# tests 1`, `# fail 1` (executed). Only test 34's two accepted fixtures failed (8 + 1 value refusals). All 8 refusal fixtures passed, as pins |
-| GREEN, focused | The RED command, after the change | `# tests 5`, `# pass 5`, `# fail 0` (executed) |
-| GREEN, all `scripts/ci` tests, run once | `rtk proxy node --test scripts/ci/*.test.mjs` (full output) | `1..42`, `# tests 42`, `# pass 42`, `# fail 0`, `# cancelled 0`, `# skipped 0` (executed). Test 33 runs the guard command on the real repository files |
-| After two layout-only test edits | `rtk proxy node --check scripts/ci/ci-guard.test.mjs`; `rtk proxy node --test --test-name-pattern="PL1-D" scripts/ci/ci-guard.test.mjs` | Parses; `# tests 2`, `# pass 2` (executed). The full suite was not re-run |
-| Working tree | `rtk proxy git status --short --untracked-files=all`; `rtk proxy git rev-parse HEAD main` | No tracked change. 28 untracked paths before this phase's new record. `HEAD` = `main` = `c8a5d57c3a09…` (executed) |
-| Hashes | — | **UNRUN.** Not authorised; `shasum` was denied in an earlier cycle and has not been retried |
-| Prettier 3.6.2 `--check` | — | **UNRUN** (not authorised). Laid out by hand at width 100 with single quotes; not proof |
-| YAML parse | — | **UNRUN**, by instruction. D1's safety argument is from the YAML 1.2 grammar, by reading |
-| Mutants outside the tests, `pnpm check`, `pnpm install`, `pnpm backend:test`, Docker, Supabase, database, network, hosted | — | **UNRUN**, by instruction |
-| Denied this phase | — | Nothing. No listing, Glob or other denied command was tried |
+|------|---------|--------|
+| install (the CI form) | `pnpm install --frozen-lockfile --strict-peer-dependencies`; `pnpm install --resolution-only --strict-peer-dependencies` | exit 0; the resolution leaves the lockfile byte-identical, with no unmet peer |
+| check | `pnpm check` | exit 0. Jest `13 passed` suites and `176 passed` tests; plan `# pass 22`; `plan.json and board.html match GOALS.md` |
+| Expo deps (CI form) | `EXPO_OFFLINE=1 pnpm --filter @fitlog/mobile exec expo install --check` | `Dependencies are up to date`, exit 0. The online form also passes today |
+| web export | `pnpm --filter @fitlog/mobile export:web` | `Exported: dist` |
+| native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | `iOS Bundled … 1569 modules`, `Android Bundled … 1693 modules`, `Exported` |
+| workflow guard | `node scripts/ci/workflow-guard.mjs` | `CI workflows as reviewed: …`, exit 0 |
+| CI tests | `node --test scripts/ci/*.test.mjs` | `# tests 43`, `# pass 43`, `# fail 0` |
+| backend:test (shared stack, as designed) | `pnpm backend:test` | exit 0: `# pass 39`, then all seven result lines |
+| backend job dry run (disposable `fitlog_pl1_ci_20261202` on 573xx, in a scratch clone) | `supabase start`, then `backend-ci.mjs replay`, `diff` and `lint`, then the seven backend commands | All exit 0: replay `All 15 migrations … and no other`; `db diff found no difference`; `db lint found no warning or error`. Two unit tests failed only because the clone moved the port and project_id on purpose (local-dry-run.md) |
+| `base`, `vendored`, `local-main` dry run | scratch clone with a push event (`before` = `5255e35`) | `Trusted base … forks from HEAD at 5255e355…`; `Git tracks no path inside a node_modules folder`; `Created refs/heads/main at the trusted base …` |
 
-## Inherited and used (not re-run)
-
+## Inherited and used
 | From | Claim | Held? |
-|---|---|---|
-| Earlier phases | The entry gate: QA-1 is Done, and the live board has PL-1 `claimed` by Codex | Not re-checked (no `status.mjs` run) |
-| Review 1205 | 40/40 on Node v22.23.1; the test modules' side effects inspected | 40/40 superseded by this phase's 42/42. The side-effect inspection is inherited, partly re-read here |
-| 0905 phase | Workflow and finals hashes | Inherited; not re-checked (hashes UNRUN) |
-| Phase 1 | 29 external mutants, the Prettier pass, the YAML parse of an older `backend-ci.yml` | **Stale** (F6) |
+|------|-------|-------|
+| Attempt 1 (Codex checkpoint `ddc3f02`) | `backend-ci.yml`, `ci-guard.yml`, the guard and `backend-ci.mjs` work as designed | Yes, locally: the guard exits 0, 42/42 tests passed before my changes, and the full backend job passed the from-empty dry run. Never run hosted before this |
+| QA-1 | `scripts/backend` no longer shells out to `rtk` | Yes: `git grep -n rtk -- scripts` is empty |
+| AR-1 | The replay is clean from empty with CLI 2.121.0 | Yes, re-proved on the disposable project |
+| Coordinator's diagnosis | The hosted `check` on `5255e35` fails at `expo install --check` with seven packages | Yes, reproduced byte for byte locally ([expo-modes-at-5255e35.log](../../../evidence/PL-1/attempt-2/expo-modes-at-5255e35.log)) |
 
 ## Mutation checks
-
-In-test only, written first. Details are in [review-1205-corrections.md](../../../evidence/PL-1/review-1205-corrections.md) §1.2 to §1.4.
-
-- **D1, accepted (test 34), RED first.**
-  - Two realistic run blocks after `pnpm check`, one under `run: | # comment` and one under `run: >-`. They hold a blank line, a shell comment, and a heredoc whose `label: |` is followed by a `[` line after `EOF`.
-  - A fixed-text folded concurrency group.
-  - The old reader refused 9 lines in them.
-- **D1, refused (test 34), regression pins.** Each passes on both readers; the mutant each pins was traced, not run:
-  - an open name at column 8 after `- run: |` pins the key column taken after `- `;
-  - a comment at column 8, then a deeper open name, pins comment lines ending a body;
-  - the next step's open name pins a body that ends;
-  - `cancel-in-progress: "true` after a `group: |` body pins the `<=`;
-  - U+0085, a tab and a bare CR in a body pin the character checks;
-  - `# ${{ … }}` in a body pins the 1102 check.
-- **D2 (test 35), RED first.**
-  - Four value cases across `keyProblems` and `readStep` (step keys and `with:` inputs).
-  - Two not-a-plain-key controls. One of them, `run:node …`, pins `PLAIN_KEY` against the looser `/^[A-Za-z0-9_-]+:/`.
-- **L-2 (test 28):** `? "mobile-…` pins `?` in `INDICATORS` (traced).
-- **L-1:** the coupling is removed. Robustness to a changed QA-9 group was traced, not executed (QA-9's file may not be edited).
+- **Offline check, RED first.** With only `expo` bumped to `~57.0.34`, `EXPO_OFFLINE=1 … expo install --check` failed and named the six stale packages (`exit=1`, [expo-offline-red.log](../../../evidence/PL-1/attempt-2/expo-offline-red.log)). So the offline check catches a mismatch with the locked `expo`.
+- **Both modes on the same tree** (`5255e35`): online gives `exit 1` (the hosted failure); offline gives `exit 0` ([log](../../../evidence/PL-1/attempt-2/expo-modes-at-5255e35.log)). The offline check does not read the live endpoint.
+- **Pin test.** Removing `EXPO_OFFLINE=1` from `mobile-ci.yml` makes the named test fail: `not ok 1 - mobile-ci.yml checks Expo dependencies against the locked expo package…`, actual `[ 'it has no step that is exactly the offline check' ]`, `test exit=1`, then the file is restored ([log](../../../evidence/PL-1/attempt-2/mutation-expo-offline-pin.log)). The test also refuses four in-memory mutants:
+  - online;
+  - a second check with doubled spaces;
+  - a second check folded over two lines with `npx`;
+  - the flag moved to a step `env:` block.
+- **Action pin.** I changed the guard's `ACTION.pnpm` to `0977fd9` first. The guard refused both workflows: `… step 8 is {"uses":"pnpm/action-setup@f520ece…"}, not the reviewed {"uses":"pnpm/action-setup@0977fd9…"}`. Then the workflows were updated.
+- **Honest note.** The pin test came in the same commit as the workflow change, not before it. Its RED is the mutation above.
 
 ## Review findings left open
-
-- **Low · L5 (U+2028 at `workflow-guard.test.mjs:368`):** still deferred. No writer, formatter or hash was tried.
-- **Low · PL1-D3 (new, optional, test-only):** tests 24, 27, 28 and 29 still anchor on QA-9 text the guard does not pin (`EXPO_CHECK`, `export:web`, `timeout-minutes: 15`). This is the same kind of coupling as L-1, outside this phase's scope. It fails loudly, not silently.
-- **No sub-agent review** (forbidden by the brief). A fresh independent review is required next.
-
-## Self-review (in place of the three sub-agents)
-
-- **Correctness.**
-  - The body is a superset of YAML's: YAML puts content at least one column deeper than the key and ends it on the first non-empty line shallower than the content.
-  - A line this scan keeps in the body but YAML does not is either a trailing comment or a YAML error, which GitHub refuses to run.
-  - No header is looked for inside a body. A header the scan does not recognise leaves its body value-checked, which fails closed.
-  - In `backend-ci.yml` and `ci-guard.yml`, the structural readers still refuse any block scalar. In `mobile-ci.yml`, an accepted body can sit only under a step's `run:` or a top-level `concurrency` value.
-- **Security.**
-  - The guard is looser only on block-body lines, and only for the value-shape check.
-  - `forbiddenProblems`, `definitionProblems`, the `${{` run rule, step 2's exact comparison, the character checks and the comment-expression check all still read every body line.
-  - The new messages reuse `show()`, so no workflow text can start a workflow command.
-- **Privacy.** PL-1 reads and writes no member, gym or health data, and adds no staff access, consent-gated or otherwise. PRD §16.1 and ADR-003 hold: gym staff never read or write private health data, whatever the consent. That override stays until QA-2 is integrated and the launching checkout is corrected.
-- **TDD.**
-  - Tests 34 and 35, and test 28's wording, were RED first.
-  - The refusal fixtures and the `? ` case are regression pins that passed first; the mutants they pin were traced, not run.
-  - Two layout-only test edits followed the single full run and are disclosed.
-
-## Residual risks (accepted or routed)
-
-1. **Text, not YAML.** D1's safety rests on reading the YAML 1.2 grammar and on GitHub refusing a file it cannot parse. No parser has run.
-2. **`readStep` ignores comment lines; the line scan does not.** A `run:` block interrupted by a comment at or above column 8 is a YAML error, so GitHub runs nothing. Step 2's exact comparison is unchanged.
-3. **Anchors, aliases and tags** are refused at the start of a value or line. Inside a closed one-line flow they are kept as text (review 1102 L3).
-4. **A comment line quoting an expression** is refused even outside a block. This fails closed, by design.
-5. **Pin bumps need the guard** (`ACTION`), in one reviewed diff. **Trusted files (F2)**, and coordinated edits to the guard and the workflows together, are left to review.
-6. **PL1-D3:** the test anchors on QA-9 text (above).
+- **Medium · `.github/workflows/mobile-ci.yml:55` (code-reviewer).**
+  - Offline, the check uses only `bundledNativeModules.json`. It no longer catches drift in `typescript`, `@types/react`, `jest` and `@types/jest` against Expo's recommended versions.
+  - It also no longer gets Expo's remote "emergency" overrides.
+  - **Left because** an automated drift report needs a fourth, non-required workflow, scheduled or on `workflow_dispatch`, and the guard refuses any workflow outside its inventory. That is a guard change for a follow-up (decision 2 below).
+  - For now, run `pnpm --filter @fitlog/mobile exec expo install --check` online before any SDK bump.
+- **Medium · `scripts/ci/ci-guard.test.mjs` (tdd-guide).** A package script that wraps the online check would get past the pin. Left: package scripts are trusted to review, as procedure §5 already says.
+- **Low · `scripts/ci/backend-ci.mjs:153-175` (code-reviewer).** On a push to `main`, the checkout already has `refs/heads/main` = HEAD. So `check-sql-sources.test.mjs`'s last test (run without `FITLOG_BASE_REF`) compares HEAD with itself. The real guard command still uses the event base. Left: this is AR-1's or S8's test file.
+- **Low · `backend-ci.yml:55` (code-reviewer).** A cold `supabase start` pulls studio, analytics and other images the job doesn't need. Left: the step text is pinned by the guard. Excluding services (`-x studio,…`) can come later, once the hosted timing is known.
+- **Low · `mobile-ci.yml:13`.** Push runs on `main` can cancel each other. Left: this is the QA-9 joint item from attempt 1. I warned the coordinator above.
+- **Low · history (security-reviewer).**
+  - Commit `9dff79a` holds two logs with the local home folder path; `d68bd46` cleaned them.
+  - Attempt 1's files on origin already held the same path, and I cleaned those in the current tree too.
+  - I did not rewrite history (the run-goal rule). If the coordinator wants it out of history, that is their call before the push.
+- **Informational · pre-existing advisories (security-reviewer).** `pnpm audit --prod` reports `cross-spawn`, `node-forge`, `ws` and `decode-uri-component`, all at the same versions as on `5255e35`.
 
 ## Left undone, and why
-
-- **All three boxes:** they need outward actions. Next:
-  1. a fresh independent review of this phase's diff;
-  2. if Codex allows them: Prettier, a YAML parse, the hashes and the L5 writer;
-  3. a commit with `PL-1` in the subject, then integration;
-  4. then, owner-authorised: the pre-flight (F4 first), box 1, box 3, box 2, optional §4b, and the post-merge proof.
-- **QA-9 R17** ("PL-1, CI wiring only") is still undefined. **QA-9 R2** stays allowed after `pnpm check`, now with ordinary multi-line `run: |` scripts too.
+- **Box 1:** the hosted runs, which need the coordinator's push and a pull request or a push to `main`.
+- **Box 2:** needs box 3, then the probe's pull request.
+- **Box 3:** the owner changes the GitHub settings.
 
 ## Found for other goals
-
-| For | Finding |
-|---|---|
-| QA-9 (advised) | **Updated.** Script lines in a `run: \|` or `run: >` block may now start with `[`, `{`, `!`, `&`, `*` or a quote, or hold `a: 'b'`; PL1-D1 is closed. Still refused:<br>- a comment line holding `${{` anywhere in the three workflows;<br>- `${{` in any `run` (`${VAR}` is fine);<br>- outside a block body, an open quote or flow on its line, and an anchor, alias or tag at the start of a value or line;<br>- `GITHUB_ENV`/`PATH`/`OUTPUT`, `\|\| true`, `set +e`, `secrets`, `continue-on-error`, `self-hosted` |
-| QA-9 (joint) | Unchanged: changes to steps up to and including `pnpm check`, to an action commit (`ACTION`), to `runs-on`, or to a `check` timeout above 15 minutes need a matching `workflow-guard.mjs` change in the same diff |
-| QA-9 (joint) | `mobile-ci.yml`'s concurrency `mobile-${{ github.ref }}` with `cancel-in-progress: true` cancels push runs on `main`. Suggest the per-push `run_id` group. PL-1's tests no longer depend on that line (L-1) |
-| QA-9 (joint) | Have `ci-guard` also run QA-9's `wiringProblems` from outside `check` (needs a command-line entry) |
-| MB-1 / S8 | Nothing pins the root `backend:test` script. Pin it from `ci-guard` after MB-1's script changes land |
-| `.npmrc` / root config owner | F2: `.npmrc` `node-options` reaches both required jobs. Consider a review-time check, or CODEOWNERS once a second maintainer exists (M2) |
-| G16.api (S2), G21.api, G23 | AC09's staff and private-health cases beyond `verify-gym.mjs:51` |
-| PL-2 | A new workflow file must extend `workflow-guard.mjs` (inventory, and `REQUIRED_CHECKS`/`GUARD_RUNNERS` if it adds a required job) in the same diff. A new action needs an `ACTION` entry. Outside block bodies its YAML may not start a value or line with an anchor, alias or tag, or leave a quote or flow open on its line. It may hold no `${{` on a comment line |
-| `packages/domain` owner | AR-1's `.gitattributes` rule `packages/domain/contracts/*.json -text` |
-| S2 | `verify-freeze-projection.mjs:12` hard-codes `supabase_db_fitlog_rebuild_20261017` |
+- **QA-9 (joint):** switch `mobile-ci.yml`'s concurrency to the per-push `run_id` group, as the other two workflows use.
+- **AR-1 / S8:** make `check-sql-sources.test.mjs`'s repository test honour `FITLOG_BASE_REF` in Actions (the low finding above).
+- **PL-2 or a CI follow-up:**
+  - a non-required scheduled workflow that runs the online `expo install --check` and reports drift (needs a `workflow-guard.mjs` inventory change);
+  - consider `supabase start -x …` for the backend job.
+- **Dependency owner:** follow up the pre-existing `pnpm audit` advisories, especially `decode-uri-component` through `expo-router` → `query-string`, which ships in the app bundle.
 
 ## Requests for other lanes' files
+- `apps/mobile/package.json` and `pnpm-lock.yaml` (mobile lane) were changed here **at the coordinator's direction**: seven Expo patch bumps, and `@expo/metro-runtime ~57.0.19` as a new direct dependency, because `expo-router` 57.0.32 needs it as a peer and pnpm had kept 57.0.17.
 
-- **Tracker decision log (shared):** record decisions 1 to 18 below, as Codex's under AUTH-01.
-- **Root `package.json` (shared), optional:** `node --test scripts/ci/*.test.mjs` in a local gate, as a joint QA-9 change.
-- **`scripts/backend/check-sql-sources.test.mjs` (AR-1/S8), optional:** pass `CI` and `FITLOG_BASE_REF` to test 18's child.
-
-## Decisions (Codex, under the AUTH-01 delegation; for the tracker log)
-
-1. A separate `backend-ci.yml`, so QA-9's pin of `mobile-ci.yml` stays intact.
-2. AR-1 L1 is fixed by `local-main` in the workflow, not by editing another lane's test.
-3. Required checks: `check`, `backend` and `ci-guard`.
-4. H1: a separate required `ci-guard` workflow and a guard over all three workflows and the folder, run by `backend` and `ci-guard`.
-5. No workflow file other than the three; a new one needs a reviewed guard change.
-6. Concurrency: each push has its own `run_id` group; superseded pull-request runs are cancelled.
-7. Branch protection means integration through pull requests. Box 1's proof is the post-merge push run.
-8. No bypass is mandatory. A wanted bypass leaves boxes 2 and 3 unmet.
-9. M2 / QA-9 R6: no enforced second-person review while there is one maintainer. This is a delegated decision, not an owner review. Add CODEOWNERS and required review once a second maintainer exists.
-10. `db lint` is a gate. `supabase start`'s stdout is discarded.
-11. `FITLOG_CONTRACT_BASELINE` stays in the backend job, for parity only.
-12. **(0705, amended 0905)** F1 by the preferred route: `mobile-ci.yml`'s steps up to and including `pnpm check` are pinned exactly in PL-1's guard. Further unconditional steps are allowed only after it. The guard's scope is stated as workflow files only (F2). *Corrected:* the 0705 text said action SHAs were held through the other two workflows; they weren't (review 0905 M1). See decision 13.
-13. **(0905 M1)** Each action is pinned in the guard as a full `owner/repo@sha` (`ACTION`), and all three workflows are compared with it, from the parsed step. A pin bump needs a guard change in the same diff.
-14. **(0905 L1)** `check` runs on `ubuntu-latest` with a timeout from 1 to 15 minutes, held by the guard rather than routed to QA-9.
-15. **(1005 M1, corrected 1102 L3, scoped by decision 17)** The reader refuses any value YAML could carry onto later lines:
-    - a quote, `[` or `{` must close on its own line, with at most a comment after it;
-    - flow values are one level only;
-    - a value or line that **starts** with an anchor, alias or tag is refused. Inside a closed one-line flow they are kept as text.
-
-    This is checked where values are parsed and on every meaningful line outside a block scalar's body, so the keys compared as text, or not read at all, are covered too.
-16. **(1102 M1)** Any comment line holding `${{` is refused, in all three workflows, in a block or not.
-17. **(New, PL1-D1 / 1102 L2)** A block scalar's body is script or text, so the line scan skips only its value check there:
-    - the body starts after a `key: |` or `key: >` line read outside a body;
-    - it ends at the first nonblank line, comment lines included, indented no deeper than that key's column, which is taken after any `- `, `? ` or `: `;
-    - no header is looked for inside a body;
-    - every other line rule still reads body lines.
-18. **(New, PL1-D2 / 1102 L4)** A refused key line is named as either a plain key with a value the guard does not read, or not a plain key. The test is `entry`'s own `PLAIN_KEY`, and tests anchor fixtures on text the guard pins, not on QA-9's free text (L-1).
+## Decisions forced (for the tracker decision log)
+1. **The Expo dependency check stays blocking, but deterministic.** CI runs `EXPO_OFFLINE=1 … expo install --check`, which judges against the locked `expo`'s `bundledNativeModules.json`. Online, every Expo patch (about weekly in Nov 2026) turned `main` red with no change in the repository. A ci-guard test pins the flag. SDK patch bumps are now deliberate: run `expo install --fix`, and the check then holds the result.
+2. **Online drift reporting** is deferred to a non-required scheduled workflow. It needs a guard inventory change, so it is a follow-up, not PL-1.
+3. **The `pnpm/action-setup` pin** moved from `f520ece`, which no branch or tag reaches and which GitHub may garbage-collect, to `0977fd9`, the v6.0.10 tag commit. The trees are byte-identical; I diffed both codeload tarballs.
+4. **Owner decision needed before box 3.** With protection on and no bypass, `main` moves only through pull requests. The current flow (the integrator fast-forwards locally, the coordinator pushes) stops working. Every integration then needs a pull request, which means the owner's web UI or an authenticated `gh`.
 
 ## Traps hit
-
-- The first focused RED output was truncated in the middle and hid test 34's detail. It was re-run alone, still before any code change, and not truncated.
-- Two layout-only test edits came after the single full run. Only `node --check` and the two edited tests were re-run, and this is disclosed rather than re-running the whole suite.
-- A template literal can't hold `${{` without escaping. Test 34's comment-expression fixture uses `\${{`, and the other fixed text uses single-quoted strings.
-- New tests were appended at the end of `ci-guard.test.mjs`, so tests 22 to 33 keep the numbers the records cite. `workflow-guard.test.mjs` is now 36 to 42.
+- **Coordinator, please act: an accidental write to the shared stack.**
+  - The scratchpad directory is shared between sessions.
+  - The `tdd-guide` sub-agent ran another session's `probe.mjs` left there (from `agent-a21461ee9952b619e`). It created **one confirmed auth user on the shared 55321 stack**: id `622b8d50-994a-4b59-bb17-84598bae155b`, email `probe-<uuid>@example.invalid`.
+  - Its other two calls failed with `provider_disabled`.
+  - I did not delete the user, since that would be another write to the shared stack. The owner or the coordinator should decide whether to remove it.
+- **pnpm kept the auto-installed `@expo/metro-runtime` at 57.0.17** after the bumps, leaving an unmet peer. `--frozen-lockfile --strict-peer-dependencies` does not catch this, because it skips resolution. `--resolution-only --strict-peer-dependencies` does.
+- **The worktree sandbox refuses shell commands that mention `.github` together with git.** Edit the workflows with the editor tool, or through a script file.
+- **`main` moved** to `f273746` (one docs commit) during the attempt. The branch is based on `5255e35`; the integrator rebases.

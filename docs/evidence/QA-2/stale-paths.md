@@ -1,26 +1,27 @@
 # QA-2 box 1 — stale paths, commands and documents: the search and every hit
 
-**Date:** 2 December 2026 · **Attempt:** 2 · **Branch:** `plan/qa-2-docs-reconcile` (`main` `5255e35`
-plus attempt 1's three commits and attempt 2's fixes).
+**Date:** 2 December 2026, re-run 3 December after the integrator's rebase · **Attempt:** 2 ·
+**Branch:** `plan/qa-2-docs-reconcile`, rebased by the integrator onto `main` `2422e52` (tip `9f40dc1`)
+plus the post-rebase pass below.
 **Attempt 1's record** (its searches S1–S10 and sections §1–§21, which the other attempt-1 files in
 this folder cite) is kept unchanged as [stale-paths-attempt-1.md](stale-paths-attempt-1.md). This
 file replaces it as the current, self-contained record.
 
 ## 1. What was searched, and how
 
-**Every tracked text file in the repository** (`git ls-files` at this branch's last commit, 563 files; lockfile and binary
+**Every tracked text file in the repository** (`git ls-files` at this branch's last commit, 916 files; lockfile and binary
 media skipped), not only the card's named files. The search is a script, so the verifier can re-run
 it from the repo root:
 
 ```bash
 git ls-files > /tmp/qa2-files.txt
-node docs/evidence/QA-2/tools/stale-search.mjs . /tmp/qa2-files.txt --max 90           # hits per file
-node docs/evidence/QA-2/tools/stale-search.mjs . /tmp/qa2-files.txt --lines --max 90   # every hit line
+node docs/evidence/QA-2/tools/stale-search.mjs . /tmp/qa2-files.txt --max 98           # hits per file
+node docs/evidence/QA-2/tools/stale-search.mjs . /tmp/qa2-files.txt --lines --max 98   # every hit line
 node docs/evidence/QA-2/tools/selftest.mjs                                             # the tools can fail
 ```
 
-Result on this branch: `90 hit line(s) in 29 file(s)`, every one dispositioned in section 2. With
-`--max 90` a re-run exits 1 as soon as a new reference appears. The 90 here and the 87 in
+Result on this branch: `98 hit line(s) in 34 file(s)`, every one dispositioned in section 2. With
+`--max 98` a re-run exits 1 as soon as a new reference appears. The 98 here and the 86 in
 section 4 measure **this branch's tree**. Once QA-2 is integrated, its handoff is appended to the
 tracker's handoff log and quotes these terms, and later goals add dated records too; those hits fall
 under the docs/README *Dated records* rule, so a later re-run should raise `--max` after checking
@@ -30,6 +31,25 @@ per pattern in a throw-away folder and checks each is reported, that current nam
 tools fail past --max`. **Mutation check:** with S13's `.venv` alternative removed (the bug the
 review found in the first version, where `\b\.venv` could never match), the self-test fails with
 `AssertionError [ERR_ASSERTION]: S13 reports its planted line "source .venv/bin/activate"`.
+
+**Post-rebase pass (3 December).** After the rebase onto `2422e52` the recorded search found 119
+hits in 44 files, against `--max 90`. The 29 new hits, and what was done:
+- **Fixed in place (8):** the historical `v2/develop` push trigger in all three workflows
+  (`.github/workflows/{backend-ci,ci-guard,mobile-ci}.yml:6`) is now `branches: [main]`, and so is
+  the reviewed text the PL-1 guard requires (`scripts/ci/workflow-guard.mjs:50`) and its tests
+  (`scripts/ci/ci-guard.test.mjs:85`, `scripts/ci/workflow-guard.test.mjs:245, :252, :333-334`).
+  Authorised by the coordinator for this pass. `node --test scripts/ci/*.test.mjs`: `# tests 43 /
+  # pass 43 / # fail 0`; `node scripts/ci/workflow-guard.mjs`: `CI workflows as reviewed: …`, exit 0.
+  **Mutation check:** with `mobile-ci.yml` put back to `[main, v2/develop]`, the guard fails with
+  `.github/workflows/mobile-ci.yml on: must be exactly ["on:","  pull_request:","  push:","    branches: [main]"]`.
+- **False positives removed from the patterns (13):** S12 matched `I16..4` in the x264 encoder
+  statistics of `artifacts/marketing/demos/0{1,2,3}-*.log:43-45` (9 lines), and S20 matched the
+  existing `dry-run-scripts/dryrun-*.sh` links in `docs/evidence/PL-1/attempt-2/local-dry-run.md:25,
+  :39, :57, :74` (4 lines). S12 now ignores an id followed by `..`, and S20 needs `scripts/` at the
+  start of a path. The self-test asserts both lines are not reported; with S12's `(?!\.\.)` removed it
+  fails with `AssertionError [ERR_ASSERTION]: current names are not reported`.
+- **Labelled or accurate (8):** in section 2's table (the PL-1 evidence and handoff, the figma
+  archive README, the `backend-ci.test.mjs` fixture).
 
 | # | Pattern (case-insensitive where marked) | Looks for |
 |---|---|---|
@@ -66,7 +86,6 @@ excluded. Every other hit, after this branch's fixes:
 |---|---|---|
 | `.claude/agents/plan-orchestrator.md:41` | S15 | **Accurate.** Says `next` needs a dispatch branch that does not exist yet and never to run it (attempt 1 fix, kept) |
 | `.claude/skills/run-plan/SKILL.md:65` | S15 | **Accurate.** "shown for illustration only … never run it" (attempt 1 fix, kept) |
-| `.github/workflows/mobile-ci.yml:6` | S14 | **Labelled historical** by docs/23 §6 (`v2/develop` is historical). The trigger is inert. The file is S1's (docs/23 §5), so the removal is a request to PL-1, not edited here |
 | `.gitignore:1, :5, :18` | S8, S13 | **Labelled historical** in the file: a comment now says the Python entries are v1 leftovers kept so old checkouts stay ignored |
 | `.gitignore:27, :29` | S1 | **Labelled historical** in the file: `services/api/var/` is the removed v1 upload folder, kept so a leftover is never committed |
 | `docs/09-PROJECT-TRACKER.md:122, :226` | S14 | **Historical.** Inside the OW-1 handoff in the handoff log, which the tracker labels as dated records (`:96-104`) |
@@ -86,8 +105,11 @@ excluded. Every other hit, after this branch's fixes:
 | `docs/plan/ORCHESTRATOR.md:94, :111, :142, :172, :409` | S15 | **Accurate as design.** The banner at `:3-6` says O2–O5 are not implemented; `next` is the O2 design |
 | `docs/plan/activity.json:28, :88`, `docs/plan/status.json:56` | S14, S6 | **Labelled historical** by docs/README *Dated records* (`note` fields) |
 | `docs/plan/owner-packs/OW-1.md:57-59, :168` | S17 | **Labelled historical.** Inside *Historical decision pack — 10 October 2026* (`:14-17`, `<details>` `:19-176`) |
-| `docs/plan/owner-packs/OW-2.md:73-247` (32 hits) | S11, S17 | **Labelled historical.** Inside *Historical pack and owner response* (`:25-29`, `<details>` `:31-249`) |
-| `docs/plan/runs/AR-1/phase1-dispositions.md:181`, `docs/plan/runs/AR-1/phase2A-corrections.md:247`, `docs/plan/runs/OW-1/handoff.md:1, :105` | S11, S14 | **Labelled historical** by docs/README *Dated records*: `docs/plan/runs/` |
+| `docs/plan/owner-packs/OW-2.md:73-247` (30 hit lines) | S11, S17 | **Labelled historical.** Inside *Historical pack and owner response* (`:25-29`, `<details>` `:31-249`) |
+| `docs/plan/runs/AR-1/phase1-dispositions.md:181`, `docs/plan/runs/AR-1/phase2A-corrections.md:247`, `docs/plan/runs/OW-1/handoff.md:1, :105`, `docs/plan/runs/PL-1/handoff.md:13` | S11, S14 | **Labelled historical** by docs/README *Dated records*: `docs/plan/runs/`. PL-1's line describes the triggers as they were when it was written; they are `[main]` since this pass |
+| `docs/evidence/PL-1/final-2026-10-27T0535Z.md:62`, `docs/evidence/PL-1/hosted-proof-procedure.md:21`, `docs/evidence/PL-1/review-1005-corrections.md:41, :48` | S14 | **Labelled historical** by docs/README *Dated records*: `docs/evidence/`. Each describes the trigger as it was then; the live text is the three workflows and `workflow-guard.mjs:50` |
+| `docs/figma-archive/README.md:23` | S17 | **Accurate.** "The *Logbook* file and the Kinetic Performance work (docs/21, docs/15) are superseded, so they were not exported" |
+| `scripts/ci/backend-ci.test.mjs:287, :288, :294` | S16 | **Accurate.** `apps/web/node_modules` is a synthetic path inside the test's own temporary repo, used to prove that a tracked symlinked `node_modules` is refused; it names no real folder |
 
 No hit at all, anywhere outside QA-2's records: S2, S3 `jest.config.js`, S4 `docs/1[0-9]-` and its
 siblings, S9 `pydantic`, S10 `FastAPI`, S12 the old invariant ids, S13 (beyond `.gitignore`), S18
@@ -126,11 +148,11 @@ works, not correct a stale command, so it is listed in the handoff for the orche
 
 ## 4. Path check: every path the current documents name
 
-Command: `node docs/evidence/QA-2/tools/path-check.mjs . <the files below> --max 87`.
+Command: `node docs/evidence/QA-2/tools/path-check.mjs . <the files below> --max 86`.
 Files checked: `README.md`; `docs/README.md`, `09`, `22`, `23`, `RESET-BASELINE`, `THEMING`;
 architecture 001, 002 and 003; `implementation/PROGRESS.md`; `plan/README`, `SESSION-PROMPT`,
 `INBOX`, `ORCHESTRATOR`, `GOALS`, `ACCEPTANCE`; every `.claude/agents/*.md`; the four plan skills.
-Result: `checked 719 path tokens and links in 31 files; unresolved 87` (re-run with `--max 87` to fail on
+Result: `checked 719 path tokens and links in 31 files; unresolved 86` (re-run with `--max 86` to fail on
 a new one). Every unresolved one is in one of these classes:
 
 | Class | Examples | Disposition |

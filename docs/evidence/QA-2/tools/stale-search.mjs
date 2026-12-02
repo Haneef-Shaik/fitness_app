@@ -20,7 +20,8 @@ export const PATTERNS = {
   S9_pydantic: /pydantic/i,
   S10_FastAPI: /fastapi/i,
   S11_Sentry: /sentry/i,
-  S12_old_invariant_ids: /\(I([1-9]|1[0-9]|2[0-9])\)|\bI(1[0-9]|2[0-9])\b/,
+  // `I16..4` in ffmpeg/x264 encoder logs is a macroblock statistic, not an invariant id.
+  S12_old_invariant_ids: /\(I([1-9]|1[0-9]|2[0-9])\)|\bI(1[0-9]|2[0-9])\b(?!\.\.)/,
   S13_python_tooling: /\b(uvicorn|requirements[\w-]*\.txt|pyproject\.toml|poetry|sqlalchemy|celery|ruff|mypy)\b|(^|[^\w])\.venv\b|\bpython3? -m\b|\bpip install\b/i,
   S14_v2_develop: /v2\/develop/,
   S15_status_next: /status\.mjs next/,
@@ -28,7 +29,7 @@ export const PATTERNS = {
   S17_docs_numbered_short: /docs\/(0[0-8]|1[0-9]|2[01])\b/,
   S18_numbered_doc_file: /(^|[^\w])(0[0-8]|1[0-9]|2[01])-[A-Z][A-Z-]+(\.md)?/,
   S19_v1_build_tools: /\b(docker[- ]compose|make (dev|test|up|migrate)|detox)\b|\bMakefile\b/i,
-  S20_v1_docs_and_scripts: /docs\/(TODO|data-sources|nfr-evidence|a11y-audit|PRD-GYMS|SYSTEM-ARCHITECTURE)\.md|docs\/(design|wireframes|prompts|preview|store|measurements)\/|scripts\/[\w-]+\.(sh|py)\b|scripts\/talkback\//,
+  S20_v1_docs_and_scripts: /docs\/(TODO|data-sources|nfr-evidence|a11y-audit|PRD-GYMS|SYSTEM-ARCHITECTURE)\.md|docs\/(design|wireframes|prompts|preview|store|measurements)\/|(?<![\w-])scripts\/[\w-]+\.(sh|py)\b|(?<![\w-])scripts\/talkback\//,
 };
 
 const SKIP_OWN = /^(docs\/evidence\/QA-2\/|docs\/plan\/runs\/QA-2\/)/;

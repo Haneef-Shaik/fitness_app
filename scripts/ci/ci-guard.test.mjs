@@ -82,7 +82,7 @@ const MOBILE_ACTIONS = [
   [3, 'actions/setup-node', '949feb2413d6458794dcd2491c4babbbce0c15c1'],
   [4, 'pnpm/action-setup', '0977fd99725f1db4007ccb2928dbb4e90d06cc86'],
 ];
-const ON = 'on:\n  pull_request:\n  push:\n    branches: [main, v2/develop]\n';
+const ON = 'on:\n  pull_request:\n  push:\n    branches: [main]\n';
 const SHELL_DEFAULT = 'defaults:\n  run:\n    shell: true {0}\npermissions:\n';
 const PATHS = '  pull_request:\n    paths: [docs/**]\n';
 const io = () => {

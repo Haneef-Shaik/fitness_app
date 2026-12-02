@@ -242,14 +242,14 @@ test('each way to skip a step, ignore a failure, move the base or unpin an actio
     ],
     [
       'pushes filtered by branches-ignore',
-      mutate(workflow, '    branches: [main, v2/develop]', '    branches-ignore: [wip/**]'),
+      mutate(workflow, '    branches: [main]', '    branches-ignore: [wip/**]'),
       /on: must be exactly/,
     ],
     [
       'a manual-only trigger',
       mutate(
         workflow,
-        'on:\n  pull_request:\n  push:\n    branches: [main, v2/develop]\n',
+        'on:\n  pull_request:\n  push:\n    branches: [main]\n',
         'on:\n  workflow_dispatch:\n',
       ),
       /on: must be exactly/,
@@ -330,8 +330,8 @@ test("the backend base agrees with mobile-ci.yml's, and its triggers are the one
     /mobile-ci\.yml sets FITLOG_CONTRACT_BASELINE to "\$\{\{ github\.sha \}\}", not the reviewed event base/,
   );
   assert.match(
-    problems(mutate(workflow, '    branches: [main, v2/develop]', '    branches: ["**"]')),
-    /backend-ci\.yml on: must be exactly \["on:","  pull_request:","  push:","    branches: \[main, v2\/develop\]"\]/,
+    problems(mutate(workflow, '    branches: [main]', '    branches: ["**"]')),
+    /backend-ci\.yml on: must be exactly \["on:","  pull_request:","  push:","    branches: \[main\]"\]/,
   );
   assert.match(problems(workflow, null), /mobile-ci\.yml sets FITLOG_CONTRACT_BASELINE to unset/);
   assert.deepEqual(backendWorkflowProblems(null, mobile), [

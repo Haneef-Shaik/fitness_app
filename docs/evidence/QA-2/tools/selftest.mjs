@@ -48,7 +48,11 @@ try {
     const hit = hits.find(h => h.line === lines.indexOf(text) + 1);
     assert.ok(hit && hit.ids.includes(id), `${id} reports its planted line "${text}"`);
   }
-  const clean = "pnpm check and pnpm backend:test on main; apps/mobile/jest.config.cjs";
+  const clean = [
+    "pnpm check and pnpm backend:test on main; apps/mobile/jest.config.cjs",
+    "[libx264 @ 0x13b104f00] mb I  I16..4: 55.1% 31.9% 12.9%",
+    "[setup](dry-run-scripts/dryrun-setup.sh) sets up the clone",
+  ].join("\n");
   writeFileSync(join(repo, "docs", "clean.md"), clean + "\n");
   assert.equal(search(repo, ["docs/clean.md"]).length, 0, "current names are not reported");
 

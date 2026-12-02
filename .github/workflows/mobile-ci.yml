@@ -3,7 +3,7 @@ name: Mobile foundation
 on:
   pull_request:
   push:
-    branches: [main, v2/develop]
+    branches: [main]
 
 permissions:
   contents: read

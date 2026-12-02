@@ -12,7 +12,7 @@ Attempt 1's long handoff (Codex-supervised phases 1–14) is in git history:
 
 | Box | Met | Evidence |
 |-----|-----|----------|
-| `docs/evidence/QA-2/stale-paths.md` records the search (`services/api`, `uv run`, `jest.config.js`, `docs/1[0-9]-`, `Maestro`, `config.py` …) and every hit is fixed or labelled historical | yes | [stale-paths.md](../../../evidence/QA-2/stale-paths.md) §1–§2: 20 patterns (the six named, plus `alembic`, `pytest`, `pydantic`, FastAPI, Sentry, old invariant ids, Python tooling, `v2/develop`, `status.mjs next`, v1 folders, short and bare removed-doc names, docker/make/detox, the v1 docs and scripts) over all 563 tracked files. `node docs/evidence/QA-2/tools/stale-search.mjs . <git ls-files> --max 90` → `90 hit line(s) in 29 file(s)`, exit 0; each hit has a row (fixed, accurate, or labelled historical, with the label's location). §4: `path-check.mjs … --max 87` → `checked 719 path tokens and links in 31 files; unresolved 87`, every one classed. `node docs/evidence/QA-2/tools/selftest.mjs` → `selftest passed: 20 patterns each report their planted line; both tools fail past --max` |
+| `docs/evidence/QA-2/stale-paths.md` records the search (`services/api`, `uv run`, `jest.config.js`, `docs/1[0-9]-`, `Maestro`, `config.py` …) and every hit is fixed or labelled historical | yes | [stale-paths.md](../../../evidence/QA-2/stale-paths.md) §1–§2: 20 patterns (the six named, plus `alembic`, `pytest`, `pydantic`, FastAPI, Sentry, old invariant ids, Python tooling, `v2/develop`, `status.mjs next`, v1 folders, short and bare removed-doc names, docker/make/detox, the v1 docs and scripts) over all 916 tracked files after the integrator's rebase onto `main` `2422e52`. `node docs/evidence/QA-2/tools/stale-search.mjs . <git ls-files> --max 98` → `98 hit line(s) in 34 file(s)`, exit 0; each hit has a row (fixed, accurate, or labelled historical, with the label's location). §4: `path-check.mjs … --max 86` → `checked 719 path tokens and links in 31 files; unresolved 86`, every one classed. The post-rebase pass (§1) fixed the CI `v2/develop` trigger in place and removed two false-positive pattern matches. `node docs/evidence/QA-2/tools/selftest.mjs` → `selftest passed: 20 patterns each report their planted line; both tools fail past --max` |
 | The tracker states that the board owns goal status and [ACCEPTANCE.md](../../ACCEPTANCE.md) owns acceptance results | yes | `docs/09-PROJECT-TRACKER.md:10` "Goal status · **Owned by the plan board** … This tracker does not hold goal status"; `:11` "Acceptance results · **Owned by plan/ACCEPTANCE.md** … This tracker does not hold acceptance results"; prose `:17-19`. Also `docs/README.md` table |
 | Every command in docs/23 §7 and in the skills runs on `main` as written | yes | [commands-2026-12-02.md](../../../evidence/QA-2/commands-2026-12-02.md): every command in docs/23 §7, the four plan skills and the plan agents, with its result line. Read-only ones ran for real; `status.mjs set` forms ran against a throw-away copy of `scripts/plan` + `docs/plan` (real status files hashed unchanged); integrate-goal's `rebase`, `merge --ff-only`, `set done`, `add`/`commit`, `worktree remove`, `branch -d` and `rebase --abort` ran in a disposable clone whose `main` was the live `f273746`. Not run: `git push` (forbidden, and the skill itself says not to without `config.json`) and `status.mjs next` (the skills say never to run it while the dispatch lacks it, `status.mjs:103-109`). One skill line's explanation was wrong (integrate-goal step 7's `branch -d` refusal); fixed, and its new read-only checks were run |
 
@@ -26,9 +26,10 @@ Attempt 1's long handoff (Codex-supervised phases 1–14) is in git history:
 
 | Gate | Command | Result |
 |------|---------|--------|
-| Standard check | `pnpm check` | exit 0: domain `# pass 37`, mobile `Tests: 176 passed, 176 total` (13 suites), planner `# pass 22`, `plan.json and board.html match GOALS.md` |
+| Standard check (re-run 3 Dec, after the post-rebase pass) | `pnpm check` | exit 0: domain `# pass 37`, mobile `Tests: 176 passed, 176 total` (13 suites), planner `# pass 22`, `plan.json and board.html match GOALS.md` |
 | Backend (not required: no backend path changed; run for box 3) | `pnpm backend:test` | exit 0: `# pass 39 / # fail 0`, `SQL sources verified: 15 migrations (15 unchanged since main@5255e355cd6e, 0 new) …`, member, gym, freeze-projection, freeze and contract suites passed, `training.v1 SQL check passed …` (shared stack 55321, read-only as designed) |
 | Native export (not required; run for box 3) | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0: `iOS Bundled … (1546 modules)`, `Android Bundled … (1693 modules)`, `Exported: .expo/export-native` |
+| CI guard tests (PL-1's files, edited in the post-rebase pass) | `node --test scripts/ci/*.test.mjs`; `node scripts/ci/workflow-guard.mjs` | `# tests 43 / # pass 43 / # fail 0`; `CI workflows as reviewed: backend-ci.yml (job backend), ci-guard.yml (job ci-guard) and mobile-ci.yml (job check) …`, exit 0 |
 | Plan check | `node scripts/plan/build.mjs --check` | exit 0 (GOALS.md and ACCEPTANCE.md unchanged) |
 | Rebased onto live `main` | in the disposable clone: `git -C <wt> rebase main` onto `f273746`, then `pnpm install --frozen-lockfile && pnpm check` | `Successfully rebased …`; check exit 0, same counts |
 
@@ -91,14 +92,17 @@ Nothing in the card's scope.
 
 - **DS-1** (`docs/plan/GOALS.md:419`): *Existing work* says `scripts/generate-palette.ts`; the file
   is `apps/mobile/scripts/generate-palette.ts`.
-- **PL-1** (`.github/workflows/mobile-ci.yml:6`): drop the historical `v2/develop` push trigger.
+- **PL-1**: its evidence and handoff (`docs/evidence/PL-1/hosted-proof-procedure.md:21` and others)
+  describe the triggers as `[main, v2/develop]`; they are `[main]` since QA-2's post-rebase pass.
+  The files are dated records, so they were labelled, not edited.
 - **Orchestrator**: attempt 1's integrate-goal precondition-4 proposal (tolerated untracked paths,
   ignored-file collisions at `merge --ff-only`, a `MAIN_BEFORE` re-check before the fast-forward)
   is in `docs/evidence/QA-2/stale-paths-attempt-1.md` §20–§21 if it is wanted.
 
 ## Requests for other lanes' files
 
-- S1: the CI trigger above.
+- S1: none left. The coordinator authorised QA-2 to change the `v2/develop` trigger in S1's three
+  workflows, `scripts/ci/workflow-guard.mjs` and two test files; done, with the 43 CI tests green.
 - Plan owner: the DS-1 path above; after QA-2 is Done and P3/P3b pass on `main`, delete
   SESSION-PROMPT's *Privacy override* section.
 
@@ -119,6 +123,11 @@ Nothing in the card's scope.
   `:1` and `:27` carry the same, smaller risk if another goal edits those lines.
 - `main` moved from `5255e35` to `f273746` during this attempt; the rebase onto `f273746` was clean
   in the disposable clone.
+- **Post-rebase pass (3 December).** The integrator rebased this branch onto `main` `2422e52`
+  (tip `9f40dc1`) and refused because the recorded search found 119 hits against `--max 90`. This
+  pass works on `9f40dc1` without another rebase: 8 hits fixed in place (the `v2/develop` trigger),
+  13 false positives removed from the patterns (x264 `I16..4` logs, existing `dry-run-scripts/` links),
+  8 labelled or accurate. New maxima: `--max 98` (search) and `--max 86` (path check).
 
 ## Traps hit
 

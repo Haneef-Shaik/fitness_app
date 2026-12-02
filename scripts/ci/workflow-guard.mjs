@@ -47,7 +47,7 @@ export const MAX_MINUTES = 60;
 export const EVENT_BASE =
   "${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'push' && github.event.before || '' }}";
 /** Every required check runs on the same events and branches, with no path filter. */
-const ON = ['on:', '  pull_request:', '  push:', '    branches: [main, v2/develop]'];
+const ON = ['on:', '  pull_request:', '  push:', '    branches: [main]'];
 const PERMISSIONS = ['  contents: read'];
 /**
  * Superseded pull request runs are cancelled. Each push has its own group (its run ID), so no queued push run

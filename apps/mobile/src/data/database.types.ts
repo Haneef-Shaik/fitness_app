@@ -25,6 +25,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"consent_events": {
+                  Row: {
+                    "decision": string,"id": string,"owner_id": string,"purpose": string,"recorded_at": string,"source": string,"version": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "decision": string,"id"?: string,"owner_id": string,"purpose": string,"recorded_at"?: string,"source": string,"version": string
+                  }
+                  Update: {
+                    "decision"?: string,"id"?: string,"owner_id"?: string,"purpose"?: string,"recorded_at"?: string,"source"?: string,"version"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "consent_events_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"exercises": {
                   Row: {
                     "aliases": (string)[],"archived": boolean,"created_at": string,"equipment": string,"id": string,"instructions": string,"load_basis": string,"logging_type": string,"multiplier": number,"name": string,"owner_id": string | null,"primary_muscles": (string)[],"secondary_muscles": (string)[],"source": string,"version": number
@@ -547,6 +567,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notice_versions": {
+                  Row: {
+                    "notice": string,"published_at": string,"version": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "notice": string,"published_at"?: string,"version": string
+                  }
+                  Update: {
+                    "notice"?: string,"published_at"?: string,"version"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"nutrition_targets": {
                   Row: {
                     "carbs": number | null,"effective_date": string,"fat": number | null,"fibre": number | null,"id": string,"kcal": number | null,"owner_id": string,"protein": number | null
@@ -589,14 +623,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "accepted_at": string,"created_at": string,"date_of_birth": string,"display_name": string,"id": string,"length_unit": string,"locale": string,"onboarding_complete": boolean,"privacy_version": string,"status": string,"terms_version": string,"timezone": string,"updated_at": string,"weekly_goal": number,"weight_unit": string
+                    "accepted_at": string,"created_at": string,"date_of_birth": string,"display_name": string,"id": string,"length_unit": string,"locale": string,"onboarding_complete": boolean,"preferences": NonNullable<Json>,"privacy_version": string,"setup_answers": NonNullable<Json>,"setup_step": string,"status": string,"terms_version": string,"timezone": string,"updated_at": string,"weekly_goal": number,"weight_unit": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string,"created_at"?: string,"date_of_birth": string,"display_name": string,"id": string,"length_unit"?: string,"locale"?: string,"onboarding_complete"?: boolean,"privacy_version": string,"status"?: string,"terms_version": string,"timezone"?: string,"updated_at"?: string,"weekly_goal"?: number,"weight_unit"?: string
+                    "accepted_at"?: string,"created_at"?: string,"date_of_birth": string,"display_name": string,"id": string,"length_unit"?: string,"locale"?: string,"onboarding_complete"?: boolean,"preferences"?: NonNullable<Json>,"privacy_version": string,"setup_answers"?: NonNullable<Json>,"setup_step"?: string,"status"?: string,"terms_version": string,"timezone"?: string,"updated_at"?: string,"weekly_goal"?: number,"weight_unit"?: string
                   }
                   Update: {
-                    "accepted_at"?: string,"created_at"?: string,"date_of_birth"?: string,"display_name"?: string,"id"?: string,"length_unit"?: string,"locale"?: string,"onboarding_complete"?: boolean,"privacy_version"?: string,"status"?: string,"terms_version"?: string,"timezone"?: string,"updated_at"?: string,"weekly_goal"?: number,"weight_unit"?: string
+                    "accepted_at"?: string,"created_at"?: string,"date_of_birth"?: string,"display_name"?: string,"id"?: string,"length_unit"?: string,"locale"?: string,"onboarding_complete"?: boolean,"preferences"?: NonNullable<Json>,"privacy_version"?: string,"setup_answers"?: NonNullable<Json>,"setup_step"?: string,"status"?: string,"terms_version"?: string,"timezone"?: string,"updated_at"?: string,"weekly_goal"?: number,"weight_unit"?: string
                   }
                   Relationships: [
                     
@@ -734,6 +768,9 @@ isOneToOne: false
             "apply_operation_v1":
 { Args: { "p_operation": Json }; Returns: Json
                            },
+"begin_identity_link_v1":
+{ Args: { "p_provider": string }; Returns: string
+                           },
 "complete_onboarding":
 { Args: { "p_dob": string,"p_locale": string,"p_name": string,"p_privacy": string,"p_terms": string,"p_timezone": string }; Returns: {
               "accepted_at": string,
@@ -744,7 +781,37 @@ isOneToOne: false
 "length_unit": string,
 "locale": string,
 "onboarding_complete": boolean,
+"preferences": NonNullable<Json>,
 "privacy_version": string,
+"setup_answers": NonNullable<Json>,
+"setup_step": string,
+"status": string,
+"terms_version": string,
+"timezone": string,
+"updated_at": string,
+"weekly_goal": number,
+"weight_unit": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "profiles"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"complete_onboarding_v1":
+{ Args: { "p_dob": string,"p_locale": string,"p_name": string,"p_privacy": string,"p_terms": string,"p_timezone": string }; Returns: {
+              "accepted_at": string,
+"created_at": string,
+"date_of_birth": string,
+"display_name": string,
+"id": string,
+"length_unit": string,
+"locale": string,
+"onboarding_complete": boolean,
+"preferences": NonNullable<Json>,
+"privacy_version": string,
+"setup_answers": NonNullable<Json>,
+"setup_step": string,
 "status": string,
 "terms_version": string,
 "timezone": string,
@@ -773,12 +840,74 @@ isOneToOne: false
 "gym_dashboard_v1":
 { Args: { "p_gym": string }; Returns: Json
                            },
+"my_sessions_v1":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"current": boolean,"id": string,"refreshed_at": string,"user_agent": string
+            }[]
+                           },
 "refresh_schedules_v1":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"revoke_session_v1":
+{ Args: { "p_session": string }; Returns: boolean
+                           },
+"save_setup_step_v1":
+{ Args: { "p_answers": Json,"p_step": string }; Returns: {
+              "accepted_at": string,
+"created_at": string,
+"date_of_birth": string,
+"display_name": string,
+"id": string,
+"length_unit": string,
+"locale": string,
+"onboarding_complete": boolean,
+"preferences": NonNullable<Json>,
+"privacy_version": string,
+"setup_answers": NonNullable<Json>,
+"setup_step": string,
+"status": string,
+"terms_version": string,
+"timezone": string,
+"updated_at": string,
+"weekly_goal": number,
+"weight_unit": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "profiles"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "schedule_programme_v1":
 { Args: { "p_effective": string,"p_id": string,"p_timezone": string,"p_version": number }; Returns: undefined
-                           }
+                           },
+"update_preferences_v1":
+{ Args: { "p": Json }; Returns: {
+              "accepted_at": string,
+"created_at": string,
+"date_of_birth": string,
+"display_name": string,
+"id": string,
+"length_unit": string,
+"locale": string,
+"onboarding_complete": boolean,
+"preferences": NonNullable<Json>,
+"privacy_version": string,
+"setup_answers": NonNullable<Json>,
+"setup_step": string,
+"status": string,
+"terms_version": string,
+"timezone": string,
+"updated_at": string,
+"weekly_goal": number,
+"weight_unit": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "profiles"
+        isOneToOne: true
+        isSetofReturn: false
+      } }
           }
           Enums: {
             [_ in never]: never

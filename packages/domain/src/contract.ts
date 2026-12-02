@@ -2,10 +2,12 @@ import { z } from 'zod';
 import * as calculations from './calculations.ts';
 import * as dates from './dates.ts';
 import * as finance from './finance.ts';
+import * as identity from './identity.ts';
 import * as models from './models.ts';
+import * as units from './units.ts';
 
 /** Semver of the published contract (docs/architecture/003 §8). Changing any schema below needs a bump and a new snapshot. */
-export const CONTRACT_VERSION = '0.1.0';
+export const CONTRACT_VERSION = '0.2.0';
 
 export type ContractJson = null | boolean | number | string | ContractJson[] | { [key: string]: ContractJson };
 export interface ContractSnapshot { version: string; schemas: Record<string, ContractJson>; persisted: Record<string, ContractJson> }
@@ -19,7 +21,7 @@ function exportedSchemas(modules: readonly object[]): Schemas {
   if (repeated.length) throw new Error(`Contract schema names must be unique: ${repeated.join(', ')}`);
   return Object.freeze(Object.fromEntries(entries.sort(byKey)));
 }
-export const contractSchemas = exportedSchemas([models, calculations, dates, finance]);
+export const contractSchemas = exportedSchemas([models, calculations, dates, finance, identity, units]);
 /** What Postgres validates in private.contracts: the eight schemas supabase/migrations/20261017164336_validated_contracts.sql:5-13 loads. */
 export const persistedContracts: Schemas = Object.freeze({
   exercise: models.exerciseSchema, food: models.foodSchema, nutrients: models.nutrientsSchema, days: z.array(models.planDaySchema),

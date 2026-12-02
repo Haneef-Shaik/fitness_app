@@ -1,7 +1,8 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { useTheme } from '@/theme';
 import { t } from '@/lib/i18n';
-export default function GymTabs() { const { theme } = useTheme(); return <NativeTabs tintColor={theme.colors.primary} backgroundColor={theme.colors.surfaceContainer}>
+import { nativeTabColors } from '@/ui/native-tab-colors';
+export default function GymTabs() { const { theme } = useTheme(); return <NativeTabs {...nativeTabColors(theme.colors)}>
   <NativeTabs.Trigger name="today"><NativeTabs.Trigger.Label>{t('today')}</NativeTabs.Trigger.Label><NativeTabs.Trigger.Icon sf="house" md="home" /></NativeTabs.Trigger>
   <NativeTabs.Trigger name="members"><NativeTabs.Trigger.Label>{t('members')}</NativeTabs.Trigger.Label><NativeTabs.Trigger.Icon sf="person.2" md="groups" /></NativeTabs.Trigger>
   <NativeTabs.Trigger name="money"><NativeTabs.Trigger.Label>{t('money')}</NativeTabs.Trigger.Label><NativeTabs.Trigger.Icon sf="indianrupeesign" md="currency_rupee" /></NativeTabs.Trigger>

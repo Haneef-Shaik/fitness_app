@@ -8,7 +8,7 @@
   re-checked the RPC inventory; prepared the lint probe on `plan/qa-9-probe-lint` (`54555c3`); ran
   `pnpm check`, CI-mode check, `pnpm backend:test` and the native export. Evidence:
   `docs/evidence/QA-9/attempt-2.md`.
-- Done after that: reviews (no critical or high; fixes in 8cd8ceb) and the handoff. Next: box 3 needs the owner's hosted run (handoff, "Getting the hosted run").
+- Done after that: reviews (no critical or high) and the handoff. Retry: rebased onto main@43d41dc, root-test pin updated for CT-1 (8d677de), gates re-run green. Next: fill the box-3 placeholder (handoff, attempt-2.md §6) with the hosted run URL the coordinator sends.
 - Everything below is the attempt-1 record.
 
 | Field | Value |

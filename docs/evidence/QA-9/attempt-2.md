@@ -109,3 +109,35 @@ still owed: see the handoff for how to get it.
 | `node --test scripts/ci/*.test.mjs` | 43 pass, 0 fail (no workflow file changed) |
 | `pnpm backend:test` | exit 0; `# tests 39`, `# pass 39`; every integration suite passed |
 | `expo export --platform ios --platform android` | exit 0, `Exported: .expo/export-native` |
+
+## 6. Retry: rebased onto `main@43d41dc` (3 December 2026)
+
+Pre-rebase hashes above (`bccb219`, `69f3f18`, `54555c3`) stay reachable on
+`plan/qa-9-ratchet-gates-pre-rebase`. The rebase replayed every QA-9 commit onto `main@43d41dc`
+(CT-1 `d5ee179`, the probe `699ec93`, its revert `0c6b2ed`, PL-1's annotation fix). Conflicts:
+`package.json` (QA-9's `check` and `prettier` kept with main's `test … && pnpm content:test`,
+`content:test`, `content:seed-check`) and docs/23 §9 (QA-9's rule 3, then main's rule 4).
+
+- **Pin.** Before the update, `node scripts/quality/coverage-ratchet.mjs` failed:
+  `package.json scripts["test"] is "pnpm --filter @fitlog/domain test && pnpm --filter @fitlog/mobile test:ci && pnpm plan:test && pnpm content:test", not "pnpm --filter @fitlog/domain test && pnpm --filter @fitlog/mobile test:ci && pnpm plan:test"; gate scripts are pinned exactly as reviewed`.
+  `scripts/quality/gate-wiring.mjs:45` now pins the content gate, and `gate-wiring.test.mjs` checks that
+  dropping it fails. Mutation (old pin restored): 19 tests fail, among them `not ok 34 - root check,
+  test, typecheck and lint are pinned, so lint, types and every guard copy keep running`; restored, all pass.
+- **Coverage on the rebased tree** (`pnpm check`, exit 0): mobile `Statements 36.19% (886/2448)`,
+  `Branches 31.17% (553/1774)`, `Functions 27.44% (255/929)`, `Lines 49.96% (664/1329)`, identical to §2,
+  so nothing was re-measured and nothing lowered. Domain `Exact lines coverage 533/583`, branches 273/313,
+  functions 106/117.
+- **Hosted shape** (`CI=1 GITHUB_ACTIONS=true FITLOG_CONTRACT_BASELINE=43d41dc156d292fe0c12ee6c03e9bea9df10c74d pnpm check`): exit 0;
+  `Formatting verified: the 19 touched JavaScript and TypeScript files … Base: FITLOG_CONTRACT_BASELINE@43d41dc156d2, after the parent of 1ae1cc542ada`.
+  None of PL-1's `scripts/ci/*.mjs` files counts as touched.
+- `node --test scripts/ci/*.test.mjs`: 60 pass, 0 fail. `pnpm backend:test`: exit 0, 39/39. Native export: exit 0.
+
+### Box 3 hosted run — PLACEHOLDER (pending from the coordinator)
+
+| Field | Value |
+|---|---|
+| Commit | `699ec93` on `main` (same one-file change as `54555c3`), pushed about 19:05Z on 2026-12-02; reverted by `0c6b2ed` |
+| Workflow | Mobile foundation (`.github/workflows/mobile-ci.yml`), job `check` |
+| Run URL | `<PENDING>` |
+| Conclusion | `<PENDING>`: must be **failure**, not cancelled |
+| Failing step and log line | `<PENDING>`: must be `pnpm check` failing at `pnpm lint` with `error  Use semantic theme colors. Define palette values in src/theme/themes/  no-restricted-syntax`, after the ratchet, format and typecheck lines |

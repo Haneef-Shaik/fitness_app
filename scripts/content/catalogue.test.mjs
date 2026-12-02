@@ -65,6 +65,16 @@ test('the count guard fails at 199 exercises', () => {
   expectProblem(content, /^exercises: at least 200 exercises are required; found 199$/);
 });
 
+test('exactly 200 exercises pass the count guard', () => {
+  const content = fresh();
+  let excess = content.exerciseFiles.reduce((sum, file) => sum + file.data.exercises.length, 0) - MIN_EXERCISES;
+  for (const file of content.exerciseFiles) {
+    while (excess > 0 && file.data.exercises.length > MIN_PER_CATEGORY) { file.data.exercises.pop(); excess -= 1; }
+  }
+  assert.equal(excess, 0);
+  assert.ok(!problemsOf(content).some((line) => line.startsWith('exercises: at least')), 'no count problem at exactly 200');
+});
+
 test('a category below its minimum fails', () => {
   const content = fresh();
   const band = content.exerciseFiles.find((file) => file.data.category === 'band');
@@ -271,6 +281,18 @@ test('box 4: every record has Hindi text or is listed for G14.hi', () => {
   const latin = fresh();
   record(latin, 'plank').hi = { name: 'Plank', instructions: 'Hold it. Breathe.' };
   expectProblem(latin, /plank: hi\.name must contain Devanagari text$/);
+  const englishInstructions = fresh();
+  record(englishInstructions, 'plank').hi = { name: 'प्लैंक', instructions: 'Hold it. Breathe.' };
+  expectProblem(englishInstructions, /plank: hi\.instructions must contain Devanagari text$/);
+  const halfTranslated = fresh();
+  record(halfTranslated, 'plank').hi = { name: 'प्लैंक' };
+  expectProblem(halfTranslated, /plank: instructions is missing$/);
+  for (const [label, strip] of [['programme', (c) => delete programmes(c)[0].hi], ['region', (c) => delete c.muscles.regions[0].hi], ['equipment', (c) => delete c.equipment.equipment[0].hi]]) {
+    const content = fresh();
+    strip(content);
+    expectProblem(content, /: hi is missing$/);
+    assert.ok(problemsOf(content).length >= 1, label);
+  }
   const translated = fresh();
   record(translated, 'plank').hi = { name: 'प्लैंक', instructions: 'सिर से एड़ी तक शरीर सीधा रखें। तय समय तक रुकें।' };
   assert.deepEqual(problemsOf(translated), [], 'a Hindi record is accepted');
@@ -314,6 +336,21 @@ test('box 2: three starter programmes with prescriptions and a recorded technica
   const timed = fresh();
   delete itemFor(timed, 'plank').durationSeconds;
   expectProblem(timed, /: timed exercise plank needs durationSeconds$/);
+  const timedReps = fresh();
+  itemFor(timedReps, 'plank').repsMax = 5;
+  expectProblem(timedReps, /: timed exercise plank takes repsMin and repsMax of 1$/);
+  const strengthDuration = fresh();
+  itemFor(strengthDuration, 'dumbbell-goblet-squat').durationSeconds = 30;
+  expectProblem(strengthDuration, /: resistance exercise dumbbell-goblet-squat takes no durationSeconds or distanceMetres$/);
+  const noDays = fresh();
+  programmes(noDays)[0].days = [];
+  expectProblem(noDays, /full-body-three-day: days must list at least one day$/);
+  const noItems = fresh();
+  programmes(noItems)[0].days[0].items = [];
+  expectProblem(noItems, /day-1: items must list 1–20 prescriptions$/);
+  const badWeekday = fresh();
+  programmes(badWeekday)[0].days[0].weekdays = [7];
+  expectProblem(badWeekday, /day-1: weekdays must list distinct integers from 0 \(Sunday\) to 6 \(Saturday\)$/);
   const weekday = fresh();
   const [first, second] = programmes(weekday)[0].days;
   second.weekdays = [...first.weekdays];

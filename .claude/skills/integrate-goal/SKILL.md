@@ -92,7 +92,9 @@ That is what makes a later rollback exact. Once the run ledger exists (O2), reco
    ```
    Use `-d`, never `-D`. If git refuses, report it and do not force. It refuses when the branch is
    not merged into `main`, and also when the branch has an upstream that still points at its
-   pre-rebase commits; say which, with `git rev-parse <branch> <branch>@{upstream}`.
+   pre-rebase commits. Say which: `git merge-base --is-ancestor <branch> main` exits 0 when it is
+   merged, and then `git rev-parse --verify -q <branch>@{upstream}` prints the stale upstream's
+   commit (it exits 1 when there is no upstream).
 8. **Push only if allowed.** If `var/orchestrator/config.json` exists and has `"push": true`, run
    `git push origin main` (never `--force`). Otherwise do not push; the owner pushes.
 

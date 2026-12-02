@@ -30,7 +30,8 @@ node scripts/plan/status.mjs show <ID>
 
 Statuses are live only in the main checkout (§0). From a worktree, run the main checkout's copy,
 `node /Users/Adya/personals/fitness_app/scripts/plan/status.mjs show <ID>`: the script reads the
-status files beside it, never the worktree's snapshot.
+status files beside it, never the worktree's snapshot. Use that path only for `show`: a `set`
+through it would write the live board, which a worktree never does.
 
 `show` prints the goal's needs, its **Done when** boxes and the acceptance-ledger rows it helps
 prove. Every goal under **needs** must be Done. If one is not, **stop**:

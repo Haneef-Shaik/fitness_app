@@ -48,8 +48,9 @@ finding as if a real user's data were at stake.
   and manual food, need neither `PRO_REQUIRED` nor AI permission (PRD §10.3; 003 §4.14).
 - **Input:**
   - parameterised SQL only;
-  - validation at the boundary (the Zod contracts in `@fitlog/domain`, plus JSON Schema and SQL
-    checks in Postgres);
+  - validation at the trust boundary: the definer's JSON Schema and SQL checks in Postgres, or an
+    Edge Function's own check (003 §4.3). The Zod contracts in `@fitlog/domain` also run in the
+    app, which is untrusted, so they never count as the boundary;
   - size limits on uploads and imports;
   - no path traversal in storage keys.
 - **Secrets:** nothing in code, logs, test fixtures or the repo, which is public. Configuration comes
@@ -64,7 +65,10 @@ finding as if a real user's data were at stake.
     003 §3.9 and §4.14 `PRO_REQUIRED`; G15.api);
   - prompts cannot be steered by user text into revealing other users' data.
 - **Messaging:** no marketing to gym-supplied numbers (PRD §14.2); sends are idempotent.
-- **Location and identity:** no raw visit coordinates stored (PRD §15.1; §21.2 Visit). The PRD's
+- **Location and identity:** no raw member coordinates are stored or sent anywhere: tables,
+  payloads, analytics, logs or error-tracker events (PRD §15.1, §22.1; 003 §6). The member's
+  location is turned into a band on the device; the gym's configured location is the only stored
+  location. The PRD's
   entities (§21.2) hold no government ID number or biometric, so a change that collects one is
   outside the PRD and is a finding.
 - **Rate limits** on new endpoints that cost money or send messages.

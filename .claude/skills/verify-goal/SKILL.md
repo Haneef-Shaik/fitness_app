@@ -64,7 +64,8 @@ commands to read and to test, nothing else.
    - **Scope:** files outside the goal's lane (docs/23 §5) with no stated reason, or work that
      belongs to another goal.
    - **Quality bars:**
-     - an added `.skip`, `xit`, `it.only` or `test.only`;
+     - an added `.skip`, `xit`, `it.only`, `test.only`, `describe.skip` or `.todo`, or a
+       `node:test` `skip` or `todo` option;
      - lowered or removed thresholds in `apps/mobile/jest.config.cjs` or the domain coverage
        settings (QA-9 adds them; until it does there may be none, so read both on `main`);
      - deleted or weakened assertions;

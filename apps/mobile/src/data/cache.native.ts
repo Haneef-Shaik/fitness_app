@@ -22,22 +22,34 @@ async function openKeyed(name: string, key: string) {
   try {
     await db.getFirstAsync<{ n: number }>('SELECT count(*) AS n FROM sqlite_master');
   } catch (error) {
-    await db.closeAsync();
+    // Closing must not hide the original error, which decides whether the file can be recovered.
+    await db.closeAsync().catch(() => undefined);
     throw error;
   }
   return db;
 }
 
+/** One open at a time per member, so two first-launch opens cannot create two keys for one file. */
+const opening = new Map<string, Promise<unknown>>();
+
 export async function openCache(ownerId: string): Promise<LocalCache> {
   if (!/^[a-f0-9-]{36}$/i.test(ownerId)) throw new Error('Invalid account');
+  const previous = opening.get(ownerId) ?? Promise.resolve();
+  const current = previous.catch(() => undefined).then(() => openSerially(ownerId));
+  opening.set(ownerId, current);
+  try {
+    return await current;
+  } finally {
+    if (opening.get(ownerId) === current) opening.delete(ownerId);
+  }
+}
+
+async function openSerially(ownerId: string): Promise<LocalCache> {
   const name = `fitlog_${ownerId}.db`;
   const keyName = `fitlog.database.${ownerId}`;
-  let key = await SecureStore.getItemAsync(keyName);
-  const newKey = !key;
-  if (!key) {
-    key = [...Crypto.getRandomBytes(32)].map((b) => b.toString(16).padStart(2, '0')).join('');
-    await SecureStore.setItemAsync(keyName, key, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
-  }
+  const stored = await SecureStore.getItemAsync(keyName);
+  const newKey = !stored;
+  const key = stored ?? [...Crypto.getRandomBytes(32)].map((b) => b.toString(16).padStart(2, '0')).join('');
   let db: SQLite.SQLiteDatabase;
   try {
     db = await openKeyed(name, key);
@@ -50,6 +62,17 @@ export async function openCache(ownerId: string): Promise<LocalCache> {
     db = await openKeyed(name, key);
   }
   await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; CREATE TABLE IF NOT EXISTS member_cache (id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL);');
+  // The new key is saved only once the file opens with it. If anything before this fails, the next launch
+  // still sees no key and may recover again; the file then holds no member data, because nothing has been
+  // written to it yet.
+  if (newKey) {
+    try {
+      await SecureStore.setItemAsync(keyName, key, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+    } catch (error) {
+      await db.closeAsync().catch(() => undefined);
+      throw error;
+    }
+  }
   return {
     async read() {
       const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM member_cache WHERE id=1');

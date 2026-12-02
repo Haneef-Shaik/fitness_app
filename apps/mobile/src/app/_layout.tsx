@@ -8,6 +8,7 @@ import * as SystemUI from 'expo-system-ui';
 import { t } from '@/lib/i18n';
 import { ThemeProvider, useTheme } from '@/theme';
 import { MemberProvider } from '@/data/MemberProvider';
+import { TypeSpecimen, isTypeSpecimenBuild } from '@/ui/TypeSpecimen';
 import { useFonts } from 'expo-font';
 import { GoogleSansFlex_400Regular } from '@expo-google-fonts/google-sans-flex/400Regular';
 import { GoogleSansFlex_600SemiBold } from '@expo-google-fonts/google-sans-flex/600SemiBold';
@@ -17,6 +18,9 @@ import { NotoSansDevanagari_400Regular } from '@expo-google-fonts/noto-sans-deva
 import { NotoSansDevanagari_700Bold } from '@expo-google-fonts/noto-sans-devanagari/700Bold';
 
 void SplashScreen.preventAutoHideAsync();
+
+/** Build-time only: a QA build for the DS-2 type captures shows the specimen instead of the app. */
+const TYPE_SPECIMEN = isTypeSpecimenBuild(process.env.EXPO_PUBLIC_TYPE_SPECIMEN);
 
 function AppLayout() {
   const { theme, hydrated } = useTheme();
@@ -34,7 +38,7 @@ function AppLayout() {
 
   return <View style={{ flex: 1, backgroundColor: theme.colors.surface }}>
     <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
-    {ready ? <MemberProvider><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.surface } }} /></MemberProvider> :
+    {ready && TYPE_SPECIMEN ? <TypeSpecimen /> : ready ? <MemberProvider><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.surface } }} /></MemberProvider> :
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={theme.colors.primary} accessibilityLabel={t('loading')} />
       </View>}

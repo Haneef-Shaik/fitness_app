@@ -38,3 +38,7 @@ docs/plan/plan.json.next
 
 # Claude Code: worktrees made for isolated sub-agents (goal-implementer)
 .claude/worktrees/
+
+# Expo native projects generated locally by `expo prebuild` (never committed)
+apps/mobile/android/
+apps/mobile/ios/

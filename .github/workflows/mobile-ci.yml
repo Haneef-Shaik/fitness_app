@@ -46,9 +46,12 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      - uses: pnpm/action-setup@f520eceda224fe1a4aed5a2a27a194379a409996 # v6
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
       - run: pnpm install --frozen-lockfile --strict-peer-dependencies
       - run: pnpm check
-      - run: pnpm --filter @fitlog/mobile exec expo install --check
+      # PL-1: judge the locked dependencies against the bundledNativeModules.json of the locked expo package, not
+      # Expo's live versions endpoint. Online, every new Expo patch turned main red with no change in this repository
+      # (5255e35). Bump the SDK patch on purpose with `expo install --fix`, which this check then holds.
+      - run: EXPO_OFFLINE=1 pnpm --filter @fitlog/mobile exec expo install --check
       - run: pnpm --filter @fitlog/mobile export:web
       - run: pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native

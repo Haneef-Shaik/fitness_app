@@ -1,0 +1,363 @@
+== pnpm install --frozen-lockfile --strict-peer-dependencies --prefer-offline --reporter=silent
+-- exit 0 (5s)
+== pnpm exec supabase start > /dev/null
+Starting database...
+Initialising schema...
+Seeding globals from roles.sql...
+Applying migration 20261017161031_member_core.sql...
+Applying migration 20261017161225_member_operations.sql...
+Applying migration 20261017162313_explicit_api_grants.sql...
+Applying migration 20261017163754_scheduling_and_history.sql...
+Applying migration 20261017164212_workout_correction_commands.sql...
+Applying migration 20261017164336_validated_contracts.sql...
+Applying migration 20261017164445_contract_trigger_dispatch.sql...
+Applying migration 20261017164708_gym_operations.sql...
+Applying migration 20261019120627_gym_command_guards.sql...
+Applying migration 20261019120824_gym_api_errors.sql...
+Applying migration 20261019121035_gym_read_models.sql...
+Applying migration 20261019122347_function_lint_cleanup.sql...
+Applying migration 20261019140429_gym_freezes.sql...
+Applying migration 20261019140839_freeze_preview_binding.sql...
+Applying migration 20261025234317_training_formula_v1.sql...
+Seeding data from supabase/seed.sql...
+Seeding data from supabase/development-catalogue.sql...
+A new version of Supabase CLI is available: v3.5.0 (currently installed v2.121.0)
+We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli
+-- exit 0 (40s)
+== node scripts/ci/backend-ci.mjs replay
+All 15 migrations (20261017161031 to 20261025234317) are recorded as applied in supabase_db_fitlog_pl1_ci_20261202 at http://127.0.0.1:57321, and no other
+-- exit 0 (4s)
+== node scripts/ci/backend-ci.mjs diff
+Creating shadow database...
+Applying migration 20261017161031_member_core.sql...
+Applying migration 20261017161225_member_operations.sql...
+Applying migration 20261017162313_explicit_api_grants.sql...
+Applying migration 20261017163754_scheduling_and_history.sql...
+Applying migration 20261017164212_workout_correction_commands.sql...
+Applying migration 20261017164336_validated_contracts.sql...
+Applying migration 20261017164445_contract_trigger_dispatch.sql...
+Applying migration 20261017164708_gym_operations.sql...
+Applying migration 20261019120627_gym_command_guards.sql...
+Applying migration 20261019120824_gym_api_errors.sql...
+Applying migration 20261019121035_gym_read_models.sql...
+Applying migration 20261019122347_function_lint_cleanup.sql...
+Applying migration 20261019140429_gym_freezes.sql...
+Applying migration 20261019140839_freeze_preview_binding.sql...
+Applying migration 20261025234317_training_formula_v1.sql...
+Diffing schemas: public,private,storage
+Finished supabase db diff on branch plan/pl-1-hosted-ci.
+
+No schema changes found
+A new version of Supabase CLI is available: v3.5.0 (currently installed v2.121.0)
+We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli
+{"diff":"","file":null,"files":[],"schemas":["public","private","storage"],"engine":"pg-delta","dropStatements":[],"message":"Diff complete."}
+supabase db diff found no difference between the replayed schemas (public, private, storage) and a fresh shadow replay of every migration, in supabase_db_fitlog_pl1_ci_20261202 at http://127.0.0.1:57321
+-- exit 0 (14s)
+== node scripts/ci/backend-ci.mjs lint
+Connecting to local database...
+Linting schema: public
+Linting schema: private
+
+No schema errors found
+A new version of Supabase CLI is available: v3.5.0 (currently installed v2.121.0)
+We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli
+{"results":[],"message":"db lint"}
+supabase db lint found no warning or error in public, private, in supabase_db_fitlog_pl1_ci_20261202 at http://127.0.0.1:57321
+-- exit 0 (4s)
+== pnpm backend:test
+
+> fitlog@ backend:test <clone>
+> node --test scripts/backend/*.test.mjs && node scripts/backend/check-sql-sources.mjs && node scripts/backend/verify.mjs && node scripts/backend/verify-gym.mjs && node scripts/backend/verify-freeze-projection.mjs && node scripts/backend/verify-freezes.mjs && node scripts/backend/verify-contracts.mjs && node scripts/backend/verify-fixtures.mjs
+
+TAP version 13
+# Subtest: a clean branch passes, and a new migration that sorts last is accepted
+ok 1 - a clean branch passes, and a new migration that sorts last is accepted
+  ---
+  duration_ms: 508.882334
+  type: 'test'
+  ...
+# Subtest: an uncommitted edit to a base migration fails (M2.2 shape), and the restored file passes
+ok 2 - an uncommitted edit to a base migration fails (M2.2 shape), and the restored file passes
+  ---
+  duration_ms: 511.450875
+  type: 'test'
+  ...
+# Subtest: an edit that git diff cannot see (assume-unchanged) still fails
+ok 3 - an edit that git diff cannot see (assume-unchanged) still fails
+  ---
+  duration_ms: 345.803875
+  type: 'test'
+  ...
+# Subtest: committed edits, deletions and renames of base migrations fail
+ok 4 - committed edits, deletions and renames of base migrations fail
+  ---
+  duration_ms: 1299.720417
+  type: 'test'
+  ...
+# Subtest: a rename out of supabase/migrations fails, although a path filter on git diff output would miss it
+ok 5 - a rename out of supabase/migrations fails, although a path filter on git diff output would miss it
+  ---
+  duration_ms: 334.341125
+  type: 'test'
+  ...
+# Subtest: a base migration replaced by a symbolic link to identical text is retyped and fails
+ok 6 - a base migration replaced by a symbolic link to identical text is retyped and fails
+  ---
+  duration_ms: 237.037583
+  type: 'test'
+  ...
+# Subtest: a base migration removed from the index but left on disk fails
+ok 7 - a base migration removed from the index but left on disk fails
+  ---
+  duration_ms: 289.321625
+  type: 'test'
+  ...
+# Subtest: a stray SQL file fails (M2.1 shape), and a symbolic link is reported, never followed
+ok 8 - a stray SQL file fails (M2.1 shape), and a symbolic link is reported, never followed
+  ---
+  duration_ms: 412.444292
+  type: 'test'
+  ...
+# Subtest: a seed is allowed only while config.toml lists it, and a listed seed must exist
+ok 9 - a seed is allowed only while config.toml lists it, and a listed seed must exist
+  ---
+  duration_ms: 477.7865
+  type: 'test'
+  ...
+# Subtest: migration names must match the pattern, sit directly in migrations/, and not repeat a timestamp
+ok 10 - migration names must match the pattern, sit directly in migrations/, and not repeat a timestamp
+  ---
+  duration_ms: 263.352417
+  type: 'test'
+  ...
+# Subtest: a new migration must sort after every migration on the base
+ok 11 - a new migration must sort after every migration on the base
+  ---
+  duration_ms: 263.940375
+  type: 'test'
+  ...
+# Subtest: CI requires FITLOG_BASE_REF, and a blank or all-zero value is refused (M2.4 shape)
+ok 12 - CI requires FITLOG_BASE_REF, and a blank or all-zero value is refused (M2.4 shape)
+  ---
+  duration_ms: 706.260459
+  type: 'test'
+  ...
+# Subtest: a base that is not a commit sharing history with HEAD fails closed (M2.3 shape)
+ok 13 - a base that is not a commit sharing history with HEAD fails closed (M2.3 shape)
+  ---
+  duration_ms: 363.022042
+  type: 'test'
+  ...
+# Subtest: a shallow clone that lacks the base fails closed instead of passing
+ok 14 - a shallow clone that lacks the base fails closed instead of passing
+  ---
+  duration_ms: 362.636583
+  type: 'test'
+  ...
+# Subtest: outside a Git work tree, below its top, or without a git binary, the check fails closed
+ok 15 - outside a Git work tree, below its top, or without a git binary, the check fails closed
+  ---
+  duration_ms: 204.515958
+  type: 'test'
+  ...
+# Subtest: the seed allowlist is read from [db.seed] sql_paths and refuses what it cannot vouch for
+ok 16 - the seed allowlist is read from [db.seed] sql_paths and refuses what it cannot vouch for
+  ---
+  duration_ms: 1.734458
+  type: 'test'
+  ...
+# Subtest: the command exits 1 naming each problem, and 0 with one summary line on a clean tree
+ok 17 - the command exits 1 naming each problem, and 0 with one summary line on a clean tree
+  ---
+  duration_ms: 563.058
+  type: 'test'
+  ...
+# Subtest: this repository passes: only migrations and the configured seeds are SQL, and no base migration changed
+ok 18 - this repository passes: only migrations and the configured seeds are SQL, and no base migration changed
+  ---
+  duration_ms: 537.550125
+  type: 'test'
+  ...
+# Subtest: the target is the project config.toml names, reached through argument arrays
+ok 19 - the target is the project config.toml names, reached through argument arrays
+  ---
+  duration_ms: 4.4095
+  type: 'test'
+  ...
+# Subtest: any other API URL is refused before the database is touched, and no key is printed
+not ok 20 - any other API URL is refused before the database is touched, and no key is printed
+  ---
+  duration_ms: 1.7305
+  type: 'test'
+  location: '<clone>/scripts/backend/verify-contracts.test.mjs:62:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^Refusing to run against .*: expected http:\/\/127\.0\.0\.1:55321/. Input:
+    
+    'Refusing to run against http://127.0.0.1:54321: expected http://127.0.0.1:57321, the isolated local stack'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'Refusing to run against http://127.0.0.1:54321: expected http://127.0.0.1:57321, the isolated local stack'
+  operator: 'match'
+  stack: |-
+    Object.<anonymous> (file://<clone>/scripts/backend/verify-contracts.test.mjs:67:14)
+    expectedException (node:assert:576:17)
+    expectsError (node:assert:701:21)
+    Function.throws (node:assert:757:3)
+    TestContext.<anonymous> (file://<clone>/scripts/backend/verify-contracts.test.mjs:66:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+  ...
+# Subtest: a failed or unreadable supabase status is refused without echoing it
+ok 21 - a failed or unreadable supabase status is refused without echoing it
+  ---
+  duration_ms: 5.80175
+  type: 'test'
+  ...
+# Subtest: an injected target must be a loopback API URL
+ok 22 - an injected target must be a loopback API URL
+  ---
+  duration_ms: 5.766
+  type: 'test'
+  ...
+# Subtest: config.toml must name exactly one valid top-level project_id
+not ok 23 - config.toml must name exactly one valid top-level project_id
+  ---
+  duration_ms: 1.260541
+  type: 'test'
+  location: '<clone>/scripts/backend/verify-contracts.test.mjs:98:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'fitlog_pl1_ci_20261202'
+    - 'fitlog_rebuild_20261017'
+              ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'fitlog_rebuild_20261017'
+  actual: 'fitlog_pl1_ci_20261202'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<clone>/scripts/backend/verify-contracts.test.mjs:99:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the default runner passes each argument and stdin unchanged, with no shell
+ok 24 - the default runner passes each argument and stdin unchanged, with no shell
+  ---
+  duration_ms: 65.479583
+  type: 'test'
+  ...
+# Subtest: private.contracts equal to the persisted section passes, whatever the key order
+ok 25 - private.contracts equal to the persisted section passes, whatever the key order
+  ---
+  duration_ms: 9.967334
+  type: 'test'
+  ...
+# Subtest: a changed bound is named by contract and JSON pointer
+ok 26 - a changed bound is named by contract and JSON pointer
+  ---
+  duration_ms: 3.669792
+  type: 'test'
+  ...
+# Subtest: a missing or an extra row fails, and so does a type or array-length change
+ok 27 - a missing or an extra row fails, and so does a type or array-length change
+  ---
+  duration_ms: 3.511834
+  type: 'test'
+  ...
+# Subtest: M1.5 shape: a mutant snapshot fails on its manifest hash and on the changed bound, and the committed file is untouched
+ok 28 - M1.5 shape: a mutant snapshot fails on its manifest hash and on the changed bound, and the committed file is untouched
+  ---
+  duration_ms: 6.932084
+  type: 'test'
+  ...
+# Subtest: a snapshot for a version the manifest does not end at is refused
+ok 29 - a snapshot for a version the manifest does not end at is refused
+  ---
+  duration_ms: 27.182042
+  type: 'test'
+  ...
+# Subtest: a psql failure or output that is not one JSON object fails, and no key appears
+ok 30 - a psql failure or output that is not one JSON object fails, and no key appears
+  ---
+  duration_ms: 11.907125
+  type: 'test'
+  ...
+# Subtest: the command takes at most one snapshot path and prints one line
+ok 31 - the command takes at most one snapshot path and prints one line
+  ---
+  duration_ms: 1.869708
+  type: 'test'
+  ...
+# Subtest: the defaults are the shared fixture and the rollback-only SQL check
+ok 32 - the defaults are the shared fixture and the rollback-only SQL check
+  ---
+  duration_ms: 0.7715
+  type: 'test'
+  ...
+# Subtest: the fixture reaches psql byte for byte as one argument, with the SQL on stdin and ON_ERROR_STOP
+ok 33 - the fixture reaches psql byte for byte as one argument, with the SQL on stdin and ON_ERROR_STOP
+  ---
+  duration_ms: 4.328458
+  type: 'test'
+  ...
+# Subtest: psql reporting another fixture hash fails: the bytes changed on the way
+ok 34 - psql reporting another fixture hash fails: the bytes changed on the way
+  ---
+  duration_ms: 2.479625
+  type: 'test'
+  ...
+# Subtest: a psql run without both notices fails, even when it exits 0
+ok 35 - a psql run without both notices fails, even when it exits 0
+  ---
+  duration_ms: 2.015584
+  type: 'test'
+  ...
+# Subtest: M4.2 shape: a failing SQL check is reported with its psql error
+ok 36 - M4.2 shape: a failing SQL check is reported with its psql error
+  ---
+  duration_ms: 1.857
+  type: 'test'
+  ...
+# Subtest: a fixture that is not JSON, or cannot pass through an argument unchanged, stops before psql
+ok 37 - a fixture that is not JSON, or cannot pass through an argument unchanged, stops before psql
+  ---
+  duration_ms: 7.95175
+  type: 'test'
+  ...
+# Subtest: any other API URL is refused before the fixture is sent
+ok 38 - any other API URL is refused before the fixture is sent
+  ---
+  duration_ms: 0.858541
+  type: 'test'
+  ...
+# Subtest: the optional argument replaces the SQL file, more arguments are refused, and no key is printed
+ok 39 - the optional argument replaces the SQL file, more arguments are refused, and no key is printed
+  ---
+  duration_ms: 3.088875
+  type: 'test'
+  ...
+1..39
+# tests 39
+# suites 0
+# pass 37
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7761.710791
+ ELIFECYCLE  Command failed with exit code 1.
+-- exit 1 (8s)

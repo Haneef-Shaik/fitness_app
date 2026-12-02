@@ -1,0 +1,21 @@
+== node scripts/backend/check-sql-sources.mjs
+SQL sources verified: 15 migrations (15 unchanged since 5255e355cd6e91b91ad541f3fdf76a4a4acb9ef2@5255e355cd6e, 0 new); configured seeds supabase/seed.sql, supabase/development-catalogue.sql; no other SQL under supabase/
+-- exit 0
+== node scripts/backend/verify.mjs
+Local backend integration passed: adult eligibility, status protection, owner isolation, one active workout, idempotence, stale-revision conflicts, set commit and finish.
+-- exit 0
+== node scripts/backend/verify-gym.mjs
+Gym integration passed: tenant isolation, live roles/revocation, retired role rejection, month-end dates, overlap rejection, immutable money, idempotent receipts, disjoint corrections, waiver/credit, consistent account reads, health privacy and 50 concurrent g
+-- exit 0
+== node scripts/backend/verify-freeze-projection.mjs
+Freeze projection passed: PRD October/November fixture, optional early-return gap, sold zero/remaining allowance, overlapping freezes, leap/DST calendar dates and started-renewal rejection.
+-- exit 0
+== node scripts/backend/verify-freezes.mjs
+Freeze integration passed: member/staff requests, permissions, pending isolation, atomic renewal shifts, stale previews, idempotence, overlap/allowance checks, early-return gap, rejection/cancellation, concurrent approvals, attendance eligibility and unchanged
+-- exit 0
+== node scripts/backend/verify-contracts.mjs
+private.contracts matches the persisted section of contract 0.1.0 (packages/domain/contracts/0.1.0.json, sha256 74914ca920f1f9c97957e74ea8b1bf5eea62dfbd26f7c5c80ba9cf91cdcc88e4, as manifest.json records): 8 schemas (days, exercise, food, goal, instances, measu
+-- exit 0
+== node scripts/backend/verify-fixtures.mjs
+training.v1 SQL check passed for packages/domain/fixtures/ac03-training.v1.json (sha256 bc0672b5d26aa93b1e9be41219a0b20db1997913a37d6a9a0b2aac01ed1e1877, received unchanged): training.v1: 16 set vectors and 2 session vectors passed in SQL; 1 pending MB-4 sessi
+-- exit 0

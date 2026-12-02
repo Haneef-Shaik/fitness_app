@@ -1,0 +1,20 @@
+== node scripts/ci/workflow-guard.mjs
+CI workflows as reviewed: backend-ci.yml (job backend), ci-guard.yml (job ci-guard) and mobile-ci.yml (job check), each judged from both the backend and the ci-guard job; no other workflow file
+-- exit 0
+== node scripts/ci/backend-ci.mjs base
+Trusted base 5255e355cd6e91b91ad541f3fdf76a4a4acb9ef2 from the push event, for FITLOG_BASE_REF and FITLOG_CONTRACT_BASELINE; it forks from HEAD at 5255e355cd6e91b91ad541f3fdf76a4a4acb9ef2
+-- exit 0
+== node --test scripts/ci/*.test.mjs
+# tests 43
+# pass 43
+# fail 0
+-- exit 0
+== node scripts/ci/backend-ci.mjs vendored
+Git tracks no path inside a node_modules folder
+-- exit 0
+== node scripts/ci/backend-ci.mjs local-main
+Created refs/heads/main at the trusted base 5255e355cd6e91b91ad541f3fdf76a4a4acb9ef2 for the SQL-source test
+-- exit 0
+== git rev-parse refs/heads/main
+5255e355cd6e91b91ad541f3fdf76a4a4acb9ef2
+-- exit 0

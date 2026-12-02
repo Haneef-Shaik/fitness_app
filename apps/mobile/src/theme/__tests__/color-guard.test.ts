@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as tsParser from '@typescript-eslint/parser';
 import { Linter } from 'eslint';
@@ -232,6 +232,18 @@ describe('the app ESLint configuration runs the colour guard', () => {
     const found = lintApp(code, file);
     expect(found.guard.length).toBeGreaterThanOrEqual(1);
     expect(found.selector).toEqual([]);
+  });
+
+  // Every top-level folder under src/, read from disk, so a later config block that ignores a whole
+  // folder (or a new folder the guard's globs miss) fails here.
+  const sourceFolders = readdirSync(join(appRoot, 'src'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  it('finds the source folders it checks', () => {
+    expect(sourceFolders).toEqual(expect.arrayContaining(['app', 'data', 'features', 'lib', 'motion', 'theme', 'ui']));
+  });
+  it.each(sourceFolders)('rejects a named colour in src/%s through eslint.config.js', (folder) => {
+    expect(lintApp('export const s = { color: "white" };', `src/${folder}/fixture.tsx`).guard).toHaveLength(1);
   });
 
   it.each([

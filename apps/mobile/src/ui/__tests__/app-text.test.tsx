@@ -67,6 +67,25 @@ describe('AppText', () => {
     expect(flat).toMatchObject({ ...theme.typography.body, color: theme.colors.error, textAlign: 'center' });
   });
 
+  it('follows a change of system text size while the app is running', async () => {
+    setCurrentLocale('en');
+    const store = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
+    await store.hydrate();
+    const tree = () => <ThemeProvider store={store}><AppText testID="sample" variant="body">x</AppText></ThemeProvider>;
+    const view = render(tree());
+    expect(StyleSheet.flatten(screen.getByTestId('sample').props.style).fontSize).toBe(theme.typography.body.fontSize);
+    setFontScale(1.5);
+    view.rerender(tree());
+    expect(StyleSheet.flatten(screen.getByTestId('sample').props.style).fontSize).toBe(theme.typography.body.fontSize * 1.5);
+  });
+
+  it('stops body text at its 200% cap when the system asks for more (iOS accessibility sizes)', async () => {
+    setFontScale(3.1);
+    setCurrentLocale('en');
+    const { flat } = await renderText(<AppText testID="sample" variant="body">x</AppText>);
+    expect(flat).toMatchObject({ fontSize: theme.typography.body.fontSize * 2, lineHeight: theme.typography.body.lineHeight * 2 });
+  });
+
   describe('at 200% system text', () => {
     beforeEach(() => setFontScale(2));
 

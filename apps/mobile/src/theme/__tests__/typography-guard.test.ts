@@ -38,6 +38,10 @@ const LITERAL_FONT_CASES: [string, string, number][] = [
   ['a font family as a fallback', "export const style = (family) => ({ fontFamily: family || 'Inter' });", 1],
   ['a literal font weight', "export const style = { fontWeight: '700' };", 1],
   ['a literal letter spacing', 'export const style = { letterSpacing: 0.5 };', 1],
+  ['a negative letter spacing', 'export const style = { letterSpacing: -0.5 };', 1],
+  ['a font weight with as const', "export const style = { fontWeight: '700' as const };", 1],
+  ['a font size with as or satisfies', 'export const a = { fontSize: 16 as number };\nexport const b = { fontSize: 16 satisfies number };', 2],
+  ['font sizes in a nested conditional', 'export const style = (a, b) => ({ fontSize: a ? (b ? 20 : 18) : 16 });', 3],
 ];
 
 describe('literal font guard (docs/23 §9 rule 4)', () => {

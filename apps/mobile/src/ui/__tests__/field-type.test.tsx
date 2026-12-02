@@ -17,10 +17,10 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 
 const theme = createTheme(momentum, 'light', 'ios');
 
-async function renderInput() {
+async function renderInput(props: Partial<React.ComponentProps<typeof Field>> = {}) {
   const store = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
   await store.hydrate();
-  render(<ThemeProvider store={store}><Field label="Name" testID="input" /></ThemeProvider>);
+  render(<ThemeProvider store={store}><Field label="Name" testID="input" {...props} /></ThemeProvider>);
   const input = screen.getByTestId('input');
   return { flat: StyleSheet.flatten(input.props.style), native: input.props.allowFontScaling as boolean | undefined };
 }
@@ -50,5 +50,16 @@ describe('Field typography', () => {
     const { fontSize, lineHeight } = theme.devanagariTypography.body;
     expect(native).toBe(false);
     expect(flat).toMatchObject({ fontSize: fontSize * 2, lineHeight: lineHeight * 2 });
+  });
+
+  it('honours a caller cap, and no scaling when the caller turns font scaling off, as AppText does', async () => {
+    jest.mocked(useWindowDimensions).mockReturnValue({ width: 411, height: 914, scale: 2.625, fontScale: 2 });
+    setCurrentLocale('en');
+    const capped = await renderInput({ maxFontSizeMultiplier: 1.25 });
+    expect(capped.flat.fontSize).toBe(theme.typography.body.fontSize * 1.25);
+    screen.unmount();
+    const fixed = await renderInput({ allowFontScaling: false });
+    expect(fixed.flat.fontSize).toBe(theme.typography.body.fontSize);
+    expect(fixed.native).toBe(false);
   });
 });

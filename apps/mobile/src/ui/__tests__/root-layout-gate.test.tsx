@@ -1,12 +1,14 @@
 import { render, screen } from '@testing-library/react-native';
 import type { ComponentType } from 'react';
+import { useFonts } from 'expo-font';
 import RootLayout from '@/app/_layout';
+import { t } from '@/lib/i18n';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null), setItem: jest.fn(async () => {}),
 }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
-jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
+jest.mock('expo-font', () => ({ useFonts: jest.fn(() => [true, null]) }));
 jest.mock('expo-splash-screen', () => ({ preventAutoHideAsync: jest.fn(async () => {}), hideAsync: jest.fn(async () => {}) }));
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: jest.fn(async () => {}) }));
 jest.mock('expo-router', () => {
@@ -45,6 +47,15 @@ describe('root layout specimen gate', () => {
     render(<Layout />);
     expect(await screen.findByTestId('app-stack')).toBeOnTheScreen();
     expect(screen.queryByTestId('specimen-font-scale')).toBeNull();
+  });
+
+  it('waits for the bundled fonts before showing the specimen, so captures never use fallback fonts', async () => {
+    jest.mocked(useFonts).mockReturnValue([false, null]);
+    const Layout = layoutBuiltWith('1');
+    render(<Layout />);
+    expect(await screen.findByLabelText(t('loading'))).toBeOnTheScreen();
+    expect(screen.queryByTestId('specimen-font-scale')).toBeNull();
+    jest.mocked(useFonts).mockReturnValue([true, null]);
   });
 
   it('renders only the type specimen in a specimen build', async () => {

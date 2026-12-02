@@ -1,0 +1,3 @@
+not ok - the current notice versions are readable before sign-in
+  HTTP 404 {"code":"PGRST205","message":"Could not find the table 'public.notice_versions' in the schema cache"}
+onboarding setup failed: notices.data.find is not a function

@@ -1,0 +1,1 @@
+auth email setup failed: Reading the current terms notice failed: HTTP 404 {"code":"PGRST205","message":"Could not find the table 'public.notice_versions' in the schema cache"}

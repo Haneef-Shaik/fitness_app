@@ -9,7 +9,9 @@ import { LOCAL_API_URL, localDatabase, projectId, REPO_ROOT, spawnRunner } from 
 import { CONTRACTS_QUERY, main, PERSISTED, verifyContracts } from './verify-contracts.mjs';
 
 // No test here reaches Docker, Supabase or a database: every command goes through an injected runner.
-const snapshotPath = fileURLToPath(new URL('../../packages/domain/contracts/0.1.0.json', import.meta.url));
+// The latest snapshot the manifest lists: verify-contracts checks the database against it.
+const LATEST = JSON.parse(readFileSync(new URL('../../packages/domain/contracts/manifest.json', import.meta.url), 'utf8')).snapshots.at(-1).version;
+const snapshotPath = fileURLToPath(new URL(`../../packages/domain/contracts/${LATEST}.json`, import.meta.url));
 const committed = readFileSync(snapshotPath);
 const persisted = JSON.parse(committed.toString('utf8')).persisted;
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -119,7 +121,7 @@ test('private.contracts equal to the persisted section passes, whatever the key 
   const { run, calls } = stack({ psql: rows(persisted) });
   const result = verifyContracts({ projectDir: project(t), run });
   assert.deepEqual(result.problems, []);
-  assert.equal(result.line, `private.contracts matches the persisted section of contract 0.1.0 (packages/domain/contracts/0.1.0.json, sha256 ${sha256(committed)}, as manifest.json records): 8 schemas (${PERSISTED.join(', ')}) in supabase_db_fitlog_fixture at ${LOCAL_API_URL}`);
+  assert.equal(result.line, `private.contracts matches the persisted section of contract ${LATEST} (packages/domain/contracts/${LATEST}.json, sha256 ${sha256(committed)}, as manifest.json records): 8 schemas (${PERSISTED.join(', ')}) in supabase_db_fitlog_fixture at ${LOCAL_API_URL}`);
   assert.deepEqual(calls[1].args.slice(-3), ['-At', '-c', CONTRACTS_QUERY]);
   assert.equal(CONTRACTS_QUERY, "select coalesce(json_object_agg(name, schema order by name), '{}') from private.contracts");
 });
@@ -150,11 +152,11 @@ test('M1.5 shape: a mutant snapshot fails on its manifest hash and on the change
   const dir = scratch(t);
   const mutant = JSON.parse(committed.toString('utf8'));
   mutant.persisted.measurements.additionalProperties.maximum = 501;
-  const mutantPath = join(dir, '0.1.0-mutant.json');
+  const mutantPath = join(dir, `${LATEST}-mutant.json`);
   writeFileSync(mutantPath, `${JSON.stringify(mutant, null, 2)}\n`);
   const result = verifyContracts({ snapshotPath: mutantPath, projectDir: project(t), run: stack({ psql: rows(persisted) }).run });
   assert.deepEqual(result.problems, [
-    `${mutantPath} has sha256 ${sha256(readFileSync(mutantPath))}, but packages/domain/contracts/manifest.json records ${sha256(committed)} for 0.1.0`,
+    `${mutantPath} has sha256 ${sha256(readFileSync(mutantPath))}, but packages/domain/contracts/manifest.json records ${sha256(committed)} for ${LATEST}`,
     'persisted.measurements differs at /additionalProperties/maximum: database 500, snapshot 501',
   ]);
   assert.equal(sha256(readFileSync(snapshotPath)), sha256(committed));
@@ -166,7 +168,7 @@ test('a snapshot for a version the manifest does not end at is refused', (t) => 
   const path = join(dir, '9.9.9.json');
   writeFileSync(path, `${JSON.stringify(other, null, 2)}\n`);
   const result = verifyContracts({ snapshotPath: path, projectDir: project(t), run: stack({ psql: rows(persisted) }).run });
-  assert.deepEqual(result.problems, [`${path} is contract 9.9.9, but packages/domain/contracts/manifest.json ends at 0.1.0`]);
+  assert.deepEqual(result.problems, [`${path} is contract 9.9.9, but packages/domain/contracts/manifest.json ends at ${LATEST}`]);
 });
 
 test('a psql failure or output that is not one JSON object fails, and no key appears', (t) => {

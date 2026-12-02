@@ -1,0 +1,64 @@
+{
+  "fixture": "ac16-dates-units",
+  "fixtureVersion": 1,
+  "source": "PRD 4.2 dates and units, acceptance scenario AC16; docs/architecture/003 section 4.13 (one shared fixture for TypeScript and SQL)",
+  "decimal": "Expected decimals are canonical decimal strings rounded to 6 places. SQL round(numeric) is authoritative; no vector has a tie at the seventh place",
+  "intervals": "A local day is start-inclusive and next-day-exclusive. start is the first instant whose local date is the day, so a day whose midnight does not exist starts at the first existing minute. DST days are not 24 hours",
+  "conversions": [
+    { "id": "lb-to-kg-100", "value": "100", "unit": "lb", "canonicalUnit": "kg", "canonical": "45.359237" },
+    { "id": "lb-to-kg-225", "value": "225", "unit": "lb", "canonicalUnit": "kg", "canonical": "102.058283" },
+    { "id": "lb-to-kg-fraction", "value": "2.5", "unit": "lb", "canonicalUnit": "kg", "canonical": "1.133981" },
+    { "id": "kg-identity", "value": "80", "unit": "kg", "canonicalUnit": "kg", "canonical": "80" },
+    { "id": "in-to-cm", "value": "12.5", "unit": "in", "canonicalUnit": "cm", "canonical": "31.75" },
+    { "id": "cm-identity", "value": "180.4", "unit": "cm", "canonicalUnit": "cm", "canonical": "180.4" },
+    { "id": "mile-to-m", "value": "5", "unit": "mile", "canonicalUnit": "m", "canonical": "8046.72" },
+    { "id": "kj-to-kcal", "value": "1000", "unit": "kJ", "canonicalUnit": "kcal", "canonical": "239.005736" },
+    { "id": "zero-lb", "value": "0", "unit": "lb", "canonicalUnit": "kg", "canonical": "0" },
+    { "id": "missing-stays-null", "value": null, "unit": "lb", "canonicalUnit": "kg", "canonical": null }
+  ],
+  "inDisplayUnit": [
+    { "id": "kg-as-lb-100", "canonical": "100", "canonicalUnit": "kg", "unit": "lb", "value": "220.462262" },
+    { "id": "kg-as-lb-roundtrip", "canonical": "45.359237", "canonicalUnit": "kg", "unit": "lb", "value": "100" },
+    { "id": "cm-as-in", "canonical": "180", "canonicalUnit": "cm", "unit": "in", "value": "70.866142" },
+    { "id": "kg-as-kg", "canonical": "62.5", "canonicalUnit": "kg", "unit": "kg", "value": "62.5" }
+  ],
+  "localDates": [
+    { "id": "kolkata-last-second", "instant": "2026-10-11T18:29:59Z", "zone": "Asia/Kolkata", "localDate": "2026-10-11" },
+    { "id": "kolkata-midnight", "instant": "2026-10-11T18:30:00Z", "zone": "Asia/Kolkata", "localDate": "2026-10-12" },
+    { "id": "new-york-before-spring-forward", "instant": "2026-03-08T04:59:59Z", "zone": "America/New_York", "localDate": "2026-03-07" },
+    { "id": "new-york-spring-forward-day", "instant": "2026-03-08T05:00:00Z", "zone": "America/New_York", "localDate": "2026-03-08" },
+    { "id": "london-before-fall-back", "instant": "2026-10-24T22:59:59Z", "zone": "Europe/London", "localDate": "2026-10-24" },
+    { "id": "london-fall-back-day", "instant": "2026-10-24T23:00:00Z", "zone": "Europe/London", "localDate": "2026-10-25" },
+    { "id": "kiritimati-ahead", "instant": "2026-10-11T10:00:00Z", "zone": "Pacific/Kiritimati", "localDate": "2026-10-12" },
+    { "id": "pago-pago-behind", "instant": "2026-10-11T10:00:00Z", "zone": "Pacific/Pago_Pago", "localDate": "2026-10-10" },
+    { "id": "midnight-crossing-workout-start", "instant": "2026-10-11T18:00:00Z", "zone": "Asia/Kolkata", "localDate": "2026-10-11" }
+  ],
+  "dayRanges": [
+    { "id": "kolkata-ordinary", "date": "2026-10-12", "zone": "Asia/Kolkata", "start": "2026-10-11T18:30:00Z", "end": "2026-10-12T18:30:00Z", "minutes": 1440 },
+    { "id": "new-york-spring-forward", "date": "2026-03-08", "zone": "America/New_York", "start": "2026-03-08T05:00:00Z", "end": "2026-03-09T04:00:00Z", "minutes": 1380 },
+    { "id": "new-york-fall-back", "date": "2026-11-01", "zone": "America/New_York", "start": "2026-11-01T04:00:00Z", "end": "2026-11-02T05:00:00Z", "minutes": 1500 },
+    { "id": "london-spring-forward", "date": "2026-03-29", "zone": "Europe/London", "start": "2026-03-29T00:00:00Z", "end": "2026-03-29T23:00:00Z", "minutes": 1380 },
+    { "id": "santiago-missing-midnight", "date": "2026-09-06", "zone": "America/Santiago", "start": "2026-09-06T04:00:00Z", "end": "2026-09-07T03:00:00Z", "minutes": 1380 },
+    { "id": "lord-howe-half-hour", "date": "2026-04-05", "zone": "Australia/Lord_Howe", "start": "2026-04-04T13:00:00Z", "end": "2026-04-05T13:30:00Z", "minutes": 1470 }
+  ],
+  "weeks": [
+    { "id": "sunday-belongs-to-monday-week", "date": "2026-10-25", "weekStart": "2026-10-19", "weekEndExclusive": "2026-10-26" },
+    { "id": "monday-starts-week", "date": "2026-10-19", "weekStart": "2026-10-19", "weekEndExclusive": "2026-10-26" },
+    { "id": "week-across-year-end", "date": "2027-01-01", "weekStart": "2026-12-28", "weekEndExclusive": "2027-01-04" }
+  ],
+  "nonexistentLocalTimes": [
+    { "id": "new-york-0230-spring-forward", "date": "2026-03-08", "time": "02:30", "zone": "America/New_York" },
+    { "id": "london-0130-spring-forward", "date": "2026-03-29", "time": "01:30", "zone": "Europe/London" }
+  ],
+  "preferenceChanges": [
+    {
+      "id": "move-kolkata-to-new-york-and-switch-to-lb",
+      "description": "A body entry measured late at night in Kolkata keeps its local date and canonical kilograms after the member moves to New York and switches to pounds; the same instant in the new zone is a different date, which proves the stored date was not recomputed",
+      "record": { "measuredAt": "2026-10-11T20:00:00Z", "zone": "Asia/Kolkata", "localDate": "2026-10-12", "weightKg": "81.6" },
+      "before": { "timezone": "Asia/Kolkata", "weightUnit": "kg", "lengthUnit": "cm" },
+      "after": { "timezone": "America/New_York", "weightUnit": "lb", "lengthUnit": "in" },
+      "dateInNewZone": "2026-10-11",
+      "weightInNewUnit": "179.897206"
+    }
+  ]
+}

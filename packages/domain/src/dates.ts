@@ -1,5 +1,5 @@
 import { localDate, timezone } from './models.ts';
-import { localDateAt } from './calculations.ts';
+import { addDays, localDateAt } from './calculations.ts';
 
 /** Resolve a wall clock time in an IANA zone, refusing a nonexistent local date/time. */
 export function instantAtLocalTime(date: string, zone: string, hour = 12, minute = 0): string {
@@ -16,6 +16,28 @@ export function instantAtLocalTime(date: string, zone: string, hour = 12, minute
   }
   throw new Error('This local time does not exist. Choose another time.');
 }
+/** The first instant whose local date in `zone` is `date` (local dates never go backwards, so a binary search finds it). */
+function firstInstantOf(date: string, zone: string): number {
+  // Every zone's offset lies within ±15 hours of UTC, so the day's first instant is inside this window.
+  const midnightUtc = Date.parse(`${date}T00:00:00Z`);
+  let low = midnightUtc - 15 * 3_600_000;
+  let high = midnightUtc + 15 * 3_600_000;
+  while (high - low > 1000) {
+    const middle = low + Math.floor((high - low) / 2000) * 1000;
+    if (localDateAt(new Date(middle), zone) < date) low = middle; else high = middle;
+  }
+  return high;
+}
+
+/**
+ * A local day as UTC instants, start-inclusive and next-day-exclusive (PRD 4.2). DST days are 23 or 25 hours, and a day
+ * whose midnight does not exist starts at its first existing instant. SQL mirrors this in private.local_day_bounds.
+ */
+export function localDayRange(date: string, zone: string): { start: string; end: string } {
+  localDate.parse(date); timezone.parse(zone);
+  return { start: new Date(firstInstantOf(date, zone)).toISOString(), end: new Date(firstInstantOf(addDays(date, 1), zone)).toISOString() };
+}
+
 export function instantForDiaryDate(date: string, zone: string, draftTime: string): string {
   return localDateAt(draftTime, zone) === date ? draftTime : instantAtLocalTime(date, zone);
 }

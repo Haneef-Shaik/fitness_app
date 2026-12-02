@@ -1,0 +1,9 @@
+verify-ac16 failed:
+- psql exited 3:
+psql:<stdin>:107: NOTICE:  ac16 fixture text sha256 3620b297d1717f695a7443d830dc8322edeaaa38b695135d0198e69978b5493c
+psql:<stdin>:107: ERROR:  function "private.to_canonical(numeric,text)" does not exist
+LINE 1: array['private.to_canonical(numeric,text)'::regprocedure, 'p...
+              ^
+QUERY:  array['private.to_canonical(numeric,text)'::regprocedure, 'private.from_canonical(numeric,text,text)'::regprocedure,
+   'private.local_day_bounds(date,text)'::regprocedure]
+CONTEXT:  PL/pgSQL function inline_code_block line 15 at FOREACH over array

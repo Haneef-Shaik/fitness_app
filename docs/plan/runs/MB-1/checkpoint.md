@@ -7,13 +7,21 @@ Branch `plan/mb-1-identity`. Attempt 1's long checkpoint is kept in git history 
 | # | Step | State |
 |---|------|-------|
 | 0 | Merge attempt-1 branch, drop runner scaffolding, revert edits to other lanes' scripts | done |
-| 1 | Disposable replay project `fitlog_mb1_replay` (ports 56421-56429) in the scratchpad | next |
-| 2 | Box 3: revoked session + cross-user profile (verify-identity + live-session guard migration) | |
-| 3 | Box 4: AC16 fixtures TS + SQL | |
-| 4 | Box 2: adult check, notice acceptances, onboarding resume | |
-| 5 | Box 1: email signup/verify/reset, Google/Apple adapters, no auto-merge linking | |
-| 6 | Contract snapshot bump + database.types.ts regeneration | |
-| 7 | Reviews, gates, handoff | |
+| 1 | Disposable replay project `fitlog_mb1_replay` (ports 56421-56429) in the scratchpad (`r2`) | done |
+| 2 | Box 3: revoked session + cross-user profile (verify-identity + live-session guard migration) | done |
+| 3 | Box 4: AC16 fixtures TS + SQL | done |
+| 4 | Box 2: adult check, notice acceptances, onboarding resume | done |
+| 5 | Box 1: email signup/verify/reset, Google/Apple adapters, no auto-merge linking | done |
+| 6 | Contract snapshot bump + database.types.ts regeneration | done (0.2.0 regenerated after hardening) |
+| 7a | First review round -> `20261203090000_mb1_identity_hardening.sql` + tests (b2058ed..) | done |
+| 7b | Second review round fixes, edited into the hardening migration (NOT yet applied to 55321, not on main) | next |
+| 7c | Rebuild replay r2 from scratch, all five suites green, re-run mutants, save evidence | |
+| 7d | `pnpm exec supabase migration up --local` on 55321, `pnpm backend:test`, `pnpm check`, expo export | |
+| 7e | Handoff, stop replay (`node scripts/backend/replay-project.mjs stop <scratchpad>/r2`) | |
+
+Resume notes: the hardening migration is applied on replay r2 only. Mutation runner lives in the scratchpad
+(`runmut.mjs`); results of the first hardened run are in `mutations-hardening.txt` there. Survivors
+`prefs-null-allowed` and `prefs-logger-unbounded` are equivalent mutants (record, do not chase).
 
 ## Dropped from attempt 1 (and why)
 

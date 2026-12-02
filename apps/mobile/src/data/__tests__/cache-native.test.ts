@@ -115,6 +115,34 @@ describe('encrypted member cache (native)', () => {
     expect(mockFiles.get(dbName)?.rows.get(1)).toBe('{"pending":true}');
   });
 
+  it('gives the recovery another chance when replacing the orphan file fails, because the new key is saved only after success', async () => {
+    mockFiles.set(dbName, { key: 'ffff', rows: new Map() });
+    const sqlite = jest.requireMock<{ deleteDatabaseAsync: jest.Mock }>('expo-sqlite');
+    sqlite.deleteDatabaseAsync.mockImplementationOnce(async () => { throw new Error('Database is open'); });
+    await expect(openCache(owner)).rejects.toThrow('Database is open');
+    expect(mockSecure.has(keyName)).toBe(false);
+    const cache = await openCache(owner);
+    expect(mockDeleted).toEqual([dbName]);
+    await cache.write(emptyMemberData(), [], {});
+    await expect((await openCache(owner)).read()).resolves.not.toBeNull();
+  });
+
+  it('opens one owner at a time on first launch, so two opens cannot encrypt the file under two keys', async () => {
+    const [first, second] = await Promise.all([openCache(owner), openCache(owner)]);
+    await first.write(emptyMemberData(), [], { from: 'first' });
+    await second.write(emptyMemberData(), [], { from: 'second' });
+    await expect((await openCache(owner)).read()).resolves.toMatchObject({ drafts: { from: 'second' } });
+    expect(mockDeleted).toEqual([]);
+  });
+
+  it('rethrows a new-key failure that is not a key mismatch without deleting anything', async () => {
+    mockFiles.set(dbName, { key: 'ffff', rows: new Map() });
+    const sqlite = jest.requireMock<{ openDatabaseAsync: jest.Mock }>('expo-sqlite');
+    sqlite.openDatabaseAsync.mockImplementationOnce(async () => { throw new Error('disk I/O error'); });
+    await expect(openCache(owner)).rejects.toThrow('disk I/O error');
+    expect(mockDeleted).toEqual([]);
+  });
+
   it('rejects an owner id that is not a UUID before touching storage', async () => {
     await expect(openCache('../escape')).rejects.toThrow('Invalid account');
     expect(mockConnections).toBe(0);

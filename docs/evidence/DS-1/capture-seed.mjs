@@ -10,7 +10,7 @@ const CONTAINER = 'supabase_db_fitlog_ds1_capture_20261202';
 const [publishable, secret, outFile] = process.argv.slice(2);
 if (!publishable || !secret || !outFile) throw new Error('usage: ds1-seed.mjs <publishable> <secret> <out.json>');
 
-const email = `ds1-capture-${randomUUID()}@example.invalid`; const password = randomUUID() + 'aA1!';
+const email = `ds1-capture-${randomUUID()}@example.invalid`; const password = 'Ds1' + randomUUID().replaceAll('-', ''); // alphanumeric: adb input text mangles punctuation
 const created = await fetch(`${API}/auth/v1/admin/users`, { method: 'POST', headers: { apikey: secret, Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, email_confirm: true }) });
 if (!created.ok) throw new Error('create user: ' + created.status + ' ' + await created.text());
 const user = await created.json();

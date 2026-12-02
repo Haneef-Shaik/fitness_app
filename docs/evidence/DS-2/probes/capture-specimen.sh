@@ -1,9 +1,11 @@
 #!/bin/zsh
-# Final DS-2 captures: dark and light, 100% and 200%, small scroll steps so every box edge is seen.
+# DS-2 captures: dark and light, 100% and 200%, small scroll steps so every box edge is seen.
+# usage: FITLOG_ANDROID_LOCK=<dir> zsh capture-specimen.sh <out dir>   (APK already installed)
 set -u
 OUT=$1
 PKG=dev.fitlog.local
-LOCK=/Users/Adya/personals/.fitlog-android.lock
+# Shared-emulator lock directory; set FITLOG_ANDROID_LOCK to the path your other sessions use.
+LOCK=${FITLOG_ANDROID_LOCK:?set FITLOG_ANDROID_LOCK}
 mkdir -p $OUT
 echo "waiting for lock $(date)"
 until mkdir $LOCK 2>/dev/null; do sleep 20; done

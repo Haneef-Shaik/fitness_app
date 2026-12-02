@@ -2,6 +2,15 @@
 
 Content version `2026-10-27.1` · written 27 October 2026 · attempt 1 · branch `codex/fitlog-ct1-content`.
 
+**Attempt 2 update (2 December 2026, content version `2026-12-02.1`).**
+- Ten exercise instructions and the three starter programmes were revised after the independent content review in
+  `programme-review-2026-12-02.md`.
+- Those records carry `sourceVersion` `2026-12-02`, which `catalogue.json` now registers. All other records keep
+  `2026-10-27`.
+- The source statement now says "to the knowledge of its author" (review L6). An AI model cannot certify that
+  its output reproduces nothing from its training data. Counsel should note this at DEC-16/QA-5.
+- §2's sentence on unilateral logging cues is corrected below (review L2).
+
 This note covers card box 1 (provenance metadata on every record), box 4 (Hindi or G14.hi backlog) and
 the DEC-16 "seed rights" input. Box 2 (starter programmes) is in `starter-programmes-review.md`.
 
@@ -65,7 +74,11 @@ The validator's permitted external licences are `CC0-1.0`, `Unlicense`, `0BSD`, 
 ## 2. Writing method
 
 - Each instruction describes set-up, the movement and the return, in 2–4 plain sentences in the second
-  person. Unilateral and single-arm records say how to log them: per side, or per leg.
+  person. Every unilateral record carries `repsPerSide`, which sets its multiplier (PRD §6.1). Only some
+  instructions also state the logging cue in words: the five two-dumbbell one-leg records say "per leg" and
+  "load per hand". Most of the other per-side records do not (review L2, corrected 2 December 2026; the
+  attempt-1 wording overstated this). Showing the per-side cue in the logger is MB-2's job, once
+  `repsPerSide` is persisted.
 - **No health, medical or safety claims.** No record says an exercise is safe, prevents injury, treats a
   condition, burns fat or suits a medical group. The validator's `CLAIM_TERMS` list rejects such words,
   and the tests plant three such claims to prove it. Safety guidance and any health claim need a primary

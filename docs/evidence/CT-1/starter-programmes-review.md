@@ -2,14 +2,15 @@
 
 Card box 2: "Three starter programmes with prescriptions exist, with the reviewer and date recorded in
 `docs/evidence/CT-1/`." Source: `content/programmes/starter-programmes.json`, content version
-`2026-10-27.1`.
+`2026-10-27.1`. The tables below describe that version. Version `2026-12-02.1` revises the programmes; see
+`programme-review-2026-12-02.md` for each change.
 
 ## Reviewer and date
 
 | Review | Reviewer | Date | Kind |
 |---|---|---|---|
 | Technical self-review | Claude Opus 5.5, the CT-1 implementer (AI). Not independent | **2026-10-27** | Technical only: bounds, logging-type fit, weekday spread, exercise references, no claims |
-| Independent technical review | The coordinator's reviewer | — | Next phase |
+| Independent content review | Claude content reviewer, independent sub-agent, under AUTH-01 | **2026-12-02** | Technical content review of prescriptions, progression and beginner suitability. Findings F1–F17 and dispositions are in `programme-review-2026-12-02.md`. Not a human review |
 | Qualified coaching review | A person, at **OW-13** | — | **Open. Not claimed** |
 
 The same reviewer and date are recorded in each programme's `review.technical` entry. Each programme also

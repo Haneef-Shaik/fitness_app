@@ -52,5 +52,6 @@ node scripts/content/build-seed.mjs sql --out <f.sql>  # idempotent exercise see
 node scripts/content/build-seed.mjs templates          # starter programmes in the persisted days contract shape
 node scripts/content/build-seed.mjs hi-backlog         # every record listed for G14.hi
 node --test scripts/content/*.test.mjs                 # unit tests; no database
-node scripts/content/verify-seed.mjs                   # database proof; serialized phase only, local stack only
+node scripts/content/seed-check-replay.mjs             # box 3 database proof on a disposable fitlog_ct1_replay project (56521-56529), torn down after
+node scripts/content/verify-seed.mjs --project-dir <disposable> --api-url http://127.0.0.1:<port>   # the rolled-back checks only; refuses the shared stack
 ```

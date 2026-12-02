@@ -57,6 +57,10 @@ export async function suite({ h, check }) {
   await check('a notice version that is not the current one is refused', async () => {
     const refused = await activate(token, { p_terms: 'not-the-current-terms' });
     assert.equal(code(refused), '22023', brief(refused)); assert.match(refused.data?.message ?? '', /current terms/);
+    assert.equal(code(await activate(token, { p_privacy: 'not-the-current-privacy' })), '22023', 'a privacy version that is not current was accepted');
+  });
+  await check('a missing date of birth or time zone is refused', async () => {
+    for (const overrides of [{ p_dob: null }, { p_timezone: null }, { p_timezone: 'Mars/Phobos' }]) assert.equal(code(await activate(token, overrides)), '22023', JSON.stringify(overrides));
   });
   await check('a refused activation leaves no profile and no consent event', async () => {
     assert.equal(await profile(token), null);
@@ -110,19 +114,25 @@ export async function suite({ h, check }) {
     const anonymous = await h.rpc('account_status_v1', {});
     assert.ok([401, 403].includes(anonymous.status), brief(anonymous));
   });
+  let peer; let peerBefore;
+  const peerProfile = async () => (await h.call(`/rest/v1/profiles?id=eq.${peer.id}&select=weight_unit,length_unit,timezone,weekly_goal,setup_step,setup_answers`, { admin: true })).data?.[0];
   await check('a member never reads another member\'s consent events', async () => {
-    const peer = await h.confirmedAccount('peer'); const peerToken = await h.token(peer);
+    peer = await h.confirmedAccount('peer'); const peerToken = await h.token(peer);
     assert.equal((await activate(peerToken)).ok, true);
     const seen = await h.call('/rest/v1/consent_events?select=owner_id', { token: peerToken });
     assert.equal(seen.status, 200, brief(seen)); assert.equal(seen.data.length, 2);
     assert.ok(seen.data.every((row) => row.owner_id === peer.id), 'a member read another member\'s consent events');
     assert.deepEqual((await h.call(`/rest/v1/consent_events?owner_id=eq.${member.id}&select=id`, { token: peerToken })).data, []);
+    peerBefore = await peerProfile();
   });
 
   // Resumable personal setup: progress lives on the server, so a killed app (a new session, nothing kept in memory) resumes.
   const step = (t, name, answers) => h.rpc('save_setup_step_v1', { p_step: name, p_answers: answers }, t);
   await check('a new account starts personal setup at units', async () => assert.equal((await profile(token)).setup_step, 'units'));
-  await check('setup refuses to skip ahead', async () => assert.equal(code(await step(token, 'goal', { goal: 'strength' })), '22023'));
+  await check('setup refuses to skip ahead, even by one step', async () => {
+    assert.equal(code(await step(token, 'goal', { goal: 'strength' })), '22023');
+    assert.equal(code(await step(token, 'experience', { experience: 'new' })), '22023');
+  });
   await check('setup refuses answers outside the contract', async () => {
     assert.equal(code(await step(token, 'units', { weightUnit: 'stone', lengthUnit: 'cm', timezone: 'Asia/Kolkata' })), '22023');
     assert.equal(code(await step(token, 'units', { weightUnit: 'kg', lengthUnit: 'cm', timezone: 'Asia/Kolkata', extra: true })), '22023');
@@ -160,6 +170,7 @@ export async function suite({ h, check }) {
     assert.equal((await profile(afterKill)).setup_step, 'body');
     const done = await step(afterKill, 'body', {});
     assert.equal(done.data?.setup_step, 'done', brief(done));
+    assert.deepEqual(await peerProfile(), peerBefore, 'another member\'s profile changed when this member saved setup');
     assert.equal(code(await step(afterKill, 'done', {})), '22023');
   });
 

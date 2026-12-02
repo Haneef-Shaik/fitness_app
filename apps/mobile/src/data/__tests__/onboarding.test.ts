@@ -20,6 +20,7 @@ test('resume step follows session, verification, activation and the server setup
   // A disabled or deletion-pending account reads no profile row, and must not be sent back into onboarding.
   expect(resumeStep({ session: verified, accountStatus: 'disabled', profile: null })).toBe('unavailable');
   expect(resumeStep({ session: verified, accountStatus: 'deletion_pending', profile: null })).toBe('unavailable');
+  expect(resumeStep({ session: verified, accountStatus: 'active', profile: null })).toBe('unavailable');
   expect(resumeStep({ session: verified, accountStatus: 'active', profile: { setupStep: 'units' } })).toBe('units');
   expect(resumeStep({ session: verified, accountStatus: 'active', profile: { setupStep: 'schedule' } })).toBe('schedule');
   expect(resumeStep({ session: verified, accountStatus: 'active', profile: { setupStep: 'done' } })).toBe('home');

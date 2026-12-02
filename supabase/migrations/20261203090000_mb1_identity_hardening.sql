@@ -2,7 +2,7 @@
 -- converges): explicit grants and no TRUNCATE on the new tables; future notices are not current; the legacy onboarding RPC
 -- records only published notice versions; setup and preference checks refuse missing and null values; a link request is
 -- bound to the provider subject it was made for; account status for a member whose profile is unreadable; and the local
--- day starts at its first instant when midnight happens twice.
+-- day starts at its first instant when midnight happens twice and is refused when the date never happened locally.
 
 -- 1. Grants: Supabase gives new public tables to the API roles by default. Only reads are granted, and RLS limits them.
 revoke all on public.notice_versions, public.consent_events from anon, authenticated;
@@ -12,8 +12,11 @@ create function private.consent_events_no_truncate() returns trigger language pl
 begin raise exception 'Consent events are append-only' using errcode = '42501'; end $$;
 revoke all on function private.consent_events_no_truncate() from public, anon, authenticated;
 create trigger consent_events_no_truncate before truncate on public.consent_events for each statement execute function private.consent_events_no_truncate();
+-- The erasure exception ("the profile is already gone") must not depend on what row security lets the caller see.
+alter function private.consent_events_append_only() security definer;
 
--- 2. A notice becomes current when it is published, not when its row is written.
+-- 2. A notice becomes current when it is published, not when its row is written, and only published notices are listed.
+alter policy notice_versions_read on public.notice_versions using (published_at <= now());
 create or replace function private.current_notice(p_notice text) returns text language sql stable security definer set search_path = '' as $$
  select version from public.notice_versions where notice = p_notice and published_at <= now() order by published_at desc, version desc limit 1
 $$;
@@ -37,13 +40,14 @@ begin
  if p_strict and (p_terms is distinct from private.current_notice('terms') or p_privacy is distinct from private.current_notice('privacy')) then
   raise exception 'Accept the current terms and privacy notice' using errcode = '22023';
  end if;
- select * into result from public.profiles where id = uid;
- if found then
+ -- A retry, or a second request racing the first (a double tap), returns the profile instead of failing on its key.
+ insert into public.profiles (id, display_name, date_of_birth, timezone, locale, terms_version, privacy_version, onboarding_complete)
+  values (uid, btrim(p_name), p_dob, p_timezone, p_locale, p_terms, p_privacy, true) on conflict (id) do nothing returning * into result;
+ if result.id is null then
+  select * into result from public.profiles where id = uid;
   if result.status <> 'active' then raise exception 'Account unavailable' using errcode = '42501'; end if;
   return result;
  end if;
- insert into public.profiles (id, display_name, date_of_birth, timezone, locale, terms_version, privacy_version, onboarding_complete)
-  values (uid, btrim(p_name), p_dob, p_timezone, p_locale, p_terms, p_privacy, true) returning * into result;
  insert into public.consent_events (owner_id, purpose, version, decision, source)
   select uid, n.purpose, n.version, 'accepted', 'onboarding' from (values ('terms', p_terms), ('privacy', p_privacy)) as n(purpose, version)
   where exists (select 1 from public.notice_versions v where v.notice = n.purpose and v.version = n.version and v.published_at <= now());
@@ -150,7 +154,11 @@ grant execute on function public.begin_identity_link_v1(text, text) to authentic
 
 create or replace function private.guard_identity_link() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
- if new.provider in ('email', 'phone') or not exists (select 1 from auth.identities where user_id = new.user_id) then return new; end if;
+ -- A brand-new account (Auth inserts its first identity with the user) needs no request; an account with a profile always does.
+ if new.provider in ('email', 'phone') or (not exists (select 1 from auth.identities where user_id = new.user_id)
+   and not exists (select 1 from public.profiles where id = new.user_id)) then
+  return new;
+ end if;
  delete from private.identity_link_intents
   where user_id = new.user_id and provider = new.provider and subject = new.provider_id and expires_at > now();
  if not found then
@@ -169,6 +177,10 @@ begin
   raise exception 'Current sign-in required' using errcode = '42501';
  end if;
  select p.status into state from public.profiles p where p.id = auth.uid();
+ -- A banned or deleted account is unavailable, whatever its profile row says.
+ if exists (select 1 from auth.users u where u.id = auth.uid() and (u.deleted_at is not null or u.banned_until > now())) then
+  return 'disabled';
+ end if;
  return coalesce(state, 'none');
 end $$;
 revoke all on function private.account_status() from public, anon;
@@ -190,6 +202,20 @@ begin
   where (t at time zone p_timezone)::date = p_date;
  select min(t) into first_end from pg_catalog.generate_series(((p_date + 1)::timestamp at time zone p_timezone) - interval '3 hours', (p_date + 1)::timestamp at time zone p_timezone, interval '15 minutes') t
   where (t at time zone p_timezone)::date = p_date + 1;
+ if first_start is null or first_end is null then
+  raise exception 'The date % never happened in %', p_date, p_timezone using errcode = '22023';
+ end if;
  return pg_catalog.tstzrange(first_start, first_end, '[)');
 end $$;
 revoke all on function private.local_day_bounds(date, text) from public, anon, authenticated;
+
+-- 9. A display conversion refuses a non-finite value, as to_canonical and TypeScript's fromCanonical do.
+create or replace function private.from_canonical(p_value numeric, p_canonical text, p_unit text) returns numeric language plpgsql immutable set search_path = '' as $$
+begin
+ if private.canonical_unit(p_canonical) is distinct from p_canonical then raise exception '% is not a canonical unit', p_canonical using errcode = '22023'; end if;
+ if private.canonical_unit(p_unit) is distinct from p_canonical then raise exception '% is not the same dimension as %', p_unit, p_canonical using errcode = '22023'; end if;
+ if p_value is null then return null; end if;
+ if p_value in ('Infinity'::numeric, '-Infinity'::numeric, 'NaN'::numeric) then raise exception 'A quantity must be finite' using errcode = '22023'; end if;
+ return p_value / private.unit_factor(p_unit);
+end $$;
+revoke all on function private.from_canonical(numeric, text, text) from public, anon, authenticated;

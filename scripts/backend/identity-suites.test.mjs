@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { harness, resolveTarget, verifyLink } from './identity-harness.mjs';
 import { LOCAL_API_URL, projectId, REPO_ROOT } from './local-stack.mjs';
-import { REPLAY_PROJECT_ID, replayConfig } from './replay-project.mjs';
+import { REPLAY_PROJECT_ID, REPLAY_SUITES, replayConfig, verify } from './replay-project.mjs';
 import { dayAfter, yearsBefore } from './verify-onboarding.mjs';
 
 // Pure checks of MB-1's suite plumbing. Nothing here reaches Docker, Supabase or the network.
@@ -22,6 +23,36 @@ test('the replay config gets its own project id and 564xx ports, and no shared-s
   assert.match(replay, /\[auth\.external\.keycloak\]\nenabled = true\nclient_id = "fitlog-local-test"/);
   assert.match(replay, /skip_nonce_check = false\n\n\[auth\.web3\.solana\]/);
   assert.throws(() => replayConfig(shared.replace(/^\[auth\.web3\.solana\]$/m, '')), /auth config was not applied/);
+});
+
+test('a 553xx port the replay does not map is refused rather than shared', () => {
+  const shared = readFileSync(join(REPO_ROOT, 'supabase/config.toml'), 'utf8');
+  assert.throws(() => replayConfig(`${shared}\n[future]\nport = 55399\n`), /shared-stack port/);
+  assert.throws(() => replayConfig(`${shared}\n[future]\nsmtp_port = 55325\n`), /shared-stack port/);
+});
+
+test('the auth settings the email suite relies on are pinned in the shared config', () => {
+  const shared = readFileSync(join(REPO_ROOT, 'supabase/config.toml'), 'utf8');
+  const email = shared.slice(shared.indexOf('[auth.email]'), shared.indexOf('[auth.sms]'));
+  assert.match(email, /^enable_confirmations = true$/m, 'email signup must need verification (box 1: unverified email)');
+  assert.ok(Number(/^minimum_password_length = (\d+)$/m.exec(shared)?.[1]) >= 12, 'the weak-password check expects at least 12 characters');
+});
+
+test('the replay run starts a fresh replay, runs every suite bound to it, and always stops it', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fitlog-mb1-replay-test-')); const crashed = mkdtempSync(join(tmpdir(), 'fitlog-mb1-replay-test-'));
+  try {
+    const calls = []; const ran = [];
+    const run = (command, args) => { calls.push(args.slice(2, 3)[0]); assert.ok(args.includes(join(dir, '')) || args.includes(dir)); return { status: 0 }; };
+    const failed = verify(dir, { run, suite: (script, args) => { ran.push([script, ...args]); return script.endsWith('verify-ac16.mjs') ? 1 : 0; } });
+    assert.deepEqual(calls, ['start', 'stop']);
+    assert.deepEqual(failed, ['scripts/backend/verify-ac16.mjs']);
+    assert.equal(ran.length, REPLAY_SUITES.length);
+    for (const [, target, apiUrl] of ran) { assert.equal(target, dir); assert.ok(apiUrl === undefined || apiUrl === 'http://127.0.0.1:56421'); }
+    assert.equal(projectId(readFileSync(join(dir, 'supabase/config.toml'), 'utf8')), REPLAY_PROJECT_ID);
+    const stopped = [];
+    assert.throws(() => verify(crashed, { run: (c, args) => { stopped.push(args[2]); return { status: 0 }; }, suite: () => { throw new Error('suite crashed'); } }), /suite crashed/);
+    assert.deepEqual(stopped, ['start', 'stop'], 'a crashed suite still stops the replay');
+  } finally { for (const path of [dir, crashed]) rmSync(path, { recursive: true, force: true }); }
 });
 
 test('the suites refuse a non-loopback or mismatched target without printing its keys', async () => {

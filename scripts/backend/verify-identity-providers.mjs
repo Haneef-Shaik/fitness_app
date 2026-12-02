@@ -28,7 +28,7 @@ export async function suite({ target, h, check, options }) {
   const createProviderAdapter = await loadAdapter();
   const issuer = await startFakeIssuer({ port: FAKE_ISSUER_PORT, issuer: FAKE_ISSUER_URL, audience: FAKE_CLIENT_ID });
   try {
-    const notices = (await h.call('/rest/v1/notice_versions?select=notice,version&order=published_at.desc')).data;
+    const notices = (await h.call('/rest/v1/notice_versions?select=notice,version&order=published_at.desc,version.desc')).data;
     const terms = notices.find((row) => row.notice === 'terms').version; const privacy = notices.find((row) => row.notice === 'privacy').version;
     let sub = 0;
     /** A member's provider account at the fake issuer: what the Google or Apple sheet would return for them. */

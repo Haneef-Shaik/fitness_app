@@ -200,6 +200,10 @@ async function identitySuite({ apiUrl, publishableKey, secretKey }, io, { send, 
     const afterBan = await call('/auth/v1/user', { token: c2 });
     log(`# after the ban, GoTrue answers member C's session with ${afterBan.ok ? `HTTP ${afterBan.status}` : brief(afterBan)}`);
     await check('a banned account reads no profile', async () => noRows(await profile(c, c2)));
+    await check('a banned account is told it is unavailable', async () => {
+      const status = await rpc('account_status_v1', {}, c2);
+      assert.ok(status.data === 'disabled' || (status.status === 403 && status.data?.code === '42501'), `a banned account got ${brief(status)}`);
+    });
 
     // One revoked session: its still-unexpired access token fails on the next request, on every path.
     await logout(a1, 'local');

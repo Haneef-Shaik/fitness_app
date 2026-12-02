@@ -18,7 +18,8 @@ export function resumeStep({ session, accountStatus, profile }: OnboardingState)
   if (!session) return 'sign_in';
   if (!session.emailVerified) return 'verify_email';
   if (accountStatus === 'disabled' || accountStatus === 'deletion_pending') return 'unavailable';
-  if (!profile) return 'eligibility';
+  // No readable profile on an account the server calls active (a ban or revocation in flight) is not a new member.
+  if (!profile) return accountStatus === 'none' ? 'eligibility' : 'unavailable';
   const step = setupStepSchema.parse(profile.setupStep);
   return step === 'done' ? 'home' : step;
 }

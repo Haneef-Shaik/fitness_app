@@ -1,11 +1,10 @@
-import { spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { REPO_ROOT, invokedDirectly, localDatabase, projectId, psqlFailure } from '../backend/local-stack.mjs';
 import { loadCatalogue } from './catalogue.mjs';
 import { buildExerciseSeedSql, sqlLiteral } from './seed.mjs';
-import { disposableTarget, verifySeed } from './verify-seed.mjs';
+import { cleanRunner, disposableTarget, verifySeed } from './verify-seed.mjs';
 
 // CT-1 box 3 on a disposable database. It copies supabase/ into a temporary directory, renames the project to
 // fitlog_ct1_replay and moves every port into 56521-56529, starts it with only the database, the gateway and REST,
@@ -22,7 +21,8 @@ export const REPLAY_API_URL = `http://127.0.0.1:${REPLAY_PORTS.api}`;
 export const EXCLUDED_SERVICES = Object.freeze(['gotrue', 'realtime', 'storage-api', 'imgproxy', 'mailpit', 'postgres-meta', 'studio', 'edge-runtime', 'logflare', 'vector', 'supavisor']);
 const PORT_MAP = new Map([[55321, REPLAY_PORTS.api], [55322, REPLAY_PORTS.db], [55323, REPLAY_PORTS.studio], [55324, REPLAY_PORTS.smtp],
   [8183, REPLAY_PORTS.inspector], [55327, REPLAY_PORTS.analytics], [55320, REPLAY_PORTS.shadow], [55329, REPLAY_PORTS.pooler]]);
-const SKIPPED_DIRS = new Set(['.temp', '.branches']);
+/** CLI link state, and .env files whose SUPABASE_* variables could redirect the CLI, are never copied. */
+const skipped = (part) => part === '.temp' || part === '.branches' || /^\.env(?:\..*)?$/.test(part);
 const MEMBER_SQL = readFileSync(new URL('./sql/replay-member.sql', import.meta.url), 'utf8');
 
 /** The shared config with the replay project id and every live port mapped into the replay range. */
@@ -33,8 +33,9 @@ export function replayConfig(config) {
     if (/^\s*\[/.test(line)) inTable = true;
     if (/^\s*#/.test(line)) return line;
     if (!inTable && /^\s*project_id\s*=/.test(line)) { renamed = true; return `project_id = "${REPLAY_PROJECT_ID}"`; }
-    const port = /^(\s*[a-z_]*port\s*=\s*)(\d+)(.*)$/.exec(line);
-    if (!port) return line;
+    if (!/^\s*[A-Za-z0-9_]*port\s*=/.test(line)) return line;
+    const port = /^(\s*[A-Za-z0-9_]*port\s*=\s*)(\d+)(\s*(?:#.*)?)$/.exec(line);
+    if (!port) throw new Error(`port line ${line.trim()} is not a plain number; the replay cannot map it`);
     const mapped = PORT_MAP.get(Number(port[2]));
     if (mapped === undefined) throw new Error(`port ${port[2]} has no replay port; add it to the replay range before starting`);
     return `${port[1]}${mapped}${port[3]}`;
@@ -45,21 +46,15 @@ export function replayConfig(config) {
   return result;
 }
 
-/** Copies supabase/ (without CLI link state) into a new temporary directory with the replay config. */
-function makeProject() {
-  const dir = mkdtempSync(join(tmpdir(), 'fitlog-ct1-replay-'));
-  const source = join(REPO_ROOT, 'supabase');
-  cpSync(source, join(dir, 'supabase'), { recursive: true, filter: (path) => !relative(source, path).split(sep).some((part) => SKIPPED_DIRS.has(part)) });
+/** Copies a supabase/ directory (without link state or .env files) into dir/supabase with the replay config. */
+function copyProject(source, dir) {
+  cpSync(source, join(dir, 'supabase'), { recursive: true, filter: (path) => !relative(source, path).split(sep).some(skipped) });
   const config = join(dir, 'supabase/config.toml');
   writeFileSync(config, replayConfig(readFileSync(config, 'utf8')));
-  return dir;
 }
 
-/** Commands from argument arrays with no shell; start and stop can take minutes. */
-export function longRunner(command, args, { cwd, input } = {}) {
-  const run = spawnSync(command, args, { cwd, input, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'], encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 900_000 });
-  return run.error ? { status: null, stdout: '', stderr: '', error: run.error.message } : { status: run.status, stdout: run.stdout, stderr: run.stderr };
-}
+/** The environment-clean runner with room for `supabase start`, which can take minutes. */
+export const longRunner = (command, args, options = {}) => cleanRunner(command, args, { ...options, timeout: 900_000 });
 
 const leftoverNames = (run) => {
   const containers = run('docker', ['ps', '-a', '--filter', `name=${REPLAY_PROJECT_ID}`, '--format', '{{.Names}}'], {});
@@ -102,6 +97,7 @@ export function committedDoubleSeed(db, catalogue) {
     if (after[index].count !== expected) problems.push(`${after[index].count} of ${expected} catalogue rows after the ${label} seed session`);
     if (after[index].memberMd5 !== before.memberMd5) problems.push(`member rows changed during the ${label} seed session`);
   }
+  if (before.count !== 0) problems.push(`${before.count} catalogue rows existed before the first seed session; the replay must start without them`);
   if (after[1].catalogueMd5 !== after[0].catalogueMd5) problems.push('the second seed session changed catalogue rows');
   return {
     problems,
@@ -109,38 +105,45 @@ export function committedDoubleSeed(db, catalogue) {
   };
 }
 
-const defaultDoubleSeed = (target) => committedDoubleSeed(localDatabase(disposableTarget(target)), loadCatalogue());
+const defaultDoubleSeed = ({ run, ...target }) => committedDoubleSeed(localDatabase({ ...disposableTarget(target), run }), loadCatalogue());
 
 /** Starts the replay project, runs both checks and always stops and removes it. */
-export function runReplay({ run = longRunner, verify = verifySeed, doubleSeed = defaultDoubleSeed } = {}) {
+/** Starts the replay project, runs both checks with the same environment-clean runner, and always stops and removes it. */
+export function runReplay({ run = longRunner, verify = verifySeed, doubleSeed = defaultDoubleSeed, source = join(REPO_ROOT, 'supabase') } = {}) {
   const stale = leftoverNames(run);
   if (stale === null) return { problems: ['docker could not list containers and volumes; is Docker running?'], lines: [] };
   if (stale.length > 0) return { problems: [`a ${REPLAY_PROJECT_ID} project already exists (${stale.join(', ')}); stop it with \`pnpm exec supabase stop --project-id ${REPLAY_PROJECT_ID} --no-backup\` first`], lines: [] };
-  const dir = makeProject();
+  const dir = mkdtempSync(join(tmpdir(), 'fitlog-ct1-replay-'));
   const problems = [];
   const lines = [];
+  let started = false;
   try {
+    copyProject(source, dir);
+    started = true;
     const start = run('pnpm', ['exec', 'supabase', 'start', '--workdir', dir, '-x', EXCLUDED_SERVICES.join(',')], { cwd: REPO_ROOT });
-    if (start.status !== 0) {
-      problems.push(`supabase start failed (exit ${start.status}); its output is not shown because it holds keys`);
-    } else {
-      const target = { projectDir: dir, expectedApiUrl: REPLAY_API_URL };
-      for (const step of [verify, doubleSeed]) {
-        const result = step(target);
-        problems.push(...result.problems);
-        if (result.problems.length === 0) lines.push(result.line);
-      }
+    if (start.status !== 0) throw new Error(`supabase start failed (exit ${start.status}); its output is not shown because it holds keys`);
+    for (const step of [verify, doubleSeed]) {
+      const result = step({ projectDir: dir, expectedApiUrl: REPLAY_API_URL, run });
+      problems.push(...result.problems);
+      if (result.problems.length === 0) lines.push(result.line);
     }
   } catch (error) {
     problems.push(error instanceof Error ? error.message : String(error));
   } finally {
-    const stop = run('pnpm', ['exec', 'supabase', 'stop', '--workdir', dir, '--no-backup'], { cwd: REPO_ROOT });
-    if (stop.status !== 0) problems.push(`supabase stop failed (exit ${stop.status}); stop ${REPLAY_PROJECT_ID} by hand`);
+    if (started) problems.push(...teardown(run, dir));
     rmSync(dir, { recursive: true, force: true });
-    const left = leftoverNames(run);
-    if (left === null || left.length > 0) problems.push(`the replay project was not fully removed: ${left === null ? 'docker could not list it' : left.join(', ')}`);
   }
   return { problems, lines };
+}
+
+/** Stops exactly the replay project (named three ways that agree) with its volumes, then checks nothing is left. */
+function teardown(run, dir) {
+  const problems = [];
+  const stop = run('pnpm', ['exec', 'supabase', 'stop', '--project-id', REPLAY_PROJECT_ID, '--workdir', dir, '--no-backup'], { cwd: REPO_ROOT });
+  if (stop.status !== 0) problems.push(`supabase stop failed (exit ${stop.status}); stop ${REPLAY_PROJECT_ID} by hand`);
+  const left = leftoverNames(run);
+  if (left === null || left.length > 0) problems.push(`the replay project was not fully removed: ${left === null ? 'docker could not list it' : left.join(', ')}`);
+  return problems;
 }
 
 export function main(argv = process.argv.slice(2), { io = process, ...options } = {}) {
@@ -148,7 +151,8 @@ export function main(argv = process.argv.slice(2), { io = process, ...options } 
     io.stderr.write('usage: node scripts/content/seed-check-replay.mjs\n');
     return 1;
   }
-  const result = runReplay(options);
+  let result;
+  try { result = runReplay(options); } catch (error) { result = { problems: [error instanceof Error ? error.message : String(error)], lines: [] }; }
   if (result.problems.length > 0) {
     io.stderr.write(`seed-check-replay failed:\n- ${result.problems.join('\n- ')}\n`);
     return 1;

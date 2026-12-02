@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { LOCAL_API_URL, REPO_ROOT, invokedDirectly, localDatabase, projectId, psqlFailure } from '../backend/local-stack.mjs';
@@ -64,6 +65,15 @@ export function checkScripts(catalogue) {
   };
 }
 
+/** The environment without SUPABASE_* variables (any letter case), which could point the CLI at another project. */
+export const withoutSupabaseEnv = (env = process.env) => Object.fromEntries(Object.entries(env).filter(([key]) => !key.toUpperCase().startsWith('SUPABASE_')));
+
+/** Runs a command from an argument array with no shell and without SUPABASE_* variables; stdin is the given bytes, or nothing. */
+export function cleanRunner(command, args, { cwd, input, timeout = 120_000 } = {}) {
+  const run = spawnSync(command, args, { cwd, input, env: withoutSupabaseEnv(), stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'], encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout });
+  return run.error ? { status: null, stdout: '', stderr: '', error: run.error.message } : { status: run.status, stdout: run.stdout, stderr: run.stderr };
+}
+
 /** Refuses, before any command runs, a missing target and anything that is the shared stack (by API URL or project id). */
 export function disposableTarget({ projectDir, expectedApiUrl } = {}) {
   if (typeof projectDir !== 'string' || projectDir.length === 0 || typeof expectedApiUrl !== 'string' || expectedApiUrl.length === 0) {
@@ -76,7 +86,7 @@ export function disposableTarget({ projectDir, expectedApiUrl } = {}) {
 }
 
 /** Throws when the content is invalid or the target is refused (before any psql run); otherwise returns problems or the result line. */
-export function verifySeed({ root, projectDir, expectedApiUrl, run } = {}) {
+export function verifySeed({ root, projectDir, expectedApiUrl, run = cleanRunner } = {}) {
   const catalogue = loadCatalogue(root);
   const scripts = checkScripts(catalogue);
   const target = disposableTarget({ projectDir, expectedApiUrl });

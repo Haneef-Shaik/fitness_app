@@ -77,6 +77,12 @@ test('template ids and content are deterministic across builds', () => {
   assert.deepEqual(buildStarterTemplates(loadCatalogue()), buildStarterTemplates(catalogue));
 });
 
+test('box 4: the committed G14.hi hand-off list is exactly what hi-backlog prints for the current content', () => {
+  const committed = JSON.parse(readFileSync(new URL('../../docs/evidence/CT-1/g14-hi-backlog-2026-12-02.json', import.meta.url), 'utf8'));
+  assert.deepEqual(committed, hindiBacklog(catalogue), 'regenerate it with: node scripts/content/build-seed.mjs hi-backlog > docs/evidence/CT-1/g14-hi-backlog-2026-12-02.json');
+  assert.equal(committed.filter((entry) => entry.kind === 'exercise').length, catalogue.exercises.length, 'every exercise is either translated or listed; none is translated yet');
+});
+
 test('box 4: the G14.hi backlog lists every record without Hindi exactly once, and a translated record leaves it', () => {
   const backlog = hindiBacklog(catalogue);
   const keys = backlog.map((entry) => `${entry.kind}:${entry.key}`);

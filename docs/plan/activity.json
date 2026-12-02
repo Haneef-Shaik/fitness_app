@@ -701,5 +701,17 @@
     "by": "session:integrator",
     "at": "2026-12-02T18:39:50.767Z",
     "id": "a-1796236790767-ql6c6f"
+  },
+  {
+    "kind": "update",
+    "goal": "QA-2",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "6a272c0",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-02T18:41:44.143Z",
+    "id": "a-1796236904143-ppoyes"
   }
 ]

@@ -82,12 +82,12 @@
       "at": "2026-11-02T04:07:32.739Z"
     },
     "QA-2": {
-      "status": "in review",
-      "who": "S7",
-      "ref": "plan/qa-2-docs-reconcile",
+      "status": "done",
+      "who": "integrator",
+      "ref": "6a272c0",
       "note": "attempt 2 implemented; independent verification running",
-      "by": "session:S7",
-      "at": "2026-12-02T18:28:33.848Z"
+      "by": "session:integrator",
+      "at": "2026-12-02T18:41:44.143Z"
     },
     "DS-1": {
       "status": "claimed",

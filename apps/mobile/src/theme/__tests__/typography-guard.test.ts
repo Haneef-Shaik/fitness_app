@@ -31,6 +31,13 @@ const LITERAL_FONT_CASES: [string, string, number][] = [
     "import { StyleSheet } from 'react-native';\nexport const s = StyleSheet.create({ title: { fontSize: 28, fontFamily: 'Roboto' } });", 2],
   ['font literals in an inline JSX style',
     "import { Text } from 'react-native';\nexport const T = () => <Text style={{ fontSize: 18, fontFamily: 'System' }}>x</Text>;", 2],
+  // Literal values written in other forms (attempt 1 found these passed the original selector).
+  ['a font family in a template literal', 'export const style = { fontFamily: `Inter` };', 1],
+  ['a font size under a quoted key', "export const style = { 'fontSize': 16 };", 1],
+  ['font sizes in a conditional', 'export const style = (big) => ({ fontSize: big ? 18 : 16 });', 2],
+  ['a font family as a fallback', "export const style = (family) => ({ fontFamily: family || 'Inter' });", 1],
+  ['a literal font weight', "export const style = { fontWeight: '700' };", 1],
+  ['a literal letter spacing', 'export const style = { letterSpacing: 0.5 };', 1],
 ];
 
 describe('literal font guard (docs/23 §9 rule 4)', () => {
@@ -46,6 +53,8 @@ describe('literal font guard (docs/23 §9 rule 4)', () => {
       '  title: { ...theme.typography.displayLarge },',
       '  figure: { fontFamily: theme.typography.numberHero.fontFamily, fontSize: theme.typography.numberHero.fontSize },',
       '  hindi: { lineHeight: theme.devanagariTypography.bodyLarge.lineHeight },',
+      '  pick: (big) => ({ fontSize: big ? theme.typography.titleLarge.fontSize : theme.typography.bodyLarge.fontSize }),',
+      '  weight: { fontWeight: theme.typography.labelLarge.fontWeight, letterSpacing: theme.spacing.none },',
       '});',
     ].join('\n');
     for (const file of UI_FILES) expect({ file, messages: designRuleMessages(code, file) }).toEqual({ file, messages: [] });

@@ -3,13 +3,16 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { LOCAL_API_URL } from '../backend/local-stack.mjs';
+import { LOCAL_API_URL, REPO_ROOT } from '../backend/local-stack.mjs';
 import { CONTENT_ROOT, loadCatalogue } from './catalogue.mjs';
-import { PROBE_ID, SYNTHETIC_MEMBER, checkScripts, main, verifySeed } from './verify-seed.mjs';
+import { buildExerciseSeedSql } from './seed.mjs';
+import { PROBE_ID, SHARED_PROJECT_ID, SYNTHETIC_MEMBER, checkScripts, main, parseArguments, verifySeed } from './verify-seed.mjs';
 
 // No test here reaches Docker, Supabase or a database: every command goes through an injected runner, the same
 // pattern as scripts/backend/verify-fixtures.test.mjs. The real database run is the serialized phase's job.
 const KEY = 'sb_secret_fixture-must-never-print';
+/** A disposable replay project's API URL; the shared stack at LOCAL_API_URL (55321) is always refused. */
+const REPLAY_API_URL = 'http://127.0.0.1:56521';
 const catalogue = loadCatalogue();
 const scripts = checkScripts(catalogue);
 const NOTICE = `CT-1 seed check: ${scripts.rows.length} catalogue rows present once after two runs; the second run changed nothing; 20 pre-existing exercise rows and the member tables unchanged; 3 starter templates accepted by the programme contract`;
@@ -25,13 +28,13 @@ const scratch = (t) => {
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 };
-const project = (t) => {
+const project = (t, id = 'fitlog_fixture') => {
   const dir = scratch(t);
   mkdirSync(join(dir, 'supabase'));
-  writeFileSync(join(dir, 'supabase/config.toml'), 'project_id = "fitlog_fixture"\n');
+  writeFileSync(join(dir, 'supabase/config.toml'), `project_id = "${id}"\n`);
   return dir;
 };
-function stack({ API_URL = LOCAL_API_URL, override = {} } = {}) {
+function stack({ API_URL = REPLAY_API_URL, override = {} } = {}) {
   const calls = [];
   const run = (command, args, options = {}) => {
     calls.push({ command, args, options });
@@ -52,7 +55,7 @@ const count = (text, needle) => text.split(needle).length - 1;
 
 test('four runs, each one transaction that ends in rollback, sent on stdin through psql without a shell', (t) => {
   const { run, calls } = stack();
-  const result = verifySeed({ projectDir: project(t), run });
+  const result = verifySeed({ projectDir: project(t), expectedApiUrl: REPLAY_API_URL, run });
   assert.deepEqual(result.problems, []);
   const docker = calls.filter(({ command }) => command === 'docker');
   assert.deepEqual(docker.map(({ options }) => kindOf(options.input)), ['twice', 'conflict', 'crossVersion', 'drift']);
@@ -106,18 +109,46 @@ test('the probe key is outside the catalogue and the synthetic member matches th
   assert.ok(scripts.crossVersion.includes(`'${SYNTHETIC_MEMBER}', 'Claimed later catalogue version'`));
 });
 
-test('the result line carries the notice and the target', (t) => {
-  const result = verifySeed({ projectDir: project(t), run: stack().run });
-  assert.equal(result.line, `CT-1 seed check passed: ${NOTICE}; a member-owned catalogue key stopped the seed; a member-owned row on another version of a catalogue id stopped the seed; a drifted catalogue row stopped the seed [supabase_db_fitlog_fixture at ${LOCAL_API_URL}]`);
+test('the result line carries the notice, the content version, the seed payload hash and the target (review L1)', (t) => {
+  const result = verifySeed({ projectDir: project(t), expectedApiUrl: REPLAY_API_URL, run: stack().run });
+  const { payloadSha256 } = buildExerciseSeedSql(catalogue);
+  assert.match(payloadSha256, /^[0-9a-f]{64}$/);
+  assert.equal(result.line, `CT-1 seed check passed (content ${catalogue.contentVersion}, seed payload sha256 ${payloadSha256}): ${NOTICE}; a member-owned catalogue key stopped the seed; a member-owned row on another version of a catalogue id stopped the seed; a drifted catalogue row stopped the seed [supabase_db_fitlog_fixture at ${REPLAY_API_URL}]`);
+});
+
+test('the shared stack is refused before any command runs: its API URL, its project id, or no explicit target', (t) => {
+  assert.equal(SHARED_PROJECT_ID, 'fitlog_rebuild_20261017', 'the shared project id comes from this repository\'s config.toml');
+  for (const [label, options, pattern] of [
+    ['the shared API URL on a disposable project', { projectDir: project(t), expectedApiUrl: LOCAL_API_URL }, /refusing the shared stack at http:\/\/127\.0\.0\.1:55321/],
+    ['the shared project id on another port', { projectDir: project(t, SHARED_PROJECT_ID), expectedApiUrl: REPLAY_API_URL }, /refusing the shared project fitlog_rebuild_20261017/],
+    ['this repository\'s own supabase directory', { projectDir: REPO_ROOT, expectedApiUrl: REPLAY_API_URL }, /refusing the shared project fitlog_rebuild_20261017/],
+    ['no API URL', { projectDir: project(t) }, /needs an explicit disposable project: projectDir and expectedApiUrl/],
+    ['no project directory', { expectedApiUrl: REPLAY_API_URL }, /needs an explicit disposable project: projectDir and expectedApiUrl/],
+  ]) {
+    const { run, calls } = stack({ API_URL: options.expectedApiUrl ?? REPLAY_API_URL });
+    assert.throws(() => verifySeed({ ...options, run }), pattern, label);
+    assert.deepEqual(calls, [], `${label}: nothing ran`);
+  }
+});
+
+test('the conflict and drift runs accept their error only for exactly the probe key (review L1)', (t) => {
+  const error = (text) => () => ({ status: 3, stdout: '', stderr: `psql:<stdin>:40: ERROR:  ${text}\n` });
+  const otherKey = 'c7100000-0000-4000-8000-0000000000b1';
+  const conflict = verifySeed({ projectDir: project(t), expectedApiUrl: REPLAY_API_URL, run: stack({ override: { conflict: error(`CT-1 seed: catalogue key ${otherKey} version 1 is held by a member-owned row`) } }).run });
+  assert.equal(conflict.problems.length, 1);
+  assert.match(conflict.problems[0], /^the member-owned key run failed for another reason: /);
+  const drift = verifySeed({ projectDir: project(t), expectedApiUrl: REPLAY_API_URL, run: stack({ override: { drift: error(`CT-1 seed: catalogue row ${otherKey} version 1 differs from this seed; publish a new version instead of editing it`) } }).run });
+  assert.equal(drift.problems.length, 1);
+  assert.match(drift.problems[0], /^the drift run failed for another reason: /);
 });
 
 test('a seed that does not stop on a member-owned key, a member-owned other version or drift fails the check', (t) => {
   const passes = () => ({ status: 0, stdout: '', stderr: '' });
-  const conflict = verifySeed({ projectDir: project(t), run: stack({ override: { conflict: passes } }).run });
+  const conflict = verifySeed({ projectDir: project(t), expectedApiUrl: REPLAY_API_URL, run: stack({ override: { conflict: passes } }).run });
   assert.deepEqual(conflict.problems, ['the seed did not stop when a member-owned row held a catalogue key']);
-  const crossVersion = verifySeed({ projectDir: project(t), run: stack({ override: { crossVersion: passes } }).run });
+  const crossVersion = verifySeed({ projectDir: project(t), expectedApiUrl: REPLAY_API_URL, run: stack({ override: { crossVersion: passes } }).run });
   assert.deepEqual(crossVersion.problems, ['the seed did not stop when a member-owned row held another version of a catalogue id'], 'a seed that checks only (id, version) fails here');
-  const drift = verifySeed({ projectDir: project(t), run: stack({ override: { drift: passes } }).run });
+  const drift = verifySeed({ projectDir: project(t), expectedApiUrl: REPLAY_API_URL, run: stack({ override: { drift: passes } }).run });
   assert.deepEqual(drift.problems, ['the seed did not stop when an existing catalogue row differed from it']);
 });
 
@@ -130,7 +161,7 @@ test('the cross-version run accepts only the member-owned error for exactly the 
     ['the probe at version 20', error(`CT-1 seed: catalogue key ${PROBE_ID} version 20 is held by a member-owned row`)],
     ['the drift error', error(`CT-1 seed: catalogue row ${PROBE_ID} version 1 differs from this seed; publish a new version instead of editing it`)],
   ]) {
-    const result = verifySeed({ projectDir: project(t), run: stack({ override: { crossVersion: stderr } }).run });
+    const result = verifySeed({ projectDir: project(t), expectedApiUrl: REPLAY_API_URL, run: stack({ override: { crossVersion: stderr } }).run });
     assert.equal(result.problems.length, 1, label);
     assert.match(result.problems[0], /^the member-owned other-version run failed for another reason: psql exited 3: /, label);
   }
@@ -138,7 +169,7 @@ test('the cross-version run accepts only the member-owned error for exactly the 
 
 test('a run that fails for another reason is not mistaken for the guard', (t) => {
   const other = () => ({ status: 3, stdout: '', stderr: 'psql:<stdin>:5: ERROR:  null value in column "aud" violates not-null constraint\n' });
-  const result = verifySeed({ projectDir: project(t), run: stack({ override: { conflict: other, crossVersion: other, drift: other } }).run });
+  const result = verifySeed({ projectDir: project(t), expectedApiUrl: REPLAY_API_URL, run: stack({ override: { conflict: other, crossVersion: other, drift: other } }).run });
   assert.equal(result.problems.length, 3);
   assert.match(result.problems[0], /^the member-owned key run failed for another reason: psql exited 3: /);
   assert.match(result.problems[1], /^the member-owned other-version run failed for another reason: psql exited 3: /);
@@ -146,16 +177,16 @@ test('a run that fails for another reason is not mistaken for the guard', (t) =>
 });
 
 test('the twice check failing, or exiting 0 without its notice, fails', (t) => {
-  const failing = verifySeed({ projectDir: project(t), run: stack({ override: { twice: () => ({ status: 3, stdout: '', stderr: 'ERROR:  CT-1 seed check failed: the second run changed or removed 1 catalogue rows\n' }) } }).run });
+  const failing = verifySeed({ projectDir: project(t), expectedApiUrl: REPLAY_API_URL, run: stack({ override: { twice: () => ({ status: 3, stdout: '', stderr: 'ERROR:  CT-1 seed check failed: the second run changed or removed 1 catalogue rows\n' }) } }).run });
   assert.equal(failing.problems.length, 1);
   assert.match(failing.problems[0], /^the seed-twice check failed: psql exited 3: ERROR:  CT-1 seed check failed/);
-  const silent = verifySeed({ projectDir: project(t), run: stack({ override: { twice: () => ({ status: 0, stdout: '', stderr: '' }) } }).run });
+  const silent = verifySeed({ projectDir: project(t), expectedApiUrl: REPLAY_API_URL, run: stack({ override: { twice: () => ({ status: 0, stdout: '', stderr: '' }) } }).run });
   assert.deepEqual(silent.problems, ['the seed-twice check did not report its result']);
 });
 
 test('any API URL other than the isolated local stack is refused before psql runs', (t) => {
   const { run, calls } = stack({ API_URL: 'http://127.0.0.1:54321' });
-  assert.throws(() => verifySeed({ projectDir: project(t), run }), /Refusing to run against http:\/\/127\.0\.0\.1:54321/);
+  assert.throws(() => verifySeed({ projectDir: project(t), expectedApiUrl: REPLAY_API_URL, run }), /Refusing to run against http:\/\/127\.0\.0\.1:54321/);
   assert.deepEqual(calls.map(({ command }) => command), ['pnpm']);
 });
 
@@ -167,20 +198,30 @@ test('invalid content stops before any command runs', (t) => {
   data.exercises[0].provenance.licence = 'CC-BY-NC-4.0';
   writeFileSync(file, JSON.stringify(data));
   const { run, calls } = stack();
-  assert.throws(() => verifySeed({ root: dir, projectDir: project(t), run }), /treadmill-walk: provenance\.licence CC-BY-NC-4\.0 does not match source fitlog-original/);
+  assert.throws(() => verifySeed({ root: dir, projectDir: project(t), expectedApiUrl: REPLAY_API_URL, run }), /treadmill-walk: provenance\.licence CC-BY-NC-4\.0 does not match source fitlog-original/);
   assert.deepEqual(calls, []);
 });
 
-test('main prints one line, refuses arguments and never prints a key', (t) => {
+test('main takes exactly --project-dir and --api-url, prints one line and never prints a key', (t) => {
   const dir = project(t);
+  const target = ['--project-dir', dir, '--api-url', REPLAY_API_URL];
   const ok = io();
-  assert.equal(main([], { io: ok.io, projectDir: dir, run: stack().run }), 0, ok.err.join(''));
+  assert.equal(main(target, { io: ok.io, run: stack().run }), 0, ok.err.join(''));
   assert.equal(ok.out.join('').trim().split('\n').length, 1);
   const usage = io();
-  assert.equal(main(['--now'], { io: usage.io, projectDir: dir, run: stack().run }), 1);
-  assert.match(usage.err.join(''), /^usage: node scripts\/content\/verify-seed\.mjs/);
+  for (const argv of [[], ['--now'], ['--project-dir', dir], ['--api-url', REPLAY_API_URL], [...target, '--now'], ['--project-dir', '--api-url', REPLAY_API_URL], ['--api-url', REPLAY_API_URL, '--api-url', REPLAY_API_URL], ['--project-dir', dir, '--project-dir', dir]]) {
+    assert.equal(main(argv, { io: usage.io, run: stack().run }), 1, argv.join(' '));
+  }
+  assert.match(usage.err.join(''), /^usage: node scripts\/content\/verify-seed\.mjs --project-dir <disposable project> --api-url http:\/\/127\.0\.0\.1:<port>/);
+  assert.deepEqual(parseArguments(['--api-url', REPLAY_API_URL, '--project-dir', dir]), { expectedApiUrl: REPLAY_API_URL, projectDir: dir });
+  assert.equal(parseArguments(['--api-url', REPLAY_API_URL, '--api-url', 'http://127.0.0.1:56522']), null, 'a repeated flag is refused');
+  const shared = io();
+  const sharedRun = stack({ API_URL: LOCAL_API_URL });
+  assert.equal(main(['--project-dir', dir, '--api-url', LOCAL_API_URL], { io: shared.io, run: sharedRun.run }), 1);
+  assert.match(shared.err.join(''), /refusing the shared stack/);
+  assert.deepEqual(sharedRun.calls, []);
   const failed = io();
-  assert.equal(main([], { io: failed.io, projectDir: dir, run: stack({ override: { conflict: () => ({ status: 0, stdout: '', stderr: '' }) } }).run }), 1);
+  assert.equal(main(target, { io: failed.io, run: stack({ override: { conflict: () => ({ status: 0, stdout: '', stderr: '' }) } }).run }), 1);
   assert.match(failed.err.join(''), /^verify-seed failed:\n- the seed did not stop/);
   assert.doesNotMatch([...ok.out, ...ok.err, ...usage.out, ...usage.err, ...failed.out, ...failed.err].join(''), /sb_secret/);
 });

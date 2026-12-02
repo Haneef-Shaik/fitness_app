@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
-import { invokedDirectly, localDatabase, psqlFailure } from '../backend/local-stack.mjs';
+import { join, resolve } from 'node:path';
+import { LOCAL_API_URL, REPO_ROOT, invokedDirectly, localDatabase, projectId, psqlFailure } from '../backend/local-stack.mjs';
 import { loadCatalogue } from './catalogue.mjs';
 import { uuidv5 } from './ids.mjs';
 import { seedRows, seedSqlFromRows, sqlLiteral } from './seed.mjs';
 import { buildStarterTemplates } from './templates.mjs';
 
-// CT-1 box 3 database proof, for the coordinator's serialized database phase. Four psql runs against the one local
-// stack that scripts/backend/local-stack.mjs accepts (or an injected loopback replay project); each is a single
-// transaction that always ends in rollback, so the database is left as it was:
+// CT-1 box 3 database proof. Four psql runs against an explicit, disposable loopback replay project (never the shared
+// stack: its API URL and its project id are both refused before any command runs); each is a single transaction that
+// always ends in rollback, so the database is left as it was:
 //   twice         synthetic member rows, the seed, the seed again; every catalogue key once, nothing else touched,
 //                 and each starter template accepted as a member programme by the days contract and snapshot trigger
 //   conflict      a member-owned row planted on a probe catalogue key; the seed must stop with its member-owned error
@@ -19,11 +20,13 @@ import { buildStarterTemplates } from './templates.mjs';
 
 export const SYNTHETIC_MEMBER = 'c7100000-0000-4000-8000-0000000000a1';
 export const PROBE_ID = uuidv5('fitlog:seed-check:probe');
-const USAGE = 'usage: node scripts/content/verify-seed.mjs';
+/** The shared development stack (this repository's own project). The seed check never runs against it, even rolled back. */
+export const SHARED_PROJECT_ID = projectId(readFileSync(join(REPO_ROOT, 'supabase/config.toml'), 'utf8'));
+const USAGE = 'usage: node scripts/content/verify-seed.mjs --project-dir <disposable project> --api-url http://127.0.0.1:<port>';
 const PASS_NOTICE = /NOTICE:\s+(CT-1 seed check: [^\n]*)/;
-const MEMBER_HELD = /CT-1 seed: catalogue key \S+ version 1 is held by a member-owned row/;
+const MEMBER_HELD = `CT-1 seed: catalogue key ${PROBE_ID} version 1 is held by a member-owned row`;
 const MEMBER_HELD_OTHER_VERSION = `CT-1 seed: catalogue key ${PROBE_ID} version 2 is held by a member-owned row`;
-const DRIFTED = /CT-1 seed: catalogue row \S+ version 1 differs from this seed/;
+const DRIFTED = `CT-1 seed: catalogue row ${PROBE_ID} version 1 differs from this seed`;
 const sqlFile = (name) => readFileSync(new URL(`./sql/${name}`, import.meta.url), 'utf8');
 
 export const probeRow = () => ({
@@ -43,7 +46,7 @@ export function checkScripts(catalogue) {
   const rows = seedRows(catalogue);
   if (rows.some((row) => row.id === PROBE_ID)) throw new Error('The probe key collides with a catalogue key');
   const options = { contentVersion: catalogue.contentVersion };
-  const seed = seedSqlFromRows(rows, options).sql;
+  const { sql: seed, payloadSha256 } = seedSqlFromRows(rows, options);
   const probeSeed = seedSqlFromRows([probeRow(), ...rows], options).sql;
   const open = ['\\set ON_ERROR_STOP on', 'begin;'];
   const close = ['rollback;', ''];
@@ -53,6 +56,7 @@ export function checkScripts(catalogue) {
   ];
   return {
     rows,
+    payloadSha256,
     twice: [...open, ...parameters, sqlFile('seed-check-setup.sql'), seed, sqlFile('seed-check-after-first.sql'), seed, sqlFile('seed-check-assert.sql'), ...close].join('\n'),
     conflict: [...open, sqlFile('seed-check-setup.sql'), PLANT_MEMBER_ROW, probeSeed, ...close].join('\n'),
     crossVersion: [...open, sqlFile('seed-check-setup.sql'), PLANT_MEMBER_ROW_OTHER_VERSION, probeSeed, ...close].join('\n'),
@@ -60,10 +64,23 @@ export function checkScripts(catalogue) {
   };
 }
 
+/** Refuses, before any command runs, a missing target and anything that is the shared stack (by API URL or project id). */
+export function disposableTarget({ projectDir, expectedApiUrl } = {}) {
+  if (typeof projectDir !== 'string' || projectDir.length === 0 || typeof expectedApiUrl !== 'string' || expectedApiUrl.length === 0) {
+    throw new Error('The CT-1 seed check needs an explicit disposable project: projectDir and expectedApiUrl');
+  }
+  if (expectedApiUrl === LOCAL_API_URL) throw new Error(`The CT-1 seed check is refusing the shared stack at ${LOCAL_API_URL}; use a disposable replay project`);
+  const id = projectId(readFileSync(join(resolve(projectDir), 'supabase/config.toml'), 'utf8'));
+  if (id === SHARED_PROJECT_ID) throw new Error(`The CT-1 seed check is refusing the shared project ${SHARED_PROJECT_ID}; use a disposable replay project`);
+  return { projectDir: resolve(projectDir), expectedApiUrl };
+}
+
 /** Throws when the content is invalid or the target is refused (before any psql run); otherwise returns problems or the result line. */
 export function verifySeed({ root, projectDir, expectedApiUrl, run } = {}) {
-  const scripts = checkScripts(loadCatalogue(root));
-  const db = localDatabase({ projectDir, expectedApiUrl, run });
+  const catalogue = loadCatalogue(root);
+  const scripts = checkScripts(catalogue);
+  const target = disposableTarget({ projectDir, expectedApiUrl });
+  const db = localDatabase({ ...target, run });
   const psql = (input) => db.psql(['-q', '-f', '-'], input);
   const problems = [];
   const twice = psql(scripts.twice);
@@ -72,26 +89,41 @@ export function verifySeed({ root, projectDir, expectedApiUrl, run } = {}) {
   else if (notice === undefined) problems.push('the seed-twice check did not report its result');
   const conflict = psql(scripts.conflict);
   if (conflict.status === 0) problems.push('the seed did not stop when a member-owned row held a catalogue key');
-  else if (!MEMBER_HELD.test(conflict.stderr ?? '')) problems.push(`the member-owned key run failed for another reason: ${psqlFailure(conflict)}`);
+  else if (!(conflict.stderr ?? '').includes(MEMBER_HELD)) problems.push(`the member-owned key run failed for another reason: ${psqlFailure(conflict)}`);
   const crossVersion = psql(scripts.crossVersion);
   if (crossVersion.status === 0) problems.push('the seed did not stop when a member-owned row held another version of a catalogue id');
   else if (!(crossVersion.stderr ?? '').includes(MEMBER_HELD_OTHER_VERSION)) problems.push(`the member-owned other-version run failed for another reason: ${psqlFailure(crossVersion)}`);
   const drift = psql(scripts.drift);
   if (drift.status === 0) problems.push('the seed did not stop when an existing catalogue row differed from it');
-  else if (!DRIFTED.test(drift.stderr ?? '')) problems.push(`the drift run failed for another reason: ${psqlFailure(drift)}`);
+  else if (!(drift.stderr ?? '').includes(DRIFTED)) problems.push(`the drift run failed for another reason: ${psqlFailure(drift)}`);
   return {
     problems,
-    line: `CT-1 seed check passed: ${notice}; a member-owned catalogue key stopped the seed; a member-owned row on another version of a catalogue id stopped the seed; a drifted catalogue row stopped the seed [${db.container} at ${db.apiUrl}]`,
+    line: `CT-1 seed check passed (content ${catalogue.contentVersion}, seed payload sha256 ${scripts.payloadSha256}): ${notice}; a member-owned catalogue key stopped the seed; a member-owned row on another version of a catalogue id stopped the seed; a drifted catalogue row stopped the seed [${db.container} at ${db.apiUrl}]`,
   };
 }
 
+/** Exactly `--project-dir <dir> --api-url <url>`, in either order, each once; anything else is null. */
+export function parseArguments(argv) {
+  const flags = { '--project-dir': 'projectDir', '--api-url': 'expectedApiUrl' };
+  const parsed = {};
+  if (argv.length !== 4) return null;
+  for (let index = 0; index < argv.length; index += 2) {
+    const key = flags[argv[index]];
+    const value = argv[index + 1];
+    if (key === undefined || key in parsed || value.startsWith('--')) return null;
+    parsed[key] = value;
+  }
+  return parsed;
+}
+
 export function main(argv = process.argv.slice(2), { io = process, ...options } = {}) {
-  if (argv.length > 0) {
+  const target = parseArguments(argv);
+  if (target === null) {
     io.stderr.write(`${USAGE}\n`);
     return 1;
   }
   let result;
-  try { result = verifySeed(options); } catch (error) { result = { problems: [error instanceof Error ? error.message : String(error)] }; }
+  try { result = verifySeed({ ...options, ...target }); } catch (error) { result = { problems: [error instanceof Error ? error.message : String(error)] }; }
   if (result.problems.length > 0) {
     io.stderr.write(`verify-seed failed:\n- ${result.problems.join('\n- ')}\n`);
     return 1;

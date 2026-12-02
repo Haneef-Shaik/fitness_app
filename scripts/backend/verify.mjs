@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { readLocalStatus } from './status-command.mjs';
+import { execFileSync } from 'node:child_process';
+
 // Integration tests run against this project's isolated LOCAL stack only.
-const status = readLocalStatus();
+const status = JSON.parse(execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
 assert.equal(status.API_URL, 'http://127.0.0.1:55321', 'Refusing to run against any other backend');
 const users = [];
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());

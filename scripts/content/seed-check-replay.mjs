@@ -70,7 +70,7 @@ const leftoverNames = (run) => {
 
 /** One digest line: catalogue row count | catalogue rows md5 | member rows (exercises, profiles, programmes) md5. */
 function digestSql(ids) {
-  const idSet = `(select array_agg(t.x::uuid) from jsonb_array_elements_text(${sqlLiteral(JSON.stringify(ids))}::jsonb) as t(x))`;
+  const idSet = `array(select t.x::uuid from jsonb_array_elements_text(${sqlLiteral(JSON.stringify(ids))}::jsonb) as t(x))`;
   const agg = (alias, from, order) => `coalesce((select string_agg(row_to_json(${alias})::text, ',' order by ${order}) from ${from}), '')`;
   return [
     `select (select count(*) from public.exercises e where e.owner_id is null and e.id = any(${idSet}))`,

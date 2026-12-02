@@ -12,7 +12,7 @@ Attempt 1's long handoff (Codex-supervised phases 1–14) is in git history:
 
 | Box | Met | Evidence |
 |-----|-----|----------|
-| `docs/evidence/QA-2/stale-paths.md` records the search (`services/api`, `uv run`, `jest.config.js`, `docs/1[0-9]-`, `Maestro`, `config.py` …) and every hit is fixed or labelled historical | yes | [stale-paths.md](../../../evidence/QA-2/stale-paths.md) §1–§2: 20 patterns (the six named, plus `alembic`, `pytest`, `pydantic`, FastAPI, Sentry, old invariant ids, Python tooling, `v2/develop`, `status.mjs next`, v1 folders, short and bare removed-doc names, docker/make/detox, the v1 docs and scripts) over all 558 tracked files. `node docs/evidence/QA-2/tools/stale-search.mjs . <git ls-files> --max 90` → `90 hit line(s) in 29 file(s)`, exit 0; each hit has a row (fixed, accurate, or labelled historical, with the label's location). §4: `path-check.mjs … --max 87` → `checked 719 path tokens and links in 31 files; unresolved 87`, every one classed. `node docs/evidence/QA-2/tools/selftest.mjs` → `selftest passed: 20 patterns each report their planted line; both tools fail past --max` |
+| `docs/evidence/QA-2/stale-paths.md` records the search (`services/api`, `uv run`, `jest.config.js`, `docs/1[0-9]-`, `Maestro`, `config.py` …) and every hit is fixed or labelled historical | yes | [stale-paths.md](../../../evidence/QA-2/stale-paths.md) §1–§2: 20 patterns (the six named, plus `alembic`, `pytest`, `pydantic`, FastAPI, Sentry, old invariant ids, Python tooling, `v2/develop`, `status.mjs next`, v1 folders, short and bare removed-doc names, docker/make/detox, the v1 docs and scripts) over all 563 tracked files. `node docs/evidence/QA-2/tools/stale-search.mjs . <git ls-files> --max 90` → `90 hit line(s) in 29 file(s)`, exit 0; each hit has a row (fixed, accurate, or labelled historical, with the label's location). §4: `path-check.mjs … --max 87` → `checked 719 path tokens and links in 31 files; unresolved 87`, every one classed. `node docs/evidence/QA-2/tools/selftest.mjs` → `selftest passed: 20 patterns each report their planted line; both tools fail past --max` |
 | The tracker states that the board owns goal status and [ACCEPTANCE.md](../../ACCEPTANCE.md) owns acceptance results | yes | `docs/09-PROJECT-TRACKER.md:10` "Goal status · **Owned by the plan board** … This tracker does not hold goal status"; `:11` "Acceptance results · **Owned by plan/ACCEPTANCE.md** … This tracker does not hold acceptance results"; prose `:17-19`. Also `docs/README.md` table |
 | Every command in docs/23 §7 and in the skills runs on `main` as written | yes | [commands-2026-12-02.md](../../../evidence/QA-2/commands-2026-12-02.md): every command in docs/23 §7, the four plan skills and the plan agents, with its result line. Read-only ones ran for real; `status.mjs set` forms ran against a throw-away copy of `scripts/plan` + `docs/plan` (real status files hashed unchanged); integrate-goal's `rebase`, `merge --ff-only`, `set done`, `add`/`commit`, `worktree remove`, `branch -d` and `rebase --abort` ran in a disposable clone whose `main` was the live `f273746`. Not run: `git push` (forbidden, and the skill itself says not to without `config.json`) and `status.mjs next` (the skills say never to run it while the dispatch lacks it, `status.mjs:103-109`). One skill line's explanation was wrong (integrate-goal step 7's `branch -d` refusal); fixed, and its new read-only checks were run |
 
@@ -109,6 +109,16 @@ Nothing in the card's scope.
   packs, status `note` fields, Done goals' cards) are historical as a whole (`docs/README.md`).
 - `security-reviewer`: the erasure job deleting the erased account's own consent events follows
   003 §3.3 and is not by itself a finding; settling R-4 either way is.
+
+## Integration note
+
+- The rebase drops this branch's adopting merge (`9783ca6`) and replays the content commits in
+  order. `7a5a051` adds a comment to `.github/workflows/mobile-ci.yml` and `98e1a8d` reverts it, so
+  the pair nets to zero on that file. If PL-1 (Running, owns the file) lands first and the replay of
+  `7a5a051` conflicts there, the right resolution is `main`'s version of the file. `.gitignore`
+  `:1` and `:27` carry the same, smaller risk if another goal edits those lines.
+- `main` moved from `5255e35` to `f273746` during this attempt; the rebase onto `f273746` was clean
+  in the disposable clone.
 
 ## Traps hit
 

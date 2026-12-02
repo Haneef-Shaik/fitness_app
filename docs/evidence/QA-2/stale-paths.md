@@ -8,7 +8,7 @@ file replaces it as the current, self-contained record.
 
 ## 1. What was searched, and how
 
-**Every tracked text file in the repository** (`git ls-files`, 558 files; lockfile and binary
+**Every tracked text file in the repository** (`git ls-files` at this branch's last commit, 563 files; lockfile and binary
 media skipped), not only the card's named files. The search is a script, so the verifier can re-run
 it from the repo root:
 
@@ -20,7 +20,11 @@ node docs/evidence/QA-2/tools/selftest.mjs                                      
 ```
 
 Result on this branch: `90 hit line(s) in 29 file(s)`, every one dispositioned in section 2. With
-`--max 90` a re-run exits 1 as soon as a new reference appears. `selftest.mjs` plants one stale line
+`--max 90` a re-run exits 1 as soon as a new reference appears. The 90 here and the 87 in
+section 4 measure **this branch's tree**. Once QA-2 is integrated, its handoff is appended to the
+tracker's handoff log and quotes these terms, and later goals add dated records too; those hits fall
+under the docs/README *Dated records* rule, so a later re-run should raise `--max` after checking
+that every new hit is in a dated record. `selftest.mjs` plants one stale line
 per pattern in a throw-away folder and checks each is reported, that current names are not, and that
 `--max` makes both tools exit 1: `selftest passed: 20 patterns each report their planted line; both
 tools fail past --max`. **Mutation check:** with S13's `.venv` alternative removed (the bug the

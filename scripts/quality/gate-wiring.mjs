@@ -42,7 +42,7 @@ export const PINNED_SCRIPTS = {
       'node scripts/quality/coverage-ratchet.mjs && node scripts/quality/touched-format.mjs && pnpm typecheck && pnpm lint && pnpm test && pnpm plan:build --check',
     typecheck: 'pnpm --filter @fitlog/domain typecheck && pnpm --filter @fitlog/mobile typecheck',
     lint: 'pnpm --filter @fitlog/mobile lint',
-    test: 'pnpm --filter @fitlog/domain test && pnpm --filter @fitlog/mobile test:ci && pnpm plan:test',
+    test: 'pnpm --filter @fitlog/domain test && pnpm --filter @fitlog/mobile test:ci && pnpm plan:test && pnpm content:test',
   },
   [MOBILE_PACKAGE]: {
     'test:ci': MOBILE_TEST_CI,

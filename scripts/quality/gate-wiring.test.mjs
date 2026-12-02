@@ -83,6 +83,8 @@ test('root check, test, typecheck and lint are pinned, so lint, types and every 
   for (const value of [
     `unset FITLOG_CONTRACT_BASELINE CI && ${root.test}`,
     'pnpm --filter @fitlog/domain test && pnpm plan:test',
+    // CT-1's content gate (e214a72) is part of the pinned root test: dropping it fails the pin.
+    root.test.replace(' && pnpm content:test', ''),
   ]) {
     assert.match(after(ROOT_PACKAGE, setScript('test', value)), pinned(ROOT_PACKAGE, 'test'));
   }

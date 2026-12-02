@@ -677,5 +677,29 @@
     "by": "session:S7",
     "at": "2026-12-02T18:28:33.848Z",
     "id": "a-1796236113848-2ktn6p"
+  },
+  {
+    "kind": "update",
+    "goal": "G14.app",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S4",
+    "ref": "plan/g14.app-i18n-hindi-spine",
+    "note": "attempt 2 implemented; independent verification running",
+    "by": "session:S4",
+    "at": "2026-12-02T18:35:51.348Z",
+    "id": "a-1796236551348-nximue"
+  },
+  {
+    "kind": "update",
+    "goal": "G14.app",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "1ec644f",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-02T18:39:50.767Z",
+    "id": "a-1796236790767-ql6c6f"
   }
 ]

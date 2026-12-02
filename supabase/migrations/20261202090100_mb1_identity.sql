@@ -213,7 +213,7 @@ create function private.revoke_session(p_session uuid) returns boolean language 
 begin
  if auth.uid() is null or not private.member_active() then raise exception 'Active account required' using errcode = '42501'; end if;
  delete from auth.sessions where id = p_session and user_id = auth.uid();
- if not found then raise exception 'Session not found' using errcode = 'P0002'; end if;
+ if not found then raise exception 'Session not found' using errcode = 'PT404'; end if;
  return true;
 end $$;
 revoke all on function private.revoke_session(uuid) from public, anon;

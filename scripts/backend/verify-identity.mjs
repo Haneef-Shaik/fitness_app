@@ -209,6 +209,31 @@ async function identitySuite({ apiUrl, publishableKey, secretKey }, io, { send, 
     await check('the auth server rejects a session revoked from another device', async () => refused(await call('/auth/v1/user', { token: a3 }), 403, 'session_not_found'));
     await check('a session revoked from another device reads no profile', async () => noRows(await profile(a, a3)));
     await check('the revoking session stays live', async () => assert.deepEqual((await profile(a, a2)).data?.map((row) => row.id), [a.id]));
+
+    // Security settings (PRD 5.1): the member lists their own sessions and revokes one by ID.
+    const sessionOf = (token) => JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8')).session_id;
+    const a4 = await a.signIn();
+    const d = await account('member D', 'd'); const d1 = await d.signIn();
+    const onboarded = await rpc('complete_onboarding', onboarding('1995-01-01'), d1); assert.equal(onboarded.ok, true, `Onboarding member D failed: ${brief(onboarded)}`);
+    await check('the session list shows only the caller\'s live sessions and marks the current one', async () => {
+      const listed = await rpc('my_sessions_v1', {}, a2);
+      assert.equal(listed.status, 200, brief(listed));
+      assert.deepEqual(listed.data.map((row) => row.id).sort(), [sessionOf(a2), sessionOf(a4)].sort());
+      assert.deepEqual(listed.data.filter((row) => row.current).map((row) => row.id), [sessionOf(a2)]);
+    });
+    await check("a member cannot revoke another member's session", async () => {
+      refused(await rpc('revoke_session_v1', { p_session: sessionOf(a4) }, d1), 404, 'PT404');
+      assert.deepEqual((await profile(a, a4)).data?.map((row) => row.id), [a.id]);
+    });
+    await check('a session revoked from the session list fails its next request', async () => {
+      const revoked = await rpc('revoke_session_v1', { p_session: sessionOf(a4) }, a2);
+      assert.equal(revoked.data, true, brief(revoked));
+      refused(await call('/auth/v1/user', { token: a4 }), 403, 'session_not_found');
+      noRows(await profile(a, a4));
+      refused(await rpc('my_sessions_v1', {}, a4), 403, '42501');
+      assert.deepEqual((await profile(a, a2)).data?.map((row) => row.id), [a.id]);
+    });
+    await check('a revoked session cannot list or revoke sessions', async () => refused(await rpc('revoke_session_v1', { p_session: sessionOf(a2) }, a1), 403, '42501'));
     // Tripwire, not a GraphQL test: with pg_graphql off, GraphQL serves nothing on any session. If it is ever enabled,
     // profilesCollection becomes a profile path, and this fails until live and revoked-session checks for it are added.
     await check('tripwire: GraphQL is closed (pg_graphql is not enabled)', async () => { const live = await graphql(a2); assert.equal(live.data?.errors?.[0]?.message, 'pg_graphql extension is not enabled.', `GraphQL now answers (${brief(live)}); add live and revoked-session profile checks for it`); });

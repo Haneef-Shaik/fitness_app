@@ -46,9 +46,9 @@
       "slug": "pike-push-up", "version": 1, "name": "Pike push-up", "aliases": [],
       "category": "bodyweight", "equipment": "bodyweight", "movement": "push_vertical", "loggingType": "bodyweight", "loadBasis": "none",
       "primary": ["front_delts"], "secondary": ["triceps"],
-      "instructions": "Start in an upside-down V shape with your hips high and your hands on the floor. Bend your elbows to lower the top of your head towards the floor. Press back up to straight arms.",
+      "instructions": "Start in an upside-down V shape with your hips high and your hands on the floor. Bend your elbows to lower your head until it is just above the floor, between your hands. Press back up to straight arms.",
       "hi": "G14.hi",
-      "provenance": { "source": "fitlog-original", "sourceVersion": "2026-10-27", "licence": "LicenseRef-FitLog-Original", "method": "authored" }
+      "provenance": { "source": "fitlog-original", "sourceVersion": "2026-12-02", "licence": "LicenseRef-FitLog-Original", "method": "authored" }
     },
     {
       "slug": "pull-up", "version": 1, "name": "Pull-up", "aliases": [],

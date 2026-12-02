@@ -6,9 +6,9 @@
       "slug": "dumbbell-bench-press", "version": 1, "name": "Dumbbell bench press", "aliases": [],
       "category": "dumbbell", "equipment": "dumbbell", "movement": "push_horizontal", "loggingType": "resistance", "loadBasis": "per_hand",
       "primary": ["pectorals"], "secondary": ["front_delts", "triceps"],
-      "instructions": "Lie on a flat bench holding a dumbbell in each hand at chest level. Press both dumbbells up until your arms are straight above your chest. Lower them slowly to the sides of your chest.",
+      "instructions": "Sit on the end of a flat bench with the dumbbells resting on your thighs, then lie back and bring them to chest level. Press both dumbbells up until your arms are straight above your chest. Lower them slowly to the sides of your chest.",
       "hi": "G14.hi",
-      "provenance": { "source": "fitlog-original", "sourceVersion": "2026-10-27", "licence": "LicenseRef-FitLog-Original", "method": "authored" }
+      "provenance": { "source": "fitlog-original", "sourceVersion": "2026-12-02", "licence": "LicenseRef-FitLog-Original", "method": "authored" }
     },
     {
       "slug": "dumbbell-incline-bench-press", "version": 1, "name": "Incline dumbbell bench press", "aliases": ["Incline dumbbell press"],
@@ -22,9 +22,9 @@
       "slug": "dumbbell-floor-press", "version": 1, "name": "Dumbbell floor press", "aliases": [],
       "category": "dumbbell", "equipment": "dumbbell", "movement": "push_horizontal", "loggingType": "resistance", "loadBasis": "per_hand",
       "primary": ["pectorals", "triceps"], "secondary": ["front_delts"],
-      "instructions": "Lie on the floor with your knees bent and a dumbbell in each hand above your chest. Lower the weights until your upper arms touch the floor. Press them back up until your arms are straight.",
+      "instructions": "Sit on the floor with the dumbbells on your thighs, then lie back with your knees bent and bring the weights above your chest. Lower them until your upper arms touch the floor. Press them back up until your arms are straight.",
       "hi": "G14.hi",
-      "provenance": { "source": "fitlog-original", "sourceVersion": "2026-10-27", "licence": "LicenseRef-FitLog-Original", "method": "authored" }
+      "provenance": { "source": "fitlog-original", "sourceVersion": "2026-12-02", "licence": "LicenseRef-FitLog-Original", "method": "authored" }
     },
     {
       "slug": "dumbbell-fly", "version": 1, "name": "Dumbbell fly", "aliases": ["Dumbbell flye"],
@@ -198,9 +198,9 @@
       "slug": "dumbbell-romanian-deadlift", "version": 1, "name": "Dumbbell Romanian deadlift", "aliases": [],
       "category": "dumbbell", "equipment": "dumbbell", "movement": "hinge", "loggingType": "resistance", "loadBasis": "per_hand",
       "primary": ["hamstrings", "glutes"], "secondary": ["lower_back", "forearms"],
-      "instructions": "Stand holding the dumbbells in front of your thighs with a slight knee bend. Push your hips back and lower the weights along your legs until you feel a stretch in your hamstrings. Squeeze your glutes to return to standing.",
+      "instructions": "Stand holding the dumbbells in front of your thighs with a slight knee bend. Keeping your back flat, push your hips back and lower the weights along your legs until you feel a stretch in your hamstrings. Stop before your back starts to round, then squeeze your glutes to return to standing.",
       "hi": "G14.hi",
-      "provenance": { "source": "fitlog-original", "sourceVersion": "2026-10-27", "licence": "LicenseRef-FitLog-Original", "method": "authored" }
+      "provenance": { "source": "fitlog-original", "sourceVersion": "2026-12-02", "licence": "LicenseRef-FitLog-Original", "method": "authored" }
     },
     {
       "slug": "dumbbell-single-leg-romanian-deadlift", "version": 1, "name": "Single-leg dumbbell Romanian deadlift", "aliases": [],

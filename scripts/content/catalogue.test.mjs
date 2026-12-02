@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   CATEGORIES, HINDI_BACKLOG, MIN_EXERCISES, MIN_PER_CATEGORY, ORIGINAL_LICENCE, QUALIFIED_REVIEW_GATE, STARTER_PROGRAMMES,
@@ -323,6 +324,38 @@ test('box 2: three starter programmes with prescriptions and a recorded technica
   const approved = fresh();
   programmes(approved)[0].review.qualified = { status: 'approved' };
   expectProblem(approved, /: review\.qualified must be pending at OW-13, or approved with by, on and qualification$/);
+});
+
+const CONTENT_REVIEW = Object.freeze({ by: 'Claude content reviewer, independent sub-agent, under AUTH-01', on: '2026-12-02' });
+const CONTENT_REVIEW_FILE = new URL('../../docs/evidence/CT-1/programme-review-2026-12-02.md', import.meta.url);
+/** Moves the 2026-12-02 content review found too hard or too technical for a beginner (F7, F8, F9). */
+const NOT_FOR_INTRODUCTORY = Object.freeze(['push-up', 'pike-push-up', 'barbell-back-squat', 'barbell-bench-press', 'barbell-deadlift']);
+
+test('box 2: every starter programme records the independent content review of 2026-12-02, and its findings file names the reviewer and date', () => {
+  const evidence = readFileSync(CONTENT_REVIEW_FILE, 'utf8');
+  assert.ok(evidence.includes(CONTENT_REVIEW.by), 'the evidence file names the reviewer');
+  assert.ok(evidence.includes(CONTENT_REVIEW.on), 'the evidence file states the date');
+  assert.match(evidence, /not a human/i, 'the evidence file does not claim a human review');
+  for (const programme of loadCatalogue().programmes) {
+    const entry = programme.review.technical.find((candidate) => candidate.by === CONTENT_REVIEW.by);
+    assert.ok(entry, `${programme.slug}: the content review is recorded`);
+    assert.equal(entry.on, CONTENT_REVIEW.on, `${programme.slug}: review date`);
+    assert.match(entry.method, /docs\/evidence\/CT-1\/programme-review-2026-12-02\.md/, `${programme.slug}: points at the findings`);
+    assert.match(entry.method, /Not a human, coaching or medical review\.$/, `${programme.slug}: states its limits`);
+  }
+});
+
+test('starter days carry warm-up and stop guidance, and introductory programmes leave out the moves the content review flagged (F5, F7, F8, F9)', () => {
+  for (const programme of loadCatalogue().programmes) {
+    for (const day of programme.days) {
+      assert.match(day.notes, /^Start with five minutes of easy movement, then do one or two light sets of the first exercise\. If an exercise hurts, stop it and skip it for today\./, `${programme.slug} ${day.slug}: notes`);
+      if (programme.level === 'introductory') {
+        const flagged = day.items.filter((item) => NOT_FOR_INTRODUCTORY.includes(item.exercise)).map((item) => item.exercise);
+        assert.deepEqual(flagged, [], `${programme.slug} ${day.slug}: no flagged move in an introductory programme`);
+      }
+    }
+    if (programme.level === 'intermediate') assert.match(programme.description, /already squat, bench press and deadlift with a barbell/, `${programme.slug}: states who it is for`);
+  }
 });
 
 test('the catalogue review block records a technical review and leaves the qualified review pending', () => {

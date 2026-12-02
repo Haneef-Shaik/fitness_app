@@ -6,9 +6,9 @@
       "slug": "machine-leg-press", "version": 1, "name": "Leg press", "aliases": ["Sled leg press"],
       "category": "machine", "equipment": "machine", "movement": "squat", "loggingType": "resistance", "loadBasis": "total",
       "primary": ["quads", "glutes"], "secondary": ["hamstrings", "adductors"],
-      "instructions": "Sit in the leg press with your back flat against the pad and your feet shoulder-width apart on the platform. Release the stops and bend your knees to lower the platform towards your chest. Press it away until your legs are almost straight.",
+      "instructions": "Sit in the leg press with your back flat against the pad and your feet shoulder-width apart on the platform. Release the stops and bend your knees until they reach about a right angle, or only as far as your hips and lower back stay on the pad. Press the platform away until your legs are almost straight. Re-engage the stops before you get out.",
       "hi": "G14.hi",
-      "provenance": { "source": "fitlog-original", "sourceVersion": "2026-10-27", "licence": "LicenseRef-FitLog-Original", "method": "authored" }
+      "provenance": { "source": "fitlog-original", "sourceVersion": "2026-12-02", "licence": "LicenseRef-FitLog-Original", "method": "authored" }
     },
     {
       "slug": "machine-single-leg-press", "version": 1, "name": "Single-leg leg press", "aliases": [],

@@ -6,9 +6,9 @@
       "slug": "treadmill-walk", "version": 1, "name": "Treadmill walk", "aliases": [],
       "category": "cardio", "equipment": "treadmill", "movement": "cardio", "loggingType": "distance", "loadBasis": "none",
       "primary": ["quads", "glutes"], "secondary": ["hamstrings", "calves"],
-      "instructions": "Start the belt at a slow pace and step on. Walk upright at a pace you can keep. Log the distance and time when you finish.",
+      "instructions": "Stand on the side rails, start the belt at a slow pace, then step onto it while holding the handrails. Walk upright at a pace you can keep. Log the distance and time when you finish.",
       "hi": "G14.hi",
-      "provenance": { "source": "fitlog-original", "sourceVersion": "2026-10-27", "licence": "LicenseRef-FitLog-Original", "method": "authored" }
+      "provenance": { "source": "fitlog-original", "sourceVersion": "2026-12-02", "licence": "LicenseRef-FitLog-Original", "method": "authored" }
     },
     {
       "slug": "incline-treadmill-walk", "version": 1, "name": "Incline treadmill walk", "aliases": [],

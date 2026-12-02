@@ -63,14 +63,21 @@ const leftoverNames = (run) => {
   return `${containers.stdout}\n${volumes.stdout}`.split('\n').map((name) => name.trim()).filter(Boolean);
 };
 
-/** One digest line: catalogue row count | catalogue rows md5 | member rows (exercises, profiles, programmes) md5. */
+/** Every public table but exercises, each as `name=count:md5 of its rows`, in name order. */
+const OTHER_TABLES = [
+  "coalesce((select string_agg(c.relname || '=' || (xpath('/row/d/text()', query_to_xml(format('select count(*) || %L || md5(coalesce(string_agg(t::text, %L order by t::text), %L)) as d from public.%I t', ':', ',', '', c.relname), false, true, '')))[1]::text, ';' order by c.relname)",
+  "  from pg_class c join pg_namespace n on n.oid = c.relnamespace",
+  "  where n.nspname = 'public' and c.relkind in ('r', 'p') and c.relname <> 'exercises'), '')",
+].join('\n');
+
+/** One digest line: catalogue row count | catalogue rows md5 | md5 of member-owned exercises and every other public table. */
 function digestSql(ids) {
   const idSet = `array(select t.x::uuid from jsonb_array_elements_text(${sqlLiteral(JSON.stringify(ids))}::jsonb) as t(x))`;
-  const agg = (alias, from, order) => `coalesce((select string_agg(row_to_json(${alias})::text, ',' order by ${order}) from ${from}), '')`;
+  const agg = (where) => `coalesce((select string_agg(row_to_json(e)::text, ',' order by e.id, e.version) from public.exercises e where ${where}), '')`;
   return [
     `select (select count(*) from public.exercises e where e.owner_id is null and e.id = any(${idSet}))`,
-    ` || '|' || md5(${agg('e', `public.exercises e where e.owner_id is null and e.id = any(${idSet})`, 'e.id, e.version')})`,
-    ` || '|' || md5(${agg('e', 'public.exercises e where e.owner_id is not null', 'e.id, e.version')} || ${agg('p', 'public.profiles p', 'p.id')} || ${agg('g', 'public.programmes g', 'g.id')});`,
+    ` || '|' || md5(${agg(`e.owner_id is null and e.id = any(${idSet})`)})`,
+    ` || '|' || md5(${agg('e.owner_id is not null')} || '#' || ${OTHER_TABLES});`,
   ].join('\n');
 }
 

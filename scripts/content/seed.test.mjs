@@ -65,6 +65,9 @@ test('by construction the seed only inserts catalogue rows: no update, delete, u
   assert.doesNotMatch(statements, /\b(?:update|delete|truncate|drop|alter|grant|revoke|create|commit|rollback)\b/i);
   assert.doesNotMatch(statements, /\bon\s+conflict\b/i, 'no silent skip or overwrite on conflict');
   assert.equal(statements.match(/\binsert into public\.exercises\b/g)?.length, 1);
+  assert.equal(statements.match(/\binsert\b/gi)?.length, 1, 'exactly one insert statement');
+  assert.deepEqual([...new Set(statements.match(/\b(?:public|auth|storage|private)\.\w+/gi))], ['public.exercises'], 'the seed reaches no table but public.exercises');
+  assert.doesNotMatch(statements, /\bexecute\b|\bperform\b/i, 'no dynamic SQL or function call that could reach another table');
   assert.match(statements, /values \(\(rec->>'id'\)::uuid, \(rec->>'version'\)::integer, null, /, 'owner_id is always null');
   assert.match(statements, /, false, rec->>'source'\);/, 'archived is false on insert');
 });
@@ -72,7 +75,7 @@ test('by construction the seed only inserts catalogue rows: no update, delete, u
 test('an existing key stops the seed when a member owns it or when its content drifted, and is otherwise left alone', () => {
   const statements = statementText(buildExerciseSeedSql(catalogue).sql);
   assert.match(statements, /if existing\.owner_id is not null then\n\s+raise exception 'CT-1 seed: catalogue key % version % is held by a member-owned row'/);
-  for (const column of ['name', 'logging_type', 'load_basis', 'multiplier', 'equipment', 'primary_muscles', 'secondary_muscles', 'instructions', 'aliases', 'source']) {
+  for (const column of ['name', 'logging_type', 'load_basis', 'multiplier', 'equipment', 'primary_muscles', 'secondary_muscles', 'instructions', 'aliases', 'archived', 'source']) {
     assert.match(statements, new RegExp(`existing\\.${column} is distinct from `), `drift check covers ${column}`);
   }
   assert.match(statements, /raise exception 'CT-1 seed: catalogue row % version % differs from this seed; publish a new version instead of editing it'/);

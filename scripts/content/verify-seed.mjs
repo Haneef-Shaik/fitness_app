@@ -25,6 +25,7 @@ export const PROBE_ID = uuidv5('fitlog:seed-check:probe');
 export const SHARED_PROJECT_ID = projectId(readFileSync(join(REPO_ROOT, 'supabase/config.toml'), 'utf8'));
 const USAGE = 'usage: node scripts/content/verify-seed.mjs --project-dir <disposable project> --api-url http://127.0.0.1:<port>';
 const PASS_NOTICE = /NOTICE:\s+(CT-1 seed check: [^\n]*)/;
+const NOTICE_COUNTS = /^CT-1 seed check: (\d+) catalogue rows present once after two runs;.*; (\d+) starter templates accepted by the programme contract$/;
 const MEMBER_HELD = `CT-1 seed: catalogue key ${PROBE_ID} version 1 is held by a member-owned row`;
 const MEMBER_HELD_OTHER_VERSION = `CT-1 seed: catalogue key ${PROBE_ID} version 2 is held by a member-owned row`;
 const DRIFTED = `CT-1 seed: catalogue row ${PROBE_ID} version 1 differs from this seed`;
@@ -85,6 +86,13 @@ export function disposableTarget({ projectDir, expectedApiUrl } = {}) {
   return { projectDir: resolve(projectDir), expectedApiUrl };
 }
 
+/** The twice notice must count every catalogue row and every starter template; a canned or partial notice fails. */
+function noticeProblems(notice, rows, templates) {
+  const counts = NOTICE_COUNTS.exec(notice);
+  if (counts && Number(counts[1]) === rows && Number(counts[2]) === templates) return [];
+  return [`the seed-twice check reported ${counts?.[1] ?? '?'} catalogue rows and ${counts?.[2] ?? '?'} starter templates; expected ${rows} and ${templates}`];
+}
+
 /** Throws when the content is invalid or the target is refused (before any psql run); otherwise returns problems or the result line. */
 export function verifySeed({ root, projectDir, expectedApiUrl, run = cleanRunner } = {}) {
   const catalogue = loadCatalogue(root);
@@ -97,6 +105,7 @@ export function verifySeed({ root, projectDir, expectedApiUrl, run = cleanRunner
   const notice = PASS_NOTICE.exec(twice.stderr ?? '')?.[1];
   if (twice.status !== 0) problems.push(`the seed-twice check failed: ${psqlFailure(twice)}`);
   else if (notice === undefined) problems.push('the seed-twice check did not report its result');
+  else problems.push(...noticeProblems(notice, scripts.rows.length, buildStarterTemplates(catalogue).length));
   const conflict = psql(scripts.conflict);
   if (conflict.status === 0) problems.push('the seed did not stop when a member-owned row held a catalogue key');
   else if (!(conflict.stderr ?? '').includes(MEMBER_HELD)) problems.push(`the member-owned key run failed for another reason: ${psqlFailure(conflict)}`);

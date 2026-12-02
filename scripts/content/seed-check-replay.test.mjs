@@ -182,6 +182,8 @@ test('the committed double seed runs the seed twice in separate sessions over co
   assert.deepEqual(kinds, ['member', 'digest', 'seed', 'digest', 'seed', 'digest']);
   for (const input of db.inputs) assert.doesNotMatch(input, /^\s*(?:begin|rollback)\s*;/im, 'these sessions commit, unlike the rolled-back check');
   const digest = db.inputs[1];
+  assert.match(digest, /query_to_xml\([\s\S]*n\.nspname = 'public' and c\.relkind in \('r', 'p'\) and c\.relname <> 'exercises'/, 'every public table but exercises is digested');
+  assert.match(digest, /from public\.exercises e where e\.owner_id is not null/, 'member-owned exercises are digested too');
   assert.match(digest, /e\.id = any\(array\(select t\.x::uuid from jsonb_array_elements_text\(/, 'ANY over an array constructor, not over a one-row subquery of arrays (uuid = uuid[] failed on the replay)');
 });
 

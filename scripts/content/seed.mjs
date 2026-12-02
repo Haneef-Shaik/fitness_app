@@ -84,6 +84,7 @@ export function seedSqlFromRows(rows, { contentVersion = 'unversioned' } = {}) {
     '        or existing.secondary_muscles is distinct from wanted_secondary',
     "        or existing.instructions is distinct from rec->>'instructions'",
     '        or existing.aliases is distinct from wanted_aliases',
+    '        or existing.archived is distinct from false',
     "        or existing.source is distinct from rec->>'source' then",
     "        raise exception 'CT-1 seed: catalogue row % version % differs from this seed; publish a new version instead of editing it', rec->>'id', rec->>'version' using errcode = '23514';",
     '      end if;',

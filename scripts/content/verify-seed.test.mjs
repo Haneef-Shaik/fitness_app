@@ -15,7 +15,8 @@ const KEY = 'sb_secret_fixture-must-never-print';
 const REPLAY_API_URL = 'http://127.0.0.1:56521';
 const catalogue = loadCatalogue();
 const scripts = checkScripts(catalogue);
-const NOTICE = `CT-1 seed check: ${scripts.rows.length} catalogue rows present once after two runs; the second run changed nothing; 20 pre-existing exercise rows and the member tables unchanged; 3 starter templates accepted by the programme contract`;
+const notice = ({ rows = scripts.rows.length, templates = 3 } = {}) => `CT-1 seed check: ${rows} catalogue rows present once after two runs; the second run changed nothing; 21 pre-existing exercise rows and 40 other public tables unchanged; ${templates} starter templates accepted by the programme contract`;
+const NOTICE = notice();
 const results = {
   twice: () => ({ status: 0, stdout: '', stderr: `psql:<stdin>:200: NOTICE:  ${NOTICE}\n` }),
   conflict: () => ({ status: 3, stdout: '', stderr: `psql:<stdin>:40: ERROR:  CT-1 seed: catalogue key ${PROBE_ID} version 1 is held by a member-owned row\n` }),
@@ -83,6 +84,26 @@ test('the twice run seeds twice between the snapshot, the first-run capture and 
   assert.equal(count(drift, 'do $ct1_seed$'), 2);
   const driftAt = drift.indexOf('Changed by the CT-1 seed check');
   assert.ok(drift.indexOf('do $ct1_seed$') < driftAt && driftAt < drift.lastIndexOf('do $ct1_seed$'));
+});
+
+test('every public table but exercises is digested before the seed and compared after it, and the template count is enforced', () => {
+  const { twice } = scripts;
+  const digest = /create temporary table (ct1_tables_(?:before|after)) on commit drop as[\s\S]*?query_to_xml\([\s\S]*?from public\.%I t[\s\S]*?n\.nspname = 'public' and c\.relkind in \('r', 'p'\) and c\.relname <> 'exercises'/g;
+  assert.deepEqual([...twice.matchAll(digest)].map((match) => match[1]), ['ct1_tables_before', 'ct1_tables_after']);
+  assert.ok(twice.indexOf('ct1_tables_before') < twice.indexOf('do $ct1_seed$'), 'snapshot before the first seed');
+  assert.ok(twice.lastIndexOf('do $ct1_seed$') < twice.indexOf('create temporary table ct1_tables_after'), 'compared after the second seed');
+  assert.ok(twice.indexOf('create temporary table ct1_tables_after') < twice.indexOf('insert into public.programmes (id, owner_id, name, description, days)\n    values (gen_random_uuid()'), 'compared before the templates are tried');
+  assert.match(twice, /if not exists \(select 1 from ct1_tables_before where tbl = 'profiles'\) or not exists \(select 1 from ct1_tables_before where tbl = 'programmes'\)/);
+  assert.match(twice, /if accepted = 0 or accepted <> jsonb_array_length\(current_setting\('ct1\.templates'\)::jsonb\) then/);
+});
+
+test('the twice notice must report every catalogue row and every starter template', (t) => {
+  for (const [label, text] of [['a row short', notice({ rows: scripts.rows.length - 1 })], ['no templates', notice({ templates: 0 })], ['a template short', notice({ templates: 2 })]]) {
+    const twice = () => ({ status: 0, stdout: '', stderr: `psql:<stdin>:200: NOTICE:  ${text}\n` });
+    const result = verifySeed({ projectDir: project(t), expectedApiUrl: REPLAY_API_URL, run: stack({ override: { twice } }).run });
+    assert.equal(result.problems.length, 1, label);
+    assert.match(result.problems[0], new RegExp(`^the seed-twice check reported \\d+ catalogue rows and \\d+ starter templates; expected ${scripts.rows.length} and 3$`), label);
+  }
 });
 
 test('the cross-version run plants the member row at version 2 while the seed carries the probe at version 1 (review M1)', () => {
@@ -184,7 +205,7 @@ test('the twice check failing, or exiting 0 without its notice, fails', (t) => {
   assert.deepEqual(silent.problems, ['the seed-twice check did not report its result']);
 });
 
-test('any API URL other than the isolated local stack is refused before psql runs', (t) => {
+test('a status API URL that differs from --api-url is refused before psql runs', (t) => {
   const { run, calls } = stack({ API_URL: 'http://127.0.0.1:54321' });
   assert.throws(() => verifySeed({ projectDir: project(t), expectedApiUrl: REPLAY_API_URL, run }), /Refusing to run against http:\/\/127\.0\.0\.1:54321/);
   assert.deepEqual(calls.map(({ command }) => command), ['pnpm']);

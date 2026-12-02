@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, useWindowDimensions } from 'react-native';
 import { setCurrentLocale } from '@/lib/i18n';
 import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
@@ -13,11 +13,18 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: jest.fn(() => 'light') }));
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true, default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
+}));
 
 const theme = createTheme(momentum, 'light', 'ios');
 const scaleNames = Object.keys(typeScale) as (keyof typeof typeScale)[];
 const wordVariants = scaleNames.filter((name) => typeScale[name].role === 'words');
 const figureVariants = scaleNames.filter((name) => typeScale[name].role === 'figures');
+
+function setFontScale(fontScale: number) {
+  jest.mocked(useWindowDimensions).mockReturnValue({ width: 411, height: 914, scale: 2.625, fontScale });
+}
 
 async function renderSpecimen() {
   const store = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
@@ -27,31 +34,45 @@ async function renderSpecimen() {
 
 function sample(testID: string) {
   const node = screen.getByTestId(testID);
-  return { flat: StyleSheet.flatten(node.props.style), cap: node.props.maxFontSizeMultiplier as number, text: node.props.children as string };
+  return { flat: StyleSheet.flatten(node.props.style), native: node.props.allowFontScaling as boolean | undefined };
 }
 
 describe('TypeSpecimen (box 3 capture screen)', () => {
-  // The app locale must not decide which script a specimen row uses.
+  beforeEach(() => setFontScale(1));
   afterEach(() => setCurrentLocale(undefined));
 
-  it.each(wordVariants)('sets %s in English and in Hindi with each script\'s theme style and cap', async (variant) => {
-    setCurrentLocale('hi');
-    await renderSpecimen();
-    const english = sample(`specimen-en-${variant}`);
-    const hindi = sample(`specimen-hi-${variant}`);
-    expect(english.flat).toMatchObject(theme.typography[variant]);
-    expect(hindi.flat).toMatchObject(theme.devanagariTypography[variant]);
-    expect(Object.values(fontFiles.devanagari)).toContain(hindi.flat.fontFamily);
-    expect([english.cap, hindi.cap]).toEqual([theme.maxFontSizeMultiplier[variant], theme.maxFontSizeMultiplier[variant]]);
-  });
+  // The app locale must not decide which script a specimen row uses, so both locales are run.
+  it.each((['en', 'hi'] as const).flatMap((locale) => wordVariants.map((variant) => [variant, locale] as const)))(
+    'sets %s in English and in Hindi with each script\'s theme style when the app locale is %s', async (variant, locale) => {
+      setCurrentLocale(locale);
+      await renderSpecimen();
+      const english = sample(`specimen-en-${variant}`);
+      const hindi = sample(`specimen-hi-${variant}`);
+      expect(english.flat).toMatchObject(theme.typography[variant]);
+      expect(hindi.flat).toMatchObject(theme.devanagariTypography[variant]);
+      expect(Object.values(fontFiles.devanagari)).toContain(hindi.flat.fontFamily);
+      expect([english.native, hindi.native]).toEqual([false, false]);
+    });
 
-  it.each(figureVariants)('sets %s figures in the figure face with its cap', async (variant) => {
+  it.each(figureVariants)('sets %s figures in the figure face', async (variant) => {
     setCurrentLocale('en');
     await renderSpecimen();
     const figures = sample(`specimen-figures-${variant}`);
     expect(figures.flat).toMatchObject(theme.typography[variant]);
     expect(figures.flat.fontFamily).toBe(fontFiles.figures['700']);
-    expect(figures.cap).toBe(theme.maxFontSizeMultiplier[variant]);
+  });
+
+  it('labels each capture with the system text size and the rendered sizes of both scripts', async () => {
+    setFontScale(2);
+    setCurrentLocale('en');
+    await renderSpecimen();
+    expect(screen.getByTestId('specimen-font-scale')).toHaveTextContent('fontScale 2');
+    const latin = theme.typography.titleLarge;
+    const hindi = theme.devanagariTypography.titleLarge;
+    expect(screen.getByTestId('specimen-label-titleLarge')).toHaveTextContent(
+      `titleLarge en ${latin.fontSize * 2}/${latin.lineHeight * 2} · hi ${hindi.fontSize * 2}/${hindi.lineHeight * 2}`,
+    );
+    expect(screen.getByTestId('specimen-label-numberHero')).toHaveTextContent('numberHero 112/120');
   });
 
   it('uses catalogue text with Latin descenders and Devanagari matras, conjuncts and marks', () => {

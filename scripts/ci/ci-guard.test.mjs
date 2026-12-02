@@ -575,7 +575,12 @@ test('a quote, [ or { left open on its line is refused wherever it sits, so YAML
   const LINT =
     '      - name: The replayed schemas lint clean\n        run: node scripts/ci/backend-ci.mjs lint\n';
   const TESTS = '      - run: pnpm backend:test\n';
-  const EXPO_CHECK = '      - run: pnpm --filter @fitlog/mobile exec expo install --check\n';
+  // The first step after `pnpm check`, read from the reviewed file rather than copied from it, so a change to
+  // that unpinned step's text does not break this fixture (PL-1 attempt 2, PL1-D3).
+  const AFTER_CHECK = /^ {6}- run: .*\n/m.exec(
+    reviewed[MOBILE].slice(reviewed[MOBILE].indexOf(CHECK) + CHECK.length),
+  )?.[0];
+  assert.ok(AFTER_CHECK, `${MOBILE} has a run step after pnpm check`);
   const ungrouped = mobileWithoutConcurrency();
   /**
    * mobile-ci.yml's top level from fixed text: `fixed` in place of the pinned permissions, with QA-9's own
@@ -604,7 +609,7 @@ test('a quote, [ or { left open on its line is refused wherever it sits, so YAML
     ['pnpm check inside an open single-quoted name', install("'Install", "      #'")],
     [
       'pnpm check and the next step inside a name a later step closes with name: x"',
-      install('"Install', '        name: x"', EXPO_CHECK),
+      install('"Install', '        name: x"', AFTER_CHECK),
     ],
     [
       'a fork setup-node that YAML runs before the only pnpm check it reads',
@@ -631,7 +636,7 @@ test('a quote, [ or { left open on its line is refused wherever it sits, so YAML
     ],
     [
       'pnpm check inside an open flow sequence',
-      install('[Install', '        name: x]', EXPO_CHECK),
+      install('[Install', '        name: x]', AFTER_CHECK),
     ],
     ['pnpm check inside a quote opened after an anchor', install('&install "Install', '      #"')],
     ['pnpm check inside a quote opened after a tag', install('!!str "Install', '      #"')],
@@ -1201,4 +1206,16 @@ test('a plain key whose value the guard does not read is named as such, and only
     return named && !misnamed ? [] : [`${label}: ${found || 'no problem found'}`];
   });
   assert.deepEqual(wrong, [], 'each refused key line says which part this guard does not read');
+});
+
+test('mobile-ci.yml checks Expo dependencies against the locked expo package, so a new Expo patch cannot turn main red on its own (PL-1 attempt 2)', () => {
+  const steps = reviewed[MOBILE].split('\n').filter(
+    (line) => /expo install --check/.test(line) && !/^\s*#/.test(line),
+  );
+  assert.equal(steps.length, 1, `${MOBILE} runs expo install --check in exactly one step`);
+  assert.match(
+    steps[0],
+    /^ {6}- run: EXPO_OFFLINE=1 pnpm --filter @fitlog\/mobile exec expo install --check$/,
+    'the check reads expo/bundledNativeModules.json from the lockfile, not the live versions endpoint',
+  );
 });

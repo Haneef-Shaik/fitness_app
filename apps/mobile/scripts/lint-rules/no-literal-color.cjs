@@ -50,7 +50,8 @@ const reanimatedColorArguments = new Map([
 ]);
 
 /** CSS named colours React Native resolves (CSS Color Module Level 4). */
-const namedColors = new Set(`aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue
+const namedColors = new Set(
+  `aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue
 blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue
 darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid
 darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink
@@ -63,16 +64,26 @@ mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue m
 navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise
 palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue
 saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow
-springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen`
-  .split(/\s+/));
+springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen`.split(
+    /\s+/,
+  ),
+);
 
 /** Nodes a colour value can pass through on its way to the key or prop that names it. */
 const passThrough = new Set([
-  'ArrayExpression', 'ConditionalExpression', 'LogicalExpression', 'ObjectExpression', 'JSXExpressionContainer',
-  'TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression', 'ParenthesizedExpression',
+  'ArrayExpression',
+  'ConditionalExpression',
+  'LogicalExpression',
+  'ObjectExpression',
+  'JSXExpressionContainer',
+  'TSAsExpression',
+  'TSSatisfiesExpression',
+  'TSNonNullExpression',
+  'ParenthesizedExpression',
 ]);
 
-const isColorName = (name) => typeof name === 'string' && (colorKey.test(name) || paintKeys.has(name) || tintKey.test(name));
+const isColorName = (name) =>
+  typeof name === 'string' && (colorKey.test(name) || paintKeys.has(name) || tintKey.test(name));
 
 function keyName(key) {
   if (key.type === 'Identifier') return key.name;
@@ -82,7 +93,11 @@ function keyName(key) {
 
 function memberName(target) {
   if (target.type === 'Identifier') return target.name;
-  if (target.type === 'MemberExpression' && !target.computed && target.property.type === 'Identifier') {
+  if (
+    target.type === 'MemberExpression' &&
+    !target.computed &&
+    target.property.type === 'Identifier'
+  ) {
     return target.property.name;
   }
   return null;
@@ -91,7 +106,8 @@ function memberName(target) {
 /** The text of a string literal or of a template literal without expressions, or null. */
 function staticString(node) {
   if (node.type === 'Literal' && typeof node.value === 'string') return node.value;
-  if (node.type === 'TemplateLiteral' && node.expressions.length === 0) return node.quasis[0].value.cooked ?? null;
+  if (node.type === 'TemplateLiteral' && node.expressions.length === 0)
+    return node.quasis[0].value.cooked ?? null;
   return null;
 }
 
@@ -131,7 +147,10 @@ function importOf(scope, identifier) {
   switch (def.node.type) {
     case 'ImportSpecifier': {
       const imported = def.node.imported;
-      return { source, imported: imported.type === 'Identifier' ? imported.name : String(imported.value) };
+      return {
+        source,
+        imported: imported.type === 'Identifier' ? imported.name : String(imported.value),
+      };
     }
     case 'ImportDefaultSpecifier':
       return { source, imported: 'default' };
@@ -151,7 +170,8 @@ function importedCallee(scope, callee) {
   if (callee.type !== 'MemberExpression' || callee.object.type !== 'Identifier') return null;
   const object = importOf(scope, callee.object);
   const name = propertyName(callee);
-  if (!object || name === null || (object.imported !== '*' && object.imported !== 'default')) return null;
+  if (!object || name === null || (object.imported !== '*' && object.imported !== 'default'))
+    return null;
   return { source: object.source, imported: name };
 }
 
@@ -176,7 +196,11 @@ function colorPosition(node, colorArgument) {
       case 'AssignmentExpression':
         return parent.right === child && isColorName(memberName(parent.left)) ? 'any' : null;
       case 'AssignmentPattern':
-        return parent.right === child && parent.left.type === 'Identifier' && isColorName(parent.left.name) ? 'any' : null;
+        return parent.right === child &&
+          parent.left.type === 'Identifier' &&
+          isColorName(parent.left.name)
+          ? 'any'
+          : null;
       case 'ConditionalExpression':
         if (parent.test === child) return null;
         break;
@@ -196,7 +220,11 @@ const isNamedColor = (text) => {
 
 function isModuleSource(node) {
   const parent = node.parent;
-  return Boolean(parent) && parent.source === node && /^(Import|Export(All|Named))Declaration$|^ImportExpression$/.test(parent.type);
+  return (
+    Boolean(parent) &&
+    parent.source === node &&
+    /^(Import|Export(All|Named))Declaration$|^ImportExpression$/.test(parent.type)
+  );
 }
 
 /**
@@ -217,31 +245,44 @@ const rule = {
   meta: {
     type: 'problem',
     docs: {
-      description: 'Disallow literal colours outside the Momentum palette files; use semantic theme roles.',
+      description:
+        'Disallow literal colours outside the Momentum palette files; use semantic theme roles.',
     },
     schema: [],
     messages: {
-      literal: 'Literal colour {{value}} outside the theme. Use a semantic role from useTheme().theme.colors; palette values live only in src/theme/themes/.',
-      bypass: '{{callee}}() bypasses the Momentum palette. Add a semantic role in src/theme/themes/ instead.',
+      literal:
+        'Literal colour {{value}} outside the theme. Use a semantic role from useTheme().theme.colors; palette values live only in src/theme/themes/.',
+      bypass:
+        '{{callee}}() bypasses the Momentum palette. Add a semantic role in src/theme/themes/ instead.',
     },
   },
   create(context) {
     const { sourceCode } = context;
-    const report = (node, value) => context.report({
-      node,
-      messageId: 'literal',
-      data: { value: JSON.stringify(String(value).length > 48 ? `${String(value).slice(0, 45)}...` : String(value)) },
-    });
-    const importedModules = new Set(sourceCode.ast.body
-      .filter((statement) => statement.type === 'ImportDeclaration')
-      .map((statement) => statement.source.value));
+    const report = (node, value) =>
+      context.report({
+        node,
+        messageId: 'literal',
+        data: {
+          value: JSON.stringify(
+            String(value).length > 48 ? `${String(value).slice(0, 45)}...` : String(value),
+          ),
+        },
+      });
+    const importedModules = new Set(
+      sourceCode.ast.body
+        .filter((statement) => statement.type === 'ImportDeclaration')
+        .map((statement) => statement.source.value),
+    );
     const resolve = (call) => importedCallee(sourceCode.getScope(call), call.callee);
 
     /** The colour kind of `argument` in `call` when the call is a Reanimated colour helper, else null. */
     const colorArgument = (call, argument) => {
       if (!importedModules.has(reanimated)) return null;
       const target = resolve(call);
-      const spec = target && target.source === reanimated ? reanimatedColorArguments.get(target.imported) : undefined;
+      const spec =
+        target && target.source === reanimated
+          ? reanimatedColorArguments.get(target.imported)
+          : undefined;
       return spec && call.arguments[spec.index] === argument ? spec.kind : null;
     };
 
@@ -251,7 +292,9 @@ const rule = {
       if (name !== null && paletteBypasses.has(name)) return name;
       if (!importedModules.has(reactNative)) return null;
       const target = resolve(call);
-      return target && target.source === reactNative && paletteBypasses.has(target.imported) ? target.imported : null;
+      return target && target.source === reactNative && paletteBypasses.has(target.imported)
+        ? target.imported
+        : null;
     };
 
     return {
@@ -260,7 +303,8 @@ const rule = {
           if (isModuleSource(node)) return;
           const found = colourIn(node.value);
           if (found) report(node, found);
-          else if (isNamedColor(node.value) && colorPosition(node, colorArgument)) report(node, node.value);
+          else if (isNamedColor(node.value) && colorPosition(node, colorArgument))
+            report(node, node.value);
         } else if (typeof node.value === 'number' && colorPosition(node, colorArgument) === 'any') {
           report(node, node.raw ?? node.value);
         }
@@ -269,7 +313,12 @@ const rule = {
         const text = node.quasis.map((quasi) => quasi.value.cooked ?? quasi.value.raw).join('…');
         const found = colourIn(text);
         if (found) report(node, found);
-        else if (node.expressions.length === 0 && isNamedColor(text) && colorPosition(node, colorArgument)) report(node, text);
+        else if (
+          node.expressions.length === 0 &&
+          isNamedColor(text) &&
+          colorPosition(node, colorArgument)
+        )
+          report(node, text);
       },
       CallExpression(node) {
         const name = bypassName(node);

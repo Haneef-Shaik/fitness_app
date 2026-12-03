@@ -13,18 +13,26 @@ const recipePath = join(themes, 'momentum.recipe.json');
 const palettePath = join(themes, 'momentum.json');
 
 function generate(...args: string[]) {
-  const run = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/generate-palette.ts', ...args], {
-    cwd: appRoot,
-    encoding: 'utf8',
-    timeout: 60_000,
-  });
+  const run = spawnSync(
+    process.execPath,
+    ['--import', 'tsx', 'scripts/generate-palette.ts', ...args],
+    {
+      cwd: appRoot,
+      encoding: 'utf8',
+      timeout: 60_000,
+    },
+  );
   if (run.error) throw run.error;
   return { status: run.status, stdout: run.stdout, stderr: run.stderr };
 }
 
 let scratch = '';
-beforeAll(() => { scratch = mkdtempSync(join(tmpdir(), 'fitlog-ds1-palette-')); });
-afterAll(() => { if (scratch) rmSync(scratch, { recursive: true, force: true }); });
+beforeAll(() => {
+  scratch = mkdtempSync(join(tmpdir(), 'fitlog-ds1-palette-'));
+});
+afterAll(() => {
+  if (scratch) rmSync(scratch, { recursive: true, force: true });
+});
 
 jest.setTimeout(120_000);
 
@@ -39,8 +47,13 @@ describe('theme:generate (real Material colour utilities)', () => {
   });
 
   it('fails every pin when the seed changes, naming the old and new Material values', () => {
-    const recipe = JSON.parse(readFileSync(recipePath, 'utf8')) as { seed: string; curations: Record<string, object> };
-    const pins = Object.keys(recipe.curations.dark ?? {}).length + Object.keys(recipe.curations.light ?? {}).length;
+    const recipe = JSON.parse(readFileSync(recipePath, 'utf8')) as {
+      seed: string;
+      curations: Record<string, object>;
+    };
+    const pins =
+      Object.keys(recipe.curations.dark ?? {}).length +
+      Object.keys(recipe.curations.light ?? {}).length;
     const moved = join(scratch, 'ember.recipe.json');
     writeFileSync(moved, JSON.stringify({ ...recipe, seed: '#FF5A1F' }));
     const run = generate('--check', '--recipe', moved);
@@ -50,7 +63,10 @@ describe('theme:generate (real Material colour utilities)', () => {
 
   it('fails a hand edit to the generated palette and names the role', () => {
     const edited = join(scratch, 'edited.json');
-    writeFileSync(edited, readFileSync(palettePath, 'utf8').replace('"coachInk": "#CDBDFF"', '"coachInk": "#CDBDFE"'));
+    writeFileSync(
+      edited,
+      readFileSync(palettePath, 'utf8').replace('"coachInk": "#CDBDFF"', '"coachInk": "#CDBDFE"'),
+    );
     const run = generate('--check', '--palette', edited);
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('dark.coachInk: generated #CDBDFF, committed "#CDBDFE"');
@@ -68,7 +84,10 @@ describe('theme:generate (real Material colour utilities)', () => {
     const before = readFileSync(palettePath, 'utf8');
     const run = generate('--candidate', '#ffb000');
     expect(run.status).toBe(0);
-    const candidate = JSON.parse(run.stdout) as { id: string; colors: { dark: Record<string, string> } };
+    const candidate = JSON.parse(run.stdout) as {
+      id: string;
+      colors: { dark: Record<string, string> };
+    };
     expect(candidate.id).toBe('custom-ffb000');
     expect(candidate.colors.dark.coachInk).toBe('#CDBDFF');
     expect(readFileSync(palettePath, 'utf8')).toBe(before);

@@ -8,8 +8,23 @@ import { momentumAssetRoles, momentumAssets } from './momentum-assets';
  * the colour: the caller's `tint` when given, otherwise the asset's semantic role (momentumAssetRoles)
  * from the current theme. The XML is passed through unchanged; nothing is rewritten at render.
  */
-export function MomentumAsset({ name, size, tint }: { name: keyof typeof momentumAssets; size?: number; tint?: ColorValue }) {
+export function MomentumAsset({
+  name,
+  size,
+  tint,
+}: {
+  name: keyof typeof momentumAssets;
+  size?: number;
+  tint?: ColorValue;
+}) {
   const { theme } = useTheme();
   const side = size ?? theme.dimensions.icon;
-  return <SvgXml xml={momentumAssets[name]} color={tint ?? theme.colors[momentumAssetRoles[name]]} width={side} height={side} />;
+  return (
+    <SvgXml
+      xml={momentumAssets[name]}
+      color={tint ?? theme.colors[momentumAssetRoles[name]]}
+      width={side}
+      height={side}
+    />
+  );
 }

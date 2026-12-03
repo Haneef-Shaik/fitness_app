@@ -7,19 +7,35 @@ import { readFileSync } from 'node:fs';
 const root = process.argv[2];
 if (!root) throw new Error('Pass the repository root as the first argument');
 const mcu = await import(`${root}/node_modules/@material/material-color-utilities/index.js`);
-const palette = JSON.parse(readFileSync(`${root}/apps/mobile/src/theme/themes/momentum.json`, 'utf8'));
+const palette = JSON.parse(
+  readFileSync(`${root}/apps/mobile/src/theme/themes/momentum.json`, 'utf8'),
+);
 const seed = mcu.Hct.fromInt(mcu.argbFromHex('#C6F432'));
 
 // The 18 seed-derived roles and the Material colour each maps to (as in momentum.recipe.json).
 const mapping = {
-  surface: 'surface', surfaceLow: 'surfaceContainerLow', surfaceContainer: 'surfaceContainer',
-  surfaceHigh: 'surfaceContainerHigh', surfaceHighest: 'surfaceContainerHighest', onSurface: 'onSurface',
-  onSurfaceVariant: 'onSurfaceVariant', outline: 'outline', outlineVariant: 'outlineVariant', primary: 'primary',
-  onPrimary: 'onPrimary', primaryContainer: 'primaryContainer', onPrimaryContainer: 'onPrimaryContainer',
-  secondaryContainer: 'secondaryContainer', onSecondaryContainer: 'onSecondaryContainer', error: 'error',
-  errorContainer: 'errorContainer', onErrorContainer: 'onErrorContainer',
+  surface: 'surface',
+  surfaceLow: 'surfaceContainerLow',
+  surfaceContainer: 'surfaceContainer',
+  surfaceHigh: 'surfaceContainerHigh',
+  surfaceHighest: 'surfaceContainerHighest',
+  onSurface: 'onSurface',
+  onSurfaceVariant: 'onSurfaceVariant',
+  outline: 'outline',
+  outlineVariant: 'outlineVariant',
+  primary: 'primary',
+  onPrimary: 'onPrimary',
+  primaryContainer: 'primaryContainer',
+  onPrimaryContainer: 'onPrimaryContainer',
+  secondaryContainer: 'secondaryContainer',
+  onSecondaryContainer: 'onSecondaryContainer',
+  error: 'error',
+  errorContainer: 'errorContainer',
+  onErrorContainer: 'onErrorContainer',
 };
-const variants = Object.keys(mcu).filter((name) => /^Scheme[A-Z]/.test(name) && name !== 'SchemeAndroid');
+const variants = Object.keys(mcu).filter(
+  (name) => /^Scheme[A-Z]/.test(name) && name !== 'SchemeAndroid',
+);
 const results = [];
 for (const variant of variants) {
   for (const spec of ['2021', '2025']) {
@@ -29,11 +45,22 @@ for (const variant of variants) {
         const matched = [];
         for (const mode of ['dark', 'light']) {
           let scheme;
-          try { scheme = new mcu[variant](seed, mode === 'dark', contrast, spec, platform); } catch { continue; }
+          try {
+            scheme = new mcu[variant](seed, mode === 'dark', contrast, spec, platform);
+          } catch {
+            continue;
+          }
           for (const [role, color] of Object.entries(mapping)) {
             let hex;
-            try { hex = mcu.hexFromArgb(scheme[color]).toUpperCase(); } catch { continue; }
-            if (hex === palette.colors[mode][role]) { matches += 1; matched.push(`${mode}.${role}`); }
+            try {
+              hex = mcu.hexFromArgb(scheme[color]).toUpperCase();
+            } catch {
+              continue;
+            }
+            if (hex === palette.colors[mode][role]) {
+              matches += 1;
+              matched.push(`${mode}.${role}`);
+            }
           }
         }
         results.push({ variant, spec, platform, contrast, matches, matched });
@@ -43,4 +70,12 @@ for (const variant of variants) {
 }
 results.sort((a, b) => b.matches - a.matches);
 console.log(`${variants.length} scheme classes searched; best matches out of 36:`);
-for (const row of results.slice(0, 8)) console.log(row.matches, row.variant, row.spec, row.platform, row.contrast, row.matched.join(' '));
+for (const row of results.slice(0, 8))
+  console.log(
+    row.matches,
+    row.variant,
+    row.spec,
+    row.platform,
+    row.contrast,
+    row.matched.join(' '),
+  );

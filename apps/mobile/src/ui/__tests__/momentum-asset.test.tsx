@@ -12,11 +12,17 @@ import { MomentumAsset } from '../MomentumAsset';
 import { momentumAssetRoles, momentumAssets, type MomentumAssetName } from '../momentum-assets';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
-  getItem: jest.fn(async () => null), setItem: jest.fn(async () => {}),
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
 }));
 
 /** What MomentumAsset hands to react-native-svg. The native drawing itself is not exercised here. */
-interface SvgXmlProps { xml: string | null; color?: ColorValue; width?: number | string; height?: number | string }
+interface SvgXmlProps {
+  xml: string | null;
+  color?: ColorValue;
+  width?: number | string;
+  height?: number | string;
+}
 const mockSvgXml = jest.fn<null, [SvgXmlProps]>(() => null);
 jest.mock('react-native-svg', () => ({
   SvgXml: (props: SvgXmlProps) => mockSvgXml(props),
@@ -64,7 +70,12 @@ function SchemeProbe() {
 async function renderInScheme(scheme: ColorScheme, ui: ReactElement) {
   const store = createPreferenceStore({ getItem: async () => scheme, setItem: async () => {} });
   await store.hydrate();
-  render(<ThemeProvider store={store}>{ui}<SchemeProbe /></ThemeProvider>);
+  render(
+    <ThemeProvider store={store}>
+      {ui}
+      <SchemeProbe />
+    </ThemeProvider>,
+  );
   expect(screen.getByTestId('scheme')).toHaveTextContent(scheme);
   const props = mockSvgXml.mock.calls.at(-1)?.[0];
   if (!props) throw new Error('MomentumAsset did not render SvgXml');
@@ -90,25 +101,43 @@ describe('the bundled Momentum assets', () => {
     expect(xml).not.toMatch(/<(?:linearGradient|radialGradient|pattern|image|style)\b/);
   });
 
-  it.each(names)('%s is byte-identical to its Figma export apart from that one fill: geometry, viewBox, size and ids are kept', (name) => {
-    const raw = exportOf(name);
-    const paint = exportFill(name);
-    const expected = raw.replace(` fill="${paint}"/>`, ' fill="currentColor"/>');
-    expect(expected).not.toBe(raw);
-    expect(momentumAssets[name]).toBe(expected);
+  it.each(names)(
+    '%s is byte-identical to its Figma export apart from that one fill: geometry, viewBox, size and ids are kept',
+    (name) => {
+      const raw = exportOf(name);
+      const paint = exportFill(name);
+      const expected = raw.replace(` fill="${paint}"/>`, ' fill="currentColor"/>');
+      expect(expected).not.toBe(raw);
+      expect(momentumAssets[name]).toBe(expected);
+    },
+  );
+
+  it.each(names)(
+    "%s: its default role draws the export's own fill in Dark, so Dark looks as before",
+    (name) => {
+      expect(momentum.colors.dark[momentumAssetRoles[name]].toUpperCase()).toBe(
+        exportFill(name).toUpperCase(),
+      );
+    },
+  );
+
+  it("finds the design's Light exports for the seven assets that have one", () => {
+    expect(lightExports).toEqual([
+      'imgCookie12',
+      'imgFitnessCenter',
+      'imgSunny',
+      'imgIconHomeFill',
+      'imgIconExercise',
+      'imgIconRestaurant',
+      'imgIconMonitoring',
+    ]);
   });
 
-  it.each(names)('%s: its default role draws the export\'s own fill in Dark, so Dark looks as before', (name) => {
-    expect(momentum.colors.dark[momentumAssetRoles[name]].toUpperCase()).toBe(exportFill(name).toUpperCase());
-  });
-
-  it('finds the design\'s Light exports for the seven assets that have one', () => {
-    expect(lightExports).toEqual(['imgCookie12', 'imgFitnessCenter', 'imgSunny', 'imgIconHomeFill', 'imgIconExercise', 'imgIconRestaurant', 'imgIconMonitoring']);
-  });
-
-  it.each(lightExports)('%s: the same role in Light draws the design\'s own Light fill', (name) => {
+  it.each(lightExports)("%s: the same role in Light draws the design's own Light fill", (name) => {
     const light = readFileSync(join(exportDir, `${name}Light.svg`), 'utf8');
-    expect(momentum.colors.light[momentumAssetRoles[name]].toUpperCase()).toBe(paintOf(light, `${name}Light.svg`).toUpperCase());
+    expect(momentum.colors.light[momentumAssetRoles[name]].toUpperCase()).toBe(
+      paintOf(light, `${name}Light.svg`).toUpperCase(),
+    );
   });
 
   it('maps every asset, and only the assets, to a ThemeColors role', () => {
@@ -121,25 +150,34 @@ describe('the bundled Momentum assets', () => {
 describe('MomentumAsset', () => {
   const cases = schemes.flatMap((scheme) => names.map((name) => ({ scheme, name })));
 
-  it.each(cases)('$scheme $name: without a tint it paints in its role from the current theme, at the icon size', async ({ scheme, name }) => {
-    const props = await renderInScheme(scheme, <MomentumAsset name={name} />);
-    expect(props.xml).toBe(momentumAssets[name]);
-    expect(props.color).toBe(momentum.colors[scheme][momentumAssetRoles[name]]);
-    expect(props.width).toBe(dimensions.icon);
-    expect(props.height).toBe(dimensions.icon);
-  });
+  it.each(cases)(
+    '$scheme $name: without a tint it paints in its role from the current theme, at the icon size',
+    async ({ scheme, name }) => {
+      const props = await renderInScheme(scheme, <MomentumAsset name={name} />);
+      expect(props.xml).toBe(momentumAssets[name]);
+      expect(props.color).toBe(momentum.colors[scheme][momentumAssetRoles[name]]);
+      expect(props.width).toBe(dimensions.icon);
+      expect(props.height).toBe(dimensions.icon);
+    },
+  );
 
-  it.each(schemes)('%s: an explicit tint takes precedence over the role, and the XML is not rewritten', async (scheme) => {
-    const name: MomentumAssetName = 'imgArrowBack';
-    const tint = momentum.colors[scheme].error;
-    expect(tint).not.toBe(momentum.colors[scheme][momentumAssetRoles[name]]);
-    const props = await renderInScheme(scheme, <MomentumAsset name={name} tint={tint} />);
-    expect(props.color).toBe(tint);
-    expect(props.xml).toBe(momentumAssets[name]);
-  });
+  it.each(schemes)(
+    '%s: an explicit tint takes precedence over the role, and the XML is not rewritten',
+    async (scheme) => {
+      const name: MomentumAssetName = 'imgArrowBack';
+      const tint = momentum.colors[scheme].error;
+      expect(tint).not.toBe(momentum.colors[scheme][momentumAssetRoles[name]]);
+      const props = await renderInScheme(scheme, <MomentumAsset name={name} tint={tint} />);
+      expect(props.color).toBe(tint);
+      expect(props.xml).toBe(momentumAssets[name]);
+    },
+  );
 
   it.each(schemes)('%s: an explicit size sets both width and height', async (scheme) => {
-    const props = await renderInScheme(scheme, <MomentumAsset name="imgCookie12" size={dimensions.heroArt} />);
+    const props = await renderInScheme(
+      scheme,
+      <MomentumAsset name="imgCookie12" size={dimensions.heroArt} />,
+    );
     expect(dimensions.heroArt).not.toBe(dimensions.icon);
     expect(props.width).toBe(dimensions.heroArt);
     expect(props.height).toBe(dimensions.heroArt);

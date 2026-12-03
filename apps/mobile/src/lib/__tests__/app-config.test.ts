@@ -10,8 +10,15 @@ import momentum from '../../theme/themes/momentum.json';
  * product name is cleared (OW-1, DS-6); it must not change once a build is uploaded to a store.
  */
 const appRoot = join(__dirname, '..', '..', '..');
-type SplashOptions = { image?: string; backgroundColor?: string; dark?: { image?: string; backgroundColor?: string } };
-const splash = config.plugins?.find((plugin): plugin is [string, SplashOptions] => Array.isArray(plugin) && plugin[0] === 'expo-splash-screen')?.[1];
+type SplashOptions = {
+  image?: string;
+  backgroundColor?: string;
+  dark?: { image?: string; backgroundColor?: string };
+};
+const splash = config.plugins?.find(
+  (plugin): plugin is [string, SplashOptions] =>
+    Array.isArray(plugin) && plugin[0] === 'expo-splash-screen',
+)?.[1];
 
 describe('app.config native identity and splash', () => {
   it('gives both platforms the same reverse-DNS application id', () => {

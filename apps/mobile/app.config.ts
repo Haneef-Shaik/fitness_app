@@ -18,13 +18,16 @@ const config: ExpoConfig = {
     'expo-secure-store',
     'expo-sharing',
     ['expo-sqlite', { useSQLCipher: true }],
-    ['expo-splash-screen', {
-      // A transparent placeholder mark until DS-6 draws the Momentum splash; the native theme needs an image.
-      image: './assets/splash-mark.png',
-      imageWidth: 96,
-      backgroundColor: momentum.colors.light.surface,
-      dark: { image: './assets/splash-mark.png', backgroundColor: momentum.colors.dark.surface },
-    }],
+    [
+      'expo-splash-screen',
+      {
+        // A transparent placeholder mark until DS-6 draws the Momentum splash; the native theme needs an image.
+        image: './assets/splash-mark.png',
+        imageWidth: 96,
+        backgroundColor: momentum.colors.light.surface,
+        dark: { image: './assets/splash-mark.png', backgroundColor: momentum.colors.dark.surface },
+      },
+    ],
   ],
 };
 

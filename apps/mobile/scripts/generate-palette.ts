@@ -34,7 +34,9 @@ function readJson(path: string): unknown {
   try {
     return JSON.parse(text);
   } catch (error) {
-    throw new RecipeError(`${path} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
+    throw new RecipeError(
+      `${path} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
 }
 
@@ -60,8 +62,17 @@ function run(args: readonly string[]): number {
 
   if (command.mode === 'candidate') {
     const seed = command.seed ?? recipe.seed;
-    const candidate: PaletteRecipe = { ...recipe, id: `custom-${seed.slice(1).toLowerCase()}`, seed, curations: { dark: {}, light: {} } };
-    process.stdout.write(serializePalette(resolvePalette(candidate, materialSource(candidate), { requireRecorded: false }).definition));
+    const candidate: PaletteRecipe = {
+      ...recipe,
+      id: `custom-${seed.slice(1).toLowerCase()}`,
+      seed,
+      curations: { dark: {}, light: {} },
+    };
+    process.stdout.write(
+      serializePalette(
+        resolvePalette(candidate, materialSource(candidate), { requireRecorded: false }).definition,
+      ),
+    );
     return 0;
   }
 
@@ -73,8 +84,10 @@ function run(args: readonly string[]): number {
   if (command.mode === 'record') {
     const recorded = recordCurations(recipe, source);
     writeFileSync(recipePath, serializeRecipe(recorded));
-    process.stdout.write(`Recorded ${curationTotal(recorded)} curations against seed ${recipe.seed}; `
-      + `${curationTotal(recipe) - curationTotal(recorded)} now come straight from the seed. Pinned values are unchanged.\n`);
+    process.stdout.write(
+      `Recorded ${curationTotal(recorded)} curations against seed ${recipe.seed}; ` +
+        `${curationTotal(recipe) - curationTotal(recorded)} now come straight from the seed. Pinned values are unchanged.\n`,
+    );
     return 0;
   }
 
@@ -92,12 +105,17 @@ function run(args: readonly string[]): number {
 
   const committed = readFileSync(palettePath, 'utf8');
   if (committed === generated) {
-    process.stdout.write(`momentum.json matches its recipe: seed ${recipe.seed}, Material ${recipe.scheme.variant} `
-      + `${recipe.scheme.specVersion}, ${curationTotal(recipe)} recorded curations, no diff.\n`);
+    process.stdout.write(
+      `momentum.json matches its recipe: seed ${recipe.seed}, Material ${recipe.scheme.variant} ` +
+        `${recipe.scheme.specVersion}, ${curationTotal(recipe)} recorded curations, no diff.\n`,
+    );
     return 0;
   }
   const differences = diffPalettes(definition, readJson(palettePath));
-  const detail = differences.length > 0 ? differences.join('\n') : 'Values match but formatting differs; run theme:generate --write.';
+  const detail =
+    differences.length > 0
+      ? differences.join('\n')
+      : 'Values match but formatting differs; run theme:generate --write.';
   process.stderr.write(`${palettePath} does not match its recipe:\n${detail}\n`);
   return 1;
 }

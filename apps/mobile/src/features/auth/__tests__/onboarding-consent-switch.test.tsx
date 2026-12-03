@@ -7,11 +7,17 @@ import { createPreferenceStore } from '@/theme/preference-store';
 import { momentum } from '@/theme/themes/momentum';
 import { OnboardingScreen } from '../OnboardingScreen';
 
-jest.mock('@/lib/supabase', () => ({ requireBackend: () => ({ rpc: jest.fn(async () => ({ error: null })) }) }));
-jest.mock('@react-native-async-storage/async-storage', () => ({
-  getItem: jest.fn(async () => null), setItem: jest.fn(async () => {}),
+jest.mock('@/lib/supabase', () => ({
+  requireBackend: () => ({ rpc: jest.fn(async () => ({ error: null })) }),
 }));
-jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
+}));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
 
 /**
  * The consent Switch on onboarding (DS-1 verifier and review, 3 Dec 2026), at the WCAG 2.2 non-text bar
@@ -28,7 +34,11 @@ jest.mock('react-native-safe-area-context', () => jest.requireActual('react-nati
  */
 const NON_TEXT = 3;
 
-interface SwitchProps { trackColor: { false: string; true: string }; thumbColor: string; ios_backgroundColor?: string }
+interface SwitchProps {
+  trackColor: { false: string; true: string };
+  thumbColor: string;
+  ios_backgroundColor?: string;
+}
 
 /** The colour the Switch is actually drawn on: the nearest ancestor that paints a background. */
 function backdropOf(node: ReactTestInstance): string | undefined {
@@ -42,13 +52,23 @@ function backdropOf(node: ReactTestInstance): string | undefined {
 async function renderOnboarding(scheme: ColorScheme) {
   const store = createPreferenceStore({ getItem: async () => scheme, setItem: async () => {} });
   await store.hydrate();
-  render(<ThemeProvider store={store}><OnboardingScreen onComplete={() => {}} /></ThemeProvider>);
+  render(
+    <ThemeProvider store={store}>
+      <OnboardingScreen onComplete={() => {}} />
+    </ThemeProvider>,
+  );
   const consentSwitch = () => screen.UNSAFE_getByType(Switch);
   return {
     backdrop: backdropOf(consentSwitch()),
     props: () => consentSwitch().props as SwitchProps,
-    turnOn: () => act(() => { fireEvent(consentSwitch(), 'valueChange', true); }),
-    turnOff: () => act(() => { fireEvent(consentSwitch(), 'valueChange', false); }),
+    turnOn: () =>
+      act(() => {
+        fireEvent(consentSwitch(), 'valueChange', true);
+      }),
+    turnOff: () =>
+      act(() => {
+        fireEvent(consentSwitch(), 'valueChange', false);
+      }),
   };
 }
 

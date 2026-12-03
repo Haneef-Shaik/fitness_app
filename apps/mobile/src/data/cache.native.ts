@@ -18,7 +18,10 @@ async function openKeyed(name: string, key: string) {
   const db = await SQLite.openDatabaseAsync(name);
   await db.execAsync(`PRAGMA key = "x'${key}'";`);
   const cipher = await db.getFirstAsync<{ cipher_version: string }>('PRAGMA cipher_version');
-  if (!cipher?.cipher_version) { await db.closeAsync(); throw new Error('Secure local storage requires a FitLog development build.'); }
+  if (!cipher?.cipher_version) {
+    await db.closeAsync();
+    throw new Error('Secure local storage requires a FitLog development build.');
+  }
   try {
     await db.getFirstAsync<{ n: number }>('SELECT count(*) AS n FROM sqlite_master');
   } catch (error) {
@@ -49,7 +52,8 @@ async function openSerially(ownerId: string): Promise<LocalCache> {
   const keyName = `fitlog.database.${ownerId}`;
   const stored = await SecureStore.getItemAsync(keyName);
   const newKey = !stored;
-  const key = stored ?? [...Crypto.getRandomBytes(32)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const key =
+    stored ?? [...Crypto.getRandomBytes(32)].map((b) => b.toString(16).padStart(2, '0')).join('');
   let db: SQLite.SQLiteDatabase;
   try {
     db = await openKeyed(name, key);
@@ -61,13 +65,17 @@ async function openSerially(ownerId: string): Promise<LocalCache> {
     await SQLite.deleteDatabaseAsync(name);
     db = await openKeyed(name, key);
   }
-  await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; CREATE TABLE IF NOT EXISTS member_cache (id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL);');
+  await db.execAsync(
+    'PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; CREATE TABLE IF NOT EXISTS member_cache (id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL);',
+  );
   // The new key is saved only once the file opens with it. If anything before this fails, the next launch
   // still sees no key and may recover again; the file then holds no member data, because nothing has been
   // written to it yet.
   if (newKey) {
     try {
-      await SecureStore.setItemAsync(keyName, key, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+      await SecureStore.setItemAsync(keyName, key, {
+        keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+      });
     } catch (error) {
       await db.closeAsync().catch(() => undefined);
       throw error;
@@ -75,15 +83,28 @@ async function openSerially(ownerId: string): Promise<LocalCache> {
   }
   return {
     async read() {
-      const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM member_cache WHERE id=1');
-      return row ? JSON.parse(row.value) as { data: MemberData; operations: Operation[]; drafts: Record<string, unknown> } : null;
+      const row = await db.getFirstAsync<{ value: string }>(
+        'SELECT value FROM member_cache WHERE id=1',
+      );
+      return row
+        ? (JSON.parse(row.value) as {
+            data: MemberData;
+            operations: Operation[];
+            drafts: Record<string, unknown>;
+          })
+        : null;
     },
     async write(data, operations, drafts) {
       // One upsert is atomic in SQLite, and it runs on the keyed connection.
       const value = JSON.stringify({ data, operations, drafts });
-      await db.runAsync('INSERT INTO member_cache(id,value) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET value=excluded.value', value);
+      await db.runAsync(
+        'INSERT INTO member_cache(id,value) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET value=excluded.value',
+        value,
+      );
     },
     close: () => db.closeAsync(),
-    async clear() { await db.runAsync('DELETE FROM member_cache'); },
+    async clear() {
+      await db.runAsync('DELETE FROM member_cache');
+    },
   };
 }

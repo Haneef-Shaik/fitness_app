@@ -13,15 +13,59 @@ export const colorSchemes = ['dark', 'light'] as const satisfies readonly ColorS
 
 /** DynamicScheme colours in @material/material-color-utilities 0.4.0 that a role may come from. */
 export const schemeColors = [
-  'background', 'onBackground', 'surface', 'surfaceDim', 'surfaceBright', 'surfaceContainerLowest',
-  'surfaceContainerLow', 'surfaceContainer', 'surfaceContainerHigh', 'surfaceContainerHighest', 'onSurface',
-  'surfaceVariant', 'onSurfaceVariant', 'inverseSurface', 'inverseOnSurface', 'outline', 'outlineVariant', 'shadow',
-  'scrim', 'surfaceTint', 'primary', 'primaryDim', 'onPrimary', 'primaryContainer', 'onPrimaryContainer',
-  'primaryFixed', 'primaryFixedDim', 'onPrimaryFixed', 'onPrimaryFixedVariant', 'inversePrimary', 'secondary',
-  'secondaryDim', 'onSecondary', 'secondaryContainer', 'onSecondaryContainer', 'secondaryFixed', 'secondaryFixedDim',
-  'onSecondaryFixed', 'onSecondaryFixedVariant', 'tertiary', 'tertiaryDim', 'onTertiary', 'tertiaryContainer',
-  'onTertiaryContainer', 'tertiaryFixed', 'tertiaryFixedDim', 'onTertiaryFixed', 'onTertiaryFixedVariant', 'error',
-  'errorDim', 'onError', 'errorContainer', 'onErrorContainer',
+  'background',
+  'onBackground',
+  'surface',
+  'surfaceDim',
+  'surfaceBright',
+  'surfaceContainerLowest',
+  'surfaceContainerLow',
+  'surfaceContainer',
+  'surfaceContainerHigh',
+  'surfaceContainerHighest',
+  'onSurface',
+  'surfaceVariant',
+  'onSurfaceVariant',
+  'inverseSurface',
+  'inverseOnSurface',
+  'outline',
+  'outlineVariant',
+  'shadow',
+  'scrim',
+  'surfaceTint',
+  'primary',
+  'primaryDim',
+  'onPrimary',
+  'primaryContainer',
+  'onPrimaryContainer',
+  'primaryFixed',
+  'primaryFixedDim',
+  'onPrimaryFixed',
+  'onPrimaryFixedVariant',
+  'inversePrimary',
+  'secondary',
+  'secondaryDim',
+  'onSecondary',
+  'secondaryContainer',
+  'onSecondaryContainer',
+  'secondaryFixed',
+  'secondaryFixedDim',
+  'onSecondaryFixed',
+  'onSecondaryFixedVariant',
+  'tertiary',
+  'tertiaryDim',
+  'onTertiary',
+  'tertiaryContainer',
+  'onTertiaryContainer',
+  'tertiaryFixed',
+  'tertiaryFixedDim',
+  'onTertiaryFixed',
+  'onTertiaryFixedVariant',
+  'error',
+  'errorDim',
+  'onError',
+  'errorContainer',
+  'onErrorContainer',
 ] as const;
 export type SchemeColor = (typeof schemeColors)[number];
 
@@ -95,8 +139,14 @@ function expectRecord(value: unknown, path: string): Record<string, unknown> {
   return value;
 }
 
-function expectKeys(record: Record<string, unknown>, allowed: readonly string[], path: string, required = allowed) {
-  for (const key of Object.keys(record)) if (!allowed.includes(key)) fail(`${path}.${key}`, 'unknown key');
+function expectKeys(
+  record: Record<string, unknown>,
+  allowed: readonly string[],
+  path: string,
+  required = allowed,
+) {
+  for (const key of Object.keys(record))
+    if (!allowed.includes(key)) fail(`${path}.${key}`, 'unknown key');
   for (const key of required) if (!Object.hasOwn(record, key)) fail(`${path}.${key}`, 'missing');
 }
 
@@ -107,8 +157,10 @@ function expectHex(value: unknown, path: string): string {
   return value;
 }
 
-const isColorRole = (value: string): value is ColorRole => (colorRoles as readonly string[]).includes(value);
-const isSchemeColor = (value: string): value is SchemeColor => (schemeColors as readonly string[]).includes(value);
+const isColorRole = (value: string): value is ColorRole =>
+  (colorRoles as readonly string[]).includes(value);
+const isSchemeColor = (value: string): value is SchemeColor =>
+  (schemeColors as readonly string[]).includes(value);
 
 function parseRoleSource(value: unknown, path: string): RoleSource {
   const expected = 'expected "scheme:<Material colour>", "alias:<role>" or "brand"';
@@ -133,8 +185,10 @@ function parseSchemeOptions(value: unknown): SchemeOptions {
   expectKeys(record, ['variant', 'specVersion', 'platform', 'contrastLevel'], path);
   const { variant, specVersion, platform, contrastLevel } = record;
   if (variant !== 'vibrant') fail(`${path}.variant`, 'only "vibrant" is supported');
-  if (specVersion !== '2021' && specVersion !== '2025') fail(`${path}.specVersion`, 'expected "2021" or "2025"');
-  if (platform !== 'phone' && platform !== 'watch') fail(`${path}.platform`, 'expected "phone" or "watch"');
+  if (specVersion !== '2021' && specVersion !== '2025')
+    fail(`${path}.specVersion`, 'expected "2021" or "2025"');
+  if (platform !== 'phone' && platform !== 'watch')
+    fail(`${path}.platform`, 'expected "phone" or "watch"');
   if (typeof contrastLevel !== 'number' || !(contrastLevel >= -1 && contrastLevel <= 1)) {
     fail(`${path}.contrastLevel`, 'expected a number from -1 to 1');
   }
@@ -153,7 +207,10 @@ function parseRoles(value: unknown): Readonly<Record<ColorRole, RoleSource>> {
     if (source.kind !== 'alias') continue;
     if (source.role === role) fail(`${path}.${role}`, 'a role cannot alias itself');
     if (roles[source.role].kind === 'alias') {
-      fail(`${path}.${role}`, `aliases must point at a Material or brand role; ${source.role} is itself an alias`);
+      fail(
+        `${path}.${role}`,
+        `aliases must point at a Material or brand role; ${source.role} is itself an alias`,
+      );
     }
   }
   return roles;
@@ -163,7 +220,10 @@ function rolesOfKind(roles: Readonly<Record<ColorRole, RoleSource>>, kind: RoleS
   return colorRoles.filter((role) => roles[role].kind === kind);
 }
 
-function parseBrand(value: unknown, roles: Readonly<Record<ColorRole, RoleSource>>): PerScheme<RoleMap<string>> {
+function parseBrand(
+  value: unknown,
+  roles: Readonly<Record<ColorRole, RoleSource>>,
+): PerScheme<RoleMap<string>> {
   const path = 'recipe.brand';
   const record = expectRecord(value, path);
   expectKeys(record, colorSchemes, path);
@@ -172,7 +232,9 @@ function parseBrand(value: unknown, roles: Readonly<Record<ColorRole, RoleSource
     const schemePath = `${path}.${scheme}`;
     const values = expectRecord(record[scheme], schemePath);
     expectKeys(values, brandRoles, schemePath);
-    return Object.fromEntries(brandRoles.map((role) => [role, expectHex(values[role], `${schemePath}.${role}`)]));
+    return Object.fromEntries(
+      brandRoles.map((role) => [role, expectHex(values[role], `${schemePath}.${role}`)]),
+    );
   };
   return { dark: parseScheme('dark'), light: parseScheme('light') };
 }
@@ -182,11 +244,15 @@ function parseCuration(value: unknown, path: string): Curation {
   expectKeys(record, ['approved', 'mcu'], path);
   const approved = expectHex(record.approved, `${path}.approved`);
   const mcu = record.mcu === null ? null : expectHex(record.mcu, `${path}.mcu`);
-  if (mcu === approved) fail(path, 'Material already gives the approved value, so the role needs no curation');
+  if (mcu === approved)
+    fail(path, 'Material already gives the approved value, so the role needs no curation');
   return { approved, mcu };
 }
 
-function parseCurations(value: unknown, roles: Readonly<Record<ColorRole, RoleSource>>): PerScheme<RoleMap<Curation>> {
+function parseCurations(
+  value: unknown,
+  roles: Readonly<Record<ColorRole, RoleSource>>,
+): PerScheme<RoleMap<Curation>> {
   const path = 'recipe.curations';
   const record = expectRecord(value, path);
   expectKeys(record, colorSchemes, path);
@@ -195,9 +261,11 @@ function parseCurations(value: unknown, roles: Readonly<Record<ColorRole, RoleSo
     const schemePath = `${path}.${scheme}`;
     const values = expectRecord(record[scheme], schemePath);
     expectKeys(values, schemeRoles, schemePath, []);
-    return Object.fromEntries(schemeRoles
-      .filter((role) => Object.hasOwn(values, role))
-      .map((role) => [role, parseCuration(values[role], `${schemePath}.${role}`)]));
+    return Object.fromEntries(
+      schemeRoles
+        .filter((role) => Object.hasOwn(values, role))
+        .map((role) => [role, parseCuration(values[role], `${schemePath}.${role}`)]),
+    );
   };
   return { dark: parseScheme('dark'), light: parseScheme('light') };
 }
@@ -208,9 +276,11 @@ export function parseRecipe(input: unknown): PaletteRecipe {
   const required = ['id', 'seed', 'scheme', 'roles', 'brand', 'curations'];
   expectKeys(root, ['$comment', ...required], 'recipe', required);
   const comment = root.$comment;
-  if (comment !== undefined && typeof comment !== 'string') fail('recipe.$comment', 'expected a string');
+  if (comment !== undefined && typeof comment !== 'string')
+    fail('recipe.$comment', 'expected a string');
   const id = root.id;
-  if (typeof id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(id)) fail('recipe.id', 'expected a lowercase identifier');
+  if (typeof id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(id))
+    fail('recipe.id', 'expected a lowercase identifier');
   const seed = expectHex(root.seed, 'recipe.seed');
   const scheme = parseSchemeOptions(root.scheme);
   const roles = parseRoles(root.roles);
@@ -228,13 +298,17 @@ export function parseRecipe(input: unknown): PaletteRecipe {
 function readSource(source: SchemeSource, scheme: ColorScheme, color: SchemeColor): string {
   const value = source(scheme, color);
   if (!hexColor.test(value)) {
-    throw new RecipeError(`Material ${scheme}.${color} must be an uppercase #RRGGBB, received ${JSON.stringify(value)}`);
+    throw new RecipeError(
+      `Material ${scheme}.${color} must be an uppercase #RRGGBB, received ${JSON.stringify(value)}`,
+    );
   }
   return value;
 }
 
 function buildColors(read: (role: ColorRole) => string): ThemeColors {
-  const colors: Record<ColorRole, string> = Object.fromEntries(colorRoles.map((role) => [role, read(role)])) as Record<ColorRole, string>;
+  const colors: Record<ColorRole, string> = Object.fromEntries(
+    colorRoles.map((role) => [role, read(role)]),
+  ) as Record<ColorRole, string>;
   return colors;
 }
 
@@ -253,19 +327,28 @@ export function resolvePalette(
   options: { readonly requireRecorded: boolean },
 ): ResolvedPalette {
   const problems: PaletteProblem[] = [];
-  const baseValue = (scheme: ColorScheme, role: ColorRole, roleSource: Exclude<RoleSource, { kind: 'alias' }>): string => {
-    if (roleSource.kind === 'brand') return expectHex(recipe.brand[scheme][role], `recipe.brand.${scheme}.${role}`);
+  const baseValue = (
+    scheme: ColorScheme,
+    role: ColorRole,
+    roleSource: Exclude<RoleSource, { kind: 'alias' }>,
+  ): string => {
+    if (roleSource.kind === 'brand')
+      return expectHex(recipe.brand[scheme][role], `recipe.brand.${scheme}.${role}`);
     const material = readSource(source, scheme, roleSource.color);
     const curation = recipe.curations[scheme][role];
     if (!curation) return material;
     if (curation.mcu === null && options.requireRecorded) {
       problems.push({
-        scheme, role, kind: 'unrecorded',
+        scheme,
+        role,
+        kind: 'unrecorded',
         message: `${scheme}.${role}: curation ${curation.approved} has no recorded Material value (the seed gives ${material}). Run theme:generate --record.`,
       });
     } else if (curation.mcu !== null && curation.mcu !== material) {
       problems.push({
-        scheme, role, kind: 'stale',
+        scheme,
+        role,
+        kind: 'stale',
         message: `${scheme}.${role}: curation ${curation.approved} replaced Material ${curation.mcu}, but the seed now gives ${material}. Review the change, then run theme:generate --record.`,
       });
     }
@@ -273,14 +356,20 @@ export function resolvePalette(
   };
   // Each non-alias role resolves once per scheme, so an alias never repeats its target's problems.
   const resolveScheme = (scheme: ColorScheme): ThemeColors => {
-    const base = new Map(colorRoles.flatMap((role) => {
-      const roleSource = recipe.roles[role];
-      return roleSource.kind === 'alias' ? [] : [[role, baseValue(scheme, role, roleSource)] as const];
-    }));
+    const base = new Map(
+      colorRoles.flatMap((role) => {
+        const roleSource = recipe.roles[role];
+        return roleSource.kind === 'alias'
+          ? []
+          : [[role, baseValue(scheme, role, roleSource)] as const];
+      }),
+    );
     return buildColors((role) => {
       const roleSource = recipe.roles[role];
       const target = roleSource.kind === 'alias' ? roleSource.role : role;
-      return base.get(target) ?? fail(`recipe.roles.${role}`, `alias target ${target} did not resolve`);
+      return (
+        base.get(target) ?? fail(`recipe.roles.${role}`, `alias target ${target} did not resolve`)
+      );
     });
   };
   const definition: ThemeDefinition = {
@@ -295,13 +384,18 @@ export function resolvePalette(
  * then comes straight from the seed). Pinned values never change, so the generated palette stays the same.
  */
 export function recordCurations(recipe: PaletteRecipe, source: SchemeSource): PaletteRecipe {
-  const recordScheme = (scheme: ColorScheme): RoleMap<Curation> => Object.fromEntries(colorRoles.flatMap((role) => {
-    const curation = recipe.curations[scheme][role];
-    const roleSource = recipe.roles[role];
-    if (!curation || roleSource.kind !== 'scheme') return [];
-    const material = readSource(source, scheme, roleSource.color);
-    return material === curation.approved ? [] : [[role, { approved: curation.approved, mcu: material }] as const];
-  }));
+  const recordScheme = (scheme: ColorScheme): RoleMap<Curation> =>
+    Object.fromEntries(
+      colorRoles.flatMap((role) => {
+        const curation = recipe.curations[scheme][role];
+        const roleSource = recipe.roles[role];
+        if (!curation || roleSource.kind !== 'scheme') return [];
+        const material = readSource(source, scheme, roleSource.color);
+        return material === curation.approved
+          ? []
+          : [[role, { approved: curation.approved, mcu: material }] as const];
+      }),
+    );
   return { ...recipe, curations: { dark: recordScheme('dark'), light: recordScheme('light') } };
 }
 
@@ -317,20 +411,27 @@ function formatRoleSource(source: RoleSource): string {
 }
 
 function inRoleOrder<T>(map: RoleMap<T>): Partial<Record<ColorRole, T>> {
-  return Object.fromEntries(colorRoles.flatMap((role) => {
-    const value = map[role];
-    return value === undefined ? [] : [[role, value] as const];
-  }));
+  return Object.fromEntries(
+    colorRoles.flatMap((role) => {
+      const value = map[role];
+      return value === undefined ? [] : [[role, value] as const];
+    }),
+  );
 }
 
 /** The canonical text of a recipe file; `--record` writes it. */
 export function serializeRecipe(recipe: PaletteRecipe): string {
   const { comment, id, seed, scheme, roles, brand, curations } = recipe;
   // Rebuild each curation so its keys always serialise as approved, then mcu.
-  const curationsInOrder = (map: RoleMap<Curation>) => Object.fromEntries(colorRoles.flatMap((role) => {
-    const curation = map[role];
-    return curation === undefined ? [] : [[role, { approved: curation.approved, mcu: curation.mcu }] as const];
-  }));
+  const curationsInOrder = (map: RoleMap<Curation>) =>
+    Object.fromEntries(
+      colorRoles.flatMap((role) => {
+        const curation = map[role];
+        return curation === undefined
+          ? []
+          : [[role, { approved: curation.approved, mcu: curation.mcu }] as const];
+      }),
+    );
   const body = {
     ...(comment === undefined ? {} : { $comment: comment }),
     id,
@@ -353,7 +454,9 @@ export function diffPalettes(expected: ThemeDefinition, committed: unknown): rea
   if (!isRecord(committed)) return ['the committed palette is not a JSON object'];
   const differences: string[] = [];
   if (committed.id !== expected.id) {
-    differences.push(`id: generated ${JSON.stringify(expected.id)}, committed ${JSON.stringify(committed.id)}`);
+    differences.push(
+      `id: generated ${JSON.stringify(expected.id)}, committed ${JSON.stringify(committed.id)}`,
+    );
   }
   const colors = isRecord(committed.colors) ? committed.colors : {};
   for (const scheme of colorSchemes) {
@@ -363,7 +466,9 @@ export function diffPalettes(expected: ThemeDefinition, committed: unknown): rea
       const generated = expected.colors[scheme][role];
       const value = values[role];
       if (value !== generated) {
-        differences.push(`${scheme}.${role}: generated ${generated}, committed ${value === undefined ? '(missing)' : JSON.stringify(value)}`);
+        differences.push(
+          `${scheme}.${role}: generated ${generated}, committed ${value === undefined ? '(missing)' : JSON.stringify(value)}`,
+        );
       }
     }
     for (const key of Object.keys(values)) {
@@ -376,24 +481,36 @@ export function diffPalettes(expected: ThemeDefinition, committed: unknown): rea
 /** One line per scheme and role: where it comes from, what Material gives, what ships, and why. */
 export function reportLines(recipe: PaletteRecipe, source: SchemeSource): readonly string[] {
   const { definition } = resolvePalette(recipe, source, { requireRecorded: false });
-  const row = (cells: readonly string[]) => [
-    cells[0]?.padEnd(6), cells[1]?.padEnd(21), cells[2]?.padEnd(32), cells[3]?.padEnd(8), cells[4]?.padEnd(8), cells[5],
-  ].join('  ').trimEnd();
-  const lines = colorSchemes.flatMap((scheme) => colorRoles.map((role) => {
-    const roleSource = recipe.roles[role];
-    const palette = definition.colors[scheme][role];
-    if (roleSource.kind !== 'scheme') {
-      return row([scheme, role, formatRoleSource(roleSource), '-', palette, roleSource.kind]);
-    }
-    const material = readSource(source, scheme, roleSource.color);
-    const curation = recipe.curations[scheme][role];
-    const status = !curation
-      ? 'seed'
-      : curation.mcu === null
-        ? 'curated, unrecorded'
-        : curation.mcu === material ? 'curated' : `stale (recorded ${curation.mcu})`;
-    return row([scheme, role, formatRoleSource(roleSource), material, palette, status]);
-  }));
+  const row = (cells: readonly string[]) =>
+    [
+      cells[0]?.padEnd(6),
+      cells[1]?.padEnd(21),
+      cells[2]?.padEnd(32),
+      cells[3]?.padEnd(8),
+      cells[4]?.padEnd(8),
+      cells[5],
+    ]
+      .join('  ')
+      .trimEnd();
+  const lines = colorSchemes.flatMap((scheme) =>
+    colorRoles.map((role) => {
+      const roleSource = recipe.roles[role];
+      const palette = definition.colors[scheme][role];
+      if (roleSource.kind !== 'scheme') {
+        return row([scheme, role, formatRoleSource(roleSource), '-', palette, roleSource.kind]);
+      }
+      const material = readSource(source, scheme, roleSource.color);
+      const curation = recipe.curations[scheme][role];
+      const status = !curation
+        ? 'seed'
+        : curation.mcu === null
+          ? 'curated, unrecorded'
+          : curation.mcu === material
+            ? 'curated'
+            : `stale (recorded ${curation.mcu})`;
+      return row([scheme, role, formatRoleSource(roleSource), material, palette, status]);
+    }),
+  );
   return [row(['scheme', 'role', 'source', 'material', 'palette', 'status']), ...lines];
 }
 
@@ -410,18 +527,24 @@ export const usage = [
   '  --check      (default) regenerate from the recipe and fail on any difference from the committed palette',
   '  --write      regenerate and write the palette file',
   '  --record     re-record the Material value behind each curation; pinned values do not change',
-  '  --report     show each role\'s source, Material value, palette value and status',
+  "  --report     show each role's source, Material value, palette value and status",
   '  --candidate  print an uncurated candidate for another seed; writes nothing',
 ].join('\n');
 
 function normalizeSeed(value: string): string {
   const seed = value.toUpperCase();
-  if (!hexColor.test(seed)) throw new UsageError(`Pass a six-digit hex seed such as "#C6F432", received ${JSON.stringify(value)}`);
+  if (!hexColor.test(seed))
+    throw new UsageError(
+      `Pass a six-digit hex seed such as "#C6F432", received ${JSON.stringify(value)}`,
+    );
   return seed;
 }
 
 const modeFlags: Readonly<Record<string, Mode>> = {
-  '--check': 'check', '--write': 'write', '--record': 'record', '--report': 'report',
+  '--check': 'check',
+  '--write': 'write',
+  '--record': 'record',
+  '--report': 'report',
 };
 
 /** Parses CLI arguments. Throws a UsageError for anything ambiguous. */
@@ -433,13 +556,15 @@ export function parseCommand(args: readonly string[]): Command {
     const arg = rest[index] ?? '';
     const takeValue = () => {
       const value = rest[index + 1];
-      if (value === undefined || value.startsWith('--')) throw new UsageError(`${arg} needs a value`);
+      if (value === undefined || value.startsWith('--'))
+        throw new UsageError(`${arg} needs a value`);
       index += 1;
       return value;
     };
     const flagMode = modeFlags[arg];
     if (flagMode) modes.push({ mode: flagMode });
-    else if (arg === '--candidate') modes.push({ mode: 'candidate', seed: normalizeSeed(takeValue()) });
+    else if (arg === '--candidate')
+      modes.push({ mode: 'candidate', seed: normalizeSeed(takeValue()) });
     else if (arg === '--recipe') paths.recipePath = takeValue();
     else if (arg === '--palette') paths.palettePath = takeValue();
     else if (arg.startsWith('#')) modes.push({ mode: 'candidate', seed: normalizeSeed(arg) });

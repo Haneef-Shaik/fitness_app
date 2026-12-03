@@ -12,24 +12,46 @@ const NON_TEXT = 3;
 
 const schemes = ['dark', 'light'] as const satisfies readonly ColorScheme[];
 const surfaces = [
-  'surface', 'surfaceLow', 'surfaceContainer', 'surfaceHigh', 'surfaceHighest',
+  'surface',
+  'surfaceLow',
+  'surfaceContainer',
+  'surfaceHigh',
+  'surfaceHighest',
 ] as const satisfies readonly ColorRole[];
 
 /** Roles drawn as text, figures or icons directly on any surface. */
 const inkOnSurfaces = [
-  'onSurface', 'onSurfaceVariant', 'primary', 'dataTrain', 'dataFuel', 'dataGold', 'dataStreak', 'error', 'coachInk',
+  'onSurface',
+  'onSurfaceVariant',
+  'primary',
+  'dataTrain',
+  'dataFuel',
+  'dataGold',
+  'dataStreak',
+  'error',
+  'coachInk',
 ] as const satisfies readonly ColorRole[];
 /** Roles drawn as lines or component boundaries directly on any surface. */
 const strokesOnSurfaces = ['outline'] as const satisfies readonly ColorRole[];
 
 type Family = 'text' | 'action' | 'data' | 'error' | 'coach' | 'gym';
-interface Pair { readonly family: Family; readonly foreground: ColorRole; readonly background: ColorRole; readonly min: number }
+interface Pair {
+  readonly family: Family;
+  readonly foreground: ColorRole;
+  readonly background: ColorRole;
+  readonly min: number;
+}
 
 /** Foregrounds on their own filled container: labels, icons and figures. */
 const containerPairs: readonly Pair[] = [
   { family: 'action', foreground: 'onPrimary', background: 'primary', min: TEXT },
   { family: 'action', foreground: 'onPrimaryContainer', background: 'primaryContainer', min: TEXT },
-  { family: 'action', foreground: 'onSecondaryContainer', background: 'secondaryContainer', min: TEXT },
+  {
+    family: 'action',
+    foreground: 'onSecondaryContainer',
+    background: 'secondaryContainer',
+    min: TEXT,
+  },
   { family: 'data', foreground: 'onDataGoldContainer', background: 'dataGoldContainer', min: TEXT },
   { family: 'data', foreground: 'dataStreak', background: 'dataStreakContainer', min: TEXT },
   { family: 'error', foreground: 'onErrorContainer', background: 'errorContainer', min: TEXT },
@@ -47,11 +69,23 @@ const containerPairs: readonly Pair[] = [
  * cannot be the ring: Dark draws it in primaryContainer's own lime.
  */
 const focusRingPairs: readonly Pair[] = [
-  { family: 'action', foreground: 'onPrimaryContainer', background: 'primaryContainer', min: NON_TEXT },
-  { family: 'action', foreground: 'onSecondaryContainer', background: 'secondaryContainer', min: NON_TEXT },
+  {
+    family: 'action',
+    foreground: 'onPrimaryContainer',
+    background: 'primaryContainer',
+    min: NON_TEXT,
+  },
+  {
+    family: 'action',
+    foreground: 'onSecondaryContainer',
+    background: 'secondaryContainer',
+    min: NON_TEXT,
+  },
   { family: 'action', foreground: 'onSurfaceVariant', background: 'surfaceHigh', min: NON_TEXT },
 ];
-const focusRingCases = schemes.flatMap((scheme) => focusRingPairs.map((pair) => ({ scheme, ...pair })));
+const focusRingCases = schemes.flatMap((scheme) =>
+  focusRingPairs.map((pair) => ({ scheme, ...pair })),
+);
 
 /**
  * The consent Switch on onboarding (src/features/auth/OnboardingScreen.tsx), drawn on the Screen's surface
@@ -81,8 +115,18 @@ const familyOf = (role: ColorRole): Family => {
 };
 
 const surfacePairs: readonly Pair[] = surfaces.flatMap((background) => [
-  ...inkOnSurfaces.map((foreground) => ({ family: familyOf(foreground), foreground, background, min: TEXT })),
-  ...strokesOnSurfaces.map((foreground) => ({ family: 'action' as const, foreground, background, min: NON_TEXT })),
+  ...inkOnSurfaces.map((foreground) => ({
+    family: familyOf(foreground),
+    foreground,
+    background,
+    min: TEXT,
+  })),
+  ...strokesOnSurfaces.map((foreground) => ({
+    family: 'action' as const,
+    foreground,
+    background,
+    min: NON_TEXT,
+  })),
 ]);
 
 /**
@@ -102,12 +146,22 @@ const srcRoot = join(__dirname, '..', '..');
 function uiSourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) return entry.name === '__tests__' || path === join(srcRoot, 'theme') ? [] : uiSourceFiles(path);
-    return /\.(ts|tsx|js|jsx)$/.test(entry.name) && !/\.test\.[jt]sx?$/.test(entry.name) ? [path] : [];
+    if (entry.isDirectory())
+      return entry.name === '__tests__' || path === join(srcRoot, 'theme')
+        ? []
+        : uiSourceFiles(path);
+    return /\.(ts|tsx|js|jsx)$/.test(entry.name) && !/\.test\.[jt]sx?$/.test(entry.name)
+      ? [path]
+      : [];
   });
 }
 
-interface Gap { readonly scheme: ColorScheme; readonly foreground: ColorRole; readonly background: ColorRole; readonly measured: number }
+interface Gap {
+  readonly scheme: ColorScheme;
+  readonly foreground: ColorRole;
+  readonly background: ColorRole;
+  readonly measured: number;
+}
 /**
  * Pairs that measure below their bar, each pinned to its measured ratio, so a palette change has to
  * revisit it. A gap is removed only when the pair passes; adding one needs a recorded decision.
@@ -126,12 +180,19 @@ interface Gap { readonly scheme: ColorScheme; readonly foreground: ColorRole; re
 const knownGaps: readonly Gap[] = [
   { scheme: 'light', foreground: 'coachOutline', background: 'coachContainer', measured: 2.7 },
 ];
-const isKnownGap = (scheme: ColorScheme, pair: Pair) => knownGaps.some((gap) =>
-  gap.scheme === scheme && gap.foreground === pair.foreground && gap.background === pair.background);
+const isKnownGap = (scheme: ColorScheme, pair: Pair) =>
+  knownGaps.some(
+    (gap) =>
+      gap.scheme === scheme &&
+      gap.foreground === pair.foreground &&
+      gap.background === pair.background,
+  );
 
-const cases = schemes.flatMap((scheme) => [...surfacePairs, ...containerPairs]
-  .filter((pair) => !isKnownGap(scheme, pair))
-  .map((pair) => ({ scheme, ...pair })));
+const cases = schemes.flatMap((scheme) =>
+  [...surfacePairs, ...containerPairs]
+    .filter((pair) => !isKnownGap(scheme, pair))
+    .map((pair) => ({ scheme, ...pair })),
+);
 
 describe('WCAG contrast helpers', () => {
   it('measures the reference extremes exactly', () => {
@@ -153,32 +214,47 @@ describe('WCAG contrast helpers', () => {
 });
 
 describe('Momentum contrast matrix', () => {
-  it.each(cases)('$scheme · $family · $foreground on $background ≥ $min:1', ({ scheme, foreground, background, min }) => {
-    const colors = momentum.colors[scheme];
-    expect(contrastRatio(colors[foreground], colors[background])).toBeGreaterThanOrEqual(min);
-  });
+  it.each(cases)(
+    '$scheme · $family · $foreground on $background ≥ $min:1',
+    ({ scheme, foreground, background, min }) => {
+      const colors = momentum.colors[scheme];
+      expect(contrastRatio(colors[foreground], colors[background])).toBeGreaterThanOrEqual(min);
+    },
+  );
 
-  it.each(focusRingCases)('$scheme · focus ring · $foreground on $background ≥ $min:1', ({ scheme, foreground, background, min }) => {
-    const colors = momentum.colors[scheme];
-    expect(contrastRatio(colors[foreground], colors[background])).toBeGreaterThanOrEqual(min);
-  });
+  it.each(focusRingCases)(
+    '$scheme · focus ring · $foreground on $background ≥ $min:1',
+    ({ scheme, foreground, background, min }) => {
+      const colors = momentum.colors[scheme];
+      expect(contrastRatio(colors[foreground], colors[background])).toBeGreaterThanOrEqual(min);
+    },
+  );
 
-  it.each(switchCases)('$scheme · consent switch · $foreground on $background ≥ $min:1', ({ scheme, foreground, background, min }) => {
-    const colors = momentum.colors[scheme];
-    expect(contrastRatio(colors[foreground], colors[background])).toBeGreaterThanOrEqual(min);
-  });
+  it.each(switchCases)(
+    '$scheme · consent switch · $foreground on $background ≥ $min:1',
+    ({ scheme, foreground, background, min }) => {
+      const colors = momentum.colors[scheme];
+      expect(contrastRatio(colors[foreground], colors[background])).toBeGreaterThanOrEqual(min);
+    },
+  );
 
-  it.each(knownGaps)('pins the known gap: $scheme $foreground on $background ≈ $measured:1', (gap) => {
-    const colors = momentum.colors[gap.scheme];
-    const ratio = contrastRatio(colors[gap.foreground], colors[gap.background]);
-    expect(ratio).toBeCloseTo(gap.measured, 1);
-    expect(ratio).toBeLessThan(NON_TEXT);
-  });
+  it.each(knownGaps)(
+    'pins the known gap: $scheme $foreground on $background ≈ $measured:1',
+    (gap) => {
+      const colors = momentum.colors[gap.scheme];
+      const ratio = contrastRatio(colors[gap.foreground], colors[gap.background]);
+      expect(ratio).toBeCloseTo(gap.measured, 1);
+      expect(ratio).toBeLessThan(NON_TEXT);
+    },
+  );
 
   it('pins every role that carries meaning, in both schemes', () => {
-    const pinned = new Set<ColorRole>([...surfacePairs, ...containerPairs]
-      .flatMap((pair) => [pair.foreground, pair.background]));
-    const unpinned = colorRoles.filter((role) => !pinned.has(role) && !decorativeRoles.includes(role));
+    const pinned = new Set<ColorRole>(
+      [...surfacePairs, ...containerPairs].flatMap((pair) => [pair.foreground, pair.background]),
+    );
+    const unpinned = colorRoles.filter(
+      (role) => !pinned.has(role) && !decorativeRoles.includes(role),
+    );
     expect(unpinned).toEqual([]);
   });
 
@@ -214,12 +290,17 @@ describe('decorative roles stay decorative', () => {
 describe('the light lime is a container, never ink', () => {
   const light = momentum.colors.light;
 
-  it.each(surfaces)('the lime fill fails the graphics bar on light %s, so it is never a line or text', (surface) => {
-    expect(contrastRatio(light.primaryContainer, light[surface])).toBeLessThan(NON_TEXT);
-  });
+  it.each(surfaces)(
+    'the lime fill fails the graphics bar on light %s, so it is never a line or text',
+    (surface) => {
+      expect(contrastRatio(light.primaryContainer, light[surface])).toBeLessThan(NON_TEXT);
+    },
+  );
 
   it('carries its own label at text contrast', () => {
-    expect(contrastRatio(light.onPrimaryContainer, light.primaryContainer)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrastRatio(light.onPrimaryContainer, light.primaryContainer)).toBeGreaterThanOrEqual(
+      TEXT,
+    );
   });
 
   it('is not reused by any ink or stroke role', () => {
@@ -228,10 +309,13 @@ describe('the light lime is a container, never ink', () => {
     }
   });
 
-  it.each(schemes)('%s draws accent graphics with the accent that holds contrast there', (scheme) => {
-    const colors = momentum.colors[scheme];
-    for (const role of ['dataTrain', 'dataFuel', 'dataGold'] as const) {
-      expect({ role, value: colors[role] }).toEqual({ role, value: colors.primary });
-    }
-  });
+  it.each(schemes)(
+    '%s draws accent graphics with the accent that holds contrast there',
+    (scheme) => {
+      const colors = momentum.colors[scheme];
+      for (const role of ['dataTrain', 'dataFuel', 'dataGold'] as const) {
+        expect({ role, value: colors[role] }).toEqual({ role, value: colors.primary });
+      }
+    },
+  );
 });

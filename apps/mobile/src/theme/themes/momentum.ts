@@ -1,5 +1,5 @@
-import palette from "./momentum.json";
-import type { ThemeDefinition } from "../types";
+import palette from './momentum.json';
+import type { ThemeDefinition } from '../types';
 
 /**
  * Approved Figma palette (System boards 16:55 and 16:200; docs/22 §4). momentum.json is generated from

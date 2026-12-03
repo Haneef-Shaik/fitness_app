@@ -56,17 +56,24 @@ const backdrops = {
  * card, which carries its meaning in text, so SC 1.4.11 does not apply. They are pinned at their
  * measured ratio so that a palette or role change is seen. Any other asset below 3:1 fails.
  */
-const decorativeGaps: readonly { scheme: 'dark' | 'light'; name: MomentumAssetName; measured: number }[] = [
+const decorativeGaps: readonly {
+  scheme: 'dark' | 'light';
+  name: MomentumAssetName;
+  measured: number;
+}[] = [
   { scheme: 'light', name: 'imgClover4', measured: 1.16 },
   { scheme: 'light', name: 'imgSportsGymnastics', measured: 1.16 },
 ];
 
 const NON_TEXT = 3;
 const names = Object.keys(backdrops) as MomentumAssetName[];
-const isGap = (scheme: string, name: MomentumAssetName) => decorativeGaps.some((gap) => gap.scheme === scheme && gap.name === name);
-const cases = (['dark', 'light'] as const).flatMap((scheme) => names
-  .filter((name) => !isGap(scheme, name))
-  .map((name) => ({ scheme, name, role: momentumAssetRoles[name], backdrop: backdrops[name] })));
+const isGap = (scheme: string, name: MomentumAssetName) =>
+  decorativeGaps.some((gap) => gap.scheme === scheme && gap.name === name);
+const cases = (['dark', 'light'] as const).flatMap((scheme) =>
+  names
+    .filter((name) => !isGap(scheme, name))
+    .map((name) => ({ scheme, name, role: momentumAssetRoles[name], backdrop: backdrops[name] })),
+);
 
 describe('bundled Momentum assets on the backdrop the design draws them on', () => {
   it.each(cases)('$scheme · $name ($role) on $backdrop ≥ 3:1', ({ scheme, role, backdrop }) => {
@@ -74,22 +81,30 @@ describe('bundled Momentum assets on the backdrop the design draws them on', () 
     expect(contrastRatio(colors[role], colors[backdrop])).toBeGreaterThanOrEqual(NON_TEXT);
   });
 
-  it.each(decorativeGaps)('pins the decorative gap: $scheme $name ≈ $measured:1', ({ scheme, name, measured }) => {
-    const colors = momentum.colors[scheme];
-    const ratio = contrastRatio(colors[momentumAssetRoles[name]], colors[backdrops[name]]);
-    expect(ratio).toBeCloseTo(measured, 2);
-    expect(ratio).toBeLessThan(NON_TEXT);
-  });
+  it.each(decorativeGaps)(
+    'pins the decorative gap: $scheme $name ≈ $measured:1',
+    ({ scheme, name, measured }) => {
+      const colors = momentum.colors[scheme];
+      const ratio = contrastRatio(colors[momentumAssetRoles[name]], colors[backdrops[name]]);
+      expect(ratio).toBeCloseTo(measured, 2);
+      expect(ratio).toBeLessThan(NON_TEXT);
+    },
+  );
 
   it('allows a decorative gap only for the recorded hero art, in Light', () => {
-    expect(decorativeGaps.map(({ scheme, name }) => `${scheme}.${name}`)).toEqual(['light.imgClover4', 'light.imgSportsGymnastics']);
+    expect(decorativeGaps.map(({ scheme, name }) => `${scheme}.${name}`)).toEqual([
+      'light.imgClover4',
+      'light.imgSportsGymnastics',
+    ]);
   });
 
   it('never paints a glyph in the light lime except on a darker backdrop', () => {
     const light = momentum.colors.light;
     for (const name of names) {
       if (momentumAssetRoles[name] !== 'primaryContainer' || isGap('light', name)) continue;
-      expect(contrastRatio(light.primaryContainer, light[backdrops[name]])).toBeGreaterThanOrEqual(NON_TEXT);
+      expect(contrastRatio(light.primaryContainer, light[backdrops[name]])).toBeGreaterThanOrEqual(
+        NON_TEXT,
+      );
     }
   });
 });

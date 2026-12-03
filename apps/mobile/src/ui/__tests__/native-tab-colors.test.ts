@@ -25,14 +25,21 @@ describe.each(['dark', 'light'] as const)('native tab colours · %s', (scheme) =
   });
 
   it('keeps the icons at the 3:1 graphics bar on what they sit on', () => {
-    expect(contrastRatio(colors.onSecondaryContainer, colors.secondaryContainer)).toBeGreaterThanOrEqual(3);
-    expect(contrastRatio(colors.onSurfaceVariant, colors.surfaceContainer)).toBeGreaterThanOrEqual(3);
+    expect(
+      contrastRatio(colors.onSecondaryContainer, colors.secondaryContainer),
+    ).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(colors.onSurfaceVariant, colors.surfaceContainer)).toBeGreaterThanOrEqual(
+      3,
+    );
   });
 });
 
 describe('every native tab bar uses the shared colours', () => {
-  it.each(['src/app/(member)/_layout.native.tsx', 'src/app/gym/[gymId]/(tabs)/_layout.native.tsx'])('%s', (file) => {
-    const source = readFileSync(join(__dirname, '..', '..', '..', file), 'utf8');
-    expect(source).toMatch(/<NativeTabs \{\.\.\.nativeTabColors\(theme\.colors\)\}>/);
-  });
+  it.each(['src/app/(member)/_layout.native.tsx', 'src/app/gym/[gymId]/(tabs)/_layout.native.tsx'])(
+    '%s',
+    (file) => {
+      const source = readFileSync(join(__dirname, '..', '..', '..', file), 'utf8');
+      expect(source).toMatch(/<NativeTabs \{\.\.\.nativeTabColors\(theme\.colors\)\}>/);
+    },
+  );
 });

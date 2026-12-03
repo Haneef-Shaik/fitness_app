@@ -11,8 +11,12 @@ import { emptyMemberData } from '../types';
  * An encrypted file read without its key fails with SQLCipher's "file is not a database".
  */
 
-const NOT_A_DATABASE = 'Call to function \'NativeDatabase.prepareAsync\' has been rejected.\n→ Caused by: Error code : file is not a database';
-interface FakeFile { key: string | null; rows: Map<number, string> }
+const NOT_A_DATABASE =
+  "Call to function 'NativeDatabase.prepareAsync' has been rejected.\n→ Caused by: Error code : file is not a database";
+interface FakeFile {
+  key: string | null;
+  rows: Map<number, string>;
+}
 const mockFiles = new Map<string, FakeFile>();
 const mockSecure = new Map<string, string>();
 const mockDeleted: string[] = [];
@@ -37,14 +41,20 @@ function mockConnection(name: string) {
   const db = {
     async execAsync(sql: string) {
       const match = /^PRAGMA key = "x'([0-9a-f]+)'";$/.exec(sql);
-      if (match) { key = match[1] ?? null; return; }
+      if (match) {
+        key = match[1] ?? null;
+        return;
+      }
       if (/^(BEGIN|COMMIT|ROLLBACK)$/.test(sql)) return;
       readable();
     },
     async getFirstAsync(sql: string) {
       if (sql === 'PRAGMA cipher_version') return { cipher_version: '4.6.1 community' };
       const f = readable();
-      if (sql.startsWith('SELECT value FROM member_cache')) { const value = f.rows.get(1); return value === undefined ? null : { value }; }
+      if (sql.startsWith('SELECT value FROM member_cache')) {
+        const value = f.rows.get(1);
+        return value === undefined ? null : { value };
+      }
       if (sql.startsWith('SELECT count(*)')) return { n: 0 };
       throw new Error(`unexpected query ${sql}`);
     },
@@ -57,32 +67,50 @@ function mockConnection(name: string) {
     },
     async withExclusiveTransactionAsync(task: (tx: unknown) => Promise<void>) {
       const tx = mockConnection(name);
-      await tx.execAsync('BEGIN'); await task(tx); await tx.execAsync('COMMIT');
+      await tx.execAsync('BEGIN');
+      await task(tx);
+      await tx.execAsync('COMMIT');
     },
-    async withTransactionAsync(task: () => Promise<void>) { await task(); },
-    async closeAsync() { if (mockCloseFails) throw new Error('close failed'); },
+    async withTransactionAsync(task: () => Promise<void>) {
+      await task();
+    },
+    async closeAsync() {
+      if (mockCloseFails) throw new Error('close failed');
+    },
   };
   return db;
 }
 
 jest.mock('expo-sqlite', () => ({
   openDatabaseAsync: jest.fn(async (name: string) => mockConnection(name)),
-  deleteDatabaseAsync: jest.fn(async (name: string) => { mockDeleted.push(name); mockFiles.delete(name); }),
+  deleteDatabaseAsync: jest.fn(async (name: string) => {
+    mockDeleted.push(name);
+    mockFiles.delete(name);
+  }),
 }));
 jest.mock('expo-secure-store', () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 1,
   getItemAsync: jest.fn(async (k: string) => mockSecure.get(k) ?? null),
-  setItemAsync: jest.fn(async (k: string, v: string) => { mockSecure.set(k, v); }),
+  setItemAsync: jest.fn(async (k: string, v: string) => {
+    mockSecure.set(k, v);
+  }),
 }));
 let mockByte = 0;
-jest.mock('expo-crypto', () => ({ getRandomBytes: (n: number) => Uint8Array.from({ length: n }, () => (mockByte += 7) % 256) }));
-
+jest.mock('expo-crypto', () => ({
+  getRandomBytes: (n: number) => Uint8Array.from({ length: n }, () => (mockByte += 7) % 256),
+}));
 
 const owner = '00000000-0000-4000-8000-0000000000aa';
 const dbName = `fitlog_${owner}.db`;
 const keyName = `fitlog.database.${owner}`;
 
-beforeEach(() => { mockFiles.clear(); mockSecure.clear(); mockDeleted.length = 0; mockConnections = 0; mockCloseFails = false; });
+beforeEach(() => {
+  mockFiles.clear();
+  mockSecure.clear();
+  mockDeleted.length = 0;
+  mockConnections = 0;
+  mockCloseFails = false;
+});
 
 describe('encrypted member cache (native)', () => {
   it('writes and reads back through the keyed connection, so a durable write never meets an unkeyed one', async () => {
@@ -120,7 +148,9 @@ describe('encrypted member cache (native)', () => {
   it('gives the recovery another chance when replacing the orphan file fails, because the new key is saved only after success', async () => {
     mockFiles.set(dbName, { key: 'ffff', rows: new Map() });
     const sqlite = jest.requireMock<{ deleteDatabaseAsync: jest.Mock }>('expo-sqlite');
-    sqlite.deleteDatabaseAsync.mockImplementationOnce(async () => { throw new Error('Database is open'); });
+    sqlite.deleteDatabaseAsync.mockImplementationOnce(async () => {
+      throw new Error('Database is open');
+    });
     await expect(openCache(owner)).rejects.toThrow('Database is open');
     expect(mockSecure.has(keyName)).toBe(false);
     const cache = await openCache(owner);
@@ -133,14 +163,18 @@ describe('encrypted member cache (native)', () => {
     const [first, second] = await Promise.all([openCache(owner), openCache(owner)]);
     await first.write(emptyMemberData(), [], { from: 'first' });
     await second.write(emptyMemberData(), [], { from: 'second' });
-    await expect((await openCache(owner)).read()).resolves.toMatchObject({ drafts: { from: 'second' } });
+    await expect((await openCache(owner)).read()).resolves.toMatchObject({
+      drafts: { from: 'second' },
+    });
     expect(mockDeleted).toEqual([]);
   });
 
   it('rethrows a new-key failure that is not a key mismatch without deleting anything', async () => {
     mockFiles.set(dbName, { key: 'ffff', rows: new Map() });
     const sqlite = jest.requireMock<{ openDatabaseAsync: jest.Mock }>('expo-sqlite');
-    sqlite.openDatabaseAsync.mockImplementationOnce(async () => { throw new Error('disk I/O error'); });
+    sqlite.openDatabaseAsync.mockImplementationOnce(async () => {
+      throw new Error('disk I/O error');
+    });
     await expect(openCache(owner)).rejects.toThrow('disk I/O error');
     expect(mockDeleted).toEqual([]);
   });
@@ -149,7 +183,9 @@ describe('encrypted member cache (native)', () => {
     mockSecure.set(keyName, 'ab'.repeat(32));
     mockFiles.set(dbName, { key: 'ab'.repeat(32), rows: new Map([[1, '{"pending":true}']]) });
     const secure = jest.requireMock<{ getItemAsync: jest.Mock }>('expo-secure-store');
-    secure.getItemAsync.mockImplementationOnce(async () => { throw new Error('User interaction is not allowed'); });
+    secure.getItemAsync.mockImplementationOnce(async () => {
+      throw new Error('User interaction is not allowed');
+    });
     await expect(openCache(owner)).rejects.toThrow('User interaction is not allowed');
     expect(mockDeleted).toEqual([]);
     expect(mockFiles.get(dbName)?.rows.get(1)).toBe('{"pending":true}');
@@ -158,12 +194,16 @@ describe('encrypted member cache (native)', () => {
 
   it('fails the first open when the new key cannot be saved, so nothing is written under a key that is lost', async () => {
     const secure = jest.requireMock<{ setItemAsync: jest.Mock }>('expo-secure-store');
-    secure.setItemAsync.mockImplementationOnce(async () => { throw new Error('keystore unavailable'); });
+    secure.setItemAsync.mockImplementationOnce(async () => {
+      throw new Error('keystore unavailable');
+    });
     await expect(openCache(owner)).rejects.toThrow('keystore unavailable');
     expect(mockSecure.has(keyName)).toBe(false);
     const cache = await openCache(owner);
     await cache.write(emptyMemberData(), [], { after: 'retry' });
-    await expect((await openCache(owner)).read()).resolves.toMatchObject({ drafts: { after: 'retry' } });
+    await expect((await openCache(owner)).read()).resolves.toMatchObject({
+      drafts: { after: 'retry' },
+    });
   });
 
   it('still replaces an orphan file when closing the unreadable connection also fails', async () => {

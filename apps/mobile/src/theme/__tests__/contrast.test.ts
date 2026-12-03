@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 import { contrastRatio, relativeLuminance } from '../contrast';
 import { colorRoles, type ColorRole } from '../roles';
 import { momentum } from '../themes/momentum';
@@ -51,6 +53,20 @@ const focusRingPairs: readonly Pair[] = [
 ];
 const focusRingCases = schemes.flatMap((scheme) => focusRingPairs.map((pair) => ({ scheme, ...pair })));
 
+/**
+ * The consent Switch on onboarding (src/features/auth/OnboardingScreen.tsx), drawn on the Screen's surface.
+ * Its off track identifies the control, so it takes `outline`; it used outlineVariant, 2.09:1 (Dark) and
+ * 1.92:1 (Light) there (DS-1 verifier, 3 Dec 2026). The on track, secondaryContainer, stays below 3:1 on
+ * surface, so the on state is carried by the primary thumb, which holds 3:1 on the surface and on that
+ * track. onboarding-consent-switch.test.tsx checks the screen draws exactly these roles.
+ */
+const switchPairs: readonly Pair[] = [
+  { family: 'action', foreground: 'outline', background: 'surface', min: NON_TEXT },
+  { family: 'action', foreground: 'primary', background: 'surface', min: NON_TEXT },
+  { family: 'action', foreground: 'primary', background: 'secondaryContainer', min: NON_TEXT },
+];
+const switchCases = schemes.flatMap((scheme) => switchPairs.map((pair) => ({ scheme, ...pair })));
+
 const familyOf = (role: ColorRole): Family => {
   if (role.startsWith('data')) return 'data';
   if (role.startsWith('coach')) return 'coach';
@@ -64,8 +80,27 @@ const surfacePairs: readonly Pair[] = surfaces.flatMap((background) => [
   ...strokesOnSurfaces.map((foreground) => ({ family: 'action' as const, foreground, background, min: NON_TEXT })),
 ]);
 
-/** Purely decorative roles; nothing depends on telling them apart from their surroundings. */
+/**
+ * Purely decorative roles; nothing may depend on telling them apart from their surroundings.
+ *
+ * outlineVariant stays in the palette, because the recipe regenerates it from the seed as Material's divider
+ * role. But it measures 2.09:1 (Dark) and 1.92:1 (Light) on surface, so as a control's boundary or state it
+ * fails WCAG 1.4.11, as the consent Switch's off track did. No UI code draws it now. A purely decorative use
+ * (a divider nobody needs to see) must be listed in `decorativeUses` with its reason; the guard below fails
+ * on any other use.
+ */
 const decorativeRoles: readonly ColorRole[] = ['outlineVariant'];
+/** Files under src/ allowed to draw a decorative role, each with the reason. None today. */
+const decorativeUses: readonly { readonly file: string; readonly reason: string }[] = [];
+
+const srcRoot = join(__dirname, '..', '..');
+function uiSourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return entry.name === '__tests__' || path === join(srcRoot, 'theme') ? [] : uiSourceFiles(path);
+    return /\.(ts|tsx)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [path] : [];
+  });
+}
 
 interface Gap { readonly scheme: ColorScheme; readonly foreground: ColorRole; readonly background: ColorRole; readonly measured: number }
 /**
@@ -123,6 +158,11 @@ describe('Momentum contrast matrix', () => {
     expect(contrastRatio(colors[foreground], colors[background])).toBeGreaterThanOrEqual(min);
   });
 
+  it.each(switchCases)('$scheme · consent switch · $foreground on $background ≥ $min:1', ({ scheme, foreground, background, min }) => {
+    const colors = momentum.colors[scheme];
+    expect(contrastRatio(colors[foreground], colors[background])).toBeGreaterThanOrEqual(min);
+  });
+
   it.each(knownGaps)('pins the known gap: $scheme $foreground on $background ≈ $measured:1', (gap) => {
     const colors = momentum.colors[gap.scheme];
     const ratio = contrastRatio(colors[gap.foreground], colors[gap.background]);
@@ -144,6 +184,25 @@ describe('Momentum contrast matrix', () => {
         expect(families).toContain(`${scheme}:${family}`);
       }
     }
+  });
+});
+
+describe('decorative roles stay decorative', () => {
+  it.each(decorativeRoles)('no UI code draws %s, apart from listed decorative uses', (role) => {
+    const allowed = new Set(decorativeUses.map((use) => use.file));
+    const word = new RegExp(`\\b${role}\\b`);
+    const users = uiSourceFiles(srcRoot)
+      .filter((file) => word.test(readFileSync(file, 'utf8')))
+      .map((file) => relative(srcRoot, file))
+      .filter((file) => !allowed.has(file));
+    expect(users).toEqual([]);
+  });
+
+  it('scans the UI folders, so a use there would be seen', () => {
+    const files = uiSourceFiles(srcRoot).map((file) => relative(srcRoot, file));
+    expect(files).toContain(join('features', 'auth', 'OnboardingScreen.tsx'));
+    expect(files).toContain(join('ui', 'AppButton.tsx'));
+    expect(files.some((file) => file.startsWith(`theme${sep}`))).toBe(false);
   });
 });
 

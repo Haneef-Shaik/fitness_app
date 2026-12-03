@@ -5,7 +5,8 @@ renders its English and Hindi samples (figure steps their figures), plus a one-w
 per script, in the bundled faces and with no glyph reaching the edge of its line box, at 100% and
 200% system text, in dark and light: 84 samples × 2 edges × 4 runs, **672 of 672 edges clean**, and
 **202 of 202 one-line samples** (all 42 identity samples in every run) at the ink width the bundled
-face gives their text.
+face gives their text: 116 of 116 Latin and figure samples, which a substituted face fails, and 86 of
+86 Hindi samples, which are width-consistent only (see the limit under Method).
 
 **Correction.** The attempt 2 builds (`ef6347c`, `98e17df`) passed the edge check (336/336) but drew
 every weight-700 style in a system fallback face, not the bundled one (verifier finding; see "Bold
@@ -66,12 +67,16 @@ is several times further off: on the `98e17df` captures the bold Latin samples m
 Limit: for Hindi the system fallback face is also Noto Sans Devanagari, so widths match either way;
 the Hindi bold fix rests on the theme test plus the same mechanism as the Latin faces.
 
-| Run (`f1d7357`) | Edge check: samples / edges / inked | Font identity: one-line samples / in the bundled face |
-|---|---|---|
-| dark, 100% | 84 / 168 / 0 | 58 / 58 |
-| dark, 200% | 84 / 168 / 0 | 43 / 43 |
-| light, 100% | 84 / 168 / 0 | 58 / 58 |
-| light, 200% | 84 / 168 / 0 | 43 / 43 |
+| Run (`f1d7357`) | Edge check: samples / edges / inked | Font identity: Latin + figures (identity-proven) | Hindi (width-consistent) |
+|---|---|---|---|
+| dark, 100% | 84 / 168 / 0 | 33 / 33 | 25 / 25 |
+| dark, 200% | 84 / 168 / 0 | 25 / 25 | 18 / 18 |
+| light, 100% | 84 / 168 / 0 | 33 / 33 | 25 / 25 |
+| light, 200% | 84 / 168 / 0 | 25 / 25 | 18 / 18 |
+
+Each run also passes the probe's coverage rule: every identity sample was checked on one line,
+fully on screen (exit 0). The probe exits 1 when nothing is checked (a wrong prefix) and on the
+`98e17df` captures (6 Latin and figure samples off).
 
 Earlier builds (edge check only; the main samples, not the identity rows):
 
@@ -132,8 +137,8 @@ uiautomator XML for each.
 | `final-dark-scale2.0-p13/p24`, `final-light-scale2.0-p13/p24` | merged build `98e17df`, 200%: titleLarge/headlineSmall and labels/figures (header on p01 of each run reads `fontScale 2`) |
 
 Re-run the checks on them: `python3 -I docs/evidence/DS-2/probes/edge-ink.py docs/evidence/DS-2/captures a3-dark-scale2.0`
-and `python -I docs/evidence/DS-2/probes/font-identity.py "$PWD" docs/evidence/DS-2/captures a3-dark-scale2.0`
-(uharfbuzz and Pillow; 9 of 9 one-line samples in the bundled face). On the attempt 2 pages
+and `python -I docs/evidence/DS-2/probes/font-identity.py "$PWD" docs/evidence/DS-2/captures a3-dark-scale2.0 subset`
+(uharfbuzz and Pillow; 9 of 9 one-line samples at the bundled width). On the attempt 2 pages
 (`dark-scale1.0`) the same probe fails 3 of 11: the fallback bold. For the edge check on attempt 2 pages:
 `… edge-ink.py docs/evidence/DS-2/captures dark-scale2.0`
 (the subset covers fewer samples than the full runs above; all its edges are clean, and the two
@@ -145,6 +150,11 @@ and `python -I docs/evidence/DS-2/probes/font-identity.py "$PWD" docs/evidence/D
   models) was not available.
 - Raw React Native `Text` outside `AppText` (tab labels in the two tab layouts, `ReceiptScreen`) still
   scales natively; see the handoff.
+- Build cache: babel-preset-expo inlines `EXPO_PUBLIC_` values, but Metro's transform cache key did
+  not include them, so a normal build after a specimen build could reuse the specimen layout (code
+  review, attempt 3; reproduced). `apps/mobile/metro.config.js` now keys the cache on the flag:
+  specimen export with a cleared cache 2 hits for `specimen-id-`, then a normal export on the warm
+  cache 0, then a specimen export on the warm cache 2.
 - During the first attempt 3 capture a phone was plugged into the host; adb refused every command
   ("more than one device"), nothing reached the phone, and the run was discarded. The capture script
   now pins `ANDROID_SERIAL` to the emulator and refuses any device that is not `fitlog-test`.

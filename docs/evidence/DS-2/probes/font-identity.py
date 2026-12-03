@@ -9,11 +9,16 @@ Android shapes them), and the glyph extents give the first and last inked x.
 Which face: the step's token weight (apps/mobile/src/theme/tokens.ts), the nearest bundled weight
 for Hindi, and the role (`specimen-en-*`/`specimen-id-en-*` words, `-hi-` Devanagari, `-figures-`
 figures). The rendered size comes from the step's capture label (`specimen-label-<step>`).
-A sample passes when the widths differ by at most max(4 px, 2.5%).
+A sample passes when the widths differ by at most max(4 px, 2.5%). The run fails when any sample
+fails, when nothing was checked, or when any identity sample (`specimen-id-*`) seen in the dump was
+never checked on one line and fully on screen.
+
+Limit: Android's system Devanagari face is also Noto Sans Devanagari, so a Hindi sample passes in
+either face. Hindi counts are reported apart: width-consistent, not identity-proven.
 
 usage (needs uharfbuzz and Pillow, e.g. in a venv):
-  python -I docs/evidence/DS-2/probes/font-identity.py <repo root> <capture dir> <prefix, e.g. dark-scale2.0>
-Exit 1 when any sample fails.
+  python -I docs/evidence/DS-2/probes/font-identity.py <repo root> <capture dir> <prefix, e.g. dark-scale2.0> [subset]
+Exit 1 as above. `subset` (a handful of committed pages, not a full run) drops the identity-coverage rule.
 """
 import glob
 import re
@@ -111,13 +116,13 @@ def labels(pages):
     return {step: {k: (float(a), float(b)) for k, (a, b) in v.items()} for step, v in found.items()}
 
 
-def main(root, folder, prefix):
+def main(root, folder, prefix, subset=False):
     tokens = open(f'{root}/apps/mobile/src/theme/tokens.ts', encoding='utf-8').read()
     files = font_files(tokens)
     weights = {name: (weight, role) for name, weight, role in TOKEN.findall(tokens)}
     pages = sorted(glob.glob(f'{folder}/{prefix}-p*.xml'))
     sizes = labels(pages)
-    faces, results = {}, {}
+    faces, results, identity_seen = {}, {}, set()
     for page in pages:
         pixels = Image.open(page[:-4] + '.png').convert('RGB').load()
         for node in ET.parse(page).iter('node'):
@@ -125,6 +130,8 @@ def main(root, folder, prefix):
             if not match:
                 continue
             script, variant = match.groups()
+            if node.get('resource-id').startswith('specimen-id-'):
+                identity_seen.add(node.get('resource-id'))
             left, top, right, bottom = map(int, BOUNDS.match(node.get('bounds')).groups())
             if top < TOP_LIMIT or bottom > BOTTOM_LIMIT or variant not in sizes:
                 continue  # not fully on screen, or its label was never captured
@@ -139,15 +146,24 @@ def main(root, folder, prefix):
             measured = measured_ink_width(pixels, left, top, right, bottom)
             key = (node.get('resource-id'), family)
             results[key] = (expected, measured)
-    failed = []
+    failed, counts = [], {'latin and figures': [0, 0], 'hindi (width-consistent only)': [0, 0]}
     for (rid, family), (expected, measured) in sorted(results.items()):
         ok = abs(measured - expected) <= max(TOLERANCE_PX, TOLERANCE_SHARE * expected)
+        group = counts['hindi (width-consistent only)' if '-hi-' in rid else 'latin and figures']
+        group[0] += 1
+        group[1] += ok
         if not ok:
             failed.append(rid)
         print(f'  {"ok  " if ok else "FAIL"} {rid:38} {family:30} bundled {expected:7.1f} px, rendered {measured:5d} px')
-    print(f'{prefix}: {len(results)} one-line samples checked, {len(results) - len(failed)} in the bundled face, {len(failed)} not')
-    return 1 if failed else 0
+    unchecked = sorted(identity_seen - {rid for rid, _ in results})
+    print(f'{prefix}: {len(results)} one-line samples checked, {len(results) - len(failed)} at the bundled width, {len(failed)} not; '
+          + '; '.join(f'{name} {ok}/{n}' for name, (n, ok) in counts.items()))
+    if unchecked:
+        print('  identity samples never checked:', unchecked)
+    if not results:
+        print('  nothing was checked')
+    return 1 if failed or (unchecked and not subset) or not results else 0
 
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1], sys.argv[2], sys.argv[3]))
+    sys.exit(main(sys.argv[1], sys.argv[2], sys.argv[3], subset=sys.argv[4:] == ['subset']))

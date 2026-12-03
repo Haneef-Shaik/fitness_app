@@ -54,14 +54,19 @@ const focusRingPairs: readonly Pair[] = [
 const focusRingCases = schemes.flatMap((scheme) => focusRingPairs.map((pair) => ({ scheme, ...pair })));
 
 /**
- * The consent Switch on onboarding (src/features/auth/OnboardingScreen.tsx), drawn on the Screen's surface.
- * Its off track identifies the control, so it takes `outline`; it used outlineVariant, 2.09:1 (Dark) and
- * 1.92:1 (Light) there (DS-1 verifier, 3 Dec 2026). The on track, secondaryContainer, stays below 3:1 on
- * surface, so the on state is carried by the primary thumb, which holds 3:1 on the surface and on that
- * track. onboarding-consent-switch.test.tsx checks the screen draws exactly these roles.
+ * The consent Switch on onboarding (src/features/auth/OnboardingScreen.tsx), drawn on the Screen's surface
+ * (DS-1 verifier and review, 3 Dec 2026). In each state the parts that identify the control and its state
+ * hold 3:1 against what they touch:
+ *  - off: the track, `outline` (it used outlineVariant, 2.09:1 Dark and 1.92:1 Light), and the thumb,
+ *    `onSurface` (a primary thumb on that track is 1.50:1 in Light);
+ *  - on: the thumb, `primary`. The on track, secondaryContainer, is below 3:1 on surface and is not relied
+ *    on; in Light no role clears 3:1 against both the surface and a primary thumb.
+ * onboarding-consent-switch.test.tsx checks the screen draws exactly these roles in each state.
  */
 const switchPairs: readonly Pair[] = [
   { family: 'action', foreground: 'outline', background: 'surface', min: NON_TEXT },
+  { family: 'action', foreground: 'onSurface', background: 'surface', min: NON_TEXT },
+  { family: 'action', foreground: 'onSurface', background: 'outline', min: NON_TEXT },
   { family: 'action', foreground: 'primary', background: 'surface', min: NON_TEXT },
   { family: 'action', foreground: 'primary', background: 'secondaryContainer', min: NON_TEXT },
 ];

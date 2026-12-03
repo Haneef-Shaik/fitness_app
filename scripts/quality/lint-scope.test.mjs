@@ -92,7 +92,15 @@ test('narrowing or changing the reviewed ESLint config fails, and line endings o
       6,
     ],
     [(text) => text.replace('  expo,\n', ''), 5],
-    [(text) => `${text}module.exports.push({ rules: { 'no-restricted-syntax': 'off' } });\n`, 25],
+    [(text) => `${text}module.exports.push({ rules: { 'no-restricted-syntax': 'off' } });\n`, 28],
+    [
+      (text) =>
+        text.replace(
+          /^ {2}require\('\.\/scripts\/lint-rules\/no-literal-color\.cjs'\)\.colorGuardConfig\(\),\n/m,
+          '',
+        ),
+      26,
+    ],
   ];
   for (const [edit, line] of edits) {
     const changed = edit(REVIEWED_ESLINT_CONFIG);

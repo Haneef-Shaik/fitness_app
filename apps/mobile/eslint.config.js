@@ -1,6 +1,5 @@
 const { defineConfig } = require('eslint/config');
 const expo = require('eslint-config-expo/flat');
-const { colorGuardConfig } = require('./scripts/lint-rules/no-literal-color.cjs');
 
 module.exports = defineConfig([
   expo,
@@ -16,12 +15,13 @@ module.exports = defineConfig([
           message: 'Use semantic theme colors. Define palette values in src/theme/themes/.',
         },
         {
-          selector: 'Property[key.name=/^(fontSize|lineHeight|fontFamily|borderRadius)$/] > Literal',
+          selector:
+            'Property[key.name=/^(fontSize|lineHeight|fontFamily|borderRadius)$/] > Literal',
           message: 'Use the shared typography or radius tokens from useTheme().',
         },
       ],
     },
   },
   // DS-1 colour guard: every colour in src/ comes from a theme role; only src/theme/themes/ and tests are exempt.
-  colorGuardConfig(),
+  require('./scripts/lint-rules/no-literal-color.cjs').colorGuardConfig(),
 ]);

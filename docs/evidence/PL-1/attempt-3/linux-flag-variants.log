@@ -1,0 +1,33 @@
+start exit 0
+== db diff --local --schema public,private,storage --strict-coverage 
+-- exit 0
+== db lint --local --schema public,private --level warning 
+-- exit 0
+== db diff --local --schema public,private,storage --strict-coverage --agent yes
+{"diff":"","file":null,"files":[],"schemas":["public","private","storage"],"engine":"pg-delta","dropStatements":[],"message":"Diff complete."}
+-- exit 0
+== db lint --local --schema public,private --level warning --agent yes
+{"results":[],"message":"db lint"}
+-- exit 0
+== db diff --local --schema public,private,storage --strict-coverage --output-format json
+{"diff":"","file":null,"files":[],"schemas":["public","private","storage"],"engine":"pg-delta","dropStatements":[],"message":"Diff complete."}
+-- exit 0
+== db lint --local --schema public,private --level warning --output-format json
+{"results":[],"message":"db lint"}
+-- exit 0
+== db diff --local --schema public,private,storage --strict-coverage --output-format json --agent no
+{"diff":"","file":null,"files":[],"schemas":["public","private","storage"],"engine":"pg-delta","dropStatements":[],"message":"Diff complete."}
+-- exit 0
+== db lint --local --schema public,private --level warning --output-format json --agent no
+{"results":[],"message":"db lint"}
+-- exit 0
+== db lint, no flag, AI_AGENT=1 in the environment
+{"results":[],"message":"db lint"}
+-- exit 0
+== db diff … --output-format json --agent no, with AI_AGENT=1 and CLAUDECODE=1
+{"diff":"","file":null,"files":[],"schemas":["public","private","storage"],"engine":"pg-delta","dropStatements":[],"message":"Diff complete."}
+-- exit 0
+== db lint … --output-format json --agent no, with AI_AGENT=1 and CLAUDECODE=1
+{"results":[],"message":"db lint"}
+-- exit 0
+stopped: 1

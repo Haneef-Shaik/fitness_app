@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 import { requireBackend } from '@/lib/supabase';
-import { t } from '@/lib/i18n';
+import { getCurrentLocale, t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Field, Screen } from '@/ui';
 
@@ -12,7 +12,7 @@ export function OnboardingScreen({ onComplete }: { onComplete: () => void }) {
   async function save() {
     setBusy(true); setError('');
     try {
-      const { error: failure } = await requireBackend().rpc('complete_onboarding', { p_name: name.trim(), p_dob: dob, p_timezone: zone, p_locale: 'en', p_terms: 'development-2026-10-17', p_privacy: 'development-2026-10-17' });
+      const { error: failure } = await requireBackend().rpc('complete_onboarding', { p_name: name.trim(), p_dob: dob, p_timezone: zone, p_locale: getCurrentLocale(), p_terms: 'development-2026-10-17', p_privacy: 'development-2026-10-17' });
       if (failure) throw failure; onComplete();
     } catch (e) { setError(e instanceof Error ? e.message : t('loadFailed')); } finally { setBusy(false); }
   }

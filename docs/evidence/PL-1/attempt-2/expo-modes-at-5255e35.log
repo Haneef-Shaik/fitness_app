@@ -1,0 +1,19 @@
+== HEAD 5255e355cd6e91b91ad541f3fdf76a4a4acb9ef2
+-- install exit 0
+== online: pnpm --filter @fitlog/mobile exec expo install --check
+The following packages should be updated for best compatibility with the installed expo version:
+  expo@57.0.30 - expected version: ~57.0.34
+  expo-constants@57.0.22 - expected version: ~57.0.25
+  expo-linking@57.0.13 - expected version: ~57.0.14
+  expo-router@57.0.28 - expected version: ~57.0.32
+  expo-sharing@57.0.23 - expected version: ~57.0.27
+  expo-splash-screen@57.0.10 - expected version: ~57.0.12
+  expo-sqlite@57.0.4 - expected version: ~57.0.7
+Your project may not work correctly until you install the expected versions of the packages.
+Found outdated dependencies
+undefined
+-- exit 1
+== offline: EXPO_OFFLINE=1 pnpm --filter @fitlog/mobile exec expo install --check
+Dependency validation is unreliable in offline-mode
+Dependencies are up to date
+-- exit 0

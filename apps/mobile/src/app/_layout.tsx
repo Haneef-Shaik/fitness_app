@@ -6,6 +6,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SystemUI from 'expo-system-ui';
 import { t } from '@/lib/i18n';
+import { LanguageProvider } from '@/lib/i18n/LanguageProvider';
 import { ThemeProvider, useTheme } from '@/theme';
 import { MemberProvider } from '@/data/MemberProvider';
 import { useFonts } from 'expo-font';
@@ -32,12 +33,16 @@ function AppLayout() {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
 
+  const loading = <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+    <ActivityIndicator color={theme.colors.primary} accessibilityLabel={t('loading')} />
+  </View>;
+
   return <View style={{ flex: 1, backgroundColor: theme.colors.surface }}>
     <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
-    {ready ? <MemberProvider><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.surface } }} /></MemberProvider> :
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={theme.colors.primary} accessibilityLabel={t('loading')} />
-      </View>}
+    {ready ? <LanguageProvider fallback={loading}>
+      {/* Around MemberProvider, so the device copy subscribes before the profile applies its language (D-G14-5). */}
+      <MemberProvider><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.surface } }} /></MemberProvider>
+    </LanguageProvider> : loading}
   </View>;
 }
 

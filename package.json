@@ -12,7 +12,7 @@
     "web": "pnpm --filter @fitlog/mobile web",
     "typecheck": "pnpm --filter @fitlog/domain typecheck && pnpm --filter @fitlog/mobile typecheck",
     "lint": "pnpm --filter @fitlog/mobile lint",
-    "test": "pnpm --filter @fitlog/domain test && pnpm --filter @fitlog/mobile test:ci && pnpm plan:test",
+    "test": "pnpm --filter @fitlog/domain test && pnpm --filter @fitlog/mobile test:ci && pnpm plan:test && pnpm content:test",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm plan:build --check",
     "backend:env": "node scripts/backend/environment.mjs",
     "backend:test": "node --test scripts/backend/*.test.mjs && node scripts/backend/check-sql-sources.mjs && node scripts/backend/verify.mjs && node scripts/backend/verify-gym.mjs && node scripts/backend/verify-freeze-projection.mjs && node scripts/backend/verify-freezes.mjs && node scripts/backend/verify-contracts.mjs && node scripts/backend/verify-fixtures.mjs && node scripts/backend/verify-identity.mjs && node scripts/backend/verify-auth-email.mjs && node scripts/backend/verify-onboarding.mjs && node scripts/backend/verify-ac16.mjs && node scripts/backend/verify-identity-guards.mjs",
@@ -20,7 +20,9 @@
     "plan:build": "node scripts/plan/build.mjs",
     "plan:board": "node scripts/plan/serve.mjs",
     "plan:status": "node scripts/plan/status.mjs",
-    "plan:test": "node --test scripts/plan/lib.test.mjs"
+    "plan:test": "node --test scripts/plan/lib.test.mjs",
+    "content:test": "node --test scripts/content/*.test.mjs && node scripts/content/build-seed.mjs check",
+    "content:seed-check": "node scripts/content/seed-check-replay.mjs"
   },
   "devDependencies": {
     "supabase": "2.121.0"

@@ -773,5 +773,29 @@
     "by": "session:S8",
     "at": "2026-12-02T19:22:08.158Z",
     "id": "a-1796239328158-d7uvd4"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-1",
+    "from": "in review",
+    "to": "claimed",
+    "who": "S3",
+    "ref": "plan/ds-1-colour-tokens",
+    "note": "attempt 3: verifier fail on box 1 (consent Switch off-track outlineVariant below 3:1, unpinned)",
+    "by": "session:S3",
+    "at": "2026-12-02T19:27:26.684Z",
+    "id": "a-1796239646684-f5dit6"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-1",
+    "from": "in review",
+    "to": "claimed",
+    "who": "S8",
+    "ref": "plan/mb-1-identity",
+    "note": "attempt 3: verifier fail on box 4 (TS/SQL local-day disagreement at Pacific/Apia skipped date)",
+    "by": "session:S8",
+    "at": "2026-12-02T19:27:50.115Z",
+    "id": "a-1796239670115-sebdxt"
   }
 ]

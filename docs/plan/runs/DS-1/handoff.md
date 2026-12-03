@@ -1,4 +1,4 @@
-# Handoff — DS-1 · Colour tokens and theme        attempt 3 · plan/ds-1-colour-tokens · rebased onto main 4280463 · HEAD is the commit that adds this handoff
+# Handoff — DS-1 · Colour tokens and theme        attempt 3 · plan/ds-1-colour-tokens · rebased onto main 28e4630 (QA-9 merged) · HEAD is the commit that adds this handoff
 
 **Attempt 3 in brief.** The verifier failed box 1 on one point: the onboarding consent Switch drew its off
 track in `outlineVariant`, at 2.09:1 (Dark) and 1.92:1 (Light) on `surface`, and that pair was neither
@@ -10,8 +10,21 @@ instead of a gap being pinned:
 - every part that identifies the control or its state is pinned at 3:1 in both schemes;
 - `outlineVariant` stays decorative, with a guard that fails if any UI code draws it.
 
-The branch was rebased onto main `4280463`, as the coordinator directed. There were no conflicts, and
-the old-to-new hash map is in "Rebase map" at the end.
+As the coordinator directed, the branch was rebased twice, with no conflicts either time: first onto
+main `4280463`, then onto main `28e4630`, which brought in QA-9's checks. QA-9 adds a touched-file
+Prettier check, coverage ratchets, a lint-scope pin and type-suppression guards to `pnpm check`. To meet
+them:
+- `pnpm exec prettier --write` was run on exactly the 27 touched JavaScript and TypeScript files the
+  format check named (`db1a4ad`). That is formatting only, and the palette still regenerates with no
+  diff. JSON, Markdown and images were not reformatted; the check does not read them.
+- QA-9 pins `apps/mobile/eslint.config.js` as reviewed text in `scripts/quality/lint-scope.mjs`, and
+  DS-1's wiring of the colour guard changes that file. The pinned text was updated in the same diff, as
+  the pin requires (`151e1e1`). The guard is now a single `require(…).colorGuardConfig()` entry at the
+  end of the array, so QA-9's existing line-number cases still hold, apart from the end-of-file case
+  (25 to 28). A new case shows that removing the guard line fails the ratchet.
+- No coverage threshold changed.
+
+The old-to-new hash map is in "Rebase map" at the end.
 
 **Outcome claimed.** Every colour in `apps/mobile/src` now comes from Momentum's semantic roles, in
 Dark and Light. Four things show it:
@@ -28,7 +41,7 @@ fixed test-first, with safe recovery. Along the way:
   workarounds;
 - the native tab bars now take their indicator and icon colours from Momentum roles.
 
-The earlier attempt's 602-line Codex handoff is in git history at `e9abbbe:docs/plan/runs/DS-1/handoff.md`
+The earlier attempt's 602-line Codex handoff is in git history at `f545370:docs/plan/runs/DS-1/handoff.md`
 (`77f565d` before the rebase).
 
 ## Done when
@@ -36,7 +49,7 @@ The earlier attempt's 602-line Codex handoff is in git history at `e9abbbe:docs/
 |-----|-----|----------|
 | The palette regenerates from seed `#C6F432` by script with no diff, and contrast tests pin every text, action, error, coach and gym pair in both themes, including the light-lime-as-container rule | yes (one recorded gap) | `pnpm --filter @fitlog/mobile theme:generate` prints `momentum.json matches its recipe: seed #C6F432, Material vibrant 2025, 33 recorded curations, no diff.` `src/theme/__tests__/contrast.test.ts` has 157 cases: the six families × both schemes, `covers every text, action, error, coach and gym family in both schemes`, and `describe('the light lime is a container, never ink')`. **Consent Switch (attempt 3):** `consent switch · {outline on surface, onSurface on surface, onSurface on outline, primary on surface, primary on secondaryContainer} ≥ 3:1`, in both schemes. Also `describe('decorative roles stay decorative')`: `no UI code draws outlineVariant…` and `scans the UI folders…`. `src/features/auth/__tests__/onboarding-consent-switch.test.tsx` (10 cases) renders the real OnboardingScreen in each scheme, reads the colours the Switch actually gets in its off and on states, and measures them against the nearest painted ancestor (`surface`): off track 4.21 / 3.82, off thumb on track 4.34 / 3.01, on thumb on surface 16.09 / 5.72, on thumb on track 7.78 / 4.55 (Dark / Light). `src/ui/__tests__/momentum-asset-contrast.test.ts` (54 cases) measures each glyph on its design backdrop. Mutation E fails 10 named tests and mutation D fails both seed-drift tests. **Gap, pinned and not passed:** Light `coachOutline` on `coachContainer` measures 2.70:1, below 3:1. It is pinned as a known gap under the recorded AUTH-01 decision; its conditions move to DS-4. Evidence: `docs/evidence/DS-1/runtime-2026-12-02.md`, `palette-regeneration.md`, `contrast-matrix.md`. |
 | The lint guard rejects a literal colour outside theme files (seen to fail) | yes | The probe file `src/ui/__guard_probe__.tsx` makes `pnpm exec eslint` exit 1 with 3 `fitlog-colors/no-literal-color` errors. **G1, guard unwired:** the named colours pass; `test-design-rules.cjs` fails with `AssertionError … must reject a literal colour in UI code. 0 !== 1`; color-guard fails 17 of 114 on the final suite (10 of 101 on 2 Dec, before attempt 2 added 13 cases, the 7 per-`src`-folder ones among the new failures). Restored to an empty diff. The guard is proven on every top-level `src/` folder. Evidence: `docs/evidence/DS-1/runtime-2026-12-02.md`. |
-| Today in both themes on an Android release build sits beside Figma page 02 in `docs/evidence/DS-1/` | yes | Side by side: `docs/evidence/DS-1/today-dark-side-by-side.png` (Figma 7-101) and `today-light-side-by-side.png` (Figma 11-420). Native-size captures: `release-today-{dark,light}.png`. Build: debug-signed `assembleRelease`, arm64-v8a, APK SHA-256 `101e61f994ab5e3899566014a0fee3ffa8e5df5268486738efd08f36850f1964`, built from pre-rebase `992f758` (now `210d80f`). The APK predates the rebase. On Today, main has since changed only text formatting: `git diff 5255e35 4280463 --stat -- apps/mobile/src/features/today apps/mobile/src/theme apps/mobile/src/ui` shows one file, `TodayScreen.tsx`, +12 −11, from G14.app. That change localizes dates, counts and units; every colour role on Today is unchanged, and main touched nothing in `src/theme` or `src/ui`. Attempt 3 changed only the onboarding Switch, which is not on Today, so per the coordinator no new APK or capture was made. Device: AVD `fitlog-test` (Android 14, 1080×2400 @420 dpi), clean uninstall and install, then sign-in of a synthetic member on a disposable Supabase project; theme switched with `cmd uimode night yes/no`. Every colour on screen matches the Figma role. The layout and content differences belong to SC-3 and DS-4. Method, root cause, fix and decision: `docs/evidence/DS-1/today-release-capture.md`. |
+| Today in both themes on an Android release build sits beside Figma page 02 in `docs/evidence/DS-1/` | yes | Side by side: `docs/evidence/DS-1/today-dark-side-by-side.png` (Figma 7-101) and `today-light-side-by-side.png` (Figma 11-420). Native-size captures: `release-today-{dark,light}.png`. Build: debug-signed `assembleRelease`, arm64-v8a, APK SHA-256 `101e61f994ab5e3899566014a0fee3ffa8e5df5268486738efd08f36850f1964`, built from pre-rebase `992f758` (now `13ecbae`). The APK predates the rebase. On Today, main has since changed only text formatting: `git diff 5255e35 4280463 --stat -- apps/mobile/src/features/today apps/mobile/src/theme apps/mobile/src/ui` shows one file, `TodayScreen.tsx`, +12 −11, from G14.app. That change localizes dates, counts and units; every colour role on Today is unchanged, and main touched nothing in `src/theme` or `src/ui`. Attempt 3 changed only the onboarding Switch, which is not on Today, so per the coordinator no new APK or capture was made. Device: AVD `fitlog-test` (Android 14, 1080×2400 @420 dpi), clean uninstall and install, then sign-in of a synthetic member on a disposable Supabase project; theme switched with `cmd uimode night yes/no`. Every colour on screen matches the Figma role. The layout and content differences belong to SC-3 and DS-4. Method, root cause, fix and decision: `docs/evidence/DS-1/today-release-capture.md`. |
 
 **What "regenerates from seed" means (box 1).**
 - No Material setting reproduces the approved Figma palette. Of the 36 values Material's scheme
@@ -54,16 +67,16 @@ The earlier attempt's 602-line Codex handoff is in git history at `e9abbbe:docs/
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| Root check | `pnpm check` (typecheck, lint, test, plan:build --check) on the final rebased tree | exit 0, run after `d1ed658` (the last code or test commit). Mobile: `Test Suites: 30 passed, 30 total` · `Tests: 846 passed, 846 total`. `Design rules verified: raw visual values fail; fitlog-colors/no-literal-color is wired; semantic tokens pass.` Domain and plan tests: `# fail 0`. `plan.json and board.html match GOALS.md`. |
-| Palette | `pnpm --filter @fitlog/mobile theme:generate` | `… 33 recorded curations, no diff.` |
-| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` on the final rebased tree, after the last source change (`dcf34e4`) | exit 0: `› ios bundles (1)`, `› android bundles (1)`, `Exported: .expo/export-native`. |
+| Root check | `pnpm check` (QA-9's coverage ratchet and touched-file format check, then typecheck, lint, test, plan:build --check), run on the final tree on main `28e4630`, with the content of `151e1e1` | exit 0. `Coverage ratchet verified. Mobile (apps/mobile/coverage-thresholds.json): statements 36.19, branches 31.17, functions 27.44, lines 49.96. … Nothing is below the floor or 2 Git baseline(s).` Also: `… apps/mobile/eslint.config.js is as reviewed …` and `Formatting verified: the 34 touched JavaScript and TypeScript files match Prettier 3.6.2 with .prettierrc.json. Base: main@28e463028e3e.` Mobile: `Test Suites: 30 passed, 30 total` · `Tests: 846 passed, 846 total`, with coverage `Statements 38.06% · Branches 32.08% · Functions 28.78% · Lines 52.8%`, every figure above its threshold. `coverage-thresholds.json` is unchanged from main. `Design rules verified: raw visual values fail; fitlog-colors/no-literal-color is wired; semantic tokens pass.` Domain, quality and plan tests: `# fail 0` (QA-9's quality scripts `# pass 99`). `plan.json and board.html match GOALS.md`. |
+| Palette | `pnpm --filter @fitlog/mobile theme:generate`, after the Prettier pass | `momentum.json matches its recipe: seed #C6F432, Material vibrant 2025, 33 recorded curations, no diff.` |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native`, on the same final tree | exit 0: `› ios bundles (1)`, `› android bundles (1)`, `Exported: .expo/export-native`. |
 | Release build | `expo prebuild --platform android --no-install --clean`, then `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` | `BUILD SUCCESSFUL` from the committed config, with no prebuild or resource workaround. The only local change is cleartext HTTP to the local evidence backend. |
 | Backend | not run | `src/data/cache.native.ts` is device-local storage: no backend code and no contract. Its tests run in `pnpm check`. No `supabase/`, `packages/domain/` or `scripts/backend/` file changed. `pnpm backend:test` would run against the shared 55321 stack, which this goal was told not to touch. |
 
 ## Inherited and used
 | From | Claim | Held? |
 |------|-------|-------|
-| Attempt 1 / Codex phases (`e9abbbe`, was `77f565d`) | The contrast matrix, generator, guard, asset roles and AppButton focus ring pass (all were "UNRUN, predicted") | Yes. 490/490 on the first run, and the mutations matched their predictions apart from two explained count differences. |
+| Attempt 1 / Codex phases (`f545370`, was `77f565d`) | The contrast matrix, generator, guard, asset roles and AppButton focus ring pass (all were "UNRUN, predicted") | Yes. 490/490 on the first run, and the mutations matched their predictions apart from two explained count differences. |
 | Attempt 1 | DS-3's `src/motion/**` might trip the stronger guard | No. `pnpm lint` passes over it. |
 | QA-1 (Done) | Theme tests and the design-rule lint exist | Yes. |
 | `src/data/cache.native.ts` (S8) | The encrypted cache works on device | **No.** It failed on every release build, and DS-1 fixed it (see below). |
@@ -73,7 +86,10 @@ Each mutation was applied alone, then restored. Full output is in `docs/evidence
 and `today-release-capture.md`.
 
 - **Colour guard:**
-  - G1, unwiring the guard: the AssertionError above, and 17 of 114 fail on the final suite, the 7 per-`src`-folder cases among them (10 of 101 on 2 Dec).
+  - G1, unwiring the guard: re-run on main `28e4630` by deleting the
+    `require('./scripts/lint-rules/no-literal-color.cjs').colorGuardConfig(),` line. Three things fail:
+    the design-rules AssertionError above; QA-9's ratchet, with `eslint.config.js is not the reviewed
+    ESLint config (first difference at line 26`; and 17 of 114 color-guard tests on the final suite, the 7 per-`src`-folder cases among them (10 of 101 on 2 Dec).
   - G2, a hex in an SVG: `✕ imgNotifications has no hardcoded colour…`, plus a lint error.
   - G3, `tintKey` off: 5 fail.
   - G4, Reanimated matched by name: 10 fail.
@@ -109,7 +125,7 @@ and `today-release-capture.md`.
   roles` in both schemes.
 - **Consent Switch (attempt 3).** Each was applied alone to `OnboardingScreen.tsx` or `contrast.test.ts`,
   then restored to a clean `git status`. `tdd-guide` re-ran S1, S2, S5 and S6 independently.
-  - S1, the original `outlineVariant` off track (the first RED, `c5cf4be`): `✕ … draws its off track in
+  - S1, the original `outlineVariant` off track (the first RED, `cd526fd`): `✕ … draws its off track in
     outline, at the 3:1 graphics bar on that surface` in Dark (received 2.09) and Light (1.92), and
     `✕ decorative roles stay decorative › no UI code draws outlineVariant` (received
     `["features/auth/OnboardingScreen.tsx"]`).
@@ -122,13 +138,13 @@ and `today-release-capture.md`.
   - S5, `ios_backgroundColor` dropped: the off-track test fails in both schemes (received `undefined`).
   - S6, a fixed `primary` thumb: `✕ … shows the off state with a thumb that holds 3:1 on the surface and
     on the off track`. Light fails on contrast (received 1.50), Dark on the exact role.
-  - Second RED (`5b90657`) before its fix (`dcf34e4`): 4 failures, namely the missing iOS prop in both
+  - Second RED (`0c5f768`) before its fix (`26b7d7d`): 4 failures, namely the missing iOS prop in both
     schemes, Light's off thumb at 1.50, and Dark's off thumb not being `onSurface`.
 
 ## Review findings left open
 `code-reviewer`, `security-reviewer` and `tdd-guide` reviewed `git diff main...HEAD`. `code-reviewer` and
 `security-reviewer` reviewed the cache, config and tab follow-up again, and `tdd-guide` audited it
-(`cd5a01a..1519d5a`, was `d3fe7a8..7eb139f`). None found anything critical. `tdd-guide` confirmed every test commit came before its
+(`7f0ff49..37f659f`, was `d3fe7a8..7eb139f`). None found anything critical. `tdd-guide` confirmed every test commit came before its
 fix; it checked this by running the tests at each commit.
 
 Fixed:
@@ -151,10 +167,10 @@ Fixed:
   - the dark splash image is pinned.
 
 `tdd-guide` medium, recorded but not fixed: the guard that only "file is not a database" allows recovery
-landed in `893c326` (`085bb6d` before the rebase), one commit before its test, `50abd84` (`e93c437`).
+landed in `dfaf7e1` (`085bb6d` before the rebase), one commit before its test, `db006d0` (`e93c437`).
 The test now covers it.
 
-**Attempt 3 reviews** (`code-reviewer` and `tdd-guide`, on `c5cf4be..HEAD`; no critical findings).
+**Attempt 3 reviews** (`code-reviewer` and `tdd-guide`, on `cd526fd..HEAD`; no critical findings).
 `security-reviewer` was not run: the change is one colour role and its tests, with no auth, data or
 network surface.
 - **Fixed:**
@@ -241,7 +257,12 @@ Left open (none high):
   - `app.config.ts` (PL);
   - `src/data/cache.native.ts` (S8);
   - the two `_layout.native.tsx` tab layouts (SC);
-  - `src/features/auth/OnboardingScreen.tsx`, the consent Switch colours (attempt 3).
+  - `src/features/auth/OnboardingScreen.tsx`, the consent Switch colours (attempt 3);
+  - QA-9's `scripts/quality/lint-scope.mjs` and `lint-scope.test.mjs`. `REVIEWED_ESLINT_CONFIG` now
+    holds the wired colour guard and the Prettier-wrapped selector line. The end-of-file case moved from
+    line 25 to 28, and a new case, unwiring the guard, fails at line 26. This was done because the pin
+    requires the config and its text to change in the same diff, under the coordinator's instruction
+    to bring DS-1 up to date with QA-9.
 
   Tell those owners at integration.
 - The shared `no-restricted-syntax` colour selector in `eslint.config.js` is now redundant. Remove it in
@@ -289,9 +310,14 @@ Left open (none high):
   - The only local change is cleartext HTTP to the local backend.
 
 ## Traps hit
-- **One branch commit lacks DS-1 in its subject:** `e9abbbe chore(checkpoint): preserve unfinished
+- **One branch commit lacks DS-1 in its subject:** `f545370 chore(checkpoint): preserve unfinished
   ds1-theme progress` (`77f565d` before the rebase). It is the adopted Codex checkpoint, and its message
   was not changed.
+- **QA-9 pins `apps/mobile/eslint.config.js` as text.** Any goal that changes the lint config must
+  update `REVIEWED_ESLINT_CONFIG` in `scripts/quality/lint-scope.mjs` in the same diff. Its test pins
+  first-difference line numbers, so add new entries at the end of the array. QA-9's format check covers
+  only touched JavaScript and TypeScript files. Run Prettier on exactly those, never on generated JSON
+  such as `momentum.json`.
 - **On iOS, `Switch` `trackColor.false` is only the border.** The off track is painted from
   `ios_backgroundColor`. A props-only test cannot see this, so the test checks both props.
 - **The branch changes nothing in `apps/mobile/src/theme/{index,theme,tokens}.ts`**, so DS-2 should not
@@ -317,31 +343,44 @@ Left open (none high):
   - The emulator was left in `uimode night no`.
 
 ## Rebase map
-On 3 Dec 2026 the coordinator had the branch rebased from base `5255e35` onto main `4280463`, which
-brought in CT-1, G14.app, QA-2 and PL-1. There were no conflicts, and every commit kept its subject.
-Evidence written before the rebase cites the old hashes.
+On 3 Dec 2026 the coordinator had the branch rebased twice. The first rebase went from base `5255e35`
+onto main `4280463`, bringing in CT-1, G14.app, QA-2 and PL-1. The second went onto main `28e4630`,
+bringing in QA-9. Neither had conflicts, and every commit kept its subject. "After" gives the current
+hashes. Evidence written before the first rebase cites the "Before" hashes. Hashes from the interim first
+rebase were replaced throughout these docs by the current ones.
+
+Attempt 3's commits, current hashes:
+- `cd526fd`: the RED test, off track;
+- `3d639e2`: the fix, off track;
+- `900b86d`: the docs, G1;
+- `0c5f768`: the RED test, iOS and thumb;
+- `26b7d7d`: the fix, iOS and thumb;
+- `bc4c03e`: the follow-up tests;
+- `d7fe0bc`: the docs;
+- `db1a4ad`: Prettier;
+- `151e1e1`: the ESLint pin.
 
 | Before | After | Subject |
 |--------|-------|---------|
-| `77f565d` | `e9abbbe` | chore(checkpoint): preserve unfinished ds1-theme progress |
-| `cbdba59` | `960d474` | docs(DS-1): describe the wired colour guard in THEMING.md |
-| `b27dc1b` | `9428b1c` | test(DS-1): record runtime gates, guard seen to fail and mutation c… |
-| `29b1b98` | `b8c87f5` | test(DS-1): pin asset glyph backdrops and guard scope per src folder |
-| `43c6c78` | `1cb0826` | fix(DS-1): colour guard ignores SVG url(#id) and href fragment refe… |
-| `055a20a` | `d2dc22e` | docs(DS-1): evidence index and archived Figma page 02 Today references |
-| `9eb1c0d` | `daa1ea8` | docs(DS-1): record the release-build capture attempt and its cache … |
-| `d3fe7a8` | `cd5a01a` | docs(DS-1): attempt 2 handoff and checkpoint |
-| `0ab8197` | `ac469af` | test(DS-1): encrypted cache must write through its keyed connection… |
-| `085bb6d` | `893c326` | fix(DS-1): members get past sign-in on release builds (keyed SQLCip… |
-| `5a1f62a` | `4e7e04d` | test(DS-1): app config needs a native id and a splash image (RED) |
-| `76559a1` | `2591129` | fix(DS-1): native app id and splash image so prebuild and release b… |
-| `2b8b8f1` | `7fbd5e0` | test(DS-1): native tab bars take every colour from Momentum roles (… |
-| `492553f` | `cc0e307` | fix(DS-1): theme the native tab indicator and icons |
-| `3425b55` | `8321cbb` | docs(DS-1): Today in Dark and Light on the release build beside Fig… |
-| `e93c437` | `50abd84` | test(DS-1): cache recovery survives a failed replace; first-launch … |
-| `992f758` | `210d80f` | fix(DS-1): save a new cache key only after the file opens; one open… (the APK's source) |
-| `e79e8f6` | `1ea10ec` | test(DS-1): keep cache test imports at the top for lint |
-| `d6d52ef` | `be9d2b1` | docs(DS-1): Today in Dark and Light on the fixed release build besi… |
-| `52596ec` | `d2bd2c0` | docs(DS-1): handoff and checkpoint for attempt 2, all three boxes met |
-| `7eb139f` | `1519d5a` | test(DS-1): pin key-read and key-save failures, close masking, clea… |
-| `8621d22` | `3192c9d` | docs(DS-1): true mutation counts, tdd-guide follow-up and final gat… |
+| `77f565d` | `f545370` | chore(checkpoint): preserve unfinished ds1-theme progress |
+| `cbdba59` | `e4251fe` | docs(DS-1): describe the wired colour guard in THEMING.md |
+| `b27dc1b` | `3596fcb` | test(DS-1): record runtime gates, guard seen to fail and mutation c… |
+| `29b1b98` | `37e8955` | test(DS-1): pin asset glyph backdrops and guard scope per src folder |
+| `43c6c78` | `0819221` | fix(DS-1): colour guard ignores SVG url(#id) and href fragment refe… |
+| `055a20a` | `7db8f54` | docs(DS-1): evidence index and archived Figma page 02 Today references |
+| `9eb1c0d` | `e77ee22` | docs(DS-1): record the release-build capture attempt and its cache … |
+| `d3fe7a8` | `7f0ff49` | docs(DS-1): attempt 2 handoff and checkpoint |
+| `0ab8197` | `2b1b672` | test(DS-1): encrypted cache must write through its keyed connection… |
+| `085bb6d` | `dfaf7e1` | fix(DS-1): members get past sign-in on release builds (keyed SQLCip… |
+| `5a1f62a` | `5e46a30` | test(DS-1): app config needs a native id and a splash image (RED) |
+| `76559a1` | `298c261` | fix(DS-1): native app id and splash image so prebuild and release b… |
+| `2b8b8f1` | `d10b2e7` | test(DS-1): native tab bars take every colour from Momentum roles (… |
+| `492553f` | `bf1a13e` | fix(DS-1): theme the native tab indicator and icons |
+| `3425b55` | `18b2541` | docs(DS-1): Today in Dark and Light on the release build beside Fig… |
+| `e93c437` | `db006d0` | test(DS-1): cache recovery survives a failed replace; first-launch … |
+| `992f758` | `13ecbae` | fix(DS-1): save a new cache key only after the file opens; one open… (the APK's source) |
+| `e79e8f6` | `4209d1d` | test(DS-1): keep cache test imports at the top for lint |
+| `d6d52ef` | `7a8dbf2` | docs(DS-1): Today in Dark and Light on the fixed release build besi… |
+| `52596ec` | `881c3c1` | docs(DS-1): handoff and checkpoint for attempt 2, all three boxes met |
+| `7eb139f` | `37f659f` | test(DS-1): pin key-read and key-save failures, close masking, clea… |
+| `8621d22` | `1a14b0c` | docs(DS-1): true mutation counts, tdd-guide follow-up and final gat… |

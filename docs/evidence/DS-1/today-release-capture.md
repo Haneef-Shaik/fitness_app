@@ -36,7 +36,7 @@ now draws `secondaryContainer`, the same as Figma, with a test and a mutation ch
 
 ## The release-build blocker, root-caused and fixed
 
-**Symptom** (a build at an earlier commit, `d3fe7a8`, rebased as `cd5a01a`). After sign-in the app showed
+**Symptom** (a build at an earlier commit, `d3fe7a8`, rebased as `7f0ff49`). After sign-in the app showed
 `Call to function 'NativeDatabase.prepareAsync' has been rejected. → Caused by: Error code : file is not a database`
 (`release-today-blocked-cache-error-dark.png`).
 - A **clean uninstall and install** of that same APK showed the same error
@@ -86,7 +86,7 @@ now draws `secondaryContainer`, the same as Figma, with a test and a mutation ch
     evidence and is not a store build.
   - JS: Hermes, with `NODE_ENV=production`.
   - APK SHA-256: `101e61f994ab5e3899566014a0fee3ffa8e5df5268486738efd08f36850f1964`.
-  - Source: branch `plan/ds-1-colour-tokens` at `992f758` (rebased as `210d80f` on 3 Dec; map in the handoff). That was every source change in this goal up to attempt 2; attempt 3 changed only the onboarding consent Switch, which is not on Today.
+  - Source: branch `plan/ds-1-colour-tokens` at `992f758` (rebased as `13ecbae` on 3 Dec; map in the handoff). That was every source change in this goal up to attempt 2; attempt 3 changed only the onboarding consent Switch, which is not on Today.
 - **Native project.** `expo prebuild --platform android --no-install --clean`, run from the committed
   `app.config.ts`. That file now sets `android.package`/`ios.bundleIdentifier` `com.fitlog.app` and a
   splash image, so prebuild and the release build need no workaround.

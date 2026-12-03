@@ -1,7 +1,7 @@
 # Checkpoint — DS-1 · Colour tokens and theme
 
-attempt 3 · branch `plan/ds-1-colour-tokens` · rebased onto main `4280463` (3 Dec 2026; the old-to-new hash
-map is in the handoff). It contains the earlier attempt's checkpoint, `e9abbbe` (formerly `77f565d`).
+attempt 3 · branch `plan/ds-1-colour-tokens` · rebased onto main `28e4630` (3 Dec 2026, via `4280463`; the
+old-to-new hash map is in the handoff). It contains the earlier attempt's checkpoint, `f545370` (formerly `77f565d`).
 
 ## Steps done
 
@@ -19,8 +19,11 @@ map is in the handoff). It contains the earlier attempt's checkpoint, `e9abbbe` 
    - Mutations S1 to S6 are recorded in the handoff.
 3. **Attempt 3, G1 recount.** Unwiring the guard fails 17 of 114 colour-guard tests, re-run on the final
    suite.
-4. **Rebase and gates.** Rebased onto main `4280463`. `pnpm check` and the native export are green on the
-   final tree. The handoff is updated.
+4. **Rebase and gates.** Rebased onto main `4280463`, then onto `28e4630` (QA-9).
+   - `pnpm exec prettier --write` was run on the 27 touched JavaScript and TypeScript files.
+   - The wired colour guard is pinned in QA-9's reviewed ESLint config text.
+   - `pnpm check`, including the coverage ratchet, and the native export are green on the final tree.
+   - The handoff is updated.
 
 ## Next step
 

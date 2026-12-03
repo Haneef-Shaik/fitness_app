@@ -17,7 +17,8 @@ const fixtureSchema = z.strictObject({
   conversions: z.array(z.strictObject({ id: vectorId, value: decimal.nullable(), unit: measureUnit, canonicalUnit: measureUnit, canonical: decimal.nullable() })).min(8),
   inDisplayUnit: z.array(z.strictObject({ id: vectorId, canonical: decimal, canonicalUnit: measureUnit, unit: measureUnit, value: decimal })).min(3),
   localDates: z.array(z.strictObject({ id: vectorId, instant, zone: z.string(), localDate: date })).min(8),
-  dayRanges: z.array(z.strictObject({ id: vectorId, date, zone: z.string(), start: instant, end: instant, minutes: z.number().int().positive() })).min(6),
+  dayRanges: z.array(z.strictObject({ id: vectorId, date, zone: z.string(), start: instant, end: instant, minutes: z.number().int().positive(), endLocalDate: date.optional() })).min(6),
+  skippedDates: z.array(z.strictObject({ id: vectorId, date, zone: z.string() })).min(1),
   weeks: z.array(z.strictObject({ id: vectorId, date, weekStart: date, weekEndExclusive: date })).min(3),
   nonexistentLocalTimes: z.array(z.strictObject({ id: vectorId, date, time: z.string().regex(/^\d{2}:\d{2}$/), zone: z.string() })).min(1),
   preferenceChanges: z.array(z.strictObject({
@@ -62,8 +63,15 @@ test('AC16 local days are start-inclusive, next-day-exclusive and not assumed to
     if (localDateAt(range.start, v.zone) !== v.date) return 'start is not inside the day';
     if (localDateAt(new Date(Date.parse(range.start) - 1000), v.zone) === v.date) return 'the second before start is still inside the day';
     if (localDateAt(new Date(Date.parse(range.end) - 1000), v.zone) !== v.date) return 'the last second before end is not inside the day';
-    if (localDateAt(range.end, v.zone) !== addDays(v.date, 1)) return 'end is not the start of the next day';
+    // The next date that exists: the following date, or endLocalDate when the zone skipped it.
+    if (localDateAt(range.end, v.zone) !== (v.endLocalDate ?? addDays(v.date, 1))) return 'end is not the start of the next existing day';
     return null;
+  }), []);
+});
+
+test('AC16 a local date that never happened in the zone is refused, not given an empty range', () => {
+  assert.deepEqual(failuresOf(fixture.skippedDates, (v) => {
+    try { return `got ${JSON.stringify(localDayRange(v.date, v.zone))}`; } catch (error) { return /never happened/.test((error as Error).message) ? null : (error as Error).message; }
   }), []);
 });
 

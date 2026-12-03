@@ -26,7 +26,7 @@ declare
 begin
  raise notice 'ac16 fixture text sha256 %', encode(sha256(convert_to(current_setting('fitlog.ac16_fixture'), 'UTF8')), 'hex');
  if coalesce(f->>'fixture' <> 'ac16-dates-units' or f->'fixtureVersion' <> '1'::jsonb or jsonb_array_length(f->'conversions') < 8
-   or jsonb_array_length(f->'inDisplayUnit') < 3 or jsonb_array_length(f->'localDates') < 8 or jsonb_array_length(f->'dayRanges') < 6
+   or jsonb_array_length(f->'inDisplayUnit') < 3 or jsonb_array_length(f->'localDates') < 8 or jsonb_array_length(f->'dayRanges') < 8 or jsonb_array_length(f->'skippedDates') < 1
    or jsonb_array_length(f->'weeks') < 3 or jsonb_array_length(f->'preferenceChanges') < 1, true) then
   raise exception 'Not the AC16 fixture, or it has too few vectors';
  end if;
@@ -79,11 +79,28 @@ begin
  delete from public.body_entries where owner_id = dates_member; delete from public.profiles where id = dates_member; delete from auth.users where id = dates_member;
 
  for v in select x.item from jsonb_array_elements(f->'dayRanges') as x(item) loop
-  bounds := private.local_day_bounds((v->>'date')::date, v->>'zone');
+  begin
+   bounds := private.local_day_bounds((v->>'date')::date, v->>'zone');
+  exception when sqlstate '22023' then
+   failures := failures || format('%s: refused (%s)', v->>'id', sqlerrm); continue;
+  end;
   if lower(bounds) is distinct from (v->>'start')::timestamptz or upper(bounds) is distinct from (v->>'end')::timestamptz
     or not lower_inc(bounds) or upper_inc(bounds) or extract(epoch from upper(bounds) - lower(bounds)) / 60 <> (v->>'minutes')::numeric then
    failures := failures || format('%s: %s, expected [%s,%s) of %s minutes', v->>'id', bounds, v->>'start', v->>'end', v->>'minutes');
   end if;
+  -- The end is the first instant of the next date that exists: the following date, or endLocalDate when the zone skipped it.
+  if ((upper(bounds) at time zone (v->>'zone'))::date)::text is distinct from coalesce(v->>'endLocalDate', ((v->>'date')::date + 1)::text) then
+   failures := failures || format('%s: the end falls on %s', v->>'id', (upper(bounds) at time zone (v->>'zone'))::date);
+  end if;
+ end loop;
+
+ -- A date the zone skipped entirely is refused, as TypeScript's localDayRange refuses it.
+ for v in select x.item from jsonb_array_elements(f->'skippedDates') as x(item) loop
+  begin
+   bounds := private.local_day_bounds((v->>'date')::date, v->>'zone');
+   failures := failures || format('%s: got %s for a date that never happened', v->>'id', bounds);
+  exception when sqlstate '22023' then null;
+  end;
  end loop;
 
  for v in select x.item from jsonb_array_elements(f->'weeks') as x(item) loop
@@ -130,9 +147,9 @@ begin
  end loop;
 
  if cardinality(failures) > 0 then raise exception 'AC16 fixture failed in SQL: %', array_to_string(failures, '; '); end if;
- select format('%s conversions, %s display conversions, %s local dates, %s day ranges, %s weeks and %s preference changes',
+ select format('%s conversions, %s display conversions, %s local dates, %s day ranges, %s skipped dates, %s weeks and %s preference changes',
    jsonb_array_length(f->'conversions'), jsonb_array_length(f->'inDisplayUnit'), jsonb_array_length(f->'localDates'),
-   jsonb_array_length(f->'dayRanges'), jsonb_array_length(f->'weeks'), jsonb_array_length(f->'preferenceChanges')) into counts;
+   jsonb_array_length(f->'dayRanges'), jsonb_array_length(f->'skippedDates'), jsonb_array_length(f->'weeks'), jsonb_array_length(f->'preferenceChanges')) into counts;
  raise notice 'ac16: % passed in SQL', counts;
 end $$;
 rollback;

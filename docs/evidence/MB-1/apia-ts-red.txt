@@ -1,0 +1,5 @@
+not ok 5 - AC16 a local date that never happened in the zone is refused, not given an empty range
+    +   'apia-2011-12-30-never-happened: got {"start":"2011-12-30T10:00:00.000Z","end":"2011-12-30T10:00:00.000Z"}'
+    0: 'apia-2011-12-30-never-happened: got {"start":"2011-12-30T10:00:00.000Z","end":"2011-12-30T10:00:00.000Z"}'
+# pass 8
+# fail 1

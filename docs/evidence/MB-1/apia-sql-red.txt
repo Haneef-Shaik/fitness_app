@@ -1,0 +1,7 @@
+# AC16 SQL on replay fitlog_mb1_replay before 20261204090000_mb1_local_day_next_existing_date.sql
+verify-ac16 failed:
+- psql exited 3:
+psql:<stdin>:154: NOTICE:  ac16 fixture text sha256 e0cf2f635cc1651d8caba2b915c25912c9581fe0a9b22dad2fe2233917c3435a
+psql:<stdin>:154: ERROR:  AC16 fixture failed in SQL: apia-day-before-skipped-date: refused (The date 2011-12-29 never happened in Pacific/Apia)
+CONTEXT:  PL/pgSQL function inline_code_block line 131 at RAISE
+exit 1

@@ -31,11 +31,16 @@ function firstInstantOf(date: string, zone: string): number {
 
 /**
  * A local day as UTC instants, start-inclusive and next-day-exclusive (PRD 4.2). DST days are 23 or 25 hours, and a day
- * whose midnight does not exist starts at its first existing instant. SQL mirrors this in private.local_day_bounds.
+ * whose midnight does not exist starts at its first existing instant, and a date the zone skipped entirely is refused. SQL
+ * mirrors this in private.local_day_bounds.
  */
 export function localDayRange(date: string, zone: string): { start: string; end: string } {
   localDate.parse(date); timezone.parse(zone);
-  return { start: new Date(firstInstantOf(date, zone)).toISOString(), end: new Date(firstInstantOf(addDays(date, 1), zone)).toISOString() };
+  const start = firstInstantOf(date, zone);
+  // A date the zone skipped (Samoa jumped from 29 to 31 December 2011) has no instants; its "range" would be empty.
+  if (localDateAt(new Date(start), zone) !== date) throw new Error(`The date ${date} never happened in ${zone}`);
+  // The end is the first instant of the next date that exists, so the day before a skipped date keeps its full length.
+  return { start: new Date(start).toISOString(), end: new Date(firstInstantOf(addDays(date, 1), zone)).toISOString() };
 }
 
 export function instantForDiaryDate(date: string, zone: string, draftTime: string): string {

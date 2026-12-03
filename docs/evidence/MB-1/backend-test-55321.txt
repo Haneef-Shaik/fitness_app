@@ -1,4 +1,4 @@
-# pnpm backend:test on the shared local stack (55321) after applying 20261203090000_mb1_identity_hardening.sql, 2026-12-03, HEAD dd93bc4 (exit 0)
+# pnpm backend:test on 55321 after merging main 4280463 and applying 20261204090000_mb1_local_day_next_existing_date.sql, 2026-12-04 (exit 0)
 
 > fitlog@ backend:test <repo>
 > node --test scripts/backend/*.test.mjs && node scripts/backend/check-sql-sources.mjs && node scripts/backend/verify.mjs && node scripts/backend/verify-gym.mjs && node scripts/backend/verify-freeze-projection.mjs && node scripts/backend/verify-freezes.mjs && node scripts/backend/verify-contracts.mjs && node scripts/backend/verify-fixtures.mjs && node scripts/backend/verify-identity.mjs && node scripts/backend/verify-auth-email.mjs && node scripts/backend/verify-onboarding.mjs && node scripts/backend/verify-ac16.mjs && node scripts/backend/verify-identity-guards.mjs
@@ -7,367 +7,367 @@ TAP version 13
 # Subtest: a clean branch passes, and a new migration that sorts last is accepted
 ok 1 - a clean branch passes, and a new migration that sorts last is accepted
   ---
-  duration_ms: 157.473125
+  duration_ms: 155.91025
   type: 'test'
   ...
 # Subtest: an uncommitted edit to a base migration fails (M2.2 shape), and the restored file passes
 ok 2 - an uncommitted edit to a base migration fails (M2.2 shape), and the restored file passes
   ---
-  duration_ms: 145.485042
+  duration_ms: 139.587208
   type: 'test'
   ...
 # Subtest: an edit that git diff cannot see (assume-unchanged) still fails
 ok 3 - an edit that git diff cannot see (assume-unchanged) still fails
   ---
-  duration_ms: 104.003625
+  duration_ms: 100.871667
   type: 'test'
   ...
 # Subtest: committed edits, deletions and renames of base migrations fail
 ok 4 - committed edits, deletions and renames of base migrations fail
   ---
-  duration_ms: 460.657458
+  duration_ms: 435.035875
   type: 'test'
   ...
 # Subtest: a rename out of supabase/migrations fails, although a path filter on git diff output would miss it
 ok 5 - a rename out of supabase/migrations fails, although a path filter on git diff output would miss it
   ---
-  duration_ms: 132.089958
+  duration_ms: 121.693125
   type: 'test'
   ...
 # Subtest: a base migration replaced by a symbolic link to identical text is retyped and fails
 ok 6 - a base migration replaced by a symbolic link to identical text is retyped and fails
   ---
-  duration_ms: 86.968292
+  duration_ms: 81.973625
   type: 'test'
   ...
 # Subtest: a base migration removed from the index but left on disk fails
 ok 7 - a base migration removed from the index but left on disk fails
   ---
-  duration_ms: 109.48075
+  duration_ms: 96.0195
   type: 'test'
   ...
 # Subtest: a stray SQL file fails (M2.1 shape), and a symbolic link is reported, never followed
 ok 8 - a stray SQL file fails (M2.1 shape), and a symbolic link is reported, never followed
   ---
-  duration_ms: 147.731208
+  duration_ms: 135.669208
   type: 'test'
   ...
 # Subtest: a seed is allowed only while config.toml lists it, and a listed seed must exist
 ok 9 - a seed is allowed only while config.toml lists it, and a listed seed must exist
   ---
-  duration_ms: 133.886875
+  duration_ms: 136.215416
   type: 'test'
   ...
 # Subtest: migration names must match the pattern, sit directly in migrations/, and not repeat a timestamp
 ok 10 - migration names must match the pattern, sit directly in migrations/, and not repeat a timestamp
   ---
-  duration_ms: 89.231291
+  duration_ms: 90.284916
   type: 'test'
   ...
 # Subtest: a new migration must sort after every migration on the base
 ok 11 - a new migration must sort after every migration on the base
   ---
-  duration_ms: 89.29125
+  duration_ms: 87.388666
   type: 'test'
   ...
 # Subtest: CI requires FITLOG_BASE_REF, and a blank or all-zero value is refused (M2.4 shape)
 ok 12 - CI requires FITLOG_BASE_REF, and a blank or all-zero value is refused (M2.4 shape)
   ---
-  duration_ms: 232.189084
+  duration_ms: 236.884542
   type: 'test'
   ...
 # Subtest: a base that is not a commit sharing history with HEAD fails closed (M2.3 shape)
 ok 13 - a base that is not a commit sharing history with HEAD fails closed (M2.3 shape)
   ---
-  duration_ms: 129.039875
+  duration_ms: 125.188375
   type: 'test'
   ...
 # Subtest: a shallow clone that lacks the base fails closed instead of passing
 ok 14 - a shallow clone that lacks the base fails closed instead of passing
   ---
-  duration_ms: 124.434417
+  duration_ms: 122.662959
   type: 'test'
   ...
 # Subtest: outside a Git work tree, below its top, or without a git binary, the check fails closed
 ok 15 - outside a Git work tree, below its top, or without a git binary, the check fails closed
   ---
-  duration_ms: 61.488792
+  duration_ms: 62.366625
   type: 'test'
   ...
 # Subtest: the seed allowlist is read from [db.seed] sql_paths and refuses what it cannot vouch for
 ok 16 - the seed allowlist is read from [db.seed] sql_paths and refuses what it cannot vouch for
   ---
-  duration_ms: 0.410791
+  duration_ms: 0.396666
   type: 'test'
   ...
 # Subtest: the command exits 1 naming each problem, and 0 with one summary line on a clean tree
 ok 17 - the command exits 1 naming each problem, and 0 with one summary line on a clean tree
   ---
-  duration_ms: 224.18425
+  duration_ms: 223.084083
   type: 'test'
   ...
 # Subtest: this repository passes: only migrations and the configured seeds are SQL, and no base migration changed
 ok 18 - this repository passes: only migrations and the configured seeds are SQL, and no base migration changed
   ---
-  duration_ms: 168.848167
+  duration_ms: 176.82525
   type: 'test'
   ...
 # Subtest: the replay config gets its own project id and 564xx ports, and no shared-stack port survives
 ok 19 - the replay config gets its own project id and 564xx ports, and no shared-stack port survives
   ---
-  duration_ms: 2.1645
+  duration_ms: 2.416375
   type: 'test'
   ...
 # Subtest: a 553xx port the replay does not map is refused rather than shared
 ok 20 - a 553xx port the replay does not map is refused rather than shared
   ---
-  duration_ms: 0.872916
+  duration_ms: 0.477042
   type: 'test'
   ...
 # Subtest: the auth settings the email suite relies on are pinned in the shared config
 ok 21 - the auth settings the email suite relies on are pinned in the shared config
   ---
-  duration_ms: 0.157958
+  duration_ms: 0.480167
   type: 'test'
   ...
 # Subtest: the replay run starts a fresh replay, runs every suite bound to it, and always stops it
 ok 22 - the replay run starts a fresh replay, runs every suite bound to it, and always stops it
   ---
-  duration_ms: 15.017666
+  duration_ms: 17.181125
   type: 'test'
   ...
 # Subtest: the suites refuse a non-loopback or mismatched target without printing its keys
 ok 23 - the suites refuse a non-loopback or mismatched target without printing its keys
   ---
-  duration_ms: 0.284583
+  duration_ms: 0.328875
   type: 'test'
   ...
 # Subtest: verify links are found by type, with HTML entities decoded
 ok 24 - verify links are found by type, with HTML entities decoded
   ---
-  duration_ms: 0.181708
+  duration_ms: 0.187166
   type: 'test'
   ...
 # Subtest: fixture addresses are synthetic and unique, and cleanup deletes only tracked accounts
 ok 25 - fixture addresses are synthetic and unique, and cleanup deletes only tracked accounts
   ---
-  duration_ms: 7.657042
+  duration_ms: 7.173125
   type: 'test'
   ...
 # Subtest: adult-age dates follow Postgres for 29 February
 ok 26 - adult-age dates follow Postgres for 29 February
   ---
-  duration_ms: 0.491583
+  duration_ms: 0.568083
   type: 'test'
   ...
 # Subtest: the target is the project config.toml names, reached through argument arrays
 ok 27 - the target is the project config.toml names, reached through argument arrays
   ---
-  duration_ms: 3.317958
+  duration_ms: 2.20475
   type: 'test'
   ...
 # Subtest: any other API URL is refused before the database is touched, and no key is printed
 ok 28 - any other API URL is refused before the database is touched, and no key is printed
   ---
-  duration_ms: 1.535541
+  duration_ms: 0.930833
   type: 'test'
   ...
 # Subtest: a failed or unreadable supabase status is refused without echoing it
 ok 29 - a failed or unreadable supabase status is refused without echoing it
   ---
-  duration_ms: 0.9595
+  duration_ms: 0.874917
   type: 'test'
   ...
 # Subtest: an injected target must be a loopback API URL
 ok 30 - an injected target must be a loopback API URL
   ---
-  duration_ms: 2.186708
+  duration_ms: 1.857042
   type: 'test'
   ...
 # Subtest: config.toml must name exactly one valid top-level project_id
 ok 31 - config.toml must name exactly one valid top-level project_id
   ---
-  duration_ms: 0.715875
+  duration_ms: 0.337708
   type: 'test'
   ...
 # Subtest: the default runner passes each argument and stdin unchanged, with no shell
 ok 32 - the default runner passes each argument and stdin unchanged, with no shell
   ---
-  duration_ms: 26.782584
+  duration_ms: 24.623083
   type: 'test'
   ...
 # Subtest: private.contracts equal to the persisted section passes, whatever the key order
 ok 33 - private.contracts equal to the persisted section passes, whatever the key order
   ---
-  duration_ms: 2.677458
+  duration_ms: 2.50625
   type: 'test'
   ...
 # Subtest: a changed bound is named by contract and JSON pointer
 ok 34 - a changed bound is named by contract and JSON pointer
   ---
-  duration_ms: 1.877792
+  duration_ms: 1.970125
   type: 'test'
   ...
 # Subtest: a missing or an extra row fails, and so does a type or array-length change
 ok 35 - a missing or an extra row fails, and so does a type or array-length change
   ---
-  duration_ms: 1.624833
+  duration_ms: 1.724375
   type: 'test'
   ...
 # Subtest: M1.5 shape: a mutant snapshot fails on its manifest hash and on the changed bound, and the committed file is untouched
 ok 36 - M1.5 shape: a mutant snapshot fails on its manifest hash and on the changed bound, and the committed file is untouched
   ---
-  duration_ms: 3.247416
+  duration_ms: 3.105792
   type: 'test'
   ...
 # Subtest: a snapshot for a version the manifest does not end at is refused
 ok 37 - a snapshot for a version the manifest does not end at is refused
   ---
-  duration_ms: 2.111459
+  duration_ms: 2.164125
   type: 'test'
   ...
 # Subtest: a psql failure or output that is not one JSON object fails, and no key appears
 ok 38 - a psql failure or output that is not one JSON object fails, and no key appears
   ---
-  duration_ms: 2.30125
+  duration_ms: 2.104334
   type: 'test'
   ...
 # Subtest: the command takes at most one snapshot path and prints one line
 ok 39 - the command takes at most one snapshot path and prints one line
   ---
-  duration_ms: 1.195084
+  duration_ms: 1.189417
   type: 'test'
   ...
 # Subtest: the defaults are the shared fixture and the rollback-only SQL check
 ok 40 - the defaults are the shared fixture and the rollback-only SQL check
   ---
-  duration_ms: 0.320084
+  duration_ms: 0.314417
   type: 'test'
   ...
 # Subtest: the fixture reaches psql byte for byte as one argument, with the SQL on stdin and ON_ERROR_STOP
 ok 41 - the fixture reaches psql byte for byte as one argument, with the SQL on stdin and ON_ERROR_STOP
   ---
-  duration_ms: 2.0605
+  duration_ms: 2.175125
   type: 'test'
   ...
 # Subtest: psql reporting another fixture hash fails: the bytes changed on the way
 ok 42 - psql reporting another fixture hash fails: the bytes changed on the way
   ---
-  duration_ms: 2.179167
+  duration_ms: 2.199292
   type: 'test'
   ...
 # Subtest: a psql run without both notices fails, even when it exits 0
 ok 43 - a psql run without both notices fails, even when it exits 0
   ---
-  duration_ms: 2.038708
+  duration_ms: 1.80775
   type: 'test'
   ...
 # Subtest: M4.2 shape: a failing SQL check is reported with its psql error
 ok 44 - M4.2 shape: a failing SQL check is reported with its psql error
   ---
-  duration_ms: 1.209
+  duration_ms: 1.058
   type: 'test'
   ...
 # Subtest: a fixture that is not JSON, or cannot pass through an argument unchanged, stops before psql
 ok 45 - a fixture that is not JSON, or cannot pass through an argument unchanged, stops before psql
   ---
-  duration_ms: 3.099292
+  duration_ms: 2.301042
   type: 'test'
   ...
 # Subtest: any other API URL is refused before the fixture is sent
 ok 46 - any other API URL is refused before the fixture is sent
   ---
-  duration_ms: 0.97275
+  duration_ms: 0.581667
   type: 'test'
   ...
 # Subtest: the optional argument replaces the SQL file, more arguments are refused, and no key is printed
 ok 47 - the optional argument replaces the SQL file, more arguments are refused, and no key is printed
   ---
-  duration_ms: 1.155916
+  duration_ms: 1.127959
   type: 'test'
   ...
 # Subtest: a running local stack gives its URL and keys from one status call at the repository, with no shell
 ok 48 - a running local stack gives its URL and keys from one status call at the repository, with no shell
   ---
-  duration_ms: 0.705125
+  duration_ms: 1.266958
   type: 'test'
   ...
 # Subtest: an injected loopback replay project is checked at its own workdir and URL
 ok 49 - an injected loopback replay project is checked at its own workdir and URL
   ---
-  duration_ms: 0.260291
+  duration_ms: 0.421458
   type: 'test'
   ...
 # Subtest: the status step goes through an injected CLI and an asynchronous runner, as the replay runner passes them
 ok 50 - the status step goes through an injected CLI and an asynchronous runner, as the replay runner passes them
   ---
-  duration_ms: 0.797208
+  duration_ms: 0.906791
   type: 'test'
   ...
 # Subtest: a failed or unrun status is refused without its output, which holds keys
 ok 51 - a failed or unrun status is refused without its output, which holds keys
   ---
-  duration_ms: 0.172458
+  duration_ms: 0.34475
   type: 'test'
   ...
 # Subtest: status output that is not JSON is refused without echoing any of it
 ok 52 - status output that is not JSON is refused without echoing any of it
   ---
-  duration_ms: 0.137833
+  duration_ms: 0.213041
   type: 'test'
   ...
 # Subtest: any other API URL is refused by name, and a key is never part of the reason
 ok 53 - any other API URL is refused by name, and a key is never part of the reason
   ---
-  duration_ms: 0.091167
+  duration_ms: 0.101958
   type: 'test'
   ...
 # Subtest: a status without both keys is refused without printing the key it has
 ok 54 - a status without both keys is refused without printing the key it has
   ---
-  duration_ms: 0.10525
+  duration_ms: 0.106917
   type: 'test'
   ...
 # Subtest: a target that is not a loopback URL is refused before status runs
 ok 55 - a target that is not a loopback URL is refused before status runs
   ---
-  duration_ms: 0.098667
+  duration_ms: 0.101917
   type: 'test'
   ...
 # Subtest: main refuses in one line with exit 1, prints no key and sends no request
 ok 56 - main refuses in one line with exit 1, prints no key and sends no request
   ---
-  duration_ms: 0.640791
+  duration_ms: 0.651167
   type: 'test'
   ...
 # Subtest: a stop signal during fixture creation waits for the creation in flight, then deletes every account it made
 ok 57 - a stop signal during fixture creation waits for the creation in flight, then deletes every account it made
   ---
-  duration_ms: 5.293792
+  duration_ms: 4.148167
   type: 'test'
   ...
 # Subtest: after a stop signal no request but cleanup is sent, even when the signal arrives during a sign-in
 ok 58 - after a stop signal no request but cleanup is sent, even when the signal arrives during a sign-in
   ---
-  duration_ms: 1.246334
+  duration_ms: 0.658791
   type: 'test'
   ...
 # Subtest: a creation that never finishes is named by its email, the accounts already made are deleted, and main still returns
 ok 59 - a creation that never finishes is named by its email, the accounts already made are deleted, and main still returns
   ---
-  duration_ms: 26.048958
+  duration_ms: 22.737833
   type: 'test'
   ...
 # Subtest: with an exit that does nothing, main returns after cleanup although a request never answers, and aborts it
 ok 60 - with an exit that does nothing, main returns after cleanup although a request never answers, and aborts it
   ---
-  duration_ms: 21.087458
+  duration_ms: 21.045167
   type: 'test'
   ...
 # Subtest: a creation request that fails outright is named and fails the run; a refused creation names nothing
 ok 61 - a creation request that fails outright is named and fails the run; a refused creation names nothing
   ---
-  duration_ms: 0.855583
+  duration_ms: 0.840667
   type: 'test'
   ...
 1..61
@@ -378,8 +378,8 @@ ok 61 - a creation request that fails outright is named and fails the run; a ref
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 2638.189791
-SQL sources verified: 19 migrations (15 unchanged since main@5255e355cd6e, 4 new); configured seeds supabase/seed.sql, supabase/development-catalogue.sql; no other SQL under supabase/
+# duration_ms 2571.375708
+SQL sources verified: 20 migrations (15 unchanged since main@4280463de2f6, 5 new); configured seeds supabase/seed.sql, supabase/development-catalogue.sql; no other SQL under supabase/
 Local backend integration passed: adult eligibility, status protection, owner isolation, one active workout, idempotence, stale-revision conflicts, set commit and finish.
 Gym integration passed: tenant isolation, live roles/revocation, retired role rejection, month-end dates, overlap rejection, immutable money, idempotent receipts, disjoint corrections, waiver/credit, consistent account reads, health privacy and 50 concurrent gap-free receipts.
 Freeze projection passed: PRD October/November fixture, optional early-return gap, sold zero/remaining allowance, overlapping freezes, leap/DST calendar dates and started-renewal rejection.
@@ -469,5 +469,5 @@ ok - a partial notification change keeps the other notification and preference c
 ok - an account that is not activated cannot save setup or preferences, and the RPCs act only on the caller
 
 onboarding passed, 29 checks on http://127.0.0.1:55321
-AC16 SQL check passed for packages/domain/fixtures/ac16-dates-units.v1.json (sha256 336686b3e45bf348ac788343ec961328db11201a6019c8488a1d9a8b785e1b0a, received unchanged): ac16: 10 conversions, 4 display conversions, 9 local dates, 7 day ranges, 3 weeks and 1 preference changes passed in SQL [scripts/backend/sql/ac16-fixtures.sql in supabase_db_fitlog_rebuild_20261017 at http://127.0.0.1:55321]
+AC16 SQL check passed for packages/domain/fixtures/ac16-dates-units.v1.json (sha256 e0cf2f635cc1651d8caba2b915c25912c9581fe0a9b22dad2fe2233917c3435a, received unchanged): ac16: 10 conversions, 4 display conversions, 9 local dates, 8 day ranges, 1 skipped dates, 3 weeks and 1 preference changes passed in SQL [scripts/backend/sql/ac16-fixtures.sql in supabase_db_fitlog_rebuild_20261017 at http://127.0.0.1:55321]
 identity guards: 41 checks passed in SQL; anon lists only published notice versions [scripts/backend/sql/identity-guards.sql in supabase_db_fitlog_rebuild_20261017 at http://127.0.0.1:55321]

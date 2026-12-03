@@ -69,9 +69,9 @@
       "status": "claimed",
       "who": "S8",
       "ref": "plan/mb-1-identity",
-      "note": "attempt 3: verifier fail on box 4 (TS/SQL local-day disagreement at Pacific/Apia skipped date)",
+      "note": "attempt 4: merge conflict with QA-9 main, format ratchet on 23 files, TS localDayRange wrong on repeated dates (Moncton/St_Johns pre-2011)",
       "by": "session:S8",
-      "at": "2026-12-02T19:27:50.115Z"
+      "at": "2026-12-03T02:41:50.828Z"
     },
     "QA-9": {
       "status": "done",
@@ -90,12 +90,12 @@
       "at": "2026-12-02T18:41:44.143Z"
     },
     "DS-1": {
-      "status": "claimed",
-      "who": "S3",
-      "ref": "plan/ds-1-colour-tokens",
-      "note": "attempt 3: verifier fail on box 1 (consent Switch off-track outlineVariant below 3:1, unpinned)",
-      "by": "session:S3",
-      "at": "2026-12-02T19:27:26.684Z"
+      "status": "done",
+      "who": "integrator",
+      "ref": "a9b344c",
+      "note": "attempt 3 implemented; re-verification running",
+      "by": "session:integrator",
+      "at": "2026-12-03T02:52:16.348Z"
     },
     "DS-2": {
       "status": "claimed",

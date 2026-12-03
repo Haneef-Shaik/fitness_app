@@ -821,5 +821,53 @@
     "by": "session:integrator",
     "at": "2026-12-03T02:27:55.616Z",
     "id": "a-1796264875616-ma1onk"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-1",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S8",
+    "ref": "plan/mb-1-identity",
+    "note": "attempt 3 implemented; re-verification running",
+    "by": "session:S8",
+    "at": "2026-12-03T02:29:44.188Z",
+    "id": "a-1796264984188-qatypq"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-1",
+    "from": "in review",
+    "to": "claimed",
+    "who": "S8",
+    "ref": "plan/mb-1-identity",
+    "note": "attempt 4: merge conflict with QA-9 main, format ratchet on 23 files, TS localDayRange wrong on repeated dates (Moncton/St_Johns pre-2011)",
+    "by": "session:S8",
+    "at": "2026-12-03T02:41:50.828Z",
+    "id": "a-1796265710828-28hqco"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-1",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S3",
+    "ref": "plan/ds-1-colour-tokens",
+    "note": "attempt 3 implemented; re-verification running",
+    "by": "session:S3",
+    "at": "2026-12-03T02:48:46.682Z",
+    "id": "a-1796266126682-i565zl"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-1",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "a9b344c",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-03T02:52:16.348Z",
+    "id": "a-1796266336348-2531ly"
   }
 ]

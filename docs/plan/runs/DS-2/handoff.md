@@ -1,10 +1,21 @@
-# Handoff — DS-2 · Type ramp and fonts        attempt 2 · `plan/ds-2-type-ramp` · code `42843c2` (main `e25dbd0` merged, with QA-9 and DS-1; handoff commit follows)
+# Handoff — DS-2 · Type ramp and fonts        attempt 3 · `plan/ds-2-type-ramp` · code `999599d` (main `e25dbd0` merged; handoff commit follows)
 
 **Outcome claimed.** Words (Google Sans Flex), figures (Roboto Condensed) and Hindi (Noto Sans
 Devanagari) each have their licensed typeface and the full Momentum ramp in the tokens, behind a
 hardened lint guard; every bundled font's licence is in the repo and the licence registry; and on an
 Android 14 release build every ramp step renders English and Hindi at 100% and 200% without clipping,
-after a fix this attempt found necessary (text now scales size and line height together).
+after a fix attempt 2 found necessary (text now scales size and line height together), in the
+bundled faces (attempt 3 fix: on Android and the web the family alone names the weight).
+
+**Attempt 3, against the attempt 2 verdict (box 3 failed).**
+- *Bold fell back to a system font on Android* (15 of 24 steps): fixed in `typography.ts`
+  `styleFor` (`fontWeight` only on iOS), test first, mutation M28/M29. Rebuilt and recaptured; new
+  probe `font-identity.py` shows the bundled faces on the device. README §2 corrected.
+- *The specimen shipped in both Hermes bundles*: the root layout now compares the inlined flag
+  literally and requires the module only inside that branch; normal export 0 hits, flag export 2
+  (positive control). The code review then found, and I reproduced, that Metro's cache key ignored
+  the flag, so a normal build after a specimen build reused the specimen layout:
+  `apps/mobile/metro.config.js` keys the cache on it (M30).
 
 Attempt 1's work (branch `codex/checkpoint-2026-11-02-ds2-type`, commit `03bbb4b`) was merged in as
 `cbee7d3` and re-verified here. Its supervision records (`final-…`, `review-stop-…`) were removed from
@@ -15,8 +26,8 @@ Attempt 1's work (branch `codex/checkpoint-2026-11-02-ds2-type`, commit `03bbb4b
 | Box | Met | Evidence |
 |-----|-----|----------|
 | The ramp (Display 56/44/36, numbers up to 112) is in the tokens with tests, and the lint guard rejects a literal font size or family (seen to fail) | yes | **Ramp:** `apps/mobile/src/theme/tokens.ts` `typeScale` (24 steps); `typography.test.ts › has the display, headline, title, body, label and figure sizes from docs/22 §4` asserts `[56, 44, 36]` and `[112, 72, 48, 32, 22, 16]`. **Guard:** `apps/mobile/eslint.config.js` typography entry; `src/theme/__tests__/typography-guard.test.ts` lints 15 planted forms (17 tests) against the real config in `src/ui`, `src/features` and `src/app` (plain, `StyleSheet.create`, inline JSX, template, quoted key, conditional, nested conditional, `\|\|` fallback, negative, `as`/`satisfies`, `fontWeight`, `letterSpacing`) and accepts theme tokens. **Seen to fail:** M1/M1b, M16, M17 below (on the final six-alternative selector, removing `fontFamily` fails 5 named tests and removing `fontSize` fails 7; the original one-line selector fails all 6 bypass fixtures). Run: `pnpm --filter @fitlog/mobile exec jest --runInBand src/theme` → `Test Suites: 7 passed, 7 total` / `Tests: 176 passed, 176 total` (3 Dec 2026, before the main merge; the full suite on the final code is in Gates) |
-| Each bundled font's licence file is in the repo and listed in the in-app licences data | yes | `apps/mobile/assets/licenses/` (4 notices) and `apps/mobile/src/theme/font-licences.ts` (4 entries). `font-licences.test.ts` checks: every `@expo-google-fonts` package in `pnpm-lock.yaml` is registered at its locked version; each notice is byte-identical to the `LICENSE_FONT` its package ships; the root layout loads exactly the registered text fonts. **Release artifact:** the final `98e17df` release APK's 7 `.ttf` resources (as the `ef6347c` one's) hash-match exactly the 7 files of the 4 registered packages (`docs/evidence/DS-2/README.md` §3). `expo export` lists the same 7 |
-| English and Devanagari samples render at 100% and 200% text on an Android release build without clipping (`docs/evidence/DS-2/`) | yes | `docs/evidence/DS-2/android-text-scaling.md`: release variant (Hermes, minified, debug-signed for local evidence), API 34 emulator `fitlog-test`, dark and light, `font_scale` 1.0 and 2.0, all 24 steps via the QA-only `TypeSpecimen`. Edge-ink probe (`probes/edge-ink.py`): 42 samples × 2 edges per run, **0 inked edges** in all four runs of `ef6347c` and again in all four runs of the merged final app code `98e17df` (APK SHA-256 `a74b188f…860938`, reinstalled over DS-1's app); app code changed after that build only by Prettier formatting and by inlining the specimen's two capture labels again (same strings), so no rebuild; the first build had 8 inked edges at 200% (positive control). Captures in `docs/evidence/DS-2/captures/`, before/after comparison `compare-titleLarge-200pct-before-after.png` |
+| Each bundled font's licence file is in the repo and listed in the in-app licences data | yes | `apps/mobile/assets/licenses/` (4 notices) and `apps/mobile/src/theme/font-licences.ts` (4 entries). `font-licences.test.ts` checks: every `@expo-google-fonts` package in `pnpm-lock.yaml` is registered at its locked version; each notice is byte-identical to the `LICENSE_FONT` its package ships; the root layout loads exactly the registered text fonts. **Release artifact:** the attempt 3 release APK's (`f1d7357`) 7 `.ttf` resources (as the `ef6347c` and `98e17df` ones') hash-match exactly the 7 files of the 4 registered packages (`docs/evidence/DS-2/README.md` §3). `expo export` lists the same 7 |
+| English and Devanagari samples render at 100% and 200% text on an Android release build without clipping (`docs/evidence/DS-2/`) | yes | `docs/evidence/DS-2/android-text-scaling.md` (attempt 3): release APK of app code **`f1d7357`** (Hermes, minified, debug-signed for local evidence; SHA-256 `1bf45fbe…c01d85`; bundle checked to hold the specimen), installed over DS-1's app on the API 34 emulator `fitlog-test`, dark and light, `font_scale` 1.0 and 2.0, all 24 steps in English and Hindi plus a one-word identity sample per step and script. **Edges** (`probes/edge-ink.py`): 84 samples × 2 edges × 4 runs, **672/672 clean**. **Faces** (`probes/font-identity.py`, HarfBuzz-shaped ink width of the bundled `.ttf` vs the measured ink, ±max(4 px, 2.5%)): **116/116 Latin and figure samples** at the bundled face's width (all identity samples checked in every run; largest deviation +2.3%); Hindi 86/86 width-consistent (the system Devanagari face is also Noto, so Hindi is not identity-proven by width). Negative control: the attempt 2 `98e17df` captures fail the probe (Latin bold 7% narrower, figures 11% wider). Later commits change only the Metro cache key, tests and docs, not rendering. Captures `docs/evidence/DS-2/captures/a3-*` |
 
 ## Acceptance evidence
 
@@ -29,9 +40,9 @@ Attempt 1's work (branch `codex/checkpoint-2026-11-02-ds2-type`, commit `03bbb4b
 | Gate | Command | Result |
 |------|---------|--------|
 | Frozen install | `pnpm install --frozen-lockfile` | done after merging main, no lockfile change |
-| Root check | `pnpm check` (with QA-9's coverage ratchet, touched-file Prettier, lint-scope and type-suppression guards) | on `42843c2` (main `e25dbd0` merged, DS-1 included), 3 Dec: exit 0. `Coverage ratchet verified. Mobile … statements 36.19, branches 31.17, functions 27.44, lines 49.96` (thresholds unchanged, met); `Formatting verified: the 29 touched JavaScript and TypeScript files match Prettier 3.6.2 … Base: main@e25dbd0344c5`; `apps/mobile/eslint.config.js is as reviewed`; `Design rules verified: raw visual values fail; fitlog-colors/no-literal-color is wired; semantic tokens pass`; mobile `Test Suites: 39 passed, 39 total` / `Tests: 1075 passed, 1075 total`; quality, domain and plan suites `# fail 0`; `plan.json and board.html match GOALS.md` |
-| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | on `42843c2`: `iOS Bundled … (1551 modules)`, `Android Bundled … (1709 modules)`, 7 font assets (the 7 `.ttf` of the 4 registered packages), `Exported: .expo/export-native`; no exported file contains `EXPO_PUBLIC_TYPE_SPECIMEN` |
-| Android release build | `expo prebuild --platform android --no-install --clean` (temporary package id), then `EXPO_PUBLIC_TYPE_SPECIMEN=1 NODE_ENV=production ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` (JDK 17), shared lock held | `ef6347c`: APK `5be158fd…41cd90`; **`98e17df`: gradle exit 0, APK `a74b188f…860938`**, `adb install -r` Success; captures 336/336 clean |
+| Root check | `pnpm check` (QA-9 coverage ratchet, touched-file Prettier, lint-scope, type-suppression) | on `999599d`, 3 Dec: exit 0. `Coverage ratchet verified. Mobile … statements 36.19, branches 31.17, functions 27.44, lines 49.96` (unchanged, met); `Formatting verified: the 30 touched JavaScript and TypeScript files match Prettier 3.6.2 … Base: main@e25dbd0344c5`; ESLint config as reviewed; `Design rules verified: … fitlog-colors/no-literal-color is wired …`; mobile `Test Suites: 39 passed, 39 total` / `Tests: 1078 passed, 1078 total`; other suites `# fail 0`; `plan.json and board.html match GOALS.md` |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --clear --platform ios --platform android --output-dir .expo/export-native` | on `999599d`: `iOS Bundled … (1580 modules)`, `Android Bundled … (1708 modules)`, 7 `.ttf` assets, `Exported: .expo/export-native`. **Specimen absent** (`LC_ALL=C /usr/bin/grep -a -c` on each `.hbc`): `TypeSpecimen` 0, `specimen-en-` 0, `specimen-id-` 0, `SpecimenRow` 0, in iOS and Android. Positive control: `EXPO_PUBLIC_TYPE_SPECIMEN=1 … export --clear` → `specimen-id-` 2 in the Android `.hbc`. Cache: flag export (cleared) 2 → normal export, warm cache 0 → flag export, warm cache 2. (Attempt 2's "no file contains EXPO_PUBLIC_TYPE_SPECIMEN" could not fail: the name is inlined away, and the grep used then misread binary files.) |
+| Android release build | `expo prebuild --platform android --no-install --clean` (app.config.ts now has `com.fitlog.app` and a splash image; local `extraPackagerArgs = ["--reset-cache"]`), then `EXPO_PUBLIC_TYPE_SPECIMEN=1 NODE_ENV=production ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` (JDK 17), shared lock held with a trap | `f1d7357`: gradle exit 0, APK 51,023,637 bytes `1bf45fbe…c01d85`, `adb install -r` Success; captures above |
 | Backend | `pnpm backend:test` | not required: no `supabase/`, `packages/domain/`, `scripts/backend/` or `src/data/` change |
 
 ## Inherited and used
@@ -69,6 +80,11 @@ Each: back up, break, run the named test, restore; `git status` clean afterwards
 | M25 | scan: recursion guard (`seen`) removed | same test (1 failed) |
 | M26 | baseline: an unapproved DS-2 entry added to the JSON | `› has no user-facing literal beyond the shrink-only baseline`, `› baselines only other lanes’ screens…`, `› holds only entries from the pinned original 13…` (3 failed) |
 | M27 | scan: calls not followed in option/spread/display-call positions | `› follows calls into the option objects, spread props and display-call arguments they return (DS-2)` (seen red before the fix) |
+| M28 | `styleFor`: `fontWeight` re-added on Android and web | `typography.test.ts › never pairs a weight-named family with a fontWeight on android…`, `… on web…`, `› keeps the original variant names…`, `› sets Hindi words in Noto Sans Devanagari…` (4 failed of 22) |
+| M29 | `styleFor`: `fontWeight` dropped on iOS | `› names on iOS only weights that have a bundled file, each with its own weight` (1 failed) |
+| M30 | `metro.config.js`: flag removed from `cacheVersion` | `root-layout-gate.test.tsx › keys the Metro transform cache on the specimen flag…` (1 failed of 6) |
+| M31 | root layout: static import of the specimen / flag via a function (attempt 2 form) | `› reaches the specimen only through an inline flag comparison…` (red before the fix) |
+| M32 | font-identity probe on the attempt 2 captures (fallback bold) | exit 1: `dark-scale1.0` 6 Latin/figure samples off; on a missing prefix: exit 1, `nothing was checked` |
 | M22 | `useTextStyle` subscribes to the app language (`useLocale`), the change tried and reverted after the main merge | `app-text.test.tsx › changes script with its text: on a language change the style follows when the screen re-renders the text, not before` (1 failed of 11) |
 | M20 | root layout: specimen shown before fonts load (`ready &&` removed) | `root-layout-gate.test.tsx › waits for the bundled fonts before showing the specimen …` |
 | layout gate | `ready && typeSpecimen ?` → `ready ?` | `root-layout-gate.test.tsx › renders the app, not the type specimen, in a normal build` (+1) |
@@ -119,6 +135,17 @@ remains.
 - **Closed** · code review round 3: a `useLocale` subscription in `useTextStyle` made a mounted text
   switch script before its screen re-rendered the text (Hindi briefly in the Latin face), and flooded
   tests with act warnings. Reverted (`98e17df`); M22 pins the lockstep (D8).
+
+- **Medium, fixed** · code review round 5 (attempt 3): Metro cache ignored the flag (high,
+  reproduced, fixed: `metro.config.js`, M30); the identity probe passed with nothing checked and
+  counted Hindi with Latin (fixed: exits 1, reports Hindi apart).
+- **Low/medium** · `root-layout-gate.test.tsx` · the source check covers `_layout.tsx` only; an import
+  of `@/ui/TypeSpecimen` elsewhere would ship it. The bundle grep above is the proof; a lint
+  `no-restricted-imports` would need the reviewed ESLint config pin changed (QA-9); left for DS-4.
+- **Low** · `font-identity.py` · Android draws about 1.5–2.3% wider than HarfBuzz predicts; the 2.5%
+  tolerance has little headroom (false fails possible on longer strings, not false passes).
+- **Low** · no iOS device evidence of the weights; RCTFont resolves the family by name and the
+  weight within it, unchanged from attempt 2.
 
 ## Left undone, and why
 
@@ -178,6 +205,9 @@ remains.
   change on iOS: before this goal `AppText` passed no cap, so the largest accessibility sizes (about
   3.1×) grew without limit; now each variant stops at its cap (2× up to 24 dp), the PRD's 200%.
   This affects every screen's text.
+- **D9 · On Android and the web the family names the weight; `fontWeight` is set on iOS only.**
+  Each static weight is its own registered family; Android's slot lookup and the web's `@font-face`
+  both break when a bold `fontWeight` is added.
 - **D7 · Type specimen is a build-time QA mode.** `EXPO_PUBLIC_TYPE_SPECIMEN=1` makes the root layout
   render `TypeSpecimen` instead of the app; normal builds never show it.
 
@@ -188,6 +218,15 @@ remains.
 
 ## Traps hit
 
+- expo-font registers each static face in Android's NORMAL slot; any `fontWeight` ≥ 700 beside a
+  weight-named family makes React Native look in BOLD and fall back to a system face. Edge probes and
+  hash checks do not see this; only a face check on device does.
+- Metro's transform cache key does not include `EXPO_PUBLIC_` values: switching the flag without
+  `--clear` reuses the other build's transforms (now keyed in `metro.config.js`).
+- The `rtk` grep wrapper misreads binary files (it reported 0 for strings the `.hbc` held); use
+  `/usr/bin/grep -a`.
+- A phone plugged into the host made every adb call fail mid-capture (nothing reached it); the
+  capture script now pins `ANDROID_SERIAL` to the emulator and checks the AVD name.
 - DS-1 (main `e25dbd0`) also edited `apps/mobile/eslint.config.js` and QA-9's pin. The merge keeps
   DS-2's typography rule and DS-1's colour-guard line in both; `lint-scope.test.mjs` now derives every
   line number from the pinned text and has a case that narrowing the typography rule fails (9/9 pass).

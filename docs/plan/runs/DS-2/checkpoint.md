@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Attempt | 2 (orchestrator), 2–3 Dec 2026 |
+| Attempt | 3 (orchestrator), 2–3 Dec 2026 |
 | Branch | `plan/ds-2-type-ramp`, from `main` `5255e35`, with attempt 1's checkpoint commit `03bbb4b` merged in (`cbee7d3`) |
 | State | Done: implementation, device evidence and handoff; awaiting verification |
 
@@ -38,6 +38,9 @@
     No rendered change, so no new APK.
 13. Merged main `e25dbd0` (DS-1): ESLint config and QA-9 pin carry both guards; `pnpm check` exit 0
     (1075 mobile tests); export OK.
+14. Attempt 3 (verifier failed box 3): bold by family only on Android/web (D9); specimen out of
+    normal bundles (inline flag, require in branch, Metro cache keyed on the flag); identity samples
+    and `font-identity.py`; rebuilt `f1d7357`, recaptured: 672/672 edges, 116/116 Latin+figure faces.
 
 ## Next
 

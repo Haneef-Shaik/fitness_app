@@ -21,6 +21,8 @@ export const SPECIMEN_SAMPLES = {
     hi: joinHindi(t('welcomeBody', 'hi'), t('freezeRejected', 'hi'), t('cancel', 'hi')),
   },
   figures: '1,00,000 · 142.5 · 12:45',
+  /** One word per script (and a figure), on one line at every step and scale: the font identity check. */
+  identity: { en: t('cancel', 'en'), hi: t('cancel', 'hi'), figures: '142.5' },
 } as const;
 
 /** Above this size a sample is a heading, so the short one keeps the page scannable at 200%. */
@@ -58,11 +60,27 @@ function SpecimenRow({ variant }: { variant: ScaleName }) {
         {figures ? `${variant} ${latin}` : `${variant} en ${latin} · hi ${hindi}`}
       </AppText>
       {figures ? (
-        <AppText testID={`specimen-figures-${variant}`} variant={variant} lang="en" style={box}>
-          {SPECIMEN_SAMPLES.figures}
-        </AppText>
+        <>
+          <AppText testID={`specimen-figures-${variant}`} variant={variant} lang="en" style={box}>
+            {SPECIMEN_SAMPLES.figures}
+          </AppText>
+          <AppText
+            testID={`specimen-id-figures-${variant}`}
+            variant={variant}
+            lang="en"
+            style={box}
+          >
+            {SPECIMEN_SAMPLES.identity.figures}
+          </AppText>
+        </>
       ) : (
         <>
+          <AppText testID={`specimen-id-en-${variant}`} variant={variant} lang="en" style={box}>
+            {SPECIMEN_SAMPLES.identity.en}
+          </AppText>
+          <AppText testID={`specimen-id-hi-${variant}`} variant={variant} lang="hi" style={box}>
+            {SPECIMEN_SAMPLES.identity.hi}
+          </AppText>
           <AppText testID={`specimen-en-${variant}`} variant={variant} lang="en" style={box}>
             {samples.en}
           </AppText>

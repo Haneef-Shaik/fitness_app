@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet, useWindowDimensions } from 'react-native';
-import { setCurrentLocale } from '@/lib/i18n';
+import { setCurrentLocale, t } from '@/lib/i18n';
 import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
 import { createTheme } from '@/theme/theme';
@@ -83,6 +83,30 @@ describe('TypeSpecimen (box 3 capture screen)', () => {
     const figures = sample(`specimen-figures-${variant}`);
     expect(figures.flat).toMatchObject(theme.typography[variant]);
     expect(figures.flat.fontFamily).toBe(fontFiles.figures['700']);
+  });
+
+  // Font identity (verifier, attempt 2): a one-word sample per step stays on one line even at 200%,
+  // so edge-ink.py can compare its ink width with the width the bundled face gives that word.
+  it('sets a one-word identity sample per step, in its script and face, for the font check', async () => {
+    setCurrentLocale('hi');
+    await renderSpecimen();
+    for (const variant of wordVariants) {
+      const english = screen.getByTestId(`specimen-id-en-${variant}`);
+      const hindi = screen.getByTestId(`specimen-id-hi-${variant}`);
+      expect(english).toHaveTextContent(SPECIMEN_SAMPLES.identity.en);
+      expect(hindi).toHaveTextContent(SPECIMEN_SAMPLES.identity.hi);
+      expect(StyleSheet.flatten(english.props.style)).toMatchObject(theme.typography[variant]);
+      expect(StyleSheet.flatten(hindi.props.style)).toMatchObject(
+        theme.devanagariTypography[variant],
+      );
+    }
+    for (const variant of figureVariants) {
+      const figures = screen.getByTestId(`specimen-id-figures-${variant}`);
+      expect(figures).toHaveTextContent(SPECIMEN_SAMPLES.identity.figures);
+      expect(StyleSheet.flatten(figures.props.style)).toMatchObject(theme.typography[variant]);
+    }
+    expect(SPECIMEN_SAMPLES.identity.en).toBe(t('cancel', 'en'));
+    expect(SPECIMEN_SAMPLES.identity.hi).toBe(t('cancel', 'hi'));
   });
 
   it('labels each capture with the system text size and the rendered sizes of both scripts', async () => {

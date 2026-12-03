@@ -4,3 +4,4 @@ verify-ac16 failed:
 psql:<stdin>:154: NOTICE:  ac16 fixture text sha256 11bdd2da9972b146a7f8419e0d7f2680ce5f1a39482468473f1a8c7682ea34ae
 psql:<stdin>:154: ERROR:  AC16 fixture failed in SQL: mexico-city-lmt-midnight-with-seconds: ["1921-12-31 06:36:36+00","1922-01-01 06:45:00+00"), expected [1921-12-31T06:36:36Z,1922-01-01T06:36:36Z) of 1440 minutes
 CONTEXT:  PL/pgSQL function inline_code_block line 131 at RAISE
+# Note: this run used the fixture with the new vector and the check file before its earliest_local_instant privilege line (added in the same commit, bbf45ef). With bbf45ef's committed check, a run before the migration fails earlier, at the ::regprocedure cast: function "private.earliest_local_instant(date,text,date)" does not exist.

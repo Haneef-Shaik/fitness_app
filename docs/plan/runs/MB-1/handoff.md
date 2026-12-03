@@ -24,7 +24,7 @@ Paths in evidence files have the worktree replaced by `<repo>` and the session s
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| pnpm check (attempt 4, after merging main 28e4630; with QA-9's coverage-ratchet, touched-format, lint-scope and type-suppression guards) | `pnpm check` | exit 0 — `Formatting verified: the 24 touched JavaScript and TypeScript files match Prettier 3.6.2 … Base: main@28e463028e3e`; coverage ratchet verified; domain `ℹ pass 54 ℹ fail 0`; mobile `Tests: 274 passed, 274 total`; scripts `# pass 99`; plan `# pass 22`, `# pass 75`, all fail 0 |
+| pnpm check (attempt 4, after merging main 28e4630; with QA-9's coverage-ratchet, touched-format, lint-scope and type-suppression guards) | `pnpm check` | exit 0 — `Formatting verified: the 25 touched JavaScript and TypeScript files match Prettier 3.6.2 … Base: main@28e463028e3e`; coverage ratchet verified; domain `ℹ pass 54 ℹ fail 0`; mobile `Tests: 274 passed, 274 total`; scripts `# pass 99`; plan `# pass 22`, `# pass 75`, all fail 0 |
 | pnpm backend:test (55321, after `supabase migration up --local` applied 20261205090000) | `pnpm backend:test` | exit 0 — every existing suite passed; `Local identity integration passed, 37 checks`; `auth email passed, 10 checks`; `onboarding passed, 29 checks`; `AC16 SQL check passed … 14 day ranges, 1 skipped dates …`; `identity guards: 47 checks passed in SQL` — [backend-test-55321.txt](../../../evidence/MB-1/backend-test-55321.txt), [apply-55321.txt](../../../evidence/MB-1/apply-55321.txt) |
 | Fresh replay (all MB-1 suites incl. providers), every migration including 20261205090000 | `pnpm backend:test:replay` | exit 0 — `MB-1 replay: all 6 suites passed on a fresh fitlog_mb1_replay (http://127.0.0.1:56421); the replay was stopped` — [replay-verify.txt](../../../evidence/MB-1/replay-verify.txt) |
 | TS-vs-SQL local-day sweep (55321, after 20261205090000) | see [local-day-sweep.txt](../../../evidence/MB-1/local-day-sweep.txt) | 0 mismatches other than tz-database skew |
@@ -85,6 +85,9 @@ Open (none above medium):
   20261204090000); nothing calls it per row yet, but a future RPC over a range of days should check the zone once.
 - LOW (attempt-4 reviews) · on a backwards-step day (Moncton 2000-10-29) the hour 03:00-04:00Z has stored local date
   10-28 but lies inside the 10-29 range; reports must group by the stored local date, not by range.
+- LOW (attempt-4 reviews) · `private.earliest_local_instant` does not check its own arguments (called directly it accepts
+  POSIX zone strings); execute is revoked from public/anon/authenticated and its comment says callers go through
+  `local_day_bounds`, which checks the range and `pg_timezone_names` first.
 - LOW (attempt-4 reviews) · the fixture's integer `minutes` cannot express a day whose length has seconds (Mexico_City
   1922-01-01), so those days are covered by the sweep, not by a vector.
 - MEDIUM · consent erasure gate · the append-only trigger lets any deletion of the profile (dashboard delete, service-role

@@ -869,5 +869,65 @@
     "by": "session:integrator",
     "at": "2026-12-03T02:52:16.348Z",
     "id": "a-1796266336348-2531ly"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-2",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S3",
+    "ref": "plan/ds-2-type-ramp",
+    "note": "attempt 2 implemented; independent verification running",
+    "by": "session:S3",
+    "at": "2026-12-03T03:00:46.858Z",
+    "id": "a-1796266846858-rirkzu"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-2",
+    "from": "in review",
+    "to": "claimed",
+    "who": "S3",
+    "ref": "plan/ds-2-type-ramp",
+    "note": "attempt 3: verifier fail on box 3 (Android weight-700 styles fall back to system font; specimen ships as dead code)",
+    "by": "session:S3",
+    "at": "2026-12-03T03:08:14.679Z",
+    "id": "a-1796267294679-bs9xs5"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-1",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S8",
+    "ref": "plan/mb-1-identity",
+    "note": "attempt 4 implemented; re-verification running",
+    "by": "session:S8",
+    "at": "2026-12-03T03:35:49.645Z",
+    "id": "a-1796268949645-esucwe"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-2",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S3",
+    "ref": "plan/ds-2-type-ramp",
+    "note": "attempt 3 implemented; re-verification running",
+    "by": "session:S3",
+    "at": "2026-12-03T03:44:52.125Z",
+    "id": "a-1796269492125-zdws6a"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-2",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "f3d1665",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-03T03:49:54.824Z",
+    "id": "a-1796269794824-kd5izd"
   }
 ]

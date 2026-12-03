@@ -6,7 +6,7 @@ import { createPreferenceStore } from '@/theme/preference-store';
 import { createTheme } from '@/theme/theme';
 import { momentum } from '@/theme/themes/momentum';
 import { fontFiles, typeScale } from '@/theme/tokens';
-import { SPECIMEN_SAMPLES, TypeSpecimen, isTypeSpecimenBuild } from '../TypeSpecimen';
+import { SPECIMEN_SAMPLES, TypeSpecimen } from '../TypeSpecimen';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
@@ -105,15 +105,5 @@ describe('TypeSpecimen (box 3 capture screen)', () => {
     expect(english).toMatch(/[A-Z]/);
     // below-base ृ, stacked द्द, chandrabindu ँ, reph/र्, above-base े and ी
     for (const mark of ['ृ', 'द्द', 'ँ', 'र्', 'े', 'ी']) expect(hindi).toContain(mark);
-  });
-});
-
-describe('isTypeSpecimenBuild', () => {
-  it('is off unless the build sets EXPO_PUBLIC_TYPE_SPECIMEN to exactly 1', () => {
-    expect(isTypeSpecimenBuild(undefined)).toBe(false);
-    expect(isTypeSpecimenBuild('')).toBe(false);
-    expect(isTypeSpecimenBuild('true')).toBe(false);
-    expect(isTypeSpecimenBuild('0')).toBe(false);
-    expect(isTypeSpecimenBuild('1')).toBe(true);
   });
 });

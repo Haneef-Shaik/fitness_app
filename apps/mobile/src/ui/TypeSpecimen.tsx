@@ -5,16 +5,6 @@ import { typeScale } from '@/theme/tokens';
 import { AppText } from './AppText';
 import { Screen } from './Screen';
 
-/**
- * A QA-only type specimen: every ramp step in English and Hindi, each line box tinted so clipping
- * shows. It exists for the DS-2 text-scaling captures on a release build, which cannot reach the
- * `__DEV__` gallery. It renders only in a build made with `EXPO_PUBLIC_TYPE_SPECIMEN=1`; production
- * builds leave that unset, so the root layout never shows it.
- */
-export function isTypeSpecimenBuild(flag: string | undefined): boolean {
-  return flag === '1';
-}
-
 const joinHindi = (...parts: string[]) => parts.join(' ');
 
 /**
@@ -85,6 +75,13 @@ function SpecimenRow({ variant }: { variant: ScaleName }) {
   );
 }
 
+/**
+ * A QA-only type specimen: every ramp step in English and Hindi, each line box tinted so clipping
+ * shows. It exists for the DS-2 text-scaling captures on a release build, which cannot reach the
+ * `__DEV__` gallery. It renders only in a build made with `EXPO_PUBLIC_TYPE_SPECIMEN=1`; production
+ * builds leave that unset, and the root layout requires this module only inside its inline flag
+ * test, so the bundler drops it from them.
+ */
 export function TypeSpecimen() {
   const { fontScale } = useTheme();
   return (

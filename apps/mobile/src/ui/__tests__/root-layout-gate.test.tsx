@@ -65,6 +65,22 @@ describe('root layout specimen gate', () => {
     jest.mocked(useFonts).mockReturnValue([true, null]);
   });
 
+  // Verifier finding (attempt 2): behind a function call the flag could not be folded, so both
+  // production bundles kept the specimen. The test must be the literal comparison, and the module
+  // must be required only inside it, so Metro's constant folding drops it from normal builds.
+  // Proof on the bundle: the export grep in docs/plan/runs/DS-2/handoff.md.
+  it('reaches the specimen only through an inline flag comparison the bundler can fold away', () => {
+    const fs = jest.requireActual<{ readFileSync(path: string, encoding: 'utf8'): string }>('fs');
+    const path = jest.requireActual<{ join(...parts: string[]): string }>('path');
+    const source = fs.readFileSync(path.join(__dirname, '../../app/_layout.tsx'), 'utf8');
+    // A type-only import is erased; any other import would put the module in every bundle.
+    expect(source).not.toMatch(/^import (?!type )[^;]*['"]@\/ui\/TypeSpecimen['"]/m);
+    expect(source.split("require('@/ui/TypeSpecimen')")).toHaveLength(2);
+    expect(source).toMatch(
+      /process\.env\.EXPO_PUBLIC_TYPE_SPECIMEN === '1'\s*\?\s*\(\(\) => \{[^;]*?require\('@\/ui\/TypeSpecimen'\)/,
+    );
+  });
+
   it('renders only the type specimen in a specimen build', async () => {
     const Layout = layoutBuiltWith('1');
     render(<Layout />);

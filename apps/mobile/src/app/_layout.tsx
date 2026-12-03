@@ -9,7 +9,7 @@ import { t } from '@/lib/i18n';
 import { LanguageProvider } from '@/lib/i18n/LanguageProvider';
 import { ThemeProvider, useTheme } from '@/theme';
 import { MemberProvider } from '@/data/MemberProvider';
-import { TypeSpecimen, isTypeSpecimenBuild } from '@/ui/TypeSpecimen';
+import type * as TypeSpecimenModule from '@/ui/TypeSpecimen';
 import { useFonts } from 'expo-font';
 import { GoogleSansFlex_400Regular } from '@expo-google-fonts/google-sans-flex/400Regular';
 import { GoogleSansFlex_600SemiBold } from '@expo-google-fonts/google-sans-flex/600SemiBold';
@@ -22,9 +22,17 @@ void SplashScreen.preventAutoHideAsync();
 
 function AppLayout() {
   const { theme, hydrated } = useTheme();
-  // Build-time only (the bundler inlines the value): a QA build for the DS-2 type captures shows the
-  // specimen instead of the app. Production builds leave the flag unset.
-  const typeSpecimen = isTypeSpecimenBuild(process.env.EXPO_PUBLIC_TYPE_SPECIMEN);
+  // Build-time QA mode (DS-2, D7): a build with EXPO_PUBLIC_TYPE_SPECIMEN=1 shows the type specimen
+  // instead of the app. The bundler inlines the flag and folds this literal comparison, so in a
+  // normal build the branch, and the require inside it, is dropped: the specimen never ships.
+  const typeSpecimen =
+    process.env.EXPO_PUBLIC_TYPE_SPECIMEN === '1'
+      ? (() => {
+          // eslint-disable-next-line @typescript-eslint/no-require-imports -- required only inside the inline flag test, so normal builds drop the specimen module
+          const { TypeSpecimen } = require('@/ui/TypeSpecimen') as typeof TypeSpecimenModule;
+          return <TypeSpecimen />;
+        })()
+      : null;
   const [fontsLoaded, fontError] = useFonts({
     GoogleSansFlex_400Regular,
     GoogleSansFlex_600SemiBold,
@@ -53,7 +61,7 @@ function AppLayout() {
     <View style={{ flex: 1, backgroundColor: theme.colors.surface }}>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       {ready && typeSpecimen ? (
-        <TypeSpecimen />
+        typeSpecimen
       ) : ready ? (
         <LanguageProvider fallback={loading}>
           {/* Around MemberProvider, so the device copy subscribes before the profile applies its language (D-G14-5). */}

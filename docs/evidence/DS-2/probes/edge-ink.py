@@ -11,8 +11,9 @@ import sys
 
 from PIL import Image
 
-# Specimen samples carry testIDs `specimen-<en|hi|figures>-<variant>` (src/ui/TypeSpecimen.tsx).
-NODE = re.compile(r'resource-id="specimen-(en|hi|figures)-(\w+)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
+# Specimen samples carry testIDs `specimen-<en|hi|figures>-<variant>`, and the one-word identity
+# samples (attempt 3) `specimen-id-<en|hi|figures>-<variant>` (src/ui/TypeSpecimen.tsx).
+NODE = re.compile(r'resource-id="specimen-((?:id-)?(?:en|hi|figures))-(\w+)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
 TOP_LIMIT, BOTTOM_LIMIT = 140, 2260  # below the status bar, above the gesture bar, in px
 EDGE_ROWS = 2
 

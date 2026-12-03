@@ -67,8 +67,16 @@ To re-print the metric columns: `node docs/evidence/DS-2/probes/font-facts.mjs "
 
 What the tests derive from these numbers:
 
-- **Weights are real.** Each file's `usWeightClass` equals its token weight, and every style names
-  the weight of the file it uses. Android therefore never synthesises bold.
+- **Weights are real.** Each file's `usWeightClass` equals its token weight, so no weight is
+  synthesised from a lighter file.
+- **Correction (attempt 3).** Attempt 2 said here that naming the file's weight in `fontWeight`
+  meant Android never substitutes bold. That was wrong on the device: expo-font registers each face
+  in Android's NORMAL typeface slot only, and React Native maps `fontWeight` 700 and above to the
+  BOLD slot, so every weight-700 style fell back to a system face (Roboto Bold for words and
+  figures; the system Devanagari face for Hindi). Since attempt 3 the family alone names the weight
+  on Android and the web (no `fontWeight`; `typography.test.ts › never pairs a weight-named family
+  with a fontWeight on android`), and iOS keeps the matching weight. The device check is
+  `probes/font-identity.py` (`android-text-scaling.md`).
 - **React Native's Android line box.** `CustomLineHeightSpan` (RN 0.86) splits
   `lineHeight − (ascent + descent)` in half above and below, so a short line box trims both ends.
   For every Latin, figure and Hindi style, the box keeps the sample's tallest and deepest glyphs inside it.
@@ -99,8 +107,9 @@ these font assets (re-run on `98e17df`, after the main merge: same 7):
 **Release APK (attempt 2).** The APK's 7 `.ttf` resources (obfuscated names under `res/`) were
 hashed with `unzip -p … | shasum -a 256` and matched against `node_modules/@expo-google-fonts`: they
 are exactly the 7 files above, from the 4 registered packages, and nothing else. Checked on the
-`ef6347c` APK and again on the final `98e17df` APK (main merged; SHA-256 `a74b188f…860938`): 7 of 7
-hashes match, none extra.
+`ef6347c` and `98e17df` APKs, and on the attempt 3 APK of `f1d7357` (SHA-256 `1bf45fbe…c01d85`):
+7 of 7 hashes match, none extra. Bundled is not the same as drawn: attempt 2's bold styles fell back to
+system faces on the device (§2, correction); `android-text-scaling.md` checks the drawn faces.
 
 Material Symbols was not in the earlier inventory. `expo-router`'s Android native-tabs icon converter
 imports `expo-symbols`, which bundles it. Its Apache-2.0 licence is now in the repo, and it is in the

@@ -3,6 +3,9 @@
 # usage: FITLOG_ANDROID_LOCK=<dir> zsh capture-specimen.sh <out dir>   (APK already installed)
 set -u
 OUT=$1
+# Only ever the shared emulator: a phone plugged into the host must never be driven by this script.
+export ANDROID_SERIAL=${FITLOG_EMULATOR_SERIAL:-emulator-5554}
+[[ $(adb emu avd name 2>/dev/null | head -1 | tr -d '\r') == fitlog-test ]] || { echo "$ANDROID_SERIAL is not the fitlog-test emulator"; exit 2; }
 PKG=${FITLOG_APP_ID:-com.fitlog.app}  # app.config.ts android.package
 # Shared-emulator lock directory; set FITLOG_ANDROID_LOCK to the path your other sessions use.
 LOCK=${FITLOG_ANDROID_LOCK:?set FITLOG_ANDROID_LOCK}

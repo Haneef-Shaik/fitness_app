@@ -13,7 +13,9 @@
  *   - literals passed to display calls (Alert.alert, setError, setMessage, navigation.setOptions, ...),
  *     including the user-facing keys of objects, and arrays of objects, in their arguments:
  *     Alert.alert(t('a'), t('b'), [{ text: 'Delete' }]) and setOptions({ title: 'Home' });
- *   - any of these held in a const in the same file and reached through its name, aliases included.
+ *   - any of these held in a const in the same file and reached through its name, aliases included;
+ *   - any of these returned by a function in the same file and shown through a call to it
+ *     ({labelFor(x)}), added for DS-2 (3 Dec 2026).
  * Arguments to t() and other calls are never followed, so translation keys pass. Conditions are never
  * followed, and an object is read only at user-facing keys, so technical fields pass.
  *
@@ -109,6 +111,8 @@ function importBindings(clause) {
 function statementBindings(statement) {
   if (ts.isVariableStatement(statement)) return variableBindings(statement.declarationList);
   if (ts.isImportDeclaration(statement)) return importBindings(statement.importClause);
+  // A named function declaration resolves to itself, so a call to it can be followed into what it returns.
+  if (ts.isFunctionDeclaration(statement) && statement.name && statement.body) return [[statement.name.text, statement]];
   const named = ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement) || ts.isEnumDeclaration(statement)
     || ts.isModuleDeclaration(statement) || ts.isImportEqualsDeclaration(statement);
   return named && statement.name && ts.isIdentifier(statement.name) ? opaque([statement.name.text]) : [];
@@ -146,7 +150,10 @@ function scopeBindings(node) {
   return [];
 }
 
-/** For one file: the const declaration an identifier refers to, or undefined when anything else binds it. */
+/**
+ * For one file: the const declaration or function declaration an identifier refers to, or undefined
+ * when anything else binds it.
+ */
 function constantResolver() {
   const cache = new Map();
   const bindingsOf = (scope) => {
@@ -165,6 +172,19 @@ function constantResolver() {
     }
     return undefined;
   };
+}
+
+/** The expressions a function returns: its expression body, or each `return value` outside nested functions and classes. */
+function returnedValues(fn) {
+  if (!ts.isBlock(fn.body)) return [fn.body];
+  const found = [];
+  const walk = (node) => {
+    if (ts.isFunctionLike(node) || ts.isClassLike(node)) return;
+    if (ts.isReturnStatement(node) && node.expression) found.push(node.expression);
+    ts.forEachChild(node, walk);
+  };
+  ts.forEachChild(fn.body, walk);
+  return found;
 }
 
 function scanSource(file, sourceText) {
@@ -187,9 +207,24 @@ function scanSource(file, sourceText) {
   /** Follows a name to the initializer of its same-file const, once per display site. */
   const follow = (identifier, trail, next) => {
     const declaration = constantFor(identifier);
-    if (!declaration || trail.seen.has(declaration)) return;
+    if (!declaration || !ts.isVariableDeclaration(declaration) || trail.seen.has(declaration)) return;
     trail.seen.add(declaration);
     next(declaration.initializer, { at: trail.at || identifier, seen: trail.seen });
+  };
+
+  /**
+   * A call to a same-file function (a function declaration, or a const holding an arrow or function
+   * expression) shows what the function returns: follows every return value, once per display site,
+   * so recursion ends. Imported functions, methods and t() are not followed, nor are any arguments.
+   */
+  const followCall = (call, next) => {
+    const callee = unwrap(call.expression);
+    const declaration = callee && ts.isIdentifier(callee) ? constantFor(callee) : undefined;
+    if (!declaration || next.seen.has(declaration)) return;
+    const fn = ts.isVariableDeclaration(declaration) ? unwrap(declaration.initializer) : declaration;
+    if (!fn || !(ts.isFunctionDeclaration(fn) || ts.isArrowFunction(fn) || ts.isFunctionExpression(fn)) || !fn.body) return;
+    next.seen.add(declaration);
+    returnedValues(fn).forEach((value) => next.with(value, { at: next.at || call, seen: next.seen }));
   };
 
   /** Follows only the parts of an expression whose value is shown. */
@@ -198,6 +233,10 @@ function scanSource(file, sourceText) {
     if (!node) return;
     if (ts.isIdentifier(node)) {
       follow(node, trail, (value, next) => rendered(value, kind, next));
+      return;
+    }
+    if (ts.isCallExpression(node)) {
+      followCall(node, { ...trail, with: (value, next) => rendered(value, kind, next) });
       return;
     }
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {

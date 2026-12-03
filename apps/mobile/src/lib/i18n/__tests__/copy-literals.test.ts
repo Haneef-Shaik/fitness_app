@@ -59,12 +59,23 @@ const ORIGINAL_BASELINE: readonly BaselineEntry[] = [
 ];
 
 /**
+ * Entries added after the original, each with its approval, pinned like the original.
+ * DS-2 (3 Dec 2026, coordinator approval under AUTH-01): the two capture labels of the dev-only type
+ * specimen (src/ui/TypeSpecimen.tsx) behind EXPO_PUBLIC_TYPE_SPECIMEN, not shipped. They show variant
+ * names and measured sizes for QA captures, not product copy.
+ */
+const APPROVED_ADDITIONS: readonly BaselineEntry[] = [
+  { file: 'src/ui/TypeSpecimen.tsx', kind: 'jsx-expression', text: '{} en {} · hi {}', owner: 'DS-2' },
+  { file: 'src/ui/TypeSpecimen.tsx', kind: 'jsx-expression', text: 'fontScale {}', owner: 'DS-2' },
+];
+
+/**
  * Owners and screens are pinned here too. G14.app may never baseline its own literals, and no entry
  * may sit in a screen G14.app migrated to the catalog (paths ending in / are whole directories).
  */
 const BASELINE_POLICY: BaselinePolicy = {
-  original: ORIGINAL_BASELINE,
-  owners: ['SC-1', 'SC-4', 'SC-6', 'G17.app'],
+  original: [...ORIGINAL_BASELINE, ...APPROVED_ADDITIONS],
+  owners: ['SC-1', 'SC-4', 'SC-6', 'G17.app', 'DS-2'],
   forbiddenOwners: ['G14.app'],
   migratedPaths: [
     'src/lib/i18n/', 'src/features/today/', 'src/features/progress/',
@@ -121,6 +132,33 @@ describe('user-facing literal rules', () => {
     ].join('\n'));
     expect(kindsAndTexts(found)).toEqual([['prop:label', 'Save'], ['prop:placeholder', 'YYYY-MM-DD'], ['prop:title', '{} (kg)']]);
     expect(found.map((finding) => finding.line)).toEqual([2, 3, 4]);
+  });
+
+  it('follows calls to same-file functions into the literals they return (DS-2)', () => {
+    const found = scan.scanSource('src/features/x/X.tsx', [
+      `function labelFor(v: string) { if (v) return ${template(slot('v'), ' en')}; return 'Nothing'; }`,
+      `const scaleLabel = (n: number) => ${template('fontScale ', slot('n'))};`,
+      "const keyed = (k: string) => t(k);",
+      "function nested() { const inner = function () { return 'Inner'; }; return t('ok'); }",
+      "function loop(n: number): string { return n ? loop(n - 1) : 'Bottom'; }",
+      'export const X = () => <>',
+      '<AppText>{labelFor(a)}</AppText>',
+      '<AppText>{scaleLabel(2)}</AppText>',
+      "<AppText>{keyed('save')}</AppText>",
+      '<AppText>{nested()}</AppText>',
+      '<AppText>{loop(3)}</AppText>',
+      '<AppButton label={labelFor(b)} />',
+      "<AppText>{imported('x')}{obj.method()}</AppText>",
+      '</>;',
+    ].join('\n'));
+    expect(kindsAndTexts(found)).toEqual([
+      ['jsx-expression', '{} en'], ['jsx-expression', 'Nothing'],
+      ['jsx-expression', 'fontScale {}'],
+      ['jsx-expression', 'Bottom'],
+      ['prop:label', '{} en'], ['prop:label', 'Nothing'],
+    ]);
+    // Reported where the call is shown, like a const reached through its name.
+    expect(found.map((finding) => finding.line)).toEqual([7, 7, 8, 11, 12, 12]);
   });
 
   it('follows rendered branches but not translation keys or conditions', () => {
@@ -267,9 +305,11 @@ describe('the app source tree', () => {
 
   it('baselines only other lanes’ screens, each with an owning goal', () => {
     const baseline = scan.readBaseline();
-    expect(baseline.length).toBeLessThanOrEqual(13);
+    expect(baseline.length).toBeLessThanOrEqual(13 + APPROVED_ADDITIONS.length);
     for (const entry of baseline) {
-      expect(entry.owner).toMatch(/^(SC-1|SC-4|SC-6|G\d+\.app)$/);
+      expect(entry.owner).toMatch(/^(SC-1|SC-4|SC-6|G\d+\.app|DS-2)$/);
+      // DS-2's only entries are the dev-only type specimen's capture labels.
+      if (entry.owner === 'DS-2') expect(entry.file).toBe('src/ui/TypeSpecimen.tsx');
       expect(entry.file).not.toMatch(/^src\/(features\/(today|progress)|lib\/i18n)\//);
     }
   });
@@ -365,6 +405,14 @@ describe('the shrink-only baseline', () => {
   it('holds only entries from the pinned original 13, for known owners, outside migrated screens', () => {
     expect(ORIGINAL_BASELINE).toHaveLength(13);
     expect(scan.baselineProblems(scan.readBaseline(), BASELINE_POLICY)).toEqual([]);
+  });
+
+  it('accepts only the pinned approved additions, not other entries in the same file or owner', () => {
+    expect(problemsFor([...ORIGINAL_BASELINE, ...APPROVED_ADDITIONS])).toEqual([]);
+    const other = { file: 'src/ui/TypeSpecimen.tsx', kind: 'jsx-text', text: 'Sample', owner: 'DS-2' };
+    expect(problemsFor([...ORIGINAL_BASELINE, ...APPROVED_ADDITIONS, other]))
+      .toEqual([expect.stringMatching(/TypeSpecimen\.tsx jsx-text "Sample".*not in the original baseline/)]);
+    expect(problemsFor([...APPROVED_ADDITIONS, ...APPROVED_ADDITIONS])).toHaveLength(APPROVED_ADDITIONS.length);
   });
 
   it('accepts the original and any shrink of it', () => {

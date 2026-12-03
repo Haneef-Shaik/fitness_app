@@ -1,4 +1,4 @@
-# Handoff — DS-2 · Type ramp and fonts        attempt 2 · `plan/ds-2-type-ramp` · code `6465c0f` (main `28e4630` merged, with QA-9; handoff commit follows)
+# Handoff — DS-2 · Type ramp and fonts        attempt 2 · `plan/ds-2-type-ramp` · code `42843c2` (main `e25dbd0` merged, with QA-9 and DS-1; handoff commit follows)
 
 **Outcome claimed.** Words (Google Sans Flex), figures (Roboto Condensed) and Hindi (Noto Sans
 Devanagari) each have their licensed typeface and the full Momentum ramp in the tokens, behind a
@@ -29,8 +29,8 @@ Attempt 1's work (branch `codex/checkpoint-2026-11-02-ds2-type`, commit `03bbb4b
 | Gate | Command | Result |
 |------|---------|--------|
 | Frozen install | `pnpm install --frozen-lockfile` | done after merging main, no lockfile change |
-| Root check | `pnpm check` (with QA-9's coverage ratchet, touched-file Prettier, lint-scope and type-suppression guards) | on `6465c0f` (main `28e4630` merged), 3 Dec: exit 0. `Coverage ratchet verified. Mobile … statements 36.19, branches 31.17, functions 27.44, lines 49.96` (thresholds unchanged, met); `Formatting verified: the 29 touched JavaScript and TypeScript files match Prettier 3.6.2`; `apps/mobile/eslint.config.js is as reviewed`; `Design rules verified…`; mobile `Test Suites: 28 passed, 28 total` / `Tests: 493 passed, 493 total`; domain, quality and plan suites `# fail 0`; `plan.json and board.html match GOALS.md` |
-| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | on the app code of `6465c0f` (after the Prettier commit `0cf5952`; the later commit changes only the scan script and its test): `iOS Bundled … (1561 modules)`, `Android Bundled … (1708 modules)`, 7 font assets (the 7 `.ttf` of the 4 registered packages), `Exported: .expo/export-native`; no exported file contains `EXPO_PUBLIC_TYPE_SPECIMEN` |
+| Root check | `pnpm check` (with QA-9's coverage ratchet, touched-file Prettier, lint-scope and type-suppression guards) | on `42843c2` (main `e25dbd0` merged, DS-1 included), 3 Dec: exit 0. `Coverage ratchet verified. Mobile … statements 36.19, branches 31.17, functions 27.44, lines 49.96` (thresholds unchanged, met); `Formatting verified: the 29 touched JavaScript and TypeScript files match Prettier 3.6.2 … Base: main@e25dbd0344c5`; `apps/mobile/eslint.config.js is as reviewed`; `Design rules verified: raw visual values fail; fitlog-colors/no-literal-color is wired; semantic tokens pass`; mobile `Test Suites: 39 passed, 39 total` / `Tests: 1075 passed, 1075 total`; quality, domain and plan suites `# fail 0`; `plan.json and board.html match GOALS.md` |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | on `42843c2`: `iOS Bundled … (1551 modules)`, `Android Bundled … (1709 modules)`, 7 font assets (the 7 `.ttf` of the 4 registered packages), `Exported: .expo/export-native`; no exported file contains `EXPO_PUBLIC_TYPE_SPECIMEN` |
 | Android release build | `expo prebuild --platform android --no-install --clean` (temporary package id), then `EXPO_PUBLIC_TYPE_SPECIMEN=1 NODE_ENV=production ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` (JDK 17), shared lock held | `ef6347c`: APK `5be158fd…41cd90`; **`98e17df`: gradle exit 0, APK `a74b188f…860938`**, `adb install -r` Success; captures 336/336 clean |
 | Backend | `pnpm backend:test` | not required: no `supabase/`, `packages/domain/`, `scripts/backend/` or `src/data/` change |
 
@@ -188,6 +188,11 @@ remains.
 
 ## Traps hit
 
+- DS-1 (main `e25dbd0`) also edited `apps/mobile/eslint.config.js` and QA-9's pin. The merge keeps
+  DS-2's typography rule and DS-1's colour-guard line in both; `lint-scope.test.mjs` now derives every
+  line number from the pinned text and has a case that narrowing the typography rule fails (9/9 pass).
+  DS-1 changed colours, not type (no change to `theme.ts`, `typography.ts`, `tokens.ts` or
+  `AppText`), so the `98e17df` device evidence still stands.
 - QA-9 (main `28e4630`) pins `apps/mobile/eslint.config.js` as text in `scripts/quality/lint-scope.mjs`
   (a `String.raw` template: no backticks allowed in the config's comments), and checks Prettier on every
   touched file, so the scanner and test DS-2 edited were reformatted whole.

@@ -36,6 +36,8 @@
     same-file function calls (test-first, M23–M27); Prettier on touched files; reviewed ESLint config
     text updated in `lint-scope.mjs`. `pnpm check` exit 0 (493 tests, ratchet met); export OK.
     No rendered change, so no new APK.
+13. Merged main `e25dbd0` (DS-1): ESLint config and QA-9 pin carry both guards; `pnpm check` exit 0
+    (1075 mobile tests); export OK.
 
 ## Next
 

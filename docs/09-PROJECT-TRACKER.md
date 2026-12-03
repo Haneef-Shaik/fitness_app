@@ -1856,3 +1856,658 @@ Reviews run on `git diff main...HEAD`: code-reviewer, security-reviewer, tdd-gui
   hosted-shape check was run from a small wrapper script instead.
 
 </details>
+
+<!-- handoff:DS-1:a9b344c -->
+<details>
+<summary>DS-1 integration handoff — 3 December 2026 (merged a9b344c)</summary>
+
+> **Integration disposition.** 3 December 2026: no links to re-base (the handoff has no relative links). Independent verification passed on attempt 3. The branch was already rebased onto main 28e4630 (fast-forward, no conflicts) and fast-forwarded to `a9b344c`. Frozen install, `pnpm check` (exit 0), `pnpm backend:test` (exit 0, shared 55321 stack) and the iOS/Android export all passed on the rebased branch. Status marked Done with ref `a9b344c`.
+
+# Handoff — DS-1 · Colour tokens and theme        attempt 3 · plan/ds-1-colour-tokens · rebased onto main 28e4630 (QA-9 merged) · HEAD is the commit that adds this handoff
+
+**Attempt 3 in brief.** The verifier failed box 1 on one point: the onboarding consent Switch drew its off
+track in `outlineVariant`, at 2.09:1 (Dark) and 1.92:1 (Light) on `surface`, and that pair was neither
+passing nor pinned. Following the coordinator's choice (b), with lane ownership waived, the UI was fixed
+instead of a gap being pinned:
+- the off track is `outline`, on Android (`trackColor.false`) and on iOS (`ios_backgroundColor`, which
+  is what paints the off track there);
+- the thumb is `onSurface` when off and `primary` when on;
+- every part that identifies the control or its state is pinned at 3:1 in both schemes;
+- `outlineVariant` stays decorative, with a guard that fails if any UI code draws it.
+
+As the coordinator directed, the branch was rebased twice, with no conflicts either time: first onto
+main `4280463`, then onto main `28e4630`, which brought in QA-9's checks. QA-9 adds a touched-file
+Prettier check, coverage ratchets, a lint-scope pin and type-suppression guards to `pnpm check`. To meet
+them:
+- `pnpm exec prettier --write` was run on exactly the 27 touched JavaScript and TypeScript files the
+  format check named (`db1a4ad`). That is formatting only, and the palette still regenerates with no
+  diff. JSON, Markdown and images were not reformatted; the check does not read them.
+- QA-9 pins `apps/mobile/eslint.config.js` as reviewed text in `scripts/quality/lint-scope.mjs`, and
+  DS-1's wiring of the colour guard changes that file. The pinned text was updated in the same diff, as
+  the pin requires (`151e1e1`). The guard is now a single `require(…).colorGuardConfig()` entry at the
+  end of the array, so QA-9's existing line-number cases still hold, apart from the end-of-file case
+  (25 to 28). A new case shows that removing the guard line fails the ratchet.
+- No coverage threshold changed.
+
+The old-to-new hash map is in "Rebase map" at the end.
+
+**Outcome claimed.** Every colour in `apps/mobile/src` now comes from Momentum's semantic roles, in
+Dark and Light. Four things show it:
+- a recipe-driven generator regenerates `momentum.json` from seed `#C6F432` with no diff;
+- a contrast matrix pins every text, action, error, coach and gym pair in both schemes;
+- a wired ESLint guard fails on a literal colour anywhere outside `src/theme/themes/` and tests;
+- Today is captured in both themes on an Android release build, beside Figma page 02.
+
+Box 3 needed the app's most serious release bug fixed first. The coordinator assigned that fix to DS-1
+and waived lane ownership for it. On a release build, no member could get past sign-in: the encrypted
+cache wrote through an unkeyed SQLCipher connection and failed with "file is not a database". It is
+fixed test-first, with safe recovery. Along the way:
+- `app.config.ts` gained a native id and a splash image, so prebuild and the release build need no
+  workarounds;
+- the native tab bars now take their indicator and icon colours from Momentum roles.
+
+The earlier attempt's 602-line Codex handoff is in git history at `f545370:docs/plan/runs/DS-1/handoff.md`
+(`77f565d` before the rebase).
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| The palette regenerates from seed `#C6F432` by script with no diff, and contrast tests pin every text, action, error, coach and gym pair in both themes, including the light-lime-as-container rule | yes (one recorded gap) | `pnpm --filter @fitlog/mobile theme:generate` prints `momentum.json matches its recipe: seed #C6F432, Material vibrant 2025, 33 recorded curations, no diff.` `src/theme/__tests__/contrast.test.ts` has 157 cases: the six families × both schemes, `covers every text, action, error, coach and gym family in both schemes`, and `describe('the light lime is a container, never ink')`. **Consent Switch (attempt 3):** `consent switch · {outline on surface, onSurface on surface, onSurface on outline, primary on surface, primary on secondaryContainer} ≥ 3:1`, in both schemes. Also `describe('decorative roles stay decorative')`: `no UI code draws outlineVariant…` and `scans the UI folders…`. `src/features/auth/__tests__/onboarding-consent-switch.test.tsx` (10 cases) renders the real OnboardingScreen in each scheme, reads the colours the Switch actually gets in its off and on states, and measures them against the nearest painted ancestor (`surface`): off track 4.21 / 3.82, off thumb on track 4.34 / 3.01, on thumb on surface 16.09 / 5.72, on thumb on track 7.78 / 4.55 (Dark / Light). `src/ui/__tests__/momentum-asset-contrast.test.ts` (54 cases) measures each glyph on its design backdrop. Mutation E fails 10 named tests and mutation D fails both seed-drift tests. **Gap, pinned and not passed:** Light `coachOutline` on `coachContainer` measures 2.70:1, below 3:1. It is pinned as a known gap under the recorded AUTH-01 decision; its conditions move to DS-4. Evidence: `docs/evidence/DS-1/runtime-2026-12-02.md`, `palette-regeneration.md`, `contrast-matrix.md`. |
+| The lint guard rejects a literal colour outside theme files (seen to fail) | yes | The probe file `src/ui/__guard_probe__.tsx` makes `pnpm exec eslint` exit 1 with 3 `fitlog-colors/no-literal-color` errors. **G1, guard unwired:** the named colours pass; `test-design-rules.cjs` fails with `AssertionError … must reject a literal colour in UI code. 0 !== 1`; color-guard fails 17 of 114 on the final suite (10 of 101 on 2 Dec, before attempt 2 added 13 cases, the 7 per-`src`-folder ones among the new failures). Restored to an empty diff. The guard is proven on every top-level `src/` folder. Evidence: `docs/evidence/DS-1/runtime-2026-12-02.md`. |
+| Today in both themes on an Android release build sits beside Figma page 02 in `docs/evidence/DS-1/` | yes | Side by side: `docs/evidence/DS-1/today-dark-side-by-side.png` (Figma 7-101) and `today-light-side-by-side.png` (Figma 11-420). Native-size captures: `release-today-{dark,light}.png`. Build: debug-signed `assembleRelease`, arm64-v8a, APK SHA-256 `101e61f994ab5e3899566014a0fee3ffa8e5df5268486738efd08f36850f1964`, built from pre-rebase `992f758` (now `13ecbae`). The APK predates the rebase. On Today, main has since changed only text formatting: `git diff 5255e35 4280463 --stat -- apps/mobile/src/features/today apps/mobile/src/theme apps/mobile/src/ui` shows one file, `TodayScreen.tsx`, +12 −11, from G14.app. That change localizes dates, counts and units; every colour role on Today is unchanged, and main touched nothing in `src/theme` or `src/ui`. Attempt 3 changed only the onboarding Switch, which is not on Today, so per the coordinator no new APK or capture was made. Device: AVD `fitlog-test` (Android 14, 1080×2400 @420 dpi), clean uninstall and install, then sign-in of a synthetic member on a disposable Supabase project; theme switched with `cmd uimode night yes/no`. Every colour on screen matches the Figma role. The layout and content differences belong to SC-3 and DS-4. Method, root cause, fix and decision: `docs/evidence/DS-1/today-release-capture.md`. |
+
+**What "regenerates from seed" means (box 1).**
+- No Material setting reproduces the approved Figma palette. Of the 36 values Material's scheme
+  supplies, 33 are curated pins, and each pin records the Material value it replaces. Only 3 Light
+  values come straight from the seed.
+- The no-diff check therefore proves three things: the committed file is the recipe's output; a change
+  of seed or library fails loudly (mutation D); and a hand edit fails (mutation E).
+- It does not prove the seed alone decides the palette.
+
+## Acceptance evidence
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| (none) | `status.mjs show DS-1` lists no acceptance-ledger rows for DS-1 | — | — | no |
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Root check | `pnpm check` (QA-9's coverage ratchet and touched-file format check, then typecheck, lint, test, plan:build --check), run on the final tree on main `28e4630`, with the content of `151e1e1` | exit 0. `Coverage ratchet verified. Mobile (apps/mobile/coverage-thresholds.json): statements 36.19, branches 31.17, functions 27.44, lines 49.96. … Nothing is below the floor or 2 Git baseline(s).` Also: `… apps/mobile/eslint.config.js is as reviewed …` and `Formatting verified: the 34 touched JavaScript and TypeScript files match Prettier 3.6.2 with .prettierrc.json. Base: main@28e463028e3e.` Mobile: `Test Suites: 30 passed, 30 total` · `Tests: 846 passed, 846 total`, with coverage `Statements 38.06% · Branches 32.08% · Functions 28.78% · Lines 52.8%`, every figure above its threshold. `coverage-thresholds.json` is unchanged from main. `Design rules verified: raw visual values fail; fitlog-colors/no-literal-color is wired; semantic tokens pass.` Domain, quality and plan tests: `# fail 0` (QA-9's quality scripts `# pass 99`). `plan.json and board.html match GOALS.md`. |
+| Palette | `pnpm --filter @fitlog/mobile theme:generate`, after the Prettier pass | `momentum.json matches its recipe: seed #C6F432, Material vibrant 2025, 33 recorded curations, no diff.` |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native`, on the same final tree | exit 0: `› ios bundles (1)`, `› android bundles (1)`, `Exported: .expo/export-native`. |
+| Release build | `expo prebuild --platform android --no-install --clean`, then `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` | `BUILD SUCCESSFUL` from the committed config, with no prebuild or resource workaround. The only local change is cleartext HTTP to the local evidence backend. |
+| Backend | not run | `src/data/cache.native.ts` is device-local storage: no backend code and no contract. Its tests run in `pnpm check`. No `supabase/`, `packages/domain/` or `scripts/backend/` file changed. `pnpm backend:test` would run against the shared 55321 stack, which this goal was told not to touch. |
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| Attempt 1 / Codex phases (`f545370`, was `77f565d`) | The contrast matrix, generator, guard, asset roles and AppButton focus ring pass (all were "UNRUN, predicted") | Yes. 490/490 on the first run, and the mutations matched their predictions apart from two explained count differences. |
+| Attempt 1 | DS-3's `src/motion/**` might trip the stronger guard | No. `pnpm lint` passes over it. |
+| QA-1 (Done) | Theme tests and the design-rule lint exist | Yes. |
+| `src/data/cache.native.ts` (S8) | The encrypted cache works on device | **No.** It failed on every release build, and DS-1 fixed it (see below). |
+
+## Mutation checks
+Each mutation was applied alone, then restored. Full output is in `docs/evidence/DS-1/runtime-2026-12-02.md`
+and `today-release-capture.md`.
+
+- **Colour guard:**
+  - G1, unwiring the guard: re-run on main `28e4630` by deleting the
+    `require('./scripts/lint-rules/no-literal-color.cjs').colorGuardConfig(),` line. Three things fail:
+    the design-rules AssertionError above; QA-9's ratchet, with `eslint.config.js is not the reviewed
+    ESLint config (first difference at line 26`; and 17 of 114 color-guard tests on the final suite, the 7 per-`src`-folder cases among them (10 of 101 on 2 Dec).
+  - G2, a hex in an SVG: `✕ imgNotifications has no hardcoded colour…`, plus a lint error.
+  - G3, `tintKey` off: 5 fail.
+  - G4, Reanimated matched by name: 10 fail.
+  - G5, the asset default set to `onSurface`: 46 fail.
+  - A global `ignores: ['src/features/**']`: `✕ rejects a named colour in src/features…`.
+  - SVG-reference fix: 5 cases were RED before the fix.
+- **Palette:**
+  - D, stale-curation check off: `✕ fails every pin when the seed changes…` and `✕ fails every curation when the seed moves…`.
+  - E, the light lime used as ink: 10 fail, including `✕ light · data · dataTrain on surface ≥ 4.5:1`.
+  - Trophy glyph set to `primaryContainer`: `✕ dark · imgTrophyFill (primaryContainer) on primary ≥ 3:1`.
+- **AppButton focus:** F1 fails 29 of 29, F2 fails 24 of 29, F3 fails 29 of 29.
+- **Release cache fix** (`src/data/__tests__/cache-native.test.ts`, RED first with the device's exact
+  "file is not a database"):
+  - exclusive transaction put back: 5 of 8 fail (every test that writes, starting with `✕ writes and
+    reads back through the keyed connection…`), each with "file is not a database";
+  - recovery allowed with a stored key: `✕ never deletes a file whose stored key exists…`;
+  - no readability probe: `✕ replaces a file left without a key…`;
+  - no per-member serialization: `✕ opens one owner at a time on first launch…`;
+  - key saved before the file opens: `✕ gives the recovery another chance…`.
+  - Four more tests were added after the `tdd-guide` re-review. They describe code that already behaved
+    correctly, so each was proven by mutating that code:
+    - M1, `getItemAsync(…).catch(() => null)`: `✕ never treats a failed key read as "no key"…`;
+    - M2, a failed `setItemAsync` swallowed: `✕ fails the first open when the new key cannot be saved…`;
+    - M3, `closeAsync()` without `.catch` in the probe: `✕ still replaces an orphan file when closing…
+      also fails`;
+    - M4, `clear()` as a no-op: `✕ clears the member cache on sign-out`.
+
+    M3 and M4 were applied together and each failed only its own test.
+- **Config:** `app-config.test.ts` was RED on the id and splash cases before the change. The id is now
+  pinned exactly: changing it to `com.fitlog.other` fails `✕ gives both platforms the same reverse-DNS
+  application id`.
+- **Tab colours:** dropping `indicatorColor` fails `✕ draws the selected pill and icons in the Figma
+  roles` in both schemes.
+- **Consent Switch (attempt 3).** Each was applied alone to `OnboardingScreen.tsx` or `contrast.test.ts`,
+  then restored to a clean `git status`. `tdd-guide` re-ran S1, S2, S5 and S6 independently.
+  - S1, the original `outlineVariant` off track (the first RED, `cd526fd`): `✕ … draws its off track in
+    outline, at the 3:1 graphics bar on that surface` in Dark (received 2.09) and Light (1.92), and
+    `✕ decorative roles stay decorative › no UI code draws outlineVariant` (received
+    `["features/auth/OnboardingScreen.tsx"]`).
+  - S2, track set to `surfaceHighest`: the same off-track test fails in both schemes (1.26 and 1.19). The
+    test measures the colour; it does not only name the role.
+  - S3, the pinned pair in `contrast.test.ts` set back to `outlineVariant`: `✕ dark · consent switch ·
+    outlineVariant on surface ≥ 3:1` and the same in light.
+  - S4, the guard's walker skipping `features/`: `✕ decorative roles stay decorative › scans the UI
+    folders, so a use there would be seen`.
+  - S5, `ios_backgroundColor` dropped: the off-track test fails in both schemes (received `undefined`).
+  - S6, a fixed `primary` thumb: `✕ … shows the off state with a thumb that holds 3:1 on the surface and
+    on the off track`. Light fails on contrast (received 1.50), Dark on the exact role.
+  - Second RED (`0c5f768`) before its fix (`26b7d7d`): 4 failures, namely the missing iOS prop in both
+    schemes, Light's off thumb at 1.50, and Dark's off thumb not being `onSurface`.
+
+## Review findings left open
+`code-reviewer`, `security-reviewer` and `tdd-guide` reviewed `git diff main...HEAD`. `code-reviewer` and
+`security-reviewer` reviewed the cache, config and tab follow-up again, and `tdd-guide` audited it
+(`7f0ff49..37f659f`, was `d3fe7a8..7eb139f`). None found anything critical. `tdd-guide` confirmed every test commit came before its
+fix; it checked this by running the tests at each commit.
+
+Fixed:
+- each test first:
+  - the tdd high (asset glyphs in the light lime);
+  - the mediums: guard false positives on `url(#…)`/`href`, guard scope per folder, cache recovery
+    getting only one chance, and racing first-launch opens;
+  - the low on `closeAsync` hiding the original error.
+- `tdd-guide`'s two highs on the follow-up. The code was right, but no test would have caught it
+  breaking:
+  - a failed SecureStore read, such as a locked keychain, being taken for "no key" and so deleting
+    unsynced work;
+  - a failed save of the new key being swallowed.
+
+  Tests were added and proven by mutations M1 and M2.
+- Its lows:
+  - the `closeAsync`-masking claim now has a test (M3);
+  - `clear()` is tested (M4);
+  - the app id is pinned exactly;
+  - the dark splash image is pinned.
+
+`tdd-guide` medium, recorded but not fixed: the guard that only "file is not a database" allows recovery
+landed in `dfaf7e1` (`085bb6d` before the rebase), one commit before its test, `db006d0` (`e93c437`).
+The test now covers it.
+
+**Attempt 3 reviews** (`code-reviewer` and `tdd-guide`, on `cd526fd..HEAD`; no critical findings).
+`security-reviewer` was not run: the change is one colour role and its tests, with no auth, data or
+network surface.
+- **Fixed:**
+  - code-reviewer high: iOS paints the off track from `ios_backgroundColor`, and `trackColor.false` is
+    only its border there. It is now set, and S5 shows the test catches its removal.
+  - code-reviewer medium: a `primary` thumb on the off track is 1.50:1 in Light. The thumb now follows
+    the state, pinned and proven by S6.
+  - code-reviewer medium: the backdrop was read from the screen root. It is now the Switch's nearest
+    painted ancestor.
+  - tdd-guide lows:
+    - the switch is turned back off and the thumb checked;
+    - the guard also scans `.js`/`.jsx`;
+    - a comment marks the Dark exact-role assertion as load-bearing.
+- **Left open (low):**
+  - The guard matches the role's name as a word, so `colors[role]` with a computed key gets past it,
+    and a comment that names the role fails it.
+  - The guard skips all of `src/theme`, where the palette and role list must name the role.
+  - The switch test reads the composite Switch's props through `UNSAFE_getByType`. The host element's
+    prop names differ per platform.
+
+Left open (none high):
+- **medium · `no-literal-color.cjs:28`.** A short hex after a space in plain text (`"Set #100"`) is
+  reported as a colour. Narrowing the rule would miss shadow strings.
+- **medium · tdd #2.** The light-lime rule is pinned on roles and glyphs, not in lint:
+  `color: theme.colors.primaryContainer` passes lint. Current code complies.
+- **low · cache.**
+  - `deleteDatabaseAsync` leaves `-wal`/`-shm` behind. SQLite drops a WAL next to an empty file, so this
+    is harmless in practice.
+  - The stored key is not checked for `^[0-9a-f]{64}$` before it goes into `PRAGMA key` (defence in
+    depth).
+  - The member gets no notice when an unreadable orphan file is replaced.
+  - A connection is left open if `PRAGMA key` or `cipher_version` throws. This fails safely.
+  - The test fake does not share one connection per path, as expo-sqlite does.
+- **low · tabs.** On iOS there is no pill (`indicatorColor` is Android-only), so the selected icon
+  differs only slightly from the others. The tab-layout test matches source text.
+- **low · guard and tests.**
+  - `numColors: 3` is reported as a colour.
+  - `useSharedValue("white")` and named colours in `boxShadow` get through.
+  - Every hex is reported twice while the old `no-restricted-syntax` selector remains.
+  - The pressed border on AppButton is untested.
+  - The known-gaps list has no length guard.
+  - Light `error` on `errorContainer` is unmeasured.
+- **low · security.** The earlier attempt's evidence files hold local absolute paths and agent session
+  ids. They contain no secrets.
+
+## Left undone, and why
+- The medium and low findings above.
+- The capture used the debug keystore and a local HTTP backend. A store-signed build against staging is
+  PL's.
+
+## Found for other goals
+- **MB-1 / MB-3 (S8).** DS-1 fixed the release sign-in blocker in `src/data/cache.native.ts`.
+  - Every statement must run on the one keyed connection. Never use `withExclusiveTransactionAsync` or
+    `useNewConnection` there.
+  - Take on the low cache follow-ups above.
+  - MB-3's durable-commit p95 must be measured on a release build. Because of this bug, it never ran
+    there before.
+- **PL / OW-1 / DS-6.**
+  - `com.fitlog.app` is provisional. Confirm it with the final name, and check it is free on Play,
+    before the first upload; it cannot change after that.
+  - DS-6 replaces the transparent `assets/splash-mark.png`.
+- **SC-3 (Today) / DS-4.** These are layout and content gaps against B-01, not colour:
+  - the greeting, avatar and bell;
+  - the hero art and meta line;
+  - the dark filled Start workout button with its play icon;
+  - check glyphs on logged days. Without them, Light logged and unlogged days differ only by fill, at
+    about 1.02:1;
+  - the streak chip, the win and gym cards, and tab labels on every tab.
+
+  DS-4 also needs:
+  - a selected `Choice` that is more than a lime fill;
+  - an AppButton pressed border that is not lime on lime;
+  - the AI proposal card conditions.
+- **DS-4 (components).** There is no shared Switch yet; the consent Switch sets its own roles in
+  `OnboardingScreen.tsx`. When DS-4 builds one, it should carry the same roles and pairs (see Decisions).
+  The on-track fill (`secondaryContainer`, 2.07 / 1.26 on `surface`) is not relied on. If DS-4 wants the
+  track itself to show "on", Light needs a different thumb, because no role clears 3:1 against both
+  `surface` and a `primary` thumb.
+- **QA-2.** Several contrast claims in docs/22 §4 are false as measured (`contrast-matrix.md`).
+- **QA-9.** `@typescript-eslint/parser` is used but not declared in `apps/mobile`.
+
+## Requests for other lanes' files
+- None outstanding. Under the coordinator's waiver DS-1 changed:
+  - `app.config.ts` (PL);
+  - `src/data/cache.native.ts` (S8);
+  - the two `_layout.native.tsx` tab layouts (SC);
+  - `src/features/auth/OnboardingScreen.tsx`, the consent Switch colours (attempt 3);
+  - QA-9's `scripts/quality/lint-scope.mjs` and `lint-scope.test.mjs`. `REVIEWED_ESLINT_CONFIG` now
+    holds the wired colour guard and the Prettier-wrapped selector line. The end-of-file case moved from
+    line 25 to 28, and a new case, unwiring the guard, fails at line 26. This was done because the pin
+    requires the config and its text to change in the same diff, under the coordinator's instruction
+    to bring DS-1 up to date with QA-9.
+
+  Tell those owners at integration.
+- The shared `no-restricted-syntax` colour selector in `eslint.config.js` is now redundant. Remove it in
+  the next change to that array.
+
+## Decisions forced (for the tracker decision log)
+- **Encrypted cache recovery.**
+  - If a cache file is unreadable under a key created in the same open, its key no longer exists (an
+    earlier install, or a backup restored without its keystore entry). Nothing in it can ever be
+    decrypted, so it is deleted and recreated.
+  - With a stored key the file is never deleted, because unsynced work may still be in it. The error is
+    surfaced instead.
+  - A new key is saved only after the file opens with it.
+  - Opens are serialized per member.
+  - Writes are one atomic upsert on the keyed connection.
+- **App id `com.fitlog.app`, provisional, on both Android and iOS.** `docs/` names no app id; the only
+  related string is the `com.fitlog.test` container label in the AR-1 evidence. It is to be confirmed with
+  the final name (OW-1, DS-6) before any store upload.
+- **Splash placeholder.** A transparent 288 px `assets/splash-mark.png`, so the splash still looks as
+  before (the plain surface of each scheme) while the native theme gets the image it needs.
+- **Native tab colours.**
+  - Selected pill: `secondaryContainer`.
+  - Selected icon: `onSecondaryContainer`.
+  - Other icons: `onSurfaceVariant`.
+
+  This matches Figma page 02.
+- **Consent Switch roles (attempt 3).** In each state, the parts that identify the control and its state
+  reach 3:1 against what they touch. Off: the track is `outline` (Android `trackColor.false` and iOS
+  `ios_backgroundColor`) and the thumb is `onSurface`. On: the thumb is `primary`, the Momentum accent.
+  The on-track fill, `secondaryContainer`, is below 3:1 on `surface` and is not relied on. In Light no role
+  clears 3:1 against both `surface` and a `primary` thumb (measured over every palette role).
+- **`outlineVariant` stays decorative.** The recipe still generates it as Material's divider role, but no
+  UI code may draw it. A purely decorative use must be listed, with its reason, in `decorativeUses` in
+  `contrast.test.ts`; any other use fails `decorative roles stay decorative`.
+- **Palette provenance, 33 curated pins** (AUTH-01, kept).
+- **Light coach outline at 2.70:1** (AUTH-01, kept; conditions in DS-4).
+- **Asset glyph roles follow the design.** Legibility is pinned per backdrop. Two Light hero-art shapes
+  are decorative gaps at 1.16:1.
+- **AppButton focus ring.** It uses the label colour on its own fill, with no availability gate.
+- **Box 3 environment.**
+  - A disposable Supabase project, `fitlog_ds1_capture_20261202` on ports 563xx, started and stopped
+    only with `--workdir` on a scratch copy. The shared 55321 stack was never touched.
+  - A synthetic `@example.invalid` member.
+  - A debug-signed `assembleRelease` from a clean prebuild.
+  - The only local change is cleartext HTTP to the local backend.
+
+## Traps hit
+- **One branch commit lacks DS-1 in its subject:** `f545370 chore(checkpoint): preserve unfinished
+  ds1-theme progress` (`77f565d` before the rebase). It is the adopted Codex checkpoint, and its message
+  was not changed.
+- **QA-9 pins `apps/mobile/eslint.config.js` as text.** Any goal that changes the lint config must
+  update `REVIEWED_ESLINT_CONFIG` in `scripts/quality/lint-scope.mjs` in the same diff. Its test pins
+  first-difference line numbers, so add new entries at the end of the array. QA-9's format check covers
+  only touched JavaScript and TypeScript files. Run Prettier on exactly those, never on generated JSON
+  such as `momentum.json`.
+- **On iOS, `Switch` `trackColor.false` is only the border.** The off track is painted from
+  `ios_backgroundColor`. A props-only test cannot see this, so the test checks both props.
+- **The branch changes nothing in `apps/mobile/src/theme/{index,theme,tokens}.ts`**, so DS-2 should not
+  conflict with it there.
+- **SQLCipher bugs appear only in release builds.** Jest and the dev client never exercise SQLCipher. In
+  expo-sqlite 57, `withExclusiveTransactionAsync` opens a new, unkeyed connection.
+- **A clean uninstall and install did not clear the error**, so a stale file was ruled out. The cause was
+  in the code.
+- **The scratchpad is shared between parallel agents.** Another agent overwrote this agent's build
+  script mid-run. Use a unique subfolder.
+- **The worktree guard refuses some shell commands:** `eval`, compound `git`, and large inline scripts.
+- **Jest:**
+  - importing from `@/theme` needs AsyncStorage mocked, so import `@/theme/themes/momentum` directly;
+  - `jest.mock` factories may only reference `mock*` variables;
+  - `import/first` wants imports at the top.
+- **`expo prebuild` rewrites the `android`/`ios` scripts in `apps/mobile/package.json`.** Revert that
+  every time.
+- **`adb shell input text` mangles punctuation.** `capture-seed.mjs` now makes alphanumeric passwords.
+- **The emulator is shared.**
+  - Earlier `com.anonymous.fitlog` installs from DS-1 replaced DS-2's build of that package. DS-2 must
+    reinstall its own APK before capturing.
+  - The final DS-1 build is the separate package `com.fitlog.app` and is still installed.
+  - The emulator was left in `uimode night no`.
+
+## Rebase map
+On 3 Dec 2026 the coordinator had the branch rebased twice. The first rebase went from base `5255e35`
+onto main `4280463`, bringing in CT-1, G14.app, QA-2 and PL-1. The second went onto main `28e4630`,
+bringing in QA-9. Neither had conflicts, and every commit kept its subject. "After" gives the current
+hashes. Evidence written before the first rebase cites the "Before" hashes. Hashes from the interim first
+rebase were replaced throughout these docs by the current ones.
+
+Attempt 3's commits, current hashes:
+- `cd526fd`: the RED test, off track;
+- `3d639e2`: the fix, off track;
+- `900b86d`: the docs, G1;
+- `0c5f768`: the RED test, iOS and thumb;
+- `26b7d7d`: the fix, iOS and thumb;
+- `bc4c03e`: the follow-up tests;
+- `d7fe0bc`: the docs;
+- `db1a4ad`: Prettier;
+- `151e1e1`: the ESLint pin.
+
+| Before | After | Subject |
+|--------|-------|---------|
+| `77f565d` | `f545370` | chore(checkpoint): preserve unfinished ds1-theme progress |
+| `cbdba59` | `e4251fe` | docs(DS-1): describe the wired colour guard in THEMING.md |
+| `b27dc1b` | `3596fcb` | test(DS-1): record runtime gates, guard seen to fail and mutation c… |
+| `29b1b98` | `37e8955` | test(DS-1): pin asset glyph backdrops and guard scope per src folder |
+| `43c6c78` | `0819221` | fix(DS-1): colour guard ignores SVG url(#id) and href fragment refe… |
+| `055a20a` | `7db8f54` | docs(DS-1): evidence index and archived Figma page 02 Today references |
+| `9eb1c0d` | `e77ee22` | docs(DS-1): record the release-build capture attempt and its cache … |
+| `d3fe7a8` | `7f0ff49` | docs(DS-1): attempt 2 handoff and checkpoint |
+| `0ab8197` | `2b1b672` | test(DS-1): encrypted cache must write through its keyed connection… |
+| `085bb6d` | `dfaf7e1` | fix(DS-1): members get past sign-in on release builds (keyed SQLCip… |
+| `5a1f62a` | `5e46a30` | test(DS-1): app config needs a native id and a splash image (RED) |
+| `76559a1` | `298c261` | fix(DS-1): native app id and splash image so prebuild and release b… |
+| `2b8b8f1` | `d10b2e7` | test(DS-1): native tab bars take every colour from Momentum roles (… |
+| `492553f` | `bf1a13e` | fix(DS-1): theme the native tab indicator and icons |
+| `3425b55` | `18b2541` | docs(DS-1): Today in Dark and Light on the release build beside Fig… |
+| `e93c437` | `db006d0` | test(DS-1): cache recovery survives a failed replace; first-launch … |
+| `992f758` | `13ecbae` | fix(DS-1): save a new cache key only after the file opens; one open… (the APK's source) |
+| `e79e8f6` | `4209d1d` | test(DS-1): keep cache test imports at the top for lint |
+| `d6d52ef` | `7a8dbf2` | docs(DS-1): Today in Dark and Light on the fixed release build besi… |
+| `52596ec` | `881c3c1` | docs(DS-1): handoff and checkpoint for attempt 2, all three boxes met |
+| `7eb139f` | `37f659f` | test(DS-1): pin key-read and key-save failures, close masking, clea… |
+| `8621d22` | `1a14b0c` | docs(DS-1): true mutation counts, tdd-guide follow-up and final gat… |
+
+</details>
+
+<!-- handoff:DS-2:f3d1665 -->
+<details>
+<summary>DS-2 integration handoff — 3 December 2026 (merged f3d1665)</summary>
+
+> **Integration disposition.** 3 December 2026: no links to re-base (the handoff has no relative links). Independent verification passed on attempt 3. main e25dbd0 was already an ancestor of the branch (merged in as 42843c2), so the rebase was skipped to keep the verified HEAD and its merge resolutions; main was fast-forwarded to `f3d1665`. Frozen install, `pnpm check` (exit 0), `pnpm backend:test` (exit 0, shared 55321 stack) and the iOS/Android export all passed on `f3d1665`. Status marked Done with ref `f3d1665`; DS-4 became ready.
+
+# Handoff — DS-2 · Type ramp and fonts        attempt 3 · `plan/ds-2-type-ramp` · code `999599d` (main `e25dbd0` merged; handoff commit follows)
+
+**Outcome claimed.** Words (Google Sans Flex), figures (Roboto Condensed) and Hindi (Noto Sans
+Devanagari) each have their licensed typeface and the full Momentum ramp in the tokens, behind a
+hardened lint guard; every bundled font's licence is in the repo and the licence registry; and on an
+Android 14 release build every ramp step renders English and Hindi at 100% and 200% without clipping,
+after a fix attempt 2 found necessary (text now scales size and line height together), in the
+bundled faces (attempt 3 fix: on Android and the web the family alone names the weight).
+
+**Attempt 3, against the attempt 2 verdict (box 3 failed).**
+- *Bold fell back to a system font on Android* (15 of 24 steps): fixed in `typography.ts`
+  `styleFor` (`fontWeight` only on iOS), test first, mutation M28/M29. Rebuilt and recaptured; new
+  probe `font-identity.py` shows the bundled faces on the device. README §2 corrected.
+- *The specimen shipped in both Hermes bundles*: the root layout now compares the inlined flag
+  literally and requires the module only inside that branch; normal export 0 hits, flag export 2
+  (positive control). The code review then found, and I reproduced, that Metro's cache key ignored
+  the flag, so a normal build after a specimen build reused the specimen layout:
+  `apps/mobile/metro.config.js` keys the cache on it (M30).
+
+Attempt 1's work (branch `codex/checkpoint-2026-11-02-ds2-type`, commit `03bbb4b`) was merged in as
+`cbee7d3` and re-verified here. Its supervision records (`final-…`, `review-stop-…`) were removed from
+`docs/evidence/DS-2/`.
+
+## Done when
+
+| Box | Met | Evidence |
+|-----|-----|----------|
+| The ramp (Display 56/44/36, numbers up to 112) is in the tokens with tests, and the lint guard rejects a literal font size or family (seen to fail) | yes | **Ramp:** `apps/mobile/src/theme/tokens.ts` `typeScale` (24 steps); `typography.test.ts › has the display, headline, title, body, label and figure sizes from docs/22 §4` asserts `[56, 44, 36]` and `[112, 72, 48, 32, 22, 16]`. **Guard:** `apps/mobile/eslint.config.js` typography entry; `src/theme/__tests__/typography-guard.test.ts` lints 15 planted forms (17 tests) against the real config in `src/ui`, `src/features` and `src/app` (plain, `StyleSheet.create`, inline JSX, template, quoted key, conditional, nested conditional, `\|\|` fallback, negative, `as`/`satisfies`, `fontWeight`, `letterSpacing`) and accepts theme tokens. **Seen to fail:** M1/M1b, M16, M17 below (on the final six-alternative selector, removing `fontFamily` fails 5 named tests and removing `fontSize` fails 7; the original one-line selector fails all 6 bypass fixtures). Run: `pnpm --filter @fitlog/mobile exec jest --runInBand src/theme` → `Test Suites: 7 passed, 7 total` / `Tests: 176 passed, 176 total` (3 Dec 2026, before the main merge; the full suite on the final code is in Gates) |
+| Each bundled font's licence file is in the repo and listed in the in-app licences data | yes | `apps/mobile/assets/licenses/` (4 notices) and `apps/mobile/src/theme/font-licences.ts` (4 entries). `font-licences.test.ts` checks: every `@expo-google-fonts` package in `pnpm-lock.yaml` is registered at its locked version; each notice is byte-identical to the `LICENSE_FONT` its package ships; the root layout loads exactly the registered text fonts. **Release artifact:** the attempt 3 release APK's (`f1d7357`) 7 `.ttf` resources (as the `ef6347c` and `98e17df` ones') hash-match exactly the 7 files of the 4 registered packages (`docs/evidence/DS-2/README.md` §3). `expo export` lists the same 7 |
+| English and Devanagari samples render at 100% and 200% text on an Android release build without clipping (`docs/evidence/DS-2/`) | yes | `docs/evidence/DS-2/android-text-scaling.md` (attempt 3): release APK of app code **`f1d7357`** (Hermes, minified, debug-signed for local evidence; SHA-256 `1bf45fbe…c01d85`; bundle checked to hold the specimen), installed over DS-1's app on the API 34 emulator `fitlog-test`, dark and light, `font_scale` 1.0 and 2.0, all 24 steps in English and Hindi plus a one-word identity sample per step and script. **Edges** (`probes/edge-ink.py`): 84 samples × 2 edges × 4 runs, **672/672 clean**. **Faces** (`probes/font-identity.py`, HarfBuzz-shaped ink width of the bundled `.ttf` vs the measured ink, ±max(4 px, 2.5%)): **116/116 Latin and figure samples** at the bundled face's width (all identity samples checked in every run; largest deviation +2.3%); Hindi 86/86 width-consistent (the system Devanagari face is also Noto, so Hindi is not identity-proven by width). Negative control: the attempt 2 `98e17df` captures fail the probe (Latin bold 7% narrower, figures 11% wider). Later commits change only the Metro cache key, tests and docs, not rendering. Captures `docs/evidence/DS-2/captures/a3-*` |
+
+## Acceptance evidence
+
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| DEC-16 · Font and seed-content rights before the stores (DS-2, CT-1, G14.data, QA-5; MS-5) | macOS worktree + release APK on API 34 emulator, 2–3 Dec 2026 | font half: 4 font packages / 7 files bundled, all registered, notices byte-identical to the shipped licences | `font-licences.test.ts`; `docs/evidence/DS-2/README.md` §3 (APK hash match) | **No**, DS-2 is not the last prover. Open for the row: the Google Sans Flex notice has no copyright line because the shipped licence has none; confirm upstream (google/fonts) from a primary source |
+
+## Gates
+
+| Gate | Command | Result |
+|------|---------|--------|
+| Frozen install | `pnpm install --frozen-lockfile` | done after merging main, no lockfile change |
+| Root check | `pnpm check` (QA-9 coverage ratchet, touched-file Prettier, lint-scope, type-suppression) | on `999599d`, 3 Dec: exit 0. `Coverage ratchet verified. Mobile … statements 36.19, branches 31.17, functions 27.44, lines 49.96` (unchanged, met); `Formatting verified: the 30 touched JavaScript and TypeScript files match Prettier 3.6.2 … Base: main@e25dbd0344c5`; ESLint config as reviewed; `Design rules verified: … fitlog-colors/no-literal-color is wired …`; mobile `Test Suites: 39 passed, 39 total` / `Tests: 1078 passed, 1078 total`; other suites `# fail 0`; `plan.json and board.html match GOALS.md` |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --clear --platform ios --platform android --output-dir .expo/export-native` | on `999599d`: `iOS Bundled … (1580 modules)`, `Android Bundled … (1708 modules)`, 7 `.ttf` assets, `Exported: .expo/export-native`. **Specimen absent** (`LC_ALL=C /usr/bin/grep -a -c` on each `.hbc`): `TypeSpecimen` 0, `specimen-en-` 0, `specimen-id-` 0, `SpecimenRow` 0, in iOS and Android. Positive control: `EXPO_PUBLIC_TYPE_SPECIMEN=1 … export --clear` → `specimen-id-` 2 in the Android `.hbc`. Cache: flag export (cleared) 2 → normal export, warm cache 0 → flag export, warm cache 2. (Attempt 2's "no file contains EXPO_PUBLIC_TYPE_SPECIMEN" could not fail: the name is inlined away, and the grep used then misread binary files.) |
+| Android release build | `expo prebuild --platform android --no-install --clean` (app.config.ts now has `com.fitlog.app` and a splash image; local `extraPackagerArgs = ["--reset-cache"]`), then `EXPO_PUBLIC_TYPE_SPECIMEN=1 NODE_ENV=production ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` (JDK 17), shared lock held with a trap | `f1d7357`: gradle exit 0, APK 51,023,637 bytes `1bf45fbe…c01d85`, `adb install -r` Success; captures above |
+| Backend | `pnpm backend:test` | not required: no `supabase/`, `packages/domain/`, `scripts/backend/` or `src/data/` change |
+
+## Inherited and used
+
+| From | Claim | Held? |
+|------|-------|-------|
+| Card "Existing work" (002) | GSF, Roboto Condensed, Noto Sans Devanagari bundled with OFL notices | Held, incomplete: Material Symbols (Apache-2.0) also ships, via expo-router → expo-symbols; attempt 1 added its notice and entry |
+| Attempt 1 handoff | Ramp, registry, tests M1–M8 | Held: all its tests pass on this branch; M1 re-run here. Its RN-source reading of Android text scaling was right, and the device showed the risk was real (see D6) |
+| Attempt 1 requests R1 (AppText Hindi styles) and R2 (guard selector) | Addressed to other lanes | Both files are S3's (`src/ui/`) or the typography entry only of `eslint.config.js`; done here. DS-1's checkpoint (`77f565d`) adds its colour guard at the top and bottom of that file, not near this entry |
+| QA-1 (Done) | Mobile gates baseline | Held |
+
+## Mutation checks
+
+Each: back up, break, run the named test, restore; `git status` clean afterwards.
+
+| # | Guard → how broken | Test that failed |
+|---|---|---|
+| M1 | lint: `fontFamily` removed from every alternative of the final selector (re-run 3 Dec on this HEAD) | `typography-guard.test.ts › rejects a font family …`, `… inside StyleSheet.create …`, `… in an inline JSX style …`, `… a font family in a template literal …`, `… a font family as a fallback …` (5 failed of 17) |
+| M1b | lint: `fontSize` removed from every alternative (same run) | `› rejects a font size …`, `… StyleSheet.create …`, `… inline JSX style …`, `… under a quoted key …`, `… in a conditional …`, `… with as or satisfies …`, `… in a nested conditional …` (7 failed of 17) |
+| M2–M8 | attempt 1 (ramp size, faux bold, Hindi line box, cap, registry version, loader, notice fidelity) | see attempt 1's record; the guarded code is unchanged and its tests pass here; re-run on this branch: M2 (displayMedium 44→45 fails `› has the display, headline … sizes from docs/22 §4`), M4 (Hindi ratio 1.6→1.2 fails `font-files.test.ts › gives every Hindi style on android a line box at least …`), M5 (`fixedFromSize` 100→200 fails `› grows larger display text … stops at 100 dp`), M7 (tdd-guide; licence-inventory test fails). M3, M6, M8 not re-run (code unchanged) |
+| guard bypass | original one-line selector (main) | 6 bypass fixtures fail (`template literal`, `quoted key`, `conditional`, `fallback`, `font weight`, `letter spacing`) |
+| M9 | AppText: `allowFontScaling={false}` removed (native scaling back) | `app-text.test.tsx › scales size and line height together itself instead of through native scaling` |
+| M10 | AppText: system text size ignored | 3 failed incl. `› doubles body text and holds hero figures at their cap` |
+| M11 | AppText: `lang` ignored | `› lets a caller set the language of one run of text, whatever the app locale` |
+| M12 | TypeSpecimen: Hindi row loses `lang="hi"` | `type-specimen.test.tsx › sets displayLarge … when the app locale is en` (and every word step) |
+| M13 | `textStyleFor`: line height not scaled | `text-style.test.ts › scales displayLarge size and line height by the same capped factor at 200% text` (every variant) |
+| M14 | `isTypeSpecimenBuild`: any non-empty flag | `type-specimen.test.tsx › is off unless … exactly 1`; `root-layout-gate.test.tsx › renders the app when the flag is anything but exactly 1` |
+| M15 | Field: Hindi input set Latin | `field-type.test.tsx › sets typed Hindi in the Devanagari body style …` |
+| M16 | lint: negative/`as`/`satisfies` alternative removed | `› rejects a negative letter spacing`, `› … as const`, `› … as or satisfies` |
+| M17 | lint: nested-conditional alternative removed | `› rejects font sizes in a nested conditional` |
+| M18 | Field: caller cap / `allowFontScaling` ignored | `field-type.test.tsx › honours a caller cap, and no scaling when the caller turns font scaling off, as AppText does` |
+| M19 | ThemeProvider: `fontScale` fixed at 1 | 5 failed incl. `app-text.test.tsx › follows a change of system text size while the app is running` |
+| M23 | scan: calls not followed in rendered positions | `copy-literals.test.ts › follows calls to same-file functions into the literals they return (DS-2)` (1 failed of 29) |
+| M24 | scan: returns inside nested functions followed | same test (1 failed) |
+| M25 | scan: recursion guard (`seen`) removed | same test (1 failed) |
+| M26 | baseline: an unapproved DS-2 entry added to the JSON | `› has no user-facing literal beyond the shrink-only baseline`, `› baselines only other lanes’ screens…`, `› holds only entries from the pinned original 13…` (3 failed) |
+| M27 | scan: calls not followed in option/spread/display-call positions | `› follows calls into the option objects, spread props and display-call arguments they return (DS-2)` (seen red before the fix) |
+| M28 | `styleFor`: `fontWeight` re-added on Android and web | `typography.test.ts › never pairs a weight-named family with a fontWeight on android…`, `… on web…`, `› keeps the original variant names…`, `› sets Hindi words in Noto Sans Devanagari…` (4 failed of 22) |
+| M29 | `styleFor`: `fontWeight` dropped on iOS | `› names on iOS only weights that have a bundled file, each with its own weight` (1 failed) |
+| M30 | `metro.config.js`: flag removed from `cacheVersion` | `root-layout-gate.test.tsx › keys the Metro transform cache on the specimen flag…` (1 failed of 6) |
+| M31 | root layout: static import of the specimen / flag via a function (attempt 2 form) | `› reaches the specimen only through an inline flag comparison…` (red before the fix) |
+| M32 | font-identity probe on the attempt 2 captures (fallback bold) | exit 1: `dark-scale1.0` 6 Latin/figure samples off; on a missing prefix: exit 1, `nothing was checked` |
+| M22 | `useTextStyle` subscribes to the app language (`useLocale`), the change tried and reverted after the main merge | `app-text.test.tsx › changes script with its text: on a language change the style follows when the screen re-renders the text, not before` (1 failed of 11) |
+| M20 | root layout: specimen shown before fonts load (`ready &&` removed) | `root-layout-gate.test.tsx › waits for the bundled fonts before showing the specimen …` |
+| layout gate | `ready && typeSpecimen ?` → `ready ?` | `root-layout-gate.test.tsx › renders the app, not the type specimen, in a normal build` (+1) |
+
+## Review findings left open
+
+Reviews: `code-reviewer` (three times; round 3 covered the post-merge delta), `security-reviewer`, `tdd-guide` (twice). The first review's one
+high (Android 14 line boxes at 200%) was confirmed on the device and fixed (D6). No critical or high
+remains.
+
+- **Medium** · no guard stops a screen from importing raw `react-native` `Text`/`TextInput` outside
+  `src/ui`; such text would still scale natively (and, on Android 14, with the line-box problem D6
+  fixes). Today only the web-only tab layouts and `ReceiptScreen`'s print path use raw typography.
+  For DS-1 / DS-4 (a lint rule restricting those imports to `src/ui`). tdd-guide round 2.
+- **Medium, closed (not applicable on native)** · code-review round 2: the member tab labels use raw
+  `theme.typography`. Android and iOS resolve `src/app/(member)/_layout.native.tsx` (platform
+  `NativeTabs`, labels drawn by the OS); the JS `Tabs` file is web only. Noted under "Found for other
+  goals" for web.
+- **Low** · `src/ui/AppText.tsx` · a `fontSize`/`lineHeight` a caller passes in `style` is used as-is
+  (native scaling is off), so it would not follow the system size. No call site does this; DS-4 should
+  forbid size keys in `AppText`'s `style` or scale them.
+- **Low** · `src/ui/ProgressRing.tsx:10,15` · fixed 116 dp ring; at 200% on Android 14 its `title` +
+  `caption` labels (88 dp) may touch the stroke. iOS already behaved this way. For DS-4 / screen goals
+  to capture Today and Food at 200%.
+- **Low** · nested `AppText` no longer inherits an outer `allowFontScaling={false}`. No nested
+  `AppText` exists.
+- **Low** · the guard does not catch arithmetic (`fontSize: 16 * 1.5`) or deeper nesting; no such
+  code exists.
+- **Low** · the specimen's Hindi samples borrow catalogue keys (`freezeRejected`, `cancel`, `thigh`);
+  a copy edit there changes the specimen and may fail `type-specimen.test.tsx`'s mark check. Dedicated
+  keys would need S4's catalogue.
+- **Low** · specimen flag could reach a store build via an untracked `.env.local` or an EAS profile.
+  The gate is build-time only and the specimen shows no user data; request R-S1 below.
+- **Low** · UI render tests run on the iOS theme (jest-expo); the Android theme is covered in
+  `text-style.test.ts` and on the device.
+- **Info** · one ANR (input dispatch timeout) once on the emulator under host load; not reproduced
+  in later runs (evidence note).
+
+- **Closed** · code review round 3 / coordinator: the specimen's QA capture labels had been moved
+  into functions the copy-literal scan did not read through. Replaced (`b1e20c3`): the labels are
+  inline again and listed in the shrink-only baseline as two pinned, approved additions
+  (`APPROVED_ADDITIONS` in `copy-literals.test.ts`, owner DS-2, reason "dev-only type specimen behind
+  EXPO_PUBLIC_TYPE_SPECIMEN, not shipped"; coordinator approval under AUTH-01), and the scan gap is
+  fixed: a call to a same-file function is followed into what it returns (M23–M27).
+- **Low** · `apps/mobile/scripts/copy-literal-scan.cjs` · still not followed: a function reached
+  through an alias (`const g = f; g()`) and overloaded function declarations; recorded in
+  `docs/evidence/G14.app/i18n-spine-notes.md` limit 3. Code review round 4.
+- **Closed** · code review round 3: a `useLocale` subscription in `useTextStyle` made a mounted text
+  switch script before its screen re-rendered the text (Hindi briefly in the Latin face), and flooded
+  tests with act warnings. Reverted (`98e17df`); M22 pins the lockstep (D8).
+
+- **Medium, fixed** · code review round 5 (attempt 3): Metro cache ignored the flag (high,
+  reproduced, fixed: `metro.config.js`, M30); the identity probe passed with nothing checked and
+  counted Hindi with Latin (fixed: exits 1, reports Hindi apart).
+- **Low/medium** · `root-layout-gate.test.tsx` · the source check covers `_layout.tsx` only; an import
+  of `@/ui/TypeSpecimen` elsewhere would ship it. The bundle grep above is the proof; a lint
+  `no-restricted-imports` would need the reviewed ESLint config pin changed (QA-9); left for DS-4.
+- **Low** · `font-identity.py` · Android draws about 1.5–2.3% wider than HarfBuzz predicts; the 2.5%
+  tolerance has little headroom (false fails possible on longer strings, not false passes).
+- **Low** · no iOS device evidence of the weights; RCTFont resolves the family by name and the
+  weight within it, unchanged from attempt 2.
+
+## Left undone, and why
+
+- A physical low-end Android (PRD §23.1, QA-11's reference models): not available; the emulator is
+  API 34, the case that matters for non-linear scaling.
+- Figma line-height parity: docs/22 §4 fixes sizes only; line heights are decisions D1/D2 (attempt 1).
+- The full capture runs (PNG + XML, about 80 pages) stayed in the session scratchpad; a 30-file subset
+  is committed and the edge-ink probe re-runs on it.
+
+## Found for other goals
+
+- **DS-6 / PL (store art, app config):** `app.config.ts` has no splash image and no
+  `android.package`. `expo prebuild` output fails `processReleaseResources` (missing
+  `drawable/splashscreen_logo`). DS-1's release build will hit the same.
+- **K-10 licences screen:** render `fontLicences` with each notice's text (Metro cannot `require()`
+  `.txt` without an `assetExts` change).
+- **DS-4:** build new text components on `useTextStyle` (`src/ui/text-style.ts`) with
+  `allowFontScaling={false}`; add 200% tests per component (the DS-4 card asks for them).
+- **S5 (`src/app/gym/[gymId]/(tabs)/_layout.tsx`) and web:** the JS `Tabs` layouts (web only; native
+  builds use `_layout.native.tsx` platform tabs) pass raw `theme.typography` to `tabBarLabelStyle`.
+  Not used on Android or iOS; web text scaling was not checked by this goal.
+- **`ReceiptScreen` (S5)** uses `theme.typography` in a print/HTML path; not RN text scaling.
+- **S7 / PL-1:** a CI check comparing `expo export` (or the APK) font assets with `fontLicences`.
+- **DEC-16 (CT-1, G14.data, QA-5):** settle the Google Sans Flex copyright line upstream.
+
+## Requests for other lanes' files
+
+- **R-S1 (S1 Platform, `app.config.ts` / future `eas.json`):** fail the config when
+  `EXPO_PUBLIC_TYPE_SPECIMEN=1` in a production profile, or give specimen builds their own
+  application id.
+- **R4 (THEMING.md owner):** document the ramp names, `theme.devanagariTypography`,
+  `theme.maxFontSizeMultiplier`, `textStyleFor`/`useTextStyle` and D6, the licence registry, and the
+  Material Symbols notice.
+- **Done here, at the coordinator's direction (G14.app's files):** `scripts/copy-literal-scan.cjs`,
+  `scripts/copy-literal-baseline.json`, `src/lib/i18n/__tests__/copy-literals.test.ts` and limit 3 in
+  `docs/evidence/G14.app/i18n-spine-notes.md`. Also QA-9's `scripts/quality/lint-scope.mjs` (the
+  reviewed ESLint config text now holds DS-2's typography selector, as its rule requires) and its test
+  (the appended-line case derives its line number instead of a fixed 25). The earlier request R-S4 is
+  dropped.
+- **R3 (optional, DS-5):** move the `useFonts` map into `src/theme/fonts.ts` so `font-licences.test.ts`
+  stops regex-scanning `_layout.tsx`.
+
+## Decisions forced (for the tracker decision log)
+
+- **D1–D5** (attempt 1, unchanged): Display Large 56/68; Hindi line height max(Latin, ⌈1.6 × size⌉ on
+  4 dp); caps 2× to 24 dp tapering to 1× at 100 dp; legacy `display` alias 44/52; Material Symbols
+  registered as a transitive font.
+- **D6 · The theme applies the system text size, not React Native's native scaling.** Measured on the
+  API 34 emulator: RN 0.86 (new architecture) converts `lineHeight` through Android 14's non-linear sp
+  curve and ignores `maxFontSizeMultiplier` for it, so line boxes shrank relative to text and 8 of 84
+  edges clipped at 200%. `textStyleFor` scales size and line height by one capped factor from
+  `ThemeProvider`'s `fontScale`; `AppText` and `Field` set `allowFontScaling={false}`. Text still follows
+  the user's setting; on Android 14 mid-size text now grows more than native scaling would (e.g.
+  titleLarge 22 → 44 dp at 200%, natively about 35). PRD §23.1 asks for text scaling "up to 200%"
+  without clipping, and THEMING.md says "keep text scaling enabled": text scaling stays on, it is
+  applied by the theme rather than by the native prop (R4 asks THEMING.md to say so). One visible
+  change on iOS: before this goal `AppText` passed no cap, so the largest accessibility sizes (about
+  3.1×) grew without limit; now each variant stops at its cap (2× up to 24 dp), the PRD's 200%.
+  This affects every screen's text.
+- **D9 · On Android and the web the family names the weight; `fontWeight` is set on iOS only.**
+  Each static weight is its own registered family; Android's slot lookup and the web's `@font-face`
+  both break when a bold `fontWeight` is added.
+- **D7 · Type specimen is a build-time QA mode.** `EXPO_PUBLIC_TYPE_SPECIMEN=1` makes the root layout
+  render `TypeSpecimen` instead of the app; normal builds never show it.
+
+- **D8 · The app language is read at render, not subscribed to.** `useTextStyle` takes the script
+  from the language at render time, the same moment `t()` picks the words, so a language change
+  restyles text only together with its new words. Screens that must follow a language change at once
+  re-render through G14.app's mechanisms (`useMember`, `useLocale`).
+
+## Traps hit
+
+- expo-font registers each static face in Android's NORMAL slot; any `fontWeight` ≥ 700 beside a
+  weight-named family makes React Native look in BOLD and fall back to a system face. Edge probes and
+  hash checks do not see this; only a face check on device does.
+- Metro's transform cache key does not include `EXPO_PUBLIC_` values: switching the flag without
+  `--clear` reuses the other build's transforms (now keyed in `metro.config.js`).
+- The `rtk` grep wrapper misreads binary files (it reported 0 for strings the `.hbc` held); use
+  `/usr/bin/grep -a`.
+- A phone plugged into the host made every adb call fail mid-capture (nothing reached it); the
+  capture script now pins `ANDROID_SERIAL` to the emulator and checks the AVD name.
+- DS-1 (main `e25dbd0`) also edited `apps/mobile/eslint.config.js` and QA-9's pin. The merge keeps
+  DS-2's typography rule and DS-1's colour-guard line in both; `lint-scope.test.mjs` now derives every
+  line number from the pinned text and has a case that narrowing the typography rule fails (9/9 pass).
+  DS-1 changed colours, not type (no change to `theme.ts`, `typography.ts`, `tokens.ts` or
+  `AppText`), so the `98e17df` device evidence still stands.
+- QA-9 (main `28e4630`) pins `apps/mobile/eslint.config.js` as text in `scripts/quality/lint-scope.mjs`
+  (a `String.raw` template: no backticks allowed in the config's comments), and checks Prettier on every
+  touched file, so the scanner and test DS-2 edited were reformatted whole.
+- `src/app/(member)/_layout.tsx` is web only: native builds resolve `_layout.native.tsx`. A test that
+  imports the plain file gets the native one under jest-expo.
+- jest-expo's default `useWindowDimensions` is not `fontScale: 1`; tests mock it explicitly.
+- macOS `unzip` of an APK merges `res/Cr.ttf` and `res/cr.ttf` (case-insensitive disk); hash with
+  `unzip -p` per entry.
+- The shared emulator's night mode was changed between runs by another session; the capture script
+  sets and restores it.
+- Main moved (`4280463` → `b22b61a`, docs only) while the merge ran; the merge took `b22b61a`.
+- Attempt 1's removal of the unused `hindiFonts` broke main's new `hindi-screens.test.tsx`
+  (typecheck); it is back as a value derived from `fontFiles`.
+- Main's copy-literal scan (CT-1/G14.app) counts template literals rendered in JSX, including the
+  specimen's capture labels.
+- `uiautomator dump` omits views that are off screen; the edge probe keys samples by testID, not by
+  the preceding label.
+
+</details>

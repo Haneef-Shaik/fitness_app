@@ -44,8 +44,9 @@ const COMMENT_START = /\/(?=[/*])/g;
 const DISABLES = ['eslint-disable', 'eslint-disable-line', 'eslint-disable-next-line'];
 const CHANGE = 'Remove it, or change scripts/quality/lint-scope.mjs in a reviewed diff first';
 /**
- * apps/mobile/eslint.config.js as reviewed: eslint-config-expo's flat config, the global ignores, and the design-token
- * rules of docs/23 §9 rule 4 for src/ outside the theme and the tests. A change to it changes this text in the same diff.
+ * apps/mobile/eslint.config.js as reviewed: eslint-config-expo's flat config, the global ignores, the design-token
+ * rules of docs/23 §9 rule 4 for src/ outside the theme and the tests, and DS-1's colour guard (fitlog-colors/no-literal-color,
+ * from apps/mobile/scripts/lint-rules/no-literal-color.cjs). A change to it changes this text in the same diff.
  */
 export const REVIEWED_ESLINT_CONFIG = String.raw`const { defineConfig } = require('eslint/config');
 const expo = require('eslint-config-expo/flat');
@@ -64,12 +65,23 @@ module.exports = defineConfig([
           message: 'Use semantic theme colors. Define palette values in src/theme/themes/.',
         },
         {
-          selector: 'Property[key.name=/^(fontSize|lineHeight|fontFamily|borderRadius)$/] > Literal',
+          // Plain, quoted-key, template, negative, as/satisfies, conditional (one level nested) and
+          // fallback literals (DS-2 typography guard).
+          selector: [
+            'Property[key.name=/^(fontSize|lineHeight|fontFamily|fontWeight|letterSpacing|borderRadius)$/] > Literal',
+            'Property[key.value=/^(fontSize|lineHeight|fontFamily|fontWeight|letterSpacing|borderRadius)$/] > Literal.value',
+            'Property[key.name=/^(fontSize|lineHeight|fontFamily|fontWeight|letterSpacing)$/] > TemplateLiteral',
+            'Property[key.name=/^(fontSize|lineHeight|fontFamily|fontWeight|letterSpacing)$/] > :matches(UnaryExpression, TSAsExpression, TSSatisfiesExpression) > Literal',
+            'Property[key.name=/^(fontSize|lineHeight|fontFamily|fontWeight|letterSpacing)$/] > :matches(ConditionalExpression, LogicalExpression) > Literal',
+            'Property[key.name=/^(fontSize|lineHeight|fontFamily|fontWeight|letterSpacing)$/] > :matches(ConditionalExpression, LogicalExpression) > :matches(ConditionalExpression, LogicalExpression) > Literal',
+          ].join(', '),
           message: 'Use the shared typography or radius tokens from useTheme().',
         },
       ],
     },
   },
+  // DS-1 colour guard: every colour in src/ comes from a theme role; only src/theme/themes/ and tests are exempt.
+  require('./scripts/lint-rules/no-literal-color.cjs').colorGuardConfig(),
 ]);
 `;
 

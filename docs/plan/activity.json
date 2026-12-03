@@ -821,5 +821,113 @@
     "by": "session:integrator",
     "at": "2026-12-03T02:27:55.616Z",
     "id": "a-1796264875616-ma1onk"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-1",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S8",
+    "ref": "plan/mb-1-identity",
+    "note": "attempt 3 implemented; re-verification running",
+    "by": "session:S8",
+    "at": "2026-12-03T02:29:44.188Z",
+    "id": "a-1796264984188-qatypq"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-1",
+    "from": "in review",
+    "to": "claimed",
+    "who": "S8",
+    "ref": "plan/mb-1-identity",
+    "note": "attempt 4: merge conflict with QA-9 main, format ratchet on 23 files, TS localDayRange wrong on repeated dates (Moncton/St_Johns pre-2011)",
+    "by": "session:S8",
+    "at": "2026-12-03T02:41:50.828Z",
+    "id": "a-1796265710828-28hqco"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-1",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S3",
+    "ref": "plan/ds-1-colour-tokens",
+    "note": "attempt 3 implemented; re-verification running",
+    "by": "session:S3",
+    "at": "2026-12-03T02:48:46.682Z",
+    "id": "a-1796266126682-i565zl"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-1",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "a9b344c",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-03T02:52:16.348Z",
+    "id": "a-1796266336348-2531ly"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-2",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S3",
+    "ref": "plan/ds-2-type-ramp",
+    "note": "attempt 2 implemented; independent verification running",
+    "by": "session:S3",
+    "at": "2026-12-03T03:00:46.858Z",
+    "id": "a-1796266846858-rirkzu"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-2",
+    "from": "in review",
+    "to": "claimed",
+    "who": "S3",
+    "ref": "plan/ds-2-type-ramp",
+    "note": "attempt 3: verifier fail on box 3 (Android weight-700 styles fall back to system font; specimen ships as dead code)",
+    "by": "session:S3",
+    "at": "2026-12-03T03:08:14.679Z",
+    "id": "a-1796267294679-bs9xs5"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-1",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S8",
+    "ref": "plan/mb-1-identity",
+    "note": "attempt 4 implemented; re-verification running",
+    "by": "session:S8",
+    "at": "2026-12-03T03:35:49.645Z",
+    "id": "a-1796268949645-esucwe"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-2",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S3",
+    "ref": "plan/ds-2-type-ramp",
+    "note": "attempt 3 implemented; re-verification running",
+    "by": "session:S3",
+    "at": "2026-12-03T03:44:52.125Z",
+    "id": "a-1796269492125-zdws6a"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-2",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "f3d1665",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-03T03:49:54.824Z",
+    "id": "a-1796269794824-kd5izd"
   }
 ]

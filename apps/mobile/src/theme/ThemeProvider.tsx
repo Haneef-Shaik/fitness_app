@@ -1,6 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type PropsWithChildren } from 'react';
-import { Platform, useColorScheme } from 'react-native';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type PropsWithChildren,
+} from 'react';
+import { Platform, useColorScheme, useWindowDimensions } from 'react-native';
 
 import { createPreferenceStore, type PreferenceStore } from './preference-store';
 import { createTheme, resolveColorScheme, type AppTheme } from './theme';
@@ -9,6 +17,8 @@ import type { ThemeDefinition, ThemePreference } from './types';
 
 interface ThemeContextValue {
   readonly theme: AppTheme;
+  /** The system text size (1 = 100%). Text components scale with it through `textStyleFor`. */
+  readonly fontScale: number;
   readonly preference: ThemePreference;
   readonly hydrated: boolean;
   readonly storageError: 'read' | 'write' | null;
@@ -25,19 +35,32 @@ export function ThemeProvider({
   const [store] = useState(() => providedStore ?? createPreferenceStore(AsyncStorage));
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const systemScheme = useColorScheme();
-  const scheme = resolveColorScheme(snapshot.preference, systemScheme === 'dark' ? 'dark' : 'light');
+  const { fontScale } = useWindowDimensions();
+  const scheme = resolveColorScheme(
+    snapshot.preference,
+    systemScheme === 'dark' ? 'dark' : 'light',
+  );
   const platform = Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web';
-  const theme = useMemo(() => createTheme(definition, scheme, platform), [definition, scheme, platform]);
+  const theme = useMemo(
+    () => createTheme(definition, scheme, platform),
+    [definition, scheme, platform],
+  );
 
-  useEffect(() => { void store.hydrate(); }, [store]);
+  useEffect(() => {
+    void store.hydrate();
+  }, [store]);
 
-  const value = useMemo<ThemeContextValue>(() => ({
-    theme,
-    preference: snapshot.preference,
-    hydrated: snapshot.hydrated,
-    storageError: snapshot.error,
-    setPreference: store.setPreference,
-  }), [theme, snapshot, store]);
+  const value = useMemo<ThemeContextValue>(
+    () => ({
+      theme,
+      fontScale,
+      preference: snapshot.preference,
+      hydrated: snapshot.hydrated,
+      storageError: snapshot.error,
+      setPreference: store.setPreference,
+    }),
+    [theme, fontScale, snapshot, store],
+  );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

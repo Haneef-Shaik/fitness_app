@@ -13,6 +13,17 @@ dist-native/
 dist-verified/
 build/
 .expo/
+# native projects from `expo prebuild` (generated locally, never committed)
+apps/mobile/android/
+apps/mobile/ios/
+# signing material and platform service files (never in a public repo)
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
 .next/
 coverage/
 .pytest_cache/
@@ -41,3 +52,7 @@ docs/plan/plan.json.next
 # Claude Code: worktrees made for isolated sub-agents (goal-implementer)
 .claude/worktrees/
 error.log
+
+# Expo native projects generated locally by `expo prebuild` (never committed)
+apps/mobile/android/
+apps/mobile/ios/

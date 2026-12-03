@@ -53,6 +53,9 @@ const denied = () => Object.assign(new Error('EACCES: permission denied'), { cod
 const LS = String.fromCodePoint(0x2028);
 const PS = String.fromCodePoint(0x2029);
 
+/** The reviewed config's lines, so expected line numbers follow its length. */
+const lines = (text) => text.trimEnd().split('\n');
+
 test('this repository lints with the reviewed config, and the other files it lints hold no undescribed eslint-disable', () => {
   const { problems, files } = lintScopeProblems(repoRoot, configInventory(repoRoot));
   assert.deepEqual(problems, []);
@@ -92,7 +95,30 @@ test('narrowing or changing the reviewed ESLint config fails, and line endings o
       6,
     ],
     [(text) => text.replace('  expo,\n', ''), 5],
-    [(text) => `${text}module.exports.push({ rules: { 'no-restricted-syntax': 'off' } });\n`, 25],
+    // DS-2's typography rule: narrowing it (no fontFamily in the first alternative) fails at that line.
+    [
+      (text) =>
+        text.replace(
+          '(fontSize|lineHeight|fontFamily|fontWeight|',
+          '(fontSize|lineHeight|fontWeight|',
+        ),
+      lines(REVIEWED_ESLINT_CONFIG).findIndex((line) =>
+        line.includes('(fontSize|lineHeight|fontFamily|fontWeight|'),
+      ) + 1,
+    ],
+    // The line after the reviewed text, whatever its length.
+    [
+      (text) => `${text}module.exports.push({ rules: { 'no-restricted-syntax': 'off' } });\n`,
+      lines(REVIEWED_ESLINT_CONFIG).length + 1,
+    ],
+    [
+      (text) =>
+        text.replace(
+          /^ {2}require\('\.\/scripts\/lint-rules\/no-literal-color\.cjs'\)\.colorGuardConfig\(\),\n/m,
+          '',
+        ),
+      lines(REVIEWED_ESLINT_CONFIG).findIndex((line) => line.includes('colorGuardConfig()')) + 1,
+    ],
   ];
   for (const [edit, line] of edits) {
     const changed = edit(REVIEWED_ESLINT_CONFIG);

@@ -4,23 +4,51 @@
 // here: callers map each status to a translated message.
 
 export type SocialProvider = 'google' | 'apple';
-export interface ProviderCredential { readonly idToken: string; readonly accessToken?: string }
+export interface ProviderCredential {
+  readonly idToken: string;
+  readonly accessToken?: string;
+}
 /** Resolves to null when the member cancels the provider sheet. */
-export type CredentialSource = (request: { provider: SocialProvider; hashedNonce: string }) => Promise<ProviderCredential | null>;
+export type CredentialSource = (request: {
+  provider: SocialProvider;
+  hashedNonce: string;
+}) => Promise<ProviderCredential | null>;
 /** `authProvider` is the Supabase Auth provider slot: 'google' and 'apple' in the app; the local test configuration maps both to its fake issuer. */
-export interface ProviderSlot { readonly authProvider: string; readonly credential: CredentialSource }
+export interface ProviderSlot {
+  readonly authProvider: string;
+  readonly credential: CredentialSource;
+}
 export type ProviderConfiguration = Readonly<Record<SocialProvider, ProviderSlot>>;
 
-interface AuthFailure { readonly message: string; readonly status?: number; readonly code?: string }
-interface IdTokenCredentials { provider: string; token: string; nonce: string; access_token?: string }
+interface AuthFailure {
+  readonly message: string;
+  readonly status?: number;
+  readonly code?: string;
+}
+interface IdTokenCredentials {
+  provider: string;
+  token: string;
+  nonce: string;
+  access_token?: string;
+}
 /** The subset of the Supabase Auth client the adapter needs; the real client satisfies it. */
 export interface ProviderAuthClient {
-  signInWithIdToken(credentials: IdTokenCredentials): Promise<{ data: { session: unknown | null }; error: AuthFailure | null }>;
-  linkIdentity(credentials: IdTokenCredentials): Promise<{ data: unknown; error: AuthFailure | null }>;
+  signInWithIdToken(
+    credentials: IdTokenCredentials,
+  ): Promise<{ data: { session: unknown | null }; error: AuthFailure | null }>;
+  linkIdentity(
+    credentials: IdTokenCredentials,
+  ): Promise<{ data: unknown; error: AuthFailure | null }>;
 }
 /** Records that this live session asked to link this provider account (public.begin_identity_link_v1(provider, subject)). */
-export type BeginLink = (authProvider: string, subject: string) => Promise<{ error: AuthFailure | null }>;
-export interface NonceTools { randomHex(bytes: number): string; sha256Hex(text: string): Promise<string> }
+export type BeginLink = (
+  authProvider: string,
+  subject: string,
+) => Promise<{ error: AuthFailure | null }>;
+export interface NonceTools {
+  randomHex(bytes: number): string;
+  sha256Hex(text: string): Promise<string>;
+}
 
 export type ProviderOutcome =
   | { readonly status: 'signed_in' | 'linked' | 'cancelled' }
@@ -35,8 +63,17 @@ export function subjectOf(idToken: string): string | null {
   try {
     const payload = idToken.split('.')[1];
     if (!payload) return null;
-    const json = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(payload.length / 4) * 4, '='))) as { sub?: unknown };
-    return typeof json.sub === 'string' && json.sub.length > 0 && json.sub.length <= 255 ? json.sub : null;
+    const json = JSON.parse(
+      atob(
+        payload
+          .replace(/-/g, '+')
+          .replace(/_/g, '/')
+          .padEnd(Math.ceil(payload.length / 4) * 4, '='),
+      ),
+    ) as { sub?: unknown };
+    return typeof json.sub === 'string' && json.sub.length > 0 && json.sub.length <= 255
+      ? json.sub
+      : null;
   } catch {
     return null;
   }
@@ -46,17 +83,30 @@ export function subjectOf(idToken: string): string | null {
 const LINKING_REFUSED = /^error creating identity$/i;
 
 function classify(error: AuthFailure): ProviderOutcome {
-  if (error.status === 500 && LINKING_REFUSED.test(error.message)) return { status: 'account_exists' };
+  if (error.status === 500 && LINKING_REFUSED.test(error.message))
+    return { status: 'account_exists' };
   return { status: 'failed', reason: error.code ?? error.message };
 }
 
 async function credentialFor(slot: ProviderSlot, provider: SocialProvider, nonce: NonceTools) {
   const raw = nonce.randomHex(32);
   const credential = await slot.credential({ provider, hashedNonce: await nonce.sha256Hex(raw) });
-  return credential && { provider: slot.authProvider, token: credential.idToken, nonce: raw, ...(credential.accessToken ? { access_token: credential.accessToken } : {}) };
+  return (
+    credential && {
+      provider: slot.authProvider,
+      token: credential.idToken,
+      nonce: raw,
+      ...(credential.accessToken ? { access_token: credential.accessToken } : {}),
+    }
+  );
 }
 
-export function createProviderAdapter(configuration: ProviderConfiguration, auth: ProviderAuthClient, beginLink: BeginLink, nonce: NonceTools) {
+export function createProviderAdapter(
+  configuration: ProviderConfiguration,
+  auth: ProviderAuthClient,
+  beginLink: BeginLink,
+  nonce: NonceTools,
+) {
   return {
     /** Signs in, or creates a new account for a provider identity whose email is not already registered. */
     async signIn(provider: SocialProvider): Promise<ProviderOutcome> {
@@ -78,13 +128,19 @@ export function createProviderAdapter(configuration: ProviderConfiguration, auth
       const subject = subjectOf(request.token);
       if (!subject) return { status: 'failed', reason: 'invalid_token' };
       const intent = await beginLink(slot.authProvider, subject);
-      if (intent.error) return intent.error.code === '23505' ? { status: 'already_linked', reason: intent.error.code } : { status: 'not_allowed', reason: intent.error.code ?? intent.error.message };
+      if (intent.error)
+        return intent.error.code === '23505'
+          ? { status: 'already_linked', reason: intent.error.code }
+          : { status: 'not_allowed', reason: intent.error.code ?? intent.error.message };
       const { error } = await auth.linkIdentity(request);
       if (!error) return { status: 'linked' };
       // An identity that belongs to another account is never moved: Auth refuses it (identity_already_exists).
-      if (error.code === 'identity_already_exists') return { status: 'already_linked', reason: error.code };
+      if (error.code === 'identity_already_exists')
+        return { status: 'already_linked', reason: error.code };
       // Here the guard's refusal means the request expired or did not match: the member is already on their account.
-      return classify(error).status === 'account_exists' ? { status: 'not_allowed', reason: 'link_request_expired' } : classify(error);
+      return classify(error).status === 'account_exists'
+        ? { status: 'not_allowed', reason: 'link_request_expired' }
+        : classify(error);
     },
   };
 }

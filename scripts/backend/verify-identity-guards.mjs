@@ -12,15 +12,24 @@ const PASS = /NOTICE:\s+(identity guards: \d+ checks passed in SQL)/;
 const ANON = /NOTICE:\s+identity guards: anon lists only published notice versions/;
 
 /** Throws when the target is refused; otherwise returns every problem found, or the result line. */
-export function verifyIdentityGuards({ sqlPath = DEFAULT_SQL, projectDir, expectedApiUrl, run } = {}) {
+export function verifyIdentityGuards({
+  sqlPath = DEFAULT_SQL,
+  projectDir,
+  expectedApiUrl,
+  run,
+} = {}) {
   const db = localDatabase({ projectDir, expectedApiUrl, run });
   const result = db.psql(['-q', '-f', '-'], readFileSync(sqlPath));
   if (result.status !== 0) return { problems: [psqlFailure(result)] };
   const passed = PASS.exec(result.stderr)?.[1];
   return {
     problems: [
-      ...(passed === undefined ? ['the SQL check did not report that the identity guards passed'] : []),
-      ...(ANON.test(result.stderr) ? [] : ['the SQL check did not report what the anonymous role lists']),
+      ...(passed === undefined
+        ? ['the SQL check did not report that the identity guards passed']
+        : []),
+      ...(ANON.test(result.stderr)
+        ? []
+        : ['the SQL check did not report what the anonymous role lists']),
     ],
     line: `${passed}; anon lists only published notice versions [${display(sqlPath)} in ${db.container} at ${db.apiUrl}]`,
   };
@@ -28,8 +37,15 @@ export function verifyIdentityGuards({ sqlPath = DEFAULT_SQL, projectDir, expect
 
 export function main({ io = process, ...options } = {}) {
   let result;
-  try { result = verifyIdentityGuards(options); } catch (error) { result = { problems: [error instanceof Error ? error.message : String(error)] }; }
-  if (result.problems.length) { io.stderr.write(`verify-identity-guards failed:\n- ${result.problems.join('\n- ')}\n`); return 1; }
+  try {
+    result = verifyIdentityGuards(options);
+  } catch (error) {
+    result = { problems: [error instanceof Error ? error.message : String(error)] };
+  }
+  if (result.problems.length) {
+    io.stderr.write(`verify-identity-guards failed:\n- ${result.problems.join('\n- ')}\n`);
+    return 1;
+  }
   io.stdout.write(`${result.line}\n`);
   return 0;
 }

@@ -14,11 +14,20 @@ const PASS_NOTICE = /NOTICE:\s+(ac16: [^\n]* passed in SQL)/;
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 /** Throws when the target is refused or a file cannot be read; otherwise returns every problem found, or the result line. */
-export function verifyAc16({ sqlPath = DEFAULT_SQL, fixturePath = DEFAULT_FIXTURE, projectDir, expectedApiUrl, run } = {}) {
+export function verifyAc16({
+  sqlPath = DEFAULT_SQL,
+  fixturePath = DEFAULT_FIXTURE,
+  projectDir,
+  expectedApiUrl,
+  run,
+} = {}) {
   const db = localDatabase({ projectDir, expectedApiUrl, run });
   const bytes = readFileSync(fixturePath);
   const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
-  if (text.includes('\0')) throw new Error(`${display(fixturePath)} contains a NUL byte, which no command-line argument can carry`);
+  if (text.includes('\0'))
+    throw new Error(
+      `${display(fixturePath)} contains a NUL byte, which no command-line argument can carry`,
+    );
   JSON.parse(text);
   const result = db.psql(['-q', '-v', `fixture=${text}`, '-f', '-'], readFileSync(sqlPath));
   if (result.status !== 0) return { problems: [psqlFailure(result)] };
@@ -27,9 +36,16 @@ export function verifyAc16({ sqlPath = DEFAULT_SQL, fixturePath = DEFAULT_FIXTUR
   const passed = PASS_NOTICE.exec(result.stderr)?.[1];
   return {
     problems: [
-      ...(received === undefined ? ['the SQL check did not report the sha256 of the fixture text it received']
-        : received !== hash ? [`psql received fixture text with sha256 ${received}, but ${display(fixturePath)} has sha256 ${hash}`] : []),
-      ...(passed === undefined ? ['the SQL check did not report that the AC16 vectors passed'] : []),
+      ...(received === undefined
+        ? ['the SQL check did not report the sha256 of the fixture text it received']
+        : received !== hash
+          ? [
+              `psql received fixture text with sha256 ${received}, but ${display(fixturePath)} has sha256 ${hash}`,
+            ]
+          : []),
+      ...(passed === undefined
+        ? ['the SQL check did not report that the AC16 vectors passed']
+        : []),
     ],
     line: `AC16 SQL check passed for ${display(fixturePath)} (sha256 ${hash}, received unchanged): ${passed} [${display(sqlPath)} in ${db.container} at ${db.apiUrl}]`,
   };
@@ -37,8 +53,15 @@ export function verifyAc16({ sqlPath = DEFAULT_SQL, fixturePath = DEFAULT_FIXTUR
 
 export function main({ io = process, ...options } = {}) {
   let result;
-  try { result = verifyAc16(options); } catch (error) { result = { problems: [error instanceof Error ? error.message : String(error)] }; }
-  if (result.problems.length) { io.stderr.write(`verify-ac16 failed:\n- ${result.problems.join('\n- ')}\n`); return 1; }
+  try {
+    result = verifyAc16(options);
+  } catch (error) {
+    result = { problems: [error instanceof Error ? error.message : String(error)] };
+  }
+  if (result.problems.length) {
+    io.stderr.write(`verify-ac16 failed:\n- ${result.problems.join('\n- ')}\n`);
+    return 1;
+  }
   io.stdout.write(`${result.line}\n`);
   return 0;
 }

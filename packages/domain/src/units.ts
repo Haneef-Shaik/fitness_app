@@ -5,7 +5,9 @@ export const measureUnit = z.enum(['kg', 'lb', 'cm', 'in', 'm', 'mile', 'kcal', 
 export type MeasureUnit = z.infer<typeof measureUnit>;
 
 /** Canonical unit and exact factor to it (PRD 4.2 conversions). SQL mirrors this table in private.unit_factor. */
-const UNITS: Readonly<Record<MeasureUnit, { readonly canonical: MeasureUnit; readonly factor: number }>> = Object.freeze({
+const UNITS: Readonly<
+  Record<MeasureUnit, { readonly canonical: MeasureUnit; readonly factor: number }>
+> = Object.freeze({
   kg: { canonical: 'kg', factor: 1 },
   lb: { canonical: 'kg', factor: 0.45359237 },
   cm: { canonical: 'cm', factor: 1 },
@@ -17,9 +19,16 @@ const UNITS: Readonly<Record<MeasureUnit, { readonly canonical: MeasureUnit; rea
 });
 
 /** A value as the member entered it, kept beside the canonical value (PRD 4.2: preserve original entered value/unit). */
-export const enteredQuantitySchema = z.strictObject({ value: z.number().finite().nullable(), unit: measureUnit });
+export const enteredQuantitySchema = z.strictObject({
+  value: z.number().finite().nullable(),
+  unit: measureUnit,
+});
 export type EnteredQuantity = z.infer<typeof enteredQuantitySchema>;
-export interface CanonicalQuantity { readonly value: number | null; readonly unit: MeasureUnit; readonly entered: EnteredQuantity }
+export interface CanonicalQuantity {
+  readonly value: number | null;
+  readonly unit: MeasureUnit;
+  readonly entered: EnteredQuantity;
+}
 
 export function canonicalUnitOf(unit: MeasureUnit): MeasureUnit {
   return UNITS[measureUnit.parse(unit)].canonical;
@@ -35,14 +44,24 @@ function finiteOrNull(value: number | null): number | null {
 export function toCanonical(value: number | null, unit: MeasureUnit): CanonicalQuantity {
   const entered = finiteOrNull(value);
   const { canonical, factor } = UNITS[measureUnit.parse(unit)];
-  return { value: entered === null ? null : entered * factor, unit: canonical, entered: { value: entered, unit } };
+  return {
+    value: entered === null ? null : entered * factor,
+    unit: canonical,
+    entered: { value: entered, unit },
+  };
 }
 
 /** Converts a stored canonical value to a display unit of the same dimension. The stored value is never changed. */
-export function fromCanonical(value: number | null, canonicalUnit: MeasureUnit, displayUnit: MeasureUnit): number | null {
+export function fromCanonical(
+  value: number | null,
+  canonicalUnit: MeasureUnit,
+  displayUnit: MeasureUnit,
+): number | null {
   const stored = finiteOrNull(value);
-  if (UNITS[measureUnit.parse(canonicalUnit)].canonical !== canonicalUnit) throw new Error(`${canonicalUnit} is not a canonical unit`);
+  if (UNITS[measureUnit.parse(canonicalUnit)].canonical !== canonicalUnit)
+    throw new Error(`${canonicalUnit} is not a canonical unit`);
   const target = UNITS[measureUnit.parse(displayUnit)];
-  if (target.canonical !== canonicalUnit) throw new Error(`${displayUnit} is not the same dimension as ${canonicalUnit}`);
+  if (target.canonical !== canonicalUnit)
+    throw new Error(`${displayUnit} is not the same dimension as ${canonicalUnit}`);
   return stored === null ? null : stored / target.factor;
 }

@@ -144,6 +144,22 @@
       "note": "attempt 1 (Claude coordinator session, 3 Dec 2026)",
       "by": "session:S3",
       "at": "2026-12-03T03:50:50.296Z"
+    },
+    "MB-2": {
+      "status": "claimed",
+      "who": "S8",
+      "ref": "orchestrator",
+      "note": "attempt 1 (Claude coordinator session, 3 Dec 2026)",
+      "by": "session:S8",
+      "at": "2026-12-03T03:58:29.576Z"
+    },
+    "MB-5": {
+      "status": "claimed",
+      "who": "S6",
+      "ref": "orchestrator",
+      "note": "attempt 1 (Claude coordinator session, 3 Dec 2026)",
+      "by": "session:S6",
+      "at": "2026-12-03T03:58:29.617Z"
     }
   }
 }

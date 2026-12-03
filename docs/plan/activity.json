@@ -953,5 +953,29 @@
     "by": "session:integrator",
     "at": "2026-12-03T03:57:09.406Z",
     "id": "a-1796270229406-nqun4b"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-2",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S8",
+    "ref": "orchestrator",
+    "note": "attempt 1 (Claude coordinator session, 3 Dec 2026)",
+    "by": "session:S8",
+    "at": "2026-12-03T03:58:29.576Z",
+    "id": "a-1796270309576-u6m0zh"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-5",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S6",
+    "ref": "orchestrator",
+    "note": "attempt 1 (Claude coordinator session, 3 Dec 2026)",
+    "by": "session:S6",
+    "at": "2026-12-03T03:58:29.617Z",
+    "id": "a-1796270309617-qm0bt8"
   }
 ]

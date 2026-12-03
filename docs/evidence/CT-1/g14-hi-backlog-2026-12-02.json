@@ -1,0 +1,2701 @@
+[
+  {
+    "kind": "region",
+    "key": "chest",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "region",
+    "key": "back",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "region",
+    "key": "shoulders",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "region",
+    "key": "arms",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "region",
+    "key": "core",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "region",
+    "key": "hips",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "region",
+    "key": "legs",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "pectorals",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "lats",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "upper_back",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "traps",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "lower_back",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "front_delts",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "side_delts",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "rear_delts",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "rotator_cuff",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "biceps",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "triceps",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "forearms",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "abs",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "obliques",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "glutes",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "abductors",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "adductors",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "hip_flexors",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "quads",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "hamstrings",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "muscle",
+    "key": "calves",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "barbell",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "ez_bar",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "trap_bar",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "dumbbell",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "machine",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "smith_machine",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "back_extension_bench",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "cable",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "bodyweight",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "bench",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "pull_up_bar",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "dip_station",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "low_bar",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "ab_wheel",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "plyo_box",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "kettlebell",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "band",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "treadmill",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "exercise_bike",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "air_bike",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "rowing_machine",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "elliptical",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "stair_climber",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "jump_rope",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "bicycle",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "pool",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "key": "none",
+    "gate": "G14.hi",
+    "fields": [
+      "name"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-back-squat",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-front-squat",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-box-squat",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-pause-squat",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-deadlift",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-sumo-deadlift",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-romanian-deadlift",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-stiff-leg-deadlift",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-good-morning",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-hip-thrust",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-glute-bridge",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-bench-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-incline-bench-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-decline-bench-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-close-grip-bench-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-floor-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-overhead-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-push-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-seated-overhead-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-bent-over-row",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-pendlay-row",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-upright-row",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-shrug",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-curl",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "ez-bar-curl",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "ez-bar-preacher-curl",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "ez-bar-skull-crusher",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-reverse-curl",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-wrist-curl",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-reverse-lunge",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-split-squat",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-calf-raise",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "trap-bar-deadlift",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-power-clean",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-landmine-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-rack-pull",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "barbell-t-bar-row",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-bench-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-incline-bench-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-floor-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-fly",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-incline-fly",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-pullover",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-shoulder-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-arnold-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-lateral-raise",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-front-raise",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-rear-delt-fly",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-shrug",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-one-arm-row",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-bent-over-row",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-chest-supported-row",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-curl",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-hammer-curl",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-incline-curl",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-concentration-curl",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-overhead-triceps-extension",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-triceps-kickback",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-lying-triceps-extension",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-goblet-squat",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-squat",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-romanian-deadlift",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-single-leg-romanian-deadlift",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-walking-lunge",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-reverse-lunge",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-bulgarian-split-squat",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-step-up",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-calf-raise",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-hip-thrust",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-farmers-carry",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-suitcase-carry",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-thruster",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-snatch",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-deadlift",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-sumo-squat",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-zottman-curl",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-wrist-curl",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-upright-row",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-single-arm-shoulder-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-squeeze-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-russian-twist",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-split-squat",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dumbbell-lateral-lunge",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-leg-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-single-leg-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-hack-squat",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-leg-extension",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-seated-leg-curl",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-lying-leg-curl",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-standing-calf-raise",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-seated-calf-raise",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-hip-abduction",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-hip-adduction",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-chest-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-incline-chest-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-pec-deck",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-rear-delt-fly",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-shoulder-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-lateral-raise",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-seated-row",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-high-row",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-assisted-pull-up",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-assisted-dip",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-preacher-curl",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-seated-dip",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-back-extension",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "smith-machine-squat",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "smith-machine-bench-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "smith-machine-incline-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "smith-machine-shoulder-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "smith-machine-split-squat",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "smith-machine-hip-thrust",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-glute-kickback",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-torso-rotation",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "machine-ab-crunch",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-lat-pulldown",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-close-grip-pulldown",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-straight-arm-pulldown",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-seated-row",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-single-arm-row",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-face-pull",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-crossover",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-low-to-high-fly",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-chest-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-triceps-pressdown",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-rope-pressdown",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-overhead-triceps-extension",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-curl",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-rope-hammer-curl",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-lateral-raise",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-front-raise",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-rear-delt-fly",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-upright-row",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-shrug",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-woodchop",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-pallof-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-crunch",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-pull-through",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-glute-kickback",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-hip-abduction",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-hip-adduction",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-single-arm-pulldown",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-external-rotation",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "cable-triceps-kickback",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "push-up",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "knee-push-up",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "incline-push-up",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "decline-push-up",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "diamond-push-up",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "pike-push-up",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "pull-up",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "chin-up",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "inverted-row",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dip",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "bench-dip",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "bodyweight-squat",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "jump-squat",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "forward-lunge",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "reverse-lunge",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "walking-lunge",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "bodyweight-bulgarian-split-squat",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "step-up",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "glute-bridge",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "single-leg-glute-bridge",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "bodyweight-calf-raise",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "wall-sit",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "plank",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "side-plank",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "crunch",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "bicycle-crunch",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "lying-leg-raise",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "hanging-leg-raise",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "hanging-knee-raise",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "mountain-climber",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "burpee",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "jumping-jack",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "superman-hold",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "bird-dog",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dead-bug",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "hollow-body-hold",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "ab-wheel-rollout",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "russian-twist",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "reverse-crunch",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "bear-crawl",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "high-knees",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "skater-jump",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "dead-hang",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "sit-up",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "flutter-kick",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "box-jump",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "kettlebell-swing",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "kettlebell-single-arm-swing",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "kettlebell-goblet-squat",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "kettlebell-deadlift",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "kettlebell-single-leg-deadlift",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "kettlebell-clean",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "kettlebell-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "kettlebell-snatch",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "kettlebell-turkish-get-up",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "kettlebell-row",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "kettlebell-front-squat",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "kettlebell-farmers-carry",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "kettlebell-halo",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "kettlebell-windmill",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "kettlebell-reverse-lunge",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "kettlebell-floor-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "kettlebell-high-pull",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "band-pull-apart",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "band-face-pull",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "band-row",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "band-lat-pulldown",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "band-chest-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "band-overhead-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "band-lateral-raise",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "band-biceps-curl",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "band-triceps-pressdown",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "band-squat",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "band-good-morning",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "band-glute-bridge",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "band-lateral-walk",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "band-assisted-pull-up",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "band-pallof-press",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "band-deadlift",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "band-external-rotation",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "treadmill-walk",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "incline-treadmill-walk",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "treadmill-run",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "outdoor-walk",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "outdoor-run",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "stationary-bike",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "recumbent-bike",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "outdoor-cycling",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "rowing-machine",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "elliptical",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "stair-climber",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "jump-rope",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "air-bike",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "exercise",
+    "key": "swimming",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "instructions"
+    ]
+  },
+  {
+    "kind": "programme",
+    "key": "full-body-three-day",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "description"
+    ]
+  },
+  {
+    "kind": "day",
+    "key": "full-body-three-day/day-1",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "notes"
+    ]
+  },
+  {
+    "kind": "day",
+    "key": "full-body-three-day/day-2",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "notes"
+    ]
+  },
+  {
+    "kind": "day",
+    "key": "full-body-three-day/day-3",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "notes"
+    ]
+  },
+  {
+    "kind": "programme",
+    "key": "upper-lower-four-day",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "description"
+    ]
+  },
+  {
+    "kind": "day",
+    "key": "upper-lower-four-day/day-1",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "notes"
+    ]
+  },
+  {
+    "kind": "day",
+    "key": "upper-lower-four-day/day-2",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "notes"
+    ]
+  },
+  {
+    "kind": "day",
+    "key": "upper-lower-four-day/day-3",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "notes"
+    ]
+  },
+  {
+    "kind": "day",
+    "key": "upper-lower-four-day/day-4",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "notes"
+    ]
+  },
+  {
+    "kind": "programme",
+    "key": "home-bodyweight-dumbbell-three-day",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "description"
+    ]
+  },
+  {
+    "kind": "day",
+    "key": "home-bodyweight-dumbbell-three-day/day-1",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "notes"
+    ]
+  },
+  {
+    "kind": "day",
+    "key": "home-bodyweight-dumbbell-three-day/day-2",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "notes"
+    ]
+  },
+  {
+    "kind": "day",
+    "key": "home-bodyweight-dumbbell-three-day/day-3",
+    "gate": "G14.hi",
+    "fields": [
+      "name",
+      "notes"
+    ]
+  }
+]

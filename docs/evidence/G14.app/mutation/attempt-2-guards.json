@@ -1,0 +1,106 @@
+[
+ {
+  "id": "N01-docs-rule",
+  "file": "../../docs/23-MASTER-PLAN.md",
+  "find": "Every string on a\n   screen goes through the catalog",
+  "replace": "Every user-facing\n   string goes through t()",
+  "test": "src/lib/i18n/__tests__/copy-literals.test.ts",
+  "desc": "docs/23 \u00a79 rule 4 no longer states the catalog rule"
+ },
+ {
+  "id": "N02-scan-skip-motion",
+  "file": "scripts/copy-literal-scan.cjs",
+  "find": "new Set(['__tests__', 'node_modules'])",
+  "replace": "new Set(['__tests__', 'node_modules', 'motion'])",
+  "test": "src/lib/i18n/__tests__/copy-literals.test.ts",
+  "desc": "scan skips a directory not in the hard-coded list (src/motion)"
+ },
+ {
+  "id": "N03-progress-unit-in-number-face",
+  "file": "src/features/progress/ProgressScreen.tsx",
+  "find": "<NumberWithUnit value={avg?.value} />",
+  "replace": "<AppText variant=\"number\">{formatMeasure(avg?.value, 'kg')}</AppText>",
+  "test": "src/lib/i18n/__tests__/hindi-screens.test.tsx",
+  "desc": "Progress draws the Hindi unit in the number face again (M1)"
+ },
+ {
+  "id": "N04-today-pieces",
+  "file": "src/features/today/TodayScreen.tsx",
+  "find": "{tf('weekProgress', { done: formatNumber(completed.length), goal: formatNumber(profile.weeklyGoal) })}",
+  "replace": "{t('thisWeek')} \u00b7 {completed.length} {t('of')} {profile.weeklyGoal}",
+  "test": "src/lib/i18n/__tests__/hindi-screens.test.tsx",
+  "desc": "Today assembles the weekly count from pieces again (M2)"
+ },
+ {
+  "id": "N05-plural-raw-count",
+  "file": "src/lib/i18n/format.ts",
+  "find": "pluralCategory(Number(`${integer}.${fraction || '0'}`), locale)",
+  "replace": "pluralCategory(count, locale)",
+  "test": "src/lib/i18n/__tests__/format.test.ts",
+  "desc": "plural form chosen from the raw count (L1)"
+ },
+ {
+  "id": "N06-unsupported-throws",
+  "file": "src/lib/i18n/locale.ts",
+  "find": "  const next = isLocale(locale) ? locale : undefined;",
+  "replace": "  if (locale !== undefined && !isLocale(locale)) throw new Error('Unsupported language');\n  const next = locale;",
+  "test": "src/lib/i18n/__tests__/language.test.tsx",
+  "desc": "setCurrentLocale throws on an unsupported value (L2)"
+ },
+ {
+  "id": "N07-device-not-cached",
+  "file": "src/lib/i18n/locale.ts",
+  "find": "  device ??= resolveLocale(",
+  "replace": "  device = resolveLocale(",
+  "test": "src/lib/i18n/__tests__/language.test.tsx",
+  "desc": "device language recomputed on every lookup (L3)"
+ },
+ {
+  "id": "N08-profile-write-drops-locale",
+  "file": "src/features/settings/ProfileScreen.tsx",
+  "find": "timezone: zone, locale, weekly_goal",
+  "replace": "timezone: zone, weekly_goal",
+  "test": "src/lib/i18n/__tests__/profile-language.test.tsx",
+  "desc": "profile screen stops writing profiles.locale"
+ },
+ {
+  "id": "N09-profile-screen-no-apply",
+  "file": "src/features/settings/ProfileScreen.tsx",
+  "find": "    setCurrentLocale(locale); await store.updateProfile",
+  "replace": "    await store.updateProfile",
+  "test": "src/lib/i18n/__tests__/profile-language.test.tsx",
+  "desc": "profile screen saves but never applies the language"
+ },
+ {
+  "id": "N10-provider-ignores-profile-locale",
+  "file": "src/data/MemberProvider.tsx",
+  "find": "      setCurrentLocale(chosen.locale);\n",
+  "replace": "\n",
+  "test": "src/lib/i18n/__tests__/profile-language.test.tsx",
+  "desc": "MemberProvider ignores the profile (or cached profile) language"
+ },
+ {
+  "id": "N11-store-no-mirror",
+  "file": "src/lib/i18n/language-store.ts",
+  "find": "if (!applyingLocally && explicit !== undefined) void persist(explicit);",
+  "replace": "if (false) void persist(explicit as Locale);",
+  "test": "src/lib/i18n/__tests__/profile-language.test.tsx",
+  "desc": "device store no longer mirrors language changes made elsewhere"
+ },
+ {
+  "id": "N12-contract-locale-set",
+  "file": "../../supabase/migrations/20261017161031_member_core.sql",
+  "find": "check (locale in ('en','hi'))",
+  "replace": "check (locale in ('en','hi','ta'))",
+  "test": "src/lib/i18n/__tests__/profile-language.test.tsx",
+  "desc": "profiles.locale allows a language the catalog lacks"
+ },
+ {
+  "id": "N13-contract-grant",
+  "file": "../../supabase/migrations/20261017162313_explicit_api_grants.sql",
+  "find": "grant update(display_name,timezone,locale,",
+  "replace": "grant update(display_name,timezone,",
+  "test": "src/lib/i18n/__tests__/profile-language.test.tsx",
+  "desc": "members lose the update grant on profiles.locale"
+ }
+]

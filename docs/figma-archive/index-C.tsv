@@ -1,0 +1,57 @@
+pageNum	nodeId	name	width	height	file
+09	42:129	G-01 · Analytics overview	412	915	png/09/42-129__g-01-analytics-overview.png
+09	42:215	G-02 · Volume	412	915	png/09/42-215__g-02-volume.png
+09	42:313	G-03 · Exercise progression	412	915	png/09/42-313__g-03-exercise-progression.png
+09	42:437	G-04 · Personal records	412	915	png/09/42-437__g-04-personal-records.png
+09	42:527	G-05 · Frequency and muscle balance	412	915	png/09/42-527__g-05-frequency-and-muscle-balance.png
+09	42:609	G-06 · Adherence	412	915	png/09/42-609__g-06-adherence.png
+09	42:649	G-07 · Estimated 1RM detail	412	915	png/09/42-649__g-07-estimated-1rm-detail.png
+09	42:670	I-02 · Log body metric · sheet	412	915	png/09/42-670__i-02-log-body-metric-sheet.png
+09	42:942	I-03 · Weight trend	412	915	png/09/42-942__i-03-weight-trend.png
+09	42:1012	I-04 · Measurement detail	412	915	png/09/42-1012__i-04-measurement-detail.png
+09	42:1073	I-05 · Progress photos	412	915	png/09/42-1073__i-05-progress-photos.png
+09	42:1097	I-06 · Measurement fields · sheet	412	915	png/09/42-1097__i-06-measurement-fields-sheet.png
+09	42:1385	J-01 · Goals	412	915	png/09/42-1385__j-01-goals.png
+09	42:1450	J-02 · Strength goal metric	412	915	png/09/42-1450__j-02-strength-goal-metric.png
+09	42:1497	J-03 · Strength goal detail	412	915	png/09/42-1497__j-03-strength-goal-detail.png
+09	42:1524	J-04 · Goal outcome	412	915	png/09/42-1524__j-04-goal-outcome.png
+09	80:420	J-02a · Strength goal target	412	915	png/09/80-420__j-02a-strength-goal-target.png
+09	80:486	J-03a · Goal needs baseline review	412	915	png/09/80-486__j-03a-goal-needs-baseline-review.png
+09	80:514	J-03b · No new goal measurement	412	915	png/09/80-514__j-03b-no-new-goal-measurement.png
+09	80:542	I-02a · Body draft offline	412	915	png/09/80-542__i-02a-body-draft-offline.png
+10	43:99	H-02 · Meal detail	412	915	png/10/43-99__h-02-meal-detail.png
+10	43:130	H-03 · Add food · mode chooser	412	915	png/10/43-130__h-03-add-food-mode-chooser.png
+10	43:437	H-04 · Food search	412	915	png/10/43-437__h-04-food-search.png
+10	43:644	H-06 · Describe meal	412	915	png/10/43-644__h-06-describe-meal.png
+10	43:665	H-07 · Analysis queued	412	915	png/10/43-665__h-07-analysis-queued.png
+10	43:750	H-09 · Photo capture	412	915	png/10/43-750__h-09-photo-capture.png
+10	43:458	H-05 · Food detail & portion · sheet	412	915	png/10/43-458__h-05-food-detail-portion-sheet.png
+10	43:810	H-10 · Create custom food	412	915	png/10/43-810__h-10-create-custom-food.png
+10	43:887	H-11 · Recipes and saved meals	412	915	png/10/43-887__h-11-recipes-and-saved-meals.png
+10	43:1040	H-13 · Quick add · sheet	412	915	png/10/43-1040__h-13-quick-add-sheet.png
+10	43:908	H-12 · Copy meal / copy day · sheet	412	915	png/10/43-908__h-12-copy-meal-copy-day-sheet.png
+10	43:1248	H-14 · Nutrition analytics	412	915	png/10/43-1248__h-14-nutrition-analytics.png
+10	43:1318	H-15 · Calorie and macro targets	412	915	png/10/43-1318__h-15-calorie-and-macro-targets.png
+10	43:1392	H-16 · Meal categories	412	915	png/10/43-1392__h-16-meal-categories.png
+10	43:1437	P2 · H-17 · Barcode scanner	412	915	png/10/43-1437__p2-h-17-barcode-scanner.png
+10	43:1521	H-18 · Analysis history	412	915	png/10/43-1521__h-18-analysis-history.png
+10	43:1545	P-04 · Locked feature state	412	915	png/10/43-1545__p-04-locked-feature-state.png
+10	77:665	H-07a · Analysis sent	412	915	png/10/77-665__h-07a-analysis-sent.png
+10	77:697	H-07b · Cancellation requested	412	915	png/10/77-697__h-07b-cancellation-requested.png
+10	77:725	H-07c · Analysis failed	412	915	png/10/77-725__h-07c-analysis-failed.png
+10	77:754	H-19 · Daily AI limit	412	915	png/10/77-754__h-19-daily-ai-limit.png
+10	77:786	H-20 · Food AI permission	412	915	png/10/77-786__h-20-food-ai-permission.png
+10	77:819	H-21 · Permission blocked before sending	412	915	png/10/77-819__h-21-permission-blocked-before-sending.png
+10	78:713	H-08a · Review meal proposal	412	915	png/10/78-713__h-08a-review-meal-proposal.png
+10	78:748	H-08b · Correct food proposal	412	915	png/10/78-748__h-08b-correct-food-proposal.png
+10	78:784	H-08c · No selected candidates	412	915	png/10/78-784__h-08c-no-selected-candidates.png
+10	78:812	H-22 · Ready result after Pro expiry	412	915	png/10/78-812__h-22-ready-result-after-pro-expiry.png
+10	78:843	H-23 · Two analyses in progress	412	915	png/10/78-843__h-23-two-analyses-in-progress.png
+10	78:874	H-24 · Meal draft offline	412	915	png/10/78-874__h-24-meal-draft-offline.png
+10	78:939	H-09b · Photo permission denied	412	915	png/10/78-939__h-09b-photo-permission-denied.png
+10	78:967	H-09c · Invalid image	412	915	png/10/78-967__h-09c-invalid-image.png
+10	89:889	H-08d · Food confirmed	412	915	png/10/89-889__h-08d-food-confirmed.png
+10	78:905	H-09a · Photo upload review	412	915	png/10/78-905__h-09a-photo-upload-review.png
+10	89:861	H-07d · Queued analysis cancelled	412	915	png/10/89-861__h-07d-queued-analysis-cancelled.png
+10	89:920	H-08e · AI detail and provenance	412	915	png/10/89-920__h-08e-ai-detail-and-provenance.png
+10	97:909	H-08a · Review meal proposal · Light	412	915	png/10/97-909__h-08a-review-meal-proposal-light.png

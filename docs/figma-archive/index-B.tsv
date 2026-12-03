@@ -1,0 +1,61 @@
+pageNum	nodeId	name	width	height	file
+06	37:1205	A-10 · Onboarding complete	412	915	png/06/37-1205__a-10-onboarding-complete.png
+06	37:35	A-01 · Splash	412	915	png/06/37-35__a-01-splash.png
+06	37:85	A-02 · Welcome	412	915	png/06/37-85__a-02-welcome.png
+06	37:132	A-03 · Sign up	412	915	png/06/37-132__a-03-sign-up.png
+06	37:179	A-04 · Log in	412	915	png/06/37-179__a-04-log-in.png
+06	37:220	A-05a · Forgot password · request	412	915	png/06/37-220__a-05a-forgot-password-request.png
+06	37:268	A-05b · Forgot password · new password	412	915	png/06/37-268__a-05b-forgot-password-new-password.png
+06	37:307	A-06 · Verify email	412	915	png/06/37-307__a-06-verify-email.png
+06	37:347	A-11 · Phone sign-in	412	915	png/06/37-347__a-11-phone-sign-in.png
+06	37:412	A-12 · OTP verify	412	915	png/06/37-412__a-12-otp-verify.png
+06	37:455	A-13a · Join a gym · code	412	915	png/06/37-455__a-13a-join-a-gym-code.png
+06	37:539	A-13b · Gym link consent	412	915	png/06/37-539__a-13b-gym-link-consent.png
+06	37:600	A-14 · Age and consent	412	915	png/06/37-600__a-14-age-and-consent.png
+06	37:666	A-07a · Onboarding · about you	412	915	png/06/37-666__a-07a-onboarding-about-you.png
+06	37:739	A-07b · Onboarding · units and time	412	915	png/06/37-739__a-07b-onboarding-units-and-time.png
+06	37:797	A-07c · Onboarding · activity	412	915	png/06/37-797__a-07c-onboarding-activity.png
+06	37:877	A-07d · Onboarding · goal	412	915	png/06/37-877__a-07d-onboarding-goal.png
+06	37:929	A-07e · Onboarding · targets	412	915	png/06/37-929__a-07e-onboarding-targets.png
+06	37:1009	A-07f · Onboarding · schedule	412	915	png/06/37-1009__a-07f-onboarding-schedule.png
+06	37:1087	A-08 · Target review	412	915	png/06/37-1087__a-08-target-review.png
+06	37:1159	A-09 · Starter programme	412	915	png/06/37-1159__a-09-starter-programme.png
+07	39:115	B-02 · Customize Today	412	915	png/07/39-115__b-02-customize-today.png
+07	39:139	B-03 · Quick actions · FAB menu	412	915	png/07/39-139__b-03-quick-actions-fab-menu.png
+07	39:359	B-04 · Notifications	412	915	png/07/39-359__b-04-notifications.png
+07	39:469	B-05 · Global search	412	915	png/07/39-469__b-05-global-search.png
+07	39:556	C-01 · Train hub	412	915	png/07/39-556__c-01-train-hub.png
+07	39:671	C-02 · Programs	412	915	png/07/39-671__c-02-programs.png
+07	39:763	C-03 · Program detail	412	915	png/07/39-763__c-03-program-detail.png
+07	39:839	C-04 · Program create / edit	412	915	png/07/39-839__c-04-program-create-edit.png
+07	39:964	C-05 · Plan day editor	412	915	png/07/39-964__c-05-plan-day-editor.png
+07	39:989	C-06 · Exercise picker · sheet	412	915	png/07/39-989__c-06-exercise-picker-sheet.png
+07	39:1146	C-07 · Prescription editor · sheet	412	915	png/07/39-1146__c-07-prescription-editor-sheet.png
+07	39:1407	C-08 · Program schedule	412	915	png/07/39-1407__c-08-program-schedule.png
+07	39:1428	C-09 · Archive / duplicate confirm	412	915	png/07/39-1428__c-09-archive-duplicate-confirm.png
+07	39:1624	D-01 · Exercise library	412	915	png/07/39-1624__d-01-exercise-library.png
+07	39:1719	D-02 · Exercise detail	412	915	png/07/39-1719__d-02-exercise-detail.png
+07	39:1793	D-03 · Create custom exercise	412	915	png/07/39-1793__d-03-create-custom-exercise.png
+07	39:1814	D-04 · Muscle mapping · sheet	412	915	png/07/39-1814__d-04-muscle-mapping-sheet.png
+07	39:1999	D-05 · Aliases and merge	412	915	png/07/39-1999__d-05-aliases-and-merge.png
+08	41:78	E-01 · Confirm workout start	412	915	png/08/41-78__e-01-confirm-workout-start.png
+08	41:187	E-02 · Active session · exercise list	412	915	png/08/41-187__e-02-active-session-exercise-list.png
+08	41:212	E-05 · Add / swap exercise · sheet	412	915	png/08/41-212__e-05-add-swap-exercise-sheet.png
+08	41:370	E-06 · Advanced set editor · sheet	412	915	png/08/41-370__e-06-advanced-set-editor-sheet.png
+08	41:500	E-07 · Session notes · sheet	412	915	png/08/41-500__e-07-session-notes-sheet.png
+08	41:611	E-09 · Discard session	412	915	png/08/41-611__e-09-discard-session.png
+08	41:744	E-10 · Session recovery	412	915	png/08/41-744__e-10-session-recovery.png
+08	41:759	E-12 · Plate calculator · sheet	412	915	png/08/41-759__e-12-plate-calculator-sheet.png
+08	41:958	E-13 · Supersets in the logger	412	915	png/08/41-958__e-13-supersets-in-the-logger.png
+08	41:1028	F-01 · History	412	915	png/08/41-1028__f-01-history.png
+08	41:1056	F-02 · History filters · sheet	412	915	png/08/41-1056__f-02-history-filters-sheet.png
+08	41:1267	F-03 · Session detail	412	915	png/08/41-1267__f-03-session-detail.png
+08	41:1372	F-04 · Edit past session	412	915	png/08/41-1372__f-04-edit-past-session.png
+08	41:1477	F-05 · Previous occurrence	412	915	png/08/41-1477__f-05-previous-occurrence.png
+08	41:1556	F-06 · Session comparison	412	915	png/08/41-1556__f-06-session-comparison.png
+08	41:1719	F-07 · Training calendar	412	915	png/08/41-1719__f-07-training-calendar.png
+08	79:512	E-01a · Choose planned occurrence	412	915	png/08/79-512__e-01a-choose-planned-occurrence.png
+08	79:547	F-04a · Relink workout occurrence	412	915	png/08/79-547__f-04a-relink-workout-occurrence.png
+08	79:579	F-04b · Delete linked workout	412	915	png/08/79-579__f-04b-delete-linked-workout.png
+08	79:610	E-01b · Occurrence already used	412	915	png/08/79-610__e-01b-occurrence-already-used.png
+08	94:560	E-01c · Confirm late workout link	412	915	png/08/94-560__e-01c-confirm-late-workout-link.png

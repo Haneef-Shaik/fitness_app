@@ -1,4 +1,5 @@
-# dependencies
+# dependencies (.venv, __pycache__, *.py[co] and .pytest_cache below are historical v1 Python
+# entries, kept so leftovers in an old checkout stay ignored)
 node_modules/
 .pnpm-store/
 .venv/
@@ -23,7 +24,8 @@ coverage/
 .env.*
 !.env.example
 
-# uploaded images — user data, never in the repo
+# uploaded images — user data, never in the repo. services/api/ is the removed v1 API (historical,
+# docs/README.md); the rule stays so leftovers in an old checkout are never committed.
 services/api/var/
 
 # editors / OS
@@ -38,6 +40,7 @@ docs/plan/plan.json.next
 
 # Claude Code: worktrees made for isolated sub-agents (goal-implementer)
 .claude/worktrees/
+error.log
 
 # Expo native projects generated locally by `expo prebuild` (never committed)
 apps/mobile/android/

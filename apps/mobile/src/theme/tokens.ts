@@ -35,6 +35,8 @@ export const fontFiles = {
   figures: { '700': 'RobotoCondensed_700Bold' },
   devanagari: { '400': 'NotoSansDevanagari_400Regular', '700': 'NotoSansDevanagari_700Bold' },
 } as const satisfies Record<FontRole, Partial<Record<FontWeightToken, string>>>;
+/** The Hindi faces by name, for checks that Devanagari text is set in them (G14.app's screen tests). */
+export const hindiFonts = { regular: fontFiles.devanagari['400'], bold: fontFiles.devanagari['700'] } as const;
 
 export interface TypeToken {
   readonly fontSize: number;

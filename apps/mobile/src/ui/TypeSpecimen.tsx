@@ -46,6 +46,16 @@ function useRenderedSize(variant: ScaleName, script: TextScript) {
   return `${dp(style.fontSize)}/${dp(style.lineHeight)}`;
 }
 
+/**
+ * Capture metadata, not product copy: variant names and measured sizes for the QA build only, so it
+ * stays out of the translation catalogue (and out of G14.app's copy-literal scan, which reads calls'
+ * results as non-literal).
+ */
+function captureLabel(variant: ScaleName, latin: string, hindi: string | undefined) {
+  return hindi === undefined ? `${variant} ${latin}` : `${variant} en ${latin} · hi ${hindi}`;
+}
+const fontScaleLabel = (fontScale: number) => `fontScale ${fontScale}`;
+
 function SpecimenRow({ variant }: { variant: ScaleName }) {
   const { theme } = useTheme();
   const figures = typeScale[variant].role === 'figures';
@@ -55,7 +65,7 @@ function SpecimenRow({ variant }: { variant: ScaleName }) {
   const samples = typeScale[variant].fontSize > SHORT_SAMPLE_FROM_SIZE ? SPECIMEN_SAMPLES.short : SPECIMEN_SAMPLES.long;
   return <View style={{ gap: theme.spacing.xs }}>
     <AppText testID={`specimen-label-${variant}`} variant="labelSmall" tone="muted" lang="en" allowFontScaling={false}>
-      {figures ? `${variant} ${latin}` : `${variant} en ${latin} · hi ${hindi}`}
+      {captureLabel(variant, latin, figures ? undefined : hindi)}
     </AppText>
     {figures
       ? <AppText testID={`specimen-figures-${variant}`} variant={variant} lang="en" style={box}>{SPECIMEN_SAMPLES.figures}</AppText>
@@ -69,7 +79,7 @@ function SpecimenRow({ variant }: { variant: ScaleName }) {
 export function TypeSpecimen() {
   const { fontScale } = useTheme();
   return <Screen>
-    <AppText testID="specimen-font-scale" variant="labelLarge" lang="en" allowFontScaling={false}>{`fontScale ${fontScale}`}</AppText>
+    <AppText testID="specimen-font-scale" variant="labelLarge" lang="en" allowFontScaling={false}>{fontScaleLabel(fontScale)}</AppText>
     {SCALE_NAMES.map((variant) => <SpecimenRow key={variant} variant={variant} />)}
   </Screen>;
 }

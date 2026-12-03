@@ -36,6 +36,12 @@ function rendered(
   return { fontSize, lineHeight };
 }
 
+function isBundledFamily(fontFamily: string) {
+  return Object.values(fontFiles).some((files) =>
+    (Object.values(files) as string[]).includes(fontFamily),
+  );
+}
+
 function isBundled(fontFamily: string, fontWeight: string) {
   return Object.values(fontFiles).some(
     (files) => (files as Record<string, string>)[fontWeight] === fontFamily,
@@ -69,48 +75,66 @@ describe('Momentum type ramp', () => {
   it('sets words in Google Sans Flex and figures in Roboto Condensed', () => {
     expect(android.typography.displayLarge).toMatchObject({
       fontFamily: 'GoogleSansFlex_700Bold',
-      fontWeight: '700',
     });
     expect(android.typography.headlineMedium).toMatchObject({
       fontFamily: 'GoogleSansFlex_700Bold',
-      fontWeight: '700',
     });
     expect(android.typography.titleLarge).toMatchObject({
       fontFamily: 'GoogleSansFlex_600SemiBold',
-      fontWeight: '600',
     });
     expect(android.typography.bodyMedium).toMatchObject({
       fontFamily: 'GoogleSansFlex_400Regular',
-      fontWeight: '400',
     });
     expect(android.typography.labelSmall).toMatchObject({
       fontFamily: 'GoogleSansFlex_600SemiBold',
-      fontWeight: '600',
     });
     expect(android.typography.labelSmallEmphasized).toMatchObject({
       fontFamily: 'GoogleSansFlex_700Bold',
-      fontWeight: '700',
     });
     for (const name of scaleNames.filter((key) => key.startsWith('number'))) {
       expect(android.typography[name]).toMatchObject({
         fontFamily: 'RobotoCondensed_700Bold',
-        fontWeight: '700',
       });
     }
   });
 
-  it.each(['android', 'ios'] as const)(
-    'only names weights that have a bundled file on %s, so Android never fakes bold',
-    (platform) => {
-      const theme = platform === 'android' ? android : ios;
-      for (const variant of variants) {
-        for (const style of [theme.typography[variant], theme.devanagariTypography[variant]]) {
-          expect({ variant, bundled: isBundled(style.fontFamily, style.fontWeight) }).toEqual({
+  it('names on iOS only weights that have a bundled file, each with its own weight', () => {
+    for (const variant of variants) {
+      for (const style of [ios.typography[variant], ios.devanagariTypography[variant]]) {
+        expect({ variant, bundled: isBundled(style.fontFamily, String(style.fontWeight)) }).toEqual(
+          {
             variant,
             bundled: true,
+          },
+        );
+      }
+    }
+  });
+
+  // Verifier finding (DS-2 attempt 2): expo-font registers each static face in Android's NORMAL
+  // typeface slot only, and React Native maps fontWeight 700+ to the BOLD slot, so a bold weight
+  // beside a weight-named family fell back to the system font. The family alone names the weight.
+  it.each(['android', 'web'] as const)(
+    'never pairs a weight-named family with a fontWeight on %s, so bold never falls back to a system face',
+    (platform) => {
+      const theme = createTheme(momentum, 'dark', platform);
+      for (const variant of variants) {
+        for (const style of [theme.typography[variant], theme.devanagariTypography[variant]]) {
+          expect({
+            variant,
+            family: isBundledFamily(style.fontFamily),
+            fontWeight: style.fontWeight,
+          }).toEqual({
+            variant,
+            family: true,
+            fontWeight: undefined,
           });
         }
       }
+      // The bold steps still use the bundled bold faces.
+      expect(theme.typography.displayLarge.fontFamily).toBe(fontFiles.words['700']);
+      expect(theme.devanagariTypography.displayLarge.fontFamily).toBe(fontFiles.devanagari['700']);
+      expect(theme.typography.numberHero.fontFamily).toBe(fontFiles.figures['700']);
     },
   );
 
@@ -129,44 +153,37 @@ describe('Momentum type ramp', () => {
       fontFamily: 'GoogleSansFlex_700Bold',
       fontSize: 32,
       lineHeight: 40,
-      fontWeight: '700',
     });
     expect(t.title).toEqual({
       fontFamily: 'GoogleSansFlex_600SemiBold',
       fontSize: 22,
       lineHeight: 28,
-      fontWeight: '600',
     });
     expect(t.body).toEqual({
       fontFamily: 'GoogleSansFlex_400Regular',
       fontSize: 16,
       lineHeight: 24,
-      fontWeight: '400',
     });
     expect(t.label).toEqual({
       fontFamily: 'GoogleSansFlex_600SemiBold',
       fontSize: 14,
       lineHeight: 20,
-      fontWeight: '600',
     });
     expect(t.caption).toEqual({
       fontFamily: 'GoogleSansFlex_400Regular',
       fontSize: 12,
       lineHeight: 16,
-      fontWeight: '400',
     });
     expect(t.number).toEqual({
       fontFamily: 'RobotoCondensed_700Bold',
       fontSize: 48,
       lineHeight: 52,
-      fontWeight: '700',
     });
     // Display keeps its 44 dp size; its line box grows from 48 to 52 to meet the words ratio below.
     expect(t.display).toEqual({
       fontFamily: 'GoogleSansFlex_700Bold',
       fontSize: 44,
       lineHeight: 52,
-      fontWeight: '700',
     });
     for (const [alias, name] of Object.entries(typeAliases) as [TypeVariant, TypeVariant][]) {
       expect(android.devanagariTypography[alias]).toEqual(android.devanagariTypography[name]);
@@ -236,25 +253,21 @@ describe('Hindi typography', () => {
       fontFamily: 'NotoSansDevanagari_400Regular',
       fontSize: 16,
       lineHeight: 28,
-      fontWeight: '400',
     });
     expect(d.titleLarge).toEqual({
       fontFamily: 'NotoSansDevanagari_700Bold',
       fontSize: 22,
       lineHeight: 36,
-      fontWeight: '700',
     });
     expect(d.labelSmall).toEqual({
       fontFamily: 'NotoSansDevanagari_700Bold',
       fontSize: 11,
       lineHeight: 20,
-      fontWeight: '700',
     });
     expect(d.displayLarge).toEqual({
       fontFamily: 'NotoSansDevanagari_700Bold',
       fontSize: 56,
       lineHeight: 92,
-      fontWeight: '700',
     });
   });
 

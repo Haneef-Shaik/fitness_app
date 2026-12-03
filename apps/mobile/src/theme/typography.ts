@@ -15,12 +15,15 @@ import type { ThemePlatform } from './types';
 export type TypeScaleName = keyof typeof typeScale;
 export type TypeVariant = TypeScaleName | keyof typeof typeAliases;
 
-/** A ready React Native text style. It holds style keys only, so it can be spread into any `style`. */
+/**
+ * A ready React Native text style. It holds style keys only, so it can be spread into any `style`.
+ * The family names the weight; `fontWeight` is set on iOS only (see `styleFor`).
+ */
 export interface TextStyleToken {
   readonly fontFamily: string;
   readonly fontSize: number;
   readonly lineHeight: number;
-  readonly fontWeight: FontWeightToken;
+  readonly fontWeight?: FontWeightToken;
 }
 
 type Scale = { readonly [Name in TypeScaleName]: TypeToken };
@@ -70,26 +73,35 @@ export function effectiveFontScale(fontScale: number, maxFontSizeMultiplier: num
   return maxFontSizeMultiplier >= 1 ? Math.min(fontScale, maxFontSizeMultiplier) : fontScale;
 }
 
-function styleFor(role: FontRole, token: TypeToken, lineHeight: number): TextStyleToken {
+/**
+ * Each bundled weight is its own family (`GoogleSansFlex_700Bold`), so the family alone picks the
+ * face. On Android, expo-font registers every face in the NORMAL typeface slot, and React Native maps
+ * a fontWeight of 700 or more to the BOLD slot: the lookup misses and Android draws a system font
+ * (measured on the DS-2 release build). On the web the face is declared at the normal weight, so a
+ * bold weight would be synthesised. iOS resolves the family by name and matches the weight within
+ * it, so there the bundled weight is named too.
+ */
+function styleFor(
+  platform: ThemePlatform,
+  role: FontRole,
+  token: TypeToken,
+  lineHeight: number,
+): TextStyleToken {
   const weight = nearestBundledWeight(role, token.fontWeight);
-  return {
-    fontFamily: fontFamilyFor(role, weight),
-    fontSize: token.fontSize,
-    lineHeight,
-    fontWeight: weight,
-  };
+  const style = { fontFamily: fontFamilyFor(role, weight), fontSize: token.fontSize, lineHeight };
+  return platform === 'ios' ? { ...style, fontWeight: weight } : style;
 }
 
-function latinStyle(token: TypeToken): TextStyleToken {
-  return styleFor(token.role, token, token.lineHeight);
+function latinStyle(platform: ThemePlatform, token: TypeToken): TextStyleToken {
+  return styleFor(platform, token.role, token, token.lineHeight);
 }
 
 /** Hindi words use Noto Sans Devanagari and a taller line box; figures stay Latin digits. */
-function devanagariStyle(token: TypeToken): TextStyleToken {
-  if (token.role === 'figures') return latinStyle(token);
+function devanagariStyle(platform: ThemePlatform, token: TypeToken): TextStyleToken {
+  if (token.role === 'figures') return latinStyle(platform, token);
   const tall =
     Math.ceil((token.fontSize * devanagariLineHeightRatio) / lineHeightGrid) * lineHeightGrid;
-  return styleFor('devanagari', token, Math.max(token.lineHeight, tall));
+  return styleFor(platform, 'devanagari', token, Math.max(token.lineHeight, tall));
 }
 
 function scaleFor(platform: ThemePlatform): Scale {
@@ -150,8 +162,8 @@ export function textStyleFor(
 export function createTypography(platform: ThemePlatform) {
   const scale = scaleFor(platform);
   return {
-    latin: mapScale(scale, latinStyle),
-    devanagari: mapScale(scale, devanagariStyle),
+    latin: mapScale(scale, (token) => latinStyle(platform, token)),
+    devanagari: mapScale(scale, (token) => devanagariStyle(platform, token)),
     maxFontSizeMultiplier: mapScale(scale, (token) => maxFontSizeMultiplierFor(token.fontSize)),
   } as const;
 }

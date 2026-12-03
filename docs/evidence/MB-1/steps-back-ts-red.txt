@@ -1,0 +1,11 @@
+    +   'moncton-date-steps-back-at-0001: got [2000-10-29T04:00:00.000Z, 2000-10-30T04:00:00.000Z), expected [2000-10-29T03:00:00.000Z, 2000-10-30T04:00:00.000Z)',
+    +   'moncton-day-before-date-steps-back: got [2000-10-28T03:00:00.000Z, 2000-10-29T04:00:00.000Z), expected [2000-10-28T03:00:00.000Z, 2000-10-29T03:00:00.000Z)',
+    +   'st-johns-date-steps-back-at-0001: got [2010-11-07T03:30:00.000Z, 2010-11-08T03:30:00.000Z), expected [2010-11-07T02:30:00.000Z, 2010-11-08T03:30:00.000Z)'
+    +   'st-johns-day-before-date-steps-back: got [2010-11-06T02:30:00.000Z, 2010-11-07T03:30:00.000Z), expected [2010-11-06T02:30:00.000Z, 2010-11-07T02:30:00.000Z)',
+    0: 'moncton-day-before-date-steps-back: got [2000-10-28T03:00:00.000Z, 2000-10-29T04:00:00.000Z), expected [2000-10-28T03:00:00.000Z, 2000-10-29T03:00:00.000Z)'
+    1: 'moncton-date-steps-back-at-0001: got [2000-10-29T04:00:00.000Z, 2000-10-30T04:00:00.000Z), expected [2000-10-29T03:00:00.000Z, 2000-10-30T04:00:00.000Z)'
+    2: 'st-johns-day-before-date-steps-back: got [2010-11-06T02:30:00.000Z, 2010-11-07T03:30:00.000Z), expected [2010-11-06T02:30:00.000Z, 2010-11-07T02:30:00.000Z)'
+    3: 'st-johns-date-steps-back-at-0001: got [2010-11-07T03:30:00.000Z, 2010-11-08T03:30:00.000Z), expected [2010-11-07T02:30:00.000Z, 2010-11-08T03:30:00.000Z)'
+# fail 1
+# pass 8
+not ok 4 - AC16 local days are start-inclusive, next-day-exclusive and not assumed to be 24 hours

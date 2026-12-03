@@ -3,7 +3,7 @@
   "fixtureVersion": 1,
   "source": "PRD 4.2 dates and units, acceptance scenario AC16; docs/architecture/003 section 4.13 (one shared fixture for TypeScript and SQL)",
   "decimal": "Expected decimals are canonical decimal strings rounded to 6 places. SQL round(numeric) is authoritative; no vector has a tie at the seventh place",
-  "intervals": "A local day is start-inclusive and next-day-exclusive. start is the first instant whose local date is the day, so a day whose midnight does not exist starts at the first existing minute. DST days are not 24 hours",
+  "intervals": "A local day is start-inclusive and next-day-exclusive. start is the first instant whose local date is the day, so a day whose midnight does not exist starts at the first existing minute. DST days are not 24 hours. Where the local date steps backwards (Canadian zones fell back at 00:01 before 2011), start is the earliest instant with the date and end the earliest instant with a later date, so the repeated minutes belong to the later day",
   "scope": "Every section is checked in TypeScript (packages/domain/src/ac16.test.ts) and SQL (scripts/backend/sql/ac16-fixtures.sql) except nonexistentLocalTimes, which is TypeScript-only. A day range ends at the first instant of the next date that exists (endLocalDate when that is not the following date); a skippedDates date never happened in its zone and both sides refuse it: the server never builds an instant from a local wall time, it only checks the local date of a given instant",
   "conversions": [
     { "id": "lb-to-kg-100", "value": "100", "unit": "lb", "canonicalUnit": "kg", "canonical": "45.359237" },
@@ -42,7 +42,11 @@
     { "id": "santiago-missing-midnight", "date": "2026-09-06", "zone": "America/Santiago", "start": "2026-09-06T04:00:00Z", "end": "2026-09-07T03:00:00Z", "minutes": 1380 },
     { "id": "lord-howe-half-hour", "date": "2026-04-05", "zone": "Australia/Lord_Howe", "start": "2026-04-04T13:00:00Z", "end": "2026-04-05T13:30:00Z", "minutes": 1470 },
     { "id": "havana-midnight-twice", "date": "2026-11-01", "zone": "America/Havana", "start": "2026-11-01T04:00:00Z", "end": "2026-11-02T05:00:00Z", "minutes": 1500 },
-    { "id": "apia-day-before-skipped-date", "date": "2011-12-29", "zone": "Pacific/Apia", "start": "2011-12-29T10:00:00Z", "end": "2011-12-30T10:00:00Z", "minutes": 1440, "endLocalDate": "2011-12-31" }
+    { "id": "apia-day-before-skipped-date", "date": "2011-12-29", "zone": "Pacific/Apia", "start": "2011-12-29T10:00:00Z", "end": "2011-12-30T10:00:00Z", "minutes": 1440, "endLocalDate": "2011-12-31" },
+    { "id": "moncton-day-before-date-steps-back", "date": "2000-10-28", "zone": "America/Moncton", "start": "2000-10-28T03:00:00Z", "end": "2000-10-29T03:00:00Z", "minutes": 1440 },
+    { "id": "moncton-date-steps-back-at-0001", "date": "2000-10-29", "zone": "America/Moncton", "start": "2000-10-29T03:00:00Z", "end": "2000-10-30T04:00:00Z", "minutes": 1500 },
+    { "id": "st-johns-day-before-date-steps-back", "date": "2010-11-06", "zone": "America/St_Johns", "start": "2010-11-06T02:30:00Z", "end": "2010-11-07T02:30:00Z", "minutes": 1440 },
+    { "id": "st-johns-date-steps-back-at-0001", "date": "2010-11-07", "zone": "America/St_Johns", "start": "2010-11-07T02:30:00Z", "end": "2010-11-08T03:30:00Z", "minutes": 1500 }
   ],
   "skippedDates": [
     { "id": "apia-2011-12-30-never-happened", "date": "2011-12-30", "zone": "Pacific/Apia" }

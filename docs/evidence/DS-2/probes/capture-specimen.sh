@@ -3,7 +3,7 @@
 # usage: FITLOG_ANDROID_LOCK=<dir> zsh capture-specimen.sh <out dir>   (APK already installed)
 set -u
 OUT=$1
-PKG=dev.fitlog.local
+PKG=${FITLOG_APP_ID:-com.fitlog.app}  # app.config.ts android.package
 # Shared-emulator lock directory; set FITLOG_ANDROID_LOCK to the path your other sessions use.
 LOCK=${FITLOG_ANDROID_LOCK:?set FITLOG_ANDROID_LOCK}
 mkdir -p $OUT
@@ -25,7 +25,7 @@ for theme in dark light; do
     sleep 8
     echo "$theme font_scale=$(adb shell settings get system font_scale)"
     prev=""
-    for page in $(seq -w 1 40); do
+    for page in $(seq -w 1 90); do
       f=$OUT/$theme-scale${scale}-p$page.png
       adb exec-out screencap -p > $f
       adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb exec-out cat /sdcard/ui.xml > ${f%.png}.xml

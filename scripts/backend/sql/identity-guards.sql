@@ -6,6 +6,8 @@
 \set ON_ERROR_STOP on
 begin;
 set local search_path = '';
+-- A guard that hangs fails the run instead of holding a backend on the shared stack.
+set local statement_timeout = '60s';
 
 do $$
 declare
@@ -119,6 +121,20 @@ begin
  begin perform private.from_canonical(1, 'kg', 'cm'); failures := failures || 'from_canonical converted kg to cm'::text; exception when sqlstate '22023' then null; end;
  begin perform private.local_day_bounds('2011-12-30', 'Pacific/Apia'); failures := failures || 'local_day_bounds gave bounds for a date Samoa skipped'::text; exception when sqlstate '22023' then null; end;
  begin perform private.local_day_bounds('2026-10-12', 'Mars/Phobos'); failures := failures || 'local_day_bounds accepted an unknown zone'::text; exception when sqlstate '22023' then null; end;
+ -- Only 1900-01-01..9999-12-30 is given (TS localDayRange refuses the same): an infinite date would never end the search.
+ begin perform private.local_day_bounds('1899-12-31', 'UTC'); failures := failures || 'local_day_bounds accepted a date before 1900'::text; exception when sqlstate '22023' then null; end;
+ begin perform private.local_day_bounds('9999-12-31', 'UTC'); failures := failures || 'local_day_bounds accepted a date after 9999-12-30'::text; exception when sqlstate '22023' then null; end;
+ begin perform private.local_day_bounds('5874897-12-31', 'UTC'); failures := failures || 'local_day_bounds accepted a date beyond timestamps'::text;
+ exception when sqlstate '22023' then null; when others then failures := failures || format('local_day_bounds raised %s, not 22023, for a date beyond timestamps', sqlstate); end;
+ if private.local_day_bounds('1900-01-01', 'UTC') <> tstzrange('1900-01-01 00:00+00', '1900-01-02 00:00+00', '[)') then
+  failures := failures || 'local_day_bounds refused or moved 1900-01-01'::text;
+ end if;
+ checks := checks + 6;
+ -- Last, because before the range check these never returned (the transaction's statement_timeout ends that run), so
+ -- earlier failures are reported first.
+ if cardinality(failures) > 0 then raise exception 'MB-1 identity guards failed in SQL: %', array_to_string(failures, '; '); end if;
+ begin perform private.local_day_bounds('infinity', 'UTC'); failures := failures || 'local_day_bounds accepted infinity'::text; exception when sqlstate '22023' then null; end;
+ begin perform private.local_day_bounds('-infinity', 'UTC'); failures := failures || 'local_day_bounds accepted -infinity'::text; exception when sqlstate '22023' then null; end;
 
  if cardinality(failures) > 0 then raise exception 'MB-1 identity guards failed in SQL: %', array_to_string(failures, '; '); end if;
  raise notice 'identity guards: % checks passed in SQL', checks;

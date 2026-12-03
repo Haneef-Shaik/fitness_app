@@ -190,6 +190,22 @@ test('AC16 a local date that never happened in the zone is refused, not given an
   );
 });
 
+test('AC16 local days are given from 1900-01-01 to 9999-12-30, as in SQL; other dates are refused', () => {
+  assert.equal(localDayRange('1900-01-01', 'UTC').start, '1900-01-01T00:00:00.000Z');
+  assert.equal(localDayRange('9999-12-30', 'UTC').end, '9999-12-31T00:00:00.000Z');
+  for (const [date, zone] of [
+    ['1899-12-31', 'UTC'],
+    ['1844-12-30', 'Asia/Manila'],
+    ['1867-10-18', 'America/Sitka'],
+    ['9999-12-31', 'UTC'],
+  ] as const)
+    assert.throws(
+      () => localDayRange(date, zone),
+      /outside the supported range/,
+      `${date} ${zone}`,
+    );
+});
+
 test('AC16 weeks run Monday to Sunday with an exclusive end', () => {
   assert.deepEqual(
     failuresOf(fixture.weeks, (v) =>

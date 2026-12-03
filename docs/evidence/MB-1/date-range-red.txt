@@ -1,0 +1,16 @@
+# MB-1 attempt 4: supported local-day range, red before the fix
+## TS: node --import tsx --test packages/domain/src/ac16.test.ts (before localDayRange checked the range)
+not ok 6 - AC16 local days are given from 1900-01-01 to 9999-12-30, as in SQL; other dates are refused
+  error: 'Missing expected exception: 1899-12-31 UTC'
+# pass 9
+# fail 1
+
+## SQL: node scripts/backend/verify-identity-guards.mjs <replay> http://127.0.0.1:56421 on fitlog_mb1_replay with the first body of 20261205090000 (no range check), then local_day_bounds('infinity','UTC') under a 5 s statement_timeout
+verify-identity-guards failed:
+- psql exited 3:
+psql:<stdin>:141: ERROR:  MB-1 identity guards failed in SQL: local_day_bounds accepted a date before 1900; local_day_bounds accepted a date after 9999-12-30; local_day_bounds raised 22008, not 22023, for a date beyond timestamps
+CONTEXT:  PL/pgSQL function inline_code_block line 124 at RAISE
+SET
+ERROR:  canceling statement due to statement timeout
+CONTEXT:  SQL function "earliest_local_instant" statement 1
+PL/pgSQL function private.local_day_bounds(date,text) line 9 at assignment

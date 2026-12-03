@@ -1,4 +1,4 @@
-# pnpm backend:test:replay on a fresh disposable replay (fitlog_mb1_replay, 564xx), 2026-12-03, HEAD dd93bc4
+# pnpm backend:test:replay on a fresh fitlog_mb1_replay, attempt 3 (after merging main 4280463; migrations incl. 20261204090000), 2026-12-04
 
 > fitlog@ backend:test:replay <repo>
 > node scripts/backend/replay-project.mjs verify
@@ -105,7 +105,7 @@ ok - a reset link that was already used is refused
 ok - a reset token cannot be replayed through the verify API either
 
 auth email passed, 10 checks on http://127.0.0.1:56421
-AC16 SQL check passed for packages/domain/fixtures/ac16-dates-units.v1.json (sha256 336686b3e45bf348ac788343ec961328db11201a6019c8488a1d9a8b785e1b0a, received unchanged): ac16: 10 conversions, 4 display conversions, 9 local dates, 7 day ranges, 3 weeks and 1 preference changes passed in SQL [scripts/backend/sql/ac16-fixtures.sql in supabase_db_fitlog_mb1_replay at http://127.0.0.1:56421]
+AC16 SQL check passed for packages/domain/fixtures/ac16-dates-units.v1.json (sha256 e0cf2f635cc1651d8caba2b915c25912c9581fe0a9b22dad2fe2233917c3435a, received unchanged): ac16: 10 conversions, 4 display conversions, 9 local dates, 8 day ranges, 1 skipped dates, 3 weeks and 1 preference changes passed in SQL [scripts/backend/sql/ac16-fixtures.sql in supabase_db_fitlog_mb1_replay at http://127.0.0.1:56421]
 identity guards: 41 checks passed in SQL; anon lists only published notice versions [scripts/backend/sql/identity-guards.sql in supabase_db_fitlog_mb1_replay at http://127.0.0.1:56421]
 
 MB-1 replay: all 6 suites passed on a fresh fitlog_mb1_replay (http://127.0.0.1:56421); the replay was stopped

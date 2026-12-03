@@ -22,6 +22,10 @@ jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
   return { Stack: () => <Text testID="app-stack">app</Text> };
 });
+// Expo's real Metro config loads ESM Jest does not transform; its own cache version stands in.
+jest.mock('expo/metro-config', () => ({
+  getDefaultConfig: () => ({ cacheVersion: '1.0', transformer: {} }),
+}));
 jest.mock('@/data/MemberProvider', () => ({
   MemberProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
@@ -79,6 +83,27 @@ describe('root layout specimen gate', () => {
     expect(source).toMatch(
       /process\.env\.EXPO_PUBLIC_TYPE_SPECIMEN === '1'\s*\?\s*\(\(\) => \{[^;]*?require\('@\/ui\/TypeSpecimen'\)/,
     );
+  });
+
+  // Code review, attempt 3: babel-preset-expo inlines EXPO_PUBLIC_ values, but they are not in
+  // Metro's transform cache key, so a normal build after a specimen build reused the folded
+  // '1' === '1' layout and opened on the specimen. The Metro config keys the cache on the flag.
+  it('keys the Metro transform cache on the specimen flag, so a cached specimen layout is never reused', () => {
+    const versionWith = (value: string | undefined) => {
+      setFlag(value);
+      let version: unknown;
+      jest.isolateModules(() => {
+        version = jest.requireActual<{ cacheVersion?: string }>(
+          '../../../metro.config.js',
+        ).cacheVersion;
+      });
+      return version;
+    };
+    const normal = versionWith(undefined);
+    const specimen = versionWith('1');
+    expect(typeof normal).toBe('string');
+    expect(specimen).not.toBe(normal);
+    expect(versionWith('')).toBe(normal);
   });
 
   it('renders only the type specimen in a specimen build', async () => {

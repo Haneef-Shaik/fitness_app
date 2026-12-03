@@ -1,0 +1,12 @@
+const { getDefaultConfig } = require('expo/metro-config');
+
+const config = getDefaultConfig(__dirname);
+
+// babel-preset-expo inlines EXPO_PUBLIC_ values into each transformed file, but they are not part of
+// Metro's transform cache key. The root layout folds the type-specimen flag (DS-2, D7), so a cached
+// transform from a specimen build would open a later normal build on the specimen. Keying the cache
+// on the flag keeps the two builds' transforms apart.
+module.exports = {
+  ...config,
+  cacheVersion: `${config.cacheVersion ?? ''}|type-specimen:${process.env.EXPO_PUBLIC_TYPE_SPECIMEN || ''}`,
+};

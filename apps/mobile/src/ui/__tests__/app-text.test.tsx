@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react-native';
 import { StyleSheet, useWindowDimensions } from 'react-native';
-import { setCurrentLocale } from '@/lib/i18n';
+import { setCurrentLocale, t } from '@/lib/i18n';
 import { createTheme } from '@/theme/theme';
 import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
@@ -55,13 +55,19 @@ describe('AppText', () => {
     expect(flat.fontSize).toBe(112);
   });
 
-  it('switches to the Devanagari style when the app language changes while it is on screen', async () => {
+  it('changes script with its text: on a language change the style follows when the screen re-renders the text, not before', async () => {
     setCurrentLocale('en');
-    await renderText(<AppText testID="sample" variant="bodyLarge">x</AppText>);
+    const store = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
+    await store.hydrate();
+    const view = () => <ThemeProvider store={store}><AppText testID="sample" variant="bodyLarge">{t('cancel')}</AppText></ThemeProvider>;
+    const { rerender } = render(view());
     act(() => setCurrentLocale('hi'));
-    const flat = StyleSheet.flatten(screen.getByTestId('sample').props.style);
-    expect(flat).toMatchObject(theme.devanagariTypography.bodyLarge);
-    expect(flat.fontFamily).toBe(fontFiles.devanagari['400']);
+    // The screen has not re-rendered, so the text is still English: it keeps the Latin style.
+    expect(screen.getByTestId('sample').props.children).toBe(t('cancel', 'en'));
+    expect(StyleSheet.flatten(screen.getByTestId('sample').props.style).fontFamily).toBe(fontFiles.words['400']);
+    rerender(view());
+    expect(screen.getByTestId('sample').props.children).toBe(t('cancel', 'hi'));
+    expect(StyleSheet.flatten(screen.getByTestId('sample').props.style)).toMatchObject(theme.devanagariTypography.bodyLarge);
   });
 
   it('lets a caller set the language of one run of text, whatever the app locale', async () => {

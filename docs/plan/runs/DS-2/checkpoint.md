@@ -25,6 +25,13 @@
 9. Final release build of `ef6347c`, captured dark and light at 1.0 and 2.0: 336/336 line-box edges
    clean. Evidence note, captures and probes in `docs/evidence/DS-2/`. Handoff written.
 
+10. Merged main (`b22b61a`, which includes `4280463`: CT-1, G14.app, QA-2, PL-1); conflicts in
+    `_layout.tsx` (specimen gate + main's `LanguageProvider`) and `.gitignore`. Fitted main's new
+    checks: `hindiFonts` re-derived from `fontFiles`; specimen capture labels built by functions.
+    A `useLocale` subscription was tried and reverted (`98e17df`): it let the style lead the text.
+11. Rebuilt the release APK on the merged HEAD, reinstalled it (DS-1 had replaced the app), and
+    re-ran the four capture runs: 336/336 edges clean on `98e17df`. Final gates green.
+
 ## Next
 
 - Verification by the goal verifier (handoff `docs/plan/runs/DS-2/handoff.md`).

@@ -2,22 +2,23 @@
 
 **Result: pass.** On a release build, every ramp step renders its English and Hindi sample (and the
 figure steps their figures) with no glyph reaching the edge of its line box, at 100% and 200% system
-text, in dark and light: 42 samples × 2 edges × 4 runs, 336 of 336 edges clean. The first release
+text, in dark and light: 42 samples × 2 edges × 4 runs, 336 of 336 edges clean, on two builds: the
+final app code `ef6347c`, and again on `98e17df` after main (`b22b61a`) was merged in. The first release
 build (before the fix below) failed the same check at 200% on 8 of 84 edges.
 
 ## Build and device
 
 | Item | Value |
 |---|---|
-| App code | branch `plan/ds-2-type-ramp`, commit `ef6347c` (the last commit touching app code; later commits are docs only). The first build ("before") was commit `9d08c57`; an intermediate build of `44e4a3d` gave the same clean result |
+| App code | branch `plan/ds-2-type-ramp`: commit `ef6347c`, then **`98e17df`** (main `b22b61a` merged in: CT-1, G14.app, QA-2, PL-1, Expo 57.0.34; regenerated with `prebuild --clean`). The first build ("before") was commit `9d08c57`; an intermediate build of `44e4a3d` gave the same clean result |
 | Native project | `pnpm --filter @fitlog/mobile exec expo prebuild --platform android --no-install` (CI=1), not committed (`apps/mobile/android/` is git-ignored) |
 | Build | `EXPO_PUBLIC_TYPE_SPECIMEN=1 NODE_ENV=production ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` with JDK 17. **Release variant, Hermes, minified JS, signed with the debug keystore** that prebuild configures for `release` (local evidence only, not a store build) |
 | Local-only build workarounds (not committed) | `app.config.ts` has no `android.package`, so prebuild ran with a temporary `android: { package: 'dev.fitlog.local' }` (reverted after prebuild); `app.config.ts` sets no splash image, so a 1 dp transparent `res/drawable/splashscreen_logo.xml` was added to the generated project to pass `processReleaseResources` |
-| APK | `app-release.apk`, 50,983,938 bytes, SHA-256 `5be158fd…41cd90` |
+| APK | `ef6347c`: 50,983,938 bytes, SHA-256 `5be158fd…41cd90`. `98e17df`: 51,007,578 bytes, SHA-256 `a74b188f67a77db2d5425e0f0c07c681149540f9bd7b007cbc7f86d224860938`, reinstalled over the app DS-1 had put on the shared emulator (`lastUpdateTime` 2026-12-03 08:06:07) |
 | Device | Android Emulator AVD `fitlog-test`: Android 14 (API 34), arm64-v8a, 1080 × 2400 px, 420 dpi (2.625 px/dp, 411 × 914 dp) |
 | Text size | `adb shell settings put system font_scale 1.0` and `2.0` (restored to 1.0 afterwards); app force-stopped and relaunched after each change |
 | Theme | `adb shell cmd uimode night yes` / `no` (restored afterwards) |
-| Date | 2–3 Dec 2026 (final runs 3 Dec, 00:28–00:38 IST) |
+| Date | 2–3 Dec 2026 (`ef6347c` runs 3 Dec 00:28–00:38 IST; `98e17df` runs 3 Dec 08:06–08:15 IST, shared lock held throughout) |
 
 ## What is on screen
 
@@ -54,6 +55,8 @@ line. The check is a positive control too: it finds the clipping in the first bu
 | Fixed build, dark, 200% | 42 | 84 | 0 |
 | Fixed build, light, 100% | 42 | 84 | 0 |
 | Fixed build, light, 200% | 42 | 84 | 0 |
+| Merged build `98e17df`, dark, 100% / 200% | 42 / 42 | 84 / 84 | 0 / 0 |
+| Merged build `98e17df`, light, 100% / 200% | 42 / 42 | 84 / 84 | 0 / 0 |
 
 Visual check of the same pages: no wrapped Hindi lines overlap, matras and below-base marks sit
 inside their boxes, small text visibly doubles at 200% (bodyLarge 16 → 32 dp) and `numberHero` stays
@@ -86,6 +89,7 @@ uiautomator XML for each.
 | `dark-scale1.0-p01/p05/p08/p10` | fixed, dark, 100%: display, title, label and figure steps |
 | `dark-scale2.0-p01/p03/p13/p18/p22/p24` | fixed, dark, 200%: displayLarge, display/headline, titleLarge, body, labels, numberHero |
 | `light-scale1.0-p01/p05`, `light-scale2.0-p13/p24` | fixed, light, 100% and 200% |
+| `final-dark-scale2.0-p13/p24`, `final-light-scale2.0-p13/p24` | merged build `98e17df`, 200%: titleLarge/headlineSmall and labels/figures (header on p01 of each run reads `fontScale 2`) |
 
 Re-run the check on them: `python3 -I docs/evidence/DS-2/probes/edge-ink.py docs/evidence/DS-2/captures dark-scale2.0`
 (the subset covers fewer samples than the full runs above; all its edges are clean, and the two
@@ -100,4 +104,5 @@ Re-run the check on them: `python3 -I docs/evidence/DS-2/probes/edge-ink.py docs
 - One ANR (input dispatch timed out, 5.5 s) occurred once while paging the 100% specimen on the
   intermediate `44e4a3d` build, with the host under load (load average about 8). It did not recur in any later run (the
   rest of that session at 200%, a 100% rerun, and two full sets of four runs, the last on the final
-  build): the emulator's `am_anr` count for the app stayed at 1.
+  build, and the four `98e17df` runs): the emulator's `am_anr` count for the app stayed at 1 (the
+  entry is the 00:00 IST one).

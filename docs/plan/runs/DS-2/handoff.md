@@ -1,4 +1,4 @@
-# Handoff — DS-2 · Type ramp and fonts        attempt 2 · `plan/ds-2-type-ramp` · app code `98e17df` (main `b22b61a` merged; handoff commit follows)
+# Handoff — DS-2 · Type ramp and fonts        attempt 2 · `plan/ds-2-type-ramp` · code `6465c0f` (main `28e4630` merged, with QA-9; handoff commit follows)
 
 **Outcome claimed.** Words (Google Sans Flex), figures (Roboto Condensed) and Hindi (Noto Sans
 Devanagari) each have their licensed typeface and the full Momentum ramp in the tokens, behind a
@@ -16,7 +16,7 @@ Attempt 1's work (branch `codex/checkpoint-2026-11-02-ds2-type`, commit `03bbb4b
 |-----|-----|----------|
 | The ramp (Display 56/44/36, numbers up to 112) is in the tokens with tests, and the lint guard rejects a literal font size or family (seen to fail) | yes | **Ramp:** `apps/mobile/src/theme/tokens.ts` `typeScale` (24 steps); `typography.test.ts › has the display, headline, title, body, label and figure sizes from docs/22 §4` asserts `[56, 44, 36]` and `[112, 72, 48, 32, 22, 16]`. **Guard:** `apps/mobile/eslint.config.js` typography entry; `src/theme/__tests__/typography-guard.test.ts` lints 15 planted forms (17 tests) against the real config in `src/ui`, `src/features` and `src/app` (plain, `StyleSheet.create`, inline JSX, template, quoted key, conditional, nested conditional, `\|\|` fallback, negative, `as`/`satisfies`, `fontWeight`, `letterSpacing`) and accepts theme tokens. **Seen to fail:** M1/M1b, M16, M17 below (on the final six-alternative selector, removing `fontFamily` fails 5 named tests and removing `fontSize` fails 7; the original one-line selector fails all 6 bypass fixtures). Run: `pnpm --filter @fitlog/mobile exec jest --runInBand src/theme` → `Test Suites: 7 passed, 7 total` / `Tests: 176 passed, 176 total` (3 Dec 2026, before the main merge; the full suite on the final code is in Gates) |
 | Each bundled font's licence file is in the repo and listed in the in-app licences data | yes | `apps/mobile/assets/licenses/` (4 notices) and `apps/mobile/src/theme/font-licences.ts` (4 entries). `font-licences.test.ts` checks: every `@expo-google-fonts` package in `pnpm-lock.yaml` is registered at its locked version; each notice is byte-identical to the `LICENSE_FONT` its package ships; the root layout loads exactly the registered text fonts. **Release artifact:** the final `98e17df` release APK's 7 `.ttf` resources (as the `ef6347c` one's) hash-match exactly the 7 files of the 4 registered packages (`docs/evidence/DS-2/README.md` §3). `expo export` lists the same 7 |
-| English and Devanagari samples render at 100% and 200% text on an Android release build without clipping (`docs/evidence/DS-2/`) | yes | `docs/evidence/DS-2/android-text-scaling.md`: release variant (Hermes, minified, debug-signed for local evidence), API 34 emulator `fitlog-test`, dark and light, `font_scale` 1.0 and 2.0, all 24 steps via the QA-only `TypeSpecimen`. Edge-ink probe (`probes/edge-ink.py`): 42 samples × 2 edges per run, **0 inked edges** in all four runs of `ef6347c` and again in all four runs of the merged final app code `98e17df` (APK SHA-256 `a74b188f…860938`, reinstalled over DS-1's app); the first build had 8 inked edges at 200% (positive control). Captures in `docs/evidence/DS-2/captures/`, before/after comparison `compare-titleLarge-200pct-before-after.png` |
+| English and Devanagari samples render at 100% and 200% text on an Android release build without clipping (`docs/evidence/DS-2/`) | yes | `docs/evidence/DS-2/android-text-scaling.md`: release variant (Hermes, minified, debug-signed for local evidence), API 34 emulator `fitlog-test`, dark and light, `font_scale` 1.0 and 2.0, all 24 steps via the QA-only `TypeSpecimen`. Edge-ink probe (`probes/edge-ink.py`): 42 samples × 2 edges per run, **0 inked edges** in all four runs of `ef6347c` and again in all four runs of the merged final app code `98e17df` (APK SHA-256 `a74b188f…860938`, reinstalled over DS-1's app); app code changed after that build only by Prettier formatting and by inlining the specimen's two capture labels again (same strings), so no rebuild; the first build had 8 inked edges at 200% (positive control). Captures in `docs/evidence/DS-2/captures/`, before/after comparison `compare-titleLarge-200pct-before-after.png` |
 
 ## Acceptance evidence
 
@@ -29,8 +29,8 @@ Attempt 1's work (branch `codex/checkpoint-2026-11-02-ds2-type`, commit `03bbb4b
 | Gate | Command | Result |
 |------|---------|--------|
 | Frozen install | `pnpm install --frozen-lockfile` | done after merging main, no lockfile change |
-| Root check | `pnpm check` | on the final app code `98e17df` (main `b22b61a` merged), 3 Dec: exit 0: typecheck, lint + `Design rules verified…`, mobile `Test Suites: 28 passed, 28 total` / `Tests: 489 passed, 489 total` (includes main's copy-literal scan and Hindi screen tests), domain and backend-contract suites `# fail 0`, `plan.json and board.html match GOALS.md`; no act warnings |
-| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | on `98e17df`: `iOS Bundled … (1498 modules)`, `Android Bundled … (1708 modules)`, 7 font assets (the 7 `.ttf` of the 4 registered packages), `Exported: .expo/export-native`; no exported file contains `EXPO_PUBLIC_TYPE_SPECIMEN` (flag inlined) |
+| Root check | `pnpm check` (with QA-9's coverage ratchet, touched-file Prettier, lint-scope and type-suppression guards) | on `6465c0f` (main `28e4630` merged), 3 Dec: exit 0. `Coverage ratchet verified. Mobile … statements 36.19, branches 31.17, functions 27.44, lines 49.96` (thresholds unchanged, met); `Formatting verified: the 29 touched JavaScript and TypeScript files match Prettier 3.6.2`; `apps/mobile/eslint.config.js is as reviewed`; `Design rules verified…`; mobile `Test Suites: 28 passed, 28 total` / `Tests: 493 passed, 493 total`; domain, quality and plan suites `# fail 0`; `plan.json and board.html match GOALS.md` |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | on the app code of `6465c0f` (after the Prettier commit `0cf5952`; the later commit changes only the scan script and its test): `iOS Bundled … (1561 modules)`, `Android Bundled … (1708 modules)`, 7 font assets (the 7 `.ttf` of the 4 registered packages), `Exported: .expo/export-native`; no exported file contains `EXPO_PUBLIC_TYPE_SPECIMEN` |
 | Android release build | `expo prebuild --platform android --no-install --clean` (temporary package id), then `EXPO_PUBLIC_TYPE_SPECIMEN=1 NODE_ENV=production ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` (JDK 17), shared lock held | `ef6347c`: APK `5be158fd…41cd90`; **`98e17df`: gradle exit 0, APK `a74b188f…860938`**, `adb install -r` Success; captures 336/336 clean |
 | Backend | `pnpm backend:test` | not required: no `supabase/`, `packages/domain/`, `scripts/backend/` or `src/data/` change |
 
@@ -64,6 +64,11 @@ Each: back up, break, run the named test, restore; `git status` clean afterwards
 | M17 | lint: nested-conditional alternative removed | `› rejects font sizes in a nested conditional` |
 | M18 | Field: caller cap / `allowFontScaling` ignored | `field-type.test.tsx › honours a caller cap, and no scaling when the caller turns font scaling off, as AppText does` |
 | M19 | ThemeProvider: `fontScale` fixed at 1 | 5 failed incl. `app-text.test.tsx › follows a change of system text size while the app is running` |
+| M23 | scan: calls not followed in rendered positions | `copy-literals.test.ts › follows calls to same-file functions into the literals they return (DS-2)` (1 failed of 29) |
+| M24 | scan: returns inside nested functions followed | same test (1 failed) |
+| M25 | scan: recursion guard (`seen`) removed | same test (1 failed) |
+| M26 | baseline: an unapproved DS-2 entry added to the JSON | `› has no user-facing literal beyond the shrink-only baseline`, `› baselines only other lanes’ screens…`, `› holds only entries from the pinned original 13…` (3 failed) |
+| M27 | scan: calls not followed in option/spread/display-call positions | `› follows calls into the option objects, spread props and display-call arguments they return (DS-2)` (seen red before the fix) |
 | M22 | `useTextStyle` subscribes to the app language (`useLocale`), the change tried and reverted after the main merge | `app-text.test.tsx › changes script with its text: on a language change the style follows when the screen re-renders the text, not before` (1 failed of 11) |
 | M20 | root layout: specimen shown before fonts load (`ready &&` removed) | `root-layout-gate.test.tsx › waits for the bundled fonts before showing the specimen …` |
 | layout gate | `ready && typeSpecimen ?` → `ready ?` | `root-layout-gate.test.tsx › renders the app, not the type specimen, in a normal build` (+1) |
@@ -102,10 +107,15 @@ remains.
 - **Info** · one ANR (input dispatch timeout) once on the emulator under host load; not reproduced
   in later runs (evidence note).
 
-- **Low** · `src/ui/TypeSpecimen.tsx` `captureLabel`/`fontScaleLabel` · main's copy-literal scan
-  (G14.app) does not read through calls, so the QA-only capture labels (variant names and measured dp,
-  shown only with `EXPO_PUBLIC_TYPE_SPECIMEN=1`) pass it as function results. The code comment says
-  so; making the exemption explicit in the scan is request R-S4 below. Code review round 3.
+- **Closed** · code review round 3 / coordinator: the specimen's QA capture labels had been moved
+  into functions the copy-literal scan did not read through. Replaced (`b1e20c3`): the labels are
+  inline again and listed in the shrink-only baseline as two pinned, approved additions
+  (`APPROVED_ADDITIONS` in `copy-literals.test.ts`, owner DS-2, reason "dev-only type specimen behind
+  EXPO_PUBLIC_TYPE_SPECIMEN, not shipped"; coordinator approval under AUTH-01), and the scan gap is
+  fixed: a call to a same-file function is followed into what it returns (M23–M27).
+- **Low** · `apps/mobile/scripts/copy-literal-scan.cjs` · still not followed: a function reached
+  through an alias (`const g = f; g()`) and overloaded function declarations; recorded in
+  `docs/evidence/G14.app/i18n-spine-notes.md` limit 3. Code review round 4.
 - **Closed** · code review round 3: a `useLocale` subscription in `useTextStyle` made a mounted text
   switch script before its screen re-rendered the text (Hindi briefly in the Latin face), and flooded
   tests with act warnings. Reverted (`98e17df`); M22 pins the lockstep (D8).
@@ -142,9 +152,12 @@ remains.
 - **R4 (THEMING.md owner):** document the ramp names, `theme.devanagariTypography`,
   `theme.maxFontSizeMultiplier`, `textStyleFor`/`useTextStyle` and D6, the licence registry, and the
   Material Symbols notice.
-- **R-S4 (G14.app owner, `scripts/copy-literal-scan.cjs` or `docs/evidence/G14.app/i18n-spine-notes.md`):**
-  record `src/ui/TypeSpecimen.tsx` as a deliberate, reasoned exemption (QA build only), so the
-  capture labels are not an invisible use of the scan's "helper functions" limit.
+- **Done here, at the coordinator's direction (G14.app's files):** `scripts/copy-literal-scan.cjs`,
+  `scripts/copy-literal-baseline.json`, `src/lib/i18n/__tests__/copy-literals.test.ts` and limit 3 in
+  `docs/evidence/G14.app/i18n-spine-notes.md`. Also QA-9's `scripts/quality/lint-scope.mjs` (the
+  reviewed ESLint config text now holds DS-2's typography selector, as its rule requires) and its test
+  (the appended-line case derives its line number instead of a fixed 25). The earlier request R-S4 is
+  dropped.
 - **R3 (optional, DS-5):** move the `useFonts` map into `src/theme/fonts.ts` so `font-licences.test.ts`
   stops regex-scanning `_layout.tsx`.
 
@@ -175,6 +188,9 @@ remains.
 
 ## Traps hit
 
+- QA-9 (main `28e4630`) pins `apps/mobile/eslint.config.js` as text in `scripts/quality/lint-scope.mjs`
+  (a `String.raw` template: no backticks allowed in the config's comments), and checks Prettier on every
+  touched file, so the scanner and test DS-2 edited were reformatted whole.
 - `src/app/(member)/_layout.tsx` is web only: native builds resolve `_layout.native.tsx`. A test that
   imports the plain file gets the native one under jest-expo.
 - jest-expo's default `useWindowDimensions` is not `fontScale: 1`; tests mock it explicitly.

@@ -32,6 +32,10 @@
     A `useLocale` subscription was tried and reverted (`98e17df`): it let the style lead the text.
 11. Rebuilt the release APK on the merged HEAD, reinstalled it (DS-1 had replaced the app), and
     re-ran the four capture runs: 336/336 edges clean on `98e17df`. Final gates green.
+12. Merged main `28e4630` (QA-9). Specimen labels baselined with approval; copy-literal scan follows
+    same-file function calls (test-first, M23–M27); Prettier on touched files; reviewed ESLint config
+    text updated in `lint-scope.mjs`. `pnpm check` exit 0 (493 tests, ratchet met); export OK.
+    No rendered change, so no new APK.
 
 ## Next
 

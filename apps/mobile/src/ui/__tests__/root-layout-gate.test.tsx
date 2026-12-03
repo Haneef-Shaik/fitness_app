@@ -5,11 +5,18 @@ import RootLayout from '@/app/_layout';
 import { t } from '@/lib/i18n';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
-  getItem: jest.fn(async () => null), setItem: jest.fn(async () => {}),
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
 }));
-jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
 jest.mock('expo-font', () => ({ useFonts: jest.fn(() => [true, null]) }));
-jest.mock('expo-splash-screen', () => ({ preventAutoHideAsync: jest.fn(async () => {}), hideAsync: jest.fn(async () => {}) }));
+jest.mock('expo-splash-screen', () => ({
+  preventAutoHideAsync: jest.fn(async () => {}),
+  hideAsync: jest.fn(async () => {}),
+}));
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: jest.fn(async () => {}) }));
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');

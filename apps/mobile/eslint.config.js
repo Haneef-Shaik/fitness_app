@@ -15,7 +15,7 @@ module.exports = defineConfig([
           message: 'Use semantic theme colors. Define palette values in src/theme/themes/.',
         },
         {
-          // Plain, quoted-key, template, negative, `as`/`satisfies`, conditional (one level nested) and
+          // Plain, quoted-key, template, negative, as/satisfies, conditional (one level nested) and
           // fallback literals (DS-2 typography guard).
           selector: [
             'Property[key.name=/^(fontSize|lineHeight|fontFamily|fontWeight|letterSpacing|borderRadius)$/] > Literal',

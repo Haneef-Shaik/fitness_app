@@ -28,16 +28,25 @@ const proposed = [
   },
 ];
 if (process.argv[3] === 'current') {
-  proposed[2] = { ...proposed[2], selector: 'Property[key.name=/^(fontSize|lineHeight|fontFamily|borderRadius)$/] > Literal' };
+  proposed[2] = {
+    ...proposed[2],
+    selector: 'Property[key.name=/^(fontSize|lineHeight|fontFamily|borderRadius)$/] > Literal',
+  };
 }
 
 async function main() {
   const eslint = new ESLint({
     cwd: appRoot,
-    overrideConfig: { files: ['src/**/*.{ts,tsx}'], ignores: ['src/theme/**', 'src/**/__tests__/**'], rules: { 'no-restricted-syntax': proposed } },
+    overrideConfig: {
+      files: ['src/**/*.{ts,tsx}'],
+      ignores: ['src/theme/**', 'src/**/__tests__/**'],
+      rules: { 'no-restricted-syntax': proposed },
+    },
   });
   const count = async (code) => {
-    const [result] = await eslint.lintText(code, { filePath: path.join(appRoot, 'src/ui/guard-fixture.tsx') });
+    const [result] = await eslint.lintText(code, {
+      filePath: path.join(appRoot, 'src/ui/guard-fixture.tsx'),
+    });
     return result.messages.filter((m) => m.ruleId === 'no-restricted-syntax').length;
   };
   const cases = [
@@ -48,18 +57,33 @@ async function main() {
     ['fallback family', "export const s = (f) => ({ fontFamily: f || 'Inter' });", 1],
     ['literal weight', "export const s = { fontWeight: '700' };", 1],
     ['literal letter spacing', 'export const s = { letterSpacing: 0.5 };', 1],
-    ['theme tokens', 'export const s = (t) => ({ ...t.typography.bodyLarge, fontFamily: t.typography.numberHero.fontFamily });', 0],
+    [
+      'theme tokens',
+      'export const s = (t) => ({ ...t.typography.bodyLarge, fontFamily: t.typography.numberHero.fontFamily });',
+      0,
+    ],
   ];
   let failed = 0;
   for (const [name, code, expected] of cases) {
     const actual = await count(code);
     if (actual !== expected) failed += 1;
-    console.log(`${actual === expected ? 'ok  ' : 'FAIL'} ${name}: ${actual} (expected ${expected})`);
+    console.log(
+      `${actual === expected ? 'ok  ' : 'FAIL'} ${name}: ${actual} (expected ${expected})`,
+    );
   }
   const results = await eslint.lintFiles(['src/**/*.{ts,tsx}']);
-  const existing = results.flatMap((r) => r.messages.filter((m) => m.ruleId === 'no-restricted-syntax').map((m) => `${path.relative(appRoot, r.filePath)}:${m.line}`));
-  console.log(`existing source flagged by the proposed selector: ${existing.length}${existing.length ? `\n${existing.join('\n')}` : ''}`);
+  const existing = results.flatMap((r) =>
+    r.messages
+      .filter((m) => m.ruleId === 'no-restricted-syntax')
+      .map((m) => `${path.relative(appRoot, r.filePath)}:${m.line}`),
+  );
+  console.log(
+    `existing source flagged by the proposed selector: ${existing.length}${existing.length ? `\n${existing.join('\n')}` : ''}`,
+  );
   process.exitCode = failed || existing.length ? 1 : 0;
 }
 
-main().catch((error) => { console.error(error); process.exitCode = 1; });
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

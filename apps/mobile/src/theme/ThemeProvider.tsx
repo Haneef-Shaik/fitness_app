@@ -1,5 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type PropsWithChildren } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type PropsWithChildren,
+} from 'react';
 import { Platform, useColorScheme, useWindowDimensions } from 'react-native';
 
 import { createPreferenceStore, type PreferenceStore } from './preference-store';
@@ -28,20 +36,31 @@ export function ThemeProvider({
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const systemScheme = useColorScheme();
   const { fontScale } = useWindowDimensions();
-  const scheme = resolveColorScheme(snapshot.preference, systemScheme === 'dark' ? 'dark' : 'light');
+  const scheme = resolveColorScheme(
+    snapshot.preference,
+    systemScheme === 'dark' ? 'dark' : 'light',
+  );
   const platform = Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web';
-  const theme = useMemo(() => createTheme(definition, scheme, platform), [definition, scheme, platform]);
+  const theme = useMemo(
+    () => createTheme(definition, scheme, platform),
+    [definition, scheme, platform],
+  );
 
-  useEffect(() => { void store.hydrate(); }, [store]);
+  useEffect(() => {
+    void store.hydrate();
+  }, [store]);
 
-  const value = useMemo<ThemeContextValue>(() => ({
-    theme,
-    fontScale,
-    preference: snapshot.preference,
-    hydrated: snapshot.hydrated,
-    storageError: snapshot.error,
-    setPreference: store.setPreference,
-  }), [theme, fontScale, snapshot, store]);
+  const value = useMemo<ThemeContextValue>(
+    () => ({
+      theme,
+      fontScale,
+      preference: snapshot.preference,
+      hydrated: snapshot.hydrated,
+      storageError: snapshot.error,
+      setPreference: store.setPreference,
+    }),
+    [theme, fontScale, snapshot, store],
+  );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

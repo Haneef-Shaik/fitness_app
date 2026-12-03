@@ -9,12 +9,20 @@ import { fontFiles, typeScale } from '@/theme/tokens';
 import { SPECIMEN_SAMPLES, TypeSpecimen, isTypeSpecimenBuild } from '../TypeSpecimen';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
-  getItem: jest.fn(async () => null), setItem: jest.fn(async () => {}),
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
 }));
-jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
-jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: jest.fn(() => 'light') }));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
+  __esModule: true,
+  default: jest.fn(() => 'light'),
+}));
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
-  __esModule: true, default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
+  __esModule: true,
+  default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
 }));
 
 const theme = createTheme(momentum, 'light', 'ios');
@@ -23,18 +31,27 @@ const wordVariants = scaleNames.filter((name) => typeScale[name].role === 'words
 const figureVariants = scaleNames.filter((name) => typeScale[name].role === 'figures');
 
 function setFontScale(fontScale: number) {
-  jest.mocked(useWindowDimensions).mockReturnValue({ width: 411, height: 914, scale: 2.625, fontScale });
+  jest
+    .mocked(useWindowDimensions)
+    .mockReturnValue({ width: 411, height: 914, scale: 2.625, fontScale });
 }
 
 async function renderSpecimen() {
   const store = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
   await store.hydrate();
-  render(<ThemeProvider store={store}><TypeSpecimen /></ThemeProvider>);
+  render(
+    <ThemeProvider store={store}>
+      <TypeSpecimen />
+    </ThemeProvider>,
+  );
 }
 
 function sample(testID: string) {
   const node = screen.getByTestId(testID);
-  return { flat: StyleSheet.flatten(node.props.style), native: node.props.allowFontScaling as boolean | undefined };
+  return {
+    flat: StyleSheet.flatten(node.props.style),
+    native: node.props.allowFontScaling as boolean | undefined,
+  };
 }
 
 describe('TypeSpecimen (box 3 capture screen)', () => {
@@ -42,8 +59,13 @@ describe('TypeSpecimen (box 3 capture screen)', () => {
   afterEach(() => setCurrentLocale(undefined));
 
   // The app locale must not decide which script a specimen row uses, so both locales are run.
-  it.each((['en', 'hi'] as const).flatMap((locale) => wordVariants.map((variant) => [variant, locale] as const)))(
-    'sets %s in English and in Hindi with each script\'s theme style when the app locale is %s', async (variant, locale) => {
+  it.each(
+    (['en', 'hi'] as const).flatMap((locale) =>
+      wordVariants.map((variant) => [variant, locale] as const),
+    ),
+  )(
+    "sets %s in English and in Hindi with each script's theme style when the app locale is %s",
+    async (variant, locale) => {
       setCurrentLocale(locale);
       await renderSpecimen();
       const english = sample(`specimen-en-${variant}`);
@@ -52,7 +74,8 @@ describe('TypeSpecimen (box 3 capture screen)', () => {
       expect(hindi.flat).toMatchObject(theme.devanagariTypography[variant]);
       expect(Object.values(fontFiles.devanagari)).toContain(hindi.flat.fontFamily);
       expect([english.native, hindi.native]).toEqual([false, false]);
-    });
+    },
+  );
 
   it.each(figureVariants)('sets %s figures in the figure face', async (variant) => {
     setCurrentLocale('en');

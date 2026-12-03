@@ -42,7 +42,9 @@ function tableOffset(font: DataView, tag: string): number {
   const numTables = font.getUint16(4);
   for (let index = 0; index < numTables; index += 1) {
     const record = 12 + index * 16;
-    const recordTag = String.fromCharCode(...[0, 1, 2, 3].map((byte) => font.getUint8(record + byte)));
+    const recordTag = String.fromCharCode(
+      ...[0, 1, 2, 3].map((byte) => font.getUint8(record + byte)),
+    );
     if (recordTag === tag) return font.getUint32(record + 8);
   }
   throw new Error(`Font has no ${tag} table`);
@@ -57,7 +59,9 @@ export function readFontFacts(file: string): FontFileFacts {
   const unitsPerEm = font.getUint16(tableOffset(font, 'head') + 18);
   const os2 = tableOffset(font, 'OS/2');
   const usesTypo = (font.getUint16(os2 + 62) & USE_TYPO_METRICS) !== 0;
-  const [ascentAt, descentAt] = usesTypo ? [os2 + 68, os2 + 70] : [tableOffset(font, 'hhea') + 4, tableOffset(font, 'hhea') + 6];
+  const [ascentAt, descentAt] = usesTypo
+    ? [os2 + 68, os2 + 70]
+    : [tableOffset(font, 'hhea') + 4, tableOffset(font, 'hhea') + 6];
   return {
     weightClass: font.getUint16(os2 + 4),
     ascent: font.getInt16(ascentAt) / unitsPerEm,
@@ -68,16 +72,27 @@ export function readFontFacts(file: string): FontFileFacts {
 /** Glyph id for a code point from a Unicode cmap subtable (format 12, then format 4). */
 function glyphIdFor(font: DataView, codePoint: number): number {
   const cmap = tableOffset(font, 'cmap');
-  const subtables = Array.from({ length: font.getUint16(cmap + 2) }, (_, index) => cmap + 4 + index * 8)
-    .map((record) => ({ platform: font.getUint16(record), encoding: font.getUint16(record + 2), at: cmap + font.getUint32(record + 4) }))
-    .filter(({ platform, encoding }) => platform === 0 || (platform === 3 && (encoding === 1 || encoding === 10)));
+  const subtables = Array.from(
+    { length: font.getUint16(cmap + 2) },
+    (_, index) => cmap + 4 + index * 8,
+  )
+    .map((record) => ({
+      platform: font.getUint16(record),
+      encoding: font.getUint16(record + 2),
+      at: cmap + font.getUint32(record + 4),
+    }))
+    .filter(
+      ({ platform, encoding }) =>
+        platform === 0 || (platform === 3 && (encoding === 1 || encoding === 10)),
+    );
   for (const { at } of subtables) {
     const format = font.getUint16(at);
     if (format === 12) {
       for (let group = 0; group < font.getUint32(at + 12); group += 1) {
         const record = at + 16 + group * 12;
         const start = font.getUint32(record);
-        if (codePoint >= start && codePoint <= font.getUint32(record + 4)) return font.getUint32(record + 8) + codePoint - start;
+        if (codePoint >= start && codePoint <= font.getUint32(record + 4))
+          return font.getUint32(record + 8) + codePoint - start;
       }
     } else if (format === 4 && codePoint <= 0xffff) {
       const segCount = font.getUint16(at + 6) / 2;
@@ -111,7 +126,8 @@ export function glyphBounds(file: string, text: string): GlyphBounds {
   const longOffsets = font.getInt16(head + 50) === 1;
   const loca = tableOffset(font, 'loca');
   const glyf = tableOffset(font, 'glyf');
-  const offsetOf = (glyph: number) => (longOffsets ? font.getUint32(loca + glyph * 4) : font.getUint16(loca + glyph * 2) * 2);
+  const offsetOf = (glyph: number) =>
+    longOffsets ? font.getUint32(loca + glyph * 4) : font.getUint16(loca + glyph * 2) * 2;
   let yMax = 0;
   let yMin = 0;
   let missing = '';

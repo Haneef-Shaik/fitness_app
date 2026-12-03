@@ -24,8 +24,16 @@ export interface FontLicence {
   readonly source: string;
 }
 
-const OFL = { id: 'OFL-1.1', name: 'SIL Open Font License 1.1', url: 'https://openfontlicense.org' } as const;
-const APACHE = { id: 'Apache-2.0', name: 'Apache License 2.0', url: 'https://www.apache.org/licenses/LICENSE-2.0' } as const;
+const OFL = {
+  id: 'OFL-1.1',
+  name: 'SIL Open Font License 1.1',
+  url: 'https://openfontlicense.org',
+} as const;
+const APACHE = {
+  id: 'Apache-2.0',
+  name: 'Apache License 2.0',
+  url: 'https://www.apache.org/licenses/LICENSE-2.0',
+} as const;
 
 export const fontLicences: readonly FontLicence[] = [
   {
@@ -48,7 +56,8 @@ export const fontLicences: readonly FontLicence[] = [
     dependency: 'direct',
     files: Object.values(fontFiles.figures),
     licence: OFL,
-    copyright: 'Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)',
+    copyright:
+      'Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)',
     noticeFile: 'assets/licenses/roboto-condensed-OFL.txt',
     source: 'https://fonts.google.com/specimen/Roboto+Condensed',
   },

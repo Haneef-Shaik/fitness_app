@@ -1,7 +1,24 @@
 /** Shared design decisions; layout-specific flex rules stay in their components. */
-export const spacing = { none: 0, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, section: 48 } as const;
+export const spacing = {
+  none: 0,
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  xxl: 32,
+  section: 48,
+} as const;
 export const radius = {
-  xs: 4, sm: 8, md: 12, lg: 16, list: 20, card: 28, hero: 32, sheet: 48, full: 9999,
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  list: 20,
+  card: 28,
+  hero: 32,
+  sheet: 48,
+  full: 9999,
 } as const;
 export const dimensions = {
   contentMaxWidth: 640,
@@ -31,12 +48,19 @@ export type FontRole = 'words' | 'figures' | 'devanagari';
  * Change a slot together with that loader and the licence registry.
  */
 export const fontFiles = {
-  words: { '400': 'GoogleSansFlex_400Regular', '600': 'GoogleSansFlex_600SemiBold', '700': 'GoogleSansFlex_700Bold' },
+  words: {
+    '400': 'GoogleSansFlex_400Regular',
+    '600': 'GoogleSansFlex_600SemiBold',
+    '700': 'GoogleSansFlex_700Bold',
+  },
   figures: { '700': 'RobotoCondensed_700Bold' },
   devanagari: { '400': 'NotoSansDevanagari_400Regular', '700': 'NotoSansDevanagari_700Bold' },
 } as const satisfies Record<FontRole, Partial<Record<FontWeightToken, string>>>;
 /** The Hindi faces by name, for checks that Devanagari text is set in them (G14.app's screen tests). */
-export const hindiFonts = { regular: fontFiles.devanagari['400'], bold: fontFiles.devanagari['700'] } as const;
+export const hindiFonts = {
+  regular: fontFiles.devanagari['400'],
+  bold: fontFiles.devanagari['700'],
+} as const;
 
 export interface TypeToken {
   readonly fontSize: number;

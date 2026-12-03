@@ -10,7 +10,15 @@ interface AppTextProps extends TextProps {
   lang?: Locale;
 }
 
-export function AppText({ variant = 'body', tone = 'default', lang, style, allowFontScaling, maxFontSizeMultiplier, ...props }: AppTextProps) {
+export function AppText({
+  variant = 'body',
+  tone = 'default',
+  lang,
+  style,
+  allowFontScaling,
+  maxFontSizeMultiplier,
+  ...props
+}: AppTextProps) {
   const { theme } = useTheme();
   const color = {
     default: theme.colors.onSurface,

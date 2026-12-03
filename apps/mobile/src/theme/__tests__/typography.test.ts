@@ -26,59 +26,148 @@ function sizes(theme: AppTheme, names: readonly TypeVariant[]) {
 }
 
 /** What AppText renders: the theme applies the system text size itself (see text-style.test.ts). */
-function rendered(theme: AppTheme, variant: TypeVariant, fontScale: number, script: 'latin' | 'devanagari' = 'latin') {
+function rendered(
+  theme: AppTheme,
+  variant: TypeVariant,
+  fontScale: number,
+  script: 'latin' | 'devanagari' = 'latin',
+) {
   const { fontSize, lineHeight } = textStyleFor(theme, variant, script, fontScale).style;
   return { fontSize, lineHeight };
 }
 
 function isBundled(fontFamily: string, fontWeight: string) {
-  return Object.values(fontFiles).some((files) => (files as Record<string, string>)[fontWeight] === fontFamily);
+  return Object.values(fontFiles).some(
+    (files) => (files as Record<string, string>)[fontWeight] === fontFamily,
+  );
 }
 
 describe('Momentum type ramp', () => {
   it('has the display, headline, title, body, label and figure sizes from docs/22 §4', () => {
     expect(sizes(android, ['displayLarge', 'displayMedium', 'displaySmall'])).toEqual([56, 44, 36]);
-    expect(sizes(android, ['headlineLarge', 'headlineMedium', 'headlineSmall'])).toEqual([32, 28, 24]);
+    expect(sizes(android, ['headlineLarge', 'headlineMedium', 'headlineSmall'])).toEqual([
+      32, 28, 24,
+    ]);
     expect(sizes(android, ['titleLarge', 'titleMedium', 'titleSmall'])).toEqual([22, 16, 14]);
     expect(sizes(android, ['bodyLarge', 'bodyMedium', 'bodySmall'])).toEqual([16, 14, 12]);
     expect(sizes(android, ['labelLarge', 'labelMedium', 'labelSmall'])).toEqual([14, 12, 11]);
-    expect(sizes(android, ['labelLargeEmphasized', 'labelMediumEmphasized', 'labelSmallEmphasized'])).toEqual([14, 12, 11]);
-    expect(sizes(android, ['numberHero', 'numberXL', 'numberLarge', 'numberMedium', 'numberSmall', 'numberXS']))
-      .toEqual([112, 72, 48, 32, 22, 16]);
+    expect(
+      sizes(android, ['labelLargeEmphasized', 'labelMediumEmphasized', 'labelSmallEmphasized']),
+    ).toEqual([14, 12, 11]);
+    expect(
+      sizes(android, [
+        'numberHero',
+        'numberXL',
+        'numberLarge',
+        'numberMedium',
+        'numberSmall',
+        'numberXS',
+      ]),
+    ).toEqual([112, 72, 48, 32, 22, 16]);
   });
 
   it('sets words in Google Sans Flex and figures in Roboto Condensed', () => {
-    expect(android.typography.displayLarge).toMatchObject({ fontFamily: 'GoogleSansFlex_700Bold', fontWeight: '700' });
-    expect(android.typography.headlineMedium).toMatchObject({ fontFamily: 'GoogleSansFlex_700Bold', fontWeight: '700' });
-    expect(android.typography.titleLarge).toMatchObject({ fontFamily: 'GoogleSansFlex_600SemiBold', fontWeight: '600' });
-    expect(android.typography.bodyMedium).toMatchObject({ fontFamily: 'GoogleSansFlex_400Regular', fontWeight: '400' });
-    expect(android.typography.labelSmall).toMatchObject({ fontFamily: 'GoogleSansFlex_600SemiBold', fontWeight: '600' });
-    expect(android.typography.labelSmallEmphasized).toMatchObject({ fontFamily: 'GoogleSansFlex_700Bold', fontWeight: '700' });
+    expect(android.typography.displayLarge).toMatchObject({
+      fontFamily: 'GoogleSansFlex_700Bold',
+      fontWeight: '700',
+    });
+    expect(android.typography.headlineMedium).toMatchObject({
+      fontFamily: 'GoogleSansFlex_700Bold',
+      fontWeight: '700',
+    });
+    expect(android.typography.titleLarge).toMatchObject({
+      fontFamily: 'GoogleSansFlex_600SemiBold',
+      fontWeight: '600',
+    });
+    expect(android.typography.bodyMedium).toMatchObject({
+      fontFamily: 'GoogleSansFlex_400Regular',
+      fontWeight: '400',
+    });
+    expect(android.typography.labelSmall).toMatchObject({
+      fontFamily: 'GoogleSansFlex_600SemiBold',
+      fontWeight: '600',
+    });
+    expect(android.typography.labelSmallEmphasized).toMatchObject({
+      fontFamily: 'GoogleSansFlex_700Bold',
+      fontWeight: '700',
+    });
     for (const name of scaleNames.filter((key) => key.startsWith('number'))) {
-      expect(android.typography[name]).toMatchObject({ fontFamily: 'RobotoCondensed_700Bold', fontWeight: '700' });
+      expect(android.typography[name]).toMatchObject({
+        fontFamily: 'RobotoCondensed_700Bold',
+        fontWeight: '700',
+      });
     }
   });
 
-  it.each(['android', 'ios'] as const)('only names weights that have a bundled file on %s, so Android never fakes bold', (platform) => {
-    const theme = platform === 'android' ? android : ios;
-    for (const variant of variants) {
-      for (const style of [theme.typography[variant], theme.devanagariTypography[variant]]) {
-        expect({ variant, bundled: isBundled(style.fontFamily, style.fontWeight) }).toEqual({ variant, bundled: true });
+  it.each(['android', 'ios'] as const)(
+    'only names weights that have a bundled file on %s, so Android never fakes bold',
+    (platform) => {
+      const theme = platform === 'android' ? android : ios;
+      for (const variant of variants) {
+        for (const style of [theme.typography[variant], theme.devanagariTypography[variant]]) {
+          expect({ variant, bundled: isBundled(style.fontFamily, style.fontWeight) }).toEqual({
+            variant,
+            bundled: true,
+          });
+        }
       }
-    }
-  });
+    },
+  );
 
   it('keeps the original variant names; only display gets a taller line box (48 to 52)', () => {
-    expect(Object.keys(typeAliases).sort()).toEqual(['body', 'caption', 'display', 'headline', 'label', 'number', 'title']);
+    expect(Object.keys(typeAliases).sort()).toEqual([
+      'body',
+      'caption',
+      'display',
+      'headline',
+      'label',
+      'number',
+      'title',
+    ]);
     const t = android.typography;
-    expect(t.headline).toEqual({ fontFamily: 'GoogleSansFlex_700Bold', fontSize: 32, lineHeight: 40, fontWeight: '700' });
-    expect(t.title).toEqual({ fontFamily: 'GoogleSansFlex_600SemiBold', fontSize: 22, lineHeight: 28, fontWeight: '600' });
-    expect(t.body).toEqual({ fontFamily: 'GoogleSansFlex_400Regular', fontSize: 16, lineHeight: 24, fontWeight: '400' });
-    expect(t.label).toEqual({ fontFamily: 'GoogleSansFlex_600SemiBold', fontSize: 14, lineHeight: 20, fontWeight: '600' });
-    expect(t.caption).toEqual({ fontFamily: 'GoogleSansFlex_400Regular', fontSize: 12, lineHeight: 16, fontWeight: '400' });
-    expect(t.number).toEqual({ fontFamily: 'RobotoCondensed_700Bold', fontSize: 48, lineHeight: 52, fontWeight: '700' });
+    expect(t.headline).toEqual({
+      fontFamily: 'GoogleSansFlex_700Bold',
+      fontSize: 32,
+      lineHeight: 40,
+      fontWeight: '700',
+    });
+    expect(t.title).toEqual({
+      fontFamily: 'GoogleSansFlex_600SemiBold',
+      fontSize: 22,
+      lineHeight: 28,
+      fontWeight: '600',
+    });
+    expect(t.body).toEqual({
+      fontFamily: 'GoogleSansFlex_400Regular',
+      fontSize: 16,
+      lineHeight: 24,
+      fontWeight: '400',
+    });
+    expect(t.label).toEqual({
+      fontFamily: 'GoogleSansFlex_600SemiBold',
+      fontSize: 14,
+      lineHeight: 20,
+      fontWeight: '600',
+    });
+    expect(t.caption).toEqual({
+      fontFamily: 'GoogleSansFlex_400Regular',
+      fontSize: 12,
+      lineHeight: 16,
+      fontWeight: '400',
+    });
+    expect(t.number).toEqual({
+      fontFamily: 'RobotoCondensed_700Bold',
+      fontSize: 48,
+      lineHeight: 52,
+      fontWeight: '700',
+    });
     // Display keeps its 44 dp size; its line box grows from 48 to 52 to meet the words ratio below.
-    expect(t.display).toEqual({ fontFamily: 'GoogleSansFlex_700Bold', fontSize: 44, lineHeight: 52, fontWeight: '700' });
+    expect(t.display).toEqual({
+      fontFamily: 'GoogleSansFlex_700Bold',
+      fontSize: 44,
+      lineHeight: 52,
+      fontWeight: '700',
+    });
     for (const [alias, name] of Object.entries(typeAliases) as [TypeVariant, TypeVariant][]) {
       expect(android.devanagariTypography[alias]).toEqual(android.devanagariTypography[name]);
       expect(android.maxFontSizeMultiplier[alias]).toBe(android.maxFontSizeMultiplier[name]);
@@ -93,22 +182,29 @@ describe('Momentum type ramp', () => {
     expect(ios.devanagariTypography.bodyLarge).toMatchObject({ fontSize: 17, lineHeight: 28 });
   });
 
-  it.each(['android', 'ios'] as const)('keeps every line box tall enough for its script on %s', (platform) => {
-    const theme = platform === 'android' ? android : ios;
-    for (const variant of variants) {
-      const latin = theme.typography[variant];
-      const hindi = theme.devanagariTypography[variant];
-      const figures = latin.fontFamily === fontFiles.figures['700'];
-      expect({ variant, ratio: latin.lineHeight / latin.fontSize >= (figures ? 1 : WORDS_MIN_LINE_RATIO) })
-        .toEqual({ variant, ratio: true });
-      expect(hindi.lineHeight).toBeGreaterThanOrEqual(latin.lineHeight);
-      if (devanagariFamilies.includes(hindi.fontFamily)) {
-        expect({ variant, ratio: hindi.lineHeight / hindi.fontSize >= DEVANAGARI_MIN_LINE_RATIO })
-          .toEqual({ variant, ratio: true });
+  it.each(['android', 'ios'] as const)(
+    'keeps every line box tall enough for its script on %s',
+    (platform) => {
+      const theme = platform === 'android' ? android : ios;
+      for (const variant of variants) {
+        const latin = theme.typography[variant];
+        const hindi = theme.devanagariTypography[variant];
+        const figures = latin.fontFamily === fontFiles.figures['700'];
+        expect({
+          variant,
+          ratio: latin.lineHeight / latin.fontSize >= (figures ? 1 : WORDS_MIN_LINE_RATIO),
+        }).toEqual({ variant, ratio: true });
+        expect(hindi.lineHeight).toBeGreaterThanOrEqual(latin.lineHeight);
+        if (devanagariFamilies.includes(hindi.fontFamily)) {
+          expect({
+            variant,
+            ratio: hindi.lineHeight / hindi.fontSize >= DEVANAGARI_MIN_LINE_RATIO,
+          }).toEqual({ variant, ratio: true });
+        }
+        expect([latin.lineHeight % 4, hindi.lineHeight % 4]).toEqual([0, 0]);
       }
-      expect([latin.lineHeight % 4, hindi.lineHeight % 4]).toEqual([0, 0]);
-    }
-  });
+    },
+  );
 });
 
 describe('semantic family and weight mapping', () => {
@@ -120,7 +216,9 @@ describe('semantic family and weight mapping', () => {
 
   it('refuses a weight that is not bundled instead of falling back silently', () => {
     expect(() => fontFamilyFor('figures', '400')).toThrow('No bundled figures font at weight 400');
-    expect(() => fontFamilyFor('devanagari', '600')).toThrow('No bundled devanagari font at weight 600');
+    expect(() => fontFamilyFor('devanagari', '600')).toThrow(
+      'No bundled devanagari font at weight 600',
+    );
   });
 
   it('picks the nearest bundled weight for a script that lacks the requested one', () => {
@@ -134,10 +232,30 @@ describe('semantic family and weight mapping', () => {
 describe('Hindi typography', () => {
   it('sets Hindi words in Noto Sans Devanagari at the nearest bundled weight', () => {
     const d = android.devanagariTypography;
-    expect(d.bodyLarge).toEqual({ fontFamily: 'NotoSansDevanagari_400Regular', fontSize: 16, lineHeight: 28, fontWeight: '400' });
-    expect(d.titleLarge).toEqual({ fontFamily: 'NotoSansDevanagari_700Bold', fontSize: 22, lineHeight: 36, fontWeight: '700' });
-    expect(d.labelSmall).toEqual({ fontFamily: 'NotoSansDevanagari_700Bold', fontSize: 11, lineHeight: 20, fontWeight: '700' });
-    expect(d.displayLarge).toEqual({ fontFamily: 'NotoSansDevanagari_700Bold', fontSize: 56, lineHeight: 92, fontWeight: '700' });
+    expect(d.bodyLarge).toEqual({
+      fontFamily: 'NotoSansDevanagari_400Regular',
+      fontSize: 16,
+      lineHeight: 28,
+      fontWeight: '400',
+    });
+    expect(d.titleLarge).toEqual({
+      fontFamily: 'NotoSansDevanagari_700Bold',
+      fontSize: 22,
+      lineHeight: 36,
+      fontWeight: '700',
+    });
+    expect(d.labelSmall).toEqual({
+      fontFamily: 'NotoSansDevanagari_700Bold',
+      fontSize: 11,
+      lineHeight: 20,
+      fontWeight: '700',
+    });
+    expect(d.displayLarge).toEqual({
+      fontFamily: 'NotoSansDevanagari_700Bold',
+      fontSize: 56,
+      lineHeight: 92,
+      fontWeight: '700',
+    });
   });
 
   it('keeps figures in Roboto Condensed, because Hindi screens use Latin digits', () => {
@@ -153,7 +271,10 @@ describe('text scaling up to 200% (PRD §23.1)', () => {
       expect(android.maxFontSizeMultiplier[variant]).toBe(2);
       for (const script of ['latin', 'devanagari'] as const) {
         const base = rendered(android, variant, 1, script);
-        expect(rendered(android, variant, 2, script)).toEqual({ fontSize: base.fontSize * 2, lineHeight: base.lineHeight * 2 });
+        expect(rendered(android, variant, 2, script)).toEqual({
+          fontSize: base.fontSize * 2,
+          lineHeight: base.lineHeight * 2,
+        });
       }
     }
   });
@@ -163,7 +284,9 @@ describe('text scaling up to 200% (PRD §23.1)', () => {
       const cap = android.maxFontSizeMultiplier[variant];
       expect(cap).toBeGreaterThanOrEqual(1);
       expect(cap).toBeLessThanOrEqual(2);
-      expect(rendered(android, variant, 2).fontSize).toBeGreaterThanOrEqual(rendered(android, variant, 1).fontSize);
+      expect(rendered(android, variant, 2).fontSize).toBeGreaterThanOrEqual(
+        rendered(android, variant, 1).fontSize,
+      );
     }
     expect(android.maxFontSizeMultiplier.displayLarge).toBeLessThan(2);
     expect(android.maxFontSizeMultiplier.numberHero).toBe(1);
@@ -173,19 +296,34 @@ describe('text scaling up to 200% (PRD §23.1)', () => {
     expect(maxFontSizeMultiplierFor(56)).toBe(1.58);
   });
 
-  it.each([1, 1.3, 1.5, 2])('keeps the hierarchy at %sx: a smaller step never renders larger', (fontScale) => {
-    for (const small of scaleNames) {
-      for (const large of scaleNames.filter((name) => typeScale[name].fontSize > typeScale[small].fontSize)) {
-        expect({ small, large, ordered: rendered(android, small, fontScale).fontSize < rendered(android, large, fontScale).fontSize })
-          .toEqual({ small, large, ordered: true });
+  it.each([1, 1.3, 1.5, 2])(
+    'keeps the hierarchy at %sx: a smaller step never renders larger',
+    (fontScale) => {
+      for (const small of scaleNames) {
+        for (const large of scaleNames.filter(
+          (name) => typeScale[name].fontSize > typeScale[small].fontSize,
+        )) {
+          expect({
+            small,
+            large,
+            ordered:
+              rendered(android, small, fontScale).fontSize <
+              rendered(android, large, fontScale).fontSize,
+          }).toEqual({ small, large, ordered: true });
+        }
       }
-    }
-  });
+    },
+  );
 
   it('keeps Hindi line boxes proportionally tall at 200%', () => {
-    for (const variant of variants.filter((name) => devanagariFamilies.includes(android.devanagariTypography[name].fontFamily))) {
+    for (const variant of variants.filter((name) =>
+      devanagariFamilies.includes(android.devanagariTypography[name].fontFamily),
+    )) {
       const { fontSize, lineHeight } = rendered(android, variant, 2, 'devanagari');
-      expect({ variant, ratio: lineHeight / fontSize >= DEVANAGARI_MIN_LINE_RATIO }).toEqual({ variant, ratio: true });
+      expect({ variant, ratio: lineHeight / fontSize >= DEVANAGARI_MIN_LINE_RATIO }).toEqual({
+        variant,
+        ratio: true,
+      });
     }
   });
 

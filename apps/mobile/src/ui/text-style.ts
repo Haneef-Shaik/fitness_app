@@ -22,7 +22,16 @@ export interface TextStyleOptions {
  */
 // The app language is read at render, not subscribed to: the script then changes in the same render
 // as the text from `t()`, so Hindi is never set in the Latin face and line box, or the reverse.
-export function useTextStyle(variant: TypeVariant, { lang, allowFontScaling = true, maxFontSizeMultiplier }: TextStyleOptions = {}) {
+export function useTextStyle(
+  variant: TypeVariant,
+  { lang, allowFontScaling = true, maxFontSizeMultiplier }: TextStyleOptions = {},
+) {
   const { theme, fontScale } = useTheme();
-  return textStyleFor(theme, variant, scriptFor(lang), allowFontScaling ? fontScale : 1, maxFontSizeMultiplier ?? undefined).style;
+  return textStyleFor(
+    theme,
+    variant,
+    scriptFor(lang),
+    allowFontScaling ? fontScale : 1,
+    maxFontSizeMultiplier ?? undefined,
+  ).style;
 }

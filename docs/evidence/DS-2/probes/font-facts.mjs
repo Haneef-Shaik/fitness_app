@@ -7,9 +7,16 @@ import path from 'node:path';
 const appRoot = process.argv[2];
 const require = createRequire(path.join(appRoot, 'package.json'));
 const families = {
-  '@expo-google-fonts/google-sans-flex': ['GoogleSansFlex_400Regular', 'GoogleSansFlex_600SemiBold', 'GoogleSansFlex_700Bold'],
+  '@expo-google-fonts/google-sans-flex': [
+    'GoogleSansFlex_400Regular',
+    'GoogleSansFlex_600SemiBold',
+    'GoogleSansFlex_700Bold',
+  ],
   '@expo-google-fonts/roboto-condensed': ['RobotoCondensed_700Bold'],
-  '@expo-google-fonts/noto-sans-devanagari': ['NotoSansDevanagari_400Regular', 'NotoSansDevanagari_700Bold'],
+  '@expo-google-fonts/noto-sans-devanagari': [
+    'NotoSansDevanagari_400Regular',
+    'NotoSansDevanagari_700Bold',
+  ],
 };
 
 function table(view, tag) {
@@ -37,7 +44,17 @@ for (const [pkg, names] of Object.entries(families)) {
     const tAsc = v.getInt16(os2 + 68);
     const tDesc = v.getInt16(os2 + 70);
     const extent = Math.max(asc - desc, typo ? tAsc - tDesc : 0) / upm;
-    console.log([family, `upm=${upm}`, `hhea=${asc}/${desc}`, `useTypo=${typo}`, `typo=${tAsc}/${tDesc}`,
-      `weightClass=${v.getUint16(os2 + 4)}`, `extent=${extent.toFixed(4)}`, `bytes=${bytes.byteLength}`].join(' '));
+    console.log(
+      [
+        family,
+        `upm=${upm}`,
+        `hhea=${asc}/${desc}`,
+        `useTypo=${typo}`,
+        `typo=${tAsc}/${tDesc}`,
+        `weightClass=${v.getUint16(os2 + 4)}`,
+        `extent=${extent.toFixed(4)}`,
+        `bytes=${bytes.byteLength}`,
+      ].join(' '),
+    );
   }
 }

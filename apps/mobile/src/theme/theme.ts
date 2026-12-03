@@ -9,7 +9,11 @@ export function resolveColorScheme(
   return preference === 'system' ? (systemScheme ?? 'light') : preference;
 }
 
-export function createTheme(definition: ThemeDefinition, scheme: ColorScheme, platform: ThemePlatform) {
+export function createTheme(
+  definition: ThemeDefinition,
+  scheme: ColorScheme,
+  platform: ThemePlatform,
+) {
   const type = createTypography(platform);
   return {
     id: definition.id,

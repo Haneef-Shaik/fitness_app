@@ -25,8 +25,14 @@ function AppLayout() {
   // Build-time only (the bundler inlines the value): a QA build for the DS-2 type captures shows the
   // specimen instead of the app. Production builds leave the flag unset.
   const typeSpecimen = isTypeSpecimenBuild(process.env.EXPO_PUBLIC_TYPE_SPECIMEN);
-  const [fontsLoaded, fontError] = useFonts({ GoogleSansFlex_400Regular, GoogleSansFlex_600SemiBold, GoogleSansFlex_700Bold,
-    RobotoCondensed_700Bold, NotoSansDevanagari_400Regular, NotoSansDevanagari_700Bold });
+  const [fontsLoaded, fontError] = useFonts({
+    GoogleSansFlex_400Regular,
+    GoogleSansFlex_600SemiBold,
+    GoogleSansFlex_700Bold,
+    RobotoCondensed_700Bold,
+    NotoSansDevanagari_400Regular,
+    NotoSansDevanagari_700Bold,
+  });
   const ready = hydrated && (fontsLoaded || !!fontError);
 
   useEffect(() => {
@@ -37,19 +43,42 @@ function AppLayout() {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
 
-  const loading = <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-    <ActivityIndicator color={theme.colors.primary} accessibilityLabel={t('loading')} />
-  </View>;
+  const loading = (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      <ActivityIndicator color={theme.colors.primary} accessibilityLabel={t('loading')} />
+    </View>
+  );
 
-  return <View style={{ flex: 1, backgroundColor: theme.colors.surface }}>
-    <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
-    {ready && typeSpecimen ? <TypeSpecimen /> : ready ? <LanguageProvider fallback={loading}>
-      {/* Around MemberProvider, so the device copy subscribes before the profile applies its language (D-G14-5). */}
-      <MemberProvider><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.surface } }} /></MemberProvider>
-    </LanguageProvider> : loading}
-  </View>;
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.colors.surface }}>
+      <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
+      {ready && typeSpecimen ? (
+        <TypeSpecimen />
+      ) : ready ? (
+        <LanguageProvider fallback={loading}>
+          {/* Around MemberProvider, so the device copy subscribes before the profile applies its language (D-G14-5). */}
+          <MemberProvider>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: theme.colors.surface },
+              }}
+            />
+          </MemberProvider>
+        </LanguageProvider>
+      ) : (
+        loading
+      )}
+    </View>
+  );
 }
 
 export default function RootLayout() {
-  return <SafeAreaProvider><ThemeProvider><AppLayout /></ThemeProvider></SafeAreaProvider>;
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <AppLayout />
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
 }

@@ -15,7 +15,9 @@ interface NodePath {
 }
 
 declare const __dirname: string;
-const nodeRequire = require as unknown as ((id: string) => unknown) & { resolve(id: string): string };
+const nodeRequire = require as unknown as ((id: string) => unknown) & {
+  resolve(id: string): string;
+};
 
 export const fs = nodeRequire('node:fs') as NodeFs;
 export const path = nodeRequire('node:path') as NodePath;

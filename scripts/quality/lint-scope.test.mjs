@@ -92,7 +92,11 @@ test('narrowing or changing the reviewed ESLint config fails, and line endings o
       6,
     ],
     [(text) => text.replace('  expo,\n', ''), 5],
-    [(text) => `${text}module.exports.push({ rules: { 'no-restricted-syntax': 'off' } });\n`, 25],
+    // The line after the reviewed text, whatever its length.
+    [
+      (text) => `${text}module.exports.push({ rules: { 'no-restricted-syntax': 'off' } });\n`,
+      REVIEWED_ESLINT_CONFIG.trimEnd().split('\n').length + 1,
+    ],
   ];
   for (const [edit, line] of edits) {
     const changed = edit(REVIEWED_ESLINT_CONFIG);

@@ -43,7 +43,10 @@ export function nearestBundledWeight(role: FontRole, weight: FontWeightToken): F
   const distance = (candidate: FontWeightToken) => Math.abs(Number(candidate) - Number(weight));
   const [first, ...rest] = available;
   if (!first) throw new Error(`No bundled ${role} font`);
-  return rest.reduce((best, candidate) => (distance(candidate) < distance(best) ? candidate : best), first);
+  return rest.reduce(
+    (best, candidate) => (distance(candidate) < distance(best) ? candidate : best),
+    first,
+  );
 }
 
 /**
@@ -52,7 +55,10 @@ export function nearestBundledWeight(role: FontRole, weight: FontWeightToken): F
  */
 export function maxFontSizeMultiplierFor(fontSize: number): number {
   const { maxFontScale, fullScaleMaxSize, fixedFromSize } = fontScaling;
-  const share = Math.min(1, Math.max(0, (fixedFromSize - fontSize) / (fixedFromSize - fullScaleMaxSize)));
+  const share = Math.min(
+    1,
+    Math.max(0, (fixedFromSize - fontSize) / (fixedFromSize - fullScaleMaxSize)),
+  );
   return Math.round((1 + (maxFontScale - 1) * share) * 100) / 100;
 }
 
@@ -66,7 +72,12 @@ export function effectiveFontScale(fontScale: number, maxFontSizeMultiplier: num
 
 function styleFor(role: FontRole, token: TypeToken, lineHeight: number): TextStyleToken {
   const weight = nearestBundledWeight(role, token.fontWeight);
-  return { fontFamily: fontFamilyFor(role, weight), fontSize: token.fontSize, lineHeight, fontWeight: weight };
+  return {
+    fontFamily: fontFamilyFor(role, weight),
+    fontSize: token.fontSize,
+    lineHeight,
+    fontWeight: weight,
+  };
 }
 
 function latinStyle(token: TypeToken): TextStyleToken {
@@ -76,18 +87,26 @@ function latinStyle(token: TypeToken): TextStyleToken {
 /** Hindi words use Noto Sans Devanagari and a taller line box; figures stay Latin digits. */
 function devanagariStyle(token: TypeToken): TextStyleToken {
   if (token.role === 'figures') return latinStyle(token);
-  const tall = Math.ceil((token.fontSize * devanagariLineHeightRatio) / lineHeightGrid) * lineHeightGrid;
+  const tall =
+    Math.ceil((token.fontSize * devanagariLineHeightRatio) / lineHeightGrid) * lineHeightGrid;
   return styleFor('devanagari', token, Math.max(token.lineHeight, tall));
 }
 
 function scaleFor(platform: ThemePlatform): Scale {
   if (platform !== 'ios') return typeScale;
-  return { ...typeScale, bodyLarge: { ...typeScale.bodyLarge, fontSize: platformType.iosBodySize } };
+  return {
+    ...typeScale,
+    bodyLarge: { ...typeScale.bodyLarge, fontSize: platformType.iosBodySize },
+  };
 }
 
 function mapScale<T>(scale: Scale, toValue: (token: TypeToken) => T): ByVariant<T> {
-  const named = Object.fromEntries(Object.entries(scale).map(([name, token]) => [name, toValue(token)])) as Record<TypeScaleName, T>;
-  const aliased = Object.fromEntries(Object.entries(typeAliases).map(([alias, name]) => [alias, named[name]]));
+  const named = Object.fromEntries(
+    Object.entries(scale).map(([name, token]) => [name, toValue(token)]),
+  ) as Record<TypeScaleName, T>;
+  const aliased = Object.fromEntries(
+    Object.entries(typeAliases).map(([alias, name]) => [alias, named[name]]),
+  );
   return { ...named, ...aliased } as ByVariant<T>;
 }
 
@@ -117,10 +136,13 @@ export function textStyleFor(
   fontScale: number,
   cap: number = theme.maxFontSizeMultiplier[variant],
 ) {
-  const base = script === 'devanagari' ? theme.devanagariTypography[variant] : theme.typography[variant];
+  const base =
+    script === 'devanagari' ? theme.devanagariTypography[variant] : theme.typography[variant];
   const scale = effectiveFontScale(fontScale, cap);
-  const style: TextStyleToken = scale === 1 ? base
-    : { ...base, fontSize: base.fontSize * scale, lineHeight: base.lineHeight * scale };
+  const style: TextStyleToken =
+    scale === 1
+      ? base
+      : { ...base, fontSize: base.fontSize * scale, lineHeight: base.lineHeight * scale };
   return { style, scale } as const;
 }
 

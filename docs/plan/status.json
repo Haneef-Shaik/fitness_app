@@ -66,12 +66,12 @@
       "at": "2026-10-26T03:49:26.192Z"
     },
     "MB-1": {
-      "status": "in review",
-      "who": "S8",
-      "ref": "plan/mb-1-identity",
+      "status": "done",
+      "who": "integrator",
+      "ref": "be5dd32",
       "note": "attempt 4 implemented; re-verification running",
-      "by": "session:S8",
-      "at": "2026-12-03T03:35:49.645Z"
+      "by": "session:integrator",
+      "at": "2026-12-03T03:57:09.406Z"
     },
     "QA-9": {
       "status": "done",
@@ -136,6 +136,14 @@
       "note": "Owner-requested idle-state reconciliation: no active assigned worker; return to Ready. Existing implementation, accepted prerequisite evidence, branch and checkpoints retained. Remaining verification/integration and external gates still apply. Claim again only after a bounded worker is confirmed active.",
       "by": "session:Codex",
       "at": "2026-11-02T04:07:33.265Z"
+    },
+    "DS-4": {
+      "status": "claimed",
+      "who": "S3",
+      "ref": "orchestrator",
+      "note": "attempt 1 (Claude coordinator session, 3 Dec 2026)",
+      "by": "session:S3",
+      "at": "2026-12-03T03:50:50.296Z"
     }
   }
 }

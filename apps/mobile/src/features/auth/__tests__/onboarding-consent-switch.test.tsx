@@ -48,6 +48,7 @@ async function renderOnboarding(scheme: ColorScheme) {
     backdrop: backdropOf(consentSwitch()),
     props: () => consentSwitch().props as SwitchProps,
     turnOn: () => act(() => { fireEvent(consentSwitch(), 'valueChange', true); }),
+    turnOff: () => act(() => { fireEvent(consentSwitch(), 'valueChange', false); }),
   };
 }
 
@@ -72,6 +73,16 @@ describe.each(['dark', 'light'] as const)('onboarding consent switch · %s', (sc
     const { trackColor, thumbColor } = props();
     expect(contrastRatio(thumbColor, trackColor.false)).toBeGreaterThanOrEqual(NON_TEXT);
     expect(contrastRatio(thumbColor, backdrop ?? '')).toBeGreaterThanOrEqual(NON_TEXT);
+    // Not redundant: a primary off-state thumb clears 3:1 in Dark, so only this exact role catches it there.
+    expect(thumbColor).toBe(colors.onSurface);
+  });
+
+  it('returns to the off thumb when consent is withdrawn', async () => {
+    const { props, turnOn, turnOff } = await renderOnboarding(scheme);
+    turnOn();
+    turnOff();
+    const { value, thumbColor } = props() as SwitchProps & { value: boolean };
+    expect(value).toBe(false);
     expect(thumbColor).toBe(colors.onSurface);
   });
 

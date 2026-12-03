@@ -138,28 +138,28 @@
       "at": "2026-11-02T04:07:33.265Z"
     },
     "DS-4": {
-      "status": "claimed",
+      "status": "not started",
       "who": "S3",
       "ref": "orchestrator",
-      "note": "attempt 1 (Claude coordinator session, 3 Dec 2026)",
-      "by": "session:S3",
-      "at": "2026-12-03T03:50:50.296Z"
+      "note": "paused by owner 3 Dec 2026; no active worker. Work so far kept (DS-4: uncommitted files in worktree agent-a7b052bd58a5ddb3a)",
+      "by": "session:cli",
+      "at": "2026-12-03T04:02:09.273Z"
     },
     "MB-2": {
-      "status": "claimed",
+      "status": "not started",
       "who": "S8",
       "ref": "orchestrator",
-      "note": "attempt 1 (Claude coordinator session, 3 Dec 2026)",
-      "by": "session:S8",
-      "at": "2026-12-03T03:58:29.576Z"
+      "note": "paused by owner 3 Dec 2026; no active worker. Work so far kept (DS-4: uncommitted files in worktree agent-a7b052bd58a5ddb3a)",
+      "by": "session:cli",
+      "at": "2026-12-03T04:02:09.315Z"
     },
     "MB-5": {
-      "status": "claimed",
+      "status": "not started",
       "who": "S6",
       "ref": "orchestrator",
-      "note": "attempt 1 (Claude coordinator session, 3 Dec 2026)",
-      "by": "session:S6",
-      "at": "2026-12-03T03:58:29.617Z"
+      "note": "paused by owner 3 Dec 2026; no active worker. Work so far kept (DS-4: uncommitted files in worktree agent-a7b052bd58a5ddb3a)",
+      "by": "session:cli",
+      "at": "2026-12-03T04:02:09.356Z"
     }
   }
 }

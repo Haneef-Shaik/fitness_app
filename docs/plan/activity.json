@@ -977,5 +977,41 @@
     "by": "session:S6",
     "at": "2026-12-03T03:58:29.617Z",
     "id": "a-1796270309617-qm0bt8"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-4",
+    "from": "claimed",
+    "to": "not started",
+    "who": "S3",
+    "ref": "orchestrator",
+    "note": "paused by owner 3 Dec 2026; no active worker. Work so far kept (DS-4: uncommitted files in worktree agent-a7b052bd58a5ddb3a)",
+    "by": "session:cli",
+    "at": "2026-12-03T04:02:09.273Z",
+    "id": "a-1796270529273-mguxc4"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-2",
+    "from": "claimed",
+    "to": "not started",
+    "who": "S8",
+    "ref": "orchestrator",
+    "note": "paused by owner 3 Dec 2026; no active worker. Work so far kept (DS-4: uncommitted files in worktree agent-a7b052bd58a5ddb3a)",
+    "by": "session:cli",
+    "at": "2026-12-03T04:02:09.315Z",
+    "id": "a-1796270529315-i3uro5"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-5",
+    "from": "claimed",
+    "to": "not started",
+    "who": "S6",
+    "ref": "orchestrator",
+    "note": "paused by owner 3 Dec 2026; no active worker. Work so far kept (DS-4: uncommitted files in worktree agent-a7b052bd58a5ddb3a)",
+    "by": "session:cli",
+    "at": "2026-12-03T04:02:09.356Z",
+    "id": "a-1796270529356-9tdqf9"
   }
 ]

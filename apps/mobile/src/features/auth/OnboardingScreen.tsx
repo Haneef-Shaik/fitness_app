@@ -24,7 +24,7 @@ export function OnboardingScreen({ onComplete }: { onComplete: () => void }) {
     <Field label={t('timezoneLabel')} value={zone} onChangeText={setZone} autoCapitalize="none" />
     <Card><AppText>{t('developmentNotices')}</AppText></Card>
     <View style={{ flexDirection: 'row', gap: theme.spacing.lg, alignItems: 'center' }}>
-      <Switch accessibilityLabel={t('consentLabel')} value={consent} onValueChange={setConsent} trackColor={{ false: theme.colors.outline, true: theme.colors.secondaryContainer }} thumbColor={theme.colors.primary} />
+      <Switch accessibilityLabel={t('consentLabel')} value={consent} onValueChange={setConsent} trackColor={{ false: theme.colors.outline, true: theme.colors.secondaryContainer }} ios_backgroundColor={theme.colors.outline} thumbColor={consent ? theme.colors.primary : theme.colors.onSurface} />
       <AppText style={{ flex: 1 }}>{t('consentLabel')}</AppText>
     </View>
     {!!error && <AppText tone="error">{error}</AppText>}

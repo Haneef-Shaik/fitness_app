@@ -46,7 +46,8 @@
     { "id": "moncton-day-before-date-steps-back", "date": "2000-10-28", "zone": "America/Moncton", "start": "2000-10-28T03:00:00Z", "end": "2000-10-29T03:00:00Z", "minutes": 1440 },
     { "id": "moncton-date-steps-back-at-0001", "date": "2000-10-29", "zone": "America/Moncton", "start": "2000-10-29T03:00:00Z", "end": "2000-10-30T04:00:00Z", "minutes": 1500 },
     { "id": "st-johns-day-before-date-steps-back", "date": "2010-11-06", "zone": "America/St_Johns", "start": "2010-11-06T02:30:00Z", "end": "2010-11-07T02:30:00Z", "minutes": 1440 },
-    { "id": "st-johns-date-steps-back-at-0001", "date": "2010-11-07", "zone": "America/St_Johns", "start": "2010-11-07T02:30:00Z", "end": "2010-11-08T03:30:00Z", "minutes": 1500 }
+    { "id": "st-johns-date-steps-back-at-0001", "date": "2010-11-07", "zone": "America/St_Johns", "start": "2010-11-07T02:30:00Z", "end": "2010-11-08T03:30:00Z", "minutes": 1500 },
+    { "id": "mexico-city-lmt-midnight-with-seconds", "date": "1921-12-31", "zone": "America/Mexico_City", "start": "1921-12-31T06:36:36Z", "end": "1922-01-01T06:36:36Z", "minutes": 1440 }
   ],
   "skippedDates": [
     { "id": "apia-2011-12-30-never-happened", "date": "2011-12-30", "zone": "Pacific/Apia" }

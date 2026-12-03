@@ -1,6 +1,7 @@
 -- AC16 fixture check (MB-1 box 4, PRD 4.2). It reads the one shared fixture, packages/domain/fixtures/ac16-dates-units.v1.json,
 -- which packages/domain/src/ac16.test.ts also reads, from the psql variable `fixture`, and checks the server side against it:
--- private.to_canonical, private.from_canonical and private.local_day_bounds (20261202090000_mb1_dates_units.sql), the local
+-- private.to_canonical, private.from_canonical and private.local_day_bounds (20261202090000_mb1_dates_units.sql; its helper
+-- private.earliest_local_instant is in 20261205090000_mb1_local_day_exact_midnights.sql), the local
 -- date that the body-entry trigger enforces for every localDates vector, and a timezone and unit change made through the
 -- member's own preferences function (private.update_preferences, on a live fake session) on a profile with a body entry.
 -- nonexistentLocalTimes are TypeScript-only (see the fixture's `scope`): the server never builds an instant from a wall time.
@@ -33,7 +34,7 @@ begin
 
  -- The helpers are security invoker with an empty search_path and closed to PUBLIC and the API roles.
  foreach fn in array array['private.to_canonical(numeric,text)'::regprocedure, 'private.from_canonical(numeric,text,text)'::regprocedure,
-   'private.local_day_bounds(date,text)'::regprocedure] loop
+   'private.local_day_bounds(date,text)'::regprocedure, 'private.earliest_local_instant(date,text,date)'::regprocedure] loop
   if not exists (select 1 from pg_proc p where p.oid = fn and not p.prosecdef and p.proconfig = array['search_path=""']) then
    failures := failures || format('%s must be security invoker with an empty search_path', fn);
   end if;

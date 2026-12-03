@@ -272,6 +272,46 @@ describe('user-facing literal rules', () => {
     expect(found.map((finding) => finding.line)).toEqual([7, 7, 8, 11, 12, 12]);
   });
 
+  it('follows calls into the option objects, spread props and display-call arguments they return (DS-2)', () => {
+    const found = scan.scanSource(
+      'src/features/x/X.tsx',
+      [
+        "function opts() { return { title: 'Home', id: 'home' }; }",
+        "const buttons = () => [{ text: 'Delete', style: 'destructive' }];",
+        "const extra = () => ({ action: 'Edit' });",
+        'export const X = () => <>',
+        '<Stack.Screen options={opts()} />',
+        '<Row {...extra()} />',
+        '</>;',
+        "Alert.alert(t('a'), t('b'), buttons());",
+        'navigation.setOptions(opts());',
+      ].join('\n'),
+    );
+    expect(kindsAndTexts(found)).toEqual([
+      ['option:title', 'Home'],
+      ['prop:action', 'Edit'],
+      ['call:alert:text', 'Delete'],
+      ['call:setOptions:title', 'Home'],
+    ]);
+  });
+
+  it('resolves a function name only when it is called, and lets nearer bindings shadow it (DS-2)', () => {
+    const found = scan.scanSource(
+      'src/features/x/X.tsx',
+      [
+        "function label() { return 'Outer'; }",
+        'function pick(label: () => string) { return label(); }',
+        "function inner() { const label = () => 'Inner'; return label(); }",
+        'export const X = () => <>',
+        '<AppText>{label}</AppText>',
+        '<AppText>{pick(f)}</AppText>',
+        '<AppText>{inner()}</AppText>',
+        '</>;',
+      ].join('\n'),
+    );
+    expect(texts(found)).toEqual(['Inner']);
+  });
+
   it('follows rendered branches but not translation keys or conditions', () => {
     const found = scan.scanSource(
       'src/features/x/X.tsx',

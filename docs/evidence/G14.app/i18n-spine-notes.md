@@ -82,7 +82,9 @@ reported at the name's position on the display site, not at the const.
 3. **Calls.** Helper functions imported from another file, methods (`obj.label()`), `.join(' · ')`
    and `String(x)`. (Since DS-2, 3 Dec 2026, a call to a same-file function, a function declaration
    or a const arrow or function expression, is followed into every value it returns:
-   `label={labelFor(x)}` is reported at the call.) Arguments of any call that isn't a display call. This is the rule that keeps `t('key')`
+   `label={labelFor(x)}`, `options={opts()}` and `Alert.alert(…, buttons())` are reported at the
+   call. Still not followed: a function reached through an alias (`const g = f; g()`) and an
+   overloaded function declaration.) Arguments of any call that isn't a display call. This is the rule that keeps `t('key')`
    safe.
 4. **Objects outside the read positions.** User-facing keys are read only in two places:
    - objects passed to a non-user-facing JSX prop or a JSX spread, directly or through a same-file

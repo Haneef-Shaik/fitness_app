@@ -359,6 +359,13 @@ function scanSource(file, sourceText) {
       follow(node, trail, (value, next) => userFacingKeys(value, prefix, next, intoArrays));
       return;
     }
+    if (ts.isCallExpression(node)) {
+      followCall(node, {
+        ...trail,
+        with: (value, next) => userFacingKeys(value, prefix, next, intoArrays),
+      });
+      return;
+    }
     if (ts.isConditionalExpression(node)) {
       userFacingKeys(node.whenTrue, prefix, trail, intoArrays);
       userFacingKeys(node.whenFalse, prefix, trail, intoArrays);

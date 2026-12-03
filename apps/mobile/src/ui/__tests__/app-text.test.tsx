@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 import { setCurrentLocale } from '@/lib/i18n';
 import { createTheme } from '@/theme/theme';
@@ -53,6 +53,15 @@ describe('AppText', () => {
     const { flat } = await renderText(<AppText testID="sample" variant="numberHero">142</AppText>);
     expect(flat.fontFamily).toBe(fontFiles.figures['700']);
     expect(flat.fontSize).toBe(112);
+  });
+
+  it('switches to the Devanagari style when the app language changes while it is on screen', async () => {
+    setCurrentLocale('en');
+    await renderText(<AppText testID="sample" variant="bodyLarge">x</AppText>);
+    act(() => setCurrentLocale('hi'));
+    const flat = StyleSheet.flatten(screen.getByTestId('sample').props.style);
+    expect(flat).toMatchObject(theme.devanagariTypography.bodyLarge);
+    expect(flat.fontFamily).toBe(fontFiles.devanagari['400']);
   });
 
   it('lets a caller set the language of one run of text, whatever the app locale', async () => {

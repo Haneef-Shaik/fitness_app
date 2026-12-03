@@ -3,10 +3,12 @@
 -- local-mean-time offset with seconds (America/Mexico_City 1922-01-01 began at 06:36:36 UTC under LMT -6:36:36, and the
 -- grid gave 06:45). Each bound is now the earliest qualifying instant among the grid and the exact instants at which the
 -- wall clock reads the date's midnight under any offset in force within three hours of it, as packages/domain/src/dates.ts
--- localDayRange computes it. Additive: a new private helper and a new body for local_day_bounds.
+-- localDayRange computes it. Dates outside 1900-01-01..9999-12-30 (and infinity) are refused with 22023, as in TS.
+-- Additive: a new private helper and a new body for local_day_bounds.
 
 -- The earliest instant, near `p_target`'s midnight in `p_timezone`, whose local date is `p_target` (p_after null) or is
--- after `p_after`. Null when there is none (a date the zone skipped).
+-- after `p_after`. Null when there is none (a date the zone skipped). It does not check its arguments: callers go through
+-- private.local_day_bounds, which checks the date's range and the zone against pg_timezone_names first.
 create function private.earliest_local_instant(p_target date, p_timezone text, p_after date) returns timestamptz
 language sql stable set search_path = '' as $$
  with resolved as (select p_target::timestamp at time zone p_timezone as r),
@@ -28,7 +30,10 @@ revoke all on function private.earliest_local_instant(date, text, date) from pub
 create or replace function private.local_day_bounds(p_date date, p_timezone text) returns tstzrange language plpgsql stable set search_path = '' as $$
 declare first_start timestamptz; first_end timestamptz;
 begin
- if p_date is null or p_timezone is null or not exists (select 1 from pg_catalog.pg_timezone_names where name = p_timezone) then
+ -- Only 1900-01-01..9999-12-30, as TS localDayRange: an infinite date would never end the grid, a date beyond timestamps
+ -- would raise 22008, and before 1900 local mean times reached ±16 hours, outside the offsets probed here.
+ if p_date is null or p_timezone is null or p_date not between date '1900-01-01' and date '9999-12-30'
+   or not exists (select 1 from pg_catalog.pg_timezone_names where name = p_timezone) then
   raise exception 'Invalid date or time zone' using errcode = '22023';
  end if;
  -- Start: the earliest instant with the date. End: the earliest instant with a later date (the next date may be skipped,

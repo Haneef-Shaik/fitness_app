@@ -41,7 +41,8 @@ export function instantAtLocalTime(date: string, zone: string, hour = 12, minute
  * backwards (Canadian zones fell back at 00:01 before 2011), so this is only a candidate; earliestInstant checks the rest.
  */
 function firstInstantOf(date: string, zone: string): number {
-  // Every zone's offset lies within ±15 hours of UTC, so the day's first instant is inside this window.
+  // From 1900 (FIRST_LOCAL_DAY) every zone's offset lies within ±15 hours of UTC, so the day's first instant is inside
+  // this window. Earlier local mean times reached ±16 hours (Manila, Sitka), which is why earlier dates are refused.
   const midnightUtc = Date.parse(`${date}T00:00:00Z`);
   let low = midnightUtc - 15 * 3_600_000;
   let high = midnightUtc + 15 * 3_600_000;
@@ -99,15 +100,24 @@ function earliestInstant(
   return passing.length ? Math.min(...passing) : null;
 }
 
+/** The local days localDayRange gives, as SQL private.local_day_bounds does; a diary needs no earlier or later date. */
+export const FIRST_LOCAL_DAY = '1900-01-01';
+export const LAST_LOCAL_DAY = '9999-12-30';
+
 /**
  * A local day as UTC instants, start-inclusive and next-day-exclusive (PRD 4.2). DST days are 23 or 25 hours, a day
  * whose midnight does not exist starts at its first existing instant, and a date the zone skipped entirely is refused.
  * The start is the earliest instant with the date and the end the earliest instant with a later date, also where the
- * local date steps backwards. SQL mirrors this in private.local_day_bounds.
+ * local date steps backwards. Dates outside FIRST_LOCAL_DAY..LAST_LOCAL_DAY are refused. SQL mirrors this in
+ * private.local_day_bounds.
  */
 export function localDayRange(date: string, zone: string): { start: string; end: string } {
   localDate.parse(date);
   timezone.parse(zone);
+  if (date < FIRST_LOCAL_DAY || date > LAST_LOCAL_DAY)
+    throw new Error(
+      `The date ${date} is outside the supported range ${FIRST_LOCAL_DAY} to ${LAST_LOCAL_DAY}`,
+    );
   const start = earliestInstant(date, zone, (local) => local === date);
   // A date the zone skipped (Samoa jumped from 29 to 31 December 2011) has no instants; its "range" would be empty.
   if (start === null) throw new Error(`The date ${date} never happened in ${zone}`);

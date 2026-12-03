@@ -797,5 +797,29 @@
     "by": "session:S8",
     "at": "2026-12-02T19:27:50.115Z",
     "id": "a-1796239670115-sebdxt"
+  },
+  {
+    "kind": "update",
+    "goal": "QA-9",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S7",
+    "ref": "plan/qa-9-ratchet-gates",
+    "note": "verified attempt 2",
+    "by": "session:S7",
+    "at": "2026-12-03T02:26:45.946Z",
+    "id": "a-1796264805946-d3nadj"
+  },
+  {
+    "kind": "update",
+    "goal": "QA-9",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "04f628b",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-03T02:27:55.616Z",
+    "id": "a-1796264875616-ma1onk"
   }
 ]

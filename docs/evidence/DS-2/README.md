@@ -84,7 +84,7 @@ What the tests derive from these numbers:
 ## 3 · What the app actually bundles (box 2)
 
 `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android` lists exactly
-these font assets (final run on this branch):
+these font assets (re-run on `98e17df`, after the main merge: same 7):
 
 ```
 @expo-google-fonts/google-sans-flex/400Regular/GoogleSansFlex_400Regular.ttf (132KB)
@@ -98,7 +98,9 @@ these font assets (final run on this branch):
 
 **Release APK (attempt 2).** The APK's 7 `.ttf` resources (obfuscated names under `res/`) were
 hashed with `unzip -p … | shasum -a 256` and matched against `node_modules/@expo-google-fonts`: they
-are exactly the 7 files above, from the 4 registered packages, and nothing else.
+are exactly the 7 files above, from the 4 registered packages, and nothing else. Checked on the
+`ef6347c` APK and again on the final `98e17df` APK (main merged; SHA-256 `a74b188f…860938`): 7 of 7
+hashes match, none extra.
 
 Material Symbols was not in the earlier inventory. `expo-router`'s Android native-tabs icon converter
 imports `expo-symbols`, which bundles it. Its Apache-2.0 licence is now in the repo, and it is in the

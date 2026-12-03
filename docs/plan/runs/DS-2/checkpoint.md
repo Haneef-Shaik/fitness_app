@@ -10,7 +10,8 @@
 
 1. Merged attempt 1's work; all mobile gates green on the merge.
 2. `textStyleFor` is the one variant-to-style path; `AppText` (new `lang` prop) and `Field` use the
-   theme's Devanagari styles (attempt 1's request R1, this lane's file). Unused `hindiFonts` removed.
+   theme's Devanagari styles (attempt 1's request R1, this lane's file). Unused `hindiFonts` removed (back
+   in step 10, derived from `fontFiles`, for main's Hindi screen test).
 3. QA-only `TypeSpecimen` (`src/ui/`), shown by the root layout only in a bundle built with
    `EXPO_PUBLIC_TYPE_SPECIMEN=1`. `.gitignore` ignores `apps/mobile/android/` and `ios/`.
 4. Typography lint guard hardened (attempt 1's R2, typography entry only), with six bypass fixtures.

@@ -30,4 +30,6 @@ module.exports = defineConfig([
       ],
     },
   },
+  // DS-1 colour guard: every colour in src/ comes from a theme role; only src/theme/themes/ and tests are exempt.
+  require('./scripts/lint-rules/no-literal-color.cjs').colorGuardConfig(),
 ]);

@@ -1,0 +1,42 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import config from '../../../app.config';
+import momentum from '../../theme/themes/momentum.json';
+
+/**
+ * `expo prebuild` and a release build need an app identity and a splash image (DS-1, 2 Dec 2026). Without
+ * `android.package` prebuild stops; without a splash image the generated Android theme still points at
+ * `@drawable/splashscreen_logo`, and `processReleaseResources` fails. The id is provisional until the
+ * product name is cleared (OW-1, DS-6); it must not change once a build is uploaded to a store.
+ */
+const appRoot = join(__dirname, '..', '..', '..');
+type SplashOptions = {
+  image?: string;
+  backgroundColor?: string;
+  dark?: { image?: string; backgroundColor?: string };
+};
+const splash = config.plugins?.find(
+  (plugin): plugin is [string, SplashOptions] =>
+    Array.isArray(plugin) && plugin[0] === 'expo-splash-screen',
+)?.[1];
+
+describe('app.config native identity and splash', () => {
+  it('gives both platforms the same reverse-DNS application id', () => {
+    const id = /^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*){2,}$/;
+    expect(config.android?.package).toMatch(id);
+    expect(config.ios?.bundleIdentifier).toBe(config.android?.package);
+    // Pinned exactly: a store-uploaded id can never change, so any change here must be deliberate (OW-1).
+    expect(config.android?.package).toBe('com.fitlog.app');
+  });
+
+  it('gives the splash an image that exists, in both schemes', () => {
+    expect(splash?.image).toBeDefined();
+    expect(existsSync(join(appRoot, splash?.image ?? 'missing'))).toBe(true);
+    expect(splash?.dark?.image).toBe(splash?.image);
+  });
+
+  it('keeps the splash on the Momentum surface of each scheme', () => {
+    expect(splash?.backgroundColor).toBe(momentum.colors.light.surface);
+    expect(splash?.dark?.backgroundColor).toBe(momentum.colors.dark.surface);
+  });
+});

@@ -1,0 +1,8 @@
+{
+  "source": "docs/evidence/QA-9/coverage-baseline.md, re-measured 3 December 2026 on main at 1235bf7 (attempt 2)",
+  "mobile": {
+    "collectCoverageFrom": ["src/**/*.{ts,tsx}", "!src/**/__tests__/**"],
+    "global": { "statements": 36.19, "branches": 31.17, "functions": 27.44, "lines": 49.96 }
+  },
+  "domain": { "lines": 91.42, "branches": 87.22, "functions": 90.59 }
+}

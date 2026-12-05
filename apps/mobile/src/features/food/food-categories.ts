@@ -9,7 +9,8 @@ export const CATEGORIES_KEY = 'food-categories';
 export const MAX_CATEGORIES = 12;
 export const MAX_CATEGORY_LENGTH = 40;
 
-const isDefault = (category: string) => (DEFAULT_CATEGORIES as readonly string[]).includes(category);
+const isDefault = (category: string) =>
+  (DEFAULT_CATEGORIES as readonly string[]).includes(category);
 
 /** The label to draw: a default category by its translated name, a custom one as the member wrote it. */
 export function categoryLabel(category: string): string {
@@ -42,7 +43,12 @@ export function changeCategories(list: readonly string[], change: CategoryChange
     case 'rename': {
       const name = clean(change.name);
       // The words already shown (a default's label) are no change: the key stays so earlier meals stay in this group.
-      if (!name || name === categoryLabel(change.from) || (name !== change.from && list.includes(name))) return [...list];
+      if (
+        !name ||
+        name === categoryLabel(change.from) ||
+        (name !== change.from && list.includes(name))
+      )
+        return [...list];
       return list.map((c) => (c === change.from ? name : c));
     }
     case 'move': {

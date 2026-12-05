@@ -38,10 +38,9 @@ export function NutrientFields({
 /** True when the typed calories and macros disagree. A field that is not a number is ignored: it never blocks typing. */
 export function valuesDisagree(values: NutrientValues): boolean {
   try {
-    const read = Object.fromEntries(NUTRIENT_KEYS.map((key) => [key, parseNumber(values[key])])) as Record<
-      NutrientKey,
-      number | null
-    >;
+    const read = Object.fromEntries(
+      NUTRIENT_KEYS.map((key) => [key, parseNumber(values[key])]),
+    ) as Record<NutrientKey, number | null>;
     return energyMismatch(read);
   } catch {
     return false;

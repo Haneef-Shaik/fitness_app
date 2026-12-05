@@ -28,7 +28,9 @@ describe('searchSubjects', () => {
   });
 
   it('finds an item by alias and ignores case and extra spaces', () => {
-    expect(names(searchSubjects({ ...base, query: '  COTTAGE   cheese ' }))).toEqual(['Paneer, raw']);
+    expect(names(searchSubjects({ ...base, query: '  COTTAGE   cheese ' }))).toEqual([
+      'Paneer, raw',
+    ]);
   });
 
   it('never lists an archived food', () => {
@@ -36,17 +38,33 @@ describe('searchSubjects', () => {
   });
 
   it('filters by scope: mine, recipes and favourites', () => {
-    expect(names(searchSubjects({ ...base, scope: 'mine', query: '' }))).toEqual(['Chapati wrap', 'Paneer wrap']);
-    expect(names(searchSubjects({ ...base, scope: 'recipes', query: '' }))).toEqual(['Paneer wrap']);
+    expect(names(searchSubjects({ ...base, scope: 'mine', query: '' }))).toEqual([
+      'Chapati wrap',
+      'Paneer wrap',
+    ]);
+    expect(names(searchSubjects({ ...base, scope: 'recipes', query: '' }))).toEqual([
+      'Paneer wrap',
+    ]);
     const roti = base.foods[3]!;
     expect(
-      names(searchSubjects({ ...base, scope: 'favourites', query: '', favourites: [{ kind: 'food', id: roti.id }] })),
+      names(
+        searchSubjects({
+          ...base,
+          scope: 'favourites',
+          query: '',
+          favourites: [{ kind: 'food', id: roti.id }],
+        }),
+      ),
     ).toEqual(['Roti']);
   });
 
   it('lists favourites first when nothing is typed', () => {
     const roti = base.foods[3]!;
-    const list = searchSubjects({ ...base, query: '', favourites: [{ kind: 'food', id: roti.id }] });
+    const list = searchSubjects({
+      ...base,
+      query: '',
+      favourites: [{ kind: 'food', id: roti.id }],
+    });
     expect(subjectName(list[0]!)).toBe('Roti');
   });
 
@@ -58,6 +76,8 @@ describe('searchSubjects', () => {
   });
 
   it('does not read past the 100-character query limit', () => {
-    expect(searchSubjects({ ...base, query: `paneer${' '.repeat(200)}x` }).length).toBeGreaterThan(0);
+    expect(searchSubjects({ ...base, query: `paneer${' '.repeat(200)}x` }).length).toBeGreaterThan(
+      0,
+    );
   });
 });

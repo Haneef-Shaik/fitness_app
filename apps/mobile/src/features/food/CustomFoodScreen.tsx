@@ -37,7 +37,10 @@ const text = (value: unknown, fallback = '') => (typeof value === 'string' ? val
 function parseDraft(raw: unknown, start: FormState): FormState {
   const r = (raw ?? {}) as Record<string, unknown>;
   const servings = Array.isArray(r.servings)
-    ? r.servings.map((s) => ({ name: text((s as Record<string, unknown>)?.name), quantity: text((s as Record<string, unknown>)?.quantity) }))
+    ? r.servings.map((s) => ({
+        name: text((s as Record<string, unknown>)?.name),
+        quantity: text((s as Record<string, unknown>)?.quantity),
+      }))
     : start.servings;
   const unit = UNITS.includes(r.unit as FoodUnit) ? (r.unit as FoodUnit) : start.unit;
   return {
@@ -89,7 +92,17 @@ export function CustomFoodScreen() {
         <StatePanel kind="unauthorized" title={t('foodErrNotFound')} />
       </Screen>
     );
-  return <Form existing={existing} foodId={existing?.id ?? null} offline={offline} store={store} profileId={profile.id} router={router} spacing={theme.spacing.md} />;
+  return (
+    <Form
+      existing={existing}
+      foodId={existing?.id ?? null}
+      offline={offline}
+      store={store}
+      profileId={profile.id}
+      router={router}
+      spacing={theme.spacing.md}
+    />
+  );
 }
 
 interface FormProps {
@@ -111,15 +124,23 @@ function Form({ existing, foodId, offline, store, profileId, router, spacing }: 
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const form = draft.value;
-  const set = (patch: Partial<FormState>) => draft.setValue((d) => ({ ...d, ...patch, operation: Crypto.randomUUID() }));
-  const unit = tf('foodPerHeading', { quantity: form.quantity || '…', unit: t(UNIT_COPY[form.unit]) });
+  const set = (patch: Partial<FormState>) =>
+    draft.setValue((d) => ({ ...d, ...patch, operation: Crypto.randomUUID() }));
+  const unit = tf('foodPerHeading', {
+    quantity: form.quantity || '…',
+    unit: t(UNIT_COPY[form.unit]),
+  });
 
   async function save() {
     setBusy(true);
     setError('');
     try {
       const food = foodDraftFrom(id, form as FoodForm);
-      await submitFoodOperation(store, sendOperation, foodSaveOperation(profileId, form.operation, food, existing?.version ?? 0));
+      await submitFoodOperation(
+        store,
+        sendOperation,
+        foodSaveOperation(profileId, form.operation, food, existing?.version ?? 0),
+      );
       await draft.clear();
       router.back();
     } catch (e) {
@@ -134,7 +155,17 @@ function Form({ existing, foodId, offline, store, profileId, router, spacing }: 
     setBusy(true);
     setError('');
     try {
-      await submitFoodOperation(store, sendOperation, foodArchiveOperation(profileId, Crypto.randomUUID(), id, existing.version, !existing.archived));
+      await submitFoodOperation(
+        store,
+        sendOperation,
+        foodArchiveOperation(
+          profileId,
+          Crypto.randomUUID(),
+          id,
+          existing.version,
+          !existing.archived,
+        ),
+      );
       setNote(t(existing.archived ? 'foodRestoreFood' : 'foodArchiveFood'));
       router.back();
     } catch (e) {
@@ -154,14 +185,28 @@ function Form({ existing, foodId, offline, store, profileId, router, spacing }: 
       )}
       {offline && <Banner kind="offline" message={t('foodOfflineAdd')} />}
       <Field label={t('foodName')} value={form.name} onChangeText={(name) => set({ name })} />
-      <Field label={t('foodBrandOptional')} value={form.brand} onChangeText={(brand) => set({ brand })} />
+      <Field
+        label={t('foodBrandOptional')}
+        value={form.brand}
+        onChangeText={(brand) => set({ brand })}
+      />
       <AppText variant="label" tone="muted">
         {t('foodReferenceAmount')}
       </AppText>
-      <Field label={t('quantity')} value={form.quantity} inputMode="decimal" onChangeText={(quantity) => set({ quantity })} />
+      <Field
+        label={t('quantity')}
+        value={form.quantity}
+        inputMode="decimal"
+        onChangeText={(quantity) => set({ quantity })}
+      />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing }}>
         {UNITS.map((u) => (
-          <Chip key={u} label={t(UNIT_COPY[u])} selected={form.unit === u} onPress={() => set({ unit: u })} />
+          <Chip
+            key={u}
+            label={t(UNIT_COPY[u])}
+            selected={form.unit === u}
+            onPress={() => set({ unit: u })}
+          />
         ))}
       </View>
       <AppText variant="titleMedium">{unit}</AppText>
@@ -173,13 +218,17 @@ function Form({ existing, foodId, offline, store, profileId, router, spacing }: 
           <Field
             label={t('foodServingName')}
             value={serving.name}
-            onChangeText={(name) => set({ servings: form.servings.map((s, i) => (i === index ? { ...s, name } : s)) })}
+            onChangeText={(name) =>
+              set({ servings: form.servings.map((s, i) => (i === index ? { ...s, name } : s)) })
+            }
           />
           <Field
             label={tf('foodServingAmount', { unit: t(UNIT_COPY[form.unit]) })}
             value={serving.quantity}
             inputMode="decimal"
-            onChangeText={(quantity) => set({ servings: form.servings.map((s, i) => (i === index ? { ...s, quantity } : s)) })}
+            onChangeText={(quantity) =>
+              set({ servings: form.servings.map((s, i) => (i === index ? { ...s, quantity } : s)) })
+            }
           />
           <AppButton
             label={tf('foodRemoveServing', { name: serving.name || String(index + 1) })}
@@ -188,8 +237,17 @@ function Form({ existing, foodId, offline, store, profileId, router, spacing }: 
           />
         </Card>
       ))}
-      <AppButton label={t('foodAddServing')} variant="secondary" icon="add" onPress={() => set({ servings: [...form.servings, { name: '', quantity: '' }] })} />
-      <Field label={t('foodSourceOptional')} value={form.source} onChangeText={(source) => set({ source })} />
+      <AppButton
+        label={t('foodAddServing')}
+        variant="secondary"
+        icon="add"
+        onPress={() => set({ servings: [...form.servings, { name: '', quantity: '' }] })}
+      />
+      <Field
+        label={t('foodSourceOptional')}
+        value={form.source}
+        onChangeText={(source) => set({ source })}
+      />
       {!!note && <Banner kind="success" message={note} />}
       {!!(error || draft.storageError) && (
         <AppText tone="error" accessibilityRole="alert">

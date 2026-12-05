@@ -34,9 +34,17 @@ jest.mock('@/data/api', () => ({ sendOperation: (...args: unknown[]) => mockSend
 let mockMember = memberFixture();
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
 
-const paneer = food({ name: 'Paneer, raw', servings: [{ name: '1 piece', quantity: 25, unit: 'g' }, { name: '1 glass', quantity: 200, unit: 'ml' }] });
+const paneer = food({
+  name: 'Paneer, raw',
+  servings: [
+    { name: '1 piece', quantity: 25, unit: 'g' },
+    { name: '1 glass', quantity: 200, unit: 'ml' },
+  ],
+});
 const sample = () =>
-  memberFixture({ data: { foods: [paneer, food({ name: 'Roti', ownerId: null })], recipes: [recipe()] } });
+  memberFixture({
+    data: { foods: [paneer, food({ name: 'Roti', ownerId: null })], recipes: [recipe()] },
+  });
 
 beforeEach(() => {
   jest.useFakeTimers().setSystemTime(new Date('2026-12-05T06:00:00Z'));
@@ -72,7 +80,10 @@ describe('FoodSearchScreen (H-04)', () => {
     await renderKit(<FoodSearchScreen />);
     expect(screen.getByText('No foods to show yet')).toBeOnTheScreen();
     fireEvent.press(screen.getAllByRole('button', { name: 'Can’t find it? Create a food' })[0]!);
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/food-custom', params: { category: 'dinner', date: '2026-12-05' } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/food-custom',
+      params: { category: 'dinner', date: '2026-12-05' },
+    });
   });
 });
 
@@ -99,7 +110,14 @@ describe('PortionSheet (H-05)', () => {
 
   it('keeps an unknown nutrient unknown in the preview (a dash, never zero)', async () => {
     mockMember = memberFixture({
-      data: { foods: [food({ name: 'Mystery dal', nutrients: { kcal: 120, protein: null, carbs: 20, fat: 1, fibre: null } })] },
+      data: {
+        foods: [
+          food({
+            name: 'Mystery dal',
+            nutrients: { kcal: 120, protein: null, carbs: 20, fat: 1, fibre: null },
+          }),
+        ],
+      },
     });
     await renderKit(<FoodSearchScreen />);
     fireEvent.press(screen.getByRole('button', { name: /Mystery dal/ }));
@@ -131,7 +149,11 @@ describe('PortionSheet (H-05)', () => {
     fireEvent.changeText(screen.getByLabelText('Quantity'), '2');
     mockSend.mockResolvedValueOnce({});
     await add();
-    expect(mockSend.mock.calls[0]![0].payload.meal.amount).toEqual({ kind: 'portion', name: '1 piece', count: 2 });
+    expect(mockSend.mock.calls[0]![0].payload.meal.amount).toEqual({
+      kind: 'portion',
+      name: '1 piece',
+      count: 2,
+    });
   });
 
   it('refuses an unreadable amount: nothing is sent and the Add button is unavailable', async () => {
@@ -173,6 +195,9 @@ describe('PortionSheet (H-05)', () => {
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Add to favourites' }));
     });
-    expect(mockSend.mock.calls[0]![0]).toMatchObject({ kind: 'favourite.set', entityId: paneer.id });
+    expect(mockSend.mock.calls[0]![0]).toMatchObject({
+      kind: 'favourite.set',
+      entityId: paneer.id,
+    });
   });
 });

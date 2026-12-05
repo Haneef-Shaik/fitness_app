@@ -13,7 +13,9 @@ import {
 
 const OWNER = '00000000-0000-4000-8000-0000000000aa';
 let n = 0;
-const item = (over: Partial<MealItem> & { kcal?: number | null; protein?: number | null }): MealItem => {
+const item = (
+  over: Partial<MealItem> & { kcal?: number | null; protein?: number | null },
+): MealItem => {
   const { kcal = 100, protein = 10, ...rest } = over;
   n += 1;
   return {
@@ -41,7 +43,16 @@ const day = (items: MealItem[], kcalTarget: number | null = 2000) =>
     items,
     kcalTarget === null
       ? []
-      : [{ effectiveDate: '2026-11-01', kcal: kcalTarget, protein: 100, carbs: null, fat: null, fibre: null }],
+      : [
+          {
+            effectiveDate: '2026-11-01',
+            kcal: kcalTarget,
+            protein: 100,
+            carbs: null,
+            fat: null,
+            fibre: null,
+          },
+        ],
     '2026-12-05',
     '2026-12-05',
   ).days[0]!;
@@ -110,13 +121,22 @@ describe('groupMeals and mealTotals', () => {
       item({ category: 'lunch', deletedAt: '2026-12-05T08:00:00Z' }),
     ];
     const groups = groupMeals(items, ['breakfast', 'lunch', 'dinner', 'snack']);
-    expect(groups.map((g) => g.category)).toEqual(['breakfast', 'lunch', 'dinner', 'snack', 'pre-workout']);
+    expect(groups.map((g) => g.category)).toEqual([
+      'breakfast',
+      'lunch',
+      'dinner',
+      'snack',
+      'pre-workout',
+    ]);
     expect(groups.find((g) => g.category === 'lunch')!.items).toHaveLength(1);
     expect(groups.find((g) => g.category === 'breakfast')!.items).toHaveLength(0);
   });
 
   it('totals a meal with unknown kept unknown', () => {
-    const totals = mealTotals([item({ kcal: 100, protein: null }), item({ kcal: 50, protein: null })]);
+    const totals = mealTotals([
+      item({ kcal: 100, protein: null }),
+      item({ kcal: 50, protein: null }),
+    ]);
     expect(totals.kcal).toMatchObject({ known: 150, incomplete: false });
     expect(totals.protein).toMatchObject({ known: null });
   });
@@ -124,11 +144,9 @@ describe('groupMeals and mealTotals', () => {
 
 describe('categoriesWithHistory', () => {
   it('lists the default categories first, then any used only in history', () => {
-    expect(categoriesWithHistory(['breakfast', 'lunch'], [item({ category: 'late snack' })])).toEqual([
-      'breakfast',
-      'lunch',
-      'late snack',
-    ]);
+    expect(
+      categoriesWithHistory(['breakfast', 'lunch'], [item({ category: 'late snack' })]),
+    ).toEqual(['breakfast', 'lunch', 'late snack']);
   });
 });
 
@@ -145,8 +163,11 @@ describe('failureCopy (never the server’s words)', () => {
   });
 
   it('keeps the target replace confirmation as its own message', () => {
-    expect(failureCopy({ code: '40001', message: 'A target already starts on that date; confirm to replace it' })).toBe(
-      'foodTargetReplace',
-    );
+    expect(
+      failureCopy({
+        code: '40001',
+        message: 'A target already starts on that date; confirm to replace it',
+      }),
+    ).toBe('foodTargetReplace');
   });
 });

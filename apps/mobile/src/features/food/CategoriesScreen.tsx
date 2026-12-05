@@ -4,7 +4,13 @@ import { useMember } from '@/data/MemberProvider';
 import { t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Card, Chip, Field, Header, Screen } from '@/ui';
-import { CATEGORIES_KEY, categoryLabel, changeCategories, readCategories, type CategoryChange } from './food-categories';
+import {
+  CATEGORIES_KEY,
+  categoryLabel,
+  changeCategories,
+  readCategories,
+  type CategoryChange,
+} from './food-categories';
 
 /**
  * H-16 Meal categories: add, rename, reorder and remove. A meal item keeps the category it was logged under, so history
@@ -50,12 +56,23 @@ export function CategoriesScreen() {
             {renaming === name ? (
               <>
                 <Field label={t('foodCategoryName')} value={renameTo} onChangeText={setRenameTo} />
-                <AppButton label={t('save')} onPress={() => void apply({ kind: 'rename', from: name, name: renameTo })} />
+                <AppButton
+                  label={t('save')}
+                  onPress={() => void apply({ kind: 'rename', from: name, name: renameTo })}
+                />
               </>
             ) : (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-                <Chip label={tf('foodCategoryUp', { name: categoryLabel(name) })} icon="arrow_back" onPress={() => void apply({ kind: 'move', name, by: -1 })} />
-                <Chip label={tf('foodCategoryDown', { name: categoryLabel(name) })} icon="arrow_forward" onPress={() => void apply({ kind: 'move', name, by: 1 })} />
+                <Chip
+                  label={tf('foodCategoryUp', { name: categoryLabel(name) })}
+                  icon="arrow_back"
+                  onPress={() => void apply({ kind: 'move', name, by: -1 })}
+                />
+                <Chip
+                  label={tf('foodCategoryDown', { name: categoryLabel(name) })}
+                  icon="arrow_forward"
+                  onPress={() => void apply({ kind: 'move', name, by: 1 })}
+                />
                 <Chip
                   label={tf('foodCategoryRename', { name: categoryLabel(name) })}
                   icon="edit"
@@ -64,14 +81,23 @@ export function CategoriesScreen() {
                     setRenameTo(categoryLabel(name));
                   }}
                 />
-                <Chip label={tf('foodCategoryRemove', { name: categoryLabel(name) })} icon="delete" onPress={() => void apply({ kind: 'remove', name })} />
+                <Chip
+                  label={tf('foodCategoryRemove', { name: categoryLabel(name) })}
+                  icon="delete"
+                  onPress={() => void apply({ kind: 'remove', name })}
+                />
               </View>
             )}
           </Card>
         ))}
       </View>
       <Field label={t('foodCategoryNew')} value={adding} onChangeText={setAdding} />
-      <AppButton label={t('foodCategoryAdd')} variant="secondary" icon="add" onPress={() => void apply({ kind: 'add', name: adding })} />
+      <AppButton
+        label={t('foodCategoryAdd')}
+        variant="secondary"
+        icon="add"
+        onPress={() => void apply({ kind: 'add', name: adding })}
+      />
       {!!message && <AppText tone="muted">{message}</AppText>}
       {!!error && (
         <AppText tone="error" accessibilityRole="alert">

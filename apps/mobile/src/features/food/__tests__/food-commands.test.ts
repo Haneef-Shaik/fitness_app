@@ -45,7 +45,9 @@ describe('foodDraftFrom', () => {
   it('needs calories or one macro (PRD 9.1) and says so in the member’s language, not as a server message', () => {
     const blank = { ...form, kcal: '', protein: '', carbs: '', fat: '', fibre: '8' };
     expect(() => foodDraftFrom(FOOD, blank)).toThrow(FieldError);
-    expect(() => foodDraftFrom(FOOD, blank)).toThrow('Enter calories or at least one of protein, carbs or fat.');
+    expect(() => foodDraftFrom(FOOD, blank)).toThrow(
+      'Enter calories or at least one of protein, carbs or fat.',
+    );
   });
 
   it('needs a name', () => {
@@ -83,8 +85,14 @@ describe('meal item commands', () => {
   });
 
   it('deletes and restores against the current revision', () => {
-    expect(mealStateOperation('meal.delete', OWNER, OP, FOOD, 2)).toMatchObject({ kind: 'meal.delete', baseRevision: 2 });
-    expect(mealStateOperation('meal.restore', OWNER, OP, FOOD, 3)).toMatchObject({ kind: 'meal.restore', baseRevision: 3 });
+    expect(mealStateOperation('meal.delete', OWNER, OP, FOOD, 2)).toMatchObject({
+      kind: 'meal.delete',
+      baseRevision: 2,
+    });
+    expect(mealStateOperation('meal.restore', OWNER, OP, FOOD, 3)).toMatchObject({
+      kind: 'meal.restore',
+      baseRevision: 3,
+    });
   });
 });
 
@@ -94,13 +102,21 @@ describe('failureText', () => {
   });
 
   it('never shows a server error’s own words, whether it is an Error or a plain object', () => {
-    const serverError = Object.assign(new Error('insert into meal_items ... token sb_secret_123'), { code: '22023' });
-    expect(failureText(serverError)).toBe('Some values aren’t valid. Check them and try again. Nothing was saved.');
-    expect(failureText({ code: '42501', message: 'row-level security policy' })).toBe('This isn’t available any more.');
+    const serverError = Object.assign(new Error('insert into meal_items ... token sb_secret_123'), {
+      code: '22023',
+    });
+    expect(failureText(serverError)).toBe(
+      'Some values aren’t valid. Check them and try again. Nothing was saved.',
+    );
+    expect(failureText({ code: '42501', message: 'row-level security policy' })).toBe(
+      'This isn’t available any more.',
+    );
   });
 
   it('says offline for a failed fetch and keeps an unknown failure generic', () => {
-    expect(failureText({ code: '', message: 'TypeError: Network request failed' })).toContain('offline');
+    expect(failureText({ code: '', message: 'TypeError: Network request failed' })).toContain(
+      'offline',
+    );
     expect(failureText(new Error('boom'))).toBe('Couldn’t save. Your draft is still here.');
     expect(failureText(undefined)).toBe('Couldn’t save. Your draft is still here.');
   });
@@ -118,14 +134,28 @@ describe('portion, recipe and favourite commands', () => {
 
   it('logs a household portion by its name and count, naming the food version the member saw', () => {
     const meal = foodAmountMealDraft(when, food, { kind: 'portion', name: '1 piece', count: 1.5 });
-    expect(meal).toMatchObject({ source: 'food', foodId: FOOD, foodVersion: 3, amount: { kind: 'portion', name: '1 piece', count: 1.5 } });
+    expect(meal).toMatchObject({
+      source: 'food',
+      foodId: FOOD,
+      foodVersion: 3,
+      amount: { kind: 'portion', name: '1 piece', count: 1.5 },
+    });
   });
 
   it('logs a recipe by servings, and refuses a blank or non-numeric amount before any send', () => {
     const meal = recipeMealDraft(when, { id: FOOD, version: 2 } as never, '1,5', 'serving');
-    expect(meal).toMatchObject({ source: 'recipe', recipeId: FOOD, recipeVersion: 2, amount: { kind: 'reference', quantity: 1.5, unit: 'serving' } });
-    expect(() => recipeMealDraft(when, { id: FOOD, version: 2 } as never, '', 'serving')).toThrow(FieldError);
-    expect(() => recipeMealDraft(when, { id: FOOD, version: 2 } as never, '-1', 'serving')).toThrow(FieldError);
+    expect(meal).toMatchObject({
+      source: 'recipe',
+      recipeId: FOOD,
+      recipeVersion: 2,
+      amount: { kind: 'reference', quantity: 1.5, unit: 'serving' },
+    });
+    expect(() => recipeMealDraft(when, { id: FOOD, version: 2 } as never, '', 'serving')).toThrow(
+      FieldError,
+    );
+    expect(() => recipeMealDraft(when, { id: FOOD, version: 2 } as never, '-1', 'serving')).toThrow(
+      FieldError,
+    );
   });
 
   it('sets and clears a favourite at base 0 for a food or a recipe', () => {
@@ -135,6 +165,9 @@ describe('portion, recipe and favourite commands', () => {
       baseRevision: 0,
       payload: { subject: 'recipe', favourite: true },
     });
-    expect(favouriteOperation(OWNER, OP, 'food', FOOD, false).payload).toEqual({ subject: 'food', favourite: false });
+    expect(favouriteOperation(OWNER, OP, 'food', FOOD, false).payload).toEqual({
+      subject: 'food',
+      favourite: false,
+    });
   });
 });

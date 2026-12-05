@@ -26,24 +26,36 @@ const TILES: readonly { key: NutrientKey; label: CopyKey; unit: 'kcal' | 'g' }[]
 export function MealScreen() {
   const { data, profile, store, drafts } = useMember();
   const { theme } = useTheme();
-  const { category = 'breakfast', date = localDateAt(new Date(), profile.timezone) } = useLocalSearchParams<{
-    category?: string;
-    date?: string;
-  }>();
+  const { category = 'breakfast', date = localDateAt(new Date(), profile.timezone) } =
+    useLocalSearchParams<{
+      category?: string;
+      date?: string;
+    }>();
   const [editing, setEditing] = useState<string | null>(null);
   const [copying, setCopying] = useState(false);
   const [adding, setAdding] = useState(false);
   const [deleted, setDeleted] = useState<{ id: string; name: string } | null>(null);
   const [error, setError] = useState('');
   const categories = readCategories(drafts);
-  const items = data.meals.filter((m) => !m.deletedAt && m.localDate === date && m.category === category);
+  const items = data.meals.filter(
+    (m) => !m.deletedAt && m.localDate === date && m.category === category,
+  );
   const totals = mealTotals(items);
   const editingItem = items.find((m) => m.id === editing) ?? null;
 
-  async function change(kind: 'meal.delete' | 'meal.restore', id: string, name: string, revision: number) {
+  async function change(
+    kind: 'meal.delete' | 'meal.restore',
+    id: string,
+    name: string,
+    revision: number,
+  ) {
     setError('');
     try {
-      await submitFoodOperation(store, sendOperation, mealStateOperation(kind, profile.id, Crypto.randomUUID(), id, revision));
+      await submitFoodOperation(
+        store,
+        sendOperation,
+        mealStateOperation(kind, profile.id, Crypto.randomUUID(), id, revision),
+      );
       setDeleted(kind === 'meal.delete' ? { id, name } : null);
     } catch (e) {
       setError(failureText(e));
@@ -93,7 +105,12 @@ export function MealScreen() {
         </AppText>
       )}
       {items.length === 0 ? (
-        <StatePanel kind="empty" title={t('foodMealNone')} body={t('foodMealNoneBody')} icon="restaurant" />
+        <StatePanel
+          kind="empty"
+          title={t('foodMealNone')}
+          body={t('foodMealNoneBody')}
+          icon="restaurant"
+        />
       ) : (
         <View style={{ gap: theme.spacing.md }}>
           {items.map((item) => (
@@ -109,7 +126,11 @@ export function MealScreen() {
               )}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
                 {itemKind(item) !== 'recipe' && (
-                  <Chip label={`${t('foodEditItem')} ${item.label}`} icon="edit" onPress={() => setEditing(item.id)} />
+                  <Chip
+                    label={`${t('foodEditItem')} ${item.label}`}
+                    icon="edit"
+                    onPress={() => setEditing(item.id)}
+                  />
                 )}
                 <Chip
                   label={`${t('foodDeleteItem')} ${item.label}`}
@@ -123,9 +144,16 @@ export function MealScreen() {
       )}
       <AppButton label={t('addFood')} icon="add" onPress={() => setAdding(true)} />
       {items.length > 0 && (
-        <AppButton label={t('foodCopyMeal')} variant="secondary" icon="history" onPress={() => setCopying(true)} />
+        <AppButton
+          label={t('foodCopyMeal')}
+          variant="secondary"
+          icon="history"
+          onPress={() => setCopying(true)}
+        />
       )}
-      {editingItem && <MealItemSheet key={editingItem.id} item={editingItem} onDismiss={() => setEditing(null)} />}
+      {editingItem && (
+        <MealItemSheet key={editingItem.id} item={editingItem} onDismiss={() => setEditing(null)} />
+      )}
       {copying && (
         <CopySheet
           category={category}
@@ -135,7 +163,13 @@ export function MealScreen() {
           onCopied={() => setCopying(false)}
         />
       )}
-      <AddFoodSheet visible={adding} category={category} categories={categories} date={date} onDismiss={() => setAdding(false)} />
+      <AddFoodSheet
+        visible={adding}
+        category={category}
+        categories={categories}
+        date={date}
+        onDismiss={() => setAdding(false)}
+      />
     </Screen>
   );
 }

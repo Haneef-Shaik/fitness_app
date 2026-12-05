@@ -60,7 +60,11 @@ export function QuickAddScreen() {
       );
       if (Object.values(meal.nutrients).every((v) => v === null))
         throw new FieldError(t('nutritionRequired'));
-      await submitFoodOperation(store, sendOperation, mealLogOperation(profile.id, draft.value.operation, meal));
+      await submitFoodOperation(
+        store,
+        sendOperation,
+        mealLogOperation(profile.id, draft.value.operation, meal),
+      );
       await draft.clear();
       router.back();
     } catch (e) {

@@ -11,9 +11,15 @@ import { resolve, sep } from 'node:path';
 const out = process.argv[2];
 assert.ok(out, 'usage: node seed.mjs <credentials file>');
 // The file holds a plaintext password: keep it out of the repository checkout (use the scratchpad or /private/tmp).
-assert.ok(!resolve(out).startsWith(`${process.cwd()}${sep}`), 'write the credentials file outside the repository');
+assert.ok(
+  !resolve(out).startsWith(`${process.cwd()}${sep}`),
+  'write the credentials file outside the repository',
+);
 const config = JSON.parse(
-  execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }),
+  execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  }),
 );
 assert.equal(config.API_URL, 'http://127.0.0.1:55321', 'Local stack only');
 
@@ -40,16 +46,30 @@ const save = () => {
   writeFileSync(out, JSON.stringify(record), { mode: 0o600 });
   chmodSync(out, 0o600);
 };
-const created = await call('/auth/v1/admin/users', { method: 'POST', admin: true, body: { email, password, email_confirm: true } });
+const created = await call('/auth/v1/admin/users', {
+  method: 'POST',
+  admin: true,
+  body: { email, password, email_confirm: true },
+});
 assert.equal(created.ok, true, 'create member');
 record.users.member.id = created.data.id;
 save();
-const login = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } });
+const login = await call('/auth/v1/token?grant_type=password', {
+  method: 'POST',
+  body: { email, password },
+});
 assert.equal(login.ok, true, 'login member');
 const onboarded = await call('/rest/v1/rpc/complete_onboarding', {
   method: 'POST',
   token: login.data.access_token,
-  body: { p_name: 'SC4 Evidence Member', p_dob: '1995-01-01', p_timezone: 'Asia/Kolkata', p_locale: 'en', p_terms: 'sc4-evidence', p_privacy: 'sc4-evidence' },
+  body: {
+    p_name: 'SC4 Evidence Member',
+    p_dob: '1995-01-01',
+    p_timezone: 'Asia/Kolkata',
+    p_locale: 'en',
+    p_terms: 'sc4-evidence',
+    p_privacy: 'sc4-evidence',
+  },
 });
 assert.equal(onboarded.ok, true, `onboard member: ${JSON.stringify(onboarded.data)}`);
 console.log(`seeded run ${run}: 1 member (${email}), credentials in ${out}`);

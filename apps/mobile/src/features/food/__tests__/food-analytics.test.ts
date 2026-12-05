@@ -29,13 +29,20 @@ describe('analyticsModel (AC18 across a range)', () => {
   });
 
   it('marks a day with an unknown energy value as a known subtotal, with the value it does know', () => {
-    expect(model.days.find((d) => d.date === '2026-12-02')).toMatchObject({ state: 'incomplete', kcal: 1500 });
-    expect(model.days.find((d) => d.date === '2026-12-01')).toMatchObject({ state: 'complete', kcal: 2300 });
+    expect(model.days.find((d) => d.date === '2026-12-02')).toMatchObject({
+      state: 'incomplete',
+      kcal: 1500,
+    });
+    expect(model.days.find((d) => d.date === '2026-12-01')).toMatchObject({
+      state: 'complete',
+      kcal: 2300,
+    });
   });
 
   it('scales bars to the largest known value and the target, so a bar is never taller than the chart', () => {
     expect(model.scaleMax).toBeGreaterThanOrEqual(2300);
-    for (const d of model.days) if (d.kcal !== null) expect(d.kcal / model.scaleMax).toBeLessThanOrEqual(1);
+    for (const d of model.days)
+      if (d.kcal !== null) expect(d.kcal / model.scaleMax).toBeLessThanOrEqual(1);
   });
 
   it('states the average with the days it rests on, and the calendar-day average separately', () => {
@@ -62,7 +69,10 @@ describe('analyticsModel (AC18 across a range)', () => {
     const noEnergy = analyticsModel(
       summariseDiary([day('2026-12-02', null, 40)], [target()], '2026-12-01', '2026-12-03'),
     );
-    expect(noEnergy.days.find((d) => d.date === '2026-12-02')).toMatchObject({ state: 'incomplete', kcal: null });
+    expect(noEnergy.days.find((d) => d.date === '2026-12-02')).toMatchObject({
+      state: 'incomplete',
+      kcal: null,
+    });
     expect(noEnergy.kcal.average).toBeNull();
   });
 });

@@ -46,7 +46,10 @@ export function CopySheet({ category, date, categories, onDismiss, onCopied }: C
   const occupied =
     dateOk &&
     data.meals.some(
-      (m) => !m.deletedAt && m.localDate === destination && (destinationCategory === null || m.category === destinationCategory),
+      (m) =>
+        !m.deletedAt &&
+        m.localDate === destination &&
+        (destinationCategory === null || m.category === destinationCategory),
     );
   const touch = () => setOperation(Crypto.randomUUID());
 
@@ -80,26 +83,87 @@ export function CopySheet({ category, date, categories, onDismiss, onCopied }: C
   const count = source.length;
   const items = count === 1 ? t('foodMealItem') : tf('foodMealItems', { count });
   return (
-    <Sheet visible title={tf('foodCopyTitle', { category: categoryLabel(category) })} closeLabel={t('close')} onDismiss={onDismiss} testID="copy-sheet">
+    <Sheet
+      visible
+      title={tf('foodCopyTitle', { category: categoryLabel(category) })}
+      closeLabel={t('close')}
+      onDismiss={onDismiss}
+      testID="copy-sheet"
+    >
       <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-        <Choice label={t('foodCopyThisMeal')} selected={scope === 'meal'} onPress={() => { touch(); setScope('meal'); }} />
-        <Choice label={t('foodCopyWholeDay')} selected={scope === 'day'} onPress={() => { touch(); setScope('day'); }} />
+        <Choice
+          label={t('foodCopyThisMeal')}
+          selected={scope === 'meal'}
+          onPress={() => {
+            touch();
+            setScope('meal');
+          }}
+        />
+        <Choice
+          label={t('foodCopyWholeDay')}
+          selected={scope === 'day'}
+          onPress={() => {
+            touch();
+            setScope('day');
+          }}
+        />
       </View>
-      <AppText variant="label" tone="muted">{t('foodCopyTo')}</AppText>
+      <AppText variant="label" tone="muted">
+        {t('foodCopyTo')}
+      </AppText>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-        <Chip label={t('today')} selected={when === 'today'} onPress={() => { touch(); setWhen('today'); }} />
-        <Chip label={t('foodCopyTomorrow')} selected={when === 'tomorrow'} onPress={() => { touch(); setWhen('tomorrow'); }} />
-        <Chip label={t('foodCopyOtherDate')} selected={when === 'other'} onPress={() => { touch(); setWhen('other'); }} />
+        <Chip
+          label={t('today')}
+          selected={when === 'today'}
+          onPress={() => {
+            touch();
+            setWhen('today');
+          }}
+        />
+        <Chip
+          label={t('foodCopyTomorrow')}
+          selected={when === 'tomorrow'}
+          onPress={() => {
+            touch();
+            setWhen('tomorrow');
+          }}
+        />
+        <Chip
+          label={t('foodCopyOtherDate')}
+          selected={when === 'other'}
+          onPress={() => {
+            touch();
+            setWhen('other');
+          }}
+        />
       </View>
       {when === 'other' && (
-        <Field label={t('dateLabel')} value={other} placeholder={t('dateFormat')} onChangeText={(v) => { touch(); setOther(v); }} />
+        <Field
+          label={t('dateLabel')}
+          value={other}
+          placeholder={t('dateFormat')}
+          onChangeText={(v) => {
+            touch();
+            setOther(v);
+          }}
+        />
       )}
       {scope === 'meal' && (
         <>
-          <AppText variant="label" tone="muted">{t('foodCopyAs')}</AppText>
+          <AppText variant="label" tone="muted">
+            {t('foodCopyAs')}
+          </AppText>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
             {categories.map((name) => (
-              <Chip key={name} label={categoryLabel(name)} selected={into === name} onPress={() => { touch(); setInto(name); }} />
+              <Chip
+                key={name}
+                label={categoryLabel(name)}
+                selected={into === name}
+                onPress={() => {
+                  touch();
+                  setInto(name);
+                }}
+              />
             ))}
           </View>
         </>
@@ -107,10 +171,15 @@ export function CopySheet({ category, date, categories, onDismiss, onCopied }: C
       {scope === 'day' && <AppText tone="muted">{t('foodCopyKeepEach')}</AppText>}
       {occupied && <AppText tone="muted">{t('foodCopyAppends')}</AppText>}
       {!!error && (
-        <AppText tone="error" accessibilityRole="alert">{error}</AppText>
+        <AppText tone="error" accessibilityRole="alert">
+          {error}
+        </AppText>
       )}
       <AppButton
-        label={tf('foodCopyButton', { items, date: dateOk ? formatDate(destination, 'dayMonth') : '…' })}
+        label={tf('foodCopyButton', {
+          items,
+          date: dateOk ? formatDate(destination, 'dayMonth') : '…',
+        })}
         icon="check"
         loading={busy}
         disabled={count === 0}

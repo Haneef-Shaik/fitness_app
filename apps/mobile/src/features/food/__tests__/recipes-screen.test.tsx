@@ -54,7 +54,15 @@ describe('RecipesScreen (H-11 list)', () => {
 
   it('lists a recipe with its per-serving calories and says when a value is unknown', async () => {
     mockMember = memberFixture({
-      data: { recipes: [recipe({ name: 'Rajma chawal', incomplete: true, nutrients: { kcal: 410, protein: null, carbs: null, fat: null, fibre: null } })] },
+      data: {
+        recipes: [
+          recipe({
+            name: 'Rajma chawal',
+            incomplete: true,
+            nutrients: { kcal: 410, protein: null, carbs: null, fat: null, fibre: null },
+          }),
+        ],
+      },
     });
     await renderKit(<RecipesScreen />);
     expect(screen.getByText('Rajma chawal')).toBeOnTheScreen();
@@ -63,7 +71,11 @@ describe('RecipesScreen (H-11 list)', () => {
   });
 
   it('hides archived recipes until asked', async () => {
-    mockMember = memberFixture({ data: { recipes: [recipe({ name: 'Old shake', archived: true }), recipe({ name: 'Live shake' })] } });
+    mockMember = memberFixture({
+      data: {
+        recipes: [recipe({ name: 'Old shake', archived: true }), recipe({ name: 'Live shake' })],
+      },
+    });
     await renderKit(<RecipesScreen />);
     expect(screen.queryByText('Old shake')).toBeNull();
     fireEvent.press(screen.getByRole('checkbox', { name: 'Archived recipes' }));
@@ -74,7 +86,8 @@ describe('RecipesScreen (H-11 list)', () => {
 
 describe('RecipeEditScreen (H-11 editor)', () => {
   const rajma = food({ name: 'Rajma, dry', version: 3 });
-  const type = (label: string | RegExp, value: string) => fireEvent.changeText(screen.getByLabelText(label), value);
+  const type = (label: string | RegExp, value: string) =>
+    fireEvent.changeText(screen.getByLabelText(label), value);
   const press = async (name: string) => {
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name }));
@@ -96,7 +109,13 @@ describe('RecipeEditScreen (H-11 editor)', () => {
     expect(op.payload.recipe).toMatchObject({
       name: 'Rajma chawal',
       yieldServings: 4,
-      ingredients: [{ foodId: rajma.id, foodVersion: 3, amount: { kind: 'reference', quantity: 250, unit: 'g' } }],
+      ingredients: [
+        {
+          foodId: rajma.id,
+          foodVersion: 3,
+          amount: { kind: 'reference', quantity: 250, unit: 'g' },
+        },
+      ],
     });
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
@@ -110,7 +129,11 @@ describe('RecipeEditScreen (H-11 editor)', () => {
   });
 
   it('edits against the version seen and shows the stored per-serving figure', async () => {
-    const stored = recipe({ id: '00000000-0000-4000-8000-0000000000e1', version: 4, name: 'Shake' });
+    const stored = recipe({
+      id: '00000000-0000-4000-8000-0000000000e1',
+      version: 4,
+      name: 'Shake',
+    });
     mockParams = { id: stored.id };
     mockMember = memberFixture({ data: { recipes: [stored] } });
     await renderKit(<RecipeEditScreen />);
@@ -118,18 +141,29 @@ describe('RecipeEditScreen (H-11 editor)', () => {
     type('Recipe name', 'Better shake');
     mockSend.mockResolvedValueOnce({});
     await press('Save');
-    expect(mockSend.mock.calls[0]![0]).toMatchObject({ kind: 'recipe.save', baseRevision: 4, entityId: stored.id });
+    expect(mockSend.mock.calls[0]![0]).toMatchObject({
+      kind: 'recipe.save',
+      baseRevision: 4,
+      entityId: stored.id,
+    });
   });
 
   it('sends a stored cooked yield back unchanged when only the name is edited', async () => {
-    const stored = recipe({ id: '00000000-0000-4000-8000-0000000000e3', version: 1, cookedYield: { quantity: 900, unit: 'g' } });
+    const stored = recipe({
+      id: '00000000-0000-4000-8000-0000000000e3',
+      version: 1,
+      cookedYield: { quantity: 900, unit: 'g' },
+    });
     mockParams = { id: stored.id };
     mockMember = memberFixture({ data: { recipes: [stored] } });
     await renderKit(<RecipeEditScreen />);
     type('Recipe name', 'Renamed');
     mockSend.mockResolvedValueOnce({});
     await press('Save');
-    expect(mockSend.mock.calls[0]![0].payload.recipe.cookedYield).toEqual({ quantity: 900, unit: 'g' });
+    expect(mockSend.mock.calls[0]![0].payload.recipe.cookedYield).toEqual({
+      quantity: 900,
+      unit: 'g',
+    });
   });
 
   it('keeps the form and says a failed send in the app’s words, never the server’s', async () => {
@@ -153,7 +187,11 @@ describe('RecipeEditScreen (H-11 editor)', () => {
     await renderKit(<RecipeEditScreen />);
     mockSend.mockResolvedValueOnce({});
     await press('Archive recipe');
-    expect(mockSend.mock.calls[0]![0]).toMatchObject({ kind: 'recipe.archive', baseRevision: 2, payload: { archived: true } });
+    expect(mockSend.mock.calls[0]![0]).toMatchObject({
+      kind: 'recipe.archive',
+      baseRevision: 2,
+      payload: { archived: true },
+    });
   });
 
   it('says a recipe that is not on this device is not found', async () => {

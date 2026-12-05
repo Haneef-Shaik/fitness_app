@@ -57,7 +57,10 @@ describe('FoodScreen (H-01), AC18', () => {
   it('prints how many logged items state each nutrient (coverage), and none on an empty day', async () => {
     mockMember = memberFixture({
       data: {
-        meals: [meal({ nutrients: { kcal: 500, protein: null } }), meal({ nutrients: { kcal: 300, protein: 20 } })],
+        meals: [
+          meal({ nutrients: { kcal: 500, protein: null } }),
+          meal({ nutrients: { kcal: 300, protein: 20 } }),
+        ],
       },
     });
     const first = await renderKit(<FoodScreen />);
@@ -95,7 +98,9 @@ describe('FoodScreen states and navigation', () => {
   });
 
   it('moves a day back and forward and shows that day’s meals', async () => {
-    mockMember = memberFixture({ data: { meals: [meal({ label: 'Poha', localDate: '2026-12-04', category: 'breakfast' })] } });
+    mockMember = memberFixture({
+      data: { meals: [meal({ label: 'Poha', localDate: '2026-12-04', category: 'breakfast' })] },
+    });
     await renderKit(<FoodScreen />);
     expect(screen.queryByText('Poha')).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
@@ -108,7 +113,10 @@ describe('FoodScreen states and navigation', () => {
     mockMember = memberFixture({ data: { meals: [meal()], recipes: [recipe()] } });
     await renderKit(<FoodScreen />);
     fireEvent.press(screen.getByRole('button', { name: /Lunch/ }));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/food-meal', params: { category: 'lunch', date: TODAY } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/food-meal',
+      params: { category: 'lunch', date: TODAY },
+    });
     fireEvent.press(screen.getByRole('button', { name: 'Add food' }));
     for (const label of ['Search foods', 'Quick add', 'Recipes', 'New food'])
       expect(screen.getByRole('button', { name: new RegExp(label) })).toBeOnTheScreen();
@@ -122,7 +130,10 @@ describe('FoodScreen states and navigation', () => {
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: /^Quick add/ }));
     });
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/food-quick', params: { category: 'dinner', date: TODAY } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/food-quick',
+      params: { category: 'dinner', date: TODAY },
+    });
   });
 
   it('does not carry a meal chosen in an earlier opening into the next one', async () => {

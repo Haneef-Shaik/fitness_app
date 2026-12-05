@@ -1,5 +1,12 @@
 import { View } from 'react-native';
-import { formatMeasure, formatMeasureNumber, t, tf, type CopyKey, type MeasureUnit } from '@/lib/i18n';
+import {
+  formatMeasure,
+  formatMeasureNumber,
+  t,
+  tf,
+  type CopyKey,
+  type MeasureUnit,
+} from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppText, Card, Chip } from '@/ui';
 import { ProgressRing } from '@/ui/ProgressRing';
@@ -13,7 +20,10 @@ export function remainingText(row: FigureRow): string | null {
   const line = row.remaining;
   if (!line) return null;
   const value = formatMeasure(line.amount, unitOf(row.key));
-  return tf(line.kind === 'left' ? 'foodLeft' : line.kind === 'over' ? 'foodOver' : 'foodOverAtLeast', { value });
+  return tf(
+    line.kind === 'left' ? 'foodLeft' : line.kind === 'over' ? 'foodOver' : 'foodOverAtLeast',
+    { value },
+  );
 }
 
 /**
@@ -27,9 +37,18 @@ export function DiaryCard({ figures }: { figures: DayFigures }) {
   return (
     <Card testID="diary-card">
       {!figures.logged && <Chip label={t('foodNotLoggedDay')} tone="neutral" />}
-      <View style={{ flexDirection: 'row', gap: theme.spacing.xl, alignItems: 'center', flexWrap: 'wrap' }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          gap: theme.spacing.xl,
+          alignItems: 'center',
+          flexWrap: 'wrap',
+        }}
+      >
         {protein.known === null ? (
-          <View style={{ alignItems: 'center', gap: theme.spacing.xs, minWidth: theme.dimensions.ring }}>
+          <View
+            style={{ alignItems: 'center', gap: theme.spacing.xs, minWidth: theme.dimensions.ring }}
+          >
             <AppText variant="numberSmall">—</AppText>
             <AppText variant="caption" tone="muted">
               {t('protein')}
@@ -44,7 +63,9 @@ export function DiaryCard({ figures }: { figures: DayFigures }) {
             incomplete={protein.incomplete}
           />
         )}
-        <View style={{ gap: theme.spacing.md, flex: 1, minWidth: theme.dimensions.summaryMinWidth }}>
+        <View
+          style={{ gap: theme.spacing.md, flex: 1, minWidth: theme.dimensions.summaryMinWidth }}
+        >
           {figures.rows.map((row) => (
             <FigureLine key={row.key} row={row} />
           ))}

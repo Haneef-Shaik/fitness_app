@@ -36,14 +36,25 @@ jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
 const dal = meal({ label: 'Dal tadka', nutrients: { kcal: 210, protein: 12 }, revision: 2 });
 const rice = meal({ label: 'Jeera rice', nutrients: { kcal: null, protein: 4 } });
 const paneerFood = food({ name: 'Paneer, raw' });
-const paneer = meal({ label: 'Paneer, raw', foodId: paneerFood.id, quantity: 120, unit: 'g', source: 'catalogue:v1', estimate: false, nutrients: { kcal: 318, protein: 21 }, revision: 1 });
+const paneer = meal({
+  label: 'Paneer, raw',
+  foodId: paneerFood.id,
+  quantity: 120,
+  unit: 'g',
+  source: 'catalogue:v1',
+  estimate: false,
+  nutrients: { kcal: 318, protein: 21 },
+  revision: 1,
+});
 const recipeItem = meal({ label: 'Shake', source: 'recipe:v1', estimate: false });
 
 beforeEach(() => {
   jest.useFakeTimers().setSystemTime(new Date('2026-12-05T06:00:00Z'));
   mockSend.mockReset();
   mockPush.mockReset();
-  mockMember = memberFixture({ data: { meals: [dal, rice, paneer, recipeItem], foods: [paneerFood] } });
+  mockMember = memberFixture({
+    data: { meals: [dal, rice, paneer, recipeItem], foods: [paneerFood] },
+  });
 });
 afterEach(() => jest.useRealTimers());
 
@@ -73,13 +84,26 @@ describe('MealScreen (H-02)', () => {
     await renderKit(<MealScreen />);
     mockSend.mockResolvedValueOnce({});
     await act1('Delete Dal tadka');
-    expect(mockSend.mock.calls[0]![0]).toMatchObject({ kind: 'meal.delete', entityId: dal.id, baseRevision: 2 });
+    expect(mockSend.mock.calls[0]![0]).toMatchObject({
+      kind: 'meal.delete',
+      entityId: dal.id,
+      baseRevision: 2,
+    });
     expect(screen.getByText('Dal tadka deleted.')).toBeOnTheScreen();
     // The sync has run: the item now carries its deleted revision.
-    mockMember.data.meals = [{ ...dal, deletedAt: '2026-12-05T08:00:00Z', revision: 3 }, rice, paneer, recipeItem];
+    mockMember.data.meals = [
+      { ...dal, deletedAt: '2026-12-05T08:00:00Z', revision: 3 },
+      rice,
+      paneer,
+      recipeItem,
+    ];
     mockSend.mockResolvedValueOnce({});
     await act1('Undo');
-    expect(mockSend.mock.calls[1]![0]).toMatchObject({ kind: 'meal.restore', entityId: dal.id, baseRevision: 3 });
+    expect(mockSend.mock.calls[1]![0]).toMatchObject({
+      kind: 'meal.restore',
+      entityId: dal.id,
+      baseRevision: 3,
+    });
   });
 
   it('edits a quick item’s values against its revision', async () => {
@@ -122,7 +146,10 @@ describe('MealScreen (H-02)', () => {
   it('shows a refused edit in the app’s words, never the server’s', async () => {
     await renderKit(<MealScreen />);
     fireEvent.press(screen.getByRole('button', { name: 'Edit Dal tadka' }));
-    mockSend.mockRejectedValueOnce({ code: '40001', message: 'Meal item changed; review the current version' });
+    mockSend.mockRejectedValueOnce({
+      code: '40001',
+      message: 'Meal item changed; review the current version',
+    });
     await act1('Save');
     expect(screen.getByText(/changed somewhere else/)).toBeOnTheScreen();
     expect(words().join(' ')).not.toContain('Meal item changed');
@@ -154,14 +181,19 @@ describe('Copy (H-12)', () => {
   });
 
   it('copies the whole day keeping each meal, and says it adds to what is already there', async () => {
-    mockMember = memberFixture({ data: { meals: [dal, meal({ localDate: '2026-12-06', category: 'lunch' })] } });
+    mockMember = memberFixture({
+      data: { meals: [dal, meal({ localDate: '2026-12-06', category: 'lunch' })] },
+    });
     await copy();
     fireEvent.press(screen.getByRole('radio', { name: 'Whole day' }));
     fireEvent.press(screen.getByRole('checkbox', { name: 'Tomorrow' }));
     expect(screen.getByText(/adds to what is already there/i)).toBeOnTheScreen();
     mockSend.mockResolvedValueOnce({});
     await act1(/^Copy 1 item to /);
-    expect(mockSend.mock.calls[0]![0].payload).toMatchObject({ sourceCategory: null, destinationCategory: null });
+    expect(mockSend.mock.calls[0]![0].payload).toMatchObject({
+      sourceCategory: null,
+      destinationCategory: null,
+    });
   });
 
   it('refuses a date that is not a date before sending', async () => {

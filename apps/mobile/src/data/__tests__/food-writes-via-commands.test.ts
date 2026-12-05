@@ -25,7 +25,9 @@ describe('food data is written through commands only', () => {
   });
 
   it.each(TABLES)('has no insert, upsert, update or delete on %s anywhere in the app', (table) => {
-    const direct = new RegExp(`from\\(\\s*['"]${table}['"]\\s*\\)\\s*\\.(insert|upsert|update|delete)\\b`);
+    const direct = new RegExp(
+      `from\\(\\s*['"]${table}['"]\\s*\\)\\s*\\.(insert|upsert|update|delete)\\b`,
+    );
     const offenders = sources(SRC).filter((file) => direct.test(readFileSync(file, 'utf8')));
     expect(offenders).toEqual([]);
   });

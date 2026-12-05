@@ -7,10 +7,19 @@ import { formatMeasure, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, Chip, Field, Header, ListRow, Screen, StatePanel } from '@/ui';
 import { categoryLabel, readCategories } from './food-categories';
-import { searchSubjects, subjectId, subjectName, type SearchScope, type Subject } from './food-search';
+import {
+  searchSubjects,
+  subjectId,
+  subjectName,
+  type SearchScope,
+  type Subject,
+} from './food-search';
 import { PortionSheet } from './PortionSheet';
 
-const SCOPES: readonly { scope: SearchScope; label: 'foodScopeAll' | 'foodScopeMine' | 'foodScopeRecipes' | 'foodScopeFavourites' }[] = [
+const SCOPES: readonly {
+  scope: SearchScope;
+  label: 'foodScopeAll' | 'foodScopeMine' | 'foodScopeRecipes' | 'foodScopeFavourites';
+}[] = [
   { scope: 'all', label: 'foodScopeAll' },
   { scope: 'mine', label: 'foodScopeMine' },
   { scope: 'recipes', label: 'foodScopeRecipes' },
@@ -20,7 +29,12 @@ const SCOPES: readonly { scope: SearchScope; label: 'foodScopeAll' | 'foodScopeM
 function supporting(subject: Subject): string {
   if (subject.kind === 'recipe') return t('foodScopeRecipes');
   const { food } = subject;
-  const unit = food.referenceUnit === 'serving' ? t('foodUnitServing') : food.referenceUnit === 'ml' ? t('foodUnitMl') : t('unitG');
+  const unit =
+    food.referenceUnit === 'serving'
+      ? t('foodUnitServing')
+      : food.referenceUnit === 'ml'
+        ? t('foodUnitMl')
+        : t('unitG');
   const per = tf('foodPer', { quantity: food.referenceQuantity, unit });
   return food.brand ? `${food.brand} · ${per}` : per;
 }
@@ -33,17 +47,26 @@ export function FoodSearchScreen() {
   const { data, profile, drafts } = useMember();
   const { theme } = useTheme();
   const router = useRouter();
-  const { category = 'breakfast', date = localDateAt(new Date(), profile.timezone) } = useLocalSearchParams<{
-    category?: string;
-    date?: string;
-  }>();
+  const { category = 'breakfast', date = localDateAt(new Date(), profile.timezone) } =
+    useLocalSearchParams<{
+      category?: string;
+      date?: string;
+    }>();
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<SearchScope>('all');
   const [picked, setPicked] = useState<Subject | null>(null);
   const categories = readCategories(drafts);
-  const results = searchSubjects({ foods: data.foods, recipes: data.recipes, favourites: data.favourites, query, scope });
-  const favourite = (s: Subject) => data.favourites.some((f) => f.kind === s.kind && f.id === subjectId(s));
-  const nothingAtAll = !data.foods.some((f) => !f.archived) && !data.recipes.some((r) => !r.archived);
+  const results = searchSubjects({
+    foods: data.foods,
+    recipes: data.recipes,
+    favourites: data.favourites,
+    query,
+    scope,
+  });
+  const favourite = (s: Subject) =>
+    data.favourites.some((f) => f.kind === s.kind && f.id === subjectId(s));
+  const nothingAtAll =
+    !data.foods.some((f) => !f.archived) && !data.recipes.some((r) => !r.archived);
   const searching = query.trim().length > 0;
 
   return (
@@ -62,12 +85,17 @@ export function FoodSearchScreen() {
             title={t('foodNoFoodsTitle')}
             body={t('foodNoFoodsBody')}
             icon="restaurant"
-            action={{ label: t('foodCreateFood'), onPress: () => router.push({ pathname: '/food-custom', params: { category, date } }) }}
+            action={{
+              label: t('foodCreateFood'),
+              onPress: () => router.push({ pathname: '/food-custom', params: { category, date } }),
+            }}
           />
         ) : (
           <StatePanel
             kind="filteredEmpty"
-            title={searching ? tf('foodNoMatchTitle', { query: query.trim() }) : t('foodNoFoodsTitle')}
+            title={
+              searching ? tf('foodNoMatchTitle', { query: query.trim() }) : t('foodNoFoodsTitle')
+            }
             body={t('foodNoMatchBody')}
             action={{
               label: t('foodClearSearch'),
@@ -81,7 +109,8 @@ export function FoodSearchScreen() {
       ) : (
         <View style={{ gap: theme.spacing.sm }}>
           {results.map((subject) => {
-            const kcal = subject.kind === 'food' ? subject.food.nutrients.kcal : subject.recipe.nutrients.kcal;
+            const kcal =
+              subject.kind === 'food' ? subject.food.nutrients.kcal : subject.recipe.nutrients.kcal;
             return (
               <ListRow
                 key={`${subject.kind}:${subjectId(subject)}`}
@@ -111,7 +140,10 @@ export function FoodSearchScreen() {
             ? {
                 onEdit: () => {
                   setPicked(null);
-                  router.push({ pathname: '/food-custom', params: { id: picked.food.id, category, date } });
+                  router.push({
+                    pathname: '/food-custom',
+                    params: { id: picked.food.id, category, date },
+                  });
                 },
               }
             : {})}

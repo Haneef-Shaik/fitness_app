@@ -19,7 +19,12 @@ jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: jest.requireActual('react-native').View,
 }));
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: jest.fn(), push: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
+  useRouter: () => ({
+    back: jest.fn(),
+    push: jest.fn(),
+    canGoBack: () => true,
+    replace: jest.fn(),
+  }),
 }));
 let mockMember = memberFixture();
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
@@ -41,7 +46,9 @@ describe('AnalyticsScreen (H-14)', () => {
   });
 
   it('draws a day nobody logged as a gap the screen reader calls not logged', async () => {
-    mockMember = memberFixture({ data: { meals: [logged('2026-12-04', 2000)], targets: [target()] } });
+    mockMember = memberFixture({
+      data: { meals: [logged('2026-12-04', 2000)], targets: [target()] },
+    });
     await renderKit(<AnalyticsScreen />);
     expect(screen.getByLabelText(/Friday, 4 December: 2,000 kcal/)).toBeOnTheScreen();
     expect(screen.getByLabelText(/Thursday, 3 December: not logged/)).toBeOnTheScreen();
@@ -49,7 +56,10 @@ describe('AnalyticsScreen (H-14)', () => {
 
   it('marks a day with an unknown energy value as a known subtotal', async () => {
     mockMember = memberFixture({
-      data: { meals: [logged('2026-12-04', 1500), logged('2026-12-04', null)], targets: [target()] },
+      data: {
+        meals: [logged('2026-12-04', 1500), logged('2026-12-04', null)],
+        targets: [target()],
+      },
     });
     await renderKit(<AnalyticsScreen />);
     expect(screen.getByLabelText(/at least 1,500 kcal, some values unknown/)).toBeOnTheScreen();
@@ -57,7 +67,10 @@ describe('AnalyticsScreen (H-14)', () => {
 
   it('states the average with the days it rests on, the calendar-day average and the target', async () => {
     mockMember = memberFixture({
-      data: { meals: [logged('2026-12-03', 2000), logged('2026-12-04', 2400)], targets: [target()] },
+      data: {
+        meals: [logged('2026-12-03', 2000), logged('2026-12-04', 2400)],
+        targets: [target()],
+      },
     });
     await renderKit(<AnalyticsScreen />);
     expect(screen.getByTestId('average-calories')).toHaveTextContent(/2,200 kcal/);
@@ -70,7 +83,11 @@ describe('AnalyticsScreen (H-14)', () => {
   it('counts protein target days over complete logged days and says how many it left out', async () => {
     mockMember = memberFixture({
       data: {
-        meals: [logged('2026-12-03', 2000, 150), logged('2026-12-04', 2000, 100), logged('2026-12-04', 100, null)],
+        meals: [
+          logged('2026-12-03', 2000, 150),
+          logged('2026-12-04', 2000, 100),
+          logged('2026-12-04', 100, null),
+        ],
         targets: [target()],
       },
     });
@@ -80,7 +97,10 @@ describe('AnalyticsScreen (H-14)', () => {
   });
 
   it('switches to a month and keeps the saved diary visible offline', async () => {
-    mockMember = memberFixture({ offline: true, data: { meals: [logged('2026-11-20', 2000)], targets: [target()] } });
+    mockMember = memberFixture({
+      offline: true,
+      data: { meals: [logged('2026-11-20', 2000)], targets: [target()] },
+    });
     await renderKit(<AnalyticsScreen />);
     expect(screen.getByText('You are offline')).toBeOnTheScreen();
     expect(screen.getByText('Nothing to show yet')).toBeOnTheScreen();

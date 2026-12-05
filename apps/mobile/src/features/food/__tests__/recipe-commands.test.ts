@@ -17,7 +17,9 @@ const form: RecipeForm = {
   servings: '4',
   notes: '',
   cookedYield: null,
-  ingredients: [{ id: ING, foodId: FOOD, foodVersion: 3, name: 'Rajma, dry', quantity: '250', unit: 'g' }],
+  ingredients: [
+    { id: ING, foodId: FOOD, foodVersion: 3, name: 'Rajma, dry', quantity: '250', unit: 'g' },
+  ],
 };
 
 describe('recipeDraftFrom', () => {
@@ -27,7 +29,14 @@ describe('recipeDraftFrom', () => {
       name: 'Rajma chawal',
       yieldServings: 4,
       cookedYield: null,
-      ingredients: [{ id: ING, foodId: FOOD, foodVersion: 3, amount: { kind: 'reference', quantity: 250, unit: 'g' } }],
+      ingredients: [
+        {
+          id: ING,
+          foodId: FOOD,
+          foodVersion: 3,
+          amount: { kind: 'reference', quantity: 250, unit: 'g' },
+        },
+      ],
       notes: '',
     });
   });
@@ -38,7 +47,11 @@ describe('recipeDraftFrom', () => {
   });
 
   it('accepts a decimal comma for servings and an amount', () => {
-    const draft = recipeDraftFrom(RECIPE, { ...form, servings: '2,5', ingredients: [{ ...form.ingredients[0]!, quantity: '12,5' }] });
+    const draft = recipeDraftFrom(RECIPE, {
+      ...form,
+      servings: '2,5',
+      ingredients: [{ ...form.ingredients[0]!, quantity: '12,5' }],
+    });
     expect(draft.yieldServings).toBe(2.5);
     expect(draft.ingredients[0]!.amount).toMatchObject({ quantity: 12.5 });
   });
@@ -59,7 +72,12 @@ describe('recipeDraftFrom', () => {
 describe('recipeSaveOperation and recipeArchiveOperation', () => {
   it('saves at base 0 to create and at the seen version to edit', () => {
     const recipe = recipeDraftFrom(RECIPE, form);
-    expect(recipeSaveOperation(OWNER, OP, recipe, 0)).toMatchObject({ kind: 'recipe.save', entityId: RECIPE, baseRevision: 0, payload: { recipe } });
+    expect(recipeSaveOperation(OWNER, OP, recipe, 0)).toMatchObject({
+      kind: 'recipe.save',
+      entityId: RECIPE,
+      baseRevision: 0,
+      payload: { recipe },
+    });
     expect(recipeSaveOperation(OWNER, OP, recipe, 2).baseRevision).toBe(2);
   });
 

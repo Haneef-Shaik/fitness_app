@@ -21,10 +21,19 @@ export function RecipesScreen() {
   return (
     <Screen>
       <Header title={t('recipesTitle')} back />
-      <CachedContent staleReason={offline ? 'offline' : null} lastUpdated={null} timeZone={profile.timezone} refreshing={syncing}>
+      <CachedContent
+        staleReason={offline ? 'offline' : null}
+        lastUpdated={null}
+        timeZone={profile.timezone}
+        refreshing={syncing}
+      >
         {hasArchived && (
           <View style={{ flexDirection: 'row' }}>
-            <Chip label={t('recipeShowArchived')} selected={archived} onPress={() => setArchived((v) => !v)} />
+            <Chip
+              label={t('recipeShowArchived')}
+              selected={archived}
+              onPress={() => setArchived((v) => !v)}
+            />
           </View>
         )}
         {shown.length === 0 ? (
@@ -48,12 +57,20 @@ export function RecipesScreen() {
                   .filter(Boolean)
                   .join(' · ')}
                 trailingText={`${formatMeasure(recipe.nutrients.kcal, 'kcal')} · ${t('recipePerServing')}`}
-                onPress={() => router.push({ pathname: '/food-recipe-edit', params: { id: recipe.id } })}
+                onPress={() =>
+                  router.push({ pathname: '/food-recipe-edit', params: { id: recipe.id } })
+                }
               />
             ))}
           </View>
         )}
-        {shown.length > 0 && <AppButton label={t('recipeNew')} icon="add" onPress={() => router.push('/food-recipe-edit')} />}
+        {shown.length > 0 && (
+          <AppButton
+            label={t('recipeNew')}
+            icon="add"
+            onPress={() => router.push('/food-recipe-edit')}
+          />
+        )}
       </CachedContent>
     </Screen>
   );

@@ -3,10 +3,20 @@
 // Needs a signed-in member whose diary already has a meal and a custom food (journey.mjs diary food recipe).
 // Sets the theme through the app's own Appearance screen, then walks to each screen and takes a screencap.
 import { mkdirSync } from 'node:fs';
-import { screenshot, sleep, tapText, waitFor } from './ui.mjs';
+import { find, key, screenshot, sleep, tapText, waitFor } from './ui.mjs';
+
+// Back out of whatever screen the last step left open until the tab bar is showing again.
+function home() {
+  for (let i = 0; i < 6; i += 1) {
+    if (find('Today', { last: true }) && find('Progress', { last: true })) return;
+    key('KEYCODE_BACK');
+    sleep(1.5);
+  }
+}
 
 const [theme, dir] = process.argv.slice(2);
-if (!['dark', 'light'].includes(theme) || !dir) throw new Error('usage: capture.mjs <dark|light> <output dir>');
+if (!['dark', 'light'].includes(theme) || !dir)
+  throw new Error('usage: capture.mjs <dark|light> <output dir>');
 mkdirSync(dir, { recursive: true });
 const shot = (name) => {
   sleep(1.5);
@@ -25,6 +35,7 @@ const addFood = (way) => {
 };
 
 // Theme through Settings > Appearance.
+home();
 tap('Today', { last: true });
 tap('Settings', { last: true });
 tap('Appearance');
@@ -64,6 +75,7 @@ back();
 tap('Categories', { last: false });
 shot('H-16-categories');
 back();
+home();
 tap('Today', { last: true });
 tap('Settings', { last: true });
 tap('Nutrition targets', { scrolls: 6 });

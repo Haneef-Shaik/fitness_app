@@ -92,7 +92,11 @@ const nutrientsOf = (values: Values) =>
   >;
 
 /** A quick add: the member's own values, blank macros staying unknown. */
-export function quickMealDraft(when: MealWhen, label: string, values: Values): Extract<MealDraft, { source: 'quick' }> {
+export function quickMealDraft(
+  when: MealWhen,
+  label: string,
+  values: Values,
+): Extract<MealDraft, { source: 'quick' }> {
   return mealDraftSchema.parse({
     ...when,
     source: 'quick',
@@ -115,7 +119,11 @@ export function foodMealDraft(when: MealWhen, food: Food, quantity: string): Mea
 }
 
 /** A food logged by any amount: a quantity in its reference unit, or a count of one of its household portions. */
-export function foodAmountMealDraft(when: MealWhen, food: { id: string; version: number | null }, amount: FoodAmount): MealDraft {
+export function foodAmountMealDraft(
+  when: MealWhen,
+  food: { id: string; version: number | null },
+  amount: FoodAmount,
+): MealDraft {
   return mealDraftSchema.parse({
     ...when,
     source: 'food',
@@ -388,7 +396,14 @@ export function mealCopyOperation(
   },
   createdAt = new Date().toISOString(),
 ): Operation {
-  return operationOf('meal.copy', ownerId, operationId, entityId, foodPayloadSchemas['meal.copy'].parse(copy), createdAt);
+  return operationOf(
+    'meal.copy',
+    ownerId,
+    operationId,
+    entityId,
+    foodPayloadSchemas['meal.copy'].parse(copy),
+    createdAt,
+  );
 }
 
 /** meal.edit against the revision the member saw; a stale revision is refused (40001) rather than overwritten. */
@@ -418,7 +433,15 @@ export function mealStateOperation(
   baseRevision: number,
   createdAt = new Date().toISOString(),
 ): Operation {
-  return operationOf(kind, ownerId, operationId, itemId, foodPayloadSchemas[kind].parse({}), createdAt, baseRevision);
+  return operationOf(
+    kind,
+    ownerId,
+    operationId,
+    itemId,
+    foodPayloadSchemas[kind].parse({}),
+    createdAt,
+    baseRevision,
+  );
 }
 
 /** favourite.set: base 0 and idempotent, so setting a favourite twice is the same command. */

@@ -58,7 +58,13 @@ export function searchSubjects({
     ...recipes.map((recipe): Subject => ({ kind: 'recipe', recipe })),
   ].filter((s) => !archived(s));
   const inScope = all.filter((s) =>
-    scope === 'mine' ? isMine(s) : scope === 'recipes' ? s.kind === 'recipe' : scope === 'favourites' ? isFavourite(s) : true,
+    scope === 'mine'
+      ? isMine(s)
+      : scope === 'recipes'
+        ? s.kind === 'recipe'
+        : scope === 'favourites'
+          ? isFavourite(s)
+          : true,
   );
   const ranked = inScope.flatMap((subject) => {
     const t = needle ? tier(subject, needle) : 0;

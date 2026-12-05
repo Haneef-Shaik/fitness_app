@@ -26,7 +26,13 @@ export interface AnalyticsModel {
   notLoggedDays: number;
   calendarDays: number;
   kcal: { average: number | null; averageDenominator: number; calendarDayAverage: number | null };
-  protein: { evaluatedDays: number; adherentDays: number; excludedDays: number; average: number | null; averageDenominator: number };
+  protein: {
+    evaluatedDays: number;
+    adherentDays: number;
+    excludedDays: number;
+    average: number | null;
+    averageDenominator: number;
+  };
   kcalAdherence: { evaluatedDays: number; adherentDays: number; excludedDays: number };
 }
 

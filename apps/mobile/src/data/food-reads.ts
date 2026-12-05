@@ -35,7 +35,21 @@ export type FoodFavourite = z.infer<typeof favouriteSchema>;
 
 type RecipeRow = Database['public']['Tables']['recipes']['Row'];
 
-export function recipeFromRow(row: Pick<RecipeRow, 'id' | 'version' | 'name' | 'yield_servings' | 'cooked_yield' | 'ingredients' | 'nutrients' | 'incomplete' | 'notes' | 'archived'>): Recipe {
+export function recipeFromRow(
+  row: Pick<
+    RecipeRow,
+    | 'id'
+    | 'version'
+    | 'name'
+    | 'yield_servings'
+    | 'cooked_yield'
+    | 'ingredients'
+    | 'nutrients'
+    | 'incomplete'
+    | 'notes'
+    | 'archived'
+  >,
+): Recipe {
   return recipeSchema.parse({
     id: row.id,
     version: row.version,
@@ -61,7 +75,10 @@ export async function loadRecipes(): Promise<Recipe[]> {
 }
 
 export async function loadFavourites(): Promise<FoodFavourite[]> {
-  const { data, error } = await requireBackend().from('food_favourites').select('kind, subject_id').order('created_at');
+  const { data, error } = await requireBackend()
+    .from('food_favourites')
+    .select('kind, subject_id')
+    .order('created_at');
   if (error) throw error;
   return data.map(favouriteFromRow);
 }

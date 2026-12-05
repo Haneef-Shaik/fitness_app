@@ -47,13 +47,23 @@ export function choicesFor(subject: Subject): Choice[] {
     return [
       { key: 'serving', label: t('foodUnitServings'), start: '1' },
       ...(cookedYield
-        ? [{ key: cookedYield.unit, label: t(UNIT_COPY[cookedYield.unit]), start: String(cookedYield.quantity) }]
+        ? [
+            {
+              key: cookedYield.unit,
+              label: t(UNIT_COPY[cookedYield.unit]),
+              start: String(cookedYield.quantity),
+            },
+          ]
         : []),
     ];
   }
   const { food } = subject;
   return [
-    { key: 'reference', label: t(UNIT_COPY[food.referenceUnit]), start: String(food.referenceQuantity) },
+    {
+      key: 'reference',
+      label: t(UNIT_COPY[food.referenceUnit]),
+      start: String(food.referenceQuantity),
+    },
     ...food.servings
       .filter((s) => s.unit === food.referenceUnit)
       .map((s) => ({ key: `portion:${s.name}`, label: s.name, start: '1' })),
@@ -61,14 +71,20 @@ export function choicesFor(subject: Subject): Choice[] {
 }
 
 /** The values for an amount, or null when the amount cannot be read: the preview never guesses. */
-export function previewNutrients(subject: Subject, choice: string, amount: string): Nutrients | null {
+export function previewNutrients(
+  subject: Subject,
+  choice: string,
+  amount: string,
+): Nutrients | null {
   try {
     const n = parseNumber(amount);
     if (n === null || n <= 0) return null;
     if (subject.kind === 'recipe') {
       const { recipe } = subject;
       const servings =
-        choice === 'serving' || !recipe.cookedYield ? n : (n / recipe.cookedYield.quantity) * recipe.yieldServings;
+        choice === 'serving' || !recipe.cookedYield
+          ? n
+          : (n / recipe.cookedYield.quantity) * recipe.yieldServings;
       return scaleNutrients(recipe.nutrients, servings);
     }
     const amountOf: FoodAmount = choice.startsWith('portion:')
@@ -100,7 +116,16 @@ export interface PortionSheetProps {
 }
 
 /** H-05: how much, in which measure, to which meal. The values are a preview; the server prices the item on Add. */
-export function PortionSheet({ subject, category, categories, date, favourite, onDismiss, onAdded, onEdit }: PortionSheetProps) {
+export function PortionSheet({
+  subject,
+  category,
+  categories,
+  date,
+  favourite,
+  onDismiss,
+  onAdded,
+  onEdit,
+}: PortionSheetProps) {
   const { profile, store, offline } = useMember();
   const { theme } = useTheme();
   const id = subjectId(subject);
@@ -136,7 +161,12 @@ export function PortionSheet({ subject, category, categories, date, favourite, o
       if (amount === null) throw new FieldError(t('enterQuantity'));
       const mealDraft =
         subject.kind === 'recipe'
-          ? recipeMealDraft(when, subject.recipe, draft.value.amount, chosen.key === 'serving' ? 'serving' : (chosen.key as 'g' | 'ml'))
+          ? recipeMealDraft(
+              when,
+              subject.recipe,
+              draft.value.amount,
+              chosen.key === 'serving' ? 'serving' : (chosen.key as 'g' | 'ml'),
+            )
           : foodAmountMealDraft(
               when,
               subject.food,
@@ -144,7 +174,11 @@ export function PortionSheet({ subject, category, categories, date, favourite, o
                 ? { kind: 'portion', name: chosen.key.slice('portion:'.length), count: amount }
                 : { kind: 'reference', quantity: amount, unit: subject.food.referenceUnit },
             );
-      await submitFoodOperation(store, sendOperation, mealLogOperation(profile.id, draft.value.operation, mealDraft));
+      await submitFoodOperation(
+        store,
+        sendOperation,
+        mealLogOperation(profile.id, draft.value.operation, mealDraft),
+      );
       await draft.clear();
       onAdded();
     } catch (e) {
@@ -168,7 +202,13 @@ export function PortionSheet({ subject, category, categories, date, favourite, o
   }
 
   return (
-    <Sheet visible title={subjectName(subject)} closeLabel={t('close')} onDismiss={onDismiss} testID="portion-sheet">
+    <Sheet
+      visible
+      title={subjectName(subject)}
+      closeLabel={t('close')}
+      onDismiss={onDismiss}
+      testID="portion-sheet"
+    >
       {offline && <Banner kind="offline" message={t('foodOfflineAdd')} />}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
         {choices.map((c) => (
@@ -210,7 +250,12 @@ export function PortionSheet({ subject, category, categories, date, favourite, o
       </AppText>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
         {categories.map((name) => (
-          <Chip key={name} label={categoryLabel(name)} selected={name === meal} onPress={() => setMeal(name)} />
+          <Chip
+            key={name}
+            label={categoryLabel(name)}
+            selected={name === meal}
+            onPress={() => setMeal(name)}
+          />
         ))}
       </View>
       {!!(error || draft.storageError) && (

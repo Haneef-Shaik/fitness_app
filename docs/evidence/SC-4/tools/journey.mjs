@@ -2,7 +2,20 @@
 //   node docs/evidence/SC-4/tools/journey.mjs <journey> [more...]     journeys: diary, food, targets, offline
 // Run signin.mjs first. Each check prints PASS or FAIL with what the screen said; the exit code is 1 if any FAIL.
 // Reads the screen with uiautomator dumps (ui.mjs); nothing here touches the backend.
-import { allText, dump, has, screenshot, sh, sleep, swipeUp, tapText, typeInto, waitFor } from './ui.mjs';
+import {
+  allText,
+  dump,
+  find,
+  has,
+  key,
+  screenshot,
+  sh,
+  sleep,
+  swipeUp,
+  tapText,
+  typeInto,
+  waitFor,
+} from './ui.mjs';
 
 const PKG = 'com.fitlog.app';
 let failed = 0;
@@ -17,7 +30,16 @@ const expectText = (name, want) => {
   check(name, ok, ok ? want : texts().slice(0, 300));
 };
 const shot = (name) => SHOTS && screenshot(`${SHOTS}/${name}.png`);
+// Back out of whatever screen the last step left open until the tab bar is showing again.
+function home() {
+  for (let i = 0; i < 6; i += 1) {
+    if (find('Today', { last: true }) && find('Progress', { last: true })) return;
+    key('KEYCODE_BACK');
+    sleep(1.5);
+  }
+}
 const openFood = () => {
+  home();
   tapText('Food', { last: true });
   sleep(2);
 };
@@ -65,10 +87,16 @@ const journeys = {
     typeInto('Label (optional)', 'SC4 quick');
     shot('quick-add');
     save();
-    expectText('the quick add shows in Breakfast with its calories', 'Breakfast, SC4 quick, 500 kcal');
+    expectText(
+      'the quick add shows in Breakfast with its calories',
+      'Breakfast, SC4 quick, 500 kcal',
+    );
     const t = texts();
     check('protein shows its known 30 g', /Protein: 30 g/.test(t));
-    check('carbs and fat the member left blank stay a dash, labelled as a known subtotal', /Known subtotal/.test(t) && /—/.test(t));
+    check(
+      'carbs and fat the member left blank stay a dash, labelled as a known subtotal',
+      /Known subtotal/.test(t) && /—/.test(t),
+    );
     shot('diary-logged');
   },
 
@@ -95,7 +123,10 @@ const journeys = {
     logIt('150');
     tapText('Add to Breakfast', { last: true });
     sleep(4);
-    expectText('the custom food logs at 150 g (213 kcal) on top of the 500 kcal quick add', '713 kcal');
+    expectText(
+      'the custom food logs at 150 g (213 kcal) on top of the 500 kcal quick add',
+      '713 kcal',
+    );
     // Edit it: a new version.
     addFood('Search foods, Launch foods and yours');
     typeInto('Search foods', 'SC4');
@@ -118,13 +149,24 @@ const journeys = {
     typeInto('Quantity', '150');
     tapText('Add to Breakfast', { last: true });
     sleep(4);
-    expectText('the edited food logs at 150 g as 240 kcal (version 2): 953 kcal in all', '953 kcal');
+    expectText(
+      'the edited food logs at 150 g as 240 kcal (version 2): 953 kcal in all',
+      '953 kcal',
+    );
     tapText('Breakfast', { contains: true });
     sleep(2);
     const t = texts();
     shot('meal-detail');
-    check('the earlier meal item kept its version 1 value (213 kcal)', /213 kcal/.test(t), t.slice(0, 400));
-    check('the new item uses the edited food (240 kcal at 150 g)', /240 kcal/.test(t), t.slice(0, 400));
+    check(
+      'the earlier meal item kept its version 1 value (213 kcal)',
+      /213 kcal/.test(t),
+      t.slice(0, 400),
+    );
+    check(
+      'the new item uses the edited food (240 kcal at 150 g)',
+      /240 kcal/.test(t),
+      t.slice(0, 400),
+    );
   },
 
   // H-11 through the UI: a recipe from a food, priced per serving by the server, listed with that figure.
@@ -145,12 +187,17 @@ const journeys = {
     save();
     expectText('the recipe is listed', 'SC4 Shake');
     const t = texts();
-    check('the list shows the server-priced figure per serving', /\d[\d,]* kcal · Per serving/.test(t), t.slice(0, 300));
+    check(
+      'the list shows the server-priced figure per serving',
+      /\d[\d,]* kcal · Per serving/.test(t),
+      t.slice(0, 300),
+    );
     shot('recipes');
   },
 
   // A target: the over-target state says "at least" or "over" and never claims a remainder it cannot know.
   targets() {
+    home();
     tapText('Today', { last: true });
     sleep(2);
     tapText('Settings', { last: true });
@@ -164,7 +211,11 @@ const journeys = {
     openFood();
     const t = texts();
     shot('diary-over-target');
-    check('the diary shows the target and an over-target line', /over/i.test(t) || /700/.test(t), t.slice(0, 400));
+    check(
+      'the diary shows the target and an over-target line',
+      /over/i.test(t) || /700/.test(t),
+      t.slice(0, 400),
+    );
   },
 
   // The journey of box 3: an unsaved meal draft survives an offline relaunch and never changes totals.
@@ -180,7 +231,11 @@ const journeys = {
     relaunch();
     openFood();
     const after = texts().match(/\d[\d,]* kcal/g) ?? [];
-    check('the unsaved draft did not change the diary totals', JSON.stringify(before) === JSON.stringify(after), `${before} -> ${after}`);
+    check(
+      'the unsaved draft did not change the diary totals',
+      JSON.stringify(before) === JSON.stringify(after),
+      `${before} -> ${after}`,
+    );
     check('the saved diary is still shown after an offline relaunch', has('Breakfast'));
     addFood('Quick add, Just the numbers');
     const t = texts();
@@ -188,7 +243,11 @@ const journeys = {
     check('the draft label is back', /SC4 draft/.test(t));
     save();
     const refused = texts();
-    check('Save while offline is refused in the app’s words', /offline|connection/i.test(refused), refused.slice(0, 300));
+    check(
+      'Save while offline is refused in the app’s words',
+      /offline|connection/i.test(refused),
+      refused.slice(0, 300),
+    );
     check('the draft is still there after the refusal', /321/.test(refused));
     shot('save-refused-offline');
     network(true);
@@ -196,7 +255,11 @@ const journeys = {
     expectText('after reconnecting, Save logs the meal', 'SC4 draft');
     shot('draft-saved');
     const totals = texts().match(/\d[\d,]* kcal/g) ?? [];
-    check('only now do the totals change', JSON.stringify(before) !== JSON.stringify(totals), `${before} -> ${totals}`);
+    check(
+      'only now do the totals change',
+      JSON.stringify(before) !== JSON.stringify(totals),
+      `${before} -> ${totals}`,
+    );
   },
 };
 

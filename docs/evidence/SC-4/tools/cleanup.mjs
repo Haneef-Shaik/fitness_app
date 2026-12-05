@@ -10,9 +10,15 @@ import { readFileSync } from 'node:fs';
 const record = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const users = Object.values(record.users);
-assert.ok(users.every((u) => typeof u.id === 'string' && UUID.test(u.id)), 'credentials file holds an id that is not a UUID; refusing to delete');
+assert.ok(
+  users.every((u) => typeof u.id === 'string' && UUID.test(u.id)),
+  'credentials file holds an id that is not a UUID; refusing to delete',
+);
 const config = JSON.parse(
-  execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }),
+  execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  }),
 );
 assert.equal(config.API_URL, 'http://127.0.0.1:55321', 'Local stack only');
 const headers = { apikey: config.SECRET_KEY, 'Content-Type': 'application/json' };
@@ -33,7 +39,10 @@ const DISPOSABLE = /^sc4-evidence-member-[0-9a-f]{8}@example\.invalid$/;
 for (const user of users) {
   const account = await fetch(`${config.API_URL}/auth/v1/admin/users/${user.id}`, { headers });
   const email = account.ok ? (await account.json()).email : null;
-  assert.ok(typeof email === 'string' && DISPOSABLE.test(email), `account ${user.id} is not a disposable sc4-evidence-member account; refusing to delete`);
+  assert.ok(
+    typeof email === 'string' && DISPOSABLE.test(email),
+    `account ${user.id} is not a disposable sc4-evidence-member account; refusing to delete`,
+  );
 }
 let failures = 0;
 const fail = (what) => {
@@ -42,22 +51,34 @@ const fail = (what) => {
 };
 for (const user of users) {
   for (const [table, column] of TABLES) {
-    const response = await fetch(`${config.API_URL}/rest/v1/${table}?${column}=eq.${user.id}`, { method: 'DELETE', headers });
+    const response = await fetch(`${config.API_URL}/rest/v1/${table}?${column}=eq.${user.id}`, {
+      method: 'DELETE',
+      headers,
+    });
     if (!response.ok) fail(`${table} -> ${response.status}`);
   }
-  const gone = await fetch(`${config.API_URL}/auth/v1/admin/users/${user.id}`, { method: 'DELETE', headers });
+  const gone = await fetch(`${config.API_URL}/auth/v1/admin/users/${user.id}`, {
+    method: 'DELETE',
+    headers,
+  });
   if (!gone.ok) fail(`auth user -> ${gone.status}`);
 }
 // Read back: every table is empty for the member and the account answers "not found".
 for (const user of users) {
   for (const [table, column] of TABLES) {
-    const response = await fetch(`${config.API_URL}/rest/v1/${table}?${column}=eq.${user.id}&select=${column}`, { headers });
+    const response = await fetch(
+      `${config.API_URL}/rest/v1/${table}?${column}=eq.${user.id}&select=${column}`,
+      { headers },
+    );
     const rows = response.ok ? await response.json() : null;
-    if (!Array.isArray(rows) || rows.length) fail(`read-back ${table}: ${response.ok ? rows.length + ' rows remain' : response.status}`);
+    if (!Array.isArray(rows) || rows.length)
+      fail(`read-back ${table}: ${response.ok ? rows.length + ' rows remain' : response.status}`);
   }
   const account = await fetch(`${config.API_URL}/auth/v1/admin/users/${user.id}`, { headers });
   if (account.status !== 404) fail(`read-back account answered ${account.status}, not 404`);
-  const profile = await fetch(`${config.API_URL}/rest/v1/profiles?id=eq.${user.id}&select=id`, { headers });
+  const profile = await fetch(`${config.API_URL}/rest/v1/profiles?id=eq.${user.id}&select=id`, {
+    headers,
+  });
   const rows = profile.ok ? await profile.json() : null;
   if (!Array.isArray(rows) || rows.length) fail('read-back profile still present');
 }

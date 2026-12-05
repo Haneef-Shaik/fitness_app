@@ -67,7 +67,9 @@ export function dayFigures(summary: DaySummary): DayFigures {
         target: n.target,
         incomplete: n.incomplete,
         coverage:
-          n.coverage === null ? null : { known: n.knownCount, total: n.knownCount + n.unknownCount },
+          n.coverage === null
+            ? null
+            : { known: n.knownCount, total: n.knownCount + n.unknownCount },
         remaining: remainingLine(n),
       };
     }),
@@ -83,11 +85,17 @@ export interface MealGroup {
 export function groupMeals(items: readonly MealItem[], categories: readonly string[]): MealGroup[] {
   const live = items.filter((item) => !item.deletedAt);
   const all = categoriesWithHistory(categories, live);
-  return all.map((category) => ({ category, items: live.filter((item) => item.category === category) }));
+  return all.map((category) => ({
+    category,
+    items: live.filter((item) => item.category === category),
+  }));
 }
 
 /** The categories the member keeps, then any label a past item used that the list no longer has (history is kept). */
-export function categoriesWithHistory(categories: readonly string[], items: readonly MealItem[]): string[] {
+export function categoriesWithHistory(
+  categories: readonly string[],
+  items: readonly MealItem[],
+): string[] {
   const seen = new Set(categories);
   const extra: string[] = [];
   for (const item of items)

@@ -32,5 +32,6 @@ hideKeyboard();
 const button = find('Sign in', { last: true });
 tapAt(button);
 sleep(10);
-if (!waitFor('Today', { seconds: 30 }) || has('Forgot password?')) throw new Error('no Today tab after sign-in: sign-in failed');
+if (!waitFor('Today', { seconds: 30 }) || has('Forgot password?'))
+  throw new Error('no Today tab after sign-in: sign-in failed');
 console.log(`signed in as the seeded member (${creds.email})`);

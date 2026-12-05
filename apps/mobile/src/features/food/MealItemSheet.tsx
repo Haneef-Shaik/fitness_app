@@ -66,9 +66,14 @@ export function MealItemSheet({ item, onDismiss }: { item: MealItem; onDismiss: 
         );
       } else {
         draft = quickMealDraft(when, label.trim() || item.label, values);
-        if (Object.values(draft.nutrients).every((v) => v === null)) throw new FieldError(t('nutritionRequired'));
+        if (Object.values(draft.nutrients).every((v) => v === null))
+          throw new FieldError(t('nutritionRequired'));
       }
-      await submitFoodOperation(store, sendOperation, mealEditOperation(profile.id, operation, draft, item.revision));
+      await submitFoodOperation(
+        store,
+        sendOperation,
+        mealEditOperation(profile.id, operation, draft, item.revision),
+      );
       onDismiss();
     } catch (e) {
       setError(failureText(e));
@@ -78,7 +83,13 @@ export function MealItemSheet({ item, onDismiss }: { item: MealItem; onDismiss: 
   }
 
   return (
-    <Sheet visible title={tf('foodEditItemTitle', { name: item.label })} closeLabel={t('close')} onDismiss={onDismiss} testID="meal-item-sheet">
+    <Sheet
+      visible
+      title={tf('foodEditItemTitle', { name: item.label })}
+      closeLabel={t('close')}
+      onDismiss={onDismiss}
+      testID="meal-item-sheet"
+    >
       {kind === 'food' ? (
         <Field
           label={t('quantity')}

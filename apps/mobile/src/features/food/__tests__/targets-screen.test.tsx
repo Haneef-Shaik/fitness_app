@@ -39,7 +39,8 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-const type = (label: string, value: string) => fireEvent.changeText(screen.getByLabelText(label), value);
+const type = (label: string, value: string) =>
+  fireEvent.changeText(screen.getByLabelText(label), value);
 const save = async () => {
   await act(async () => {
     fireEvent.press(screen.getByRole('button', { name: 'Save' }));
@@ -50,7 +51,10 @@ describe('TargetsScreen Save', () => {
   it('asks to confirm before replacing a target that starts today, and sends replace only on the second Save', async () => {
     await renderKit(<TargetsScreen />);
     type('Calories', '2100');
-    mockSend.mockRejectedValueOnce({ code: '40001', message: 'A target already starts on this date; confirm to replace it' });
+    mockSend.mockRejectedValueOnce({
+      code: '40001',
+      message: 'A target already starts on this date; confirm to replace it',
+    });
     await save();
     expect(screen.getByText(/Save again to replace them/)).toBeOnTheScreen();
     expect(mockSend.mock.calls[0]![0].payload.replace).toBe(false);
@@ -83,12 +87,20 @@ describe('TargetsScreen Save', () => {
   it('sends blank nutrients as unknown, not zero, and never draws a server refusal’s words', async () => {
     await renderKit(<TargetsScreen />);
     type('Calories', '2000');
-    mockSend.mockRejectedValueOnce({ code: '22023', message: 'check constraint nutrition_targets_kcal_check' });
+    mockSend.mockRejectedValueOnce({
+      code: '22023',
+      message: 'check constraint nutrition_targets_kcal_check',
+    });
     await save();
     expect(words().join(' ')).not.toContain('nutrition_targets');
     mockSend.mockResolvedValueOnce({});
     await save();
-    expect(mockSend.mock.calls[1]![0].payload.target).toMatchObject({ kcal: 2000, protein: null, carbs: null, fat: null });
+    expect(mockSend.mock.calls[1]![0].payload.target).toMatchObject({
+      kcal: 2000,
+      protein: null,
+      carbs: null,
+      fat: null,
+    });
   });
 
   it('shows the target in effect', async () => {

@@ -176,8 +176,7 @@ export const foodEn = {
   foodErrOffline: 'You’re offline. Your entries are kept here. Save again when you’re connected.',
   foodErrGeneral: 'Couldn’t save. Your draft is still here.',
   foodTargetsCurrent: 'In effect since {date}',
-  foodTargetReplace:
-    'You already have targets starting that day. Save again to replace them.',
+  foodTargetReplace: 'You already have targets starting that day. Save again to replace them.',
 } as const;
 
 export const foodHi = {
@@ -332,7 +331,8 @@ export const foodHi = {
   recipeNeedServings: 'दर्ज करें कि कितनी सर्विंग बनती है।',
   recipeNeedIngredient: 'कम से कम एक सामग्री जोड़ें।',
   recipesEmptyTitle: 'अभी कोई रेसिपी नहीं',
-  recipesEmptyBody: 'अक्सर खाए जाने वाले खाद्य मिलाकर रेसिपी बनाएँ, फिर एक टैप में एक सर्विंग दर्ज करें।',
+  recipesEmptyBody:
+    'अक्सर खाए जाने वाले खाद्य मिलाकर रेसिपी बनाएँ, फिर एक टैप में एक सर्विंग दर्ज करें।',
   recipeArchive: 'रेसिपी संग्रहित करें',
   recipeRestore: 'रेसिपी वापस लाएँ',
   recipeShowArchived: 'संग्रहित रेसिपी',

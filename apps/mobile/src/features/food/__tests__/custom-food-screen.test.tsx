@@ -40,7 +40,8 @@ beforeEach(() => {
   mockMember = memberFixture();
 });
 
-const type = (label: string, value: string) => fireEvent.changeText(screen.getByLabelText(label), value);
+const type = (label: string, value: string) =>
+  fireEvent.changeText(screen.getByLabelText(label), value);
 const save = async () => {
   await act(async () => {
     fireEvent.press(screen.getByRole('button', { name: 'Save' }));
@@ -89,7 +90,9 @@ describe('CustomFoodScreen: create', () => {
     type('Name', 'Water');
     type('Fibre (g)', '3');
     await save();
-    expect(screen.getByText('Enter calories or at least one of protein, carbs or fat.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Enter calories or at least one of protein, carbs or fat.'),
+    ).toBeOnTheScreen();
     expect(mockSend).not.toHaveBeenCalled();
   });
 
@@ -119,7 +122,12 @@ describe('CustomFoodScreen: create', () => {
 });
 
 describe('CustomFoodScreen: edit (AC15 through the UI)', () => {
-  const mine = food({ name: 'My dal', ownerId: OWNER, version: 3, nutrients: { kcal: 120, protein: 7, carbs: 18, fat: 2, fibre: null } });
+  const mine = food({
+    name: 'My dal',
+    ownerId: OWNER,
+    version: 3,
+    nutrients: { kcal: 120, protein: 7, carbs: 18, fat: 2, fibre: null },
+  });
 
   it('opens with the saved values and saves against the version the member saw; the server writes the next one', async () => {
     mockParams = { id: mine.id };
@@ -152,6 +160,10 @@ describe('CustomFoodScreen: edit (AC15 through the UI)', () => {
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Archive this food' }));
     });
-    expect(mockSend.mock.calls[0]![0]).toMatchObject({ kind: 'food.archive', baseRevision: 3, payload: { archived: true } });
+    expect(mockSend.mock.calls[0]![0]).toMatchObject({
+      kind: 'food.archive',
+      baseRevision: 3,
+      payload: { archived: true },
+    });
   });
 });

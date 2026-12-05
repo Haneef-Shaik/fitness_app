@@ -19,7 +19,12 @@ jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: jest.requireActual('react-native').View,
 }));
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: jest.fn(), push: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
+  useRouter: () => ({
+    back: jest.fn(),
+    push: jest.fn(),
+    canGoBack: () => true,
+    replace: jest.fn(),
+  }),
 }));
 let mockMember = memberFixture();
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
@@ -33,7 +38,8 @@ const saved = () => mockMember.store.saveDraft.mock.calls.at(-1) as unknown as [
 describe('CategoriesScreen (H-16)', () => {
   it('lists the four default categories and says the list is kept on this device', async () => {
     await renderKit(<CategoriesScreen />);
-    for (const name of ['Breakfast', 'Lunch', 'Dinner', 'Snack']) expect(screen.getByText(name)).toBeOnTheScreen();
+    for (const name of ['Breakfast', 'Lunch', 'Dinner', 'Snack'])
+      expect(screen.getByText(name)).toBeOnTheScreen();
     expect(screen.getByText(/this device/i)).toBeOnTheScreen();
   });
 
@@ -42,7 +48,10 @@ describe('CategoriesScreen (H-16)', () => {
     fireEvent.changeText(screen.getByLabelText('New category'), 'Pre-workout');
     fireEvent.press(screen.getByRole('button', { name: 'Add a category' }));
     await waitFor(() => expect(mockMember.store.saveDraft).toHaveBeenCalled());
-    expect(saved()).toEqual(['food-categories', ['breakfast', 'lunch', 'dinner', 'snack', 'Pre-workout']]);
+    expect(saved()).toEqual([
+      'food-categories',
+      ['breakfast', 'lunch', 'dinner', 'snack', 'Pre-workout'],
+    ]);
   });
 
   it('moves a category up', async () => {
@@ -57,7 +66,9 @@ describe('CategoriesScreen (H-16)', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Rename Snack' }));
     fireEvent.changeText(screen.getByLabelText('Category name'), 'Evening snack');
     fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(saved()[1]).toEqual(['breakfast', 'lunch', 'dinner', 'Evening snack']));
+    await waitFor(() =>
+      expect(saved()[1]).toEqual(['breakfast', 'lunch', 'dinner', 'Evening snack']),
+    );
     fireEvent.press(screen.getByRole('button', { name: 'Remove Breakfast' }));
     await waitFor(() => expect(saved()[1]).toEqual(['lunch', 'dinner', 'snack']));
   });

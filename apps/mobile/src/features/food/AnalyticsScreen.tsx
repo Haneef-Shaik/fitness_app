@@ -14,7 +14,9 @@ function dayLabel(bar: DayBar): string {
   const day = formatDate(bar.date, 'weekdayDayMonth');
   if (bar.state === 'notLogged') return tf('foodChartNotLogged', { day });
   const value = formatMeasure(bar.kcal, 'kcal');
-  return bar.state === 'incomplete' ? tf('foodChartIncomplete', { day, value }) : tf('foodChartDay', { day, value });
+  return bar.state === 'incomplete'
+    ? tf('foodChartIncomplete', { day, value })
+    : tf('foodChartDay', { day, value });
 }
 
 /** One day's bar. A day nobody logged is an empty outlined slot (a gap), never a zero-height bar. */
@@ -28,7 +30,14 @@ function Bar({ bar, max }: { bar: DayBar; max: number }) {
       testID={`bar-${bar.date}`}
       style={{ flex: 1, alignItems: 'center', gap: theme.spacing.xs }}
     >
-      <View style={{ height: BAR_AREA, justifyContent: 'flex-end', width: '100%', alignItems: 'center' }}>
+      <View
+        style={{
+          height: BAR_AREA,
+          justifyContent: 'flex-end',
+          width: '100%',
+          alignItems: 'center',
+        }}
+      >
         {bar.state === 'notLogged' ? (
           <View
             style={{
@@ -71,12 +80,30 @@ export function AnalyticsScreen() {
     <Screen>
       <Header title={t('foodAnalyticsTitle')} back />
       <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-        <Chip label={t('foodRangeWeek')} selected={preset === 'week'} onPress={() => setPreset('week')} />
-        <Chip label={t('foodRangeMonth')} selected={preset === 'month'} onPress={() => setPreset('month')} />
+        <Chip
+          label={t('foodRangeWeek')}
+          selected={preset === 'week'}
+          onPress={() => setPreset('week')}
+        />
+        <Chip
+          label={t('foodRangeMonth')}
+          selected={preset === 'month'}
+          onPress={() => setPreset('month')}
+        />
       </View>
-      <CachedContent staleReason={offline ? 'offline' : null} lastUpdated={null} timeZone={profile.timezone} refreshing={syncing}>
+      <CachedContent
+        staleReason={offline ? 'offline' : null}
+        lastUpdated={null}
+        timeZone={profile.timezone}
+        refreshing={syncing}
+      >
         {model.loggedDays === 0 ? (
-          <StatePanel kind="empty" title={t('foodAnalyticsEmptyTitle')} body={t('foodAnalyticsEmptyBody')} icon="monitoring" />
+          <StatePanel
+            kind="empty"
+            title={t('foodAnalyticsEmptyTitle')}
+            body={t('foodAnalyticsEmptyBody')}
+            icon="monitoring"
+          />
         ) : (
           <>
             <Card testID="protein-hit">
@@ -85,7 +112,10 @@ export function AnalyticsScreen() {
               </AppText>
               <AppText variant="title">
                 {protein.evaluatedDays
-                  ? tf('foodDaysOf', { adherent: protein.adherentDays, evaluated: protein.evaluatedDays })
+                  ? tf('foodDaysOf', {
+                      adherent: protein.adherentDays,
+                      evaluated: protein.evaluatedDays,
+                    })
                   : t('foodAdherenceNone')}
               </AppText>
               {protein.excludedDays > 0 && (
@@ -103,7 +133,9 @@ export function AnalyticsScreen() {
                 {tf('foodAvgOver', { count: model.kcal.averageDenominator })}
               </AppText>
               <AppText variant="caption" tone="muted">
-                {tf('foodAvgCalendar', { value: formatMeasure(model.kcal.calendarDayAverage, 'kcal') })}
+                {tf('foodAvgCalendar', {
+                  value: formatMeasure(model.kcal.calendarDayAverage, 'kcal'),
+                })}
               </AppText>
               {model.targetKcal !== null && (
                 <AppText variant="caption" tone="muted">
@@ -121,7 +153,10 @@ export function AnalyticsScreen() {
                 ))}
               </View>
               <AppText variant="caption" tone="muted">
-                {tf('foodRangeLogged', { logged: formatNumber(model.loggedDays), total: formatNumber(model.calendarDays) })}
+                {tf('foodRangeLogged', {
+                  logged: formatNumber(model.loggedDays),
+                  total: formatNumber(model.calendarDays),
+                })}
               </AppText>
             </Card>
           </>

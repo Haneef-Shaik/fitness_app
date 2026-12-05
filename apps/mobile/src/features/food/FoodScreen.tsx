@@ -16,7 +16,9 @@ import { dayFigures, groupMeals, mealTotals, shiftDay, type MealGroup } from './
 function mealSummary(group: MealGroup): string {
   if (!group.items.length) return t('foodMealEmpty');
   const names = group.items.slice(0, 2).map((item) => item.label);
-  return group.items.length > 2 ? `${names.join(', ')} +${group.items.length - 2}` : names.join(', ');
+  return group.items.length > 2
+    ? `${names.join(', ')} +${group.items.length - 2}`
+    : names.join(', ');
 }
 
 /** H-01 Food: the day's diary. An empty day is "Not logged", never zero (AC18); the saved diary stays visible offline. */
@@ -43,9 +45,24 @@ export function FoodScreen() {
       <AppText variant="titleMedium" accessibilityRole="header">
         {formatDate(day, 'weekdayDayMonth')}
       </AppText>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, flexWrap: 'wrap' }}>
-        <Chip label={t('foodPrevDay')} icon="arrow_back" onPress={() => setDay(shiftDay(day, -1))} />
-        <Chip label={t('foodNextDay')} icon="arrow_forward" onPress={() => setDay(shiftDay(day, 1))} />
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing.sm,
+          flexWrap: 'wrap',
+        }}
+      >
+        <Chip
+          label={t('foodPrevDay')}
+          icon="arrow_back"
+          onPress={() => setDay(shiftDay(day, -1))}
+        />
+        <Chip
+          label={t('foodNextDay')}
+          icon="arrow_forward"
+          onPress={() => setDay(shiftDay(day, 1))}
+        />
         {day !== today && <Chip label={t('today')} tone="accent" onPress={() => setDay(today)} />}
       </View>
       <CachedContent
@@ -55,7 +72,11 @@ export function FoodScreen() {
         refreshing={syncing}
       >
         {offline && (
-          <AppButton label={t('foodSyncRetry')} variant="outline" onPress={() => void store.sync()} />
+          <AppButton
+            label={t('foodSyncRetry')}
+            variant="outline"
+            onPress={() => void store.sync()}
+          />
         )}
         <DiaryCard figures={dayFigures(summary)} />
         {!summary.logged && (
@@ -66,7 +87,9 @@ export function FoodScreen() {
             icon="restaurant"
           />
         )}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        >
           <AppText variant="titleMedium" accessibilityRole="header">
             {t('meals')}
           </AppText>
@@ -92,7 +115,10 @@ export function FoodScreen() {
                 {...(group.items.length ? { trailingText: formatMeasure(kcal, 'kcal') } : {})}
                 onPress={() =>
                   group.items.length
-                    ? router.push({ pathname: '/food-meal', params: { category: group.category, date: day } })
+                    ? router.push({
+                        pathname: '/food-meal',
+                        params: { category: group.category, date: day },
+                      })
                     : setAdding(group.category)
                 }
               />

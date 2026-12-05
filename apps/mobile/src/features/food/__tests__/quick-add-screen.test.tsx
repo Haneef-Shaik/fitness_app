@@ -40,7 +40,8 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-const type = (label: string, value: string) => fireEvent.changeText(screen.getByLabelText(label), value);
+const type = (label: string, value: string) =>
+  fireEvent.changeText(screen.getByLabelText(label), value);
 const save = async () => {
   await act(async () => {
     fireEvent.press(screen.getByRole('button', { name: 'Save' }));
@@ -51,7 +52,9 @@ describe('QuickAddScreen Save', () => {
   it('sends only through the store’s online write, so a refusal while offline sends nothing and keeps the draft', async () => {
     await renderKit(<QuickAddScreen />);
     type('Calories', '250');
-    mockMember.store.onlineWrite.mockRejectedValueOnce(Object.assign(new Error('offline'), { code: 'offline' }));
+    mockMember.store.onlineWrite.mockRejectedValueOnce(
+      Object.assign(new Error('offline'), { code: 'offline' }),
+    );
     await save();
     expect(mockMember.store.onlineWrite).toHaveBeenCalledTimes(1);
     expect(mockSend).not.toHaveBeenCalled();
@@ -104,7 +107,13 @@ describe('QuickAddScreen Save', () => {
     mockSend.mockResolvedValueOnce({});
     await save();
     const meal = mockSend.mock.calls[0]![0].payload.meal;
-    expect(meal.nutrients).toEqual({ kcal: 260, protein: null, carbs: null, fat: null, fibre: null });
+    expect(meal.nutrients).toEqual({
+      kcal: 260,
+      protein: null,
+      carbs: null,
+      fat: null,
+      fibre: null,
+    });
     expect(meal.label).toBe('Quick add');
     expect(meal).toMatchObject({ category: 'lunch', localDate: '2026-12-05', source: 'quick' });
   });
@@ -112,7 +121,10 @@ describe('QuickAddScreen Save', () => {
   it('never draws a server refusal’s own words', async () => {
     await renderKit(<QuickAddScreen />);
     type('Calories', '250');
-    mockSend.mockRejectedValueOnce({ code: '22023', message: 'Invalid meal: relation meal_items secret' });
+    mockSend.mockRejectedValueOnce({
+      code: '22023',
+      message: 'Invalid meal: relation meal_items secret',
+    });
     await save();
     expect(words().join(' ')).not.toContain('meal_items');
     expect(screen.getByText(/Some values aren’t valid/)).toBeOnTheScreen();
@@ -139,7 +151,10 @@ describe('QuickAddScreen draft (offline relaunch)', () => {
     await act(async () => {
       jest.advanceTimersByTime(400);
     });
-    const saved = mockMember.store.saveDraft.mock.calls.at(-1) as unknown as [string, Record<string, string>];
+    const saved = mockMember.store.saveDraft.mock.calls.at(-1) as unknown as [
+      string,
+      Record<string, string>,
+    ];
     expect(saved[0]).toBe('meal:2026-12-05:lunch');
     expect(saved[1]).toMatchObject({ kcal: '180', label: 'Office samosa' });
     first.unmount();

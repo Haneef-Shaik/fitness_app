@@ -15,19 +15,7 @@ exception when others then return null;
 end $$;
 revoke all on function private.try_date(text) from public,anon;
 
--- 2. Membership status and money for the register (PRD 13.1: state is separate from payment state).
-create function private.gym_member_status(p_gym uuid,p_member uuid,p_today date) returns text language sql stable security definer set search_path='' as $$
- select case
-  when exists(select 1 from public.gym_memberships m where m.gym_id=p_gym and m.member_id=p_member and p_today>=m.starts_on and p_today<m.ends_on and (m.cancelled_on is null or p_today<m.cancelled_on)) then
-   case when exists(select 1 from public.gym_freezes f join public.gym_memberships m on m.id=f.membership_id where f.gym_id=p_gym and f.member_id=p_member and f.status='approved' and p_today>=m.starts_on and p_today<m.ends_on and (m.cancelled_on is null or p_today<m.cancelled_on) and p_today>=f.starts_on and p_today<f.ends_on) then 'frozen' else 'active' end
-  when exists(select 1 from public.gym_memberships m where m.gym_id=p_gym and m.member_id=p_member and m.cancelled_on is null and m.starts_on>p_today) then 'scheduled'
-  when exists(select 1 from public.gym_memberships m where m.gym_id=p_gym and m.member_id=p_member) then
-   case when (select m.cancelled_on from public.gym_memberships m where m.gym_id=p_gym and m.member_id=p_member order by m.ends_on desc,m.id limit 1) is not null then 'cancelled' else 'lapsed' end
-  else 'none' end
-$$;
-revoke all on function private.gym_member_status(uuid,uuid,date) from public,anon,authenticated;
-
--- 3. The register list: search, filters, a keyset cursor on the gym-scoped member number, 50 by default and 100 at most.
+-- 2. The register list (PRD 13.1: membership state is separate from payment state): search, filters, a keyset cursor on the gym-scoped member number, 50 by default and 100 at most.
 create function private.gym_register(p_gym uuid,p_query jsonb) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare scope text:=private.gym_scope(p_gym);q jsonb:=coalesce(p_query,'{}'::jsonb);lim integer:=50;today date;gym public.gyms;
  term text;digits text;status_f text;due_f text;tag_f text;link_f text;from_d date;to_d date;archived_f text:='active';after_n integer;rows jsonb;more boolean;cursor_n integer;
@@ -60,28 +48,54 @@ begin
  if q ? 'archived' then archived_f:=q->>'archived'; if archived_f not in ('active','archived','all') then raise exception 'Unsupported archived filter' using errcode='PT422'; end if; end if;
  select * into gym from public.gyms where id=p_gym;
  today:=(now() at time zone gym.timezone)::date;
- with money as (
-  select c.member_id,sum(c.amount_paise+coalesce(a.adj,0)-coalesce(l.alloc,0)) due,sum(case when c.due_on<today then c.amount_paise+coalesce(a.adj,0)-coalesce(l.alloc,0) else 0 end) overdue
-  from public.gym_charges c
-  left join lateral (select sum(delta_paise) adj from public.gym_charge_adjustments x where x.charge_id=c.id) a on true
-  left join lateral (select sum(delta_paise) alloc from public.gym_allocations x where x.charge_id=c.id) l on true
-  where c.gym_id=p_gym group by c.member_id),
- credit as (
-  select p.member_id,sum(p.amount_paise-coalesce(e.ev,0)-coalesce(l.alloc,0)) credit
-  from public.gym_payments p
-  left join lateral (select sum(amount_paise) ev from public.gym_principal_events x where x.payment_id=p.id) e on true
-  left join lateral (select sum(delta_paise) alloc from public.gym_allocations x where x.payment_id=p.id) l on true
-  where p.gym_id=p_gym group by p.member_id),
- base as (
-  select m.*,private.gym_member_status(p_gym,m.id,today) status,coalesce(mo.due,0) due,coalesce(mo.overdue,0) overdue,coalesce(cr.credit,0) credit
-  from public.gym_members m left join money mo on mo.member_id=m.id left join credit cr on cr.member_id=m.id
+ -- Set-based and limited to the candidate members: with no status or due filter only the page (plus one) is priced, so a first
+ -- page of a 1,000-member register reads about 100 members' rows and not the whole tenant's (NF-02).
+ with cand as (
+  select m.* from public.gym_members m
   where m.gym_id=p_gym
    and (archived_f='all' or (archived_f='active' and not m.archived) or (archived_f='archived' and m.archived))
    and (term is null or strpos(lower(m.name),lower(term))>0 or (length(digits)>=3 and strpos(coalesce(m.phone,''),digits)>0) or (digits<>'' and length(digits)<=9 and m.number=digits::integer))
    and (tag_f is null or tag_f=any(m.tags))
    and (link_f is null or (link_f='linked')=(m.linked_user_id is not null))
    and (from_d is null or m.joined_on>=from_d) and (to_d is null or m.joined_on<=to_d)
-   and (after_n is null or m.number>after_n)),
+   and (after_n is null or m.number>after_n)
+  order by m.number
+  limit (case when status_f is null and due_f is null then lim+1 end)),
+ ids as materialized (select id from cand),
+ adj as (select x.charge_id,sum(x.delta_paise) s from public.gym_charge_adjustments x where x.gym_id=p_gym and x.member_id in (select id from ids) group by x.charge_id),
+ alc as (select x.charge_id,sum(x.delta_paise) s from public.gym_allocations x where x.gym_id=p_gym and x.member_id in (select id from ids) group by x.charge_id),
+ money as (
+  select c.member_id,sum(c.amount_paise+coalesce(adj.s,0)-coalesce(alc.s,0)) due,
+   sum(case when c.due_on<today then c.amount_paise+coalesce(adj.s,0)-coalesce(alc.s,0) else 0 end) overdue
+  from public.gym_charges c left join adj on adj.charge_id=c.id left join alc on alc.charge_id=c.id
+  where c.gym_id=p_gym and c.member_id in (select id from ids) group by c.member_id),
+ pev as (select x.payment_id,sum(x.amount_paise) s from public.gym_principal_events x where x.gym_id=p_gym and x.member_id in (select id from ids) group by x.payment_id),
+ pal as (select x.payment_id,sum(x.delta_paise) s from public.gym_allocations x where x.gym_id=p_gym and x.member_id in (select id from ids) group by x.payment_id),
+ credit as (
+  select p.member_id,sum(p.amount_paise-coalesce(pev.s,0)-coalesce(pal.s,0)) credit
+  from public.gym_payments p left join pev on pev.payment_id=p.id left join pal on pal.payment_id=p.id
+  where p.gym_id=p_gym and p.member_id in (select id from ids) group by p.member_id),
+ ms as (
+  select t.member_id,count(*) terms,
+   bool_or(today>=t.starts_on and today<t.ends_on and (t.cancelled_on is null or today<t.cancelled_on)) current_term,
+   bool_or(t.cancelled_on is null and t.starts_on>today) future_term
+  from public.gym_memberships t where t.gym_id=p_gym and t.member_id in (select id from ids) group by t.member_id),
+ frozen as (
+  select distinct f.member_id from public.gym_freezes f join public.gym_memberships t on t.id=f.membership_id
+  where f.gym_id=p_gym and f.member_id in (select id from ids) and f.status='approved'
+   and today>=t.starts_on and today<t.ends_on and (t.cancelled_on is null or today<t.cancelled_on) and today>=f.starts_on and today<f.ends_on),
+ last_term as (
+  select distinct on (t.member_id) t.member_id,(t.cancelled_on is not null) was_cancelled
+  from public.gym_memberships t where t.gym_id=p_gym and t.member_id in (select id from ids) order by t.member_id,t.ends_on desc,t.id),
+ base as (
+  select m.*,
+   case when ms.terms is null then 'none'
+    when ms.current_term then case when fr.member_id is not null then 'frozen' else 'active' end
+    when ms.future_term then 'scheduled'
+    when lt.was_cancelled then 'cancelled' else 'lapsed' end status,
+   coalesce(mo.due,0) due,coalesce(mo.overdue,0) overdue,coalesce(cr.credit,0) credit
+  from cand m left join money mo on mo.member_id=m.id left join credit cr on cr.member_id=m.id left join ms on ms.member_id=m.id
+   left join frozen fr on fr.member_id=m.id left join last_term lt on lt.member_id=m.id),
  picked as (
   select * from base b where (status_f is null or b.status=status_f) and (due_f is null or (due_f='any' and b.due>0) or (due_f='overdue' and b.overdue>0)) order by b.number limit lim+1),
  page as (select * from picked order by number limit lim)

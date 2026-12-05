@@ -1169,5 +1169,41 @@
     "by": "session:integrator",
     "at": "2026-12-05T18:25:12.882Z",
     "id": "a-1796495112882-egjoi5"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S8",
+    "ref": "plan/mb-3-durable-outbox",
+    "note": "attempt 1, orchestrator run 5 Dec 2026",
+    "by": "session:S8",
+    "at": "2026-12-05T18:26:46.535Z",
+    "id": "a-1796495206535-5200ec"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-7",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S3",
+    "ref": "plan/sc-7-system-states",
+    "note": "verified attempt 1 (pass)",
+    "by": "session:cli",
+    "at": "2026-12-05T18:31:03.659Z",
+    "id": "a-1796495463659-m3ros3"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-7",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "893bfe0",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-05T18:33:07.644Z",
+    "id": "a-1796495587644-cudd1b"
   }
 ]

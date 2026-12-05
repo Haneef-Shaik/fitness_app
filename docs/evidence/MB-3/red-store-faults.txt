@@ -1,0 +1,346 @@
+FAIL src/data/__tests__/owner-guard.test.ts
+  ● the transport is bound to the account that queued the work › sends nothing at all when another account is signed in
+
+    expect(received).rejects.toMatchObject(expected)
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "code": "ACCOUNT_CHANGED",
+    +   "code": "42501",
+      }
+
+      42 |   it('sends nothing at all when another account is signed in', async () => {
+      43 |     const b = backend(); b.state.user = B; const transport = ownerBoundTransport(A, b.deps);
+    > 44 |     await expect(transport.send(operation(A))).rejects.toMatchObject({ code: 'ACCOUNT_CHANGED' });
+         |                                                        ^
+      45 |     expect(b.deps.send).not.toHaveBeenCalled();
+      46 |   });
+      47 |   it('sends nothing when nobody is signed in', async () => {
+
+      at Object.toMatchObject (../../node_modules/expect/build/index.js:218:22)
+      at Object.toMatchObject (src/data/__tests__/owner-guard.test.ts:44:56)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+  ● the transport is bound to the account that queued the work › sends nothing when nobody is signed in
+
+    expect(received).rejects.toBeInstanceOf(expected)
+
+    Expected constructor: AccountChangedError
+    Received constructor: Error
+
+      47 |   it('sends nothing when nobody is signed in', async () => {
+      48 |     const b = backend(); b.state.user = null; const transport = ownerBoundTransport(A, b.deps);
+    > 49 |     await expect(transport.send(operation(A))).rejects.toBeInstanceOf(AccountChangedError);
+         |                                                        ^
+      50 |     expect(b.deps.send).not.toHaveBeenCalled();
+      51 |   });
+      52 |   it("refuses to send an operation that names another owner, even for the signed-in account", async () => {
+
+      at Object.toBeInstanceOf (../../node_modules/expect/build/index.js:218:22)
+      at Object.toBeInstanceOf (src/data/__tests__/owner-guard.test.ts:49:56)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+  ● the transport is bound to the account that queued the work › refuses to send an operation that names another owner, even for the signed-in account
+
+    expect(received).rejects.toThrow(expected)
+
+    Expected substring: "Account cache mismatch"
+    Received message:   "Active verified account required"
+
+          27 |     send: jest.fn(async (op: Operation) => {
+          28 |       requests.push({ as: state.user, operation: op });
+        > 29 |       if (op.ownerId !== state.user) throw Object.assign(new Error('Active verified account required'), { code: '42501' });
+             |                                                          ^
+          30 |       return { id: op.entityId };
+          31 |     }),
+          32 |   };
+
+      at Object.<anonymous> (src/data/__tests__/owner-guard.test.ts:29:58)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+      at Object.apply (src/data/__tests__/owner-guard.test.ts:31:6)
+      at Object.send (src/data/__tests__/owner-guard.test.ts:54:28)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+      at Object.toThrow (../../node_modules/expect/build/index.js:218:22)
+      at Object.toThrow (src/data/__tests__/owner-guard.test.ts:54:56)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+  ● the transport is bound to the account that queued the work › turns a server refusal into "account changed" when the user switched during the request
+
+    expect(received).rejects.toMatchObject(expected)
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "code": "ACCOUNT_CHANGED",
+    +   "code": "42501",
+      }
+
+      59 |     b.deps.send.mockImplementationOnce(async () => { b.state.user = B; throw Object.assign(new Error('Active verified account required'), { code: '42501' }); });
+      60 |     const transport = ownerBoundTransport(A, b.deps);
+    > 61 |     await expect(transport.send(operation(A))).rejects.toMatchObject({ code: 'ACCOUNT_CHANGED' });
+         |                                                        ^
+      62 |   });
+      63 |   it('passes a real refusal through when the owner is still signed in', async () => {
+      64 |     const b = backend();
+
+      at Object.toMatchObject (../../node_modules/expect/build/index.js:218:22)
+      at Object.toMatchObject (src/data/__tests__/owner-guard.test.ts:61:56)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+  ● the transport is bound to the account that queued the work › does not load another account’s data into this account, before or after the read
+
+    expect(received).rejects.toMatchObject()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"body": [], "exercises": [], "foods": [], "goals": [], "meals": [], "occurrences": [], "programmes": [], "sessions": [], "targets": []}
+
+      69 |   it('does not load another account’s data into this account, before or after the read', async () => {
+      70 |     const b = backend(); b.state.user = B; const transport = ownerBoundTransport(A, b.deps);
+    > 71 |     await expect(transport.load()).rejects.toMatchObject({ code: 'ACCOUNT_CHANGED' });
+         |           ^
+      72 |     expect(b.deps.load).not.toHaveBeenCalled();
+      73 |     b.state.user = A;
+      74 |     b.deps.load.mockImplementationOnce(async () => { b.state.user = B; return emptyMemberData(); });
+
+      at expect (../../node_modules/expect/build/index.js:113:15)
+      at Object.expect (src/data/__tests__/owner-guard.test.ts:71:11)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+  ● a queue never crosses accounts › A logs offline, A signs out and B signs in: B sync sends only B work, A keeps its queue, A sync later sends it as A
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: {"attempts": 1, "baseRevision": 0, "createdAt": "2026-12-05T18:39:25.976Z", "dependencies": [], "entityId": "00000000-0000-4000-8000-000000000500", "error": "Network request failed", "id": "00000000-0000-4000-8000-000000000501", "kind": "session.create", "ownerId": "00000000-0000-4000-8000-00000000000a", "payload": {"session": {"dayId": null, "deletedAt": null, "endedAt": null, "id": "00000000-0000-4000-8000-000000000500", "instances": [], "localDate": "2026-12-06", "name": "Chest day", "notes": "", "occurrenceId": null, "ownerId": "00000000-0000-4000-8000-00000000000a", "pauses": [], "programmeId": null, "restDeadline": null, "revision": 1, "sets": [], "startedAt": "2026-12-05T18:39:25.967Z", "status": "in_progress", "syncState": "pending", "timezone": "Asia/Kolkata"}}, "status": "pending"}
+
+      101 |     b.deps.load.mockImplementation(async () => emptyMemberData());
+      102 |     await a1.sync();
+    > 103 |     expect(b.deps.send).not.toHaveBeenCalled();
+          |                             ^
+      104 |     expect(b.requests).toEqual([]);
+      105 |     expect(a1.getSnapshot().operations.map((o) => [o.status, o.attempts])).toEqual([['pending', 0], ['pending', 0], ['pending', 0]]);
+      106 |     expect(diskA.saved?.operations.map((o) => o.status)).toEqual(['pending', 'pending', 'pending']);
+
+      at Object.toHaveBeenCalled (src/data/__tests__/owner-guard.test.ts:103:29)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● a queue never crosses accounts › closing the store stops it sending: nothing goes out after close() resolves
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 2
+    Received array:  [{"as": "00000000-0000-4000-8000-00000000000a", "operation": {"attempts": 0, "baseRevision": 0, "createdAt": "2026-12-05T18:39:25.983Z", "dependencies": [], "entityId": "00000000-0000-4000-8000-000000000500", "error": null, "id": "00000000-0000-4000-8000-000000000501", "kind": "session.create", "ownerId": "00000000-0000-4000-8000-00000000000a", "payload": {"session": {"dayId": null, "deletedAt": null, "endedAt": null, "id": "00000000-0000-4000-8000-000000000500", "instances": [], "localDate": "2026-12-06", "name": "One", "notes": "", "occurrenceId": null, "ownerId": "00000000-0000-4000-8000-00000000000a", "pauses": [], "programmeId": null, "restDeadline": null, "revision": 1, "sets": [], "startedAt": "2026-12-05T18:39:25.983Z", "status": "in_progress", "syncState": "pending", "timezone": "Asia/Kolkata"}}, "status": "pending"}}, {"as": "00000000-0000-4000-8000-00000000000a", "operation": {"attempts": 0, "baseRevision": 1, "createdAt": "2026-12-05T18:39:25.983Z", "dependencies": ["00000000-0000-4000-8000-000000000501"], "entityId": "00000000-0000-4000-8000-000000000500", "error": null, "id": "00000000-0000-4000-8000-000000000502", "kind": "session.finish", "ownerId": "00000000-0000-4000-8000-00000000000a", "payload": {"endedAt": "2026-12-05T18:39:25.983Z", "notes": "", "status": "discarded"}, "status": "pending"}}]
+
+      134 |     release();
+      135 |     await Promise.all([syncing, closing]);
+    > 136 |     expect(b.requests).toHaveLength(1);
+          |                        ^
+      137 |     await store.sync();
+      138 |     expect(b.requests).toHaveLength(1);
+      139 |   });
+
+      at Object.toHaveLength (src/data/__tests__/owner-guard.test.ts:136:24)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+FAIL src/data/__tests__/outbox-faults.test.ts
+  ● a double tap makes one set › two taps in the same instant, each with its own mutation id, make one set and one operation
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 2
+    Received array:  [{"deletedAt": null, "distanceMetres": null, "durationSeconds": null, "id": "00000000-0000-4000-8000-000000000106", "instanceId": "00000000-0000-4000-8000-000000000102", "loadKg": 80, "mutationId": "00000000-0000-4000-8000-000000000104", "notes": "", "performedAt": "2026-12-05T18:39:26.081Z", "reps": 8, "revision": 1, "rir": null, "rpe": null, "type": "working"}, {"deletedAt": null, "distanceMetres": null, "durationSeconds": null, "id": "00000000-0000-4000-8000-000000000107", "instanceId": "00000000-0000-4000-8000-000000000102", "loadKg": 80, "mutationId": "00000000-0000-4000-8000-000000000105", "notes": "", "performedAt": "2026-12-05T18:39:26.081Z", "reps": 8, "revision": 1, "rir": null, "rpe": null, "type": "working"}]
+
+      15 |       store.logSet(sessionId, setInput(instanceId), 90, w.uuid()),
+      16 |     ]);
+    > 17 |     expect(store.getSnapshot().data.sessions[0]?.sets).toHaveLength(1);
+         |                                                        ^
+      18 |     expect(store.getSnapshot().operations.filter((o) => o.kind === 'set.commit')).toHaveLength(1);
+      19 |   });
+      20 |   it('a second tap that arrives after the first was acknowledged, inside the window, is still the same tap', async () => {
+
+      at Object.toHaveLength (src/data/__tests__/outbox-faults.test.ts:17:56)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● a double tap makes one set › a second tap that arrives after the first was acknowledged, inside the window, is still the same tap
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 2
+    Received array:  [{"deletedAt": null, "distanceMetres": null, "durationSeconds": null, "id": "00000000-0000-4000-8000-000000000105", "instanceId": "00000000-0000-4000-8000-000000000102", "loadKg": 80, "mutationId": "00000000-0000-4000-8000-000000000104", "notes": "", "performedAt": "2026-12-05T18:39:26.088Z", "reps": 8, "revision": 1, "rir": null, "rpe": null, "type": "working"}, {"deletedAt": null, "distanceMetres": null, "durationSeconds": null, "id": "00000000-0000-4000-8000-000000000107", "instanceId": "00000000-0000-4000-8000-000000000102", "loadKg": 80, "mutationId": "00000000-0000-4000-8000-000000000106", "notes": "", "performedAt": "2026-12-05T18:39:26.088Z", "reps": 8, "revision": 1, "rir": null, "rpe": null, "type": "working"}]
+
+      23 |     w.clock.now += 400;
+      24 |     await store.logSet(sessionId, setInput(instanceId), 90, w.uuid());
+    > 25 |     expect(store.getSnapshot().data.sessions[0]?.sets).toHaveLength(1);
+         |                                                        ^
+      26 |   });
+      27 |   it('the same values after the window are a real second set, and other values are never held back', async () => {
+      28 |     const w = world(); const store = w.open(); const { sessionId, instanceId } = await w.started(store);
+
+      at Object.toHaveLength (src/data/__tests__/outbox-faults.test.ts:25:56)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● conflicts go to review and are never dropped › changed input under a used operation id is a conflict that keeps the local set
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "conflict"
+    Received: "rejected"
+
+      125 |     await store.sync();
+      126 |     const op = store.getSnapshot().operations.at(-1);
+    > 127 |     expect(op?.status).toBe('conflict');
+          |                        ^
+      128 |     expect(op?.error).toContain('reused');
+      129 |     expect(store.getSnapshot().data.sessions[0]?.sets).toHaveLength(1);
+      130 |     expect(store.getSnapshot().data.sessions[0]?.syncState).toBe('conflict');
+
+      at Object.toBe (src/data/__tests__/outbox-faults.test.ts:127:24)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● conflicts go to review and are never dropped › keep server removes the conflicted operation and what depends on it, then the server copy wins
+
+    TypeError: store.discardLocal is not a function
+
+      164 |     w.clock.now += 1000;
+      165 |     await store.logSet(sessionId, setInput(instanceId, { reps: 5 }), 90, w.uuid());
+    > 166 |     await store.discardLocal(conflicted.id);
+          |                 ^
+      167 |     expect(store.getSnapshot().operations.filter((o) => o.status !== 'synced')).toHaveLength(0);
+      168 |     expect(store.reviewItems()).toHaveLength(0);
+      169 |     expect(store.getSnapshot().data.sessions[0]?.sets).toHaveLength(0);
+
+      at Object.discardLocal (src/data/__tests__/outbox-faults.test.ts:166:17)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● conflicts go to review and are never dropped › retry puts a reviewed operation back in the queue and it is sent again
+
+    TypeError: store.retryOperation is not a function
+
+      177 |     await store.sync();
+      178 |     const conflicted = store.getSnapshot().operations.at(-1)!;
+    > 179 |     await store.retryOperation(conflicted.id);
+          |                 ^
+      180 |     expect(store.getSnapshot().operations.at(-1)?.status).toBe('synced');
+      181 |   });
+      182 |   it('a permanently invalid operation needs attention and is not retried', async () => {
+
+      at Object.retryOperation (src/data/__tests__/outbox-faults.test.ts:179:17)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● conflicts go to review and are never dropped › a permanently invalid operation needs attention and is not retried
+
+    TypeError: store.reviewItems is not a function
+
+      191 |     expect(w.server.sent.length).toBe(sent);
+      192 |     expect(store.getSnapshot().operations.at(-1)?.status).toBe('rejected');
+    > 193 |     expect(store.reviewItems()).toHaveLength(1);
+          |                  ^
+      194 |   });
+      195 | });
+      196 |
+
+      at Object.reviewItems (src/data/__tests__/outbox-faults.test.ts:193:18)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● sync pauses and backs off instead of dropping work › an expired session pauses sync, keeps every operation pending and does not count an attempt
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: undefined
+
+      200 |     w.server.failNext.push({ code: 'PGRST301', message: 'JWT expired', status: 401 });
+      201 |     await store.sync();
+    > 202 |     expect(store.getSnapshot().authPaused).toBe(true);
+          |                                            ^
+      203 |     expect(store.getSnapshot().operations.every((o) => o.status === 'pending' && o.attempts === 0)).toBe(true);
+      204 |     expect(w.server.sent).toHaveLength(1);
+      205 |     await store.logSet(sessionId, setInput(instanceId), 90, w.uuid());
+
+      at Object.toBe (src/data/__tests__/outbox-faults.test.ts:202:44)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● sync pauses and backs off instead of dropping work › a transient failure waits 2 s, then longer, before the same operation is sent again
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 2
+    Received array:  [{"attempts": 0, "baseRevision": 0, "createdAt": "2026-12-05T18:39:26.106Z", "dependencies": [], "entityId": "00000000-0000-4000-8000-000000000100", "error": null, "id": "00000000-0000-4000-8000-000000000101", "kind": "session.create", "ownerId": "00000000-0000-4000-8000-000000000001", "payload": {"session": {"dayId": null, "deletedAt": null, "endedAt": null, "id": "00000000-0000-4000-8000-000000000100", "instances": [], "localDate": "2026-12-06", "name": "Scratch", "notes": "", "occurrenceId": null, "ownerId": "00000000-0000-4000-8000-000000000001", "pauses": [], "programmeId": null, "restDeadline": null, "revision": 1, "sets": [], "startedAt": "2026-12-05T18:39:26.106Z", "status": "in_progress", "syncState": "pending", "timezone": "Asia/Kolkata"}}, "status": "pending"}, {"attempts": 1, "baseRevision": 0, "createdAt": "2026-12-05T18:39:26.106Z", "dependencies": [], "entityId": "00000000-0000-4000-8000-000000000100", "error": "Network request failed", "id": "00000000-0000-4000-8000-000000000101", "kind": "session.create", "ownerId": "00000000-0000-4000-8000-000000000001", "payload": {"session": {"dayId": null, "deletedAt": null, "endedAt": null, "id": "00000000-0000-4000-8000-000000000100", "instances": [], "localDate": "2026-12-06", "name": "Scratch", "notes": "", "occurrenceId": null, "ownerId": "00000000-0000-4000-8000-000000000001", "pauses": [], "programmeId": null, "restDeadline": null, "revision": 1, "sets": [], "startedAt": "2026-12-05T18:39:26.106Z", "status": "in_progress", "syncState": "pending", "timezone": "Asia/Kolkata"}}, "status": "pending"}]
+
+      216 |     expect(store.getSnapshot().operations[0]?.attempts).toBe(1);
+      217 |     await store.sync();
+    > 218 |     expect(w.server.sent).toHaveLength(1); // still inside the delay
+          |                           ^
+      219 |     w.clock.now += 1000; // the first wait is 2 s with jitter, and random() = 0 gives half of it
+      220 |     await store.sync();
+      221 |     expect(w.server.sent).toHaveLength(2);
+
+      at Object.toHaveLength (src/data/__tests__/outbox-faults.test.ts:218:27)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● supersets in the store › suggests the next exercise and rests only after the round
+
+    expect(received).toBeNull()
+
+    Received: "2026-12-05T18:40:56.110Z"
+
+      283 |     ] }));
+      284 |     await store.logSet(sessionId, setInput(a), 90, w.uuid());
+    > 285 |     expect(store.getSnapshot().data.sessions[0]?.restDeadline).toBeNull();
+          |                                                                ^
+      286 |     expect(store.nextInstance(sessionId, a)).toBe(b);
+      287 |     w.clock.now += 2000;
+      288 |     await store.logSet(sessionId, setInput(b), 120, w.uuid());
+
+      at Object.toBeNull (src/data/__tests__/outbox-faults.test.ts:285:64)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+Test Suites: 2 failed, 2 total
+Tests:       16 failed, 16 passed, 32 total
+Snapshots:   0 total
+Time:        0.353 s, estimated 1 s
+Ran all test suites matching /src\/data\/__tests__\/outbox-faults.test.ts|src\/data\/__tests__\/owner-guard.test.ts/i.
+undefined
+/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/apps/mobile:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest src/data/__tests__/outbox-faults.test.ts src/data/__tests__/owner-guard.test.ts

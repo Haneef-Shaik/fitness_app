@@ -107,6 +107,12 @@ export const en = {
   kitDialogBody: 'Your 3 logged sets will be removed.',
   kitDiscard: 'Discard',
   kitKeepTraining: 'Keep training',
+  // Shell and navigation (DS-5).
+  joinGym: 'Join gym',
+  joinGymBody: 'Open the invite link your gym sent you, or enter its code, to see your gym card here.',
+  routeUnavailableBody: 'This page isn’t available in your current workspace.',
+  backToWorkspace: 'Back to your workspace',
+  checkingAccess: 'Checking access',
 } as const;
 
 export type CopyKey = keyof typeof en;

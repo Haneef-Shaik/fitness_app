@@ -124,6 +124,7 @@ export function AiProposalCard(props: AiProposalCardProps) {
           flexDirection: 'row',
           alignItems: 'flex-start',
           minHeight: dimensions.touchTarget,
+          minWidth: dimensions.touchTarget,
         }}
       >
         <Icon

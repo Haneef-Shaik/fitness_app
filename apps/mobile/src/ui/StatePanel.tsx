@@ -1,0 +1,85 @@
+import { View } from 'react-native';
+import { useTheme } from '@/theme';
+import { AppButton } from './AppButton';
+import { AppText } from './AppText';
+import { Icon } from './Icon';
+import type { IconName } from './icon-glyphs';
+import { WavyProgress } from './WavyProgress';
+
+export type StateKind = 'loading' | 'empty' | 'filteredEmpty' | 'error' | 'unauthorized';
+
+/** Each state's own icon: a state is never told apart by colour alone. */
+export const stateIcons = {
+  empty: 'info',
+  filteredEmpty: 'search',
+  error: 'error',
+  unauthorized: 'lock',
+} as const satisfies Record<Exclude<StateKind, 'loading'>, IconName>;
+
+export interface StateAction {
+  label: string;
+  onPress: () => void;
+}
+
+export interface StatePanelProps {
+  kind: StateKind;
+  /** The heading, from `t()`; for loading it also names the progress bar. */
+  title: string;
+  body?: string;
+  /** The way forward ("Try again", "Clear filters"), as a text button. */
+  action?: StateAction;
+  secondaryAction?: StateAction;
+  /** An error's support reference as a whole line, from `tf()`, with no stack trace or secret (PRD §19.3). */
+  supportReference?: string;
+  testID?: string;
+}
+
+/**
+ * The building block of PRD §19.3's shared states: initial loading, empty, filtered-empty, recoverable
+ * error and unauthorized. Each says what happened in words and with its own icon, then offers the
+ * action the member can take. An error is announced; a support reference can be selected and quoted.
+ * Screens keep their valid cached content during a refresh failure and show a `Banner` instead.
+ */
+export function StatePanel({ kind, title, body, action, secondaryAction, supportReference, testID }: StatePanelProps) {
+  const { theme } = useTheme();
+  const { spacing, dimensions } = theme;
+  return (
+    <View
+      testID={testID}
+      style={{ alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg }}
+    >
+      {kind === 'loading' ? (
+        <WavyProgress variant="linear" value={null} label={title} />
+      ) : (
+        <Icon
+          name={stateIcons[kind]}
+          role={kind === 'error' ? 'error' : 'onSurfaceVariant'}
+          size={dimensions.iconLarge}
+        />
+      )}
+      <AppText variant="titleLarge" accessibilityRole="header" style={{ textAlign: 'center' }}>
+        {title}
+      </AppText>
+      {!!body && (
+        <AppText
+          tone="muted"
+          accessibilityRole={kind === 'error' ? 'alert' : undefined}
+          style={{ textAlign: 'center' }}
+        >
+          {body}
+        </AppText>
+      )}
+      {(action || secondaryAction) && (
+        <View style={{ alignSelf: 'stretch', gap: spacing.sm }}>
+          {action && <AppButton label={action.label} onPress={action.onPress} />}
+          {secondaryAction && <AppButton label={secondaryAction.label} variant="outline" onPress={secondaryAction.onPress} />}
+        </View>
+      )}
+      {!!supportReference && (
+        <AppText variant="caption" tone="muted" selectable style={{ textAlign: 'center' }}>
+          {supportReference}
+        </AppText>
+      )}
+    </View>
+  );
+}

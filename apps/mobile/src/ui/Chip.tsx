@@ -41,7 +41,7 @@ export function Chip({ label, tone = 'tonal', icon, onPress, selected, disabled 
   const press = usePressScale();
   const on = selected === true;
   const unavailable = disabled;
-  const { fill, ink } = unavailable
+  const { fill, ink }: { fill: ColorRole; ink: ColorRole } = unavailable
     ? { fill: 'surfaceHigh', ink: 'onSurfaceVariant' }
     : on
       ? chipColors.accent

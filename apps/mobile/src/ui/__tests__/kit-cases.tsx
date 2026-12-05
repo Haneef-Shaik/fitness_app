@@ -124,4 +124,179 @@ export const kitCases: readonly KitCase[] = [
     render: () => <kit.ProgressRing value={96} target={140} label="Protein" unit="g" />,
     announces: [{ role: 'progressbar', label: /Protein/ }],
   },
+  {
+    name: 'WavyProgress linear',
+    component: 'WavyProgress',
+    render: () => <kit.WavyProgress variant="linear" value={0.4} label="Upload" />,
+    announces: [{ role: 'progressbar', label: 'Upload' }],
+  },
+  {
+    name: 'WavyProgress circular with a figure',
+    component: 'WavyProgress',
+    render: () => (
+      <kit.WavyProgress variant="circular" value={0.6} label="Rest" valueText="36 seconds left">
+        <kit.AppText variant="numberMedium">0:36</kit.AppText>
+      </kit.WavyProgress>
+    ),
+    announces: [{ role: 'progressbar', label: 'Rest' }],
+  },
+  {
+    name: 'ButtonGroup actions',
+    component: 'ButtonGroup',
+    render: () => (
+      <kit.ButtonGroup
+        label="Rest timer"
+        items={[
+          { key: 'less', label: '−15 s', onPress: noop },
+          { key: 'more', label: '+15 s', onPress: noop },
+          { key: 'skip', label: 'Skip', icon: 'skip_next', onPress: noop },
+        ]}
+      />
+    ),
+    announces: [
+      { role: 'button', label: '−15 s', pressable: true },
+      { role: 'button', label: '+15 s', pressable: true },
+      { role: 'button', label: 'Skip', pressable: true },
+    ],
+  },
+  {
+    name: 'ButtonGroup single choice',
+    component: 'ButtonGroup',
+    render: () => (
+      <kit.ButtonGroup
+        label="Units"
+        selection="single"
+        items={[
+          { key: 'kg', label: 'kg', selected: true, onPress: noop },
+          { key: 'lb', label: 'lb', selected: false, onPress: noop },
+        ]}
+      />
+    ),
+    announces: [
+      { role: 'radio', label: 'kg', pressable: true },
+      { role: 'radio', label: 'lb', pressable: true },
+    ],
+  },
+  {
+    name: 'AiProposalCard with actions',
+    component: 'AiProposalCard',
+    render: () => (
+      <kit.AiProposalCard
+        label="Coach suggests"
+        title="Log 80 kg × 8"
+        actions={[{ label: 'Log 80 × 8', onPress: noop }]}
+      />
+    ),
+    announces: [
+      { role: 'text', label: 'Coach suggests' },
+      { role: 'button', label: 'Log 80 × 8', pressable: true },
+    ],
+  },
+  {
+    name: 'AiProposalCard as a tickable item',
+    component: 'AiProposalCard',
+    render: () => (
+      <kit.AiProposalCard
+        label="Coach suggests"
+        title="Rice, 1 cup"
+        confidence="Unsure"
+        selection={{ checked: false, onChange: noop }}
+      />
+    ),
+    announces: [{ role: 'checkbox', label: /Rice, 1 cup/, pressable: true }],
+  },
+  {
+    name: 'Chip display',
+    component: 'Chip',
+    render: () => <kit.Chip label="PR pace" icon="bolt" />,
+    announces: [{ role: 'text', label: 'PR pace' }],
+  },
+  {
+    name: 'Chip selectable',
+    component: 'Chip',
+    render: () => <kit.Chip label="Chest" selected onPress={noop} />,
+    announces: [{ role: 'checkbox', label: 'Chest', pressable: true }],
+  },
+  {
+    name: 'ListRow pressable',
+    component: 'ListRow',
+    render: () => <kit.ListRow title="Bench press" supporting="3 sets" trailingText="80 kg" onPress={noop} />,
+    announces: [{ role: 'button', label: 'Bench press, 3 sets, 80 kg', pressable: true }],
+  },
+  {
+    name: 'Banner with action and dismiss',
+    component: 'Banner',
+    render: () => (
+      <kit.Banner
+        kind="error"
+        message="Couldn’t save"
+        actionLabel="Try again"
+        onAction={noop}
+        dismissLabel="Dismiss"
+        onDismiss={noop}
+      />
+    ),
+    announces: [
+      { role: 'alert', label: 'Couldn’t save' },
+      { role: 'button', label: 'Try again', pressable: true },
+      { role: 'button', label: 'Dismiss', pressable: true },
+    ],
+  },
+  {
+    name: 'Sheet',
+    component: 'Sheet',
+    render: () => (
+      <kit.Sheet visible title="Add to Today" closeLabel="Close" onDismiss={noop}>
+        <kit.AppText>Choose</kit.AppText>
+      </kit.Sheet>
+    ),
+    announces: [
+      { role: 'header', label: 'Add to Today' },
+      { role: 'button', label: 'Close', pressable: true },
+    ],
+  },
+  {
+    name: 'Dialog',
+    component: 'Dialog',
+    render: () => (
+      <kit.Dialog
+        visible
+        title="Discard this workout?"
+        message="Your sets will be removed."
+        confirmLabel="Discard"
+        cancelLabel="Keep training"
+        onConfirm={noop}
+        onCancel={noop}
+      />
+    ),
+    announces: [
+      { role: 'header', label: 'Discard this workout?' },
+      { role: 'alert', label: 'Your sets will be removed.' },
+      { role: 'button', label: 'Discard', pressable: true },
+      { role: 'button', label: 'Keep training', pressable: true },
+    ],
+  },
+  {
+    name: 'StatePanel error',
+    component: 'StatePanel',
+    render: () => (
+      <kit.StatePanel
+        kind="error"
+        title="Couldn’t load"
+        body="Check your connection."
+        action={{ label: 'Try again', onPress: noop }}
+      />
+    ),
+    announces: [
+      { role: 'header', label: 'Couldn’t load' },
+      { role: 'alert', label: 'Check your connection.' },
+      { role: 'button', label: 'Try again', pressable: true },
+    ],
+  },
+  {
+    name: 'StatePanel loading',
+    component: 'StatePanel',
+    render: () => <kit.StatePanel kind="loading" title="Loading your history" />,
+    announces: [{ role: 'progressbar', label: 'Loading your history' }],
+  },
 ];

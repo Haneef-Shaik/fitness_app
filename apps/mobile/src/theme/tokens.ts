@@ -52,9 +52,6 @@ export const dimensions = {
   waveLength: 24,
   /** The wavy circular indicator's diameter (the rest timer). */
   wavyRing: 224,
-  /** The coach proposal's dashed outline: dash and gap lengths. */
-  dash: 6,
-  dashGap: 4,
 } as const;
 
 /** One full wave travel, in ms, while a wavy indicator runs. Reduce Motion stops it. */

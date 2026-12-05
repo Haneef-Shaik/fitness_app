@@ -5,7 +5,7 @@
  */
 
 /** Distance between sampled points along the stroke, in dp; fine enough that the polyline reads as a curve. */
-const STEP = 2;
+const STEP = 3;
 
 export interface WavyLine {
   readonly length: number;

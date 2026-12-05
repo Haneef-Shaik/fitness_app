@@ -4,6 +4,7 @@ import { AppButton } from './AppButton';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
 import type { IconName } from './icon-glyphs';
+import { useAnnouncement } from './useAnnouncement';
 import { WavyProgress } from './WavyProgress';
 
 export type StateKind = 'loading' | 'empty' | 'filteredEmpty' | 'error' | 'unauthorized';
@@ -51,6 +52,7 @@ export function StatePanel({
 }: StatePanelProps) {
   const { theme } = useTheme();
   const { spacing, dimensions } = theme;
+  useAnnouncement(kind === 'error' ? [title, body].filter(Boolean).join('. ') : null);
   return (
     <View
       testID={testID}

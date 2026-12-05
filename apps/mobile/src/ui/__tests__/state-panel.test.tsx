@@ -51,6 +51,11 @@ describe('StatePanel kinds', () => {
     expect(iconNames()).toEqual([]);
   });
 
+  it('travels the wave while motion is allowed', async () => {
+    await renderKit(<StatePanel kind="loading" title="Loading" />);
+    expect(scheduled).toEqual([expect.objectContaining({ repeat: -1 })]);
+  });
+
   it('stops the wave with Reduce Motion', async () => {
     await renderKit(<StatePanel kind="loading" title="Loading" />, { reduced: true });
     expect(scheduled).toEqual([]);

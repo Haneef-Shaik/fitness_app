@@ -28,7 +28,7 @@ export interface ButtonGroupProps {
 /**
  * The connected button group (the rest timer's ±15 s and Skip, the unit switch): round at the outer
  * ends and square-ish where segments meet. Every segment is a logger secondary target, 56 dp tall
- * (PRD §23.1). A chosen segment shows a check, not only a fill. It wraps at large text, never clips.
+ * (PRD §23.1). A chosen segment shows a check, not only a fill. At large text each segment's label wraps inside it, never clips.
  */
 export function ButtonGroup({ label, items, selection = 'actions' }: ButtonGroupProps) {
   const { theme } = useTheme();

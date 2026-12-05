@@ -100,7 +100,7 @@ describe('ButtonGroup as actions (the rest timer: ±15 s, Skip)', () => {
     expect(style.borderTopRightRadius).toBe(9999);
   });
 
-  it('wraps its segments rather than clip them when the text is at 200%', async () => {
+  it('lets its segments wrap rather than clip them when the text is at 200%', async () => {
     await renderKit(rest(), { fontScale: 2 });
     const group = screen.getByLabelText('Rest timer');
     expect(flat(group.props.style).flexWrap).toBe('wrap');
@@ -146,5 +146,14 @@ describe('ButtonGroup as a single choice', () => {
     await renderKit(choose(select));
     fireEvent.press(screen.getByRole('radio', { name: 'lb' }));
     expect(select).toHaveBeenCalledWith('lb');
+  });
+});
+
+describe('ButtonGroup press motion', () => {
+  it('dips on press-in when motion is allowed, which Reduce Motion then withholds', async () => {
+    const { scheduled } = jest.requireActual('@/motion/__tests__/reanimated-fake');
+    await renderKit(rest());
+    fireEvent(screen.getByRole('button', { name: 'Skip' }), 'pressIn');
+    expect(scheduled.length).toBeGreaterThan(0);
   });
 });

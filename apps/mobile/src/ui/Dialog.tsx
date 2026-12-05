@@ -18,7 +18,7 @@ export interface DialogProps {
 }
 
 /**
- * A confirmation dialog on the hero corner: a heading, the message (announced when it opens) and two
+ * A confirmation dialog on the hero corner: a heading, the message (an alert role, so Android and VoiceOver treat it as the dialog's point) and two
  * stacked 56 dp text buttons. Stacked so neither is squeezed at 200% text. A tap outside does not
  * answer it; the back gesture is a cancel. It fades in, and with Reduce Motion appears at once.
  */

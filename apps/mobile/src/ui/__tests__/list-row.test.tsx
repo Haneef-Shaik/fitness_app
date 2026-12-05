@@ -84,3 +84,12 @@ describe('ListRow as a control', () => {
     expect(scheduled).toEqual([]);
   });
 });
+
+describe('ListRow press motion', () => {
+  it('dips on press-in when motion is allowed, which Reduce Motion then withholds', async () => {
+    const { scheduled } = jest.requireActual('@/motion/__tests__/reanimated-fake');
+    await renderKit(<ListRow title="Bench press" onPress={jest.fn()} />);
+    fireEvent(screen.getByRole('button', { name: 'Bench press' }), 'pressIn');
+    expect(scheduled.length).toBeGreaterThan(0);
+  });
+});

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing,
@@ -78,16 +78,25 @@ export function WavyProgress({
 
   const length = progress === null ? window : window * progress;
   const lineHeight = 2 * inset;
-  const line = { length, amplitude, wavelength, baseline: inset };
-  const ring = {
-    cx: side / 2,
-    cy: side / 2,
-    radius: side / 2 - inset,
-    amplitude,
-    wavelength,
-    start: 0,
-    sweep: 2 * Math.PI * (progress ?? 1),
-  };
+  // Memoised on numbers, so the animated-props mapper is rebuilt only when the geometry changes, not on
+  // every render (the rest timer re-renders every second).
+  const sweep = 2 * Math.PI * (progress ?? 1);
+  const line = useMemo(
+    () => ({ length, amplitude, wavelength, baseline: inset }),
+    [length, amplitude, wavelength, inset],
+  );
+  const ring = useMemo(
+    () => ({
+      cx: side / 2,
+      cy: side / 2,
+      radius: side / 2 - inset,
+      amplitude,
+      wavelength,
+      start: 0,
+      sweep,
+    }),
+    [side, inset, amplitude, wavelength, sweep],
+  );
 
   const animatedProps = useAnimatedProps(() => ({
     d:

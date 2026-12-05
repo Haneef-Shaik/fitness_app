@@ -310,4 +310,47 @@ export const kitCases: readonly KitCase[] = [
     render: () => <kit.StatePanel kind="loading" title="Loading your history" />,
     announces: [{ role: 'progressbar', label: 'Loading your history' }],
   },
+  {
+    name: 'AiProposalCard accepted, with detail and confidence',
+    component: 'AiProposalCard',
+    render: () => (
+      <kit.AiProposalCard
+        label="Coach suggests"
+        title="Log 80 kg × 8"
+        detail="Last time: 77.5 kg × 8, a long line that has to wrap at large text"
+        confidence="Likely"
+        state="accepted"
+        stateText="Added to your log, and counted in this week’s volume"
+      />
+    ),
+    announces: [
+      { role: 'text', label: 'Coach suggests' },
+      { role: 'text', label: /Added to your log/ },
+    ],
+  },
+  {
+    name: 'AiProposalCard dismissed',
+    component: 'AiProposalCard',
+    render: () => (
+      <kit.AiProposalCard
+        label="Coach suggests"
+        title="Log 80 kg × 8"
+        state="dismissed"
+        stateText="Not used"
+      />
+    ),
+    announces: [{ role: 'text', label: 'Not used' }],
+  },
+  {
+    name: 'Banner success with a title',
+    component: 'Banner',
+    render: () => (
+      <kit.Banner
+        kind="success"
+        title="Set 3 logged, with a long title that has to wrap at large text"
+        message="Estimated max 96 kg"
+      />
+    ),
+    announces: [{ role: 'text', label: 'Estimated max 96 kg' }],
+  },
 ];

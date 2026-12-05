@@ -63,7 +63,6 @@ export const en = {
   kitCoachDismissed: 'Not used',
   kitFoodTitle: 'Rice, 1 cup',
   kitUnsure: 'Unsure',
-  kitLikely: 'Likely',
   kitChips: 'Chips and badges',
   kitChipPr: 'PR pace',
   kitChipFreeze: 'Freeze left',

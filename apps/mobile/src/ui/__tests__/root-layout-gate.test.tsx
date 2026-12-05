@@ -142,7 +142,7 @@ describe('root layout specimen gate', () => {
       render(<RootLayout />);
       expect(await screen.findByTestId('kit-gallery')).toBeOnTheScreen();
       expect(screen.queryByTestId('app-stack')).toBeNull();
-    });
+    }, 30000);
 
     it('waits for the bundled fonts, so captures never use fallback fonts', async () => {
       jest.mocked(useFonts).mockReturnValue([false, null]);

@@ -3,6 +3,7 @@ import { Rise } from '@/motion';
 import { useTheme } from '@/theme';
 import type { ColorRole } from '@/theme/roles';
 import { AppText } from './AppText';
+import { useAnnouncement } from './useAnnouncement';
 import { Icon } from './Icon';
 import type { IconName } from './icon-glyphs';
 
@@ -50,6 +51,7 @@ export function Banner({
   const { colors, radius, spacing, dimensions } = theme;
   const style = bannerStyles[kind];
   const urgent = kind === 'error' || kind === 'warning';
+  useAnnouncement(urgent ? [title, message].filter(Boolean).join('. ') : null);
   return (
     <Rise>
       <View

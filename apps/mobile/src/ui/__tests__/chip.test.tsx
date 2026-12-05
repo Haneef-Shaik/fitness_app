@@ -92,3 +92,12 @@ describe('Chip as a control', () => {
     expect(scheduled).toEqual([]);
   });
 });
+
+describe('Chip press motion', () => {
+  it('dips on press-in when motion is allowed, which Reduce Motion then withholds', async () => {
+    const { scheduled } = jest.requireActual('@/motion/__tests__/reanimated-fake');
+    await renderKit(<Chip label="Chest" onPress={jest.fn()} />);
+    fireEvent(screen.getByRole('button', { name: 'Chest' }), 'pressIn');
+    expect(scheduled.length).toBeGreaterThan(0);
+  });
+});

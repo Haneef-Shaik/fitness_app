@@ -65,7 +65,6 @@ export const hi = {
   kitCoachDismissed: 'इस्तेमाल नहीं किया',
   kitFoodTitle: 'चावल, 1 कप',
   kitUnsure: 'पक्का नहीं',
-  kitLikely: 'संभवतः',
   kitChips: 'चिप और बैज',
   kitChipPr: 'PR की रफ़्तार',
   kitChipFreeze: 'फ़्रीज़ बाकी',

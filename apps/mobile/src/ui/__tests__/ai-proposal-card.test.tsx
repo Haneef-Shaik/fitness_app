@@ -190,6 +190,22 @@ describe('AiProposalCard as a tickable item (a detected food, "Unsure" starts un
     },
   );
 
+  it.each(schemes)(
+    'draws its ticked box at 3:1 or better against the card too (%s)',
+    async (scheme) => {
+      await renderKit(<AiProposalCard {...base} selection={{ checked: true, onChange: noop }} />, {
+        scheme,
+      });
+      const { colors } = themeFor(scheme);
+      const glyph = screen.UNSAFE_root.findAll(
+        (node) => isText(node) && node.props.children === '\ue9de',
+      )[0];
+      expect(glyph).toBeDefined();
+      const ink = String(flat(glyph?.props.style).color);
+      expect(contrastRatio(ink, colors.coachContainer)).toBeGreaterThanOrEqual(3);
+    },
+  );
+
   it('is at least 48 dp tall to touch', async () => {
     await renderKit(<AiProposalCard {...base} selection={{ checked: false, onChange: noop }} />);
     const box = screen.getByRole('checkbox');

@@ -1,0 +1,42 @@
+not ok - invite and claim: the invitee sees the invitation by verified email, claims it, and gets that role
+  staff.invite failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_admin_command_v1(p_command) in the schema cache"} Could not find the function public.gym_admin_command_v1(p_command) in the schema cache
+not ok - invite and claim: another account, an unknown ID and a foreign email all get the same 404
+  Expected values to be strictly equal:
+not ok - invite and claim: an expired or revoked invitation cannot be claimed, and an expired one can be replaced
+  invite failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_admin_command_v1(p_command) in the schema cache"} Could not find the function public.gym_admin_command_v1(p_command) in the schema cache
+not ok - invite and claim: a second pending invitation or one for current staff conflicts with 409
+  invite failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_admin_command_v1(p_command) in the schema cache"} Could not find the function public.gym_admin_command_v1(p_command) in the schema cache
+not ok - invite and claim: a malformed email or a missing invitation ID is refused with 422
+  Expected values to be strictly equal:
+not ok - AC21 role part: a manager cannot change their own role, and neither can front desk or a linked member
+  staff list failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_staff_list_v1(p_gym) in the schema cache"} Could not find the function public.gym_staff_list_v1(p_gym) in the schema cache
+not ok - AC21 role part: a demotion takes effect on the next request with the same token, and so does a promotion
+  a manager passes the finance-correction gate
+not ok - AC21 role part: a revocation takes effect on the next request, in every read and command
+  Expected values to be strictly equal:
+not ok - AC21 role part: a revoked staff member's queued payment is refused, writes no payment and issues no receipt, and cannot replay its earlier outcome
+  re-invite failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_admin_command_v1(p_command) in the schema cache"} Could not find the function public.gym_admin_command_v1(p_command) in the schema cache
+not ok - revoked staff can be invited again and reclaim their place with a higher revision
+  staff list failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_staff_list_v1(p_gym) in the schema cache"} Could not find the function public.gym_staff_list_v1(p_gym) in the schema cache
+not ok - a gym keeps its owner: the last owner cannot be demoted, revoked or removed by the API or by a direct write
+  staff list failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_staff_list_v1(p_gym) in the schema cache"} Could not find the function public.gym_staff_list_v1(p_gym) in the schema cache
+not ok - ownership transfer: refused without a recent sign-in, to a non-staff target, to oneself, and by anyone but the owner
+  HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_admin_command_v1(p_command) in the schema cache"}
+not ok - ownership transfer: a fresh sign-in moves ownership atomically, and the old owner loses owner powers at once
+  transfer failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_admin_command_v1(p_command) in the schema cache"} Could not find the function public.gym_admin_command_v1(p_command) in the schema cache
+not ok - a revoked session reads none of the member's own gym rows, even before its access token expires
+  Expected values to be strictly deep-equal:
+not ok - a revoked session reads not even a staff member's own role row
+  control: the live session reads its own role
+not ok - staff list: the owner sees names, roles, statuses and open invitations, and nothing else
+  invite failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_admin_command_v1(p_command) in the schema cache"} Could not find the function public.gym_admin_command_v1(p_command) in the schema cache
+not ok - gym settings: only the owner updates them, with a base revision, a valid timezone and valid opening days
+  gym.update failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_admin_command_v1(p_command) in the schema cache"} Could not find the function public.gym_admin_command_v1(p_command) in the schema cache
+not ok - audit: role, invitation and settings changes are recorded with the actor and no email address, readable by the owner only
+  no audit row for staff.invite
+not ok - audit: rows are append-only, and leave only once the gym has been closed for a year
+  no update, even by the service role
+not ok - workspaces: each person sees only the gyms they hold a live role or link in, with the role, and a closed gym is gone
+  workspaces failed: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.gym_workspaces_v1 without parameters in the schema cache"} Could not find the function public.gym_workspaces_v1 without parameters in the schema cache
+
+20 of 20 gym roles checks failed: invite and claim: the invitee sees the invitation by verified email, claims it, and gets that role; invite and claim: another account, an unknown ID and a foreign email all get the same 404; invite and claim: an expired or revoked invitation cannot be claimed, and an expired one can be replaced; invite and claim: a second pending invitation or one for current staff conflicts with 409; invite and claim: a malformed email or a missing invitation ID is refused with 422; AC21 role part: a manager cannot change their own role, and neither can front desk or a linked member; AC21 role part: a demotion takes effect on the next request with the same token, and so does a promotion; AC21 role part: a revocation takes effect on the next request, in every read and command; AC21 role part: a revoked staff member's queued payment is refused, writes no payment and issues no receipt, and cannot replay its earlier outcome; revoked staff can be invited again and reclaim their place with a higher revision; a gym keeps its owner: the last owner cannot be demoted, revoked or removed by the API or by a direct write; ownership transfer: refused without a recent sign-in, to a non-staff target, to oneself, and by anyone but the owner; ownership transfer: a fresh sign-in moves ownership atomically, and the old owner loses owner powers at once; a revoked session reads none of the member's own gym rows, even before its access token expires; a revoked session reads not even a staff member's own role row; staff list: the owner sees names, roles, statuses and open invitations, and nothing else; gym settings: only the owner updates them, with a base revision, a valid timezone and valid opening days; audit: role, invitation and settings changes are recorded with the actor and no email address, readable by the owner only; audit: rows are append-only, and leave only once the gym has been closed for a year; workspaces: each person sees only the gyms they hold a live role or link in, with the role, and a closed gym is gone

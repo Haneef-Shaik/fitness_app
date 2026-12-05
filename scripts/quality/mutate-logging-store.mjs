@@ -11,9 +11,18 @@ const store = `${data}member-store.ts`;
 const guard = `${data}owner-guard.ts`;
 const gym = `${data}gym-outbox.ts`;
 const profileResolution = `${data}profile-resolution.ts`;
-const tests = ['outbox-faults', 'owner-guard', 'gym-outbox', 'profile-resolution'].map(
-  (n) => `src/data/__tests__/${n}.test.ts`,
-);
+const session = `${data}member-session.ts`;
+const rows = `${data}cache-rows.ts`;
+const native = `${data}cache.native.ts`;
+const tests = [
+  'outbox-faults',
+  'outbox-hardening',
+  'owner-guard',
+  'gym-outbox',
+  'profile-resolution',
+  'member-session',
+  'cache-native',
+].map((n) => `src/data/__tests__/${n}.test.ts`);
 
 export const mutants = [
   [
@@ -143,6 +152,105 @@ export const mutants = [
     'a backend failure with a saved profile is not survived',
     'return saved;',
     'throw error;',
+  ],
+  [
+    store,
+    'a member asking for a sync is held back by the backoff',
+    'if (!options.respectBackoff) retryAt.clear();',
+    '',
+  ],
+  [
+    store,
+    'the timer ignores the backoff and hammers a server that is down',
+    'if (!options.respectBackoff) retryAt.clear();',
+    'retryAt.clear();',
+  ],
+  [
+    store,
+    'discarding leaves the workout at its inflated revision',
+    '...gone.filter((o) => o.entityId === s.id).map((o) => o.baseRevision),',
+    '',
+  ],
+  [store, 'a deleted set leaves the double-tap memory', 'lastCommit = null;', ''],
+  [
+    store,
+    'a slow write widens the double-tap window (timed from the tap, not the acknowledgement)',
+    'committedAtMs: clock() };',
+    'committedAtMs: at };',
+  ],
+  [store, 'closing twice closes the cache twice', 'closing ??= (async', 'closing = (async'],
+  [
+    store,
+    'opening waits for the first sync, so a hung network holds the workspace',
+    'if (awaitSync) await first;',
+    'await first;',
+  ],
+  [
+    session,
+    'another account’s profile is written into this cache',
+    "if (profile.id !== userId) throw new Error('Account changed');",
+    '',
+  ],
+  [
+    session,
+    'the workspace store is not bound to its account',
+    'createMemberStore(profile, cache, transport, deps.uuid)',
+    'createMemberStore(profile, cache, { load: deps.load, send: deps.send }, deps.uuid)',
+  ],
+  [
+    session,
+    'an account that changed while opening still gets its workspace',
+    'if (!isActive()) return await closed(cache);',
+    '',
+  ],
+  [
+    profileResolution,
+    'a saved profile waits for the network to give up',
+    'usable ? await within(load(), timeoutMs) : await load()',
+    'await load()',
+  ],
+  [
+    guard,
+    'an operation for another owner is retried forever instead of reviewed',
+    "{ code: '42501' }",
+    '{}',
+  ],
+  [
+    rows,
+    'a commit rewrites every row',
+    'if (!old || old.seq !== row.seq || old.value !== row.value) upserts.push(row);',
+    'upserts.push(row);',
+  ],
+  [
+    rows,
+    'a deleted entity keeps its row',
+    'if (!seen.has(key)) deletes.push',
+    'if (false) deletes.push',
+  ],
+  [rows, 'lists read back in any order', '.sort((a, b) => a.seq - b.seq)', ''],
+  [
+    rows,
+    'an empty member reads back as missing',
+    'const rows: Row[] = [MARKER];',
+    'const rows: Row[] = [];',
+  ],
+  [
+    native,
+    'a failed commit is not rolled back',
+    "await db.execAsync('ROLLBACK').catch(() => undefined);",
+    '',
+  ],
+  [
+    native,
+    'the old single value is kept after it is split into rows',
+    "await db.runAsync('DELETE FROM member_cache');",
+    '',
+  ],
+  [
+    native,
+    'two writes run at the same time',
+    'const run = queue.then(task, task);',
+    'const run = task();',
   ],
 ];
 

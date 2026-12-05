@@ -83,6 +83,26 @@ describe('double tap edges', () => {
     await store.logSet(sessionId, setInput(instanceId), 90, w.uuid());
     expect(store.getSnapshot().data.sessions[0]?.sets).toHaveLength(1);
   });
+  it('the window runs from the acknowledgement, so a slow write does not let the second half of a tap through', async () => {
+    const w = world();
+    const cache = diskCache(w.disk);
+    const store = createMemberStore(profile, cache, w.server, w.uuid, {
+      now: () => w.clock.now,
+      random: () => 0,
+    });
+    const { sessionId, instanceId } = await w.started(store);
+    const write = cache.write as jest.Mock;
+    const fast = write.getMockImplementation() as (...args: unknown[]) => Promise<void>;
+    // The next write takes 800 ms: the member is told it is saved 800 ms after the tap.
+    write.mockImplementationOnce(async (...args: unknown[]) => {
+      w.clock.now += 800;
+      await fast(...args);
+    });
+    await store.logSet(sessionId, setInput(instanceId), 90, w.uuid());
+    w.clock.now += 300; // 1100 ms after the tap, 300 ms after the acknowledgement
+    await store.logSet(sessionId, setInput(instanceId), 90, w.uuid());
+    expect(store.getSnapshot().data.sessions[0]?.sets).toHaveLength(1);
+  });
   it('deleting a set and logging the same values at once is a real set', async () => {
     const w = world();
     const store = w.open();

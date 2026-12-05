@@ -53,6 +53,9 @@ Needs the Android SDK, JDK 17 and the phone with USB debugging on. Replace `<ser
    pnpm exec expo prebuild --platform android --no-install --clean
    git checkout package.json            # prebuild rewrites two scripts there; revert it
    cd android
+   # Own application id, so the benchmark build can never replace, or be uninstalled over, the real app and its unsynced work:
+   sed -i '' "s/applicationId 'com.fitlog.app'/applicationId 'com.fitlog.app.bench'/" app/build.gradle
+   grep applicationId app/build.gradle   # must show com.fitlog.app.bench
    EXPO_PUBLIC_COMMIT_BENCHMARK=1 NODE_ENV=production \
      ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
    ```
@@ -65,7 +68,7 @@ Needs the Android SDK, JDK 17 and the phone with USB debugging on. Replace `<ser
    50 percent charge, no other app running):
 
    ```sh
-   adb -s <serial> uninstall com.fitlog.app
+   adb -s <serial> uninstall com.fitlog.app.bench
    adb -s <serial> install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
    adb -s <serial> shell input keyevent KEYCODE_WAKEUP
    ```
@@ -75,6 +78,7 @@ Needs the Android SDK, JDK 17 and the phone with USB debugging on. Replace `<ser
    ```sh
    node scripts/perf/commit-p95.mjs \
      --serial <serial> \
+     --package com.fitlog.app.bench \
      --apk apps/mobile/android/app/build/outputs/apk/release/app-release.apk \
      --reference-device "<make and model, for example Pixel 7a>" \
      --out docs/evidence/MB-3/commit-p95-reference-device.md
@@ -89,11 +93,11 @@ Needs the Android SDK, JDK 17 and the phone with USB debugging on. Replace `<ser
 5. Open the evidence file. The box is met only if it says **Meets the bar on the reference device** (p95 under 100 ms, at least
    200 commits, 20 sessions). Then tick box 4 in `docs/plan/GOALS.md` through the plan tooling.
 
-6. If p95 is 100 ms or more: do not change the bar or the sample. The cause is the whole-member rewrite on every commit
-   (`cache.native.ts` writes one JSON value). The fix is row-level writes (the session row and the outbox row only), with a
-   migration of the existing value on first open. See "Decision" in `commit-p95-emulator.md`.
+6. If p95 is 100 ms or more: do not change the bar or the sample. The cache already writes only the rows that changed, so the
+   next step is to profile the SQLCipher transaction itself (journal and sync settings, WAL checkpoints). See
+   `commit-p95-decision.md`.
 
-7. Remove the benchmark data: `adb -s <serial> uninstall com.fitlog.app`.
+7. Remove the benchmark data: `adb -s <serial> uninstall com.fitlog.app.bench`. Never uninstall `com.fitlog.app` on a phone that is in use: its unsynced offline work is only on the phone.
 
 ## What the emulator run means
 

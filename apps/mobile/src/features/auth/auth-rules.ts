@@ -61,6 +61,14 @@ export function ageCheck(dateOfBirth: string, timezone: string, now: Date = new 
   return dateOfBirth <= cutoff ? { ok: true } : { ok: false, reason: 'under_18' };
 }
 
+/** Whole years from a date of birth to a local date, or null when either is not a real date or the birthday is ahead. */
+export function ageOn(dateOfBirth: string, localToday: string): number | null {
+  if (!isRealDate(dateOfBirth) || !isRealDate(localToday) || dateOfBirth > localToday) return null;
+  const [by, bm, bd] = dateOfBirth.split('-').map(Number) as [number, number, number];
+  const [ty, tm, td] = localToday.split('-').map(Number) as [number, number, number];
+  return ty - by - (tm < bm || (tm === bm && td < bd) ? 1 : 0);
+}
+
 interface Failure {
   readonly code?: unknown;
   readonly status?: unknown;

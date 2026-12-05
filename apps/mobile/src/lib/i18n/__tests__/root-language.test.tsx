@@ -4,7 +4,7 @@
  *
  * This file runs on a Hindi device: Intl reports hi-IN before anything reads the device language.
  * Only the network, native modules and the router's Stack are faked; the layout, providers, language
- * store, MemberProvider, AuthScreen and OnboardingScreen are the shipping code.
+ * store, MemberProvider, the auth flow, the onboarding gate and the eligibility screen are the shipping code.
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -51,9 +51,37 @@ jest.mock('@/lib/supabase', () => {
   };
   const backend = {
     auth,
+    from: (table: string) => ({
+      select: () => ({
+        order: async () => ({
+          data:
+            table === 'notice_versions'
+              ? [
+                  { notice: 'terms', version: 'terms-test', published_at: '2026-10-17T00:00:00Z' },
+                  { notice: 'privacy', version: 'privacy-test', published_at: '2026-10-17T00:00:00Z' },
+                ]
+              : [],
+          error: null,
+        }),
+        eq: () => ({
+          maybeSingle: async () => ({
+            data: mockApp.profile
+              ? {
+                  setup_step: 'done',
+                  setup_answers: {},
+                  display_name: mockApp.profile.displayName,
+                  date_of_birth: '1990-01-01',
+                }
+              : null,
+            error: null,
+          }),
+        }),
+      }),
+    }),
     rpc: async (name: string, args: Record<string, unknown>) => {
       mockApp.rpcs.push({ name, args });
-      if (name === 'complete_onboarding') {
+      if (name === 'account_status_v1') return { data: mockApp.profile ? 'active' : 'none', error: null };
+      if (name === 'complete_onboarding_v1') {
         mockApp.profile = {
           id: '00000000-0000-4000-8000-000000000001',
           displayName: String(args.p_name),
@@ -99,7 +127,20 @@ jest.mock('expo-crypto', () => ({
 }));
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
-  return { Stack: () => <Text>Member home</Text> };
+  return { Stack: () => <Text>Member home</Text>, useRouter: () => ({ push: jest.fn() }) };
+});
+// The device's encrypted storage (the eligibility draft and the first-run position).
+jest.mock('expo-secure-store', () => {
+  const kept = new Map<string, string>();
+  return {
+    getItemAsync: async (key: string) => kept.get(key) ?? null,
+    setItemAsync: async (key: string, value: string) => {
+      kept.set(key, value);
+    },
+    deleteItemAsync: async (key: string) => {
+      kept.delete(key);
+    },
+  };
 });
 // The shell (DS-5) has its own tests; here it only passes children through.
 jest.mock('@/shell/ShellProvider', () => ({
@@ -167,19 +208,23 @@ afterEach(() => setCurrentLocale(undefined));
 
 describe('the language through the real root layout', () => {
   it('signs a Hindi device up in Hindi and keeps Hindi on the device', async () => {
-    mockApp.session = { user: { id: owner } };
+    mockApp.session = { user: { id: owner, email_confirmed_at: '2026-12-01T00:00:00Z' } };
     await launchApp();
-    expect(await screen.findByText(t('aboutYou', 'hi'))).toBeTruthy();
+    expect(await screen.findByText(t('authEligTitle', 'hi'))).toBeTruthy();
 
-    fireEvent.changeText(screen.getByLabelText(t('displayName', 'hi')), 'Fixture');
-    fireEvent.changeText(screen.getByLabelText(t('dateOfBirth', 'hi')), '1990-01-01');
-    fireEvent(screen.getByLabelText(t('consentLabel', 'hi')), 'valueChange', true);
+    fireEvent.changeText(screen.getByLabelText(t('authName', 'hi')), 'Fixture');
+    fireEvent.changeText(screen.getByLabelText(t('authDob', 'hi')), '1990-01-01');
+    fireEvent(
+      await screen.findByLabelText(/terms-test/),
+      'valueChange',
+      true,
+    );
     await act(async () => {
       fireEvent.press(screen.getByText(t('continue', 'hi')));
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-    const onboarding = mockApp.rpcs.find(({ name }) => name === 'complete_onboarding');
+    const onboarding = mockApp.rpcs.find(({ name }) => name === 'complete_onboarding_v1');
     expect(onboarding?.args.p_locale).toBe('hi');
     expect(await screen.findByText('Member home')).toBeTruthy();
     expect(getCurrentLocale()).toBe('hi');
@@ -190,15 +235,15 @@ describe('the language through the real root layout', () => {
   it('opens signed out in the language saved on the device, over the device language', async () => {
     mockApp.device.set(languageStorageKey, 'en');
     await launchApp();
-    expect(await screen.findByText(t('welcome', 'en'))).toBeTruthy();
-    expect(screen.queryByText(t('welcome', 'hi'))).toBeNull();
+    expect(await screen.findByText(t('authWelcomeHeadline', 'en'))).toBeTruthy();
+    expect(screen.queryByText(t('authWelcomeHeadline', 'hi'))).toBeNull();
     expect(getCurrentLocale()).toBe('en');
     expect(languageWrites()).toEqual([]);
   });
 
   it('opens signed out in the device language when nothing is saved', async () => {
     await launchApp();
-    expect(await screen.findByText(t('welcome', 'hi'))).toBeTruthy();
+    expect(await screen.findByText(t('authWelcomeHeadline', 'hi'))).toBeTruthy();
     expect(languageWrites()).toEqual([]);
   });
 });

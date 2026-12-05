@@ -2,6 +2,7 @@ import {
   PASSWORD_MIN_LENGTH,
   adultCutoff,
   ageCheck,
+  ageOn,
   authFailureKey,
   emailProblem,
   passwordMeter,
@@ -63,6 +64,19 @@ describe('adult check on the member local date (PRD 5.2)', () => {
     expect(ageCheck('1899-12-31', 'Asia/Kolkata', now)).toEqual({ ok: false, reason: 'invalid' });
     expect(ageCheck('2030-01-01', 'Asia/Kolkata', now)).toEqual({ ok: false, reason: 'under_18' });
     expect(ageCheck('', 'Asia/Kolkata', now)).toEqual({ ok: false, reason: 'invalid' });
+  });
+});
+
+describe('age in whole years for the target estimate', () => {
+  it('counts a birthday only once it has arrived', () => {
+    expect(ageOn('2001-08-12', '2026-08-11')).toBe(24);
+    expect(ageOn('2001-08-12', '2026-08-12')).toBe(25);
+    expect(ageOn('2000-02-29', '2026-02-28')).toBe(25);
+  });
+  it('is null for a date that is not real or is ahead of today', () => {
+    expect(ageOn('2027-01-01', '2026-12-06')).toBeNull();
+    expect(ageOn('2001-13-01', '2026-12-06')).toBeNull();
+    expect(ageOn('', '2026-12-06')).toBeNull();
   });
 });
 

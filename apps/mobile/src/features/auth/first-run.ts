@@ -1,0 +1,44 @@
+import type { KeyValueStore } from '@/data/onboarding';
+
+// Where the first run resumes after the personal setup (A-08 targets, A-09 plan, A-10 done). The server's setup_step ends
+// at `done` after the optional body step, so these three offers have no server resume point. Their position lives on the
+// device, per account, beside the eligibility draft: a kill resumes at the same offer, and a reinstall or a second
+// device goes straight to Today, which is acceptable because every offer is optional and reachable later from its tab.
+
+export const FIRST_RUN_STEPS = ['targets', 'plan', 'done', 'finished'] as const;
+export type FirstRunStep = (typeof FIRST_RUN_STEPS)[number];
+
+const key = (userId: string) => {
+  if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new Error('Invalid account');
+  return `fitlog.firstrun.${userId}`;
+};
+
+const activatedKey = (userId: string) => `${key(userId)}.activated`;
+
+export function createFirstRun(store: KeyValueStore) {
+  return {
+    /**
+     * Written once the gate has seen this account activated and set up. A cold start with no network cannot ask the server
+     * again, so this device's own record that the account was admitted lets the app open from its member cache, as it did
+     * before the gate existed. It is never read as an admission when the server answers.
+     */
+    markAdmitted: (userId: string) => store.setItem(activatedKey(userId), '1'),
+    async wasAdmitted(userId: string): Promise<boolean> {
+      return (await store.getItem(activatedKey(userId))) === '1';
+    },
+    /** The offer to show next. An account with no marker is not mid first run: it has finished (or never started). */
+    async current(userId: string): Promise<FirstRunStep> {
+      const text = await store.getItem(key(userId));
+      return FIRST_RUN_STEPS.find((step) => step === text) ?? 'finished';
+    },
+    /** Called when the body step is saved or skipped: the first-run offers begin. */
+    begin: (userId: string) => store.setItem(key(userId), 'targets'),
+    async advance(userId: string, to: Exclude<FirstRunStep, 'targets'>): Promise<void> {
+      await store.setItem(key(userId), to);
+    },
+    /** On sign-out or account switch the marker goes, so one account's progress never decides another's. */
+    async clear(userId: string): Promise<void> {
+      await Promise.all([store.removeItem(key(userId)), store.removeItem(activatedKey(userId))]);
+    },
+  };
+}

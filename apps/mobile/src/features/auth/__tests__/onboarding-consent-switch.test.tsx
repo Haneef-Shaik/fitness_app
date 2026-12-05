@@ -5,7 +5,7 @@ import { ThemeProvider, type ColorScheme } from '@/theme';
 import { contrastRatio } from '@/theme/contrast';
 import { createPreferenceStore } from '@/theme/preference-store';
 import { momentum } from '@/theme/themes/momentum';
-import { OnboardingScreen } from '../OnboardingScreen';
+import { EligibilityScreen } from '../EligibilityScreen';
 
 // Reanimated needs its native worklets runtime, which Jest lacks; DS-3's deterministic fake stands in.
 jest.mock('react-native-reanimated', () =>
@@ -13,6 +13,20 @@ jest.mock('react-native-reanimated', () =>
 );
 jest.mock('@/lib/supabase', () => ({
   requireBackend: () => ({ rpc: jest.fn(async () => ({ error: null })) }),
+  supabase: null,
+}));
+// The notices the switch accepts, and an empty device draft (SC-5 replaced OnboardingScreen with EligibilityScreen).
+jest.mock('../onboarding-api', () => ({
+  loadCurrentNotices: jest.fn(async () => ({ terms: 'terms-test', privacy: 'privacy-test' })),
+  activateMember: jest.fn(),
+}));
+jest.mock('../session-actions', () => ({
+  eligibilityDrafts: {
+    load: jest.fn(async () => ({})),
+    save: jest.fn(async (_id: string, draft: object) => draft),
+    clear: jest.fn(async () => {}),
+  },
+  signOutAndForget: jest.fn(),
 }));
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
@@ -58,9 +72,11 @@ async function renderOnboarding(scheme: ColorScheme) {
   await store.hydrate();
   render(
     <ThemeProvider store={store}>
-      <OnboardingScreen onComplete={() => {}} />
+      <EligibilityScreen userId="11111111-1111-4111-8111-111111111111" onActivated={() => {}} />
     </ThemeProvider>,
   );
+  // Wait for the notices and the draft: the switch is drawn once the versions it accepts are known.
+  await screen.findByLabelText(/terms-test/);
   const consentSwitch = () => screen.UNSAFE_getByType(Switch);
   return {
     backdrop: backdropOf(consentSwitch()),

@@ -281,7 +281,7 @@ describe('decorative roles stay decorative', () => {
 
   it('scans the UI folders, so a use there would be seen', () => {
     const files = uiSourceFiles(srcRoot).map((file) => relative(srcRoot, file));
-    expect(files).toContain(join('features', 'auth', 'OnboardingScreen.tsx'));
+    expect(files).toContain(join('features', 'auth', 'EligibilityScreen.tsx'));
     expect(files).toContain(join('ui', 'AppButton.tsx'));
     expect(files.some((file) => file.startsWith(`theme${sep}`))).toBe(false);
   });

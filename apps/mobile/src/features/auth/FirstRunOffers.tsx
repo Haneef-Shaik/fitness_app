@@ -1,0 +1,267 @@
+import { useEffect, useRef, useState, type PropsWithChildren } from 'react';
+import { View } from 'react-native';
+import { useRouter } from 'expo-router';
+import * as Crypto from 'expo-crypto';
+import { localDateAt, type SetupAnswers } from '@fitlog/domain';
+import { useMember } from '@/data/MemberProvider';
+import { sendOperation } from '@/data/api';
+import { submitFoodOperation } from '@/features/food/food-commands';
+import { formatMeasure, t, tf } from '@/lib/i18n';
+import { useTheme } from '@/theme';
+import { AppButton, AppText, Card, Choice, Field, Screen, ShapeBadge, StatePanel } from '@/ui';
+import { ErrorLine, NoteCard } from './AuthParts';
+import { ageOn, authFailureKey } from './auth-rules';
+import type { FirstRunStep } from './first-run';
+import { loadAccountSnapshot } from './onboarding-api';
+import { firstRun } from './session-actions';
+import {
+  blankTargetValues,
+  targetMethodFor,
+  targetOffer,
+  targetOperationFor,
+  targetValuesFromEstimate,
+  type EquationConstant,
+  type MissingInput,
+  type TargetValues,
+} from './targets-flow';
+
+const MISSING_COPY = {
+  constant: 'authMissingConstant',
+  weight: 'authMissingWeight',
+  height: 'authMissingHeight',
+  age: 'authMissingAge',
+  activity: 'authMissingActivity',
+} as const;
+
+/**
+ * The first-run offers after the personal setup: A-08 target review, A-09 starting plan, A-10 done. They sit inside the
+ * member workspace because saving a target needs the member store. Their position is a device-local marker (first-run.ts),
+ * because the server's setup ends at `body`: a kill resumes at the same offer, and an account with no marker goes straight
+ * to the app. Every offer can be skipped.
+ */
+export function FirstRunOffers({ children }: PropsWithChildren) {
+  const { profile } = useMember();
+  const router = useRouter();
+  const [step, setStep] = useState<FirstRunStep | null>(null);
+  const [route, setRoute] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void firstRun.current(profile.id).then(
+      (current) => active && setStep(current),
+      () => active && setStep('finished'),
+    );
+    return () => {
+      active = false;
+    };
+  }, [profile.id]);
+
+  const move = async (to: Exclude<FirstRunStep, 'targets'>) => {
+    await firstRun.advance(profile.id, to).catch(() => undefined);
+    setStep(to);
+  };
+  useEffect(() => {
+    if (step === 'finished' && route) {
+      router.push(route as never);
+      setRoute(null);
+    }
+  }, [step, route, router]);
+
+  if (step === null)
+    return (
+      <Screen>
+        <StatePanel kind="loading" title={t('authCheckingAccount')} />
+      </Screen>
+    );
+  if (step === 'targets') return <TargetReview onDone={() => void move('plan')} />;
+  if (step === 'plan')
+    return (
+      <PlanOffer
+        onBuild={() => {
+          setRoute(`/programme/${Crypto.randomUUID()}`);
+          void move('finished');
+        }}
+        onLater={() => void move('done')}
+      />
+    );
+  if (step === 'done') return <FirstRunDone name={profile.displayName} onOpen={() => void move('finished')} />;
+  return <>{children}</>;
+}
+
+function TargetReview({ onDone }: { onDone: () => void }) {
+  const { profile, store } = useMember();
+  const { theme } = useTheme();
+  const [answers, setAnswers] = useState<{ answers: SetupAnswers; dateOfBirth: string | null } | null>(null);
+  const [constant, setConstant] = useState<EquationConstant | null>(null);
+  const [weight, setWeight] = useState('');
+  const [values, setValues] = useState<TargetValues>(blankTargetValues);
+  const [howOpen, setHowOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const ids = useRef({ id: Crypto.randomUUID(), operation: Crypto.randomUUID() });
+
+  useEffect(() => {
+    let active = true;
+    void loadAccountSnapshot({ userId: profile.id, emailVerified: true }).then(
+      (snapshot) => active && setAnswers({ answers: snapshot.answers, dateOfBirth: snapshot.dateOfBirth }),
+      () => active && setAnswers({ answers: {}, dateOfBirth: null }),
+    );
+    return () => {
+      active = false;
+    };
+  }, [profile.id]);
+
+  const today = localDateAt(new Date(), profile.timezone);
+  const weightKg = Number(weight.trim().replace(',', '.'));
+  const offer = targetOffer({
+    constant,
+    weightKg: weight.trim() !== '' && Number.isFinite(weightKg) && weightKg > 0 ? weightKg : null,
+    heightCm: answers?.answers.body?.heightCm ?? null,
+    ageYears: answers?.dateOfBirth ? ageOn(answers.dateOfBirth, today) : null,
+    activity: answers?.answers.body?.activity ?? null,
+    goal: answers?.answers.goal?.goal ?? null,
+  });
+  const estimate = offer.kind === 'estimate' ? offer.estimate : null;
+  // The form is filled from an estimate whenever one is computed or changes; the member can then edit any number.
+  const estimateKey = estimate ? `${estimate.kcal}/${estimate.protein}/${estimate.carbs}/${estimate.fat}` : '';
+  useEffect(() => {
+    if (estimate) setValues(targetValuesFromEstimate(estimate));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the estimate's figures, not its identity
+  }, [estimateKey]);
+
+  async function save() {
+    setError('');
+    let operation;
+    try {
+      operation = targetOperationFor(profile.id, ids.current, today, values, targetMethodFor(values, estimate));
+    } catch {
+      return setError(t('authTargetsNeedOne')); // nothing stated, or a number the target rules refuse
+    }
+    setBusy(true);
+    try {
+      await submitFoodOperation(store, sendOperation, operation);
+      onDone();
+    } catch (failure) {
+      // The form and the operation id are kept, so a retry after a lost reply is replayed, not doubled.
+      const key = authFailureKey(failure);
+      setError(t(key === 'authErrGeneric' ? 'authTargetsSaveFailed' : key));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const edit = (key: keyof TargetValues) => (text: string) => {
+    ids.current = { ...ids.current, operation: Crypto.randomUUID() };
+    setValues((current) => ({ ...current, [key]: text }));
+  };
+
+  if (!answers)
+    return (
+      <Screen>
+        <StatePanel kind="loading" title={t('authCheckingAccount')} />
+      </Screen>
+    );
+  const field = (key: keyof TargetValues, label: string) => (
+    <Field key={key} label={label} value={values[key]} inputMode="decimal" onChangeText={edit(key)} />
+  );
+  return (
+    <Screen>
+      <AppText variant="display" accessibilityRole="header">
+        {t('authTargetsTitle')}
+      </AppText>
+      <AppText tone="muted">{t(estimate ? 'authTargetsEstimateBody' : 'authTargetsManualBody')}</AppText>
+      {offer.kind !== 'manual' && (
+        <EstimateInputs
+          constant={constant}
+          onConstant={setConstant}
+          weight={weight}
+          onWeight={setWeight}
+          missing={offer.kind === 'needs_input' ? offer.missing : []}
+          unavailable={offer.kind === 'unavailable'}
+        />
+      )}
+      {estimate && (
+        <Card tone="accent">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+            <ShapeBadge icon="info" shape="circle" tone="tonal" size={theme.dimensions.iconSmall + theme.spacing.lg} />
+            <AppText variant="label">{t('authEstimateTag')}</AppText>
+          </View>
+          <AppText variant="display">{formatMeasure(estimate.kcal, 'kcal')}</AppText>
+          <AppButton label={t('authHowWorked')} variant="outline" onPress={() => setHowOpen(!howOpen)} />
+          {howOpen && <AppText>{t('authHowWorkedBody')}</AppText>}
+        </Card>
+      )}
+      {field('kcal', t('calories'))}
+      {field('protein', t('protein'))}
+      {field('carbs', t('carbs'))}
+      {field('fat', t('fat'))}
+      <ErrorLine message={error} />
+      <AppButton label={t(estimate ? 'authLooksGood' : 'authTargetsSave')} loading={busy} onPress={() => void save()} />
+      <AppButton label={t('authTargetsSkip')} variant="outline" disabled={busy} onPress={onDone} />
+    </Screen>
+  );
+}
+
+function EstimateInputs({
+  constant,
+  onConstant,
+  weight,
+  onWeight,
+  missing,
+  unavailable,
+}: {
+  constant: EquationConstant | null;
+  onConstant: (value: EquationConstant) => void;
+  weight: string;
+  onWeight: (text: string) => void;
+  missing: readonly MissingInput[];
+  unavailable: boolean;
+}) {
+  const { theme } = useTheme();
+  return (
+    <View style={{ gap: theme.spacing.md }}>
+      <AppText variant="label">{t('authEquationTitle')}</AppText>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+        <Choice label={t('authConstantPlus5')} selected={constant === 5} onPress={() => onConstant(5)} />
+        <Choice label={t('authConstantMinus161')} selected={constant === -161} onPress={() => onConstant(-161)} />
+      </View>
+      <AppText tone="muted" variant="caption">
+        {t('authEquationBody')}
+      </AppText>
+      <Field label={t('authWeightKg')} value={weight} inputMode="decimal" onChangeText={onWeight} />
+      {missing.length > 0 && (
+        <NoteCard body={tf('authEstimateMissing', { missing: missing.map((item) => t(MISSING_COPY[item])).join(', ') })} />
+      )}
+      {unavailable && <NoteCard body={t('authEstimateUnavailable')} />}
+    </View>
+  );
+}
+
+function PlanOffer({ onBuild, onLater }: { onBuild: () => void; onLater: () => void }) {
+  return (
+    <Screen>
+      <AppText variant="display" accessibilityRole="header">
+        {t('authPlanTitle')}
+      </AppText>
+      <AppText tone="muted">{t('authPlanBody')}</AppText>
+      <NoteCard body={t('authPlanStarters')} />
+      <AppButton label={t('authPlanBuild')} onPress={onBuild} />
+      <AppButton label={t('authPlanLater')} variant="outline" onPress={onLater} />
+    </Screen>
+  );
+}
+
+function FirstRunDone({ name, onOpen }: { name: string; onOpen: () => void }) {
+  const { theme } = useTheme();
+  return (
+    <Screen>
+      <View style={{ alignItems: 'flex-start', gap: theme.spacing.lg, paddingTop: theme.spacing.section }}>
+        <ShapeBadge icon="check" shape="cookie12" tone="accent" size={theme.dimensions.badge * 2} label={t('authDoneTitle')} />
+        <AppText variant="display" accessibilityRole="header">
+          {tf('authDoneTitle', { name })}
+        </AppText>
+        <AppText tone="muted">{t('authDoneBody')}</AppText>
+      </View>
+      <AppButton label={t('authDoneAction')} onPress={onOpen} />
+    </Screen>
+  );
+}

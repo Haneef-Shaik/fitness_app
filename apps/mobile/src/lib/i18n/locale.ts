@@ -48,7 +48,5 @@ export function setCurrentLocale(locale: Locale | undefined): void {
 /** Notified with the new explicit choice whenever it changes. Returns an unsubscribe function. */
 export function subscribeLocale(listener: (explicit: Locale | undefined) => void): () => void {
   listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return () => { listeners.delete(listener); };
 }

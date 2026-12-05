@@ -1,47 +1,31 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
-import {
-  createLanguageStore,
-  getCurrentLocale,
-  languageStorageKey,
-  resolveLocale,
-  setCurrentLocale,
-  t,
-  useLocale,
-} from '..';
+import { createLanguageStore, getCurrentLocale, languageStorageKey, resolveLocale, setCurrentLocale, t, useLocale } from '..';
 import { LanguageProvider } from '../LanguageProvider';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
-  getItem: jest.fn(async () => null),
-  setItem: jest.fn(async () => {}),
+  getItem: jest.fn(async () => null), setItem: jest.fn(async () => {}),
 }));
 
 function memoryStorage(initial: string | null = null) {
   let saved = initial;
   return {
     getItem: jest.fn(async (_key: string) => saved),
-    setItem: jest.fn(async (_key: string, value: string) => {
-      saved = value;
-    }),
+    setItem: jest.fn(async (_key: string, value: string) => { saved = value; }),
   };
 }
 
 function deferred<T>() {
   let resolve: (value: T) => void = () => {};
   let reject: (reason: unknown) => void = () => {};
-  const promise = new Promise<T>((ok, fail) => {
-    resolve = ok;
-    reject = fail;
-  });
+  const promise = new Promise<T>((ok, fail) => { resolve = ok; reject = fail; });
   return { promise, resolve, reject };
 }
 
 const deviceLocale = () => resolveLocale(Intl.DateTimeFormat().resolvedOptions().locale);
 /** Calls t() while rendering, as screens do, so the text reflects the language at render time. */
-function SaveLabel() {
-  return <Text>{t('save')}</Text>;
-}
+function SaveLabel() { return <Text>{t('save')}</Text>; }
 
 afterEach(() => setCurrentLocale(undefined));
 
@@ -49,16 +33,9 @@ describe('language preference stored on the device', () => {
   it('holds the app until the saved language is read, then renders in it', async () => {
     const read = deferred<string | null>();
     const storage = { getItem: jest.fn(() => read.promise), setItem: jest.fn(async () => {}) };
-    render(
-      <LanguageProvider store={createLanguageStore(storage)}>
-        <SaveLabel />
-      </LanguageProvider>,
-    );
+    render(<LanguageProvider store={createLanguageStore(storage)}><SaveLabel /></LanguageProvider>);
     expect(screen.toJSON()).toBeNull();
-    await act(async () => {
-      read.resolve('hi');
-      await read.promise;
-    });
+    await act(async () => { read.resolve('hi'); await read.promise; });
     expect(screen.getByText(t('save', 'hi'))).toBeTruthy();
     expect(getCurrentLocale()).toBe('hi');
     expect(storage.getItem).toHaveBeenCalledWith(languageStorageKey);
@@ -111,10 +88,7 @@ describe('language preference stored on the device', () => {
 
   it('keeps a profile language applied elsewhere while the device value is still being read', async () => {
     const read = deferred<string | null>();
-    const storage = {
-      getItem: jest.fn(() => read.promise),
-      setItem: jest.fn(async (_key: string, _value: string) => {}),
-    };
+    const storage = { getItem: jest.fn(() => read.promise), setItem: jest.fn(async (_key: string, _value: string) => {}) };
     const store = createLanguageStore(storage);
     const stop = store.start();
     try {
@@ -132,16 +106,12 @@ describe('language preference stored on the device', () => {
   });
 
   it('opens in Hindi on a Hindi device when nothing has been chosen (PRD §5.3)', () => {
-    const device = jest
-      .spyOn(Intl, 'DateTimeFormat')
-      .mockImplementation((() => ({
-        resolvedOptions: () => ({ locale: 'hi-IN' }),
-      })) as unknown as typeof Intl.DateTimeFormat);
+    const device = jest.spyOn(Intl, 'DateTimeFormat').mockImplementation(
+      (() => ({ resolvedOptions: () => ({ locale: 'hi-IN' }) })) as unknown as typeof Intl.DateTimeFormat,
+    );
     try {
       jest.isolateModules(() => {
-        const fresh = jest.requireActual<
-          typeof import('../locale') & typeof import('../translate')
-        >('..');
+        const fresh = jest.requireActual<typeof import('../locale') & typeof import('../translate')>('..');
         expect(fresh.getCurrentLocale()).toBe('hi');
         expect(fresh.t('save')).toBe(t('save', 'hi'));
       });
@@ -161,22 +131,14 @@ describe('language preference stored on the device', () => {
   });
 
   it('reports a read failure and falls back to the device language', async () => {
-    const store = createLanguageStore({
-      getItem: jest.fn(async () => {
-        throw new Error('disk');
-      }),
-      setItem: jest.fn(async () => {}),
-    });
+    const store = createLanguageStore({ getItem: jest.fn(async () => { throw new Error('disk'); }), setItem: jest.fn(async () => {}) });
     await store.hydrate();
     expect(store.getSnapshot()).toEqual({ saved: null, hydrated: true, error: 'read' });
     expect(getCurrentLocale()).toBe(deviceLocale());
   });
 
   it('applies a language even when saving fails, and clears the error on a later save', async () => {
-    const setItem = jest
-      .fn<Promise<void>, [string, string]>()
-      .mockRejectedValueOnce(new Error('full'))
-      .mockResolvedValue(undefined);
+    const setItem = jest.fn<Promise<void>, [string, string]>().mockRejectedValueOnce(new Error('full')).mockResolvedValue(undefined);
     const store = createLanguageStore({ getItem: jest.fn(async () => null), setItem });
     await store.setLanguage('hi');
     expect(getCurrentLocale()).toBe('hi');
@@ -210,10 +172,7 @@ describe('language preference stored on the device', () => {
     getCurrentLocale();
     const reads = jest.spyOn(Intl, 'DateTimeFormat');
     try {
-      for (let i = 0; i < 20; i += 1) {
-        getCurrentLocale();
-        t('save');
-      }
+      for (let i = 0; i < 20; i += 1) { getCurrentLocale(); t('save'); }
       expect(reads).not.toHaveBeenCalled();
     } finally {
       reads.mockRestore();
@@ -221,9 +180,7 @@ describe('language preference stored on the device', () => {
   });
 
   it('re-renders components that read the language through useLocale', () => {
-    function Probe() {
-      return <Text>{useLocale()}</Text>;
-    }
+    function Probe() { return <Text>{useLocale()}</Text>; }
     setCurrentLocale('en');
     render(<Probe />);
     expect(screen.getByText('en')).toBeTruthy();
@@ -233,11 +190,7 @@ describe('language preference stored on the device', () => {
 
   it('uses the device storage by default', async () => {
     jest.mocked(AsyncStorage.getItem).mockResolvedValueOnce('hi');
-    render(
-      <LanguageProvider>
-        <SaveLabel />
-      </LanguageProvider>,
-    );
+    render(<LanguageProvider><SaveLabel /></LanguageProvider>);
     expect(await screen.findByText(t('save', 'hi'))).toBeTruthy();
     expect(AsyncStorage.getItem).toHaveBeenCalledWith(languageStorageKey);
   });

@@ -2,16 +2,7 @@ import { calendarEn, calendarHi } from '../calendar';
 import { en } from '../en';
 import { hi } from '../hi';
 import { pluralsEn, pluralsHi } from '../plurals';
-import {
-  calendarProblems,
-  catalogProblems,
-  interpolate,
-  LANGUAGE_NAMES,
-  pluralCatalogProblems,
-  resolveLocale,
-  t,
-  tf,
-} from '..';
+import { calendarProblems, catalogProblems, interpolate, LANGUAGE_NAMES, pluralCatalogProblems, resolveLocale, t, tf } from '..';
 
 describe('foundation translations', () => {
   it('has the same non-empty keys in English and Hindi', () => {
@@ -45,27 +36,14 @@ describe('foundation translations', () => {
 
   it('fails on empty copy and on placeholders that differ between languages', () => {
     expect(catalogProblems(en, { ...hi, save: ' ' })).toEqual(['hi.save is empty']);
-    expect(catalogProblems(en, { ...hi, measureValue: '{value}' })).toEqual([
-      '"measureValue" placeholders differ: en {unit,value} · hi {value}',
-    ]);
-    expect(
-      pluralCatalogProblems(pluralsEn, {
-        ...pluralsHi,
-        setCount: { one: 'सेट', other: '{count} सेट' },
-      }),
-    ).toEqual(['hi.setCount.one has no {count}']);
-    expect(
-      pluralCatalogProblems(pluralsEn, {
-        ...pluralsHi,
-        plantedCount: { one: '{count} x', other: '{count} x' },
-      }),
-    ).toEqual(['hi has extra "plantedCount"']);
-    expect(
-      calendarProblems(calendarEn, {
-        ...calendarHi,
-        monthsShort: calendarHi.monthsShort.slice(0, 11),
-      }),
-    ).toEqual(['hi.monthsShort needs 12 names']);
+    expect(catalogProblems(en, { ...hi, measureValue: '{value}' }))
+      .toEqual(['"measureValue" placeholders differ: en {unit,value} · hi {value}']);
+    expect(pluralCatalogProblems(pluralsEn, { ...pluralsHi, setCount: { one: 'सेट', other: '{count} सेट' } }))
+      .toEqual(['hi.setCount.one has no {count}']);
+    expect(pluralCatalogProblems(pluralsEn, { ...pluralsHi, plantedCount: { one: '{count} x', other: '{count} x' } }))
+      .toEqual(['hi has extra "plantedCount"']);
+    expect(calendarProblems(calendarEn, { ...calendarHi, monthsShort: calendarHi.monthsShort.slice(0, 11) }))
+      .toEqual(['hi.monthsShort needs 12 names']);
   });
 
   it('fills named values and leaves unknown placeholders visible', () => {

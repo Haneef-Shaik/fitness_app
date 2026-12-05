@@ -207,6 +207,8 @@ describe('ShellProvider', () => {
   });
 
   it('drops the roles at exactly the end of the grace period', async () => {
+    // Timers are held, so a zero-length grace timer cannot mask the age check: it is the check that is tested.
+    jest.useFakeTimers({ doNotFake: ['Date'] });
     const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
     render(
       <ShellProvider>
@@ -220,6 +222,7 @@ describe('ShellProvider', () => {
     await flush();
     expect(text('gyms')).toBe('unavailable');
     now.mockRestore();
+    jest.useRealTimers();
   });
 
   it('keeps the roles for a failure just inside the grace period', async () => {

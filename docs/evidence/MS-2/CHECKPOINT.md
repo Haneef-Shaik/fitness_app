@@ -1,16 +1,16 @@
 # MS-2 gate evidence: checkpoint
 
-Branch `plan/ms-2-gate-evidence`, fast-forwarded to `main` 83c2394 (the worktree started 40 commits behind), plus docs only.
+Branch `plan/ms-2-gate-evidence` = `main` b4a6e7e (merged, no rewrite) plus docs only.
 
 ## Done
-- Both APKs built from 83c2394 (SHA-256 and sizes in README.md).
+- Both APKs rebuilt from b4a6e7e (SHA-256 and sizes in README.md).
 - Captures: gallery, member shell, staff shell as owner and as front desk, all in dark and light, all read.
-- Test accounts and the disposable gym deleted through the API ("Cleaned run c73cc1b4").
-- README.md written with findings and limits.
+- Test accounts and the disposable gym deleted through the API ("Cleaned run 68e2639c").
+- README.md written with findings and limits; code and security review findings applied or listed.
+- Emulator `fitlog-ms2` powered off.
 
 ## Left
-- `pnpm check` result line goes into the final report (the first run failed only on Prettier for the three .mjs files; they are formatted now).
-- Shut down emulator `fitlog-ms2` (`adb -s emulator-5556 shell reboot -p`).
+- Nothing. The final report carries the `pnpm check` result line.
 
 ## Resume notes
 - Only `adb -s emulator-5556`. Never bare adb kill/emu kill/pkill.

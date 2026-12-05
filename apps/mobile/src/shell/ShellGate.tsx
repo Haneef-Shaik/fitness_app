@@ -3,6 +3,7 @@ import { useGlobalSearchParams, usePathname, useRouter, type Href } from 'expo-r
 import { t } from '@/lib/i18n';
 import { Screen, StatePanel } from '@/ui';
 import { resolveDeepLink, type AccessContext, type Resolution } from './deep-link';
+import { gymEntryTarget } from './gym-entry';
 import { useShell } from './ShellProvider';
 import { parseStaffRole, type Workspace } from './workspace';
 
@@ -62,7 +63,11 @@ export function ShellScreenGate({ navigation, children }: GatedScreenProps) {
     entitlements,
     gymPilotEnabled,
   };
-  const resolution: Resolution = resolveDeepLink(linkFor(pathname, memberId), context);
+  // The bare gym path is the entry to that workspace: send it to the workspace's own first screen.
+  const entry = gymEntryTarget(pathname, gyms);
+  const resolution: Resolution = entry
+    ? { kind: 'fallback', reason: 'unavailable', to: entry }
+    : resolveDeepLink(linkFor(pathname, memberId), context);
 
   const allowedGymId = allowedStaffGym(resolution);
   const allowedPersonal =

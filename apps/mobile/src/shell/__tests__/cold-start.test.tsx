@@ -30,6 +30,7 @@ jest.mock(
 );
 
 const GYM = '11111111-1111-4111-8111-111111111111';
+const MEMBER = '33333333-3333-4333-8333-333333333333';
 
 // A reactive stand-in for the provider: roles load after the first render, as they do on a cold start.
 let mockShell: ShellValue;
@@ -115,6 +116,7 @@ const tree = {
   'gym/[gymId]/(tabs)/visits': () => <Text>visits</Text>,
   'gym/[gymId]/(tabs)/more': () => <Text>more</Text>,
   'gym/[gymId]/plans': () => <Text testID="staff-plans">staff plans</Text>,
+  'gym/[gymId]/card': () => <Text testID="member-card">member card</Text>,
   '+not-found': () => <Text testID="not-found">not found</Text>,
 };
 
@@ -213,6 +215,39 @@ describe('cold start: a link the account may not open still ends on its own work
     mockShell = rolesOf('owner');
     await startAt(`/gym/${GYM}/today`);
     await waitFor(() => expect(screen.getByTestId('staff-today')).toBeOnTheScreen());
+  });
+});
+
+describe('cold start on a device: the router first reports the bare gym path (no screen yet)', () => {
+  // Seen on the emulator (docs/evidence/G16.app): the root route carries only the gym id, so the path is
+  // `/gym/<id>`, which is no screen. It is the entry to that workspace, not a missing route.
+  it.each(['owner', 'manager', 'front_desk'])('opens the staff Today for %s', async (role) => {
+    mockShell = rolesOf(role);
+    const app = await startAt(`/gym/${GYM}`);
+    await waitFor(() => expect(screen.getByTestId('staff-today')).toBeOnTheScreen());
+    expect(app.getPathname()).toBe(`/gym/${GYM}/today`);
+    expect(screen.queryByTestId('personal-today')).toBeNull();
+  });
+
+  it.each([
+    ['a retired trainer role', rolesOf('trainer')],
+    ['no role at all', shell({ gyms: ready({ roles: new Map(), linked: new Map() }) })],
+    ['gym roles that cannot be read', shell({ gyms: { status: 'unavailable' } })],
+  ])('lands on personal Today for %s, and never mounts the staff screen', async (_, value) => {
+    mockShell = value;
+    const app = await startAt(`/gym/${GYM}`);
+    await waitFor(() => expect(screen.getByTestId('personal-today')).toBeOnTheScreen());
+    expect(screen.queryByTestId('staff-today')).toBeNull();
+    expect(app.getPathname()).toBe('/today');
+  });
+
+  it('opens the gym card of a linked member, not the staff Today', async () => {
+    mockShell = shell({
+      gyms: ready({ roles: new Map(), linked: new Map([[GYM, MEMBER]]) }),
+    });
+    const app = await startAt(`/gym/${GYM}`);
+    await waitFor(() => expect(app.getPathname()).toBe(`/gym/${GYM}/card`));
+    expect(screen.queryByTestId('staff-today')).toBeNull();
   });
 });
 

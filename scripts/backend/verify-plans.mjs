@@ -280,6 +280,7 @@ export async function suite({ h, check, ids, gyms }) {
   const rx1 = randomUUID();
   const rx2 = randomUUID();
   const rx3 = randomUUID();
+  const forgedId = randomUUID();
   let rev = 0;
   const edit = (kind, payload, base = rev, member = a, entity = programmeId) =>
     operation(member, kind, entity, base, payload);
@@ -362,7 +363,7 @@ export async function suite({ h, check, ids, gyms }) {
       edit('prescription.save', {
         dayId,
         prescription: {
-          ...prescriptionDraft(randomUUID(), GLOBAL_BENCH),
+          ...prescriptionDraft(forgedId, GLOBAL_BENCH),
           exercise: { id: GLOBAL_BENCH, version: 1, primaryMuscles: ['Forged'] },
         },
       }),
@@ -418,11 +419,11 @@ export async function suite({ h, check, ids, gyms }) {
     const first = (await days()).find((d) => d.id === dayId).exercises[0];
     assert.deepEqual([first.id, first.sets, first.repsMin, first.repsMax, first.loadKg], [rx1, 5, 3, 5, 100]);
     await step('prescription.move', { dayId, prescriptionId: rx3, position: 0 });
-    assert.deepEqual((await days()).find((d) => d.id === dayId).exercises.map((p) => p.id), [rx3, rx1, rx2]);
-    await applyRefused(h, a, edit('prescription.move', { dayId, prescriptionId: rx3, position: 3 }), '22023', 'a position past the end');
+    assert.deepEqual((await days()).find((d) => d.id === dayId).exercises.map((p) => p.id), [rx3, rx1, rx2, forgedId]);
+    await applyRefused(h, a, edit('prescription.move', { dayId, prescriptionId: rx3, position: 4 }), '22023', 'a position past the end');
     await applyRefused(h, a, edit('prescription.move', { dayId, prescriptionId: randomUUID(), position: 0 }), '22023', 'an unknown prescription');
     await step('prescription.remove', { dayId, prescriptionId: rx3 });
-    assert.deepEqual((await days()).find((d) => d.id === dayId).exercises.map((p) => p.id), [rx1, rx2]);
+    assert.deepEqual((await days()).find((d) => d.id === dayId).exercises.map((p) => p.id), [rx1, rx2, forgedId]);
     await applyRefused(h, a, edit('prescription.remove', { dayId, prescriptionId: rx3 }), '22023', 'removing it twice');
   });
   await check('every programme command refuses a stale base revision and leaves the programme as it was', async () => {

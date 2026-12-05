@@ -147,6 +147,18 @@ describe('route table: every staff route is pinned to its action', () => {
     '/gym/[gymId]/member-edit': 'member.edit',
     '/gym/[gymId]/payment': 'payment.record',
     '/gym/[gymId]/membership': 'membership.issue',
+    // G17.app (the rule for each is pinned in route-permissions-g17.test.ts).
+    '/gym/[gymId]/import': 'member.import',
+    '/gym/[gymId]/dues': 'report.view',
+    '/gym/[gymId]/reports': 'report.view',
+    '/gym/[gymId]/staff': 'staff.manage',
+    '/gym/[gymId]/export': 'export.all',
+    '/gym/[gymId]/coverage': 'gym.settings',
+    '/gym/[gymId]/requests': 'membership.approve',
+    '/gym/[gymId]/request': 'membership.request',
+    '/gym/[gymId]/renew': 'membership.renew',
+    '/gym/[gymId]/correction': 'charge.reverse',
+    '/gym/[gymId]/reconcile': 'payment.record',
   };
 
   it('lists exactly the gym-staff routes, each with the action the author chose', () => {

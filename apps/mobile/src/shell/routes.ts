@@ -119,6 +119,19 @@ export const ROUTES: readonly RouteRule[] = [
   staff('/gym/[gymId]/payment', 'payment.record'),
   // Issuing a membership is owner and manager (PRD 9). Front desk prepares a request, which is its own screen.
   staff('/gym/[gymId]/membership', 'membership.issue'),
+  // G17.app: the owner, manager and front-desk screens. Each is pinned to the one action it exists for.
+  staff('/gym/[gymId]/import', 'member.import'),
+  staff('/gym/[gymId]/dues', 'report.view'),
+  staff('/gym/[gymId]/reports', 'report.view'),
+  staff('/gym/[gymId]/staff', 'staff.manage'),
+  staff('/gym/[gymId]/export', 'export.all'),
+  staff('/gym/[gymId]/coverage', 'gym.settings'),
+  staff('/gym/[gymId]/requests', 'membership.approve'),
+  // Front desk prepares a renewal request here; it never issues one (PRD 9, AC43).
+  staff('/gym/[gymId]/request', 'membership.request'),
+  staff('/gym/[gymId]/renew', 'membership.renew'),
+  staff('/gym/[gymId]/correction', 'charge.reverse'),
+  staff('/gym/[gymId]/reconcile', 'payment.record'),
   { pattern: '/gym/[gymId]/card', scope: 'gym-linked' },
   either('/gym/[gymId]/member'),
   either('/gym/[gymId]/receipt'),

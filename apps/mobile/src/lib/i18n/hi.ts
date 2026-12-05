@@ -4,12 +4,14 @@ import { formatCopyHi } from './format-copy';
 import { foodHi } from './food-copy';
 import { statesHi } from './states-copy';
 import { workspaceHi } from './workspace-copy';
+import { gymOwnerHi } from './gym-owner-copy';
 
 export const hi = {
   ...appHi,
   ...formatCopyHi,
   ...statesHi,
   ...workspaceHi,
+  ...gymOwnerHi,
   ...foodHi,
   appearance: 'दिखावट',
   appearanceIntro: 'अपना ध्यान बनाए रखें। चुनें कि आपके डिवाइस पर FitLog कैसा दिखे।',

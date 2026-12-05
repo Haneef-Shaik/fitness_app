@@ -3,11 +3,13 @@ import { formatCopyEn } from './format-copy';
 import { foodEn } from './food-copy';
 import { statesEn } from './states-copy';
 import { workspaceEn } from './workspace-copy';
+import { gymOwnerEn } from './gym-owner-copy';
 export const en = {
   ...appEn,
   ...formatCopyEn,
   ...statesEn,
   ...workspaceEn,
+  ...gymOwnerEn,
   ...foodEn,
   appearance: 'Appearance',
   appearanceIntro: 'Find your focus. Choose how FitLog looks on your device.',

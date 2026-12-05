@@ -1,0 +1,114 @@
+import { GYM_IMPORT_CELL_MAX, GYM_IMPORT_ROW_MAX } from '@fitlog/domain';
+import { parseCsv, rowsFromCsv } from '../csv';
+
+const HEADER =
+  'external_member_id,name,phone,email,age_status,joined_on,plan_code,starts_on,ends_on,opening_due,tags';
+
+describe('parseCsv', () => {
+  test('splits fields and records, in CRLF or LF files, with or without a final newline', () => {
+    expect(parseCsv('a,b\r\nc,d\r\n')).toEqual([
+      ['a', 'b'],
+      ['c', 'd'],
+    ]);
+    expect(parseCsv('a,b\nc,d')).toEqual([
+      ['a', 'b'],
+      ['c', 'd'],
+    ]);
+  });
+
+  test('reads quoted fields: commas, doubled quotes and line breaks inside quotes', () => {
+    expect(parseCsv('"Rao, Asha","say ""hi""","two\nlines"')).toEqual([
+      ['Rao, Asha', 'say "hi"', 'two\nlines'],
+    ]);
+  });
+
+  test('drops a byte order mark and keeps empty fields', () => {
+    expect(parseCsv('﻿a,,c')).toEqual([['a', '', 'c']]);
+  });
+
+  test('keeps Devanagari names intact', () => {
+    expect(parseCsv('आशा राव,9876543210')).toEqual([['आशा राव', '9876543210']]);
+  });
+
+  test('an unterminated quote is a problem, not a silent merge of the rest of the file', () => {
+    expect(() => parseCsv('a,"b\nc,d')).toThrow(/quote/i);
+  });
+});
+
+describe('rowsFromCsv', () => {
+  test('numbers rows like a spreadsheet (header is row 1) and keeps blank lines in the count', () => {
+    const result = rowsFromCsv(
+      `${HEADER}\nE1,Asha,+919876500001,,adult,2026-01-01,,,,,\n\nE2,Ravi,+919876500002,,adult,2026-01-01,,,,,`,
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.rows.map((r) => r.row)).toEqual([2, 4]);
+    expect(result.rows[0]).toMatchObject({
+      external_member_id: 'E1',
+      name: 'Asha',
+      phone: '+919876500001',
+    });
+  });
+
+  test('finds columns by header name in any order, ignoring case and spaces, and reports unknown ones', () => {
+    const result = rowsFromCsv('Name, Phone ,Favourite colour\nAsha,9876500001,blue');
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.rows[0]).toEqual({ row: 2, name: 'Asha', phone: '9876500001' });
+    expect(result.ignoredColumns).toEqual(['Favourite colour']);
+  });
+
+  test('a file without a name column is refused', () => {
+    expect(rowsFromCsv('phone,email\n1,2')).toEqual({ ok: false, problem: 'noNameColumn' });
+  });
+
+  test('an empty file, or a header with no rows, is refused', () => {
+    expect(rowsFromCsv('')).toEqual({ ok: false, problem: 'empty' });
+    expect(rowsFromCsv('   \n  ')).toEqual({ ok: false, problem: 'empty' });
+    expect(rowsFromCsv(HEADER)).toEqual({ ok: false, problem: 'empty' });
+  });
+
+  test('accepts exactly 2,000 rows and refuses 2,001', () => {
+    const body = (n: number) =>
+      Array.from({ length: n }, (_, i) => `E${i},Member ${i},,,adult,,,,,,`).join('\n');
+    const exact = rowsFromCsv(`${HEADER}\n${body(GYM_IMPORT_ROW_MAX)}`);
+    expect(exact.ok && exact.rows.length).toBe(GYM_IMPORT_ROW_MAX);
+    expect(rowsFromCsv(`${HEADER}\n${body(GYM_IMPORT_ROW_MAX + 1)}`)).toEqual({
+      ok: false,
+      problem: 'tooManyRows',
+    });
+  });
+
+  test('refuses a cell over 500 characters, naming the row', () => {
+    const long = 'x'.repeat(GYM_IMPORT_CELL_MAX + 1);
+    expect(rowsFromCsv(`name\nAsha\n${long}`)).toEqual({
+      ok: false,
+      problem: 'cellTooLong',
+      row: 3,
+    });
+    expect(rowsFromCsv(`name\n${'x'.repeat(GYM_IMPORT_CELL_MAX)}`).ok).toBe(true);
+  });
+
+  test('refuses a file over 10 MB before reading it', () => {
+    expect(rowsFromCsv('name\n' + 'a'.repeat(10_000_001))).toEqual({
+      ok: false,
+      problem: 'tooLarge',
+    });
+  });
+
+  test('a row with more cells than the header is refused, not truncated', () => {
+    expect(rowsFromCsv('name,phone\nAsha,1,extra')).toEqual({
+      ok: false,
+      problem: 'ragged',
+      row: 2,
+    });
+  });
+
+  test('a malformed quote is reported as a problem', () => {
+    expect(rowsFromCsv('name\n"Asha')).toEqual({ ok: false, problem: 'badQuote' });
+  });
+
+  test('a duplicated header column is refused', () => {
+    expect(rowsFromCsv('name,name\nA,B')).toEqual({ ok: false, problem: 'duplicateColumn' });
+  });
+});

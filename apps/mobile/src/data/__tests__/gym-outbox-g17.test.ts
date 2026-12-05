@@ -200,6 +200,29 @@ describe('reconciliation issues exactly one receipt (AC37)', () => {
     expect(first(store)).toMatchObject({ status: 'confirmed', result: { receipt: 'G/2026/000002' } });
   });
 
+  test('a reviewed duplicate reference is resubmitted with the review flag as a real boolean', async () => {
+    const store = fixture();
+    jest.mocked(gymCommand).mockRejectedValueOnce(failWith('40001'));
+    await queueGymCommand(store, GYM, 'payment.record', { ...payload, reference: 'UTR1' }, OP);
+    await syncGymOutbox(store);
+    jest.mocked(gymCommand).mockResolvedValue({ receipt: 'G/2026/000003' });
+    await resubmitOperation(store, OP, { expectedRevision: 3, reviewDuplicateReference: true });
+    await syncGymOutbox(store);
+    expect(jest.mocked(gymCommand).mock.calls[1]?.[2]).toMatchObject({
+      reference: 'UTR1',
+      reviewDuplicateReference: true,
+    });
+  });
+
+  test('without a review the payload never gains the flag (front desk may not send it in any spelling)', async () => {
+    const store = fixture();
+    jest.mocked(gymCommand).mockRejectedValueOnce(failWith('40001'));
+    await queueGymCommand(store, GYM, 'payment.record', payload, OP);
+    await syncGymOutbox(store);
+    await resubmitOperation(store, OP, { expectedRevision: 4 });
+    expect(Object.keys(first(store).payload)).not.toContain('reviewDuplicateReference');
+  });
+
   test('only a conflict or a rejection can be resubmitted; a pending or confirmed one cannot', async () => {
     const store = fixture();
     jest.mocked(gymCommand).mockResolvedValue({ receipt: 'G/2026/000001' });

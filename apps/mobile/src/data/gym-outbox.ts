@@ -114,7 +114,7 @@ export function syncGymOutbox(store: MemberStore): Promise<void> {
 export async function resubmitOperation(
   store: MemberStore,
   id: string,
-  patch: { readonly expectedRevision: number },
+  patch: { readonly expectedRevision: number; readonly reviewDuplicateReference?: boolean },
 ): Promise<void> {
   await store.mutateDraft(key, (raw) => {
     const all = raw ? schema.parse(raw) : [];
@@ -126,7 +126,12 @@ export async function resubmitOperation(
       o.id === id
         ? {
             ...o,
-            payload: { ...o.payload, expectedRevision: patch.expectedRevision },
+            payload: {
+              ...o.payload,
+              expectedRevision: patch.expectedRevision,
+              // Only a person who reviewed the duplicate sets this, and only as a real boolean.
+              ...(patch.reviewDuplicateReference === true ? { reviewDuplicateReference: true } : {}),
+            },
             status: 'pending' as const,
             error: null,
           }

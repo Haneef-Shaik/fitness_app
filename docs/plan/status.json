@@ -146,12 +146,12 @@
       "at": "2026-12-05T16:43:53.216Z"
     },
     "MB-2": {
-      "status": "claimed",
-      "who": "S8",
-      "ref": "plan/mb-2-training-backend",
-      "note": "attempt 1, orchestrator run 5 Dec 2026",
-      "by": "session:S8",
-      "at": "2026-12-05T15:59:58.264Z"
+      "status": "done",
+      "who": "integrator",
+      "ref": "85475d1",
+      "note": "verified attempt 1 (pass)",
+      "by": "session:integrator",
+      "at": "2026-12-05T17:01:56.258Z"
     },
     "MB-5": {
       "status": "not started",
@@ -160,6 +160,14 @@
       "note": "paused by owner 3 Dec 2026; no active worker. Work so far kept (DS-4: uncommitted files in worktree agent-a7b052bd58a5ddb3a)",
       "by": "session:cli",
       "at": "2026-12-03T04:02:09.356Z"
+    },
+    "DS-5": {
+      "status": "claimed",
+      "who": "S3",
+      "ref": "plan/ds-5-shell-navigation",
+      "note": "attempt 1, orchestrator run 5 Dec 2026",
+      "by": "session:S3",
+      "at": "2026-12-05T16:44:23.492Z"
     }
   }
 }

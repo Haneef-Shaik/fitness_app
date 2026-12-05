@@ -4,6 +4,8 @@ export * from './dates.ts';
 export * from './finance.ts';
 export * from './food.ts';
 export * from './gym.ts';
+export * from './gymRegister.ts';
+export * from './gymLedger.ts';
 export * from './diary.ts';
 export * from './targets.ts';
 export * from './identity.ts';

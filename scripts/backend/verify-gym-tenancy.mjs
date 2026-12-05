@@ -272,7 +272,7 @@ function stub(surface, kind, ctx) {
     },
     gym_import_command_v1: {
       'import.preview': { batchId: randomUUID(), mode: 'create', rows: [] },
-      'import.commit': { batchId: randomUUID(), selected: [], previewHash: 'stub' },
+      'import.commit': { batchId: randomUUID(), selectedRows: [], previewHash: 'stub' },
     },
     gym_lifecycle_command_v1: {
       'export.request': {},

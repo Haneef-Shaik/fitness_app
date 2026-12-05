@@ -5,3 +5,6 @@ export { Field } from './Field';
 export { Card } from './Card';
 export { Choice } from './Choice';
 export { Header } from './Header';
+export { Icon } from './Icon';
+export { ShapeBadge } from './ShapeBadge';
+export { ProgressRing } from './ProgressRing';

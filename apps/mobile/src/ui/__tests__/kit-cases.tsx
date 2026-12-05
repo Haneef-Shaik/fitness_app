@@ -5,7 +5,6 @@
  * that must stay hidden from screen readers (decorative marks).
  */
 import type { ReactElement } from 'react';
-import { Text } from 'react-native';
 import * as kit from '../index';
 
 type Role = 'button' | 'radio' | 'checkbox' | 'header' | 'image' | 'progressbar' | 'alert' | 'text' | 'link';
@@ -94,7 +93,7 @@ export const kitCases: readonly KitCase[] = [
     render: () => (
       <>
         <kit.Icon name="check" testID="decorative-icon" />
-        <Text>Logged</Text>
+        <kit.AppText>Logged</kit.AppText>
       </>
     ),
     announces: [{ role: 'text', label: 'Logged' }],

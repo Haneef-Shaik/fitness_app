@@ -18,7 +18,7 @@ const CSV = [
   'E4,Meena Iyer,+919876500004,2026-01-01,adult',
 ].join('\n');
 
-const row = (n: number, status: string, errors: string[] = [], name = `Name ${n}`) => ({
+const row = (n: number, status: 'valid' | 'error' | 'duplicate' | 'update', errors: string[] = [], name = `Name ${n}`) => ({
   row: n,
   status,
   errors,

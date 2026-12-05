@@ -18,6 +18,20 @@ export interface GymAccount {
   principal: Database['public']['Tables']['gym_principal_events']['Row'][];
   allocations: Database['public']['Tables']['gym_allocations']['Row'][];
   visits: Database['public']['Tables']['gym_visits']['Row'][];
+  /** Staff only (G17.api): a front-desk request and what became of it. A linked member never receives it. */
+  requests?: GymRequest[];
+  /** `pending_membership_approval` while received money waits for a renewal to be approved. */
+  creditLabel?: string | null;
+}
+export interface GymRequest {
+  id: string;
+  type: 'membership.issue' | 'membership.renew' | 'membership.cancel';
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled' | string;
+  revision: number;
+  reason: string;
+  starts_on?: string | null;
+  effective_on?: string | null;
+  plan_id?: string | null;
 }
 export async function gymCommand<T = Json>(gymId: string, kind: string, payload: Record<string, unknown>, operationId = Crypto.randomUUID()): Promise<T> {
   const { data, error } = await requireBackend().rpc('gym_command_v1', { p_command: JSON.parse(JSON.stringify({ id: operationId, gymId, kind, payload })) as Json });

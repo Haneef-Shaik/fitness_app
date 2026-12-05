@@ -1,3 +1,4 @@
+import type { GymRegisterPage } from '@fitlog/domain';
 import { createMemberStore } from '@/data/member-store';
 import { emptyMemberData, type LocalCache, type Profile } from '@/data/types';
 import {
@@ -69,7 +70,7 @@ function fixture() {
 }
 
 const page = (rows: unknown[], nextCursor: number | null) => ({
-  rows,
+  rows: rows as GymRegisterPage['rows'],
   limit: 100,
   nextCursor,
   today: '2026-12-06',

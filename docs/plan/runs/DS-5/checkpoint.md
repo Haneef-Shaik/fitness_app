@@ -15,4 +15,4 @@
 4. Reviews, gates, handoff.
 
 ## Next
-Step 1.
+Step 2 (shell tabsFor + layouts). Step 1 done: record 004, script, test, evidence/DS-5, ledger row DEC-12 (MS-2) written pass.

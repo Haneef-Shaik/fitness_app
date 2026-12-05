@@ -84,7 +84,7 @@ A milestone is declared only by the procedure in [docs/23 §8](23-MASTER-PLAN.md
 | --- | --- | --- | --- | --- |
 | MS-0 | Ground truth | Open | — | — |
 | MS-1 | Production platform | Open | — | — |
-| MS-2 | Momentum foundations | Open | — | — |
+| MS-2 | Momentum foundations | Declared | 2026-12-06 | Gate verdict 2026-12-06, attempt 2; evidence `docs/evidence/MS-2/README.md`. Capture is emulator-only, Android only, at 100% text; the app APK carries a local-backend patch (not a distributable build). |
 | MS-3 | Member core | Open | — | — |
 | MS-4 | Launch foundations | Open | — | — |
 | MS-5 | Store launch: **MVP-M released** | Open | — | — |

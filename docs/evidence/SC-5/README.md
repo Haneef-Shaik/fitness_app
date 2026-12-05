@@ -8,7 +8,7 @@ Read this first. It says what the evidence is, what it is not, and every place w
 
 ## What was built and run
 
-- Build commit: `033765b7ec7e101db049534ea0b303ba9a499653` (`plan/sc-5-auth-onboarding`). Every later commit changes docs, evidence tools or tests only; `git diff --stat 033765b HEAD -- apps/mobile/src` lists test files only.
+- Build commit: `033765b7ec7e101db049534ea0b303ba9a499653` (`plan/sc-5-auth-onboarding`). The SC-5 commits after it change docs, evidence tools and tests only. In attempt 2 `main` moved and was merged in (merge commit `89dd65d`); main's own app changes (other lanes' food and data work, and a wider `MemberData` type) are therefore in HEAD but not in this APK. The merge conflicted in `MemberProvider.tsx` and the two i18n index files; I kept SC-5's wiring and main's `emptyMemberData()`. `pnpm check` and the native export pass at the merged HEAD, but the journeys were not re-run on a build of the merged HEAD.
 - APK: Android release build (`tools/build-apk.sh`), 52,508,025 bytes, SHA-256 `0f6c2e46b1fbda1b1b56ba29f9e2b67dbda5aa652201e53dd839548b780f0920`.
 - Device: Android emulator `emulator-5556` (AVD fitlog-ms2, Android 14), 100% text size, English. No physical phone, no iOS.
 - Backend: a disposable local Supabase replay (`scripts/backend/replay-auth.mjs`, ports 569xx, copy of the repo's migrations at merged main), local Mailpit for mail, a local fake OIDC issuer for Google and Apple. No real Google, Apple, email or cloud service was used. The APK has a cleartext patch and a baked local backend URL, so it is for the emulator only.

@@ -2,7 +2,7 @@ import { act, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import type { Operation } from '@fitlog/domain';
 import { MemberProvider } from '@/data/MemberProvider';
-import type { LocalCache, MemberData, Profile } from '@/data/types';
+import { emptyMemberData, type LocalCache, type MemberData, type Profile } from '@/data/types';
 import { setCurrentLocale, t } from '@/lib/i18n';
 import { firstRun } from '../session-actions';
 import { OWNER, renderThemed, settle } from './support';
@@ -136,17 +136,7 @@ function memoryCache(withProfile: boolean): LocalCache {
   let saved: { data: MemberData; operations: Operation[]; drafts: Record<string, unknown> } | null =
     withProfile
       ? {
-          data: {
-            exercises: [],
-            programmes: [],
-            sessions: [],
-            foods: [],
-            meals: [],
-            targets: [],
-            body: [],
-            goals: [],
-            occurrences: [],
-          },
+          data: emptyMemberData(),
           operations: [],
           drafts: { __profile: PROFILE },
         }

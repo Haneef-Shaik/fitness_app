@@ -74,13 +74,31 @@ export const MUTATIONS = [
   together(
     "another member may replay a member's operation id (both layers)",
     'B cannot replay A',
-    fn('sessions: outcome owner', '', SESSIONS, 'previous.owner_id<>uid or', 'false and previous.owner_id<>uid or'),
-    fn('core: outcome owner', '', CORE, 'old_outcome.owner_id<>uid or', 'false and old_outcome.owner_id<>uid or'),
+    fn(
+      'sessions: outcome owner',
+      '',
+      SESSIONS,
+      'previous.owner_id<>uid or',
+      'false and previous.owner_id<>uid or',
+    ),
+    fn(
+      'core: outcome owner',
+      '',
+      CORE,
+      'old_outcome.owner_id<>uid or',
+      'false and old_outcome.owner_id<>uid or',
+    ),
   ),
   together(
-    "an operation that names another owner is applied under the caller (both layers)",
+    'an operation that names another owner is applied under the caller (both layers)',
     'queued operation sent under',
-    fn('sessions: envelope owner', '', SESSIONS, "or uid<>(p_operation->>'ownerId')::uuid then", 'then'),
+    fn(
+      'sessions: envelope owner',
+      '',
+      SESSIONS,
+      "or uid<>(p_operation->>'ownerId')::uuid then",
+      'then',
+    ),
     fn('core: envelope owner', '', CORE, "or (p_operation->>'ownerId')::uuid<>uid then", 'then'),
   ),
   fn(
@@ -167,7 +185,10 @@ const failingLines = (run) =>
 
 function runSuite(dir) {
   const [script, ...rest] = REPLAY_SUITES[0];
-  const run = spawnSync(process.execPath, [script, dir, ...rest], { cwd: REPO_ROOT, encoding: 'utf8' });
+  const run = spawnSync(process.execPath, [script, dir, ...rest], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+  });
   return { status: run.status, lines: failingLines(run) };
 }
 
@@ -205,7 +226,9 @@ function main(dir, only) {
     );
   const baseline = runSuite(dir);
   if (baseline.status !== 0)
-    throw new Error(`verify-logging is not green before any mutation: ${baseline.lines.join(' | ')}`);
+    throw new Error(
+      `verify-logging is not green before any mutation: ${baseline.lines.join(' | ')}`,
+    );
   process.stdout.write(`baseline: verify-logging passes on ${REPLAY_API_URL}\n`);
   const rows = [];
   for (const mutation of MUTATIONS.filter(

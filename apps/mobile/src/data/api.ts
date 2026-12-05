@@ -239,62 +239,56 @@ export async function saveMeal(item: MealItem) {
 }
 export async function saveBody(entry: BodyEntry) {
   const b = bodyEntrySchema.parse(entry);
-  const { error } = await requireBackend()
-    .from('body_entries')
-    .insert({
-      id: b.id,
-      owner_id: b.ownerId,
-      measured_at: b.measuredAt,
-      local_date: b.localDate,
-      timezone: b.timezone,
-      weight_kg: b.weightKg,
-      body_fat: b.bodyFat,
-      measurements: b.measurements,
-      notes: b.notes,
-      revision: b.revision,
-    });
+  const { error } = await requireBackend().from('body_entries').insert({
+    id: b.id,
+    owner_id: b.ownerId,
+    measured_at: b.measuredAt,
+    local_date: b.localDate,
+    timezone: b.timezone,
+    weight_kg: b.weightKg,
+    body_fat: b.bodyFat,
+    measurements: b.measurements,
+    notes: b.notes,
+    revision: b.revision,
+  });
   if (error) throw error;
 }
 export async function saveGoal(goal: Goal, ownerId: string) {
   const g = goalSchema.parse(goal);
-  const { error } = await requireBackend()
-    .from('goals')
-    .insert({
-      id: g.id,
-      owner_id: ownerId,
-      name: g.name,
-      goal_type: g.type,
-      metric: g.metric,
-      exercise_id: g.exerciseId,
-      exercise_version: g.exerciseVersion,
-      load_basis: g.loadBasis,
-      fixed_load_kg: g.fixedLoadKg,
-      baseline: g.baseline,
-      baseline_cutoff: g.baselineCutoff,
-      start_date: g.startDate,
-      deadline: g.deadline,
-      target: g.target,
-      range_min: g.rangeMin,
-      range_max: g.rangeMax,
-      status: g.status,
-      notes: g.notes,
-      revision: g.revision,
-    });
+  const { error } = await requireBackend().from('goals').insert({
+    id: g.id,
+    owner_id: ownerId,
+    name: g.name,
+    goal_type: g.type,
+    metric: g.metric,
+    exercise_id: g.exerciseId,
+    exercise_version: g.exerciseVersion,
+    load_basis: g.loadBasis,
+    fixed_load_kg: g.fixedLoadKg,
+    baseline: g.baseline,
+    baseline_cutoff: g.baselineCutoff,
+    start_date: g.startDate,
+    deadline: g.deadline,
+    target: g.target,
+    range_min: g.rangeMin,
+    range_max: g.rangeMax,
+    status: g.status,
+    notes: g.notes,
+    revision: g.revision,
+  });
   if (error) throw error;
 }
 export async function saveTargets(target: NutritionTarget, ownerId: string) {
   const t = targetSchema.parse(target);
-  const { error } = await requireBackend()
-    .from('nutrition_targets')
-    .insert({
-      id: t.id,
-      owner_id: ownerId,
-      effective_date: t.effectiveDate,
-      kcal: t.kcal,
-      protein: t.protein,
-      carbs: t.carbs,
-      fat: t.fat,
-      fibre: t.fibre,
-    });
+  const { error } = await requireBackend().from('nutrition_targets').insert({
+    id: t.id,
+    owner_id: ownerId,
+    effective_date: t.effectiveDate,
+    kcal: t.kcal,
+    protein: t.protein,
+    carbs: t.carbs,
+    fat: t.fat,
+    fibre: t.fibre,
+  });
   if (error) throw error;
 }

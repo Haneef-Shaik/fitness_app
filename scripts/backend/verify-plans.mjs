@@ -4,6 +4,7 @@ import { brief } from './identity-harness.mjs';
 import { invokedDirectly } from './local-stack.mjs';
 import {
   activeMember,
+  adminRows,
   apply,
   applyOk,
   applyRefused,
@@ -696,6 +697,85 @@ export async function suite({ h, check, ids, gyms }) {
     },
   );
   await check(
+    'a base revision ahead of the programme is refused as well, and so is a create with a base',
+    async () => {
+      const before = await current();
+      const ahead = before.version + 1;
+      for (const [kind, payload] of [
+        ['programme.update', { name: 'Ahead rename' }],
+        ['day.move', { dayId, position: 1 }],
+        ['prescription.remove', { dayId, prescriptionId: rx2 }],
+        ['programme.archive', {}],
+      ])
+        await applyRefused(h, a, edit(kind, payload, ahead), '40001', `${kind} with a base ahead`);
+      await applyRefused(
+        h,
+        a,
+        edit(
+          'programme.create',
+          { programme: { id: randomUUID(), name: 'With a base', description: '' } },
+          1,
+        ),
+        '22023',
+        'programme.create with a base revision',
+      );
+      assert.equal((await current()).version, before.version);
+    },
+  );
+  await check(
+    'replaying an applied edit returns its outcome, another member cannot replay it, and a prescription id is used once',
+    async () => {
+      const newDay = randomUUID();
+      const op = edit('day.save', {
+        day: { id: newDay, name: 'Replay day', notes: '', weekdays: [] },
+      });
+      const first = await applyOk(h, a, op);
+      rev = first.revision;
+      assert.deepEqual(await applyOk(h, a, op), first, 'the second send returns the first outcome');
+      assert.equal((await current()).version, first.revision, 'and does not edit again');
+      const foreign = { ...operation(b, 'day.save', programmeId, first.revision - 1, op.payload) };
+      const stolen = await applyRefused(
+        h,
+        b,
+        { ...foreign, id: op.id },
+        '22023',
+        "replaying A's operation id",
+      );
+      assert.doesNotMatch(JSON.stringify(stolen.data ?? {}), new RegExp(newDay));
+      await step('day.remove', { dayId: newDay });
+      const reused = await applyRefused(
+        h,
+        a,
+        edit('prescription.save', {
+          dayId: day2Id,
+          prescription: prescriptionDraft(rx1, GLOBAL_BENCH),
+        }),
+        '22023',
+        'a prescription id used in another day',
+      );
+      assert.match(message(reused), /already used/i);
+    },
+  );
+  await check(
+    'a prescription whose exercise was archived later can still be edited in place',
+    async () => {
+      const id = randomUUID();
+      await applyOk(h, a, operation(a, 'exercise.save', id, 0, { exercise: exerciseDraft(id) }));
+      const rxId = randomUUID();
+      await step('prescription.save', { dayId, prescription: prescriptionDraft(rxId, id, 1) });
+      await applyOk(h, a, operation(a, 'exercise.archive', id, 1, { archived: true }));
+      await step('prescription.save', {
+        dayId,
+        prescription: prescriptionDraft(rxId, id, 1, { sets: 7 }),
+      });
+      const stored = (await days())
+        .find((d) => d.id === dayId)
+        .exercises.find((p) => p.id === rxId);
+      assert.equal(stored.sets, 7);
+      await step('prescription.remove', { dayId, prescriptionId: rxId });
+    },
+  );
+  await check(
     'another member cannot read or change a programme, whatever the base revision',
     async () => {
       const attempts = [
@@ -997,20 +1077,89 @@ export async function suite({ h, check, ids, gyms }) {
         (await write('programmes', 'DELETE', undefined, `?id=eq.${programmeId}`)).ok,
         false,
       );
-      assert.equal(
-        (await write('schedule_occurrences', 'POST', { id: randomUUID(), owner_id: a.id })).ok,
-        false,
-      );
-      assert.equal(
-        (await write('programme_schedules', 'POST', { programme_id: programmeId, owner_id: a.id }))
-          .ok,
-        false,
-      );
-      assert.equal(
-        (await write('mutation_outcomes', 'POST', { id: randomUUID(), owner_id: a.id })).ok,
-        false,
-      );
+      // Complete rows, so a refusal can only come from the missing grant, never from a NOT NULL column.
+      for (const [table, row] of [
+        [
+          'schedule_occurrences',
+          {
+            id: randomUUID(),
+            owner_id: a.id,
+            programme_id: programmeId,
+            day_id: dayId,
+            local_date: '2027-01-04',
+            timezone: 'Asia/Kolkata',
+          },
+        ],
+        [
+          'programme_schedules',
+          {
+            programme_id: programmeId,
+            owner_id: a.id,
+            effective_date: '2027-01-04',
+            timezone: 'Asia/Kolkata',
+            programme_version: 1,
+          },
+        ],
+        [
+          'mutation_outcomes',
+          {
+            id: randomUUID(),
+            owner_id: a.id,
+            entity_id: programmeId,
+            kind: 'day.move',
+            result: {},
+          },
+        ],
+      ]) {
+        const out = await write(table, 'POST', row);
+        assert.ok(
+          [401, 403].includes(out.status) && code(out) === '42501',
+          `a member inserts into ${table}: ${brief(out)}`,
+        );
+      }
       assert.equal((await programmeRow(a, programmeId)).name, 'MB-2 Push (v2)');
+    },
+  );
+  await check(
+    'a stored exercise version and a programme revision cannot be changed, even by the service role',
+    async () => {
+      const [version1] = await exerciseRows(a, exerciseId);
+      const tamper = await h.call(`/rest/v1/exercises?id=eq.${exerciseId}&version=eq.1`, {
+        method: 'PATCH',
+        admin: true,
+        body: { name: 'Tampered history' },
+      });
+      assert.equal(code(tamper), '42501', brief(tamper));
+      assert.match(message(tamper), /immutable/i);
+      assert.equal((await exerciseRows(a, exerciseId))[0].name, version1.name);
+      const revisions = await adminRows(h, 'programme_revisions', `programme_id=eq.${programmeId}`);
+      assert.ok(revisions.length >= 1);
+      const rewrite = await h.call(`/rest/v1/programme_revisions?id=eq.${revisions[0].id}`, {
+        method: 'PATCH',
+        admin: true,
+        body: { snapshot: {} },
+      });
+      assert.equal(code(rewrite), '42501', brief(rewrite));
+      assert.match(message(rewrite), /append-only/i);
+    },
+  );
+  await check(
+    're-running the catalogue seed (insert ... on conflict do nothing) still skips an existing exercise',
+    async () => {
+      const [bench] = await adminRows(h, 'exercises', `id=eq.${GLOBAL_BENCH}&version=eq.1`);
+      assert.ok(bench, 'the catalogue holds the bench press');
+      const again = await h.call('/rest/v1/exercises?on_conflict=id,version', {
+        method: 'POST',
+        admin: true,
+        headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
+        body: bench,
+      });
+      assert.ok(again.ok, brief(again));
+      assert.equal(
+        (await adminRows(h, 'exercises', `id=eq.${GLOBAL_BENCH}`)).length,
+        1,
+        'still one row',
+      );
     },
   );
   await check(
@@ -1096,6 +1245,28 @@ export async function suite({ h, check, ids, gyms }) {
           ),
           false,
         );
+        assert.deepEqual(
+          (await h.rpc('schedule_v1', { p_from: '2026-01-01', p_to: '2027-01-01' }, staff.token))
+            .data,
+          [],
+          `${staff.email} reads the schedule`,
+        );
+        assert.deepEqual(
+          (await h.rpc('occurrence_options_v1', {}, staff.token)).data,
+          [],
+          `${staff.email} reads the start options`,
+        );
+        assert.deepEqual(
+          (await search(staff, { p_scope: 'mine' })).data,
+          [],
+          `${staff.email} finds no custom exercise of the member`,
+        );
+        for (const table of ['workout_sessions', 'performed_sets', 'workout_revisions'])
+          assert.deepEqual(
+            (await own(staff, table, `owner_id=eq.${a.id}`)).data,
+            [],
+            `${staff.email} reads ${table}`,
+          );
         const stolen = await applyRefused(
           h,
           staff,
@@ -1104,6 +1275,16 @@ export async function suite({ h, check, ids, gyms }) {
           'a staff edit',
         );
         assert.match(message(stolen), /not found/i);
+        const staffExercise = await applyRefused(
+          h,
+          staff,
+          operation(staff, 'exercise.save', exerciseId, exerciseRevision, {
+            exercise: exerciseDraft(exerciseId, { name: 'Staff takeover' }),
+          }),
+          '42501',
+          "a staff edit of the member's exercise",
+        );
+        assert.match(message(staffExercise), /not found/i);
       }
       assert.equal((await programmeRow(a, programmeId)).name, 'MB-2 Push (v2)');
     },

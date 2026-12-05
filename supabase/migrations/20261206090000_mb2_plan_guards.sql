@@ -53,11 +53,15 @@ create function private.guard_exercise_version() returns trigger language plpgsq
 declare latest integer;
 begin
   if tg_op = 'UPDATE' then
-    if (to_jsonb(new) - 'archived') is distinct from (to_jsonb(old) - 'archived') then
+    -- Member exercises only: the catalogue (owner null) is maintained by migrations and the seed, which may refresh a row.
+    if old.owner_id is not null and (to_jsonb(new) - 'archived') is distinct from (to_jsonb(old) - 'archived') then
       raise exception 'Exercise versions are immutable; save a new version' using errcode = '42501';
     end if;
     return new;
   end if;
+  -- A row that is already there is left to the primary key: `insert ... on conflict do nothing` (the idempotent seed) skips it,
+  -- and a plain insert gets its unique violation.
+  if exists (select 1 from public.exercises where id = new.id and version = new.version) then return new; end if;
   select max(version) into latest from public.exercises where id = new.id;
   if latest is null then
     if new.version <> 1 then raise exception 'A new exercise starts at version 1' using errcode = '40001'; end if;

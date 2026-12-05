@@ -11,7 +11,7 @@ declare
   owner_tables text[] := array['programmes','schedule_occurrences','programme_schedules','programme_revisions','mutation_outcomes','workout_sessions','performed_sets','workout_revisions','exercises'];
   no_write_tables text[] := array['programmes','schedule_occurrences','programme_schedules','programme_revisions','mutation_outcomes','workout_sessions','performed_sets','workout_revisions'];
   read_rpcs text[] := array['search_exercises_v1','list_programmes_v1','schedule_v1','occurrence_options_v1'];
-  guard_triggers text[] := array['guard_exercise_version','guard_occurrence_transition','guard_session_start','snapshot_programme_revision'];
+  guard_triggers text[] := array['guard_exercise_version','guard_occurrence_transition','guard_session_start','snapshot_programme_revision','guard_programme_revision'];
   fn text;
   n integer;
 
@@ -35,6 +35,18 @@ begin
   for r in select table_name, privilege_type from information_schema.role_table_grants
     where table_schema = 'public' and grantee = 'authenticated' and privilege_type in ('TRUNCATE','REFERENCES','TRIGGER','DELETE') loop
     failures := array_append(failures, format('authenticated holds %s on public.%s', r.privilege_type, r.table_name));
+  end loop;
+  -- information_schema lists only grants visible to the current role; the privilege functions ask the catalogue itself, and
+  -- also see what authenticated inherits from PUBLIC.
+  for r in select c.relname, p.priv from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    cross join (values ('TRUNCATE'),('REFERENCES'),('TRIGGER'),('DELETE')) p(priv)
+    where n.nspname = 'public' and c.relkind in ('r','p') and has_table_privilege('authenticated', c.oid, p.priv) loop
+    failures := array_append(failures, format('authenticated holds %s on public.%s (catalogue)', r.priv, r.relname));
+  end loop;
+  for r in select c.relname, p.priv from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    cross join (values ('INSERT'),('UPDATE')) p(priv)
+    where n.nspname = 'public' and c.relname = any (no_write_tables) and has_table_privilege('authenticated', c.oid, p.priv) loop
+    failures := array_append(failures, format('authenticated holds %s on public.%s (catalogue)', r.priv, r.relname));
   end loop;
   passed := passed + 1;
 
@@ -70,6 +82,13 @@ begin
       end if;
       if t <> 'exercises' and (r.qual is null or r.qual not like '%owner_id%' or r.qual not like '%member_active%') then
         failures := array_append(failures, format('policy %s on public.%s does not require the owner and a live session', r.policyname, t));
+      end if;
+      -- A staff, consent or sharing path would show up as an OR branch or a reference to a gym table or role (PRD 16.1).
+      if t <> 'exercises' and r.qual ~* '(\mor\M|gym|staff|consent|shar|trainer|assign)' then
+        failures := array_append(failures, format('policy %s on public.%s has an OR branch or names a gym, staff, consent or sharing rule: %s', r.policyname, t, r.qual));
+      end if;
+      if t = 'exercises' and r.qual ~* '(gym|staff|consent|shar|trainer|assign)' then
+        failures := array_append(failures, format('policy %s on public.exercises names a gym, staff, consent or sharing rule: %s', r.policyname, r.qual));
       end if;
     end loop;
   end loop;

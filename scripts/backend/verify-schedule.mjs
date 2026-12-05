@@ -13,9 +13,11 @@ import {
   applyRefused,
   buildProgramme,
   code,
+  GLOBAL_BENCH,
   localDate,
   message,
   operation,
+  prescriptionDraft,
   runPlanSuite,
 } from './plans-harness.mjs';
 
@@ -755,6 +757,124 @@ export async function suite({ h, check, ids }) {
         live.length > 40 &&
           live.every((r) => new Date(`${r.local_date}T00:00:00Z`).getUTCDay() === 5),
       );
+    },
+  );
+  await check(
+    'an archived programme offers no occurrence to start, and restoring it offers its recent missed days again',
+    async () => {
+      const zone = 'Asia/Kolkata';
+      const today = localDate(zone);
+      const plan = await planFor(a);
+      const missed = await seedOccurrence(a, plan, {
+        date: addDays(today, -2),
+        zone,
+        status: 'missed',
+      });
+      const overdue = await seedOccurrence(a, plan, {
+        date: addDays(today, -3),
+        zone,
+        status: 'pending',
+      });
+      const offered = async () =>
+        (await h.rpc('occurrence_options_v1', {}, a.token)).data.some((r) => r.id === missed);
+      assert.equal(await offered(), true, 'a live programme offers its missed occurrence');
+      const archived = await applyOk(
+        h,
+        a,
+        operation(a, 'programme.archive', plan.programmeId, plan.revision, {}),
+      );
+      assert.equal(await offered(), false, 'an archived programme offers nothing');
+      assert.equal(
+        (await occurrenceRow(overdue)).status,
+        'pending',
+        'archiving cancels future occurrences only, not an overdue one that is history',
+      );
+      await applyOk(
+        h,
+        a,
+        operation(a, 'programme.restore', plan.programmeId, archived.revision, {}),
+      );
+      assert.equal(await offered(), true, 'restoring the plan brings its recent missed day back');
+    },
+  );
+  await check(
+    'a day emptied of exercises stops being scheduled, and its first exercise schedules it again',
+    async () => {
+      const zone = 'Asia/Kolkata';
+      const today = localDate(zone);
+      const plan = await planFor(a, { day: { weekdays: [0, 1, 2, 3, 4, 5, 6] } });
+      assert.equal(
+        (
+          await h.rpc(
+            'schedule_programme_v1',
+            {
+              p_id: plan.programmeId,
+              p_version: plan.revision,
+              p_effective: today,
+              p_timezone: zone,
+            },
+            a.token,
+          )
+        ).ok,
+        true,
+      );
+      const live = async () =>
+        (
+          await adminRows(
+            h,
+            'schedule_occurrences',
+            `programme_id=eq.${plan.programmeId}&status=eq.pending`,
+          )
+        ).length;
+      assert.equal(await live(), 367);
+      const removed = await applyOk(
+        h,
+        a,
+        operation(a, 'prescription.remove', plan.programmeId, plan.revision, {
+          dayId: plan.dayId,
+          prescriptionId: plan.prescriptionIds[0],
+        }),
+      );
+      assert.equal(await live(), 0, 'no workout to do, so nothing is scheduled');
+      await applyOk(
+        h,
+        a,
+        operation(a, 'prescription.save', plan.programmeId, removed.revision, {
+          dayId: plan.dayId,
+          prescription: prescriptionDraft(randomUUID(), GLOBAL_BENCH),
+        }),
+      );
+      assert.equal(await live(), 367, 'the day is scheduled again');
+    },
+  );
+  await check(
+    'a late completion is judged on the start date in the occurrence zone, not the zone the session recorded',
+    async () => {
+      const plan = await planFor(a);
+      const occurrenceZone = 'Asia/Kolkata';
+      const sessionZone = 'Pacific/Honolulu';
+      const planned = addDays(localDate(occurrenceZone), -4);
+      const occ = await seedOccurrence(a, plan, {
+        date: planned,
+        zone: occurrenceZone,
+        status: 'missed',
+      });
+      // 02:00 the day after in Kolkata is 10:30 on the planned day in Honolulu
+      const startedAt = new Date(`${addDays(planned, 1)}T02:00:00+05:30`);
+      const sessionId = randomUUID();
+      const started = await startSession(a, plan, {
+        sessionId,
+        startedAt,
+        zone: sessionZone,
+        occurrenceId: occ,
+      });
+      assert.equal(started.ok, true, `${brief(started)} ${message(started)}`);
+      const finished = await finishSession(a, plan, sessionId);
+      assert.equal(finished.ok, true, `${brief(finished)} ${message(finished)}`);
+      const view = (await schedule(a, planned, planned)).find((r) => r.id === occ);
+      assert.equal(view.status, 'completed');
+      assert.equal(view.completedLate, true);
+      assert.equal(view.sessionLocalDate, addDays(planned, 1));
     },
   );
   await check('the schedule read returns the member own range only and is bounded', async () => {

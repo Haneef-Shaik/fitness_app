@@ -54,9 +54,15 @@ $$;
 create function private.plan_weekdays(p_value jsonb) returns jsonb language plpgsql immutable set search_path = '' as $$
 begin
   if p_value is null then return '[]'::jsonb; end if;
-  if jsonb_typeof(p_value) is distinct from 'array' or jsonb_array_length(p_value) > 7
-     or exists (select 1 from jsonb_array_elements(p_value) e where jsonb_typeof(e) <> 'number' or (e #>> '{}')::numeric not between 0 and 6 or (e #>> '{}')::numeric <> trunc((e #>> '{}')::numeric))
-     or (select count(*) <> count(distinct (e #>> '{}')::numeric) from jsonb_array_elements(p_value) e) then
+  if jsonb_typeof(p_value) is distinct from 'array' or jsonb_array_length(p_value) > 7 then
+    raise exception 'Invalid weekdays' using errcode = '22023';
+  end if;
+  -- A case, not an OR chain: SQL does not promise an evaluation order, and a text element must never reach the numeric cast.
+  if exists (select 1 from jsonb_array_elements(p_value) e
+              where case when jsonb_typeof(e) = 'number' then (e #>> '{}')::numeric not between 0 and 6 or (e #>> '{}')::numeric <> trunc((e #>> '{}')::numeric) else true end) then
+    raise exception 'Invalid weekdays' using errcode = '22023';
+  end if;
+  if (select count(*) <> count(distinct (e #>> '{}')::numeric) from jsonb_array_elements(p_value) e) then
     raise exception 'Invalid weekdays' using errcode = '22023';
   end if;
   return p_value;
@@ -67,8 +73,9 @@ revoke all on function private.plan_uuid(jsonb, text), private.plan_text(jsonb, 
 
 -- ---------------------------------------------------------------- schedule reconciliation
 -- Recurrence edits affect future pending occurrences only (PRD 6.2). A pending, unreserved occurrence dated today or later is
--- cancelled when its day is gone or no longer recurs on its weekday; history, reserved and completed occurrences are untouched.
--- The programme's schedule then generates what is missing within the rolling horizon.
+-- cancelled when its day is gone, has no exercises left (the generator never schedules an empty day) or no longer recurs on its
+-- weekday; history, reserved and completed occurrences are untouched. The programme's schedule then generates what is missing
+-- within the rolling horizon.
 create function private.reconcile_schedule(p_programme uuid) returns void language plpgsql security definer set search_path = '' as $$
 declare uid uuid := auth.uid(); p public.programmes;
 begin
@@ -78,10 +85,21 @@ begin
    where o.owner_id = uid and o.programme_id = p.id and o.status = 'pending' and o.session_id is null
      and o.local_date >= (now() at time zone o.timezone)::date
      and not exists (select 1 from jsonb_array_elements(p.days) d
-       where d ->> 'id' = o.day_id::text and (d -> 'weekdays') @> jsonb_build_array(extract(dow from o.local_date)::integer));
+       where d ->> 'id' = o.day_id::text and jsonb_array_length(d -> 'exercises') > 0
+         and (d -> 'weekdays') @> jsonb_build_array(extract(dow from o.local_date)::integer));
   perform private.refresh_schedule(p.id);
 end $$;
 revoke all on function private.reconcile_schedule(uuid) from public, anon, authenticated;
+
+-- The app's own refresh takes the per-member lock every command takes, so it cannot interleave with an archive or a day edit and
+-- generate occurrences for a programme or day that command has just removed. (Same signature and grants as the scheduling migration.)
+create or replace function private.refresh_my_schedules() returns void language plpgsql security definer set search_path = '' as $$
+declare pid uuid;
+begin
+  if not private.member_active() then raise exception 'Active account required' using errcode = '42501'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 0));
+  for pid in select programme_id from public.programme_schedules where owner_id = auth.uid() loop perform private.refresh_schedule(pid); end loop;
+end $$;
 
 -- ---------------------------------------------------------------- exercise commands
 create function private.plan_exercise_save(p_uid uuid, p_id uuid, p_base integer, p_payload jsonb) returns jsonb
@@ -222,9 +240,12 @@ begin
     didx := private.plan_index_of(v_days, day_id);
     len := jsonb_array_length(v_days);
     day := jsonb_build_object('id', day_id, 'name', private.plan_text(src -> 'name', 'day name', 1, 100),
-      'notes', coalesce(private.plan_text(coalesce(src -> 'notes', '""'::jsonb), 'notes', 0, 2000), ''),
+      -- A field left out of an edit keeps its stored value (a new day starts empty), so a partial edit never wipes the recurrence.
+      'notes', case when (src -> 'notes') is null and didx >= 0 then v_days -> didx -> 'notes'
+                    else to_jsonb(coalesce(private.plan_text(coalesce(src -> 'notes', '""'::jsonb), 'notes', 0, 2000), '')) end,
       'exercises', case when didx >= 0 then v_days -> didx -> 'exercises' else '[]'::jsonb end,
-      'weekdays', private.plan_weekdays(src -> 'weekdays'));
+      'weekdays', case when (src -> 'weekdays') is null and didx >= 0 then v_days -> didx -> 'weekdays'
+                       else private.plan_weekdays(src -> 'weekdays') end);
     pos := private.plan_int(p_payload -> 'position', 'position', case when didx >= 0 then didx else len end);
     if pos < 0 or pos > (case when didx >= 0 then len - 1 else len end) then raise exception 'Invalid position' using errcode = '22023'; end if;
     if didx >= 0 then v_days := private.plan_remove_at(v_days, didx); end if;
@@ -277,7 +298,8 @@ begin
   end if;
 
   update public.programmes set days = v_days, version = next_version, updated_at = now() where id = p_id;
-  if p_kind in ('day.save', 'day.remove') then perform private.reconcile_schedule(p_id); end if;
+  -- Prescriptions too: a day emptied of exercises stops being scheduled, and a day given its first exercise starts to be.
+  if p_kind in ('day.save', 'day.remove', 'prescription.save', 'prescription.remove') then perform private.reconcile_schedule(p_id); end if;
   return jsonb_build_object('id', p_id, 'revision', next_version);
 end $$;
 revoke all on function private.plan_programme_edit(uuid, uuid, integer, text, jsonb) from public, anon, authenticated;
@@ -410,8 +432,9 @@ create function private.occurrence_json(o public.schedule_occurrences) returns j
     'id', o.id, 'programmeId', o.programme_id, 'dayId', o.day_id, 'date', o.local_date, 'timezone', o.timezone,
     'status', case when o.status = 'pending' and o.session_id is null and o.local_date < (now() at time zone o.timezone)::date then 'missed' else o.status end,
     'sessionId', o.session_id, 'revision', o.revision,
-    'completedLate', coalesce(o.status = 'completed' and s.local_date > o.local_date, false),
-    'sessionLocalDate', s.local_date,
+    -- The start date in the occurrence's own zone, as the window check uses, not the zone the session happened to record.
+    'completedLate', coalesce(o.status = 'completed' and (s.started_at at time zone o.timezone)::date > o.local_date, false),
+    'sessionLocalDate', (s.started_at at time zone o.timezone)::date,
     'programmeName', p.name,
     'dayName', coalesce(d.name, h.name),
     'dayRemoved', d.name is null)
@@ -442,7 +465,9 @@ begin
       order by o.local_date desc, o.day_id, o.id), '[]'::jsonb) into result
     from public.schedule_occurrences o
    where o.status in ('pending', 'missed') and o.session_id is null
-     and o.local_date <= (p_at at time zone o.timezone)::date and o.local_date >= (p_at at time zone o.timezone)::date - 7;
+     and o.local_date <= (p_at at time zone o.timezone)::date and o.local_date >= (p_at at time zone o.timezone)::date - 7
+     -- An archived programme offers nothing to start: archiving ends its schedule, and restoring does not bring it back.
+     and exists (select 1 from public.programmes p where p.id = o.programme_id and p.owner_id = o.owner_id and not p.archived);
   return result;
 end $$;
 

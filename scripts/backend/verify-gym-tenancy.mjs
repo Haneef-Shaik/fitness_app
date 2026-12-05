@@ -9,6 +9,7 @@ import {
 } from './local-stack.mjs';
 import { brief, runSuite } from './identity-harness.mjs';
 import { applyOk, operation as planOperation } from './plans-harness.mjs';
+import { importCmd, lifecycleCmd } from './g17-fixtures.mjs';
 import {
   PERMISSIONS,
   activeAccount,
@@ -263,6 +264,21 @@ function stub(surface, kind, ctx) {
         visitId: randomUUID(),
         occurredAt: new Date(Date.now() + 86_400_000).toISOString(),
       },
+      'finance.group': { groupId: randomUUID(), reason: 'stub', members: [], steps: [] },
+      'request.prepare': { ...base, type: 'membership.issue', reason: 'stub' },
+      'request.approve': { requestId: randomUUID(), previewHash: 'stub' },
+      'request.reject': { requestId: randomUUID(), reason: 'stub' },
+      'request.cancel': { requestId: randomUUID(), reason: 'stub' },
+    },
+    gym_import_command_v1: {
+      'import.preview': { batchId: randomUUID(), mode: 'create', rows: [] },
+      'import.commit': { batchId: randomUUID(), selected: [], previewHash: 'stub' },
+    },
+    gym_lifecycle_command_v1: {
+      'export.request': {},
+      'offboard.confirm': { previewHash: 'stub' },
+      'close.confirm': {},
+      'erasure.request': { memberId: randomUUID(), reason: 'stub' },
     },
     freeze_command_v1: {
       request: {
@@ -315,6 +331,8 @@ function send(h, user, surface, kind, ctx) {
   if (surface === 'freeze_preview_v1')
     return freezeCmd(h, user, gym, kind, found, { preview: true });
   if (surface === 'gym_admin_command_v1') return adminCmd(h, user, gym, kind, found);
+  if (surface === 'gym_import_command_v1') return importCmd(h, user, gym, kind, found);
+  if (surface === 'gym_lifecycle_command_v1') return lifecycleCmd(h, user, gym, kind, found);
   return jobCmd(h, user, gym, kind, found);
 }
 
@@ -367,6 +385,10 @@ export async function suite({ h, check, target, options }) {
       'signed-in outsider': outsider,
     };
     const admin = (path, options = {}) => h.call(path, { admin: true, ...options });
+    // One row in each G17.api gym table, so that "none" for a role proves a policy and not an empty table.
+    ok(await admin('/rest/v1/gym_requests', { method: 'POST', body: { id: randomUUID(), gym_id: gymA, member_id: mA, type: 'membership.issue', plan_id: ledger.planId, plan_version: ledger.planVersion, starts_on: today(10), reason: 'Fixture request', requested_by: deskA.id } }), 'request fixture');
+    ok(await admin('/rest/v1/gym_correction_groups', { method: 'POST', body: { id: randomUUID(), gym_id: gymA, reason: 'Fixture group', links: [], actor_id: ownerA.id } }), 'group fixture');
+    ok(await admin('/rest/v1/gym_import_batches', { method: 'POST', body: { id: randomUUID(), gym_id: gymA, created_by: ownerA.id, mode: 'create', row_count: 1, valid_count: 1, error_count: 0, duplicate_count: 0, update_count: 0, preview_hash: 'fixture', rows: [] } }), 'batch fixture');
     const context = async (gym, mid, led) => ({
       gym,
       mid,
@@ -393,6 +415,8 @@ export async function suite({ h, check, target, options }) {
       'freeze_preview_v1',
       'gym_admin_command_v1',
       'gym_job_enqueue_v1',
+      'gym_import_command_v1',
+      'gym_lifecycle_command_v1',
     ];
     for (const [who, user] of Object.entries(foreign)) {
       for (const surface of surfaces) {
@@ -417,6 +441,13 @@ export async function suite({ h, check, target, options }) {
             ['gym_staff_list_v1', { p_gym: gymA }],
             ['gym_jobs_v1', { p_gym: gymA }],
             ['gym_job_get_v1', { p_gym: gymA, p_job: randomUUID() }],
+            ['gym_register_v1', { p_gym: gymA, p_query: {} }],
+            ['gym_import_get_v1', { p_gym: gymA, p_batch: randomUUID() }],
+            ['gym_request_preview_v1', { p_gym: gymA, p_request: randomUUID() }],
+            ['gym_export_list_v1', { p_gym: gymA }],
+            ['gym_export_get_v1', { p_gym: gymA, p_export: randomUUID() }],
+            ['gym_export_file_v1', { p_gym: gymA, p_export: randomUUID(), p_file: 'gyms.csv' }],
+            ['gym_offboard_preview_v1', { p_gym: gymA }],
           ];
           for (const [name, args] of reads) {
             const out = await h.rpc(name, args, user.token);
@@ -786,7 +817,7 @@ export async function suite({ h, check, target, options }) {
     await check(
       'AC09 privacy: the account read model returns only gym-owned keys, for every role that may read it',
       async () => {
-        const allowed = [
+        const memberAllowed = [
           'adjustments',
           'allocations',
           'balance',
@@ -799,10 +830,13 @@ export async function suite({ h, check, target, options }) {
           'receipts',
           'visits',
         ];
+        // Staff also see the register's own requests and the credit label (PRD 12.2, 13.4); a linked member sees neither.
+        const staffAllowed = [...memberAllowed, 'creditLabel', 'requests'].sort();
         const memberKeys = [
           'age_status',
           'archived',
           'email',
+          'external_id',
           'gym_id',
           'id',
           'joined_on',
@@ -815,14 +849,25 @@ export async function suite({ h, check, target, options }) {
           'phone',
           'revision',
           'tags',
+          'updated_at',
         ];
+        // Staff-only notes and tags never reach a linked member (003 section 6, QA-1 F-2).
+        const staffOnly = ['notes', 'tags'];
         for (const [role, user] of Object.entries(roleUsers)) {
           const out = ok(
             await h.rpc('gym_account_v1', { p_gym: gymA, p_member: mA }, user.token),
             `account as ${role}`,
           );
-          assert.deepEqual(Object.keys(out).sort(), allowed, role);
-          assert.deepEqual(Object.keys(out.member).sort(), [...memberKeys].sort(), role);
+          assert.deepEqual(
+            Object.keys(out).sort(),
+            role === 'member' ? memberAllowed : staffAllowed,
+            role,
+          );
+          assert.deepEqual(
+            Object.keys(out.member).sort(),
+            memberKeys.filter((k) => role !== 'member' || !staffOnly.includes(k)).sort(),
+            role,
+          );
         }
       },
     );
@@ -966,6 +1011,11 @@ export async function suite({ h, check, target, options }) {
             const args = {
               gym_account_v1: { p_gym: gymA, p_member: mA },
               gym_job_get_v1: { p_gym: gymA, p_job: randomUUID() },
+              gym_register_v1: { p_gym: gymA, p_query: {} },
+              gym_import_get_v1: { p_gym: gymA, p_batch: randomUUID() },
+              gym_request_preview_v1: { p_gym: gymA, p_request: randomUUID() },
+              gym_export_get_v1: { p_gym: gymA, p_export: randomUUID() },
+              gym_export_file_v1: { p_gym: gymA, p_export: randomUUID(), p_file: 'gyms.csv' },
             }[name] ?? { p_gym: gymA };
             const out = await h.rpc(name, args, user.token);
             assert.equal(gate(out), expected, `${brief(out)} ${message(out)}`);

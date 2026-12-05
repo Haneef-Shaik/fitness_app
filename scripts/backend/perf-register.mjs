@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus, freemem, loadavg, platform, release, totalmem } from 'node:os';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
-import { invokedDirectly } from './local-stack.mjs';
+import { invokedDirectly, LOCAL_API_URL, localDatabase, REPO_ROOT } from './local-stack.mjs';
 import { runSuite } from './identity-harness.mjs';
 import { activeAccount, createGym, grantRole, noticeVersions, purgeGyms } from './gym-fixtures.mjs';
 import {
@@ -97,6 +97,13 @@ export async function suite({ h, check, options }) {
           ok((await payAmount(h, owner, gym, ids[next++], 50000)).out, 'payment');
       }),
     );
+    // Statistics for the tables just bulk-loaded; a hosted database gets the same from autovacuum long before an owner has 1,000 members.
+    const db = localDatabase({
+      projectDir: options.projectDir ?? REPO_ROOT,
+      expectedApiUrl: options.expectedApiUrl ?? LOCAL_API_URL,
+    });
+    const analysed = db.psql(['-q', '-c', 'analyze']);
+    assert.equal(analysed.status, 0, analysed.stderr);
     const seedSeconds = (performance.now() - started) / 1000;
 
     await check(

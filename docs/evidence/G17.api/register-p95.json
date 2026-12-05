@@ -1,0 +1,61 @@
+{
+  "label": "local replay, synthetic data, not a hosted staging run",
+  "measuredAt": "2026-12-05T21:28:20.325Z",
+  "method": "RPC gym_register_v1 through PostgREST with a user JWT; client-side wall time per request; 30 warm-up requests discarded",
+  "endpoint": "gym_register_v1",
+  "requestMix": "default page, 100-row page, keyset cursors, name and phone-digit search, status, due, overdue, tag and link filters; every fifth request as a manager",
+  "dataShape": {
+    "members": 1000,
+    "withMembershipPercent": 80,
+    "withOpeningDuePercent": 10,
+    "taggedPercent": 10,
+    "membersWithPayments": 300,
+    "tenants": 1,
+    "seededInSeconds": 2
+  },
+  "concurrency": {
+    "workers": 20,
+    "peakInFlight": 20
+  },
+  "requests": 600,
+  "warmUpRequests": 30,
+  "wallSeconds": 1.85,
+  "throughputPerSecond": 325,
+  "latencyMs": {
+    "min": 5.2,
+    "p50": 48.8,
+    "p90": 111.8,
+    "p95": 130.1,
+    "p99": 174.5,
+    "max": 215.1
+  },
+  "p95ByQueryShapeMs": {
+    "after+link": 96.1,
+    "tag": 85.3,
+    "after": 71,
+    "after+limit": 99.8,
+    "default": 71.6,
+    "q": 94,
+    "due": 145.8,
+    "limit": 93.6,
+    "status": 148.7,
+    "limit+status": 193.5,
+    "due+limit": 168.9
+  },
+  "budgetMs": 300,
+  "passed": true,
+  "hardware": {
+    "platform": "darwin 27.2.0",
+    "cpu": "Apple M5",
+    "cores": 10,
+    "memoryGiB": 16,
+    "freeMemoryGiB": 0.1,
+    "loadAverage1m5m": [
+      6.6,
+      8.6
+    ],
+    "node": "v22.23.1",
+    "database": "Postgres in a local Docker container (Supabase local stack), same machine as the client"
+  },
+  "notStaging": "Not measured on a hosted staging environment: none exists. A hosted run needs the owner to provide one (see the handoff)."
+}

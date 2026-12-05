@@ -69,9 +69,9 @@ export function StatesGallery() {
     <View testID="states-gallery" style={{ gap: theme.spacing.xxl }}>
       <View style={{ gap: theme.spacing.sm }}>
         <AppText variant="headline" accessibilityRole="header">
-          {t('galleryTitle')}
+          {t('statesGalleryTitle')}
         </AppText>
-        <AppText tone="muted">{t('galleryIntro')}</AppText>
+        <AppText tone="muted">{t('statesGalleryIntro')}</AppText>
       </View>
       <Section title={t('galleryEmpty')}>
         <StatePanel kind="empty" title={t('kitStateEmpty')} body={t('kitStateEmptyBody')} />

@@ -1,0 +1,12 @@
+../../node_modules/expo-router/assets/unmatched.png (4.8KB)
+
+› android bundles (1):
+_expo/static/js/android/entry-e22e61cc075ac74567d5f652ec504a76.hbc (5.8MB)
+
+› ios bundles (1):
+_expo/static/js/ios/entry-37aa3b313dcb303f09c220c7a5ed70db.hbc (5.6MB)
+
+› Files (1):
+metadata.json (4.3KB)
+
+Exported: .expo/export-native

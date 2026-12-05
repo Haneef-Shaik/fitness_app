@@ -1,0 +1,48 @@
+not ok - AC38 fixture: prd-monday-selected-then-delete
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - AC38 fixture: prd-tuesday-selected
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - AC38 fixture: prd-unscheduled
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - AC38 fixture: window-seven-days
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - AC38 fixture: zone-west-of-utc
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - AC38 fixture: zone-east-of-utc
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - AC38 fixture: cancelled-stays-cancelled
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - AC38 fixture: future-occurrence-and-future-start
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - AC38 fixture: discard-releases-the-reservation
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - AC38 fixture: delete-resets-to-pending-or-missed
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - AC38 fixture: restore-relinks-only-while-free
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - one session per occurrence under concurrency: exactly one of two simultaneous starts wins
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - simultaneous finishes of one session: one wins, the other conflicts, the occurrence completes once
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - a second completed session cannot link to a completed occurrence even if written directly
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - a cancelled occurrence cannot be revived or completed, even by a service-role write
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - another member cannot start against, read or schedule the first member occurrences
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - a start in the future is refused whatever the occurrence
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - the options for a start are today and missed occurrences up to seven days overdue, never future, cancelled or taken
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - a pending occurrence in the past reads as missed, and the missed day keeps its place
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - scheduling covers a rolling year, is idempotent, and archiving cancels the future but not history or a reservation
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - recurrence edits change only future pending occurrences, and a removed day still resolves in the schedule
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - the legacy whole-programme save also reconciles future occurrences with the changed days
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - the schedule read returns the member own range only and is bounded
+  schedule_v1: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.schedule_v1(p_from, p_to) in the schema cache"} Could not find the function public.schedule_v1(p_from, p_to) in the schema cache
+
+23 of 23 schedule checks failed: AC38 fixture: prd-monday-selected-then-delete; AC38 fixture: prd-tuesday-selected; AC38 fixture: prd-unscheduled; AC38 fixture: window-seven-days; AC38 fixture: zone-west-of-utc; AC38 fixture: zone-east-of-utc; AC38 fixture: cancelled-stays-cancelled; AC38 fixture: future-occurrence-and-future-start; AC38 fixture: discard-releases-the-reservation; AC38 fixture: delete-resets-to-pending-or-missed; AC38 fixture: restore-relinks-only-while-free; one session per occurrence under concurrency: exactly one of two simultaneous starts wins; simultaneous finishes of one session: one wins, the other conflicts, the occurrence completes once; a second completed session cannot link to a completed occurrence even if written directly; a cancelled occurrence cannot be revived or completed, even by a service-role write; another member cannot start against, read or schedule the first member occurrences; a start in the future is refused whatever the occurrence; the options for a start are today and missed occurrences up to seven days overdue, never future, cancelled or taken; a pending occurrence in the past reads as missed, and the missed day keeps its place; scheduling covers a rolling year, is idempotent, and archiving cancels the future but not history or a reservation; recurrence edits change only future pending occurrences, and a removed day still resolves in the schedule; the legacy whole-programme save also reconciles future occurrences with the changed days; the schedule read returns the member own range only and is bounded

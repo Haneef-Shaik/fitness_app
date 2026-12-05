@@ -42,6 +42,7 @@ import {
 import { paise } from './finance.ts';
 import { bodyEntrySchema, goalSchema, name, prescriptionSchema, timezone } from './models.ts';
 import { dashboardOrderSchema, equipmentListSchema, loggerFieldsSchema } from './identity.ts';
+import { prescriptionDraftSchema, programmeUpdatePayloadSchema, weekdaysSchema } from './plans.ts';
 
 const snapshotCommand = 'pnpm --filter @fitlog/domain contract:snapshot';
 const committed = directory(contractsDir);
@@ -804,6 +805,19 @@ const prescription = {
   restSeconds: 90,
   supersetId: null,
 };
+const planPrescription = {
+  id: uuid(2),
+  exerciseId: uuid(1),
+  exerciseVersion: 1,
+  sets: 3,
+  repsMin: 8,
+  repsMax: 12,
+  loadKg: null,
+  durationSeconds: null,
+  distanceMetres: null,
+  restSeconds: 90,
+  supersetId: null,
+};
 const goal = {
   id: uuid(3),
   name: 'Bench',
@@ -873,6 +887,28 @@ const refinementVectors: readonly (readonly [string, z.ZodType, unknown, readonl
   ['a dashboard card twice', dashboardOrderSchema, ['volume', 'volume'], ['custom@']],
   ['four different logger fields', loggerFieldsSchema, ['rpe', 'rir', 'notes', 'tempo'], []],
   ['a logger field twice', loggerFieldsSchema, ['rpe', 'rpe'], ['custom@']],
+  [
+    'a prescription draft with repsMin equal to repsMax',
+    prescriptionDraftSchema,
+    { ...planPrescription, repsMin: 8, repsMax: 8 },
+    [],
+  ],
+  [
+    'a prescription draft with repsMin above repsMax',
+    prescriptionDraftSchema,
+    { ...planPrescription, repsMin: 9, repsMax: 8 },
+    ['custom@repsMax'],
+  ],
+  ['different weekdays', weekdaysSchema, [1, 4], []],
+  ['the same weekday twice', weekdaysSchema, [1, 1], ['custom@']],
+  ['a programme update that renames', programmeUpdatePayloadSchema, { name: 'N' }, []],
+  [
+    'a programme update that only moves the current flag',
+    programmeUpdatePayloadSchema,
+    { current: false },
+    [],
+  ],
+  ['a programme update that changes nothing', programmeUpdatePayloadSchema, {}, ['custom@']],
 ];
 
 test('rules JSON Schema cannot express hold at their accept and reject boundaries', () => {
@@ -890,8 +926,11 @@ test('the refines and transforms the snapshot drops are exactly the ones the vec
     'goalSchema: custom',
     'loggerFieldsSchema: custom',
     'name: overwrite',
+    'prescriptionDraftSchema: custom',
     'prescriptionSchema: custom',
+    'programmeUpdatePayloadSchema: custom',
     'timezone: custom',
+    'weekdaysSchema: custom',
   ]);
   assert.deepEqual(
     Object.fromEntries(

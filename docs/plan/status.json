@@ -138,28 +138,68 @@
       "at": "2026-11-02T04:07:33.265Z"
     },
     "DS-4": {
-      "status": "not started",
-      "who": "S3",
-      "ref": "orchestrator",
-      "note": "paused by owner 3 Dec 2026; no active worker. Work so far kept (DS-4: uncommitted files in worktree agent-a7b052bd58a5ddb3a)",
-      "by": "session:cli",
-      "at": "2026-12-03T04:02:09.273Z"
+      "status": "done",
+      "who": "integrator",
+      "ref": "280b453",
+      "note": "verified attempt 1 (pass)",
+      "by": "session:integrator",
+      "at": "2026-12-05T16:43:53.216Z"
     },
     "MB-2": {
-      "status": "not started",
-      "who": "S8",
-      "ref": "orchestrator",
-      "note": "paused by owner 3 Dec 2026; no active worker. Work so far kept (DS-4: uncommitted files in worktree agent-a7b052bd58a5ddb3a)",
-      "by": "session:cli",
-      "at": "2026-12-03T04:02:09.315Z"
+      "status": "done",
+      "who": "integrator",
+      "ref": "85475d1",
+      "note": "verified attempt 1 (pass)",
+      "by": "session:integrator",
+      "at": "2026-12-05T17:01:56.258Z"
     },
     "MB-5": {
-      "status": "not started",
-      "who": "S6",
-      "ref": "orchestrator",
-      "note": "paused by owner 3 Dec 2026; no active worker. Work so far kept (DS-4: uncommitted files in worktree agent-a7b052bd58a5ddb3a)",
-      "by": "session:cli",
-      "at": "2026-12-03T04:02:09.356Z"
+      "status": "done",
+      "who": "integrator",
+      "ref": "7d76150",
+      "note": "verified attempt 2 (pass; attempt 1 failed on coverage display and two literals)",
+      "by": "session:integrator",
+      "at": "2026-12-05T18:25:12.882Z"
+    },
+    "DS-5": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "563e1e4",
+      "note": "verified attempt 1 (pass)",
+      "by": "session:integrator",
+      "at": "2026-12-05T17:47:53.992Z"
+    },
+    "SC-7": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "893bfe0",
+      "note": "verified attempt 1 (pass)",
+      "by": "session:integrator",
+      "at": "2026-12-05T18:33:07.644Z"
+    },
+    "MB-3": {
+      "status": "claimed",
+      "who": "S8",
+      "ref": "plan/mb-3-durable-outbox",
+      "note": "attempt 1, orchestrator run 5 Dec 2026",
+      "by": "session:S8",
+      "at": "2026-12-05T18:26:46.535Z"
+    },
+    "G16.api": {
+      "status": "claimed",
+      "who": "S2",
+      "ref": "plan/g16-api-gym-tenancy",
+      "note": "attempt 1, orchestrator run 5-6 Dec 2026",
+      "by": "session:S2",
+      "at": "2026-12-05T18:33:53.647Z"
+    },
+    "MS-2": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "gate verdict 2026-12-06, attempt 2",
+      "note": "",
+      "by": "session:integrator",
+      "at": "2026-12-05T19:18:13.678Z"
     }
   }
 }

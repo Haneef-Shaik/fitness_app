@@ -1,0 +1,4 @@
+verify-plans-guards failed:
+- psql exited 3:
+psql:<stdin>:136: ERROR:  plans guards failed: authenticated can update public.exercises; public.programme_revisions has no SELECT policy; public.search_exercises_v1 is missing; public.list_programmes_v1 is missing; public.schedule_v1 is missing; public.occurrence_options_v1 is missing; trigger guard_exercise_version is missing or disabled; trigger guard_occurrence_transition is missing or disabled; trigger guard_session_start is missing or disabled; trigger snapshot_programme_revision is missing or disabled; programme_revisions has no unique (programme_id, version)
+CONTEXT:  PL/pgSQL function inline_code_block line 130 at RAISE

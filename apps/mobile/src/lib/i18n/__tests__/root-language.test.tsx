@@ -14,11 +14,18 @@ import type { Operation } from '@fitlog/domain';
 import { getCurrentLocale, languageStorageKey, setCurrentLocale, t } from '..';
 
 const RealDateTimeFormat = Intl.DateTimeFormat;
-jest.spyOn(Intl, 'DateTimeFormat').mockImplementation(((...args: ConstructorParameters<typeof Intl.DateTimeFormat>) => (
+jest.spyOn(Intl, 'DateTimeFormat').mockImplementation(((
+  ...args: ConstructorParameters<typeof Intl.DateTimeFormat>
+) =>
   args.length === 0
-    ? { resolvedOptions: () => ({ ...new RealDateTimeFormat().resolvedOptions(), locale: 'hi-IN', timeZone: 'Asia/Kolkata' }) }
-    : new RealDateTimeFormat(...args)
-)) as unknown as typeof Intl.DateTimeFormat);
+    ? {
+        resolvedOptions: () => ({
+          ...new RealDateTimeFormat().resolvedOptions(),
+          locale: 'hi-IN',
+          timeZone: 'Asia/Kolkata',
+        }),
+      }
+    : new RealDateTimeFormat(...args)) as unknown as typeof Intl.DateTimeFormat);
 
 const owner = '00000000-0000-4000-8000-000000000001';
 
@@ -31,19 +38,31 @@ const mockApp = {
   uuid: 100,
 };
 
+// Reanimated needs its native worklets runtime, which Jest lacks; DS-3's deterministic fake stands in.
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
 jest.mock('@/lib/supabase', () => {
   const auth = {
     getSession: jest.fn(async () => ({ data: { session: mockApp.session }, error: null })),
     onAuthStateChange: jest.fn(() => ({ data: { subscription: { unsubscribe: jest.fn() } } })),
-    startAutoRefresh: jest.fn(), stopAutoRefresh: jest.fn(),
+    startAutoRefresh: jest.fn(),
+    stopAutoRefresh: jest.fn(),
   };
   const backend = {
     auth,
     rpc: async (name: string, args: Record<string, unknown>) => {
       mockApp.rpcs.push({ name, args });
       if (name === 'complete_onboarding') {
-        mockApp.profile = { id: '00000000-0000-4000-8000-000000000001', displayName: String(args.p_name), timezone: String(args.p_timezone),
-          locale: args.p_locale as Profile['locale'], weightUnit: 'kg', lengthUnit: 'cm', weeklyGoal: 3 };
+        mockApp.profile = {
+          id: '00000000-0000-4000-8000-000000000001',
+          displayName: String(args.p_name),
+          timezone: String(args.p_timezone),
+          locale: args.p_locale as Profile['locale'],
+          weightUnit: 'kg',
+          lengthUnit: 'cm',
+          weeklyGoal: 3,
+        };
       }
       return { error: null };
     },
@@ -52,8 +71,12 @@ jest.mock('@/lib/supabase', () => {
 });
 jest.mock('@/data/api', () => ({
   loadProfile: async () => mockApp.profile,
-  loadMemberData: async () => { throw new Error('Offline'); },
-  sendOperation: async () => { throw new Error('Offline'); },
+  loadMemberData: async () => {
+    throw new Error('Offline');
+  },
+  sendOperation: async () => {
+    throw new Error('Offline');
+  },
 }));
 jest.mock('@/data/cache', () => ({
   openCache: async () => {
@@ -62,43 +85,83 @@ jest.mock('@/data/cache', () => ({
   },
 }));
 jest.mock('@/data/gym-outbox', () => ({ syncGymOutbox: async () => {} }));
-jest.mock('@/lib/auth-callback', () => ({ AUTH_CALLBACK_PATH: '/auth/callback', createAuthCallbackHandler: () => async () => {} }));
-jest.mock('expo-linking', () => ({ createURL: () => 'fitlog://auth/callback', getInitialURL: async () => null, addEventListener: () => ({ remove: () => {} }) }));
-jest.mock('expo-crypto', () => ({ randomUUID: () => `00000000-0000-4000-8000-${String(mockApp.uuid++).padStart(12, '0')}` }));
+jest.mock('@/lib/auth-callback', () => ({
+  AUTH_CALLBACK_PATH: '/auth/callback',
+  createAuthCallbackHandler: () => async () => {},
+}));
+jest.mock('expo-linking', () => ({
+  createURL: () => 'fitlog://auth/callback',
+  getInitialURL: async () => null,
+  addEventListener: () => ({ remove: () => {} }),
+}));
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => `00000000-0000-4000-8000-${String(mockApp.uuid++).padStart(12, '0')}`,
+}));
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
   return { Stack: () => <Text>Member home</Text> };
 });
+// The shell (DS-5) has its own tests; here it only passes children through.
+jest.mock('@/shell/ShellProvider', () => ({
+  ShellProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
+jest.mock('@/shell/ShellGate', () => ({
+  shellScreenLayout: ({ children }: { children: React.ReactNode }) => children,
+}));
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
-jest.mock('expo-splash-screen', () => ({ preventAutoHideAsync: async () => {}, hideAsync: async () => {} }));
+jest.mock('expo-splash-screen', () => ({
+  preventAutoHideAsync: async () => {},
+  hideAsync: async () => {},
+}));
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async (key: string) => mockApp.device.get(key) ?? null),
-  setItem: jest.fn(async (key: string, value: string) => { mockApp.device.set(key, value); }),
+  setItem: jest.fn(async (key: string, value: string) => {
+    mockApp.device.set(key, value);
+  }),
 }));
-jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
 
 function memoryCache(): LocalCache {
-  let saved: { data: MemberData; operations: Operation[]; drafts: Record<string, unknown> } | null = null;
+  let saved: { data: MemberData; operations: Operation[]; drafts: Record<string, unknown> } | null =
+    null;
   return {
     read: async () => saved,
-    write: async (data, operations, drafts) => { saved = structuredClone({ data, operations, drafts }); },
+    write: async (data, operations, drafts) => {
+      saved = structuredClone({ data, operations, drafts });
+    },
     close: async () => {},
-    clear: async () => { saved = null; },
+    clear: async () => {
+      saved = null;
+    },
   };
 }
 
 async function launchApp() {
   const result = render(<RootLayout />);
-  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
   return result;
 }
 
-const languageWrites = () => jest.mocked(AsyncStorage.setItem).mock.calls.filter(([key]) => key === languageStorageKey).map(([, value]) => value);
+const languageWrites = () =>
+  jest
+    .mocked(AsyncStorage.setItem)
+    .mock.calls.filter(([key]) => key === languageStorageKey)
+    .map(([, value]) => value);
 
 beforeEach(() => {
-  mockApp.session = null; mockApp.rpcs = []; mockApp.profile = null; mockApp.device = new Map(); mockApp.cache = memoryCache(); mockApp.uuid = 100;
+  mockApp.session = null;
+  mockApp.rpcs = [];
+  mockApp.profile = null;
+  mockApp.device = new Map();
+  mockApp.cache = memoryCache();
+  mockApp.uuid = 100;
 });
 afterEach(() => setCurrentLocale(undefined));
 

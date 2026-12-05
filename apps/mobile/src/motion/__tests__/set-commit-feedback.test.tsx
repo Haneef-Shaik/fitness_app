@@ -17,6 +17,10 @@ let mockStore: MemberStore | undefined;
 let mockSessionId = '';
 let mockUuid = 900;
 
+// Reanimated needs its native worklets runtime, which Jest lacks; DS-3's deterministic fake stands in.
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
 jest.mock('@/data/MemberProvider', () => ({
   useMember: () => {
     const { useSyncExternalStore } = jest.requireActual<typeof import('react')>('react');
@@ -28,7 +32,12 @@ jest.mock('@/data/MemberProvider', () => ({
 }));
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ id: mockSessionId }),
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false }),
+  useRouter: () => ({
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+    canGoBack: () => false,
+  }),
 }));
 jest.mock('expo-crypto', () => ({
   randomUUID: () => `00000000-0000-4000-8000-${String(mockUuid++).padStart(12, '0')}`,
@@ -38,19 +47,39 @@ jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(async () => {}),
   performAndroidHapticsAsync: jest.fn(async () => {}),
   NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
-  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy', Soft: 'soft', Rigid: 'rigid' },
+  ImpactFeedbackStyle: {
+    Light: 'light',
+    Medium: 'medium',
+    Heavy: 'heavy',
+    Soft: 'soft',
+    Rigid: 'rigid',
+  },
   AndroidHaptics: { Confirm: 'confirm', Reject: 'reject' },
 }));
 jest.mock('@react-native-async-storage/async-storage', () => ({
-  getItem: jest.fn(async () => null), setItem: jest.fn(async () => {}),
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
 }));
-jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
 
-const profile: Profile = { id: '00000000-0000-4000-8000-000000000001', displayName: 'Fixture', timezone: 'Asia/Kolkata', locale: 'en', weightUnit: 'kg', lengthUnit: 'cm', weeklyGoal: 3 };
+const profile: Profile = {
+  id: '00000000-0000-4000-8000-000000000001',
+  displayName: 'Fixture',
+  timezone: 'Asia/Kolkata',
+  locale: 'en',
+  weightUnit: 'kg',
+  lengthUnit: 'cm',
+  weeklyGoal: 3,
+};
 
 function deferred() {
   let resolve!: () => void;
-  const promise = new Promise<void>((done) => { resolve = done; });
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
   return { promise, resolve };
 }
 
@@ -58,7 +87,9 @@ function hapticCalls() {
   return [
     ...jest.mocked(Haptics.impactAsync).mock.calls.map((call) => ['impact', ...call]),
     ...jest.mocked(Haptics.notificationAsync).mock.calls.map((call) => ['notification', ...call]),
-    ...jest.mocked(Haptics.performAndroidHapticsAsync).mock.calls.map((call) => ['android', ...call]),
+    ...jest
+      .mocked(Haptics.performAndroidHapticsAsync)
+      .mock.calls.map((call) => ['android', ...call]),
   ];
 }
 
@@ -66,12 +97,41 @@ function hapticCalls() {
 async function workoutInProgress() {
   let n = 10;
   const uuid = () => `00000000-0000-4000-8000-${String(n++).padStart(12, '0')}`;
-  const cache: LocalCache = { read: jest.fn(async () => null), write: jest.fn(async () => {}), close: jest.fn(async () => {}), clear: jest.fn(async () => {}) };
-  const offline = async () => { throw new Error('Offline'); };
-  const store = createMemberStore(profile, cache, { load: jest.fn(offline), send: jest.fn(offline) }, uuid);
+  const cache: LocalCache = {
+    read: jest.fn(async () => null),
+    write: jest.fn(async () => {}),
+    close: jest.fn(async () => {}),
+    clear: jest.fn(async () => {}),
+  };
+  const offline = async () => {
+    throw new Error('Offline');
+  };
+  const store = createMemberStore(
+    profile,
+    cache,
+    { load: jest.fn(offline), send: jest.fn(offline) },
+    uuid,
+  );
   const id = await store.startWorkout('Push');
-  const exercise = { id: uuid(), version: 1, name: 'Bench', type: 'resistance' as const, loadBasis: 'total' as const, multiplier: 1 as const, equipment: 'Barbell', primaryMuscles: ['Chest'], secondaryMuscles: [], instructions: '', aliases: [], ownerId: profile.id, archived: false };
-  await store.updateWorkout(id, (s) => ({ ...s, instances: [{ id: uuid(), exercise, prescription: null, skipped: false }] }));
+  const exercise = {
+    id: uuid(),
+    version: 1,
+    name: 'Bench',
+    type: 'resistance' as const,
+    loadBasis: 'total' as const,
+    multiplier: 1 as const,
+    equipment: 'Barbell',
+    primaryMuscles: ['Chest'],
+    secondaryMuscles: [],
+    instructions: '',
+    aliases: [],
+    ownerId: profile.id,
+    archived: false,
+  };
+  await store.updateWorkout(id, (s) => ({
+    ...s,
+    instances: [{ id: uuid(), exercise, prescription: null, skipped: false }],
+  }));
   mockStore = store;
   mockSessionId = id;
   return { store, cache };
@@ -80,7 +140,11 @@ async function workoutInProgress() {
 async function renderLogger() {
   const themeStore = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
   await themeStore.hydrate();
-  render(<ThemeProvider store={themeStore}><WorkoutScreen /></ThemeProvider>);
+  render(
+    <ThemeProvider store={themeStore}>
+      <WorkoutScreen />
+    </ThemeProvider>,
+  );
   fireEvent.changeText(screen.getByLabelText(`${t('load')} (kg)`), '80');
   fireEvent.changeText(screen.getByLabelText(t('reps')), '8');
 }
@@ -105,13 +169,19 @@ describe('set commit feedback', () => {
     expect(loggedChip()).toBeNull();
     expect(screen.getByRole('button', { name: t('logSet') })).not.toBeBusy();
 
-    await act(async () => { write.resolve(); });
-    await waitFor(() => expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith(t('setLogged')));
+    await act(async () => {
+      write.resolve();
+    });
+    await waitFor(() =>
+      expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith(t('setLogged')),
+    );
     expect(hapticCalls()).toEqual([['impact', 'light']]);
     expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledTimes(1);
     expect(loggedChip()).not.toBeNull();
 
-    await act(async () => { await store.sync(); });
+    await act(async () => {
+      await store.sync();
+    });
   });
 
   it('gives no logged feedback when the durable write fails', async () => {

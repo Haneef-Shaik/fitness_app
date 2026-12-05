@@ -1,0 +1,75 @@
+import { Modal, View } from 'react-native';
+import { useReducedMotion } from '@/motion';
+import { useTheme } from '@/theme';
+import { AppButton } from './AppButton';
+import { AppText } from './AppText';
+import { Scrim } from './Scrim';
+
+export interface DialogProps {
+  visible: boolean;
+  title: string;
+  message: string;
+  /** The words on each answer, from `t()`: a dialog is answered in text, and the back gesture cancels. */
+  confirmLabel: string;
+  cancelLabel: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+  testID?: string;
+}
+
+/**
+ * A confirmation dialog on the hero corner: a heading, the message (an alert role, so Android and VoiceOver treat it as the dialog's point) and two
+ * stacked 56 dp text buttons. Stacked so neither is squeezed at 200% text. A tap outside does not
+ * answer it; the back gesture is a cancel. It fades in, and with Reduce Motion appears at once.
+ */
+export function Dialog({
+  visible,
+  title,
+  message,
+  confirmLabel,
+  cancelLabel,
+  onConfirm,
+  onCancel,
+  testID = 'dialog',
+}: DialogProps) {
+  const { theme } = useTheme();
+  const reduced = useReducedMotion();
+  const { colors, radius, spacing, dimensions } = theme;
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType={reduced ? 'none' : 'fade'}
+      onRequestClose={onCancel}
+      statusBarTranslucent
+      navigationBarTranslucent
+    >
+      <View
+        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl }}
+      >
+        <Scrim />
+        <View
+          testID={testID}
+          accessibilityViewIsModal
+          style={{
+            width: '100%',
+            maxWidth: dimensions.contentMaxWidth,
+            padding: spacing.xl,
+            gap: spacing.lg,
+            borderRadius: radius.hero,
+            backgroundColor: colors.surfaceHigh,
+          }}
+        >
+          <AppText variant="headlineSmall" accessibilityRole="header">
+            {title}
+          </AppText>
+          <AppText accessibilityRole="alert">{message}</AppText>
+          <View testID={`${testID}-actions`} style={{ flexDirection: 'column', gap: spacing.sm }}>
+            <AppButton label={confirmLabel} onPress={onConfirm} />
+            <AppButton label={cancelLabel} variant="secondary" onPress={onCancel} />
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}

@@ -1,4 +1,4 @@
-import { fontFiles, type FontRole } from './tokens';
+import { fontFiles, iconFontFile, type FontRole } from './tokens';
 
 type Licence =
   | { readonly id: 'OFL-1.1'; readonly name: 'SIL Open Font License 1.1'; readonly url: string }
@@ -72,6 +72,19 @@ export const fontLicences: readonly FontLicence[] = [
     copyright: 'Copyright 2022 The Noto Project Authors (https://github.com/notofonts/devanagari)',
     noticeFile: 'assets/licenses/noto-sans-devanagari-OFL.txt',
     source: 'https://fonts.google.com/specimen/Noto+Sans+Devanagari',
+  },
+  {
+    // The kit's icon face (DS-4): docs/22 draws Material Symbols Rounded. Loaded by the root layout.
+    family: 'Material Symbols Rounded',
+    role: 'icons',
+    package: '@expo-google-fonts/material-symbols-rounded',
+    version: '0.4.67',
+    dependency: 'direct',
+    files: [iconFontFile],
+    licence: APACHE,
+    copyright: null,
+    noticeFile: 'assets/licenses/material-symbols-rounded-Apache-2.0.txt',
+    source: 'https://fonts.google.com/icons?icon.style=Rounded',
   },
   {
     // Bundled by expo-symbols, which expo-router's Android native tabs import for Material icon names.

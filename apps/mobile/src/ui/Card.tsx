@@ -1,8 +1,38 @@
 import { View, type ViewProps } from 'react-native';
 import { useTheme } from '@/theme';
+import type { ColorRole } from '@/theme/roles';
 
-export function Card({ tone = 'surface', style, ...props }: ViewProps & { tone?: 'surface' | 'accent' | 'tonal' }) {
+export type CardTone = 'surface' | 'high' | 'accent' | 'tonal';
+/** The corner tokens a card may take (docs/22 §4): list rows 20, cards 28, the hero 32. */
+export type CardRadius = 'list' | 'card' | 'hero';
+
+export const cardFill = {
+  surface: 'surfaceContainer',
+  high: 'surfaceHigh',
+  accent: 'primaryContainer',
+  tonal: 'secondaryContainer',
+} as const satisfies Record<CardTone, ColorRole>;
+
+/** A Momentum card: a filled container on a corner token. It grows with its content (no fixed height). */
+export function Card({
+  tone = 'surface',
+  radius = 'card',
+  style,
+  ...props
+}: ViewProps & { tone?: CardTone; radius?: CardRadius }) {
   const { theme } = useTheme();
-  return <View {...props} style={[{ padding: theme.spacing.lg, gap: theme.spacing.md, borderRadius: theme.radius.card,
-    backgroundColor: tone === 'accent' ? theme.colors.primaryContainer : tone === 'tonal' ? theme.colors.secondaryContainer : theme.colors.surfaceContainer }, style]} />;
+  return (
+    <View
+      {...props}
+      style={[
+        {
+          padding: theme.spacing.lg,
+          gap: theme.spacing.md,
+          borderRadius: theme.radius[radius],
+          backgroundColor: theme.colors[cardFill[tone]],
+        },
+        style,
+      ]}
+    />
+  );
 }

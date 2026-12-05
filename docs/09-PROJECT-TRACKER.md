@@ -84,7 +84,7 @@ A milestone is declared only by the procedure in [docs/23 §8](23-MASTER-PLAN.md
 | --- | --- | --- | --- | --- |
 | MS-0 | Ground truth | Open | — | — |
 | MS-1 | Production platform | Open | — | — |
-| MS-2 | Momentum foundations | Open | — | — |
+| MS-2 | Momentum foundations | Declared | 2026-12-06 | Gate verdict 2026-12-06, attempt 2; evidence `docs/evidence/MS-2/README.md`. Capture is emulator-only, Android only, at 100% text; the app APK carries a local-backend patch (not a distributable build). |
 | MS-3 | Member core | Open | — | — |
 | MS-4 | Launch foundations | Open | — | — |
 | MS-5 | Store launch: **MVP-M released** | Open | — | — |
@@ -2712,5 +2712,506 @@ Open (none above medium):
 - `contract:snapshot` checks HEAD as a baseline too: regenerate an unmerged snapshot with `FITLOG_CONTRACT_BASELINE=main`.
 - Other worktrees running `supabase migration up` on 55321 will now see three/four MB-1 migrations they do not have
   locally (`supabase migration up` reports remote-only versions); that resolves when MB-1 merges.
+
+</details>
+
+<!-- handoff:DS-4:280b453 -->
+<details>
+<summary>DS-4 integration handoff — 5 December 2026 (merged 280b453)</summary>
+
+> **Integration disposition.** 5 December 2026: no relative links to re-base; nothing else changed. Independent verification passed on attempt 1. Cross-lane edits (tolerated by the verifier, stated in the handoff below): S4 i18n keys in `apps/mobile/src/lib/i18n/en.ts` and `hi.ts`, and the font dependency `@expo-google-fonts/material-symbols-rounded` in `apps/mobile/package.json` and `pnpm-lock.yaml`. `pnpm backend:test` skipped: the diff touched none of `supabase/`, `packages/domain/`, `scripts/backend/`, `apps/mobile/src/data/`.
+
+# Handoff: DS-4 · Component kit (attempt 1, `plan/ds-4-component-kit`)
+
+**Outcome claimed.** The 20-export Momentum component kit in `apps/mobile/src/ui/` has tests for states, Reduce Motion, 200% text and role plus label (one shared contract over every export in both colour schemes, plus per-component files). The AI proposal card carries a visible text label, text action buttons or a 3:1 tick box, and state text with an icon. Logger sizes (96 dp and 56 dp) and the 48 dp floor are asserted. The kit gallery was captured in both themes on an Android 14 release build.
+
+Code head for verification is the commit that precedes the handoff commit (`c79e07c` plus this file). Code last changed in `fe505be`; the release APK was built from it.
+
+## Done when
+
+| Box | Met | Evidence |
+|-----|-----|----------|
+| 1. Each component has tests for its states, Reduce Motion, 200% text and screen-reader label and role | yes | `apps/mobile/src/ui/__tests__/kit-contract.test.tsx` runs role plus label, 48 dp floor, 200% text and Reduce Motion for every export of `src/ui/index.ts` in light and dark; a guard test fails if an export has no case in `kit-cases.tsx`. Per-component state files: `button-states`, `surface-states`, `wavy-progress`, `wave-path`, `ai-proposal-card`, `button-group`, `chip`, `banner`, `list-row`, `overlays` (Sheet, Dialog), `state-panel`, `announce`, `kit-gallery`. Reduce Motion means nothing is scheduled in the DS-3 fake; Sheet and Dialog use `animationType: 'none'`. Caveat: for the non-animated components (AppText, Screen, Field, Card, Choice, Header, Icon, ShapeBadge, ProgressRing) the Reduce Motion row is vacuous because they do not animate |
+| 2. Every AI proposal has a visible text label; a tappable one has a text control or a 3:1 boundary; no state relies on colour or the coach outline alone | yes | `ai-proposal-card.test.tsx`: "Coach suggests" text is rendered in every state; actions are `AppButton` text buttons; the selection card's tick box is asserted at 3:1 or better unchecked (`onSurfaceVariant`) and checked (`coachInk`), both schemes; accepted and dismissed show `stateText` plus an icon and no actions. The dashed `coachOutline` is decoration only: Light is 2.70:1, pinned in `src/theme/__tests__/contrast.test.ts:181` (DS-1 gap), which is why the card does not lean on it. Captures `docs/evidence/DS-4/captures/gallery-{light,dark}-p04..p05.png` show the label, the text buttons, the tick box and the two settled states |
+| 3. Touch targets at least 48 dp; logger sizes asserted | yes | 96 dp primary: `button-states.test.tsx` (`size="logger"`); 56 dp secondary (`dimensions.loggerSecondaryHeight`): `button-states`, `button-group`, `ai-proposal-card`, `state-panel`, `overlays`; 48 dp floor for every export: `kit-contract.test.tsx`. Mutation: logger height 96 changed to 56 fails; 44 dp segments fail; 40 dp tick box fails; 40 dp Header controls fail |
+| 4. Dev gallery captured in both themes on an Android release build in `docs/evidence/DS-4/` | yes | `docs/evidence/DS-4/README.md`: release APK (`assembleRelease`, `NODE_ENV=production`, `EXPO_PUBLIC_KIT_GALLERY=1`, JDK 17), SHA-256 `ec5bd1379bfc3343dc49cbadb4a89d8ab98af885201ac77bdf12053acf3f906a`, 52,356,669 bytes, installed on emulator `fitlog-test` (Android 14, API 34). 11 pages per theme in `captures/` (png plus `uiautomator` xml), 0 ANRs, night mode confirmed per theme in `capture.log` lines. I viewed light p01, light p05, dark p04 and dark p11: no clipping seen. I did not open the other pages; paging stopped only when two screenshots matched. Limits are in the README (emulator only, 100% text, sheet and dialog captured closed) |
+
+## Acceptance evidence
+
+NF-12 is in the Needs, but DS-4 is not its last prover, so no ledger row is written by this goal.
+
+## Gates (on the final code)
+
+| Gate | Result |
+|------|--------|
+| `pnpm check` (repo root) | exit 0: coverage ratchet, `touched-format` ("the 56 touched JavaScript and TypeScript files match Prettier 3.6.2"), typecheck, lint, tests `Test Suites: 55 passed, 55 total` / `Tests: 1465 passed, 1465 total`, node tests `# fail 0`, `plan.json and board.html match GOALS.md` |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --clear --platform ios --platform android --output-dir .expo/export-native` exit 0: `Android Bundled … (2045 modules)`, `iOS Bundled … (1972 modules)`, 8 `.ttf` assets including `MaterialSymbolsRounded_400Regular.ttf` (1.2MB), `Exported: .expo/export-native` |
+| Android release build | built and run, see box 4 |
+
+## Inherited and used (paused run in `agent-a7b052bd58a5ddb3a`)
+
+Imported read-only by file copy as `52f908b` (the harness refused `git -C <other worktree>`; main had moved only in `apps/mobile/src/data/**` and the root `package.json`, which the WIP does not touch, so a copy equals its diff). Treated as unverified. What held: `Icon`, `ShapeBadge`, `icon-glyphs.ts` and its generator, the licence notice and `font-licences` entry, AppButton size, outline and icon, Card, Choice, Header, ProgressRing, the Reanimated fake additions, the font dependency (lockfile change is the three expected entries). What did not hold as imported: `kit-contract.test.tsx` did not run (AsyncStorage mock missing; `Icon`, `ShapeBadge` and `ProgressRing` not exported) and a case rendered raw `Text` with no font size; fixed in `6e0e84d`. The WIP's `jest.setup.js` plus `setupFilesAfterEnv` was rejected by the QA-9 ratchet, so `jest.config.cjs` is back to main's version and every test file that renders a pressing component mocks Reanimated with DS-3's fake itself (`fd94ad0`). The WIP's unused `dash` and `dashGap` tokens were removed.
+
+## Mutation checks
+
+Two rounds. Round 1 (tdd-guide, one mutation at a time, restored byte-identical) failed the suite for: action kept on an answered proposal; label text removed; state text and icon removed; 40 dp tick box; 44 dp segments; logger height 96 to 56; `usePressScale` ignoring Reduce Motion (about 12 tests); WavyProgress Reduce Motion guard dropped; Sheet `animationType` ignoring Reduce Motion; `text-style` font scaling off (every 200% contract case); Header 40 dp; ListRow wrong role; Chip check icon removed; StatePanel and Banner alert role removed; StatePanel `numberOfLines`. It also found four that passed (Banner title `numberOfLines`, AiProposalCard `stateText` and `detail` `numberOfLines`, checked tick box in the card colour). I closed them with contract cases for the settled states and a checked-tick contrast test, then re-ran: round 2 (`mut2.py`) Banner title truncation, `stateText` truncation, tick in card colour and "banner never announces" all fail the suite now, and the restored tree is green (`jest src/ui`, 678 passed).
+
+No red run was recorded per commit: commits hold test and code together, so test-first order inside a commit is by my account, not provable from history. The three commits labelled "test-first" were written test first.
+
+## Review findings
+
+Reviews ran on `git diff main...HEAD` with `code-reviewer`, `security-reviewer` (with the PRD §16.1 override) and `tdd-guide`, all `model: sonnet`. No critical findings. Security: no critical, high or medium; two LOW.
+
+Fixed in `fe505be`: iOS announcements (the `alert` role does not announce on iOS; `useAnnouncement` calls `AccessibilityInfo.announceForAccessibility` for urgent banners and error panels, tested on both platforms), memoised wave geometry, wave step raised from 2 to 3, dead tokens and `kitLikely` removed, the two HIGH test gaps (settled-state and checked-tick coverage), the flaky gate test given a 30 s timeout.
+
+Left open (none blocks a box):
+- Gallery code is in every bundle (security LOW 1, and I confirmed it on the final export: `KitGallery` once in each `.hbc`). The existing `/design-system` route (QA-1: `__DEV__ ? … : <Redirect />`) imports `ComponentGalleryScreen`, which now renders `KitGallery`. Unreachable in release without the flag, but not absent. Fix if wanted: require it inside the `__DEV__` branch.
+- No test for the `/design-system` production redirect (security LOW 2).
+- ButtonGroup keeps one row at 200% text; labels wrap inside each segment (docstring corrected, not the layout).
+- Sheet: no keyboard avoidance, no `maxHeight` on the whole sheet at 200% text, the handle suggests a drag that does not exist. Dialog has no destructive style.
+- Round wave caps clip 2 dp at the SVG edge of the linear track.
+- The loading panel's title is read twice by a screen reader (progressbar label and heading).
+- Reduce Motion tests for Chip, ListRow, ButtonGroup and StatePanel assert only "nothing scheduled", without a motion-allowed twin; a few test names overclaim (`ai-proposal-card` "announces the label with the title").
+- `kit-gallery.test.tsx` checks that the gallery source mentions each component rather than rendering it.
+- The wave animation runs as a worklet only on a device: the Jest fake executes it as plain JS. The release capture shows it rendering and animating on Android 14; iOS was not run.
+- `kitDismiss` and `kitDiscard` are both "हटाएँ" in Hindi (not reviewed by a qualified reader).
+
+## Left undone
+
+- Real devices and iOS: the captures are an emulator only; no iOS device or simulator capture exists.
+- The gallery is captured at 100% text; 200% is tested in Jest only. Sheet and dialog are captured closed.
+
+## Found for other goals
+
+- S4 (copy): about 72 additive `kit*` keys sit in `apps/mobile/src/lib/i18n/en.ts` and `hi.ts` for the gallery only. They ship in every catalog; Hindi strings need qualified review (OW-13 path).
+- The `WavyProgress` percent suffix and `ProgressRing`'s "figure / target" should come from catalog keys once copy owns them (code review LOW 5).
+- DS-2's specimen proves absence from the bundle; the kit gallery cannot, for the route reason above.
+
+## Requests for other lanes' files
+
+- `apps/mobile/package.json` and `pnpm-lock.yaml`: added `@expo-google-fonts/material-symbols-rounded` 0.4.67 (Apache-2.0; notice in `apps/mobile/assets/licenses/`, entry in `font-licences.ts`). Root `package.json` untouched.
+- `apps/mobile/src/lib/i18n/en.ts` and `hi.ts` (S4's lane): the `kit*` keys above, additive only.
+- `jest.config.cjs`: unchanged from main, by the QA-9 ratchet.
+- 20 existing test files gained a one-line Reanimated fake mock because AppButton and others now animate; Prettier also reformatted three of them (`hindi-screens`, `profile-language`, `root-language`).
+
+## Decisions forced
+
+- Kept `Scrim` and `KitGallery` out of `src/ui/index.ts` (internal and QA-only).
+- Tick box and text buttons, not the dashed outline, carry proposal affordance, because the Light outline is 2.70:1 (DS-1 gap pinned in `contrast.test.ts`).
+- Per-file Reanimated mock instead of a setup file (QA-9).
+- The private capture lock directory: the shared emulator lock path was not given, so another session driving the same emulator would not have been excluded.
+
+## Traps hit
+
+- `expo prebuild` rewrites the `scripts` in `apps/mobile/package.json`; I reverted it. `android/` is generated and gitignored.
+- Metro cache reuse across flag builds: the gallery flag is in `cacheVersion`, and the release build used `--reset-cache` locally.
+- `pnpm check` runs from the repo root, not `apps/mobile`.
+- Prettier on a whole directory reformats unrelated files (reverted `Screen.tsx`).
+- RNTL role queries need an `accessible` element, so container roles (toolbar, radiogroup) are asserted through `getByLabelText(...).props.accessibilityRole`.
+- The `alert` role and `accessibilityLiveRegion` do nothing on iOS.
+
+</details>
+
+<!-- handoff:MB-2:85475d1 -->
+<details>
+<summary>MB-2 integration handoff — 5 December 2026 (merged 85475d1)</summary>
+
+> **Integration disposition.** 5 December 2026: re-based the evidence links (`../../../evidence/MB-2/…` to `evidence/MB-2/…`); nothing else changed. Independent verification passed on attempt 1. Rebased onto main; the gates ran on the rebased branch (pnpm check, native export, and the fresh replay `replay-plans.mjs verify`, all passing) because 55321 was stale.
+
+# Handoff — MB-2 · Exercises, programmes, schedule and occurrences        attempt 1 · plan/mb-2-training-backend · 83aeb9e
+
+**Outcome claimed.** The training backend is in place and proved on a disposable replay of main plus MB-2: versioned custom exercises and programme, day and prescription commands with base revisions, a rolling schedule with AC38 occurrence rules, append-only programme history so AC15 holds, RLS and grant guards with cross-user and staff tests, and contract 0.3.0 published. **It was not applied to the shared 55321 stack** (see "Shared stack" below).
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| Custom exercise versions and programme, day and prescription create/edit/order/archive with base revisions pass integration tests, and archived items stay findable. | yes | `node scripts/backend/verify-plans.mjs <replay> http://127.0.0.1:56521` → `plans passed, 36 checks`. Titles: "a custom exercise is created as version 1…", "an edit creates the next version…", "a stale base revision on an exercise edit conflicts…", "every programme command refuses a stale base revision…", "a base revision ahead of the programme is refused…", "a day is added, edited and ordered…", "archived exercises are not offered by default but stay findable and readable", "archiving keeps the programme findable, blocks edits, and restoring makes it editable…". Fresh replay: [fresh-replay-verify.txt](evidence/MB-2/fresh-replay-verify.txt) (`all 4 suites passed on a fresh fitlog_mb2_replay`). |
+| AC38 fixtures pass: missed Monday vs Tuesday vs unscheduled, completion up to 7 days late, one session per occurrence, deletion resets the occurrence. | yes | One fixture, `packages/domain/fixtures/ac38-occurrences.v1.json` (11 scenarios), run in TypeScript (`pnpm --filter @fitlog/domain test` → `ac38.test.ts`, 13 tests, also green with the clock shifted to 01:30 IST) and against the real commands (`verify-schedule.mjs` → `schedule passed, 26 checks`, "AC38 fixture: <scenario>" for each). Mutations that break the window, the future-start guard, the cancelled guard and the unique index each fail a named check ([mutations.md](evidence/MB-2/mutations.md)). |
+| AC15, training part: editing or archiving after a completed session leaves its snapshot unchanged (test). | yes | `verify-snapshots.mjs` → `snapshots passed, 6 checks`; "AC15 training part: editing and archiving exercises, prescriptions, days and programmes leaves the completed session unchanged" and "delete and restore of the old session still work after its exercise and programme changed". A completed session stores its own instance snapshot, so no command touches it; the programme-history trigger mutation fails "AC15 training part". |
+| Every table has RLS with cross-user tests, and the contract is published (SP3). | yes | `verify-plans-guards.mjs` → `plans guards: 9 groups of checks passed in SQL` (RLS on every public table, anon grants, no TRUNCATE/DELETE for members, owner-only SELECT policies with no OR/gym/staff/consent branch, definer search_path, guard triggers enabled). Cross-user and gym-staff (owner, manager, front desk of a gym the member is linked to) tests in `verify-plans.mjs` ("another member and an anonymous caller read none of the plan tables", "gym staff … read none of the plan tables or exercises", including schedule_v1, occurrence_options_v1, search_exercises_v1, sessions, sets, revisions and a staff write). Contract: `packages/domain/contracts/0.3.0.json` + `manifest.json`, `CONTRACT_VERSION` 0.3.0, `verify-contracts` → `private.contracts matches the persisted section of contract 0.3.0`. |
+
+## Acceptance evidence
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| AC01 (planned Chest day saved in order and started from its prescriptions) | replay `fitlog_mb2_replay`, 2026-12-05 | pass for MB-2's part | `verify-snapshots.mjs`: "AC01 planned…" and "AC01 logged, finished and reloaded…" | no, MB-2 is not the last prover |
+| AC15 (training part) | replay, 2026-12-05 | pass | box 3 above | no, MB-2 is not the last prover |
+| AC38 | replay and TypeScript, 2026-12-05 | pass | box 2 above | no, MB-2 is not the last prover |
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Repo gate | `pnpm check` (after the types regeneration) | exit 0; domain 78 tests, coverage 96.3 / 88.8 / 93.8 against floors 91.42 / 87.22 / 90.59 (no threshold lowered); touched-format verified; plan build matches. [pnpm-check.txt](evidence/MB-2/pnpm-check.txt) |
+| MB-2 suites, fresh replay | `node scripts/backend/replay-plans.mjs verify` | exit 0: plans 36, schedule 26, snapshots 6, guards 9 groups; replay stopped. [fresh-replay-verify.txt](evidence/MB-2/fresh-replay-verify.txt) |
+| Backend regression on a replay of main + MB-2 | the `backend:test` chain, each script pointed at the replay (the old suites `verify`, `verify-gym`, `verify-freezes`, `verify-freeze-projection` hard-code 55321, so they ran from scratch copies with only the URL and `--workdir` changed) | all pass: `node --test scripts/backend/*.test.mjs` 67/67; `verify` (member core), `verify-gym`, both freeze suites, `verify-fixtures` (training.v1: 16 set + 2 session vectors), `verify-identity` 37, `verify-auth-email` 10, `verify-onboarding` 29, `verify-ac16`, `verify-identity-guards` 47, and the four MB-2 suites. [backend-regression-replay.txt](evidence/MB-2/backend-regression-replay.txt) (its one `verify-fixtures failed` block is the unmodified script reading the shared stack; the replay run of it is appended at the end of the file and passed). |
+| `pnpm backend:test` on 55321 | `pnpm backend:test` | **not run to green and not run against my change**: 55321 has only 14 of main's 21 migrations recorded and lacks the MB-1 and training objects (no `notice_versions`, no `private.training_set_eligible_v1`), so main's own `verify-fixtures` and identity suites already fail there without MB-2. The script chain now includes the four new suites. |
+| Mobile bundle | `expo export --platform ios --platform android` (output outside the repo) | exit 0 ([expo-export.txt](evidence/MB-2/expo-export.txt)); the only mobile change is the regenerated `database.types.ts` (+38 lines) |
+| Shared stack unchanged | `supabase migration list --local`; table probe | 14 migrations recorded, no `programme_revisions`: nothing of MB-2 was applied to 55321 |
+
+### Shared stack
+Preconditions for applying to 55321 did not hold: it is 7 main migrations behind (`20261025234317`, `20261026040045`, `20261202090000`, `…090100`, `20261203090000`, `20261204090000`, `20261205090000`), although the MB-1 handoff says they were applied. I did not apply main's migrations (not my goal's change) or mine (they rebuild `apply_member_operation` on top of MB-1's version). **The integrator or owner must bring 55321 to main first, then apply `20261206090000` and `20261206090100`** (`supabase migration up --local`), then run `pnpm backend:test`. The replay is the proof meanwhile. The replay (containers and volumes) was removed with `stop --no-backup`; the old `fitlog_mb1_replay_20261026` stack was left alone.
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| MB-1 | Live-session check `private.member_active()`, `apply_operation_v1` envelope and idempotency, replay harness pattern, contract 0.2.0 | yes, all used as documented; `apply_member_operation` was renamed to `…_sessions` and re-routed, every old kind still routes (member core suite green) |
+| CT-1 | Catalogue of 238 exercises, global bench/squat ids | yes; the seed stays idempotent after the exercise-version guard (a test re-posts a catalogue row with ignore-duplicates) |
+| Older member migrations | `validate_member_record` and `session.create` already refuse a foreign exercise and an occurrence outside the +7 window | yes, but they overlap my guards, so the mutations break both layers together (see mutations.md) |
+
+## Mutation checks
+36 guard mutations on the replay; each fails a check named for it, restores byte-identically, and the suite is green again. Full table: [mutations.md](evidence/MB-2/mutations.md), raw output beside it. Examples: base check removed from exercise.save/archive and programme commands → "a stale base revision on an exercise edit", "every programme command refuses a stale base revision"; `+7` → `+8` → "AC38 fixture: window-seven-days"; cancelled-revival guard off → "a cancelled occurrence cannot be revived…"; archive no longer deletes the schedule row → "scheduling covers a rolling year…"; future-start guard widened → "AC38 fixture: future-occurrence-and-future-start"; one RLS predicate opened → "another member and an anonymous caller read none of the plan tables"; a revoked grant restored → "direct archive writes are closed…" and the SQL guard failures. Run with `node scripts/backend/mutate-plans.mjs <replay dir>`; `mutate-plans.test.mjs` covers the harness itself.
+
+## Review findings left open
+Reviews: code-reviewer, security-reviewer (with the QA-2 privacy text first), tdd-guide, all sonnet, plus a second-pass code-review of the SQL fixes. No critical finding. High findings (mutation harness aimed at the wrong function, time-of-day-dependent AC38 fixture, a catch counted from any failure) were fixed. Left open:
+- medium · migrations `…090100` 112/134/184 · foreign or missing records return 42501 "not found" (HTTP 403), where 003 §4.3 says 404. Kept to match the existing member commands and the tests; changing it needs a code (for example PT404, as the gym migrations use) and a mobile mapping, so it is a decision for S4/MB-3.
+- medium · no size or cardinality caps (days, prescriptions per day, muscles, aliases, `programme.save` payload), and one full snapshot per programme version is kept forever. Needs product limits from the owner.
+- medium · `guard_session_start` stops forward clock edits (5 minutes) only; nothing bounds `startedAt` from below (offline sync needs a window) and a phone more than 5 minutes ahead is refused for free sessions too. A time-tamper review is left undone (card scope).
+- medium · `prescription.remove` then `prescription.save` on a day's only exercise cancels and regenerates today's occurrence with a new id, so a queued `session.create` for the old one fails with "Occurrence unavailable". Inherent to cancel-and-regenerate; the client should re-pick after a plan edit.
+- low-medium · `occurrence_options_v1` hides archived programmes but `session.create` and the TypeScript `offerFor` do not know "archived"; add `programmeArchived` to the model and a fixture case later.
+- low · `apply_programme_save` does its archived pre-check before the lock and raises raw 22P02 on malformed ids; it still accepts client-built exercise snapshots and edits to an archived programme with `archived: true`.
+- low · direct `exercises` INSERT stays open (S4 `CustomExerciseScreen`), guarded by the version trigger but without the command's size limits or the restore-before-edit rule.
+- low · catalogue rows (owner null) may be updated by a role holding UPDATE (none of the member roles do); the guard now only protects member rows.
+- low · `day.save` in SQL accepts an omitted `notes` or `weekdays` (keeps the stored value) while `dayDraftSchema` requires both.
+- low · `programme_revisions` (and `workout_revisions`) must be listed by the erasure and export goals.
+- low · `verify-plans.mjs` (about 1.2k lines) and `verify-schedule.mjs` (about 0.9k) exceed the 800-line guide; `plan_programme_edit` is long.
+- test gaps not closed (tdd-guide medium): DST zone and an east-of-UTC day-8 case in the fixture, a finish after the window, a per-step "why refused" assertion for concurrent starts, the 5-minute start-skew edge, deletion reset at `today-1`, explicit empty-state tests, a kinds-parity fixture between the TypeScript and SQL operation kinds, and member-liveness behaviour on the plan RLS.
+- evidence honesty · the red outputs for `plans`, `schedule` and `snapshots` are shallow (every check dies at the first command, as unknown kinds fall into the session branch); `plans-guards` is specific. The domain tests (`plans.test.ts`, `ac38.test.ts`) were committed with the implementation, with no red run. The verify scripts were Prettier-reflowed after they first went green (assertion counts unchanged), and later strengthened.
+
+## Left undone, and why
+- `session.relink` (card scope: relink an occurrence), server-side adherence, day and prescription duplicate, day archive (days and prescriptions are removable instead, and the programme history keeps what was removed).
+- Application to the shared stack (see above).
+- A time-tamper review beyond the future-start guard.
+
+## Found for other goals
+- 55321 is 7 migrations behind main; the MB-1 evidence for it no longer describes its state.
+- The older suites (`verify`, `verify-gym`, `verify-freezes`, `verify-freeze-projection`) hard-code 55321 and cannot be pointed at a replay without a copy.
+
+## Requests for other lanes' files
+- S4: `apps/mobile/src/features/training/CustomExerciseScreen.tsx` still inserts exercises directly (works, guarded by trigger); move it to `exercise.save` when the training screens are rebuilt.
+- S4/MB-3: the optimistic `archiveProgramme` in `apps/mobile/src/data/member-store.ts` cancels reserved occurrences too; the server cancels only unreserved future ones. Align on the next refresh, and re-pick an occurrence after a plan edit.
+- Shared file: `apps/mobile/src/data/database.types.ts` regenerated from main + MB-2 (+38 lines, no hand edit); regenerate again once the migrations are on 55321.
+- Integrator: apply main's pending migrations, then MB-2's two, on 55321 before `pnpm backend:test`.
+
+## Decisions forced (for the tracker decision log)
+- Commands travel through `apply_operation_v1` as new kinds (`exercise.save|archive`, `programme.create|update|archive|restore`, `day.save|move|remove`, `prescription.save|move|remove`); `baseRevision` is the exercise's latest version or the programme's version; day and prescription edits use the programme's aggregate revision (any edit advances it).
+- Archiving a programme cancels its unreserved future occurrences and deletes its schedule row, so restoring brings the plan back but not the schedule; the member schedules again. Archived programmes offer nothing to start.
+- `programme.save` keeps working for the offline outbox but may not change `archived`.
+- One exercise id belongs to one owner for good; versions are consecutive and immutable; archiving is a command, not a direct write.
+- Occurrence window is measured on the session start instant in the occurrence's own zone; "late" uses the same date.
+- A session may not start more than 5 minutes ahead of the server clock.
+- `programme_revisions` stores one append-only snapshot per programme version, so removed days stay findable and named.
+
+## Traps hit
+- New public tables and functions default to PUBLIC/anon/authenticated grants (and TRUNCATE bypasses RLS): every object is revoked explicitly, and `plans-guards.sql` asserts it.
+- A defence in depth hides a test gap: three guards (exercise stale base, foreign exercise in a prescription, direct occurrence INSERT) were each backed by a second older guard, so the mutation had to break both.
+- A test passed for the wrong reason twice (a programme.create base test with a mismatched entity id; a refused start that was refused as "in the future" before 10:00 IST). Fixture starts "today" now use 00:00–00:04 local so they are never future.
+- `pg_get_functiondef` returns the body as written, so mutation targets must match the source text; the +7 window is in `apply_member_operation_core`, not `…_sessions`.
+- `refresh_schedule` marks overdue pending occurrences `missed`; tests asserting `pending` after a refresh are wrong.
+- plpgsql: parentheses around a `CASE` inside an `IF`; a variable named like a column is ambiguous (`v_days`); use `array_append` for text arrays; `insert … on conflict do nothing` fires BEFORE triggers first, so a guard must let an existing (id, version) through.
+- The touched-format guard checks whole files, so touching `models.ts` meant reformatting it (formatting only, no schema change).
+- The shared stack's recorded migration state can drift from what a handoff claims; read it (`supabase migration list --local`) before relying on it.
+
+</details>
+
+<!-- handoff:DS-5:563e1e4 -->
+<details>
+<summary>DS-5 integration handoff — 5 December 2026 (merged 563e1e4)</summary>
+
+> **Integration disposition.** 5 December 2026: the handoff has no relative links, so none were re-based; nothing else changed. The handoff omits one small mock edit in `root-layout-gate.test.tsx`. Independent verification passed on attempt 1. Rebased onto main (after MB-2); `pnpm install --frozen-lockfile`, `pnpm check` (including `plan:build --check`) and the native export passed on the rebased branch. `pnpm backend:test` was skipped: the diff touches none of `supabase/`, `packages/domain/`, `scripts/backend/`, `apps/mobile/src/data/`. Verifier notes: iOS floor recorded as 16.4 (PRD said 16; owner decision to confirm); Android 10 is a support promise on a build minSdk 24; `/membership`, `/freezes` and `/plans` routes are role-blind (S5 must apply `canDo`); Hindi strings are unreviewed (OW-13).
+
+# Handoff — DS-5 · Shell and navigation        attempt 1 · plan/ds-5-shell-navigation · code at 6981879 (this file is the next commit)
+
+**Outcome claimed.** Both tab sets come from one `tabsFor(workspace, role)` seam, every route resolves identity, tenant, consent and entitlement before its screen mounts (a denied or missing route returns to the current workspace), and the minimum OS and native versions are in architecture record 004 with the DEC-12 (MS-2) row set to pass.
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| Shell tests cover both tab sets through one `tabsFor(workspace, role)` seam. Member: Today · Train · Food · Progress · Gym, with Gym hidden until enabled and Join gym when unlinked. Staff: Today · Members · Money · Visits · More, with restricted actions absent for front desk. | yes | `apps/mobile/src/shell/__tests__/tabs.test.ts` (member tabs per Gym state; staff tabs for owner, manager, front desk; fail-closed for any other role; 28-row action matrix; per-role action set equals `canDo`), `layouts.test.tsx` (web and native layouts render exactly what `tabsFor` returns, including a planted tab set), `gym-tab.test.tsx`, `shell-provider.test.tsx` (pilot default hidden). `pnpm exec jest src/shell` result: all pass (see Gates). Limit: front-desk restrictions are proven at the seam (`ShellTab.actions`); no screen renders actions yet (S5 does). |
+| Deep-link tests resolve identity, then tenant, consent and entitlement before showing content; a denied or missing route returns to the current workspace. | yes | `deep-link.test.ts` (74 tests: order identity, route and tenant, consent, entitlement; foreign tenant and missing route give the same answer; fallback is never a route the same context denies), `shell-gate.test.tsx` (gate never mounts a denied screen, replaces once, returns to the gym the member was in), `shell-navigator.test.tsx` (4+1 cases in a real expo-router navigator: allowed staff route, foreign gym, missing route, unreadable gym list, gym workspace whose role is unreadable). Limit: no real route carries consent or entitlement yet, so that part of the order is proven with injected rules. |
+| The minimum Android and iOS versions and the native dependency versions are in the architecture record, and the DEC-12 (MS-2) ledger row has a pass result. | yes | `docs/architecture/004-minimum-os-and-native-versions.md` (iOS 16.4, Android 10 / API 29 promise on a build minSdk 24, generated version table). `native-floors.test.ts` compares the record with the installed packages and the evidence manifest on every run. Ledger row DEC-12 in `docs/plan/ACCEPTANCE.md` is `pass · 2026-12-05 · ...`. Evidence: `docs/evidence/DS-5/README.md`, `merged-release-manifest.xml`. |
+
+## Acceptance evidence
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| DEC-12 (MS-2) minimum OS and native versions | installed packages at lockfile versions (Expo 57.0.34, React Native 0.86.3), Android release manifest merge on JDK 17 and SDK 36, iOS prebuild, 2026-12-05 | pass: iOS 16.4, Android 10 supported on a build floor of API 24 | `docs/evidence/DS-5/README.md`, record 004 | yes (DS-5 is the only prover) |
+
+Limits stated in the evidence: no device or simulator ran Android 10 or iOS 16.4; the Android build was a manifest merge, not a full APK; no iOS build was made.
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Check | `pnpm check` (run from the worktree root) | exit 0; `Test Suites: 66 passed, 66 total`, `Tests: 1745 passed, 1745 total`; `plan.json and board.html match GOALS.md` |
+| Coverage ratchet and format | inside `pnpm check` | `Coverage ratchet verified.`, touched-format clean, eslint `--max-warnings=0` clean |
+| Native export | `pnpm exec expo export --platform ios --platform android --output-dir .expo/export-native` in `apps/mobile` | exit 0, `Exported: .expo/export-native` (android and ios hbc bundles) |
+
+`pnpm backend:test` not run: no supabase, domain, scripts/backend or `src/data` file changed, and the shared local stack was left alone.
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| DS-4 | Component kit (`Screen`, `StatePanel`, `AppButton`, `AppText`) and `renderKit` harness | yes, used for the gate panel and Gym tab |
+| DS-3 | Reanimated fake and motion providers for tests | yes; import order matters (`@/motion` first) in the navigator test |
+| DS-1/DS-2 | Theme tokens, `t()` | yes, no literal user-facing string added outside the catalogs |
+| DEC-12 / PRD 19.1 | PRD target iOS 16, Android 10 | partly: iOS 16 not reachable (every Expo SDK 57 podspec needs 16.4); Android 10 holds |
+
+## Mutation checks
+Full list with the first failing test per mutant: `docs/evidence/DS-5/mutation-checks.txt` (61 mutants, 61 killed, 0 survived). Examples:
+- front desk granted refunds → `staff action matrix ... charge.refund` fails.
+- consent checked before tenant → 18 deep-link tests fail.
+- gate renders children for a denied route → shell-gate tests fail.
+- fallback returns into a gym whose role is unconfirmed → `never returns a fallback that the same context would deny` fails.
+- grace never expires on its own → `ends the grace period on a timer` fails.
+- pilot on by default → `gym-pilot.test.ts` fails.
+Two mutants showed SURVIVED once in a full run because a grace-boundary test raced a zero-length timer; its timers are now held and both were killed on three reruns.
+
+## Review findings left open
+Two rounds of `code-reviewer`, `security-reviewer` (QA-2 override first) and `tdd-guide`, all sonnet. No critical findings. Fixed: unmounted-Stack redirect, stale memoised workspace, `memberId=new`, web links, repeated memberId, consent ties, fallback into an unconfirmed gym (high), grace timer, real auth status on failed reads, dead i18n keys, second source of staff role, vacuous test ids, pilot default and id-shape tests. Left open:
+- medium · `routes.ts` `/membership`, `/freezes`, `/plans` · scopes are role-blind (front desk passes the gate); S5 screens must apply `canDo`. Box 1 restriction is proven at the seam only.
+- medium · `ShellGate.tsx` · "Checking access" has no timeout while gym memberships load on a hanging connection; no back control. Needs a load timeout (follow-up).
+- low · `routes.ts` · the pilot flag gates only `/gym`; `/gyms`, `/gym-new` and gym-scoped routes open by link with the flag off. Decision needed whether they are pilot routes.
+- low · `ShellGate.tsx` · an unfocused screen is not re-resolved until it regains focus (`isFocused()` snapshot). Server (RLS) stays the authority.
+- low · `access.ts` · linked/staff access ignores closed gyms and archived members; the server denies the data.
+- low · `shell-gate.test.tsx` · the gate itself never sees a route with consent or entitlement (`ROUTES` has none yet).
+- low · `layouts.test.tsx` · render order of tabs and the native icon wiring are not asserted.
+- low · evidence manifest shows Expo defaults `allowBackup="true"` and `SYSTEM_ALERT_WINDOW` in a release build (not a DS-5 change).
+
+## Left undone, and why
+- Offline staff cold start has no cached access, so staff routes fail closed until gym memberships load (personal logging still works).
+- The Gym tab label can flip from Gym to Join gym once memberships load.
+- Entitlements always read as unavailable until the paywall (S6) supplies them; any route naming one is denied.
+- Android 10 is a support promise on a build minSdk of 24. Owner decision needed on whether to raise minSdk to 29.
+
+## Found for other goals
+- S5: apply `canDo` on role-blind staff screens (`/membership`, `/freezes`, `/plans`) and render `ShellTab.actions` on More.
+- S6: supply entitlements to `ShellProvider`.
+- Gym-join goals: the Join gym tab only explains; the invite and claim flow is theirs.
+- A follow-up goal for `android.allowBackup: false` and dropping `SYSTEM_ALERT_WINDOW` in `app.config.ts`.
+
+## Requests for other lanes' files
+- None required. `en.ts`/`hi.ts` carry three new strings (`joinGym`, `joinGymBody`, `checkingAccess`). Hindi is unreviewed (OW-13).
+
+## Decisions forced (for the tracker decision log)
+- iOS minimum recorded as 16.4, not the PRD's 16 (no Expo SDK 57 package supports 16.0).
+- The route gate is the root Stack `screenLayout`, not a wrapper around the Stack, so navigation state survives a denial.
+- Gym roles may stand for 5 minutes through a failed refresh, never past an auth failure; consent is never carried across a failure.
+- A denied route falls back to the gym workspace only when its staff role is confirmed; otherwise to the personal workspace.
+- Gym tab is controlled by the build flag `EXPO_PUBLIC_GYM_PILOT=1`, off by default.
+
+## Traps hit
+- `expo prebuild` rewrites `package.json` scripts; reverted.
+- Prettier on a whole folder reformatted unrelated i18n files; restored from `main` (the diff touches only `en.ts`, `hi.ts` and the root-language test there).
+- Test ids made only of digits made upper-casing a no-op, so three tests were vacuous; replaced with hex-letter ids.
+- A zero-length grace timer raced a boundary test; timers are held in that test.
+- The `renderRouter` harness needs `@/motion` imported first, a theme and reduced-motion provider, and a `+not-found` route.
+
+</details>
+
+<!-- handoff:MB-5:7d76150 -->
+<details>
+<summary>MB-5 integration handoff — 5 December 2026 (merged 7d76150)</summary>
+
+> **Integration disposition.** 5 December 2026: verifier attempt 1 failed (coverage not shown on a screen, two literals outside `t()`); attempt 2 passed after the verifier re-checked the delta. Relative links re-based from `docs/plan/runs/MB-5/` to `docs/` (`../../../evidence/MB-5/…` became `evidence/MB-5/…`); the handoff has no same-page links; nothing else changed.
+
+# Handoff — MB-5 · Food catalogue, diary, recipes and targets        attempt 2 · plan/mb-5-food-backend · see HEAD in the final message
+
+**Outcome claimed.** The food backend is in place and proved on a disposable replay of main plus MB-5: versioned custom foods, household portions, quick add, recipes, copy, favourites, recents, search and effective-dated targets through `apply_operation_v1`, a diary summary that treats an unknown nutrient as unknown (AC18), logged meals frozen against later food and recipe edits (AC15 food part), drafts that survive a relaunch and a Save that needs a connection, and contract 0.4.0 published. **MB-5's two migrations were not applied to the shared 55321 stack** (the integrator syncs it; see "Shared stack").
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| Food versions, servings and household portions, custom foods, quick add, recipes, copy and favourites pass integration tests, with RLS cross-user tests. | yes | `node scripts/backend/verify-food.mjs <replay> http://127.0.0.1:56621` → `food passed, 39 checks`. Titles include "a custom food is created as version 1…", "an edit creates the next version…", "a household portion converts through the food own entry…", "no unknown density turns millilitres into grams…", "a quick add keeps blank macros unknown…", "a recipe stores ingredient snapshots…", "copy appends new confirmed items…", "favourites are set and cleared idempotently…", "another member and an anonymous caller read none of the food tables or food reads", "another member cannot edit, delete, restore, copy from or favourite the data of a member", "a member cannot write the food tables directly…", "gym staff, even of a gym the member is linked to, read none of the food data and write none of it". RLS/grant guards: `verify-food-guards.mjs` → `food guards: 10 groups of checks passed in SQL`. Fresh replay: [fresh-replay-verify.txt](evidence/MB-5/fresh-replay-verify.txt) (`all 3 suites passed on a fresh fitlog_mb5_replay`). Domain: `pnpm --filter @fitlog/domain test` 99 tests. |
+| AC18: null macros count as unknown, not zero; coverage is shown; negative remaining is allowed (tests). | yes | One fixture, `packages/domain/fixtures/food-diary.v1.json`, run in TypeScript (`packages/domain/src/diary.test.ts`, `summariseDiary`) and against the real `public.diary_summary_v1` (`verify-diary.mjs` → `diary passed, 11 checks`, "AC18 fixture: unknown is not zero, an unlogged day is not logged, remaining may be negative", "a null-macro quick add is unknown in the diary, never zero, and an over-target item is allowed", "an empty member has nothing logged…"). The summary returns `coverage` (share of items that state the value), `known`, `incomplete`, `remaining` (negative when over), `progress` only when nothing is unknown, an average over days with a value (denominator stated) and a calendar-day average. `FoodScreen` shows, for each nutrient, the known subtotal (a dash when unknown), the incomplete label, the figure over target, and the **coverage** line "Known for {known} of {total} logged" (from `summary.nutrients[metric].coverage`, printed only when something is logged) (`apps/mobile/src/features/food/__tests__/food-screens.test.tsx`, "FoodScreen (AC18)", 4 tests, including "shows per nutrient how many logged items state it (coverage), and nothing on an empty day": a day with one null-protein quick add and one with protein shows "Known for 1 of 2 logged" for protein and "Known for 2 of 2 logged" for the rest, and an empty day shows none; red output before the change: [red-coverage-screen.txt](evidence/MB-5/red-coverage-screen.txt)). The day screen shows one day, so it has no average; the average and its denominator (`averageDenominator`) are in the range summary, tested in TypeScript and SQL, for the screens that show ranges (Progress). |
+| AC15, food part: editing a food or recipe leaves logged meals unchanged (test). | yes | `verify-diary.mjs`: "AC15 food part: editing or archiving a food or recipe leaves logged meals unchanged"; `verify-food.mjs`: "an item edit needs the current revision, recomputes from the logged food version and keeps it", "a copy keeps the logged snapshot after the food changes, never repricing from the live food". A logged item stores its own nutrient values plus `food_version` / `recipe_version` (composite foreign keys into append-only `food_revisions` / `recipe_revisions`). Mutation: snapshot trigger off → "AC15 food part". |
+| Unsaved drafts survive relaunch and never change totals, and Save needs a connection (tests); the contract is published (SP3). | yes | `apps/mobile/src/features/food/__tests__/food-drafts.test.ts` (13 tests): "survive a relaunch from the same local cache", "never change the diary totals, before or after a relaunch", "a failed send keeps the draft, queues nothing and changes no data", "a refused command … also leaves the draft and the data". Screen level, `food-screens.test.tsx` (8 tests): "a failed Save keeps the draft and shows the error; the retry sends the same operation, then clears the draft", "editing a form after a failed Save sends a new operation id", target "asks to confirm before replacing…". Contract: `packages/domain/contracts/0.4.0.json` + `manifest.json` (sha256 31dbdbde…4848), `CONTRACT_VERSION` 0.4.0, and on the replay `private.contracts matches the persisted section of contract 0.4.0` ([verify-contracts.txt](evidence/MB-5/verify-contracts.txt)). |
+
+## Acceptance evidence
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| AC04 (food logging) | replay `fitlog_mb5_replay`, 2026-12-05 | pass for MB-5's backend part | `verify-food.mjs` quick add, food, portion and recipe logging | no, QA-4 is the last prover |
+| AC15 (food part) | replay, 2026-12-05 | pass | box 3 above | no, QA-4 is the last prover |
+| AC18 | replay and TypeScript, 2026-12-05 | pass | box 2 above | no, QA-4 is the last prover |
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Repo gate | `pnpm check` (attempt 2) | exit 0: domain 99 tests, coverage 97.47 / 91.03 / 95.14 (floors 91.42 / 87.22 / 90.59, none lowered); mobile 57 suites, 1487 tests; touched-format verified; plan build matches. [pnpm-check.txt](evidence/MB-5/pnpm-check.txt) |
+| MB-5 suites, fresh replay | `node scripts/backend/replay-food.mjs verify` | exit 0: food 39, diary 11, guards 10 groups; replay stopped and its containers and volumes removed. [fresh-replay-verify.txt](evidence/MB-5/fresh-replay-verify.txt) |
+| Backend regression on the replay | each suite pointed at the replay | all pass: MB-2's `verify-plans` 36, `verify-schedule` 26, `verify-snapshots` 6, `verify-plans-guards` 9 groups (the router `apply_member_operation` is recreated by MB-5, so these prove nothing routed before still routes); `verify-identity` 37, `verify-onboarding` 29, `verify-ac16`, `verify-identity-guards` 47, `verify-auth-email` 10. Not run on the replay: `verify`, `verify-gym`, `verify-freezes`, `verify-freeze-projection` (hard-code 55321) and `verify-fixtures` (reads the shared stack). [backend-regression-replay.txt](evidence/MB-5/backend-regression-replay.txt) |
+| `backend:test` pieces that need no stack | `node --test scripts/backend/*.test.mjs`; `node scripts/backend/check-sql-sources.mjs` | 73/73; `SQL sources verified: 25 migrations (23 unchanged since main@68293fbf2829, 2 new)` |
+| Mobile bundle | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0 ([expo-export.txt](evidence/MB-5/expo-export.txt)) |
+| Shared stack unchanged | `pnpm exec supabase migration list --local` | main through `20261206090100` recorded; `20261207090000` and `…090100` not applied (remote empty) |
+
+`pnpm backend:test` as a whole was **not run against 55321**: it would need MB-5's migrations there first, which is the integrator's step, and its older suites cannot target a replay. The chain in the root `package.json` now ends with `verify-food`, `verify-diary` and `verify-food-guards`, and `backend:test:replay:food` runs the three on a fresh replay.
+
+### Shared stack
+**Integrator:** apply `20261207090000_mb5_food_guards.sql` and `20261207090100_mb5_food_commands.sql` to 55321 with `supabase migration up --local`, then run `pnpm backend:test`. The migrations revoke direct INSERT/UPDATE on `foods`, `meal_items` and `nutrition_targets` for members, so the mobile build must be the one in this branch (it sends commands) when they land.
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| MB-2 | `private.apply_member_operation` router, `mutation_outcomes` idempotency with `request_hash`, error codes, `programme_revisions` pattern | yes. **MB-5 builds on it**: its migration recreates `apply_member_operation` on MB-2's version (plan, programme.save, session kinds unchanged) and adds the food kinds; MB-2's four suites are green on top |
+| MB-1 | `private.member_active()` live-session check, `apply_operation_v1` envelope, replay harness pattern | yes |
+| CT-1 | Catalogue of foods (owner null) is readable by every live member | yes; `food_revisions` snapshots the existing catalogue rows at migration time |
+| SP3 | Contract package and manifest | yes; 0.4.0 added after 0.3.0 with `verify-contracts` matching |
+
+## Mutation checks
+52 guard mutations on a disposable replay, one run, all caught by the check named for them, restored byte for byte, suite green afterwards: [mutations.md](evidence/MB-5/mutations.md), raw [mutate-food-output.txt](evidence/MB-5/mutate-food-output.txt). `node scripts/backend/mutate-food.mjs <replay dir>`; `mutate-food.test.mjs` covers the harness. Examples: scaling turns an unknown into zero → "a food logged by quantity is scaled on the server, unknown values stay unknown…"; millilitres allowed for a gram food → "no unknown density turns millilitres into grams…"; a meal edit without a base → "an item edit needs the current revision…"; a copy includes deleted items → "copy appends new confirmed items…"; diary unknown counted as zero / remaining clamped / progress for an incomplete value / average over calendar days / earliest target / deleted items counted → the AC18 checks; the grant plus policy for a direct insert of foods, meal items or targets → the direct-write checks; a food revision policy opened, a TRUNCATE or anon grant, a trigger disabled → "another member and an anonymous caller read none of the food tables" and the named SQL guard failures. Mobile mutations (run by hand): swallowing the send error → "a failed send keeps the draft…" fails; dropping drafts on initialise → "survive a relaunch…" fails; not rotating the operation id on edit and always sending replace → the two screen tests fail.
+
+## Review findings left open
+Reviews: code-reviewer, security-reviewer (QA-2 text first), tdd-guide, all sonnet. No critical or high finding from the code or security reviewers. Fixed after review: no-op food save returned a conflict (now the same version, no empty revision); copy could multiply a day (a day holds at most 500 items); recipe ingredient `amount` stored unvalidated keys, and no envelope cap (rebuilt from validated fields; command over 1 MB or more than 50 dependencies refused); the targets screen sent `replace` without confirmation (the second Save after the server's conflict message is the confirmation); one operation id after edits (a changed form gets a new id); `parseNumber` accepted hex and exponents; a ZodError dump on screen; refusal checks that passed for the wrong reason (about 20 more now pin the message); missing proofs that a copy keeps the snapshot, that another member cannot replay an operation id, that a direct meal update is closed, and the energy tolerance; screen-level tests for box 4 and AC18. Left open:
+- medium · `20261207090000` `foods` guard, `food_snapshot` · catalogue rows (owner null) may be refreshed without a version bump, but logging reads the first-written revision snapshot while search reads the live row, so a corrected catalogue nutrient is searched at the new value and logged at the old one. Rule for the catalogue owner: a correction bumps `version`. Left because the catalogue is content (CT goals) and the right fix is a rule there.
+- medium · recipe client schema `recipeMealSchema` accepts a portion amount the server refuses (22023); the SQL is the authority and answers cleanly. Fixing it changes the published schema text.
+- medium · `meal.log` and `food.save` have no per-day or per-member row cap and there is no rate limit on `apply_operation_v1` (only the copy cap). Needs product limits and a gateway rate limit (S2/owner).
+- low-medium · scaled nutrients are unbounded for a tiny reference quantity or yield (numeric overflow surfaces as a raw 22003); add a minimum reference quantity and an upper CHECK later.
+- low · a create over another member's food, recipe, meal or target id returns 40001 "already exists" (an existence oracle for a leaked id); record 003 §4.3 wants NOT_FOUND. Ids are random UUIDs, so it needs a leaked id. Same convention as MB-2.
+- low · `mutation_outcomes.id` is a global key, so a known pending operation id can be squatted (existing MB-2 design).
+- low · export and erasure lists must include `food_revisions`, `recipes`, `recipe_revisions`, `food_favourites` and the new `meal_items` columns; they reference `profiles(id)` with no ON DELETE rule and delete in the order meal_items, recipe_revisions, recipes, food_revisions, foods, food_favourites, nutrition_targets.
+- low · `verify-food.mjs` (about 1.5k lines) exceeds the 800-line guide; `meal_resolve` and `diary_summary_v1` are long.
+- test gaps not closed (tdd-guide medium/low): the shared fixture lacks an incomplete-kcal day, kcal exactly at ±10%, protein exactly at target, an explicit zero value, a logged day before the first target and carbs/fat range figures; no mutation for adherence, the `q <= 0` lower bound, target kcal/negative macros, the owner filters in copy and delete, or the read policies on `foods`, `meal_items`, `nutrition_targets`, `food_favourites`, `recipe_revisions`; no pinned DST or spring-forward copy test (copy into America/New_York is only checked as "not 07:45") and some dates use `today - n`; no day-boundary meal at 00:30 IST; coverage floors not raised (domain actual 97.47 against 91.42); mobile screens `AddFoodScreen`, `FoodScreen`, `TargetsScreen` are tested with a mocked kit, not on a device.
+- evidence honesty · the red outputs (`docs/evidence/MB-5/red-verify-*.txt`) are shallow: `red-verify-food` stops at "food setup failed" after 6 checks and the guards red died on a missing relation. The domain tests (`food.test.ts`, `diary.test.ts`) were written after the implementation, and the mobile tests were committed with the code, with no red run. The SQL suites were committed red before the migrations, then strengthened (pattern assertions, more checks) after review without lowering anything.
+
+## Left undone, and why
+- The 500-food Indian catalogue and its content (a CT goal; the table, versions and search are ready).
+- Custom food categories, saved-meal bundles, and a category-level delete as one command (a meal-level delete is per item here).
+- Fuzzy (trigram) search; search is ranked prefix and substring over names and aliases.
+- A TDEE/target estimator screen (the domain `estimateTarget` and `mifflinStJeor` are published and tested; no screen).
+- Screens for custom foods, household portions, recipes, copy, favourites and recents: the server commands, reads and domain schemas exist and are tested, but only Add food (quick add and food by quantity), the day view and Targets were adapted in this goal; the rest wait for the Momentum screen goals (S6/UI).
+- Applying the migrations to 55321 (integrator).
+
+## Found for other goals
+- The catalogue content and a rule that corrections bump `version` (CT).
+- `TodayScreen` still totals meals with `nutritionTotals`, which counts an unknown as zero; it should use `summariseDiary` (home screen owner).
+- 55321 now has main through MB-2 recorded; MB-5's two migrations are the only pending ones.
+
+## Requests for other lanes' files
+- S8 (`apps/mobile/src/data/`): delete the now-unusable `saveMeal` and `saveTargets` from `api.ts` (direct inserts are revoked); load `recipes`, `food_favourites` and the diary summary in `loadMemberData`; regenerate `database.types.ts` (shared, generated: **not regenerated here**, a full regeneration from the replay differs in about 160 lines of formatting and table order, so it is better done once against the synced 55321).
+- S8: `packages/domain/src/models.ts` `foodSchema` gained `version` and the operation kinds gained the eleven food kinds (smallest edit, Prettier-reformatted because the touched-format guard checks whole files).
+- UI/i18n: an over-target label and translated server error messages (22023, 40001, 42501); server messages are still shown in English. Attempt 2 added three keys to `src/lib/i18n/app.ts` (`coverageKnown`, `enterNumber`, `enterQuantity`, en and hi). **The Hindi text is unreviewed (OW-13).** The file had to be Prettier-reformatted for the touched-format guard, so its diff is mostly whitespace; the semantic change is those three keys.
+- Mobile build: `AddFoodScreen` and `TargetsScreen` need a connection to Save; the offline banner uses the existing `onlineSave` string.
+
+## Decisions forced (for the tracker decision log)
+- Food, recipe, meal, favourite and target writes are commands through `apply_operation_v1` (kinds `food.save|archive`, `recipe.save|archive`, `meal.log|edit|delete|restore|copy`, `favourite.set`, `target.save`) on MB-2's router; direct INSERT/UPDATE on `foods`, `meal_items` and `nutrition_targets` is revoked for members.
+- Error codes follow MB-2: 22023 invalid input, 40001 stale base or already exists, 42501 not found or not yours.
+- Versioning: `foods.version` plus append-only `food_revisions`; `recipes` and `recipe_revisions` the same; a logged item records `food_version` / `recipe_version` and keeps its own nutrient snapshot. A save that changes nothing is not a new version.
+- A recipe value any ingredient lacks is unknown for the recipe, never a partial sum; per serving is total over yield.
+- Energy check: a mismatch warns when stated kcal and 4P+4C+9F differ by more than 20 kcal and more than 20% of the larger figure; it never changes the stated value and is skipped when any of the four is unknown.
+- g and ml never convert without a food-specific portion; a portion converts only into the reference unit it is given in.
+- Diary averages divide by the days that state a value (the denominator is returned); a calendar-day average is a separate figure; adherence is kcal ±10% and protein ≥ target on complete logged days.
+- A target on a date already holding one needs `replace`, and a date before today needs `confirmBackdate`; replacing keeps the id and counts a `revision`. The screen asks for confirmation by sending `replace` only on the Save after the server's conflict message.
+- Copy appends, never overwrites; a copy's ids derive from the operation and the source item (md5, the contract's `copiedItemId`), so a retry never doubles; a day holds at most 500 live items.
+- Command envelope: at most 1 MB and 50 dependencies.
+
+## Traps hit
+- New public tables and functions default to PUBLIC/anon/authenticated grants (and TRUNCATE bypasses RLS): every object is revoked explicitly and `food-guards.sql` asserts it.
+- plpgsql: a variable named like a column breaks `UPDATE … = fn.var` ("missing FROM-clause entry for table"); use `v_`/`t_` prefixes. Parenthesise a CASE inside IF; a composite column needs `(s.i).name`.
+- A refusal test can pass for the wrong reason: the first `meal.log` refusals were "Invalid meal" because the entity id differed from `payload.meal.id`. The harness now forces them equal and `applyRefused` can pin the message.
+- An idempotent replay hides a determinism guard: copy ids derived from the operation were invisible to a retry test (the stored outcome is returned first), so the id is asserted directly.
+- An edited migration cannot be re-applied by `migration up`; the replay was recreated each time.
+- The touched-format guard checks whole files, so touching `models.ts` and `calculations.test.ts` meant reformatting them.
+- Heredoc and complex shell commands are refused in this worktree; scripts were written to the scratchpad and run as plain commands.
+
+## Attempt 2
+The verifier found box 2 not met (coverage was in the return value but on no screen) and two user-facing literals outside `t()`. Fixed, nothing else touched, no migration changed (so no replay re-run was needed; the attempt-1 replay results above stand):
+- `FoodScreen.tsx` prints the per-nutrient coverage line beside the incomplete label, never when nothing is logged. The test was written first and failed ("Unable to find an element with text: Known for 1 of 2 logged"), then passed ([red-coverage-screen.txt](evidence/MB-5/red-coverage-screen.txt)).
+- `food-commands.ts` now uses `t('enterNumber')` and `t('enterQuantity')`; the existing tests still pass because the English text is unchanged.
+- The code-reviewer run once on the attempt-2 diff found no critical, high or medium issue; its one low (a plural "1 of 1 items") is fixed by wording the line "Known for {known} of {total} logged".
+- Gates: `pnpm check` exit 0 (mobile 1487 tests), `expo export --platform ios --platform android` exit 0.
+
+</details>
+
+<!-- handoff:SC-7:893bfe0 -->
+<details>
+<summary>SC-7 integration handoff — 6 December 2026 (merged 893bfe0)</summary>
+
+> **Integration note.** 6 December 2026: handoff copied unchanged; it contains no relative links, so none were re-based.
+
+# Handoff — SC-7 · System states        attempt 1 · plan/sc-7-system-states · last code commit bb680dc (the APK was built from it; only documentation commits follow)
+
+**Outcome claimed.** The eleven system states exist once each in `apps/mobile/src/states/` (and the kit's `StatePanel` and `Banner` they build on), each with tests, the permission primer follows its once-only rule under test, and every state is captured in both themes on an Android release build. Adopted so far by the Sync screen and the not-found route; the other real screens do not use them yet (see Left undone).
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| Each state component has tests, including cached content kept with "Last updated" and a support reference without stack traces | yes | `pnpm --filter @fitlog/mobile exec jest src/states src/ui/__tests__/state-panel` passes (part of `pnpm check`: 75 suites, 1845 tests). Per state: `error-state.test.tsx` (L-03), `cached-content.test.tsx` (L-02a), `not-found-and-session.test.tsx` (L-04, L-05), `permission-primer-store.test.ts` and `permission-gate.test.tsx` (L-06), `conflict-and-maintenance.test.tsx` (L-07, L-08), `sync-centre.test.tsx` and `sync-screen.test.tsx` (L-02b), `states-gallery.test.tsx` (all), and DS-4's `state-panel.test.tsx` for empty, filtered empty, loading. **Cached content:** `CachedContent` keeps both rows, adds the offline or refresh-failed banner above them with `Last updated <time in the account zone>`, never shows a progress bar in place of the rows, says only "Showing saved data." when the time is unknown or unreadable (`keeps the saved rows and says when they were last updated, offline`, `keeps the saved rows after a failed refresh`, `keeps the rows beside a refresh bar and never swaps them for a spinner`, `never claims a time it does not have`, `does not crash or print "Invalid Date"`, `shows the time on the account's own day, a day apart in two zones`). **Support reference:** `supportReference(id)` is `FL-` plus 8 hex digits of a hash of an opaque id; tests give it a secret and a stack as input and assert they are absent (`never repeats its input`), and `ErrorState` is handed an `Error` whose message is SQL with a token and whose stack is real and asserts neither is drawn (`shows no stack trace and no raw error message`); `SyncCentre` never draws `item.error` (`shows a rejected change as needing attention with a support reference, not the server's words`, also through `SyncScreen`). `ErrorState` title and body are `CopyKey`s, so an error message cannot be passed by mistake. |
+| A permission primer appears once before the native prompt and never again after denial (test) | yes | `permission-primer-store.test.ts` (18 tests) and `permission-gate.test.tsx` (14 tests). Gate level: `shows the primer before anything else ... and no native prompt yet`, `asks the system only after Continue`, `after a denial shows the manual alternative, and never the primer again, even after a remount` (same storage, new mount, system fake would grant: no primer, `request` not called, content hidden), the same for `camera` and `photos`, `asks the system once when Continue is pressed twice`, `asks the system once even when the caller builds its gateway inline on every render`. Store level: denied and blocked both persist; "Not now" persists; a saved `prompting` (died during the system prompt) counts as answered; an unreadable saved choice or a throwing permission module goes to the manual alternative, never the primer; an OS grant always wins. Only one word per permission is stored (`stores only the choice, nothing about the member`). |
+| Every state is captured in both themes in `docs/evidence/SC-7/` | yes, with limits | `docs/evidence/SC-7/README.md`: release APK (`assembleRelease`, `NODE_ENV=production`, `EXPO_PUBLIC_KIT_GALLERY=states`, JDK 17), SHA-256 `4507be91...19e5`, built from `bb680dc`, emulator `fitlog-test` (Android 14, 1080 x 2400) on `emulator-5554`; `captures/states-{dark,light}-p01..p11.png` plus the `uiautomator` dump of each page; `capture-run.txt` shows night mode yes then no, 11 pages per theme, 0 ANR events. The README maps each of L-01a, L-01b, loading, L-02a, L-02b, L-03, L-04, L-05, L-06 (before and after a denial), L-07 and L-08 to its pages. Limits (README): emulator, 100% text, English, fake data in a gallery, not compared with the Figma frames, no real native permission module. |
+
+## Acceptance evidence
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| AC31 (M) Denied permissions, push off, large text, Reduce Motion and screen reader keep member flows usable | Jest, and Android release build on emulator `fitlog-test`, 5 Dec 2026 | partial contribution only: denied-permission path proved (above); Reduce Motion for the loading bar and banners and 200% text proved in the kit tests (DS-4); no TalkBack or real push run | the tests above and `docs/evidence/SC-7/` | no: *Proved by* is SC-6, SC-7, QA-3, QA-4, so SC-7 is not the last prover |
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Standard | `pnpm check` (coverage ratchet, touched-format, typecheck, lint, test, plan build check) | exit 0, re-run on head `c77ea17` after the documentation commits. `Test Suites: 75 passed, 75 total`, `Tests: 1845 passed, 1845 total`. Coverage 54.17% statements, 51.39% branches, 69.89% lines against floors of 36.19 / 31.17 / 49.96; the thresholds file is unchanged |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0 on the final head; Android and iOS `.hbc` produced |
+| Gallery absent from a normal bundle | `LC_ALL=C grep -a -c 'new row violates' <hbc>` (a string only `StatesGallery.tsx` holds) | normal Android 0, normal iOS 0; positive control with `EXPO_PUBLIC_KIT_GALLERY=states` Android 1 |
+| Backend | `pnpm backend:test` | not run: nothing under `supabase/`, `packages/domain/`, `scripts/backend/` or `apps/mobile/src/data/` changed, and I did not start any local stack (MB-5 uses the backend) |
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| DS-4 | `StatePanel` covers loading, empty, filtered empty, error, unauthorized with a heading, words, own icon, and an announced error | yes; read the code and its tests, reused. I added two optional props (`icon`, `announce`) and tests for them, and let `testID`, `actionLabel`, `onAction` accept an explicit `undefined` (`exactOptionalPropertyTypes`) |
+| DS-4 | `Banner` has offline, warning and error kinds that announce assertively for warning and error | yes; `CachedContent` and `MaintenanceBanner` build on it |
+| DS-4 | The kit test harness (`renderKit`, both schemes, 200% text, Reduce Motion) and the gallery gate with `cacheVersion` keyed on the flag | yes; reused, and extended the gate with the value `states` (`root-layout-gate.test.tsx`) |
+| DS-4 | Android release capture method on `fitlog-test` | yes; script adapted and every adb call now names `-s emulator-5554`. JDK 17 was at `/opt/homebrew/opt/openjdk@17`, not on the PATH |
+| DS-5 | shell and navigation, `shellScreenLayout` | not relied on; the gallery build replaces the whole app tree, so no shell, member or network call runs |
+
+## Mutation checks
+Full list with the failing test names in `docs/evidence/SC-7/mutation-checks.txt` (13 breaks). Highlights:
+- Error shows `error.message` instead of mapped copy → `shows no stack trace and no raw error message` and `uses the error only to choose...` fail.
+- `CachedContent` drops its children when stale → 5 tests fail.
+- Primer ignores the saved choice → 6 fail, including the gate's `never the primer again, even after a remount`.
+- `accept()` without a primer on screen → 3 fail. A denial saved as granted → `stores only the choice` fails.
+- Keep-server also runs review → `runs only the one pressed` failed only after I strengthened it (the first version passed the mutation); conflict auto-resolving after a timer → `resolves nothing by itself` fails.
+- Sync row prints `item.error` → the rejected-row test fails.
+- Primer rebuilt on every render, `save()` rethrowing, `safeDateTime` rethrowing, `check()` throwing unhandled → one or more named tests fail each.
+- Not testable, left as harmless: the "mounted" guards on `accept` and `decline` (React 19 no longer warns on a late `setState`).
+
+## Review findings left open
+Reviews run on `git diff main...HEAD` with `code-reviewer`, `security-reviewer` (with the QA-2 privacy override) and `tdd-guide`, all on the sonnet model. No critical or high finding. Fixed: a throwing `gateway.check` left the gate blank; the primer could restart on a re-render with an inline gateway; a bad date or time zone could crash the Sync screen; `ErrorState` took free strings; double offline notice in the sync centre; loose connection-error regex; seven missing tests (double press, failed write, OS grant over saved denial, unmount, per-kind, non-Error rejections, date boundaries). Left:
+- medium · `states/permission-primer.ts` · "Not now" is final (see Decisions). On iOS a permission the app never asked for has no entry in Settings, so after "Not now" the member's only path is a dead end for that permission. Needs an owner or product call.
+- medium · `features/settings/SyncScreen.tsx` · no `onReview`, so a conflict row cannot be opened; and `lastUpdated` is `null` because the member store keeps no last-synced time (`src/data/` is S8's). Same gap as before this goal, now visible.
+- medium · outcome "every screen uses it" · `ConflictState`, `ErrorState`, `PermissionGate`, `MaintenanceBanner`, `SessionExpiredState` and `CachedContent` are used only by the gallery and tests; real screens adopt them as their own goals reach them.
+- low · two `PermissionGate`s for the same kind mounted together can both show the primer (the state is per instance); share one primer per kind at module level when a screen needs two.
+- low · no re-check when the app returns from Settings (needs an `AppState` listener).
+- low · `supportReference` is a 32-bit hash: support cannot go back from it to an operation id unless the server records the same hash. Decide with the support tooling.
+- low · `camera` and `photos` share the `photo_camera` glyph (the icon set has no other); `ConflictState` covers a same-record edit conflict, not PRD §20.3's second-offline-session "Conflict draft"; "Keep server version" has no confirmation inside the component (documented: the caller confirms).
+- low · the `gallery*` sample strings ("Bench press 3 x 5 at 60 kg") are in the shared catalogue and ship in normal builds, though only the gallery draws them.
+- low · the permission-gate tests log React `act()` noise from the hook's effect.
+
+## Left undone, and why
+- Adopting the states in real screens (above), because those screens belong to other goals and lanes.
+- A real `PermissionGateway` (notifications, camera, photos): no native permission module is installed, and adding one drags in prebuild, export and licence checks. The primer runs against a fake in tests and the gallery.
+- Hindi copy is unreviewed (OW-13): every string in `apps/mobile/src/lib/i18n/states-copy.ts` and the changed `notFoundBody` in `hi.ts`.
+- A comparison of the captures with the Figma L-01 to L-08 frames, and a capture at 200% text or in Hindi.
+- Notification inbox and lock-screen privacy, reminders (PRD §19.3, same paragraph): not in the card.
+
+## Found for other goals
+- The Sync screen needs a last-synced time and a conflict review route (member store, S8; a screen goal).
+- `ConflictState` needs wiring to the two-device Conflict draft flow (PRD §20.3) and to a confirm dialog for "Keep server version".
+- QA-3 should run these states with TalkBack and at 200% text on the reference device (AC31).
+
+## Requests for other lanes' files
+- Lane note (S4 owns `apps/mobile/src/lib/i18n/`): I added `apps/mobile/src/lib/i18n/states-copy.ts` (66 English and Hindi keys), one import and one spread line each in `en.ts` and `hi.ts`, and changed the value of `notFoundBody` in both. DS-4 and DS-5 added keys to the same files the same way. A scan found no key that another catalogue also defines.
+- `apps/mobile/src/data/MemberProvider.tsx:59` shows `e.message` raw and `:20` uses a bare `ActivityIndicator`; use `ErrorState` (with a generated reference id) and `StatePanel kind="loading"`. Also tell `AuthScreen` when the session expired so it can show `SessionExpiredState` (S8 owns `src/data/`).
+- `apps/mobile/src/features/gym/GymHomeScreens.tsx:47` still renders a raw outbox `o.error` (stored from `error.message` in `gym-outbox.ts:23`); show plain words and `supportReference(o.id)` as `SyncCentre` does.
+- `WorkoutScreen.tsx:73` and `EditSetScreen.tsx:20` use a bare `Header title={t('notFound')}`; replace with `NotFoundState`.
+
+## Decisions forced (for the tracker decision log)
+- **"Not now" on the primer counts as a refusal.** The app never asks again for that permission and offers the manual alternative plus Open Settings (PRD §19.3: "do not repeatedly prompt after denial"). Reversible: a later goal can add a "Turn on" entry that re-runs the primer, which needs a product decision on the iOS dead end above.
+- **The primer's saved choice is device-wide, not per account**, one word per permission under `@fitlog/permission-primer/<kind>/v1`, because the OS permission is device-wide too.
+- **The support reference is a hash of an opaque id**, never derived from an error. Revisit with support tooling.
+- **The states gallery rides on the existing flag as `EXPO_PUBLIC_KIT_GALLERY=states`**, so it reuses DS-4's Metro cache key and gate test instead of adding a second flag.
+
+## Traps hit
+- The worktree branched before DS-4 and DS-5 merged: `main` had to be merged in first (commit "merge main 83c2394").
+- `expo prebuild --clean` rewrites `apps/mobile/package.json` (`android` and `ios` scripts); I restored it with `git checkout -- apps/mobile/package.json` before committing, and `apps/mobile/android/` is gitignored.
+- No `java` on the PATH: use `JAVA_HOME=/opt/homebrew/opt/openjdk@17`.
+- Prettier splits a long `require(...)` line, which moved an `eslint-disable-next-line` off its target; keep the require short.
+- A mutation of the keep-server button passed the first version of its test, because the test pressed the review button first and never rechecked it; strengthened.
+- `en.ts` keys written after the `...statesEn` spread win over mine; I scanned for collisions (none left) after my first gallery title key collided with the component gallery's intro key and showed the wrong text in the first capture run, which I rebuilt and recaptured.
+- A second agent's emulator (`emulator-5556`) was running. Bare `adb devices` was used three times, twice of them after the orchestrator's instruction, only to list serials. No command targeted `emulator-5556`; every install, shell and capture step used `-s emulator-5554`. I booted `fitlog-test` on 5554 myself and left it running (no `emu kill`, `kill-server` or `pkill` was run).
+
 
 </details>

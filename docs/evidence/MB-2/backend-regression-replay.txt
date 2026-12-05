@@ -1,0 +1,627 @@
+=== node --test scripts/backend/check-sql-sources.test.mjs scripts/backend/identity-suites.test.mjs scripts/backend/mutate-plans.test.mjs scripts/backend/replay-plans.test.mjs scripts/backend/verify-contracts.test.mjs scripts/backend/verify-fixtures.test.mjs scripts/backend/verify-identity.test.mjs
+TAP version 13
+# Subtest: a clean branch passes, and a new migration that sorts last is accepted
+ok 1 - a clean branch passes, and a new migration that sorts last is accepted
+  ---
+  duration_ms: 188.989833
+  type: 'test'
+  ...
+# Subtest: an uncommitted edit to a base migration fails (M2.2 shape), and the restored file passes
+ok 2 - an uncommitted edit to a base migration fails (M2.2 shape), and the restored file passes
+  ---
+  duration_ms: 154.286417
+  type: 'test'
+  ...
+# Subtest: an edit that git diff cannot see (assume-unchanged) still fails
+ok 3 - an edit that git diff cannot see (assume-unchanged) still fails
+  ---
+  duration_ms: 107.381542
+  type: 'test'
+  ...
+# Subtest: committed edits, deletions and renames of base migrations fail
+ok 4 - committed edits, deletions and renames of base migrations fail
+  ---
+  duration_ms: 437.27725
+  type: 'test'
+  ...
+# Subtest: a rename out of supabase/migrations fails, although a path filter on git diff output would miss it
+ok 5 - a rename out of supabase/migrations fails, although a path filter on git diff output would miss it
+  ---
+  duration_ms: 122.102209
+  type: 'test'
+  ...
+# Subtest: a base migration replaced by a symbolic link to identical text is retyped and fails
+ok 6 - a base migration replaced by a symbolic link to identical text is retyped and fails
+  ---
+  duration_ms: 82.659166
+  type: 'test'
+  ...
+# Subtest: a base migration removed from the index but left on disk fails
+ok 7 - a base migration removed from the index but left on disk fails
+  ---
+  duration_ms: 95.27975
+  type: 'test'
+  ...
+# Subtest: a stray SQL file fails (M2.1 shape), and a symbolic link is reported, never followed
+ok 8 - a stray SQL file fails (M2.1 shape), and a symbolic link is reported, never followed
+  ---
+  duration_ms: 133.189833
+  type: 'test'
+  ...
+# Subtest: a seed is allowed only while config.toml lists it, and a listed seed must exist
+ok 9 - a seed is allowed only while config.toml lists it, and a listed seed must exist
+  ---
+  duration_ms: 137.868834
+  type: 'test'
+  ...
+# Subtest: migration names must match the pattern, sit directly in migrations/, and not repeat a timestamp
+ok 10 - migration names must match the pattern, sit directly in migrations/, and not repeat a timestamp
+  ---
+  duration_ms: 95.193875
+  type: 'test'
+  ...
+# Subtest: a new migration must sort after every migration on the base
+ok 11 - a new migration must sort after every migration on the base
+  ---
+  duration_ms: 90.048666
+  type: 'test'
+  ...
+# Subtest: CI requires FITLOG_BASE_REF, and a blank or all-zero value is refused (M2.4 shape)
+ok 12 - CI requires FITLOG_BASE_REF, and a blank or all-zero value is refused (M2.4 shape)
+  ---
+  duration_ms: 234.730583
+  type: 'test'
+  ...
+# Subtest: a base that is not a commit sharing history with HEAD fails closed (M2.3 shape)
+ok 13 - a base that is not a commit sharing history with HEAD fails closed (M2.3 shape)
+  ---
+  duration_ms: 128.827583
+  type: 'test'
+  ...
+# Subtest: a shallow clone that lacks the base fails closed instead of passing
+ok 14 - a shallow clone that lacks the base fails closed instead of passing
+  ---
+  duration_ms: 120.446792
+  type: 'test'
+  ...
+# Subtest: outside a Git work tree, below its top, or without a git binary, the check fails closed
+ok 15 - outside a Git work tree, below its top, or without a git binary, the check fails closed
+  ---
+  duration_ms: 61.048916
+  type: 'test'
+  ...
+# Subtest: the seed allowlist is read from [db.seed] sql_paths and refuses what it cannot vouch for
+ok 16 - the seed allowlist is read from [db.seed] sql_paths and refuses what it cannot vouch for
+  ---
+  duration_ms: 0.448208
+  type: 'test'
+  ...
+# Subtest: the command exits 1 naming each problem, and 0 with one summary line on a clean tree
+ok 17 - the command exits 1 naming each problem, and 0 with one summary line on a clean tree
+  ---
+  duration_ms: 211.068292
+  type: 'test'
+  ...
+# Subtest: this repository passes: only migrations and the configured seeds are SQL, and no base migration changed
+ok 18 - this repository passes: only migrations and the configured seeds are SQL, and no base migration changed
+  ---
+  duration_ms: 204.465792
+  type: 'test'
+  ...
+# Subtest: the replay config gets its own project id and 564xx ports, and no shared-stack port survives
+ok 19 - the replay config gets its own project id and 564xx ports, and no shared-stack port survives
+  ---
+  duration_ms: 4.636458
+  type: 'test'
+  ...
+# Subtest: a 553xx port the replay does not map is refused rather than shared
+ok 20 - a 553xx port the replay does not map is refused rather than shared
+  ---
+  duration_ms: 2.164917
+  type: 'test'
+  ...
+# Subtest: the auth settings the email suite relies on are pinned in the shared config
+ok 21 - the auth settings the email suite relies on are pinned in the shared config
+  ---
+  duration_ms: 0.509375
+  type: 'test'
+  ...
+# Subtest: the replay run starts a fresh replay, runs every suite bound to it, and always stops it
+ok 22 - the replay run starts a fresh replay, runs every suite bound to it, and always stops it
+  ---
+  duration_ms: 28.82275
+  type: 'test'
+  ...
+# Subtest: the suites refuse a non-loopback or mismatched target without printing its keys
+ok 23 - the suites refuse a non-loopback or mismatched target without printing its keys
+  ---
+  duration_ms: 0.757916
+  type: 'test'
+  ...
+# Subtest: verify links are found by type, with HTML entities decoded
+ok 24 - verify links are found by type, with HTML entities decoded
+  ---
+  duration_ms: 0.362875
+  type: 'test'
+  ...
+# Subtest: fixture addresses are synthetic and unique, and cleanup deletes only tracked accounts
+ok 25 - fixture addresses are synthetic and unique, and cleanup deletes only tracked accounts
+  ---
+  duration_ms: 9.266334
+  type: 'test'
+  ...
+# Subtest: adult-age dates follow Postgres for 29 February
+ok 26 - adult-age dates follow Postgres for 29 February
+  ---
+  duration_ms: 0.650084
+  type: 'test'
+  ...
+# Subtest: every mutation names its suite and the check that must catch it
+ok 27 - every mutation names its suite and the check that must catch it
+  ---
+  duration_ms: 0.86975
+  type: 'test'
+  ...
+# Subtest: a mutation counts as caught only when the named check fails
+ok 28 - a mutation counts as caught only when the named check fails
+  ---
+  duration_ms: 0.953833
+  type: 'test'
+  ...
+# Subtest: the original is restored even when applying or running the mutation throws
+ok 29 - the original is restored even when applying or running the mutation throws
+  ---
+  duration_ms: 0.388375
+  type: 'test'
+  ...
+# Subtest: the MB-2 replay gets its own project id and 565xx ports, and no shared or MB-1 port survives
+ok 30 - the MB-2 replay gets its own project id and 565xx ports, and no shared or MB-1 port survives
+  ---
+  duration_ms: 2.082708
+  type: 'test'
+  ...
+# Subtest: a 553xx or 564xx port the replay does not map is refused
+ok 31 - a 553xx or 564xx port the replay does not map is refused
+  ---
+  duration_ms: 1.466459
+  type: 'test'
+  ...
+# Subtest: verify always stops the replay, even when a suite fails or the start fails
+ok 32 - verify always stops the replay, even when a suite fails or the start fails
+  ---
+  duration_ms: 35.2445
+  type: 'test'
+  ...
+# Subtest: the target is the project config.toml names, reached through argument arrays
+ok 33 - the target is the project config.toml names, reached through argument arrays
+  ---
+  duration_ms: 4.705041
+  type: 'test'
+  ...
+# Subtest: any other API URL is refused before the database is touched, and no key is printed
+ok 34 - any other API URL is refused before the database is touched, and no key is printed
+  ---
+  duration_ms: 1.66475
+  type: 'test'
+  ...
+# Subtest: a failed or unreadable supabase status is refused without echoing it
+ok 35 - a failed or unreadable supabase status is refused without echoing it
+  ---
+  duration_ms: 3.347125
+  type: 'test'
+  ...
+# Subtest: an injected target must be a loopback API URL
+ok 36 - an injected target must be a loopback API URL
+  ---
+  duration_ms: 4.872916
+  type: 'test'
+  ...
+# Subtest: config.toml must name exactly one valid top-level project_id
+ok 37 - config.toml must name exactly one valid top-level project_id
+  ---
+  duration_ms: 0.722833
+  type: 'test'
+  ...
+# Subtest: the default runner passes each argument and stdin unchanged, with no shell
+ok 38 - the default runner passes each argument and stdin unchanged, with no shell
+  ---
+  duration_ms: 32.365083
+  type: 'test'
+  ...
+# Subtest: private.contracts equal to the persisted section passes, whatever the key order
+ok 39 - private.contracts equal to the persisted section passes, whatever the key order
+  ---
+  duration_ms: 2.993208
+  type: 'test'
+  ...
+# Subtest: a changed bound is named by contract and JSON pointer
+ok 40 - a changed bound is named by contract and JSON pointer
+  ---
+  duration_ms: 2.500458
+  type: 'test'
+  ...
+# Subtest: a missing or an extra row fails, and so does a type or array-length change
+ok 41 - a missing or an extra row fails, and so does a type or array-length change
+  ---
+  duration_ms: 2.056292
+  type: 'test'
+  ...
+# Subtest: M1.5 shape: a mutant snapshot fails on its manifest hash and on the changed bound, and the committed file is untouched
+ok 42 - M1.5 shape: a mutant snapshot fails on its manifest hash and on the changed bound, and the committed file is untouched
+  ---
+  duration_ms: 4.295833
+  type: 'test'
+  ...
+# Subtest: a snapshot for a version the manifest does not end at is refused
+ok 43 - a snapshot for a version the manifest does not end at is refused
+  ---
+  duration_ms: 2.89725
+  type: 'test'
+  ...
+# Subtest: a psql failure or output that is not one JSON object fails, and no key appears
+ok 44 - a psql failure or output that is not one JSON object fails, and no key appears
+  ---
+  duration_ms: 3.21425
+  type: 'test'
+  ...
+# Subtest: the command takes at most one snapshot path and prints one line
+ok 45 - the command takes at most one snapshot path and prints one line
+  ---
+  duration_ms: 1.452291
+  type: 'test'
+  ...
+# Subtest: the defaults are the shared fixture and the rollback-only SQL check
+ok 46 - the defaults are the shared fixture and the rollback-only SQL check
+  ---
+  duration_ms: 1.279166
+  type: 'test'
+  ...
+# Subtest: the fixture reaches psql byte for byte as one argument, with the SQL on stdin and ON_ERROR_STOP
+ok 47 - the fixture reaches psql byte for byte as one argument, with the SQL on stdin and ON_ERROR_STOP
+  ---
+  duration_ms: 6.787417
+  type: 'test'
+  ...
+# Subtest: psql reporting another fixture hash fails: the bytes changed on the way
+ok 48 - psql reporting another fixture hash fails: the bytes changed on the way
+  ---
+  duration_ms: 5.100166
+  type: 'test'
+  ...
+# Subtest: a psql run without both notices fails, even when it exits 0
+ok 49 - a psql run without both notices fails, even when it exits 0
+  ---
+  duration_ms: 2.216917
+  type: 'test'
+  ...
+# Subtest: M4.2 shape: a failing SQL check is reported with its psql error
+ok 50 - M4.2 shape: a failing SQL check is reported with its psql error
+  ---
+  duration_ms: 1.090209
+  type: 'test'
+  ...
+# Subtest: a fixture that is not JSON, or cannot pass through an argument unchanged, stops before psql
+ok 51 - a fixture that is not JSON, or cannot pass through an argument unchanged, stops before psql
+  ---
+  duration_ms: 4.236625
+  type: 'test'
+  ...
+# Subtest: any other API URL is refused before the fixture is sent
+ok 52 - any other API URL is refused before the fixture is sent
+  ---
+  duration_ms: 1.067416
+  type: 'test'
+  ...
+# Subtest: the optional argument replaces the SQL file, more arguments are refused, and no key is printed
+ok 53 - the optional argument replaces the SQL file, more arguments are refused, and no key is printed
+  ---
+  duration_ms: 2.150917
+  type: 'test'
+  ...
+# Subtest: a running local stack gives its URL and keys from one status call at the repository, with no shell
+ok 54 - a running local stack gives its URL and keys from one status call at the repository, with no shell
+  ---
+  duration_ms: 1.413667
+  type: 'test'
+  ...
+# Subtest: an injected loopback replay project is checked at its own workdir and URL
+ok 55 - an injected loopback replay project is checked at its own workdir and URL
+  ---
+  duration_ms: 0.659958
+  type: 'test'
+  ...
+# Subtest: the status step goes through an injected CLI and an asynchronous runner, as the replay runner passes them
+ok 56 - the status step goes through an injected CLI and an asynchronous runner, as the replay runner passes them
+  ---
+  duration_ms: 0.720541
+  type: 'test'
+  ...
+# Subtest: a failed or unrun status is refused without its output, which holds keys
+ok 57 - a failed or unrun status is refused without its output, which holds keys
+  ---
+  duration_ms: 0.466
+  type: 'test'
+  ...
+# Subtest: status output that is not JSON is refused without echoing any of it
+ok 58 - status output that is not JSON is refused without echoing any of it
+  ---
+  duration_ms: 0.193
+  type: 'test'
+  ...
+# Subtest: any other API URL is refused by name, and a key is never part of the reason
+ok 59 - any other API URL is refused by name, and a key is never part of the reason
+  ---
+  duration_ms: 0.105542
+  type: 'test'
+  ...
+# Subtest: a status without both keys is refused without printing the key it has
+ok 60 - a status without both keys is refused without printing the key it has
+  ---
+  duration_ms: 0.109625
+  type: 'test'
+  ...
+# Subtest: a target that is not a loopback URL is refused before status runs
+ok 61 - a target that is not a loopback URL is refused before status runs
+  ---
+  duration_ms: 0.114584
+  type: 'test'
+  ...
+# Subtest: main refuses in one line with exit 1, prints no key and sends no request
+ok 62 - main refuses in one line with exit 1, prints no key and sends no request
+  ---
+  duration_ms: 1.251916
+  type: 'test'
+  ...
+# Subtest: a stop signal during fixture creation waits for the creation in flight, then deletes every account it made
+ok 63 - a stop signal during fixture creation waits for the creation in flight, then deletes every account it made
+  ---
+  duration_ms: 7.181416
+  type: 'test'
+  ...
+# Subtest: after a stop signal no request but cleanup is sent, even when the signal arrives during a sign-in
+ok 64 - after a stop signal no request but cleanup is sent, even when the signal arrives during a sign-in
+  ---
+  duration_ms: 1.361333
+  type: 'test'
+  ...
+# Subtest: a creation that never finishes is named by its email, the accounts already made are deleted, and main still returns
+ok 65 - a creation that never finishes is named by its email, the accounts already made are deleted, and main still returns
+  ---
+  duration_ms: 24.42075
+  type: 'test'
+  ...
+# Subtest: with an exit that does nothing, main returns after cleanup although a request never answers, and aborts it
+ok 66 - with an exit that does nothing, main returns after cleanup although a request never answers, and aborts it
+  ---
+  duration_ms: 21.090417
+  type: 'test'
+  ...
+# Subtest: a creation request that fails outright is named and fails the run; a refused creation names nothing
+ok 67 - a creation request that fails outright is named and fails the run; a refused creation names nothing
+  ---
+  duration_ms: 0.953542
+  type: 'test'
+  ...
+1..67
+# tests 67
+# suites 0
+# pass 67
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2662.049042
+exit 0
+=== node scripts/backend/check-sql-sources.mjs
+SQL sources verified: 23 migrations (21 unchanged since main@eaad73ed3ac6, 2 new); configured seeds supabase/seed.sql, supabase/development-catalogue.sql; no other SQL under supabase/
+exit 0
+=== node /private/tmp/claude-502/s/599490142105/scratchpad/oldsuites/verify.mjs
+Local backend integration passed: adult eligibility, status protection, owner isolation, one active workout, idempotence, stale-revision conflicts, set commit and finish.
+exit 0
+=== node /private/tmp/claude-502/s/599490142105/scratchpad/oldsuites/verify-gym.mjs
+Gym integration passed: tenant isolation, live roles/revocation, retired role rejection, month-end dates, overlap rejection, immutable money, idempotent receipts, disjoint corrections, waiver/credit, consistent account reads, health privacy and 50 concurrent gap-free receipts.
+exit 0
+=== node /private/tmp/claude-502/s/599490142105/scratchpad/oldsuites/verify-freeze-projection.mjs
+Freeze projection passed: PRD October/November fixture, optional early-return gap, sold zero/remaining allowance, overlapping freezes, leap/DST calendar dates and started-renewal rejection.
+exit 0
+=== node /private/tmp/claude-502/s/599490142105/scratchpad/oldsuites/verify-freezes.mjs
+Freeze integration passed: member/staff requests, permissions, pending isolation, atomic renewal shifts, stale previews, idempotence, overlap/allowance checks, early-return gap, rejection/cancellation, concurrent approvals, attendance eligibility and unchanged finance.
+exit 0
+=== node scripts/backend/verify-contracts.mjs
+private.contracts matches the persisted section of contract 0.3.0 (packages/domain/contracts/0.3.0.json, sha256 f768a443131c1373be0eb30cee908a810ae89aaa9fa5df1a587f1fa83492cd2e, as manifest.json records): 8 schemas (days, exercise, food, goal, instances, measurements, nutrients, set) in supabase_db_fitlog_rebuild_20261017 at http://127.0.0.1:55321
+exit 0
+=== node scripts/backend/verify-fixtures.mjs
+verify-fixtures failed:
+- psql exited 3:
+psql:<stdin>:110: NOTICE:  training.v1 fixture text sha256 bc0672b5d26aa93b1e9be41219a0b20db1997913a37d6a9a0b2aac01ed1e1877
+psql:<stdin>:110: ERROR:  function "private.training_set_eligible_v1(text,boolean)" does not exist
+LINE 1: array['private.training_set_eligible_v1(text,boolean)'::regp...
+              ^
+QUERY:  array['private.training_set_eligible_v1(text,boolean)'::regprocedure,
+   'private.external_set_volume_v1(text,text,integer,text,integer,numeric,boolean)'::regprocedure,
+   'private.epley_e1rm_v1(text,text,text,integer,numeric,boolean)'::regprocedure]
+CONTEXT:  PL/pgSQL function inline_code_block line 15 at FOREACH over array
+exit 1
+=== node scripts/backend/verify-identity.mjs /private/tmp/claude-502/s/599490142105/scratchpad/mb2/replay http://127.0.0.1:56521
+ok - a live session reads its own profile
+ok - a guessed ID of another member's profile returns no row
+ok - an unfiltered profile read returns only the caller
+ok - another member's profile cannot be updated
+ok - the anonymous role cannot read profiles
+ok - a member cannot insert their own profile directly
+ok - the private onboarding definer is not reachable over the API
+ok - a session revoked before onboarding cannot complete it
+ok - a new session of the same account can complete onboarding
+ok - a disabled account reads no profile
+ok - a disabled account cannot update its profile
+ok - a disabled account cannot re-run onboarding
+ok - a disabled account is told its status rather than sent back to onboarding
+ok - a deletion-pending account reads no profile
+ok - a deletion-pending account is told its status
+ok - an active account reads its own profile before it is banned
+# after the ban, GoTrue answers member C's session with HTTP 403 {"code":"user_banned","message":"User is banned"}
+ok - a banned account reads no profile
+ok - a banned account is told it is unavailable
+ok - the auth server rejects a revoked session
+ok - a signed-out session cannot be renewed with its refresh token
+ok - a revoked session cannot read its account status
+ok - a revoked session reads no profile
+ok - a revoked session cannot update its profile
+ok - a revoked session cannot complete onboarding
+ok - a revoked session cannot start a sync
+ok - a revoked session reads no personal rows
+ok - a revoked session cannot write personal rows
+ok - revoking one session leaves the account's other sessions live
+ok - the auth server rejects a session revoked from another device
+ok - a session revoked from another device reads no profile
+ok - a session revoked from another device cannot be renewed with its refresh token
+ok - the revoking session stays live
+ok - the session list shows only the caller's live sessions and marks the current one
+ok - a member cannot revoke another member's session
+ok - a session revoked from the session list fails its next request
+ok - a revoked session cannot list or revoke sessions
+ok - tripwire: GraphQL is closed (pg_graphql is not enabled)
+
+Local identity integration passed, 37 checks: profile ownership; no direct or private onboarding path; disabled, deletion-pending and banned accounts and revoked sessions refused on GoTrue and PostgREST; GraphQL closed (tripwire).
+exit 0
+=== node scripts/backend/verify-auth-email.mjs /private/tmp/claude-502/s/599490142105/scratchpad/mb2/replay http://127.0.0.1:56521
+ok - a password shorter than 12 characters is refused at signup
+ok - signup returns no session before the address is verified
+ok - an unverified address cannot sign in
+ok - signup for an address that already has an account answers like a new signup
+ok - the verification link signs the member in once and marks the address verified
+ok - a verified member can activate with the current notices
+ok - reset answers the same for an address with and without an account
+ok - the reset link signs the member in and lets them set a new password
+ok - a reset link that was already used is refused
+ok - a reset token cannot be replayed through the verify API either
+
+auth email passed, 10 checks on http://127.0.0.1:56521
+exit 0
+=== node scripts/backend/verify-onboarding.mjs /private/tmp/claude-502/s/599490142105/scratchpad/mb2/replay http://127.0.0.1:56521
+ok - the current notice versions are readable before sign-in
+ok - notice versions cannot be written without the service role
+ok - a date of birth 18 years before today in Kiritimati is still under 18 in Pago Pago
+ok - one day short of 18 in the member's own zone is refused
+ok - the legacy onboarding RPC records no consent event for a version that was never published
+ok - the legacy onboarding RPC refuses under-18 too
+ok - a notice version that is not the current one is refused
+ok - a missing date of birth or time zone is refused
+ok - a refused activation leaves no profile and no consent event
+ok - exactly 18 today in the member's zone activates
+ok - the accepted notice versions are recorded on the profile and as consent events
+ok - a retried activation records nothing twice
+ok - the member reads their own consent events
+ok - consent events cannot be written, edited or deleted by the member
+ok - consent events are append-only even for the service role
+ok - the account status is active for an activated member and none before activation
+ok - a member never reads another member's consent events
+ok - a new account starts personal setup at units
+ok - setup refuses to skip ahead, even by one step
+ok - setup refuses answers outside the contract
+ok - saved setup steps advance the resume point
+ok - after a kill, a new session resumes at the next unanswered step with earlier answers kept
+ok - repeating an answered step after a lost response does not move the resume point back
+ok - missing, null or malformed answers are refused and do not move the resume point
+ok - the remaining steps, with the optional body step skipped, finish setup
+ok - preferences save language, units, theme and logger choices
+ok - preferences outside the contract are refused and change nothing
+ok - a partial notification change keeps the other notification and preference choices
+ok - an account that is not activated cannot save setup or preferences, and the RPCs act only on the caller
+
+onboarding passed, 29 checks on http://127.0.0.1:56521
+exit 0
+=== node scripts/backend/verify-ac16.mjs /private/tmp/claude-502/s/599490142105/scratchpad/mb2/replay http://127.0.0.1:56521
+AC16 SQL check passed for packages/domain/fixtures/ac16-dates-units.v1.json (sha256 297bf023fa6bafd97aeafdda0d6eb8683e8e679a2c37da75273e330cc76c8280, received unchanged): ac16: 10 conversions, 4 display conversions, 9 local dates, 14 day ranges, 1 skipped dates, 3 weeks and 1 preference changes passed in SQL [scripts/backend/sql/ac16-fixtures.sql in supabase_db_fitlog_mb2_replay at http://127.0.0.1:56521]
+exit 0
+=== node scripts/backend/verify-identity-guards.mjs /private/tmp/claude-502/s/599490142105/scratchpad/mb2/replay http://127.0.0.1:56521
+identity guards: 47 checks passed in SQL; anon lists only published notice versions [scripts/backend/sql/identity-guards.sql in supabase_db_fitlog_mb2_replay at http://127.0.0.1:56521]
+exit 0
+=== node scripts/backend/verify-plans.mjs /private/tmp/claude-502/s/599490142105/scratchpad/mb2/replay http://127.0.0.1:56521
+ok - a custom exercise is created as version 1, private to its owner
+ok - replaying a create returns the original outcome and a changed replay is refused
+ok - an edit creates the next version and leaves the older version untouched
+ok - a stale base revision on an exercise edit conflicts and creates nothing
+ok - changing the logging basis is a new version too, and earlier versions keep theirs
+ok - invalid exercise data is refused and writes nothing
+ok - a new exercise cannot reuse a catalogue id or another member exercise id
+ok - catalogue exercises are read-only and a foreign exercise looks missing
+ok - the direct insert path cannot add a version to an exercise id that is not the caller own
+ok - archived exercises are not offered by default but stay findable and readable
+ok - an archived exercise cannot be edited until restored, and a stale archive conflicts
+ok - direct archive writes are closed: archiving goes through the command with its base revision
+ok - search matches names and aliases case-insensitively and combines filters with AND
+ok - a programme is created as a draft at revision 1 and replays to the same outcome
+ok - a day is added, edited and ordered, and each change advances the revision
+ok - invalid days are refused and change nothing
+ok - a prescription snapshots the exercise on the server and can repeat an exercise in one day
+ok - a prescription must name an exercise the member can use, and cannot add an archived one
+ok - prescription ranges are enforced
+ok - a prescription is edited in place, ordered, and removed
+ok - every programme command refuses a stale base revision and leaves the programme as it was
+ok - a base revision ahead of the programme is refused as well, and so is a create with a base
+ok - replaying an applied edit returns its outcome, another member cannot replay it, and a prescription id is used once
+ok - a prescription whose exercise was archived later can still be edited in place
+ok - another member cannot read or change a programme, whatever the base revision
+ok - days can be removed, and the removed day stays in the programme history
+ok - programme details and the current programme are set with the base revision
+ok - archiving keeps the programme findable, blocks edits, and restoring makes it editable, not current
+ok - programme.save still saves a whole programme but cannot archive or restore one
+ok - unknown operation kinds and malformed envelopes are refused
+ok - the list RPC returns the programme with its days for its owner only
+ok - another member and an anonymous caller read none of the plan tables
+ok - direct writes to programmes, revisions, schedules and outcomes are closed to members
+ok - a stored exercise version and a programme revision cannot be changed, even by the service role
+ok - re-running the catalogue seed (insert ... on conflict do nothing) still skips an existing exercise
+ok - gym staff, even of a gym the member is linked to, read none of the plan tables or exercises
+
+plans passed, 36 checks on http://127.0.0.1:56521
+exit 0
+=== node scripts/backend/verify-schedule.mjs /private/tmp/claude-502/s/599490142105/scratchpad/mb2/replay http://127.0.0.1:56521
+ok - AC38 fixture: prd-monday-selected-then-delete
+ok - AC38 fixture: prd-tuesday-selected
+ok - AC38 fixture: prd-unscheduled
+ok - AC38 fixture: window-seven-days
+ok - AC38 fixture: zone-west-of-utc
+ok - AC38 fixture: zone-east-of-utc
+ok - AC38 fixture: cancelled-stays-cancelled
+ok - AC38 fixture: future-occurrence-and-future-start
+ok - AC38 fixture: discard-releases-the-reservation
+ok - AC38 fixture: delete-resets-to-pending-or-missed
+ok - AC38 fixture: restore-relinks-only-while-free
+ok - one session per occurrence under concurrency: exactly one of two simultaneous starts wins
+ok - simultaneous finishes of one session: one wins, the other conflicts, the occurrence completes once
+ok - a second completed session cannot link to a completed occurrence even if written directly
+ok - a cancelled occurrence cannot be revived or completed, even by a service-role write
+ok - another member cannot start against, read or schedule the first member occurrences
+ok - a start in the future is refused whatever the occurrence
+ok - the options for a start are today and missed occurrences up to seven days overdue, never future, cancelled or taken
+ok - a pending occurrence in the past reads as missed, and the missed day keeps its place
+ok - scheduling covers a rolling year, is idempotent, and archiving cancels the future but not history or a reservation
+ok - recurrence edits change only future pending occurrences, and a removed day still resolves in the schedule
+ok - the legacy whole-programme save also reconciles future occurrences with the changed days
+ok - an archived programme offers no occurrence to start, and restoring it offers its recent missed days again
+ok - a day emptied of exercises stops being scheduled, and its first exercise schedules it again
+ok - a late completion is judged on the start date in the occurrence zone, not the zone the session recorded
+ok - the schedule read returns the member own range only and is bounded
+
+schedule passed, 26 checks on http://127.0.0.1:56521
+exit 0
+=== node scripts/backend/verify-snapshots.mjs /private/tmp/claude-502/s/599490142105/scratchpad/mb2/replay http://127.0.0.1:56521
+ok - AC01 planned: a Chest day with two exercises is saved in order and started from its prescriptions
+ok - AC01 logged, finished and reloaded: every set persists and the session sits on its start-local date
+ok - AC15 training part: editing and archiving exercises, prescriptions, days and programmes leaves the completed session unchanged
+ok - delete and restore of the old session still work after its exercise and programme changed
+ok - AC15: a running session keeps the prescription it started with when the plan changes underneath it
+ok - new records after the edits use the new version, and history still names the old one
+
+snapshots passed, 6 checks on http://127.0.0.1:56521
+exit 0
+=== node scripts/backend/verify-plans-guards.mjs /private/tmp/claude-502/s/599490142105/scratchpad/mb2/replay http://127.0.0.1:56521
+plans guards: 9 groups of checks passed in SQL [scripts/backend/sql/plans-guards.sql in supabase_db_fitlog_mb2_replay at http://127.0.0.1:56521]
+exit 0
+=== all done
+
+=== verify-fixtures against the replay (run separately: the script defaults to the shared stack; main() called with projectDir and expectedApiUrl of the replay)
+training.v1 SQL check passed for packages/domain/fixtures/ac03-training.v1.json (sha256 bc0672b5d26aa93b1e9be41219a0b20db1997913a37d6a9a0b2aac01ed1e1877, received unchanged): training.v1: 16 set vectors and 2 session vectors passed in SQL; 1 pending MB-4 session vectors not asserted [in supabase_db_fitlog_mb2_replay at http://127.0.0.1:56521]
+exit 0

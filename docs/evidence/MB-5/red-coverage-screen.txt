@@ -1,0 +1,11 @@
+    ✓ an empty day shows no figures, no ring share and no error (24 ms)
+    ✕ shows per nutrient how many logged items state it (coverage), and nothing on an empty day (5 ms)
+    ✓ an unknown protein is a dash and the day is flagged incomplete, never a zero (4 ms)
+    ✓ a day over its target shows the figure over it (4 ms)
+    ✓ a failed Save keeps the draft and shows the error; the retry sends the same operation, then clears the draft (16 ms)
+    ✓ editing a form after a failed Save sends a new operation id, not a reused one (11 ms)
+    ✓ refuses a quick add with no value before any send (5 ms)
+    ✓ asks to confirm before replacing a target that starts today, and sends replace only on the second Save (7 ms)
+    ✓ refuses a target with no value before any send (4 ms)
+    Unable to find an element with text: 1 of 2 items state this
+Tests:       1 failed, 8 passed, 9 total

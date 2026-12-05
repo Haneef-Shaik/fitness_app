@@ -8,6 +8,10 @@ import type { ColorRole } from '@/theme/roles';
 import { dimensions } from '@/theme/tokens';
 import { AppButton } from '../AppButton';
 
+// Reanimated needs its native worklets runtime, which Jest lacks; DS-3's deterministic fake stands in.
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
   setItem: jest.fn(async () => {}),
@@ -24,7 +28,8 @@ const NON_TEXT = 3;
 const LABEL = 'Save set';
 
 type ButtonProps = ComponentProps<typeof AppButton>;
-type Variant = NonNullable<ButtonProps['variant']>;
+/** The filled variants; the unfilled `outline` is measured in button-states.test.tsx. */
+type Variant = Exclude<NonNullable<ButtonProps['variant']>, 'outline'>;
 type Unavailability = 'disabled' | 'loading';
 
 const schemes = ['dark', 'light'] as const satisfies readonly ColorScheme[];

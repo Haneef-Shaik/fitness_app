@@ -4,6 +4,10 @@ import { useFonts } from 'expo-font';
 import RootLayout from '@/app/_layout';
 import { t } from '@/lib/i18n';
 
+// Reanimated needs its native worklets runtime, which Jest lacks; DS-3's deterministic fake stands in.
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
   setItem: jest.fn(async () => {}),
@@ -28,6 +32,13 @@ jest.mock('expo/metro-config', () => ({
 }));
 jest.mock('@/data/MemberProvider', () => ({
   MemberProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
+// The shell (DS-5) reads the member and the backend; its own tests cover it. Here it only passes children through.
+jest.mock('@/shell/ShellProvider', () => ({
+  ShellProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
+jest.mock('@/shell/ShellGate', () => ({
+  shellScreenLayout: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 const original = process.env.EXPO_PUBLIC_TYPE_SPECIMEN;
@@ -111,5 +122,98 @@ describe('root layout specimen gate', () => {
     render(<Layout />);
     expect(await screen.findByTestId('specimen-font-scale')).toBeOnTheScreen();
     expect(screen.queryByTestId('app-stack')).toBeNull();
+  });
+
+  // DS-4: the kit gallery is gated the same way, so the release-build captures can open on it and a
+  // normal build never does.
+  describe('kit gallery gate', () => {
+    const originalGallery = process.env.EXPO_PUBLIC_KIT_GALLERY;
+    const setGallery = (value: string | undefined) => {
+      if (value === undefined) delete process.env.EXPO_PUBLIC_KIT_GALLERY;
+      else process.env.EXPO_PUBLIC_KIT_GALLERY = value;
+    };
+    afterEach(() => setGallery(originalGallery));
+
+    it('renders the app, not the gallery, in a normal build and for any flag but exactly 1', async () => {
+      for (const value of [undefined, 'true', '']) {
+        setGallery(value);
+        const view = render(<RootLayout />);
+        expect(await screen.findByTestId('app-stack')).toBeOnTheScreen();
+        expect(screen.queryByTestId('kit-gallery')).toBeNull();
+        view.unmount();
+      }
+    });
+
+    it('renders only the gallery in a gallery build', async () => {
+      setGallery('1');
+      render(<RootLayout />);
+      expect(await screen.findByTestId('kit-gallery')).toBeOnTheScreen();
+      expect(screen.queryByTestId('app-stack')).toBeNull();
+    }, 30000);
+
+    it('waits for the bundled fonts, so captures never use fallback fonts', async () => {
+      jest.mocked(useFonts).mockReturnValue([false, null]);
+      setGallery('1');
+      render(<RootLayout />);
+      expect(await screen.findByLabelText(t('loading'))).toBeOnTheScreen();
+      expect(screen.queryByTestId('kit-gallery')).toBeNull();
+      jest.mocked(useFonts).mockReturnValue([true, null]);
+    });
+
+    it('reaches the gallery only through an inline flag comparison the bundler can fold away', () => {
+      const fs = jest.requireActual<{ readFileSync(path: string, encoding: 'utf8'): string }>('fs');
+      const path = jest.requireActual<{ join(...parts: string[]): string }>('path');
+      const source = fs.readFileSync(path.join(__dirname, '../../app/_layout.tsx'), 'utf8');
+      expect(source).not.toMatch(/^import (?!type )[^;]*['"]@\/ui\/KitGallery['"]/m);
+      expect(source.split("require('@/ui/KitGallery')")).toHaveLength(2);
+      expect(source).toMatch(
+        /process\.env\.EXPO_PUBLIC_KIT_GALLERY === '1'\s*\?\s*\(\(\) => \{[^;]*?require\('@\/ui\/KitGallery'\)/,
+      );
+    });
+
+    // SC-7: the states gallery rides on the same flag with the value `states`, so it reuses the cache key.
+    it('shows the states gallery only for the value states, and never in a normal or kit-gallery build', async () => {
+      for (const value of [undefined, '1', 'true', '']) {
+        setGallery(value);
+        const view = render(<RootLayout />);
+        await screen.findByTestId(value === '1' ? 'kit-gallery' : 'app-stack');
+        expect(screen.queryByTestId('states-gallery')).toBeNull();
+        view.unmount();
+      }
+      setGallery('states');
+      render(<RootLayout />);
+      expect(await screen.findByTestId('states-gallery')).toBeOnTheScreen();
+      expect(screen.queryByTestId('app-stack')).toBeNull();
+      expect(screen.queryByTestId('kit-gallery')).toBeNull();
+    }, 30000);
+
+    it('reaches the states gallery only through an inline flag comparison the bundler can fold away', () => {
+      const fs = jest.requireActual<{ readFileSync(path: string, encoding: 'utf8'): string }>('fs');
+      const path = jest.requireActual<{ join(...parts: string[]): string }>('path');
+      const source = fs.readFileSync(path.join(__dirname, '../../app/_layout.tsx'), 'utf8');
+      expect(source).not.toMatch(/^import (?!type )[^;]*['"]@\/states\/StatesGallery['"]/m);
+      expect(source.split("require('@/states/StatesGallery')")).toHaveLength(2);
+      expect(source).toMatch(
+        /process\.env\.EXPO_PUBLIC_KIT_GALLERY === 'states'\s*\?\s*\(\(\) => \{[^;]*?require\('@\/states\/StatesGallery'\)/,
+      );
+    });
+
+    it('keys the Metro transform cache on the gallery flag, apart from the specimen flag', () => {
+      const versionWith = (value: string | undefined) => {
+        setGallery(value);
+        let version: unknown;
+        jest.isolateModules(() => {
+          version = jest.requireActual<{ cacheVersion?: string }>(
+            '../../../metro.config.js',
+          ).cacheVersion;
+        });
+        return version;
+      };
+      const normal = versionWith(undefined);
+      expect(versionWith('1')).not.toBe(normal);
+      expect(versionWith('states')).not.toBe(normal);
+      expect(versionWith('states')).not.toBe(versionWith('1'));
+      expect(versionWith('')).toBe(normal);
+    });
   });
 });

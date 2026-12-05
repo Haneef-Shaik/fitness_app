@@ -1,0 +1,131 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+import { renderKit } from '@/ui/__tests__/kit-harness';
+import { t } from '@/lib/i18n';
+import { GymTabScreen, GymTabView, firstLinkedGym } from '../GymTabScreen';
+import { gymTabState } from '../ShellProvider';
+import type { GymAccess, Source } from '../deep-link';
+
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
+}));
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
+}));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+const mockPush = jest.fn();
+const mockRouter = { push: (...args: unknown[]) => mockPush(...args) };
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+let mockShell: { gyms: Source<GymAccess>; refresh: () => void };
+jest.mock('../ShellProvider', () => ({
+  ...jest.requireActual<typeof import('../ShellProvider')>('../ShellProvider'),
+  useShell: () => mockShell,
+}));
+jest.mock('@/data/MemberProvider', () => ({ useMember: () => ({ profile: { id: 'u' } }) }));
+jest.mock('../access', () => ({
+  loadGymAccess: jest.fn(),
+  loadAcceptedConsent: jest.fn(),
+}));
+
+const none: GymAccess = { roles: new Map(), linked: new Map() };
+const linked = (...ids: string[]): GymAccess => ({
+  roles: new Map(),
+  linked: new Map(ids.map((id, i) => [id, `m${i}`])),
+});
+
+describe('GymTabView', () => {
+  it('shows Join gym, in words and with an icon, to an unlinked member, not an empty gym card', async () => {
+    await renderKit(
+      <GymTabView
+        gyms={{ status: 'ready', value: none }}
+        onRetry={jest.fn()}
+        onOpenCard={jest.fn()}
+      />,
+    );
+    expect(screen.getByRole('header', { name: t('joinGym') })).toBeOnTheScreen();
+    expect(screen.getByText(t('joinGymBody'))).toBeOnTheScreen();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('opens the gym card for a linked member', async () => {
+    const onOpenCard = jest.fn();
+    await renderKit(
+      <GymTabView
+        gyms={{ status: 'ready', value: linked('gym-b', 'gym-a') }}
+        onRetry={jest.fn()}
+        onOpenCard={onOpenCard}
+      />,
+    );
+    fireEvent.press(screen.getByRole('button', { name: t('continue') }));
+    expect(onOpenCard).toHaveBeenCalledWith('gym-a');
+  });
+
+  it('offers a retry when memberships cannot be read', async () => {
+    const onRetry = jest.fn();
+    await renderKit(
+      <GymTabView gyms={{ status: 'unavailable' }} onRetry={onRetry} onOpenCard={jest.fn()} />,
+    );
+    fireEvent.press(screen.getByRole('button', { name: t('retry') }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a loading state while memberships load', async () => {
+    await renderKit(
+      <GymTabView gyms={{ status: 'loading' }} onRetry={jest.fn()} onOpenCard={jest.fn()} />,
+    );
+    expect(screen.getByText(t('loadingData'))).toBeOnTheScreen();
+  });
+});
+
+describe('GymTabScreen', () => {
+  it('pushes the linked member to their gym card, with the gym id as a route param', async () => {
+    mockShell = { gyms: { status: 'ready', value: linked('gym-b', 'gym-a') }, refresh: jest.fn() };
+    await renderKit(<GymTabScreen />);
+    fireEvent.press(screen.getByRole('button', { name: t('continue') }));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/gym/[gymId]/card',
+      params: { gymId: 'gym-a' },
+    });
+  });
+
+  it('retries by refreshing the shell', async () => {
+    const refresh = jest.fn();
+    mockShell = { gyms: { status: 'unavailable' }, refresh };
+    await renderKit(<GymTabScreen />);
+    fireEvent.press(screen.getByRole('button', { name: t('retry') }));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('firstLinkedGym', () => {
+  it('is null with no link and the lowest id otherwise', () => {
+    expect(firstLinkedGym(none)).toBeNull();
+    expect(firstLinkedGym(linked('b', 'a'))).toBe('a');
+  });
+});
+
+describe('gymTabState (PRD 19.1, DEC-01)', () => {
+  const ready = (value: GymAccess) => ({ status: 'ready', value }) as const;
+  it('is hidden whatever the member’s links when the pilot is off', () => {
+    expect(gymTabState(false, ready(linked('a')))).toBe('hidden');
+    expect(gymTabState(false, ready(none))).toBe('hidden');
+    expect(gymTabState(false, { status: 'loading' })).toBe('hidden');
+  });
+
+  it('is Join gym for an unlinked member and the gym for a linked one once the pilot is on', () => {
+    expect(gymTabState(true, ready(none))).toBe('unlinked');
+    expect(gymTabState(true, ready(linked('a')))).toBe('linked');
+  });
+
+  it('shows the plain Gym tab while links are unknown, so a linked member is never told to join', () => {
+    expect(gymTabState(true, { status: 'loading' })).toBe('linked');
+    expect(gymTabState(true, { status: 'unavailable' })).toBe('linked');
+  });
+});

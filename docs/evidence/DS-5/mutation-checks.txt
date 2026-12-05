@@ -1,0 +1,200 @@
+DS-5 mutation checks (5 December 2026)
+
+Each entry is a guard in the DS-5 shell broken on purpose, one at a time, then the shell, root-layout and i18n
+root suites run (pnpm exec jest src/shell src/ui/__tests__/root-layout-gate src/lib/i18n/__tests__/root-language,
+293 tests). The source file is put back after each run. KILLED means at least one test failed, and the first
+failing test names are listed.
+
+History of this file:
+- Round 1 (51 mutants) found three survivors (web links, memberId case, link length); the tests were tightened
+  (ids with hex letters, `https://today`, a length-limit test) and the three were rerun and killed.
+- Round 2 (after review fixes, 61 mutants) added the fallback, grace timer, auth status, pilot default and
+  id-shape guards. Two entries first showed SURVIVED in the full run but KILLED alone: the grace-boundary test
+  raced a zero-length grace timer. Its timers are now held (fake timers, real clock), and both were rerun three
+  times and killed every time. One entry's pattern went stale when the code changed and was updated.
+The harness is a throwaway script kept outside the repo; the mutation for each entry is a one-line change to
+the guard named.
+
+KILLED: gym tab shown before the pilot is enabled
+  Tests:       3 failed, 290 passed, 293 total
+  first failing: ['has no Gym tab at all until the pilot is enabled', 'has no Gym tab at all until the pilot is enabled']
+KILLED: unlinked member sees plain Gym label
+  Tests:       3 failed, 290 passed, 293 total
+  first failing: ['offers Join gym, not an empty gym card, to an unlinked member after enablement', 'labels the Gym tab Join gym for an unlinked member']
+KILLED: front desk granted refunds
+  Tests:       2 failed, 291 passed, 293 total
+  first failing: ['removes the restricted actions for front desk and leaves the permitted ones', 'charge.refund: owner true, manager true, front desk false']
+KILLED: manager granted export all
+  Tests:       2 failed, 291 passed, 293 total
+  first failing: ['keeps settings, staff roles, offboarding and export-all to the owner', 'export.all: owner true, manager false, front desk false']
+KILLED: unknown role gets staff tabs
+  Tests:       14 failed, 279 passed, 293 total
+  first failing: ['fails closed for the role "member": no staff tabs at all', 'fails closed for the role "trainer": no staff tabs at all']
+KILLED: unknown role may take actions
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['denies an unknown or retired role every action']
+KILLED: staff tab actions not filtered by role
+  Tests:       6 failed, 287 passed, 293 total
+  first failing: ['removes the restricted actions for front desk and leaves the permitted ones', 'gives owner and manager the approval, price and refund actions']
+KILLED: consent checked before tenant
+  Tests:       31 failed, 262 passed, 293 total
+  first failing: ['treats another tenant’s id exactly like a route that does not exist', 'denies a staff route to the role "member"']
+KILLED: identity step skipped
+  Tests:       5 failed, 288 passed, 293 total
+  first failing: ['asks a signed-out user to sign in, keeping a safe return path for a known route', 'tells a signed-out user nothing about a gym id: not the tenant result, not the route']
+KILLED: consent or entitlement unlocks a staff route
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['refuses a staff-scope rule that names a consent or an entitlement: consent never unlocks staff']
+KILLED: linked member opens any member record
+  Tests:       4 failed, 289 passed, 293 total
+  first failing: ['lets a linked member open only their own member record', 'matches an upper-case gym id and member id against lower-case keys, and carries the lower-case id']
+KILLED: foreign tenant reported differently from not found
+  Tests:       6 failed, 287 passed, 293 total
+  first failing: ['treats another tenant’s id exactly like a route that does not exist', 'lets a linked member open only their own member record']
+KILLED: entitlement ignored
+  Tests:       3 failed, 290 passed, 293 total
+  first failing: ['denies on entitlement once consent is held', 'waits for consent data and for entitlement data only when the route needs them']
+KILLED: consent ignored
+  Tests:       4 failed, 289 passed, 293 total
+  first failing: ['denies on consent before it checks the entitlement', 'checks tenant before consent: a foreign gym with no consent is a tenant denial, not a consent one']
+KILLED: web links accepted
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['refuses web links: a host alone is never trusted']
+KILLED: fragment kept in the route
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['does not read a memberId that sits after a fragment']
+KILLED: repeated memberId accepted
+  Tests:       2 failed, 291 passed, 293 total
+  first failing: ['refuses a repeated memberId, so the gate and a screen cannot read different ids', 'refuses a repeated memberId']
+KILLED: memberId not lower-cased
+  Tests:       2 failed, 291 passed, 293 total
+  first failing: ['matches an upper-case gym id and member id against lower-case keys, and carries the lower-case id', 'keeps a valid memberId in the signed-out return path and drops an invalid or new one']
+KILLED: new allowed on any route
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['opens the add-member screen with memberId=new for staff only, and no other route']
+KILLED: pilot route open with the pilot off
+  Tests:       2 failed, 291 passed, 293 total
+  first failing: ['hides the gym tab route itself until the pilot is enabled', 'hides the gym tab route until the pilot is enabled']
+KILLED: over-long link accepted
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['refuses a link over the length limit, and accepts one exactly at it']
+KILLED: gate renders children for a denied route
+  Tests:       11 failed, 282 passed, 293 total
+  first failing: ['never mounts a foreign gym’s route, and sends the member to their workspace once', 'shows a loading panel, not the content, while gym memberships load, and does not redirect yet']
+KILLED: gate ignores focus
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['leaves a screen that is not in focus alone: it was admitted when it was']
+KILLED: gate never replaces a denied route
+  Tests:       12 failed, 281 passed, 293 total
+  first failing: ['never mounts a foreign gym’s route, and sends the member to their workspace once', 'fails closed when gym memberships could not be read']
+KILLED: gate never records the current gym
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['returns a denial to the gym workspace the member was in, not the one the link names']
+KILLED: gate never clears the current gym
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['returns a denial to the personal workspace once the member has moved to a personal route']
+KILLED: gate does not pass the pilot flag
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['hides the gym tab route until the pilot is enabled']
+KILLED: memberId dropped from the gated link
+  Tests:       3 failed, 290 passed, 293 total
+  first failing: ['lets a linked member open their own record and denies another member’s', 'adds the memberId to the path, encoded, and ignores anything else']
+KILLED: gym tab ignores the pilot flag
+  Tests:       3 failed, 290 passed, 293 total
+  first failing: ['ships with the Gym tab hidden: the default is the pilot flag, which is off', 'hides the Gym tab with the pilot off and shows Join gym with it on and no link']
+KILLED: consent carried across a failure
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['never carries consent across a failure: a withdrawal must not be masked by an old acceptance']
+KILLED: late response applied after unmount (pattern updated, rerun)
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['lets a newer refresh win over an older response that lands late']
+KILLED: no refresh on return to the app
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['looks again when the app returns to the foreground']
+KILLED: app-state listener leaked
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['removes its app-state listener on unmount']
+KILLED: entitlements read as ready
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['reads entitlements as unavailable until the paywall supplies them: routes needing one are denied']
+KILLED: revoked staff role kept after refresh
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['keeps only this user’s active roles, keyed by lower-case gym id']
+KILLED: roles of another user kept
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['keeps only this user’s active roles, keyed by lower-case gym id']
+KILLED: role gym id not lower-cased
+  Tests:       2 failed, 291 passed, 293 total
+  first failing: ['keeps only this user’s active roles, keyed by lower-case gym id', 'reads roles and links for the signed-in user']
+KILLED: last link wins
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['maps each linked gym to the first register row linked for it']
+KILLED: withdrawn consent still counts
+  Tests:       4 failed, 289 passed, 293 total
+  first failing: ['drops a purpose that was accepted and later withdrawn', 'fails closed on a tie in time: an acceptance never beats a withdrawal, in either row order']
+KILLED: tie goes to the acceptance
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['fails closed on a tie in time: an acceptance never beats a withdrawal, in either row order']
+KILLED: unreadable time counts as newest
+  Tests:       2 failed, 291 passed, 293 total
+  first failing: ['treats an unreadable time as the oldest, so it cannot hide a newer withdrawal', 'keeps an acceptance when the only withdrawal has an unreadable time']
+KILLED: oldest decision wins
+  Tests:       5 failed, 288 passed, 293 total
+  first failing: ['drops a purpose that was accepted and later withdrawn', 're-adds a purpose accepted again after a withdrawal, whatever the row order']
+KILLED: unknown consent purpose accepted
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['treats a declined decision as not accepted and ignores unknown purposes']
+KILLED: roles read for every user
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['asks only for this user’s active roles and this user’s linked register rows']
+KILLED: links read for every user
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['asks only for this user’s active roles and this user’s linked register rows']
+KILLED: 403 treated as a dropped connection
+  Tests:       2 failed, 291 passed, 293 total
+  first failing: ['recognises { status: 403 } as the session or role being gone', 'never keeps the last good roles past an auth failure ({ status: 403 })']
+KILLED: record row native floor ignored (iOS bump)
+  Tests:       2 failed, 291 passed, 293 total
+  first failing: ['embeds the installed native versions verbatim, so any drift fails', 'holds the iOS minimum at what the stack needs, not at the PRD target of 16.0']
+KILLED: fallback returns into a gym whose role is unconfirmed
+  Tests:       2 failed, 291 passed, 293 total
+  first failing: ['falls back to the personal workspace when the current gym is no longer authorised', 'never returns a fallback that the same context would deny']
+KILLED: fallback ignores a revoked role
+  Tests:       4 failed, 289 passed, 293 total
+  first failing: ['never falls back into a gym workspace whose role cannot be confirmed (unreadable)', 'never falls back into a gym workspace whose role cannot be confirmed (still loading)']
+KILLED: id shape not checked
+  Tests:       3 failed, 290 passed, 293 total
+  first failing: ['treats "/programme/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" as not found', 'treats "/programme/a%2Fb" as not found']
+KILLED: pilot on by default
+  Tests:       3 failed, 290 passed, 293 total
+  first failing: ['ships with the Gym tab hidden: the default is the pilot flag, which is off', 'is off when the build does not set the flag']
+KILLED: stale roles kept past the grace period (rerun x3 after the timer-race fix)
+  Tests:       2 failed, 291 passed, 293 total
+  first failing: ['drops the last good roles once they are older than the grace period', 'drops the roles at exactly the end of the grace period']
+KILLED: stale roles kept past an auth failure
+  Tests:       4 failed, 289 passed, 293 total
+  first failing: ['never keeps the last good roles past an auth failure ({ status: 401 })', 'never keeps the last good roles past an auth failure ({ status: 403 })']
+KILLED: roles never kept through a flaky connection
+  Tests:       3 failed, 290 passed, 293 total
+  first failing: ['keeps the last good roles when a later refresh fails, so a flaky connection does not lock staff out', 'ends the grace period on a timer, so roles do not stand while the app stays open and offline']
+KILLED: grace boundary off by one (rerun x3 after the timer-race fix)
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['drops the roles at exactly the end of the grace period']
+KILLED: grace never expires on its own
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['ends the grace period on a timer, so roles do not stand while the app stays open and offline']
+KILLED: grace timer outlives a later read
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['cancels the grace timer when a later read succeeds']
+KILLED: only PGRST301 is an auth code
+  Tests:       2 failed, 291 passed, 293 total
+  first failing: ["recognises { code: 'PGRST302' } as the session or role being gone", "recognises { code: 'PGRST303' } as the session or role being gone"]
+KILLED: http status dropped from a failed read
+  Tests:       1 failed, 292 passed, 293 total
+  first failing: ['keeps the HTTP status beside the code on a failed read, so an auth failure is seen as one']
+KILLED: staff tabs default to owner
+  Tests:       4 failed, 289 passed, 293 total
+  first failing: ['shows no tab and goes back to the personal workspace for ""', 'shows no tab and goes back to the personal workspace when the gym memberships cannot be read']
+KILLED: staff role read from a stale second source
+  Tests:       2 failed, 291 passed, 293 total
+  first failing: ['shows no tab and goes back to the personal workspace when the gym memberships cannot be read', 'shows no tab and goes back to the personal workspace when the gym memberships cannot be read']

@@ -35,7 +35,33 @@ export const dimensions = {
   tabBarHeight: 80,
   dayMarker: 36,
   summaryMinWidth: 144,
+  /** Logger secondary actions (steppers, the button group) are at least this tall (PRD §23.1). */
+  loggerSecondaryHeight: 56,
+  /** The visible pill of a chip; a pressable chip still takes a full `touchTarget`. */
+  chipHeight: 32,
+  iconSmall: 18,
+  iconLarge: 32,
+  /** A shape badge: list rows use `badge`, hero art `heroArt`. */
+  badge: 48,
+  /** The handle drawn at the top of a sheet. */
+  sheetHandleWidth: 32,
+  sheetHandleHeight: 4,
+  /** Wavy progress (M3 Expressive): stroke, wave height and wavelength. */
+  waveStroke: 4,
+  waveAmplitude: 3,
+  waveLength: 24,
+  /** The wavy circular indicator's diameter (the rest timer). */
+  wavyRing: 224,
 } as const;
+
+/** One full wave travel, in ms, while a wavy indicator runs. Reduce Motion stops it. */
+export const waveTravelMs = 1600;
+
+/**
+ * The bundled icon face: Material Symbols Rounded 400 (Apache-2.0, `font-licences.ts`). Icons render by
+ * codepoint (`src/ui/icon-glyphs.ts`) in this family, which the root layout loads with the text faces.
+ */
+export const iconFontFile = 'MaterialSymbolsRounded_400Regular';
 
 /** Weights with a bundled static file. Naming any other weight lets Android synthesise faux bold. */
 export type FontWeightToken = '400' | '600' | '700';

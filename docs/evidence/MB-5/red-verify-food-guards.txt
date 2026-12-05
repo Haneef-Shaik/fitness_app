@@ -1,0 +1,6 @@
+verify-food-guards failed:
+- psql exited 3:
+psql:<stdin>:173: ERROR:  relation "public.food_revisions" does not exist
+CONTEXT:  SQL expression "not exists (select 1 from pg_constraint c join pg_class t2 on t2.oid = c.conrelid
+        where t2.relname = 'meal_items' and c.contype = 'f' and c.confrelid = ('public.' || r.rev)::regclass)"
+PL/pgSQL function inline_code_block line 130 at IF

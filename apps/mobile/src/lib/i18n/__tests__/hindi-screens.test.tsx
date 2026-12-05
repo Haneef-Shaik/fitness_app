@@ -15,8 +15,20 @@ import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
 import { hindiFonts } from '@/theme/tokens';
 
-let mockMember: { data: MemberData; profile: Profile; store: { startWorkout: jest.Mock }; offline: boolean; operations: never[] } | undefined;
+let mockMember:
+  | {
+      data: MemberData;
+      profile: Profile;
+      store: { startWorkout: jest.Mock };
+      offline: boolean;
+      operations: never[];
+    }
+  | undefined;
 
+// Reanimated needs its native worklets runtime, which Jest lacks; DS-3's deterministic fake stands in.
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
 jest.mock('@/data/MemberProvider', () => ({
   useMember: () => {
     if (!mockMember) throw new Error('Test member missing');
@@ -24,26 +36,60 @@ jest.mock('@/data/MemberProvider', () => ({
   },
 }));
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false }),
+  useRouter: () => ({
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+    canGoBack: () => false,
+  }),
 }));
 jest.mock('@react-native-async-storage/async-storage', () => ({
-  getItem: jest.fn(async () => null), setItem: jest.fn(async () => {}),
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
 }));
-jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
 
 const DEVANAGARI = /\p{Script=Devanagari}/u;
 const owner = '00000000-0000-4000-8000-000000000001';
-const profile: Profile = { id: owner, displayName: 'Fixture', timezone: 'Asia/Kolkata', locale: 'hi', weightUnit: 'kg', lengthUnit: 'cm', weeklyGoal: 4 };
+const profile: Profile = {
+  id: owner,
+  displayName: 'Fixture',
+  timezone: 'Asia/Kolkata',
+  locale: 'hi',
+  weightUnit: 'kg',
+  lengthUnit: 'cm',
+  weeklyGoal: 4,
+};
 
 function bodyEntry(localDate: string, weightKg: number): BodyEntry {
-  return { id: '00000000-0000-4000-8000-000000000101', ownerId: owner, measuredAt: `${localDate}T03:00:00.000Z`, localDate, timezone: profile.timezone,
-    weightKg, bodyFat: null, measurements: {}, notes: '', deletedAt: null, revision: 1 };
+  return {
+    id: '00000000-0000-4000-8000-000000000101',
+    ownerId: owner,
+    measuredAt: `${localDate}T03:00:00.000Z`,
+    localDate,
+    timezone: profile.timezone,
+    weightKg,
+    bodyFat: null,
+    measurements: {},
+    notes: '',
+    deletedAt: null,
+    revision: 1,
+  };
 }
 
-interface HostNode { type: string; props: { style?: unknown }; children: (HostNode | string)[] | null }
+interface HostNode {
+  type: string;
+  props: { style?: unknown };
+  children: (HostNode | string)[] | null;
+}
 
 function textOf(node: HostNode): string {
-  return (node.children ?? []).map((child) => (typeof child === 'string' ? child : textOf(child))).join('');
+  return (node.children ?? [])
+    .map((child) => (typeof child === 'string' ? child : textOf(child)))
+    .join('');
 }
 
 /** Every host Text node with its full text and flattened style. */
@@ -51,8 +97,15 @@ function texts(result: RenderResult): { text: string; style: TextStyle }[] {
   const found: { text: string; style: TextStyle }[] = [];
   const walk = (node: HostNode | HostNode[] | string | null) => {
     if (!node || typeof node === 'string') return;
-    if (Array.isArray(node)) { node.forEach(walk); return; }
-    if (node.type === 'Text') found.push({ text: textOf(node), style: StyleSheet.flatten(node.props.style as TextStyle) ?? {} });
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+    if (node.type === 'Text')
+      found.push({
+        text: textOf(node),
+        style: StyleSheet.flatten(node.props.style as TextStyle) ?? {},
+      });
     (node.children ?? []).forEach(walk);
   };
   walk(result.toJSON() as HostNode | HostNode[] | null);
@@ -76,14 +129,25 @@ async function renderInHindi(element: React.ReactElement) {
 
 beforeEach(() => {
   const today = localDateAt(new Date(), profile.timezone);
-  mockMember = { data: { ...emptyMemberData(), body: [bodyEntry(today, 82.5)] }, profile, store: { startWorkout: jest.fn() }, offline: false, operations: [] };
+  mockMember = {
+    data: { ...emptyMemberData(), body: [bodyEntry(today, 82.5)] },
+    profile,
+    store: { startWorkout: jest.fn() },
+    offline: false,
+    operations: [],
+  };
 });
-afterEach(() => { setCurrentLocale(undefined); mockMember = undefined; });
+afterEach(() => {
+  setCurrentLocale(undefined);
+  mockMember = undefined;
+});
 
 describe('migrated screens in Hindi', () => {
   it('Today shows the weekly count as one catalog phrase and draws Devanagari in a Devanagari font', async () => {
     const result = await renderInHindi(<TodayScreen />);
-    expect(screen.getByText(tf('weekProgress', { done: formatNumber(0), goal: formatNumber(4) }, 'hi'))).toBeTruthy();
+    expect(
+      screen.getByText(tf('weekProgress', { done: formatNumber(0), goal: formatNumber(4) }, 'hi')),
+    ).toBeTruthy();
     expect(devanagariInLatinFaces(result)).toEqual([]);
   });
 

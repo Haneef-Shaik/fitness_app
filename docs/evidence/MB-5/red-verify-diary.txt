@@ -1,0 +1,25 @@
+not ok - AC18 fixture: unknown is not zero, an unlogged day is not logged, remaining may be negative
+  target.save failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - a null-macro quick add is unknown in the diary, never zero, and an over-target item is allowed
+  target.save failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - an empty member has nothing logged, nothing known and no percentages
+  Cannot read properties of undefined (reading 'loggedDays')
+not ok - the summary refuses a missing, reversed or oversized range
+  Cannot read properties of undefined (reading 'length')
+not ok - AC15 food part: editing or archiving a food or recipe leaves logged meals unchanged
+  food.save failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - a target is effective-dated, defaults to today, and replaying it returns the original outcome
+  target.save failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - a second target on the same date needs an explicit replace, which keeps the id and counts a revision
+  an unconfirmed replace: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - a backdated target needs confirmation, and a future target does not
+  an unconfirmed backdate: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - the preview compares what is in effect, what replaces it, and how many logged days it would change
+  meal.log failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - a target refuses a zero kcal, a negative macro, nothing at all and a bad method or date
+  target.save failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - a target never changes logged intake, and another member cannot touch it
+  target.save failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+
+11 of 11 diary checks failed: AC18 fixture: unknown is not zero, an unlogged day is not logged, remaining may be negative; a null-macro quick add is unknown in the diary, never zero, and an over-target item is allowed; an empty member has nothing logged, nothing known and no percentages; the summary refuses a missing, reversed or oversized range; AC15 food part: editing or archiving a food or recipe leaves logged meals unchanged; a target is effective-dated, defaults to today, and replaying it returns the original outcome; a second target on the same date needs an explicit replace, which keeps the id and counts a revision; a backdated target needs confirmation, and a future target does not; the preview compares what is in effect, what replaces it, and how many logged days it would change; a target refuses a zero kcal, a negative macro, nothing at all and a bad method or date; a target never changes logged intake, and another member cannot touch it
+Fixture cleanup needs attention: food_favourites (HTTP 404 {"code":"PGRST205","message":"Could not find the table 'public.food_favourites' in the schema cache"}); recipe_revisions (HTTP 404 {"code":"PGRST205","message":"Could not find the table 'public.recipe_revisions' in the schema cache"}); recipes (HTTP 404 {"code":"PGRST205","message":"Could not find the table 'public.recipes' in the schema cache"}); food_revisions (HTTP 404 {"code":"PGRST205","message":"Could not find the table 'public.food_revisions' in the schema cache"})

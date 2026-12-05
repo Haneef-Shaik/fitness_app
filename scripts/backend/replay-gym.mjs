@@ -97,6 +97,14 @@ export const GYM_REPLAY_SUITES = [
   ['scripts/backend/verify-gym-tenancy.mjs', GYM_REPLAY_API_URL],
   ['scripts/backend/verify-gym-roles.mjs', GYM_REPLAY_API_URL],
   ['scripts/backend/verify-gym-jobs.mjs', GYM_REPLAY_API_URL],
+  // Main's plan and food suites, so the replay shows they still pass beside the two G16 migrations.
+  ['scripts/backend/verify-plans.mjs', GYM_REPLAY_API_URL],
+  ['scripts/backend/verify-schedule.mjs', GYM_REPLAY_API_URL],
+  ['scripts/backend/verify-snapshots.mjs', GYM_REPLAY_API_URL],
+  ['scripts/backend/verify-plans-guards.mjs', GYM_REPLAY_API_URL],
+  ['scripts/backend/verify-food.mjs', GYM_REPLAY_API_URL],
+  ['scripts/backend/verify-diary.mjs', GYM_REPLAY_API_URL],
+  ['scripts/backend/verify-food-guards.mjs', GYM_REPLAY_API_URL],
 ];
 const runSuite = (script, args) =>
   spawnSync(process.execPath, [script, ...args], { cwd: REPO_ROOT, stdio: 'inherit' }).status;

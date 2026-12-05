@@ -9,7 +9,11 @@ import { t } from '@/lib/i18n';
 import { LanguageProvider } from '@/lib/i18n/LanguageProvider';
 import { ThemeProvider, useTheme } from '@/theme';
 import { MemberProvider } from '@/data/MemberProvider';
+import { shellScreenLayout } from '@/shell/ShellGate';
+import { ShellProvider } from '@/shell/ShellProvider';
 import type * as TypeSpecimenModule from '@/ui/TypeSpecimen';
+import type * as KitGalleryModule from '@/ui/KitGallery';
+import type * as StatesGalleryModule from '@/states/StatesGallery';
 import { useFonts } from 'expo-font';
 import { GoogleSansFlex_400Regular } from '@expo-google-fonts/google-sans-flex/400Regular';
 import { GoogleSansFlex_600SemiBold } from '@expo-google-fonts/google-sans-flex/600SemiBold';
@@ -17,6 +21,7 @@ import { GoogleSansFlex_700Bold } from '@expo-google-fonts/google-sans-flex/700B
 import { RobotoCondensed_700Bold } from '@expo-google-fonts/roboto-condensed/700Bold';
 import { NotoSansDevanagari_400Regular } from '@expo-google-fonts/noto-sans-devanagari/400Regular';
 import { NotoSansDevanagari_700Bold } from '@expo-google-fonts/noto-sans-devanagari/700Bold';
+import { MaterialSymbolsRounded_400Regular } from '@expo-google-fonts/material-symbols-rounded/400Regular';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -33,6 +38,26 @@ function AppLayout() {
           return <TypeSpecimen />;
         })()
       : null;
+  // Build-time QA mode (DS-4), gated like the specimen: EXPO_PUBLIC_KIT_GALLERY=1 shows the component
+  // kit gallery instead of the app, for the release-build captures in docs/evidence/DS-4.
+  const kitGallery =
+    process.env.EXPO_PUBLIC_KIT_GALLERY === '1'
+      ? (() => {
+          // eslint-disable-next-line @typescript-eslint/no-require-imports -- required only inside the inline flag test, so the gallery is not the app's entry in normal builds
+          const { KitGalleryScreen } = require('@/ui/KitGallery') as typeof KitGalleryModule;
+          return <KitGalleryScreen />;
+        })()
+      : null;
+  // Build-time QA mode (SC-7), the same flag with the value `states`: the system states gallery, for
+  // the release-build captures in docs/evidence/SC-7. Gated the same way, so normal builds drop it.
+  const statesGallery =
+    process.env.EXPO_PUBLIC_KIT_GALLERY === 'states'
+      ? (() => {
+          // eslint-disable-next-line @typescript-eslint/no-require-imports -- required only inside the inline flag test, so the gallery is not the app's entry in normal builds
+          const gallery = require('@/states/StatesGallery') as typeof StatesGalleryModule;
+          return <gallery.StatesGalleryScreen />;
+        })()
+      : null;
   const [fontsLoaded, fontError] = useFonts({
     GoogleSansFlex_400Regular,
     GoogleSansFlex_600SemiBold,
@@ -40,6 +65,7 @@ function AppLayout() {
     RobotoCondensed_700Bold,
     NotoSansDevanagari_400Regular,
     NotoSansDevanagari_700Bold,
+    MaterialSymbolsRounded_400Regular,
   });
   const ready = hydrated && (fontsLoaded || !!fontError);
 
@@ -62,16 +88,24 @@ function AppLayout() {
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       {ready && typeSpecimen ? (
         typeSpecimen
+      ) : ready && kitGallery ? (
+        kitGallery
+      ) : ready && statesGallery ? (
+        statesGallery
       ) : ready ? (
         <LanguageProvider fallback={loading}>
           {/* Around MemberProvider, so the device copy subscribes before the profile applies its language (D-G14-5). */}
           <MemberProvider>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: theme.colors.surface },
-              }}
-            />
+            {/* The shell resolves each route (identity, tenant, consent, entitlement) before its screen mounts (DS-5). */}
+            <ShellProvider>
+              <Stack
+                screenLayout={shellScreenLayout}
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: theme.colors.surface },
+                }}
+              />
+            </ShellProvider>
           </MemberProvider>
         </LanguageProvider>
       ) : (

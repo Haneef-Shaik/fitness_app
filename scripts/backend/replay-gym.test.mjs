@@ -36,6 +36,13 @@ test('every gym suite is in the replay list', () => {
     'verify-gym-tenancy.mjs',
     'verify-gym-roles.mjs',
     'verify-gym-jobs.mjs',
+    'verify-plans.mjs',
+    'verify-schedule.mjs',
+    'verify-snapshots.mjs',
+    'verify-plans-guards.mjs',
+    'verify-food.mjs',
+    'verify-diary.mjs',
+    'verify-food-guards.mjs',
   ])
     assert.ok(listed.includes(name), name);
 });

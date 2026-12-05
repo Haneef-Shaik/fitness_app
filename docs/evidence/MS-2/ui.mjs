@@ -18,7 +18,20 @@ function nodes(xml) {
   });
 }
 const [cmd, ...rest] = process.argv.slice(2);
-const list = nodes(dump());
+// The host can be heavily loaded and uiautomator then fails or returns a stale tree: try a few times.
+function dumpWithRetry(attempts = 4) {
+  for (let i = 1; ; i += 1) {
+    try {
+      const xml = dump();
+      if (xml.includes('<node ')) return xml;
+    } catch (error) {
+      if (i === attempts) throw error;
+    }
+    if (i === attempts) return '';
+    execFileSync('sleep', ['2']);
+  }
+}
+const list = nodes(dumpWithRetry());
 if (cmd === 'texts') {
   for (const n of list) for (const v of [n.text, n.desc]) if (v) console.log(v.replaceAll('\n', ' | '));
 } else if (cmd === 'find') {

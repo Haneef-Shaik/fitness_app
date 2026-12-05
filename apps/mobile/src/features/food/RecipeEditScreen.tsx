@@ -92,8 +92,7 @@ const startFrom = (recipe: Recipe | null, operation: string): FormState => ({
   servings: String(recipe?.yieldServings ?? 1),
   notes: recipe?.notes ?? '',
   cookedYield: recipe?.cookedYield ?? null,
-  // Every stored ingredient stays on the form. One in a unit the form cannot send fails the save with the generic
-  // message rather than being dropped from the recipe without the member knowing.
+  // Every stored ingredient stays on the form, so saving never drops one without the member knowing.
   ingredients: (recipe?.ingredients ?? []).map((i) => ({
     id: i.id,
     foodId: i.foodId,

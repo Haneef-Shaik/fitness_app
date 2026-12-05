@@ -2,8 +2,11 @@
 // Derived from docs/evidence/MS-2/ui.mjs, with the serial in SC4_SERIAL (default emulator-5554, the AVD fitlog-test).
 // Every adb call carries `-s <serial>`; nothing here ever runs bare adb, kills a server or touches another emulator.
 import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 
 export const SERIAL = process.env.SC4_SERIAL ?? 'emulator-5554';
+if (!/^emulator-\d+$/.test(SERIAL))
+  throw new Error(`SC4_SERIAL must be an emulator serial, got ${SERIAL}`);
 const adb = (...args) =>
   execFileSync('adb', ['-s', SERIAL, ...args], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
 export const sh = (...args) => adb('shell', ...args);
@@ -72,7 +75,13 @@ export const key = (code) => sh('input', 'keyevent', code);
 export const swipeUp = () => sh('input', 'swipe', '540', '1700', '540', '700', '350');
 export const swipeDown = () => sh('input', 'swipe', '540', '700', '540', '1700', '350');
 export const screenshot = (path) =>
-  execFileSync('sh', ['-c', `adb -s ${SERIAL} exec-out screencap -p > '${path}'`]);
+  writeFileSync(
+    path,
+    execFileSync('adb', ['-s', SERIAL, 'exec-out', 'screencap', '-p'], {
+      maxBuffer: 64 * 1024 * 1024,
+    }),
+  );
+execFileSync('sh', ['-c', `adb -s ${SERIAL} exec-out screencap -p > '${path}'`]);
 
 /** Taps the element with this text or content description, scrolling down to find it. Throws when it never appears. */
 export function tapText(want, { contains = false, last = false, scrolls = 6 } = {}) {

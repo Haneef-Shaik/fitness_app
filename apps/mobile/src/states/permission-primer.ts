@@ -52,7 +52,12 @@ export function createPermissionPrimer({ kind, gateway, storage }: PrimerOptions
   };
 
   async function decide(): Promise<PrimerPhase> {
-    const status = await gateway.check(kind);
+    let status: OsStatus;
+    try {
+      status = await gateway.check(kind);
+    } catch {
+      return 'manual';
+    }
     if (status === 'granted') return 'granted';
     let saved: string | null;
     try {

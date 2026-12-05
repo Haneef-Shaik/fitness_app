@@ -1,9 +1,10 @@
 import { View } from 'react-native';
-import { formatDateTime, t, tf, type CopyKey } from '@/lib/i18n';
+import { t, tf, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Icon, ListRow, StatePanel } from '@/ui';
 import type { IconName } from '@/ui/icon-glyphs';
 import { CachedContent } from './CachedContent';
+import { safeDateTime } from './safe-date-time';
 import { supportReference } from './support-reference';
 
 export type SyncStatus = 'pending' | 'syncing' | 'synced' | 'conflict' | 'rejected';
@@ -72,11 +73,12 @@ function SyncRow({
   const { theme } = useTheme();
   const attention = item.status === 'conflict' || item.status === 'rejected';
   const pressable = item.status === 'conflict' && !!onReview;
+  const time = safeDateTime(item.createdAt, timeZone);
   return (
     <View style={{ gap: theme.spacing.xs }}>
       <ListRow
         title={kindLabel(item.kind)}
-        supporting={`${t(statusText[item.status])} · ${formatDateTime(item.createdAt, timeZone)}`}
+        supporting={time === null ? t(statusText[item.status]) : `${t(statusText[item.status])} · ${time}`}
         leading={
           <Icon
             name={statusIcon[item.status]}
@@ -107,7 +109,6 @@ export function SyncCentre({ items, syncing, offline, lastUpdated, timeZone, onS
   return (
     <View style={{ gap: theme.spacing.md }}>
       <AppButton label={t('syncNow')} loading={syncing} onPress={onSync} />
-      {offline && <AppText tone="muted">{t('offlineAvailable')}</AppText>}
       <CachedContent staleReason={offline ? 'offline' : null} lastUpdated={lastUpdated} timeZone={timeZone}>
         {waiting.length === 0 ? (
           <StatePanel kind="empty" icon="check_circle" title={t('emptySync')} />

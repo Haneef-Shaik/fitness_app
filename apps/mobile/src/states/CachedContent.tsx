@@ -1,6 +1,7 @@
 import type { PropsWithChildren } from 'react';
 import { View } from 'react-native';
-import { formatDateTime, t, tf } from '@/lib/i18n';
+import { t, tf } from '@/lib/i18n';
+import { safeDateTime } from './safe-date-time';
 import { useTheme } from '@/theme';
 import { Banner, WavyProgress } from '@/ui';
 
@@ -33,10 +34,8 @@ export function CachedContent({
   children,
 }: PropsWithChildren<CachedContentProps>) {
   const { theme } = useTheme();
-  const message =
-    lastUpdated === null
-      ? t('stateSavedData')
-      : tf('stateSavedDataUpdated', { time: formatDateTime(lastUpdated, timeZone) });
+  const time = lastUpdated === null ? null : safeDateTime(lastUpdated, timeZone);
+  const message = time === null ? t('stateSavedData') : tf('stateSavedDataUpdated', { time });
   return (
     <View style={{ gap: theme.spacing.md }}>
       {staleReason === 'offline' && (

@@ -38,7 +38,9 @@ function VersionCard({ label, version, tone }: { label: string; version: Conflic
 /**
  * L-07 (PRD §20.3): the same record changed in two places. Both versions are shown and the member
  * chooses; nothing is resolved by itself, and neither choice is the default. The member's version
- * stays on the device until they choose.
+ * stays on the device until they choose. "Keep server version" drops the local edit, so the caller
+ * confirms it (a `Dialog`) before acting. This covers a same-record edit conflict; the two-offline-
+ * sessions "Conflict draft" flow of PRD §20.3 is not drawn here.
  */
 export function ConflictState({ server, local, onKeepServer, onReview, testID }: ConflictStateProps) {
   const { theme } = useTheme();

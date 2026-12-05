@@ -31,3 +31,15 @@ RESULT: 1 failed: 'resolves nothing by itself: no callback on render, and none a
 MUTATION 9: SyncCentre row printed item.error beside the status (the leak the old SyncScreen had)
 
 RESULT: 1 failed: 'shows a rejected change as needing attention with a support reference, not the server words'. Restored.
+
+REVIEW-FIX MUTATIONS (after sub-agent review):
+
+M10 primer held per mount (useState) replaced by a new primer every render -> 2 failed: 'asks the system once even when the caller builds its gateway inline', 'asks the system only after Continue'.
+
+M11 save() rethrows a failed write -> 1 failed: 'keeps the answer for this launch when the choice cannot be saved'.
+
+M12 safeDateTime rethrows -> 3 failed: bad time (CachedContent and SyncCentre rows) and bad zone.
+
+M13 decide() lets gateway.check throw -> 1 failed: 'falls back to the manual alternative when the permission module cannot say' (and the gate-level blank-screen test).
+
+Not testable: the mounted guards on accept/decline (React 19 no longer warns on a late setState); kept as harmless, untested.

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type PropsWithChildren, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { View } from 'react-native';
 import { t } from '@/lib/i18n';
@@ -57,23 +57,34 @@ export interface PermissionGateProps {
   manual?: ReactNode;
 }
 
-/** The primer for one permission, run through `createPermissionPrimer`'s rules. */
+/**
+ * The primer for one permission, run through `createPermissionPrimer`'s rules. The primer is made once
+ * per mount, from the first gateway and storage given, so a caller that builds its gateway inline cannot
+ * restart it: the member is never offered the primer twice by a re-render.
+ */
 export function usePermissionPrimer(kind: PermissionKind, gateway: PermissionGateway, storage: PrimerStorage) {
-  const primer = useMemo(() => createPermissionPrimer({ kind, gateway, storage }), [kind, gateway, storage]);
+  const [primer] = useState(() => createPermissionPrimer({ kind, gateway, storage }));
   const [phase, setPhase] = useState<PrimerPhase | null>(null);
+  const mounted = useRef(true);
   useEffect(() => {
-    let active = true;
-    void primer.begin().then((next) => {
-      if (active) setPhase(next);
-    });
+    mounted.current = true;
+    void primer
+      .begin()
+      .catch((): PrimerPhase => 'manual')
+      .then((next) => {
+        if (mounted.current) setPhase(next);
+      });
     return () => {
-      active = false;
+      mounted.current = false;
     };
   }, [primer]);
+  const apply = (next: PrimerPhase) => {
+    if (mounted.current) setPhase(next);
+  };
   return {
     phase,
-    accept: () => primer.accept().then(setPhase),
-    decline: () => primer.decline().then(setPhase),
+    accept: () => primer.accept().then(apply),
+    decline: () => primer.decline().then(apply),
   };
 }
 
@@ -82,7 +93,12 @@ export function usePermissionPrimer(kind: PermissionKind, gateway: PermissionGat
  * alternative with a way to the system settings after a denial or "Not now". It never shows the primer
  * a second time (see `permission-primer.ts`).
  */
-export function PermissionGate({
+export function PermissionGate(props: PropsWithChildren<PermissionGateProps>) {
+  // A different permission is a different primer: start afresh when the kind changes.
+  return <PermissionGateBody key={props.kind} {...props} />;
+}
+
+function PermissionGateBody({
   kind,
   gateway,
   storage = deviceStorage,

@@ -6,11 +6,11 @@ import {
   addDays,
   apply,
   applyOk,
-  applyRefused,
+  applyRefused as planRefused,
   code,
   localDate,
   message,
-  operation,
+  operation as planOperation,
   withPlanCleanup,
 } from './plans-harness.mjs';
 
@@ -18,7 +18,21 @@ import {
 // every catalogue food a suite adds with the service role. The food tables reference each other and the profile, so cleanup
 // removes them child first, before the generic harness cleanup removes the rest.
 
-export { activeMember, addDays, apply, applyOk, applyRefused, code, localDate, message, operation };
+export { activeMember, addDays, apply, applyOk, code, localDate, message };
+
+/** An apply_operation_v1 envelope. A meal command names its meal as the entity, so a draft cannot be built with another id. */
+export function operation(member, kind, entityId, baseRevision, payload, dependencies = []) {
+  const id =
+    (kind === 'meal.log' || kind === 'meal.edit') && payload?.meal?.id ? payload.meal.id : entityId;
+  return planOperation(member, kind, id, baseRevision, payload, dependencies);
+}
+
+/** Applies and asserts a refusal with the SQLSTATE and, when given, a message pattern: a refusal for the wrong reason fails. */
+export async function applyRefused(h, member, op, sqlstate, why = op.kind, pattern = undefined) {
+  const out = await planRefused(h, member, op, sqlstate, why);
+  if (pattern) assert.match(message(out), pattern, `${why}: ${message(out)}`);
+  return out;
+}
 
 const FOOD_OWNER_TABLES = [
   'meal_items',

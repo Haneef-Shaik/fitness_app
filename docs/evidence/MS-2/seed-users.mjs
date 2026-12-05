@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { chmodSync, writeFileSync } from 'node:fs';
 
 const out = process.argv[2];
 assert.ok(out, 'usage: node seed-users.mjs <credentials file>');
@@ -36,7 +36,10 @@ async function call(path, { method = 'GET', body, token, admin = false } = {}) {
 const rpc = (name, body, token) => call('/rest/v1/rpc/' + name, { method: 'POST', body, token });
 const run = randomUUID().slice(0, 8);
 const record = { run, users: {}, gymId: null };
-const save = () => writeFileSync(out, JSON.stringify(record), { mode: 0o600 });
+const save = () => {
+  writeFileSync(out, JSON.stringify(record), { mode: 0o600 });
+  chmodSync(out, 0o600); // the mode above only applies when the file is created
+};
 
 async function account(label, name) {
   const email = `ms2-evidence-${label}-${run}@example.invalid`;

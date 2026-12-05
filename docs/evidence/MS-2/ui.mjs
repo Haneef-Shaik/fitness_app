@@ -7,6 +7,8 @@ import { execFileSync } from 'node:child_process';
 
 const ADB = ['-s', 'emulator-5556'];
 function dump() {
+  // A failed dump must not leave the previous tree to be read back as if it were current.
+  execFileSync('adb', [...ADB, 'shell', 'rm', '-f', '/sdcard/ui.xml'], { stdio: 'ignore' });
   execFileSync('adb', [...ADB, 'shell', 'uiautomator', 'dump', '/sdcard/ui.xml'], {
     stdio: 'ignore',
   });

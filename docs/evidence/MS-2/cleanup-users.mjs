@@ -6,6 +6,14 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const record = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const ids = [record.gymId, ...Object.values(record.users).map((u) => u.id)].filter(
+  (id) => id !== null,
+);
+assert.ok(
+  ids.every((id) => typeof id === 'string' && UUID.test(id)),
+  'credentials file holds an id that is not a UUID; refusing to delete',
+);
 const config = JSON.parse(
   execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], {
     encoding: 'utf8',

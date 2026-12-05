@@ -26,7 +26,8 @@ const save = () => writeFileSync(out, JSON.stringify(record), { mode: 0o600 });
 
 async function account(label, name) {
   const email = `ms2-evidence-${label}-${run}@example.invalid`;
-  const password = randomUUID() + 'aA1!';
+  // Letters and digits only: the evidence driver types it through `adb input text`, which mangles some symbols.
+  const password = randomUUID().replaceAll('-', '') + 'aA1';
   const created = await call('/auth/v1/admin/users', { method: 'POST', admin: true, body: { email, password, email_confirm: true } });
   assert.equal(created.ok, true, `create ${label}`);
   record.users[label] = { id: created.data.id, email, password };

@@ -1,5 +1,5 @@
 // MS-2 evidence helper: find a UI element on emulator-5556 from a uiautomator dump, by text or content-desc.
-//   node ui.mjs find "<text>"     prints "x y" of the centre of the first node whose text or content-desc
+//   node ui.mjs find "<text>" [--last]  prints "x y" of the centre of the first node whose text or content-desc
 //                                  equals (or, with --contains, includes) the text; exits 1 if there is none
 //   node ui.mjs texts             prints every non-empty text / content-desc on screen, one per line
 // Only ever drives emulator-5556.
@@ -23,8 +23,10 @@ if (cmd === 'texts') {
   for (const n of list) for (const v of [n.text, n.desc]) if (v) console.log(v.replaceAll('\n', ' | '));
 } else if (cmd === 'find') {
   const contains = rest.includes('--contains');
-  const want = rest.filter((a) => a !== '--contains')[0];
-  const hit = list.find((n) => n.box && [n.text, n.desc].some((v) => (contains ? v.includes(want) : v === want)));
+  const last = rest.includes('--last');
+  const want = rest.filter((a) => !a.startsWith('--'))[0];
+  const matches = list.filter((n) => n.box && [n.text, n.desc].some((v) => (contains ? v.includes(want) : v === want)));
+  const hit = last ? matches.at(-1) : matches[0];
   if (!hit) process.exit(1);
   const [l, t, r, b] = hit.box;
   console.log(`${Math.round((l + r) / 2)} ${Math.round((t + b) / 2)}`);

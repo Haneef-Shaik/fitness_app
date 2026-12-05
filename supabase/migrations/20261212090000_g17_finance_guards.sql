@@ -18,10 +18,17 @@ insert into private.retention_schedule(kind,retain_months,note) values
 
 alter table public.gyms
  add column offboarded_at timestamptz,
- add column offboarded_by uuid references public.profiles(id),
- add column legal_hold_at timestamptz,
- add column legal_hold_note text check(legal_hold_note is null or length(legal_hold_note)<=500),
  add column updated_at timestamptz not null default now();
+-- Who offboarded the gym and any legal hold are internal: they live in a private table so that no gym role and no member can read
+-- them through the gym row (the gyms table is readable by front desk and linked members).
+create table private.gym_lifecycle_state (
+ gym_id uuid primary key references public.gyms(id) on delete cascade,
+ offboarded_by uuid references public.profiles(id) on delete set null,
+ legal_hold_at timestamptz,
+ legal_hold_note text check(legal_hold_note is null or length(legal_hold_note)<=500)
+);
+alter table private.gym_lifecycle_state enable row level security;
+revoke all on private.gym_lifecycle_state from public,anon,authenticated;
 alter table public.gym_members add column updated_at timestamptz not null default now();
 alter table public.gym_memberships add column updated_at timestamptz not null default now();
 alter table public.gym_freezes add column updated_at timestamptz not null default now();
@@ -37,12 +44,13 @@ create trigger gym_freezes_touch before update on public.gym_freezes for each ro
 -- 2. Settled finance rows are append-only: no UPDATE and no TRUNCATE from anyone, and a DELETE only when the gym is closed, is not
 -- on legal hold and its retention period has run. A null period keeps every row.
 create function private.guard_gym_ledger() returns trigger language plpgsql security definer set search_path='' as $$
-declare g public.gyms; months integer;
+declare g public.gyms; months integer; held timestamptz;
 begin
  if tg_op<>'DELETE' then raise exception 'Settled finance rows are append-only' using errcode='42501'; end if;
  select * into g from public.gyms where id=old.gym_id;
  select s.retain_months into months from private.retention_schedule s where s.kind='gym_ledger';
- if g.id is not null and g.closed_at is not null and g.legal_hold_at is null and months is not null and g.closed_at<=now()-make_interval(months=>months) then return old; end if;
+ select l.legal_hold_at into held from private.gym_lifecycle_state l where l.gym_id=old.gym_id;
+ if g.id is not null and g.closed_at is not null and held is null and months is not null and g.closed_at<=now()-make_interval(months=>months) then return old; end if;
  raise exception 'Settled finance rows are kept until the retention schedule allows their removal' using errcode='42501';
 end $$;
 revoke all on function private.guard_gym_ledger() from public,anon,authenticated;
@@ -85,11 +93,11 @@ end $$;
 revoke all on function private.guard_gym_row_writable() from public,anon,authenticated;
 create trigger gym_read_only_when_offboarded before update on public.gyms for each row execute function private.guard_gym_row_writable();
 
--- A closed-down gym queues no new work except its export.
+-- An offboarded gym queues no new work except its export and the retention job that outlives it.
 create function private.guard_job_gym_writable() returns trigger language plpgsql security definer set search_path='' as $$
 begin
- if new.gym_id is not null and new.kind<>'gym.export' and exists(select 1 from public.gyms g where g.id=new.gym_id and g.offboarded_at is not null) then
-  raise exception 'This gym is offboarded; only its export can be requested' using errcode='PT423';
+ if new.gym_id is not null and new.kind not in ('gym.export','gym.retention') and exists(select 1 from public.gyms g where g.id=new.gym_id and g.offboarded_at is not null) then
+  raise exception 'This gym is offboarded; only its export and retention can be queued' using errcode='PT423';
  end if;
  return new;
 end $$;

@@ -268,6 +268,7 @@ export function rpcArgs(name) {
     gym_export_file_v1: { p_gym: uuid(), p_export: uuid(), p_file: 'gyms.csv' },
     gym_offboard_preview_v1: { p_gym: uuid() },
     gym_retention_run_v1: { p_gym: uuid() },
+    gym_exports_purge_v1: {},
     gym_workspaces_v1: {},
     gym_my_invites_v1: {},
     gym_staff_claim_v1: { p_invite: uuid() },

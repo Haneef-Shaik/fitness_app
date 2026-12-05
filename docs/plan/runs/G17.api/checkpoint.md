@@ -1,24 +1,27 @@
 # G17.api checkpoint (attempt 1)
 
-Branch `plan/g17-api-register-finance`, merged `main` (cd9546e, fast-forward from eaad73e) before any work: main is an ancestor of the branch.
+Branch `plan/g17-api-register-finance`, branched from main (cd9546e); main is an ancestor of the branch. Migrations 20261212090000 to 090300 (mine, unmerged, edited in place). Contract 0.6.0. Replay project `fitlog_g17_replay` on 570xx (API 57021).
 
-## Plan (migrations 20261212090000 and later; contract 0.6.0; replay project fitlog_g17_replay on 570xx)
-1. `g17_finance_guards`: append-only triggers (UPDATE and DELETE refused) on charges, charge adjustments, payments, principal events, allocations, receipts; delete only by the ledger retention schedule (gym closed + period elapsed); gym read-only trigger (`gyms.offboarded_at`); `updated_at`/indexes; 40001 -> PT409 on the gym command wrapper; `external_id` on members; charge `kind` (opening balance).
-2. Register list RPC (search, filters, keyset/offset pages 50/100, dues), staff-note strip for linked members.
-3. Import: preview (<=2000 rows, errors, duplicates, plan lookup, exact paise) -> batch rows; commit selected rows only, idempotent, opening-balance charge, no invite, no payment.
-4. Finance groups: `finance.group` (reverse+replace, wrong-member correction, refund+waiver) atomic, linked; refund correction event; front-desk requests (prepare renew/create/cancel, owner/manager approve/reject).
-5. Export (all gym tables CSV + manifest + receipts index, formula-neutralised, time-limited audited download), offboarding (preview, export first, confirm read-only + stop jobs, close/unlink), member erasure request with ledger retention schedule.
-6. Domain contract 0.6.0 (`gymFinance.ts`/`gymRegister.ts`), finance vectors file, suites `verify-gym-finance.mjs`, `verify-gym-import.mjs`, `verify-gym-lifecycle.mjs`, perf harness, mutations, replay runner on 570xx.
+## Done (committed)
+- Migrations 090000 guards, 090100 register/import, 090200 finance commands and groups, 090300 lifecycle (export, offboarding, close, erasure request, retention).
+- Suites: verify-gym-import, -finance, -register, -lifecycle, verify-freeze-projection (AC22/AC36 literals), verify-gym-tenancy rebound with the new surfaces; perf-register harness; mutate-g17 (21 mutations); replay-g17 runner and test; package.json wiring.
+- Domain: gymRegister.ts, gymLedger.ts (reference ledger), finance-13-3 vectors, permission fixture.
+- Reviews (code-reviewer, security-reviewer, tdd-guide, all sonnet) came back; triage done.
 
-## Done so far (committed)
-- Migrations 090000 (guards), 090100 (register, import, requests), 090200 (finance commands, correction groups) on the 570xx dev replay at /private/tmp/claude-502/s/599490142105/scratchpad/g17-dev (port 57021).
-- Suites passing there: verify-gym-import (12), verify-gym-finance (14), verify-gym-register (6). Fixtures: finance-13-3.v1.json, g17-fixtures.mjs, replay-g17.mjs (no test yet).
-- Migration 090300 (lifecycle: export, offboard preview/confirm, close, erasure request, retention run) and verify-gym-lifecycle (12 checks) pass on the dev replay. purgeGyms ages gyms through psql with the lifecycle mark.
-- Known: verify-gym-tenancy account-keys check fails until the tenancy fixtures are updated.
+## Review fixes (this step, uncommitted until the suites pass)
+- Legal hold and `offboarded_by` moved out of `public.gyms` into `private.gym_lifecycle_state` (security H2).
+- Reviewed duplicate with a repeated external ID saves with a null external ID (code-review high).
+- gym_command wrapper returns the stored result for a replayed command ID on an offboarded gym.
+- finance.group null checks; validThrough honours a scheduled cancellation; validated phones are not apostrophe-prefixed in the export.
+- `gym.retention` jobs allowed after offboarding; `gym_exports_purge` (service role) and the retention run empty expired export bodies.
+- Import batch drops raw cells after commit; `noticeVersion` required in the commit schema.
+- New tests: all-six-table append-only, same-operation-ID concurrency, retention boundary of one minute, schedule restore from the captured value, export 48-hour boundary and purge, gym row hides hold fields, import preview/commit writes no job/invite/payment, reviewed duplicate external IDs, exactly 2,000 rows (TS), valid-through after cancellation.
+- Not fixed (handoff): H1 linked-member direct read of gym_members notes/tags (app reads the table; S5 and G18.api), M1 GUC marker, M5 revoke while offboarded, M6 staff erasure vs actor_id.
 
-## Next (in order)
-2. AC22/AC36 literal fixtures via verify-freeze-projection parametrised.
-3. Tenancy/permission fixture integration (gym-permissions.v1.json, rpcArgs, seeds, key check), run all main + G16 suites on the replay.
-4. Contract 0.6.0 (TS finance reference test, snapshot once at the end), database.types.ts regenerated from the replay.
-5. perf harness + evidence; mutation checks; package.json wiring + replay-g17 test; pnpm check; fresh 570xx run; cleanup.
-6. Reviews (model sonnet; QA-2 override first), handoff, final block.
+## Next
+1. Mutations on the dev replay (running), commit.
+2. Contract snapshot 0.6.0 once; database.types.ts from the replay; prettier on touched files; pnpm check.
+3. Fresh 570xx replay run, perf evidence at low load, mutation output, into docs/evidence/G17.api.
+4. Remove my replay containers and volumes. Handoff. Final block.
+
+Dev replay: /private/tmp/claude-502/s/599490142105/scratchpad/g17-dev2.

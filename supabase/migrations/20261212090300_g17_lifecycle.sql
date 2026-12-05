@@ -38,7 +38,8 @@ begin
  if v is null or jsonb_typeof(v)='null' then return ''; end if;
  if jsonb_typeof(v) in ('number','boolean') then return v#>>'{}'; end if;
  t:=case when jsonb_typeof(v)='string' then v#>>'{}' else v::text end;
- if t ~ E'^[=+\\-@\\t\\r]' then t:=''''||t; end if;
+ -- A phone number in the register's validated form (+91 and ten digits) cannot carry a formula, so it stays as stored.
+ if t ~ E'^[=+\\-@\\t\\r]' and t !~ '^\+91[6-9][0-9]{9}$' then t:=''''||t; end if;
  if t ~ E'[",\\r\\n]' then t:='"'||replace(t,'"','""')||'"'; end if;
  return t;
 end $$;
@@ -74,7 +75,7 @@ revoke all on function private.gym_data_fingerprint(uuid) from public,anon,authe
 
 create function private.gym_export_build(p_gym uuid,p_fingerprint text) returns jsonb language plpgsql security definer set search_path='' as $$
 declare spec jsonb:=jsonb_build_object(
-  'gyms',array['legal_hold_at','legal_hold_note'],'gym_roles','{}'::text[],'gym_members',array['linked_user_id'],'gym_plans','{}'::text[],'gym_memberships','{}'::text[],'gym_freezes','{}'::text[],
+  'gyms','{}'::text[],'gym_roles','{}'::text[],'gym_members',array['linked_user_id'],'gym_plans','{}'::text[],'gym_memberships','{}'::text[],'gym_freezes','{}'::text[],
   'gym_charges','{}'::text[],'gym_charge_adjustments','{}'::text[],'gym_payments','{}'::text[],'gym_principal_events','{}'::text[],'gym_allocations','{}'::text[],'gym_receipts','{}'::text[],
   'gym_receipt_counters','{}'::text[],'gym_visits','{}'::text[],'gym_commands','{}'::text[],'gym_audit','{}'::text[],'gym_staff_invites','{}'::text[],'gym_import_batches','{}'::text[],
   'gym_correction_groups','{}'::text[],'gym_requests','{}'::text[]);
@@ -174,7 +175,7 @@ begin
   'activeMemberships',(select count(*) from public.gym_memberships m where m.gym_id=p_gym and m.cancelled_on is null and m.ends_on>(now() at time zone gym.timezone)::date),
   'receipts',(select count(*) from public.gym_receipts where gym_id=p_gym),
   'totalDuePaise',coalesce((select sum(c.amount_paise+coalesce((select sum(a.delta_paise) from public.gym_charge_adjustments a where a.charge_id=c.id),0)-coalesce((select sum(l.delta_paise) from public.gym_allocations l where l.charge_id=c.id),0)) from public.gym_charges c where c.gym_id=p_gym),0),
-  'queuedJobs',(select count(*) from private.jobs j where j.gym_id=p_gym and j.status in ('queued','running') and j.kind<>'gym.export'),
+  'queuedJobs',(select count(*) from private.jobs j where j.gym_id=p_gym and j.status in ('queued','running') and j.kind not in ('gym.export','gym.retention')),
   'pendingStaffInvites',(select count(*) from public.gym_staff_invites i where i.gym_id=p_gym and i.status='pending'),
   'pendingRequests',(select count(*) from public.gym_requests r where r.gym_id=p_gym and r.status='pending'),
   'exportCurrent',e.id is not null,'exportId',e.id,
@@ -233,13 +234,14 @@ begin
   select * into e from private.gym_exports x where x.id=eid and x.gym_id=gid;
   if eid is null or not found or e.purged_at is not null or e.expires_at<=now() then raise exception 'A ready export is required before offboarding' using errcode='PT422'; end if;
   if e.fingerprint<>private.gym_data_fingerprint(gid) then raise exception 'The export is older than the latest change; request a new one' using errcode='PT409'; end if;
-  update private.jobs j set status='cancelled',lease_owner=null,lease_expires_at=null,last_error_code='GYM_OFFBOARDED',revision=j.revision+1,updated_at=now() where j.gym_id=gid and j.status in ('queued','running') and j.kind<>'gym.export';
+  update private.jobs j set status='cancelled',lease_owner=null,lease_expires_at=null,last_error_code='GYM_OFFBOARDED',revision=j.revision+1,updated_at=now() where j.gym_id=gid and j.status in ('queued','running') and j.kind not in ('gym.export','gym.retention');
   get diagnostics cancelled=row_count;
   update public.gym_staff_invites set status='revoked',revision=revision+1,updated_at=now() where gym_id=gid and status='pending';
   get diagnostics revoked=row_count;
   update public.gym_requests set status='cancelled',decision_reason='Gym offboarded',decided_at=now(),revision=revision+1,updated_at=now() where gym_id=gid and status='pending';
   get diagnostics closed_requests=row_count;
-  update public.gyms set offboarded_at=now(),offboarded_by=uid,revision=revision+1 where id=gid;
+  update public.gyms set offboarded_at=now(),revision=revision+1 where id=gid;
+  insert into private.gym_lifecycle_state(gym_id,offboarded_by) values(gid,uid) on conflict(gym_id) do update set offboarded_by=excluded.offboarded_by;
   res:=jsonb_build_object('status','offboarded','exportId',eid,'cancelledJobs',cancelled,'revokedInvites',revoked,'cancelledRequests',closed_requests,'linkedMembersKept',(impact->>'linkedMembers')::integer,'personalHistory','kept');
 
  elsif kind='close.confirm' then
@@ -286,14 +288,16 @@ create trigger gym_read_only_when_offboarded before insert or update or delete o
 -- 6. Retention (service role only; the gym.retention job calls it). Removes the ledger of a gym that is closed, not on legal hold and
 -- past the scheduled period. The database guards enforce the same rule, so this function cannot remove more than policy allows.
 create function private.gym_retention_run(p_gym uuid) returns jsonb language plpgsql security definer set search_path='' as $$
-declare g public.gyms;months integer;removed jsonb:='{}'::jsonb;n integer;t text;
+declare g public.gyms;st private.gym_lifecycle_state;months integer;removed jsonb:='{}'::jsonb;n integer;t text;purged integer;
 begin
  select * into g from public.gyms where id=p_gym for update;
  if not found then raise exception 'Gym record not found' using errcode='PT404'; end if;
+ select * into st from private.gym_lifecycle_state l where l.gym_id=p_gym;
  select s.retain_months into months from private.retention_schedule s where s.kind='gym_ledger';
- if g.closed_at is null or g.legal_hold_at is not null or months is null or g.closed_at>now()-make_interval(months=>months) then
-  return jsonb_build_object('status','retained','reason',case when g.closed_at is null then 'gym_open' when g.legal_hold_at is not null then 'legal_hold' when months is null then 'kept_by_schedule' else 'period_not_elapsed' end,'removed',removed);
+ if g.closed_at is null or st.legal_hold_at is not null or months is null or g.closed_at>now()-make_interval(months=>months) then
+  return jsonb_build_object('status','retained','reason',case when g.closed_at is null then 'gym_open' when st.legal_hold_at is not null then 'legal_hold' when months is null then 'kept_by_schedule' else 'period_not_elapsed' end,'removed',removed);
  end if;
+ purged:=private.gym_exports_purge();
  perform set_config('fitlog.gym_lifecycle',p_gym::text,true);
  foreach t in array array['gym_allocations','gym_principal_events','gym_receipts','gym_charge_adjustments','gym_payments','gym_receipt_counters','gym_charges'] loop
   execute format('delete from public.%I where gym_id=$1',t) using p_gym;
@@ -301,13 +305,28 @@ begin
   removed:=removed||jsonb_build_object(t,n);
  end loop;
  perform set_config('fitlog.gym_lifecycle','',true);
- if g.offboarded_by is not null then
-  insert into public.gym_audit(gym_id,actor_id,operation_id,kind,detail) values(p_gym,g.offboarded_by,gen_random_uuid(),'retention.run',jsonb_build_object('removed',removed));
+ if st.offboarded_by is not null then
+  insert into public.gym_audit(gym_id,actor_id,operation_id,kind,detail) values(p_gym,st.offboarded_by,gen_random_uuid(),'retention.run',jsonb_build_object('removed',removed));
  end if;
- return jsonb_build_object('status','removed','removed',removed);
+ return jsonb_build_object('status','removed','removed',removed,'exportBodiesPurged',purged);
 end $$;
 revoke all on function private.gym_retention_run(uuid) from public,anon,authenticated;
 grant execute on function private.gym_retention_run(uuid) to service_role;
 create function public.gym_retention_run_v1(p_gym uuid) returns jsonb language sql security invoker set search_path='' as $$select private.gym_retention_run(p_gym)$$;
 revoke all on function public.gym_retention_run_v1(uuid) from public,anon,authenticated;
 grant execute on function public.gym_retention_run_v1(uuid) to service_role;
+
+-- Export bodies hold personal data and are time-limited (48 hours): the body is emptied once the link has expired, whoever reads it
+-- or not. Service role only; the gym.retention job calls it with the run above. The manifest (names, counts, hashes) stays as the record.
+create function private.gym_exports_purge() returns integer language plpgsql security definer set search_path='' as $$
+declare n integer;
+begin
+ update private.gym_exports set files='{}'::jsonb,purged_at=now() where purged_at is null and expires_at<=now();
+ get diagnostics n=row_count;
+ return n;
+end $$;
+revoke all on function private.gym_exports_purge() from public,anon,authenticated;
+grant execute on function private.gym_exports_purge() to service_role;
+create function public.gym_exports_purge_v1() returns integer language sql security invoker set search_path='' as $$select private.gym_exports_purge()$$;
+revoke all on function public.gym_exports_purge_v1() from public,anon,authenticated;
+grant execute on function public.gym_exports_purge_v1() to service_role;

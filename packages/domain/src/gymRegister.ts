@@ -7,7 +7,8 @@ import { z } from 'zod';
 const id = z.uuid();
 const localDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Dates are YYYY-MM-DD');
 const paiseAmount = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
-const reason = z.string().trim().min(1).max(2000);
+// No trim() here: it would be a transform the contract snapshot drops. The server trims; this schema refuses a blank reason.
+const reason = z.string().max(2000).regex(/\S/);
 
 export const GYM_REGISTER_PAGE_DEFAULT = 50;
 export const GYM_REGISTER_PAGE_MAX = 100;
@@ -127,7 +128,7 @@ export const gymImportCommitPayloadSchema = z
     batchId: id,
     previewHash: z.string().min(1),
     selectedRows: z.array(z.number().int().min(1)).min(1).max(GYM_IMPORT_ROW_MAX),
-    noticeVersion: z.string().min(1).optional(),
+    noticeVersion: z.string().min(1),
     reviewedDuplicates: z.array(z.number().int().min(1)).max(GYM_IMPORT_ROW_MAX).optional(),
   })
   .strict();
@@ -210,7 +211,12 @@ export const gymRequestPrepareSchema = z.discriminatedUnion('type', [
   }),
 ]);
 export const gymRequestApproveSchema = z
-  .object({ requestId: id, expectedRevision: z.number().int().min(1), previewHash: z.string().min(1), reason: z.string().max(2000).optional() })
+  .object({
+    requestId: id,
+    expectedRevision: z.number().int().min(1),
+    previewHash: z.string().min(1),
+    reason: z.string().max(2000).optional(),
+  })
   .strict();
 export const gymRequestDeclineSchema = z
   .object({ requestId: id, expectedRevision: z.number().int().min(1), reason })

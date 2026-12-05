@@ -136,7 +136,10 @@ test('bad input is a rule error, not a conflict', () => {
   const ledger = addCharge(emptyLedger, { id: 'c', memberId: 'A', amount: 1000 });
   assert.throws(() => addCharge(ledger, { id: 'c', memberId: 'A', amount: 5 }), LedgerRuleError);
   assert.throws(() => addCharge(ledger, { id: 'x', memberId: 'A', amount: 0.5 }));
-  assert.throws(() => recordPayment(ledger, { id: 'p', memberId: 'A', amount: 0 }), LedgerRuleError);
+  assert.throws(
+    () => recordPayment(ledger, { id: 'p', memberId: 'A', amount: 0 }),
+    LedgerRuleError,
+  );
   const paid = recordPayment(ledger, { id: 'p', memberId: 'A', amount: 1000 });
   assert.throws(() => recordPayment(paid, { id: 'p', memberId: 'A', amount: 5 }), LedgerRuleError);
   assert.throws(() => reversePayment(paid, 'nope', 0, 1), LedgerRuleError);

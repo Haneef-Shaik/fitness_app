@@ -386,9 +386,55 @@ export async function suite({ h, check, target, options }) {
     };
     const admin = (path, options = {}) => h.call(path, { admin: true, ...options });
     // One row in each G17.api gym table, so that "none" for a role proves a policy and not an empty table.
-    ok(await admin('/rest/v1/gym_requests', { method: 'POST', body: { id: randomUUID(), gym_id: gymA, member_id: mA, type: 'membership.issue', plan_id: ledger.planId, plan_version: ledger.planVersion, starts_on: today(10), reason: 'Fixture request', requested_by: deskA.id } }), 'request fixture');
-    ok(await admin('/rest/v1/gym_correction_groups', { method: 'POST', body: { id: randomUUID(), gym_id: gymA, reason: 'Fixture group', links: [], actor_id: ownerA.id } }), 'group fixture');
-    ok(await admin('/rest/v1/gym_import_batches', { method: 'POST', body: { id: randomUUID(), gym_id: gymA, created_by: ownerA.id, mode: 'create', row_count: 1, valid_count: 1, error_count: 0, duplicate_count: 0, update_count: 0, preview_hash: 'fixture', rows: [] } }), 'batch fixture');
+    ok(
+      await admin('/rest/v1/gym_requests', {
+        method: 'POST',
+        body: {
+          id: randomUUID(),
+          gym_id: gymA,
+          member_id: mA,
+          type: 'membership.issue',
+          plan_id: ledger.planId,
+          plan_version: ledger.planVersion,
+          starts_on: today(10),
+          reason: 'Fixture request',
+          requested_by: deskA.id,
+        },
+      }),
+      'request fixture',
+    );
+    ok(
+      await admin('/rest/v1/gym_correction_groups', {
+        method: 'POST',
+        body: {
+          id: randomUUID(),
+          gym_id: gymA,
+          reason: 'Fixture group',
+          links: [],
+          actor_id: ownerA.id,
+        },
+      }),
+      'group fixture',
+    );
+    ok(
+      await admin('/rest/v1/gym_import_batches', {
+        method: 'POST',
+        body: {
+          id: randomUUID(),
+          gym_id: gymA,
+          created_by: ownerA.id,
+          mode: 'create',
+          row_count: 1,
+          valid_count: 1,
+          error_count: 0,
+          duplicate_count: 0,
+          update_count: 0,
+          preview_hash: 'fixture',
+          rows: [],
+        },
+      }),
+      'batch fixture',
+    );
     const context = async (gym, mid, led) => ({
       gym,
       mid,

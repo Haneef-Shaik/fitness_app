@@ -101,7 +101,7 @@ begin
  page as (select * from picked order by number limit lim)
  select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'number',p.number,'name',p.name,'phone',p.phone,'email',p.email,'ageStatus',p.age_status,'joinedOn',p.joined_on,'tags',to_jsonb(p.tags),'archived',p.archived,
    'linkState',case when p.linked_user_id is null then 'unlinked' else 'linked' end,'externalId',p.external_id,'revision',p.revision,'status',p.status,
-   'validThrough',(select max(m.ends_on)-1 from public.gym_memberships m where m.gym_id=p_gym and m.member_id=p.id and (m.cancelled_on is null or m.cancelled_on>today)),
+   'validThrough',(select max(least(m.ends_on,coalesce(m.cancelled_on,m.ends_on)))-1 from public.gym_memberships m where m.gym_id=p_gym and m.member_id=p.id and (m.cancelled_on is null or m.cancelled_on>today)),
    'dueAmountPaise',p.due,'overdueAmountPaise',p.overdue,'creditAmountPaise',p.credit,
    'pendingRequest',exists(select 1 from public.gym_requests r where r.gym_id=p_gym and r.member_id=p.id and r.status='pending')) order by p.number),'[]'::jsonb),
   (select count(*)>lim from picked),
@@ -256,7 +256,7 @@ create function private.gym_import_command(p_command jsonb) returns jsonb langua
 declare gid uuid:=(p_command->>'gymId')::uuid;oid uuid:=(p_command->>'id')::uuid;kind text:=p_command->>'kind';body jsonb:=p_command->'payload';uid uuid:=auth.uid();
  scope text;previous public.gym_commands;fingerprint text:=md5(p_command::text);gym public.gyms;today date;mode text;rows_in jsonb;checked jsonb;summary jsonb;batch public.gym_import_batches;
  res jsonb;bid uuid;selected integer[];reviewed integer[];sel_hash text;bad integer[];notice text;created integer:=0;updated integer:=0;seq integer;rw record;member_id uuid;
- outcomes jsonb:='[]'::jsonb;plan public.gym_plans;mrow public.gym_members;membership_id uuid;opening jsonb;
+ extid text;outcomes jsonb:='[]'::jsonb;plan public.gym_plans;mrow public.gym_members;membership_id uuid;opening jsonb;
 begin
  if not private.member_active() or gid is null or oid is null or body is null or jsonb_typeof(body)<>'object' then raise exception 'Active account and command required' using errcode='42501'; end if;
  scope:=private.gym_scope(gid);
@@ -341,9 +341,12 @@ begin
    updated:=updated+1;outcomes:=outcomes||jsonb_build_array(jsonb_build_object('row',rw.rn,'outcome','updated','memberId',mrow.id));
   else
    seq:=seq+1;member_id:=md5(bid::text||':'||rw.rn)::uuid;
+   extid:=rw.nz->>'externalId';
+   -- A duplicate the owner reviewed and chose to save keeps no second copy of an external ID the register already holds.
+   if extid is not null and exists(select 1 from public.gym_members where gym_id=gid and external_id=extid) then extid:=null; end if;
    if exists(select 1 from public.gym_members where id=member_id) then raise exception 'Gym record not found' using errcode='PT404'; end if;
    insert into public.gym_members(id,gym_id,number,name,phone,email,age_status,joined_on,tags,notes,notice_version,external_id)
-    values(member_id,gid,seq,rw.nz->>'name',rw.nz->>'phone',rw.nz->>'email',rw.nz->>'ageStatus',(rw.nz->>'joinedOn')::date,array(select jsonb_array_elements_text(rw.nz->'tags')),'',notice,rw.nz->>'externalId');
+    values(member_id,gid,seq,rw.nz->>'name',rw.nz->>'phone',rw.nz->>'email',rw.nz->>'ageStatus',(rw.nz->>'joinedOn')::date,array(select jsonb_array_elements_text(rw.nz->'tags')),'',notice,extid);
    if rw.nz->>'planCode' is not null then
     select * into plan from public.gym_plans where id=(rw.nz->>'planId')::uuid and gym_id=gid order by version desc limit 1;
     if not found or plan.version<>(rw.nz->>'planVersion')::integer or plan.archived then raise exception 'A plan changed since the preview (row %); preview the file again',rw.rn using errcode='PT409'; end if;
@@ -359,8 +362,9 @@ begin
   end if;
  end loop;
  if created>0 then update public.gyms set member_sequence=seq where id=gid; end if;
- select jsonb_agg(case when (x->>'row')::integer=any(selected) then x||jsonb_build_object('outcome',(select o->>'outcome' from jsonb_array_elements(outcomes) o where (o->>'row')::integer=(x->>'row')::integer),'memberId',(select o->>'memberId' from jsonb_array_elements(outcomes) o where (o->>'row')::integer=(x->>'row')::integer))
-                  else x||jsonb_build_object('outcome',case when x->>'status'='error' then 'error' else 'skipped' end) end order by (x->>'row')::integer)
+ -- The file's raw cells are dropped once the batch is committed; the normalised rows and outcomes remain as the record.
+ select jsonb_agg(case when (x->>'row')::integer=any(selected) then (x-'raw')||jsonb_build_object('outcome',(select o->>'outcome' from jsonb_array_elements(outcomes) o where (o->>'row')::integer=(x->>'row')::integer),'memberId',(select o->>'memberId' from jsonb_array_elements(outcomes) o where (o->>'row')::integer=(x->>'row')::integer))
+                  else (x-'raw')||jsonb_build_object('outcome',case when x->>'status'='error' then 'error' else 'skipped' end) end order by (x->>'row')::integer)
   into checked from jsonb_array_elements(batch.rows) x;
  res:=jsonb_build_object('batchId',bid,'status','committed','saved',created,'updated',updated,'skipped',(select count(*) from jsonb_array_elements(checked) x where x->>'outcome'='skipped'),'errors',(select count(*) from jsonb_array_elements(checked) x where x->>'outcome'='error'),
   'rows',(select jsonb_agg(jsonb_build_object('row',x->>'row','outcome',x->>'outcome','memberId',x->>'memberId','errors',x->'errors') order by (x->>'row')::integer) from jsonb_array_elements(checked) x));

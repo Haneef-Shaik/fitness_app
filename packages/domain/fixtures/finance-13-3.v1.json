@@ -2,7 +2,7 @@
   "fixture": "finance-13-3",
   "fixtureVersion": 1,
   "unit": "paise",
-  "source": "PRD 13.3 worked finance fixtures (INR, written here in paise), AC11, AC35. One file drives packages/domain/src/finance.test.ts (a pure reference ledger) and scripts/backend/verify-gym-finance.mjs (the database commands). A vector is a starting state, steps, and the exact result the PRD table requires.",
+  "source": "PRD 13.3 worked finance fixtures (INR, written here in paise), AC11, AC35. One file drives packages/domain/src/gymLedger.test.ts (a pure reference ledger) and scripts/backend/verify-gym-finance.mjs (the database commands). A vector is a starting state, steps, and the exact result the PRD table requires.",
   "ops": {
     "payment": "payment.record of `amount` (named by `as`) against the oldest open charge of `member` (default A)",
     "reverse": "payment.reverse of the portion [start, start+amount) of payment `payment`",

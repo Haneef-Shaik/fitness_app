@@ -49,7 +49,10 @@ test('package.json wires every G17.api suite into backend:test and the replay co
   const pkg = JSON.parse(readFileSync(`${REPO_ROOT}/package.json`, 'utf8'));
   for (const name of ['finance', 'register', 'import', 'lifecycle'])
     assert.ok(pkg.scripts['backend:test'].includes(`verify-gym-${name}.mjs`), name);
-  assert.equal(pkg.scripts['backend:test:replay-g17'], 'node scripts/backend/replay-g17.mjs verify');
+  assert.equal(
+    pkg.scripts['backend:test:replay-g17'],
+    'node scripts/backend/replay-g17.mjs verify',
+  );
 });
 
 test('the mutation list names a distinct guard, a suite and a reason for each check', () => {

@@ -134,7 +134,8 @@ begin
   grp:=(body->>'groupId')::uuid;note:=btrim(coalesce(body->>'reason',''));steps:=body->'steps';
   if grp is null or length(note) not between 1 and 2000 then raise exception 'A group ID and a reason are required' using errcode='PT422'; end if;
   if exists(select 1 from public.gym_correction_groups where id=grp) then raise exception 'This group ID is already used' using errcode='PT409'; end if;
-  if jsonb_typeof(steps)<>'array' or jsonb_array_length(steps) not between 1 and 6 or jsonb_typeof(body->'members')<>'array' or jsonb_array_length(body->'members') not between 1 and 2 then raise exception 'A correction group has one to six steps and one or two members' using errcode='PT422'; end if;
+  if coalesce(jsonb_typeof(steps),'')<>'array' or coalesce(jsonb_typeof(body->'members'),'')<>'array' or jsonb_array_length(steps) not between 1 and 6 or jsonb_array_length(body->'members') not between 1 and 2 then raise exception 'A correction group has one to six steps and one or two members' using errcode='PT422'; end if;
+  if exists(select 1 from jsonb_array_elements(body->'members') e where e->>'memberId' is null or e->>'expectedRevision' is null) then raise exception 'Each member needs an ID and the revision you reviewed' using errcode='PT422'; end if;
   for mrow in select (e->>'memberId')::uuid m_id,(e->>'expectedRevision')::integer rev from jsonb_array_elements(body->'members') e order by 1 loop
    select * into mem from public.gym_members where id=mrow.m_id and gym_id=gid for update;
    if not found then raise exception 'Gym record not found' using errcode='PT404'; end if;
@@ -180,7 +181,8 @@ begin
   perform private.assert_no_health_scope(body);
   perform private.assert_gym_ids_not_foreign(gid,kind,body);
   if kind<>'gym.create' then
-   if exists(select 1 from public.gyms g where g.id=gid and g.offboarded_at is not null) then raise exception 'This gym is offboarded and read-only; its export stays available' using errcode='PT423'; end if;
+   if exists(select 1 from public.gyms g where g.id=gid and g.offboarded_at is not null)
+    and not exists(select 1 from public.gym_commands c where c.gym_id=gid and c.id::text=p_command->>'id') then raise exception 'This gym is offboarded and read-only; its export stays available' using errcode='PT423'; end if;
    if kind='payment.record' and scope='front_desk' and body->>'reviewDuplicateReference'='true' then raise exception 'A duplicate payment reference needs an owner or manager review' using errcode='42501'; end if;
   end if;
  end if;

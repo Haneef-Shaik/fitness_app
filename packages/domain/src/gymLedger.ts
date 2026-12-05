@@ -61,11 +61,11 @@ const length = (a: { start: number; end: number }) => a.end - a.start;
 const allocatedTo = (ledger: Ledger, chargeId: string) =>
   ledger.payments.reduce(
     (sum, p) =>
-      sum +
-      p.allocations.filter((a) => a.chargeId === chargeId).reduce((s, a) => s + length(a), 0),
+      sum + p.allocations.filter((a) => a.chargeId === chargeId).reduce((s, a) => s + length(a), 0),
     0,
   );
-const dueOf = (ledger: Ledger, charge: LedgerCharge) => charge.amount - allocatedTo(ledger, charge.id);
+const dueOf = (ledger: Ledger, charge: LedgerCharge) =>
+  charge.amount - allocatedTo(ledger, charge.id);
 
 export function addCharge(ledger: Ledger, charge: LedgerCharge): Ledger {
   paise.parse(charge.amount);
@@ -80,7 +80,8 @@ export function recordPayment(
 ): Ledger {
   if (!Number.isSafeInteger(payment.amount) || payment.amount < 1)
     throw new LedgerRuleError('A payment is at least one paisa');
-  if (ledger.payments.some((p) => p.id === payment.id)) throw new LedgerRuleError('Payment ID used');
+  if (ledger.payments.some((p) => p.id === payment.id))
+    throw new LedgerRuleError('Payment ID used');
   let offset = 0;
   const allocations: LedgerAllocation[] = [];
   for (const charge of ledger.charges.filter((c) => c.memberId === payment.memberId)) {
@@ -151,7 +152,10 @@ export function memberBalance(ledger: Ledger, memberId: string): MemberBalance {
     (s, p) => s + p.amount - p.events.reduce((e, x) => e + x.amount, 0),
     0,
   );
-  const allocated = payments.reduce((s, p) => s + p.allocations.reduce((a, x) => a + length(x), 0), 0);
+  const allocated = payments.reduce(
+    (s, p) => s + p.allocations.reduce((a, x) => a + length(x), 0),
+    0,
+  );
   return {
     charges: chargeTotal,
     principal,
@@ -168,9 +172,14 @@ export function collections(ledger: Ledger): number {
   );
 }
 /** A receipt stays on record; its status is derived, never edited. */
-export function receiptStatus(ledger: Ledger, paymentId: string): 'valid' | 'partly_reversed' | 'reversed' {
+export function receiptStatus(
+  ledger: Ledger,
+  paymentId: string,
+): 'valid' | 'partly_reversed' | 'reversed' {
   const payment = ledger.payments.find((p) => p.id === paymentId);
   if (!payment) throw new LedgerRuleError('Unknown payment');
-  const reversed = payment.events.filter((e) => e.type === 'reversal').reduce((s, e) => s + e.amount, 0);
+  const reversed = payment.events
+    .filter((e) => e.type === 'reversal')
+    .reduce((s, e) => s + e.amount, 0);
   return reversed === 0 ? 'valid' : reversed >= payment.amount ? 'reversed' : 'partly_reversed';
 }

@@ -9,10 +9,64 @@ import { invokedDirectly, localDatabase, REPO_ROOT } from './local-stack.mjs';
 // byte for byte before and after.
 //   node scripts/backend/mutate-g17.mjs <replay directory> [mutation name ...]
 
-const fn = (name, signature, from, to, suite, why) => ({ name, why, suite, kind: 'function', signature, from, to });
-const ddl = (name, apply, restore, suite, why) => ({ name, why, suite, kind: 'ddl', apply, restore });
+const fn = (name, signature, from, to, suite, why) => ({
+  name,
+  why,
+  suite,
+  kind: 'function',
+  signature,
+  from,
+  to,
+});
+const ddl = (name, apply, restore, suite, why) => ({
+  name,
+  why,
+  suite,
+  kind: 'ddl',
+  apply,
+  restore,
+});
 
 export const MUTATIONS = [
+  ddl(
+    'ledger-allocations-editable',
+    'drop trigger gym_ledger_append_only on public.gym_allocations',
+    'create trigger gym_ledger_append_only before update or delete on public.gym_allocations for each row execute function private.guard_gym_ledger()',
+    'finance',
+    'an allocation of money to a charge must not be editable either',
+  ),
+  fn(
+    'import-reviewed-duplicate-repeats-external-id',
+    'private.gym_import_command(jsonb)',
+    'if extid is not null and exists(select 1 from public.gym_members where gym_id=gid and external_id=extid) then extid:=null; end if;',
+    '',
+    'import',
+    'a reviewed duplicate must save without a second copy of an external ID (never a 500)',
+  ),
+  fn(
+    'offboarded-replay-refused',
+    'private.gym_command(jsonb)',
+    'and not exists(select 1 from public.gym_commands c where c.gym_id=gid',
+    'and not exists(select 1 from public.gym_commands c where false and c.gym_id=gid',
+    'lifecycle',
+    'a replay of a command sent before offboarding returns its stored result',
+  ),
+  fn(
+    'export-purge-does-nothing',
+    'private.gym_exports_purge()',
+    'where purged_at is null and expires_at<=now()',
+    'where false and purged_at is null and expires_at<=now()',
+    'lifecycle',
+    'an expired export body is emptied by the purge',
+  ),
+  fn(
+    'valid-through-ignores-cancellation',
+    'private.gym_register(uuid,jsonb)',
+    'max(least(m.ends_on,coalesce(m.cancelled_on,m.ends_on)))-1',
+    'max(m.ends_on)-1',
+    'register',
+    'valid through stops at a scheduled cancellation',
+  ),
   ddl(
     'ledger-payments-editable',
     'drop trigger gym_ledger_append_only on public.gym_payments',
@@ -31,7 +85,7 @@ export const MUTATIONS = [
   fn(
     'ledger-delete-ignores-legal-hold',
     'private.guard_gym_ledger()',
-    'and g.legal_hold_at is null',
+    'and held is null',
     '',
     'lifecycle',
     'a legal hold must keep ledger rows past the period',
@@ -47,7 +101,7 @@ export const MUTATIONS = [
   fn(
     'retention-run-ignores-hold',
     'private.gym_retention_run(uuid)',
-    'g.legal_hold_at is not null or',
+    'st.legal_hold_at is not null or',
     'false or',
     'lifecycle',
     'the retention job must stop at a legal hold',
@@ -103,8 +157,8 @@ export const MUTATIONS = [
   fn(
     'offboard-keeps-queued-jobs',
     'private.gym_lifecycle_command(jsonb)',
-    "and j.kind<>'gym.export';",
-    "and j.kind<>'gym.export' and false;",
+    "and j.kind not in ('gym.export','gym.retention');",
+    "and j.kind not in ('gym.export','gym.retention') and false;",
     'lifecycle',
     'offboarding must stop queued reminders and imports',
   ),
@@ -162,7 +216,7 @@ export const MUTATIONS = [
     'where m.gym_id=p_gym\n   and (archived_f',
     'where true\n   and (archived_f',
     'register',
-    'the register lists only the caller\'s own gym',
+    "the register lists only the caller's own gym",
   ),
   fn(
     'register-page-unbounded',
@@ -198,28 +252,40 @@ function runSuite(mutation, dir) {
   const lines = `${run.stdout}\n${run.stderr}`.split('\n');
   return {
     status: run.status,
-    failed: lines.filter((line) => /^not ok - /.test(line)).map((line) => line.replace(/^not ok - /, '')),
+    failed: lines
+      .filter((line) => /^not ok - /.test(line))
+      .map((line) => line.replace(/^not ok - /, '')),
   };
 }
 
 if (invokedDirectly(import.meta.url)) {
   const [dir, ...names] = process.argv.slice(2);
   if (!dir) {
-    process.stderr.write('usage: node scripts/backend/mutate-g17.mjs <replay directory> [mutation name ...]\n');
+    process.stderr.write(
+      'usage: node scripts/backend/mutate-g17.mjs <replay directory> [mutation name ...]\n',
+    );
     process.exit(1);
   }
   const db = localDatabase({ projectDir: resolve(dir), expectedApiUrl: G17_REPLAY_API_URL });
-  if (db.container !== `supabase_db_${G17_REPLAY_PROJECT_ID}`) throw new Error('Not the G17.api replay; refusing to mutate');
+  if (db.container !== `supabase_db_${G17_REPLAY_PROJECT_ID}`)
+    throw new Error('Not the G17.api replay; refusing to mutate');
   const chosen = names.length ? MUTATIONS.filter((m) => names.includes(m.name)) : MUTATIONS;
   let missed = 0;
   for (const mutation of chosen) {
-    const out = mutate(db, resolve(dir), mutation, { suite: (_script, d) => runSuite(mutation, d) });
+    const out = mutate(db, resolve(dir), mutation, {
+      suite: (_script, d) => runSuite(mutation, d),
+    });
     const caught = out.status !== 0 && out.failed.length > 0;
     if (!caught) missed += 1;
-    process.stdout.write(`${caught ? 'CAUGHT' : 'MISSED'} ${out.name} (${mutation.suite}): ${out.why}\n`);
+    process.stdout.write(
+      `${caught ? 'CAUGHT' : 'MISSED'} ${out.name} (${mutation.suite}): ${out.why}\n`,
+    );
     for (const name of out.failed.slice(0, 4)) process.stdout.write(`    not ok - ${name}\n`);
-    if (out.failed.length > 4) process.stdout.write(`    ... and ${out.failed.length - 4} more failing checks\n`);
+    if (out.failed.length > 4)
+      process.stdout.write(`    ... and ${out.failed.length - 4} more failing checks\n`);
   }
-  process.stdout.write(`\n${chosen.length - missed} of ${chosen.length} mutations caught; every guard was restored\n`);
+  process.stdout.write(
+    `\n${chosen.length - missed} of ${chosen.length} mutations caught; every guard was restored\n`,
+  );
   process.exitCode = missed ? 1 : 0;
 }

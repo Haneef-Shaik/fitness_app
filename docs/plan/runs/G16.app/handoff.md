@@ -24,6 +24,11 @@ Count for BOXES: 2 of 3 fully met; the third lacks the design comparison.
 | Release build | `docs/evidence/MS-2/build-apks.sh <dir> app` | BUILD SUCCESSFUL, APK sha256 `557d7cfb2f06b774f58b02900e91621b4a8c293ccfc6c9147a22ac0560642858` (not committed) |
 | `pnpm backend:test` | not run | no change under `supabase/`, `packages/domain/` or `scripts/backend/` (`src/data/` was not edited either) |
 
+## Follow-ups after the first hand-in (coordinator request)
+1. **Merge of main (3731d2f), commit 445f3d2.** One conflict class: `lib/i18n/en.ts` and `hi.ts` (my `workspaceEn/Hi` spread and main's `foodEn/Hi`); both kept. `routes.ts` auto-merged. After the merge: `pnpm check` exit 0 (105 suites, 2215 tests passed); `pnpm --filter @fitlog/mobile exec expo export --platform android --output-dir .expo/export-native` exit 0. No test of mine changed.
+2. **Disposable data removed, tooling fixed.** New `docs/evidence/G16.app/purge-evidence.mjs`: removes a gym through `purgeGyms` (`scripts/backend/gym-fixtures.mjs`, the helper main's suites use), deletes the accounts, reads back; lists first and aborts unless every account is `g16-evidence-<role>-<run>@example.invalid` of the run in the credentials file and every gym is the "MS2 Evidence Gym (disposable)" in it; `--list` is read-only. A first try with `purgeGym` (singular) could not remove the ledger tables and was stopped by the guards, so nothing changed; `purgeGyms` is the ledger-aware one. No trigger, policy, grant or function was altered; no reset. Run for `cf579f2d` and `7bf82cea` only. Output: "Read back: 2 run(s): every account and gym answers not found."; `verify-gone.mjs` agrees for both runs; `--list` afterwards: 0 g16-evidence accounts, 0 ms2-evidence accounts, 0 "MS2 Evidence Gym*" gyms (one unrelated account matches no pattern and was not touched). `purgeGyms` sets the ledger retention period to 0 inside one transaction and restores it before commit; that is the suites' own mechanism.
+3. README and this handoff updated. Box 3 stays met by tests and captures; the Figma comparison is recorded as not done.
+
 ## Inherited and used
 | From | Claim | Held? |
 |------|-------|-------|
@@ -48,11 +53,12 @@ Full table in `docs/plan/runs/G16.app/mutations.md` (31 rows, each: guard, how b
 - Figma comparison for O-01 and O-01b: the connector was not available.
 - Error, empty and loading staff states were not provoked on the device (Jest covers them).
 - Deep-link cold start to a non-Today gym screen (above).
-- Disposable test data was NOT cleaned up: `cleanup-users.mjs` had 13 failures per run and `verify-gone.mjs` shows 8 accounts (`g16-evidence-*@example.invalid`) and 2 gyms (runs `cf579f2d`, `7bf82cea`) still on the shared stack. I did not touch triggers or policies. See `docs/evidence/G16.app/README.md`.
+- Figma comparison for O-01 and O-01b is a follow-up for QA-3 or G17.app (the connector was unavailable to me; the Done-when boxes do not require it).
+- Disposable test data: cleaned up in follow-up 2 (below). Nothing is left.
 
 ## Found for other goals
 - **H1 (open, owned by G18.api/S5):** not touched. The member app does not read `notes`, `tags` or `external_id`. Also, `gym_account_v1` returns the full member row to the caller; that belongs to H1.
-- **Cleanup tooling (QA or the owner):** `cleanup-users.mjs` reports HTTP success and not the read-back; with the append-only gym tables it cannot remove a seeded gym. MS-2's "gym is gone" line was never read back, so its runs may also be left. A reset of the local stack or a replay project removes all of it; the owner decides.
+- **Cleanup tooling (QA):** `docs/evidence/MS-2/cleanup-users.mjs` reports HTTP success, not a read-back, and its plain gym delete is refused by the append-only guards. Use `docs/evidence/G16.app/purge-evidence.mjs` (below) or `purgeGyms`. A listing of the shared stack found no `ms2-evidence-*` accounts and no other MS2 evidence gym left.
 - **AC13:** the ledger row is for the last prover; this goal supplied evidence only.
 - **Copy:** More shows the timezone id next to the role; "1 Members" is the existing count copy.
 

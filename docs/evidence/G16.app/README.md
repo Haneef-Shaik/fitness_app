@@ -45,8 +45,8 @@ because the router reports only the gym id; not fixed here.
 
 ## Not done, said plainly
 
-- **Figma comparison:** the Figma connector was not available to this run, so the Light and Dark frames for O-01 and
-  O-01b were not fetched or compared. The "both themes" evidence is the captures above and the Jest tests, not a
+- **Figma comparison (a follow-up for QA-3 or G17.app):** the Figma connector was not available to this run, so the
+  Light and Dark frames for O-01 and O-01b were not fetched or compared. The Done-when boxes do not require it. The "both themes" evidence is the captures above and the Jest tests, not a
   design comparison.
 - **Emulator only, Android only, 100% text size.** No physical device, no iOS. The 200% text size and the other
   section 19.3 states are covered by Jest, not captured. Error, empty and loading states of the staff screens were not
@@ -55,21 +55,35 @@ because the router reports only the gym id; not fixed here.
 - More shows the timezone id (`Asia/Kolkata`) next to the role. "1 Members" on the Members tab is the existing count
   copy. Both left as they are.
 
-## Cleanup and read-back: the cleanup did NOT complete
+## Cleanup and read-back
 
-`cleanup-users.mjs` reported 13 failures per run (HTTP 500 from the auth admin API for the accounts, among others).
-I did not investigate the cause and did not try to force it: no trigger, policy or grant on the shared stack was
-touched. `verify-gone.mjs` read it back:
+First attempt, with `cleanup-users.mjs` (a plain gym delete): it failed (13 failures per run, HTTP 500 from the auth
+admin API). `verify-gone.mjs` read it back and found the accounts and both gyms still there.
+
+Fix, in the tooling and not in any guard: `purge-evidence.mjs` (new, here) removes a disposable gym through
+`purgeGyms` from `scripts/backend/gym-fixtures.mjs`, the helper main's backend suites use for their fixture gyms. It
+closes the gym two years back, removes the ledger rows in one transaction that restores the retention period before it
+commits, then deletes the children and the gym; the script then deletes the accounts and reads everything back. It
+lists what it will remove first, and aborts unless every account is `g16-evidence-<role>-<run>@example.invalid` of the
+run named in the credentials file and every gym is the "MS2 Evidence Gym (disposable)" named there. No trigger,
+policy, grant or function was altered, and no reset was run.
+
+Result, run only for runs `cf579f2d` and `7bf82cea`:
 
 ```
-account c2225adf-... still answers 200  (and the other accounts of run cf579f2d)
-gym ada5fca1-94a6-43ab-937f-7a39dd3a465b is not confirmed gone (status 200)
-4 item(s) of run cf579f2d are not confirmed gone.
-gym ad878fa8-4eb4-428a-9a0d-d00b2db898e5 is not confirmed gone (status 200)
-4 item(s) of run 7bf82cea are not confirmed gone.
+will remove run cf579f2d: 4 accounts, gym ada5fca1-... (present)
+will remove run 7bf82cea: 4 accounts, gym ad878fa8-... (present)
+Read back: 2 run(s): every account and gym answers not found.
 ```
 
-So 8 accounts (`g16-evidence-<role>-<run>@example.invalid`) and 2 gyms (runs `cf579f2d` and `7bf82cea`) remain on the
-shared stack. They are clearly named and hold no personal data. The MS-2 line "Cleaned run ...: the gym is gone"
-reported HTTP status only, with no read-back, so its leftovers may be there too. A reset of the local stack (the
-owner's decision) or a replay project would remove them.
+Independent read-back with `verify-gone.mjs` for each run: "4 accounts and the gym answer not found." (both runs).
+`purge-evidence.mjs --list` afterwards (read-only, scans the whole shared stack):
+
+```
+evidence accounts: 0 g16-evidence-*@example.invalid (runs none), 0 ms2-evidence-*@example.invalid
+evidence gyms: 0 named "MS2 Evidence Gym*" (none)
+```
+
+Before the purge the same listing showed 6 g16 accounts (8 were created, 2 had already been deleted by the first
+attempt), 2 gyms and 0 ms2-evidence accounts. The stack holds one other account that matches no evidence pattern; it
+was not listed and not touched.

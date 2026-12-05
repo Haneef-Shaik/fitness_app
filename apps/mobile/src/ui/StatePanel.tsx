@@ -30,6 +30,10 @@ export interface StatePanelProps {
   /** The way forward ("Try again", "Clear filters"), as a text button. */
   action?: StateAction;
   secondaryAction?: StateAction;
+  /** Draws this icon instead of the kind's own (not found, session expired). Not for loading. */
+  icon?: IconName;
+  /** Interrupts a screen reader; an error does by default, the other kinds do not. */
+  announce?: boolean;
   /** An error's support reference as a whole line, from `tf()`, with no stack trace or secret (PRD §19.3). */
   supportReference?: string;
   testID?: string;
@@ -48,11 +52,14 @@ export function StatePanel({
   action,
   secondaryAction,
   supportReference,
+  icon,
+  announce,
   testID,
 }: StatePanelProps) {
   const { theme } = useTheme();
   const { spacing, dimensions } = theme;
-  useAnnouncement(kind === 'error' ? [title, body].filter(Boolean).join('. ') : null);
+  const urgent = announce ?? kind === 'error';
+  useAnnouncement(urgent ? [title, body].filter(Boolean).join('. ') : null);
   return (
     <View
       testID={testID}
@@ -67,7 +74,7 @@ export function StatePanel({
         <WavyProgress variant="linear" value={null} label={title} />
       ) : (
         <Icon
-          name={stateIcons[kind]}
+          name={icon ?? stateIcons[kind]}
           role={kind === 'error' ? 'error' : 'onSurfaceVariant'}
           size={dimensions.iconLarge}
         />
@@ -78,7 +85,7 @@ export function StatePanel({
       {!!body && (
         <AppText
           tone="muted"
-          accessibilityRole={kind === 'error' ? 'alert' : undefined}
+          accessibilityRole={urgent ? 'alert' : undefined}
           style={{ textAlign: 'center' }}
         >
           {body}

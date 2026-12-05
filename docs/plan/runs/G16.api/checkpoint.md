@@ -1,0 +1,29 @@
+# G16.api checkpoint (attempt 1)
+
+Branch `plan/g16-api-gym-tenancy`, lane S2 Backend. Orchestrator mode: status is never changed here.
+
+## Rules for this run
+- The shared stack (55321/55322) is never touched, not even read-only. All proof runs on the disposable replay
+  `fitlog_g16_replay` (568xx ports), bound through `localDatabase({ projectDir, expectedApiUrl })`.
+- Migrations are in the `202612100900xx` range and later. None already on `main` is edited.
+- The member router and every member training/food/schedule/snapshot table are untouched (requests go in the handoff).
+
+## Design decisions (PRD 12.1, 16.1, 22.1; architecture 003 sections 3.3, 3.5, 4.3, 6)
+- Fix MB-1's finding: the self branches of `role_read`, `register_read`, `plans_read`, `gym_read` gain `member_active()`.
+- `gym_audit`: owner-only read; UPDATE and TRUNCATE rejected; DELETE only after the gym has been closed one year.
+- `gym_roles`: last-owner guard trigger; revoke, never delete (delete only on a closed gym, for fixtures).
+- New RPCs: `gym_admin_command_v1` (staff.invite, staff.invite_revoke, staff.change_role, staff.revoke,
+  staff.transfer_owner, gym.update), `gym_staff_claim_v1`, `gym_my_invites_v1`, `gym_workspaces_v1`, `gym_staff_list_v1`,
+  job enqueue/get/list plus service-role worker claim/complete/fail over `private.jobs` and `private.job_attempts` (003 3.5).
+- Foreign child IDs answer 404, not 409 (guard in the `gym_command` and `freeze_command_v1` wrappers; core untouched).
+- Linked member calling a staff-only action: 403; foreign tenant: 404.
+- Permission matrix is a shared fixture (`packages/domain/fixtures/gym-permissions.v1.json`) driving per-role tests.
+
+## Steps
+- [ ] 1. Replay infrastructure (`replay-gym.mjs`), verify-gym/freezes bound to a project dir.
+- [ ] 2. Red suite `verify-gym-tenancy.mjs` against main migrations.
+- [ ] 3. Migration: policies, roles guard, audit, wrappers, staff admin, claim, workspaces.
+- [ ] 4. Migration: jobs.
+- [ ] 5. Contract 0.3.0 (gym schemas, permission fixture), database.types.ts, RPC inventory rows, backend:test wiring.
+- [ ] 6. Mutation checks on the replay (record output in docs/evidence/G16.api/).
+- [ ] 7. Reviews (code, security, tdd), fixes, handoff.

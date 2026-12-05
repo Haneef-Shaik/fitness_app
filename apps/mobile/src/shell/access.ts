@@ -1,0 +1,90 @@
+import { requireBackend } from '@/lib/supabase';
+import type { GymAccess } from './deep-link';
+import type { ConsentPurpose } from './routes';
+
+interface RoleRow {
+  readonly gym_id: string;
+  readonly role: string;
+  readonly user_id: string;
+  readonly revoked_at: string | null;
+}
+interface LinkRow {
+  readonly id: string;
+  readonly gym_id: string;
+}
+interface ConsentRow {
+  readonly purpose: string;
+  readonly decision: string;
+  readonly recorded_at: string;
+}
+
+const PURPOSES: readonly ConsentPurpose[] = [
+  'terms',
+  'privacy',
+  'ai_processing',
+  'marketing',
+  'location',
+  'photos',
+  'challenges',
+];
+
+/** gym id to role for this user's active roles, and gym id to the linked register row (first link wins). */
+export function toGymAccess(
+  userId: string,
+  roles: readonly RoleRow[],
+  links: readonly LinkRow[],
+): GymAccess {
+  const active = new Map<string, string>();
+  for (const row of roles) {
+    if (row.user_id === userId && row.revoked_at === null)
+      active.set(row.gym_id.toLowerCase(), row.role);
+  }
+  const linked = new Map<string, string>();
+  for (const row of links) {
+    const gymId = row.gym_id.toLowerCase();
+    if (!linked.has(gymId)) linked.set(gymId, row.id);
+  }
+  return { roles: active, linked };
+}
+
+/**
+ * The purposes whose latest decision is `accepted`. Consent events are append-only, so the newest event for a
+ * purpose wins: a later `withdrawn` or `declined` removes an earlier acceptance. A tie keeps the later row.
+ */
+export function acceptedPurposes(rows: readonly ConsentRow[]): ReadonlySet<ConsentPurpose> {
+  const latest = new Map<ConsentPurpose, ConsentRow>();
+  for (const row of rows) {
+    const purpose = PURPOSES.find((p) => p === row.purpose);
+    if (!purpose) continue;
+    const seen = latest.get(purpose);
+    if (!seen || Date.parse(row.recorded_at) >= Date.parse(seen.recorded_at))
+      latest.set(purpose, row);
+  }
+  return new Set(
+    [...latest].filter(([, row]) => row.decision === 'accepted').map(([purpose]) => purpose),
+  );
+}
+
+export async function loadGymAccess(userId: string): Promise<GymAccess> {
+  const db = requireBackend();
+  const [roles, links] = await Promise.all([
+    db
+      .from('gym_roles')
+      .select('gym_id,role,user_id,revoked_at')
+      .eq('user_id', userId)
+      .is('revoked_at', null),
+    db.from('gym_members').select('id,gym_id').eq('linked_user_id', userId),
+  ]);
+  if (roles.error) throw roles.error;
+  if (links.error) throw links.error;
+  return toGymAccess(userId, roles.data, links.data);
+}
+
+export async function loadAcceptedConsent(): Promise<ReadonlySet<ConsentPurpose>> {
+  const { data, error } = await requireBackend()
+    .from('consent_events')
+    .select('purpose,decision,recorded_at')
+    .order('recorded_at', { ascending: false });
+  if (error) throw error;
+  return acceptedPurposes(data);
+}

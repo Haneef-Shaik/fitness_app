@@ -57,15 +57,26 @@ describe('resolveDeepLink: identity first', () => {
   });
 
   it('tells a signed-out user nothing about a gym id: not the tenant result, not the route', () => {
-    const foreign = resolveDeepLink(`/gym/${OTHER_GYM}/money`, ctx({ identity: null, gyms: loading }));
+    const foreign = resolveDeepLink(
+      `/gym/${OTHER_GYM}/money`,
+      ctx({ identity: null, gyms: loading }),
+    );
     expect(foreign.kind).toBe('sign-in');
     const unknown = resolveDeepLink('/no/such/place', ctx({ identity: null }));
     expect(unknown).toEqual({ kind: 'sign-in', returnTo: null });
   });
 
   it('never stores a return path that is not a known route', () => {
-    for (const bad of ['/admin', '//evil.example/x', 'javascript:alert(1)', '/gym/not-a-uuid/money']) {
-      expect(resolveDeepLink(bad, ctx({ identity: null }))).toEqual({ kind: 'sign-in', returnTo: null });
+    for (const bad of [
+      '/admin',
+      '//evil.example/x',
+      'javascript:alert(1)',
+      '/gym/not-a-uuid/money',
+    ]) {
+      expect(resolveDeepLink(bad, ctx({ identity: null }))).toEqual({
+        kind: 'sign-in',
+        returnTo: null,
+      });
     }
   });
 
@@ -82,7 +93,14 @@ describe('resolveDeepLink: identity first', () => {
 describe('resolveDeepLink: personal routes need identity only', () => {
   it('opens a personal route offline: no gym, consent or entitlement data is awaited', () => {
     const offline = ctx({ gyms: unavailable, consent: unavailable, entitlements: unavailable });
-    for (const path of ['/today', '/train', '/food', '/progress', '/workout/abc-123', '/settings']) {
+    for (const path of [
+      '/today',
+      '/train',
+      '/food',
+      '/progress',
+      '/workout/abc-123',
+      '/settings',
+    ]) {
       expect(resolveDeepLink(path, offline).kind).toBe('allow');
     }
   });
@@ -116,7 +134,9 @@ describe('resolveDeepLink: tenant', () => {
   it.each(['member', 'trainer', 'coach', '', 'OWNER'])(
     'denies a staff route to the role %p',
     (role) => {
-      expect(resolveDeepLink(`/gym/${GYM}/members`, staffCtx(role))).toMatchObject({ kind: 'fallback' });
+      expect(resolveDeepLink(`/gym/${GYM}/members`, staffCtx(role))).toMatchObject({
+        kind: 'fallback',
+      });
     },
   );
 
@@ -130,19 +150,25 @@ describe('resolveDeepLink: tenant', () => {
   });
 
   it('lets a linked member open only their own member record', () => {
-    expect(resolveDeepLink(`/gym/${GYM}/member?memberId=${MEMBER}`, linkedCtx()).kind).toBe('allow');
-    expect(resolveDeepLink(`/gym/${GYM}/member?memberId=${OTHER_MEMBER}`, linkedCtx())).toMatchObject({
+    expect(resolveDeepLink(`/gym/${GYM}/member?memberId=${MEMBER}`, linkedCtx()).kind).toBe(
+      'allow',
+    );
+    expect(
+      resolveDeepLink(`/gym/${GYM}/member?memberId=${OTHER_MEMBER}`, linkedCtx()),
+    ).toMatchObject({
       kind: 'fallback',
       reason: 'unavailable',
     });
     expect(resolveDeepLink(`/gym/${GYM}/member`, linkedCtx()).kind).toBe('fallback');
-    expect(resolveDeepLink(`/gym/${GYM}/receipt?memberId=${OTHER_MEMBER}`, linkedCtx()).kind).toBe('fallback');
+    expect(resolveDeepLink(`/gym/${GYM}/receipt?memberId=${OTHER_MEMBER}`, linkedCtx()).kind).toBe(
+      'fallback',
+    );
   });
 
   it('lets staff open any member record of their own gym', () => {
-    expect(resolveDeepLink(`/gym/${GYM}/member?memberId=${OTHER_MEMBER}`, staffCtx('front_desk')).kind).toBe(
-      'allow',
-    );
+    expect(
+      resolveDeepLink(`/gym/${GYM}/member?memberId=${OTHER_MEMBER}`, staffCtx('front_desk')).kind,
+    ).toBe('allow');
   });
 
   it('waits while gym memberships load, and fails closed when they cannot be read', () => {
@@ -182,7 +208,9 @@ describe('resolveDeepLink: consent and entitlement, after identity and tenant', 
   const withRules = (c: AccessContext) => (path: string) => resolveDeepLink(path, c, rules);
 
   it('opens a route when both its consent and its entitlement are held', () => {
-    const open = withRules(ctx({ consent: ready(new Set(['ai_processing'])), entitlements: ready(new Set(['ai'])) }));
+    const open = withRules(
+      ctx({ consent: ready(new Set(['ai_processing'])), entitlements: ready(new Set(['ai'])) }),
+    );
     expect(open('/coach').kind).toBe('allow');
   });
 
@@ -208,24 +236,46 @@ describe('resolveDeepLink: consent and entitlement, after identity and tenant', 
   });
 
   it('waits for consent data and for entitlement data only when the route needs them', () => {
-    expect(withRules(ctx({ consent: loading }))('/photos')).toEqual({ kind: 'pending', waitingFor: 'consent' });
+    expect(withRules(ctx({ consent: loading }))('/photos')).toEqual({
+      kind: 'pending',
+      waitingFor: 'consent',
+    });
     expect(
-      withRules(ctx({ consent: ready(new Set(['ai_processing'])), entitlements: loading }))('/coach'),
+      withRules(ctx({ consent: ready(new Set(['ai_processing'])), entitlements: loading }))(
+        '/coach',
+      ),
     ).toEqual({ kind: 'pending', waitingFor: 'entitlement' });
-    expect(resolveDeepLink('/today', ctx({ consent: loading, entitlements: loading })).kind).toBe('allow');
+    expect(resolveDeepLink('/today', ctx({ consent: loading, entitlements: loading })).kind).toBe(
+      'allow',
+    );
   });
 
   it('fails closed when consent or entitlement data cannot be read', () => {
-    expect(withRules(ctx({ consent: unavailable }))('/photos')).toMatchObject({ kind: 'fallback', reason: 'consent' });
+    expect(withRules(ctx({ consent: unavailable }))('/photos')).toMatchObject({
+      kind: 'fallback',
+      reason: 'consent',
+    });
     expect(
-      withRules(ctx({ consent: ready(new Set(['ai_processing'])), entitlements: unavailable }))('/coach'),
+      withRules(ctx({ consent: ready(new Set(['ai_processing'])), entitlements: unavailable }))(
+        '/coach',
+      ),
     ).toMatchObject({ kind: 'fallback', reason: 'entitlement' });
   });
 });
 
 describe('resolveDeepLink: staff never reach personal health data (PRD 16.1, record 003 section 6)', () => {
   const everything = {
-    consent: ready(new Set(['terms', 'privacy', 'ai_processing', 'marketing', 'location', 'photos', 'challenges'] as const)),
+    consent: ready(
+      new Set([
+        'terms',
+        'privacy',
+        'ai_processing',
+        'marketing',
+        'location',
+        'photos',
+        'challenges',
+      ] as const),
+    ),
     entitlements: ready(new Set(['ai'] as const)),
   };
 
@@ -253,7 +303,11 @@ describe('resolveDeepLink: staff never reach personal health data (PRD 16.1, rec
       { pattern: '/gym/[gymId]/member-health', scope: 'gym-staff', consent: 'photos' },
     ];
     expect(() => validateRoutes(planted)).toThrow(/staff/);
-    const result = resolveDeepLink(`/gym/${GYM}/member-health`, staffCtx('owner', everything), planted);
+    const result = resolveDeepLink(
+      `/gym/${GYM}/member-health`,
+      staffCtx('owner', everything),
+      planted,
+    );
     expect(result).toMatchObject({ kind: 'fallback' });
   });
 
@@ -284,7 +338,10 @@ describe('resolveDeepLink: parsing', () => {
       `/gym/${GYM}/today?x=1#frag`,
       `/gym/${GYM}/today/`,
     ]) {
-      expect(resolveDeepLink(link, c)).toMatchObject({ kind: 'allow', workspace: { kind: 'gym', gymId: GYM } });
+      expect(resolveDeepLink(link, c)).toMatchObject({
+        kind: 'allow',
+        workspace: { kind: 'gym', gymId: GYM },
+      });
     }
   });
 
@@ -305,11 +362,15 @@ describe('resolveDeepLink: parsing', () => {
 
   it('rejects a malformed gym or member id before any lookup', () => {
     expect(resolveDeepLink('/gym/abc/today', staffCtx('owner')).kind).toBe('fallback');
-    expect(resolveDeepLink(`/gym/${GYM}/member?memberId=not-a-uuid`, staffCtx('owner')).kind).toBe('fallback');
+    expect(resolveDeepLink(`/gym/${GYM}/member?memberId=not-a-uuid`, staffCtx('owner')).kind).toBe(
+      'fallback',
+    );
   });
 
   it('rejects a link that is not a string route at all', () => {
-    expect(resolveDeepLink(undefined as unknown as string, staffCtx('owner')).kind).toBe('fallback');
+    expect(resolveDeepLink(undefined as unknown as string, staffCtx('owner')).kind).toBe(
+      'fallback',
+    );
     expect(resolveDeepLink('/' + 'a'.repeat(5000), staffCtx('owner')).kind).toBe('fallback');
   });
 });
@@ -330,9 +391,14 @@ describe('route table', () => {
   });
 
   it('rejects a duplicate pattern and an unknown scope', () => {
-    expect(() => validateRoutes([{ pattern: '/a', scope: 'personal' }, { pattern: '/a', scope: 'personal' }])).toThrow(
-      /duplicate/,
+    expect(() =>
+      validateRoutes([
+        { pattern: '/a', scope: 'personal' },
+        { pattern: '/a', scope: 'personal' },
+      ]),
+    ).toThrow(/duplicate/);
+    expect(() => validateRoutes([{ pattern: '/a', scope: 'nope' as RouteRule['scope'] }])).toThrow(
+      /scope/,
     );
-    expect(() => validateRoutes([{ pattern: '/a', scope: 'nope' as RouteRule['scope'] }])).toThrow(/scope/);
   });
 });

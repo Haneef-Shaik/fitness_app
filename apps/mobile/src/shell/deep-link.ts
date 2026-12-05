@@ -1,6 +1,6 @@
 import type { Href } from 'expo-router';
 import { ROUTES, type ConsentPurpose, type Entitlement, type RouteRule } from './routes';
-import { parseStaffRole, workspaceHome, type Workspace } from './workspace';
+import { parseStaffRole, workspaceHome, type GymTabState, type Workspace } from './workspace';
 
 /** A piece of access data that may still be loading or may have failed to load. */
 export type Source<T> =
@@ -36,7 +36,11 @@ export type Resolution =
    * Denied or missing. Go to `to`, the current workspace, and say nothing about why. `reason` is for tests and
    * diagnostics: tenant denial and not-found share `unavailable`, so a denial reveals nothing about the tenant.
    */
-  | { readonly kind: 'fallback'; readonly reason: 'unavailable' | 'consent' | 'entitlement'; readonly to: Href }
+  | {
+      readonly kind: 'fallback';
+      readonly reason: 'unavailable' | 'consent' | 'entitlement';
+      readonly to: Href;
+    }
   | {
       readonly kind: 'allow';
       readonly route: RouteRule;
@@ -121,6 +125,17 @@ function matchRoute(segments: readonly string[], rules: readonly RouteRule[]): M
   return null;
 }
 
+/**
+ * The workspace a path sits in: the gym when it is one of that gym's staff routes, else the personal one.
+ * A linked member's own card and receipts are personal-workspace screens, not a staff workspace.
+ */
+export function workspaceFromPath(path: string, personalGym: GymTabState): Workspace {
+  const parsed = parseLink(path);
+  const match = parsed ? matchRoute(parsed.segments, ROUTES) : null;
+  if (match?.rule.scope === 'gym-staff' && match.gymId) return { kind: 'gym', gymId: match.gymId };
+  return { kind: 'personal', gym: personalGym };
+}
+
 function returnPath(segments: readonly string[], memberId: ParsedLink['memberId']): string {
   const path = `/${segments.join('/')}`;
   return memberId && memberId !== 'invalid' ? `${path}?memberId=${memberId}` : path;
@@ -136,7 +151,10 @@ function fallbackTarget(ctx: AccessContext): Href {
   return workspaceHome(current.kind === 'gym' ? current : { kind: 'personal', gym: 'linked' });
 }
 
-const deny = (ctx: AccessContext, reason: 'unavailable' | 'consent' | 'entitlement'): Resolution => ({
+const deny = (
+  ctx: AccessContext,
+  reason: 'unavailable' | 'consent' | 'entitlement',
+): Resolution => ({
   kind: 'fallback',
   reason,
   to: fallbackTarget(ctx),
@@ -161,7 +179,9 @@ function tenantVerdict(match: Match, parsed: ParsedLink, ctx: AccessContext): Te
 }
 
 function workspaceOf(match: Match): Workspace {
-  return match.gymId === null ? { kind: 'personal', gym: 'linked' } : { kind: 'gym', gymId: match.gymId };
+  return match.gymId === null
+    ? { kind: 'personal', gym: 'linked' }
+    : { kind: 'gym', gymId: match.gymId };
 }
 
 /**
@@ -185,10 +205,14 @@ export function resolveDeepLink(
 ): Resolution {
   const parsed = parseLink(link);
   const match = parsed ? matchRoute(parsed.segments, rules) : null;
-  if (match?.rule.scope === 'public') return { kind: 'allow', route: match.rule, workspace: workspaceOf(match) };
+  if (match?.rule.scope === 'public')
+    return { kind: 'allow', route: match.rule, workspace: workspaceOf(match) };
 
   if (!ctx.identity) {
-    return { kind: 'sign-in', returnTo: parsed && match ? returnPath(parsed.segments, parsed.memberId) : null };
+    return {
+      kind: 'sign-in',
+      returnTo: parsed && match ? returnPath(parsed.segments, parsed.memberId) : null,
+    };
   }
   if (!parsed || !match || parsed.memberId === 'invalid') return deny(ctx, 'unavailable');
 
@@ -202,11 +226,16 @@ export function resolveDeepLink(
 
   if (rule.consent) {
     if (ctx.consent.status === 'loading') return { kind: 'pending', waitingFor: 'consent' };
-    if (ctx.consent.status === 'unavailable' || !ctx.consent.value.has(rule.consent)) return deny(ctx, 'consent');
+    if (ctx.consent.status === 'unavailable' || !ctx.consent.value.has(rule.consent))
+      return deny(ctx, 'consent');
   }
   if (rule.entitlement) {
-    if (ctx.entitlements.status === 'loading') return { kind: 'pending', waitingFor: 'entitlement' };
-    if (ctx.entitlements.status === 'unavailable' || !ctx.entitlements.value.has(rule.entitlement)) {
+    if (ctx.entitlements.status === 'loading')
+      return { kind: 'pending', waitingFor: 'entitlement' };
+    if (
+      ctx.entitlements.status === 'unavailable' ||
+      !ctx.entitlements.value.has(rule.entitlement)
+    ) {
       return deny(ctx, 'entitlement');
     }
   }

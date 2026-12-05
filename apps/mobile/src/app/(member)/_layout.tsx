@@ -2,15 +2,36 @@ import { Tabs } from 'expo-router';
 import { useTheme } from '@/theme';
 import { t } from '@/lib/i18n';
 import { MomentumAsset } from '@/ui/MomentumAsset';
+import { MEMBER_TAB_ROUTES, hiddenTabRoutes, useMemberTabs } from '@/shell/use-tabs';
 
+/** The member tab bar on the web. The tabs come from `tabsFor`; nothing here names a tab. */
 export default function MemberTabs() {
   const { theme } = useTheme();
-  return <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: theme.colors.onSurface, tabBarInactiveTintColor: theme.colors.onSurfaceVariant,
-    tabBarStyle: { backgroundColor: theme.colors.surfaceContainer, borderTopWidth: 0, minHeight: theme.dimensions.tabBarHeight },
-    tabBarLabelStyle: theme.typography.caption }}>
-    <Tabs.Screen name="today" options={{ title: t('today'), tabBarIcon: () => <MomentumAsset name="imgIconHomeFill" /> }} />
-    <Tabs.Screen name="train" options={{ title: t('train'), tabBarIcon: () => <MomentumAsset name="imgIconExercise" /> }} />
-    <Tabs.Screen name="food" options={{ title: t('food'), tabBarIcon: () => <MomentumAsset name="imgIconRestaurant" /> }} />
-    <Tabs.Screen name="progress" options={{ title: t('progress'), tabBarIcon: () => <MomentumAsset name="imgIconMonitoring" /> }} />
-  </Tabs>;
+  const tabs = useMemberTabs();
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: theme.colors.onSurface,
+        tabBarInactiveTintColor: theme.colors.onSurfaceVariant,
+        tabBarStyle: {
+          backgroundColor: theme.colors.surfaceContainer,
+          borderTopWidth: 0,
+          minHeight: theme.dimensions.tabBarHeight,
+        },
+        tabBarLabelStyle: theme.typography.caption,
+      }}
+    >
+      {tabs.map((tab) => (
+        <Tabs.Screen
+          key={tab.id}
+          name={tab.route}
+          options={{ title: t(tab.labelKey), tabBarIcon: () => <MomentumAsset name={tab.asset} /> }}
+        />
+      ))}
+      {hiddenTabRoutes(MEMBER_TAB_ROUTES, tabs).map((route) => (
+        <Tabs.Screen key={route} name={route} options={{ href: null }} />
+      ))}
+    </Tabs>
+  );
 }

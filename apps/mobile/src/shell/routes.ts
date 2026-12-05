@@ -29,7 +29,13 @@ export type Entitlement = 'ai';
  */
 export type RouteScope = 'public' | 'personal' | 'gym-staff' | 'gym-linked' | 'gym-either';
 
-const SCOPES: readonly RouteScope[] = ['public', 'personal', 'gym-staff', 'gym-linked', 'gym-either'];
+const SCOPES: readonly RouteScope[] = [
+  'public',
+  'personal',
+  'gym-staff',
+  'gym-linked',
+  'gym-either',
+];
 
 export interface RouteRule {
   /** A path with `[name]` segments for ids: `/gym/[gymId]/member`. */
@@ -94,7 +100,8 @@ export function validateRoutes(rules: readonly RouteRule[]): void {
   for (const rule of rules) {
     if (seen.has(rule.pattern)) throw new Error(`duplicate route pattern ${rule.pattern}`);
     seen.add(rule.pattern);
-    if (!SCOPES.includes(rule.scope)) throw new Error(`unknown scope ${String(rule.scope)} on ${rule.pattern}`);
+    if (!SCOPES.includes(rule.scope))
+      throw new Error(`unknown scope ${String(rule.scope)} on ${rule.pattern}`);
     const isStaffRoute = rule.scope === 'gym-staff' || rule.scope === 'gym-either';
     if (isStaffRoute && (rule.consent || rule.entitlement)) {
       // PRD 16.1: consent, sharing and entitlement flags never open a staff route.

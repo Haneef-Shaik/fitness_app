@@ -33,6 +33,13 @@ jest.mock('expo/metro-config', () => ({
 jest.mock('@/data/MemberProvider', () => ({
   MemberProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
+// The shell (DS-5) reads the member and the backend; its own tests cover it. Here it only passes children through.
+jest.mock('@/shell/ShellProvider', () => ({
+  ShellProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
+jest.mock('@/shell/ShellGate', () => ({
+  ShellGate: ({ children }: { children: React.ReactNode }) => children,
+}));
 
 const original = process.env.EXPO_PUBLIC_TYPE_SPECIMEN;
 

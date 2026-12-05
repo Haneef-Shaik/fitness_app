@@ -42,22 +42,32 @@ describe('tabsFor: member shell (PRD 19.1)', () => {
   it.each(['owner', 'manager', 'front_desk', 'trainer', '', 'anything'])(
     'shows the same member tabs to %s in the personal workspace: a gym role grants nothing personal',
     (role) => {
-      expect(ids(tabsFor(personal('linked'), role))).toEqual(['today', 'train', 'food', 'progress', 'gym']);
+      expect(ids(tabsFor(personal('linked'), role))).toEqual([
+        'today',
+        'train',
+        'food',
+        'progress',
+        'gym',
+      ]);
     },
   );
 });
 
 describe('tabsFor: staff shell (PRD 19.1)', () => {
-  it.each(['owner', 'manager', 'front_desk'])('shows Today, Members, Money, Visits and More to %s', (role) => {
-    const tabs = tabsFor(gymWorkspace, role);
-    expect(ids(tabs)).toEqual(['today', 'members', 'money', 'visits', 'more']);
-    expect(labels(tabs)).toEqual(['today', 'members', 'money', 'visits', 'more']);
-  });
+  it.each(['owner', 'manager', 'front_desk'])(
+    'shows Today, Members, Money, Visits and More to %s',
+    (role) => {
+      const tabs = tabsFor(gymWorkspace, role);
+      expect(ids(tabs)).toEqual(['today', 'members', 'money', 'visits', 'more']);
+      expect(labels(tabs)).toEqual(['today', 'members', 'money', 'visits', 'more']);
+    },
+  );
 
   it('has no Train, Food, Progress or Gym tab in the staff shell', () => {
     for (const role of STAFF_ROLES) {
       const shown = ids(tabsFor(gymWorkspace, role));
-      for (const personalTab of ['train', 'food', 'progress', 'gym']) expect(shown).not.toContain(personalTab);
+      for (const personalTab of ['train', 'food', 'progress', 'gym'])
+        expect(shown).not.toContain(personalTab);
     }
   });
 
@@ -84,7 +94,12 @@ describe('tabsFor: staff shell (PRD 19.1)', () => {
     ] as const) {
       expect(frontDesk).not.toContain(restricted);
     }
-    for (const permitted of ['member.edit', 'membership.request', 'payment.record', 'visit.mark'] as const) {
+    for (const permitted of [
+      'member.edit',
+      'membership.request',
+      'payment.record',
+      'visit.mark',
+    ] as const) {
       expect(frontDesk).toContain(permitted);
     }
   });
@@ -92,7 +107,12 @@ describe('tabsFor: staff shell (PRD 19.1)', () => {
   it('gives owner and manager the approval, price and refund actions', () => {
     for (const role of ['owner', 'manager'] as const) {
       const granted = actionsOf(tabsFor(gymWorkspace, role));
-      for (const action of ['membership.approve', 'plan.manage', 'charge.refund', 'report.view'] as const) {
+      for (const action of [
+        'membership.approve',
+        'plan.manage',
+        'charge.refund',
+        'report.view',
+      ] as const) {
         expect(granted).toContain(action);
       }
       expect(granted).not.toContain('membership.request');

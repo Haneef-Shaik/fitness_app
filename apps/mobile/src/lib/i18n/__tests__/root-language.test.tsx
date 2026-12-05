@@ -101,6 +101,13 @@ jest.mock('expo-router', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
   return { Stack: () => <Text>Member home</Text> };
 });
+// The shell (DS-5) has its own tests; here it only passes children through.
+jest.mock('@/shell/ShellProvider', () => ({
+  ShellProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
+jest.mock('@/shell/ShellGate', () => ({
+  ShellGate: ({ children }: { children: React.ReactNode }) => children,
+}));
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: async () => {},

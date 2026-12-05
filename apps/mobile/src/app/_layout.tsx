@@ -9,6 +9,8 @@ import { t } from '@/lib/i18n';
 import { LanguageProvider } from '@/lib/i18n/LanguageProvider';
 import { ThemeProvider, useTheme } from '@/theme';
 import { MemberProvider } from '@/data/MemberProvider';
+import { ShellGate } from '@/shell/ShellGate';
+import { ShellProvider } from '@/shell/ShellProvider';
 import type * as TypeSpecimenModule from '@/ui/TypeSpecimen';
 import type * as KitGalleryModule from '@/ui/KitGallery';
 import { useFonts } from 'expo-font';
@@ -81,12 +83,17 @@ function AppLayout() {
         <LanguageProvider fallback={loading}>
           {/* Around MemberProvider, so the device copy subscribes before the profile applies its language (D-G14-5). */}
           <MemberProvider>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: theme.colors.surface },
-              }}
-            />
+            {/* The shell resolves each route (identity, tenant, consent, entitlement) before its content mounts (DS-5). */}
+            <ShellProvider>
+              <ShellGate>
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: theme.colors.surface },
+                  }}
+                />
+              </ShellGate>
+            </ShellProvider>
           </MemberProvider>
         </LanguageProvider>
       ) : (

@@ -1,3 +1,5 @@
+import type { ComponentProps } from 'react';
+import type { NativeTabs } from 'expo-router/unstable-native-tabs';
 import type { CopyKey } from '@/lib/i18n';
 import type { momentumAssets } from '@/ui/momentum-assets';
 import { canDo, type StaffAction } from './staff-actions';
@@ -14,14 +16,22 @@ export type TabId =
   | 'visits'
   | 'more';
 
+type NativeIconProps = ComponentProps<typeof NativeTabs.Trigger.Icon>;
+/** One prop's type across the icon props union, which holds `sf`, `md` and `src` in different members. */
+type IconProp<U, K extends string> = U extends unknown
+  ? K extends keyof U
+    ? NonNullable<U[K]>
+    : never
+  : never;
+
 export interface ShellTab {
   readonly id: TabId;
   /** The route file name inside the tab group: `today` is `today.tsx`. */
   readonly route: string;
   readonly labelKey: CopyKey;
   /** SF Symbol and Material Symbol names for the native tab bar (iOS and Android). */
-  readonly sf: string;
-  readonly md: string;
+  readonly sf: IconProp<NativeIconProps, 'sf'>;
+  readonly md: IconProp<NativeIconProps, 'md'>;
   /** The bundled Momentum icon for the JavaScript tab bar (web). */
   readonly asset: keyof typeof momentumAssets;
   /** The staff actions this tab offers the role, already filtered by the permission matrix. */
@@ -32,11 +42,33 @@ interface TabDefinition extends Omit<ShellTab, 'actions' | 'route'> {
   readonly actions?: readonly StaffAction[];
 }
 
-const define = (tab: TabDefinition): ShellTab => ({ ...tab, route: tab.id, actions: tab.actions ?? [] });
+const define = (tab: TabDefinition): ShellTab => ({
+  ...tab,
+  route: tab.id,
+  actions: tab.actions ?? [],
+});
 
-const today = define({ id: 'today', labelKey: 'today', sf: 'house', md: 'home', asset: 'imgIconHomeFill' });
-const train = define({ id: 'train', labelKey: 'train', sf: 'dumbbell', md: 'exercise', asset: 'imgIconExercise' });
-const food = define({ id: 'food', labelKey: 'food', sf: 'fork.knife', md: 'restaurant', asset: 'imgIconRestaurant' });
+const today = define({
+  id: 'today',
+  labelKey: 'today',
+  sf: 'house',
+  md: 'home',
+  asset: 'imgIconHomeFill',
+});
+const train = define({
+  id: 'train',
+  labelKey: 'train',
+  sf: 'dumbbell',
+  md: 'exercise',
+  asset: 'imgIconExercise',
+});
+const food = define({
+  id: 'food',
+  labelKey: 'food',
+  sf: 'fork.knife',
+  md: 'restaurant',
+  asset: 'imgIconRestaurant',
+});
 const progress = define({
   id: 'progress',
   labelKey: 'progress',
@@ -81,7 +113,14 @@ const STAFF_TABS: readonly TabDefinition[] = [
     sf: 'indianrupeesign',
     md: 'currency_rupee',
     asset: 'imgGymRupee',
-    actions: ['payment.record', 'receipt.view', 'charge.reverse', 'charge.refund', 'charge.adjust', 'report.view'],
+    actions: [
+      'payment.record',
+      'receipt.view',
+      'charge.reverse',
+      'charge.refund',
+      'charge.adjust',
+      'report.view',
+    ],
   },
   {
     id: 'visits',

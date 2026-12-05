@@ -1,0 +1,26 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useGym } from '@/features/gym/GymProvider';
+import { useShell } from './ShellProvider';
+import { tabsFor, type ShellTab } from './tabs';
+
+/** Every route file the member tab group holds. A route `tabsFor` leaves out is hidden, not auto-added. */
+export const MEMBER_TAB_ROUTES = ['today', 'train', 'food', 'progress', 'gym'] as const;
+
+/** The route files of a tab group that the shell is not showing, so the layout can hide them explicitly. */
+export function hiddenTabRoutes(all: readonly string[], shown: readonly ShellTab[]): string[] {
+  const visible = new Set(shown.map((tab) => tab.route));
+  return all.filter((route) => !visible.has(route));
+}
+
+/** The member shell's tabs: Gym is hidden until the pilot is enabled and reads Join gym when unlinked. */
+export function useMemberTabs(): readonly ShellTab[] {
+  const { gymTab } = useShell();
+  return tabsFor({ kind: 'personal', gym: gymTab }, 'member');
+}
+
+/** The staff shell's tabs for the gym in the path. Empty when the account holds no staff role there. */
+export function useStaffTabs(): readonly ShellTab[] {
+  const { gymId } = useLocalSearchParams<{ gymId: string }>();
+  const { role } = useGym();
+  return tabsFor({ kind: 'gym', gymId }, role);
+}

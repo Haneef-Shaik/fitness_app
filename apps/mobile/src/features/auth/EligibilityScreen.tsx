@@ -34,16 +34,27 @@ export function EligibilityScreen({
   const [name, setName] = useState('');
   const [dob, setDob] = useState('');
   const [timezone] = useState(deviceZone);
-  const [accepted, setAccepted] = useState(false);
+  // null until the member touches the switch: then the draft's acceptance decides, if it is of the current versions.
+  const [ticked, setTicked] = useState<boolean | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  const [attempt, setAttempt] = useState(0);
   const loadNotices = useCallback(() => {
     setNoticesFailed(false);
-    loadCurrentNotices().then(setNotices, () => setNoticesFailed(true));
+    setAttempt((n) => n + 1);
   }, []);
-  useEffect(() => loadNotices(), [loadNotices]);
+  useEffect(() => {
+    let active = true;
+    loadCurrentNotices().then(
+      (current) => active && setNotices(current),
+      () => active && setNoticesFailed(true),
+    );
+    return () => {
+      active = false;
+    };
+  }, [attempt]);
 
   const [draftNotices, setDraftNotices] = useState<
     Pick<EligibilityDraft, 'termsVersion' | 'privacyVersion'>
@@ -66,13 +77,12 @@ export function EligibilityScreen({
   }, [userId]);
 
   // An acceptance ticked earlier counts only if it was of the versions that are current now.
-  useEffect(() => {
-    if (!loaded || !notices) return;
-    setAccepted(
-      draftNotices.termsVersion === notices.terms &&
-        draftNotices.privacyVersion === notices.privacy,
-    );
-  }, [loaded, notices, draftNotices]);
+  const draftAccepted =
+    loaded &&
+    notices !== null &&
+    draftNotices.termsVersion === notices.terms &&
+    draftNotices.privacyVersion === notices.privacy;
+  const accepted = ticked ?? draftAccepted;
 
   const persist = (next: { name: string; dob: string; accepted: boolean }) => {
     if (!loaded) return;
@@ -192,7 +202,7 @@ export function EligibilityScreen({
             })}
             value={accepted}
             onValueChange={(value) => {
-              setAccepted(value);
+              setTicked(value);
               persist({ name, dob, accepted: value });
             }}
             trackColor={{ false: theme.colors.outline, true: theme.colors.secondaryContainer }}

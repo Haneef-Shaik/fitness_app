@@ -92,7 +92,12 @@ jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
 );
 jest.mock('@/lib/supabase', () => {
-  const session = { user: { id: '00000000-0000-4000-8000-000000000001', email_confirmed_at: '2026-12-01T00:00:00Z' } };
+  const session = {
+    user: {
+      id: '00000000-0000-4000-8000-000000000001',
+      email_confirmed_at: '2026-12-01T00:00:00Z',
+    },
+  };
   const auth = {
     getSession: jest.fn(async () => ({ data: { session }, error: null })),
     onAuthStateChange: jest.fn(() => ({ data: { subscription: { unsubscribe: jest.fn() } } })),
@@ -107,7 +112,12 @@ jest.mock('@/lib/supabase', () => {
       select: () => ({
         eq: () => ({
           maybeSingle: async () => ({
-            data: { setup_step: 'done', setup_answers: {}, display_name: 'Fixture', date_of_birth: '1990-01-01' },
+            data: {
+              setup_step: 'done',
+              setup_answers: {},
+              display_name: 'Fixture',
+              date_of_birth: '1990-01-01',
+            },
             error: null,
           }),
         }),

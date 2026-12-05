@@ -20,14 +20,11 @@ import type * as FakeCredentialsModule from './fake-credentials';
 // Supabase project. It is for local journeys only. The flag test below is a literal comparison the bundler folds, so a
 // normal build drops the branch and the module inside it: the fake source never ships.
 
-export const FAKE_ISSUER_URL = process.env.EXPO_PUBLIC_AUTH_FAKE_OIDC_URL;
-
 export function providerConfiguration(): ProviderConfiguration | null {
   if (process.env.EXPO_PUBLIC_AUTH_FAKE_OIDC_URL) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- required only inside the inline flag test, so normal builds drop the fake source
-    const { fakeProviderConfiguration } =
-      require('./fake-credentials') as typeof FakeCredentialsModule;
-    return fakeProviderConfiguration(process.env.EXPO_PUBLIC_AUTH_FAKE_OIDC_URL);
+    const fake = require('./fake-credentials') as typeof FakeCredentialsModule;
+    return fake.fakeProviderConfiguration(process.env.EXPO_PUBLIC_AUTH_FAKE_OIDC_URL);
   }
   return null;
 }

@@ -30,7 +30,7 @@ jest.spyOn(Intl, 'DateTimeFormat').mockImplementation(((
 const owner = '00000000-0000-4000-8000-000000000001';
 
 const mockApp = {
-  session: null as { user: { id: string } } | null,
+  session: null as { user: { id: string; email_confirmed_at?: string } } | null,
   rpcs: [] as { name: string; args: Record<string, unknown> }[],
   profile: null as Profile | null,
   device: new Map<string, string>(),
@@ -58,7 +58,11 @@ jest.mock('@/lib/supabase', () => {
             table === 'notice_versions'
               ? [
                   { notice: 'terms', version: 'terms-test', published_at: '2026-10-17T00:00:00Z' },
-                  { notice: 'privacy', version: 'privacy-test', published_at: '2026-10-17T00:00:00Z' },
+                  {
+                    notice: 'privacy',
+                    version: 'privacy-test',
+                    published_at: '2026-10-17T00:00:00Z',
+                  },
                 ]
               : [],
           error: null,
@@ -80,7 +84,8 @@ jest.mock('@/lib/supabase', () => {
     }),
     rpc: async (name: string, args: Record<string, unknown>) => {
       mockApp.rpcs.push({ name, args });
-      if (name === 'account_status_v1') return { data: mockApp.profile ? 'active' : 'none', error: null };
+      if (name === 'account_status_v1')
+        return { data: mockApp.profile ? 'active' : 'none', error: null };
       if (name === 'complete_onboarding_v1') {
         mockApp.profile = {
           id: '00000000-0000-4000-8000-000000000001',
@@ -214,11 +219,7 @@ describe('the language through the real root layout', () => {
 
     fireEvent.changeText(screen.getByLabelText(t('authName', 'hi')), 'Fixture');
     fireEvent.changeText(screen.getByLabelText(t('authDob', 'hi')), '1990-01-01');
-    fireEvent(
-      await screen.findByLabelText(/terms-test/),
-      'valueChange',
-      true,
-    );
+    fireEvent(await screen.findByLabelText(/terms-test/), 'valueChange', true);
     await act(async () => {
       fireEvent.press(screen.getByText(t('continue', 'hi')));
       await new Promise((resolve) => setTimeout(resolve, 0));

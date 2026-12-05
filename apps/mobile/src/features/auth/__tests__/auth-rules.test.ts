@@ -81,7 +81,7 @@ describe('age in whole years for the target estimate', () => {
 });
 
 describe('sign-in failures map to copy, never to raw server text', () => {
-  const cases: ReadonlyArray<[string, { code?: string; status?: number; message?: string }]> = [
+  const cases: readonly [string, { code?: string; status?: number; message?: string }][] = [
     [
       'authErrBadLogin',
       { code: 'invalid_credentials', status: 400, message: 'Invalid login credentials' },

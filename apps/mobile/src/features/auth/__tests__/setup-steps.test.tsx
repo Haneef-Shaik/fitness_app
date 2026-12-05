@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import type { ReactTestInstance } from 'react-test-renderer';
 import type { SetupAnswers } from '@fitlog/domain';
 import { setCurrentLocale, t, tf } from '@/lib/i18n';
 import { SetupStepScreen, type ActiveSetupStep } from '../SetupStepScreen';
@@ -39,8 +40,7 @@ async function open(step: ActiveSetupStep, answers: SetupAnswers = {}) {
 }
 const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
 const next = () => screen.getByLabelText(t('authNext'));
-const disabled = (node: { props: { accessibilityState: { disabled?: boolean } } }) =>
-  node.props.accessibilityState.disabled === true;
+const disabled = (node: ReactTestInstance) => node.props.accessibilityState?.disabled === true;
 
 describe('the six-step bar', () => {
   it.each([

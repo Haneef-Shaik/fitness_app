@@ -23,26 +23,26 @@ type Equipment = NonNullable<SetupAnswers['schedule']>['equipment'][number];
 type Goal = NonNullable<SetupAnswers['goal']>['goal'];
 type Activity = NonNullable<NonNullable<SetupAnswers['body']>['activity']>;
 
-const EXPERIENCES: ReadonlyArray<[Experience, CopyKey, CopyKey]> = [
+const EXPERIENCES: readonly [Experience, CopyKey, CopyKey][] = [
   ['new', 'authExpNew', 'authExpNewBody'],
   ['returning', 'authExpReturning', 'authExpReturningBody'],
   ['experienced', 'authExpExperienced', 'authExpExperiencedBody'],
 ];
-const EQUIPMENT: ReadonlyArray<[Equipment, CopyKey]> = [
+const EQUIPMENT: readonly [Equipment, CopyKey][] = [
   ['bodyweight', 'authEquipBodyweight'],
   ['dumbbells', 'authEquipDumbbells'],
   ['barbell', 'authEquipBarbell'],
   ['machines', 'authEquipMachines'],
   ['full_gym', 'authEquipFull'],
 ];
-const GOALS: ReadonlyArray<[Goal, CopyKey]> = [
+const GOALS: readonly [Goal, CopyKey][] = [
   ['muscle', 'authGoalMuscle'],
   ['fat_loss', 'authGoalFatLoss'],
   ['strength', 'authGoalStrength'],
   ['fitness', 'authGoalFitness'],
   ['consistency', 'authGoalConsistency'],
 ];
-const ACTIVITIES: ReadonlyArray<[Activity, CopyKey, CopyKey]> = [
+const ACTIVITIES: readonly [Activity, CopyKey, CopyKey][] = [
   ['low', 'authActLow', 'authActLowBody'],
   ['moderate', 'authActModerate', 'authActModerateBody'],
   ['high', 'authActHigh', 'authActHighBody'],

@@ -165,9 +165,7 @@ describe('A-14 age and notices (PRD 5.2)', () => {
     fireEvent.press(continueButton());
     await settle();
     expect(screen.getByText(t('authErrNetwork'))).toBeTruthy();
-    expect((screen.getByLabelText(t('authName')) as { props: { value: string } }).props.value).toBe(
-      'Arjun',
-    );
+    expect(screen.getByLabelText(t('authName')).props.value).toBe('Arjun');
     fireEvent.press(continueButton());
     await settle();
     expect(mockApi.activateMember).toHaveBeenCalledTimes(2);
@@ -183,12 +181,8 @@ describe('the device draft survives a kill (box 2)', () => {
       privacyVersion: 'privacy-v3',
     });
     await open();
-    expect((screen.getByLabelText(t('authName')) as { props: { value: string } }).props.value).toBe(
-      'Arjun',
-    );
-    expect((screen.getByLabelText(t('authDob')) as { props: { value: string } }).props.value).toBe(
-      ADULT_DOB,
-    );
+    expect(screen.getByLabelText(t('authName')).props.value).toBe('Arjun');
+    expect(screen.getByLabelText(t('authDob')).props.value).toBe(ADULT_DOB);
     expect(noticeSwitch().props.value).toBe(true);
   });
 

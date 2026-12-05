@@ -47,7 +47,7 @@ export function FirstRunOffers({
   const { profile } = useMember();
   const router = useRouter();
   const [step, setStep] = useState<FirstRunStep | null>(null);
-  const [route, setRoute] = useState<string | null>(null);
+  const route = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -65,11 +65,12 @@ export function FirstRunOffers({
     setStep(to);
   };
   useEffect(() => {
-    if (step === 'finished' && route) {
-      router.push(route as never);
-      setRoute(null);
+    if (step === 'finished' && route.current) {
+      const target = route.current;
+      route.current = null;
+      router.push(target as never);
     }
-  }, [step, route, router]);
+  }, [step, router]);
 
   if (step === null)
     return (
@@ -83,7 +84,7 @@ export function FirstRunOffers({
     return (
       <PlanOffer
         onBuild={() => {
-          setRoute(`/programme/${Crypto.randomUUID()}`);
+          route.current = `/programme/${Crypto.randomUUID()}`;
           void move('finished');
         }}
         onLater={() => void move('done')}
@@ -109,7 +110,11 @@ function TargetReview({
   } | null>(null);
   const [constant, setConstant] = useState<EquationConstant | null>(null);
   const [weight, setWeight] = useState('');
-  const [values, setValues] = useState<TargetValues>(blankTargetValues);
+  // What the member has typed, and the estimate it was typed over: a new estimate shows its own figures until edited.
+  const [form, setForm] = useState<{ key: string; values: TargetValues }>({
+    key: '',
+    values: blankTargetValues(),
+  });
   const [howOpen, setHowOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -145,10 +150,8 @@ function TargetReview({
   const estimateKey = estimate
     ? `${estimate.kcal}/${estimate.protein}/${estimate.carbs}/${estimate.fat}`
     : '';
-  useEffect(() => {
-    if (estimate) setValues(targetValuesFromEstimate(estimate));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the estimate's figures, not its identity
-  }, [estimateKey]);
+  const values: TargetValues =
+    estimate && form.key !== estimateKey ? targetValuesFromEstimate(estimate) : form.values;
 
   async function save() {
     setError('');
@@ -178,7 +181,7 @@ function TargetReview({
   }
   const edit = (key: keyof TargetValues) => (text: string) => {
     ids.current = { ...ids.current, operation: Crypto.randomUUID() };
-    setValues((current) => ({ ...current, [key]: text }));
+    setForm({ key: estimateKey, values: { ...values, [key]: text } });
   };
 
   if (!answers)

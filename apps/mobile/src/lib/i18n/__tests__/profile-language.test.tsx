@@ -181,6 +181,7 @@ jest.mock('expo-router', () => ({
     back: jest.fn(),
     canGoBack: () => false,
   }),
+  useRootNavigationState: () => ({ key: 'root' }),
 }));
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),

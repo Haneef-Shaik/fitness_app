@@ -132,7 +132,11 @@ jest.mock('expo-crypto', () => ({
 }));
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
-  return { Stack: () => <Text>Member home</Text>, useRouter: () => ({ push: jest.fn() }) };
+  return {
+    Stack: () => <Text>Member home</Text>,
+    useRouter: () => ({ push: jest.fn() }),
+    useRootNavigationState: () => ({ key: 'root' }),
+  };
 });
 // The device's encrypted storage (the eligibility draft and the first-run position).
 jest.mock('expo-secure-store', () => {

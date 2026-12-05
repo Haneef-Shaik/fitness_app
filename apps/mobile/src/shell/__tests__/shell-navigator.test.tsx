@@ -1,9 +1,8 @@
 // Loaded first: the Reanimated fake and the motion module import each other, so the order matters.
-import '@/motion';
+import { fixedReducedMotionStore, ReducedMotionProvider } from '@/motion';
 import { Text } from 'react-native';
 import { Stack } from 'expo-router';
 import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { fixedReducedMotionStore, ReducedMotionProvider } from '@/motion';
 import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
 import { shellScreenLayout } from '../ShellGate';
@@ -81,15 +80,15 @@ describe('shell gate in a real navigator', () => {
   });
 
   it('sends a link to a foreign gym to the personal workspace, and never mounts the staff screen', async () => {
-    renderRouter(tree, { initialUrl: `/gym/${OTHER_GYM}/today` });
+    const app = renderRouter(tree, { initialUrl: `/gym/${OTHER_GYM}/today` });
     expect(await screen.findByTestId('personal-today')).toBeOnTheScreen();
     expect(staffScreenMounted).not.toHaveBeenCalled();
-    expect(screen).toHavePathname('/today');
+    expect(app.getPathname()).toBe('/today');
   });
 
   it('sends a route that does not exist to the personal workspace', async () => {
-    renderRouter(tree, { initialUrl: '/no/such/route' });
-    await waitFor(() => expect(screen).toHavePathname('/today'));
+    const app = renderRouter(tree, { initialUrl: '/no/such/route' });
+    await waitFor(() => expect(app.getPathname()).toBe('/today'));
     expect(await screen.findByTestId('personal-today')).toBeOnTheScreen();
     expect(screen.queryByTestId('not-found')).toBeNull();
   });

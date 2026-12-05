@@ -91,7 +91,8 @@ describe('architecture record 004: minimum OS and native versions', () => {
   });
 
   it('catches a record that has drifted: one edited version no longer matches the installed one', () => {
-    const [first] = data.native;
+    const first = data.native[0];
+    if (!first) throw new Error('no native packages collected');
     const edited = recordedBlock().replace(
       `| \`${first.name}\` | ${first.version} |`,
       `| \`${first.name}\` | ${first.version}-drifted |`,

@@ -156,16 +156,21 @@ describe('loaders', () => {
 
   it('asks only for this user’s active roles and this user’s linked register rows', async () => {
     const chains: Record<string, ReturnType<typeof query>> = {};
+    const chain = (table: string) => {
+      const found = chains[table];
+      if (!found) throw new Error(`table ${table} was not read`);
+      return found;
+    };
     mockFrom.mockImplementation((table: string) => {
       chains[table] = query({ data: [], error: null });
       return chains[table];
     });
     await loadGymAccess('u1');
-    expect(chains.gym_roles.select).toHaveBeenCalledWith('gym_id,role,user_id,revoked_at');
-    expect(chains.gym_roles.eq).toHaveBeenCalledWith('user_id', 'u1');
-    expect(chains.gym_roles.is).toHaveBeenCalledWith('revoked_at', null);
-    expect(chains.gym_members.select).toHaveBeenCalledWith('id,gym_id');
-    expect(chains.gym_members.eq).toHaveBeenCalledWith('linked_user_id', 'u1');
+    expect(chain('gym_roles').select).toHaveBeenCalledWith('gym_id,role,user_id,revoked_at');
+    expect(chain('gym_roles').eq).toHaveBeenCalledWith('user_id', 'u1');
+    expect(chain('gym_roles').is).toHaveBeenCalledWith('revoked_at', null);
+    expect(chain('gym_members').select).toHaveBeenCalledWith('id,gym_id');
+    expect(chain('gym_members').eq).toHaveBeenCalledWith('linked_user_id', 'u1');
   });
 
   it('rejects when only one of the two reads fails', async () => {

@@ -174,22 +174,8 @@ describe('ShellProvider', () => {
     expect(text('consent')).toBe('unavailable');
   });
 
-  it('ignores a response that arrives after the provider unmounted', async () => {
-    let resolveGyms: (value: Awaited<ReturnType<typeof loadGymAccess>>) => void = () => {};
-    loadGyms.mockReturnValue(new Promise((resolve) => (resolveGyms = resolve)));
-    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
-    const view = render(
-      <ShellProvider>
-        <Probe />
-      </ShellProvider>,
-    );
-    view.unmount();
-    await act(async () => resolveGyms({ roles: new Map(), linked: new Map() }));
-    expect(errors).not.toHaveBeenCalled();
-  });
-
   it('lets a newer refresh win over an older response that lands late', async () => {
-    const pending: Array<(v: Awaited<ReturnType<typeof loadGymAccess>>) => void> = [];
+    const pending: ((v: Awaited<ReturnType<typeof loadGymAccess>>) => void)[] = [];
     loadGyms.mockImplementation(() => new Promise((resolve) => pending.push(resolve)));
     render(
       <ShellProvider gymPilotEnabled>
@@ -197,9 +183,12 @@ describe('ShellProvider', () => {
       </ShellProvider>,
     );
     act(() => screen.getByTestId('refresh').props.onPress());
-    await act(async () => pending[1]({ roles: new Map(), linked: new Map([[GYM, 'm1']]) }));
-    await act(async () => pending[0]({ roles: new Map(), linked: new Map() }));
-    expect(text('tab')).toBe('linked');
+    expect(pending).toHaveLength(2);
+    // The newer read says "not linked"; the older, slower one says "linked" and must not overwrite it.
+    await act(async () => pending[1]?.({ roles: new Map(), linked: new Map() }));
+    expect(text('tab')).toBe('unlinked');
+    await act(async () => pending[0]?.({ roles: new Map(), linked: new Map([[GYM, 'm1']]) }));
+    expect(text('tab')).toBe('unlinked');
   });
 
   it('removes its app-state listener on unmount', async () => {

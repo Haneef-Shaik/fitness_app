@@ -40,8 +40,12 @@ export function nodes(xml = dump()) {
 }
 export const allText = (xml) => nodes(xml).flatMap((n) => [n.text, n.desc].filter(Boolean).map((v) => v.replaceAll('\n', ' | ')));
 const matches = (n, want, contains) => [n.text, n.desc].some((v) => v && (contains ? v.includes(want) : v === want));
+let screenHeight = 0;
+/** The window height in px, read once: a node whose centre is below it is scrolled out of view and cannot be tapped. */
+const windowHeight = () => (screenHeight ||= Number(/Physical size: \d+x(\d+)/.exec(sh('wm', 'size'))?.[1] ?? 2400));
+const onScreen = (n) => n.box && (n.box[1] + n.box[3]) / 2 > 0 && (n.box[1] + n.box[3]) / 2 < windowHeight() - 20;
 export function find(want, { contains = false, last = false, xml } = {}) {
-  const list = nodes(xml).filter((n) => n.box && matches(n, want, contains));
+  const list = nodes(xml).filter((n) => onScreen(n) && matches(n, want, contains));
   const hit = last ? list.at(-1) : list[0];
   if (!hit) return null;
   const [l, t, r, b] = hit.box;

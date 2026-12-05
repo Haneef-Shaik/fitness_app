@@ -3,25 +3,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type Database = {
   
-  "graphql_public": {
-          Tables: {
-            [_ in never]: never
-          }
-          Views: {
-            [_ in never]: never
-          }
-          Functions: {
-            "graphql":
-{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
-                           }
-          }
-          Enums: {
-            [_ in never]: never
-          }
-          CompositeTypes: {
-            [_ in never]: never
-          }
-        },"public": {
+  "public": {
           Tables: {
             "body_entries": {
                   Row: {
@@ -521,25 +503,69 @@ isOneToOne: false
                   ]
                 },"gym_roles": {
                   Row: {
-                    "created_at": string,"gym_id": string,"revoked_at": string | null,"role": string,"user_id": string
+                    "created_at": string,"granted_by": string | null,"gym_id": string,"revision": number,"revoked_at": string | null,"revoked_by": string | null,"role": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"gym_id": string,"revoked_at"?: string | null,"role": string,"user_id": string
+                    "created_at"?: string,"granted_by"?: string | null,"gym_id": string,"revision"?: number,"revoked_at"?: string | null,"revoked_by"?: string | null,"role": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"gym_id"?: string,"revoked_at"?: string | null,"role"?: string,"user_id"?: string
+                    "created_at"?: string,"granted_by"?: string | null,"gym_id"?: string,"revision"?: number,"revoked_at"?: string | null,"revoked_by"?: string | null,"role"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "gym_roles_granted_by_fkey"
+      columns: ["granted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "gym_roles_gym_id_fkey"
       columns: ["gym_id"]
 isOneToOne: false
       referencedRelation: "gyms"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "gym_roles_revoked_by_fkey"
+      columns: ["revoked_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "gym_roles_user_id_fkey"
       columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"gym_staff_invites": {
+                  Row: {
+                    "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"email": string,"expires_at": string,"gym_id": string,"id": string,"invited_by": string,"revision": number,"role": string,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email": string,"expires_at": string,"gym_id": string,"id": string,"invited_by": string,"revision"?: number,"role": string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"gym_id"?: string,"id"?: string,"invited_by"?: string,"revision"?: number,"role"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gym_staff_invites_accepted_by_fkey"
+      columns: ["accepted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gym_staff_invites_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gym_staff_invites_invited_by_fkey"
+      columns: ["invited_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -991,11 +1017,44 @@ isOneToOne: false
 "gym_account_v1":
 { Args: { "p_gym": string,"p_member": string }; Returns: Json
                            },
+"gym_admin_command_v1":
+{ Args: { "p_command": Json }; Returns: Json
+                           },
 "gym_command_v1":
 { Args: { "p_command": Json }; Returns: Json
                            },
 "gym_dashboard_v1":
 { Args: { "p_gym": string }; Returns: Json
+                           },
+"gym_job_enqueue_v1":
+{ Args: { "p_command": Json }; Returns: Json
+                           },
+"gym_job_get_v1":
+{ Args: { "p_gym": string,"p_job": string }; Returns: Json
+                           },
+"gym_jobs_v1":
+{ Args: { "p_gym": string,"p_limit"?: number }; Returns: Json
+                           },
+"gym_my_invites_v1":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"gym_staff_claim_v1":
+{ Args: { "p_invite": string }; Returns: Json
+                           },
+"gym_staff_list_v1":
+{ Args: { "p_gym": string }; Returns: Json
+                           },
+"gym_workspaces_v1":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"job_claim_v1":
+{ Args: { "p_lease_seconds"?: number,"p_limit"?: number,"p_worker": string }; Returns: Json
+                           },
+"job_complete_v1":
+{ Args: { "p_job": string,"p_result"?: Json,"p_worker": string }; Returns: Json
+                           },
+"job_fail_v1":
+{ Args: { "p_error_code": string,"p_job": string,"p_retry_seconds"?: number,"p_terminal"?: boolean,"p_worker": string }; Returns: Json
                            },
 "list_favourites_v1":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -1205,11 +1264,7 @@ export type CompositeTypes<
   : never
 
 export const Constants = {
-  "graphql_public": {
-          Enums: {
-            
-          }
-        },"public": {
+  "public": {
           Enums: {
             
           }

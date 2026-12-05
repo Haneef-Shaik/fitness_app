@@ -58,7 +58,7 @@ function device() {
       if (!reachable) throw new TypeError('Network request failed');
       return structuredClone(backend);
     }),
-    send: jest.fn(async () => {
+    send: jest.fn(async (_operation: unknown) => {
       if (!reachable) throw new TypeError('Network request failed');
       return {};
     }),

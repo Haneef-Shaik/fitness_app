@@ -35,7 +35,13 @@ jest.mock('expo-router', () => {
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };
 });
-jest.mock('@/data/MemberProvider', () => ({ useMember: () => ({ store: {} }) }));
+jest.mock('@/data/MemberProvider', () => ({
+  useMember: () => ({
+    store: { getSnapshot: () => ({ drafts: {} }), saveDraft: jest.fn(), mutateDraft: jest.fn() },
+    profile: { id: '00000000-0000-4000-8000-0000000000aa' },
+  }),
+}));
+jest.mock('@/data/gym-register-api', () => ({ loadRegister: jest.fn() }));
 jest.mock('@/data/gym-outbox', () => ({ gymOperations: () => [], syncGymOutbox: jest.fn() }));
 
 const GYM = '11111111-1111-4111-8111-111111111111';
@@ -204,7 +210,8 @@ describe('More', () => {
     await show(<GymMoreScreen />);
     expect(screen.queryByText(t('plans'))).toBeNull();
     expect(screen.getByText(t('workspaces'))).toBeOnTheScreen();
-    expect(screen.getByText(`${t('roleFrontDesk')} · Asia/Kolkata`)).toBeOnTheScreen();
+    expect(screen.getByText(t('roleFrontDesk'))).toBeOnTheScreen();
+    expect(screen.queryByText(/Asia\/Kolkata/)).toBeNull();
     expect(screen.queryByText(/front_desk/)).toBeNull();
   });
 

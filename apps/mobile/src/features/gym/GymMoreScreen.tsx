@@ -2,11 +2,18 @@ import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useMember } from '@/data/MemberProvider';
 import { gymOperations, syncGymOutbox } from '@/data/gym-outbox';
-import { t, tf } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import { AppButton, AppText, Card, Header, Screen } from '@/ui';
 import { useGym } from './GymProvider';
 import { moreEntries } from './more-entries';
+import { RosterCard } from './roster/RosterCard';
+import { useRoster } from './roster/use-roster';
 import { roleLabelKey } from './roles';
+import type { StaffRole } from '@/shell/workspace';
+
+function RosterSection({ gymId, role }: { gymId: string; role: StaffRole }) {
+  return <RosterCard roster={useRoster(gymId, role)} />;
+}
 
 export function GymMoreScreen() {
   const { gym, role } = useGym();
@@ -22,9 +29,7 @@ export function GymMoreScreen() {
     <Screen>
       <Header title={t('more')} />
       <AppText variant="title">{gym.name}</AppText>
-      <AppText tone="muted">
-        {tf('roleAndZone', { role: t(roleLabelKey(role)), zone: gym.timezone })}
-      </AppText>
+      <AppText tone="muted">{t(roleLabelKey(role))}</AppText>
       {entries.map((entry) => (
         <AppButton
           key={entry.id}
@@ -33,6 +38,7 @@ export function GymMoreScreen() {
           onPress={() => router.push({ pathname: entry.pathname, params: { gymId: gym.id } })}
         />
       ))}
+      {role !== 'member' && <RosterSection gymId={gym.id} role={role} />}
       <AppButton label={t('workspaces')} variant="secondary" onPress={() => router.push('/gyms')} />
       <AppText variant="title">{t('pendingOperations')}</AppText>
       {pending.map((o) => (

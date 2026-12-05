@@ -1,0 +1,227 @@
+import { useRef, useState, useSyncExternalStore } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { View } from 'react-native';
+import * as Crypto from 'expo-crypto';
+import { parseRupees } from '@fitlog/domain';
+import { useMember } from '@/data/MemberProvider';
+import { useDraft } from '@/data/useDraft';
+import { gymOperations, queueGymCommand, syncGymOutbox, type GymAuthority } from '@/data/gym-outbox';
+import { formatMoney, t, tf } from '@/lib/i18n';
+import type { CopyKey } from '@/lib/i18n';
+import { ErrorState } from '@/states/ErrorState';
+import { useTheme } from '@/theme';
+import { AppButton, AppText, Banner, Card, Choice, Field, Header, Screen, StatePanel } from '@/ui';
+import { useGym } from '../GymProvider';
+import { buildPaymentPayload, conflictKind, paymentPreview } from '../payment/payment-command';
+import { RosterStaleError } from '../roster/roster-store';
+import { paymentMethodLabel } from '../payment-method';
+import { commandErrorKey } from './command-error';
+import { usePaymentMember } from './use-payment-member';
+
+const METHODS = ['cash', 'upi', 'bank', 'card_external', 'other'] as const;
+
+function amountOf(text: string): number {
+  try {
+    return parseRupees(text);
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * O-09: record a payment received. Online it is confirmed by the server, which issues the one receipt. Offline
+ * (from the downloaded roster, at most 24 hours old) the screen shows a provisional acknowledgement and nothing
+ * else: no receipt, no "paid", until the server accepts the same operation. Front desk may record money against
+ * existing dues or as credit; a duplicate payment reference is reviewed by an owner or manager, never by front desk.
+ */
+export function PaymentScreen() {
+  const { memberId = '' } = useLocalSearchParams<{ memberId: string }>();
+  const { gym, role } = useGym();
+  const { store, profile } = useMember();
+  const router = useRouter();
+  const { theme } = useTheme();
+  const source = usePaymentMember(gym.id, memberId);
+  const draft = useDraft(`gym:${gym.id}:payment:${memberId}`, {
+    id: Crypto.randomUUID(),
+    operation: Crypto.randomUUID(),
+    amount: '',
+    method: 'cash',
+    receivedAt: new Date().toISOString(),
+    reference: '',
+    note: '',
+  });
+  const [review, setReview] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<CopyKey | null>(null);
+  const [submitted, setSubmitted] = useState<string | null>(null);
+  const sending = useRef(false);
+  useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const operation = gymOperations(store).find((o) => o.id === submitted);
+  const amount = amountOf(draft.value.amount);
+
+  if (source.status === 'loading') {
+    return (
+      <Screen>
+        <Header title={t('recordPayment')} back />
+        <StatePanel kind="loading" title={t('loadingData')} />
+      </Screen>
+    );
+  }
+  if (source.status === 'stopped') {
+    return (
+      <Screen>
+        <Header title={t('recordPayment')} back />
+        <StatePanel kind="unauthorized" title={t('ownRosterStopped')} />
+      </Screen>
+    );
+  }
+  if (source.status === 'failed') {
+    return (
+      <Screen>
+        <Header title={t('recordPayment')} back />
+        <ErrorState referenceId={`payment:${memberId}`} error={source.error} onRetry={source.retry} />
+      </Screen>
+    );
+  }
+  const { member, balance } = source;
+  const label = `${member.name} · #${member.number}`;
+  const preview = paymentPreview(balance, amount);
+  const staffRole = role === 'member' ? 'front_desk' : role;
+
+  async function save() {
+    if (sending.current || amount <= 0) return;
+    sending.current = true;
+    setBusy(true);
+    setProblem(null);
+    const authority: GymAuthority =
+      source.status === 'roster' ? { source: 'roster', userId: profile.id } : { source: 'server' };
+    try {
+      await queueGymCommand(
+        store,
+        gym.id,
+        'payment.record',
+        buildPaymentPayload(staffRole, {
+          memberId,
+          expectedRevision: member.revision,
+          paymentId: draft.value.id,
+          amountPaise: amount,
+          method: draft.value.method,
+          receivedAt: draft.value.receivedAt,
+          reference: draft.value.reference,
+          note: draft.value.note,
+        }),
+        draft.value.operation,
+        authority,
+      );
+      setSubmitted(draft.value.operation);
+      await draft.clear();
+    } catch (error) {
+      setProblem(error instanceof RosterStaleError ? 'ownRosterStopped' : commandErrorKey(error));
+      setReview(false);
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
+  }
+
+  if (submitted) {
+    const result = operation?.result as { receipt?: string } | null | undefined;
+    const attention = operation?.status === 'conflict' || operation?.status === 'rejected';
+    return (
+      <Screen>
+        <Header title={t(operation?.status === 'confirmed' ? 'paymentConfirmed' : 'recordPayment')} back />
+        {operation?.status === 'confirmed' && (
+          <Card>
+            <AppText variant="title">{result?.receipt ?? t('paymentConfirmed')}</AppText>
+            <AppText tone="muted">{`${label} · ${formatMoney(amount || Number(operation.payload.amountPaise))}`}</AppText>
+          </Card>
+        )}
+        {(!operation || operation.status === 'pending') && (
+          <Card>
+            <AppText variant="title">{t('ownOfflinePaymentTitle')}</AppText>
+            <AppText>
+              {tf('ownOfflinePaymentBody', { amount: formatMoney(Number(operation?.payload.amountPaise ?? amount)), name: member.name })}
+            </AppText>
+            <AppText variant="caption">{`${t('operationId')}: ${submitted}`}</AppText>
+          </Card>
+        )}
+        {attention && operation && (
+          <Banner
+            kind="warning"
+            message={t(operation.status === 'conflict' && conflictKind(operation.error) === 'duplicate_reference' ? 'ownReconcileDuplicate' : operation.status === 'conflict' ? 'ownReconcileStale' : 'ownReconcileDenied')}
+            actionLabel={t('ownReconcileTitle')}
+            onAction={() => router.replace({ pathname: '/gym/[gymId]/reconcile', params: { gymId: gym.id } })}
+          />
+        )}
+        {operation?.status !== 'confirmed' && (
+          <AppButton
+            label={t('syncNow')}
+            onPress={() => {
+              void syncGymOutbox(store).catch(() => setProblem('ownErrOffline'));
+            }}
+          />
+        )}
+        {problem && <Banner kind="error" message={t(problem)} />}
+        <AppButton label={t('done')} variant="secondary" onPress={() => router.back()} />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen>
+      <Header title={t('recordPayment')} back />
+      <AppText variant="title">{label}</AppText>
+      <AppText tone="muted">{t('receivedPaymentHint')}</AppText>
+      <Field
+        label={t('amount')}
+        value={draft.value.amount}
+        inputMode="decimal"
+        onChangeText={(v) => {
+          setReview(false);
+          draft.setValue((d) => ({ ...d, amount: v }));
+        }}
+      />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+        {METHODS.map((method) => (
+          <Choice
+            key={method}
+            label={paymentMethodLabel(method)}
+            selected={draft.value.method === method}
+            onPress={() => {
+              setReview(false);
+              draft.setValue((d) => ({ ...d, method }));
+            }}
+          />
+        ))}
+      </View>
+      <Field
+        label={t('reference')}
+        value={draft.value.reference}
+        onChangeText={(reference) => {
+          setReview(false);
+          draft.setValue((d) => ({ ...d, reference }));
+        }}
+      />
+      <Field label={t('notes')} value={draft.value.note} onChangeText={(note) => draft.setValue((d) => ({ ...d, note }))} />
+      {review && (
+        <Card>
+          <AppText>{`${t('amount')}: ${formatMoney(amount)}`}</AppText>
+          <AppText>{`${t('dues')}: ${formatMoney(preview.dueAfter)}`}</AppText>
+          <AppText>{`${t('credit')}: ${formatMoney(preview.creditAfter)}`}</AppText>
+          <AppText tone="muted">{t('allocationHint')}</AppText>
+        </Card>
+      )}
+      {source.status === 'roster' && <Banner kind="offline" message={t('ownOfflinePaymentBody').replace('{amount}', formatMoney(amount)).replace('{name}', member.name)} />}
+      {problem && <Banner kind="error" message={t(problem)} />}
+      <AppButton
+        label={t(review ? 'confirmPayment' : 'recordPayment')}
+        loading={busy}
+        disabled={amount <= 0}
+        onPress={() => {
+          if (review) void save();
+          else setReview(true);
+        }}
+      />
+    </Screen>
+  );
+}

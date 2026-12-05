@@ -2,6 +2,11 @@ import type { CopyKey } from '@/lib/i18n';
 
 const NETWORK = /^(network request failed|failed to fetch|network error|request timed out|timeout)\b/i;
 
+/** Whether a failure is the platform's own "no connection" error, as opposed to an answer from the server. */
+export function isConnectionProblem(error: unknown): boolean {
+  return error instanceof Error && NETWORK.test(error.message);
+}
+
 /** Which sentence a failed gym command is shown as. The server's own message is never put on screen. */
 export function commandErrorKey(error: unknown): CopyKey {
   const code = (error as { code?: unknown } | null)?.code;
@@ -12,6 +17,6 @@ export function commandErrorKey(error: unknown): CopyKey {
     if (code === 'PT422' || code.startsWith('22') || code.startsWith('23')) return 'ownErrRejected';
     return 'ownErrGeneral';
   }
-  if (error instanceof Error && NETWORK.test(error.message)) return 'ownErrOffline';
+  if (isConnectionProblem(error)) return 'ownErrOffline';
   return 'ownErrGeneral';
 }

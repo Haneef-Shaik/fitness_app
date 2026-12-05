@@ -1,150 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useFocusEffect, useRouter, useLocalSearchParams } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { localDateAt, addDays } from '@fitlog/domain';
-import { gymCommand, listMembers, type GymMember } from '@/data/gym-api';
+import { gymCommand, type GymMember } from '@/data/gym-api';
 import { queueGymCommand } from '@/data/gym-outbox';
 import { useDraft } from '@/data/useDraft';
 import { useMember } from '@/data/MemberProvider';
 import { formatDate, t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { ErrorState } from '@/states/ErrorState';
-import { AppButton, AppText, Card, Choice, Field, Header, Screen, StatePanel } from '@/ui';
+import { AppButton, AppText, Card, Choice, Field, Header, Screen } from '@/ui';
 import { useGym } from './GymProvider';
 import { useGymAccount, gymAccountBalance, inr } from './hooks';
 import { roleLabelKey } from './roles';
+import { commandErrorKey } from './screens/command-error';
 
-export function GymMembersScreen() {
-  const { gym, can } = useGym();
-  const router = useRouter();
-  const { theme } = useTheme();
-  const [search, setSearch] = useState('');
-  const [query, setQuery] = useState('');
-  const [page, setPage] = useState(0);
-  const [archived, setArchived] = useState(false);
-  const [members, setMembers] = useState<GymMember[] | null>(null);
-  const [count, setCount] = useState(0);
-  const [failure, setFailure] = useState<{ error: unknown; referenceId: string } | null>(null);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setQuery(search);
-      setPage(0);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [search]);
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      void listMembers(gym.id, query, page, archived)
-        .then((data) => {
-          if (active) {
-            setMembers(data.members);
-            setCount(data.count);
-            setFailure(null);
-          }
-        })
-        .catch((e: unknown) => {
-          if (active) setFailure({ error: e, referenceId: Crypto.randomUUID() });
-        });
-      return () => {
-        active = false;
-      };
-    }, [gym.id, query, page, archived]),
-  );
-  return (
-    <Screen>
-      <Header
-        title={t('members')}
-        {...(can('member.create')
-          ? {
-              action: t('addMember'),
-              onAction: () =>
-                router.push({
-                  pathname: '/gym/[gymId]/member-edit',
-                  params: { gymId: gym.id, memberId: 'new' },
-                }),
-            }
-          : {})}
-      />
-      <Field label={t('searchMembers')} value={search} onChangeText={setSearch} />
-      <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-        <Choice
-          label={t('activeRegister')}
-          selected={!archived}
-          onPress={() => {
-            setArchived(false);
-            setPage(0);
-          }}
-        />
-        <Choice
-          label={t('archivedRegister')}
-          selected={archived}
-          onPress={() => {
-            setArchived(true);
-            setPage(0);
-          }}
-        />
-      </View>
-      <AppText variant="caption" tone="muted">
-        {count} {t('members')}
-      </AppText>
-      {(members ?? []).map((member) => (
-        <Pressable
-          accessibilityRole="button"
-          key={member.id}
-          onPress={() =>
-            router.push({
-              pathname: '/gym/[gymId]/member',
-              params: { gymId: gym.id, memberId: member.id },
-            })
-          }
-        >
-          <Card>
-            <AppText variant="title">{member.name}</AppText>
-            <AppText tone="muted">
-              #{member.number} ·{' '}
-              {member.phone ?? t(member.age_status === 'adult' ? 'adult' : 'unknown')}
-            </AppText>
-          </Card>
-        </Pressable>
-      ))}
-      {failure ? (
-        <ErrorState
-          referenceId={failure.referenceId}
-          error={failure.error}
-          onRetry={() => {
-            setFailure(null);
-            void listMembers(gym.id, query, page, archived)
-              .then((data) => {
-                setMembers(data.members);
-                setCount(data.count);
-              })
-              .catch((e: unknown) => setFailure({ error: e, referenceId: Crypto.randomUUID() }));
-          }}
-        />
-      ) : members === null ? (
-        <StatePanel kind="loading" title={t('loadingData')} />
-      ) : (
-        !members.length && (
-          <StatePanel kind={query ? 'filteredEmpty' : 'empty'} title={t('noMembers')} />
-        )
-      )}
-      <AppButton
-        label={t('previousPage')}
-        variant="secondary"
-        disabled={page === 0}
-        onPress={() => setPage((n) => n - 1)}
-      />
-      <AppButton
-        label={t('next')}
-        variant="secondary"
-        disabled={(page + 1) * 50 >= count}
-        onPress={() => setPage((n) => n + 1)}
-      />
-    </Screen>
-  );
-}
+export { RegisterListScreen as GymMembersScreen } from './screens/RegisterListScreen';
 export function GymMemberEditScreen() {
   const { memberId } = useLocalSearchParams<{ memberId: string }>();
   return memberId === 'new' ? <GymMemberForm /> : <ExistingMemberForm memberId={memberId} />;
@@ -202,7 +73,7 @@ function GymMemberForm({ member }: { member?: GymMember }) {
         params: { gymId: gym.id, memberId: draft.value.id },
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('saveFailedDraft'));
+      setError(t(commandErrorKey(e)));
     } finally {
       setBusy(false);
     }
@@ -272,7 +143,7 @@ export function GymMemberScreen() {
       });
       setMessage(t('pendingSync'));
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('saveFailedDraft'));
+      setError(t(commandErrorKey(e)));
     }
   }
   return (
@@ -303,6 +174,9 @@ export function GymMemberScreen() {
         <AppText tone="muted">
           {t('charges')}: {inr(balance.charges)} · {t('collections')}: {inr(balance.principal)}
         </AppText>
+        {account.creditLabel === 'pending_membership_approval' && (
+          <AppText tone="muted">{t('ownCreditPending')}</AppText>
+        )}
       </Card>
       {account.memberships.map((m) => (
         <Card key={m.id}>
@@ -346,6 +220,44 @@ export function GymMemberScreen() {
               }
             />
           )}
+          {can('membership.renew') && (
+            <AppButton
+              label={t('ownMembersRenew')}
+              variant="secondary"
+              disabled={member.archived}
+              onPress={() =>
+                router.push({ pathname: '/gym/[gymId]/renew', params: { gymId: gym.id, memberId } })
+              }
+            />
+          )}
+          {can('membership.request') && (
+            <AppButton
+              label={t('ownMembersRequest')}
+              variant="secondary"
+              disabled={member.archived}
+              onPress={() =>
+                router.push({ pathname: '/gym/[gymId]/request', params: { gymId: gym.id, memberId } })
+              }
+            />
+          )}
+          {can('membership.approve') && (account.requests ?? []).length > 0 && (
+            <AppButton
+              label={t('ownMembersRequests')}
+              variant="secondary"
+              onPress={() =>
+                router.push({ pathname: '/gym/[gymId]/requests', params: { gymId: gym.id, memberId } })
+              }
+            />
+          )}
+          {can('charge.reverse') && (
+            <AppButton
+              label={t('ownMembersCorrect')}
+              variant="outline"
+              onPress={() =>
+                router.push({ pathname: '/gym/[gymId]/correction', params: { gymId: gym.id, memberId } })
+              }
+            />
+          )}
           <AppButton
             label={t('markVisit')}
             variant="secondary"
@@ -378,7 +290,7 @@ export function GymMemberScreen() {
                   setConfirmArchive(false);
                   await refresh();
                 })
-                .catch((e: unknown) => setError(e instanceof Error ? e.message : t('loadFailed')));
+                .catch((e: unknown) => setError(t(commandErrorKey(e))));
             }}
           />
           <AppButton

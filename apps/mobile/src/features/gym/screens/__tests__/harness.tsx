@@ -43,12 +43,20 @@ jest.mock('expo-router', () => {
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };
 });
+/** The member store the mocked provider hands screens. A test replaces `store` with a real one when it needs the outbox or roster. */
+export const memberState: { store: unknown } = {
+  store: { getSnapshot: () => ({ drafts: {} }), saveDraft: async () => {}, mutateDraft: async () => {} },
+};
+export const TEST_USER = '00000000-0000-4000-8000-0000000000aa';
 jest.mock('@/data/MemberProvider', () => ({
   useMember: () => ({
-    store: {},
+    store: mockMemberState().store,
     profile: { id: '00000000-0000-4000-8000-0000000000aa', locale: 'en', timezone: 'Asia/Kolkata' },
   }),
 }));
+function mockMemberState() {
+  return memberState;
+}
 jest.mock('@/data/useDraft', () => {
   const { useState: useDraftState } = jest.requireActual<typeof import('react')>('react');
   return {

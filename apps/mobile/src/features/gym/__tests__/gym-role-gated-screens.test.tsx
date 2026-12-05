@@ -76,10 +76,11 @@ jest.mock('@/data/useDraft', () => {
   };
 });
 const mockListMembers = jest.fn();
-jest.mock('@/data/gym-api', () => ({
-  gymCommand: jest.fn(),
-  listMembers: (...args: unknown[]) => mockListMembers(...args),
+jest.mock('@/data/gym-api', () => ({ gymCommand: jest.fn() }));
+jest.mock('@/data/gym-register-api', () => ({
+  loadRegister: (...args: unknown[]) => mockListMembers(...args),
 }));
+const emptyPage = { rows: [], limit: 50, nextCursor: null, today: '2026-12-06' };
 jest.mock('../freeze-api', () => ({
   freezeCommand: jest.fn(),
   freezePreview: jest.fn(),
@@ -163,7 +164,7 @@ async function show(element: React.ReactElement, scheme: 'dark' | 'light' = 'dar
 beforeEach(() => {
   setCurrentLocale('en');
   mockRole = 'owner';
-  mockListMembers.mockResolvedValue({ members: [], count: 0 });
+  mockListMembers.mockResolvedValue(emptyPage);
 });
 
 describe('member screen: staff actions the matrix withholds are absent', () => {
@@ -260,8 +261,8 @@ describe('members list: §19.3 states and the add action', () => {
 
   it('shows members when there are some', async () => {
     mockListMembers.mockResolvedValue({
-      members: [{ id: MEMBER, name: 'Asha', number: 12, phone: null, age_status: 'adult' }],
-      count: 1,
+      ...emptyPage,
+      rows: [{ id: MEMBER, name: 'Asha', number: 12, phone: null, ageStatus: 'adult', validThrough: null, dueAmountPaise: 0, pendingRequest: false }],
     });
     await show(<GymMembersScreen />);
     expect(screen.getByText('Asha')).toBeOnTheScreen();

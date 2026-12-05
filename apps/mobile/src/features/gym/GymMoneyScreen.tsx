@@ -62,6 +62,27 @@ export function GymMoneyScreen() {
       ) : (
         <AppText tone="muted">{t('frontDeskMoneyNote')}</AppText>
       )}
+      {canReport && (
+        <>
+          <AppButton
+            label={t('ownMoreDues')}
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/gym/[gymId]/dues', params: { gymId: gym.id } })}
+          />
+          <AppButton
+            label={t('ownMoreReports')}
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/gym/[gymId]/reports', params: { gymId: gym.id } })}
+          />
+        </>
+      )}
+      {can('payment.record') && (
+        <AppButton
+          label={t('ownMoreReconcile')}
+          variant="outline"
+          onPress={() => router.push({ pathname: '/gym/[gymId]/reconcile', params: { gymId: gym.id } })}
+        />
+      )}
       {can('payment.record') && (
         <AppButton
           label={t('recordPayment')}

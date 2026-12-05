@@ -57,7 +57,8 @@ export async function purgeGym(call, gid) {
       method: 'DELETE',
       admin: true,
     });
-    if (!result.ok && !(table === 'gym_staff_invites' && result.status === 404)) problems.push(table);
+    if (!result.ok && !(table === 'gym_staff_invites' && result.status === 404))
+      problems.push(table);
   }
   const gym = await call(`/rest/v1/gyms?id=eq.${gid}`, { method: 'DELETE', admin: true });
   if (!gym.ok) problems.push('gyms');

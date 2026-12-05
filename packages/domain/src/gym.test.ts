@@ -51,7 +51,11 @@ test('the role lists match the fixture and the retired trainer role is refused e
     assert.equal(assignableRoleSchema.safeParse(retired).success, false);
     assert.equal(gymScopeSchema.safeParse(retired).success, false);
     assert.equal(
-      gymAdminCommandSchema.safeParse({ ...base, kind: 'staff.invite', payload: { inviteId: uuid(3), email: 'a@example.invalid', role: retired } }).success,
+      gymAdminCommandSchema.safeParse({
+        ...base,
+        kind: 'staff.invite',
+        payload: { inviteId: uuid(3), email: 'a@example.invalid', role: retired },
+      }).success,
       false,
     );
   }
@@ -85,15 +89,29 @@ test('gymCanRun follows the table and refuses unknown kinds and unknown roles', 
 
 test('admin commands accept the shapes the server accepts', () => {
   const good = [
-    { kind: 'staff.invite', payload: { inviteId: uuid(3), email: 'desk@example.invalid', role: 'front_desk' } },
+    {
+      kind: 'staff.invite',
+      payload: { inviteId: uuid(3), email: 'desk@example.invalid', role: 'front_desk' },
+    },
     { kind: 'staff.invite_revoke', payload: { inviteId: uuid(3) } },
-    { kind: 'staff.change_role', payload: { userId: uuid(4), role: 'manager', expectedRevision: 2 } },
+    {
+      kind: 'staff.change_role',
+      payload: { userId: uuid(4), role: 'manager', expectedRevision: 2 },
+    },
     { kind: 'staff.revoke', payload: { userId: uuid(4), expectedRevision: 1 } },
     { kind: 'staff.transfer_owner', payload: { toUserId: uuid(4) } },
     { kind: 'gym.update', payload: { expectedRevision: 3 } },
     {
       kind: 'gym.update',
-      payload: { expectedRevision: 3, name: 'Iron Works', address: 'Road 1', contact: '+91', timezone: 'Asia/Kolkata', openingDays: [1, 2, 3], coverageMode: 'complete' },
+      payload: {
+        expectedRevision: 3,
+        name: 'Iron Works',
+        address: 'Road 1',
+        contact: '+91',
+        timezone: 'Asia/Kolkata',
+        openingDays: [1, 2, 3],
+        coverageMode: 'complete',
+      },
     },
   ];
   for (const command of good) {
@@ -108,7 +126,10 @@ test('admin commands refuse what the server refuses, and unknown fields', () => 
     ['staff.invite', { inviteId: uuid(3), email: 'not-an-email', role: 'manager' }],
     ['staff.invite', { inviteId: uuid(3), email: 'a@example.invalid', role: 'owner' }],
     ['staff.invite', { inviteId: 'x', email: 'a@example.invalid', role: 'manager' }],
-    ['staff.invite', { inviteId: uuid(3), email: `${'a'.repeat(250)}@example.invalid`, role: 'manager' }],
+    [
+      'staff.invite',
+      { inviteId: uuid(3), email: `${'a'.repeat(250)}@example.invalid`, role: 'manager' },
+    ],
     ['staff.change_role', { userId: uuid(4), role: 'owner', expectedRevision: 1 }],
     ['staff.change_role', { userId: uuid(4), role: 'manager' }],
     ['staff.revoke', { userId: uuid(4), expectedRevision: 0 }],
@@ -123,16 +144,39 @@ test('admin commands refuse what the server refuses, and unknown fields', () => 
     ['staff.unknown', {}],
   ];
   for (const [kind, payload] of bad) {
-    assert.equal(gymAdminCommandSchema.safeParse({ ...base, kind, payload }).success, false, `${kind} ${JSON.stringify(payload)}`);
+    assert.equal(
+      gymAdminCommandSchema.safeParse({ ...base, kind, payload }).success,
+      false,
+      `${kind} ${JSON.stringify(payload)}`,
+    );
   }
-  assert.equal(gymAdminCommandSchema.safeParse({ ...base, kind: 'gym.update', payload: { expectedRevision: 1 }, extra: 1 }).success, false);
+  assert.equal(
+    gymAdminCommandSchema.safeParse({
+      ...base,
+      kind: 'gym.update',
+      payload: { expectedRevision: 1 },
+      extra: 1,
+    }).success,
+    false,
+  );
 });
 
 test('job commands accept the five kinds with a flat payload and refuse the rest', () => {
   for (const kind of GYM_JOB_KINDS) {
-    assert.equal(gymJobCommandSchema.safeParse({ ...base, kind, payload: { dedupeKey: 'run-1', limit: 10, dryRun: true, note: null } }).success, true, kind);
+    assert.equal(
+      gymJobCommandSchema.safeParse({
+        ...base,
+        kind,
+        payload: { dedupeKey: 'run-1', limit: 10, dryRun: true, note: null },
+      }).success,
+      true,
+      kind,
+    );
   }
-  assert.equal(gymJobCommandSchema.safeParse({ ...base, kind: 'gym.import', payload: {} }).success, true);
+  assert.equal(
+    gymJobCommandSchema.safeParse({ ...base, kind: 'gym.import', payload: {} }).success,
+    true,
+  );
   for (const bad of [
     { ...base, kind: 'member.export', payload: {} },
     { ...base, kind: 'gym.export', payload: { dedupeKey: '' } },
@@ -141,45 +185,122 @@ test('job commands accept the five kinds with a flat payload and refuse the rest
     { ...base, kind: 'gym.export' },
     { ...base, kind: 'gym.export', payload: {}, extra: true },
   ]) {
-    assert.equal(gymJobCommandSchema.safeParse(bad).success, false, JSON.stringify(bad).slice(0, 80));
+    assert.equal(
+      gymJobCommandSchema.safeParse(bad).success,
+      false,
+      JSON.stringify(bad).slice(0, 80),
+    );
   }
 });
 
 test('job views and enqueue results parse what the RPCs return', () => {
   const view = {
-    id: uuid(5), kind: 'gym.export', status: 'queued', attempts: 0, maxAttempts: 3, lastErrorCode: null,
-    result: null, runAfter: at, createdAt: at, updatedAt: at,
+    id: uuid(5),
+    kind: 'gym.export',
+    status: 'queued',
+    attempts: 0,
+    maxAttempts: 3,
+    lastErrorCode: null,
+    result: null,
+    runAfter: at,
+    createdAt: at,
+    updatedAt: at,
   };
   assert.equal(gymJobViewSchema.safeParse(view).success, true);
-  assert.equal(gymJobViewSchema.safeParse({ ...view, status: 'needs_attention', lastErrorCode: 'REQUESTER_ROLE_LOST', result: { rows: 3 } }).success, true);
+  assert.equal(
+    gymJobViewSchema.safeParse({
+      ...view,
+      status: 'needs_attention',
+      lastErrorCode: 'REQUESTER_ROLE_LOST',
+      result: { rows: 3 },
+    }).success,
+    true,
+  );
   assert.equal(gymJobViewSchema.safeParse({ ...view, status: 'exploded' }).success, false);
   assert.equal(gymJobViewSchema.safeParse({ ...view, attempts: -1 }).success, false);
-  assert.equal(gymJobEnqueueResultSchema.safeParse({ id: uuid(5), kind: 'gym.message', status: 'queued', deduped: true }).success, true);
-  assert.equal(gymJobEnqueueResultSchema.safeParse({ id: uuid(5), kind: 'gym.message', status: 'queued' }).success, false);
+  assert.equal(
+    gymJobEnqueueResultSchema.safeParse({
+      id: uuid(5),
+      kind: 'gym.message',
+      status: 'queued',
+      deduped: true,
+    }).success,
+    true,
+  );
+  assert.equal(
+    gymJobEnqueueResultSchema.safeParse({ id: uuid(5), kind: 'gym.message', status: 'queued' })
+      .success,
+    false,
+  );
 });
 
 test('workspaces, invitations, staff list and dashboard parse the read results', () => {
-  const workspace = { gymId: uuid(2), name: 'Iron Works', code: 'IRON1', timezone: 'Asia/Kolkata', role: 'owner', linkedMemberId: null };
-  assert.equal(gymWorkspacesSchema.safeParse([workspace, { ...workspace, role: null, linkedMemberId: uuid(6) }]).success, true);
+  const workspace = {
+    gymId: uuid(2),
+    name: 'Iron Works',
+    code: 'IRON1',
+    timezone: 'Asia/Kolkata',
+    role: 'owner',
+    linkedMemberId: null,
+  };
+  assert.equal(
+    gymWorkspacesSchema.safeParse([
+      workspace,
+      { ...workspace, role: null, linkedMemberId: uuid(6) },
+    ]).success,
+    true,
+  );
   assert.equal(gymWorkspacesSchema.safeParse([{ ...workspace, role: 'trainer' }]).success, false);
   assert.equal(gymWorkspacesSchema.safeParse([]).success, true);
 
-  const invite = { id: uuid(3), gymId: uuid(2), gymName: 'Iron Works', role: 'front_desk', expiresAt: at };
+  const invite = {
+    id: uuid(3),
+    gymId: uuid(2),
+    gymName: 'Iron Works',
+    role: 'front_desk',
+    expiresAt: at,
+  };
   assert.equal(gymInviteSchema.safeParse(invite).success, true);
   assert.equal(gymMyInvitesSchema.safeParse([invite]).success, true);
   assert.equal(gymMyInvitesSchema.safeParse([{ ...invite, role: 'owner' }]).success, false);
 
   const list = {
-    staff: [{ userId: uuid(4), displayName: null, role: 'manager', status: 'active', revision: 1, since: at }],
+    staff: [
+      {
+        userId: uuid(4),
+        displayName: null,
+        role: 'manager',
+        status: 'active',
+        revision: 1,
+        since: at,
+      },
+    ],
     invites: [{ id: uuid(3), email: 'a@example.invalid', role: 'front_desk', expiresAt: at }],
   };
   assert.equal(gymStaffListSchema.safeParse(list).success, true);
-  assert.equal(gymStaffListSchema.safeParse({ ...list, staff: [{ ...list.staff[0], status: 'gone' }] }).success, false);
+  assert.equal(
+    gymStaffListSchema.safeParse({ ...list, staff: [{ ...list.staff[0], status: 'gone' }] })
+      .success,
+    false,
+  );
 
   const frontDesk = { date: '2026-12-10', activeMembers: 4, visitsToday: 2 };
   assert.equal(gymDashboardSchema.safeParse(frontDesk).success, true);
-  assert.equal(gymDashboardSchema.safeParse({ ...frontDesk, collections: {}, dueToday: [], overdue: [], totalDue: 0, recentPayments: [] }).success, true);
-  assert.equal(gymDashboardSchema.safeParse({ date: 'today', activeMembers: 4, visitsToday: 2 }).success, false);
+  assert.equal(
+    gymDashboardSchema.safeParse({
+      ...frontDesk,
+      collections: {},
+      dueToday: [],
+      overdue: [],
+      totalDue: 0,
+      recentPayments: [],
+    }).success,
+    true,
+  );
+  assert.equal(
+    gymDashboardSchema.safeParse({ date: 'today', activeMembers: 4, visitsToday: 2 }).success,
+    false,
+  );
 });
 
 test('the dashboard fixture lists exactly the fields a role may see, and front desk sees no money fields', () => {

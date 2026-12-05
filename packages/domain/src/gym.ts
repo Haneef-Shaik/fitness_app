@@ -22,7 +22,10 @@ const gymId = id;
 const commandId = id;
 /** The server lower-cases and trims an invitation email; the app does the same before it sends (a schema transform would not reach the contract snapshot). */
 export const normaliseGymEmail = (value: string): string => value.trim().toLowerCase();
-const email = z.string().max(254).regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, 'Enter a valid email address');
+const email = z
+  .string()
+  .max(254)
+  .regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, 'Enter a valid email address');
 const staffRevision = z.number().int().min(1);
 
 const envelope = <Kind extends string, Payload extends z.ZodType>(kind: Kind, payload: Payload) =>
@@ -32,7 +35,10 @@ const envelope = <Kind extends string, Payload extends z.ZodType>(kind: Kind, pa
 export const gymAdminCommandSchema = z.discriminatedUnion('kind', [
   envelope('staff.invite', z.object({ inviteId: id, email, role: assignableRoleSchema }).strict()),
   envelope('staff.invite_revoke', z.object({ inviteId: id }).strict()),
-  envelope('staff.change_role', z.object({ userId: id, role: assignableRoleSchema, expectedRevision: staffRevision }).strict()),
+  envelope(
+    'staff.change_role',
+    z.object({ userId: id, role: assignableRoleSchema, expectedRevision: staffRevision }).strict(),
+  ),
   envelope('staff.revoke', z.object({ userId: id, expectedRevision: staffRevision }).strict()),
   envelope('staff.transfer_owner', z.object({ toUserId: id }).strict()),
   envelope(
@@ -53,15 +59,30 @@ export const gymAdminCommandSchema = z.discriminatedUnion('kind', [
 export type GymAdminCommand = z.infer<typeof gymAdminCommandSchema>;
 
 /** The five background jobs a gym can request (architecture 003 §3.5). The payload carries only gym data and a dedupe key. */
-export const GYM_JOB_KINDS = ['gym.export', 'gym.offboard', 'gym.import', 'gym.message', 'gym.retention'] as const;
+export const GYM_JOB_KINDS = [
+  'gym.export',
+  'gym.offboard',
+  'gym.import',
+  'gym.message',
+  'gym.retention',
+] as const;
 export const gymJobKindSchema = z.enum(GYM_JOB_KINDS);
 const jobPayload = z
   .object({ dedupeKey: z.string().min(1).max(200).optional() })
   .catchall(z.union([z.string().max(2000), z.number().finite(), z.boolean(), z.null()]));
-export const gymJobCommandSchema = z.object({ id: commandId, gymId, kind: gymJobKindSchema, payload: jobPayload }).strict();
+export const gymJobCommandSchema = z
+  .object({ id: commandId, gymId, kind: gymJobKindSchema, payload: jobPayload })
+  .strict();
 export type GymJobCommand = z.infer<typeof gymJobCommandSchema>;
 
-export const jobStatusSchema = z.enum(['queued', 'running', 'succeeded', 'failed', 'needs_attention', 'cancelled']);
+export const jobStatusSchema = z.enum([
+  'queued',
+  'running',
+  'succeeded',
+  'failed',
+  'needs_attention',
+  'cancelled',
+]);
 /** What gym_job_get_v1 and gym_jobs_v1 return for a job the caller's role may see. */
 export const gymJobViewSchema = z.object({
   id,
@@ -75,7 +96,12 @@ export const gymJobViewSchema = z.object({
   createdAt: timestamp,
   updatedAt: timestamp,
 });
-export const gymJobEnqueueResultSchema = z.object({ id, kind: gymJobKindSchema, status: jobStatusSchema, deduped: z.boolean() });
+export const gymJobEnqueueResultSchema = z.object({
+  id,
+  kind: gymJobKindSchema,
+  status: jobStatusSchema,
+  deduped: z.boolean(),
+});
 export type GymJobView = z.infer<typeof gymJobViewSchema>;
 
 /** gym_workspaces_v1: the caller's gyms, as staff, as a linked member, or both. */
@@ -90,7 +116,13 @@ export const gymWorkspaceSchema = z.object({
 export const gymWorkspacesSchema = z.array(gymWorkspaceSchema);
 
 /** gym_my_invites_v1: pending invitations addressed to the caller's verified email. */
-export const gymInviteSchema = z.object({ id, gymId, gymName: z.string(), role: assignableRoleSchema, expiresAt: timestamp });
+export const gymInviteSchema = z.object({
+  id,
+  gymId,
+  gymName: z.string(),
+  role: assignableRoleSchema,
+  expiresAt: timestamp,
+});
 export const gymMyInvitesSchema = z.array(gymInviteSchema);
 
 /** gym_staff_list_v1: the owner's staff roster, with the revisions the role commands need. */
@@ -105,7 +137,9 @@ export const gymStaffListSchema = z.object({
       since: timestamp,
     }),
   ),
-  invites: z.array(z.object({ id, email: z.string(), role: assignableRoleSchema, expiresAt: timestamp })),
+  invites: z.array(
+    z.object({ id, email: z.string(), role: assignableRoleSchema, expiresAt: timestamp }),
+  ),
 });
 
 /** gym_dashboard_v1: front desk receives the first three fields only; money totals are for owner and manager. */
@@ -159,7 +193,11 @@ export const gymPermissions = Object.freeze({
 } as const satisfies Record<string, Record<string, readonly GymScope[]>>);
 
 /** Whether the app should offer an action to a role. The server still decides; this only hides buttons that would be refused. */
-export function gymCanRun(surface: keyof typeof gymPermissions, kind: string, role: GymScope): boolean {
+export function gymCanRun(
+  surface: keyof typeof gymPermissions,
+  kind: string,
+  role: GymScope,
+): boolean {
   const kinds: Readonly<Record<string, readonly string[]>> = gymPermissions[surface];
   return kinds[kind]?.includes(role) ?? false;
 }

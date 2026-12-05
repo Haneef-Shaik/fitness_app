@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { GYM_REPLAY_API_URL, GYM_REPLAY_PROJECT_ID, GYM_REPLAY_SUITES, gymReplayConfig } from './replay-gym.mjs';
+import {
+  GYM_REPLAY_API_URL,
+  GYM_REPLAY_PROJECT_ID,
+  GYM_REPLAY_SUITES,
+  gymReplayConfig,
+} from './replay-gym.mjs';
 import { PERMISSIONS } from './gym-fixtures.mjs';
 import { REPO_ROOT } from './local-stack.mjs';
 
@@ -22,7 +27,13 @@ test('the replay refuses a config that keeps a shared-stack port', () => {
 
 test('every gym suite is in the replay list', () => {
   const listed = JSON.stringify(GYM_REPLAY_SUITES);
-  for (const name of ['verify-gym.mjs', 'verify-freezes.mjs', 'verify-gym-tenancy.mjs', 'verify-gym-roles.mjs', 'verify-gym-jobs.mjs'])
+  for (const name of [
+    'verify-gym.mjs',
+    'verify-freezes.mjs',
+    'verify-gym-tenancy.mjs',
+    'verify-gym-roles.mjs',
+    'verify-gym-jobs.mjs',
+  ])
     assert.ok(listed.includes(name), name);
 });
 
@@ -30,5 +41,9 @@ test('the permission fixture names the retired trainer role only as retired', ()
   assert.deepEqual(PERMISSIONS.retiredRoles, ['trainer']);
   assert.equal(JSON.stringify(PERMISSIONS.commands).includes('trainer'), false);
   assert.equal(PERMISSIONS.roleValues.includes('trainer'), false);
-  assert.deepEqual(PERMISSIONS.dashboardFields.front_desk, ['activeMembers', 'date', 'visitsToday']);
+  assert.deepEqual(PERMISSIONS.dashboardFields.front_desk, [
+    'activeMembers',
+    'date',
+    'visitsToday',
+  ]);
 });

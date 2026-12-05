@@ -82,13 +82,22 @@ describe('age in whole years for the target estimate', () => {
 
 describe('sign-in failures map to copy, never to raw server text', () => {
   const cases: ReadonlyArray<[string, { code?: string; status?: number; message?: string }]> = [
-    ['authErrBadLogin', { code: 'invalid_credentials', status: 400, message: 'Invalid login credentials' }],
-    ['authErrNotVerified', { code: 'email_not_confirmed', status: 400, message: 'Email not confirmed' }],
+    [
+      'authErrBadLogin',
+      { code: 'invalid_credentials', status: 400, message: 'Invalid login credentials' },
+    ],
+    [
+      'authErrNotVerified',
+      { code: 'email_not_confirmed', status: 400, message: 'Email not confirmed' },
+    ],
     ['authErrRateLimited', { code: 'over_request_rate_limit', status: 429, message: 'rate' }],
     ['authErrRateLimited', { code: 'over_email_send_rate_limit', status: 429, message: 'rate' }],
     ['authErrWeakPassword', { code: 'weak_password', status: 422, message: 'Password should be' }],
     ['authErrNetwork', { message: 'Network request failed' }],
-    ['authErrGeneric', { code: 'unexpected_failure', status: 500, message: 'database exploded at host x' }],
+    [
+      'authErrGeneric',
+      { code: 'unexpected_failure', status: 500, message: 'database exploded at host x' },
+    ],
   ];
   it.each(cases)('%s', (key, failure) => {
     expect(authFailureKey(failure)).toBe(key);

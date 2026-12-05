@@ -20,7 +20,13 @@ const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UT
  * on the member's local date here and again by the server, ends in a plain refusal that saves nothing; declining the
  * notices ends signup (PRD 5.2).
  */
-export function EligibilityScreen({ userId, onActivated }: { userId: string; onActivated: () => void }) {
+export function EligibilityScreen({
+  userId,
+  onActivated,
+}: {
+  userId: string;
+  onActivated: () => void;
+}) {
   const { theme } = useTheme();
   const [view, setView] = useState<View_>('form');
   const [notices, setNotices] = useState<CurrentNotices | null>(null);
@@ -39,7 +45,9 @@ export function EligibilityScreen({ userId, onActivated }: { userId: string; onA
   }, []);
   useEffect(() => loadNotices(), [loadNotices]);
 
-  const [draftNotices, setDraftNotices] = useState<Pick<EligibilityDraft, 'termsVersion' | 'privacyVersion'>>({});
+  const [draftNotices, setDraftNotices] = useState<
+    Pick<EligibilityDraft, 'termsVersion' | 'privacyVersion'>
+  >({});
   useEffect(() => {
     let active = true;
     void eligibilityDrafts.load(userId).then((draft) => {
@@ -60,7 +68,10 @@ export function EligibilityScreen({ userId, onActivated }: { userId: string; onA
   // An acceptance ticked earlier counts only if it was of the versions that are current now.
   useEffect(() => {
     if (!loaded || !notices) return;
-    setAccepted(draftNotices.termsVersion === notices.terms && draftNotices.privacyVersion === notices.privacy);
+    setAccepted(
+      draftNotices.termsVersion === notices.terms &&
+        draftNotices.privacyVersion === notices.privacy,
+    );
   }, [loaded, notices, draftNotices]);
 
   const persist = (next: { name: string; dob: string; accepted: boolean }) => {
@@ -68,7 +79,9 @@ export function EligibilityScreen({ userId, onActivated }: { userId: string; onA
     const fields: EligibilityDraft = {
       ...(next.name.trim() ? { name: next.name.trim() } : {}),
       ...(/^\d{4}-\d{2}-\d{2}$/.test(next.dob) ? { dateOfBirth: next.dob } : {}),
-      ...(next.accepted && notices ? { termsVersion: notices.terms, privacyVersion: notices.privacy } : {}),
+      ...(next.accepted && notices
+        ? { termsVersion: notices.terms, privacyVersion: notices.privacy }
+        : {}),
     };
     void eligibilityDrafts.save(userId, fields).catch(() => undefined);
   };
@@ -118,13 +131,19 @@ export function EligibilityScreen({ userId, onActivated }: { userId: string; onA
   if (view === 'under18')
     return (
       <AuthFrame title={t('authUnder18Title')} subtitle={t('authUnder18Body')}>
-        <AppButton label={t('authSignOut')} onPress={() => void signOutAndForget(userId).catch(() => undefined)} />
+        <AppButton
+          label={t('authSignOut')}
+          onPress={() => void signOutAndForget(userId).catch(() => undefined)}
+        />
       </AuthFrame>
     );
   if (view === 'declined')
     return (
       <AuthFrame title={t('authDeclinedTitle')} subtitle={t('authDeclinedBody')}>
-        <AppButton label={t('authStartOver')} onPress={() => void signOutAndForget(userId).catch(() => undefined)} />
+        <AppButton
+          label={t('authStartOver')}
+          onPress={() => void signOutAndForget(userId).catch(() => undefined)}
+        />
       </AuthFrame>
     );
   if (noticesFailed)
@@ -167,7 +186,10 @@ export function EligibilityScreen({ userId, onActivated }: { userId: string; onA
       {notices && (
         <View style={{ flexDirection: 'row', gap: theme.spacing.lg, alignItems: 'center' }}>
           <Switch
-            accessibilityLabel={tf('authAcceptNotices', { terms: notices.terms, privacy: notices.privacy })}
+            accessibilityLabel={tf('authAcceptNotices', {
+              terms: notices.terms,
+              privacy: notices.privacy,
+            })}
             value={accepted}
             onValueChange={(value) => {
               setAccepted(value);
@@ -177,7 +199,9 @@ export function EligibilityScreen({ userId, onActivated }: { userId: string; onA
             ios_backgroundColor={theme.colors.outline}
             thumbColor={accepted ? theme.colors.primary : theme.colors.onSurface}
           />
-          <AppText style={{ flex: 1 }}>{tf('authAcceptNotices', { terms: notices.terms, privacy: notices.privacy })}</AppText>
+          <AppText style={{ flex: 1 }}>
+            {tf('authAcceptNotices', { terms: notices.terms, privacy: notices.privacy })}
+          </AppText>
         </View>
       )}
       <ErrorLine message={error} />
@@ -187,7 +211,12 @@ export function EligibilityScreen({ userId, onActivated }: { userId: string; onA
         disabled={!ready || !accepted || !name.trim() || !dob}
         onPress={() => void submit()}
       />
-      <AppButton label={t('authDecline')} variant="outline" disabled={!ready} onPress={() => void decline()} />
+      <AppButton
+        label={t('authDecline')}
+        variant="outline"
+        disabled={!ready}
+        onPress={() => void decline()}
+      />
     </AuthFrame>
   );
 }

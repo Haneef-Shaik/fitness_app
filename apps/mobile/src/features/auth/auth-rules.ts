@@ -23,7 +23,9 @@ export function passwordProblem(password: string): CopyKey | null {
 export function passwordMeter(password: string): 0 | 1 | 2 | 3 | 4 {
   if (!password) return 0;
   if (password.length < PASSWORD_MIN_LENGTH) return 1;
-  const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((rule) => rule.test(password)).length;
+  const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((rule) =>
+    rule.test(password),
+  ).length;
   const score = 2 + (password.length >= 16 ? 1 : 0) + (classes >= 3 ? 1 : 0);
   return Math.min(4, score) as 2 | 3 | 4;
 }
@@ -35,7 +37,9 @@ function isRealDate(text: string): boolean {
   if (!match) return false;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
 }
 
 /**
@@ -48,7 +52,8 @@ export function adultCutoff(localToday: string): string {
   const year = Number(match[1]) - ADULT_AGE_YEARS;
   const month = match[2] as string;
   let day = match[3] as string;
-  if (month === '02' && day === '29' && new Date(Date.UTC(year, 1, 29)).getUTCMonth() !== 1) day = '28';
+  if (month === '02' && day === '29' && new Date(Date.UTC(year, 1, 29)).getUTCMonth() !== 1)
+    day = '28';
   return `${String(year).padStart(4, '0')}-${month}-${day}`;
 }
 
@@ -56,7 +61,8 @@ export type AgeCheck = { ok: true } | { ok: false; reason: 'invalid' | 'under_18
 
 /** Whether a date of birth is eighteen or more on the member's local date (PRD 5.2). The server checks again. */
 export function ageCheck(dateOfBirth: string, timezone: string, now: Date = new Date()): AgeCheck {
-  if (!isRealDate(dateOfBirth) || dateOfBirth < FIRST_BIRTH_DATE) return { ok: false, reason: 'invalid' };
+  if (!isRealDate(dateOfBirth) || dateOfBirth < FIRST_BIRTH_DATE)
+    return { ok: false, reason: 'invalid' };
   const cutoff = adultCutoff(localDateAt(now, timezone));
   return dateOfBirth <= cutoff ? { ok: true } : { ok: false, reason: 'under_18' };
 }
@@ -75,7 +81,11 @@ interface Failure {
   readonly message?: unknown;
 }
 
-const RATE_LIMITED = new Set(['over_request_rate_limit', 'over_email_send_rate_limit', 'over_sms_send_rate_limit']);
+const RATE_LIMITED = new Set([
+  'over_request_rate_limit',
+  'over_email_send_rate_limit',
+  'over_sms_send_rate_limit',
+]);
 const NETWORK = /network request failed|failed to fetch|timed out|network error/i;
 
 /** The copy for a failed auth or onboarding call. Unknown failures get the generic line and never show their own text. */

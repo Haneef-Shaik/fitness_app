@@ -1,0 +1,262 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+import { Text } from 'react-native';
+import { setCurrentLocale, t, tf } from '@/lib/i18n';
+import { FirstRunOffers } from '../FirstRunOffers';
+import { createFirstRun } from '../first-run';
+import { OWNER, memoryStore, renderThemed, settle } from './support';
+
+const mockSend = jest.fn();
+const mockPush = jest.fn();
+const mockSnapshot = jest.fn();
+const mockDevice = memoryStore();
+const mockStore = { onlineWrite: jest.fn(async (work: () => Promise<void>) => work()) };
+
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
+}));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+jest.mock('@/lib/supabase', () => ({
+  backendConfigured: true,
+  supabase: null,
+  requireBackend: () => ({}),
+}));
+let mockUuid = 0;
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => `00000000-0000-4000-8000-${String(++mockUuid).padStart(12, '0')}`,
+}));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('@/data/MemberProvider', () => ({
+  useMember: () => ({
+    profile: {
+      id: '00000000-0000-4000-8000-000000000001',
+      displayName: 'Arjun',
+      timezone: 'Asia/Kolkata',
+    },
+    store: mockStore,
+  }),
+}));
+jest.mock('@/data/api', () => ({ sendOperation: (...args: unknown[]) => mockSend(...args) }));
+jest.mock('../onboarding-api', () => ({
+  loadAccountSnapshot: (...args: unknown[]) => mockSnapshot(...args),
+}));
+jest.mock('../session-actions', () => {
+  const { createFirstRun: make } =
+    jest.requireActual<typeof import('../first-run')>('../first-run');
+  return {
+    firstRun: make({
+      getItem: (key: string) => mockDevice.getItem(key),
+      setItem: (key: string, value: string) => mockDevice.setItem(key, value),
+      removeItem: (key: string) => mockDevice.removeItem(key),
+    }),
+  };
+});
+
+const firstRun = createFirstRun(mockDevice);
+const answers = {
+  answers: { body: { heightCm: 175, activity: 'moderate' }, goal: { goal: 'muscle' } },
+  displayName: 'Arjun',
+  dateOfBirth: '1990-01-01',
+};
+
+beforeEach(() => {
+  setCurrentLocale('en');
+  mockDevice.kept.clear();
+  mockUuid = 0;
+  mockSend.mockResolvedValue({});
+  mockSnapshot.mockResolvedValue(answers);
+});
+afterEach(() => setCurrentLocale(undefined));
+
+async function open(options: { estimatesEnabled?: boolean } = {}) {
+  await renderThemed(
+    <FirstRunOffers {...options}>
+      <Text>The app</Text>
+    </FirstRunOffers>,
+  );
+  await settle();
+}
+const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
+const type = (label: string, text: string) =>
+  fireEvent.changeText(screen.getByLabelText(label), text);
+
+describe('where the first run resumes after a kill', () => {
+  it('an account with no marker goes straight to the app', async () => {
+    await open();
+    expect(screen.getByText('The app')).toBeTruthy();
+  });
+
+  it.each([
+    ['targets', 'authTargetsTitle'],
+    ['plan', 'authPlanTitle'],
+  ] as const)('a marker at %s opens that offer', async (step, title) => {
+    await mockDevice.setItem(`fitlog.firstrun.${OWNER}`, step);
+    await open();
+    expect(screen.getByText(t(title))).toBeTruthy();
+    expect(screen.queryByText('The app')).toBeNull();
+  });
+
+  it('the done screen greets the member by name, and Open Today finishes the first run for good', async () => {
+    await mockDevice.setItem(`fitlog.firstrun.${OWNER}`, 'done');
+    await open();
+    expect(screen.getByText(tf('authDoneTitle', { name: 'Arjun' }))).toBeTruthy();
+    press(t('authDoneAction'));
+    await settle();
+    expect(screen.getByText('The app')).toBeTruthy();
+    expect(await firstRun.current(OWNER)).toBe('finished');
+  });
+});
+
+describe('A-08 target review with the DEC-14 flag off (the default)', () => {
+  beforeEach(() => firstRun.begin(OWNER));
+
+  it('shows manual entry only: no estimate, no equation choice, no weight field', async () => {
+    await open();
+    expect(screen.getByText(t('authTargetsManualBody'))).toBeTruthy();
+    expect(screen.queryByText(t('authEstimateTag'))).toBeNull();
+    expect(screen.queryByLabelText(t('authConstantPlus5'))).toBeNull();
+    expect(screen.queryByLabelText(t('authWeightKg'))).toBeNull();
+    expect(screen.queryByText(t('authLooksGood'))).toBeNull();
+  });
+
+  it('saves typed values as a manual target.save command and moves on to the plan', async () => {
+    await open();
+    type(t('calories'), '2200');
+    type(t('protein'), '140');
+    press(t('authTargetsSave'));
+    await settle();
+    expect(mockSend).toHaveBeenCalledTimes(1);
+    const operation = mockSend.mock.calls[0]?.[0] as {
+      kind: string;
+      payload: { target: Record<string, unknown> };
+    };
+    expect(operation.kind).toBe('target.save');
+    expect(operation.payload.target).toMatchObject({
+      kcal: 2200,
+      protein: 140,
+      carbs: null,
+      method: 'manual',
+    });
+    expect(screen.getByText(t('authPlanTitle'))).toBeTruthy();
+    expect(await firstRun.current(OWNER)).toBe('plan');
+  });
+
+  it('refuses a target with nothing in it and sends nothing', async () => {
+    await open();
+    press(t('authTargetsSave'));
+    await settle();
+    expect(screen.getByText(t('authTargetsNeedOne'))).toBeTruthy();
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it('keeps the form and says so when the target cannot be delivered, then retries with the same operation', async () => {
+    mockSend.mockRejectedValueOnce({ message: 'Network request failed' });
+    await open();
+    type(t('calories'), '2200');
+    press(t('authTargetsSave'));
+    await settle();
+    expect(screen.getByText(t('authErrNetwork'))).toBeTruthy();
+    press(t('authTargetsSave'));
+    await settle();
+    const [first, second] = mockSend.mock.calls.map(([op]) => (op as { id: string }).id);
+    expect(second).toBe(first);
+    expect(screen.getByText(t('authPlanTitle'))).toBeTruthy();
+  });
+
+  it('manual targets can be skipped: "No food targets for now" sends nothing and moves on', async () => {
+    await open();
+    press(t('authTargetsSkip'));
+    await settle();
+    expect(mockSend).not.toHaveBeenCalled();
+    expect(screen.getByText(t('authPlanTitle'))).toBeTruthy();
+  });
+});
+
+describe('A-08 target review with the flag on', () => {
+  beforeEach(() => firstRun.begin(OWNER));
+
+  it('asks for the equation constant and weight, and says what is missing, while manual entry stays open', async () => {
+    await open({ estimatesEnabled: true });
+    expect(screen.getByLabelText(t('authConstantPlus5'))).toBeTruthy();
+    expect(screen.getByLabelText(t('authConstantMinus161'))).toBeTruthy();
+    expect(screen.queryByText(t('authEstimateTag'))).toBeNull();
+    expect(
+      screen.getByText(
+        tf('authEstimateMissing', {
+          missing: `${t('authMissingConstant')}, ${t('authMissingWeight')}`,
+        }),
+      ),
+    ).toBeTruthy();
+    type(t('calories'), '1900');
+    press(t('authTargetsSave'));
+    await settle();
+    const operation = mockSend.mock.calls[0]?.[0] as {
+      payload: { target: { method: string; kcal: number } };
+    };
+    expect(operation.payload.target).toMatchObject({ kcal: 1900, method: 'manual' });
+  });
+
+  it('shows a labelled estimate once the member picks the constant and gives a weight, and saves it as an estimate', async () => {
+    await open({ estimatesEnabled: true });
+    press(t('authConstantPlus5'));
+    type(t('authWeightKg'), '72.4');
+    expect(screen.getByText(t('authEstimateTag'))).toBeTruthy();
+    expect(screen.getByText(t('authTargetsEstimateBody'))).toBeTruthy();
+    press(t('authLooksGood'));
+    await settle();
+    const operation = mockSend.mock.calls[0]?.[0] as {
+      payload: { target: { method: string; kcal: number } };
+    };
+    expect(operation.payload.target.method).toBe('estimate');
+    expect(operation.payload.target.kcal).toBeGreaterThan(0);
+  });
+
+  it('an edited calorie figure is saved as manual, not as the estimate', async () => {
+    await open({ estimatesEnabled: true });
+    press(t('authConstantMinus161'));
+    type(t('authWeightKg'), '60');
+    type(t('calories'), '2100');
+    press(t('authLooksGood'));
+    await settle();
+    const operation = mockSend.mock.calls[0]?.[0] as {
+      payload: { target: { method: string; kcal: number } };
+    };
+    expect(operation.payload.target).toMatchObject({ kcal: 2100, method: 'manual' });
+  });
+
+  it('explains the method one tap away', async () => {
+    await open({ estimatesEnabled: true });
+    press(t('authConstantPlus5'));
+    type(t('authWeightKg'), '72.4');
+    press(t('authHowWorked'));
+    expect(screen.getByText(t('authHowWorkedBody'))).toBeTruthy();
+  });
+});
+
+describe('A-09 starting plan and A-10', () => {
+  beforeEach(() => mockDevice.setItem(`fitlog.firstrun.${OWNER}`, 'plan'));
+
+  it('Later goes on to the done screen', async () => {
+    await open();
+    press(t('authPlanLater'));
+    await settle();
+    expect(screen.getByText(tf('authDoneTitle', { name: 'Arjun' }))).toBeTruthy();
+  });
+
+  it('says plainly that ready-made starters are not in this version, and Build my own opens a new plan once', async () => {
+    await open();
+    expect(screen.getByText(t('authPlanStarters'))).toBeTruthy();
+    press(t('authPlanBuild'));
+    await settle();
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/^\/programme\/[0-9a-f-]{36}$/));
+    expect(screen.getByText('The app')).toBeTruthy();
+    expect(await firstRun.current(OWNER)).toBe('finished');
+  });
+});

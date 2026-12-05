@@ -202,7 +202,10 @@ export function OptionCard({
           {title}
         </AppText>
         {!!body && (
-          <AppText variant="caption" style={{ color: theme.colors[selected ? 'onPrimaryContainer' : 'onSurfaceVariant'] }}>
+          <AppText
+            variant="caption"
+            style={{ color: theme.colors[selected ? 'onPrimaryContainer' : 'onSurfaceVariant'] }}
+          >
             {body}
           </AppText>
         )}

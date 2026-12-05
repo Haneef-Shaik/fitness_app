@@ -1,0 +1,236 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+import { Switch } from 'react-native';
+import { setCurrentLocale, t, tf } from '@/lib/i18n';
+import { EligibilityScreen } from '../EligibilityScreen';
+import { OWNER, renderThemed, settle } from './support';
+
+const mockApi = {
+  loadCurrentNotices: jest.fn(),
+  activateMember: jest.fn(),
+};
+const mockDrafts = {
+  load: jest.fn(),
+  save: jest.fn(),
+  clear: jest.fn(),
+};
+const mockSignOut = jest.fn();
+
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
+}));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+jest.mock('@/lib/supabase', () => ({
+  backendConfigured: true,
+  supabase: null,
+  requireBackend: () => ({}),
+}));
+jest.mock('../onboarding-api', () => ({
+  loadCurrentNotices: (...args: unknown[]) => mockApi.loadCurrentNotices(...args),
+  activateMember: (...args: unknown[]) => mockApi.activateMember(...args),
+}));
+jest.mock('../session-actions', () => ({
+  eligibilityDrafts: {
+    load: (...args: unknown[]) => mockDrafts.load(...args),
+    save: (...args: unknown[]) => mockDrafts.save(...args),
+    clear: (...args: unknown[]) => mockDrafts.clear(...args),
+  },
+  signOutAndForget: (...args: unknown[]) => mockSignOut(...args),
+}));
+
+const NOTICES = { terms: 'terms-v2', privacy: 'privacy-v3' };
+/** The adult date of birth for any run: always more than 18 years before the test clock. */
+const ADULT_DOB = '1990-01-01';
+
+beforeEach(() => {
+  setCurrentLocale('en');
+  mockApi.loadCurrentNotices.mockResolvedValue(NOTICES);
+  mockApi.activateMember.mockResolvedValue(undefined);
+  mockDrafts.load.mockResolvedValue({});
+  mockDrafts.save.mockImplementation(async (_id: string, draft: object) => draft);
+  mockDrafts.clear.mockResolvedValue(undefined);
+  mockSignOut.mockResolvedValue(undefined);
+});
+afterEach(() => setCurrentLocale(undefined));
+
+const noticeSwitch = () => screen.UNSAFE_getByType(Switch);
+async function open(onActivated = jest.fn()) {
+  await renderThemed(<EligibilityScreen userId={OWNER} onActivated={onActivated} />);
+  await settle();
+  return onActivated;
+}
+function fill(name: string, dob: string, accept = true) {
+  fireEvent.changeText(screen.getByLabelText(t('authName')), name);
+  fireEvent.changeText(screen.getByLabelText(t('authDob')), dob);
+  if (accept) fireEvent(noticeSwitch(), 'valueChange', true);
+}
+const continueButton = () => screen.getByLabelText(t('continue'));
+
+describe('A-14 age and notices (PRD 5.2)', () => {
+  it('shows the current notice versions it will record, from the server', async () => {
+    await open();
+    expect(
+      screen.getByLabelText(tf('authAcceptNotices', { terms: 'terms-v2', privacy: 'privacy-v3' })),
+    ).toBeTruthy();
+  });
+
+  it('keeps Continue off until the name, a date of birth and the acceptance are all given', async () => {
+    await open();
+    expect(continueButton().props.accessibilityState.disabled).toBe(true);
+    fill('Arjun', ADULT_DOB, false);
+    expect(continueButton().props.accessibilityState.disabled).toBe(true);
+    fireEvent(noticeSwitch(), 'valueChange', true);
+    expect(continueButton().props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('activates an adult with the current versions, the device zone and language, then clears the draft', async () => {
+    const onActivated = await open();
+    fill(' Arjun ', ADULT_DOB);
+    fireEvent.press(continueButton());
+    await settle();
+    expect(mockApi.activateMember).toHaveBeenCalledWith({
+      name: 'Arjun',
+      dateOfBirth: ADULT_DOB,
+      timezone: expect.any(String),
+      locale: 'en',
+      termsVersion: 'terms-v2',
+      privacyVersion: 'privacy-v3',
+    });
+    expect(mockDrafts.clear).toHaveBeenCalledWith(OWNER);
+    expect(onActivated).toHaveBeenCalled();
+  });
+
+  it('refuses an under-18 date with a clear message, calls the server for nothing and forgets the draft', async () => {
+    const onActivated = await open();
+    const year = new Date().getFullYear() - 10;
+    fill('Kid', `${year}-06-15`);
+    fireEvent.press(continueButton());
+    await settle();
+    expect(screen.getByText(t('authUnder18Title'))).toBeTruthy();
+    expect(screen.getByText(t('authUnder18Body'))).toBeTruthy();
+    expect(mockApi.activateMember).not.toHaveBeenCalled();
+    expect(mockDrafts.clear).toHaveBeenCalledWith(OWNER);
+    expect(onActivated).not.toHaveBeenCalled();
+  });
+
+  it('refuses when the server says under 18, even if the device clock thought otherwise', async () => {
+    mockApi.activateMember.mockRejectedValue({ code: '22023', message: 'You must be at least 18' });
+    await open();
+    fill('Arjun', ADULT_DOB);
+    fireEvent.press(continueButton());
+    await settle();
+    expect(screen.getByText(t('authUnder18Title'))).toBeTruthy();
+    expect(mockDrafts.clear).toHaveBeenCalledWith(OWNER);
+  });
+
+  it('the refusal offers sign out and nothing that continues', async () => {
+    await open();
+    fill('Kid', `${new Date().getFullYear() - 5}-01-01`);
+    fireEvent.press(continueButton());
+    await settle();
+    expect(screen.queryByLabelText(t('continue'))).toBeNull();
+    fireEvent.press(screen.getByLabelText(t('authSignOut')));
+    expect(mockSignOut).toHaveBeenCalledWith(OWNER);
+  });
+
+  it('asks for a real date instead of guessing', async () => {
+    await open();
+    fill('Arjun', '1990-02-30');
+    fireEvent.press(continueButton());
+    await settle();
+    expect(screen.getByText(t('authDobInvalid'))).toBeTruthy();
+    expect(mockApi.activateMember).not.toHaveBeenCalled();
+  });
+
+  it('ends signup when the notices are declined: nothing is written and the draft is forgotten', async () => {
+    await open();
+    fill('Arjun', ADULT_DOB);
+    fireEvent.press(screen.getByLabelText(t('authDecline')));
+    await settle();
+    expect(screen.getByText(t('authDeclinedTitle'))).toBeTruthy();
+    expect(mockApi.activateMember).not.toHaveBeenCalled();
+    expect(mockDrafts.clear).toHaveBeenCalledWith(OWNER);
+  });
+
+  it('maps a delivery failure to copy and keeps the form for a retry', async () => {
+    mockApi.activateMember.mockRejectedValueOnce({ message: 'Network request failed' });
+    await open();
+    fill('Arjun', ADULT_DOB);
+    fireEvent.press(continueButton());
+    await settle();
+    expect(screen.getByText(t('authErrNetwork'))).toBeTruthy();
+    expect((screen.getByLabelText(t('authName')) as { props: { value: string } }).props.value).toBe(
+      'Arjun',
+    );
+    fireEvent.press(continueButton());
+    await settle();
+    expect(mockApi.activateMember).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the device draft survives a kill (box 2)', () => {
+  it('shows the saved name, date and acceptance again on the next launch', async () => {
+    mockDrafts.load.mockResolvedValue({
+      name: 'Arjun',
+      dateOfBirth: ADULT_DOB,
+      termsVersion: 'terms-v2',
+      privacyVersion: 'privacy-v3',
+    });
+    await open();
+    expect((screen.getByLabelText(t('authName')) as { props: { value: string } }).props.value).toBe(
+      'Arjun',
+    );
+    expect((screen.getByLabelText(t('authDob')) as { props: { value: string } }).props.value).toBe(
+      ADULT_DOB,
+    );
+    expect(noticeSwitch().props.value).toBe(true);
+  });
+
+  it('does not count an acceptance of notice versions that are no longer current', async () => {
+    mockDrafts.load.mockResolvedValue({
+      name: 'Arjun',
+      dateOfBirth: ADULT_DOB,
+      termsVersion: 'terms-v1',
+      privacyVersion: 'privacy-v3',
+    });
+    await open();
+    expect(noticeSwitch().props.value).toBe(false);
+    expect(continueButton().props.accessibilityState.disabled).toBe(true);
+  });
+
+  it('writes each typed field to the draft as it is typed, with the versions only once accepted', async () => {
+    await open();
+    fireEvent.changeText(screen.getByLabelText(t('authName')), 'Arjun');
+    expect(mockDrafts.save).toHaveBeenLastCalledWith(OWNER, { name: 'Arjun' });
+    fireEvent.changeText(screen.getByLabelText(t('authDob')), ADULT_DOB);
+    fireEvent(noticeSwitch(), 'valueChange', true);
+    expect(mockDrafts.save).toHaveBeenLastCalledWith(OWNER, {
+      name: 'Arjun',
+      dateOfBirth: ADULT_DOB,
+      termsVersion: 'terms-v2',
+      privacyVersion: 'privacy-v3',
+    });
+    fireEvent(noticeSwitch(), 'valueChange', false);
+    expect(mockDrafts.save).toHaveBeenLastCalledWith(OWNER, {
+      name: 'Arjun',
+      dateOfBirth: ADULT_DOB,
+    });
+  });
+});
+
+describe('notices that cannot be loaded', () => {
+  it('says so, offers Try again, and recovers', async () => {
+    mockApi.loadCurrentNotices.mockRejectedValueOnce(new Error('offline'));
+    await open();
+    expect(screen.getByText(t('authNoticesFailed'))).toBeTruthy();
+    fireEvent.press(screen.getByLabelText(t('authRetry')));
+    await settle();
+    expect(screen.getByLabelText(t('authName'))).toBeTruthy();
+  });
+});

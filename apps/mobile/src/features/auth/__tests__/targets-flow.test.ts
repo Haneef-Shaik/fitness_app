@@ -84,7 +84,10 @@ describe('A-08 target estimates stay behind the DEC-14 flag', () => {
 });
 
 describe('manual targets always work', () => {
-  const when = { id: '11111111-1111-4111-8111-111111111111', operation: '22222222-2222-4222-8222-222222222222' };
+  const when = {
+    id: '11111111-1111-4111-8111-111111111111',
+    operation: '22222222-2222-4222-8222-222222222222',
+  };
   const owner = '33333333-3333-4333-8333-333333333333';
 
   it('builds a target.save command from typed values, labelled manual, whatever the flag says', () => {

@@ -30,9 +30,19 @@ export function NewPasswordScreen({ onDone }: { onDone: () => void }) {
   }
   return (
     <AuthFrame title={t('authNewPasswordTitle')} subtitle={t('authPasswordHelp')}>
-      <PasswordField label={t('authNewPassword')} value={password} onChangeText={setPassword} newPassword />
+      <PasswordField
+        label={t('authNewPassword')}
+        value={password}
+        onChangeText={setPassword}
+        newPassword
+      />
       <StrengthMeter password={password} />
-      <PasswordField label={t('authConfirmPassword')} value={confirm} onChangeText={setConfirm} newPassword />
+      <PasswordField
+        label={t('authConfirmPassword')}
+        value={confirm}
+        onChangeText={setConfirm}
+        newPassword
+      />
       {confirm.length > 0 && (
         <AppText tone={matches ? 'accent' : 'muted'} accessibilityLiveRegion="polite">
           {t(matches ? 'authPasswordsMatch' : 'authPasswordsDiffer')}

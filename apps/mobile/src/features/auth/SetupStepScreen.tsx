@@ -81,7 +81,13 @@ export function SetupStepScreen({ step, answers, onSaved }: Props) {
       setBusy(false);
     }
   }
-  const frame = (title: CopyKey, body: ReactNode, next: () => void, ready: boolean, options?: { skip?: () => void }) => (
+  const frame = (
+    title: CopyKey,
+    body: ReactNode,
+    next: () => void,
+    ready: boolean,
+    options?: { skip?: () => void },
+  ) => (
     <AuthFrame title={t(title)}>
       <ProgressBar step={POSITION[step]} total={6} />
       {body}
@@ -148,7 +154,12 @@ function UnitsStep({ answers, frame, save }: StepProps) {
         {t('authTimezoneHint')}
       </AppText>
     </>,
-    () => void save({ weightUnit: metric ? 'kg' : 'lb', lengthUnit: metric ? 'cm' : 'in', timezone: zone.trim() }),
+    () =>
+      void save({
+        weightUnit: metric ? 'kg' : 'lb',
+        lengthUnit: metric ? 'cm' : 'in',
+        timezone: zone.trim(),
+      }),
     ok,
   );
 }
@@ -160,7 +171,13 @@ function ExperienceStep({ answers, frame, save }: StepProps) {
     'authExpTitle',
     <View accessibilityRole="radiogroup" style={{ gap: theme.spacing.md }}>
       {EXPERIENCES.map(([id, title, body]) => (
-        <OptionCard key={id} title={t(title)} body={t(body)} selected={value === id} onPress={() => setValue(id)} />
+        <OptionCard
+          key={id}
+          title={t(title)}
+          body={t(body)}
+          selected={value === id}
+          onPress={() => setValue(id)}
+        />
       ))}
     </View>,
     () => void save({ experience: value }),
@@ -171,23 +188,41 @@ function ExperienceStep({ answers, frame, save }: StepProps) {
 function ScheduleStep({ answers, frame, save }: StepProps) {
   const { theme } = useTheme();
   const [days, setDays] = useState<number | null>(answers.schedule?.trainingDays ?? null);
-  const [equipment, setEquipment] = useState<readonly Equipment[]>(answers.schedule?.equipment ?? []);
+  const [equipment, setEquipment] = useState<readonly Equipment[]>(
+    answers.schedule?.equipment ?? [],
+  );
   const toggle = (item: Equipment) =>
-    setEquipment((current) => (current.includes(item) ? current.filter((entry) => entry !== item) : [...current, item]));
+    setEquipment((current) =>
+      current.includes(item) ? current.filter((entry) => entry !== item) : [...current, item],
+    );
   return frame(
     'authDaysTitle',
     <>
       <AppText variant="label">{t('authDaysPick')}</AppText>
-      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+      <View
+        accessibilityRole="radiogroup"
+        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}
+      >
         {[1, 2, 3, 4, 5, 6, 7].map((count) => (
-          <Choice key={count} label={String(count)} selected={days === count} onPress={() => setDays(count)} />
+          <Choice
+            key={count}
+            label={String(count)}
+            selected={days === count}
+            onPress={() => setDays(count)}
+          />
         ))}
       </View>
       {days !== null && <AppText tone="accent">{tf('authDaysCount', { count: days })}</AppText>}
       <AppText variant="label">{t('authEquipTitle')}</AppText>
       <View style={{ gap: theme.spacing.md }}>
         {EQUIPMENT.map(([id, title]) => (
-          <OptionCard key={id} multiple title={t(title)} selected={equipment.includes(id)} onPress={() => toggle(id)} />
+          <OptionCard
+            key={id}
+            multiple
+            title={t(title)}
+            selected={equipment.includes(id)}
+            onPress={() => toggle(id)}
+          />
         ))}
       </View>
     </>,
@@ -203,7 +238,12 @@ function GoalStep({ answers, frame, save }: StepProps) {
     'authGoalTitle',
     <View accessibilityRole="radiogroup" style={{ gap: theme.spacing.md }}>
       {GOALS.map(([id, title]) => (
-        <OptionCard key={id} title={t(title)} selected={value === id} onPress={() => setValue(id)} />
+        <OptionCard
+          key={id}
+          title={t(title)}
+          selected={value === id}
+          onPress={() => setValue(id)}
+        />
       ))}
     </View>,
     () => void save({ goal: value }),
@@ -213,7 +253,9 @@ function GoalStep({ answers, frame, save }: StepProps) {
 
 function BodyStep({ answers, frame, save }: StepProps) {
   const { theme } = useTheme();
-  const [height, setHeight] = useState(answers.body?.heightCm === undefined ? '' : String(answers.body.heightCm));
+  const [height, setHeight] = useState(
+    answers.body?.heightCm === undefined ? '' : String(answers.body.heightCm),
+  );
   const [activity, setActivity] = useState<Activity | null>(answers.body?.activity ?? null);
   const parsed = height.trim() === '' ? null : Number(height.trim().replace(',', '.'));
   const heightOk = parsed === null || (Number.isFinite(parsed) && parsed >= 50 && parsed <= 272);
@@ -231,7 +273,13 @@ function BodyStep({ answers, frame, save }: StepProps) {
       <AppText variant="label">{t('authActivityTitle')}</AppText>
       <View accessibilityRole="radiogroup" style={{ gap: theme.spacing.md }}>
         {ACTIVITIES.map(([id, title, body]) => (
-          <OptionCard key={id} title={t(title)} body={t(body)} selected={activity === id} onPress={() => setActivity(id)} />
+          <OptionCard
+            key={id}
+            title={t(title)}
+            body={t(body)}
+            selected={activity === id}
+            onPress={() => setActivity(id)}
+          />
         ))}
       </View>
     </>,

@@ -7,10 +7,7 @@ import {
   type SetupAnswers,
   type TdeeEstimate,
 } from '@fitlog/domain';
-import {
-  targetDraft,
-  targetSaveOperation,
-} from '@/features/food/food-commands';
+import { targetDraft, targetSaveOperation } from '@/features/food/food-commands';
 
 // A-08 target review (SC-5, PRD 9.3, DEC-14). Manual targets always work. A labelled estimate is offered only while
 // TARGET_ESTIMATES_ENABLED is true, and nothing in a normal build sets it: the formula, activity factors and goal
@@ -127,7 +124,15 @@ export function targetOperationFor(
   method: 'manual' | 'estimate',
 ): Operation {
   const draft = targetDraft(ids.id, effectiveDate, values, method);
-  if (!targetStatesAnything({ kcal: draft.kcal, protein: draft.protein, carbs: draft.carbs, fat: draft.fat, fibre: draft.fibre }))
+  if (
+    !targetStatesAnything({
+      kcal: draft.kcal,
+      protein: draft.protein,
+      carbs: draft.carbs,
+      fat: draft.fat,
+      fibre: draft.fibre,
+    })
+  )
     throw new Error('A target needs at least one value');
   return targetSaveOperation(ownerId, ids.operation, draft, { replace: false });
 }

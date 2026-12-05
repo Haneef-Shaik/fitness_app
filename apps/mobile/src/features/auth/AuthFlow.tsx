@@ -106,8 +106,18 @@ function Welcome({ onSignUp, onLogin }: { onSignUp: () => void; onLogin: () => v
     <AuthFrame title={t('authWelcomeHeadline')} subtitle={t('authWelcomeBody')}>
       <LanguageChip />
       <View style={{ flexDirection: 'row', gap: theme.spacing.lg }}>
-        <ShapeBadge icon="fitness_center" shape="cookie12" tone="accent" size={theme.dimensions.badge} />
-        <ShapeBadge icon="restaurant" shape="clover4" tone="neutral" size={theme.dimensions.badge} />
+        <ShapeBadge
+          icon="fitness_center"
+          shape="cookie12"
+          tone="accent"
+          size={theme.dimensions.badge}
+        />
+        <ShapeBadge
+          icon="restaurant"
+          shape="clover4"
+          tone="neutral"
+          size={theme.dimensions.badge}
+        />
         <ShapeBadge icon="trophy" shape="cookie9" tone="tonal" size={theme.dimensions.badge} />
       </View>
       {!backendConfigured && <ErrorLine message={t('authBackendOff')} />}
@@ -183,7 +193,12 @@ function SignUp({
         autoCorrect={false}
         autoComplete="email"
       />
-      <PasswordField label={t('authPassword')} value={password} onChangeText={setPassword} newPassword />
+      <PasswordField
+        label={t('authPassword')}
+        value={password}
+        onChangeText={setPassword}
+        newPassword
+      />
       <AppText tone="muted" variant="caption">
         {t('authPasswordHelp')}
       </AppText>
@@ -277,7 +292,12 @@ function ResetRequest({
       <AuthFrame title={t('authResetSentTitle')} subtitle={t('authResetSentBody')} onBack={onBack}>
         <NoteCard title={t('authResetNoMailTitle')} body={t('authResetNoMailBody')} />
         <ErrorLine message={error} />
-        <AppButton label={t('authResend')} loading={busy} variant="secondary" onPress={() => void submit()} />
+        <AppButton
+          label={t('authResend')}
+          loading={busy}
+          variant="secondary"
+          onPress={() => void submit()}
+        />
         <AppButton label={t('authBackToLogin')} variant="outline" onPress={onBack} />
       </AuthFrame>
     );
@@ -329,7 +349,10 @@ function VerifyEmail({ email, onChangeEmail }: { email: string; onChangeEmail: (
     }
   }
   return (
-    <AuthFrame title={t('authVerifyTitle')} subtitle={tf('authVerifyBody', { email: email.trim() })}>
+    <AuthFrame
+      title={t('authVerifyTitle')}
+      subtitle={tf('authVerifyBody', { email: email.trim() })}
+    >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
         <Icon name="schedule" role="onSurfaceVariant" />
         <AppText tone="muted">{t('authVerifyChecking')}</AppText>

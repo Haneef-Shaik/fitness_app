@@ -39,7 +39,8 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
       (snapshot) => {
         if (!active) return;
         setLoad({ status: 'ready', snapshot });
-        if (resumeStep(snapshot.state) === 'home') void firstRun.markAdmitted(userId).catch(() => undefined);
+        if (resumeStep(snapshot.state) === 'home')
+          void firstRun.markAdmitted(userId).catch(() => undefined);
       },
       async () => {
         const admitted = await firstRun.wasAdmitted(userId).catch(() => false);
@@ -86,7 +87,10 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
     case 'unavailable':
       return (
         <AuthFrame title={t('authUnavailableTitle')} subtitle={t('authUnavailableBody')}>
-          <AppButton label={t('authSignOut')} onPress={() => void signOutAndForget(userId).catch(() => undefined)} />
+          <AppButton
+            label={t('authSignOut')}
+            onPress={() => void signOutAndForget(userId).catch(() => undefined)}
+          />
         </AuthFrame>
       );
     case 'eligibility':

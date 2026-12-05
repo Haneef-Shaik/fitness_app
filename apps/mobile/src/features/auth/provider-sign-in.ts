@@ -25,7 +25,8 @@ export const FAKE_ISSUER_URL = process.env.EXPO_PUBLIC_AUTH_FAKE_OIDC_URL;
 export function providerConfiguration(): ProviderConfiguration | null {
   if (process.env.EXPO_PUBLIC_AUTH_FAKE_OIDC_URL) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- required only inside the inline flag test, so normal builds drop the fake source
-    const { fakeProviderConfiguration } = require('./fake-credentials') as typeof FakeCredentialsModule;
+    const { fakeProviderConfiguration } =
+      require('./fake-credentials') as typeof FakeCredentialsModule;
     return fakeProviderConfiguration(process.env.EXPO_PUBLIC_AUTH_FAKE_OIDC_URL);
   }
   return null;
@@ -33,7 +34,9 @@ export function providerConfiguration(): ProviderConfiguration | null {
 
 const nonceTools: NonceTools = {
   randomHex(bytes) {
-    return Array.from(Crypto.getRandomBytes(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
+    return Array.from(Crypto.getRandomBytes(bytes), (byte) =>
+      byte.toString(16).padStart(2, '0'),
+    ).join('');
   },
   sha256Hex: (text) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text),
 };

@@ -15,6 +15,7 @@ import type { FirstRunStep } from './first-run';
 import { loadAccountSnapshot } from './onboarding-api';
 import { firstRun } from './session-actions';
 import {
+  TARGET_ESTIMATES_ENABLED,
   blankTargetValues,
   targetMethodFor,
   targetOffer,
@@ -39,7 +40,10 @@ const MISSING_COPY = {
  * because the server's setup ends at `body`: a kill resumes at the same offer, and an account with no marker goes straight
  * to the app. Every offer can be skipped.
  */
-export function FirstRunOffers({ children }: PropsWithChildren) {
+export function FirstRunOffers({
+  children,
+  estimatesEnabled = TARGET_ESTIMATES_ENABLED,
+}: PropsWithChildren<{ estimatesEnabled?: boolean }>) {
   const { profile } = useMember();
   const router = useRouter();
   const [step, setStep] = useState<FirstRunStep | null>(null);
@@ -73,7 +77,8 @@ export function FirstRunOffers({ children }: PropsWithChildren) {
         <StatePanel kind="loading" title={t('authCheckingAccount')} />
       </Screen>
     );
-  if (step === 'targets') return <TargetReview onDone={() => void move('plan')} />;
+  if (step === 'targets')
+    return <TargetReview estimatesEnabled={estimatesEnabled} onDone={() => void move('plan')} />;
   if (step === 'plan')
     return (
       <PlanOffer
@@ -84,14 +89,24 @@ export function FirstRunOffers({ children }: PropsWithChildren) {
         onLater={() => void move('done')}
       />
     );
-  if (step === 'done') return <FirstRunDone name={profile.displayName} onOpen={() => void move('finished')} />;
+  if (step === 'done')
+    return <FirstRunDone name={profile.displayName} onOpen={() => void move('finished')} />;
   return <>{children}</>;
 }
 
-function TargetReview({ onDone }: { onDone: () => void }) {
+function TargetReview({
+  onDone,
+  estimatesEnabled,
+}: {
+  onDone: () => void;
+  estimatesEnabled: boolean;
+}) {
   const { profile, store } = useMember();
   const { theme } = useTheme();
-  const [answers, setAnswers] = useState<{ answers: SetupAnswers; dateOfBirth: string | null } | null>(null);
+  const [answers, setAnswers] = useState<{
+    answers: SetupAnswers;
+    dateOfBirth: string | null;
+  } | null>(null);
   const [constant, setConstant] = useState<EquationConstant | null>(null);
   const [weight, setWeight] = useState('');
   const [values, setValues] = useState<TargetValues>(blankTargetValues);
@@ -103,7 +118,8 @@ function TargetReview({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     let active = true;
     void loadAccountSnapshot({ userId: profile.id, emailVerified: true }).then(
-      (snapshot) => active && setAnswers({ answers: snapshot.answers, dateOfBirth: snapshot.dateOfBirth }),
+      (snapshot) =>
+        active && setAnswers({ answers: snapshot.answers, dateOfBirth: snapshot.dateOfBirth }),
       () => active && setAnswers({ answers: {}, dateOfBirth: null }),
     );
     return () => {
@@ -113,17 +129,22 @@ function TargetReview({ onDone }: { onDone: () => void }) {
 
   const today = localDateAt(new Date(), profile.timezone);
   const weightKg = Number(weight.trim().replace(',', '.'));
-  const offer = targetOffer({
-    constant,
-    weightKg: weight.trim() !== '' && Number.isFinite(weightKg) && weightKg > 0 ? weightKg : null,
-    heightCm: answers?.answers.body?.heightCm ?? null,
-    ageYears: answers?.dateOfBirth ? ageOn(answers.dateOfBirth, today) : null,
-    activity: answers?.answers.body?.activity ?? null,
-    goal: answers?.answers.goal?.goal ?? null,
-  });
+  const offer = targetOffer(
+    {
+      constant,
+      weightKg: weight.trim() !== '' && Number.isFinite(weightKg) && weightKg > 0 ? weightKg : null,
+      heightCm: answers?.answers.body?.heightCm ?? null,
+      ageYears: answers?.dateOfBirth ? ageOn(answers.dateOfBirth, today) : null,
+      activity: answers?.answers.body?.activity ?? null,
+      goal: answers?.answers.goal?.goal ?? null,
+    },
+    estimatesEnabled,
+  );
   const estimate = offer.kind === 'estimate' ? offer.estimate : null;
   // The form is filled from an estimate whenever one is computed or changes; the member can then edit any number.
-  const estimateKey = estimate ? `${estimate.kcal}/${estimate.protein}/${estimate.carbs}/${estimate.fat}` : '';
+  const estimateKey = estimate
+    ? `${estimate.kcal}/${estimate.protein}/${estimate.carbs}/${estimate.fat}`
+    : '';
   useEffect(() => {
     if (estimate) setValues(targetValuesFromEstimate(estimate));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the estimate's figures, not its identity
@@ -133,7 +154,13 @@ function TargetReview({ onDone }: { onDone: () => void }) {
     setError('');
     let operation;
     try {
-      operation = targetOperationFor(profile.id, ids.current, today, values, targetMethodFor(values, estimate));
+      operation = targetOperationFor(
+        profile.id,
+        ids.current,
+        today,
+        values,
+        targetMethodFor(values, estimate),
+      );
     } catch {
       return setError(t('authTargetsNeedOne')); // nothing stated, or a number the target rules refuse
     }
@@ -161,14 +188,22 @@ function TargetReview({ onDone }: { onDone: () => void }) {
       </Screen>
     );
   const field = (key: keyof TargetValues, label: string) => (
-    <Field key={key} label={label} value={values[key]} inputMode="decimal" onChangeText={edit(key)} />
+    <Field
+      key={key}
+      label={label}
+      value={values[key]}
+      inputMode="decimal"
+      onChangeText={edit(key)}
+    />
   );
   return (
     <Screen>
       <AppText variant="display" accessibilityRole="header">
         {t('authTargetsTitle')}
       </AppText>
-      <AppText tone="muted">{t(estimate ? 'authTargetsEstimateBody' : 'authTargetsManualBody')}</AppText>
+      <AppText tone="muted">
+        {t(estimate ? 'authTargetsEstimateBody' : 'authTargetsManualBody')}
+      </AppText>
       {offer.kind !== 'manual' && (
         <EstimateInputs
           constant={constant}
@@ -182,11 +217,20 @@ function TargetReview({ onDone }: { onDone: () => void }) {
       {estimate && (
         <Card tone="accent">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-            <ShapeBadge icon="info" shape="circle" tone="tonal" size={theme.dimensions.iconSmall + theme.spacing.lg} />
+            <ShapeBadge
+              icon="info"
+              shape="circle"
+              tone="tonal"
+              size={theme.dimensions.iconSmall + theme.spacing.lg}
+            />
             <AppText variant="label">{t('authEstimateTag')}</AppText>
           </View>
           <AppText variant="display">{formatMeasure(estimate.kcal, 'kcal')}</AppText>
-          <AppButton label={t('authHowWorked')} variant="outline" onPress={() => setHowOpen(!howOpen)} />
+          <AppButton
+            label={t('authHowWorked')}
+            variant="outline"
+            onPress={() => setHowOpen(!howOpen)}
+          />
           {howOpen && <AppText>{t('authHowWorkedBody')}</AppText>}
         </Card>
       )}
@@ -195,7 +239,11 @@ function TargetReview({ onDone }: { onDone: () => void }) {
       {field('carbs', t('carbs'))}
       {field('fat', t('fat'))}
       <ErrorLine message={error} />
-      <AppButton label={t(estimate ? 'authLooksGood' : 'authTargetsSave')} loading={busy} onPress={() => void save()} />
+      <AppButton
+        label={t(estimate ? 'authLooksGood' : 'authTargetsSave')}
+        loading={busy}
+        onPress={() => void save()}
+      />
       <AppButton label={t('authTargetsSkip')} variant="outline" disabled={busy} onPress={onDone} />
     </Screen>
   );
@@ -221,15 +269,27 @@ function EstimateInputs({
     <View style={{ gap: theme.spacing.md }}>
       <AppText variant="label">{t('authEquationTitle')}</AppText>
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-        <Choice label={t('authConstantPlus5')} selected={constant === 5} onPress={() => onConstant(5)} />
-        <Choice label={t('authConstantMinus161')} selected={constant === -161} onPress={() => onConstant(-161)} />
+        <Choice
+          label={t('authConstantPlus5')}
+          selected={constant === 5}
+          onPress={() => onConstant(5)}
+        />
+        <Choice
+          label={t('authConstantMinus161')}
+          selected={constant === -161}
+          onPress={() => onConstant(-161)}
+        />
       </View>
       <AppText tone="muted" variant="caption">
         {t('authEquationBody')}
       </AppText>
       <Field label={t('authWeightKg')} value={weight} inputMode="decimal" onChangeText={onWeight} />
       {missing.length > 0 && (
-        <NoteCard body={tf('authEstimateMissing', { missing: missing.map((item) => t(MISSING_COPY[item])).join(', ') })} />
+        <NoteCard
+          body={tf('authEstimateMissing', {
+            missing: missing.map((item) => t(MISSING_COPY[item])).join(', '),
+          })}
+        />
       )}
       {unavailable && <NoteCard body={t('authEstimateUnavailable')} />}
     </View>
@@ -254,8 +314,20 @@ function FirstRunDone({ name, onOpen }: { name: string; onOpen: () => void }) {
   const { theme } = useTheme();
   return (
     <Screen>
-      <View style={{ alignItems: 'flex-start', gap: theme.spacing.lg, paddingTop: theme.spacing.section }}>
-        <ShapeBadge icon="check" shape="cookie12" tone="accent" size={theme.dimensions.badge * 2} label={t('authDoneTitle')} />
+      <View
+        style={{
+          alignItems: 'flex-start',
+          gap: theme.spacing.lg,
+          paddingTop: theme.spacing.section,
+        }}
+      >
+        <ShapeBadge
+          icon="check"
+          shape="cookie12"
+          tone="accent"
+          size={theme.dimensions.badge * 2}
+          label={t('authDoneTitle')}
+        />
         <AppText variant="display" accessibilityRole="header">
           {tf('authDoneTitle', { name })}
         </AppText>

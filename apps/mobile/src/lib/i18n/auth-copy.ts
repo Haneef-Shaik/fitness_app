@@ -17,7 +17,8 @@ export const authEn = {
   authCreateSub: 'Takes under a minute.',
   authPasswordHelp: 'At least 12 characters. A phrase works well, and you can paste one.',
   authCreateAction: 'Create account',
-  authNoticeNext: 'Next you will read the Terms and the Privacy Policy and choose whether to accept.',
+  authNoticeNext:
+    'Next you will read the Terms and the Privacy Policy and choose whether to accept.',
   authLoginTitle: 'Welcome back',
   authLoginSub: 'Pick up where you left off.',
   authLoginAction: 'Log in',
@@ -70,8 +71,10 @@ export const authEn = {
   authAcceptNotices: 'I accept the Terms ({terms}) and the Privacy Policy ({privacy}).',
   authDecline: 'I do not accept',
   authDeclinedTitle: 'Sign-up ended',
-  authDeclinedBody: 'FitLog needs the Terms and the Privacy Policy to be accepted. Nothing was saved. You can start again any time.',
-  authNoticesFailed: 'We could not load the current Terms and Privacy Policy. Check your connection and try again.',
+  authDeclinedBody:
+    'FitLog needs the Terms and the Privacy Policy to be accepted. Nothing was saved. You can start again any time.',
+  authNoticesFailed:
+    'We could not load the current Terms and Privacy Policy. Check your connection and try again.',
   authUnder18Title: 'FitLog is for people 18 and over',
   authUnder18Body:
     'We cannot create your account yet, and nothing you entered was saved. You are welcome to come back on your 18th birthday.',
@@ -136,14 +139,16 @@ export const authEn = {
   authMissingHeight: 'height',
   authMissingAge: 'age',
   authMissingActivity: 'activity',
-  authEstimateUnavailable: 'We could not work out a figure from those answers. Type your own targets below.',
+  authEstimateUnavailable:
+    'We could not work out a figure from those answers. Type your own targets below.',
   authHowWorked: 'How we worked this out',
   authHowWorkedBody:
     'Mifflin-St Jeor: 10 × kg + 6.25 × cm − 5 × age + your constant, times an activity factor, adjusted 10% for fat loss or muscle gain. Protein 25%, fat 25% and carbs 50% of calories. It is an estimate, not a diet prescription.',
   authLooksGood: 'Looks good',
   authTargetsSave: 'Save targets',
   authTargetsSkip: 'No food targets for now',
-  authTargetsSaveFailed: 'We could not save your targets. They are still on this screen, so try again.',
+  authTargetsSaveFailed:
+    'We could not save your targets. They are still on this screen, so try again.',
   authTargetsNeedOne: 'Type at least one number, or choose no food targets for now.',
   authPlanTitle: 'Start with a plan',
   authPlanBody: 'Your plan is yours to edit any time. Build one now, or look around first.',
@@ -154,7 +159,8 @@ export const authEn = {
   authDoneBody: 'Your account is ready. Log your first workout whenever you are.',
   authDoneAction: 'Open Today',
   authUnavailableTitle: 'This account is not available',
-  authUnavailableBody: 'Sign out and use another account, or contact support if you think this is a mistake.',
+  authUnavailableBody:
+    'Sign out and use another account, or contact support if you think this is a mistake.',
   authBackendOff: 'Sign-in is not set up in this build.',
   authCheckingAccount: 'Checking your account',
   authRetry: 'Try again',
@@ -164,7 +170,8 @@ export const authHi = {
   authLanguageChip: 'English · हिन्दी',
   authLanguageToggle: 'भाषा बदलें',
   authWelcomeHeadline: 'ट्रेन करें। खाएँ। जुड़ता देखें।',
-  authWelcomeBody: 'तीन सेकंड में सेट दर्ज करें, फ़ोटो से भोजन दर्ज करें और अपने रिकॉर्ड बढ़ते देखें।',
+  authWelcomeBody:
+    'तीन सेकंड में सेट दर्ज करें, फ़ोटो से भोजन दर्ज करें और अपने रिकॉर्ड बढ़ते देखें।',
   authGetStarted: 'शुरू करें',
   authHaveAccount: 'मेरे पास पहले से खाता है',
   authContinueGoogle: 'Google से जारी रखें',
@@ -176,7 +183,8 @@ export const authHi = {
   authHidePassword: 'पासवर्ड छिपाएँ',
   authCreateTitle: 'अपना खाता बनाएँ',
   authCreateSub: 'एक मिनट से कम लगेगा।',
-  authPasswordHelp: 'कम से कम 12 अक्षर। कोई वाक्यांश अच्छा रहता है, और आप उसे पेस्ट भी कर सकते हैं।',
+  authPasswordHelp:
+    'कम से कम 12 अक्षर। कोई वाक्यांश अच्छा रहता है, और आप उसे पेस्ट भी कर सकते हैं।',
   authCreateAction: 'खाता बनाएँ',
   authNoticeNext: 'आगे आप नियम और गोपनीयता नीति पढ़ेंगे और तय करेंगे कि स्वीकार करना है या नहीं।',
   authLoginTitle: 'वापसी पर स्वागत है',
@@ -231,8 +239,10 @@ export const authHi = {
   authAcceptNotices: 'मैं नियम ({terms}) और गोपनीयता नीति ({privacy}) स्वीकार करता/करती हूँ।',
   authDecline: 'मैं स्वीकार नहीं करता/करती',
   authDeclinedTitle: 'साइन-अप समाप्त',
-  authDeclinedBody: 'FitLog के लिए नियम और गोपनीयता नीति स्वीकार करना ज़रूरी है। कुछ भी सेव नहीं हुआ। आप कभी भी फिर शुरू कर सकते हैं।',
-  authNoticesFailed: 'हम मौजूदा नियम और गोपनीयता नीति लोड नहीं कर पाए। कनेक्शन जाँचें और फिर कोशिश करें।',
+  authDeclinedBody:
+    'FitLog के लिए नियम और गोपनीयता नीति स्वीकार करना ज़रूरी है। कुछ भी सेव नहीं हुआ। आप कभी भी फिर शुरू कर सकते हैं।',
+  authNoticesFailed:
+    'हम मौजूदा नियम और गोपनीयता नीति लोड नहीं कर पाए। कनेक्शन जाँचें और फिर कोशिश करें।',
   authUnder18Title: 'FitLog 18 और उससे ऊपर के लोगों के लिए है',
   authUnder18Body:
     'हम अभी आपका खाता नहीं बना सकते, और आपकी दी जानकारी सेव नहीं हुई। अपने 18वें जन्मदिन पर आपका स्वागत है।',
@@ -272,7 +282,8 @@ export const authHi = {
   authGoalFitness: 'स्वस्थ रहना',
   authGoalConsistency: 'नियमित रहना',
   authBodyTitle: 'आपके शरीर के बारे में',
-  authBodyBody: 'वैकल्पिक। सिर्फ़ तब इस्तेमाल होगा जब आप कैलोरी लक्ष्य माँगेंगे, और आप इसे छोड़ सकते हैं।',
+  authBodyBody:
+    'वैकल्पिक। सिर्फ़ तब इस्तेमाल होगा जब आप कैलोरी लक्ष्य माँगेंगे, और आप इसे छोड़ सकते हैं।',
   authHeightCm: 'ऊँचाई (cm)',
   authHeightInvalid: '50 से 272 cm के बीच ऊँचाई लिखें।',
   authActivityTitle: 'जिम के बाहर आप कितने सक्रिय रहते हैं?',
@@ -287,7 +298,8 @@ export const authHi = {
   authTargetsEstimateBody: 'आपके जवाबों से एक अनुमान। कुछ भी बदलें।',
   authEstimateTag: 'अनुमान',
   authEquationTitle: 'कौन-सा स्थिरांक आप पर ठीक बैठता है?',
-  authEquationBody: 'यह सिर्फ़ फ़ॉर्मूला तय करता है। FitLog इसे आपकी प्रोफ़ाइल से अंदाज़ा नहीं लगाता।',
+  authEquationBody:
+    'यह सिर्फ़ फ़ॉर्मूला तय करता है। FitLog इसे आपकी प्रोफ़ाइल से अंदाज़ा नहीं लगाता।',
   authConstantPlus5: '+5',
   authConstantMinus161: '−161',
   authWeightKg: 'वज़न (kg)',
@@ -304,7 +316,8 @@ export const authHi = {
   authLooksGood: 'ठीक है',
   authTargetsSave: 'लक्ष्य सेव करें',
   authTargetsSkip: 'अभी खाने के लक्ष्य नहीं',
-  authTargetsSaveFailed: 'हम आपके लक्ष्य सेव नहीं कर पाए। वे इसी स्क्रीन पर हैं, इसलिए फिर कोशिश करें।',
+  authTargetsSaveFailed:
+    'हम आपके लक्ष्य सेव नहीं कर पाए। वे इसी स्क्रीन पर हैं, इसलिए फिर कोशिश करें।',
   authTargetsNeedOne: 'कम से कम एक संख्या लिखें, या अभी खाने के लक्ष्य नहीं चुनें।',
   authPlanTitle: 'एक प्लान से शुरू करें',
   authPlanBody: 'आपका प्लान कभी भी बदलने के लिए आपका है। अभी बनाएँ, या पहले आसपास देखें।',
@@ -315,7 +328,8 @@ export const authHi = {
   authDoneBody: 'आपका खाता तैयार है। जब चाहें अपनी पहली वर्कआउट दर्ज करें।',
   authDoneAction: 'आज खोलें',
   authUnavailableTitle: 'यह खाता उपलब्ध नहीं है',
-  authUnavailableBody: 'साइन आउट करके दूसरा खाता इस्तेमाल करें, या ग़लती लगे तो सपोर्ट से संपर्क करें।',
+  authUnavailableBody:
+    'साइन आउट करके दूसरा खाता इस्तेमाल करें, या ग़लती लगे तो सपोर्ट से संपर्क करें।',
   authBackendOff: 'इस बिल्ड में साइन-इन सेट नहीं है।',
   authCheckingAccount: 'आपका खाता जाँचा जा रहा है',
   authRetry: 'फिर कोशिश करें',

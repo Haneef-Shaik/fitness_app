@@ -64,6 +64,7 @@ test('the role lists match the fixture and the retired trainer role is refused e
 });
 
 test('gymPermissions equals the fixture for every command surface the app can call', () => {
+  assert.deepEqual(Object.keys(gymPermissions).sort(), Object.keys(fixture.commands).sort());
   for (const [surface, kinds] of Object.entries(gymPermissions)) {
     assert.deepEqual(kinds, fixture.commands[surface], surface);
   }
@@ -71,7 +72,7 @@ test('gymPermissions equals the fixture for every command surface the app can ca
 
 test('gymCanRun follows the table and refuses unknown kinds and unknown roles', () => {
   for (const [surface, kinds] of Object.entries(fixture.commands)) {
-    if (!(surface in gymPermissions)) continue;
+    assert.ok(surface in gymPermissions, `${surface} is in the app's table`);
     for (const [kind, allowed] of Object.entries(kinds)) {
       for (const role of fixture.roles as ('owner' | 'manager' | 'front_desk' | 'member')[]) {
         assert.equal(
@@ -211,7 +212,7 @@ test('job views and enqueue results parse what the RPCs return', () => {
     gymJobViewSchema.safeParse({
       ...view,
       status: 'needs_attention',
-      lastErrorCode: 'REQUESTER_ROLE_LOST',
+      lastErrorCode: 'REQUESTER_ROLE_REVOKED',
       result: { rows: 3 },
     }).success,
     true,
@@ -301,6 +302,20 @@ test('workspaces, invitations, staff list and dashboard parse the read results',
     gymDashboardSchema.safeParse({ date: 'today', activeMembers: 4, visitsToday: 2 }).success,
     false,
   );
+});
+
+test('the front desk dashboard shape carries the three operational fields and refuses any money field', () => {
+  const counts = { date: '2026-12-10', activeMembers: 4, visitsToday: 2 };
+  const gymFrontDeskDashboardSchema = gymDashboardSchema
+    .pick({ date: true, activeMembers: true, visitsToday: true })
+    .strict();
+  assert.equal(gymFrontDeskDashboardSchema.safeParse(counts).success, true);
+  for (const money of ['collections', 'dueToday', 'overdue', 'totalDue', 'recentPayments'])
+    assert.equal(
+      gymFrontDeskDashboardSchema.safeParse({ ...counts, [money]: 0 }).success,
+      false,
+      money,
+    );
 });
 
 test('the dashboard fixture lists exactly the fields a role may see, and front desk sees no money fields', () => {

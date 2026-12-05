@@ -28,10 +28,19 @@ const localDate = (offsetDays = 0, zone = 'Asia/Kolkata') => {
 };
 export const today = (offset = 0) => localDate(offset);
 export const message = (result) => result.data?.message ?? '';
-/** Whether a response reached the permission decision: 403 is a refusal, a scope-404 says the gym does not exist, anything else passed the gate. */
+/** Whether a response reached the permission decision: 403 is a refusal, a scope-404 says the gym does not exist, a rule refusal or success passed the gate, and anything else is an error. */
 export function gate(result) {
   if (result.status === 403) return 'forbidden';
   if (result.status === 404 && /Gym record not found/.test(message(result))) return 'not_found';
+  // The member-training core reports a stale base version as errcode 40001, which PostgREST answers with 500: a rule refusal
+  // after the permission decision (a request to that lane to map it is in the G16.api handoff).
+  if (result.status === 500 && result.data?.code === '40001') return 'passed';
+  // A server error, a missing session or "no such function" never reached the permission decision.
+  if (
+    /^PGRST/.test(result.data?.code ?? '') ||
+    ![200, 201, 204, 400, 404, 409, 413, 422].includes(result.status)
+  )
+    return 'error';
   return 'passed';
 }
 
@@ -284,7 +293,7 @@ export async function purgeGyms(h, gyms, options = {}) {
   const jobs = db.psql([
     '-q',
     '-c',
-    `delete from private.job_attempts where job_id in (select id from private.jobs where gym_id in (${list})); delete from private.jobs where gym_id in (${list})`,
+    `delete from private.job_operations where gym_id in (${list}); delete from private.job_attempts where job_id in (select id from private.jobs where gym_id in (${list})); delete from private.jobs where gym_id in (${list})`,
   ]);
   if (jobs.status !== 0) problems.push(`jobs (${psqlFailure(jobs)})`);
   for (const gymId of gyms) {

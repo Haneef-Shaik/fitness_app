@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { verifyContracts } from './verify-contracts.mjs';
 import {
   invokedDirectly,
   LOCAL_API_URL,
@@ -100,10 +101,19 @@ export const GYM_REPLAY_SUITES = [
 const runSuite = (script, args) =>
   spawnSync(process.execPath, [script, ...args], { cwd: REPO_ROOT, stdio: 'inherit' }).status;
 
-/** Creates and starts a fresh replay, runs the given suites (default: all) on it, and always stops it. Returns the failures. */
+/** The database half of the contract check (private.contracts against the latest snapshot), bound to the replay. */
+const replayContracts = (dir) =>
+  verifyContracts({ projectDir: resolve(dir), expectedApiUrl: GYM_REPLAY_API_URL });
+
+/** Creates and starts a fresh replay, runs the given suites (default: all) and the contract check on it, and always stops it. Returns the failures. */
 export function verify(
   dir = mkdtempSync(join(tmpdir(), 'fitlog-g16-replay-')),
-  { run = spawnRunner, suite = runSuite, suites = GYM_REPLAY_SUITES } = {},
+  {
+    run = spawnRunner,
+    suite = runSuite,
+    suites = GYM_REPLAY_SUITES,
+    contracts = replayContracts,
+  } = {},
 ) {
   const target = create(dir);
   const failed = [];
@@ -111,6 +121,13 @@ export function verify(
     start(target, run);
     for (const [script, ...rest] of suites)
       if (suite(script, [target, ...rest]) !== 0) failed.push(script);
+    const checked = contracts(target);
+    process.stdout.write(
+      checked.problems.length
+        ? `verify-contracts failed:\n- ${checked.problems.join('\n- ')}\n`
+        : `${checked.line}\n`,
+    );
+    if (checked.problems.length) failed.push('verify-contracts');
   } finally {
     stop(target, run);
   }

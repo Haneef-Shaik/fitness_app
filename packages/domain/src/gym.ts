@@ -175,6 +175,10 @@ export const gymPermissions = Object.freeze({
     reject: ['owner', 'manager'],
     unfreeze: ['owner', 'manager'],
   },
+  freeze_preview_v1: {
+    approve: ['owner', 'manager'],
+    unfreeze: ['owner', 'manager'],
+  },
   gym_admin_command_v1: {
     'staff.invite': ['owner'],
     'staff.invite_revoke': ['owner'],

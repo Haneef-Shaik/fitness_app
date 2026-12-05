@@ -148,6 +148,136 @@ export async function suite({ h, check, options }) {
       },
     );
     await check(
+      'invite and claim: a verified email is required, the email is normalised, an invitation dies with its inviter, a closed gym is a 404 and an ownership successor must be an active account',
+      async () => {
+        const [owner2, mgr2, target, late, phoneOnly, mixed] = await Promise.all(
+          ['owner2', 'mgr2', 'target', 'late', 'phone', 'mixed'].map(make),
+        );
+        const g2 = await createGym(h, owner2, gyms);
+        const db = localDatabase(projectOptions);
+        const sql = (text) => {
+          const out = db.psql(['-q', '-c', text]);
+          assert.equal(out.status, 0, psqlFailure(out));
+        };
+        const invite2 = async (who, role, mail = who.email) => {
+          const inviteId = randomUUID();
+          ok(
+            await adminCmd(h, owner2, g2, 'staff.invite', { inviteId, email: mail, role }),
+            'invite',
+          );
+          return inviteId;
+        };
+        const claim2 = (who, inviteId) =>
+          h.rpc('gym_staff_claim_v1', { p_invite: inviteId }, who.token);
+        // 1. A padded, upper-case email is stored in its normal form and the invitee claims with the normal address.
+        const mixedId = await invite2(mixed, 'front_desk', ` ${mixed.email.toUpperCase()} `);
+        ok(await claim2(mixed, mixedId), 'claim with a normalised email');
+        // 2. An account that is active through its phone only has no verified email: it sees no invitation and cannot claim.
+        sql(
+          `update auth.users set email_confirmed_at=null, phone='91${String(Date.now()).slice(-8)}', phone_confirmed_at=now() where id='${phoneOnly.id}'`,
+        );
+        const phoneId = await invite2(phoneOnly, 'front_desk');
+        assert.deepEqual(
+          ok(await h.rpc('gym_my_invites_v1', {}, phoneOnly.token), 'phone invites'),
+          [],
+        );
+        const phoneClaim = await claim2(phoneOnly, phoneId);
+        assert.equal(phoneClaim.status, 403, brief(phoneClaim));
+        // 3. A successor who is banned cannot receive ownership.
+        ok(await claim2(mgr2, await invite2(mgr2, 'manager')), 'claim manager');
+        ok(await claim2(target, await invite2(target, 'front_desk')), 'claim target');
+        sql(`update auth.users set banned_until=now()+interval '1 day' where id='${target.id}'`);
+        const toBanned = await adminCmd(h, owner2, g2, 'staff.transfer_owner', {
+          toUserId: target.id,
+        });
+        assert.equal(toBanned.status, 409, brief(toBanned));
+        // 4. An invitation issued by an owner who no longer owns the gym cannot be claimed or listed.
+        const lateId = await invite2(late, 'front_desk');
+        ok(
+          await adminCmd(h, owner2, g2, 'staff.transfer_owner', { toUserId: mgr2.id }),
+          'transfer',
+        );
+        assert.deepEqual(ok(await h.rpc('gym_my_invites_v1', {}, late.token), 'late invites'), []);
+        assert.equal((await claim2(late, lateId)).status, 404);
+        // 5. A closed gym cannot be joined.
+        const closing = await invite2(late, 'front_desk').catch(() => null);
+        assert.equal(closing, null, 'the former owner can no longer invite');
+        const ownerList = ok(
+          await h.rpc('gym_staff_list_v1', { p_gym: g2 }, mgr2.token),
+          'staff list',
+        );
+        assert.ok(
+          ownerList.invites.some((i) => i.id === lateId),
+          "the new owner sees the old owner's pending invitation and can revoke it",
+        );
+        ok(
+          await adminCmd(h, mgr2, g2, 'staff.invite_revoke', { inviteId: lateId }),
+          'revoke stale',
+        );
+        const fresh = randomUUID();
+        ok(
+          await adminCmd(h, mgr2, g2, 'staff.invite', {
+            inviteId: fresh,
+            email: late.email,
+            role: 'front_desk',
+          }),
+          'new owner invites',
+        );
+        assert.equal(
+          (
+            await admin(`/rest/v1/gyms?id=eq.${g2}`, {
+              method: 'PATCH',
+              body: { closed_at: new Date().toISOString() },
+            })
+          ).ok,
+          true,
+        );
+        assert.equal((await claim2(late, fresh)).status, 404);
+      },
+    );
+    await check(
+      'invite and claim: an invitation ID that belongs to another gym answers like an unknown one, and a reused ID in the same gym conflicts',
+      async () => {
+        const first = await invite(owner, spare, 'front_desk');
+        ok(first.out, 'invite');
+        const other = await activeAccount(h, 'otherowner', notices);
+        const otherGym = await createGym(h, other, gyms);
+        const foreign = await adminCmd(h, other, otherGym, 'staff.invite', {
+          inviteId: first.inviteId,
+          email: 'someone@example.invalid',
+          role: 'manager',
+        });
+        assert.equal(foreign.status, 404, brief(foreign));
+        assert.match(message(foreign), /Gym record not found/);
+        const same = await adminCmd(h, owner, gym, 'staff.invite', {
+          inviteId: first.inviteId,
+          email: 'other@example.invalid',
+          role: 'manager',
+        });
+        assert.equal(same.status, 409, brief(same));
+        ok(
+          await adminCmd(h, owner, gym, 'staff.invite_revoke', { inviteId: first.inviteId }),
+          'revoke',
+        );
+      },
+    );
+    await check(
+      'invite and claim: a manager reads the command log but not the staff-administration commands in it',
+      async () => {
+        const rows = (as) =>
+          h.call(`/rest/v1/gym_commands?gym_id=eq.${gym}&select=kind`, { token: as.token });
+        const asOwner = await rows(owner);
+        const asManager = await rows(manager);
+        assert.ok(asOwner.ok && asManager.ok);
+        assert.ok(asOwner.data.some((r) => r.kind.startsWith('staff.')));
+        assert.ok(asManager.data.length > 0);
+        assert.ok(
+          asManager.data.every((r) => !r.kind.startsWith('staff.') && r.kind !== 'gym.update'),
+          'no staff or settings command is visible to a manager',
+        );
+      },
+    );
+    await check(
       'invite and claim: a malformed email or a missing invitation ID is refused with 422',
       async () => {
         for (const body of [
@@ -649,8 +779,13 @@ export async function suite({ h, check, options }) {
         );
         assert.equal((await admin(`${path}&select=id`)).data.length, before);
         const db = localDatabase(projectOptions);
-        const truncate = db.psql(['-c', 'truncate public.gym_audit']);
+        const truncate = db.psql(['-c', 'begin; truncate public.gym_audit; rollback;']);
         assert.notEqual(truncate.status, 0, 'truncate is refused');
+        assert.match(
+          truncate.stderr,
+          /append-only/,
+          'the audit guard is what refuses the truncate',
+        );
         const gymC = await createGym(h, owner, gyms);
         const rowId = (await admin(`/rest/v1/gym_audit?gym_id=eq.${gymC}&select=id`)).data[0].id;
         const closeAt = (months) =>

@@ -104,11 +104,21 @@ export async function suite({ h, check, options }) {
       'enqueue: a logical dedupe key returns the running job, is per gym, and frees up once the job has finished',
       async () => {
         const a = await job(owner, 'gym.message', { dedupeKey: 'renewal:2027-01' });
-        const again = await job(owner, 'gym.message', {
-          dedupeKey: 'renewal:2027-01',
-          note: 'second request',
-        });
+        const secondOperation = randomUUID();
+        const secondPayload = { dedupeKey: 'renewal:2027-01', note: 'second request' };
+        const again = ok(
+          await jobCmd(h, owner, gym, 'gym.message', secondPayload, secondOperation),
+          'deduped enqueue',
+        );
         assert.deepEqual([again.id, again.deduped], [a.id, true]);
+        const managerImport = await job(manager, 'gym.import', { dedupeKey: 'sheet:1' });
+        const deskImport = await job(desk, 'gym.import', { dedupeKey: 'sheet:1' });
+        assert.notEqual(
+          deskImport.id,
+          managerImport.id,
+          "front desk never receives another person's job through a dedupe key",
+        );
+        assert.equal(deskImport.deduped, false);
         const elsewhere = await job(ownerH, 'gym.message', { dedupeKey: 'renewal:2027-01' }, other);
         assert.notEqual(elsewhere.id, a.id, "a key never matches another gym's job");
         assert.equal(elsewhere.deduped, false);
@@ -123,6 +133,29 @@ export async function suite({ h, check, options }) {
             }),
             'complete',
           );
+        const replay = ok(
+          await jobCmd(h, owner, gym, 'gym.message', secondPayload, secondOperation),
+          'replay of a deduped enqueue after its job finished',
+        );
+        assert.deepEqual(
+          [replay.id, replay.deduped],
+          [a.id, true],
+          'the outbox replays a deduped request without queueing a second job',
+        );
+        assert.equal(
+          (
+            await jobCmd(
+              h,
+              owner,
+              gym,
+              'gym.message',
+              { ...secondPayload, note: 'changed' },
+              secondOperation,
+            )
+          ).status,
+          400,
+          'a deduped operation ID cannot be reused with other input',
+        );
         const fresh = await job(owner, 'gym.message', { dedupeKey: 'renewal:2027-01' });
         assert.notEqual(fresh.id, a.id);
         assert.equal(fresh.deduped, false);
@@ -217,11 +250,13 @@ export async function suite({ h, check, options }) {
         assert.equal((await view(ownerH, mine.id, other)).status, 404);
         assert.equal((await view(ownerH, mine.id)).status, 404);
         assert.equal((await view(member, mine.id)).status, 403);
-        assert.equal(
-          (await h.call('/rest/v1/jobs?select=*', { token: owner.token })).ok,
-          false,
-          'the job tables are not exposed to the API',
-        );
+        for (const table of ['private.jobs', 'private.job_attempts', 'private.job_operations'])
+          for (const privilege of ['select', 'insert', 'update', 'delete'])
+            assert.equal(
+              sql(`select has_table_privilege('authenticated','${table}','${privilege}')`),
+              'f',
+              `${table} ${privilege} is not granted to signed-in users`,
+            );
         await claim();
       },
     );
@@ -531,7 +566,7 @@ export async function suite({ h, check, options }) {
         for (const statement of [
           `update private.job_attempts set outcome='succeeded' where id='${id}'`,
           `delete from private.job_attempts where id='${id}'`,
-          'truncate private.job_attempts',
+          'begin; truncate private.job_attempts; rollback;',
         ]) {
           const out = db.psql(['-q', '-c', statement]);
           assert.notEqual(out.status, 0, statement);

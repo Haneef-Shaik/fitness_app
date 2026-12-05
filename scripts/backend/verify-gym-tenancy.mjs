@@ -1004,6 +1004,68 @@ export async function suite({ h, check, target, options }) {
         },
       );
     }
+    await check(
+      'AC09 privacy: a legacy health, sharing, trainer, photo or measurement flag in a gym administration request is refused, at any depth',
+      async () => {
+        const gymBefore = (await admin(`/rest/v1/gyms?id=eq.${gymA}&select=revision,name`)).data[0];
+        const auditBefore = (await admin(`/rest/v1/gym_audit?gym_id=eq.${gymA}&select=id`)).data
+          .length;
+        const deep = (flag) => [0, 1, 2, 3, 4, 5, 6].reduce((inner) => ({ n: inner }), flag);
+        const flags = [
+          { shareHealth: true },
+          { trainerAssignment: 'x' },
+          { photoUrl: 'x' },
+          { measurements: {} },
+          { bodyEntry: {} },
+          { nested: { shareHealth: true } },
+          { nested: deep({ shareHealth: true }) },
+        ];
+        for (const flag of flags) {
+          const update = await adminCmd(h, staff.owner, gymA, 'gym.update', {
+            expectedRevision: gymBefore.revision,
+            ...flag,
+          });
+          assert.equal(update.status, 403, `gym.update ${JSON.stringify(flag)}: ${brief(update)}`);
+          const invite = await adminCmd(h, staff.owner, gymA, 'staff.invite', {
+            inviteId: randomUUID(),
+            email: `flag-${randomUUID().slice(0, 8)}@example.invalid`,
+            role: 'front_desk',
+            ...flag,
+          });
+          assert.equal(
+            invite.status,
+            403,
+            `staff.invite ${JSON.stringify(flag)}: ${brief(invite)}`,
+          );
+        }
+        const tooDeep = await adminCmd(h, staff.owner, gymA, 'gym.update', {
+          expectedRevision: gymBefore.revision,
+          ...deep({ a: { b: { c: 1 } } }),
+        });
+        assert.equal(
+          tooDeep.status,
+          422,
+          `a request nested beyond the limit fails closed: ${brief(tooDeep)}`,
+        );
+        const after = (await admin(`/rest/v1/gyms?id=eq.${gymA}&select=revision,name`)).data[0];
+        assert.deepEqual(after, gymBefore);
+        assert.equal(
+          (await admin(`/rest/v1/gym_audit?gym_id=eq.${gymA}&select=id`)).data.length,
+          auditBefore,
+        );
+        // Only keys are matched: a value that merely contains the words is fine.
+        const fine = await adminCmd(h, staff.owner, gymA, 'gym.update', {
+          expectedRevision: gymBefore.revision,
+          name: 'Trainer Tom health check',
+        });
+        assert.equal(fine.ok, true, brief(fine));
+        const restored = await adminCmd(h, staff.owner, gymA, 'gym.update', {
+          expectedRevision: gymBefore.revision + 1,
+          name: gymBefore.name,
+        });
+        assert.equal(restored.ok, true, brief(restored));
+      },
+    );
     const expectedRows = async (table, role, user) => {
       const rule = PERMISSIONS.tables[table][role];
       const path = `/rest/v1/${table}?select=*&${table === 'gyms' ? 'id' : 'gym_id'}=eq.${gymA}`;
@@ -1012,15 +1074,17 @@ export async function suite({ h, check, target, options }) {
       const want =
         rule === 'all'
           ? all
-          : rule === 'none'
-            ? []
-            : all.filter((row) =>
-                table === 'gym_roles'
-                  ? row.user_id === user.id
-                  : table === 'gym_members'
-                    ? row.id === mA
-                    : row.member_id === mA,
-              );
+          : rule === 'operational'
+            ? all.filter((row) => !/^staff\.|^gym\.update$/.test(row.kind))
+            : rule === 'none'
+              ? []
+              : all.filter((row) =>
+                  table === 'gym_roles'
+                    ? row.user_id === user.id
+                    : table === 'gym_members'
+                      ? row.id === mA
+                      : row.member_id === mA,
+                );
       return { rule, all, want: ids(want), got: await h.call(path, { token: user.token }), ids };
     };
     for (const table of Object.keys(PERMISSIONS.tables)) {
@@ -1029,12 +1093,21 @@ export async function suite({ h, check, target, options }) {
           `per-role: ${table} rows visible to ${role} are ${PERMISSIONS.tables[table][role]}`,
           async () => {
             const { rule, all, want, got, ids } = await expectedRows(table, role, user);
-            if (rule === 'none')
+            if (rule === 'none') {
               assert.ok(!got.ok || got.data.length === 0, `${table}: ${brief(got)}`);
-            else {
+              assert.ok(
+                all.length >= 1,
+                `${table}: the fixture has no row, so emptiness proves nothing`,
+              );
+            } else {
               assert.ok(got.ok, brief(got));
               assert.deepEqual(ids(got.data), want);
               assert.ok(want.length >= 1, `the fixture has no ${table} row to compare`);
+              if (rule === 'operational')
+                assert.ok(
+                  want.length < all.length,
+                  `${table}: the fixture needs a staff-administration row the role must not see`,
+                );
               if (rule === 'own' && table !== 'gym_roles')
                 assert.ok(
                   want.length < all.length,

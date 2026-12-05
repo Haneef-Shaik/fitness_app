@@ -9,6 +9,7 @@ CAUGHT health-flags-accepted (tenancy): a legacy sharing, assignment or measurem
     not ok - AC09 privacy: a legacy sharing or assignment flag in a gym request is refused for owner
     not ok - AC09 privacy: a legacy sharing or assignment flag in a gym request is refused for manager
     not ok - AC09 privacy: a legacy sharing or assignment flag in a gym request is refused for front_desk
+    not ok - AC09 privacy: a legacy health, sharing, trainer, photo or measurement flag in a gym administration request is refused, at any depth
 CAUGHT member-may-run-staff-commands (tenancy): a linked member must not run a staff command
     not ok - per-role: gym_command_v1 member.save as member is refused with 403
     not ok - per-role: gym_command_v1 member.archive as member is refused with 403
@@ -40,6 +41,21 @@ CAUGHT export-job-for-front-desk (tenancy): a job kind is requested only by the 
 CAUGHT revoked-session-still-reads-roles (roles): a revoked session must stop reading its own rows on the next request
     not ok - a revoked session reads not even a staff member's own role row
     not ok - workspaces: each person sees only the gyms they hold a live role or link in, with the role, and a closed gym is gone
+CAUGHT revoked-session-still-reads-register (roles): a revoked session must stop reading its own register row on the next request
+    not ok - a revoked session reads none of the member's own gym rows, even before its access token expires
+    not ok - workspaces: each person sees only the gyms they hold a live role or link in, with the role, and a closed gym is gone
+CAUGHT claim-skips-verified-email (roles): an invitation is claimed only with a verified email address
+    not ok - invite and claim: a verified email is required, the email is normalised, an invitation dies with its inviter, a closed gym is a 404 and an ownership successor must be an active account
+CAUGHT claim-ignores-inviter-role (roles): an invitation dies with its inviter
+    not ok - invite and claim: a verified email is required, the email is normalised, an invitation dies with its inviter, a closed gym is a 404 and an ownership successor must be an active account
+CAUGHT transfer-to-inactive-successor (roles): ownership goes only to an active account
+    not ok - invite and claim: a verified email is required, the email is normalised, an invitation dies with its inviter, a closed gym is a 404 and an ownership successor must be an active account
+CAUGHT manager-reads-staff-commands (roles): staff-administration commands are owner-only reading
+    not ok - invite and claim: a manager reads the command log but not the staff-administration commands in it
+CAUGHT admin-health-flags-accepted (tenancy): a legacy health or sharing flag in an administration request must be refused
+    not ok - AC09 privacy: a legacy health, sharing, trainer, photo or measurement flag in a gym administration request is refused, at any depth
+CAUGHT dedupe-replay-not-recorded (jobs): a deduped request replays without queueing a second job
+    not ok - enqueue: a logical dedupe key returns the running job, is per gym, and frees up once the job has finished
 CAUGHT audit-rows-editable (roles): audit rows are append-only
     not ok - audit: rows are append-only, and leave only once the gym has been closed for a year
 CAUGHT last-owner-can-leave (roles): a gym must keep an owner
@@ -57,4 +73,4 @@ CAUGHT worker-ignores-lost-role (jobs): a job whose requester lost the role must
 CAUGHT worker-claim-open-to-members (tenancy): worker RPCs are service role only
     not ok - AC09 signed-in callers cannot call the service-role worker RPCs
 
-16 of 16 mutations caught; every guard was restored
+23 of 23 mutations caught; every guard was restored

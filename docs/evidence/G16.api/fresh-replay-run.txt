@@ -197,6 +197,7 @@ ok - per-role: gym_workspaces_v1, gym_my_invites_v1 answer staff with only their
 ok - per-role: gym_workspaces_v1, gym_my_invites_v1 answer staff with only their own gyms
 ok - per-role: gym_workspaces_v1, gym_my_invites_v1 answer staff with only their own gyms
 ok - per-role: gym_workspaces_v1, gym_my_invites_v1 answer the linked member with only their own gyms
+ok - AC09 privacy: a legacy health, sharing, trainer, photo or measurement flag in a gym administration request is refused, at any depth
 ok - per-role: gyms rows visible to owner are all
 ok - per-role: gyms rows visible to manager are all
 ok - per-role: gyms rows visible to front_desk are all
@@ -254,7 +255,7 @@ ok - per-role: gym_receipt_counters rows visible to manager are none
 ok - per-role: gym_receipt_counters rows visible to front_desk are none
 ok - per-role: gym_receipt_counters rows visible to member are none
 ok - per-role: gym_commands rows visible to owner are all
-ok - per-role: gym_commands rows visible to manager are all
+ok - per-role: gym_commands rows visible to manager are operational
 ok - per-role: gym_commands rows visible to front_desk are none
 ok - per-role: gym_commands rows visible to member are none
 ok - per-role: gym_audit rows visible to owner are all
@@ -266,11 +267,14 @@ ok - per-role: gym_staff_invites rows visible to manager are none
 ok - per-role: gym_staff_invites rows visible to front_desk are none
 ok - per-role: gym_staff_invites rows visible to member are none
 
-gym tenancy passed, 261 checks on http://127.0.0.1:56821
+gym tenancy passed, 262 checks on http://127.0.0.1:56821
 ok - invite and claim: the invitee sees the invitation by verified email, claims it, and gets that role
 ok - invite and claim: another account, an unknown ID and a foreign email all get the same 404
 ok - invite and claim: an expired or revoked invitation cannot be claimed, and an expired one can be replaced
 ok - invite and claim: a second pending invitation or one for current staff conflicts with 409
+ok - invite and claim: a verified email is required, the email is normalised, an invitation dies with its inviter, a closed gym is a 404 and an ownership successor must be an active account
+ok - invite and claim: an invitation ID that belongs to another gym answers like an unknown one, and a reused ID in the same gym conflicts
+ok - invite and claim: a manager reads the command log but not the staff-administration commands in it
 ok - invite and claim: a malformed email or a missing invitation ID is refused with 422
 ok - AC21 role part: a manager cannot change their own role, and neither can front desk or a linked member
 ok - AC21 role part: a demotion takes effect on the next request with the same token, and so does a promotion
@@ -288,7 +292,7 @@ ok - audit: role, invitation and settings changes are recorded with the actor an
 ok - audit: rows are append-only, and leave only once the gym has been closed for a year
 ok - workspaces: each person sees only the gyms they hold a live role or link in, with the role, and a closed gym is gone
 
-gym roles passed, 20 checks on http://127.0.0.1:56821
+gym roles passed, 23 checks on http://127.0.0.1:56821
 ok - enqueue: a permitted role queues a job, a repeat with the same operation ID returns the same job, and a changed input is refused
 ok - enqueue: a logical dedupe key returns the running job, is per gym, and frees up once the job has finished
 ok - enqueue: an unknown kind is 400, an oversize payload 413, and a legacy sharing flag 403

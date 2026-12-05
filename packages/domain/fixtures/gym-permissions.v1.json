@@ -75,7 +75,7 @@
     "gym_receipts": { "owner": "all", "manager": "all", "front_desk": "all", "member": "own" },
     "gym_visits": { "owner": "all", "manager": "all", "front_desk": "all", "member": "own" },
     "gym_receipt_counters": { "owner": "none", "manager": "none", "front_desk": "none", "member": "none" },
-    "gym_commands": { "owner": "all", "manager": "all", "front_desk": "none", "member": "none" },
+    "gym_commands": { "owner": "all", "manager": "operational", "front_desk": "none", "member": "none" },
     "gym_audit": { "owner": "all", "manager": "none", "front_desk": "none", "member": "none" },
     "gym_staff_invites": { "owner": "all", "manager": "none", "front_desk": "none", "member": "none" }
   }

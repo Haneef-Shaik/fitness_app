@@ -26,7 +26,8 @@ create table private.jobs (
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now(),
  check((scope='gym' and gym_id is not null and user_id is null) or (scope='user' and user_id is not null and gym_id is null)),
- check((status='running')=(lease_owner is not null and lease_expires_at is not null))
+ check((status='running')=(lease_owner is not null and lease_expires_at is not null)),
+ check(scope<>'gym' or requested_by is not null)
 );
 create unique index jobs_dedupe on private.jobs(dedupe_key) where dedupe_key is not null and status in ('queued','running');
 create index jobs_available on private.jobs(run_after,created_at,id) where status='queued';
@@ -34,6 +35,19 @@ create index jobs_leases on private.jobs(lease_expires_at) where status='running
 create index jobs_gym on private.jobs(gym_id,created_at desc) where gym_id is not null;
 alter table private.jobs enable row level security;
 revoke all on private.jobs from public,anon,authenticated;
+
+-- A request that was answered by an existing job (a dedupe hit) still has its operation ID recorded, so the app's outbox can
+-- replay it after that job has finished without queueing a second one.
+create table private.job_operations (
+ operation_id uuid primary key,
+ job_id uuid not null references private.jobs(id),
+ gym_id uuid not null references public.gyms(id),
+ requested_by uuid not null,
+ input_hash text not null,
+ created_at timestamptz not null default now()
+);
+alter table private.job_operations enable row level security;
+revoke all on private.job_operations from public,anon,authenticated;
 
 create table private.job_attempts (
  id uuid primary key default gen_random_uuid(),
@@ -68,12 +82,6 @@ create function private.gym_job_roles(p_kind text) returns text[] language sql i
 $$;
 revoke all on function private.gym_job_roles(text) from public,anon,authenticated;
 
--- A person's live role in a gym without a session: for the worker, which has none.
-create function private.gym_role_of(p_gym uuid,p_user uuid) returns text language sql stable security definer set search_path='' as $$
- select r.role from public.gym_roles r join public.gyms g on g.id=r.gym_id join public.profiles p on p.id=r.user_id join auth.users u on u.id=r.user_id
- where r.gym_id=p_gym and r.user_id=p_user and r.revoked_at is null and g.closed_at is null and p.status='active' and u.deleted_at is null and (u.banned_until is null or u.banned_until<now())
-$$;
-revoke all on function private.gym_role_of(uuid,uuid) from public,anon,authenticated;
 
 create function private.gym_job_view(j private.jobs) returns jsonb language sql immutable set search_path='' as $$
  select jsonb_build_object('id',j.id,'kind',j.kind,'status',j.status,'attempts',j.attempts,'maxAttempts',j.max_attempts,'lastErrorCode',j.last_error_code,'result',j.result,'runAfter',j.run_after,'createdAt',j.created_at,'updatedAt',j.updated_at)
@@ -87,7 +95,7 @@ revoke all on function private.gym_job_visible(private.jobs,text,uuid) from publ
 
 create function private.gym_job_enqueue(p_command jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare gid uuid:=(p_command->>'gymId')::uuid;oid uuid:=(p_command->>'id')::uuid;kind text:=p_command->>'kind';body jsonb:=p_command->'payload';uid uuid:=auth.uid();
- scope text;job private.jobs;roles text[];dedupe text;fingerprint text:=md5(p_command::text);
+ scope text;job private.jobs;roles text[];dedupe text;fingerprint text:=md5(p_command::text);op private.job_operations;
 begin
  if not private.member_active() or gid is null or oid is null or body is null or jsonb_typeof(body)<>'object' then raise exception 'Active account and command required' using errcode='42501'; end if;
  scope:=private.gym_scope(gid);
@@ -99,15 +107,24 @@ begin
   if job.gym_id is distinct from gid or job.requested_by<>uid or job.input_hash<>fingerprint then raise exception 'Command ID reused' using errcode='22023'; end if;
   return jsonb_build_object('id',job.id,'kind',job.kind,'status',job.status,'deduped',false);
  end if;
+ select * into op from private.job_operations where operation_id=oid;
+ if found then
+  if op.gym_id<>gid or op.requested_by<>uid or op.input_hash<>fingerprint then raise exception 'Command ID reused' using errcode='22023'; end if;
+  select * into job from private.jobs where id=op.job_id;
+  return jsonb_build_object('id',job.id,'kind',job.kind,'status',job.status,'deduped',true);
+ end if;
  roles:=private.gym_job_roles(kind);
  if roles is null then raise exception 'Unsupported gym job' using errcode='22023'; end if;
  if not (scope=any(roles)) then raise exception 'This role cannot request this job' using errcode='42501'; end if;
  if length(body::text)>16000 then raise exception 'Job payload is too large' using errcode='PT413'; end if;
  dedupe:=nullif(body->>'dedupeKey','');
  if dedupe is not null then
-  dedupe:='gym:'||gid||':'||kind||':'||dedupe;
+  dedupe:='gym:'||gid||':'||kind||':'||dedupe||case when scope='front_desk' then ':'||uid else '' end;
   select * into job from private.jobs where dedupe_key=dedupe and status in ('queued','running');
-  if found then return jsonb_build_object('id',job.id,'kind',job.kind,'status',job.status,'deduped',true); end if;
+  if found then
+   insert into private.job_operations(operation_id,job_id,gym_id,requested_by,input_hash) values(oid,job.id,gid,uid,fingerprint);
+   return jsonb_build_object('id',job.id,'kind',job.kind,'status',job.status,'deduped',true);
+  end if;
  end if;
  insert into private.jobs(kind,scope,gym_id,requested_by,operation_id,input_hash,dedupe_key,payload,deadline)
   values(kind,'gym',gid,uid,oid,fingerprint,dedupe,body-'dedupeKey',now()+interval '1 day') returning * into job;

@@ -1,0 +1,1 @@
+private.contracts matches the persisted section of contract 0.3.0 (packages/domain/contracts/0.3.0.json, sha256 f17bca5282a89f3a42d8b34fd7a1f2dcff314a790237d30a12e680619caa7608, as manifest.json records): 8 schemas (days, exercise, food, goal, instances, measurements, nutrients, set) in supabase_db_fitlog_g16_replay at http://127.0.0.1:56821

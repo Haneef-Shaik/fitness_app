@@ -55,6 +55,10 @@ begin
 end $$;
 revoke all on function private.guard_gym_audit() from public,anon,authenticated;
 create trigger gym_audit_append_only before update or delete on public.gym_audit for each row execute function private.guard_gym_audit();
+-- Managers read the command log, but not the staff-administration commands: staff roles are owner-only (PRD 12.1).
+drop policy gym_admin_read on public.gym_commands;
+create policy gym_commands_read on public.gym_commands for select to authenticated using (
+ private.gym_role(gym_id)='owner' or (private.gym_role(gym_id)='manager' and kind not like 'staff.%' and kind<>'gym.update'));
 create trigger gym_audit_no_truncate before truncate on public.gym_audit for each statement execute function private.guard_gym_audit();
 
 -- 4. Staff invitations: an owner invites a verified email address; the invitee claims it with that verified address.
@@ -86,7 +90,8 @@ grant execute on function private.gym_scope(uuid) to authenticated;
 create function private.assert_no_health_scope(p_body jsonb,p_depth integer default 0) returns void language plpgsql immutable set search_path='' as $$
 declare k text;v jsonb;
 begin
- if p_depth>8 or p_body is null then return; end if;
+ if p_body is null then return; end if;
+ if p_depth>8 then raise exception 'Gym requests are not nested this deeply' using errcode='PT422'; end if;
  if jsonb_typeof(p_body)='object' then
   for k,v in select * from jsonb_each(p_body) loop
    if k ~* '(trainer|health|sharing|measure|bodyentr|photo|assign)' then raise exception 'Gym staff have no access to personal health data' using errcode='42501'; end if;
@@ -193,6 +198,8 @@ begin
   mail:=lower(btrim(coalesce(body->>'email','')));invite_id:=(body->>'inviteId')::uuid;
   if invite_id is null or mail !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' or length(mail)>254 then raise exception 'An invitation ID and a valid email address are required' using errcode='PT422'; end if;
   if exists(select 1 from public.gym_roles r join auth.users u on u.id=r.user_id where r.gym_id=gid and r.revoked_at is null and lower(u.email)=mail) then raise exception 'This person is already staff at this gym' using errcode='PT409'; end if;
+  if exists(select 1 from public.gym_staff_invites where id=invite_id and gym_id<>gid) then raise exception 'Gym record not found' using errcode='PT404'; end if;
+  if exists(select 1 from public.gym_staff_invites where id=invite_id) then raise exception 'This invitation ID is already used' using errcode='PT409'; end if;
   update public.gym_staff_invites set status='revoked',updated_at=now(),revision=revision+1 where gym_id=gid and email=mail and status='pending' and expires_at<=now();
   begin
    insert into public.gym_staff_invites(id,gym_id,email,role,invited_by,expires_at) values(invite_id,gid,mail,new_role,uid,now()+interval '7 days');
@@ -207,6 +214,7 @@ begin
   select * into target from public.gym_roles where gym_id=gid and user_id=(body->>case kind when 'staff.transfer_owner' then 'toUserId' else 'userId' end)::uuid and revoked_at is null for update;
   if not found then raise exception 'Staff member not found' using errcode='PT404'; end if;
   if target.user_id=uid then raise exception 'Use an ownership transfer to change your own role' using errcode='42501'; end if;
+  if kind='staff.transfer_owner' and private.gym_role_of(gid,target.user_id) is null then raise exception 'That person cannot take ownership now' using errcode='PT409'; end if;
   if kind<>'staff.transfer_owner' then
    if target.role='owner' then raise exception 'The owner role changes only by an ownership transfer' using errcode='PT409'; end if;
    if body->>'expectedRevision' is null or (body->>'expectedRevision')::integer<>target.revision then raise exception 'Staff role changed; refresh and review' using errcode='PT409'; end if;
@@ -231,6 +239,7 @@ begin
   tz:=coalesce(body->>'timezone',gym.timezone);
   if not exists(select 1 from pg_timezone_names where name=tz) then raise exception 'Invalid timezone' using errcode='PT422'; end if;
   if body ? 'name' and length(btrim(coalesce(body->>'name','')))not between 1 and 100 then raise exception 'A gym name of 1 to 100 characters is required' using errcode='PT422'; end if;
+  if length(coalesce(body->>'address',''))>500 or length(coalesce(body->>'contact',''))>200 then raise exception 'Address is at most 500 characters and contact at most 200' using errcode='PT422'; end if;
   if body ? 'coverageMode' and coalesce(body->>'coverageMode','') not in ('partial','complete') then raise exception 'Unsupported coverage mode' using errcode='PT422'; end if;
   days:=gym.opening_days;
   if body ? 'openingDays' then
@@ -250,6 +259,13 @@ create function public.gym_admin_command_v1(p_command jsonb) returns jsonb langu
 revoke all on function public.gym_admin_command_v1(jsonb) from public,anon;
 grant execute on function public.gym_admin_command_v1(jsonb) to authenticated;
 
+-- A person's live role in a gym without a session: for the worker, which has none.
+create function private.gym_role_of(p_gym uuid,p_user uuid) returns text language sql stable security definer set search_path='' as $$
+ select r.role from public.gym_roles r join public.gyms g on g.id=r.gym_id join public.profiles p on p.id=r.user_id join auth.users u on u.id=r.user_id
+ where r.gym_id=p_gym and r.user_id=p_user and r.revoked_at is null and g.closed_at is null and p.status='active' and u.deleted_at is null and (u.banned_until is null or u.banned_until<now())
+$$;
+revoke all on function private.gym_role_of(uuid,uuid) from public,anon,authenticated;
+
 -- 10. Claiming an invitation: the invitee's own verified email must match, so a guessed invitation ID teaches nothing.
 create function private.gym_staff_claim(p_invite uuid) returns jsonb language plpgsql security definer set search_path='' as $$
 declare uid uuid:=auth.uid();inv public.gym_staff_invites;mail text;granted integer;
@@ -262,7 +278,7 @@ begin
  perform pg_advisory_xact_lock(hashtextextended(inv.gym_id::text,1));
  select * into inv from public.gym_staff_invites where id=p_invite for update;
  if inv.status='accepted' and inv.accepted_by=uid then return jsonb_build_object('gymId',inv.gym_id,'status','accepted'); end if;
- if inv.status<>'pending' or inv.expires_at<=now() or not exists(select 1 from public.gyms where id=inv.gym_id and closed_at is null) then raise exception 'Invitation not found' using errcode='PT404'; end if;
+ if inv.status<>'pending' or inv.expires_at<=now() or not exists(select 1 from public.gyms where id=inv.gym_id and closed_at is null) or private.gym_role_of(inv.gym_id,inv.invited_by) is distinct from 'owner' then raise exception 'Invitation not found' using errcode='PT404'; end if;
  insert into public.gym_roles(gym_id,user_id,role,granted_by) values(inv.gym_id,uid,inv.role,inv.invited_by)
   on conflict(gym_id,user_id) do update set role=excluded.role,granted_by=excluded.granted_by,revoked_at=null,revoked_by=null where public.gym_roles.revoked_at is not null;
  get diagnostics granted=row_count;
@@ -283,7 +299,7 @@ begin
  if not private.member_active() then raise exception 'Active account required' using errcode='42501'; end if;
  select lower(u.email) into mail from auth.users u where u.id=auth.uid() and u.email_confirmed_at is not null;
  return coalesce((select jsonb_agg(jsonb_build_object('id',i.id,'gymId',i.gym_id,'gymName',g.name,'role',i.role,'expiresAt',i.expires_at) order by i.created_at,i.id)
-  from public.gym_staff_invites i join public.gyms g on g.id=i.gym_id where mail is not null and i.email=mail and i.status='pending' and i.expires_at>now() and g.closed_at is null),'[]');
+  from public.gym_staff_invites i join public.gyms g on g.id=i.gym_id where mail is not null and i.email=mail and i.status='pending' and i.expires_at>now() and g.closed_at is null and private.gym_role_of(i.gym_id,i.invited_by)='owner'),'[]');
 end $$;
 revoke all on function private.gym_my_invites() from public,anon;
 grant execute on function private.gym_my_invites() to authenticated;

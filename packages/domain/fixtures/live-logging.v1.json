@@ -159,6 +159,7 @@
     { "name": "invalid set values need attention and are not retried", "code": "22023", "message": "Required set values missing", "expect": "rejected" },
     { "name": "an account that is not active is not retried", "code": "42501", "message": "Active verified account required", "expect": "rejected" },
     { "name": "an expired token pauses sync and keeps the queue", "code": "PGRST301", "message": "JWT expired", "status": 401, "expect": "auth" },
+    { "name": "a different account signed in pauses sync and leaves the queue untouched", "code": "ACCOUNT_CHANGED", "message": "The signed-in account changed", "expect": "auth" },
     { "name": "any 401 pauses sync", "message": "Unauthorized", "status": 401, "expect": "auth" },
     { "name": "a malformed request is a client error that needs attention", "code": "PGRST100", "message": "Bad request", "status": 400, "expect": "rejected" },
     { "name": "a rate limit is a retry", "message": "Too many requests", "status": 429, "expect": "retry" },

@@ -81,6 +81,11 @@ export const mutants = [
     '',
   ],
   [
+    'work is sent under whichever account is signed in',
+    "if (code === 'ACCOUNT_CHANGED') return 'auth';",
+    '',
+  ],
+  [
     'an unexpected client error is retried forever',
     "  if (status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429)\n    return 'rejected';",
     '',

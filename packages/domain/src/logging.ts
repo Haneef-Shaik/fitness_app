@@ -149,6 +149,7 @@ export function isDoubleTap(
  */
 export function classifyOperationFailure(failure: FailureEvidence): OutboxFailure {
   const { code, message = '', status } = failure;
+  if (code === 'ACCOUNT_CHANGED') return 'auth';
   if (status === 401 || code === 'PGRST301' || code === 'PGRST302' || code === 'PGRST303')
     return 'auth';
   if (message.includes(OPERATION_REUSED_MESSAGE)) return 'conflict';

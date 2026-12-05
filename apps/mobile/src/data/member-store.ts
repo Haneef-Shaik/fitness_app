@@ -1,96 +1,420 @@
-import { canLinkOccurrence, localDateAt, operationSchema, performedSetSchema, programmeSchema, sessionSchema, validateSetForExercise, type Occurrence, type Operation, type PerformedSet, type PlanDay, type Programme, type WorkoutSession } from '@fitlog/domain';
+import {
+  adjustRest,
+  canLinkOccurrence,
+  classifyOperationFailure,
+  isDoubleTap,
+  localDateAt,
+  nextInstanceAfterSet,
+  operationSchema,
+  performedSetSchema,
+  programmeSchema,
+  restAfterCommit,
+  restSecondsForCommit,
+  retryDelaySeconds,
+  sessionSchema,
+  validateSetForExercise,
+  type Occurrence,
+  type Operation,
+  type PerformedSet,
+  type PlanDay,
+  type Programme,
+  type SetInput,
+  type SupersetInstance,
+  type WorkoutSession,
+} from '@fitlog/domain';
 import type { LocalCache, MemberData, Profile } from './types';
 import { emptyMemberData } from './types';
 
 export interface MemberSnapshot {
-  data: MemberData; operations: Operation[]; drafts: Record<string, unknown>;
-  ready: boolean; syncing: boolean; error: string | null; offline: boolean;
+  data: MemberData;
+  operations: Operation[];
+  drafts: Record<string, unknown>;
+  ready: boolean;
+  syncing: boolean;
+  error: string | null;
+  offline: boolean;
+  /** Sync stopped on an expired or changed sign-in. Nothing was dropped; the next sign-in resumes it. */
+  authPaused: boolean;
 }
-export interface MemberTransport { load(): Promise<MemberData>; send(operation: Operation): Promise<unknown> }
-export function createMemberStore(profile: Profile, cache: LocalCache, transport: MemberTransport, uuid: () => string) {
-  let snapshot: MemberSnapshot = { data: emptyMemberData(), operations: [], drafts: {}, ready: false, syncing: false, error: null, offline: false };
-  const listeners = new Set<() => void>(); let serial: Promise<unknown> = Promise.resolve(); let syncing: Promise<void> | undefined;
-  const notify = (patch: Partial<MemberSnapshot>) => { snapshot = { ...snapshot, ...patch }; listeners.forEach((l) => l()); };
-  const serialize = <T,>(work: () => Promise<T>): Promise<T> => { const task = serial.then(work); serial = task.catch(() => {}); return task; };
-  async function persist(data: MemberData, operations = snapshot.operations, drafts = snapshot.drafts) {
+export interface MemberTransport {
+  load(): Promise<MemberData>;
+  send(operation: Operation): Promise<unknown>;
+  /** Throws `AccountChangedError` unless the signed-in account is this store's owner. Other queues use it before they send. */
+  assertOwner?(): Promise<void>;
+}
+export interface StoreOptions {
+  now?: () => number;
+  random?: () => number;
+}
+export interface ReviewItem {
+  id: string;
+  entityId: string;
+  kind: Operation['kind'];
+  status: 'conflict' | 'rejected';
+  error: string | null;
+  createdAt: string;
+}
+
+const UNPLANNED_REST_SECONDS = 90;
+const isUnsynced = (o: Operation) => o.status !== 'synced';
+const isReview = (o: Operation) => o.status === 'conflict' || o.status === 'rejected';
+
+/** A session's sync state follows its operations: a conflict is visible, pending work is pending, the rest is synced. */
+function reflectOperations(data: MemberData, operations: Operation[]): MemberData {
+  const sessions = data.sessions.map((session) => {
+    const mine = operations.filter((o) => o.entityId === session.id);
+    if (mine.length === 0) return session;
+    const syncState = mine.some(isReview)
+      ? ('conflict' as const)
+      : mine.some(isUnsynced)
+        ? ('pending' as const)
+        : ('synced' as const);
+    return syncState === session.syncState ? session : { ...session, syncState };
+  });
+  return { ...data, sessions };
+}
+const liveSetCounts = (sets: readonly PerformedSet[]) =>
+  sets.reduce(
+    (counts, s) =>
+      s.deletedAt ? counts : counts.set(s.instanceId, (counts.get(s.instanceId) ?? 0) + 1),
+    new Map<string, number>(),
+  );
+function supersetInstances(
+  session: WorkoutSession,
+  loggedId: string,
+  loggedRest: number,
+): SupersetInstance[] {
+  return session.instances.map((i) => ({
+    id: i.id,
+    supersetId: i.prescription?.supersetId ?? null,
+    planned: i.prescription?.sets ?? Number.POSITIVE_INFINITY,
+    restSeconds:
+      i.id === loggedId ? loggedRest : (i.prescription?.restSeconds ?? UNPLANNED_REST_SECONDS),
+    skipped: i.skipped,
+  }));
+}
+
+export function createMemberStore(
+  profile: Profile,
+  cache: LocalCache,
+  transport: MemberTransport,
+  uuid: () => string,
+  options: StoreOptions = {},
+) {
+  const clock = options.now ?? Date.now;
+  const random = options.random ?? Math.random;
+  const stamp = () => new Date(clock()).toISOString();
+  let snapshot: MemberSnapshot = {
+    data: emptyMemberData(),
+    operations: [],
+    drafts: {},
+    ready: false,
+    syncing: false,
+    error: null,
+    offline: false,
+    authPaused: false,
+  };
+  const listeners = new Set<() => void>();
+  let serial: Promise<unknown> = Promise.resolve();
+  let syncing: Promise<void> | undefined;
+  let closed = false;
+  /** When a failed operation may be sent again. Memory only: a relaunch tries everything pending once. */
+  const retryAt = new Map<string, number>();
+  let lastCommit: { sessionId: string; input: SetInput; committedAtMs: number } | null = null;
+
+  const notify = (patch: Partial<MemberSnapshot>) => {
+    snapshot = { ...snapshot, ...patch };
+    listeners.forEach((l) => l());
+  };
+  const serialize = <T>(work: () => Promise<T>): Promise<T> => {
+    const task = serial.then(work);
+    serial = task.catch(() => {});
+    return task;
+  };
+  /** Resolves only after the cache acknowledged the write, so callers can treat it as durable. */
+  async function persist(
+    data: MemberData,
+    operations = snapshot.operations,
+    drafts = snapshot.drafts,
+  ) {
     await cache.write(data, operations, drafts);
     notify({ data, operations, drafts, error: null });
   }
-  function op(kind: Operation['kind'], entityId: string, baseRevision: number, payload: Operation['payload'], mutationId = uuid()): Operation {
-    const prior = snapshot.operations.filter((o) => o.entityId === entityId && o.status !== 'synced').at(-1);
-    return operationSchema.parse({ id: mutationId, ownerId: profile.id, entityId, kind, baseRevision, payload, createdAt: new Date().toISOString(), dependencies: prior ? [prior.id] : [], attempts: 0, status: 'pending', error: null });
+  const persistOperations = (operations: Operation[]) =>
+    persist(reflectOperations(snapshot.data, operations), operations);
+  function op(
+    kind: Operation['kind'],
+    entityId: string,
+    baseRevision: number,
+    payload: Operation['payload'],
+    mutationId = uuid(),
+  ): Operation {
+    const prior = snapshot.operations
+      .filter((o) => o.entityId === entityId && isUnsynced(o))
+      .at(-1);
+    return operationSchema.parse({
+      id: mutationId,
+      ownerId: profile.id,
+      entityId,
+      kind,
+      baseRevision,
+      payload,
+      createdAt: stamp(),
+      dependencies: prior ? [prior.id] : [],
+      attempts: 0,
+      status: 'pending',
+      error: null,
+    });
   }
   async function saveSession(session: WorkoutSession, operation: Operation) {
     const parsed = sessionSchema.parse(session);
-    await persist({ ...snapshot.data, sessions: [...snapshot.data.sessions.filter((s) => s.id !== parsed.id), parsed] }, [...snapshot.operations, operation]);
+    await persist(
+      {
+        ...snapshot.data,
+        sessions: [...snapshot.data.sessions.filter((s) => s.id !== parsed.id), parsed],
+      },
+      [...snapshot.operations, operation],
+    );
   }
+  const markOperation = (id: string, patch: (o: Operation) => Operation) =>
+    persistOperations(snapshot.operations.map((o) => (o.id === id ? patch(o) : o)));
+
+  /** One pass over the queue: oldest first, an operation waits for the ones it depends on, and one failure stops nothing else. */
+  async function sendPending(): Promise<'done' | 'paused' | 'offline'> {
+    let outcome: 'done' | 'paused' | 'offline' = 'done';
+    for (const queued of snapshot.operations.filter((o) => o.status === 'pending')) {
+      if (closed) return outcome;
+      const operation = snapshot.operations.find((o) => o.id === queued.id);
+      if (!operation || operation.status !== 'pending') continue;
+      if (snapshot.operations.some((o) => operation.dependencies.includes(o.id) && isUnsynced(o)))
+        continue;
+      if ((retryAt.get(operation.id) ?? 0) > clock()) continue;
+      try {
+        await transport.send(operation);
+        retryAt.delete(operation.id);
+        await serialize(() =>
+          markOperation(operation.id, (o) => ({ ...o, status: 'synced', error: null })),
+        );
+        notify({ authPaused: false });
+      } catch (error) {
+        const failure = error as { code?: string; message?: string; status?: number };
+        const kind = classifyOperationFailure(failure);
+        if (kind === 'auth') {
+          notify({ authPaused: true });
+          return 'paused';
+        }
+        await serialize(() =>
+          markOperation(operation.id, (o) => ({
+            ...o,
+            attempts: o.attempts + 1,
+            status: kind === 'retry' ? 'pending' : kind,
+            error: failure.message ?? 'Could not sync',
+          })),
+        );
+        if (kind === 'retry') {
+          retryAt.set(
+            operation.id,
+            clock() + retryDelaySeconds(operation.attempts, random()) * 1000,
+          );
+          outcome = 'offline';
+        }
+      }
+    }
+    return outcome;
+  }
+  async function mergeRemote() {
+    const remote = await transport.load();
+    await serialize(async () => {
+      const unsynced = new Set(snapshot.operations.filter(isUnsynced).map((o) => o.entityId));
+      const merged = {
+        ...remote,
+        sessions: [
+          ...remote.sessions
+            .filter((s) => !unsynced.has(s.id))
+            .map((s) => ({
+              ...s,
+              restDeadline:
+                snapshot.data.sessions.find((old) => old.id === s.id)?.restDeadline ?? null,
+            })),
+          ...snapshot.data.sessions.filter((s) => unsynced.has(s.id)),
+        ],
+        programmes: [
+          ...remote.programmes.filter((p) => !unsynced.has(p.id)),
+          ...snapshot.data.programmes.filter((p) => unsynced.has(p.id)),
+        ],
+      };
+      await persist(reflectOperations(merged, snapshot.operations));
+      notify({ offline: false, authPaused: false });
+    });
+  }
+
   const store = {
-    get profile() { return profile; },
+    get profile() {
+      return profile;
+    },
     getSnapshot: () => snapshot,
-    subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    /** For queues that send on their own (the gym outbox): resolves only while the signed-in account is this member. */
+    assertSignedIn: () => transport.assertOwner?.() ?? Promise.resolve(),
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
     async initialize() {
       const saved = await cache.read();
       if (saved) {
         saved.data.sessions = saved.data.sessions.map((s) => sessionSchema.parse(s));
-        if (saved.data.sessions.some((s) => s.ownerId !== profile.id) || saved.operations.some((o) => o.ownerId !== profile.id)) throw new Error('Account cache mismatch');
+        if (
+          saved.data.sessions.some((s) => s.ownerId !== profile.id) ||
+          saved.operations.some((o) => o.ownerId !== profile.id)
+        )
+          throw new Error('Account cache mismatch');
         saved.data.programmes = saved.data.programmes.map((p) => programmeSchema.parse(p));
-        const operations = saved.operations.map((o) => operationSchema.parse({ ...o, status: o.status === 'syncing' ? 'pending' : o.status }));
+        const operations = saved.operations.map((o) =>
+          operationSchema.parse({ ...o, status: o.status === 'syncing' ? 'pending' : o.status }),
+        );
         notify({ ...saved, operations });
       }
       notify({ ready: true });
       await store.sync();
     },
     sync(): Promise<void> {
+      if (closed) return Promise.resolve();
       if (syncing) return syncing;
       syncing = (async () => {
         notify({ syncing: true });
         try {
           // Network calls do not hold the local mutation queue or delay Log set.
-          const pending = snapshot.operations.filter((o) => o.status === 'pending');
-          for (const operation of pending) {
-            const dependencies = snapshot.operations.filter((o) => operation.dependencies.includes(o.id));
-            if (dependencies.some((o) => o.status !== 'synced')) continue;
-            try {
-              await transport.send(operation);
-              await serialize(() => persist(snapshot.data, snapshot.operations.map((o) => o.id === operation.id ? { ...o, status: 'synced', error: null } : o)));
-            } catch (error) {
-              const failure = error as { code?: string; message?: string };
-              const conflict = failure.code === '40001' || failure.code === '23505';
-              const permanent = conflict || failure.code?.startsWith('22') || failure.code === '42501';
-              await serialize(() => persist(snapshot.data, snapshot.operations.map((o) => o.id === operation.id ? { ...o, attempts: o.attempts + 1, status: conflict ? 'conflict' : permanent ? 'rejected' : 'pending', error: failure.message ?? 'Could not sync' } : o)));
-              if (!permanent) notify({ offline: true });
-            }
+          const outcome = await sendPending();
+          if (outcome === 'paused' || closed) return;
+          if (outcome === 'offline') {
+            notify({ offline: true });
+            return;
           }
-          const remote = await transport.load();
-          await serialize(async () => {
-            const unsynced = new Set(snapshot.operations.filter((o) => o.status !== 'synced').map((o) => o.entityId));
-            const merged = {
-              ...remote,
-              sessions: [
-                ...remote.sessions.filter((s) => !unsynced.has(s.id)).map((s) => ({ ...s, restDeadline: snapshot.data.sessions.find((old) => old.id === s.id)?.restDeadline ?? null })),
-                ...snapshot.data.sessions.filter((s) => unsynced.has(s.id)),
-              ],
-              programmes: [...remote.programmes.filter((p) => !unsynced.has(p.id)), ...snapshot.data.programmes.filter((p) => unsynced.has(p.id))],
-            };
-            await persist(merged);
-            notify({ offline: false });
-          });
-        } catch { notify({ offline: true }); }
-        finally { notify({ syncing: false }); syncing = undefined; }
+          await mergeRemote();
+        } catch (error) {
+          if (classifyOperationFailure(error as { code?: string }) === 'auth')
+            notify({ authPaused: true });
+          else notify({ offline: true });
+        } finally {
+          notify({ syncing: false });
+          syncing = undefined;
+        }
       })();
       return syncing;
     },
+    /** Operations that need the member's decision: a conflict, or a rejection that is not retried. */
+    reviewItems(): ReviewItem[] {
+      return snapshot.operations.filter(isReview).map((o) => ({
+        id: o.id,
+        entityId: o.entityId,
+        kind: o.kind,
+        status: o.status as 'conflict' | 'rejected',
+        error: o.error,
+        createdAt: o.createdAt,
+      }));
+    },
+    /** Keep the server's version: drop this operation and everything queued behind it, then reload (explicit, never automatic). */
+    discardLocal(operationId: string) {
+      return serialize(async () => {
+        const target = snapshot.operations.find((o) => o.id === operationId);
+        if (!target || !isReview(target)) throw new Error('Nothing to review');
+        const dropped = new Set([operationId]);
+        for (let grew = true; grew; ) {
+          grew = false;
+          for (const o of snapshot.operations)
+            if (!dropped.has(o.id) && o.dependencies.some((d) => dropped.has(d))) {
+              dropped.add(o.id);
+              grew = true;
+            }
+        }
+        const gone = snapshot.operations.filter((o) => dropped.has(o.id));
+        const operations = snapshot.operations.filter((o) => !dropped.has(o.id));
+        const droppedSets = new Set(gone.filter((o) => o.kind === 'set.commit').map((o) => o.id));
+        const startsHere = gone.some((o) => o.kind === 'session.create');
+        const sessions = snapshot.data.sessions
+          .filter((s) => !(startsHere && s.id === target.entityId))
+          .map((s) =>
+            s.id === target.entityId
+              ? { ...s, sets: s.sets.filter((set) => !droppedSets.has(set.mutationId)) }
+              : s,
+          );
+        gone.forEach((o) => retryAt.delete(o.id));
+        await persist(reflectOperations({ ...snapshot.data, sessions }, operations), operations);
+      }).then(() => store.sync());
+    },
+    /** After the member resolved the cause (for example finished the other workout), send a reviewed operation again. */
+    retryOperation(operationId: string) {
+      return serialize(async () => {
+        const target = snapshot.operations.find((o) => o.id === operationId);
+        if (!target || !isReview(target)) throw new Error('Nothing to review');
+        retryAt.delete(operationId);
+        await markOperation(operationId, (o) => ({ ...o, status: 'pending', error: null }));
+      }).then(() => store.sync());
+    },
+    /** The exercise to suggest after a set, inside a superset (PRD 7.3). Only a suggestion: any exercise can be logged. */
+    nextInstance(sessionId: string, loggedInstanceId: string): string | null {
+      const session = snapshot.data.sessions.find((s) => s.id === sessionId);
+      if (!session) return null;
+      const rest = session.instances.find((i) => i.id === loggedInstanceId)?.prescription
+        ?.restSeconds;
+      return nextInstanceAfterSet(
+        supersetInstances(session, loggedInstanceId, rest ?? UNPLANNED_REST_SECONDS),
+        liveSetCounts(session.sets),
+        loggedInstanceId,
+      );
+    },
     startWorkout(name: string, day?: PlanDay, programme?: Programme, occurrence?: Occurrence) {
       return serialize(async () => {
-        const active = snapshot.data.sessions.find((s) => s.status === 'in_progress' && !s.deletedAt);
+        const active = snapshot.data.sessions.find(
+          (s) => s.status === 'in_progress' && !s.deletedAt,
+        );
         if (active) return active.id;
-        const now = new Date().toISOString(); const id = uuid();
-        if (occurrence && (!canLinkOccurrence(occurrence, now, id) || occurrence.sessionId || occurrence.programmeId !== programme?.id || occurrence.dayId !== day?.id)) throw new Error('Occurrence unavailable');
-        const session = sessionSchema.parse({ id, ownerId: profile.id, name, programmeId: programme?.id ?? null, dayId: day?.id ?? null, occurrenceId: occurrence?.id ?? null,
-          startedAt: now, endedAt: null, timezone: profile.timezone, localDate: localDateAt(now, profile.timezone), status: 'in_progress', revision: 1,
-          instances: day?.exercises.map((p) => ({ id: uuid(), exercise: p.exercise, prescription: p, skipped: false })) ?? [],
-          sets: [], notes: '', pauses: [], restDeadline: null, deletedAt: null, syncState: 'pending' });
-        await saveSession(session, op('session.create', id, 0, { session, ...(occurrence ? { occurrenceRevision: occurrence.revision } : {}) }));
+        const now = stamp();
+        const id = uuid();
+        if (
+          occurrence &&
+          (!canLinkOccurrence(occurrence, now, id) ||
+            occurrence.sessionId ||
+            occurrence.programmeId !== programme?.id ||
+            occurrence.dayId !== day?.id)
+        )
+          throw new Error('Occurrence unavailable');
+        const session = sessionSchema.parse({
+          id,
+          ownerId: profile.id,
+          name,
+          programmeId: programme?.id ?? null,
+          dayId: day?.id ?? null,
+          occurrenceId: occurrence?.id ?? null,
+          startedAt: now,
+          endedAt: null,
+          timezone: profile.timezone,
+          localDate: localDateAt(now, profile.timezone),
+          status: 'in_progress',
+          revision: 1,
+          instances:
+            day?.exercises.map((p) => ({
+              id: uuid(),
+              exercise: p.exercise,
+              prescription: p,
+              skipped: false,
+            })) ?? [],
+          sets: [],
+          notes: '',
+          pauses: [],
+          restDeadline: null,
+          deletedAt: null,
+          syncState: 'pending',
+        });
+        await saveSession(
+          session,
+          op('session.create', id, 0, {
+            session,
+            ...(occurrence ? { occurrenceRevision: occurrence.revision } : {}),
+          }),
+        );
         return id;
       });
     },
@@ -98,11 +422,20 @@ export function createMemberStore(profile: Profile, cache: LocalCache, transport
       return serialize(async () => {
         const current = snapshot.data.sessions.find((s) => s.id === id);
         if (!current || current.status !== 'in_progress') throw new Error('Workout is not active');
-        const next = sessionSchema.parse({ ...change(current), revision: current.revision + 1, syncState: 'pending' });
+        const next = sessionSchema.parse({
+          ...change(current),
+          revision: current.revision + 1,
+          syncState: 'pending',
+        });
         await saveSession(next, op('session.update', id, current.revision, { session: next }));
       });
     },
-    logSet(sessionId: string, input: Omit<PerformedSet, 'id' | 'mutationId' | 'performedAt' | 'revision' | 'deletedAt'>, restSeconds: number, mutationId = uuid()) {
+    logSet(
+      sessionId: string,
+      input: Omit<PerformedSet, 'id' | 'mutationId' | 'performedAt' | 'revision' | 'deletedAt'>,
+      restSeconds: number,
+      mutationId = uuid(),
+    ) {
       return serialize(async () => {
         // A retried/double-delivered local command is acknowledged once.
         if (snapshot.operations.some((o) => o.id === mutationId)) return;
@@ -110,22 +443,57 @@ export function createMemberStore(profile: Profile, cache: LocalCache, transport
         if (!current || current.status !== 'in_progress') throw new Error('Workout is not active');
         const instance = current.instances.find((i) => i.id === input.instanceId);
         if (!instance) throw new Error('Exercise not found');
-        const set = performedSetSchema.parse({ ...input, id: uuid(), mutationId, performedAt: new Date().toISOString(), revision: 1, deletedAt: null });
+        const at = clock();
+        // The second half of a double tap: the same set again, a moment after the first was acknowledged.
+        if (isDoubleTap(lastCommit?.sessionId === sessionId ? lastCommit : null, input, at)) return;
+        const set = performedSetSchema.parse({
+          ...input,
+          id: uuid(),
+          mutationId,
+          performedAt: new Date(at).toISOString(),
+          revision: 1,
+          deletedAt: null,
+        });
         validateSetForExercise(set, instance.exercise);
-        const next = { ...current, sets: [...current.sets, set], revision: current.revision + 1, syncState: 'pending' as const,
-          restDeadline: restSeconds > 0 ? new Date(Date.now() + restSeconds * 1000).toISOString() : null };
+        const sets = [...current.sets, set];
+        const rest = restSecondsForCommit(
+          supersetInstances(current, input.instanceId, restSeconds),
+          liveSetCounts(sets),
+          input.instanceId,
+        );
+        const next = {
+          ...current,
+          sets,
+          revision: current.revision + 1,
+          syncState: 'pending' as const,
+          restDeadline: restAfterCommit(at, rest),
+        };
         await saveSession(next, op('set.commit', sessionId, current.revision, { set }, mutationId));
+        lastCommit = { sessionId, input, committedAtMs: at };
       });
     },
     finishWorkout(id: string, discard = false, notes = '') {
       return serialize(async () => {
         const current = snapshot.data.sessions.find((s) => s.id === id);
         if (!current || current.status !== 'in_progress') throw new Error('Workout is not active');
-        if (!discard && !current.sets.some((s) => !s.deletedAt)) throw new Error('Log a set before finishing');
-        const endedAt = new Date().toISOString(); const status = discard ? 'discarded' as const : 'completed' as const;
-        const next = { ...current, endedAt, status, notes, restDeadline: null, revision: current.revision + 1, syncState: 'pending' as const,
-          pauses: current.pauses.map((p) => p.endedAt ? p : { ...p, endedAt }) };
-        await saveSession(next, op('session.finish', id, current.revision, { status, endedAt, notes }));
+        if (!discard && !current.sets.some((s) => !s.deletedAt))
+          throw new Error('Log a set before finishing');
+        const endedAt = stamp();
+        const status = discard ? ('discarded' as const) : ('completed' as const);
+        const next = {
+          ...current,
+          endedAt,
+          status,
+          notes,
+          restDeadline: null,
+          revision: current.revision + 1,
+          syncState: 'pending' as const,
+          pauses: current.pauses.map((p) => (p.endedAt ? p : { ...p, endedAt })),
+        };
+        await saveSession(
+          next,
+          op('session.finish', id, current.revision, { status, endedAt, notes }),
+        );
       });
     },
     editSet(sessionId: string, nextSet: PerformedSet) {
@@ -136,8 +504,15 @@ export function createMemberStore(profile: Profile, cache: LocalCache, transport
         if (!current || !old || !instance) throw new Error('Set not found');
         const set = performedSetSchema.parse({ ...nextSet, revision: old.revision + 1 });
         validateSetForExercise(set, instance.exercise);
-        await saveSession({ ...current, sets: current.sets.map((s) => s.id === set.id ? set : s), revision: current.revision + 1, syncState: 'pending' },
-          op('set.edit', sessionId, current.revision, { set, setRevision: old.revision }));
+        await saveSession(
+          {
+            ...current,
+            sets: current.sets.map((s) => (s.id === set.id ? set : s)),
+            revision: current.revision + 1,
+            syncState: 'pending',
+          },
+          op('set.edit', sessionId, current.revision, { set, setRevision: old.revision }),
+        );
       });
     },
     deleteSet(sessionId: string, setId: string, restore = false) {
@@ -145,44 +520,115 @@ export function createMemberStore(profile: Profile, cache: LocalCache, transport
         const current = snapshot.data.sessions.find((s) => s.id === sessionId && !s.deletedAt);
         const set = current?.sets.find((s) => s.id === setId);
         if (!current || !set) throw new Error('Set not found');
-        if (restore && (!set.deletedAt || Date.now() - new Date(set.deletedAt).getTime() > 10000)) throw new Error('Undo window expired');
-        const next = { ...set, deletedAt: restore ? null : new Date().toISOString(), revision: set.revision + 1 };
-        await saveSession({ ...current, sets: current.sets.map((s) => s.id === setId ? next : s), revision: current.revision + 1, syncState: 'pending' }, op(restore ? 'set.restore' : 'set.delete', sessionId, current.revision, { setId, setRevision: set.revision }));
+        if (restore && (!set.deletedAt || clock() - new Date(set.deletedAt).getTime() > 10000))
+          throw new Error('Undo window expired');
+        const next = { ...set, deletedAt: restore ? null : stamp(), revision: set.revision + 1 };
+        await saveSession(
+          {
+            ...current,
+            sets: current.sets.map((s) => (s.id === setId ? next : s)),
+            revision: current.revision + 1,
+            syncState: 'pending',
+          },
+          op(restore ? 'set.restore' : 'set.delete', sessionId, current.revision, {
+            setId,
+            setRevision: set.revision,
+          }),
+        );
       });
     },
     adjustRest(id: string, seconds: number | null) {
       return serialize(async () => {
-        await persist({ ...snapshot.data, sessions: snapshot.data.sessions.map((s) => s.id === id ? { ...s, restDeadline: seconds === null ? null : new Date(Math.max(Date.now(), new Date(s.restDeadline ?? new Date().toISOString()).getTime()) + seconds * 1000).toISOString() } : s) });
+        await persist({
+          ...snapshot.data,
+          sessions: snapshot.data.sessions.map((s) =>
+            s.id === id ? { ...s, restDeadline: adjustRest(s.restDeadline, clock(), seconds) } : s,
+          ),
+        });
       });
     },
     deleteWorkout(id: string, restore = false) {
       return serialize(async () => {
         const current = snapshot.data.sessions.find((s) => s.id === id);
-        if (!current || current.status !== 'completed') throw new Error('Completed workout required');
-        if (restore && (!current.deletedAt || Date.now() - new Date(current.deletedAt).getTime() > 10000)) throw new Error('Undo window expired');
-        await saveSession({ ...current, deletedAt: restore ? null : new Date().toISOString(), revision: current.revision + 1, syncState: 'pending' }, op(restore ? 'session.restore' : 'session.delete', id, current.revision, {}));
+        if (!current || current.status !== 'completed')
+          throw new Error('Completed workout required');
+        if (
+          restore &&
+          (!current.deletedAt || clock() - new Date(current.deletedAt).getTime() > 10000)
+        )
+          throw new Error('Undo window expired');
+        await saveSession(
+          {
+            ...current,
+            deletedAt: restore ? null : stamp(),
+            revision: current.revision + 1,
+            syncState: 'pending',
+          },
+          op(restore ? 'session.restore' : 'session.delete', id, current.revision, {}),
+        );
       });
     },
     saveProgramme(programme: Programme) {
       return serialize(async () => {
         const old = snapshot.data.programmes.find((p) => p.id === programme.id);
-        const next = programmeSchema.parse({ ...programme, version: (old?.version ?? 0) + 1, updatedAt: new Date().toISOString() });
-        const data = { ...snapshot.data, programmes: [...snapshot.data.programmes.filter((p) => p.id !== next.id).map((p) => next.current ? { ...p, current: false } : p), next] };
-        await persist(data, [...snapshot.operations, op('programme.save', next.id, old?.version ?? 0, { programme: next })]);
+        const next = programmeSchema.parse({
+          ...programme,
+          version: (old?.version ?? 0) + 1,
+          updatedAt: stamp(),
+        });
+        const data = {
+          ...snapshot.data,
+          programmes: [
+            ...snapshot.data.programmes
+              .filter((p) => p.id !== next.id)
+              .map((p) => (next.current ? { ...p, current: false } : p)),
+            next,
+          ],
+        };
+        await persist(data, [
+          ...snapshot.operations,
+          op('programme.save', next.id, old?.version ?? 0, { programme: next }),
+        ]);
       });
     },
     archiveProgramme(id: string) {
       return serialize(async () => {
         const old = snapshot.data.programmes.find((p) => p.id === id);
         if (!old) throw new Error('Programme not found');
-        const next = { ...old, archived: true, current: false, version: old.version + 1, updatedAt: new Date().toISOString() };
-        const today = localDateAt(new Date(), profile.timezone);
-        await persist({ ...snapshot.data, programmes: snapshot.data.programmes.map((p) => p.id === id ? next : p),
-          occurrences: snapshot.data.occurrences.map((o) => o.programmeId === id && o.status === 'pending' && o.date >= today ? { ...o, status: 'cancelled', revision: o.revision + 1 } : o) }, [...snapshot.operations, op('programme.archive', id, old.version, {})]);
+        const next = {
+          ...old,
+          archived: true,
+          current: false,
+          version: old.version + 1,
+          updatedAt: stamp(),
+        };
+        const today = localDateAt(new Date(clock()), profile.timezone);
+        await persist(
+          {
+            ...snapshot.data,
+            programmes: snapshot.data.programmes.map((p) => (p.id === id ? next : p)),
+            occurrences: snapshot.data.occurrences.map((o) =>
+              o.programmeId === id && o.status === 'pending' && o.date >= today
+                ? { ...o, status: 'cancelled', revision: o.revision + 1 }
+                : o,
+            ),
+          },
+          [...snapshot.operations, op('programme.archive', id, old.version, {})],
+        );
       });
     },
-    saveDraft(key: string, value: unknown) { return serialize(() => persist(snapshot.data, snapshot.operations, { ...snapshot.drafts, [key]: value })); },
-    mutateDraft<T>(key: string, change: (current: unknown) => T) { return serialize(async () => { const value = change(snapshot.drafts[key]); await persist(snapshot.data, snapshot.operations, { ...snapshot.drafts, [key]: value }); return value; }); },
+    saveDraft(key: string, value: unknown) {
+      return serialize(() =>
+        persist(snapshot.data, snapshot.operations, { ...snapshot.drafts, [key]: value }),
+      );
+    },
+    mutateDraft<T>(key: string, change: (current: unknown) => T) {
+      return serialize(async () => {
+        const value = change(snapshot.drafts[key]);
+        await persist(snapshot.data, snapshot.operations, { ...snapshot.drafts, [key]: value });
+        return value;
+      });
+    },
     updateProfile(next: Profile) {
       if (next.id !== profile.id) throw new Error('Account mismatch');
       return serialize(async () => {
@@ -191,9 +637,21 @@ export function createMemberStore(profile: Profile, cache: LocalCache, transport
         notify({});
       });
     },
-    async onlineWrite(work: () => Promise<void>) { await work(); await store.sync(); },
-    async close() { await serial; await cache.close(); },
-    async clear() { await cache.clear(); notify({ data: emptyMemberData(), operations: [], drafts: {} }); },
+    async onlineWrite(work: () => Promise<void>) {
+      await work();
+      await store.sync();
+    },
+    /** Stops sending, waits for a send already in flight to be recorded, then closes the cache. Nothing goes out after it resolves. */
+    async close() {
+      closed = true;
+      await syncing?.catch(() => {});
+      await serial;
+      await cache.close();
+    },
+    async clear() {
+      await cache.clear();
+      notify({ data: emptyMemberData(), operations: [], drafts: {} });
+    },
   };
   return store;
 }

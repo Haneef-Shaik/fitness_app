@@ -68,12 +68,17 @@ export function fakeServer(): FakeServer & MemberTransport {
   function apply(operation: Operation) {
     const payload = operation.payload as Record<string, any>;
     if (operation.kind === 'session.create') {
-      server.sessions.set(operation.entityId, { ...payload.session, revision: 1, syncState: 'synced' });
+      server.sessions.set(operation.entityId, {
+        ...payload.session,
+        revision: 1,
+        syncState: 'synced',
+      });
       return { id: operation.entityId, revision: 1 };
     }
     const current = server.sessions.get(operation.entityId);
     if (!current) throw refuse('Workout not found', '42501');
-    if (current.revision !== operation.baseRevision) throw refuse('Workout changed; review conflict', '40001');
+    if (current.revision !== operation.baseRevision)
+      throw refuse('Workout changed; review conflict', '40001');
     let next: WorkoutSession = { ...current, revision: current.revision + 1 };
     if (operation.kind === 'set.commit') {
       server.setRows.set(payload.set.id, payload.set);
@@ -87,11 +92,15 @@ export function fakeServer(): FakeServer & MemberTransport {
     return { id: operation.entityId, revision: next.revision };
   }
   return Object.assign(server, {
-    load: jest.fn(async () => ({ ...emptyMemberData(), sessions: structuredClone([...server.sessions.values()]) })),
+    load: jest.fn(async () => ({
+      ...emptyMemberData(),
+      sessions: structuredClone([...server.sessions.values()]),
+    })),
     send: jest.fn(async (operation: Operation) => {
       server.sent.push(operation);
       const planned = server.failNext.shift();
-      if (planned && !planned.afterApplying) throw refuse(planned.message ?? 'Network request failed', planned.code, planned.status);
+      if (planned && !planned.afterApplying)
+        throw refuse(planned.message ?? 'Network request failed', planned.code, planned.status);
       const old = server.outcomes.get(operation.id);
       let result: unknown;
       if (old) {
@@ -102,7 +111,8 @@ export function fakeServer(): FakeServer & MemberTransport {
         server.outcomes.set(operation.id, { hash: hashOf(operation), result });
         server.applied.push(operation.id);
       }
-      if (planned?.afterApplying) throw refuse(planned.message ?? 'Network request failed', planned.code, planned.status);
+      if (planned?.afterApplying)
+        throw refuse(planned.message ?? 'Network request failed', planned.code, planned.status);
       return result;
     }),
   }) as FakeServer & MemberTransport;
@@ -147,7 +157,10 @@ export function world(options: { start?: number } = {}) {
   const uuid = counter();
   const server = fakeServer();
   const open = (transport: MemberTransport = server, who: Profile = profile) =>
-    createMemberStore(who, diskCache(disk), transport, uuid, { now: () => clock.now, random: () => 0 });
+    createMemberStore(who, diskCache(disk), transport, uuid, {
+      now: () => clock.now,
+      random: () => 0,
+    });
   /** A started workout with one exercise instance, ready for sets. */
   async function started(store: ReturnType<typeof open>) {
     const sessionId = await store.startWorkout('Chest day');

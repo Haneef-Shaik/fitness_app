@@ -6,16 +6,16 @@ import { parseRupees, localDateAt, membershipEndExclusive, addDays } from '@fitl
 import { gymCommand } from '@/data/gym-api';
 import { useDraft } from '@/data/useDraft';
 import { useTheme } from '@/theme';
-import { t } from '@/lib/i18n';
+import { formatDate, t } from '@/lib/i18n';
 import { AppButton, AppText, Card, Choice, Field, Header, Screen } from '@/ui';
 import { useGym } from './GymProvider';
 import { inr, useGymAccount } from './hooks';
 const emptyPlan = () => ({ id: Crypto.randomUUID(), operation: Crypto.randomUUID(), name: '', code: '', fee: '', duration: '1', unit: 'months', freeze: '30' });
 
 export function GymPlansScreen() {
-  const { gym, plans, role, refresh } = useGym(); const { theme } = useTheme(); const [adding, setAdding] = useState(false); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
+  const { gym, plans, can, refresh } = useGym(); const { theme } = useTheme(); const [adding, setAdding] = useState(false); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const draft = useDraft(`gym:${gym.id}:plan`, emptyPlan());
-  const manager = role === 'owner' || role === 'manager';
+  const manager = can('plan.manage');
   async function save() { setBusy(true); setError(''); try { await gymCommand(gym.id, 'plan.save', { planId: draft.value.id, baseVersion: 0, name: draft.value.name, code: draft.value.code, feePaise: parseRupees(draft.value.fee), durationValue: Number(draft.value.duration), durationUnit: draft.value.unit, freezeDays: Number(draft.value.freeze) }, draft.value.operation); await draft.clear(); draft.setValue(emptyPlan()); await refresh(); setAdding(false); } catch (e) { setError(e instanceof Error ? e.message : t('saveFailedDraft')); } finally { setBusy(false); } }
   return <Screen><Header title={t('plans')} back />
     {plans.map((plan) => <Card key={plan.id}><AppText variant="title">{plan.name}</AppText><AppText>{inr(plan.fee_paise)} · {plan.duration_value} {t(plan.duration_unit === 'months' ? 'months' : 'days')}</AppText><AppText tone="muted">{t('freezeAllowance')}: {plan.freeze_days} · v{plan.version}</AppText>
@@ -38,7 +38,7 @@ export function GymMembershipScreen() {
     {plans.filter((p) => !p.archived).map((p) => <Choice key={p.id} label={`${p.name} · ${inr(p.fee_paise)}`} selected={p.id === draft.value.planId} onPress={() => { setReview(false); draft.setValue((d) => ({ ...d, planId: p.id })); }} />)}
     {!plans.some((p) => !p.archived) && <AppButton label={t('planRequired')} variant="secondary" onPress={() => router.push({ pathname: '/gym/[gymId]/plans', params: { gymId: gym.id } })} />}
     <Field label={t('startsOn')} value={draft.value.startsOn} onChangeText={(startsOn) => { setReview(false); draft.setValue((d) => ({ ...d, startsOn })); }} />
-    {plan && end && <Card style={{ gap: theme.spacing.md }}><AppText variant="title">{t('validThrough')} {addDays(end, -1)}</AppText><AppText>{t('fee')}: {inr(plan.fee_paise)}</AppText><AppText>{t('freezeAllowance')}: {plan.freeze_days}</AppText></Card>}
+    {plan && end && <Card style={{ gap: theme.spacing.md }}><AppText variant="title">{t('validThrough')} {formatDate(addDays(end, -1))}</AppText><AppText>{t('fee')}: {inr(plan.fee_paise)}</AppText><AppText>{t('freezeAllowance')}: {plan.freeze_days}</AppText></Card>}
     {!!error && <AppText tone="error">{error}</AppText>}{review ? <AppButton label={t('confirm')} loading={busy} onPress={() => { void save(); }} /> : <AppButton label={t('issueMembership')} disabled={!account || !plan || !end} onPress={() => setReview(true)} />}
   </Screen>;
 }

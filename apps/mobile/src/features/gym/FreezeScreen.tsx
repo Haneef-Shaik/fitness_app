@@ -18,13 +18,13 @@ type Freeze = GymAccount['freezes'][number];
 interface Review { data: FreezeReview; freeze: Freeze; kind: 'approve' | 'unfreeze'; payload: Record<string, unknown>; operation: string }
 
 export function FreezeScreen() {
-  const { memberId, membershipId } = useLocalSearchParams<{ memberId: string; membershipId?: string }>(); const { gym, role } = useGym(); const { profile } = useMember(); const router = useRouter(); const { theme } = useTheme();
+  const { memberId, membershipId } = useLocalSearchParams<{ memberId: string; membershipId?: string }>(); const { gym, can } = useGym(); const { profile } = useMember(); const router = useRouter(); const { theme } = useTheme();
   const { account, error, setError, refresh } = useGymAccount(memberId); const today = localDateAt(new Date(), gym.timezone);
   const draft = useDraft(`gym:${gym.id}:freeze:${memberId}`, { id: Crypto.randomUUID(), operation: Crypto.randomUUID(), membershipId: membershipId ?? '', startsOn: today, endsOn: addDays(today, 1), reason: '', returnOn: today, returnReason: '' });
   const [outcome, setOutcome] = useState<Review | null>(null);
   const [busy, setBusy] = useState(false); const [review, setReview] = useState<Review | null>(null); const [early, setEarly] = useState<Freeze | null>(null); const [shiftEarly, setShiftEarly] = useState(false); const [message, setMessage] = useState('');
   const [decision, setDecision] = useState<{ freeze: Freeze; kind: 'reject' | 'cancel'; operation: string } | null>(null); const [decisionReason, setDecisionReason] = useState(''); const committing = useRef(false);
-  const manager = role === 'owner' || role === 'manager'; const targetId = draft.value.membershipId || account?.memberships.find((m) => !m.cancelled_on && m.starts_on <= today && today < m.ends_on)?.id || account?.memberships.find((m) => !m.cancelled_on)?.id;
+  const manager = can('membership.approve'); const targetId = draft.value.membershipId || account?.memberships.find((m) => !m.cancelled_on && m.starts_on <= today && today < m.ends_on)?.id || account?.memberships.find((m) => !m.cancelled_on)?.id;
   const showDate = (date: string) => new Intl.DateTimeFormat(profile.locale === 'hi' ? 'hi-IN' : 'en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short', ...(date.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) }).format(new Date(`${date}T12:00:00Z`));
   const target = account?.memberships.find((m) => m.id === targetId);
   async function request() {

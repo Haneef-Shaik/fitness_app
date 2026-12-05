@@ -1,10 +1,12 @@
 import { appEn } from './app';
 import { formatCopyEn } from './format-copy';
 import { statesEn } from './states-copy';
+import { workspaceEn } from './workspace-copy';
 export const en = {
   ...appEn,
   ...formatCopyEn,
   ...statesEn,
+  ...workspaceEn,
   appearance: 'Appearance',
   appearanceIntro: 'Find your focus. Choose how FitLog looks on your device.',
   colorScheme: 'Color theme',

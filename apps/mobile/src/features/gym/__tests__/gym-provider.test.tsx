@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 import { renderKit, schemes } from '@/ui/__tests__/kit-harness';
 import { setCurrentLocale, t } from '@/lib/i18n';
@@ -65,10 +65,17 @@ function Probe() {
   );
 }
 // The mocked shell is not reactive, so the wrapper re-renders the provider to read what changed.
-let bump: () => void = () => {};
+const mockRerenders = new Set<() => void>();
+const bump = () => mockRerenders.forEach((rerender) => rerender());
 function Reactive() {
   const [, set] = useState(0);
-  bump = () => set((n) => n + 1);
+  useEffect(() => {
+    const rerender = () => set((n) => n + 1);
+    mockRerenders.add(rerender);
+    return () => {
+      mockRerenders.delete(rerender);
+    };
+  }, []);
   return (
     <GymProvider>
       <Probe />

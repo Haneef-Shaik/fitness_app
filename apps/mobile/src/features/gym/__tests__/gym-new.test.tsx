@@ -31,14 +31,21 @@ jest.mock('expo-router', () => ({
 }));
 const mockRefresh = jest.fn();
 jest.mock('@/shell/ShellProvider', () => ({ useShell: () => ({ refresh: mockRefresh }) }));
-jest.mock('@/data/MemberProvider', () => ({ useMember: () => ({ profile: { timezone: 'Asia/Kolkata' } }) }));
+jest.mock('@/data/MemberProvider', () => ({
+  useMember: () => ({ profile: { timezone: 'Asia/Kolkata' } }),
+}));
 const mockClear = jest.fn(async () => {});
 jest.mock('@/data/useDraft', () => {
   const { useState: useDraftState } = jest.requireActual<typeof import('react')>('react');
   return {
     useDraft: <T,>(_key: string, initial: T) => {
       const [value, set] = useDraftState(initial);
-      return { value, setValue: (update: (d: T) => T) => set(update), clear: mockClear, resume: jest.fn() };
+      return {
+        value,
+        setValue: (update: (d: T) => T) => set(update),
+        clear: mockClear,
+        resume: jest.fn(),
+      };
     },
   };
 });

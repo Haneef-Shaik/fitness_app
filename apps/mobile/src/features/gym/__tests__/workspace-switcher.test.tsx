@@ -67,7 +67,12 @@ function shell(overrides: Partial<ShellValue> = {}): ShellValue {
     ...overrides,
   };
 }
-const entry = (gymId: string, name: string, role: string | null, linkedMemberId: string | null) => ({
+const entry = (
+  gymId: string,
+  name: string,
+  role: string | null,
+  linkedMemberId: string | null,
+) => ({
   gymId,
   name,
   code: name.slice(0, 3).toUpperCase(),
@@ -126,10 +131,7 @@ describe('parseWorkspaces: only active authorised gyms', () => {
 describe('WorkspaceScreen (O-01b)', () => {
   it('lists Personal and each permitted gym with the role in plain words', async () => {
     mockRpc.mockResolvedValue({
-      data: [
-        entry(GYM, 'Iron Works', 'front_desk', null),
-        entry(OTHER, 'City Gym', null, MEMBER),
-      ],
+      data: [entry(GYM, 'Iron Works', 'front_desk', null), entry(OTHER, 'City Gym', null, MEMBER)],
       error: null,
     });
     await show(<WorkspaceScreen />);
@@ -173,7 +175,10 @@ describe('WorkspaceScreen (O-01b)', () => {
   });
 
   it('a gym whose role is retired is not listed and cannot be opened', async () => {
-    mockRpc.mockResolvedValue({ data: [entry(GYM, 'Old Trainer Gym', 'trainer', null)], error: null });
+    mockRpc.mockResolvedValue({
+      data: [entry(GYM, 'Old Trainer Gym', 'trainer', null)],
+      error: null,
+    });
     await show(<WorkspaceScreen />);
     expect(screen.queryByText('Old Trainer Gym')).toBeNull();
     expect(screen.getByText(t('noGym'))).toBeOnTheScreen();
@@ -190,7 +195,7 @@ describe('WorkspaceScreen (O-01b)', () => {
   it('shows loading, then a recoverable error with no raw message, and retries', async () => {
     mockRpc.mockResolvedValueOnce({ data: null, error: new Error('relation "gyms" (PGRST205)') });
     await show(<WorkspaceScreen />);
-    expect(screen.getByText(t('workspacesLoadFailed'))).toBeOnTheScreen();
+    expect(screen.getByText(t('errorTitle'))).toBeOnTheScreen();
     expect(screen.queryByText(/PGRST205/)).toBeNull();
     // Personal stays reachable while the list fails.
     expect(screen.getByText(t('personalWorkspace'))).toBeOnTheScreen();

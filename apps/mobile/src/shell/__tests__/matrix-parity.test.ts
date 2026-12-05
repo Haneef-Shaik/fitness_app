@@ -7,7 +7,7 @@ import { canDo, type StaffAction } from '../staff-actions';
  * button is never offered that the server refuses, and never withheld that the server allows.
  */
 type Surface = keyof typeof gymPermissions;
-const PAIRS: ReadonlyArray<readonly [StaffAction, Surface, string]> = [
+const PAIRS: readonly (readonly [StaffAction, Surface, string])[] = [
   ['member.create', 'gym_command_v1', 'member.save'],
   ['member.edit', 'gym_command_v1', 'member.save'],
   ['member.archive', 'gym_command_v1', 'member.archive'],
@@ -47,7 +47,16 @@ describe('the shell matrix agrees with the domain permission table', () => {
 
   it('front desk is withheld every plan, issue, approve, refund, reversal and export action in both', () => {
     for (const [action, surface, kind] of PAIRS) {
-      if (['plan.manage', 'membership.issue', 'membership.approve', 'charge.refund', 'charge.reverse', 'export.all'].includes(action)) {
+      if (
+        [
+          'plan.manage',
+          'membership.issue',
+          'membership.approve',
+          'charge.refund',
+          'charge.reverse',
+          'export.all',
+        ].includes(action)
+      ) {
         expect(canDo('front_desk', action)).toBe(false);
         expect(gymCanRun(surface, kind, 'front_desk')).toBe(false);
       }

@@ -104,6 +104,7 @@ jest.mock('expo-router', () => {
 // The shell (DS-5) has its own tests; here it only passes children through.
 jest.mock('@/shell/ShellProvider', () => ({
   ShellProvider: ({ children }: { children: React.ReactNode }) => children,
+  useShell: () => ({ gyms: { status: 'ready' } }),
 }));
 jest.mock('@/shell/ShellGate', () => ({
   shellScreenLayout: ({ children }: { children: React.ReactNode }) => children,

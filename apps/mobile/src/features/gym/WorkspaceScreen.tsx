@@ -46,12 +46,7 @@ export function WorkspaceScreen() {
         onPress={() => router.replace('/today')}
       />
       {failure ? (
-        <ErrorState
-          referenceId={failure.referenceId}
-          error={failure.error}
-          title="workspacesLoadFailed"
-          onRetry={reload}
-        />
+        <ErrorState referenceId={failure.referenceId} error={failure.error} onRetry={reload} />
       ) : workspaces === null ? (
         <StatePanel kind="loading" title={t('loadingData')} />
       ) : workspaces.length === 0 ? (

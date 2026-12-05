@@ -81,7 +81,7 @@ export function useDashboard(): DashboardState {
         active = false;
       };
       // `attempt` is the retry: a press runs the load again.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- `attempt` is the retry trigger, not a value the effect reads
     }, [gym.id, attempt]),
   );
   const reload = useCallback(() => {

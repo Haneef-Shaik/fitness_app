@@ -4,11 +4,7 @@ export const workspaceEn = {
   roleManager: 'Manager',
   roleFrontDesk: 'Front desk',
   roleMember: 'Member',
-  workspaceCurrent: 'Current workspace',
   workspacePersonalBody: 'Your own training, food and progress.',
-  workspaceOpen: 'Open',
-  workspaceListLabel: 'Your gyms',
-  workspacesLoadFailed: 'Couldn’t load your workspaces',
   workspacesEmptyBody:
     'You are not part of a gym yet. Create one, or open the invite your gym sent you.',
   gymUnavailableTitle: 'This gym isn’t available to you',
@@ -26,11 +22,7 @@ export const workspaceHi = {
   roleManager: 'मैनेजर',
   roleFrontDesk: 'फ़्रंट डेस्क',
   roleMember: 'सदस्य',
-  workspaceCurrent: 'मौजूदा वर्कस्पेस',
   workspacePersonalBody: 'आपकी अपनी ट्रेनिंग, खाना और प्रगति।',
-  workspaceOpen: 'खोलें',
-  workspaceListLabel: 'आपके जिम',
-  workspacesLoadFailed: 'आपके वर्कस्पेस लोड नहीं हो सके',
   workspacesEmptyBody:
     'आप अभी किसी जिम से नहीं जुड़े हैं। एक जिम बनाएँ, या अपने जिम का भेजा इनवाइट खोलें।',
   gymUnavailableTitle: 'यह जिम आपके लिए उपलब्ध नहीं है',

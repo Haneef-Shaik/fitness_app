@@ -50,7 +50,6 @@ export type Resolution =
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
-const SAFE_SEGMENT = /^[A-Za-z0-9_~-]+$/;
 const MAX_LINK_LENGTH = 2048;
 const WEB_LINK = /^https?:\/\/[^/?#]+(\/[^?#]*)?/i;
 const APP_LINK = /^fitlog:\/\/([^?#]*)/i;
@@ -88,8 +87,8 @@ function parseLink(link: unknown): ParsedLink | null {
   const query = queryStart >= 0 ? (text.slice(queryStart + 1).split('#', 1)[0] ?? '') : '';
   const trimmed = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
   const segments = trimmed === '/' ? [] : trimmed.slice(1).split('/');
-  // Encoded characters, empty segments (`//`) and dot segments are never part of a route.
-  if (!segments.every((part) => SAFE_SEGMENT.test(part))) return null;
+  // No guard on the characters here: a segment matches only a literal route name, a uuid or SAFE_ID, so an
+  // encoded, empty (`//`) or dot segment matches no route and resolves as not found.
   return { segments, memberId: parseMemberId(query) };
 }
 

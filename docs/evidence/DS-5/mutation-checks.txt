@@ -1,0 +1,54 @@
+MUTANT: gym tab shown before the pilot is enabled
+  Tests:       3 failed, 193 passed, 196 total
+  first failing: []
+MUTANT: front desk granted refunds
+  Tests:       2 failed, 194 passed, 196 total
+  first failing: []
+MUTANT: unknown role gets staff tabs
+  Tests:       12 failed, 184 passed, 196 total
+  first failing: []
+MUTANT: unknown role may take actions
+  Tests:       1 failed, 195 passed, 196 total
+  first failing: []
+MUTANT: consent checked before tenant
+  Tests:       18 failed, 178 passed, 196 total
+  first failing: []
+MUTANT: identity checked after route lookup
+  Tests:       4 failed, 192 passed, 196 total
+  first failing: []
+MUTANT: consent unlocks a staff route
+  Tests:       1 failed, 195 passed, 196 total
+  first failing: []
+MUTANT: linked member opens any member record
+  Tests:       2 failed, 194 passed, 196 total
+  first failing: []
+MUTANT: foreign tenant reported differently from not found
+  Tests:       4 failed, 192 passed, 196 total
+  first failing: []
+MUTANT: entitlement ignored
+  Tests:       3 failed, 193 passed, 196 total
+  first failing: []
+MUTANT: gate renders children while access is pending
+  Tests:       1 failed, 195 passed, 196 total
+  first failing: []
+MUTANT: gym tab ignores the pilot flag
+  Tests:       2 failed, 194 passed, 196 total
+  first failing: []
+MUTANT: layout hard-codes a tab
+  Tests:       5 failed, 191 passed, 196 total
+  first failing: []
+MUTANT: staff layout keeps tabs for a non-staff role
+  Tests:       3 failed, 193 passed, 196 total
+  first failing: []
+MUTANT: revoked staff role kept after refresh
+  Tests:       1 failed, 195 passed, 196 total
+  first failing: []
+MUTANT: withdrawn consent still counts
+  Tests:       1 failed, 195 passed, 196 total
+  first failing: []
+MUTANT: encoded path segments allowed
+  Tests:       196 passed, 196 total
+  first failing: []
+MUTANT: record row native floor ignored (iOS bump)
+  Tests:       2 failed, 194 passed, 196 total
+  first failing: []

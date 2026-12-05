@@ -11,6 +11,8 @@ import {
   verify,
 } from './replay-gym.mjs';
 import { PERMISSIONS } from './gym-fixtures.mjs';
+import { REPLAY_SUITES as PLAN_SUITES } from './replay-plans.mjs';
+import { REPLAY_SUITES as FOOD_SUITES } from './replay-food.mjs';
 import { REPO_ROOT } from './local-stack.mjs';
 
 // No test here reaches Docker, Supabase or a database: it checks the replay's config rewrite and the permission fixture's shape.
@@ -28,23 +30,25 @@ test('the replay refuses a config that keeps a shared-stack port', () => {
   assert.throws(() => gymReplayConfig(`${shared}\n[extra]\nport = 55399\n`), /shared-stack port/);
 });
 
-test('every gym suite is in the replay list', () => {
-  const listed = JSON.stringify(GYM_REPLAY_SUITES);
-  for (const name of [
-    'verify-gym.mjs',
-    'verify-freezes.mjs',
-    'verify-gym-tenancy.mjs',
-    'verify-gym-roles.mjs',
-    'verify-gym-jobs.mjs',
-    'verify-plans.mjs',
-    'verify-schedule.mjs',
-    'verify-snapshots.mjs',
-    'verify-plans-guards.mjs',
-    'verify-food.mjs',
-    'verify-diary.mjs',
-    'verify-food-guards.mjs',
-  ])
-    assert.ok(listed.includes(name), name);
+test('the replay refuses a config that uses another replay port', () => {
+  assert.throws(
+    () => gymReplayConfig(`${shared}\n[extra]\nport = 56521\n`),
+    /another replay's port/,
+  );
+});
+
+test('every gym suite and every plan and food suite of main is in the replay list', () => {
+  const listed = GYM_REPLAY_SUITES.map(([script]) => script);
+  const expected = [
+    'scripts/backend/verify-gym.mjs',
+    'scripts/backend/verify-freezes.mjs',
+    'scripts/backend/verify-gym-tenancy.mjs',
+    'scripts/backend/verify-gym-roles.mjs',
+    'scripts/backend/verify-gym-jobs.mjs',
+    ...PLAN_SUITES.map(([script]) => script),
+    ...FOOD_SUITES.map(([script]) => script),
+  ];
+  assert.deepEqual([...listed].sort(), [...expected].sort());
 });
 
 test('the permission fixture names the retired trainer role only as retired', () => {

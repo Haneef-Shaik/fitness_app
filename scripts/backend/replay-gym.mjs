@@ -34,6 +34,8 @@ const PORTS = {
 };
 /** Any port setting in the shared stack's 553xx range, mapped or not. */
 const SHARED_PORT = /^\s*\w*port\s*=\s*553\d\d\b/m;
+/** A port in the other disposable replays' ranges (MB-1 564xx, MB-2 565xx, MB-5 566xx, MB-1 follow-ups 567xx). */
+const OTHER_REPLAY_PORT = /^\s*\w*port\s*=\s*56[4-7]\d\d\b/m;
 const EXCLUDED =
   'imgproxy,edge-runtime,studio,logflare,vector,supavisor,realtime,storage-api,postgres-meta';
 
@@ -54,6 +56,10 @@ export function gymReplayConfig(text) {
   if (SHARED_PORT.test(out))
     throw new Error(
       `The replay config still uses a shared-stack port: ${SHARED_PORT.exec(out)[0].trim()}`,
+    );
+  if (OTHER_REPLAY_PORT.test(out))
+    throw new Error(
+      `The replay config uses another replay's port: ${OTHER_REPLAY_PORT.exec(out)[0].trim()}`,
     );
   return out;
 }

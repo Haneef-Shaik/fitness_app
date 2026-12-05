@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Screen } from '@/ui';
+import { KitGallery } from '@/ui/KitGallery';
 
 export function ComponentGalleryScreen() {
   const { theme } = useTheme();
@@ -22,6 +23,7 @@ export function ComponentGalleryScreen() {
         <AppButton label={t('loadingButton')} loading onPress={() => setCompleted(true)} />
         {completed && <AppText accessibilityLiveRegion="polite">{t('exampleComplete')}</AppText>}
       </View>
+      <KitGallery />
       <Link href="/" asChild>
         <Pressable accessibilityRole="link" style={{ minHeight: theme.dimensions.touchTarget, justifyContent: 'center' }}>
           <AppText tone="accent">{t('backToAppearance')}</AppText>

@@ -102,13 +102,13 @@ export const mutants = [
   [
     guard,
     'work is sent under whichever account is signed in',
-    "      if (operation.ownerId !== ownerId) throw new Error('Account cache mismatch');\n      await assertOwner();\n",
-    '',
+    '      await assertOwner();\n      try {',
+    '      try {',
   ],
   [
     guard,
     'an operation that names another owner is sent',
-    "if (operation.ownerId !== ownerId) throw new Error('Account cache mismatch');",
+    "if (operation.ownerId !== ownerId)\n        // Not retried and not a sign-in problem: it goes to review with the other refused commands.\n        throw Object.assign(new Error('Account cache mismatch'), { code: '42501' });",
     '',
   ],
   [
@@ -144,13 +144,13 @@ export const mutants = [
   [
     profileResolution,
     'a profile saved for another account opens the workspace',
-    '!saved || saved.id !== userId',
-    '!saved',
+    'saved && saved.id === userId ? saved : undefined',
+    'saved',
   ],
   [
     profileResolution,
     'a backend failure with a saved profile is not survived',
-    'return saved;',
+    'return usable;',
     'throw error;',
   ],
   [

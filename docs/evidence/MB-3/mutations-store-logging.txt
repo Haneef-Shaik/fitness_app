@@ -1,48 +1,36 @@
 killed    a double tap makes a second set
-            -> ✕ two taps in the same instant, each with its own mutation id, make one set and one operation (16 ms) (3 failing)
+            -> ✕ the window runs from the acknowledgement, so a slow write does not let the second half of a tap through (1 ms) (4 failing)
 killed    a retried mutation id makes a second set
             -> ✕ a retried command with the same mutation id is acknowledged once, even long after (1 ms) (1 failing)
 killed    a closed store still starts a sync and sends (both closed checks removed)
-            -> ✕ closing the store stops it sending: nothing goes out after close() resolves (2 ms) (1 failing)
+            -> ✕ closing the store stops it sending: nothing goes out after close() resolves (1 ms) (1 failing)
 killed    a closing store keeps sending its in-flight queue
-            -> ✕ closing the store stops it sending: nothing goes out after close() resolves (2 ms) (1 failing)
+            -> ✕ closing the store stops it sending: nothing goes out after close() resolves (1 ms) (1 failing)
 killed    a conflict is recorded as pending and retried forever
-            -> ✕ changed input under a used operation id is a conflict that keeps the local set (3 ms) (6 failing)
+            -> ✕ changed input under a used operation id is a conflict that keeps the local set (3 ms) (7 failing)
 killed    a rejection is recorded as a conflict
-            -> ✕ a permanently invalid operation needs attention and is not retried (2 ms) (1 failing)
+            -> ✕ a permanently invalid operation needs attention and is not retried (1 ms) (1 failing)
 killed    a failed send does not count an attempt
             -> ✕ a transient failure waits 2 s, then longer, before the same operation is sent again (1 ms) (2 failing)
 killed    no backoff between tries
-            -> ✕ a transient failure waits 2 s, then longer, before the same operation is sent again (1 ms) (1 failing)
+            -> ✕ a transient failure waits 2 s, then longer, before the same operation is sent again (1 ms) (2 failing)
 killed    an operation is sent before the one it depends on is synced
-            -> ✕ work behind a conflicted operation waits for its review (2 ms) (2 failing)
+            -> ✕ work behind a conflicted operation waits for its review (3 ms) (2 failing)
 killed    an expired session marks the operation failed
             -> ✕ an expired session pauses sync, keeps every operation pending and does not count an attempt (1 ms) (1 failing)
 killed    the server copy overwrites unsynced local work
-            -> ✕ changed input under a used operation id is a conflict that keeps the local set (1 ms) (4 failing)
+            -> ✕ changed input under a used operation id is a conflict that keeps the local set (1 ms) (5 failing)
 killed    a conflict is not shown on the session
-            -> ✕ changed input under a used operation id is a conflict that keeps the local set (2 ms) (1 failing)
+            -> ✕ changed input under a used operation id is a conflict that keeps the local set (3 ms) (1 failing)
 killed    keep server leaves the operations queued behind the conflict
-            -> ✕ keep server removes the conflicted operation and what depends on it, then the server copy wins (2 ms) (1 failing)
+            -> ✕ keep server removes the conflicted operation and what depends on it, then the server copy wins (2 ms) (2 failing)
 killed    a superset rests after every exercise
             -> ✕ suggests the next exercise and rests only after the round (1 ms) (1 failing)
-killed    work is sent under whichever account is signed in
-            -> ✕ sends nothing at all when another account is signed in (1 ms) (4 failing)
-killed    an operation that names another owner is sent
-            -> ✕ refuses to send an operation that names another owner, even for the signed-in account (11 ms) (1 failing)
-killed    a refusal after an account switch is recorded against the operation
-            -> ✕ turns a server refusal into "account changed" when the user switched during the request (2 ms) (1 failing)
-killed    another account’s data is loaded after the read
-            -> ✕ does not load another account’s data into this account, before or after the read (1 ms) (1 failing)
-killed    another account’s data is loaded before the read
-            -> ✕ does not load another account’s data into this account, before or after the read (1 ms) (1 failing)
-killed    a gym operation is sent under another account
-            -> ✕ a gym operation queued under one account is not sent while another account is signed in (AC29) (1 ms) (1 failing)
-killed    a gym refusal after an account switch is recorded
-            -> ✕ a refusal while the account changed is not recorded against the operation (2 ms) (1 failing)
-killed    a profile saved for another account opens the workspace
-            -> ✕ never opens with a profile saved for another account (1 failing)
-killed    a backend failure with a saved profile is not survived
-            -> ✕ falls back to the profile saved on this device for this account (1 ms) (1 failing)
-restored: byte for byte; suites green
-23 of 23 mutants killed
+file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/scripts/quality/mutate-logging-store.mjs:296
+        if (!mutated.includes(f)) throw new Error(`mutation target not found: ${name}`);
+                                        ^
+
+Error: mutation target not found: work is sent under whichever account is signed in
+    at file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/scripts/quality/mutate-logging-store.mjs:296:41
+
+Node.js v22.23.1

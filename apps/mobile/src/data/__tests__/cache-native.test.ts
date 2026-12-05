@@ -37,6 +37,8 @@ let mockCloseFails = false;
 const mockWrites: string[] = [];
 /** Fails the n-th row write of the next transaction (1 is the first). */
 let mockFailRowWrite: number | null = null;
+/** Holds the next row write until it is released, so two writes can overlap. */
+let mockHold: Promise<void> | null = null;
 
 function mockConnection(name: string) {
   mockConnections += 1;
@@ -63,6 +65,8 @@ function mockConnection(name: string) {
         return;
       }
       if (sql === 'BEGIN') {
+        // SQLite refuses a transaction inside a transaction on the same connection.
+        if (snapshot) throw new Error('cannot start a transaction within a transaction');
         const f = readable();
         f.table ??= new Map();
         snapshot = { table: new Map(f.table), rows: new Map(f.rows) };
@@ -104,6 +108,9 @@ function mockConnection(name: string) {
       const table = (f.table ??= new Map());
       if (sql.startsWith('INSERT INTO member_rows')) {
         rowWrites += 1;
+        const hold = mockHold;
+        mockHold = null;
+        if (hold) await hold;
         if (mockFailRowWrite !== null && rowWrites === mockFailRowWrite) {
           mockFailRowWrite = null;
           throw new Error('disk full');
@@ -167,6 +174,7 @@ beforeEach(() => {
   mockCloseFails = false;
   mockWrites.length = 0;
   mockFailRowWrite = null;
+  mockHold = null;
 });
 
 describe('encrypted member cache (native)', () => {
@@ -413,6 +421,20 @@ describe('the cache as rows (MB-3 durable commit)', () => {
       cache.write(data, [operation(1)], {}),
       cache.write(data, [operation(1), operation(2)], {}),
     ]);
+    expect((await cache.read())?.operations).toHaveLength(2);
+  });
+
+  it('a write that starts while another is in its transaction waits for it', async () => {
+    const cache = await openCache(owner);
+    const data = world();
+    let release: () => void = () => undefined;
+    mockHold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const first = cache.write(data, [operation(1)], {});
+    const second = cache.write(data, [operation(1), operation(2)], {});
+    release();
+    await Promise.all([first, second]);
     expect((await cache.read())?.operations).toHaveLength(2);
   });
 

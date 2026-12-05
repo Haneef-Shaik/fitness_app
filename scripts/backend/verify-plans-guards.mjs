@@ -17,7 +17,8 @@ export function verifyPlansGuards({ sqlPath = DEFAULT_SQL, projectDir, expectedA
   if (result.status !== 0) return { problems: [psqlFailure(result)] };
   const passed = PASS.exec(result.stderr)?.[1];
   return {
-    problems: passed === undefined ? ['the SQL check did not report that the plans guards passed'] : [],
+    problems:
+      passed === undefined ? ['the SQL check did not report that the plans guards passed'] : [],
     line: `${passed} [${display(sqlPath)} in ${db.container} at ${db.apiUrl}]`,
   };
 }

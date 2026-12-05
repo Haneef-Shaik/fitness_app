@@ -2,7 +2,13 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { invokedDirectly, LOCAL_API_URL, projectId, REPO_ROOT, spawnRunner } from './local-stack.mjs';
+import {
+  invokedDirectly,
+  LOCAL_API_URL,
+  projectId,
+  REPO_ROOT,
+  spawnRunner,
+} from './local-stack.mjs';
 
 // A disposable local Supabase project for MB-2's guard mutation checks and fresh-replay proof. It is a copy of supabase/
 // with its own project_id and 565xx ports, so it never shares a container, volume or port with the shared stack at 55321

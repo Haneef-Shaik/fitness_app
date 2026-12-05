@@ -61,7 +61,8 @@ export function operation(member, kind, entityId, baseRevision, payload, depende
     dependencies,
   };
 }
-export const apply = (h, member, op) => h.rpc('apply_operation_v1', { p_operation: op }, member.token);
+export const apply = (h, member, op) =>
+  h.rpc('apply_operation_v1', { p_operation: op }, member.token);
 /** Applies and asserts success; returns the outcome. */
 export async function applyOk(h, member, op) {
   const out = await apply(h, member, op);
@@ -106,7 +107,11 @@ export const prescriptionDraft = (id, exerciseId, exerciseVersion = 1, overrides
 });
 
 /** Creates a programme with one day and the given prescriptions; returns ids and the programme's latest revision. */
-export async function buildProgramme(h, member, { name = 'MB-2 programme', day = {}, prescriptions } = {}) {
+export async function buildProgramme(
+  h,
+  member,
+  { name = 'MB-2 programme', day = {}, prescriptions } = {},
+) {
   const programmeId = randomUUID();
   const dayId = randomUUID();
   let revision = (
@@ -189,7 +194,10 @@ export function withPlanCleanup(h, ids, gyms = []) {
         'gym_roles',
         'gym_receipt_counters',
       ]) {
-        const out = await h.call(`/rest/v1/${table}?gym_id=eq.${gid}`, { method: 'DELETE', admin: true });
+        const out = await h.call(`/rest/v1/${table}?gym_id=eq.${gid}`, {
+          method: 'DELETE',
+          admin: true,
+        });
         if (!out.ok) problems.push(`${table} (${brief(out)})`);
       }
       const gym = await h.call(`/rest/v1/gyms?id=eq.${gid}`, { method: 'DELETE', admin: true });

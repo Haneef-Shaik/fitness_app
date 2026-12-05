@@ -136,6 +136,34 @@ describe('ShellScreenGate', () => {
     expect(mockReplace).toHaveBeenCalledWith('/today');
   });
 
+  describe('a stale workspace preference (the gym the member was last in)', () => {
+    it.each([
+      ['revoked: no role row any more', new Map<string, string>()],
+      ['retired trainer value', new Map([[GYM, 'trainer']])],
+      ['unknown value', new Map([[GYM, 'coach']])],
+    ])('is dropped and never reopened when the role is %s', async (_, roles) => {
+      currentGym = GYM;
+      mockPathname = `/gym/${GYM}/today`;
+      mockShell = shell({ gyms: ready({ roles, linked: new Map() }) });
+      await renderGate();
+      expect(screen.queryByTestId('content')).toBeNull();
+      expect(mounted).not.toHaveBeenCalled();
+      expect(mockReplace).toHaveBeenCalledTimes(1);
+      expect(mockReplace).toHaveBeenCalledWith('/today');
+      expect(currentGym).toBeNull();
+    });
+
+    it('is kept while the role is still held, and while it cannot yet be read', async () => {
+      currentGym = GYM;
+      mockPathname = `/gym/${GYM}/today`;
+      await renderGate();
+      expect(currentGym).toBe(GYM);
+      mockShell = shell({ gyms: { status: 'loading' } });
+      act(() => rerenderGate());
+      expect(currentGym).toBe(GYM);
+    });
+  });
+
   it('sends a route that does not exist to the current workspace', async () => {
     mockPathname = '/no/such/route';
     await renderGate();

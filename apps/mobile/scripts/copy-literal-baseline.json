@@ -1,9 +1,6 @@
 {
   "description": "User-facing literals that already existed on 2026-10-27 in screens owned by other lanes. G14.app migrated its own lane's screens and adds nothing new here. Shrink only: copy-literal-scan.cjs fails on any literal not listed and on any entry that no longer matches. The owning goal removes its entries when it moves the text to t() or a lib/i18n formatter (formatMeasure, labelWithUnit, LANGUAGE_NAMES). Approved additions (pinned in copy-literals.test.ts): DS-2, 3 Dec 2026, the two capture labels of the dev-only type specimen (src/ui/TypeSpecimen.tsx) behind EXPO_PUBLIC_TYPE_SPECIMEN, not shipped: variant names and measured sizes for QA captures, not product copy.",
   "entries": [
-    { "file": "src/features/food/FoodScreen.tsx", "kind": "jsx-expression", "text": "g", "owner": "SC-4" },
-    { "file": "src/features/food/FoodScreen.tsx", "kind": "jsx-expression", "text": "{} kcal", "owner": "SC-4" },
-    { "file": "src/features/food/FoodScreen.tsx", "kind": "jsx-text", "text": "g", "owner": "SC-4" },
     { "file": "src/features/gym/GymPlansScreen.tsx", "kind": "jsx-text", "text": "· v", "owner": "G17.app" },
     { "file": "src/features/settings/ProfileScreen.tsx", "kind": "prop:label", "text": "English", "owner": "SC-6" },
     { "file": "src/features/settings/ProfileScreen.tsx", "kind": "prop:label", "text": "हिन्दी", "owner": "SC-6" },

@@ -5,6 +5,7 @@ import {
   mealDraftSchema,
   NUTRIENT_KEYS,
   operationSchema,
+  recipeDraftSchema,
   targetDraftSchema,
   type Food,
   type FoodAmount,
@@ -13,6 +14,7 @@ import {
   type MealDraft,
   type NutrientKey,
   type Operation,
+  type RecipeDraft,
   type TargetDraft,
 } from '@fitlog/domain';
 import { t } from '@/lib/i18n';
@@ -287,6 +289,84 @@ export function foodArchiveOperation(
     operationId,
     foodId,
     foodPayloadSchemas['food.archive'].parse({ archived }),
+    createdAt,
+    version,
+  );
+}
+
+export interface RecipeForm {
+  name: string;
+  servings: string;
+  notes: string;
+  ingredients: readonly {
+    id: string;
+    foodId: string;
+    foodVersion: number | null;
+    name: string;
+    quantity: string;
+    unit: FoodUnit;
+  }[];
+}
+
+/** A recipe from its form. Each ingredient is an amount of a food in that food's unit; the server prices it. */
+export function recipeDraftFrom(id: string, form: RecipeForm): RecipeDraft {
+  if (!form.name.trim()) throw new FieldError(t('foodNeedName'));
+  const servings = parseNumber(form.servings);
+  if (servings === null || servings <= 0) throw new FieldError(t('recipeNeedServings'));
+  if (form.ingredients.length === 0) throw new FieldError(t('recipeNeedIngredient'));
+  return recipeDraftSchema.parse({
+    id,
+    name: form.name.trim(),
+    yieldServings: servings,
+    cookedYield: null,
+    ingredients: form.ingredients.map((ingredient) => {
+      const quantity = parseNumber(ingredient.quantity);
+      if (quantity === null || quantity <= 0) throw new FieldError(t('enterQuantity'));
+      return {
+        id: ingredient.id,
+        foodId: ingredient.foodId,
+        foodVersion: ingredient.foodVersion,
+        amount: { kind: 'reference', quantity, unit: ingredient.unit },
+      };
+    }),
+    notes: form.notes.trim(),
+  });
+}
+
+/** recipe.save: base 0 creates; an edit names the version the member saw and the server writes the next one. */
+export function recipeSaveOperation(
+  ownerId: string,
+  operationId: string,
+  recipe: RecipeDraft,
+  baseVersion: number,
+  createdAt = new Date().toISOString(),
+): Operation {
+  return operationOf(
+    'recipe.save',
+    ownerId,
+    operationId,
+    recipe.id,
+    foodPayloadSchemas['recipe.save'].parse({ recipe }),
+    createdAt,
+    baseVersion,
+  );
+}
+
+/** recipe.archive: hides a recipe from search and logging; meals already logged keep the version they used. */
+export function recipeArchiveOperation(
+  ownerId: string,
+  operationId: string,
+  recipeId: string,
+  version: number,
+  archived: boolean,
+  createdAt = new Date().toISOString(),
+): Operation {
+  return operationOf(
+    'recipe.archive',
+    ownerId,
+    operationId,
+    recipeId,
+    foodPayloadSchemas['recipe.archive'].parse({ archived }),
     createdAt,
     version,
   );

@@ -120,23 +120,43 @@ export async function suite({ h, check, ids, catalogue, gyms }) {
       assert.equal((await asMember(h, a, 'foods', `id=eq.${foodId}`)).data[0].version, 2);
     },
   );
+  await check('a save that changes nothing keeps the version and adds no revision', async () => {
+    const same = foodDraft(foodId, { nutrients: nutrients(140, 7, 22, 3, 4), name: 'MB-5 dal v2' });
+    assert.deepEqual(await applyOk(h, a, save(a, foodId, 2, same)), { id: foodId, revision: 2 });
+    const revisions = (await asMember(h, a, 'food_revisions', `food_id=eq.${foodId}`)).data;
+    assert.equal(revisions.length, 2);
+    assert.equal((await asMember(h, a, 'foods', `id=eq.${foodId}`)).data[0].version, 2);
+  });
   await check('a food needs kcal or a macro, valid portions and a sane reference', async () => {
-    const refused = async (overrides, why) => {
+    const refused = async (overrides, why, pattern) => {
       const id = randomUUID();
-      await applyRefused(h, a, save(a, id, 0, foodDraft(id, overrides)), '22023', why);
+      await applyRefused(h, a, save(a, id, 0, foodDraft(id, overrides)), '22023', why, pattern);
       assert.equal((await rowsOf(h, 'foods', `id=eq.${id}`)).length, 0, `${why} stored nothing`);
     };
-    await refused({ nutrients: nutrients(null) }, 'no value at all');
-    await refused({ nutrients: nutrients(null, null, null, null, 4) }, 'fibre alone');
-    await refused({ referenceQuantity: 0 }, 'a zero reference');
-    await refused({ referenceQuantity: 100_001 }, 'an oversized reference');
-    await refused({ referenceUnit: 'cup' }, 'an unknown unit');
-    await refused({ name: '   ' }, 'a blank name');
-    await refused({ nutrients: nutrients(-1, 1, 1, 1) }, 'a negative value');
-    await refused({ servings: [{ name: 'bowl', quantity: 0, unit: 'g' }] }, 'a zero portion');
+    await refused({ nutrients: nutrients(null) }, 'no value at all', /kcal or at least one macro/);
+    await refused(
+      { nutrients: nutrients(null, null, null, null, 4) },
+      'fibre alone',
+      /kcal or at least one macro/,
+    );
+    await refused({ referenceQuantity: 0 }, 'a zero reference', /Invalid reference quantity/);
+    await refused(
+      { referenceQuantity: 100_001 },
+      'an oversized reference',
+      /Invalid reference quantity/,
+    );
+    await refused({ referenceUnit: 'cup' }, 'an unknown unit', /Invalid reference unit/);
+    await refused({ name: '   ' }, 'a blank name', /Invalid name/);
+    await refused({ nutrients: nutrients(-1, 1, 1, 1) }, 'a negative value', /Invalid nutrients/);
+    await refused(
+      { servings: [{ name: 'bowl', quantity: 0, unit: 'g' }] },
+      'a zero portion',
+      /Invalid portion quantity/,
+    );
     await refused(
       { servings: [{ name: 'bowl', quantity: 5, unit: 'cup' }] },
       'a portion in an unknown unit',
+      /Invalid portion unit/,
     );
     await refused(
       {
@@ -146,6 +166,7 @@ export async function suite({ h, check, ids, catalogue, gyms }) {
         ],
       },
       'two portions with one name',
+      /Portion names must differ/,
     );
     const id = randomUUID();
     await applyOk(
@@ -289,21 +310,30 @@ export async function suite({ h, check, ids, catalogue, gyms }) {
     'a bad quantity, an unknown portion or an oversized amount stores nothing',
     async () => {
       const before = (await rowsOf(h, 'meal_items', `owner_id=eq.${a.id}`)).length;
-      const log = (amount, why) =>
+      const log = (amount, why, pattern) =>
         applyRefused(
           h,
           a,
           operation(a, 'meal.log', randomUUID(), 0, { meal: foodMeal(today, dalId, amount) }),
           '22023',
           why,
+          pattern,
         );
-      await log(grams(0), 'zero');
-      await log(grams(-5), 'negative');
-      await log(grams(100_001), 'over 100,000 g');
-      await log(portion('bowl', 1), 'a portion the food lacks');
-      await log(portion('katori', 0), 'zero portions');
-      await log({ kind: 'reference', quantity: 'ten', unit: 'g' }, 'text for a number');
-      await log(portion('katori', 1001), 'over 1,000 servings of a portion');
+      await log(grams(0), 'zero', /Invalid quantity/);
+      await log(grams(-5), 'negative', /Invalid quantity/);
+      await log(grams(100_001), 'over 100,000 g', /Invalid portion/);
+      await log(portion('bowl', 1), 'a portion the food lacks', /no such portion/);
+      await log(portion('katori', 0), 'zero portions', /Invalid portion count/);
+      await log(
+        { kind: 'reference', quantity: 'ten', unit: 'g' },
+        'text for a number',
+        /Invalid quantity/,
+      );
+      await log(
+        portion('katori', 1001),
+        'over 1,000 servings of a portion',
+        /Invalid portion count/,
+      );
       assert.equal((await rowsOf(h, 'meal_items', `owner_id=eq.${a.id}`)).length, before);
       await logMeal(h, a, foodMeal(today, dalId, grams(100_000)));
     },
@@ -342,23 +372,25 @@ export async function suite({ h, check, ids, catalogue, gyms }) {
       const macros = quickMeal(today, 'Protein shake', nutrients(null, 24));
       await logMeal(h, a, macros);
       assert.equal((await itemRow(macros.id)).kcal, null);
-      const refused = (n, why) =>
+      const refused = (n, why, pattern) =>
         applyRefused(
           h,
           a,
           operation(a, 'meal.log', randomUUID(), 0, { meal: quickMeal(today, 'Nothing', n) }),
           '22023',
           why,
+          pattern,
         );
-      await refused(nutrients(null), 'no value');
-      await refused(nutrients(-1), 'a negative value');
-      await refused(nutrients('lots'), 'a text value');
+      await refused(nutrients(null), 'no value', /at least one value/);
+      await refused(nutrients(-1), 'a negative value', /Invalid nutrients/);
+      await refused(nutrients('lots'), 'a text value', /Invalid nutrients/);
       await applyRefused(
         h,
         a,
         operation(a, 'meal.log', randomUUID(), 0, { meal: quickMeal(today, '  ', nutrients(10)) }),
         '22023',
         'a blank label',
+        /Invalid label/,
       );
       await applyRefused(
         h,
@@ -1399,6 +1431,114 @@ export async function suite({ h, check, ids, catalogue, gyms }) {
       assert.deepEqual([row.label, row.deleted_at], ['Staff must not see', null]);
     },
   );
+
+  // ---------------------------------------------------------------- bounds and snapshots (review follow-ups)
+  await check(
+    'a copy keeps the logged snapshot after the food changes, never repricing from the live food',
+    async () => {
+      const day = addDays(today, -20);
+      const food = await saveFood(h, a, { name: 'MB-5 snapshot food', nutrients: nutrients(100) });
+      await logMeal(h, a, foodMeal(day, food, grams(100)));
+      await applyOk(
+        h,
+        a,
+        save(
+          a,
+          food,
+          1,
+          foodDraft(food, { name: 'MB-5 snapshot food', nutrients: nutrients(999) }),
+        ),
+      );
+      const out = await applyOk(
+        h,
+        a,
+        operation(
+          a,
+          'meal.copy',
+          randomUUID(),
+          0,
+          copyPayload({ sourceDate: day, sourceCategory: null, destinationDate: addDays(day, -1) }),
+        ),
+      );
+      const row = await itemRow(out.itemIds[0]);
+      assert.equal(row.food_version, 1);
+      near(row.kcal, 100, 'the copy keeps the price it was logged at');
+    },
+  );
+  await check('a day holds at most 500 meal items, so a copy cannot multiply a day', async () => {
+    const day = addDays(today, -30);
+    await logMeal(h, a, quickMeal(day, 'Seed', nutrients(1)));
+    const onto = () =>
+      operation(
+        a,
+        'meal.copy',
+        randomUUID(),
+        0,
+        copyPayload({ sourceDate: day, sourceCategory: null, destinationDate: day }),
+      );
+    for (let i = 0; i < 8; i += 1) await applyOk(h, a, onto());
+    assert.equal(
+      (await rowsOf(h, 'meal_items', `owner_id=eq.${a.id}&local_date=eq.${day}`)).length,
+      256,
+    );
+    const refused = await applyRefused(h, a, onto(), '22023', 'a copy past 500 items');
+    assert.match(message(refused), /at most 500/);
+    assert.equal(
+      (await rowsOf(h, 'meal_items', `owner_id=eq.${a.id}&local_date=eq.${day}`)).length,
+      256,
+    );
+  });
+  await check('a recipe stores only the validated fields of an ingredient amount', async () => {
+    const id = randomUUID();
+    await applyOk(
+      h,
+      a,
+      operation(a, 'recipe.save', id, 0, {
+        recipe: recipe(id, {
+          ingredients: [
+            {
+              id: randomUUID(),
+              foodId: catalogueId,
+              foodVersion: null,
+              amount: { ...grams(50), junk: 'x'.repeat(2000) },
+            },
+          ],
+        }),
+      }),
+    );
+    const [row] = await rowsOf(h, 'recipes', `id=eq.${id}`);
+    assert.deepEqual(row.ingredients[0].amount, grams(50));
+    const [revision] = await rowsOf(h, 'recipe_revisions', `recipe_id=eq.${id}`);
+    assert.equal(JSON.stringify(revision.snapshot).includes('junk'), false);
+  });
+  await check('an oversized command or an endless dependency list is refused', async () => {
+    const big = quickMeal(today, 'Big', nutrients(1));
+    const huge = await applyRefused(
+      h,
+      a,
+      operation(a, 'meal.log', big.id, 0, { meal: { ...big, label: 'x'.repeat(1_100_000) } }),
+      '22023',
+      'a megabyte of label',
+    );
+    assert.match(message(huge), /Invalid operation/);
+    const many = quickMeal(today, 'Many', nutrients(1));
+    await applyRefused(
+      h,
+      a,
+      {
+        ...operation(a, 'meal.log', many.id, 0, { meal: many }),
+        dependencies: Array.from({ length: 51 }, () => randomUUID()),
+      },
+      '22023',
+      'fifty-one dependencies',
+      /Invalid operation/,
+    );
+    assert.equal((await rowsOf(h, 'meal_items', `id=in.(${big.id},${many.id})`)).length, 0);
+  });
+  await check('a search limit of 200 is allowed and 201 is refused', async () => {
+    assert.equal((await h.rpc('search_foods_v1', { p_limit: 200 }, a.token)).ok, true);
+    assert.equal((await h.rpc('search_foods_v1', { p_limit: 201 }, a.token)).ok, false);
+  });
 }
 
 export const main = (options) => runFoodSuite('food', suite, options);

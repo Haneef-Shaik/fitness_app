@@ -219,9 +219,14 @@ begin
     end if;
     if p_base = 0 then raise exception 'Food already exists' using errcode = '40001'; end if;
     if current.version <> p_base then raise exception 'Food changed; review the current version' using errcode = '40001'; end if;
-    update public.foods set name = nm, aliases = v_aliases, brand = v_brand, reference_quantity = refq, reference_unit = refu,
-      nutrients = n, servings = v_servings, source = v_source, version = current.version + 1 where id = p_eid;
-    ver_out := current.version + 1;
+    if (current.name, current.aliases, current.brand, current.reference_quantity, current.reference_unit, current.nutrients, current.servings, current.source)
+       is not distinct from (nm, v_aliases, v_brand, refq, refu, n, v_servings, v_source) then
+      ver_out := current.version;  -- nothing changed: the same version, no conflict and no empty revision
+    else
+      update public.foods set name = nm, aliases = v_aliases, brand = v_brand, reference_quantity = refq, reference_unit = refu,
+        nutrients = n, servings = v_servings, source = v_source, version = current.version + 1 where id = p_eid;
+      ver_out := current.version + 1;
+    end if;
   end if;
   return private.with_warnings(jsonb_build_object('id', p_eid, 'revision', ver_out), private.food_warnings(n));
 end $$;
@@ -268,7 +273,7 @@ begin
     if (snap ->> 'archived_now')::boolean then raise exception 'An archived food cannot be an ingredient' using errcode = '22023'; end if;
     scaled := private.food_scaled(snap, ing -> 'amount');
     items := items || jsonb_build_array(jsonb_build_object('id', iid, 'foodId', fid, 'foodVersion', (snap ->> 'version')::integer, 'name', snap ->> 'name',
-      'amount', ing -> 'amount', 'quantity', scaled -> 'quantity', 'unit', scaled -> 'unit', 'portion', scaled -> 'portion', 'nutrients', scaled -> 'nutrients'));
+      'amount', case when ing -> 'amount' ->> 'kind' = 'portion' then jsonb_build_object('kind', 'portion', 'name', ing -> 'amount' -> 'name', 'count', ing -> 'amount' -> 'count') else jsonb_build_object('kind', 'reference', 'quantity', ing -> 'amount' -> 'quantity', 'unit', ing -> 'amount' -> 'unit') end, 'quantity', scaled -> 'quantity', 'unit', scaled -> 'unit', 'portion', scaled -> 'portion', 'nutrients', scaled -> 'nutrients'));
   end loop;
 
   -- A value any ingredient lacks is unknown for the recipe, never a quiet partial sum (PRD 9.2); per serving = total / yield.
@@ -451,6 +456,10 @@ begin
   if not exists (select 1 from public.meal_items where owner_id = p_uid and local_date = sd and deleted_at is null and (sc is null or category = sc)) then
     raise exception 'Nothing to copy' using errcode = '22023';
   end if;
+  if (select count(*) from public.meal_items where owner_id = p_uid and local_date = dd and deleted_at is null)
+     + (select count(*) from public.meal_items where owner_id = p_uid and local_date = sd and deleted_at is null and (sc is null or category = sc)) > 500 then
+    raise exception 'A day holds at most 500 meal items' using errcode = '22023';
+  end if;
   has_dest := exists (select 1 from public.meal_items where owner_id = p_uid and local_date = dd and deleted_at is null and (dc is null or category = dc));
   for src in select * from public.meal_items where owner_id = p_uid and local_date = sd and deleted_at is null and (sc is null or category = sc) order by consumed_at, id loop
     new_id := private.copied_item_id(p_oid, src.id);
@@ -533,6 +542,11 @@ begin
     raise exception 'Invalid operation' using errcode = '22023';
   end;
   kind := p_operation ->> 'kind'; payload := p_operation -> 'payload';
+  if length(p_operation::text) > 1000000
+     or jsonb_typeof(coalesce(p_operation -> 'dependencies', '[]'::jsonb)) is distinct from 'array'
+     or jsonb_array_length(coalesce(p_operation -> 'dependencies', '[]'::jsonb)) > 50 then
+    raise exception 'Invalid operation' using errcode = '22023';
+  end if;
   if oid is null or eid is null or base is null or base < 0 or kind is null or jsonb_typeof(payload) is distinct from 'object' then
     raise exception 'Invalid operation' using errcode = '22023';
   end if;

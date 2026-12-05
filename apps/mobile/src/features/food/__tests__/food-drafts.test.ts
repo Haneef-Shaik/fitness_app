@@ -7,7 +7,9 @@ import {
   type Profile,
 } from '../../../data/types';
 import {
+  failureOf,
   foodMealDraft,
+  needsReplaceConfirmation,
   mealLogOperation,
   parseNumber,
   quickMealDraft,
@@ -252,6 +254,42 @@ describe('food commands built by the app', () => {
     expect(() => foodMealDraft(when, dal, '0')).toThrow();
     expect(() => quickMealDraft(when, '  ', { ...blank, kcal: '10' })).toThrow();
     expect(() => quickMealDraft(when, 'x', { ...blank, kcal: '-1' })).toThrow();
+  });
+
+  it('reads only a plain decimal: no hex, exponent or sign, and a comma is a decimal comma', () => {
+    for (const bad of ['0x10', '1e3', '-5', '+5', '1..5', '.5', '5.', 'NaN', 'Infinity'])
+      expect(() => parseNumber(bad)).toThrow('Enter a number');
+    expect(parseNumber('250')).toBe(250);
+    expect(parseNumber(' 2,5 ')).toBe(2.5);
+    expect(parseNumber('0')).toBe(0);
+    expect(parseNumber('0.0')).toBe(0);
+  });
+
+  it('turns a failure into what the screen shows: a server error, a plain Error or a schema error', () => {
+    expect(failureOf({ code: '22023', message: 'Invalid quantity' })).toEqual({
+      code: '22023',
+      message: 'Invalid quantity',
+    });
+    expect(failureOf(new Error('Enter a number'))).toEqual({
+      code: null,
+      message: 'Enter a number',
+    });
+    const schema = new Error('[{"code":"too_small"}]');
+    schema.name = 'ZodError';
+    expect(failureOf(schema).message).toBe('');
+    expect(failureOf('boom')).toEqual({ code: null, message: '' });
+    expect(failureOf(null)).toEqual({ code: null, message: '' });
+    expect(failureOf({ code: 5, message: 7 })).toEqual({ code: null, message: '' });
+  });
+
+  it('asks for confirmation only for the already-starts-on-this-date conflict', () => {
+    const conflict = {
+      code: '40001',
+      message: 'A target already starts on this date; confirm to replace it',
+    };
+    expect(needsReplaceConfirmation(conflict)).toBe(true);
+    expect(needsReplaceConfirmation({ ...conflict, code: '22023' })).toBe(false);
+    expect(needsReplaceConfirmation({ code: '40001', message: 'Food changed' })).toBe(false);
   });
 
   it('a target keeps blank fields unknown and carries the replace and backdate confirmations', () => {

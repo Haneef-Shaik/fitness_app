@@ -23,14 +23,42 @@ export interface MealWhen {
   timezone: string;
 }
 
-/** A form field as a number: blank is unknown (null), anything that is not a number is an error rather than zero. */
+const DECIMAL = /^\d+([.,]\d+)?$/;
+
+/**
+ * A form field as a number: blank is unknown (null), a plain decimal (a comma is a decimal comma) is its value, and
+ * anything else (text, a sign, hex or an exponent) is an error rather than a guess or a zero.
+ */
 export function parseNumber(text: string): number | null {
   const trimmed = text.trim();
   if (!trimmed) return null;
-  const value = Number(trimmed.replace(',', '.'));
-  if (!Number.isFinite(value)) throw new Error('Enter a number');
-  return value;
+  if (!DECIMAL.test(trimmed)) throw new Error('Enter a number');
+  return Number(trimmed.replace(',', '.'));
 }
+
+export interface Failure {
+  code: string | null;
+  message: string;
+}
+
+/** What a failed send or a refused field carries, for the screen to show. A server error is a plain object, not an Error. */
+export function failureOf(error: unknown): Failure {
+  // A schema error's message is a JSON dump of issues: show the generic failure text instead.
+  if (error instanceof Error)
+    return { code: null, message: error.name === 'ZodError' ? '' : error.message };
+  if (typeof error === 'object' && error !== null) {
+    const { code, message } = error as { code?: unknown; message?: unknown };
+    return {
+      code: typeof code === 'string' ? code : null,
+      message: typeof message === 'string' ? message : '',
+    };
+  }
+  return { code: null, message: '' };
+}
+
+/** The server found a target already starting on that date and wants an explicit confirmation to replace it. */
+export const needsReplaceConfirmation = (failure: Failure): boolean =>
+  failure.code === '40001' && /confirm to replace/i.test(failure.message);
 
 const nutrientsOf = (values: Values) =>
   Object.fromEntries(NUTRIENT_KEYS.map((key) => [key, parseNumber(values[key])])) as Record<

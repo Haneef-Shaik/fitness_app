@@ -10,6 +10,7 @@ import { t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Choice, Field, Header, Screen } from '@/ui';
 import {
+  failureOf,
   foodMealDraft,
   mealLogOperation,
   quickMealDraft,
@@ -43,7 +44,7 @@ export function AddFoodScreen() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (field: keyof typeof draft.value, value: string) =>
-    draft.setValue((d) => ({ ...d, [field]: value }));
+    draft.setValue((d) => ({ ...d, [field]: value, operation: Crypto.randomUUID() }));
   const needle = draft.value.search.toLowerCase();
   const results = data.foods.filter(
     (f) => !f.archived && [f.name, ...f.aliases].some((v) => v.toLowerCase().includes(needle)),
@@ -74,7 +75,7 @@ export function AddFoodScreen() {
       await draft.clear();
       router.back();
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('saveFailedDraft'));
+      setError(failureOf(e).message || t('saveFailedDraft'));
     } finally {
       setBusy(false);
     }

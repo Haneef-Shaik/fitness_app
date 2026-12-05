@@ -7,12 +7,18 @@ import { useDraft } from '@/data/useDraft';
 import { sendOperation } from '@/data/api';
 import { t } from '@/lib/i18n';
 import { AppButton, AppText, Field, Header, Screen } from '@/ui';
-import { submitFoodOperation, targetDraft, targetSaveOperation } from './food-commands';
+import {
+  failureOf,
+  needsReplaceConfirmation,
+  submitFoodOperation,
+  targetDraft,
+  targetSaveOperation,
+} from './food-commands';
 
 const KEYS = ['kcal', 'protein', 'carbs', 'fat', 'fibre'] as const;
 
 export function TargetsScreen() {
-  const { profile, store, data } = useMember();
+  const { profile, store } = useMember();
   const router = useRouter();
   const draft = useDraft('nutrition-targets', {
     id: Crypto.randomUUID(),
@@ -25,6 +31,8 @@ export function TargetsScreen() {
   });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Set once the server has said a target already starts today: the next Save is the member's confirmation to replace it.
+  const [replace, setReplace] = useState(false);
   async function save() {
     setBusy(true);
     setError('');
@@ -32,8 +40,6 @@ export function TargetsScreen() {
       const today = localDateAt(new Date(), profile.timezone);
       const target = targetDraft(draft.value.id, today, draft.value);
       if (KEYS.every((k) => target[k] === null)) throw new Error(t('nutritionRequired'));
-      // A target already starting today is replaced by this save; the server keeps its id and counts a revision.
-      const replace = data.targets.some((v) => v.effectiveDate === today);
       await submitFoodOperation(
         store,
         sendOperation,
@@ -42,7 +48,9 @@ export function TargetsScreen() {
       await draft.clear();
       router.back();
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('saveFailedDraft'));
+      const failure = failureOf(e);
+      if (needsReplaceConfirmation(failure)) setReplace(true);
+      setError(failure.message || t('saveFailedDraft'));
     } finally {
       setBusy(false);
     }
@@ -57,7 +65,10 @@ export function TargetsScreen() {
           label={t(k === 'kcal' ? 'calories' : k)}
           value={draft.value[k]}
           inputMode="decimal"
-          onChangeText={(v) => draft.setValue((d) => ({ ...d, [k]: v }))}
+          onChangeText={(v) => {
+            setReplace(false);
+            draft.setValue((d) => ({ ...d, [k]: v, operation: Crypto.randomUUID() }));
+          }}
         />
       ))}
       {!!error && <AppText tone="error">{error}</AppText>}

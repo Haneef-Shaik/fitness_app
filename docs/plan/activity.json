@@ -1289,5 +1289,53 @@
     "by": "session:integrator",
     "at": "2026-12-05T20:06:54.154Z",
     "id": "a-1796501214154-5usgkw"
+  },
+  {
+    "kind": "update",
+    "goal": "G17.api",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S2",
+    "ref": "plan/g17-api-register-finance",
+    "note": "attempt 1, orchestrator run 5-6 Dec 2026",
+    "by": "session:S2",
+    "at": "2026-12-05T20:08:39.748Z",
+    "id": "a-1796501319748-vyoox1"
+  },
+  {
+    "kind": "update",
+    "goal": "G16.app",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S5",
+    "ref": "plan/g16-app-workspaces",
+    "note": "attempt 1, orchestrator run 5-6 Dec 2026",
+    "by": "session:S5",
+    "at": "2026-12-05T21:52:31.297Z",
+    "id": "a-1796507551297-uh6kia"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-4",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S6",
+    "ref": "plan/sc-4-food-screens",
+    "note": "attempt 2 verified (pass); HEAD 09b78ea; awaiting integrator",
+    "by": "session:cli",
+    "at": "2026-12-05T22:03:39.645Z",
+    "id": "a-1796508219645-xtwg4y"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-4",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "09b78ea",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-05T22:06:03.041Z",
+    "id": "a-1796508363041-rms2vq"
   }
 ]

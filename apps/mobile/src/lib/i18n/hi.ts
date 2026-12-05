@@ -1,12 +1,14 @@
 import type { CopyKey } from './en';
 import { appHi } from './app';
 import { formatCopyHi } from './format-copy';
+import { foodHi } from './food-copy';
 import { statesHi } from './states-copy';
 
 export const hi = {
   ...appHi,
   ...formatCopyHi,
   ...statesHi,
+  ...foodHi,
   appearance: 'दिखावट',
   appearanceIntro: 'अपना ध्यान बनाए रखें। चुनें कि आपके डिवाइस पर FitLog कैसा दिखे।',
   colorScheme: 'रंग थीम',

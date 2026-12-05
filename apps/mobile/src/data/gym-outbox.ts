@@ -1,28 +1,137 @@
 import { z } from 'zod';
 import * as Crypto from 'expo-crypto';
+import { assertRosterFresh } from '@/features/gym/roster/roster-store';
 import { gymCommand } from './gym-api';
 import type { MemberStore } from './member-store';
 
-const schema = z.array(z.object({ id: z.uuid(), gymId: z.uuid(), kind: z.enum(['payment.record', 'visit.record']), payload: z.record(z.string(), z.unknown()),
-  createdAt: z.iso.datetime(), status: z.enum(['pending', 'confirmed', 'conflict', 'rejected']), result: z.unknown().nullable(), error: z.string().nullable() }));
+const schema = z.array(
+  z.object({
+    id: z.uuid(),
+    gymId: z.uuid(),
+    kind: z.enum(['payment.record', 'visit.record']),
+    payload: z.record(z.string(), z.unknown()),
+    createdAt: z.iso.datetime(),
+    status: z.enum(['pending', 'confirmed', 'conflict', 'rejected']),
+    result: z.unknown().nullable(),
+    error: z.string().nullable(),
+  }),
+);
 export type GymOperation = z.infer<typeof schema>[number];
 const key = 'gym-outbox:v1';
-export function gymOperations(store: MemberStore): GymOperation[] { const value = store.getSnapshot().drafts[key]; return value ? schema.parse(value) : []; }
-export async function queueGymCommand(store: MemberStore, gymId: string, kind: GymOperation['kind'], payload: Record<string, unknown>, id = Crypto.randomUUID()) {
-  const operation: GymOperation = { id, gymId, kind, payload, createdAt: new Date().toISOString(), status: 'pending', result: null, error: null };
-  await store.mutateDraft(key, (raw) => { const all = raw ? schema.parse(raw) : []; return all.some((o) => o.id === id) ? all : [...all, operation]; });
-  void syncGymOutbox(store).catch(() => {}); return id;
+
+export function gymOperations(store: MemberStore): GymOperation[] {
+  const value = store.getSnapshot().drafts[key];
+  return value ? schema.parse(value) : [];
 }
+
+/**
+ * What lets a staff command be created. `server`: the screen has just read the gym from the server, which
+ * is the proof of the role. `roster`: the screen is working from the downloaded roster (offline), which is
+ * allowed only while the roster is at most 24 hours old (PRD 20.1.1). A cached role is never authority at
+ * the server: the sync below sends the command and the server checks the current role.
+ */
+export type GymAuthority =
+  | { readonly source: 'server' }
+  | { readonly source: 'roster'; readonly userId: string; readonly now?: () => number };
+
+export async function queueGymCommand(
+  store: MemberStore,
+  gymId: string,
+  kind: GymOperation['kind'],
+  payload: Record<string, unknown>,
+  id = Crypto.randomUUID(),
+  authority: GymAuthority = { source: 'server' },
+) {
+  if (authority.source === 'roster') {
+    assertRosterFresh(store, { userId: authority.userId, gymId }, (authority.now ?? Date.now)());
+  }
+  const operation: GymOperation = {
+    id,
+    gymId,
+    kind,
+    payload,
+    createdAt: new Date().toISOString(),
+    status: 'pending',
+    result: null,
+    error: null,
+  };
+  await store.mutateDraft(key, (raw) => {
+    const all = raw ? schema.parse(raw) : [];
+    return all.some((o) => o.id === id) ? all : [...all, operation];
+  });
+  void syncGymOutbox(store).catch(() => {});
+  return id;
+}
+
+/** Answers that mean the same request will never succeed as it stands, and what the operation becomes. */
+const CONFLICT_CODES = new Set(['PT409', '40001', '23505']);
+const REJECT_CODES = new Set(['PT403', 'PT404', 'PT422', 'PT423', '42501']);
+
+function outcomeOf(error: unknown): 'conflict' | 'rejected' | null {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (typeof code !== 'string') return null;
+  if (CONFLICT_CODES.has(code)) return 'conflict';
+  if (REJECT_CODES.has(code) || code.startsWith('22') || code.startsWith('23')) return 'rejected';
+  return null;
+}
+
 const inFlight = new WeakMap<MemberStore, Promise<void>>();
 export function syncGymOutbox(store: MemberStore): Promise<void> {
-  const running = inFlight.get(store); if (running) return running;
+  const running = inFlight.get(store);
+  if (running) return running;
   const work = (async () => {
     for (const operation of gymOperations(store).filter((o) => o.status === 'pending')) {
       let patch: Partial<GymOperation>;
-      try { const result = await gymCommand(operation.gymId, operation.kind, operation.payload, operation.id); patch = { result, status: 'confirmed', error: null }; }
-      catch (e) { const error = e as { code?: string; message?: string }; const permanent = error.code === '40001' || error.code === '23505' || error.code === '42501' || error.code === 'PT404' || error.code?.startsWith('22') || error.code?.startsWith('23'); if (!permanent) continue; patch = { status: error.code === '40001' || error.code === '23505' ? 'conflict' : 'rejected', error: error.message ?? 'Could not save' }; }
-      await store.mutateDraft(key, (raw) => schema.parse(raw).map((o) => o.id === operation.id ? { ...o, ...patch } : o));
+      try {
+        const result = await gymCommand(
+          operation.gymId,
+          operation.kind,
+          operation.payload,
+          operation.id,
+        );
+        patch = { result, status: 'confirmed', error: null };
+      } catch (e) {
+        // No answer, or an answer that is not final: leave it queued, in order, for the next try.
+        const status = outcomeOf(e);
+        if (!status) continue;
+        patch = { status, error: (e as { message?: string }).message ?? 'Could not save' };
+      }
+      await store.mutateDraft(key, (raw) =>
+        schema.parse(raw).map((o) => (o.id === operation.id ? { ...o, ...patch } : o)),
+      );
     }
-  })().finally(() => { inFlight.delete(store); });
-  inFlight.set(store, work); return work;
+  })().finally(() => {
+    inFlight.delete(store);
+  });
+  inFlight.set(store, work);
+  return work;
+}
+
+/**
+ * Sends a conflicted or rejected operation again after a person has reviewed it, with the member's current
+ * revision. It keeps the operation ID and the payment ID, so the server can still replay it: one payment, one receipt.
+ */
+export async function resubmitOperation(
+  store: MemberStore,
+  id: string,
+  patch: { readonly expectedRevision: number },
+): Promise<void> {
+  await store.mutateDraft(key, (raw) => {
+    const all = raw ? schema.parse(raw) : [];
+    const target = all.find((o) => o.id === id);
+    if (!target || (target.status !== 'conflict' && target.status !== 'rejected')) {
+      throw new Error('Only an operation that needs attention can be sent again');
+    }
+    return all.map((o) =>
+      o.id === id
+        ? {
+            ...o,
+            payload: { ...o.payload, expectedRevision: patch.expectedRevision },
+            status: 'pending' as const,
+            error: null,
+          }
+        : o,
+    );
+  });
+  void syncGymOutbox(store).catch(() => {});
 }

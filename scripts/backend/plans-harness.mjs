@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { brief, runSuite } from './identity-harness.mjs';
+import { purgeGym } from './gym-harness.mjs';
 
 // Shared plumbing for MB-2's suites (verify-plans, verify-schedule, verify-snapshots). Every account is synthetic and
 // removed afterwards. Sessions and occurrences reference each other, so cleanup first clears one side of that loop with the
@@ -176,32 +177,11 @@ export function withPlanCleanup(h, ids, gyms = []) {
       });
       if (!drop.ok) problems.push(`schedule_occurrences (${brief(drop)})`);
     }
+    // Gym audit rows are append-only and roles are revoked, never deleted (G16.api), so a fixture gym is closed long ago and
+    // then purged through the same helper the gym suites use.
     for (const gid of gyms) {
-      for (const table of [
-        'gym_audit',
-        'gym_commands',
-        'gym_receipts',
-        'gym_allocations',
-        'gym_principal_events',
-        'gym_payments',
-        'gym_charge_adjustments',
-        'gym_charges',
-        'gym_freezes',
-        'gym_memberships',
-        'gym_plans',
-        'gym_visits',
-        'gym_members',
-        'gym_roles',
-        'gym_receipt_counters',
-      ]) {
-        const out = await h.call(`/rest/v1/${table}?gym_id=eq.${gid}`, {
-          method: 'DELETE',
-          admin: true,
-        });
-        if (!out.ok) problems.push(`${table} (${brief(out)})`);
-      }
-      const gym = await h.call(`/rest/v1/gyms?id=eq.${gid}`, { method: 'DELETE', admin: true });
-      if (!gym.ok) problems.push(`gyms (${brief(gym)})`);
+      const left = await purgeGym((path, options) => h.call(path, options), gid);
+      problems.push(...left.map((name) => `${name} (${gid})`));
     }
     return [...problems, ...(await generic())];
   };

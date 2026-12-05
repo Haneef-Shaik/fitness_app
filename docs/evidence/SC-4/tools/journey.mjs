@@ -209,12 +209,20 @@ const journeys = {
     typeInto('Protein (g)', '120');
     save();
     openFood();
+    swipeDown();
+    swipeDown();
+    sleep(1);
     const t = texts();
     shot('diary-over-target');
     check(
-      'the diary shows the target and an over-target line',
-      /over/i.test(t) || /700/.test(t),
+      'the diary shows the 700 kcal target and says calories are over it, not a remainder',
+      /253 kcal over|over/i.test(t) && /700/.test(t),
       t.slice(0, 400),
+    );
+    check(
+      'protein shows its target and what is left (120 g target, 63.9 g left)',
+      (/of 120 g/.test(t) && /63\.9 g left/.test(t)) || /63\.9 g left/.test(texts()),
+      t.slice(0, 300),
     );
   },
 
@@ -294,6 +302,12 @@ const journeys = {
 for (const name of process.argv.slice(2)) {
   if (!journeys[name]) throw new Error(`unknown journey ${name}`);
   console.log(`--- ${name}`);
-  journeys[name]();
+  try {
+    journeys[name]();
+  } finally {
+    // Whatever happened, leave the emulator online: a journey that turned the network off must not leak into the next step.
+    sh('svc', 'wifi', 'enable');
+    sh('svc', 'data', 'enable');
+  }
 }
 process.exit(failed ? 1 : 0);

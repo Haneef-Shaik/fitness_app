@@ -212,6 +212,20 @@ describe('A-04 log in', () => {
     expect(screen.getByText(t('authErrBadLogin'))).toBeTruthy();
   });
 
+  it('shows no server text for an unknown failure on log in', async () => {
+    mockAuth.signInWithPassword.mockResolvedValue({
+      data: null,
+      error: { code: 'unexpected_failure', status: 500, message: 'RAW-SERVER-TEXT' },
+    });
+    await openLogIn();
+    type(t('authEmail'), 'a@example.com');
+    type(t('authPassword'), VALID_PASSWORD);
+    press(t('authLoginAction'));
+    await settle();
+    expect(screen.queryByText(/RAW-SERVER-TEXT/)).toBeNull();
+    expect(screen.getByText(t('authErrGeneric'))).toBeTruthy();
+  });
+
   it('sends an unverified address to the verify screen, which can ask for another link', async () => {
     mockAuth.signInWithPassword.mockResolvedValue({
       data: null,

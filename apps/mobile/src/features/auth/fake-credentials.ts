@@ -6,8 +6,8 @@ import type { ProviderConfiguration, ProviderSlot } from '@/data/identity-provid
 // the same ID-token and nonce verification). Only a plain http URL is accepted, so it cannot be pointed at a real host.
 
 const FAKE_AUTH_PROVIDER = 'keycloak';
-const LOCAL_URL =
-  /^http:\/\/(?:10\.0\.2\.2|127\.0\.0\.1|localhost|host\.docker\.internal|192\.168\.\d{1,3}\.\d{1,3}):\d{1,5}$/;
+// Only this machine as the emulator or a simulator sees it. Not a LAN address, which is another machine.
+const LOCAL_URL = /^http:\/\/(?:10\.0\.2\.2|127\.0\.0\.1|localhost):\d{1,5}$/;
 
 export function fakeProviderConfiguration(issuerUrl: string): ProviderConfiguration {
   if (!LOCAL_URL.test(issuerUrl))

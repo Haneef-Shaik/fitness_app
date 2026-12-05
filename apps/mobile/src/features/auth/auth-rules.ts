@@ -88,6 +88,18 @@ const RATE_LIMITED = new Set([
 ]);
 const NETWORK = /network request failed|failed to fetch|timed out|network error/i;
 
+/**
+ * True only for a failure to reach the server at all (no HTTP answer): a fetch `TypeError`, or a PostgREST error wrapping
+ * one, which carries an empty code. A server answer, even an error, is never a network failure.
+ */
+export function isNetworkFailure(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const { code, status, message } = error as Failure;
+  const text = typeof message === 'string' ? message : '';
+  const answered = (typeof code === 'string' && code !== '') || typeof status === 'number';
+  return NETWORK.test(text) && !answered;
+}
+
 /** The copy for a failed auth or onboarding call. Unknown failures get the generic line and never show their own text. */
 export function authFailureKey(error: unknown): CopyKey {
   if (typeof error !== 'object' || error === null) return 'authErrGeneric';
@@ -99,7 +111,8 @@ export function authFailureKey(error: unknown): CopyKey {
   if (status === 429) return 'authErrRateLimited';
   if (code === 'weak_password') return 'authErrWeakPassword';
   if (code === '22023' && /at least 18/i.test(text)) return 'authErrUnder18';
+  if (code === '22023' && /accept the current/i.test(text)) return 'authErrNoticesChanged';
   if (status === 500 && /^error creating identity$/i.test(text)) return 'authErrProviderExists';
-  if (NETWORK.test(text) && typeof code !== 'string') return 'authErrNetwork';
+  if (isNetworkFailure(error)) return 'authErrNetwork';
   return 'authErrGeneric';
 }

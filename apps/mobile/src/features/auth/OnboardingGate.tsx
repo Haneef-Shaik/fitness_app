@@ -8,7 +8,8 @@ import { AuthFrame } from './AuthParts';
 import { EligibilityScreen } from './EligibilityScreen';
 import { SetupStepScreen, type ActiveSetupStep } from './SetupStepScreen';
 import { loadAccountSnapshot, type AccountSnapshot } from './onboarding-api';
-import { firstRun, signOutAndForget } from './session-actions';
+import { isNetworkFailure } from './auth-rules';
+import { deviceAdmits, firstRun, signOutAndForget } from './session-actions';
 
 type Load =
   | { status: 'loading' }
@@ -39,11 +40,15 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
       (snapshot) => {
         if (!active) return;
         setLoad({ status: 'ready', snapshot });
+        // Admitted only while the server says `home`; any other answer takes the device's admission back.
         if (resumeStep(snapshot.state) === 'home')
           void firstRun.markAdmitted(userId).catch(() => undefined);
+        else void firstRun.unmarkAdmitted(userId).catch(() => undefined);
       },
-      async () => {
-        const admitted = await firstRun.wasAdmitted(userId).catch(() => false);
+      async (failure: unknown) => {
+        // Only a failure to reach the server may open the app from the cache. A server answer that is an error (a revoked
+        // session, a refused read, a reply the app cannot parse) shows the error panel, never cached health data.
+        const admitted = isNetworkFailure(failure) && (await deviceAdmits(userId));
         if (active) setLoad({ status: admitted ? 'offline_admitted' : 'error' });
       },
     );

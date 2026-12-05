@@ -20,12 +20,14 @@ export function createFirstRun(store: KeyValueStore) {
     /**
      * Written once the gate has seen this account activated and set up. A cold start with no network cannot ask the server
      * again, so this device's own record that the account was admitted lets the app open from its member cache, as it did
-     * before the gate existed. It is never read as an admission when the server answers.
+     * before the gate existed. It is read only when the server cannot be reached (a network failure), and the gate removes it when the server answers with anything but `home`.
      */
     markAdmitted: (userId: string) => store.setItem(activatedKey(userId), '1'),
     async wasAdmitted(userId: string): Promise<boolean> {
       return (await store.getItem(activatedKey(userId))) === '1';
     },
+    /** The server answered with anything but `home`: the account is not admitted now, whatever this device saw before. */
+    unmarkAdmitted: (userId: string) => store.removeItem(activatedKey(userId)),
     /** The offer to show next. An account with no marker is not mid first run: it has finished (or never started). */
     async current(userId: string): Promise<FirstRunStep> {
       const text = await store.getItem(key(userId));

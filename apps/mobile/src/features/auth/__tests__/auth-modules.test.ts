@@ -66,6 +66,18 @@ describe('Google and Apple credential sources', () => {
     expect(() => fakeProviderConfiguration('http://accounts.google.com:80')).toThrow('local http');
     expect(() => fakeProviderConfiguration('http://10.0.2.2:56430/')).toThrow('local http');
     expect(() => fakeProviderConfiguration('http://10.0.2.2:56430')).not.toThrow();
+    for (const bad of [
+      'http://10.0.2.2:80@evil.example',
+      'http://localhost.evil.example:80',
+      'http://evil.example/http://10.0.2.2:80',
+      'http://192.168.1.20:56430',
+      'http://host.docker.internal:56430',
+      'http://127.0.0.1',
+      'ftp://127.0.0.1:56430',
+      ' http://127.0.0.1:56430',
+    ])
+      expect(() => fakeProviderConfiguration(bad)).toThrow('local http');
+    expect(() => fakeProviderConfiguration('http://localhost:56430')).not.toThrow();
   });
 
   it('asks the local issuer for a token with the hashed nonce and maps both providers to its slot', async () => {

@@ -182,7 +182,8 @@ function TargetReview({
     }
   }
   const edit = (key: keyof TargetValues) => (text: string) => {
-    ids.current = { ...ids.current, operation: Crypto.randomUUID() };
+    // A changed form is a new command with its own target id; an unchanged retry keeps both and is replayed, not doubled.
+    ids.current = { id: Crypto.randomUUID(), operation: Crypto.randomUUID() };
     setForm({ key: estimateKey, values: { ...values, [key]: text } });
   };
 

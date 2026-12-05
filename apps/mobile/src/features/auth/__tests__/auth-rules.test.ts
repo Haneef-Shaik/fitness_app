@@ -4,6 +4,7 @@ import {
   ageCheck,
   ageOn,
   authFailureKey,
+  isNetworkFailure,
   emailProblem,
   passwordMeter,
   passwordProblem,
@@ -107,6 +108,27 @@ describe('sign-in failures map to copy, never to raw server text', () => {
     expect(authFailureKey(null)).toBe('authErrGeneric');
     expect(authFailureKey('boom')).toBe('authErrGeneric');
     expect(authFailureKey(new Error('secret internal text'))).toBe('authErrGeneric');
+  });
+
+  it('maps the server refusal of stale notice versions to its own copy', () => {
+    expect(
+      authFailureKey({
+        code: '22023',
+        message: 'Accept the current terms and privacy notice',
+      }),
+    ).toBe('authErrNoticesChanged');
+  });
+
+  it('a network failure is only a failure to reach the server, never an answer from it', () => {
+    expect(isNetworkFailure(new TypeError('Network request failed'))).toBe(true);
+    expect(isNetworkFailure({ message: 'TypeError: Failed to fetch', code: '' })).toBe(true);
+    expect(isNetworkFailure({ message: 'Request timed out' })).toBe(true);
+    // the server answered, whatever the text says
+    expect(isNetworkFailure({ message: 'Network request failed', status: 502 })).toBe(false);
+    expect(isNetworkFailure({ message: 'Network request failed', code: '57014' })).toBe(false);
+    expect(isNetworkFailure({ message: 'permission denied', code: '42501' })).toBe(false);
+    expect(isNetworkFailure(null)).toBe(false);
+    expect(isNetworkFailure('Network request failed')).toBe(false);
   });
 
   it('maps the server under-18 refusal and a provider account clash', () => {

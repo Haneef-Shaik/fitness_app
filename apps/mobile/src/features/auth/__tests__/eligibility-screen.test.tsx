@@ -158,6 +158,72 @@ describe('A-14 age and notices (PRD 5.2)', () => {
     expect(mockDrafts.clear).toHaveBeenCalledWith(OWNER);
   });
 
+  it('sends the device time zone to the server, because the server judges the 18th birthday in it', async () => {
+    const zone = jest
+      .spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+      .mockReturnValue({ timeZone: 'Pacific/Pago_Pago' } as Intl.ResolvedDateTimeFormatOptions);
+    try {
+      await open();
+      fill('Arjun', ADULT_DOB);
+      fireEvent.press(continueButton());
+      await settle();
+      expect(mockApi.activateMember).toHaveBeenCalledWith(
+        expect.objectContaining({ timezone: 'Pacific/Pago_Pago' }),
+      );
+    } finally {
+      zone.mockRestore();
+    }
+  });
+
+  it('does not count a stale privacy version either: the switch is off and Continue stays disabled', async () => {
+    mockDrafts.load.mockResolvedValue({
+      name: 'Arjun',
+      dateOfBirth: ADULT_DOB,
+      termsVersion: 'terms-v2',
+      privacyVersion: 'privacy-v1',
+    });
+    await open();
+    expect(noticeSwitch().props.value).toBe(false);
+    expect(continueButton().props.accessibilityState.disabled).toBe(true);
+  });
+
+  it('newer notices published while the form was open: says so, reloads them and asks for the acceptance again', async () => {
+    mockApi.activateMember.mockRejectedValueOnce({
+      code: '22023',
+      message: 'Accept the current terms and privacy notice',
+    });
+    mockApi.loadCurrentNotices
+      .mockResolvedValueOnce(NOTICES)
+      .mockResolvedValueOnce({ terms: 'terms-v3', privacy: 'privacy-v3' });
+    await open();
+    fill('Arjun', ADULT_DOB);
+    fireEvent.press(continueButton());
+    await settle();
+    expect(screen.getByText(t('authErrNoticesChanged'))).toBeTruthy();
+    expect(mockApi.loadCurrentNotices).toHaveBeenCalledTimes(2);
+    expect(noticeSwitch().props.value).toBe(false);
+    expect(continueButton().props.accessibilityState.disabled).toBe(true);
+    expect(
+      screen.getByLabelText(tf('authAcceptNotices', { terms: 'terms-v3', privacy: 'privacy-v3' })),
+    ).toBeTruthy();
+  });
+
+  it('shows no server text for any failure, whatever it says', async () => {
+    for (const failure of [
+      { message: 'RAW-SERVER-TEXT' },
+      { code: 'XX000', message: 'RAW-SERVER-TEXT' },
+      new Error('RAW-SERVER-TEXT'),
+    ]) {
+      mockApi.activateMember.mockRejectedValueOnce(failure);
+      await open();
+      fill('Arjun', ADULT_DOB);
+      fireEvent.press(continueButton());
+      await settle();
+      expect(screen.queryByText(/RAW-SERVER-TEXT/)).toBeNull();
+      expect(screen.getByText(t('authErrGeneric'))).toBeTruthy();
+    }
+  });
+
   it('maps a delivery failure to copy and keeps the form for a retry', async () => {
     mockApi.activateMember.mockRejectedValueOnce({ message: 'Network request failed' });
     await open();
@@ -215,6 +281,36 @@ describe('the device draft survives a kill (box 2)', () => {
       name: 'Arjun',
       dateOfBirth: ADULT_DOB,
     });
+  });
+});
+
+describe('a device that cannot read or forget its draft', () => {
+  it('an unreadable draft is an empty draft: the form can still be filled and submitted', async () => {
+    mockDrafts.load.mockRejectedValue(new Error('secure store failed'));
+    const onActivated = await open();
+    fill('Arjun', ADULT_DOB);
+    fireEvent.press(continueButton());
+    await settle();
+    expect(onActivated).toHaveBeenCalled();
+  });
+
+  it('the under-18 refusal still shows when the draft cannot be forgotten', async () => {
+    mockDrafts.clear.mockRejectedValue(new Error('secure store failed'));
+    await open();
+    fill('Kid', `${new Date().getFullYear() - 10}-06-15`);
+    fireEvent.press(continueButton());
+    await settle();
+    expect(screen.getByText(t('authUnder18Title'))).toBeTruthy();
+  });
+
+  it('an activation that went through continues even when the draft cannot be forgotten', async () => {
+    mockDrafts.clear.mockRejectedValue(new Error('secure store failed'));
+    const onActivated = await open();
+    fill('Arjun', ADULT_DOB);
+    fireEvent.press(continueButton());
+    await settle();
+    expect(onActivated).toHaveBeenCalled();
+    expect(screen.queryByText(t('authErrGeneric'))).toBeNull();
   });
 });
 

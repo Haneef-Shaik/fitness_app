@@ -61,16 +61,20 @@ export function EligibilityScreen({
   >({});
   useEffect(() => {
     let active = true;
-    void eligibilityDrafts.load(userId).then((draft) => {
-      if (!active) return;
-      setName(draft.name ?? '');
-      setDob(draft.dateOfBirth ?? '');
-      setDraftNotices({
-        ...(draft.termsVersion ? { termsVersion: draft.termsVersion } : {}),
-        ...(draft.privacyVersion ? { privacyVersion: draft.privacyVersion } : {}),
-      });
-      setLoaded(true);
-    });
+    void eligibilityDrafts.load(userId).then(
+      (draft) => {
+        if (!active) return;
+        setName(draft.name ?? '');
+        setDob(draft.dateOfBirth ?? '');
+        setDraftNotices({
+          ...(draft.termsVersion ? { termsVersion: draft.termsVersion } : {}),
+          ...(draft.privacyVersion ? { privacyVersion: draft.privacyVersion } : {}),
+        });
+        setLoaded(true);
+      },
+      // Storage that cannot be read is an empty draft, not a form that can never be submitted.
+      () => active && setLoaded(true),
+    );
     return () => {
       active = false;
     };
@@ -97,7 +101,7 @@ export function EligibilityScreen({
   };
 
   async function refuseUnder18() {
-    await eligibilityDrafts.clear(userId);
+    await eligibilityDrafts.clear(userId).catch(() => undefined); // the refusal shows even if the device cannot forget
     setView('under18');
   }
 
@@ -123,11 +127,17 @@ export function EligibilityScreen({
     setError('');
     try {
       await activateMember(activation.data);
-      await eligibilityDrafts.clear(userId);
+      await eligibilityDrafts.clear(userId).catch(() => undefined); // activated: a draft left behind must not block
       onActivated();
     } catch (failure) {
-      if (authFailureKey(failure) === 'authErrUnder18') return void refuseUnder18();
-      setError(t(authFailureKey(failure)));
+      const key = authFailureKey(failure);
+      if (key === 'authErrUnder18') return void refuseUnder18();
+      if (key === 'authErrNoticesChanged') {
+        // Newer notices were published while the form was open: an acceptance of the old versions is stale.
+        setTicked(false);
+        loadNotices();
+      }
+      setError(t(key));
     } finally {
       setBusy(false);
     }

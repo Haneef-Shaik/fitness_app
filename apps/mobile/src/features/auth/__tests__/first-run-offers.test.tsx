@@ -192,6 +192,23 @@ describe('A-08 target review with the DEC-14 flag off (the default)', () => {
     expect(screen.getByText(t('authPlanTitle'))).toBeTruthy();
   });
 
+  it('a changed form after a failed save is a new command with its own ids, not a replay of the old one', async () => {
+    mockSend.mockRejectedValueOnce({ message: 'Network request failed' });
+    await open();
+    type(t('calories'), '2200');
+    press(t('authTargetsSave'));
+    await settle();
+    type(t('calories'), '2300');
+    press(t('authTargetsSave'));
+    await settle();
+    const [first, second] = mockSend.mock.calls.map(
+      ([op]) => op as { id: string; payload: { target: { id: string; kcal: number } } },
+    );
+    expect(second?.id).not.toBe(first?.id);
+    expect(second?.payload.target.id).not.toBe(first?.payload.target.id);
+    expect(second?.payload.target.kcal).toBe(2300);
+  });
+
   it('manual targets can be skipped: "No food targets for now" sends nothing and moves on', async () => {
     await open();
     press(t('authTargetsSkip'));
@@ -203,6 +220,19 @@ describe('A-08 target review with the DEC-14 flag off (the default)', () => {
 
 describe('A-08 target review with the flag on', () => {
   beforeEach(() => firstRun.begin(OWNER));
+
+  it('manual entry still saves when the answers cannot make an estimate', async () => {
+    mockSnapshot.mockResolvedValue({ answers: {}, displayName: 'Arjun', dateOfBirth: null });
+    await open({ estimatesEnabled: true });
+    expect(screen.queryByText(t('authEstimateTag'))).toBeNull(); // no estimate can be made from nothing
+    type(t('calories'), '2000');
+    press(t('authTargetsSave'));
+    await settle();
+    const operation = mockSend.mock.calls[0]?.[0] as {
+      payload: { target: { method: string; kcal: number } };
+    };
+    expect(operation.payload.target).toMatchObject({ kcal: 2000, method: 'manual' });
+  });
 
   it('asks for the equation constant and weight, and says what is missing, while manual entry stays open', async () => {
     await open({ estimatesEnabled: true });

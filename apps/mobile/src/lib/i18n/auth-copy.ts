@@ -59,6 +59,8 @@ export const authEn = {
   authErrProviderExists:
     'That email already has a FitLog account. Log in with your email and password instead.',
   authErrProviderFailed: 'We could not sign you in with that account. Try again.',
+  authErrNoticesChanged:
+    'The Terms or the Privacy Policy were just updated. Read them again and accept to continue.',
   authErrPasswordsDiffer: 'The two passwords must match.',
   authLinkExpired: 'That link has expired or was already used. Ask for a new one.',
   authEligTitle: 'A couple of things first',
@@ -227,6 +229,8 @@ export const authHi = {
   authErrProviderExists:
     'उस ईमेल पर पहले से FitLog खाता है। उसके बजाय अपने ईमेल और पासवर्ड से लॉग इन करें।',
   authErrProviderFailed: 'हम उस खाते से साइन इन नहीं कर पाए। फिर कोशिश करें।',
+  authErrNoticesChanged:
+    'शर्तें या गोपनीयता नीति अभी अपडेट हुई हैं। उन्हें फिर से पढ़ें और आगे बढ़ने के लिए स्वीकार करें।',
   authErrPasswordsDiffer: 'दोनों पासवर्ड एक जैसे होने चाहिए।',
   authLinkExpired: 'वह लिंक समाप्त हो गया है या पहले इस्तेमाल हो चुका है। नया माँगें।',
   authEligTitle: 'पहले कुछ बातें',

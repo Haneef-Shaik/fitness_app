@@ -1,3 +1,4 @@
+import { openCache } from '@/data/cache';
 import { createEligibilityDrafts } from '@/data/onboarding';
 import { supabase } from '@/lib/supabase';
 import { deviceStore } from './device-store';
@@ -5,6 +6,24 @@ import { createFirstRun } from './first-run';
 
 export const eligibilityDrafts = createEligibilityDrafts(deviceStore);
 export const firstRun = createFirstRun(deviceStore);
+
+/**
+ * Whether this device has admitted the account before, for a cold start the server cannot answer: the gate's own record, or
+ * a member cache holding the profile (an account that was set up before the gate existed has only the cache). Read only
+ * after a network failure, never as an answer the server gave.
+ */
+export async function deviceAdmits(userId: string): Promise<boolean> {
+  if (await firstRun.wasAdmitted(userId).catch(() => false)) return true;
+  const cache = await openCache(userId).catch(() => null);
+  if (!cache) return false;
+  try {
+    return Boolean((await cache.read())?.drafts.__profile);
+  } catch {
+    return false;
+  } finally {
+    await cache.close().catch(() => undefined);
+  }
+}
 
 /**
  * Signs out and forgets what this device kept for the account: the unfinished eligibility draft (it holds a date of

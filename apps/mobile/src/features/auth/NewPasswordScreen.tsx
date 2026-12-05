@@ -50,6 +50,13 @@ export function NewPasswordScreen({ onDone }: { onDone: () => void }) {
       )}
       <ErrorLine message={error} />
       <AppButton label={t('authSaveAndLogin')} loading={busy} onPress={() => void save()} />
+      {/* The link signed the member in; leaving without a new password is a sign-out, not a way into the app. */}
+      <AppButton
+        label={t('authBackToLogin')}
+        variant="outline"
+        disabled={busy}
+        onPress={() => void requireBackend().auth.signOut()}
+      />
     </AuthFrame>
   );
 }

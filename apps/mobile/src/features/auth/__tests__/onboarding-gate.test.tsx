@@ -15,6 +15,7 @@ const mockApi = {
 };
 const mockDevice = memoryStore();
 const mockSignOut = jest.fn();
+const mockCache = { hasProfile: false };
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -41,7 +42,14 @@ jest.mock('../onboarding-api', () => ({
 jest.mock('../session-actions', () => {
   const { createFirstRun: make } =
     jest.requireActual<typeof import('../first-run')>('../first-run');
+  const first = make({
+    getItem: (key: string) => mockDevice.getItem(key),
+    setItem: (key: string, value: string) => mockDevice.setItem(key, value),
+    removeItem: (key: string) => mockDevice.removeItem(key),
+  });
   return {
+    deviceAdmits: async (userId: string) =>
+      (await first.wasAdmitted(userId)) || mockCache.hasProfile,
     firstRun: make({
       getItem: (key: string) => mockDevice.getItem(key),
       setItem: (key: string, value: string) => mockDevice.setItem(key, value),
@@ -91,6 +99,7 @@ async function open(sess = session()) {
 }
 
 beforeEach(() => {
+  mockCache.hasProfile = false;
   setCurrentLocale('en');
   mockDevice.kept.clear();
   mockApi.loadCurrentNotices.mockResolvedValue({ terms: 'terms-v2', privacy: 'privacy-v3' });
@@ -197,20 +206,77 @@ describe('accounts that are not admitted', () => {
 });
 
 describe('when the server cannot be reached', () => {
+  const offline = () => new Error('Network request failed');
+  // supabase-js wraps a failed fetch in a PostgREST-shaped error with an empty code
+  const wrapped = () => ({ message: 'TypeError: Network request failed', code: '' });
+
   it('a device that has admitted the account opens the app from its cache, as before the gate', async () => {
     await createFirstRun(mockDevice).markAdmitted(OWNER);
-    mockApi.loadAccountSnapshot.mockRejectedValue(new Error('Network request failed'));
+    mockApi.loadAccountSnapshot.mockRejectedValue(offline());
+    await open();
+    expect(screen.getByText('The app')).toBeTruthy();
+  });
+
+  it('a wrapped fetch failure with an empty code counts as the network too', async () => {
+    await createFirstRun(mockDevice).markAdmitted(OWNER);
+    mockApi.loadAccountSnapshot.mockRejectedValue(wrapped());
+    await open();
+    expect(screen.getByText('The app')).toBeTruthy();
+  });
+
+  it('an account set up before the gate existed (a cached profile, no marker) still opens offline', async () => {
+    mockCache.hasProfile = true;
+    mockApi.loadAccountSnapshot.mockRejectedValue(offline());
     await open();
     expect(screen.getByText('The app')).toBeTruthy();
   });
 
   it('a device that has never admitted it shows an error with Try again, never the app', async () => {
-    mockApi.loadAccountSnapshot.mockRejectedValueOnce(new Error('Network request failed'));
+    mockApi.loadAccountSnapshot.mockRejectedValueOnce(offline());
     await open();
     expect(screen.queryByText('The app')).toBeNull();
     mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ setupStep: 'done' }));
     fireEvent.press(screen.getByLabelText(t('authRetry')));
     await settle();
     expect(screen.getByText('The app')).toBeTruthy();
+  });
+
+  it.each([
+    ['a refused read (42501)', { code: '42501', message: 'permission denied' }],
+    ['a revoked session (401)', { status: 401, message: 'JWT expired' }],
+    ['a reply the app cannot parse', new Error('Invalid enum value')],
+  ])(
+    '%s is a server answer: the error panel, never the cached app, even on an admitted device',
+    async (_, failure) => {
+      await createFirstRun(mockDevice).markAdmitted(OWNER);
+      mockCache.hasProfile = true;
+      mockApi.loadAccountSnapshot.mockRejectedValue(failure);
+      await open();
+      expect(screen.queryByText('The app')).toBeNull();
+      expect(screen.getByText(t('authRetry'))).toBeTruthy();
+    },
+  );
+
+  it('the device admission is written only at home, and any other server answer takes it back', async () => {
+    const first = createFirstRun(mockDevice);
+    for (const step of ['units', 'goal'] as const) {
+      mockDevice.kept.clear();
+      mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ setupStep: step }));
+      await open();
+      expect(await first.wasAdmitted(OWNER)).toBe(false);
+    }
+    mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ setupStep: 'done' }));
+    await open();
+    expect(await first.wasAdmitted(OWNER)).toBe(true);
+    for (const accountStatus of ['disabled', 'deletion_pending'] as const) {
+      await first.markAdmitted(OWNER);
+      mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ accountStatus, setupStep: 'done' }));
+      await open();
+      expect(await first.wasAdmitted(OWNER)).toBe(false);
+    }
+    // so a later cold start with no network is an error, not the app
+    mockApi.loadAccountSnapshot.mockRejectedValue(offline());
+    await open();
+    expect(screen.queryByText('The app')).toBeNull();
   });
 });

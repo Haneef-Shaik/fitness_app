@@ -3,7 +3,7 @@ import { setCurrentLocale, t } from '@/lib/i18n';
 import { NewPasswordScreen } from '../NewPasswordScreen';
 import { renderThemed, settle } from './support';
 
-const mockAuth = { updateUser: jest.fn() };
+const mockAuth = { updateUser: jest.fn(), signOut: jest.fn() };
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -25,6 +25,7 @@ jest.mock('@/lib/supabase', () => ({
 const GOOD = 'a long enough phrase';
 beforeEach(() => {
   mockAuth.updateUser.mockReset();
+  mockAuth.signOut.mockReset().mockResolvedValue({ error: null });
   setCurrentLocale('en');
 });
 afterEach(() => setCurrentLocale(undefined));
@@ -33,6 +34,16 @@ const type = (label: string, text: string) =>
   fireEvent.changeText(screen.getByLabelText(label), text);
 
 describe('A-05b set a new password', () => {
+  it('can be left without a new password, and that signs out instead of opening the app', async () => {
+    const onDone = jest.fn();
+    await renderThemed(<NewPasswordScreen onDone={onDone} />);
+    fireEvent.press(screen.getByLabelText(t('authBackToLogin')));
+    await settle();
+    expect(mockAuth.signOut).toHaveBeenCalledTimes(1);
+    expect(mockAuth.updateUser).not.toHaveBeenCalled();
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
   it('saves a twelve-character password that matches its confirmation, then hands back', async () => {
     mockAuth.updateUser.mockResolvedValue({ data: {}, error: null });
     const onDone = jest.fn();

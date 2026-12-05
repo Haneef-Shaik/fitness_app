@@ -148,8 +148,9 @@ function MemberWorkspace({ children, userId }: PropsWithChildren<{ userId: strin
       await instance.initialize();
       if (active) setStore(instance);
       else await instance.close();
-    })().catch((e: unknown) => {
-      if (active) setError(e instanceof Error ? e.message : t('loadFailed'));
+    })().catch(() => {
+      // Fixed copy: a server or database message is never shown to the member.
+      if (active) setError(t('loadFailed'));
     });
     return () => {
       active = false;

@@ -22,6 +22,29 @@ describe('A-08 target estimates stay behind the DEC-14 flag', () => {
     expect(TARGET_ESTIMATES_ENABLED).toBe(false);
   });
 
+  it.each([
+    ['0', false],
+    ['', false],
+    ['true', false],
+    ['yes', false],
+    ['1', true],
+  ])(
+    'reads the build flag %j as %s: only the exact value 1 turns estimates on',
+    (value, expected) => {
+      const before = process.env.EXPO_PUBLIC_TARGET_ESTIMATES;
+      process.env.EXPO_PUBLIC_TARGET_ESTIMATES = value;
+      try {
+        jest.isolateModules(() => {
+          const flag = jest.requireActual<typeof import('../targets-flow')>('../targets-flow');
+          expect(flag.TARGET_ESTIMATES_ENABLED).toBe(expected);
+        });
+      } finally {
+        if (before === undefined) delete process.env.EXPO_PUBLIC_TARGET_ESTIMATES;
+        else process.env.EXPO_PUBLIC_TARGET_ESTIMATES = before;
+      }
+    },
+  );
+
   it('offers manual entry only while the flag is off, however complete the answers are', () => {
     expect(targetOffer(FULL, false)).toEqual({ kind: 'manual' });
     expect(targetOffer({ ...FULL, constant: -161 }, false)).toEqual({ kind: 'manual' });

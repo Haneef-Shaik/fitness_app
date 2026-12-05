@@ -11,8 +11,10 @@ import {
   screenshot,
   sh,
   sleep,
+  swipeDown,
   swipeUp,
   tapText,
+  valueOf,
   typeInto,
   waitFor,
 } from './ui.mjs';

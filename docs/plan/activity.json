@@ -1097,5 +1097,41 @@
     "by": "session:integrator",
     "at": "2026-12-05T17:01:56.258Z",
     "id": "a-1796490116258-r4ocea"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-5",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S6",
+    "ref": "plan/mb-5-food-backend",
+    "note": "attempt 1, orchestrator run 5 Dec 2026",
+    "by": "session:S6",
+    "at": "2026-12-05T17:03:11.221Z",
+    "id": "a-1796490191221-5smuw7"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-5",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S3",
+    "ref": "plan/ds-5-shell-navigation",
+    "note": "verified attempt 1 (pass)",
+    "by": "session:cli",
+    "at": "2026-12-05T17:46:00.110Z",
+    "id": "a-1796492760110-f46391"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-5",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "563e1e4",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-05T17:47:53.992Z",
+    "id": "a-1796492873992-j0s3pc"
   }
 ]

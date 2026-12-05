@@ -23,3 +23,4 @@ AC31: SC-7 is not the last prover (SC-6, QA-3, QA-4 follow), so the evidence goe
 - step 4 permission primer done (fake gateway only, no native dependency); Not now = a no (decision to record)
 - step 5 conflict and maintenance done; kit types accept explicit undefined for testID/actionLabel/onAction
 - step 6 sync centre done; SyncScreen adopts it; lastUpdated passed as null (the store keeps no last-synced time; request for S8)
+- step 7a StatesGallery + root layout gate EXPO_PUBLIC_KIT_GALLERY=states done in code and tests; NEXT: release build (ANDROID via -s emulator-5554 only), capture both themes into docs/evidence/SC-7/, then step 8 (reviews, pnpm check, native export, handoff)

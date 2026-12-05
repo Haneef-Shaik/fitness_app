@@ -24,6 +24,7 @@ import { ownerBoundTransport } from './owner-guard';
 import { resolveProfile } from './profile-resolution';
 import type { Profile } from './types';
 import { syncGymOutbox } from './gym-outbox';
+import { CommitBenchmarkScreen } from './CommitBenchmarkScreen';
 
 const MemberContext = createContext<MemberStore | null>(null);
 function Loading() {
@@ -35,7 +36,18 @@ function Loading() {
   );
 }
 
+/** Set at build time only, for the MB-3 durable-commit measurement; every other build ignores it. */
+const COMMIT_BENCHMARK = process.env.EXPO_PUBLIC_COMMIT_BENCHMARK === '1';
+
 export function MemberProvider({ children }: PropsWithChildren) {
+  return COMMIT_BENCHMARK ? (
+    <CommitBenchmarkScreen />
+  ) : (
+    <SignedInProvider>{children}</SignedInProvider>
+  );
+}
+
+function SignedInProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(!supabase);
   useEffect(() => {

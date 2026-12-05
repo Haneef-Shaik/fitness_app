@@ -85,20 +85,24 @@ describe('architecture record 004: minimum OS and native versions', () => {
 
   it('keeps the Android build floor at or below the supported Android 10', () => {
     expect(data.androidFloor).toBeLessThanOrEqual(PRODUCT_ANDROID_API);
+    expect(data.androidLibraryDefaults.length).toBeGreaterThan(0);
     for (const fallback of data.androidLibraryDefaults) {
       expect(fallback).toBeLessThanOrEqual(PRODUCT_ANDROID_API);
     }
   });
 
-  it('catches a record that has drifted: one edited version no longer matches the installed one', () => {
+  it('catches a record that has drifted: a bumped version or a raised iOS floor no longer matches the record', () => {
     const first = data.native[0];
     if (!first) throw new Error('no native packages collected');
-    const edited = recordedBlock().replace(
-      `| \`${first.name}\` | ${first.version} |`,
-      `| \`${first.name}\` | ${first.version}-drifted |`,
-    );
-    expect(edited).not.toBe(recordedBlock());
-    expect(edited).not.toBe(markdown(data));
+    const bumpedVersion = {
+      ...data,
+      native: data.native.map((pkg, i) =>
+        i === 0 ? { ...pkg, version: `${pkg.version}-next` } : pkg,
+      ),
+    };
+    expect(markdown(bumpedVersion)).not.toBe(recordedBlock());
+    const raisedFloor = { ...data, iosFloor: '17.0' };
+    expect(markdown(raisedFloor)).not.toBe(recordedBlock());
   });
 
   it('agrees with the merged release manifest kept as evidence: its minSdk is the recorded build floor', () => {
@@ -133,7 +137,7 @@ describe('native-versions script helpers', () => {
     expect(podspecIosFloor(text)).toBe(expected);
   });
 
-  it('reports every package whose floor exceeds a recorded one (a planted bump is caught)', () => {
+  it('changes the generated block when a native package is added (a planted package is caught)', () => {
     const bumped = { ...data, native: [...data.native, { name: 'x', version: '1', ios: '17.0' }] };
     expect(markdown(bumped)).not.toBe(recordedBlock());
   });

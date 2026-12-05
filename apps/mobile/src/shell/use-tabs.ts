@@ -1,5 +1,4 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useGym } from '@/features/gym/GymProvider';
 import { useShell } from './ShellProvider';
 import { tabsFor, type ShellTab } from './tabs';
 
@@ -18,9 +17,14 @@ export function useMemberTabs(): readonly ShellTab[] {
   return tabsFor({ kind: 'personal', gym: gymTab }, 'member');
 }
 
-/** The staff shell's tabs for the gym in the path. Empty when the account holds no staff role there. */
+/**
+ * The staff shell's tabs for the gym in the path. The role is the shell's own, the one the route gate admitted
+ * the route on, so the gate and the tabs never read two answers. Empty when the account holds no staff role
+ * there, or when its gym memberships are loading or unreadable.
+ */
 export function useStaffTabs(): readonly ShellTab[] {
   const { gymId } = useLocalSearchParams<{ gymId: string }>();
-  const { role } = useGym();
-  return tabsFor({ kind: 'gym', gymId }, role);
+  const { gyms } = useShell();
+  const role = gyms.status === 'ready' ? gyms.value.roles.get(gymId.toLowerCase()) : undefined;
+  return tabsFor({ kind: 'gym', gymId }, role ?? '');
 }

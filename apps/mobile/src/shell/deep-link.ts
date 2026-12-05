@@ -139,14 +139,18 @@ function returnPath(segments: readonly string[], memberId: ParsedLink['memberId'
     : path;
 }
 
-/** The workspace a denied route returns to: the current one, unless it is a gym the account no longer holds. */
+/**
+ * The workspace a denied route returns to: the current one, but only while the account is known to still hold
+ * its staff role. A gym workspace whose role is gone, or cannot be read, returns to the personal workspace: a
+ * fallback must never be a route that the same context would deny, or the member is left on a dead panel.
+ */
 function fallbackTarget(ctx: AccessContext): Href {
   const { current } = ctx;
   if (current.kind === 'gym' && ctx.gyms.status === 'ready') {
     const stillStaff = parseStaffRole(ctx.gyms.value.roles.get(current.gymId)) !== null;
-    if (!stillStaff) return workspaceHome({ kind: 'personal', gym: 'linked' });
+    if (stillStaff) return workspaceHome(current);
   }
-  return workspaceHome(current.kind === 'gym' ? current : { kind: 'personal', gym: 'linked' });
+  return workspaceHome({ kind: 'personal', gym: 'linked' });
 }
 
 const deny = (

@@ -115,15 +115,23 @@ describe('acceptedPurposes: the newest decision for a purpose wins', () => {
 });
 
 describe('isAuthFailure', () => {
-  it.each([{ status: 401 }, { status: 403 }, { code: 'PGRST301' }, { code: '42501' }])(
-    'recognises %o as the session or role being gone',
-    (error) => expect(isAuthFailure(error)).toBe(true),
+  it.each([
+    { status: 401 },
+    { status: 403 },
+    { code: 'PGRST301' },
+    { code: 'PGRST302' },
+    { code: 'PGRST303' },
+    { code: '42501' },
+  ])('recognises %o as the session or role being gone', (error) =>
+    expect(isAuthFailure(error)).toBe(true),
   );
 
   it.each([
     new Error('Network request failed'),
     { status: 500 },
     { status: 404 },
+    { code: 'PGRST304' },
+    { code: 'PGRST3010' },
     { code: '08006' },
     null,
     undefined,
@@ -132,7 +140,7 @@ describe('isAuthFailure', () => {
   ])('treats %p as a dropped connection', (error) => expect(isAuthFailure(error)).toBe(false));
 });
 
-function query(result: { data: unknown; error: unknown }) {
+function query(result: { data: unknown; error: unknown; status?: number }) {
   const chain: Record<string, jest.Mock> = {};
   for (const name of ['select', 'eq', 'is', 'order']) chain[name] = jest.fn(() => chain);
   Object.assign(chain, { then: (resolve: (value: unknown) => unknown) => resolve(result) });
@@ -171,6 +179,24 @@ describe('loaders', () => {
     expect(chain('gym_roles').is).toHaveBeenCalledWith('revoked_at', null);
     expect(chain('gym_members').select).toHaveBeenCalledWith('id,gym_id');
     expect(chain('gym_members').eq).toHaveBeenCalledWith('linked_user_id', 'u1');
+  });
+
+  it('keeps the HTTP status beside the code on a failed read, so an auth failure is seen as one', async () => {
+    mockFrom.mockImplementation(() =>
+      query({ data: null, error: { message: 'jwt expired', code: 'PGRST301' }, status: 401 }),
+    );
+    const failure = await loadGymAccess('u1').catch((error: unknown) => error);
+    expect(failure).toMatchObject({ message: 'jwt expired', code: 'PGRST301', status: 401 });
+    expect(isAuthFailure(failure)).toBe(true);
+    const consent = await loadAcceptedConsent().catch((error: unknown) => error);
+    expect(isAuthFailure(consent)).toBe(true);
+  });
+
+  it('does not call a dropped connection an auth failure', async () => {
+    mockFrom.mockImplementation(() =>
+      query({ data: null, error: { message: 'fetch failed', code: '' }, status: 0 }),
+    );
+    expect(isAuthFailure(await loadGymAccess('u1').catch((error: unknown) => error))).toBe(false);
   });
 
   it('rejects when only one of the two reads fails', async () => {

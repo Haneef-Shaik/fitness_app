@@ -8,7 +8,7 @@ import MemberTabsWeb from '@/app/(member)/_layout.tsx';
 import MemberTabsNative from '@/app/(member)/_layout.native.tsx';
 import StaffTabsWeb from '@/app/gym/[gymId]/(tabs)/_layout.tsx';
 import StaffTabsNative from '@/app/gym/[gymId]/(tabs)/_layout.native.tsx';
-import { tabsFor } from '../tabs';
+import { tabsFor, type ShellTab } from '../tabs';
 import type { GymTabState } from '../workspace';
 
 jest.mock('react-native-reanimated', () =>
@@ -27,8 +27,38 @@ jest.mock('react-native-svg', () => ({ SvgXml: () => null }));
 const GYM = '11111111-1111-4111-8111-111111111111';
 let mockGymTab: GymTabState = 'linked';
 let mockRole = 'owner';
-jest.mock('../ShellProvider', () => ({ useShell: () => ({ gymTab: mockGymTab }) }));
-jest.mock('@/features/gym/GymProvider', () => ({ useGym: () => ({ role: mockRole }) }));
+type GymsSource = { status: 'ready'; value: unknown } | { status: 'unavailable' };
+let mockGymsUnreadable = false;
+jest.mock('../ShellProvider', () => ({
+  // The staff role comes from the shell's own gym memberships, the same data the route gate used.
+  useShell: (): { gymTab: GymTabState; gyms: GymsSource } => ({
+    gymTab: mockGymTab,
+    gyms: mockGymsUnreadable
+      ? { status: 'unavailable' }
+      : {
+          status: 'ready',
+          value: {
+            roles: new Map(mockRole ? [['11111111-1111-4111-8111-111111111111', mockRole]] : []),
+            linked: new Map(),
+          },
+        },
+  }),
+}));
+// A planted tab set, to prove a layout renders what the seam returns and not a list of its own.
+let mockPlanted: readonly ShellTab[] | null = null;
+jest.mock('../tabs', () => {
+  const actual = jest.requireActual<typeof import('../tabs')>('../tabs');
+  return {
+    ...actual,
+    tabsFor: (...args: Parameters<typeof actual.tabsFor>) => mockPlanted ?? actual.tabsFor(...args),
+  };
+});
+beforeEach(() => {
+  mockPlanted = null;
+  mockGymsUnreadable = false;
+  mockGymTab = 'linked';
+  mockRole = 'owner';
+});
 
 jest.mock('expo-router', () => {
   const { Text: RNText, View: RNView } =
@@ -120,6 +150,18 @@ describe.each([
       expect(screen.queryByText(t('gym'))).toBeNull();
       expect(screen.queryByText(t('joinGym'))).toBeNull();
     });
+
+    it('renders the tabs and labels the seam returns, not a list of its own', async () => {
+      const real = tabsFor({ kind: 'personal', gym: 'linked' }, 'member');
+      const train = real.find((tab) => tab.id === 'train');
+      const food = real.find((tab) => tab.id === 'food');
+      if (!train || !food) throw new Error('member tabs changed');
+      mockPlanted = [{ ...train, labelKey: 'progress' }, food];
+      await renderKit(<Layout />);
+      expect(shownScreens(prefix, MEMBER_ROUTES)).toEqual(['train', 'food']);
+      expect(screen.getByText(t('progress'))).toBeOnTheScreen();
+      expect(screen.queryByText(t('train'))).toBeNull();
+    });
   },
 );
 
@@ -147,6 +189,25 @@ describe.each([
         expect(screen.getByTestId('redirect')).toHaveTextContent('/today');
       },
     );
+
+    it('shows no tab and goes back to the personal workspace when the gym memberships cannot be read', async () => {
+      mockGymsUnreadable = true;
+      await renderKit(<Layout />);
+      expect(shownScreens(prefix, STAFF_ROUTES)).toEqual([]);
+      expect(screen.getByTestId('redirect')).toHaveTextContent('/today');
+    });
+
+    it('renders the tabs and labels the seam returns, not a list of its own', async () => {
+      const real = tabsFor({ kind: 'gym', gymId: GYM }, 'owner');
+      const members = real.find((tab) => tab.id === 'members');
+      const more = real.find((tab) => tab.id === 'more');
+      if (!members || !more) throw new Error('staff tabs changed');
+      mockPlanted = [{ ...members, labelKey: 'visits' }, more];
+      await renderKit(<Layout />);
+      expect(shownScreens(prefix, STAFF_ROUTES)).toEqual(['members', 'more']);
+      expect(screen.getByText(t('visits'))).toBeOnTheScreen();
+      expect(screen.queryByText(t('members'))).toBeNull();
+    });
   },
 );
 

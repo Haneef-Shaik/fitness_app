@@ -70,6 +70,7 @@ export function ShellProvider({
 
   useEffect(() => {
     let active = true;
+    let expiry: ReturnType<typeof setTimeout> | undefined;
     void loadGymAccess(userId).then(
       (value) => {
         if (!active) return;
@@ -79,10 +80,11 @@ export function ShellProvider({
       (error: unknown) => {
         if (!active) return;
         // Keep the last good roles through a flaky connection, for a short while, and never past an auth failure.
-        const fresh = Date.now() - gymsVerifiedAt.current < STALE_ACCESS_MS;
-        setGyms((previous) =>
-          previous.status === 'ready' && fresh && !isAuthFailure(error) ? previous : unavailable,
-        );
+        const age = Date.now() - gymsVerifiedAt.current;
+        const keep = age < STALE_ACCESS_MS && !isAuthFailure(error);
+        setGyms((previous) => (previous.status === 'ready' && keep ? previous : unavailable));
+        // Nothing else would look again while the app stays open and offline, so the grace ends on a timer.
+        if (keep) expiry = setTimeout(() => setGyms(unavailable), STALE_ACCESS_MS - age);
       },
     );
     void loadAcceptedConsent().then(
@@ -92,6 +94,7 @@ export function ShellProvider({
     );
     return () => {
       active = false;
+      clearTimeout(expiry);
     };
   }, [userId, generation]);
 

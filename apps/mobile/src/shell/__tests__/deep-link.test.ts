@@ -200,6 +200,42 @@ describe('resolveDeepLink: tenant', () => {
     const result = resolveDeepLink('/no/such/route', ctx({ current: revoked }));
     expect(result).toMatchObject({ kind: 'fallback', to: '/today' });
   });
+
+  it.each([
+    ['unreadable', unavailable],
+    ['still loading', loading],
+  ])('never falls back into a gym workspace whose role cannot be confirmed (%s)', (_, gyms) => {
+    const inGym: Workspace = { kind: 'gym', gymId: GYM };
+    for (const link of [`/gym/${GYM}/today`, '/no/such/route', `/gym/${OTHER_GYM}/money`]) {
+      const result = resolveDeepLink(link, ctx({ current: inGym, gyms }));
+      if (result.kind === 'fallback') expect(result.to).toBe('/today');
+    }
+    expect(
+      resolveDeepLink(`/gym/${GYM}/today`, ctx({ current: inGym, gyms: unavailable })),
+    ).toEqual({ kind: 'fallback', reason: 'unavailable', to: '/today' });
+  });
+
+  it('never returns a fallback that the same context would deny', () => {
+    const inGym: Workspace = { kind: 'gym', gymId: GYM };
+    const contexts = [
+      ctx({ current: inGym, gyms: unavailable }),
+      ctx({ current: inGym, gyms: loading }),
+      ctx({ current: inGym }),
+      staffCtx('owner', { current: inGym }),
+      linkedCtx({ current: inGym }),
+      ctx({ current: personalWs, gyms: unavailable }),
+    ];
+    const links = [`/gym/${GYM}/today`, `/gym/${OTHER_GYM}/money`, '/no/such/route', '/gym'];
+    for (const context of contexts) {
+      for (const link of links) {
+        const result = resolveDeepLink(link, context);
+        if (result.kind !== 'fallback') continue;
+        const to = typeof result.to === 'string' ? result.to : result.to.pathname;
+        const target = typeof result.to === 'string' ? to : `/gym/${GYM}/today`;
+        expect(resolveDeepLink(target, context).kind).not.toBe('fallback');
+      }
+    }
+  });
 });
 
 describe('resolveDeepLink: consent and entitlement, after identity and tenant', () => {
@@ -356,6 +392,9 @@ describe('resolveDeepLink: parsing', () => {
     `//gym/${GYM}/today`,
     '/today/../settings',
     '/gym/%00/today',
+    `/programme/${'a'.repeat(65)}`,
+    '/programme/a%2Fb',
+    '/programme/a.b',
     '',
     '   ',
   ])('treats %p as not found', (link) => {

@@ -74,11 +74,29 @@ export function acceptedPurposes(rows: readonly ConsentRow[]): ReadonlySet<Conse
   );
 }
 
-/** A failure that says the session or the role is gone, as opposed to a connection that dropped. */
+/**
+ * A failure that says the session or the role is gone, as opposed to a connection that dropped: an HTTP 401 or
+ * 403, a PostgREST JWT error (`PGRST301` to `PGRST303`), or an insufficient-privilege error (`42501`).
+ */
 export function isAuthFailure(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
   const { status, code } = error as { status?: unknown; code?: unknown };
-  return status === 401 || status === 403 || code === 'PGRST301' || code === '42501';
+  if (status === 401 || status === 403 || code === '42501') return true;
+  return typeof code === 'string' && /^PGRST30[1-3]$/.test(code);
+}
+
+/**
+ * A PostgREST error carries a code but not the HTTP status, which sits on the response beside it. Keep both on
+ * what is thrown, so `isAuthFailure` can see the status as well as the code.
+ */
+function failure(response: {
+  readonly error: { readonly message: string; readonly code?: string };
+  readonly status?: number;
+}): Error {
+  return Object.assign(new Error(response.error.message), {
+    code: response.error.code,
+    status: response.status,
+  });
 }
 
 export async function loadGymAccess(userId: string): Promise<GymAccess> {
@@ -91,16 +109,16 @@ export async function loadGymAccess(userId: string): Promise<GymAccess> {
       .is('revoked_at', null),
     db.from('gym_members').select('id,gym_id').eq('linked_user_id', userId),
   ]);
-  if (roles.error) throw roles.error;
-  if (links.error) throw links.error;
+  if (roles.error) throw failure({ error: roles.error, status: roles.status });
+  if (links.error) throw failure({ error: links.error, status: links.status });
   return toGymAccess(userId, roles.data, links.data);
 }
 
 export async function loadAcceptedConsent(): Promise<ReadonlySet<ConsentPurpose>> {
-  const { data, error } = await requireBackend()
+  const { data, error, status } = await requireBackend()
     .from('consent_events')
     .select('purpose,decision,recorded_at')
     .order('recorded_at', { ascending: false });
-  if (error) throw error;
+  if (error) throw failure({ error, status });
   return acceptedPurposes(data);
 }

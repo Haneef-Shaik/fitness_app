@@ -113,7 +113,5 @@ export const hi = {
   joinGym: 'जिम से जुड़ें',
   joinGymBody:
     'अपने जिम का भेजा इनवाइट लिंक खोलें या उसका कोड डालें, तब आपका जिम कार्ड यहाँ दिखेगा।',
-  routeUnavailableBody: 'यह पेज आपके मौजूदा वर्कस्पेस में उपलब्ध नहीं है।',
-  backToWorkspace: 'अपने वर्कस्पेस पर वापस जाएँ',
   checkingAccess: 'एक्सेस जाँची जा रही है',
 } as const satisfies Record<CopyKey, string>;

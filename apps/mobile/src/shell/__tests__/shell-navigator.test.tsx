@@ -99,4 +99,13 @@ describe('shell gate in a real navigator', () => {
     expect(await screen.findByTestId('personal-today')).toBeOnTheScreen();
     expect(staffScreenMounted).not.toHaveBeenCalled();
   });
+
+  it('leaves a gym workspace for the personal one when its role can no longer be read', async () => {
+    currentGym = GYM;
+    mockShell = shell({ gyms: { status: 'unavailable' } });
+    const app = renderRouter(tree, { initialUrl: `/gym/${GYM}/today` });
+    expect(await screen.findByTestId('personal-today')).toBeOnTheScreen();
+    expect(staffScreenMounted).not.toHaveBeenCalled();
+    expect(app.getPathname()).toBe('/today');
+  });
 });

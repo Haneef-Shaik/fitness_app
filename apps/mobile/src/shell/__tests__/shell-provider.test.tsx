@@ -69,6 +69,35 @@ describe('ShellProvider', () => {
     expect(text('entitlements')).toBe('unavailable');
   });
 
+  it('ships with the Gym tab hidden: the default is the pilot flag, which is off', async () => {
+    render(
+      <ShellProvider>
+        <Probe />
+      </ShellProvider>,
+    );
+    await flush();
+    expect(text('tab')).toBe('hidden');
+  });
+
+  it('remembers the current gym and clears it on request', async () => {
+    let shellValue: ReturnType<typeof useShell> | undefined;
+    function Grab() {
+      shellValue = useShell();
+      return null;
+    }
+    render(
+      <ShellProvider>
+        <Grab />
+      </ShellProvider>,
+    );
+    await flush();
+    expect(shellValue?.getCurrentGymId()).toBeNull();
+    shellValue?.setCurrentGymId(GYM);
+    expect(shellValue?.getCurrentGymId()).toBe(GYM);
+    shellValue?.setCurrentGymId(null);
+    expect(shellValue?.getCurrentGymId()).toBeNull();
+  });
+
   it('hides the Gym tab with the pilot off and shows Join gym with it on and no link', async () => {
     const off = render(
       <ShellProvider gymPilotEnabled={false}>
@@ -128,7 +157,74 @@ describe('ShellProvider', () => {
     now.mockRestore();
   });
 
+  it('ends the grace period on a timer, so roles do not stand while the app stays open and offline', async () => {
+    jest.useFakeTimers();
+    try {
+      render(
+        <ShellProvider>
+          <Probe />
+        </ShellProvider>,
+      );
+      await flush();
+      loadGyms.mockRejectedValue(new Error('offline'));
+      act(() => screen.getByTestId('refresh').props.onPress());
+      await flush();
+      expect(text('gyms')).toBe('ready');
+      await act(async () => {
+        jest.advanceTimersByTime(STALE_ACCESS_MS - 1_000);
+      });
+      expect(text('gyms')).toBe('ready');
+      await act(async () => {
+        jest.advanceTimersByTime(2_000);
+      });
+      expect(text('gyms')).toBe('unavailable');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('cancels the grace timer when a later read succeeds', async () => {
+    jest.useFakeTimers();
+    try {
+      render(
+        <ShellProvider>
+          <Probe />
+        </ShellProvider>,
+      );
+      await flush();
+      loadGyms.mockRejectedValueOnce(new Error('offline'));
+      act(() => screen.getByTestId('refresh').props.onPress());
+      await flush();
+      act(() => screen.getByTestId('refresh').props.onPress());
+      await flush();
+      await act(async () => {
+        jest.advanceTimersByTime(STALE_ACCESS_MS * 2);
+      });
+      expect(text('gyms')).toBe('ready');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('drops the roles at exactly the end of the grace period', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    render(
+      <ShellProvider>
+        <Probe />
+      </ShellProvider>,
+    );
+    await flush();
+    now.mockReturnValue(1_000_000 + STALE_ACCESS_MS);
+    loadGyms.mockRejectedValue(new Error('offline'));
+    act(() => screen.getByTestId('refresh').props.onPress());
+    await flush();
+    expect(text('gyms')).toBe('unavailable');
+    now.mockRestore();
+  });
+
   it('keeps the roles for a failure just inside the grace period', async () => {
+    // The grace timer is left pending: this case is about the age check, with the clock moved by hand.
+    jest.useFakeTimers({ doNotFake: ['Date'] });
     const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
     render(
       <ShellProvider>
@@ -142,6 +238,7 @@ describe('ShellProvider', () => {
     await flush();
     expect(text('gyms')).toBe('ready');
     now.mockRestore();
+    jest.useRealTimers();
   });
 
   it.each([{ status: 401 }, { status: 403 }, { code: 'PGRST301' }, { code: '42501' }])(

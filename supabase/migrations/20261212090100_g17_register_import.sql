@@ -30,7 +30,7 @@ revoke all on function private.gym_member_status(uuid,uuid,date) from public,ano
 -- 3. The register list: search, filters, a keyset cursor on the gym-scoped member number, 50 by default and 100 at most.
 create function private.gym_register(p_gym uuid,p_query jsonb) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare scope text:=private.gym_scope(p_gym);q jsonb:=coalesce(p_query,'{}'::jsonb);lim integer:=50;today date;gym public.gyms;
- term text;digits text;status_f text;due_f text;tag_f text;link_f text;from_d date;to_d date;archived_f text:='active';after_n integer;rows jsonb;more boolean;
+ term text;digits text;status_f text;due_f text;tag_f text;link_f text;from_d date;to_d date;archived_f text:='active';after_n integer;rows jsonb;more boolean;cursor_n integer;
 begin
  if scope is null then raise exception 'Gym record not found' using errcode='PT404'; end if;
  if scope not in ('owner','manager','front_desk') then raise exception 'A staff role is required' using errcode='42501'; end if;
@@ -90,9 +90,10 @@ begin
    'validThrough',(select max(m.ends_on)-1 from public.gym_memberships m where m.gym_id=p_gym and m.member_id=p.id and (m.cancelled_on is null or m.cancelled_on>today)),
    'dueAmountPaise',p.due,'overdueAmountPaise',p.overdue,'creditAmountPaise',p.credit,
    'pendingRequest',exists(select 1 from public.gym_requests r where r.gym_id=p_gym and r.member_id=p.id and r.status='pending')) order by p.number),'[]'::jsonb),
-  (select count(*)>lim from picked)
-  into rows,more from page p;
- return jsonb_build_object('rows',rows,'limit',lim,'nextCursor',case when more then (select max(number) from (select number from picked order by number limit lim) z) end,'today',today);
+  (select count(*)>lim from picked),
+  (select max(z.number) from (select number from picked order by number limit lim) z)
+  into rows,more,cursor_n from page p;
+ return jsonb_build_object('rows',rows,'limit',lim,'nextCursor',case when more then cursor_n end,'today',today);
 end $$;
 revoke all on function private.gym_register(uuid,jsonb) from public,anon;
 grant execute on function private.gym_register(uuid,jsonb) to authenticated;

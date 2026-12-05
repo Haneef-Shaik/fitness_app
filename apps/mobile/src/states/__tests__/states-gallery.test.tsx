@@ -47,6 +47,7 @@ describe('StatesGallery', () => {
   it('keeps cached rows visible beside the offline banner, with Last updated', async () => {
     await renderKit(<StatesGallery />);
     expect(screen.getAllByText(/Last updated/).length).toBeGreaterThan(0);
-    expect(screen.getByText(t('galleryRowOne'))).toBeOnTheScreen();
+    // One row beside the offline banner and one beside the refresh-failed banner.
+    expect(screen.getAllByText(t('galleryRowOne'))).toHaveLength(2);
   });
 });

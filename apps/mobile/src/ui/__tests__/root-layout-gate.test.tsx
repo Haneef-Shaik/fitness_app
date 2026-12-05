@@ -171,6 +171,33 @@ describe('root layout specimen gate', () => {
       );
     });
 
+    // SC-7: the states gallery rides on the same flag with the value `states`, so it reuses the cache key.
+    it('shows the states gallery only for the value states, and never in a normal or kit-gallery build', async () => {
+      for (const value of [undefined, '1', 'true', '']) {
+        setGallery(value);
+        const view = render(<RootLayout />);
+        await screen.findByTestId(value === '1' ? 'kit-gallery' : 'app-stack');
+        expect(screen.queryByTestId('states-gallery')).toBeNull();
+        view.unmount();
+      }
+      setGallery('states');
+      render(<RootLayout />);
+      expect(await screen.findByTestId('states-gallery')).toBeOnTheScreen();
+      expect(screen.queryByTestId('app-stack')).toBeNull();
+      expect(screen.queryByTestId('kit-gallery')).toBeNull();
+    }, 30000);
+
+    it('reaches the states gallery only through an inline flag comparison the bundler can fold away', () => {
+      const fs = jest.requireActual<{ readFileSync(path: string, encoding: 'utf8'): string }>('fs');
+      const path = jest.requireActual<{ join(...parts: string[]): string }>('path');
+      const source = fs.readFileSync(path.join(__dirname, '../../app/_layout.tsx'), 'utf8');
+      expect(source).not.toMatch(/^import (?!type )[^;]*['"]@\/states\/StatesGallery['"]/m);
+      expect(source.split("require('@/states/StatesGallery')")).toHaveLength(2);
+      expect(source).toMatch(
+        /process\.env\.EXPO_PUBLIC_KIT_GALLERY === 'states'\s*\?\s*\(\(\) => \{[^;]*?require\('@\/states\/StatesGallery'\)/,
+      );
+    });
+
     it('keys the Metro transform cache on the gallery flag, apart from the specimen flag', () => {
       const versionWith = (value: string | undefined) => {
         setGallery(value);
@@ -184,6 +211,8 @@ describe('root layout specimen gate', () => {
       };
       const normal = versionWith(undefined);
       expect(versionWith('1')).not.toBe(normal);
+      expect(versionWith('states')).not.toBe(normal);
+      expect(versionWith('states')).not.toBe(versionWith('1'));
       expect(versionWith('')).toBe(normal);
     });
   });

@@ -1,0 +1,14 @@
+not ok - a custom food is created as version 1, private to its owner, with its revision kept
+  food.save failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - replaying a create returns the original outcome and a changed replay is refused
+  food.save failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - an edit creates the next version, keeps the older one readable and refuses a stale or future base
+  food.save failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - a food needs kcal or a macro, valid portions and a sane reference
+  food.save failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - a macro-energy mismatch warns and never changes the stated kcal
+  food.save failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - archiving a food hides it from the default search, keeps it findable, and blocks new logs until restored
+  food.save failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+food setup failed: food.save failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+Fixture cleanup needs attention: food_favourites (HTTP 404 {"code":"PGRST205","message":"Could not find the table 'public.food_favourites' in the schema cache"}); recipe_revisions (HTTP 404 {"code":"PGRST205","message":"Could not find the table 'public.recipe_revisions' in the schema cache"}); recipes (HTTP 404 {"code":"PGRST205","message":"Could not find the table 'public.recipes' in the schema cache"}); food_revisions (HTTP 404 {"code":"PGRST205","message":"Could not find the table 'public.food_revisions' in the schema cache"}); food_revisions 71b6c4e6-a2a1-4498-878c-60e570c3f2b1 (HTTP 404 {"code":"PGRST205","message":"Could not find the table 'public.food_revisions' in the schema cache"})

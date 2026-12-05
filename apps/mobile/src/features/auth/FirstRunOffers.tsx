@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRootNavigationState, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { localDateAt, type SetupAnswers } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
@@ -46,6 +46,8 @@ export function FirstRunOffers({
 }: PropsWithChildren<{ estimatesEnabled?: boolean }>) {
   const { profile } = useMember();
   const router = useRouter();
+  // The navigator under `children` mounts only once the offers are over, and a push before it exists is lost.
+  const navigatorReady = Boolean(useRootNavigationState()?.key);
   const [step, setStep] = useState<FirstRunStep | null>(null);
   const route = useRef<string | null>(null);
 
@@ -65,12 +67,12 @@ export function FirstRunOffers({
     setStep(to);
   };
   useEffect(() => {
-    if (step === 'finished' && route.current) {
+    if (step === 'finished' && navigatorReady && route.current) {
       const target = route.current;
       route.current = null;
       router.push(target as never);
     }
-  }, [step, router]);
+  }, [step, navigatorReady, router]);
 
   if (step === null)
     return (
@@ -84,7 +86,7 @@ export function FirstRunOffers({
     return (
       <PlanOffer
         onBuild={() => {
-          route.current = `/programme/${Crypto.randomUUID()}`;
+          route.current = '/programme/new';
           void move('finished');
         }}
         onLater={() => void move('done')}
@@ -329,7 +331,7 @@ function FirstRunDone({ name, onOpen }: { name: string; onOpen: () => void }) {
           shape="cookie12"
           tone="accent"
           size={theme.dimensions.badge * 2}
-          label={t('authDoneTitle')}
+          label={tf('authDoneTitle', { name })}
         />
         <AppText variant="display" accessibilityRole="header">
           {tf('authDoneTitle', { name })}

@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { setCurrentLocale, t, tf } from '@/lib/i18n';
 import { FirstRunOffers } from '../FirstRunOffers';
@@ -31,7 +31,29 @@ let mockUuid = 0;
 jest.mock('expo-crypto', () => ({
   randomUUID: () => `00000000-0000-4000-8000-${String(++mockUuid).padStart(12, '0')}`,
 }));
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+// The root navigator's state has a `key` once it is mounted; before that a push is lost (seen on the device).
+const mockRoot = {
+  state: { key: 'root' } as { key: string } | undefined,
+  listeners: new Set<() => void>(),
+  set(next: { key: string } | undefined) {
+    mockRoot.state = next;
+    mockRoot.listeners.forEach((listener) => listener());
+  },
+};
+jest.mock('expo-router', () => {
+  const { useSyncExternalStore } = jest.requireActual<typeof import('react')>('react');
+  return {
+    useRouter: () => ({ push: mockPush }),
+    useRootNavigationState: () =>
+      useSyncExternalStore(
+        (listener) => {
+          mockRoot.listeners.add(listener);
+          return () => mockRoot.listeners.delete(listener);
+        },
+        () => mockRoot.state,
+      ),
+  };
+});
 jest.mock('@/data/MemberProvider', () => ({
   useMember: () => ({
     profile: {
@@ -66,6 +88,7 @@ const answers = {
 };
 
 beforeEach(() => {
+  mockRoot.set({ key: 'root' });
   setCurrentLocale('en');
   mockDevice.kept.clear();
   mockUuid = 0;
@@ -249,14 +272,35 @@ describe('A-09 starting plan and A-10', () => {
     expect(screen.getByText(tf('authDoneTitle', { name: 'Arjun' }))).toBeTruthy();
   });
 
+  it('never exposes the unfilled {name} template to a screen reader (seen on the device)', async () => {
+    await open();
+    press(t('authPlanLater'));
+    await settle();
+    expect(screen.queryByLabelText(/\{name\}/)).toBeNull();
+    expect(screen.queryByText(/\{name\}/)).toBeNull();
+  });
+
   it('says plainly that ready-made starters are not in this version, and Build my own opens a new plan once', async () => {
     await open();
     expect(screen.getByText(t('authPlanStarters'))).toBeTruthy();
     press(t('authPlanBuild'));
     await settle();
     expect(mockPush).toHaveBeenCalledTimes(1);
-    expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/^\/programme\/[0-9a-f-]{36}$/));
+    expect(mockPush).toHaveBeenCalledWith('/programme/new');
     expect(screen.getByText('The app')).toBeTruthy();
     expect(await firstRun.current(OWNER)).toBe('finished');
+  });
+
+  it('holds the new-plan push until the root navigator is mounted, then sends it once', async () => {
+    mockRoot.set(undefined);
+    await open();
+    press(t('authPlanBuild'));
+    await settle();
+    expect(screen.getByText('The app')).toBeTruthy();
+    expect(mockPush).not.toHaveBeenCalled();
+    act(() => mockRoot.set({ key: 'root' }));
+    await settle();
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith('/programme/new');
   });
 });

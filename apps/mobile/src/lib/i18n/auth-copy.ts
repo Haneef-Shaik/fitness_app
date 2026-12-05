@@ -57,7 +57,7 @@ export const authEn = {
   authErrGeneric: 'Something went wrong. Try again in a moment.',
   authErrUnder18: 'You must be 18 or over to use FitLog.',
   authErrProviderExists:
-    'That email already has a FitLog account. Log in with your password, then link Google or Apple in Security settings.',
+    'That email already has a FitLog account. Log in with your email and password instead.',
   authErrProviderFailed: 'We could not sign you in with that account. Try again.',
   authErrPasswordsDiffer: 'The two passwords must match.',
   authLinkExpired: 'That link has expired or was already used. Ask for a new one.',
@@ -225,7 +225,7 @@ export const authHi = {
   authErrGeneric: 'कुछ गड़बड़ हुई। थोड़ी देर में फिर कोशिश करें।',
   authErrUnder18: 'FitLog इस्तेमाल करने के लिए आपकी उम्र 18 या उससे ज़्यादा होनी चाहिए।',
   authErrProviderExists:
-    'उस ईमेल पर पहले से FitLog खाता है। पासवर्ड से लॉग इन करें, फिर सुरक्षा सेटिंग्स में Google या Apple जोड़ें।',
+    'उस ईमेल पर पहले से FitLog खाता है। उसके बजाय अपने ईमेल और पासवर्ड से लॉग इन करें।',
   authErrProviderFailed: 'हम उस खाते से साइन इन नहीं कर पाए। फिर कोशिश करें।',
   authErrPasswordsDiffer: 'दोनों पासवर्ड एक जैसे होने चाहिए।',
   authLinkExpired: 'वह लिंक समाप्त हो गया है या पहले इस्तेमाल हो चुका है। नया माँगें।',

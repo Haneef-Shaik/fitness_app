@@ -84,7 +84,25 @@ auth email passed, 10 checks on http://127.0.0.1:57021
 AC16 SQL check passed for packages/domain/fixtures/ac16-dates-units.v1.json (sha256 297bf023fa6bafd97aeafdda0d6eb8683e8e679a2c37da75273e330cc76c8280, received unchanged): ac16: 10 conversions, 4 display conversions, 9 local dates, 14 day ranges, 1 skipped dates, 3 weeks and 1 preference changes passed in SQL [scripts/backend/sql/ac16-fixtures.sql in supabase_db_fitlog_g17_replay at http://127.0.0.1:57021]
 identity guards: 47 checks passed in SQL; anon lists only published notice versions [scripts/backend/sql/identity-guards.sql in supabase_db_fitlog_g17_replay at http://127.0.0.1:57021]
 Gym integration passed: tenant isolation, live roles/revocation, retired role rejection, month-end dates, overlap rejection, immutable money, idempotent receipts, disjoint corrections, waiver/credit, consistent account reads, health privacy and 50 concurrent gap-free receipts.
+Fixture cleanup needs attention: gym_receipts
+Fixture cleanup needs attention: gym_allocations
+Fixture cleanup needs attention: gym_principal_events
+Fixture cleanup needs attention: gym_payments
+Fixture cleanup needs attention: gym_charge_adjustments
+Fixture cleanup needs attention: gym_charges
+Fixture cleanup needs attention: gym_memberships
+Fixture cleanup needs attention: gym_plans
+Fixture cleanup needs attention: gym_members
+Fixture cleanup needs attention: gyms
+Fixture account cleanup needs attention
+Fixture account cleanup needs attention
 Freeze integration passed: member/staff requests, permissions, pending isolation, atomic renewal shifts, stale previews, idempotence, overlap/allowance checks, early-return gap, rejection/cancellation, concurrent approvals, attendance eligibility and unchanged finance.
+Fixture cleanup needs attention: gym_charges
+Fixture cleanup needs attention: gym_memberships
+Fixture cleanup needs attention: gym_plans
+Fixture cleanup needs attention: gym_members
+Fixture cleanup needs attention: gyms
+Fixture account cleanup needs attention
 ok - AC09 cross-tenant: owner of another gym gets 404 from every gym_command_v1 kind on another gym
 ok - AC09 cross-tenant: owner of another gym gets 404 from every freeze_command_v1 kind on another gym
 ok - AC09 cross-tenant: owner of another gym gets 404 from every freeze_preview_v1 kind on another gym
@@ -627,9 +645,11 @@ ok - a correction group is atomic: a failing step leaves no step, no group and n
 ok - AC20 50 parallel payments give unique gap-free receipt numbers; a rolled-back attempt consumes none; replays return the same receipt and write nothing
 ok - settled finance rows are append-only in all six ledger tables: no change and no deletion from the service role either
 ok - one operation ID sent eight times at once applies once: the same receipt comes back every time and one payment exists
+ok - a front desk cannot review its own duplicate reference in any spelling: the key itself is refused, and a non-boolean is a 422
+ok - a correction group names each member once, answers 404 for another gym's group or step IDs, and 422 for malformed IDs and numbers
 ok - AC43 front desk prepares a renewal and records real money; only an owner or manager issues the membership and fee; rejection keeps the money
 
-gym finance passed, 16 checks on http://127.0.0.1:57021
+gym finance passed, 18 checks on http://127.0.0.1:57021
 ok - register scope: staff read it, a linked member and a stranger do not, and bad input is refused with nothing leaked
 ok - the register pages by a keyset cursor: 50 by default, 100 at most, in member-number order, each member once
 ok - search by name, phone digits and member number; a wildcard in the text matches nothing special
@@ -664,12 +684,14 @@ ok - a gym erasure request is logged for review and erases nothing; ledger rows 
 ok - the offboarding preview shows the impact, and the confirmation refuses without a current export or a matching preview
 ok - offboarding makes the gym read-only, cancels queued reminders and imports, keeps the export job, and leaves personal histories alone
 ok - an offboarded gym refuses every write with 423 and queues no new work, yet reads and exports still work
+ok - an offboarded gym still lets the owner revoke staff access, but grants, promotions and ownership transfers stay refused; a hand-set lifecycle setting bypasses nothing
 ok - the gym row does not show who offboarded it or any legal hold to front desk or a linked member
 ok - closing unlinks the register and ends staff access, while both members keep their accounts and personal histories and the ledger stays
 ok - the owner can still download the unexpired export after closure; a stranger and the closed gym staff cannot
+ok - expired export bodies are emptied by the retention run and the sweep, even with no retention period or under a legal hold
 ok - ledger rows follow the retention schedule: kept while the period runs, under legal hold and when the schedule keeps all; removed only after
 
-gym lifecycle passed, 13 checks on http://127.0.0.1:57021
+gym lifecycle passed, 15 checks on http://127.0.0.1:57021
 ok - AC22 plan dates: fixed days are exact; calendar months keep the original day or take the whole last day of a short month
 ok - AC22/AC36 the fixture: a 30 October to 3 November freeze (4 dates) moves the end to 5 November and the renewal to 5 November, valid through 4 December
 ok - AC22/AC36 declining the shift: the review still reports that a shift is needed and changes no renewal (the command then rejects the whole approval; verify-freezes.mjs)
@@ -680,7 +702,7 @@ ok - AC22/AC36 overlap and started renewals are refused: overlapping freezes, an
 ok - AC36 leap year and DST: dates are counted as calendar dates, not 24-hour spans
 
 freeze projection passed, 8 checks
-register p95 134.5 ms (p50 51.3, p99 202.3) over 600 requests, peak 20 in flight, 1000 members; local replay, synthetic data, not a hosted staging run
+register p95 152.7 ms (p50 57.7, p99 200.7) over 600 requests, peak 20 in flight, 1000 members; local replay, synthetic data, not a hosted staging run
 ok - owner register list: p95 under 300 ms over 600 requests, at most 20 in flight, 1000 members
 
 register performance passed, 1 checks on http://127.0.0.1:57021

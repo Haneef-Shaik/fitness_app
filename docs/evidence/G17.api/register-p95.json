@@ -1,6 +1,6 @@
 {
   "label": "local replay, synthetic data, not a hosted staging run",
-  "measuredAt": "2026-12-05T21:35:31.532Z",
+  "measuredAt": "2026-12-05T22:12:52.138Z",
   "method": "RPC gym_register_v1 through PostgREST with a user JWT; client-side wall time per request; 30 warm-up requests discarded",
   "endpoint": "gym_register_v1",
   "requestMix": "default page, 100-row page, keyset cursors, name and phone-digit search, status, due, overdue, tag and link filters; every fifth request as a manager",
@@ -19,28 +19,28 @@
   },
   "requests": 600,
   "warmUpRequests": 30,
-  "wallSeconds": 1.93,
-  "throughputPerSecond": 310.3,
+  "wallSeconds": 2.12,
+  "throughputPerSecond": 283.5,
   "latencyMs": {
-    "min": 7.1,
-    "p50": 51.3,
-    "p90": 117.1,
-    "p95": 134.5,
-    "p99": 202.3,
-    "max": 259.4
+    "min": 7.3,
+    "p50": 57.7,
+    "p90": 124.2,
+    "p95": 152.7,
+    "p99": 200.7,
+    "max": 225.4
   },
   "p95ByQueryShapeMs": {
-    "tag": 79.1,
-    "due+limit": 158.8,
-    "after+link": 110.4,
-    "after+limit": 96,
-    "due": 131.9,
-    "q": 98.1,
-    "default": 85,
-    "limit": 86.8,
-    "after": 71.3,
-    "limit+status": 227.1,
-    "status": 158.3
+    "tag": 97.7,
+    "after": 96.9,
+    "after+limit": 185.3,
+    "q": 112.1,
+    "default": 80.3,
+    "limit": 106.2,
+    "due": 173.9,
+    "after+link": 81.9,
+    "status": 153.6,
+    "due+limit": 131.9,
+    "limit+status": 206.5
   },
   "budgetMs": 300,
   "passed": true,
@@ -49,10 +49,10 @@
     "cpu": "Apple M5",
     "cores": 10,
     "memoryGiB": 16,
-    "freeMemoryGiB": 0,
+    "freeMemoryGiB": 0.1,
     "loadAverage1m5m": [
-      7,
-      6.1
+      7.4,
+      6.5
     ],
     "node": "v22.23.1",
     "database": "Postgres in a local Docker container (Supabase local stack), same machine as the client"

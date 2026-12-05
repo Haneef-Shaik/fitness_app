@@ -7,6 +7,7 @@ CAUGHT offboarded-replay-refused (lifecycle): a replay of a command sent before 
 CAUGHT export-purge-does-nothing (lifecycle): an expired export body is emptied by the purge
     not ok - downloads are audited, listed without file bodies, scoped to the owner, and gone after 48 hours
     not ok - the offboarding preview shows the impact, and the confirmation refuses without a current export or a matching preview
+    not ok - expired export bodies are emptied by the retention run and the sweep, even with no retention period or under a legal hold
 CAUGHT valid-through-ignores-cancellation (register): valid through stops at a scheduled cancellation
     not ok - valid through stops at a scheduled cancellation and is the last included day
 CAUGHT ledger-payments-editable (finance): a settled payment row must not be editable by anyone
@@ -18,6 +19,7 @@ CAUGHT ledger-delete-ignores-legal-hold (lifecycle): a legal hold must keep ledg
     not ok - ledger rows follow the retention schedule: kept while the period runs, under legal hold and when the schedule keeps all; removed only after
 CAUGHT offboarded-gym-writable (lifecycle): an offboarded gym must refuse every write, not only the commands that check
     not ok - an offboarded gym refuses every write with 423 and queues no new work, yet reads and exports still work
+    not ok - an offboarded gym still lets the owner revoke staff access, but grants, promotions and ownership transfers stay refused; a hand-set lifecycle setting bypasses nothing
 CAUGHT retention-run-ignores-hold (lifecycle): the retention job must stop at a legal hold
     not ok - ledger rows follow the retention schedule: kept while the period runs, under legal hold and when the schedule keeps all; removed only after
 CAUGHT export-carries-account-ids (lifecycle): the gym export must not carry the account ID of a linked member
@@ -65,8 +67,30 @@ CAUGHT register-ignores-tenant (register): the register lists only the caller's 
     not ok - the register never shows another gym's members, and a member read of gym_account carries no staff-only notes, tags or requests
 CAUGHT register-page-unbounded (register): a register page is at most 100 rows
     not ok - register scope: staff read it, a linked member and a stranger do not, and bad input is refused with nothing leaked
-CAUGHT account-shows-staff-notes-to-member (register): a linked member must not read staff-only notes or tags
+CAUGHT account-shows-staff-notes-to-member (register): a linked member must not read staff-only notes, tags or the external ID
     not ok - the register never shows another gym's members, and a member read of gym_account carries no staff-only notes, tags or requests
+CAUGHT front-desk-review-spelling-bypass (finance): front desk must never self-review a duplicate reference, in any spelling ('yes', '1', 1)
+    not ok - a front desk cannot review its own duplicate reference in any spelling: the key itself is refused, and a non-boolean is a 422
+CAUGHT duplicate-review-flag-not-boolean-checked (finance): a non-boolean review flag is refused before the core casts it
+    not ok - a front desk cannot review its own duplicate reference in any spelling: the key itself is refused, and a non-boolean is a 422
+CAUGHT offboarded-revoke-refused (lifecycle): an offboarded gym must still let the owner revoke staff access
+    not ok - an offboarded gym still lets the owner revoke staff access, but grants, promotions and ownership transfers stay refused; a hand-set lifecycle setting bypasses nothing
+CAUGHT offboarded-revoke-also-widens (lifecycle): a revoke must not be able to carry a role change through an offboarded gym
+    not ok - an offboarded gym still lets the owner revoke staff access, but grants, promotions and ownership transfers stay refused; a hand-set lifecycle setting bypasses nothing
+CAUGHT lifecycle-bypass-trusts-setting (lifecycle): a setting any session can set must not lift the offboarded read-only guard
+    not ok - an offboarded gym still lets the owner revoke staff access, but grants, promotions and ownership transfers stay refused; a hand-set lifecycle setting bypasses nothing
+CAUGHT retention-run-purges-after-gate (lifecycle): expired export bodies are emptied even when the retention gate keeps everything
+    not ok - expired export bodies are emptied by the retention run and the sweep, even with no retention period or under a legal hold
+CAUGHT group-allows-same-member-twice (finance): a correction group names each member once
+    not ok - a correction group names each member once, answers 404 for another gym's group or step IDs, and 422 for malformed IDs and numbers
+CAUGHT group-foreign-id-answers-conflict (finance): another gym's group ID answers 404, not 409
+    not ok - a correction group names each member once, answers 404 for another gym's group or step IDs, and 422 for malformed IDs and numbers
+CAUGHT erasure-unknown-member-answers-422 (lifecycle): a member of another gym answers 404 like every cross-gym ID
+    not ok - a gym erasure request is logged for review and erases nothing; ledger rows stay under the schedule
+CAUGHT retention-seeded-with-a-period (lifecycle): no statutory financial period is hard-coded while DEC-04 is open (PRD 22.3)
+    not ok - closing unlinks the register and ends staff access, while both members keep their accounts and personal histories and the ledger stays
+    not ok - expired export bodies are emptied by the retention run and the sweep, even with no retention period or under a legal hold
+    not ok - ledger rows follow the retention schedule: kept while the period runs, under legal hold and when the schedule keeps all; removed only after
 
-26 of 26 mutations caught; every guard was restored
+36 of 36 mutations caught; every guard was restored
 exit 0

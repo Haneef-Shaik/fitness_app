@@ -1,16 +1,13 @@
-# G17.api checkpoint (attempt 1)
+# G17.api checkpoint (attempt 2)
 
-Branch `plan/g17-api-register-finance`, branched from main (cd9546e); main has not moved (0 commits behind). Migrations 20261212090000 to 090300 are mine. Contract 0.6.0 (main holds 0.5.0).
+Branch `plan/g17-api-register-finance` (main has not moved: cd9546e). Attempt 1 verified; attempt 2 fixes the independent security review list.
 
-## Done and committed
-- All four migrations, the domain schemas and reference ledger, the permission fixture, the suites (import, finance, register, lifecycle, freeze projection, tenancy rebound), perf harness, 26 guard mutations (26 of 26 caught), replay runner and its tests.
-- Review triage and fixes (code-reviewer, security-reviewer, tdd-guide, all sonnet): private lifecycle state, replay on an offboarded gym, reviewed-duplicate external IDs, export purge, valid-through, phone neutralisation, group null checks, raw-cell drop, and the new tests.
-- Contract 0.6.0 snapshot, `database.types.ts` regenerated from the replay, `pnpm check` exit 0, mobile `expo export` exit 0.
-- Replay now also runs MB-1's identity suites (identity, onboarding, auth-email, ac16, identity-guards) and the training.v1 SQL check; each passed on a replay by hand (37, 29, 10, AC16 SQL, 47 checks).
-- Handoff written (`handoff.md`) and evidence in `docs/evidence/G17.api/`.
+## Done and committed (attempt 2)
+- Migrations 20261212090400 and 090500 (additive, supersede functions with create or replace): F2, F5, F3, F4, F7, F1 part 1, F11, the sweep's per-gym isolation, correction groups leave with the ledger.
+- Tests written first and seen red on the attempt-1 schema, then green: finance 18 checks, lifecycle 15, tenancy 354 (external_id absent for members), register 7; 10 new guard mutations, 36 of 36 caught.
+- Fixture cleanup removes ledger rows in one transaction that sets and restores a zero period; marker deletes are scoped to the transaction.
+- `pnpm check` exit 0; full combined replay on a fresh replay: all 23 suites pass (648 ok, 0 not ok), contract 0.6.0 matches, p95 152.7 ms (local replay, synthetic); `database.types.ts` regenerated (+3 lines); security-reviewer on the delta: no critical or high.
+- Handoff has an "Attempt 2" section with exact result lines and the findings left open; the replay is removed.
 
 ## Left
-1. The last full combined replay run (all suites incl. identity) is running into `docs/evidence/G17.api/fresh-replay-run.txt`; when it passes, update the Gates rows of the handoff with its result and the new p95 file.
-2. Handoff corrections: header HEAD, H1 inherited from main (G16 policy) with `external_id` the only column G17 adds, mobile gate line, replay suite list.
-3. Final block: BOXES 3/4 (box 4 is a local replay, not hosted staging).
-4. Replay cleanup: `docker ps` / `docker volume ls` on g17 must be empty (verify stops and removes it).
+Nothing for this attempt. Open items (handoff): H1 blocking need for G18.api/S5, F3 scheduler caller, F6, F8, F9, F10, remaining F11 validations.

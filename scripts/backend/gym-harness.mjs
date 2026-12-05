@@ -21,6 +21,9 @@ export async function gymTarget(argv = process.argv.slice(2)) {
 export const GYM_CHILD_TABLES = [
   'gym_audit',
   'gym_commands',
+  'gym_import_batches',
+  'gym_correction_groups',
+  'gym_requests',
   'gym_receipts',
   'gym_allocations',
   'gym_principal_events',
@@ -46,12 +49,16 @@ const TWO_YEARS_MS = 2 * 366 * 86_400_000;
  */
 export async function purgeGym(call, gid) {
   const problems = [];
-  const closed = await call(`/rest/v1/gyms?id=eq.${gid}`, {
-    method: 'PATCH',
-    admin: true,
-    body: { closed_at: new Date(Date.now() - TWO_YEARS_MS).toISOString() },
-  });
-  if (!closed.ok) problems.push('gyms (close)');
+  const current = await call(`/rest/v1/gyms?id=eq.${gid}&select=closed_at`, { admin: true });
+  const closedAt = current.data?.[0]?.closed_at;
+  if (!closedAt || Date.parse(closedAt) > Date.now() - TWO_YEARS_MS) {
+    const closed = await call(`/rest/v1/gyms?id=eq.${gid}`, {
+      method: 'PATCH',
+      admin: true,
+      body: { closed_at: new Date(Date.now() - TWO_YEARS_MS).toISOString() },
+    });
+    if (!closed.ok) problems.push('gyms (close)');
+  }
   for (const table of GYM_CHILD_TABLES) {
     const result = await call(`/rest/v1/${table}?gym_id=eq.${gid}`, {
       method: 'DELETE',

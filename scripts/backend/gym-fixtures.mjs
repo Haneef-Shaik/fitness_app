@@ -260,6 +260,16 @@ export function rpcArgs(name) {
     gym_staff_list_v1: { p_gym: uuid() },
     gym_jobs_v1: { p_gym: uuid() },
     gym_job_get_v1: { p_gym: uuid(), p_job: uuid() },
+    gym_register_v1: { p_gym: uuid(), p_query: {} },
+    gym_import_get_v1: { p_gym: uuid(), p_batch: uuid() },
+    gym_request_preview_v1: { p_gym: uuid(), p_request: uuid() },
+    gym_export_list_v1: { p_gym: uuid() },
+    gym_export_get_v1: { p_gym: uuid(), p_export: uuid() },
+    gym_export_file_v1: { p_gym: uuid(), p_export: uuid(), p_file: 'gyms.csv' },
+    gym_offboard_preview_v1: { p_gym: uuid() },
+    gym_retention_run_v1: { p_gym: uuid() },
+    gym_exports_purge_v1: {},
+    gym_retention_sweep_v1: {},
     gym_workspaces_v1: {},
     gym_my_invites_v1: {},
     gym_staff_claim_v1: { p_invite: uuid() },
@@ -279,23 +289,58 @@ export async function purgeGyms(h, gyms, options = {}) {
   const problems = [];
   if (!gyms.length) return problems;
   const aged = new Date(Date.now() - 2 * 366 * 86_400_000).toISOString();
-  for (const gymId of gyms)
-    await h.call(`/rest/v1/gyms?id=eq.${gymId}`, {
-      method: 'PATCH',
-      admin: true,
-      body: { closed_at: aged },
-    });
   const list = gyms.map((id) => `'${id}'`).join(',');
   const db = localDatabase({
     projectDir: options.projectDir ?? REPO_ROOT,
     expectedApiUrl: options.expectedApiUrl ?? LOCAL_API_URL,
   });
+  // One transaction per call: the lifecycle mark lets the close pass for a gym that was already offboarded (read-only).
+  const closing = db.psql([
+    '-q',
+    '-c',
+    gyms
+      .map(
+        (id) =>
+          `insert into private.gym_lifecycle_marks(gym_id,xid) values('${id}',pg_current_xact_id()) on conflict do nothing; update public.gyms set closed_at='${aged}' where id='${id}'`,
+      )
+      .concat('delete from private.gym_lifecycle_marks where xid=pg_current_xact_id()')
+      .join('; '),
+  ]);
+  if (closing.status !== 0) problems.push(`gyms (close: ${psqlFailure(closing)})`);
   const jobs = db.psql([
     '-q',
     '-c',
-    `delete from private.job_operations where gym_id in (${list}); delete from private.job_attempts where job_id in (select id from private.jobs where gym_id in (${list})); delete from private.jobs where gym_id in (${list})`,
+    `delete from private.gym_export_downloads where gym_id in (${list}); delete from private.gym_exports where gym_id in (${list}); delete from private.gym_erasure_requests where gym_id in (${list}); delete from private.job_operations where gym_id in (${list}); delete from private.job_attempts where job_id in (select id from private.jobs where gym_id in (${list})); delete from private.jobs where gym_id in (${list})`,
   ]);
   if (jobs.status !== 0) problems.push(`jobs (${psqlFailure(jobs)})`);
+  // The seeded retention schedule keeps every ledger row (DEC-04 is open). The fixture gyms were closed two years ago above, so
+  // their ledger rows are removed in ONE transaction that sets a zero period, deletes, and puts the original back before it
+  // commits: no other session ever sees the changed period, and a killed process rolls all of it back.
+  const ledger = [
+    'gym_correction_groups',
+    'gym_allocations',
+    'gym_principal_events',
+    'gym_receipts',
+    'gym_charge_adjustments',
+    'gym_payments',
+    'gym_receipt_counters',
+    'gym_charges',
+  ];
+  const removal = db.psql([
+    '-q',
+    '-v',
+    'ON_ERROR_STOP=1',
+    '-c',
+    [
+      'begin',
+      "create temp table fixture_period on commit drop as select retain_months from private.retention_schedule where kind='gym_ledger'",
+      "update private.retention_schedule set retain_months=0 where kind='gym_ledger'",
+      ...ledger.map((table) => `delete from public.${table} where gym_id in (${list})`),
+      "update private.retention_schedule set retain_months=(select retain_months from fixture_period) where kind='gym_ledger'",
+      'commit',
+    ].join('; '),
+  ]);
+  if (removal.status !== 0) problems.push(`ledger rows (${psqlFailure(removal)})`);
   for (const gymId of gyms) {
     const out = await purgeGym((path, o) => h.call(path, o), gymId);
     problems.push(...out.map((name) => `${name} (${gymId})`));

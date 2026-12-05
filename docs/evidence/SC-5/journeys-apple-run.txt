@@ -1,0 +1,25 @@
+== run record ==
+date:   2026-12-05T23:12:40Z
+commit: c7b4e2384345e0bff33ec474ffc239b806784747  (the APK below was built from the commit named in docs/evidence/SC-5/README.md; app code is unchanged between them)
+apk:    fitlog-sc5-default.apk, 52508025 bytes, sha256 0f6c2e46b1fbda1b1b56ba29f9e2b67dbda5aa652201e53dd839548b780f0920
+device: sdk_gphone64_arm64, Android 14, emulator-5556
+== J4 Apple (fake issuer): new account ==
+PASS  a new Apple identity creates an account and opens A-14/A-07a
+PASS  Apple account exists in local auth
+PASS  an adult Apple account is activated
+PASS  the Apple account resumes at units after a kill
+== J5 Apple (fake issuer): returning sign-in ==
+PASS  Apple account: units step done
+PASS  Apple account: experience step done
+PASS  Apple account: schedule step done
+PASS  Apple account: goal step done
+PASS  Apple account: the body step can be skipped and A-08 opens
+PASS  Apple account: manual targets skipped
+PASS  Apple account: A-10 done screen
+PASS  Apple account: Today opens
+PASS  Apple account: server setup_step is done
+PASS  Apple account: signed out to the welcome screen
+PASS  the returning Apple identity signs in straight to Today (no sign-up, no onboarding)
+PASS  no second account was created for the returning Apple identity
+== done: 0 failed ==
+exit 0

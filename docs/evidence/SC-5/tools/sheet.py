@@ -1,6 +1,7 @@
 """SC-5 evidence: put each capture beside its Figma frame. Run from the repository root:
     python3 -I docs/evidence/SC-5/tools/sheet.py
-Writes docs/evidence/SC-5/sheets/<capture>.png: Figma frame (Dark, the only theme the file draws) | build in dark | build in light.
+Writes docs/evidence/SC-5/sheets/<capture>.png: Figma Dark | Build Dark | Figma Light (only when figma/<code>-light.png exists) | Build Light.
+The Figma file holds no Light frame of any A-xx screen (read-only probe, README.md), so today the Light build panel has no Figma partner and is labelled so.
 Where the build's screen has no Figma frame of its own, the sheet says so and shows the build in both themes only.
 Figma frames are 412 x 915; captures are 1080 x 2400. Everything is scaled to the same height.
 """
@@ -29,6 +30,7 @@ PAIRS = {
     'A-07d-goal': ('A-07d', ''),
     'A-07e-body': ('A-07c', 'the build asks height and activity here (Figma A-07c is activity)'),
     'A-08-targets-manual': ('A-08', 'DEC-14 flag off: manual entry only, no estimate card'),
+    'A-08-targets-estimates-flag-on-not-shipped': ('A-08', 'FLAG ON, NOT SHIPPED: the estimates variant of the build (DEC-14 review still open)'),
     'A-09-plan': ('A-09', 'no starter programmes yet'),
     'A-10-done': ('A-10', ''),
     'A-09-build-own-plan-lands': (None, 'where Build my own plan goes'),
@@ -54,7 +56,10 @@ def main():
         if code:
             panels.append((f'Figma {code} (Dark)', fit(BASE / 'figma' / f'{code}-dark.png')))
         panels.append(('Build, Dark', fit(dark)))
-        panels.append(('Build, Light', fit(light)))
+        light_frame = BASE / 'figma' / f'{code}-light.png' if code else None
+        if light_frame and light_frame.exists():
+            panels.append((f'Figma {code} (Light)', fit(light_frame)))
+        panels.append(('Build, Light (no Figma Light frame exists)' if code and not (light_frame and light_frame.exists()) else 'Build, Light', fit(light)))
         width = sum(p.width for _, p in panels) + 20 * (len(panels) + 1)
         sheet = Image.new('RGB', (width, H + LABEL * 2), (40, 40, 40))
         draw = ImageDraw.Draw(sheet)

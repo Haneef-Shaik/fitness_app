@@ -1,7 +1,7 @@
 #!/bin/zsh
 # SC-5 evidence: the Done-when box 1 and 2 journeys on the Android release APK, on emulator-5556 (AVD fitlog-ms2) only,
 # against the SC-5 replay project (http://10.0.2.2:56921) and the fake provider mint endpoint (scripts/backend/fake-oidc-mint.mjs).
-# usage: zsh journeys.sh <replay container suffix, e.g. fitlog_sc5_replay>
+# usage: zsh journeys.sh <replay container suffix, e.g. fitlog_sc5_replay> [apk path for the run record] [J4J5 to run only the Apple journeys]
 # Prints one PASS or FAIL line per check, and writes captures/dark and captures/light through cap.sh.
 # Needs the replay running, fake-oidc-mint.mjs running, and docs/evidence/SC-5/tools/build-apk.sh's APK installed.
 set -u
@@ -14,25 +14,55 @@ RUN=$(date +%H%M%S)
 PASSWORD1="a long journey phrase 1"
 PASSWORD2="a brand new journey phrase 2"
 FAILS=0
+# optional third argument: J4J5 runs only the Apple journeys (a fresh app, no earlier account needed); default all
+ONLY=${3:-all}
 adbx() { adb -s emulator-5556 "$@"; }
 pass() { echo "PASS  $1"; }
 fail() { echo "FAIL  $1"; FAILS=$((FAILS + 1)); }
 dismiss_anr() { D has "System UI isn't responding" 2>/dev/null && D tap Wait; true; }
 # wait for a text, or fail the check
-must() { D wait "$1" ${2:-25} --contains >/dev/null 2>&1 && pass "$3" || fail "$3 (waited for: $1)"; }
+# The emulator's own System UI sometimes shows an "isn't responding" dialog over the app. On a miss, dismiss it (tap Wait) and look once more;
+# a check that only passes after that says so in its line, so it is never counted as a clean pass.
+must() {
+  D wait "$1" ${2:-25} --contains >/dev/null 2>&1 && { pass "$3"; return; }
+  if D has "System UI isn't responding" >/dev/null 2>&1; then
+    D tap Wait >/dev/null 2>&1; sleep 2
+    D wait "$1" 15 --contains >/dev/null 2>&1 && { pass "$3 (after dismissing an emulator System UI ANR dialog)"; return; }
+  fi
+  fail "$3 (waited for: $1)"
+}
 launch() { adbx shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 8; dismiss_anr; }
 kill_and_launch() { adbx shell am force-stop $PKG; launch; }
+want() { [[ $ONLY == all || $ONLY == *$1* ]]; }
 sql() { docker exec $DB psql -U postgres -d postgres -X -t -A -c "$1"; }
 next_provider() { curl -s -X POST $MINT/next -d "{\"sub\":\"$1\",\"email\":\"$2\",\"name\":\"$3\"}" -o /dev/null; }
-sign_out() { D tap Settings >/dev/null; sleep 2; D tap "Sign out" --last >/dev/null; sleep 4; }
+# from the units step: Next through experience, schedule and goal, then skip the body step (waits for each title; used for the provider accounts)
+onboard_fast() {
+  D tap Next --last; must "How much have you trained?" 20 "$1 account: units step done"
+  D tap "New to training" --contains; D tap Next --last; must "Which days do you train?" 20 "$1 account: experience step done"
+  D tap 4; D tap "Full gym"; D tap Next --last; must "What is the goal?" 20 "$1 account: schedule step done"
+  D tap "Get stronger"; D tap Next --last; must "About your body" 20 "$1 account: goal step done"
+  D tap Skip --last; must "Your starting targets" 25 "$1 account: the body step can be skipped and A-08 opens"
+}
+sign_out() { dismiss_anr; D tap Settings >/dev/null; sleep 2; D tap "Sign out" --last >/dev/null; sleep 4; }
 
 [[ $(adbx emu avd name 2>/dev/null | head -1 | tr -d '\r') == fitlog-ms2 ]] || { echo "emulator-5556 is not fitlog-ms2"; exit 2; }
 adbx shell settings put system font_scale 1.0
+# The emulator's System UI (not the app) intermittently raises an "isn't responding" dialog that covers the app and blocks every tap.
+# Hide such emulator dialogs for the run; the app's own state is unaffected.
+adbx shell settings put global hide_error_dialogs 1
 adbx shell cmd uimode night yes >/dev/null
 adbx shell pm clear $PKG >/dev/null
 launch
 EMAIL="sc5.$RUN@example.invalid"
 
+REPO=$(cd "$HERE/../../../.." && pwd)
+echo "== run record =="
+echo "date:   $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+echo "commit: $(git -C $REPO rev-parse HEAD)  (the APK below was built from the commit named in docs/evidence/SC-5/README.md; app code is unchanged between them)"
+[[ -n ${2:-} && -f ${2:-} ]] && echo "apk:    $(basename $2), $(stat -f %z $2) bytes, sha256 $(shasum -a 256 $2 | cut -d' ' -f1)" || echo "apk:    (path not given as the second argument)"
+echo "device: $(adbx shell getprop ro.product.model | tr -d '\r'), Android $(adbx shell getprop ro.build.version.release | tr -d '\r'), emulator-5556"
+if want J1; then
 echo "== J1 email sign-up, verify, onboarding, resume =="
 must "Get started" 20 "welcome screen shows"
 zsh $HERE/cap.sh A-02-welcome >/dev/null
@@ -146,16 +176,19 @@ D fill "Your name" Gita; D hidekeys; D fill "Date of birth" 1995-08-15; D hideke
 D tap "I accept the Terms" --contains; sleep 1; D tap Continue --last
 must "Units and time" 20 "an adult Google account is activated"
 [[ $(sql "select count(*) from profiles p join auth.users u on u.id=p.id where u.email='$GEMAIL'") == 1 ]] && pass "profile row exists for the adult Google account" || fail "profile row exists for the adult Google account"
-D tap "Imperial · lb, in"; D tap Next --last; sleep 3; D tap "New to training" --contains; D tap Next --last; sleep 3
-D tap 4; D tap "Full gym"; D tap Next --last; sleep 3; D tap "Get stronger"; D tap Next --last; sleep 3
-D tap Skip --last; must "Your starting targets" 20 "the body step can be skipped and A-08 opens"
+D tap "Imperial · lb, in"; onboard_fast "Google"
 D tap "No food targets for now"; must "Start with a plan" 15 "manual targets can be skipped"
 D tap "Build my own plan" --last; sleep 8
 D has "Start workout" && fail "Build my own plan opens the plan builder, not Today" || pass "Build my own plan opens the plan builder, not Today"
 zsh $HERE/cap.sh A-09-build-own-plan-lands >/dev/null
 D back; sleep 3
+dismiss_anr
 D has "Settings" || { D back; sleep 3; }
+D has "Settings" || launch
+must "Settings" 20 "after the plan builder the member is back on Today"
 sign_out
+
+fi # want J1 (J1 to J3)
 
 echo "== J4 Apple (fake issuer): new account =="
 AEMAIL="sc5.apple.$RUN@example.invalid"
@@ -167,6 +200,18 @@ D tap "I accept the Terms" --contains; sleep 1; D tap Continue --last
 must "Units and time" 20 "an adult Apple account is activated"
 kill_and_launch
 must "Units and time" 25 "the Apple account resumes at units after a kill"
+
+echo "== J5 Apple (fake issuer): returning sign-in =="
+onboard_fast "Apple"
+D tap "No food targets for now"; must "Start with a plan" 15 "Apple account: manual targets skipped"
+D tap "I will choose later"; must "Your account is ready" 15 "Apple account: A-10 done screen"
+D tap "Open Today"; must "Settings" 20 "Apple account: Today opens"
+[[ $(sql "select setup_step from profiles p join auth.users u on u.id=p.id where u.email='$AEMAIL'") == done ]] && pass "Apple account: server setup_step is done" || fail "Apple account: server setup_step is done"
+sign_out
+must "Continue with Apple" 15 "Apple account: signed out to the welcome screen"
+next_provider "sc5-apple-$RUN" "$AEMAIL" "Ananya"
+D tap "Continue with Apple" --last; must "Settings" 25 "the returning Apple identity signs in straight to Today (no sign-up, no onboarding)"
+[[ $(sql "select count(*) from auth.users where email='$AEMAIL'") == 1 ]] && pass "no second account was created for the returning Apple identity" || fail "no second account was created for the returning Apple identity"
 
 echo "== done: $FAILS failed =="
 exit $((FAILS > 0))

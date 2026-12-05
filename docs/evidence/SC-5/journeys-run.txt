@@ -1,3 +1,11 @@
+== run record (added in attempt 2; the run itself is attempt 1's, unedited below) ==
+what:   the full journey run J1 to J4, 57 PASS and 0 FAIL, from the attempt-1 version of tools/journeys.sh
+apk:    fitlog-sc5-default.apk, 52508025 bytes, sha256 0f6c2e46b1fbda1b1b56ba29f9e2b67dbda5aa652201e53dd839548b780f0920
+build:  built from commit 033765b7ec7e101db049534ea0b303ba9a499653 (committed 2026-12-06T02:47:25+05:30)
+when:   after that build and before the evidence commit 97661616a5512df4fb5ef2148505dcf569f831ce (2026-12-06T03:07:09+05:30). The start time was not printed by that script; this window is taken from the two commits.
+device: Android emulator-5556 (AVD fitlog-ms2), Android 14, 100% text
+note:   the returning-Apple journey (J5) was added in attempt 2 and ran on the same APK: see journeys-apple-run.txt. tools/journeys.sh has changed since this run (step waits, J5, an emulator-ANR guard, a run record); this output is from the earlier version.
+== end of run record ==
 == J1 email sign-up, verify, onboarding, resume ==
 PASS  welcome screen shows
 PASS  A-03 sign-up opens

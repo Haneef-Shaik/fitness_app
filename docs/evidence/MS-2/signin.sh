@@ -21,6 +21,7 @@ sleep 1
 adbx shell input text "'$PASSWORD'"
 adbx shell input keyevent KEYCODE_BACK  # hides the soft keyboard (the field is focused by now)
 sleep 1
-tap "$(node $HERE/ui.mjs find 'Sign in' --last)"
-sleep 8
+tap "540 1636"  # the Sign in button, once the keyboard is hidden
+sleep 10
+if node $HERE/ui.mjs texts | grep -q "Forgot password?"; then echo "still on the sign-in screen: sign-in failed"; exit 1; fi
 echo "signed in as $LABEL ($EMAIL)"

@@ -7,14 +7,23 @@ import { execFileSync } from 'node:child_process';
 
 const ADB = ['-s', 'emulator-5556'];
 function dump() {
-  execFileSync('adb', [...ADB, 'shell', 'uiautomator', 'dump', '/sdcard/ui.xml'], { stdio: 'ignore' });
-  return execFileSync('adb', [...ADB, 'exec-out', 'cat', '/sdcard/ui.xml'], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  execFileSync('adb', [...ADB, 'shell', 'uiautomator', 'dump', '/sdcard/ui.xml'], {
+    stdio: 'ignore',
+  });
+  return execFileSync('adb', [...ADB, 'exec-out', 'cat', '/sdcard/ui.xml'], {
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  });
 }
 function nodes(xml) {
   return [...xml.matchAll(/<node [^>]*>/g)].map((m) => {
     const attr = (name) => new RegExp(`${name}="([^"]*)"`).exec(m[0])?.[1] ?? '';
     const b = /\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(attr('bounds'));
-    return { text: attr('text'), desc: attr('content-desc'), box: b ? b.slice(1).map(Number) : null };
+    return {
+      text: attr('text'),
+      desc: attr('content-desc'),
+      box: b ? b.slice(1).map(Number) : null,
+    };
   });
 }
 const [cmd, ...rest] = process.argv.slice(2);
@@ -33,12 +42,15 @@ function dumpWithRetry(attempts = 4) {
 }
 const list = nodes(dumpWithRetry());
 if (cmd === 'texts') {
-  for (const n of list) for (const v of [n.text, n.desc]) if (v) console.log(v.replaceAll('\n', ' | '));
+  for (const n of list)
+    for (const v of [n.text, n.desc]) if (v) console.log(v.replaceAll('\n', ' | '));
 } else if (cmd === 'find') {
   const contains = rest.includes('--contains');
   const last = rest.includes('--last');
   const want = rest.filter((a) => !a.startsWith('--'))[0];
-  const matches = list.filter((n) => n.box && [n.text, n.desc].some((v) => (contains ? v.includes(want) : v === want)));
+  const matches = list.filter(
+    (n) => n.box && [n.text, n.desc].some((v) => (contains ? v.includes(want) : v === want)),
+  );
   const hit = last ? matches.at(-1) : matches[0];
   if (!hit) process.exit(1);
   const [l, t, r, b] = hit.box;

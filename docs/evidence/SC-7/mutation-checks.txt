@@ -1,0 +1,2 @@
+MUTATION 1: ErrorState body rendered error.message instead of the mapped copy
+RESULT: x shows no stack trace and no raw error message, whatever the failure said; x uses the error only to choose between a connection hint and the general words (2 failed, 7 passed). Restored; all 9 pass.

@@ -20,10 +20,15 @@ Branch `plan/g16-api-gym-tenancy`, lane S2 Backend. Orchestrator mode: status is
 - Permission matrix is a shared fixture (`packages/domain/fixtures/gym-permissions.v1.json`) driving per-role tests.
 
 ## Steps
-- [ ] 1. Replay infrastructure (`replay-gym.mjs`), verify-gym/freezes bound to a project dir.
-- [ ] 2. Red suite `verify-gym-tenancy.mjs` against main migrations.
-- [ ] 3. Migration: policies, roles guard, audit, wrappers, staff admin, claim, workspaces.
-- [ ] 4. Migration: jobs.
-- [ ] 5. Contract 0.3.0 (gym schemas, permission fixture), database.types.ts, RPC inventory rows, backend:test wiring.
+- [x] 1. Replay infrastructure (`replay-gym.mjs`), verify-gym/freezes bound to a project dir.
+- [x] 2. Red suite `verify-gym-tenancy.mjs` against main migrations (docs/evidence/G16.api/red-roles-before-migration.txt).
+- [x] 3. Migration `20261210090000_g16_gym_tenancy.sql`: policies, roles guard, audit, wrappers, staff admin, claim, workspaces.
+- [x] 4. Migration `20261210090100_g16_gym_jobs.sql`: jobs. All five suites green on the dev replay (56821).
+- [x] 5a. Contract 0.3.0 (`packages/domain/src/gym.ts`, gym.test.ts, snapshot, manifest), backend:test wiring, replay-gym.test.mjs.
+- [ ] 5b. database.types.ts (regenerate from the replay or request), RPC inventory rows in QA-9.
 - [ ] 6. Mutation checks on the replay (record output in docs/evidence/G16.api/).
-- [ ] 7. Reviews (code, security, tdd), fixes, handoff.
+- [ ] 7. pnpm check, fresh-replay full run, remove replay, reviews (code, security with QA-2 text, tdd; model sonnet), fixes, handoff.
+
+## Notes
+- SLIP: `node scripts/backend/verify-contracts.mjs` was run once with no target and so read `private.contracts` on the shared
+  stack (read-only select). Nothing was changed. Disclosed in the handoff. verify-contracts on the replay passes for 0.3.0.

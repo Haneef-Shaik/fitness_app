@@ -168,6 +168,21 @@ export const gymPermissions = Object.freeze({
     'payment.refund': ['owner', 'manager'],
     'payment.reverse': ['owner', 'manager'],
     'visit.record': ['owner', 'manager', 'front_desk'],
+    'finance.group': ['owner', 'manager'],
+    'request.prepare': ['owner', 'manager', 'front_desk'],
+    'request.approve': ['owner', 'manager'],
+    'request.reject': ['owner', 'manager'],
+    'request.cancel': ['owner', 'manager', 'front_desk'],
+  },
+  gym_import_command_v1: {
+    'import.preview': ['owner', 'manager', 'front_desk'],
+    'import.commit': ['owner', 'manager', 'front_desk'],
+  },
+  gym_lifecycle_command_v1: {
+    'export.request': ['owner'],
+    'offboard.confirm': ['owner'],
+    'close.confirm': ['owner'],
+    'erasure.request': ['owner'],
   },
   freeze_command_v1: {
     request: ['owner', 'manager', 'front_desk', 'member'],

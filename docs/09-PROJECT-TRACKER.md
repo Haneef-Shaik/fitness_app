@@ -3315,3 +3315,244 @@ The verifier failed boxes 3 and 4: the branch was cut from `eaad73e` (contract 0
 - Request: S8 should adopt the `purgeGym` call in `plans-harness.mjs` as its own (any future suite that creates a gym needs it).
 
 </details>
+
+<!-- handoff:SC-4:09b78ea -->
+<details>
+<summary>SC-4 integration handoff — 6 December 2026 (merged 09b78ea)</summary>
+
+> **Integration note.** 6 December 2026: handoff copied unchanged; it contains no markdown links, so none were re-based. Attempt 2 passed verification. The branch was fast-forwarded without a rebase because it already contained main cd9546e. The backend gate was not run (no supabase/ or scripts/backend/ change; the shared stack is not touched). The "Found for other goals" follow-ups below are carried by reference to docs/plan/runs/SC-4/handoff.md.
+
+# SC-4 handoff (attempt 2) - ready for verification, 4 of 4 Done-when boxes met
+
+**Attempt 2 fix.** Attempt 1 failed verification on one standing rule: `apps/mobile/package.json` had the build-time `expo prebuild` rewrite committed in `ccf91ff` (scripts `android` and `ios` became `expo run:android` and `expo run:ios`), and this handoff wrongly said the file was unmodified. It is restored to main's version in commit `490af5e`; `git diff main...HEAD -- apps/mobile/package.json` is empty and `git diff main...HEAD --stat -- apps/mobile/package.json pnpm-lock.yaml` shows nothing. The APK was not rebuilt: the rewrite changes only two npm script lines, not the bundle, so the APK built from `6402cc8` (SHA-256 `7226ca23...`) stays valid evidence. The README's differences-from-Figma table was also corrected (header arrow vs Back link, four vs five tabs, light-theme colours, missing Best streak, Save not in header, and more).
+
+Branch `plan/sc-4-food-screens`, lane S6. Evidence is in `docs/evidence/SC-4/` (start at its `README.md`). The release APK used for every device run was built from commit `6402cc885a8868a24a8a58f5601f7a925d90da07`, 52,507,469 bytes, SHA-256 `7226ca23165fc3db43da4dfa06092a9d8d0833bd7f903fcd1e8c14805447f667`. HEAD differs from that commit by one code comment in `RecipeEditScreen.tsx`, the `package.json` restore (`490af5e`) and evidence tooling and docs; none changes the bundle, so no rebuild was needed.
+
+## Done-when boxes
+
+| # | Box | Met | Evidence |
+| --- | --- | --- | --- |
+| 1 | Each listed screen exists with the §19.3 states and tests, every string through `t()` | yes | H-01 diary, H-02 meal, H-03 chooser (AddFoodSheet), H-04 search, H-05 portion, H-10 custom food, H-11 recipes (list and editor), H-12 copy, H-13 quick add, H-14 analytics, H-15 targets, H-16 categories, all in `apps/mobile/src/features/food/`; routes in `shell/routes.ts`. 204 tests in `src/features/food` and `src/data` (25 suites); whole mobile run in `pnpm check`: 95 suites, 2020 tests, all passing. The copy-literal guard passes (3 FoodScreen entries removed from the shrink-only baseline) |
+| 2 | AC04 (manual), AC15 (food), AC18 through the UI on an Android release build | yes | `docs/evidence/SC-4/runs/final/capture-set/journey-diary.log`, `journey-food.log`, `journey-recipe.log` and `runs/final/journeys/journey-{diary,food,targets}.log`, all exit 0 on the APK above. AC18: empty day "Not logged", quick add 500 kcal with carbs and fat as dashes and "Known subtotal", 953 of 700 kcal says "253 kcal over target". AC15: custom food logged at 213 kcal, edited to a new version, logged again at 240 kcal, 953 in all, earlier item still 213 kcal. AC04 manual: manual meals count once in the totals |
+| 3 | Unsaved meal draft survives an offline relaunch and never changes totals (journey) | yes | `runs/final/journeys/journey-offline.log` all PASS (exit 0). Screens opened: `shots/dark/diary-after-offline-relaunch.png` (saved Breakfast 953 kcal shown with the offline status icon), `draft-restored-offline.png` (Calories 321 and label back), `save-refused-offline.png` (the app's own offline message, draft kept). Totals stayed 953 until Save after reconnecting (then 1,274). Tests: `features/food/__tests__/offline-relaunch.test.ts`, one test per symptom, which fail when the durable-cache restore is disabled (`docs/evidence/SC-4/mutations.md`) |
+| 4 | The screens in both themes sit beside their Figma frames in `docs/evidence/SC-4/` | yes | `docs/evidence/SC-4/compare/H-01.jpg` to `H-16.jpg` (twelve labelled side-by-side images: Figma frame(s), app dark, app light), the captures in `captures/`, the Figma frames in `figma/` with `INDEX.md`. Themes switched with `adb -s emulator-5554 shell cmd uimode night yes/no`. Every composite was opened and described in the README; the README says per screen what differs from Figma. All twelve screens have a Figma frame; only H-01 has a light one |
+
+## Honest findings about box 3
+
+The first partial reported two symptoms (saved day missing offline, Calories blank on a restored draft). Test-first investigation found no product bug: the store-level tests passed from the start, and the screenshot showed the driver had typed the label into Calories and an earlier driver step had left the emulator without a network. The tests are kept as regression guards and were mutation-checked. The journey driver was rewritten to verify field values and to restore the network in a `finally`. No app change was needed for box 3.
+
+## Acceptance evidence
+
+| Scenario | Evidence | Row written here? |
+| --- | --- | --- |
+| AC04 manual part | `journey-food.log`, `journey-diary.log` on the release APK | no, SC-4 is not shown as the last prover (`status.mjs show SC-4`: AC04, AC15, AC18 all open, proved by MS-5); the integrator or the later prover writes the rows |
+| AC15 food part | `journey-food.log` | no (same reason) |
+| AC18 | `journey-diary.log`, `journey-targets.log` | no (same reason) |
+
+## Gates (re-run in attempt 2 on the restored tree)
+
+- `pnpm check`: exit 0 (log ends "plan.json and board.html match GOALS.md"; mobile jest 95 suites, 2020 tests passed, 0 failed).
+- `npx jest src/features/food src/data` in `apps/mobile`: Test Suites 25 passed, Tests 204 passed.
+- Native export (`expo export`, Android): exit 0 on the tree before the one-comment change; the comment change cannot alter the bundle behaviour.
+- Mutation checks: `docs/evidence/SC-4/mutations.md` (recipe commands, cooked yield, isDate, category rename, add-sheet reset, analytics null-energy, offline relaunch all fail under mutation). Honest gap, unchanged: many other food tests were committed together with their code, with no recorded red run.
+- `git status` clean. `apps/mobile/package.json` was modified by `ccf91ff` and restored by `490af5e` (diff vs main empty). `main` has not moved from `cd9546e` (`git log HEAD..main` empty).
+- `pnpm backend:test` not run: this branch changes no `supabase/` or `scripts/backend/` files, and that script defaults to the shared 55321 stack, which must not be touched.
+
+## Reviews (sub-agents on sonnet)
+
+- code-reviewer: no critical. Fixed: recipe edit dropped the cooked yield (high), add sheet kept a stale meal, ingredients in an unexpected unit were silently dropped, `isDate` accepted 31 February, renaming a default category to its shown label split its history. Second pass on the later delta (offline test, merge, driver): no critical, high or medium. Left (medium and low): a lost reply after a successful `meal.log` followed by an edit cannot be retried because the meal id stays while the operation id changes (server 40001 "already exists"); `confirmBackdate` is never sent for targets; MealItemSheet and CopySheet have no offline banner; some `+n` and chip labels (and "1 ingredients") are not templated for plural or Hindi word order; a restored draft saves against the newer version.
+- security-reviewer (PRD 16.1 text first): no critical or high on both passes. Fixed: `cleanup.mjs` only deletes accounts matching `sc4-evidence-member-<8 hex>@example.invalid`; `seed.mjs` refuses a credentials path inside the repo; the evidence driver refuses a serial that is not `emulator-N`. Left: sign-out does not clear the local cache or drafts (SettingsScreen, another lane); error classification still matches server message text for the replace-confirm case.
+- tdd-guide: see mutations.md. One surviving mutation (a logged day with no energy drawn as zero in analytics) got a test and now fails.
+
+## Deviations from the Figma frames (full table in the evidence README)
+
+No AI tiles (Snap a photo, Describe it), no Recents, no Barcode; H-02 has no "Save as a recipe"; H-11 has no recipe search; H-14 has no Custom range or split ring; H-15 has no Suggested/Manual switch, estimator or training-day and percentage switches; H-16 uses move and rename buttons instead of drag handles; the local catalogue is empty on the test stack so H-04 shows only the member's own foods.
+
+## What changed in shared files (not this lane's)
+
+`apps/mobile/src/data/database.types.ts` (identical to main), `data/types.ts`, `data/api.ts` (saveMeal and saveTargets removed, recipes and favourites loaded), `data/member-store.ts`, `data/MemberProvider.tsx`, `data/food-reads.ts` (new), `shell/routes.ts`, the `en.ts` and `hi.ts` spread lines, `scripts/copy-literal-baseline.json` (3 entries removed). Done under the orchestrator's instruction.
+
+## Found for other goals
+
+- Today: `TodayScreen` totals use `nutritionTotals`, count deleted meals, and the Today protein ring shows 0 for an unlogged day (AC18 on Today).
+- Sign-out should clear the local cache and food drafts (SettingsScreen).
+- Meal categories are device-only (H-16 stores them through a draft key); a backend table is needed to sync them.
+- Server errors are untranslated; error classification matches server message text for the replace-confirm case.
+- The food catalogue is empty on the test stack (content pass, G14.data).
+- All Hindi in `food-copy.ts` is unreviewed (OW-13).
+- `.gitignore` should ignore `docs/evidence/**/*credentials*`.
+- Plural and Hindi word order are not templated (for example "1 ingredients").
+- A lost reply after `meal.log` followed by an edit cannot be retried (server 40001 "already exists").
+- MealItemSheet and CopySheet have no offline banner.
+- Figma-only features not built: AI tiles, recents, barcode, estimator, "Save as a recipe", custom range (and recipe search, drag-to-reorder categories, Gym tab).
+- Many food tests were committed with their code and have no recorded red run.
+
+## Requests for other lanes' files
+
+- Backend: a table for meal categories (H-16 is stored on the device through a draft key); translated server errors; a catalogue content pass.
+- OW-13: all Hindi strings added in `food-copy.ts` are unreviewed.
+- `.gitignore`: ignore `docs/evidence/**/*credentials*` (shared file, not done).
+
+## Traps for the verifier
+
+- To re-run on a fresh build: `docs/evidence/MS-2/build-apks.sh` (rewrites `apps/mobile/package.json` during the build; restore it, never commit it), then `zsh docs/evidence/SC-4/tools/run-all.sh <scratch dir outside the repo>`. The emulator must be `emulator-5554` with the local stack up. `SC4_JOURNEYS="diary food targets offline"` picks journeys.
+- uiautomator taps need on-screen nodes; typing spaces into the search field can be autocorrected, so the journeys search the single token `SC4`.
+
+## Disposable data
+
+Every run seeded one `sc4-evidence-member-<8 hex>@example.invalid` member through auth and the API and deleted it with a read-back (404 and no rows); `cleanup.log` of both final runs is in `docs/evidence/SC-4/runs/final/`. No schema, policy, function or grant was touched. The stack was not reset, stopped or migrated.
+
+</details>
+
+<!-- handoff:G17.api:2fdf96f -->
+<details>
+<summary>G17.api integration handoff — 6 December 2026 (merged 2fdf96f)</summary>
+
+> **Integration note.** 6 December 2026: handoff copied unchanged; it contains no markdown links, so none were re-based. Attempt 2 passed independent verification (all four boxes met on its own disposable replay: 23 suites 648 ok, 36/36 mutations). The branch was fast-forwarded without a rebase because it already contained main 35a1252. Gates on the merged tree: `pnpm check` exit 0; `verify-contracts.mjs` against the shared stack passed; the six new migrations were applied to the shared 55321 stack with `supabase migration up --local` (33 applied). The backend suites were not run on the shared stack; the verifier's replay run is the evidence.
+>
+> **Follow-ups not yet on any goal card (carried verbatim from the integration task):**
+> 1. H1: a linked member can read staff-only `notes`, `tags`, `external_id` from `gym_members` via G16.api's `register_read`; latent (no member-link command exists); it is BLOCKING for G18.api and S5 and MS-6, and nothing in G18.api's Done-when or `status.mjs gate MS-6` enforces it: suggest adding an explicit box or an MS-6 exit check.
+> 2. `gym_retention_sweep_v1` (hourly, service role) has no caller; request to the G16.api/G19 worker owners; monitor `gymsFailed > 0`; sweep isolation and correction-group removal have no committed test/mutation.
+> 3. The retention period is null (keep everything) until DEC-04.
+> 4. F6, F8, F9, F10 and the remaining F11 validation items are open (see the handoff's "Review findings left open").
+> 5. The handoff body's Done-when table and mutation prose are stale in places (p95 134.5 vs final 152.7 ms, finance 16/lifecycle 13 vs 18/15, "26 guards" vs 36).
+> 6. `mutate-g17.mjs` and `replay-g17.mjs` hard-code the 570xx replay project id and URL; a verifier on another port range must patch a copy.
+> 7. NF-02 hosted p95 stays open for G23.
+
+# Handoff — G17.api · Register, imports, membership and append-only finance        attempt 1 · plan/g17-api-register-finance · attempt 2 HEAD is in the final block
+
+**Outcome claimed.** The register, import, request, group, export, offboarding and retention backend is built and proven on a disposable 570xx replay of main plus four new migrations (23 of 23 suites pass on a fresh replay, 36 of 36 guard mutations caught after attempt 2). Contract 0.6.0 is published. Box 4 is met only as a local replay with synthetic data, not as a hosted staging run; that is stated plainly below and is an owner call.
+
+
+## Attempt 2 (fixes from the independent security review of the final diff)
+All fixes are additive: migrations `20261212090400_g17_review_fixes.sql` and `20261212090500_g17_review_fixes_2.sql` supersede functions of my four earlier migrations with `create or replace`; no earlier migration was edited. Each fix was written test-first: the new tests were run on a replay built from the attempt-1 migrations and failed (F2: "front desk with "yes": HTTP 200"; F11: "the same member twice: HTTP 200"; F3, F4, F5, F7 and the erasure 404 each failed in the lifecycle suite) before the migration was applied.
+
+| Finding | Fix | Test and mutation |
+|---------|-----|-------------------|
+| F2 front desk bypasses the duplicate-reference review | The wrapper refuses a front-desk `payment.record` that carries `reviewDuplicateReference` at all (any value, including false and null); anyone else must send a JSON boolean (422 otherwise). The core is G16's and was not edited. | "a front desk cannot review its own duplicate reference in any spelling" ("yes", "1", 1, "t", "on", "TRUE", "tr", "true", true, false, null: 403, no payment written; owner with a non-boolean: 422). Mutations `front-desk-review-spelling-bypass`, `duplicate-review-flag-not-boolean-checked`. |
+| F5 seeded 12-month period | New migration sets `retain_months` null (keep everything) and rewrites the row note; the period stays data counsel can set. Close and retention results report `months: null`, `removableAfter: null`. Fixture cleanup removes ledger rows in one transaction that sets a zero period and restores it before commit (never visible to another session). | The retention test asserts the seed is null, sets an explicit 12 months itself, and captures and restores the original. Mutation `retention-seeded-with-a-period`. |
+| F3 expired export bodies not purged on a schedule, retention gate skips the purge | `gym_retention_run` empties expired export bodies before its gate; new service-role `gym_retention_sweep_v1` empties every expired body and runs the gate per closed gym, each in its own exception block so one gym cannot roll back the rest (`gymsFailed` is reported). **The repo has no scheduler and the job queue has no system scope** (`private.jobs.scope` is `user` or `gym`), so nothing calls the sweep yet: request below. | "expired export bodies are emptied by the retention run and the sweep, even with no retention period or under a legal hold" (closed gym, null period, then legal hold; sweep refused to owner and manager). Mutation `retention-run-purges-after-gate`. The retention run now also removes `gym_correction_groups` with the rest of the ledger (found while testing cleanup: they are guarded like ledger rows and blocked the gym row). |
+| F4 offboarded gym cannot revoke staff | `guard_gym_writable` lets a `gym_roles` UPDATE through only when `revoked_at` ends non-null and every other column except `revoked_by`, `revision`, `updated_at` is unchanged. | "an offboarded gym still lets the owner revoke staff access, but grants, promotions and ownership transfers stay refused": the revoked manager loses the register (404); `staff.change_role` is 423; `staff.transfer_owner` is refused; a revoke that also changes the role is refused. Mutations `offboarded-revoke-refused`, `offboarded-revoke-also-widens`. |
+| F7 lifecycle bypass was a custom setting | Replaced by a marker row `(gym_id, pg_current_xact_id())` in `private.gym_lifecycle_marks` (RLS on, no grants), written and cleared only by definer functions; both guards read it. | The same test sets `fitlog.gym_lifecycle` by hand in a session on an offboarded gym and expects 423 on `gym_plans` and `gyms` writes. Mutation `lifecycle-bypass-trusts-setting`. |
+| F1 part 1 external ID | `gym_account` strips `external_id` for a linked member; `verify-gym-tenancy` now asserts it is ABSENT for members and present for staff (the register suite asserts both too). | Mutation `account-shows-staff-notes-to-member` (now also covers the external ID). |
+| F11 cheap bugs | `finance.group`: same member twice is 422 (distinct count; the old comparison could never fail); another gym's group or step ID is 404 (same gym stays 409); malformed IDs, dates or numbers are 422, and non-array `steps` or `members` are 422 in a statement of their own. `erasure.request` for a member not in the gym is 404. | "a correction group names each member once, answers 404 for another gym's group or step IDs, and 422 for malformed IDs and numbers". Mutations `group-allows-same-member-twice`, `group-foreign-id-answers-conflict`, `erasure-unknown-member-answers-422`. |
+
+**H1 stays open and is a blocking need for G18.api (and S5).** A linked member can still `select *` on `public.gym_members` and read `notes` and `tags` (and `external_id`) through the G16.api policy `register_read`. I did not touch the policy: the app's `gym-api.ts` and `access.ts` read that table directly. It is latent: no command links a member to an account yet (G18.api builds it), so today only fixture-linked rows are exposed. G18.api must move the app to `gym_account_v1` and then narrow the member branch of the policy before any real linking ships.
+
+**Attempt-2 results (exact lines).** Full combined replay on a fresh `fitlog_g17_replay`, `docs/evidence/G17.api/fresh-replay-run.txt`: "G17.api replay: all 23 suites passed on a fresh fitlog_g17_replay (http://127.0.0.1:57021); the replay was stopped"; 648 `ok`, 0 `not ok`; gym finance 18 checks, gym lifecycle 15, gym tenancy 354, register 7, import 14, freeze projection 8, identity 37 / onboarding 29 / auth email 10; "private.contracts matches the persisted section of contract 0.6.0". Mutations, `guard-mutations.txt`: "36 of 36 mutations caught; every guard was restored" (26 before, 10 new; two earlier mutation texts were updated for the moved hold columns and the external ID). `pnpm check`: exit 0 (touched-format, typecheck, lint, domain and mobile tests, coverage ratchet, plan check). Contract: the persisted section is unchanged by attempt 2, so 0.6.0 stays as snapshotted and `verify-contracts` matches; `database.types.ts` regenerated from the replay (+3 lines: `gym_retention_sweep_v1`). Register p95 on the final run: 152.7 ms (p50 57.7, p99 200.7), local replay, synthetic data, not a hosted staging run (`register-p95.json`). A `security-reviewer` (sonnet, QA-2 text first) reviewed the attempt-2 delta: no critical or high; its medium (the sweep has no caller; one gym's failure rolls back all purges) and two lows (fixture cleanup changed the schedule visibly and cleared every marker; array checks relied on OR order) are fixed, except the missing caller, which is recorded below. Replay containers and volumes removed (`docker ps` on g17: none).
+
+### Attempt-2 review findings left open (as instructed, not fixed now)
+| Severity | Finding | Why left |
+|----------|---------|----------|
+| medium | F3 scheduler: nothing calls `gym_retention_sweep_v1` hourly and nothing enqueues `gym.retention` automatically. | No scheduler exists in the repo and the job queue has no system scope (G16.api's table). The worker (G16.api, G19) must call the sweep on a timer; until then export bodies are emptied only when an owner or manager enqueues a retention job or an operator calls the sweep. |
+| medium | F6: `ON DELETE` actions on the new `actor_id` columns (profile erasure is blocked by them, as a cleanup failure showed), no TTL or quota on import previews and exports, register PII kept after closure. | Needs a product decision with DEC-04 and the erasure design. |
+| medium | F8: the export carries linked members' account IDs through the `actor_id` columns of freezes and visits. | Fix needs a column-level export spec review; not in this pass. |
+| medium | F9: a linked member can read staff-internal free text in payments, adjustments and visits through `gym_account`. | Needs a per-field decision for what members may see. |
+| medium | F10: `import.commit` does not re-check the caller's scope after a demotion between preview and commit. | The preview hash and revision checks still apply; the scope recheck is to follow. |
+| low | F11 rest: `noticeVersion` is free text, `external_id` has no government-ID guard, an unreviewed duplicate drops its external ID silently. | Validation policy, not a defect in the money or privacy paths. |
+| info | The retention period is null, so ledger and receipt rows (member identifiers) are kept indefinitely until DEC-04 sets a period. | Consistent with PRD 22.3; counsel decides. |
+
+### Requests for other lanes (attempt 2)
+- G16.api and G19 (worker): call `gym_retention_sweep_v1` (service role) hourly; consider a system job scope.
+- G18.api and S5: the H1 move off direct `gym_members` reads (above).
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| AC06 import: a preview of up to 2,000 rows shows row errors and duplicates, saves only the selected rows, and creates no invite or payment (tests) | yes | `scripts/backend/verify-gym-import.mjs`, 14 checks, all in `docs/evidence/G17.api/fresh-replay-run.txt` ("gym import passed, 14 checks"). Named checks: "AC06 preview of a mixed file shows row errors and duplicates and saves nothing", "AC06 commit saves only the selected valid rows: no invite, no payment, no receipt, a labelled opening balance", "AC06 the import accepts 2,000 rows inside the statement timeout and refuses 2,001", "AC06 a preview creates no job, no staff invite and no payment; a committed batch keeps no raw file cells", "AC06 a reviewed duplicate that repeats an external ID ... saves without a second copy of the ID". Domain: `gymRegister.test.ts` accepts exactly 2,000 rows and refuses 2,001. |
+| The AC11, AC20, AC22, AC35, AC36 and AC43 fixtures pass exactly as written, including 50 parallel payments with gap-free receipts and a concurrent refund plus reversal that returns 409 | yes | `verify-gym-finance.mjs`, 16 checks: the seven §13.3 vectors from `packages/domain/fixtures/finance-13-3.v1.json` (AC35, run against the commands and against the pure reference ledger in `gymLedger.test.ts`); "AC11 an erroneous ₹400 receipt ..."; "AC20 50 parallel payments give unique gap-free receipt numbers; a rolled-back attempt consumes none; replays ..."; "AC35 a concurrent refund and reversal of the same principal: exactly one commits, the other is 409 ..."; "AC43 front desk prepares a renewal ...". AC22 and AC36 literals: `verify-freeze-projection.mjs`, 8 checks ("freeze projection passed, 8 checks"). Commands and result lines: `docs/evidence/G17.api/fresh-replay-run.txt`. |
+| AC30 (gym part) and AC33: gym export and offboarding keep members' personal histories, and ledger retention follows policy (tests) | yes | `verify-gym-lifecycle.mjs`, 13 checks. Personal histories compared byte for byte before and after export, offboarding, closure and retention ("both personal histories are unchanged", "closing unlinks the register ... both members keep their accounts and personal histories"). Retention: "ledger rows follow the retention schedule: kept while the period runs (one minute short included), under legal hold and when the schedule keeps all; removed only after". Export: all 20 gym tables as CSV plus `receipts_index.csv` and a manifest with sha256, formula neutralisation, 48-hour expiry with a one-minute-before check, audited downloads, no `linked_user_id`, no personal fitness record. |
+| Owner list p95 is under 300 ms for a 1,000-member tenant (at least 500 requests, at most 20 concurrent) on staging-like data, recorded in `docs/evidence/G17.api/`; the contract is published (SP3) | partly: the figure is met, "staging-like" is not | **p95 134.5 ms** (p50 51.3, p99 202.3), 600 requests, peak 20 in flight, 1,000 members: `docs/evidence/G17.api/register-p95.json`. **Local replay, synthetic data, not a hosted staging run.** Other runs, kept honestly: an earlier full run 130.1 ms, standalone runs 152.7, 153.8, 166.1 ms, then 143.8 and 129.1 ms after the heavy suites; the first full-replay run measured **442.4 ms and failed** (`register-p95-under-load-attempt1.json`; machine load average about 10, no `analyze` after the bulk load). The harness now runs `analyze` after the load (a hosted database gets that from autovacuum). The load average was 6 to 12 on 10 cores in every run because other agents' replays shared the machine. Contract 0.6.0: `packages/domain/contracts/0.6.0.json` (sha256 b272815c...), earlier snapshots byte-identical, "private.contracts matches the persisted section of contract 0.6.0" on the replay, `database.types.ts` regenerated from the replay. **What hosted staging would still need (owner call):** a hosted Supabase project of the intended production size and region, the owner's service-role key for seeding, this harness loading the 1,000-member tenant, and the load client on a second machine in the same region. I have not edited the box. |
+
+Method note for the measurement (per run-goal): RPC `gym_register_v1` through PostgREST with a user JWT, client wall time, 30 warm-up requests discarded, a mix of 12 query shapes (default, 100-row page, keyset cursors, name and phone-digit search, status, due, overdue, tag, link), every fifth request as a manager; Apple M5, 10 cores, macOS 27.2.0, Node 22.23.1; Postgres in Docker on the same machine; migrations 20261212090000 to 090300. The same fields are inside `register-p95.json`.
+
+## Acceptance evidence
+G17.api is never the last prover of any of these rows (G23 is). No row of `docs/plan/ACCEPTANCE.md` was written.
+
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| AC06 | fresh 570xx replay of main plus G17.api migrations, 2026-12-06 | pass (API level; the 150-row, 90-minute hand run is G23) | verify-gym-import | no |
+| AC11, AC35 | same | pass | verify-gym-finance, `gymLedger.test.ts` | no |
+| AC20 | same | pass | "AC20 50 parallel payments ..." | no |
+| AC21 (export and finance denial) | same | pass for G17.api's commands and reads | verify-gym-lifecycle, verify-gym-finance, tenancy 354 checks | no |
+| AC22, AC36 | same | pass | verify-freeze-projection, 8 literal checks | no |
+| AC30 (gym part), AC33 | same | pass | verify-gym-lifecycle | no |
+| AC43 | same | pass | "AC43 front desk prepares a renewal ..." | no |
+| NF-02 | local replay, synthetic, 2026-12-06 | 134.5 ms p95 locally; not a staging figure | `register-p95.json` | no |
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Repo gate | `pnpm check` | exit 0: touched-format verified, typecheck, lint, mobile and domain tests, domain coverage ratchet (lines 98.02, branches 91.94, functions 96.14, all over the 91.42 / 87.22 / 90.59 floors), `plan:build --check` |
+| Backend proof on my replay | `G17_PERF_EVIDENCE=<abs>/docs/evidence/G17.api node scripts/backend/replay-g17.mjs verify <empty dir>` (equals `pnpm backend:test:replay-g17`) | "G17.api replay: all 23 suites passed on a fresh fitlog_g17_replay (http://127.0.0.1:57021); the replay was stopped". 648 `ok` lines, 0 `not ok` (attempt 2 run; finance 18 and lifecycle 15 checks). Main's and G16.api's suites: identity 37, onboarding 29, auth email 10, AC16 SQL, identity guards 47, gym integration, freeze integration, tenancy 354, roles 23, jobs 14, plans 36, schedule 26, snapshots 6, plans guards, food 39, diary 11, food guards; plus the contract check ("private.contracts matches the persisted section of contract 0.6.0") and the training.v1 SQL check; plus mine: finance 16, register 7, import 14, lifecycle 13, freeze projection 8, register performance 1. Output: `docs/evidence/G17.api/fresh-replay-run.txt`. The first full run (before the identity suites were added, and before `analyze` was added to the harness) failed only the p95 check: `fresh-replay-run-attempt1.txt`. |
+| Main's other `backend:test` steps | `node --test scripts/backend/*.test.mjs`; `node scripts/backend/check-sql-sources.mjs` | 90 tests pass, 0 fail; "SQL sources verified: 31 migrations (27 unchanged since main@cd9546e350e3, 4 new)". Not in my replay run: `verify-identity-providers.mjs` (it needs MB-1's own replay with its fake sign-in provider and 564xx ports; G16.api's replay left it out too). |
+| Mobile | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir <scratch>/export-native` | exit 0 ("Exported"); the only mobile file changed is the regenerated `database.types.ts` |
+| Contract | `verify-contracts` inside the replay run | "private.contracts matches the persisted section of contract 0.6.0" |
+| Mutations | `node scripts/backend/mutate-g17.mjs <replay dir>` | "36 of 36 mutations caught; every guard was restored" (attempt 2): `docs/evidence/G17.api/guard-mutations.txt` |
+| Replay cleanup | `docker ps`, `docker volume ls` filtered on g17 | no `fitlog_g17_replay` container or volume remains |
+
+I did not run `pnpm backend:test` itself: it defaults to the shared 55321 stack, which this run must not touch. It lists my four suites (`verify-gym-finance`, `-register`, `-import`, `-lifecycle`) and keeps all of main's. `perf-register` is deliberately not in `backend:test` (a timing check belongs on a quiet machine); it is in the replay command.
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| G16.api | Gym tenancy, roles, `gym_command` wrapper, jobs and audit, per-gym advisory lock, `gym_commands` replay | yes. G17.api replaces `private.gym_command` and `private.gym_account` additively (see Decisions) |
+| docs/plan 003 | Scope check, then lock, then replay lookup; `security definer` with empty `search_path`; invoker `_v1` wrappers | yes |
+| MB lane | Member operation router and member tables untouched | yes: no change to `apply_member_operation`, `apply_operation_v1`, any member training, food, schedule or snapshot table, function or policy |
+
+## Mutation checks
+26 guards broken one at a time on the replay; the function text was compared byte for byte before and after (full output: `guard-mutations.txt`). Examples: `ledger-payments-editable` and `ledger-allocations-editable` (drop the append-only trigger) fail "settled finance rows are append-only in all six ledger tables"; `ledger-delete-ignores-period` and `ledger-delete-ignores-legal-hold` and `retention-run-ignores-hold` fail the retention check; `offboarded-gym-writable` fails "an offboarded gym refuses every write with 423"; `export-carries-account-ids`, `export-formulas-not-neutralised`, `export-open-to-staff`, `export-never-expires`, `export-purge-does-nothing` fail their lifecycle checks; `lifecycle-open-to-managers`, `offboard-accepts-stale-export`, `offboard-keeps-queued-jobs`, `close-does-not-unlink` fail theirs; `refund-reversal-overlap-allowed` fails vector 13.3-6 and the atomic group check; `front-desk-can-approve-requests` fails AC21 and AC43; `import-saves-every-row`, `import-row-limit-removed`, `import-reviewed-duplicate-repeats-external-id` fail the import suite; `register-ignores-tenant`, `register-page-unbounded`, `account-shows-staff-notes-to-member`, `valid-through-ignores-cancellation` fail the register suite; `offboarded-replay-refused` fails the offboarded-gym check.
+
+`gym-lock-removed` was MISSED on the first run: the member row lock also serialises, so the old tests passed without the per-gym advisory lock. The tdd-guide review found it; I added "one operation ID sent eight times at once applies once" and it is now caught.
+
+Not mutated (no guard-level test beats a plain read): `finance.group` null checks, the request branches other than front-desk approval, and the AC22/AC36 projection function itself (those 8 checks are literals, not mutation-proven).
+
+## Review findings left open
+Reviews ran as `code-reviewer`, `security-reviewer` (QA-2 override text first) and `tdd-guide`, all on sonnet, on the diff before the fixes. I did not rerun them after the fixes (the fixes are narrow and each has a test or a mutation).
+
+| Severity | Where | Finding | Why left |
+|----------|-------|---------|----------|
+| HIGH (security H1), inherited | `public.gym_members` policy `register_read`, member branch | **Inherited from main, not introduced by this diff:** the policy (`linked_user_id=auth.uid()`) is G16.api's (`20261210090000_g16_gym_tenancy.sql`, from `20261017164708_gym_operations.sql`), and `notes` and `tags` already existed there. The only column G17.api adds to what a member can read is `external_id`. A linked member can read their own row's `notes`, `tags` and `external_id` straight through PostgREST. `gym_account` already strips `notes` and `tags` for members (tested), but the table read does not. These are administrative notes, not health data; staff never read health data (checked). | The mobile app reads `gym_members` directly with `select('*')` (`apps/mobile/src/data/gym-api.ts:38`, `shell/access.ts:110`, `WorkspaceScreen.tsx:22`). Column grants or removing the member branch break S5's files, which I may not touch. Request below for G18.api and S5 (003 §6 assigns it to G18.api and MB-7). |
+| fixed in attempt 2 (M1) | `fitlog.gym_lifecycle` setting | Replaced by a per-transaction marker row (F7). | - |
+| fixed in attempt 2 (M2) | `private.retention_schedule` seed | Seeded null (keep everything) until DEC-04 is recorded (F5). | - |
+| fixed in attempt 2 (M5) | `gym_roles` while offboarded | A revoke now passes on an offboarded gym; grants and role changes stay refused (F4). | - |
+| medium (M6) | staff account erasure | `actor_id` columns on ledger and audit rows reference profiles; erasing a staff account is G19/G23 territory. | Not exercised here. |
+| medium | `refund.correct` | The "refund correction" event needs changes to the core's refund path. | Not a box; deferred, see Left undone. |
+| low | race test | In the concurrent refund and reversal test the loser's 409 can come from the stale member revision rather than the overlap rule. | The overlap rule is proven sequentially by vector 13.3-6 with a fresh revision, and by the `refund-reversal-overlap-allowed` mutation. |
+| low | `finance.group` and request branches | No dedicated mutations. | Behaviour is covered by the atomic-group and AC43 checks. |
+
+**TDD order, stated plainly.** Most backend tests were written alongside or after the SQL, not before it, and I have no recorded red runs for them. The domain reference ledger and permission-fixture tests were written first. The mutation checks are the evidence that the tests can fail; the tdd-guide review exposed one weak spot (`gym-lock-removed`) that I then fixed.
+
+## Left undone, and why
+- `refund.correct` (a refund correction event). It needs changes to `gym_command_core`'s refund path. §13.3's refund-plus-waiver and wrong-member corrections are covered by `finance.group`; no Done-when box needs the extra kind.
+- §4.4 "untrimmed `balance` outcomes" stays open as written in the plan; the balance returns integer paise (charges, principal, allocated, credit, due, net) without any display trimming.
+- XLSX import: the API takes rows already parsed by the client (up to 2,000, template columns only). Reading `.xlsx` in the app (size, formula cells, dates as serial numbers) is a client concern for G17.app and needs a decision on a parser.
+- Hosted-staging performance run (see box 4).
+- A closed gym builds no new export. The owner exports before closing; the 48-hour link survives closure (`gym_export_owner` reads the owner role directly). Documented in the lifecycle migration; tested ("the owner can still download the unexpired export after closure").
+
+## Found for other goals
+- G18.api / S5: the direct `gym_members` read by linked members (H1 above) and staff `select('*')`.
+- G17.app: the register page and import commit contracts (`gymRegister.ts`) are final in 0.6.0; `noticeVersion` is required on `import.commit`.
+- G19/G23: staff account erasure vs `actor_id` references (M6); the retention job (`gym.retention`) must call `gym_retention_run_v1` and `gym_exports_purge_v1` with the service role.
+- G23: the hand runs of AC06 (150 rows, 90 minutes) and the hosted NF-02 run.
+
+## Requests for other lanes' files
+- S5 and G18.api: stop reading `notes`, `tags` and `external_id` from `public.gym_members` as a linked member, then drop or narrow the member branch of `register_read` (read the member's own record through `gym_account_v1`).
+- Contract lane: none. `contract.test.ts` needed no change (the new schemas add no transform or refine).
+
+## Decisions forced (for the tracker decision log)
+- **Additive replacement of G16.api functions.** `private.gym_command` (wrapper) and `private.gym_account` are redefined by `create or replace` in new migrations 090200 and 090100 (G16's migrations are untouched). The wrapper adds the offboarded check, the front-desk duplicate-reference rule and 40001 to PT409; a replayed command ID returns its stored result even on an offboarded gym. `gym_account` adds `requests` and `creditLabel` for staff and strips `notes` and `tags` for members. The member operation router is not touched.
+- **Retention.** `private.retention_schedule` holds `gym_ledger` = null after attempt 2 (DEC-04 open, nothing hard-coded); a null period keeps everything and counsel sets a period by updating the row. Deletion is allowed only when the gym is closed, has no legal hold and the period has run, enforced by a trigger, so even the service role cannot remove more.
+- **Legal hold and who offboarded the gym** live in `private.gym_lifecycle_state`, not on `public.gyms`, because the gyms row is readable by front desk and linked members.
+- **Offboarded gym is read-only** at the database (triggers on every gym table, jobs except `gym.export` and `gym.retention`), not only in the commands.
+- **Privacy.** No consent, flag or role lets gym staff read or write a member's private health data; the export and offboarding read no personal table, tested against both linked members' body entries and goals.
+
+## Traps hit
+- `verify-contracts.mjs` and `pnpm backend:test` default to the shared stack; always pass an explicit replay target.
+- `contract.test.ts` fails on any new `trim()` or refine in an exported schema (a snapshot-dropped rule must have a vector); the reason field uses `regex(/\S/)` instead.
+- A set-based register query that prices the whole tenant per call gave p95 2,132 ms; limiting the pricing to the candidate page (and stopping early without status or due filters) gave about 130 to 166 ms locally. The measurement moves with machine load; the harness records the load average.
+- BSD `sed -i` needs `''`; combined heredocs are refused by the worktree guard (use the Write and Edit tools).
+- The first replay list left out main's identity suites; the advisor review caught it and they were added (the providers suite stays out, see Gates).
+- The Write tool refused a separate `docs/evidence/G17.api/measurement-note.md`; its content is in the box 4 row above and in `register-p95.json`.
+
+</details>

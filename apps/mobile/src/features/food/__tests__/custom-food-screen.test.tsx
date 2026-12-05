@@ -1,0 +1,169 @@
+/** H-10 custom food: create, edit as a new version (AC15 through the UI), and the same offline-safe Save as every food command. */
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { renderKit, words } from '@/ui/__tests__/kit-harness';
+import { CustomFoodScreen } from '../CustomFoodScreen';
+import { food, memberFixture, OWNER } from './food-fixtures';
+
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
+}));
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaView: jest.requireActual('react-native').View,
+}));
+jest.mock('expo-crypto', () => {
+  let n = 0;
+  return { randomUUID: () => `00000000-0000-4000-8000-${String(++n + 7000).padStart(12, '0')}` };
+});
+const mockBack = jest.fn();
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ back: mockBack, push: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
+  useLocalSearchParams: () => mockParams,
+}));
+const mockSend = jest.fn();
+jest.mock('@/data/api', () => ({ sendOperation: (...args: unknown[]) => mockSend(...args) }));
+let mockMember = memberFixture();
+jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
+
+beforeEach(() => {
+  mockSend.mockReset();
+  mockBack.mockReset();
+  mockParams = {};
+  mockMember = memberFixture();
+});
+
+const type = (label: string, value: string) =>
+  fireEvent.changeText(screen.getByLabelText(label), value);
+const save = async () => {
+  await act(async () => {
+    fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+  });
+};
+
+describe('CustomFoodScreen: create', () => {
+  it('sends only through the store’s online write, so a refusal while offline sends nothing and keeps the form', async () => {
+    await renderKit(<CustomFoodScreen />);
+    type('Name', 'Rajma');
+    type('Calories', '142');
+    mockMember.store.onlineWrite.mockRejectedValueOnce(new Error('offline'));
+    await save();
+    expect(mockMember.store.onlineWrite).toHaveBeenCalledTimes(1);
+    expect(mockSend).not.toHaveBeenCalled();
+    expect(mockBack).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue('Rajma')).toBeOnTheScreen();
+  });
+
+  it('saves a new food at base 0 with blank nutrients unknown and a serving in the reference unit', async () => {
+    await renderKit(<CustomFoodScreen />);
+    type('Name', "Mom's rajma");
+    type('Calories', '142');
+    type('Protein (g)', '8.7');
+    fireEvent.press(screen.getByRole('button', { name: 'Add a serving' }));
+    type('Serving name', '1 katori');
+    type('Amount in g', '150');
+    mockSend.mockResolvedValueOnce({});
+    await save();
+    const op = mockSend.mock.calls[0]![0];
+    expect(op).toMatchObject({ kind: 'food.save', baseRevision: 0 });
+    expect(op.payload.food).toMatchObject({
+      name: "Mom's rajma",
+      referenceQuantity: 100,
+      referenceUnit: 'g',
+      nutrients: { kcal: 142, protein: 8.7, carbs: null, fat: null, fibre: null },
+      servings: [{ name: '1 katori', quantity: 150, unit: 'g' }],
+    });
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('needs a name and calories or a macro before anything is sent', async () => {
+    await renderKit(<CustomFoodScreen />);
+    await save();
+    expect(screen.getByText('Enter a name.')).toBeOnTheScreen();
+    type('Name', 'Water');
+    type('Fibre (g)', '3');
+    await save();
+    expect(
+      screen.getByText('Enter calories or at least one of protein, carbs or fat.'),
+    ).toBeOnTheScreen();
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it('warns on a calories and macros mismatch without changing the stated calories', async () => {
+    await renderKit(<CustomFoodScreen />);
+    type('Name', 'Odd bar');
+    type('Calories', '50');
+    type('Protein (g)', '30');
+    type('Carbs (g)', '30');
+    type('Fat (g)', '20');
+    expect(screen.getByText(/The calories don’t match the macros/)).toBeOnTheScreen();
+    mockSend.mockResolvedValueOnce({});
+    await save();
+    expect(mockSend.mock.calls[0]![0].payload.food.nutrients.kcal).toBe(50);
+  });
+
+  it('keeps the draft on a failed Save and never draws the server’s words', async () => {
+    await renderKit(<CustomFoodScreen />);
+    type('Name', 'Rajma');
+    type('Calories', '142');
+    mockSend.mockRejectedValueOnce({ code: '22023', message: 'insert into foods secret' });
+    await save();
+    expect(words().join(' ')).not.toContain('secret');
+    expect(screen.getByText(/Some values aren’t valid/)).toBeOnTheScreen();
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+});
+
+describe('CustomFoodScreen: edit (AC15 through the UI)', () => {
+  const mine = food({
+    name: 'My dal',
+    ownerId: OWNER,
+    version: 3,
+    nutrients: { kcal: 120, protein: 7, carbs: 18, fat: 2, fibre: null },
+  });
+
+  it('opens with the saved values and saves against the version the member saw; the server writes the next one', async () => {
+    mockParams = { id: mine.id };
+    mockMember = memberFixture({ data: { foods: [mine] } });
+    await renderKit(<CustomFoodScreen />);
+    expect(screen.getByLabelText('Name').props.value).toBe('My dal');
+    expect(screen.getByText('Version 3')).toBeOnTheScreen();
+    type('Calories', '130');
+    mockSend.mockResolvedValueOnce({});
+    await save();
+    const op = mockSend.mock.calls[0]![0];
+    expect(op).toMatchObject({ kind: 'food.save', entityId: mine.id, baseRevision: 3 });
+    expect(op.payload.food.nutrients.kcal).toBe(130);
+  });
+
+  it('does not open another person’s food for editing', async () => {
+    const theirs = food({ name: 'Catalogue dal', ownerId: null });
+    mockParams = { id: theirs.id };
+    mockMember = memberFixture({ data: { foods: [theirs] } });
+    await renderKit(<CustomFoodScreen />);
+    expect(screen.getByText('This isn’t available any more.')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Name')).toBeNull();
+  });
+
+  it('archives and restores an own food with a command at its current version', async () => {
+    mockParams = { id: mine.id };
+    mockMember = memberFixture({ data: { foods: [mine] } });
+    await renderKit(<CustomFoodScreen />);
+    mockSend.mockResolvedValueOnce({});
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Archive this food' }));
+    });
+    expect(mockSend.mock.calls[0]![0]).toMatchObject({
+      kind: 'food.archive',
+      baseRevision: 3,
+      payload: { archived: true },
+    });
+  });
+});

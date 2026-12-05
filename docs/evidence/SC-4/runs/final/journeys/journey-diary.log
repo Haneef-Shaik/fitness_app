@@ -1,0 +1,6 @@
+--- diary
+PASS  an empty day says Not logged, never zero  [Not logged]
+PASS  no zero kcal is drawn for the empty day
+PASS  the quick add shows in Breakfast with its calories  [Breakfast, SC4 quick, 500 kcal]
+PASS  protein shows its known 30 g
+PASS  carbs and fat the member left blank stay a dash, labelled as a known subtotal

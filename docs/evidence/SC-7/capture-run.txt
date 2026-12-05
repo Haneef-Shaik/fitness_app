@@ -1,0 +1,12 @@
+lock taken; night mode was yes, font_scale was 1.0; device emulator-5554
+android 14 (sdk 34), Physical size: 1080x2400
+    versionName=0.1.0
+    lastUpdateTime=2026-12-05 23:50:32
+Night mode: yes
+dark: night mode now Night mode: yes
+dark: end at page 12
+Night mode: no
+light: night mode now Night mode: no
+light: end at page 12
+ANR events for com.fitlog.app since boot: 0
+restored font_scale 1.0 and night mode yes; lock released

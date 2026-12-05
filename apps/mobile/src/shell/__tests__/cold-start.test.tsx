@@ -251,6 +251,29 @@ describe('cold start on a device: the router first reports the bare gym path (no
   });
 });
 
+describe('cold start on a device, with the gym roles slower than the navigator wait', () => {
+  it('holds the bare gym path while the roles load, then opens the staff Today', async () => {
+    const loadedRoles = shell();
+    mockShell = { ...loadedRoles, gyms: { status: 'loading' } };
+    jest.useFakeTimers();
+    const app = renderRouter(tree, { initialUrl: `/gym/${GYM}` });
+    await act(async () => {
+      jest.advanceTimersByTime(100);
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(WORKSPACE_WAIT_MS);
+    });
+    jest.useRealTimers();
+    expect(screen.queryByTestId('personal-today')).toBeNull();
+    expect(screen.queryByTestId('staff-today')).toBeNull();
+    await act(async () => {
+      setShell(loadedRoles);
+    });
+    await waitFor(() => expect(screen.getByTestId('staff-today')).toBeOnTheScreen());
+    expect(app.getPathname()).toBe(`/gym/${GYM}/today`);
+  });
+});
+
 describe('the navigator does not wait for ever on a slow role lookup', () => {
   it('mounts after the wait, so a personal link is not held behind a gym lookup', async () => {
     mockShell = { ...shell(), gyms: { status: 'loading' } };

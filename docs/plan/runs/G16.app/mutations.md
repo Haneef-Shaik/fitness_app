@@ -30,5 +30,7 @@ Each guard was broken on purpose, the named tests failed, and the file was resto
 | Freeze decision gate (`FreezeScreen`) | `can('membership.approve')` replaced with `true` | `freeze screen › front_desk is offered neither approve nor reject`; `… member …` |
 | Money required of a role that reads it (`dashboard.ts`) | the `requireMoney` throw removed | `shows an error, not a crash, when the server sends money that is not whole paise` |
 | Bare gym path opens the workspace (`gym-entry.ts`, found on the emulator) | the staff-role test inverted (`!== null` to `=== null`) | 4 tests: `cold start on a device › opens the staff Today for owner / manager / front_desk` and `… the gym card of a linked member` |
+| Bare gym path waits for loading roles (`ShellGate`) | the `isGymEntryPath(...) && loading` branch replaced with `false` | `cold start on a device, with the gym roles slower than the navigator wait › holds the bare gym path while the roles load…` |
+| Gym id must be a uuid (`gym-entry.ts`) | `UUID.test(id)` removed | 6 tests in `gym-entry.test.ts` (`/`, `/gyms`, `/gym/<id>/a/b`, not-a-uuid, …) |
 
 Equivalent mutants found and not counted: removing `parseStaffRole` from `canDo` (the role list `includes` already refuses an unknown role), and removing it from `parseWorkspaces` (the zod role enum refuses a retired role first; both layers stay), and in `gym-entry.ts` returning the card target for a gym with neither role nor link (the resolver denies `/card` for it, so the outcome is the same).

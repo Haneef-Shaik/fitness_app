@@ -3,7 +3,7 @@ import { useGlobalSearchParams, usePathname, useRouter, type Href } from 'expo-r
 import { t } from '@/lib/i18n';
 import { Screen, StatePanel } from '@/ui';
 import { resolveDeepLink, type AccessContext, type Resolution } from './deep-link';
-import { gymEntryTarget } from './gym-entry';
+import { gymEntryTarget, isGymEntryPath } from './gym-entry';
 import { useShell } from './ShellProvider';
 import { parseStaffRole, type Workspace } from './workspace';
 
@@ -65,9 +65,12 @@ export function ShellScreenGate({ navigation, children }: GatedScreenProps) {
   };
   // The bare gym path is the entry to that workspace: send it to the workspace's own first screen.
   const entry = gymEntryTarget(pathname, gyms);
+  // While the roles load, that path waits (the loading panel) instead of reading as a missing route.
   const resolution: Resolution = entry
     ? { kind: 'fallback', reason: 'unavailable', to: entry }
-    : resolveDeepLink(linkFor(pathname, memberId), context);
+    : isGymEntryPath(pathname) && gyms.status === 'loading'
+      ? { kind: 'pending', waitingFor: 'tenant' }
+      : resolveDeepLink(linkFor(pathname, memberId), context);
 
   const allowedGymId = allowedStaffGym(resolution);
   const allowedPersonal =

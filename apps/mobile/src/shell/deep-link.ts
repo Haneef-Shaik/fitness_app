@@ -51,7 +51,7 @@ export type Resolution =
       readonly workspace: Workspace;
     };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_LINK_LENGTH = 2048;
 const APP_LINK = /^fitlog:\/\/([^?#]*)/i;

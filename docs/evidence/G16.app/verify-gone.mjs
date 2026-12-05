@@ -29,7 +29,9 @@ for (const user of users) {
   }
 }
 if (record.gymId) {
-  const response = await fetch(`${config.API_URL}/rest/v1/gyms?id=eq.${record.gymId}&select=id`, { headers });
+  const response = await fetch(`${config.API_URL}/rest/v1/gyms?id=eq.${record.gymId}&select=id`, {
+    headers,
+  });
   const rows = response.ok ? await response.json() : null;
   if (!Array.isArray(rows) || rows.length !== 0) {
     left += 1;

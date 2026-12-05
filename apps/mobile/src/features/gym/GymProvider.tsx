@@ -78,8 +78,7 @@ export function GymProvider({ children }: PropsWithChildren) {
   }, [fetchData, hasRole, attempt]);
 
   const value = useMemo<GymContextValue | null>(
-    () =>
-      data && role ? { ...data, role, can: (action) => canDo(role, action), refresh } : null,
+    () => (data && role ? { ...data, role, can: (action) => canDo(role, action), refresh } : null),
     [data, role, refresh],
   );
 

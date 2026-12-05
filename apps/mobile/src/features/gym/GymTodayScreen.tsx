@@ -46,10 +46,17 @@ function TodayContent({ data }: { data: Dashboard }) {
   return (
     <>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md }}>
-        {money && <Stat label={t('dues')} value={formatMoney(money.totalDue, { wholeUnits: true })} />}
+        {money && (
+          <Stat label={t('dues')} value={formatMoney(money.totalDue, { wholeUnits: true })} />
+        )}
         <Stat label={t('visits')} value={formatNumber(data.visitsToday)} />
         <Stat label={t('activeRegister')} value={formatNumber(data.activeMembers)} />
-        {money && <Stat label={t('collections')} value={formatMoney(money.collections, { wholeUnits: true })} />}
+        {money && (
+          <Stat
+            label={t('collections')}
+            value={formatMoney(money.collections, { wholeUnits: true })}
+          />
+        )}
       </View>
       {!money && <AppText tone="muted">{t('frontDeskTodayNote')}</AppText>}
       {money && money.recentPayments.length > 0 && (
@@ -79,9 +86,7 @@ export function GymTodayScreen() {
       <DashboardGate state={state}>{(data) => <TodayContent data={data} />}</DashboardGate>
       <AppButton
         label={t('members')}
-        onPress={() =>
-          router.push({ pathname: '/gym/[gymId]/members', params: { gymId: gym.id } })
-        }
+        onPress={() => router.push({ pathname: '/gym/[gymId]/members', params: { gymId: gym.id } })}
       />
     </Screen>
   );

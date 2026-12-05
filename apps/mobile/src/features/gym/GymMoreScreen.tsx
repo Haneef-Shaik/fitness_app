@@ -33,15 +33,13 @@ export function GymMoreScreen() {
           onPress={() => router.push({ pathname: entry.pathname, params: { gymId: gym.id } })}
         />
       ))}
-      <AppButton
-        label={t('workspaces')}
-        variant="secondary"
-        onPress={() => router.push('/gyms')}
-      />
+      <AppButton label={t('workspaces')} variant="secondary" onPress={() => router.push('/gyms')} />
       <AppText variant="title">{t('pendingOperations')}</AppText>
       {pending.map((o) => (
         <Card key={o.id}>
-          <AppText>{o.kind === 'payment.record' ? t('provisionalPayment') : t('pendingSync')}</AppText>
+          <AppText>
+            {o.kind === 'payment.record' ? t('provisionalPayment') : t('pendingSync')}
+          </AppText>
           <AppText tone="error">{o.error}</AppText>
           <AppText variant="caption">{o.id}</AppText>
         </Card>

@@ -1,0 +1,15 @@
+MB-5 backend regression on the replay (main + MB-2 + MB-5 migrations), 2026-12-05, http://127.0.0.1:56621
+verify-food: food passed, 39 checks
+verify-diary: diary passed, 11 checks
+verify-food-guards: 10 groups of checks passed in SQL
+verify-plans: plans passed, 36 checks
+verify-schedule: schedule passed, 26 checks
+verify-snapshots: snapshots passed, 6 checks
+verify-plans-guards: 9 groups of checks passed in SQL
+verify-identity: Local identity integration passed, 37 checks
+verify-onboarding: onboarding passed, 29 checks
+verify-ac16: AC16 SQL check passed (14 day ranges, 3 weeks, 1 preference changes)
+verify-identity-guards: 47 checks passed in SQL
+verify-auth-email: auth email passed, 10 checks
+verify-contracts (replay): private.contracts matches the persisted section of contract 0.4.0 (sha256 31dbdbde973029bc6f60dafe3c8ec1aebc8f32d30d703dce079d173d0a3b4848)
+Not run on the replay: verify, verify-gym, verify-freezes, verify-freeze-projection (hard-code 55321), verify-fixtures (reads the shared stack).

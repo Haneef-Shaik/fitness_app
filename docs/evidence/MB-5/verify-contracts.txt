@@ -1,0 +1,4 @@
+{
+ "problems": [],
+ "line": "private.contracts matches the persisted section of contract 0.4.0 (packages/domain/contracts/0.4.0.json, sha256 31dbdbde973029bc6f60dafe3c8ec1aebc8f32d30d703dce079d173d0a3b4848, as manifest.json records): 8 schemas (days, exercise, food, goal, instances, measurements, nutrients, set) in supabase_db_fitlog_mb5_replay at http://127.0.0.1:56621"
+}

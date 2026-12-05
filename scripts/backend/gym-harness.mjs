@@ -21,6 +21,9 @@ export async function gymTarget(argv = process.argv.slice(2)) {
 export const GYM_CHILD_TABLES = [
   'gym_audit',
   'gym_commands',
+  'gym_import_batches',
+  'gym_correction_groups',
+  'gym_requests',
   'gym_receipts',
   'gym_allocations',
   'gym_principal_events',

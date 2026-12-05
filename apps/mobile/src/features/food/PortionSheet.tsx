@@ -95,10 +95,12 @@ export interface PortionSheetProps {
   favourite: boolean;
   onDismiss: () => void;
   onAdded: () => void;
+  /** Edit the food itself (only the member's own foods): a new version, past meals unchanged. */
+  onEdit?: () => void;
 }
 
 /** H-05: how much, in which measure, to which meal. The values are a preview; the server prices the item on Add. */
-export function PortionSheet({ subject, category, categories, date, favourite, onDismiss, onAdded }: PortionSheetProps) {
+export function PortionSheet({ subject, category, categories, date, favourite, onDismiss, onAdded, onEdit }: PortionSheetProps) {
   const { profile, store, offline } = useMember();
   const { theme } = useTheme();
   const id = subjectId(subject);
@@ -227,6 +229,7 @@ export function PortionSheet({ subject, category, categories, date, favourite, o
         variant="outline"
         onPress={() => void toggleFavourite()}
       />
+      {onEdit && <AppButton label={t('foodEditTitle')} variant="outline" onPress={onEdit} />}
     </Sheet>
   );
 }

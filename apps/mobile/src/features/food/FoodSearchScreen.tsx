@@ -107,6 +107,14 @@ export function FoodSearchScreen() {
           categories={categories}
           date={date}
           favourite={favourite(picked)}
+          {...(picked.kind === 'food' && picked.food.ownerId === profile.id
+            ? {
+                onEdit: () => {
+                  setPicked(null);
+                  router.push({ pathname: '/food-custom', params: { id: picked.food.id, category, date } });
+                },
+              }
+            : {})}
           onDismiss={() => setPicked(null)}
           onAdded={() => {
             setPicked(null);

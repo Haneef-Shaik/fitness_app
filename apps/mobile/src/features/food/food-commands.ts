@@ -113,7 +113,7 @@ export function foodMealDraft(when: MealWhen, food: Food, quantity: string): Mea
 }
 
 /** A food logged by any amount: a quantity in its reference unit, or a count of one of its household portions. */
-export function foodAmountMealDraft(when: MealWhen, food: Pick<Food, 'id' | 'version'>, amount: FoodAmount): MealDraft {
+export function foodAmountMealDraft(when: MealWhen, food: { id: string; version: number | null }, amount: FoodAmount): MealDraft {
   return mealDraftSchema.parse({
     ...when,
     source: 'food',
@@ -270,6 +270,43 @@ export function foodSaveOperation(
     createdAt,
     baseVersion,
   );
+}
+
+/** food.archive: hides a food from search and logging without touching meals already logged. */
+export function foodArchiveOperation(
+  ownerId: string,
+  operationId: string,
+  foodId: string,
+  version: number,
+  archived: boolean,
+  createdAt = new Date().toISOString(),
+): Operation {
+  return operationOf(
+    'food.archive',
+    ownerId,
+    operationId,
+    foodId,
+    foodPayloadSchemas['food.archive'].parse({ archived }),
+    createdAt,
+    version,
+  );
+}
+
+/** meal.copy: appends a meal or a whole day to a date; the copied ids derive from this operation, so a retry never doubles. */
+export function mealCopyOperation(
+  ownerId: string,
+  operationId: string,
+  entityId: string,
+  copy: {
+    sourceDate: string;
+    sourceCategory: string | null;
+    destinationDate: string;
+    destinationCategory: string | null;
+    timezone: string;
+  },
+  createdAt = new Date().toISOString(),
+): Operation {
+  return operationOf('meal.copy', ownerId, operationId, entityId, foodPayloadSchemas['meal.copy'].parse(copy), createdAt);
 }
 
 /** meal.edit against the revision the member saw; a stale revision is refused (40001) rather than overwritten. */

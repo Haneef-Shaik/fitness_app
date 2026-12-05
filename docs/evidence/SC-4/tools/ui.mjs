@@ -105,6 +105,12 @@ export function hideKeyboard() {
   if (/mInputShown=true/.test(sh('dumpsys', 'input_method'))) key('KEYCODE_BACK');
   sleep(1);
 }
+/** What the field with this label holds: the dump lists a field as its text followed by its label, so the entry before the last label. */
+export function valueOf(label, xml = dump()) {
+  const flat = allText(xml);
+  const at = flat.lastIndexOf(label);
+  return at > 0 && flat[at - 1] !== label ? flat[at - 1] : '';
+}
 export function waitFor(want, { contains = true, seconds = 20 } = {}) {
   for (let waited = 0; waited <= seconds; waited += 2) {
     if (find(want, { contains })) return true;

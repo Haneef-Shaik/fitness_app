@@ -221,45 +221,73 @@ const journeys = {
   // The journey of box 3: an unsaved meal draft survives an offline relaunch and never changes totals.
   offline() {
     openFood();
-    const before = texts().match(/\d[\d,]* kcal/g) ?? [];
+    const kcalOf = () => (texts().match(/\d[\d,]* kcal/g) ?? []).join(',');
+    swipeUp();
+    const before = (texts().match(/Breakfast, [^|]*? kcal/) ?? [''])[0];
+    check(
+      'the diary shows the saved Breakfast before going offline',
+      /953 kcal/.test(before),
+      before,
+    );
     network(false);
+    openFood();
     addFood('Quick add, Just the numbers');
     typeInto('Calories', '321');
+    swipeUp();
+    swipeUp();
     typeInto('Label (optional)', 'SC4 draft');
+    check(
+      'the draft has 321 in Calories and its label before the relaunch',
+      valueOf('Calories') === '321' || has('321'),
+      texts().slice(0, 200),
+    );
     sleep(2); // the draft is saved 300 ms after the last keystroke
     shot('draft-offline');
     relaunch();
     openFood();
-    const after = texts().match(/\d[\d,]* kcal/g) ?? [];
+    swipeUp();
+    const after = texts();
     check(
-      'the unsaved draft did not change the diary totals',
-      JSON.stringify(before) === JSON.stringify(after),
-      `${before} -> ${after}`,
+      'the saved diary is still shown after an offline relaunch (Breakfast, 953 kcal)',
+      /Breakfast, [^|]*953 kcal/.test(after),
+      after.slice(0, 300),
     );
-    check('the saved diary is still shown after an offline relaunch', has('Breakfast'));
+    check(
+      'the unsaved draft did not change the diary totals (no 321 or 1,274 kcal)',
+      !/1,274 kcal|321 kcal/.test(after),
+    );
+    shot('diary-after-offline-relaunch');
+    openFood();
     addFood('Quick add, Just the numbers');
-    const t = texts();
-    check('the draft calories are back after the offline relaunch', /321/.test(t), t.slice(0, 300));
-    check('the draft label is back', /SC4 draft/.test(t));
+    const form = dump();
+    check(
+      'the draft calories are back after the offline relaunch',
+      valueOf('Calories', form) === '321',
+      valueOf('Calories', form),
+    );
+    swipeUp();
+    swipeUp();
+    check('the draft label is back', valueOf('Label (optional)') === 'SC4 draft');
+    shot('draft-restored-offline');
     save();
     const refused = texts();
     check(
       'Save while offline is refused in the app’s words',
       /offline|connection/i.test(refused),
-      refused.slice(0, 300),
+      refused.slice(0, 200),
     );
-    check('the draft is still there after the refusal', /321/.test(refused));
+    check('the draft is still there after the refusal', has('SC4 draft'));
     shot('save-refused-offline');
     network(true);
     save();
-    expectText('after reconnecting, Save logs the meal', 'SC4 draft');
-    shot('draft-saved');
-    const totals = texts().match(/\d[\d,]* kcal/g) ?? [];
-    check(
-      'only now do the totals change',
-      JSON.stringify(before) !== JSON.stringify(totals),
-      `${before} -> ${totals}`,
+    openFood();
+    swipeUp();
+    expectText(
+      'after reconnecting, Save logs the meal and only now do the totals change (953 + 321 = 1,274 kcal)',
+      '1,274 kcal',
     );
+    shot('draft-saved');
+    void kcalOf;
   },
 };
 

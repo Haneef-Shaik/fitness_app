@@ -154,12 +154,12 @@
       "at": "2026-12-05T17:01:56.258Z"
     },
     "MB-5": {
-      "status": "claimed",
-      "who": "S6",
-      "ref": "plan/mb-5-food-backend",
-      "note": "attempt 1, orchestrator run 5 Dec 2026",
-      "by": "session:S6",
-      "at": "2026-12-05T17:03:11.221Z"
+      "status": "done",
+      "who": "integrator",
+      "ref": "7d76150",
+      "note": "verified attempt 2 (pass; attempt 1 failed on coverage display and two literals)",
+      "by": "session:integrator",
+      "at": "2026-12-05T18:25:12.882Z"
     },
     "DS-5": {
       "status": "done",
@@ -168,6 +168,14 @@
       "note": "verified attempt 1 (pass)",
       "by": "session:integrator",
       "at": "2026-12-05T17:47:53.992Z"
+    },
+    "SC-7": {
+      "status": "claimed",
+      "who": "S3",
+      "ref": "plan/sc-7-system-states",
+      "note": "attempt 1, orchestrator run 5 Dec 2026",
+      "by": "session:S3",
+      "at": "2026-12-05T17:48:37.420Z"
     }
   }
 }

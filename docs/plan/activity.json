@@ -1133,5 +1133,41 @@
     "by": "session:integrator",
     "at": "2026-12-05T17:47:53.992Z",
     "id": "a-1796492873992-j0s3pc"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-7",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S3",
+    "ref": "plan/sc-7-system-states",
+    "note": "attempt 1, orchestrator run 5 Dec 2026",
+    "by": "session:S3",
+    "at": "2026-12-05T17:48:37.420Z",
+    "id": "a-1796492917420-1bd95y"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-5",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S6",
+    "ref": "plan/mb-5-food-backend",
+    "note": "verified attempt 2 (pass; attempt 1 failed on coverage display and two literals)",
+    "by": "session:cli",
+    "at": "2026-12-05T18:22:17.662Z",
+    "id": "a-1796494937662-g177jc"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-5",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "7d76150",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-05T18:25:12.882Z",
+    "id": "a-1796495112882-egjoi5"
   }
 ]

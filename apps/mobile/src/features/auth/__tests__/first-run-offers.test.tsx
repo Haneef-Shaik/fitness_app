@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { setCurrentLocale, t, tf } from '@/lib/i18n';
-import { FirstRunOffers } from '../FirstRunOffers';
+import { FirstRunOffers, NAVIGATOR_SETTLE_MS } from '../FirstRunOffers';
 import { createFirstRun } from '../first-run';
 import { OWNER, memoryStore, renderThemed, settle } from './support';
 
@@ -105,6 +105,10 @@ async function open(options: { estimatesEnabled?: boolean } = {}) {
   );
   await settle();
 }
+const afterSettle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, NAVIGATOR_SETTLE_MS + 100));
+  });
 const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
 const type = (label: string, text: string) =>
   fireEvent.changeText(screen.getByLabelText(label), text);
@@ -315,6 +319,8 @@ describe('A-09 starting plan and A-10', () => {
     expect(screen.getByText(t('authPlanStarters'))).toBeTruthy();
     press(t('authPlanBuild'));
     await settle();
+    expect(mockPush).not.toHaveBeenCalled(); // not in the commit that mounts the app
+    await afterSettle();
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith('/programme/new');
     expect(screen.getByText('The app')).toBeTruthy();
@@ -329,7 +335,7 @@ describe('A-09 starting plan and A-10', () => {
     expect(screen.getByText('The app')).toBeTruthy();
     expect(mockPush).not.toHaveBeenCalled();
     act(() => mockRoot.set({ key: 'root' }));
-    await settle();
+    await afterSettle();
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith('/programme/new');
   });

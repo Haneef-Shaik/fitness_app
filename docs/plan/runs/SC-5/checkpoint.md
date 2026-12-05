@@ -1,25 +1,24 @@
-# SC-5 checkpoint (attempt 1)
+# SC-5 checkpoint (attempt 1, resumed after the 300-turn stop)
 
-Branch `plan/sc-5-auth-onboarding`, main merged at baba723. Emulator: `emulator-5556` (AVD fitlog-ms2) only.
+Branch `plan/sc-5-auth-onboarding`; main merged (cd9546e). Emulator `emulator-5556` (AVD fitlog-ms2) only.
 
 ## Done
-- Orientation (card, PRD 5, MB-1 handoff, MS-2 README).
-- Figma frames read by sub-agent: `docs/evidence/SC-5/figma/` (17 PNGs, Dark only, A-xx frames of page 06; index + notes). Light variants do not exist as frames.
-- Pure logic + tests: `features/auth/auth-rules.ts`, `targets-flow.ts` (DEC-14 flag `EXPO_PUBLIC_TARGET_ESTIMATES`, default off). Mutation check 1 saved in `docs/evidence/SC-5/mutations/`.
-- Screens: AuthFlow (A-02/03/04/05a/06), NewPasswordScreen (A-05b), EligibilityScreen (A-14/A-07a), SetupStepScreen (A-07b-f), OnboardingGate, FirstRunOffers (A-08/09/10), auth-copy.ts (en/hi, Hindi unreviewed), MemberProvider wiring (minimal), provider-sign-in + fake-credentials (gated by EXPO_PUBLIC_AUTH_FAKE_OIDC_URL).
-- Tests: 11 auth suites + updated root-language, profile-language, contrast scan, consent switch tests. All mobile jest green at last full run.
+- Orientation, Figma extraction (`docs/evidence/SC-5/figma/`, Dark frames only).
+- Product code and tests: `apps/mobile/src/features/auth/*`, `MemberProvider` wiring, `auth-copy.ts` (Hindi unreviewed, OW-13).
+- Review findings fixed (sonnet reviewers ran once on the diff): offline admission only on a network failure and from the cache or marker, admission taken back on any non-home answer; unreadable or unforgettable device draft no longer blocks; stale notice versions reload; fixed load-error copy; recovery screen exit; narrower fake-URL allowlist; device-only keychain; target ids regenerated on edit.
+- Device findings fixed: Build my own plan route (`/programme/new`) and push waits for the root navigator; A-10 a11y label template; provider-exists copy no longer promises a Security screen.
+- Mutation checks: 37 guards in `docs/evidence/SC-5/mutations/` (`guards.md`, `mutate.py`).
+- Replay: `scripts/backend/replay-auth.mjs` (project `fitlog_sc5_replay`, 569xx), `fake-oidc-mint.mjs`, tests (11 node tests).
+- `pnpm check` green at the previous commit; lint warnings fixed since (two test files).
 
-## Next
-1. Full `pnpm check`; fix formatting/lint/coverage ratchet.
-2. More mutation checks (each guard), record outputs in `docs/evidence/SC-5/mutations/`.
-3. Replay: generalise `scripts/backend/replay-project.mjs` (project `fitlog_sc5_replay`, ports 569xx, fake issuer port, own refusal of 564xx/553xx), fake provider mint endpoint (sibling script), tests.
-4. Build Android release APK against replay (copy MS-2 build-apks.sh into docs/evidence/SC-5/), journeys on emulator-5556: email sign-up/verify (Mailpit), sign-in, reset, Google, Apple, resume after kill (before and after activation), under-18.
-5. Captures both themes beside Figma frames in docs/evidence/SC-5/.
-6. Reviews (sonnet sub-agents), gates, handoff.
+## Left (in this order)
+1. Journeys on the final APK: `zsh docs/evidence/SC-5/tools/journeys.sh` (build: `tools/build-apk.sh`), captures in `captures/dark|light`.
+2. Backend suites on the replay (identity, onboarding, auth-email) via `node scripts/backend/verify-*.mjs <dir> http://127.0.0.1:56921`.
+3. `pnpm check`, native export; side-by-side sheets with the Figma PNGs; handoff; teardown (`replay-auth.mjs stop <dir>`; stop fake-oidc-mint).
 
-## Known gaps to state in handoff
-- A-09 starter programmes: no clone RPC / CT-1 catalogue not wired; screen offers Build my own + Later only.
-- A-07 vs server contract: setup steps are units/experience/schedule/goal/body (no sex/weight/targets mode/reminders/pace); activity is 3 levels vs formula's 5; weight only asked on A-08 with flag on.
-- A-14 in Figma says under-18 keep the app; PRD 5.2 + card say refused. Built per PRD.
-- Native Google/Apple SDK sources not built (owner credentials).
-- MS-2 seed-users activate with the legacy RPC so they land in setup now (setup_step default 'units').
+## Known gaps to state in the handoff
+- A-09 starter programmes: no clone RPC; Build my own plan + Later only.
+- A-07 vs the server contract: setup steps are units/experience/schedule/goal/body.
+- A-14 in Figma says under-18 keep the app; PRD 5.2 and the card say refused. Built per PRD.
+- Native Google/Apple SDK sources are not built (owner credentials); journeys use the local fake issuer.
+- Requests: SettingsScreen sign-out should use `signOutAndForget` (SC-6/S8); revoke or make strict legacy `complete_onboarding` (identity owner, MB-1 follow-up).

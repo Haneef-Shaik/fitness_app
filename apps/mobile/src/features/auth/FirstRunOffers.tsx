@@ -26,6 +26,9 @@ import {
   type TargetValues,
 } from './targets-flow';
 
+/** How long after the app mounts a requested route is pushed. */
+export const NAVIGATOR_SETTLE_MS = 400;
+
 const MISSING_COPY = {
   constant: 'authMissingConstant',
   weight: 'authMissingWeight',
@@ -67,11 +70,14 @@ export function FirstRunOffers({
     setStep(to);
   };
   useEffect(() => {
-    if (step === 'finished' && navigatorReady && route.current) {
+    if (step !== 'finished' || !navigatorReady || !route.current) return;
+    // A push in the commit that mounts the navigator was dropped on the device: give the stack a moment to register.
+    const timer = setTimeout(() => {
       const target = route.current;
       route.current = null;
-      router.push(target as never);
-    }
+      if (target) router.push(target as never);
+    }, NAVIGATOR_SETTLE_MS);
+    return () => clearTimeout(timer);
   }, [step, navigatorReady, router]);
 
   if (step === null)

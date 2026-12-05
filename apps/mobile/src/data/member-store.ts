@@ -31,6 +31,8 @@ export function createMemberStore(profile: Profile, cache: LocalCache, transport
     async initialize() {
       const saved = await cache.read();
       if (saved) {
+        // A cache written before recipes and favourites existed has neither: start them empty.
+        saved.data = { ...emptyMemberData(), ...saved.data };
         saved.data.sessions = saved.data.sessions.map((s) => sessionSchema.parse(s));
         if (saved.data.sessions.some((s) => s.ownerId !== profile.id) || saved.operations.some((o) => o.ownerId !== profile.id)) throw new Error('Account cache mismatch');
         saved.data.programmes = saved.data.programmes.map((p) => programmeSchema.parse(p));

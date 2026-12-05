@@ -34,6 +34,14 @@ describe('durable member operations', () => {
     expect(restored.getSnapshot().data.sessions[0]?.sets).toHaveLength(1);
     expect(restored.getSnapshot().data.sessions[0]?.restDeadline).not.toBeNull();
   });
+  it('opens a cache written before recipes and favourites existed, with both empty', async () => {
+    const f = fixtures(); const { recipes: _recipes, favourites: _favourites, ...old } = emptyMemberData();
+    jest.mocked(f.cache.read).mockResolvedValueOnce({ data: old as never, operations: [], drafts: {} });
+    const store = createMemberStore(profile, f.cache, { ...f.transport, load: async () => { throw new Error('Offline'); } }, f.uuid);
+    await store.initialize();
+    expect(store.getSnapshot().data.recipes).toEqual([]);
+    expect(store.getSnapshot().data.favourites).toEqual([]);
+  });
   it('rejects a record from another account rather than loading it', async () => {
     const f = fixtures(); const original = createMemberStore(profile, f.cache, f.transport, f.uuid);
     await original.startWorkout('Scratch');

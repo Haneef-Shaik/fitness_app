@@ -13,7 +13,7 @@ import { OnboardingScreen } from '@/features/auth/OnboardingScreen';
 import { openCache } from './cache';
 import { createMemberStore, type MemberStore } from './member-store';
 import { loadMemberData, loadProfile, sendOperation } from './api';
-import type { Profile } from './types';
+import { emptyMemberData, type Profile } from './types';
 import { syncGymOutbox } from './gym-outbox';
 
 const MemberContext = createContext<MemberStore | null>(null);
@@ -52,7 +52,7 @@ function MemberWorkspace({ children, userId }: PropsWithChildren<{ userId: strin
       if (!profile) { await cache.close(); setNeedsOnboarding(true); return; }
       const chosen = profile;
       setCurrentLocale(chosen.locale);
-      await cache.write(cached?.data ?? { exercises: [], programmes: [], sessions: [], foods: [], meals: [], targets: [], body: [], goals: [], occurrences: [] }, cached?.operations ?? [], { ...cached?.drafts, __profile: chosen });
+      await cache.write(cached?.data ?? emptyMemberData(), cached?.operations ?? [], { ...cached?.drafts, __profile: chosen });
       instance = createMemberStore(chosen, cache, { load: loadMemberData, send: sendOperation }, Crypto.randomUUID);
       await instance.initialize();
       if (active) setStore(instance); else await instance.close();

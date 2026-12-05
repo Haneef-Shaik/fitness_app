@@ -1,4 +1,5 @@
-import { bodyEntrySchema, exerciseSchema, foodSchema, goalSchema, mealItemSchema, occurrenceSchema, programmeSchema, sessionSchema, targetSchema, type BodyEntry, type Goal, type MealItem, type NutritionTarget, type Operation } from '@fitlog/domain';
+import { bodyEntrySchema, exerciseSchema, foodSchema, goalSchema, mealItemSchema, occurrenceSchema, programmeSchema, sessionSchema, targetSchema, type BodyEntry, type Goal, type Operation } from '@fitlog/domain';
+import { loadFavourites, loadRecipes } from './food-reads';
 import { requireBackend } from '@/lib/supabase';
 import type { Database, Json } from './database.types';
 import type { MemberData, Profile } from './types';
@@ -27,8 +28,8 @@ export async function loadProfile(): Promise<Profile | null> {
 export async function loadMemberData(): Promise<MemberData> {
   const refresh = await requireBackend().rpc('refresh_schedules_v1');
   if (refresh.error) throw refresh.error;
-  const [exercises, programmes, sessions, sets, foods, meals, targets, body, goals, occurrences] = await Promise.all([
-    rows('exercises'), rows('programmes'), rows('workout_sessions'), rows('performed_sets'), rows('foods'), rows('meal_items'), rows('nutrition_targets'), rows('body_entries'), rows('goals'), rows('schedule_occurrences'),
+  const [exercises, programmes, sessions, sets, foods, meals, targets, body, goals, occurrences, recipes, favourites] = await Promise.all([
+    rows('exercises'), rows('programmes'), rows('workout_sessions'), rows('performed_sets'), rows('foods'), rows('meal_items'), rows('nutrition_targets'), rows('body_entries'), rows('goals'), rows('schedule_occurrences'), loadRecipes(), loadFavourites(),
   ]);
   return {
     exercises: exercises.map((e) => exerciseSchema.parse({ id: e.id, version: e.version, name: e.name, type: e.logging_type, loadBasis: e.load_basis, multiplier: e.multiplier, equipment: e.equipment, primaryMuscles: e.primary_muscles, secondaryMuscles: e.secondary_muscles, instructions: e.instructions, aliases: e.aliases, ownerId: e.owner_id, archived: e.archived })),
@@ -41,6 +42,8 @@ export async function loadMemberData(): Promise<MemberData> {
     body: body.map((b) => bodyEntrySchema.parse({ ...b, ownerId: b.owner_id, measuredAt: b.measured_at, localDate: b.local_date, weightKg: b.weight_kg, bodyFat: b.body_fat, deletedAt: b.deleted_at })),
     goals: goals.map((g) => goalSchema.parse({ ...g, type: g.goal_type, exerciseId: g.exercise_id, exerciseVersion: g.exercise_version, loadBasis: g.load_basis, fixedLoadKg: g.fixed_load_kg, baselineCutoff: g.baseline_cutoff, startDate: g.start_date, rangeMin: g.range_min, rangeMax: g.range_max })),
     occurrences: occurrences.map((o) => occurrenceSchema.parse({ ...o, programmeId: o.programme_id, dayId: o.day_id, date: o.local_date, sessionId: o.session_id })),
+    recipes,
+    favourites,
   };
 }
 export async function scheduleProgramme(id: string, version: number, effective: string, timezone: string) {
@@ -51,12 +54,6 @@ export async function sendOperation(operation: Operation) {
   const { data, error } = await requireBackend().rpc('apply_operation_v1', { p_operation: JSON.parse(JSON.stringify(operation)) as Json });
   if (error) throw error;
   return data;
-}
-export async function saveMeal(item: MealItem) {
-  const m = mealItemSchema.parse(item);
-  const { error } = await requireBackend().from('meal_items').insert({ id: m.id, owner_id: m.ownerId, label: m.label, food_id: m.foodId, quantity: m.quantity, unit: m.unit,
-    ...m.nutrients, category: m.category, consumed_at: m.consumedAt, local_date: m.localDate, timezone: m.timezone, source: m.source, confirmed: true, estimate: m.estimate, revision: m.revision });
-  if (error) throw error;
 }
 export async function saveBody(entry: BodyEntry) {
   const b = bodyEntrySchema.parse(entry);
@@ -69,10 +66,5 @@ export async function saveGoal(goal: Goal, ownerId: string) {
   const { error } = await requireBackend().from('goals').insert({ id: g.id, owner_id: ownerId, name: g.name, goal_type: g.type, metric: g.metric, exercise_id: g.exerciseId, exercise_version: g.exerciseVersion,
     load_basis: g.loadBasis, fixed_load_kg: g.fixedLoadKg, baseline: g.baseline, baseline_cutoff: g.baselineCutoff, start_date: g.startDate, deadline: g.deadline, target: g.target,
     range_min: g.rangeMin, range_max: g.rangeMax, status: g.status, notes: g.notes, revision: g.revision });
-  if (error) throw error;
-}
-export async function saveTargets(target: NutritionTarget, ownerId: string) {
-  const t = targetSchema.parse(target);
-  const { error } = await requireBackend().from('nutrition_targets').insert({ id: t.id, owner_id: ownerId, effective_date: t.effectiveDate, kcal: t.kcal, protein: t.protein, carbs: t.carbs, fat: t.fat, fibre: t.fibre });
   if (error) throw error;
 }

@@ -24,7 +24,8 @@ const NON_TEXT = 3;
 const LABEL = 'Save set';
 
 type ButtonProps = ComponentProps<typeof AppButton>;
-type Variant = NonNullable<ButtonProps['variant']>;
+/** The filled variants; the unfilled `outline` is measured in button-states.test.tsx. */
+type Variant = Exclude<NonNullable<ButtonProps['variant']>, 'outline'>;
 type Unavailability = 'disabled' | 'loading';
 
 const schemes = ['dark', 'light'] as const satisfies readonly ColorScheme[];

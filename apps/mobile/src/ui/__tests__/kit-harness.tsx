@@ -11,12 +11,15 @@
  * asked to animate.
  */
 import { render, screen } from '@testing-library/react-native';
+import type { ReactTestInstance } from 'react-test-renderer';
 import type { ReactElement } from 'react';
 import { StyleSheet, useWindowDimensions, type StyleProp } from 'react-native';
 import { fixedReducedMotionStore, ReducedMotionProvider } from '@/motion';
 import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
 import { createTheme } from '@/theme/theme';
+import { iconFontFile } from '@/theme/tokens';
+import { iconGlyphs } from '../icon-glyphs';
 import { momentum } from '@/theme/themes/momentum';
 import type { ColorScheme } from '@/theme/types';
 import { resetAnimations } from '@/motion/__tests__/reanimated-fake';
@@ -67,7 +70,25 @@ export function flat(style: unknown): Record<string, unknown> {
 
 /** Every rendered text node's flattened style, for text-size assertions. */
 export function textStyles(): Record<string, unknown>[] {
-  return screen.UNSAFE_root.findAll(
-    (node) => typeof node.type === 'string' && node.type === 'Text',
-  ).map((node) => flat(node.props.style));
+  return screen.UNSAFE_root.findAll(isText).map((node) => flat(node.props.style));
+}
+
+/** A host `Text` element (the instance's type is a string for host components, but not typed as one). */
+export function isText(node: ReactTestInstance): boolean {
+  return (node.type as unknown) === 'Text';
+}
+
+/** The name of every icon drawn, in render order, read back from the glyph each one shows. */
+export function iconNames(): string[] {
+  const byGlyph = new Map(Object.entries(iconGlyphs).map(([name, code]) => [String.fromCodePoint(code), name]));
+  return screen.UNSAFE_root
+    .findAll((node) => isText(node) && flat(node.props.style).fontFamily === iconFontFile)
+    .map((node) => byGlyph.get(String(node.props.children)) ?? `unknown:${String(node.props.children)}`);
+}
+
+/** Every visible string drawn by a text that is not an icon, in render order. */
+export function words(): string[] {
+  return screen.UNSAFE_root
+    .findAll((node) => isText(node) && flat(node.props.style).fontFamily !== iconFontFile)
+    .map((node) => [node.props.children].flat().join(''));
 }

@@ -6,9 +6,12 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { chmodSync, writeFileSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
 
 const out = process.argv[2];
 assert.ok(out, 'usage: node seed.mjs <credentials file>');
+// The file holds a plaintext password: keep it out of the repository checkout (use the scratchpad or /private/tmp).
+assert.ok(!resolve(out).startsWith(`${process.cwd()}${sep}`), 'write the credentials file outside the repository');
 const config = JSON.parse(
   execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }),
 );

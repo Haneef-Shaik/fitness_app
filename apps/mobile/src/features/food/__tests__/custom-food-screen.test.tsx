@@ -48,6 +48,18 @@ const save = async () => {
 };
 
 describe('CustomFoodScreen: create', () => {
+  it('sends only through the store’s online write, so a refusal while offline sends nothing and keeps the form', async () => {
+    await renderKit(<CustomFoodScreen />);
+    type('Name', 'Rajma');
+    type('Calories', '142');
+    mockMember.store.onlineWrite.mockRejectedValueOnce(new Error('offline'));
+    await save();
+    expect(mockMember.store.onlineWrite).toHaveBeenCalledTimes(1);
+    expect(mockSend).not.toHaveBeenCalled();
+    expect(mockBack).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue('Rajma')).toBeOnTheScreen();
+  });
+
   it('saves a new food at base 0 with blank nutrients unknown and a serving in the reference unit', async () => {
     await renderKit(<CustomFoodScreen />);
     type('Name', "Mom's rajma");

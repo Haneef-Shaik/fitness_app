@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { t, tf } from '@/lib/i18n';
@@ -30,6 +30,8 @@ export function AddFoodSheet({ visible, category, categories, date, onDismiss }:
   const router = useRouter();
   const { theme } = useTheme();
   const [chosen, setChosen] = useState<string | null>(null);
+  // A meal picked here applies to this opening only: closing the sheet or opening it from another meal starts afresh.
+  useEffect(() => setChosen(null), [visible, category]);
   const meal = chosen && categories.includes(chosen) ? chosen : category;
   const go = (route: (typeof WAYS)[number]['route']) => {
     onDismiss();

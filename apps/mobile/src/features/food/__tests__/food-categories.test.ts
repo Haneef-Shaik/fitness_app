@@ -44,6 +44,11 @@ describe('changeCategories', () => {
     expect(changeCategories(list, { kind: 'rename', from: 'lunch', name: 'dinner' })).toEqual(list);
   });
 
+  it('keeps a default category’s key when it is renamed to the words already shown, so history stays in one group', () => {
+    expect(changeCategories(list, { kind: 'rename', from: 'lunch', name: 'Lunch' })).toEqual(list);
+    expect(changeCategories(list, { kind: 'rename', from: 'lunch', name: ' Lunch ' })).toEqual(list);
+  });
+
   it('moves one place and stops at the ends', () => {
     expect(changeCategories(list, { kind: 'move', name: 'lunch', by: -1 })).toEqual(['lunch', 'breakfast', 'dinner']);
     expect(changeCategories(list, { kind: 'move', name: 'breakfast', by: -1 })).toEqual(list);

@@ -48,6 +48,17 @@ const save = async () => {
 };
 
 describe('QuickAddScreen Save', () => {
+  it('sends only through the store’s online write, so a refusal while offline sends nothing and keeps the draft', async () => {
+    await renderKit(<QuickAddScreen />);
+    type('Calories', '250');
+    mockMember.store.onlineWrite.mockRejectedValueOnce(Object.assign(new Error('offline'), { code: 'offline' }));
+    await save();
+    expect(mockMember.store.onlineWrite).toHaveBeenCalledTimes(1);
+    expect(mockSend).not.toHaveBeenCalled();
+    expect(mockBack).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue('250')).toBeOnTheScreen();
+  });
+
   it('a failed Save keeps the draft and says why in the app’s words; the retry sends the same operation, then clears the draft', async () => {
     await renderKit(<QuickAddScreen />);
     type('Calories', '250');

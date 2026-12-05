@@ -33,6 +33,7 @@ interface FormState {
   name: string;
   servings: string;
   notes: string;
+  cookedYield: RecipeForm['cookedYield'];
   ingredients: Ingredient[];
 }
 
@@ -64,6 +65,7 @@ function parseDraft(raw: unknown, start: FormState): FormState {
     name: text(r.name, start.name),
     servings: text(r.servings, start.servings),
     notes: text(r.notes, start.notes),
+    cookedYield: start.cookedYield,
     ingredients,
   };
 }
@@ -73,11 +75,17 @@ const startFrom = (recipe: Recipe | null, operation: string): FormState => ({
   name: recipe?.name ?? '',
   servings: String(recipe?.yieldServings ?? 1),
   notes: recipe?.notes ?? '',
-  ingredients: (recipe?.ingredients ?? []).flatMap((i) =>
-    UNITS.includes(i.unit as FoodUnit)
-      ? [{ id: i.id, foodId: i.foodId, foodVersion: i.foodVersion, name: i.name, quantity: String(i.quantity), unit: i.unit as FoodUnit }]
-      : [],
-  ),
+  cookedYield: recipe?.cookedYield ?? null,
+  // Every stored ingredient stays on the form. One in a unit the form cannot send fails the save with the generic
+  // message rather than being dropped from the recipe without the member knowing.
+  ingredients: (recipe?.ingredients ?? []).map((i) => ({
+    id: i.id,
+    foodId: i.foodId,
+    foodVersion: i.foodVersion,
+    name: i.name,
+    quantity: String(i.quantity),
+    unit: i.unit as FoodUnit,
+  })),
 });
 
 /**

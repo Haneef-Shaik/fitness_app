@@ -57,4 +57,12 @@ describe('analyticsModel (AC18 across a range)', () => {
     expect(empty.protein.evaluatedDays).toBe(0);
     expect(empty.days.every((d) => d.state === 'notLogged')).toBe(true);
   });
+
+  it('draws a logged day where no item states energy as incomplete with no value, never a zero bar', () => {
+    const noEnergy = analyticsModel(
+      summariseDiary([day('2026-12-02', null, 40)], [target()], '2026-12-01', '2026-12-03'),
+    );
+    expect(noEnergy.days.find((d) => d.date === '2026-12-02')).toMatchObject({ state: 'incomplete', kcal: null });
+    expect(noEnergy.kcal.average).toBeNull();
+  });
 });

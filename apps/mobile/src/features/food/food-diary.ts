@@ -15,8 +15,12 @@ import type { CopyKey } from '@/lib/i18n';
 export const DEFAULT_CATEGORIES = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
 export const DEFAULT_CATEGORY_KEYS: readonly CopyKey[] = DEFAULT_CATEGORIES;
 
-export const isDate = (value: string) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+/** A real calendar date: 31 February is refused, not rolled into March. */
+export const isDate = (value: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
+};
 
 export const shiftDay = (date: string, days: number) => addDays(date, days);
 

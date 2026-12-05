@@ -125,6 +125,16 @@ describe('FoodScreen states and navigation', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/food-quick', params: { category: 'dinner', date: TODAY } });
   });
 
+  it('does not carry a meal chosen in an earlier opening into the next one', async () => {
+    await renderKit(<FoodScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Add food' }));
+    fireEvent.press(screen.getByRole('checkbox', { name: 'Dinner' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.press(screen.getByRole('button', { name: /^Lunch/ }));
+    fireEvent.press(screen.getByRole('button', { name: 'Add food' }));
+    expect(screen.getByRole('checkbox', { name: 'Dinner' })).not.toBeChecked();
+  });
+
   it('offers a retry that syncs again when the member is offline', async () => {
     mockMember = memberFixture({ offline: true });
     await renderKit(<FoodScreen />);

@@ -27,6 +27,14 @@ const TABLES = [
   ['mutation_outcomes', 'owner_id'],
   ['body_entries', 'owner_id'],
 ];
+// Only a disposable evidence account is ever deleted: the id must belong to an account whose email is the generated
+// sc4-evidence-member address, whatever the credentials file claims.
+const DISPOSABLE = /^sc4-evidence-member-[0-9a-f]{8}@example\.invalid$/;
+for (const user of users) {
+  const account = await fetch(`${config.API_URL}/auth/v1/admin/users/${user.id}`, { headers });
+  const email = account.ok ? (await account.json()).email : null;
+  assert.ok(typeof email === 'string' && DISPOSABLE.test(email), `account ${user.id} is not a disposable sc4-evidence-member account; refusing to delete`);
+}
 let failures = 0;
 const fail = (what) => {
   failures += 1;

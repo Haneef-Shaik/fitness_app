@@ -41,7 +41,8 @@ export function changeCategories(list: readonly string[], change: CategoryChange
     }
     case 'rename': {
       const name = clean(change.name);
-      if (!name || (name !== change.from && list.includes(name))) return [...list];
+      // The words already shown (a default's label) are no change: the key stays so earlier meals stay in this group.
+      if (!name || name === categoryLabel(change.from) || (name !== change.from && list.includes(name))) return [...list];
       return list.map((c) => (c === change.from ? name : c));
     }
     case 'move': {

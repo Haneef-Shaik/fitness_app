@@ -121,6 +121,17 @@ describe('RecipeEditScreen (H-11 editor)', () => {
     expect(mockSend.mock.calls[0]![0]).toMatchObject({ kind: 'recipe.save', baseRevision: 4, entityId: stored.id });
   });
 
+  it('sends a stored cooked yield back unchanged when only the name is edited', async () => {
+    const stored = recipe({ id: '00000000-0000-4000-8000-0000000000e3', version: 1, cookedYield: { quantity: 900, unit: 'g' } });
+    mockParams = { id: stored.id };
+    mockMember = memberFixture({ data: { recipes: [stored] } });
+    await renderKit(<RecipeEditScreen />);
+    type('Recipe name', 'Renamed');
+    mockSend.mockResolvedValueOnce({});
+    await press('Save');
+    expect(mockSend.mock.calls[0]![0].payload.recipe.cookedYield).toEqual({ quantity: 900, unit: 'g' });
+  });
+
   it('keeps the form and says a failed send in the app’s words, never the server’s', async () => {
     mockMember = memberFixture({ data: { foods: [rajma] } });
     await renderKit(<RecipeEditScreen />);

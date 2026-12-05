@@ -7,6 +7,7 @@ import {
   groupMeals,
   mealTotals,
   remainingLine,
+  isDate,
   shiftDay,
 } from '../food-diary';
 
@@ -44,6 +45,15 @@ const day = (items: MealItem[], kcalTarget: number | null = 2000) =>
     '2026-12-05',
     '2026-12-05',
   ).days[0]!;
+
+describe('isDate', () => {
+  it('accepts a real calendar date and refuses one that rolls over into the next month', () => {
+    expect(isDate('2026-02-28')).toBe(true);
+    expect(isDate('2026-02-31')).toBe(false);
+    expect(isDate('2026-13-01')).toBe(false);
+    expect(isDate('26-02-01')).toBe(false);
+  });
+});
 
 describe('shiftDay', () => {
   it('moves a local date by whole days across a month end', () => {

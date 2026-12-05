@@ -16,6 +16,7 @@ const form: RecipeForm = {
   name: 'Rajma chawal',
   servings: '4',
   notes: '',
+  cookedYield: null,
   ingredients: [{ id: ING, foodId: FOOD, foodVersion: 3, name: 'Rajma, dry', quantity: '250', unit: 'g' }],
 };
 
@@ -29,6 +30,11 @@ describe('recipeDraftFrom', () => {
       ingredients: [{ id: ING, foodId: FOOD, foodVersion: 3, amount: { kind: 'reference', quantity: 250, unit: 'g' } }],
       notes: '',
     });
+  });
+
+  it('carries a cooked yield through unchanged, so editing a recipe never drops it', () => {
+    const draft = recipeDraftFrom(RECIPE, { ...form, cookedYield: { quantity: 900, unit: 'g' } });
+    expect(draft.cookedYield).toEqual({ quantity: 900, unit: 'g' });
   });
 
   it('accepts a decimal comma for servings and an amount', () => {

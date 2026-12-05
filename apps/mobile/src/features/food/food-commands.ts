@@ -298,6 +298,8 @@ export interface RecipeForm {
   name: string;
   servings: string;
   notes: string;
+  /** Kept as the member last saved it: the form has no field for it, but an edit must not drop it. */
+  cookedYield: { quantity: number; unit: 'g' | 'ml' } | null;
   ingredients: readonly {
     id: string;
     foodId: string;
@@ -318,7 +320,7 @@ export function recipeDraftFrom(id: string, form: RecipeForm): RecipeDraft {
     id,
     name: form.name.trim(),
     yieldServings: servings,
-    cookedYield: null,
+    cookedYield: form.cookedYield,
     ingredients: form.ingredients.map((ingredient) => {
       const quantity = parseNumber(ingredient.quantity);
       if (quantity === null || quantity <= 0) throw new FieldError(t('enterQuantity'));

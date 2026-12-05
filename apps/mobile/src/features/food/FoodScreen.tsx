@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { localDateAt, summariseDiary, NUTRIENT_KEYS, type NutrientKey } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
-import { t } from '@/lib/i18n';
+import { t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Field, Header, Screen } from '@/ui';
 import { ProgressRing } from '@/ui/ProgressRing';
@@ -65,6 +65,14 @@ export function FoodScreen() {
                   {n.incomplete && (
                     <AppText variant="caption" tone="muted">
                       {t('incomplete')}
+                    </AppText>
+                  )}
+                  {n.coverage !== null && (
+                    <AppText variant="caption" tone="muted">
+                      {tf('coverageKnown', {
+                        known: n.knownCount,
+                        total: n.knownCount + n.unknownCount,
+                      })}
                     </AppText>
                   )}
                 </View>

@@ -128,6 +128,21 @@ describe('FoodScreen (AC18)', () => {
     expect(screen.queryByText('Known subtotal · some values unknown')).toBeNull();
   });
 
+  it('shows per nutrient how many logged items state it (coverage), and nothing on an empty day', () => {
+    mockMember.data = {
+      meals: [meal(500, null), { ...meal(300, 20), id: '00000000-0000-4000-8000-0000000000b2' }],
+      targets: [],
+      foods: [],
+    };
+    const { unmount } = render(<FoodScreen />);
+    expect(screen.getByText('1 of 2 items state this')).toBeTruthy();
+    expect(screen.getAllByText('2 of 2 items state this').length).toBeGreaterThan(0);
+    unmount();
+    mockMember.data = { meals: [], targets: [], foods: [] };
+    render(<FoodScreen />);
+    expect(screen.queryByText(/items state this/)).toBeNull();
+  });
+
   it('an unknown protein is a dash and the day is flagged incomplete, never a zero', () => {
     mockMember.data = { meals: [meal(500, null)], targets: [target(2000)], foods: [] };
     render(<FoodScreen />);

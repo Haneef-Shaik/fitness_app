@@ -10,6 +10,7 @@ import {
   type Operation,
   type TargetDraft,
 } from '@fitlog/domain';
+import { t } from '@/lib/i18n';
 
 // MB-5 (PROD-12): food and target writes are server commands that need a connection. The form values stay a draft until
 // Save succeeds; a refused or failed send queues nothing and changes no diary data, so the draft is still there to retry.
@@ -32,7 +33,7 @@ const DECIMAL = /^\d+([.,]\d+)?$/;
 export function parseNumber(text: string): number | null {
   const trimmed = text.trim();
   if (!trimmed) return null;
-  if (!DECIMAL.test(trimmed)) throw new Error('Enter a number');
+  if (!DECIMAL.test(trimmed)) throw new Error(t('enterNumber'));
   return Number(trimmed.replace(',', '.'));
 }
 
@@ -79,7 +80,7 @@ export function quickMealDraft(when: MealWhen, label: string, values: Values): M
 /** A catalogue or custom food by quantity in its reference unit; the server scales it from the version named. */
 export function foodMealDraft(when: MealWhen, food: Food, quantity: string): MealDraft {
   const amount = parseNumber(quantity);
-  if (amount === null) throw new Error('Enter a quantity');
+  if (amount === null) throw new Error(t('enterQuantity'));
   return mealDraftSchema.parse({
     ...when,
     source: 'food',

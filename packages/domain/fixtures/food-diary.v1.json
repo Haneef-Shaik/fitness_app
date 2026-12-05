@@ -1,0 +1,76 @@
+{
+  "description": "AC18 and PRD 9.3 diary maths: the one fixture the TypeScript summary and public.diary_summary_v1 both run. Null is unknown, never zero; an unlogged day is not logged; remaining may be negative; an average names its denominator. A deleted item never counts.",
+  "from": "2026-11-02",
+  "to": "2026-11-08",
+  "targets": [
+    { "effectiveDate": "2026-11-01", "kcal": 2000, "protein": 100, "carbs": 250, "fat": 70, "fibre": null },
+    { "effectiveDate": "2026-11-04", "kcal": 1800, "protein": 120, "carbs": null, "fat": null, "fibre": null }
+  ],
+  "items": [
+    { "localDate": "2026-11-02", "label": "Dal and rice", "nutrients": { "kcal": 500, "protein": 30, "carbs": 60, "fat": 10, "fibre": 5 } },
+    { "localDate": "2026-11-02", "label": "Biryani", "nutrients": { "kcal": 1600, "protein": 40, "carbs": 200, "fat": 60, "fibre": null } },
+    { "localDate": "2026-11-03", "label": "Quick add: samosa", "nutrients": { "kcal": 300, "protein": null, "carbs": null, "fat": null, "fibre": null } },
+    { "localDate": "2026-11-05", "label": "Paneer plate", "nutrients": { "kcal": 1800, "protein": 130, "carbs": null, "fat": null, "fibre": null } },
+    { "localDate": "2026-11-05", "label": "Deleted snack", "deleted": true, "nutrients": { "kcal": 999, "protein": 99, "carbs": 99, "fat": 99, "fibre": 99 } },
+    { "localDate": "2026-11-07", "label": "Feast", "nutrients": { "kcal": 2150, "protein": 100, "carbs": 200, "fat": 60, "fibre": null } }
+  ],
+  "expected": {
+    "range": {
+      "calendarDays": 7,
+      "loggedDays": 4,
+      "notLoggedDays": 3,
+      "nutrients": {
+        "kcal": { "known": 6350, "daysWithKnown": 4, "completeDays": 4, "incompleteDays": 0, "average": 1587.5, "averageDenominator": 4, "coverage": 1, "calendarDayAverage": 907.1428571428571 },
+        "protein": { "known": 300, "daysWithKnown": 3, "completeDays": 3, "incompleteDays": 1, "average": 100, "averageDenominator": 3, "coverage": 0.75, "calendarDayAverage": 42.857142857142854 },
+        "fibre": { "known": 5, "daysWithKnown": 1, "completeDays": 0, "incompleteDays": 4, "average": 5, "averageDenominator": 1, "coverage": 0.25, "calendarDayAverage": 0.7142857142857143 }
+      },
+      "adherence": {
+        "kcal": { "evaluatedDays": 4, "adherentDays": 2, "excludedDays": 0, "percent": 50 },
+        "protein": { "evaluatedDays": 3, "adherentDays": 1, "excludedDays": 1, "percent": 33.333333333333336 }
+      }
+    },
+    "days": {
+      "2026-11-02": {
+        "itemCount": 2,
+        "logged": true,
+        "nutrients": {
+          "kcal": { "known": 2100, "knownCount": 2, "unknownCount": 0, "incomplete": false, "coverage": 1, "target": 2000, "remaining": -100, "progress": 1.05 },
+          "protein": { "known": 70, "knownCount": 2, "unknownCount": 0, "incomplete": false, "coverage": 1, "target": 100, "remaining": 30, "progress": 0.7 },
+          "fibre": { "known": 5, "knownCount": 1, "unknownCount": 1, "incomplete": true, "coverage": 0.5, "target": null, "remaining": null, "progress": null }
+        }
+      },
+      "2026-11-03": {
+        "itemCount": 1,
+        "logged": true,
+        "nutrients": {
+          "kcal": { "known": 300, "knownCount": 1, "unknownCount": 0, "incomplete": false, "coverage": 1, "target": 2000, "remaining": 1700, "progress": 0.15 },
+          "protein": { "known": null, "knownCount": 0, "unknownCount": 1, "incomplete": true, "coverage": 0, "target": 100, "remaining": null, "progress": null }
+        }
+      },
+      "2026-11-04": {
+        "itemCount": 0,
+        "logged": false,
+        "nutrients": {
+          "kcal": { "known": null, "knownCount": 0, "unknownCount": 0, "incomplete": false, "coverage": null, "target": 1800, "remaining": null, "progress": null }
+        }
+      },
+      "2026-11-05": {
+        "itemCount": 1,
+        "logged": true,
+        "nutrients": {
+          "kcal": { "known": 1800, "knownCount": 1, "unknownCount": 0, "incomplete": false, "coverage": 1, "target": 1800, "remaining": 0, "progress": 1 },
+          "protein": { "known": 130, "knownCount": 1, "unknownCount": 0, "incomplete": false, "coverage": 1, "target": 120, "remaining": -10, "progress": 1.0833333333333333 },
+          "carbs": { "known": null, "knownCount": 0, "unknownCount": 1, "incomplete": true, "coverage": 0, "target": null, "remaining": null, "progress": null }
+        }
+      },
+      "2026-11-07": {
+        "itemCount": 1,
+        "logged": true,
+        "nutrients": {
+          "kcal": { "known": 2150, "knownCount": 1, "unknownCount": 0, "incomplete": false, "coverage": 1, "target": 1800, "remaining": -350, "progress": 1.1944444444444444 },
+          "protein": { "known": 100, "knownCount": 1, "unknownCount": 0, "incomplete": false, "coverage": 1, "target": 120, "remaining": 20, "progress": 0.8333333333333334 }
+        }
+      }
+    }
+  }
+}

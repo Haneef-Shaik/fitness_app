@@ -47,16 +47,22 @@ jest.mock('@/data/MemberProvider', () => ({
     <MockView testID="member">{children}</MockView>
   ),
 }));
+let mockGymsStatus: 'loading' | 'ready' = 'ready';
 jest.mock('@/shell/ShellProvider', () => ({
   ShellProvider: ({ children }: { children: ReactNode }) => (
     <MockView testID="shell-provider">{children}</MockView>
   ),
+  useShell: () => ({ gyms: { status: mockGymsStatus } }),
 }));
 jest.mock('@/shell/ShellGate', () => ({
   shellScreenLayout: ({ children }: { children: ReactNode }) => (
     <MockView testID="shell-gate">{children}</MockView>
   ),
 }));
+
+beforeEach(() => {
+  mockGymsStatus = 'ready';
+});
 
 describe('root layout', () => {
   it('hands every screen to the shell gate, inside the shell provider, inside the member provider', async () => {
@@ -66,5 +72,12 @@ describe('root layout', () => {
     const stack = within(provider).getByTestId('app-stack');
     const gate = within(stack).getByTestId('shell-gate');
     expect(within(gate).getByTestId('screen')).toBeOnTheScreen();
+  });
+
+  it('holds the navigator back until the gym roles are known, so a cold-start link keeps its route', async () => {
+    mockGymsStatus = 'loading';
+    render(<RootLayout />);
+    const provider = within(await screen.findByTestId('member')).getByTestId('shell-provider');
+    expect(within(provider).queryByTestId('app-stack')).toBeNull();
   });
 });

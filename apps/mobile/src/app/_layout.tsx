@@ -11,6 +11,7 @@ import { ThemeProvider, useTheme } from '@/theme';
 import { MemberProvider } from '@/data/MemberProvider';
 import { shellScreenLayout } from '@/shell/ShellGate';
 import { ShellProvider } from '@/shell/ShellProvider';
+import { WorkspaceReady } from '@/shell/WorkspaceReady';
 import type * as TypeSpecimenModule from '@/ui/TypeSpecimen';
 import type * as KitGalleryModule from '@/ui/KitGallery';
 import type * as StatesGalleryModule from '@/states/StatesGallery';
@@ -98,13 +99,16 @@ function AppLayout() {
           <MemberProvider>
             {/* The shell resolves each route (identity, tenant, consent, entitlement) before its screen mounts (DS-5). */}
             <ShellProvider>
-              <Stack
-                screenLayout={shellScreenLayout}
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: theme.colors.surface },
-                }}
-              />
+              {/* The roles load before the navigator mounts, so a cold-start link keeps its nested route (G16.app). */}
+              <WorkspaceReady>
+                <Stack
+                  screenLayout={shellScreenLayout}
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: theme.colors.surface },
+                  }}
+                />
+              </WorkspaceReady>
             </ShellProvider>
           </MemberProvider>
         </LanguageProvider>

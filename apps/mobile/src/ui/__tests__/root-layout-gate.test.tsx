@@ -36,6 +36,7 @@ jest.mock('@/data/MemberProvider', () => ({
 // The shell (DS-5) reads the member and the backend; its own tests cover it. Here it only passes children through.
 jest.mock('@/shell/ShellProvider', () => ({
   ShellProvider: ({ children }: { children: React.ReactNode }) => children,
+  useShell: () => ({ gyms: { status: 'ready' } }),
 }));
 jest.mock('@/shell/ShellGate', () => ({
   shellScreenLayout: ({ children }: { children: React.ReactNode }) => children,

@@ -89,6 +89,28 @@ describe('architecture record 004: minimum OS and native versions', () => {
       expect(fallback).toBeLessThanOrEqual(PRODUCT_ANDROID_API);
     }
   });
+
+  it('catches a record that has drifted: one edited version no longer matches the installed one', () => {
+    const [first] = data.native;
+    const edited = recordedBlock().replace(
+      `| \`${first.name}\` | ${first.version} |`,
+      `| \`${first.name}\` | ${first.version}-drifted |`,
+    );
+    expect(edited).not.toBe(recordedBlock());
+    expect(edited).not.toBe(markdown(data));
+  });
+
+  it('agrees with the merged release manifest kept as evidence: its minSdk is the recorded build floor', () => {
+    const manifest = readFileSync(
+      join(repoRoot, 'docs', 'evidence', 'DS-5', 'merged-release-manifest.xml'),
+      'utf8',
+    );
+    const minSdk = Number(/minSdkVersion="(\d+)"/.exec(manifest)?.[1]);
+    const targetSdk = Number(/targetSdkVersion="(\d+)"/.exec(manifest)?.[1]);
+    expect(minSdk).toBe(data.reactNative.minSdk);
+    expect(targetSdk).toBe(data.reactNative.targetSdk);
+    expect(record).toContain(`minSdk ${minSdk}`);
+  });
 });
 
 describe('native-versions script helpers', () => {

@@ -1,4 +1,10 @@
-import { acceptedPurposes, loadAcceptedConsent, loadGymAccess, toGymAccess } from '../access';
+import {
+  acceptedPurposes,
+  isAuthFailure,
+  loadAcceptedConsent,
+  loadGymAccess,
+  toGymAccess,
+} from '../access';
 
 const mockFrom = jest.fn();
 jest.mock('@/lib/supabase', () => ({ requireBackend: () => ({ from: mockFrom }) }));
@@ -67,6 +73,63 @@ describe('acceptedPurposes: the newest decision for a purpose wins', () => {
     ]);
     expect(accepted.size).toBe(0);
   });
+
+  it('fails closed on a tie in time: an acceptance never beats a withdrawal, in either row order', () => {
+    const at = '2026-02-01T00:00:00Z';
+    const accepted = { purpose: 'photos', decision: 'accepted', recorded_at: at };
+    const withdrawn = { purpose: 'photos', decision: 'withdrawn', recorded_at: at };
+    expect(acceptedPurposes([accepted, withdrawn]).has('photos')).toBe(false);
+    expect(acceptedPurposes([withdrawn, accepted]).has('photos')).toBe(false);
+  });
+
+  it('compares instants, not text: a later event written with a time-zone offset still wins', () => {
+    // 03:00+05:30 on 1 Feb is 21:30Z on 31 Jan, so the acceptance at 22:00Z is newer even though its text sorts first.
+    const accepted = acceptedPurposes([
+      { purpose: 'photos', decision: 'withdrawn', recorded_at: '2026-02-01T03:00:00+05:30' },
+      { purpose: 'photos', decision: 'accepted', recorded_at: '2026-01-31T22:00:00Z' },
+    ]);
+    expect(accepted.has('photos')).toBe(true);
+    const withdrawnLater = acceptedPurposes([
+      { purpose: 'photos', decision: 'accepted', recorded_at: '2026-02-01T03:00:00+05:30' },
+      { purpose: 'photos', decision: 'withdrawn', recorded_at: '2026-01-31T22:00:00Z' },
+    ]);
+    expect(withdrawnLater.has('photos')).toBe(false);
+  });
+
+  it('treats an unreadable time as the oldest, so it cannot hide a newer withdrawal', () => {
+    const rows = [
+      { purpose: 'photos', decision: 'accepted', recorded_at: 'not a time' },
+      { purpose: 'photos', decision: 'withdrawn', recorded_at: '2026-01-01T00:00:00Z' },
+    ];
+    expect(acceptedPurposes(rows).has('photos')).toBe(false);
+    expect(acceptedPurposes([...rows].reverse()).has('photos')).toBe(false);
+  });
+
+  it('keeps an acceptance when the only withdrawal has an unreadable time', () => {
+    const accepted = acceptedPurposes([
+      { purpose: 'photos', decision: 'withdrawn', recorded_at: 'garbage' },
+      { purpose: 'photos', decision: 'accepted', recorded_at: '2026-01-01T00:00:00Z' },
+    ]);
+    expect(accepted.has('photos')).toBe(true);
+  });
+});
+
+describe('isAuthFailure', () => {
+  it.each([{ status: 401 }, { status: 403 }, { code: 'PGRST301' }, { code: '42501' }])(
+    'recognises %o as the session or role being gone',
+    (error) => expect(isAuthFailure(error)).toBe(true),
+  );
+
+  it.each([
+    new Error('Network request failed'),
+    { status: 500 },
+    { status: 404 },
+    { code: '08006' },
+    null,
+    undefined,
+    'offline',
+    42,
+  ])('treats %p as a dropped connection', (error) => expect(isAuthFailure(error)).toBe(false));
 });
 
 function query(result: { data: unknown; error: unknown }) {
@@ -91,6 +154,35 @@ describe('loaders', () => {
     expect(access.linked.get(G2)).toBe('m1');
   });
 
+  it('asks only for this user’s active roles and this user’s linked register rows', async () => {
+    const chains: Record<string, ReturnType<typeof query>> = {};
+    mockFrom.mockImplementation((table: string) => {
+      chains[table] = query({ data: [], error: null });
+      return chains[table];
+    });
+    await loadGymAccess('u1');
+    expect(chains.gym_roles.select).toHaveBeenCalledWith('gym_id,role,user_id,revoked_at');
+    expect(chains.gym_roles.eq).toHaveBeenCalledWith('user_id', 'u1');
+    expect(chains.gym_roles.is).toHaveBeenCalledWith('revoked_at', null);
+    expect(chains.gym_members.select).toHaveBeenCalledWith('id,gym_id');
+    expect(chains.gym_members.eq).toHaveBeenCalledWith('linked_user_id', 'u1');
+  });
+
+  it('rejects when only one of the two reads fails', async () => {
+    mockFrom.mockImplementation((table: string) =>
+      table === 'gym_roles'
+        ? query({ data: [], error: null })
+        : query({ data: null, error: new Error('links down') }),
+    );
+    await expect(loadGymAccess('u1')).rejects.toThrow('links down');
+    mockFrom.mockImplementation((table: string) =>
+      table === 'gym_roles'
+        ? query({ data: null, error: new Error('roles down') })
+        : query({ data: [], error: null }),
+    );
+    await expect(loadGymAccess('u1')).rejects.toThrow('roles down');
+  });
+
   it('rejects when a read fails, so the gate fails closed instead of showing nothing is wrong', async () => {
     mockFrom.mockImplementation(() => query({ data: null, error: new Error('rls') }));
     await expect(loadGymAccess('u1')).rejects.toThrow('rls');
@@ -105,5 +197,14 @@ describe('loaders', () => {
       }),
     );
     expect([...(await loadAcceptedConsent())]).toEqual(['terms']);
+  });
+
+  it('reads the consent events newest first, leaving scoping to the member to row-level security', async () => {
+    const chain = query({ data: [], error: null });
+    mockFrom.mockImplementation(() => chain);
+    await loadAcceptedConsent();
+    expect(mockFrom).toHaveBeenCalledWith('consent_events');
+    expect(chain.select).toHaveBeenCalledWith('purpose,decision,recorded_at');
+    expect(chain.order).toHaveBeenCalledWith('recorded_at', { ascending: false });
   });
 });

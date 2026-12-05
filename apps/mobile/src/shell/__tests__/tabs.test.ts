@@ -128,6 +128,15 @@ describe('tabsFor: staff shell (PRD 19.1)', () => {
     }
   });
 
+  it.each(STAFF_ROLES)(
+    'carries exactly the actions the matrix grants %s: every one, once, in some tab',
+    (role) => {
+      const shown = actionsOf(tabsFor(gymWorkspace, role));
+      const granted = STAFF_ACTIONS.filter((action) => canDo(role, action));
+      expect([...shown].sort()).toEqual([...granted].sort());
+    },
+  );
+
   it('never offers an action twice in one shell', () => {
     const owner = actionsOf(tabsFor(gymWorkspace, 'owner'));
     expect(new Set(owner).size).toBe(owner.length);

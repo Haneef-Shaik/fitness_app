@@ -1,9 +1,9 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { t } from '@/lib/i18n';
-import { GymTabView, firstLinkedGym } from '../GymTabScreen';
+import { GymTabScreen, GymTabView, firstLinkedGym } from '../GymTabScreen';
 import { gymTabState } from '../ShellProvider';
-import type { GymAccess } from '../deep-link';
+import type { GymAccess, Source } from '../deep-link';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -20,7 +20,14 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+const mockPush = jest.fn();
+const mockRouter = { push: (...args: unknown[]) => mockPush(...args) };
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+let mockShell: { gyms: Source<GymAccess>; refresh: () => void };
+jest.mock('../ShellProvider', () => ({
+  ...jest.requireActual<typeof import('../ShellProvider')>('../ShellProvider'),
+  useShell: () => mockShell,
+}));
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => ({ profile: { id: 'u' } }) }));
 jest.mock('../access', () => ({
   loadGymAccess: jest.fn(),
@@ -74,6 +81,26 @@ describe('GymTabView', () => {
       <GymTabView gyms={{ status: 'loading' }} onRetry={jest.fn()} onOpenCard={jest.fn()} />,
     );
     expect(screen.getByText(t('loadingData'))).toBeOnTheScreen();
+  });
+});
+
+describe('GymTabScreen', () => {
+  it('pushes the linked member to their gym card, with the gym id as a route param', async () => {
+    mockShell = { gyms: { status: 'ready', value: linked('gym-b', 'gym-a') }, refresh: jest.fn() };
+    await renderKit(<GymTabScreen />);
+    fireEvent.press(screen.getByRole('button', { name: t('continue') }));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/gym/[gymId]/card',
+      params: { gymId: 'gym-a' },
+    });
+  });
+
+  it('retries by refreshing the shell', async () => {
+    const refresh = jest.fn();
+    mockShell = { gyms: { status: 'unavailable' }, refresh };
+    await renderKit(<GymTabScreen />);
+    fireEvent.press(screen.getByRole('button', { name: t('retry') }));
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 });
 

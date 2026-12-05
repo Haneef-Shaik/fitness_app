@@ -28,7 +28,8 @@ Branch `plan/g16-api-gym-tenancy`, lane S2 Backend. Orchestrator mode: status is
 - [x] 5b. database.types.ts regenerated from the replay; inventory in docs/evidence/G16.api/rpc-test-inventory.md.
 - [x] 6. Mutation checks: scripts/backend/mutate-gym.mjs, 16 of 16 caught (docs/evidence/G16.api/mutation-checks.txt).
 - [x] 7a. pnpm check green; fresh-replay run green (fresh-replay-run.txt); replay stopped, no g16 container or volume left.
-- [ ] 7b. Reviews (code, security with QA-2 text, tdd; model sonnet), fixes, handoff.
+- [x] 7b. Reviews run (code, security with QA-2 text, tdd; all sonnet); critical/high fixed; remainder in handoff.
+- [x] 8. Handoff written. Final gates: `pnpm check` exit 0; fresh replay: 5 suites (262, 23, 14 checks, gym, freezes) and verify-contracts passed; mutation 23 of 23; no g16 container or volume left.
 
 ## Notes
 - SLIP: `node scripts/backend/verify-contracts.mjs` was run once with no target and so read `private.contracts` on the shared

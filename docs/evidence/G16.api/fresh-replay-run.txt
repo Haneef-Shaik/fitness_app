@@ -309,5 +309,6 @@ ok - AC21 a job whose requester was demoted below the kind's role also stops at 
 ok - attempts are append-only: no update, delete or truncate, even by the database owner
 
 gym jobs passed, 14 checks on http://127.0.0.1:56821
+private.contracts matches the persisted section of contract 0.3.0 (packages/domain/contracts/0.3.0.json, sha256 449526c5b965e1fb02e338c285c0e4b05afe92c40f837591ad28cff4eef5abae, as manifest.json records): 8 schemas (days, exercise, food, goal, instances, measurements, nutrients, set) in supabase_db_fitlog_g16_replay at http://127.0.0.1:56821
 
 G16.api replay: all 5 suites passed on a fresh fitlog_g16_replay (http://127.0.0.1:56821); the replay was stopped

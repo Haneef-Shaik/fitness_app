@@ -24,13 +24,20 @@ Branch `plan/g16-api-gym-tenancy`, lane S2 Backend. Orchestrator mode: status is
 - [x] 2. Red suite `verify-gym-tenancy.mjs` against main migrations (docs/evidence/G16.api/red-roles-before-migration.txt).
 - [x] 3. Migration `20261210090000_g16_gym_tenancy.sql`: policies, roles guard, audit, wrappers, staff admin, claim, workspaces.
 - [x] 4. Migration `20261210090100_g16_gym_jobs.sql`: jobs. All five suites green on the dev replay (56821).
-- [x] 5a. Contract 0.3.0 (`packages/domain/src/gym.ts`, gym.test.ts, snapshot, manifest), backend:test wiring, replay-gym.test.mjs.
+- [x] 5a. Contract 0.5.0 (`packages/domain/src/gym.ts`, gym.test.ts, snapshot, manifest), backend:test wiring, replay-gym.test.mjs.
 - [x] 5b. database.types.ts regenerated from the replay; inventory in docs/evidence/G16.api/rpc-test-inventory.md.
-- [x] 6. Mutation checks: scripts/backend/mutate-gym.mjs, 16 of 16 caught (docs/evidence/G16.api/mutation-checks.txt).
+- [x] 6. Mutation checks: scripts/backend/mutate-gym.mjs, 24 of 24 caught (docs/evidence/G16.api/mutation-checks.txt).
 - [x] 7a. pnpm check green; fresh-replay run green (fresh-replay-run.txt); replay stopped, no g16 container or volume left.
 - [x] 7b. Reviews run (code, security with QA-2 text, tdd; all sonnet); critical/high fixed; remainder in handoff.
-- [x] 8. Handoff written. Final gates: `pnpm check` exit 0; fresh replay: 5 suites (262, 23, 14 checks, gym, freezes) and verify-contracts passed; mutation 23 of 23; no g16 container or volume left.
+- [x] 8. Handoff written. Final gates: `pnpm check` exit 0; fresh replay: 12 suites (gym 262, 23, 14 checks, gym, freezes) and verify-contracts passed; mutation 24 of 24; no g16 container or volume left.
 
 ## Notes
 - SLIP: `node scripts/backend/verify-contracts.mjs` was run once with no target and so read `private.contracts` on the shared
-  stack (read-only select). Nothing was changed. Disclosed in the handoff. verify-contracts on the replay passes for 0.3.0.
+  stack (read-only select). Nothing was changed. Disclosed in the handoff. verify-contracts on the replay passes for 0.5.0.
+
+## Attempt 2 (verifier failed boxes 3 and 4)
+- [x] Merged main baba723 (`git merge`), kept main's 0.3.0 and 0.4.0 byte-identical, gym contract renumbered to 0.5.0 and snapshotted.
+- [x] package.json backend:test merged, database.types.ts regenerated over 27 migrations (25 main + 2 G16).
+- [x] replay-gym.mjs runs main's plan and food suites and verify-contracts; tenancy fixture seeds targets through target.save; plans-harness purges fixture gyms with purgeGym.
+- [x] 24 of 24 mutations on the 27-migration replay; reviewer lows taken.
+- [x] Final: fresh 27-migration replay, all 12 suites + verify-contracts 0.5.0 passed; pnpm check exit 0; replay removed.

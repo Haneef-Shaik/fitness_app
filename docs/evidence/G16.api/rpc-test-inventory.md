@@ -2,7 +2,7 @@
 
 Source of the check names: `docs/evidence/G16.api/fresh-replay-run.txt`, the output of `pnpm backend:test:replay-gym` on a fresh
 `fitlog_g16_replay` project (ports 568xx), where `gym tenancy passed, 262 checks`, `gym roles passed, 23 checks` and
-`gym jobs passed, 14 checks`. The permission table every per-role check reads is
+`gym jobs passed, 14 checks`. The replay holds all 27 migrations (main's 25 plus the two G16 ones, contract 0.5.0) and also ran main's plan and food suites (attempt 2). The permission table every per-role check reads is
 `packages/domain/fixtures/gym-permissions.v1.json`. A completeness check in `scripts/backend/verify-gym-tenancy.mjs` compares
 that file with the catalog (`AC09 the gym tables and RPCs in the catalog are all in the permission fixture`), so a new gym RPC
 or table that has no row in the fixture fails the suite.

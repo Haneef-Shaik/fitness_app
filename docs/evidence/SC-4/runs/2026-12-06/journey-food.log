@@ -1,7 +1,0 @@
---- food
-PASS  search opens  [Search foods]
-PASS  the custom food logs at 150 g (213 kcal) on top of the 500 kcal quick add  [713 kcal]
-PASS  the editor shows the version the member is editing  [Version 1]
-PASS  the edited food logs at 150 g as 240 kcal (version 2): 953 kcal in all  [953 kcal]
-PASS  the earlier meal item kept its version 1 value (213 kcal)  [Back | Back | Breakfast | Sunday, 6 December | Meal total | Calories | 953 kcal | Protein | 56.1 g | Carbs | — | Fat | — | Known subtotal · some values unknown | SC4 Rajma | 213 kcal · 13.1 g Protein | Edit SC4 Rajma |  | Edit SC4 Rajma | Delete SC4 Rajma |  | Delete SC4 Rajma | SC4 quick | 500 kcal · 30 g Protein · Estimate | Edit SC4 quick |  | Edit SC4 quick | Delete SC4 quick |  | Delete S]
-PASS  the new item uses the edited food (240 kcal at 150 g)  [Back | Back | Breakfast | Sunday, 6 December | Meal total | Calories | 953 kcal | Protein | 56.1 g | Carbs | — | Fat | — | Known subtotal · some values unknown | SC4 Rajma | 213 kcal · 13.1 g Protein | Edit SC4 Rajma |  | Edit SC4 Rajma | Delete SC4 Rajma |  | Delete SC4 Rajma | SC4 quick | 500 kcal · 30 g Protein · Estimate | Edit SC4 quick |  | Edit SC4 quick | Delete SC4 quick |  | Delete S]

@@ -14,3 +14,4 @@ failureText returns the server message first -> 10+ tests failed across commands
 recipeDraftFrom: servings<=0 check dropped, and no-ingredients check dropped -> 'refuses zero servings' and two no-ingredient tests failed
 not mutated: draft never reaches totals (covered by 'never change the diary totals, before or after a relaunch', food-drafts.test.ts)
 Honest gap: the tests for food-diary.ts, food-commands.ts and the screens were committed together with their source, with no recorded red run. The recipe commands (recipe-commands.test.ts), the cooked-yield, isDate, category-rename, add-sheet reset and analytics null-energy cases were run red first.
+offline relaunch: member-store initialize ignores the durable cache (saved forced to null) -> all 3 tests in offline-relaunch.test.ts failed (3 failed, 3 total); restored, then 3 passed

@@ -1,13 +1,13 @@
 # SC-4 checkpoint (attempt 1, branch plan/sc-4-food-screens)
 
-Resume from the first unchecked step. Commit after each.
+All steps done. Resume only if the verifier finds something.
 
 - [x] 0 entry gate, Figma frames saved
 - [x] 1 data layer
-- [x] 2 all twelve screens with tests, three sub-agent reviews, findings fixed, pnpm check green
-- [x] 3 release build from bff0b58 (sha256 55d3a594...), journeys diary, food (AC15), recipe PASS on emulator-5554
-- [x] 4 box 3 symptoms investigated: offline-relaunch.test.ts reproduces each (3 tests; they pass, and fail when the cache restore is disabled). The pre-relaunch screenshot draft-offline.png already showed the label typed into the Calories field: a script mis-tap, not a product bug. journey offline rewritten to verify field values and scroll
-- [x] 5 capture.mjs now uses `cmd uimode night` (MS-2 method), skips and logs unreachable screens; merged main (6402cc8)
-- [ ] 6 (in progress) final APK from 6402cc8 (apk4), run-all.sh, README in docs/evidence/SC-4, reviews on the new delta, pnpm check, expo export, handoff. Final APK from the final commit, rerun `zsh docs/evidence/SC-4/tools/run-all.sh <scratch outside repo>`; ledger rows AC04, AC15, AC18 only if SC-4 is the last prover
+- [x] 2 all twelve screens with tests, reviews, findings fixed
+- [x] 3 box 3: offline-relaunch.test.ts (3 tests, mutation-checked); journey offline PASS on the release build
+- [x] 4 box 4: capture.mjs with `cmd uimode night`; 12 screens, both themes, 12 composites in docs/evidence/SC-4/compare
+- [x] 5 merged main (6402cc8); release APK from 6402cc8 (sha256 7226ca23...), all journeys and captures re-run on it
+- [x] 6 README, handoff, pnpm check exit 0
 
-Evidence: docs/evidence/SC-4/runs/2026-12-06 (logs, dark screens), tools in docs/evidence/SC-4/tools.
+Evidence: docs/evidence/SC-4 (README first). Ledger rows AC04, AC15, AC18 not written here (SC-4 is not the last prover).

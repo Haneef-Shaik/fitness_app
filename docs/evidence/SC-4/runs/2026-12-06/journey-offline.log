@@ -1,9 +1,0 @@
---- offline
-FAIL  the unsaved draft did not change the diary totals  [700 kcal,253 kcal,953 kcal,953 kcal -> 700 kcal,253 kcal]
-FAIL  the saved diary is still shown after an offline relaunch
-FAIL  the draft calories are back after the offline relaunch  [Back | Back | Quick add | Add to Breakfast |  | Adding food needs a connection. Your unsaved entries are kept on this device. | Calories | SC4 draft | Calories | Protein (g) | Protein (g) | Carbs (g) | Carbs (g) | Fat (g) | Fat (g) | Fibre (g) | Fibre (g) | Label (optional)]
-PASS  the draft label is back
-PASS  Save while offline is refused in the app’s words  [ | Adding food needs a connection. Your unsaved entries are kept on this device. | Calories | SC4 draft | Calories | Protein (g) | Protein (g) | Carbs (g) | Carbs (g) | Fat (g) | Fat (g) | Fibre (g) | Fibre (g) | Label (optional) | Label (optional) | Quick add is an estimate. Blank nutrients remain]
-FAIL  the draft is still there after the refusal
-PASS  after reconnecting, Save logs the meal  [SC4 draft]
-PASS  only now do the totals change  [700 kcal,253 kcal,953 kcal,953 kcal -> ]

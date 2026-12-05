@@ -1,0 +1,10 @@
+journey diary exit 0
+journey food exit 0
+journey recipe exit 0
+journey targets exit 1
+journey offline exit 1
+capture dark exit 0
+capture light exit 0
+compose exit 0
+cleanup exit 0
+finished

@@ -1,0 +1,202 @@
+{
+  "fixture": "ac38-occurrences",
+  "fixtureVersion": 1,
+  "source": "PRD 6.3 matching sessions to scheduled occurrences, acceptance scenario AC38; docs/architecture/003 section 4.13 (one shared fixture for TypeScript and the database)",
+  "dates": "A date is an ISO date, or 'today', 'today-N' or 'today+N', where today is the date now has in the scenario's zone. Scenarios with ISO dates are in the past, so a pending occurrence on one is overdue and shows as missed; their expectations use 'completed' and 'late', not 'status'.",
+  "at": "A start instant is date + time + a fixed offset (the scenario zones have none that change). The window is measured on the local date in the occurrence's own zone, never on the UTC date.",
+  "rules": [
+    "A session may count toward an occurrence only if the occurrence is not cancelled, has no session, and the session's start date in the occurrence's zone is the occurrence date or up to 7 calendar days after it.",
+    "An occurrence never completes by inference: only the explicitly selected one completes, and an unscheduled session completes none.",
+    "At most one non-deleted completed session links to one occurrence; only one workout is active at a time.",
+    "Deleting the linked completed session resets a non-cancelled occurrence to pending if its date is today or later, otherwise missed; cancelled stays cancelled.",
+    "Discarding an active session releases its reservation without completing anything.",
+    "Restoring a deleted session re-links it only while the occurrence is still free and not cancelled.",
+    "A session may not start in the future."
+  ],
+  "expect": "'ok' or 'refused' for each step. 'after' is checked after the step: each key names an occurrence, 'completed' says whether it is completed, 'late' whether it is completed on a later date than planned, 'status' its effective status (pending, completed, missed, cancelled), 'session' the session that holds it (or null).",
+  "scenarios": [
+    {
+      "id": "prd-monday-selected-then-delete",
+      "source": "PRD 6.3 fixture: Monday 12 and Tuesday 13 October",
+      "zone": "Asia/Kolkata",
+      "occurrences": [
+        { "key": "mon", "date": "2026-10-12", "status": "missed" },
+        { "key": "tue", "date": "2026-10-13", "status": "missed" }
+      ],
+      "steps": [
+        { "do": "start", "session": "s1", "at": { "date": "2026-10-13", "time": "07:30", "offset": "+05:30" }, "occurrence": "mon", "expect": "ok",
+          "after": { "mon": { "completed": false, "session": "s1" }, "tue": { "completed": false, "session": null } } },
+        { "do": "finish", "session": "s1", "expect": "ok",
+          "after": { "mon": { "completed": true, "late": true, "session": "s1" }, "tue": { "completed": false, "late": false, "session": null } } },
+        { "do": "start", "session": "s2", "at": { "date": "2026-10-13", "time": "18:00", "offset": "+05:30" }, "occurrence": "mon", "expect": "refused",
+          "after": { "mon": { "completed": true, "session": "s1" } } },
+        { "do": "delete", "session": "s1", "expect": "ok",
+          "after": { "mon": { "completed": false, "status": "missed", "session": null }, "tue": { "completed": false, "session": null } } },
+        { "do": "start", "session": "s3", "at": { "date": "2026-10-13", "time": "19:00", "offset": "+05:30" }, "occurrence": "mon", "expect": "ok" },
+        { "do": "finish", "session": "s3", "expect": "ok",
+          "after": { "mon": { "completed": true, "late": true, "session": "s3" }, "tue": { "completed": false, "session": null } } }
+      ]
+    },
+    {
+      "id": "prd-tuesday-selected",
+      "source": "PRD 6.3: selecting Tuesday completes Tuesday and not Monday",
+      "zone": "Asia/Kolkata",
+      "occurrences": [
+        { "key": "mon", "date": "2026-10-12", "status": "missed" },
+        { "key": "tue", "date": "2026-10-13", "status": "missed" }
+      ],
+      "steps": [
+        { "do": "start", "session": "s1", "at": { "date": "2026-10-13", "time": "07:30", "offset": "+05:30" }, "occurrence": "tue", "expect": "ok" },
+        { "do": "finish", "session": "s1", "expect": "ok",
+          "after": { "tue": { "completed": true, "late": false, "session": "s1" }, "mon": { "completed": false, "status": "missed", "session": null } } }
+      ]
+    },
+    {
+      "id": "prd-unscheduled",
+      "source": "PRD 6.3: Unscheduled completes neither",
+      "zone": "Asia/Kolkata",
+      "occurrences": [
+        { "key": "mon", "date": "2026-10-12", "status": "missed" },
+        { "key": "tue", "date": "2026-10-13", "status": "missed" }
+      ],
+      "steps": [
+        { "do": "start", "session": "s1", "at": { "date": "2026-10-13", "time": "07:30", "offset": "+05:30" }, "occurrence": null, "expect": "ok" },
+        { "do": "finish", "session": "s1", "expect": "ok",
+          "after": { "mon": { "completed": false, "status": "missed", "session": null }, "tue": { "completed": false, "status": "missed", "session": null } } }
+      ]
+    },
+    {
+      "id": "window-seven-days",
+      "source": "PRD 6.3: no more than seven calendar days overdue; the day before is not eligible",
+      "zone": "Asia/Kolkata",
+      "occurrences": [
+        { "key": "a", "date": "2026-10-01", "status": "missed" },
+        { "key": "b", "date": "2026-10-02", "status": "missed" }
+      ],
+      "steps": [
+        { "do": "start", "session": "s1", "at": { "date": "2026-10-09", "time": "06:00", "offset": "+05:30" }, "occurrence": "a", "expect": "refused",
+          "after": { "a": { "completed": false, "status": "missed", "session": null } } },
+        { "do": "start", "session": "s1", "at": { "date": "2026-09-30", "time": "23:30", "offset": "+05:30" }, "occurrence": "a", "expect": "refused" },
+        { "do": "start", "session": "s1", "at": { "date": "2026-10-08", "time": "23:30", "offset": "+05:30" }, "occurrence": "a", "expect": "ok" },
+        { "do": "finish", "session": "s1", "expect": "ok",
+          "after": { "a": { "completed": true, "late": true, "session": "s1" } } },
+        { "do": "start", "session": "s2", "at": { "date": "2026-10-09", "time": "00:30", "offset": "+05:30" }, "occurrence": "b", "expect": "ok" },
+        { "do": "finish", "session": "s2", "expect": "ok",
+          "after": { "b": { "completed": true, "late": true, "session": "s2" }, "a": { "completed": true, "session": "s1" } } }
+      ]
+    },
+    {
+      "id": "zone-west-of-utc",
+      "source": "The window uses the local date: at 20:00 in Honolulu the UTC date is already the next day",
+      "zone": "Pacific/Honolulu",
+      "occurrences": [
+        { "key": "h", "date": "2026-10-06", "status": "missed" }
+      ],
+      "steps": [
+        { "do": "start", "session": "s1", "at": { "date": "2026-10-13", "time": "20:00", "offset": "-10:00" }, "occurrence": "h", "expect": "ok" },
+        { "do": "finish", "session": "s1", "expect": "ok",
+          "after": { "h": { "completed": true, "late": true, "session": "s1" } } }
+      ]
+    },
+    {
+      "id": "zone-east-of-utc",
+      "source": "The window uses the local date: at 00:30 in Kolkata the UTC date is still the day before the occurrence",
+      "zone": "Asia/Kolkata",
+      "occurrences": [
+        { "key": "k", "date": "2026-10-13", "status": "missed" }
+      ],
+      "steps": [
+        { "do": "start", "session": "s1", "at": { "date": "2026-10-13", "time": "00:30", "offset": "+05:30" }, "occurrence": "k", "expect": "ok" },
+        { "do": "finish", "session": "s1", "expect": "ok",
+          "after": { "k": { "completed": true, "late": false, "session": "s1" } } }
+      ]
+    },
+    {
+      "id": "cancelled-stays-cancelled",
+      "source": "PRD 6.2 and 6.3: cancelled occurrences never complete",
+      "zone": "Asia/Kolkata",
+      "occurrences": [
+        { "key": "c", "date": "today-1", "status": "cancelled" }
+      ],
+      "steps": [
+        { "do": "start", "session": "s1", "at": { "date": "today", "time": "08:00", "offset": "+05:30" }, "occurrence": "c", "expect": "refused",
+          "after": { "c": { "completed": false, "status": "cancelled", "session": null } } }
+      ]
+    },
+    {
+      "id": "future-occurrence-and-future-start",
+      "source": "PRD 6.3 offers today's and missed occurrences only; a start in the future is time-tamper review",
+      "zone": "Asia/Kolkata",
+      "occurrences": [
+        { "key": "f", "date": "today+1", "status": "pending" }
+      ],
+      "steps": [
+        { "do": "start", "session": "s1", "at": { "date": "today", "time": "08:00", "offset": "+05:30" }, "occurrence": "f", "expect": "refused",
+          "after": { "f": { "completed": false, "status": "pending", "session": null } } },
+        { "do": "start", "session": "s2", "at": { "date": "today+2", "time": "08:00", "offset": "+05:30" }, "occurrence": null, "expect": "refused" }
+      ]
+    },
+    {
+      "id": "discard-releases-the-reservation",
+      "source": "PRD 6.3: discarding an active session releases its reservation without completing anything",
+      "zone": "Asia/Kolkata",
+      "occurrences": [
+        { "key": "y", "date": "today-1", "status": "missed" },
+        { "key": "t", "date": "today", "status": "pending" }
+      ],
+      "steps": [
+        { "do": "start", "session": "s1", "at": { "date": "today", "time": "08:00", "offset": "+05:30" }, "occurrence": "y", "expect": "ok",
+          "after": { "y": { "completed": false, "session": "s1" }, "t": { "completed": false, "session": null } } },
+        { "do": "start", "session": "s9", "at": { "date": "today", "time": "08:05", "offset": "+05:30" }, "occurrence": "t", "expect": "refused" },
+        { "do": "discard", "session": "s1", "expect": "ok",
+          "after": { "y": { "completed": false, "status": "missed", "session": null }, "t": { "completed": false, "status": "pending", "session": null } } },
+        { "do": "start", "session": "s2", "at": { "date": "today", "time": "08:10", "offset": "+05:30" }, "occurrence": "y", "expect": "ok" },
+        { "do": "finish", "session": "s2", "expect": "ok",
+          "after": { "y": { "completed": true, "late": true, "session": "s2" }, "t": { "completed": false, "status": "pending", "session": null } } }
+      ]
+    },
+    {
+      "id": "delete-resets-to-pending-or-missed",
+      "source": "PRD 6.3: deletion resets a non-cancelled occurrence to pending if due today or later, otherwise missed",
+      "zone": "Asia/Kolkata",
+      "occurrences": [
+        { "key": "t", "date": "today", "status": "pending" },
+        { "key": "y", "date": "today-2", "status": "missed" }
+      ],
+      "steps": [
+        { "do": "start", "session": "s1", "at": { "date": "today", "time": "09:00", "offset": "+05:30" }, "occurrence": "t", "expect": "ok" },
+        { "do": "finish", "session": "s1", "expect": "ok",
+          "after": { "t": { "completed": true, "late": false, "session": "s1" } } },
+        { "do": "delete", "session": "s1", "expect": "ok",
+          "after": { "t": { "completed": false, "status": "pending", "session": null }, "y": { "completed": false, "status": "missed", "session": null } } },
+        { "do": "start", "session": "s2", "at": { "date": "today", "time": "10:00", "offset": "+05:30" }, "occurrence": "y", "expect": "ok" },
+        { "do": "finish", "session": "s2", "expect": "ok",
+          "after": { "y": { "completed": true, "late": true, "session": "s2" }, "t": { "completed": false, "status": "pending", "session": null } } },
+        { "do": "delete", "session": "s2", "expect": "ok",
+          "after": { "y": { "completed": false, "status": "missed", "session": null }, "t": { "completed": false, "status": "pending", "session": null } } }
+      ]
+    },
+    {
+      "id": "restore-relinks-only-while-free",
+      "source": "PRD 4.3 undo and PRD 6.3 one session per occurrence",
+      "zone": "Asia/Kolkata",
+      "occurrences": [
+        { "key": "y", "date": "today-1", "status": "missed" }
+      ],
+      "steps": [
+        { "do": "start", "session": "s1", "at": { "date": "today", "time": "08:00", "offset": "+05:30" }, "occurrence": "y", "expect": "ok" },
+        { "do": "finish", "session": "s1", "expect": "ok" },
+        { "do": "delete", "session": "s1", "expect": "ok",
+          "after": { "y": { "completed": false, "status": "missed", "session": null } } },
+        { "do": "restore", "session": "s1", "expect": "ok",
+          "after": { "y": { "completed": true, "late": true, "session": "s1" } } },
+        { "do": "delete", "session": "s1", "expect": "ok" },
+        { "do": "start", "session": "s2", "at": { "date": "today", "time": "09:00", "offset": "+05:30" }, "occurrence": "y", "expect": "ok" },
+        { "do": "finish", "session": "s2", "expect": "ok",
+          "after": { "y": { "completed": true, "session": "s2" } } },
+        { "do": "restore", "session": "s1", "expect": "refused",
+          "after": { "y": { "completed": true, "session": "s2" } } }
+      ]
+    }
+  ]
+}

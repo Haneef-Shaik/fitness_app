@@ -1,0 +1,64 @@
+not ok - a custom exercise is created as version 1, private to its owner
+  exercise.save failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - replaying a create returns the original outcome and a changed replay is refused
+  exercise.save failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - an edit creates the next version and leaves the older version untouched
+  exercise.save failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - a stale base revision on an exercise edit conflicts and creates nothing
+  exercise.save with a stale base: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - changing the logging basis is a new version too, and earlier versions keep theirs
+  exercise.save failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - invalid exercise data is refused and writes nothing
+  empty name: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - a new exercise cannot reuse a catalogue id or another member exercise id
+  creating an exercise with the existing id 20000000-0000-4000-8000-000000000001: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - catalogue exercises are read-only and a foreign exercise looks missing
+  Expected values to be strictly equal:
+not ok - the direct insert path cannot add a version to an exercise id that is not the caller own
+  B adds a version to A's exercise
+not ok - archived exercises are not offered by default but stay findable and readable
+  exercise.archive failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - an archived exercise cannot be edited until restored, and a stale archive conflicts
+  editing an archived exercise: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - direct archive writes are closed: archiving goes through the command with its base revision
+  HTTP 200, 0 row(s)
+not ok - search matches names and aliases case-insensitively and combines filters with AND
+  out.data.map is not a function
+not ok - a programme is created as a draft at revision 1 and replays to the same outcome
+  programme.create failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - a day is added, edited and ordered, and each change advances the revision
+  day.save failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - invalid days are refused and change nothing
+  programme missing
+not ok - a prescription snapshots the exercise on the server and can repeat an exercise in one day
+  prescription.save failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - a prescription must name an exercise the member can use, and cannot add an archived one
+  an unknown exercise: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - prescription ranges are enforced
+  0 sets: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - a prescription is edited in place, ordered, and removed
+  prescription.save failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - every programme command refuses a stale base revision and leaves the programme as it was
+  programme missing
+not ok - another member cannot read or change a programme, whatever the base revision
+  programme missing
+not ok - days can be removed, and the removed day stays in the programme history
+  programme missing
+not ok - programme details and the current programme are set with the base revision
+  programme.update failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - archiving keeps the programme findable, blocks edits, and restoring makes it editable, not current
+  programme.update failed: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - programme.save still saves a whole programme but cannot archive or restore one
+  archiving through programme.save should be refused
+not ok - unknown operation kinds and malformed envelopes are refused
+  an unknown kind: HTTP 403 {"code":"42501","message":"Workout not found"} Workout not found
+not ok - the list RPC returns the programme with its days for its owner only
+  (intermediate value).data.find is not a function
+not ok - another member and an anonymous caller read none of the plan tables
+  B reads programme_revisions
+not ok - direct writes to programmes, revisions, schedules and outcomes are closed to members
+  Cannot read properties of undefined (reading 'name')
+not ok - gym staff, even of a gym the member is linked to, read none of the plan tables or exercises
+  fitlog-mb1-plans-gym-owner-0d221354-c1c2-435e-a3a1-4510adb05762-3@example.invalid reads programme_revisions
+
+31 of 31 plans checks failed: a custom exercise is created as version 1, private to its owner; replaying a create returns the original outcome and a changed replay is refused; an edit creates the next version and leaves the older version untouched; a stale base revision on an exercise edit conflicts and creates nothing; changing the logging basis is a new version too, and earlier versions keep theirs; invalid exercise data is refused and writes nothing; a new exercise cannot reuse a catalogue id or another member exercise id; catalogue exercises are read-only and a foreign exercise looks missing; the direct insert path cannot add a version to an exercise id that is not the caller own; archived exercises are not offered by default but stay findable and readable; an archived exercise cannot be edited until restored, and a stale archive conflicts; direct archive writes are closed: archiving goes through the command with its base revision; search matches names and aliases case-insensitively and combines filters with AND; a programme is created as a draft at revision 1 and replays to the same outcome; a day is added, edited and ordered, and each change advances the revision; invalid days are refused and change nothing; a prescription snapshots the exercise on the server and can repeat an exercise in one day; a prescription must name an exercise the member can use, and cannot add an archived one; prescription ranges are enforced; a prescription is edited in place, ordered, and removed; every programme command refuses a stale base revision and leaves the programme as it was; another member cannot read or change a programme, whatever the base revision; days can be removed, and the removed day stays in the programme history; programme details and the current programme are set with the base revision; archiving keeps the programme findable, blocks edits, and restoring makes it editable, not current; programme.save still saves a whole programme but cannot archive or restore one; unknown operation kinds and malformed envelopes are refused; the list RPC returns the programme with its days for its owner only; another member and an anonymous caller read none of the plan tables; direct writes to programmes, revisions, schedules and outcomes are closed to members; gym staff, even of a gym the member is linked to, read none of the plan tables or exercises

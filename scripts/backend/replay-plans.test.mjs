@@ -63,5 +63,5 @@ test('verify always stops the replay, even when a suite fails or the start fails
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
-  assert.equal(REPLAY_SUITES.length, 3);
+  assert.equal(REPLAY_SUITES.length, 4);
 });

@@ -88,6 +88,7 @@ export const stop = (dir, run = spawnRunner) => supabase(['stop', '--no-backup']
 export const REPLAY_SUITES = [
   ['scripts/backend/verify-plans.mjs', REPLAY_API_URL],
   ['scripts/backend/verify-schedule.mjs', REPLAY_API_URL],
+  ['scripts/backend/verify-snapshots.mjs', REPLAY_API_URL],
   ['scripts/backend/verify-plans-guards.mjs', REPLAY_API_URL],
 ];
 const runSuite = (script, args) =>

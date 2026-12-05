@@ -5,10 +5,10 @@ Resume from the first step not marked done. Never rewrite history; add revert co
 ## Plan (order matters: keeps the shared 55321 stack safe)
 1. [done] Entry gate (needs MB-1, CT-1 Done), branch renamed, `pnpm install`. Ledger rows AC01, AC15, AC38: MB-2 is NOT the
    last prover in any row, so no ledger row is written; evidence goes in the handoff only.
-2. [in progress] MB-2 replay: `scripts/backend/replay-plans.mjs` (project `fitlog_mb2_replay`, 565xx ports, API
+2. [done] MB-2 replay: `scripts/backend/replay-plans.mjs` (project `fitlog_mb2_replay`, 565xx ports, API
    `http://127.0.0.1:56521`). Create/start with `node scripts/backend/replay-plans.mjs create|start <dir>`; scratch dir
    `/private/tmp/claude-502/s/599490142105/scratchpad/mb2/replay`. Stop with `... stop <dir>` when done.
-3. [ ] Failing suites first: `verify-plans.mjs`, `verify-schedule.mjs` (AC38 + AC15), `verify-plans-guards.mjs` (+ `sql/plans-guards.sql`). Red output saved in `docs/evidence/MB-2/`.
+3. [done] Failing suites written and run red on the replay (`docs/evidence/MB-2/red-*.txt`): `plans-harness.mjs`, `verify-plans.mjs` (box 1 + RLS/staff), `verify-schedule.mjs` (AC38 fixture `packages/domain/fixtures/ac38-occurrences.v1.json` + DB-only rules), `verify-snapshots.mjs` (AC15 + AC01 planned), `verify-plans-guards.mjs` + `sql/plans-guards.sql`. Replay is RUNNING at `/private/tmp/claude-502/s/599490142105/scratchpad/mb2/replay` (stop it when done).
 4. [ ] Migrations after `20261205090000` until green on the replay only.
 5. [ ] Domain: contract 0.3.0 (`FITLOG_CONTRACT_BASELINE=main pnpm --filter @fitlog/domain contract:snapshot`), shared fixture + TS tests.
 6. [ ] Mutation checks on the replay only (`docs/evidence/MB-2/mutations.md`).
@@ -26,5 +26,15 @@ Resume from the first step not marked done. Never rewrite history; add revert co
 - Past dates cannot come from scheduling (effective date >= today): seed Mon 12 / Tue 13 Oct occurrences with the service role.
 - New public tables get anon/authenticated TRUNCATE grants by default; revoke explicitly in every migration.
 
+## Design decided (the suites encode it; migration must match)
+- Commands via `apply_operation_v1` (new kinds, entityId = exercise or programme id, baseRevision = exercise latest version / programme version):
+  `exercise.save` (base 0 create, else next version), `exercise.archive` {archived}, `programme.create`, `programme.update` {name,description,current},
+  `programme.archive`, `programme.restore`, `day.save` {day,position?}, `day.move`, `day.remove`, `prescription.save` {dayId,prescription{exerciseId,exerciseVersion,...},position?},
+  `prescription.move`, `prescription.remove`. Result `{id, revision}`. Legacy `programme.save` stays but cannot change `archived`.
+- Reads: `search_exercises_v1(p_query,p_archived,p_equipment,p_muscle,p_scope,p_limit)`, `list_programmes_v1(p_archived)`, `schedule_v1(p_from,p_to)`, `occurrence_options_v1(p_at)`.
+- New table `programme_revisions` (append-only snapshots, owner read). Triggers: guard_exercise_version, guard_occurrence_transition, guard_session_start (no start >5 min in future), snapshot_programme_revision.
+- Direct `exercises` insert stays (S4 CustomExerciseScreen) but guarded; direct UPDATE of archived revoked.
+- Archive deletes the `programme_schedules` row so restore does not recreate schedules; archive skips reserved occurrences.
+
 ## Surprises
-(none yet)
+- Harness `identity-harness.mjs` cleanup deletes sessions before occurrences; `plans-harness.mjs` detaches first.

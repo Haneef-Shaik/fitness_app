@@ -22,26 +22,42 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
   setItem: jest.fn(async () => {}),
 }));
-jest.mock('react-native-svg', () => ({ SvgXml: () => null }));
+jest.mock('react-native-svg', () => {
+  const Nothing = () => null;
+  return {
+    __esModule: true,
+    default: Nothing,
+    SvgXml: Nothing,
+    Circle: Nothing,
+    Line: Nothing,
+    Path: Nothing,
+  };
+});
 
 const GYM = '11111111-1111-4111-8111-111111111111';
 let mockGymTab: GymTabState = 'linked';
 let mockRole = 'owner';
-type GymsSource = { status: 'ready'; value: unknown } | { status: 'unavailable' };
+type GymsSource =
+  | { status: 'ready'; value: unknown }
+  | { status: 'unavailable' }
+  | { status: 'loading' };
 let mockGymsUnreadable = false;
+let mockGymsLoading = false;
 jest.mock('../ShellProvider', () => ({
   // The staff role comes from the shell's own gym memberships, the same data the route gate used.
   useShell: (): { gymTab: GymTabState; gyms: GymsSource } => ({
     gymTab: mockGymTab,
-    gyms: mockGymsUnreadable
-      ? { status: 'unavailable' }
-      : {
-          status: 'ready',
-          value: {
-            roles: new Map(mockRole ? [['11111111-1111-4111-8111-111111111111', mockRole]] : []),
-            linked: new Map(),
+    gyms: mockGymsLoading
+      ? { status: 'loading' }
+      : mockGymsUnreadable
+        ? { status: 'unavailable' }
+        : {
+            status: 'ready',
+            value: {
+              roles: new Map(mockRole ? [['11111111-1111-4111-8111-111111111111', mockRole]] : []),
+              linked: new Map(),
+            },
           },
-        },
   }),
 }));
 // A planted tab set, to prove a layout renders what the seam returns and not a list of its own.
@@ -56,6 +72,7 @@ jest.mock('../tabs', () => {
 beforeEach(() => {
   mockPlanted = null;
   mockGymsUnreadable = false;
+  mockGymsLoading = false;
   mockGymTab = 'linked';
   mockRole = 'owner';
 });
@@ -195,6 +212,14 @@ describe.each([
       await renderKit(<Layout />);
       expect(shownScreens(prefix, STAFF_ROUTES)).toEqual([]);
       expect(screen.getByTestId('redirect')).toHaveTextContent('/today');
+    });
+
+    it('waits, and does not redirect, while the gym memberships are still loading (cold start)', async () => {
+      mockGymsLoading = true;
+      await renderKit(<Layout />);
+      expect(shownScreens(prefix, STAFF_ROUTES)).toEqual([]);
+      expect(screen.queryByTestId('redirect')).toBeNull();
+      expect(screen.getByText(t('checkingAccess'))).toBeOnTheScreen();
     });
 
     it('renders the tabs and labels the seam returns, not a list of its own', async () => {

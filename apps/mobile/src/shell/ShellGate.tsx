@@ -3,8 +3,9 @@ import { useGlobalSearchParams, usePathname, useRouter, type Href } from 'expo-r
 import { t } from '@/lib/i18n';
 import { Screen, StatePanel } from '@/ui';
 import { resolveDeepLink, type AccessContext, type Resolution } from './deep-link';
+import { gymEntryTarget, isGymEntryPath } from './gym-entry';
 import { useShell } from './ShellProvider';
-import type { Workspace } from './workspace';
+import { parseStaffRole, type Workspace } from './workspace';
 
 /**
  * The route to resolve, as a link: the focused path plus the one query parameter that names a record. A
@@ -62,15 +63,35 @@ export function ShellScreenGate({ navigation, children }: GatedScreenProps) {
     entitlements,
     gymPilotEnabled,
   };
-  const resolution: Resolution = resolveDeepLink(linkFor(pathname, memberId), context);
+  // The bare gym path is the entry to that workspace: send it to the workspace's own first screen.
+  const entry = gymEntryTarget(pathname, gyms);
+  // While the roles load, that path waits (the loading panel) instead of reading as a missing route.
+  const resolution: Resolution = entry
+    ? { kind: 'fallback', reason: 'unavailable', to: entry }
+    : isGymEntryPath(pathname) && gyms.status === 'loading'
+      ? { kind: 'pending', waitingFor: 'tenant' }
+      : resolveDeepLink(linkFor(pathname, memberId), context);
 
   const allowedGymId = allowedStaffGym(resolution);
-  const allowedPersonal = resolution.kind === 'allow' && resolution.route.scope === 'personal';
+  const allowedPersonal =
+    resolution.kind === 'allow' &&
+    resolution.route.scope === 'personal' &&
+    !resolution.route.keepsWorkspace;
   useEffect(() => {
     if (!focused) return;
     if (allowedGymId) setCurrentGymId(allowedGymId);
     else if (allowedPersonal) setCurrentGymId(null);
   }, [focused, allowedGymId, allowedPersonal, setCurrentGymId]);
+
+  // A stored workspace whose role is gone (revoked, retired, unknown) is dropped, so it can never be reopened.
+  // Unknown while loading or unreadable: kept, because it is the gate's fallback only while the role is confirmed.
+  const staleGym =
+    currentGymId && gyms.status === 'ready' && !parseStaffRole(gyms.value.roles.get(currentGymId))
+      ? currentGymId
+      : null;
+  useEffect(() => {
+    if (staleGym && getCurrentGymId() === staleGym) setCurrentGymId(null);
+  }, [staleGym, getCurrentGymId, setCurrentGymId]);
 
   // The target as a string, so the effect runs once per distinct destination and not once per render.
   const targetKey =

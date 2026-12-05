@@ -6,6 +6,8 @@
  * `src/app` therefore needs a rule here, and a test fails until it has one.
  */
 
+import type { StaffAction } from './staff-actions';
+
 /** The purposes `consent_events` accepts (check constraint in the mb1_identity migration). */
 export type ConsentPurpose =
   | 'terms'
@@ -48,10 +50,22 @@ export interface RouteRule {
   readonly pilot?: boolean;
   /** The record id may be the literal `new`, for a create screen. Staff routes only. */
   readonly allowsNew?: boolean;
+  /**
+   * The staff action the screen exists for (G16.app). A role the permission matrix withholds it from is denied
+   * the route exactly like a route that does not exist, so a restricted screen is absent, never disabled.
+   * Staff routes only: a linked member's own-record routes carry no staff action.
+   */
+  readonly action?: StaffAction;
+  /**
+   * Opening this route neither enters nor leaves a gym workspace: the switcher and create-gym are reached from
+   * inside a gym, and must not make it forget which gym the member came from.
+   */
+  readonly keepsWorkspace?: boolean;
 }
 
 const personal = (pattern: string): RouteRule => ({ pattern, scope: 'personal' });
-const staff = (pattern: string): RouteRule => ({ pattern, scope: 'gym-staff' });
+const staff = (pattern: string, action?: StaffAction): RouteRule =>
+  action ? { pattern, scope: 'gym-staff', action } : { pattern, scope: 'gym-staff' };
 const either = (pattern: string): RouteRule => ({ pattern, scope: 'gym-either' });
 
 export const ROUTES: readonly RouteRule[] = [
@@ -88,19 +102,25 @@ export const ROUTES: readonly RouteRule[] = [
   personal('/body-add'),
   personal('/goals'),
   personal('/goal-new'),
-  personal('/gyms'),
-  personal('/gym-new'),
+  { pattern: '/gyms', scope: 'personal', keepsWorkspace: true },
+  { pattern: '/gym-new', scope: 'personal', keepsWorkspace: true },
   staff('/gym/[gymId]/today'),
-  staff('/gym/[gymId]/members'),
-  staff('/gym/[gymId]/money'),
-  staff('/gym/[gymId]/visits'),
+  staff('/gym/[gymId]/members', 'member.edit'),
+  staff('/gym/[gymId]/money', 'receipt.view'),
+  staff('/gym/[gymId]/visits', 'visit.view'),
   staff('/gym/[gymId]/more'),
-  staff('/gym/[gymId]/plans'),
-  { pattern: '/gym/[gymId]/member-edit', scope: 'gym-staff', allowsNew: true },
-  staff('/gym/[gymId]/payment'),
+  staff('/gym/[gymId]/plans', 'plan.manage'),
+  {
+    pattern: '/gym/[gymId]/member-edit',
+    scope: 'gym-staff',
+    allowsNew: true,
+    action: 'member.edit',
+  },
+  staff('/gym/[gymId]/payment', 'payment.record'),
+  // Issuing a membership is owner and manager (PRD 9). Front desk prepares a request, which is its own screen.
+  staff('/gym/[gymId]/membership', 'membership.issue'),
   { pattern: '/gym/[gymId]/card', scope: 'gym-linked' },
   either('/gym/[gymId]/member'),
-  either('/gym/[gymId]/membership'),
   either('/gym/[gymId]/receipt'),
   either('/gym/[gymId]/freezes'),
 ];
@@ -113,6 +133,9 @@ export function validateRoutes(rules: readonly RouteRule[]): void {
     seen.add(rule.pattern);
     if (!SCOPES.includes(rule.scope))
       throw new Error(`unknown scope ${String(rule.scope)} on ${rule.pattern}`);
+    if (rule.action && rule.scope !== 'gym-staff') {
+      throw new Error(`only a staff-only route may name a staff action: ${rule.pattern}`);
+    }
     if (rule.allowsNew && rule.scope !== 'gym-staff') {
       throw new Error(`only a staff route may accept a new record: ${rule.pattern}`);
     }

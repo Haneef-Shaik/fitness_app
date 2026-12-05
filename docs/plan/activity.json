@@ -1361,5 +1361,29 @@
     "by": "session:integrator",
     "at": "2026-12-05T22:32:58.004Z",
     "id": "a-1796509978004-c8qqol"
+  },
+  {
+    "kind": "update",
+    "goal": "G16.app",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S5",
+    "ref": "plan/g16-app-workspaces",
+    "note": "attempt 1 verified (pass); HEAD d015d7e; awaiting integrator",
+    "by": "session:cli",
+    "at": "2026-12-05T23:33:20.315Z",
+    "id": "a-1796513600315-1ntqbt"
+  },
+  {
+    "kind": "update",
+    "goal": "G16.app",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "d015d7e",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-05T23:34:52.440Z",
+    "id": "a-1796513692440-isbt9r"
   }
 ]

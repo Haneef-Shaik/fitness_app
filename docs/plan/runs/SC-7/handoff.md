@@ -1,4 +1,4 @@
-# Handoff — SC-7 · System states        attempt 1 · plan/sc-7-system-states · see the HEAD in the final message
+# Handoff — SC-7 · System states        attempt 1 · plan/sc-7-system-states · last code commit bb680dc (the APK was built from it; only documentation commits follow)
 
 **Outcome claimed.** The eleven system states exist once each in `apps/mobile/src/states/` (and the kit's `StatePanel` and `Banner` they build on), each with tests, the permission primer follows its once-only rule under test, and every state is captured in both themes on an Android release build. Adopted so far by the Sync screen and the not-found route; the other real screens do not use them yet (see Left undone).
 
@@ -17,7 +17,7 @@
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| Standard | `pnpm check` (coverage ratchet, touched-format, typecheck, lint, test, plan build check) | exit 0. `Test Suites: 75 passed, 75 total`, `Tests: 1845 passed, 1845 total`. Coverage 54.17% statements, 51.39% branches, 69.89% lines against floors of 36.19 / 31.17 / 49.96; the thresholds file is unchanged |
+| Standard | `pnpm check` (coverage ratchet, touched-format, typecheck, lint, test, plan build check) | exit 0, re-run on head `c77ea17` after the documentation commits. `Test Suites: 75 passed, 75 total`, `Tests: 1845 passed, 1845 total`. Coverage 54.17% statements, 51.39% branches, 69.89% lines against floors of 36.19 / 31.17 / 49.96; the thresholds file is unchanged |
 | Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0 on the final head; Android and iOS `.hbc` produced |
 | Gallery absent from a normal bundle | `LC_ALL=C grep -a -c 'new row violates' <hbc>` (a string only `StatesGallery.tsx` holds) | normal Android 0, normal iOS 0; positive control with `EXPO_PUBLIC_KIT_GALLERY=states` Android 1 |
 | Backend | `pnpm backend:test` | not run: nothing under `supabase/`, `packages/domain/`, `scripts/backend/` or `apps/mobile/src/data/` changed, and I did not start any local stack (MB-5 uses the backend) |
@@ -67,6 +67,7 @@ Reviews run on `git diff main...HEAD` with `code-reviewer`, `security-reviewer` 
 - QA-3 should run these states with TalkBack and at 200% text on the reference device (AC31).
 
 ## Requests for other lanes' files
+- Lane note (S4 owns `apps/mobile/src/lib/i18n/`): I added `apps/mobile/src/lib/i18n/states-copy.ts` (66 English and Hindi keys), one import and one spread line each in `en.ts` and `hi.ts`, and changed the value of `notFoundBody` in both. DS-4 and DS-5 added keys to the same files the same way. A scan found no key that another catalogue also defines.
 - `apps/mobile/src/data/MemberProvider.tsx:59` shows `e.message` raw and `:20` uses a bare `ActivityIndicator`; use `ErrorState` (with a generated reference id) and `StatePanel kind="loading"`. Also tell `AuthScreen` when the session expired so it can show `SessionExpiredState` (S8 owns `src/data/`).
 - `apps/mobile/src/features/gym/GymHomeScreens.tsx:47` still renders a raw outbox `o.error` (stored from `error.message` in `gym-outbox.ts:23`); show plain words and `supportReference(o.id)` as `SyncCentre` does.
 - `WorkoutScreen.tsx:73` and `EditSetScreen.tsx:20` use a bare `Header title={t('notFound')}`; replace with `NotFoundState`.
@@ -84,4 +85,4 @@ Reviews run on `git diff main...HEAD` with `code-reviewer`, `security-reviewer` 
 - Prettier splits a long `require(...)` line, which moved an `eslint-disable-next-line` off its target; keep the require short.
 - A mutation of the keep-server button passed the first version of its test, because the test pressed the review button first and never rechecked it; strengthened.
 - `en.ts` keys written after the `...statesEn` spread win over mine; I scanned for collisions (none left) after my first gallery title key collided with the component gallery's intro key and showed the wrong text in the first capture run, which I rebuilt and recaptured.
-- A second agent's emulator (`emulator-5556`) was running: every adb call here names `-s emulator-5554`; I only listed devices with bare `adb devices` once, before the instruction arrived.
+- A second agent's emulator (`emulator-5556`) was running. Bare `adb devices` was used three times, twice of them after the orchestrator's instruction, only to list serials. No command targeted `emulator-5556`; every install, shell and capture step used `-s emulator-5554`. I booted `fitlog-test` on 5554 myself and left it running (no `emu kill`, `kill-server` or `pkill` was run).

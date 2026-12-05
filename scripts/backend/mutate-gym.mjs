@@ -45,6 +45,14 @@ export const MUTATIONS = [
     'a legacy sharing, assignment or measurement flag must be refused',
   ),
   fn(
+    'gym-role-ignores-revocation',
+    'private.gym_role(uuid)',
+    'and r.revoked_at is null',
+    '',
+    'roles',
+    'a revoked staff role must stop counting on the next request',
+  ),
+  fn(
     'member-may-run-staff-commands',
     'private.gym_command(jsonb)',
     "if scope='member' then raise",

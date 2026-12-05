@@ -8,6 +8,7 @@ import {
   psqlFailure,
 } from './local-stack.mjs';
 import { brief, runSuite } from './identity-harness.mjs';
+import { applyOk, operation as planOperation } from './plans-harness.mjs';
 import {
   PERMISSIONS,
   activeAccount,
@@ -78,19 +79,25 @@ async function seedPersonal(h, member) {
     },
   });
   ok(body, 'body entry');
-  ok(
-    await h.call('/rest/v1/nutrition_targets', {
-      method: 'POST',
-      token: member.token,
-      body: {
-        id: randomUUID(),
-        owner_id: member.id,
-        effective_date: date,
+  // Targets are written through the member command (MB-5 closed direct writes), so the control row exists the supported way.
+  const targetId = randomUUID();
+  await applyOk(
+    h,
+    member,
+    planOperation(member, 'target.save', targetId, 0, {
+      target: {
+        id: targetId,
+        effectiveDate: date,
         kcal: 2200,
         protein: 150,
+        carbs: null,
+        fat: null,
+        fibre: null,
+        method: 'manual',
       },
+      replace: false,
+      confirmBackdate: false,
     }),
-    'nutrition target',
   );
   ok(
     await h.call('/rest/v1/goals', {

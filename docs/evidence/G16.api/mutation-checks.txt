@@ -10,6 +10,9 @@ CAUGHT health-flags-accepted (tenancy): a legacy sharing, assignment or measurem
     not ok - AC09 privacy: a legacy sharing or assignment flag in a gym request is refused for manager
     not ok - AC09 privacy: a legacy sharing or assignment flag in a gym request is refused for front_desk
     not ok - AC09 privacy: a legacy health, sharing, trainer, photo or measurement flag in a gym administration request is refused, at any depth
+CAUGHT gym-role-ignores-revocation (roles): a revoked staff role must stop counting on the next request
+    not ok - AC21 role part: a revocation takes effect on the next request, in every read and command
+    not ok - AC21 role part: a revoked staff member's queued payment is refused, writes no payment and issues no receipt, and cannot replay its earlier outcome
 CAUGHT member-may-run-staff-commands (tenancy): a linked member must not run a staff command
     not ok - per-role: gym_command_v1 member.save as member is refused with 403
     not ok - per-role: gym_command_v1 member.archive as member is refused with 403
@@ -73,4 +76,4 @@ CAUGHT worker-ignores-lost-role (jobs): a job whose requester lost the role must
 CAUGHT worker-claim-open-to-members (tenancy): worker RPCs are service role only
     not ok - AC09 signed-in callers cannot call the service-role worker RPCs
 
-23 of 23 mutations caught; every guard was restored
+24 of 24 mutations caught; every guard was restored

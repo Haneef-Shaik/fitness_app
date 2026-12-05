@@ -11,7 +11,17 @@
    The imported `kit-contract.test.tsx` did NOT run as imported: the AsyncStorage mock was missing, and `Icon`,
    `ShapeBadge` and `ProgressRing` were not exported from `src/ui/index.ts`.
 
-## Next
+3. Components built test-first, all in `apps/mobile/src/ui/` with tests in `src/ui/__tests__/`: WavyProgress (+ wave-path),
+   AiProposalCard, ButtonGroup, Chip, Banner, ListRow, Sheet, Dialog (+ Scrim), StatePanel; state tests for AppButton (96/56
+   exact) and Card/Choice/Header/Icon/ShapeBadge/ProgressRing/Field/Screen; `kit-contract.test.tsx` covers all 20 exports.
+   Mutation checks run (see handoff). `pnpm exec jest src/ui` 638 pass, tsc clean.
+
+## Next (updated)
+- Gallery (`EXPO_PUBLIC_KIT_GALLERY=1` flag in root layout + metro cacheVersion + root-layout-gate tests), i18n keys en+hi,
+  `pnpm check`, native export + `.hbc` grep, reviews, Android release build + capture (emulator `fitlog-test` is booted; serial
+  emulator-5554), handoff.
+
+## Next (original, superseded)
 - Fix the kit contract (AsyncStorage mock, index exports), then test-first the missing components: WavyProgress,
   ButtonGroup, AiProposalCard, Chip, ListRow, Sheet, Dialog, Banner and the 19.3 state blocks. Add explicit
   logger size tests (96 / 56), the gallery (flag `EXPO_PUBLIC_KIT_GALLERY=1` in the root layout, like DS-2's

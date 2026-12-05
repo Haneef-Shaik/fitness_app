@@ -92,3 +92,10 @@ export function words(): string[] {
     .findAll((node) => isText(node) && flat(node.props.style).fontFamily !== iconFontFile)
     .map((node) => [node.props.children].flat().join(''));
 }
+
+/** The drawn size of every icon, in render order. */
+export function iconSizes(): number[] {
+  return screen.UNSAFE_root
+    .findAll((node) => isText(node) && flat(node.props.style).fontFamily === iconFontFile)
+    .map((node) => Number(flat(node.props.style).fontSize));
+}

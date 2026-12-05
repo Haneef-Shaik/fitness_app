@@ -1,5 +1,5 @@
 import { fontLicences } from '../font-licences';
-import { fontFiles, type FontRole } from '../tokens';
+import { fontFiles, iconFontFile, type FontRole } from '../tokens';
 import { appRoot, fs, path, resolveModule } from './node';
 
 const read = (file: string) => fs.readFileSync(path.join(appRoot, file), 'utf8').replace(/^﻿/, '');
@@ -86,7 +86,23 @@ describe('bundled font licences (in-app licences data)', () => {
     expect(firstLine('assets/licenses/google-sans-flex-OFL.txt')).not.toMatch(/^Copyright/);
   });
 
-  it('matches the text fonts the root layout imports and loads, so no style names an unloaded font', () => {
+  // DS-4: the kit's icon face is a direct dependency the root layout loads, so it is held to the same
+  // rule as the text faces; the transitive Material Symbols face is loaded by expo-symbols, not here.
+  const loadedFonts = fontLicences.filter(
+    (entry) => textFonts.includes(entry) || entry.dependency === 'direct',
+  );
+
+  it('loads the Rounded icon face the kit draws, and registers it as a direct icon font', () => {
+    const rounded = fontLicences.find((entry) => entry.files.includes(iconFontFile));
+    expect(rounded).toMatchObject({
+      family: 'Material Symbols Rounded',
+      role: 'icons',
+      dependency: 'direct',
+    });
+    expect(loadedFonts).toContain(rounded);
+  });
+
+  it('matches the fonts the root layout imports and loads, so no style names an unloaded font', () => {
     const layout = read('src/app/_layout.tsx');
     const imports = [
       ...layout.matchAll(/import \{ (\w+) \} from '(@expo-google-fonts\/[\w-]+)\/(\w+)';/g),
@@ -95,7 +111,7 @@ describe('bundled font licences (in-app licences data)', () => {
       .split(',')
       .map((name) => name.trim())
       .filter(Boolean);
-    const registered = textFonts.flatMap((entry) =>
+    const registered = loadedFonts.flatMap((entry) =>
       entry.files.map((family) => `${family} from ${entry.package}`),
     );
 
@@ -103,6 +119,6 @@ describe('bundled font licences (in-app licences data)', () => {
       sorted(imports.map(({ family, packageName }) => `${family} from ${packageName}`)),
     ).toEqual(sorted(registered));
     for (const { family, entry } of imports) expect(family?.endsWith(`_${entry}`)).toBe(true);
-    expect(sorted(loaded)).toEqual(sorted(textFonts.flatMap((entry) => entry.files)));
+    expect(sorted(loaded)).toEqual(sorted(loadedFonts.flatMap((entry) => entry.files)));
   });
 });

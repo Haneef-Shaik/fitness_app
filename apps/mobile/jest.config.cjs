@@ -4,6 +4,8 @@ const coverage = require('./coverage-thresholds.json');
 
 module.exports = {
   preset: 'jest-expo',
+  // DS-4: the kit's components animate with Reanimated; see jest.setup.js.
+  setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
   testMatch: ['<rootDir>/src/**/__tests__/**/*.test.[jt]s?(x)'],
   // Jest 29 refuses to write inline snapshots with Prettier 3, the root devDependency; null writes them without Prettier.
   prettierPath: null,

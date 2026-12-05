@@ -20,6 +20,9 @@ importers:
       '@expo-google-fonts/google-sans-flex':
         specifier: 0.4.6
         version: 0.4.6
+      '@expo-google-fonts/material-symbols-rounded':
+        specifier: 0.4.67
+        version: 0.4.67
       '@expo-google-fonts/noto-sans-devanagari':
         specifier: 0.4.1
         version: 0.4.1
@@ -837,6 +840,9 @@ packages:
 
   '@expo-google-fonts/google-sans-flex@0.4.6':
     resolution: {integrity: sha512-Tloyfw6bPGBerfPNy4O6CZEAmAv0wHb8bVDnu0bsS1bP1HJ0iz1fUuWeXLWTLu0zs8KfiioGtfIb+O/oQWQdGg==}
+
+  '@expo-google-fonts/material-symbols-rounded@0.4.67':
+    resolution: {integrity: sha512-l6lWFIrk89GRTZdV/c8y+p/VeK8QbZCxwDUKDhaOaxSiThVxZAXuoZNYdWV6tOI41X+Fs9ItAwKThPxI7Puchg==}
 
   '@expo-google-fonts/material-symbols@0.4.50':
     resolution: {integrity: sha512-XNSgSfd+1p6wqRAzzhrckGngHJQ1/z+oCMdI5FN+x/VnDeMMFGkXsuRNPYcZTYYff1GwVwx4u6Gqnb30aALysw==}
@@ -5872,6 +5878,8 @@ snapshots:
       levn: 0.4.1
 
   '@expo-google-fonts/google-sans-flex@0.4.6': {}
+
+  '@expo-google-fonts/material-symbols-rounded@0.4.67': {}
 
   '@expo-google-fonts/material-symbols@0.4.50': {}
 

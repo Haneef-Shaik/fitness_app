@@ -17,6 +17,7 @@ import { GoogleSansFlex_700Bold } from '@expo-google-fonts/google-sans-flex/700B
 import { RobotoCondensed_700Bold } from '@expo-google-fonts/roboto-condensed/700Bold';
 import { NotoSansDevanagari_400Regular } from '@expo-google-fonts/noto-sans-devanagari/400Regular';
 import { NotoSansDevanagari_700Bold } from '@expo-google-fonts/noto-sans-devanagari/700Bold';
+import { MaterialSymbolsRounded_400Regular } from '@expo-google-fonts/material-symbols-rounded/400Regular';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -40,6 +41,7 @@ function AppLayout() {
     RobotoCondensed_700Bold,
     NotoSansDevanagari_400Regular,
     NotoSansDevanagari_700Bold,
+    MaterialSymbolsRounded_400Regular,
   });
   const ready = hydrated && (fontsLoaded || !!fontError);
 

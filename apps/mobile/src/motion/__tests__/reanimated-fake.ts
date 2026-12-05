@@ -14,6 +14,8 @@ export interface FakeAnimation {
   readonly to: number;
   readonly config: unknown;
   readonly delayMs: number;
+  /** Set by `withRepeat`: how many times the animation plays (-1 is forever). */
+  readonly repeat?: number;
 }
 
 type Assignable = number | FakeAnimation;
@@ -97,6 +99,25 @@ export function withDelay(delayMs: number, animation: FakeAnimation): FakeAnimat
   return { ...animation, delayMs };
 }
 
+export function withRepeat(animation: FakeAnimation, repeat = 2): FakeAnimation {
+  return { ...animation, repeat };
+}
+
+/** Stops whatever a shared value is running, where it is. */
+export function cancelAnimation(value: FakeSharedValue): void {
+  value.set(value.get());
+}
+
+/** Animated props are computed like an animated style: recorded, and drawn as plain props. */
+export function useAnimatedProps<T>(updater: () => T): T {
+  return useAnimatedStyle(updater);
+}
+
+/** An animated component draws as the component itself; its animated props arrive as plain props. */
+export function createAnimatedComponent<T>(component: T): T {
+  return component;
+}
+
 /** Reanimated's launch-time reading of the system setting. */
 export function useReducedMotion(): boolean {
   return launchReducedMotion;
@@ -104,6 +125,7 @@ export function useReducedMotion(): boolean {
 
 export const Easing = {
   bezier: (..._points: number[]) => ({ factory: () => (progress: number) => progress }),
+  linear: (progress: number) => progress,
 };
 
 /** Lets every running animation reach its target, as if all its frames had played. */
@@ -121,5 +143,5 @@ export function setLaunchReducedMotion(reduced: boolean): void {
   launchReducedMotion = reduced;
 }
 
-const Animated = { View };
+const Animated = { View, createAnimatedComponent };
 export default Animated;

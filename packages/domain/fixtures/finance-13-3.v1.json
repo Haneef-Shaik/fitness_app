@@ -1,0 +1,132 @@
+{
+  "fixture": "finance-13-3",
+  "fixtureVersion": 1,
+  "unit": "paise",
+  "source": "PRD 13.3 worked finance fixtures (INR, written here in paise), AC11, AC35. One file drives packages/domain/src/finance.test.ts (a pure reference ledger) and scripts/backend/verify-gym-finance.mjs (the database commands). A vector is a starting state, steps, and the exact result the PRD table requires.",
+  "ops": {
+    "payment": "payment.record of `amount` (named by `as`) against the oldest open charge of `member` (default A)",
+    "reverse": "payment.reverse of the portion [start, start+amount) of payment `payment`",
+    "refund": "payment.refund of the portion [start, start+amount) of payment `payment`",
+    "waive": "charge.waive of `amount` against the only charge of `member`",
+    "group": "finance.group: `steps` (any of the above) in one atomic correction group over `members`"
+  },
+  "vectors": [
+    {
+      "id": "13.3-1",
+      "title": "Charge 1,000; entered payment 400 but nothing received; reverse 400",
+      "charges": { "A": 100000 },
+      "steps": [
+        { "op": "payment", "as": "p1", "amount": 40000, "afterDue": { "A": 60000 } },
+        { "op": "reverse", "payment": "p1", "start": 0, "amount": 40000 }
+      ],
+      "expect": {
+        "members": { "A": { "charges": 100000, "principal": 0, "allocated": 0, "credit": 0, "due": 100000 } },
+        "collections": 0
+      }
+    },
+    {
+      "id": "13.3-2",
+      "title": "Charge 1,000; actual payment 1,000; refund 200 without fee waiver",
+      "charges": { "A": 100000 },
+      "steps": [
+        { "op": "payment", "as": "p1", "amount": 100000 },
+        { "op": "refund", "payment": "p1", "start": 80000, "amount": 20000 }
+      ],
+      "expect": {
+        "members": { "A": { "charges": 100000, "principal": 80000, "allocated": 80000, "credit": 0, "due": 20000 } },
+        "collections": 80000
+      }
+    },
+    {
+      "id": "13.3-3",
+      "title": "Same, refund 200 plus approved charge credit 200 (one atomic group)",
+      "charges": { "A": 100000 },
+      "steps": [
+        { "op": "payment", "as": "p1", "amount": 100000 },
+        {
+          "op": "group",
+          "members": ["A"],
+          "steps": [
+            { "op": "refund", "payment": "p1", "start": 80000, "amount": 20000 },
+            { "op": "waive", "amount": 20000 }
+          ]
+        }
+      ],
+      "expect": {
+        "members": { "A": { "charges": 80000, "principal": 80000, "allocated": 80000, "credit": 0, "due": 0 } },
+        "collections": 80000
+      }
+    },
+    {
+      "id": "13.3-4",
+      "title": "Charge 1,000; recorded 400, actually 500; reverse 400 and replace with 500 (one atomic group)",
+      "charges": { "A": 100000 },
+      "steps": [
+        { "op": "payment", "as": "p1", "amount": 40000 },
+        {
+          "op": "group",
+          "members": ["A"],
+          "steps": [
+            { "op": "reverse", "payment": "p1", "start": 0, "amount": 40000 },
+            { "op": "payment", "as": "p2", "amount": 50000 }
+          ]
+        }
+      ],
+      "expect": {
+        "members": { "A": { "charges": 100000, "principal": 50000, "allocated": 50000, "credit": 0, "due": 50000 } },
+        "collections": 50000,
+        "receipts": { "p1": "reversed", "p2": "valid" }
+      }
+    },
+    {
+      "id": "13.3-5",
+      "title": "Charge 1,000; received 1,200; refund 150 from unused credit",
+      "charges": { "A": 100000 },
+      "steps": [
+        { "op": "payment", "as": "p1", "amount": 120000 },
+        { "op": "refund", "payment": "p1", "start": 105000, "amount": 15000 }
+      ],
+      "expect": {
+        "members": { "A": { "charges": 100000, "principal": 105000, "allocated": 100000, "credit": 5000, "due": 0 } },
+        "collections": 105000
+      }
+    },
+    {
+      "id": "13.3-6",
+      "title": "Payment 1,000 already refunded 200, caller reverses the same 200: rejected with 409, nothing changes",
+      "charges": { "A": 100000 },
+      "steps": [
+        { "op": "payment", "as": "p1", "amount": 100000 },
+        { "op": "refund", "payment": "p1", "start": 80000, "amount": 20000 },
+        { "op": "reverse", "payment": "p1", "start": 80000, "amount": 20000, "expectStatus": 409 }
+      ],
+      "expect": {
+        "members": { "A": { "charges": 100000, "principal": 80000, "allocated": 80000, "credit": 0, "due": 20000 } },
+        "collections": 80000
+      }
+    },
+    {
+      "id": "13.3-7",
+      "title": "Payment 1,000 assigned to the wrong member; correction group to the right member",
+      "charges": { "A": 100000, "B": 100000 },
+      "steps": [
+        { "op": "payment", "as": "p1", "member": "A", "amount": 100000 },
+        {
+          "op": "group",
+          "members": ["A", "B"],
+          "steps": [
+            { "op": "reverse", "member": "A", "payment": "p1", "start": 0, "amount": 100000 },
+            { "op": "payment", "as": "p2", "member": "B", "amount": 100000 }
+          ]
+        }
+      ],
+      "expect": {
+        "members": {
+          "A": { "charges": 100000, "principal": 0, "allocated": 0, "credit": 0, "due": 100000 },
+          "B": { "charges": 100000, "principal": 100000, "allocated": 100000, "credit": 0, "due": 0 }
+        },
+        "collections": 100000
+      }
+    }
+  ]
+}

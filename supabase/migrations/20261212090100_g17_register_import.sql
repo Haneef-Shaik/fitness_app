@@ -131,11 +131,8 @@ alter table public.gym_correction_groups enable row level security;
 revoke all on public.gym_correction_groups from anon,authenticated;
 grant select on public.gym_correction_groups to authenticated;
 create policy gym_correction_groups_finance_read on public.gym_correction_groups for select to authenticated using (private.gym_role(gym_id) in ('owner','manager'));
-create function private.guard_gym_correction_groups() returns trigger language plpgsql set search_path='' as $$
-begin raise exception 'Correction groups are append-only' using errcode='42501'; end $$;
-revoke all on function private.guard_gym_correction_groups() from public,anon,authenticated;
-create trigger gym_correction_groups_append_only before update or delete on public.gym_correction_groups for each row execute function private.guard_gym_correction_groups();
-create trigger gym_correction_groups_no_truncate before truncate on public.gym_correction_groups for each statement execute function private.guard_gym_correction_groups();
+create trigger gym_ledger_append_only before update or delete on public.gym_correction_groups for each row execute function private.guard_gym_ledger();
+create trigger gym_ledger_no_truncate before truncate on public.gym_correction_groups for each statement execute function private.guard_gym_ledger();
 create trigger gym_read_only_when_offboarded before insert on public.gym_correction_groups for each row execute function private.guard_gym_writable();
 
 -- 6. Import batches. The preview stores every row's result; commit saves only the selected rows, once.

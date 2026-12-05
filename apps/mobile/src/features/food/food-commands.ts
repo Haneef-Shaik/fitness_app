@@ -1,16 +1,21 @@
 import {
+  foodDraftSchema,
   foodPayloadSchemas,
+  hasEnergyOrMacro,
   mealDraftSchema,
   NUTRIENT_KEYS,
   operationSchema,
   targetDraftSchema,
   type Food,
+  type FoodDraft,
+  type FoodUnit,
   type MealDraft,
   type NutrientKey,
   type Operation,
   type TargetDraft,
 } from '@fitlog/domain';
 import { t } from '@/lib/i18n';
+import { failureCopy } from './food-diary';
 
 // MB-5 (PROD-12): food and target writes are server commands that need a connection. The form values stay a draft until
 // Save succeeds; a refused or failed send queues nothing and changes no diary data, so the draft is still there to retry.
@@ -24,6 +29,14 @@ export interface MealWhen {
   timezone: string;
 }
 
+/** A message about the member's own input, already in their language: the one kind of error a screen may show as written. */
+export class FieldError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'FieldError';
+  }
+}
+
 const DECIMAL = /^\d+([.,]\d+)?$/;
 
 /**
@@ -33,7 +46,7 @@ const DECIMAL = /^\d+([.,]\d+)?$/;
 export function parseNumber(text: string): number | null {
   const trimmed = text.trim();
   if (!trimmed) return null;
-  if (!DECIMAL.test(trimmed)) throw new Error(t('enterNumber'));
+  if (!DECIMAL.test(trimmed)) throw new FieldError(t('enterNumber'));
   return Number(trimmed.replace(',', '.'));
 }
 
@@ -45,10 +58,9 @@ export interface Failure {
 /** What a failed send or a refused field carries, for the screen to show. A server error is a plain object, not an Error. */
 export function failureOf(error: unknown): Failure {
   // A schema error's message is a JSON dump of issues: show the generic failure text instead.
-  if (error instanceof Error)
-    return { code: null, message: error.name === 'ZodError' ? '' : error.message };
   if (typeof error === 'object' && error !== null) {
     const { code, message } = error as { code?: unknown; message?: unknown };
+    if (error instanceof Error && error.name === 'ZodError') return { code: null, message: '' };
     return {
       code: typeof code === 'string' ? code : null,
       message: typeof message === 'string' ? message : '',
@@ -60,6 +72,15 @@ export function failureOf(error: unknown): Failure {
 /** The server found a target already starting on that date and wants an explicit confirmation to replace it. */
 export const needsReplaceConfirmation = (failure: Failure): boolean =>
   failure.code === '40001' && /confirm to replace/i.test(failure.message);
+
+/**
+ * What the screen shows for any failure: the member's own validation message as written, otherwise copy chosen by the
+ * server's code. A server error's words are never drawn, whatever type the client library gave it.
+ */
+export function failureText(error: unknown): string {
+  if (error instanceof FieldError) return error.message;
+  return t(failureCopy(failureOf(error)));
+}
 
 const nutrientsOf = (values: Values) =>
   Object.fromEntries(NUTRIENT_KEYS.map((key) => [key, parseNumber(values[key])])) as Record<
@@ -80,7 +101,7 @@ export function quickMealDraft(when: MealWhen, label: string, values: Values): M
 /** A catalogue or custom food by quantity in its reference unit; the server scales it from the version named. */
 export function foodMealDraft(when: MealWhen, food: Food, quantity: string): MealDraft {
   const amount = parseNumber(quantity);
-  if (amount === null) throw new Error(t('enterQuantity'));
+  if (amount === null) throw new FieldError(t('enterQuantity'));
   return mealDraftSchema.parse({
     ...when,
     source: 'food',
@@ -97,13 +118,14 @@ function operationOf(
   entityId: string,
   payload: unknown,
   createdAt: string,
+  baseRevision = 0,
 ): Operation {
   return operationSchema.parse({
     id: operationId,
     ownerId,
     entityId,
     kind,
-    baseRevision: 0,
+    baseRevision,
     payload,
     createdAt,
     dependencies: [],
@@ -159,6 +181,95 @@ export function targetSaveOperation(
     }),
     createdAt,
   );
+}
+
+export interface FoodForm {
+  name: string;
+  brand: string;
+  quantity: string;
+  unit: FoodUnit;
+  kcal: string;
+  protein: string;
+  carbs: string;
+  fat: string;
+  fibre: string;
+  source: string;
+  servings: readonly { name: string; quantity: string }[];
+}
+
+/** A custom food from its form. Blank nutrients stay unknown; calories or one macro is required (PRD 9.1). */
+export function foodDraftFrom(id: string, form: FoodForm): FoodDraft {
+  if (!form.name.trim()) throw new FieldError(t('foodNeedName'));
+  const nutrients = nutrientsOf(form);
+  if (!hasEnergyOrMacro(nutrients)) throw new FieldError(t('foodNeedEnergyOrMacro'));
+  const quantity = parseNumber(form.quantity);
+  if (quantity === null) throw new FieldError(t('enterQuantity'));
+  return foodDraftSchema.parse({
+    id,
+    name: form.name.trim(),
+    aliases: [],
+    brand: form.brand.trim(),
+    referenceQuantity: quantity,
+    referenceUnit: form.unit,
+    nutrients,
+    servings: form.servings
+      .filter((serving) => serving.name.trim() || serving.quantity.trim())
+      .map((serving) => {
+        const amount = parseNumber(serving.quantity);
+        if (amount === null || !serving.name.trim()) throw new FieldError(t('enterQuantity'));
+        return { name: serving.name.trim(), quantity: amount, unit: form.unit };
+      }),
+    source: form.source.trim(),
+  });
+}
+
+/** food.save: base 0 creates the food; an edit names the version the member saw and the server writes the next one. */
+export function foodSaveOperation(
+  ownerId: string,
+  operationId: string,
+  food: FoodDraft,
+  baseVersion: number,
+  createdAt = new Date().toISOString(),
+): Operation {
+  return operationOf(
+    'food.save',
+    ownerId,
+    operationId,
+    food.id,
+    foodPayloadSchemas['food.save'].parse({ food }),
+    createdAt,
+    baseVersion,
+  );
+}
+
+/** meal.edit against the revision the member saw; a stale revision is refused (40001) rather than overwritten. */
+export function mealEditOperation(
+  ownerId: string,
+  operationId: string,
+  meal: MealDraft,
+  baseRevision: number,
+  createdAt = new Date().toISOString(),
+): Operation {
+  return operationOf(
+    'meal.edit',
+    ownerId,
+    operationId,
+    meal.id,
+    foodPayloadSchemas['meal.edit'].parse({ meal }),
+    createdAt,
+    baseRevision,
+  );
+}
+
+export function mealStateOperation(
+  kind: 'meal.delete' | 'meal.restore',
+  ownerId: string,
+  operationId: string,
+  itemId: string,
+  baseRevision: number,
+  createdAt = new Date().toISOString(),
+): Operation {
+  return operationOf(kind, ownerId, operationId, itemId, foodPayloadSchemas[kind].parse({}), createdAt, baseRevision);
 }
 
 /** Sends one command online. Throws when it cannot be delivered; nothing is queued and no data changes. */

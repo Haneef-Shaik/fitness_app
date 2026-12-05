@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { brief } from './identity-harness.mjs';
 import { purgeGym } from './gym-harness.mjs';
+import { LOCAL_API_URL, REPO_ROOT, localDatabase, psqlFailure } from './local-stack.mjs';
 
 // Synthetic gyms, staff, members and ledgers for the G16.api suites (verify-gym-tenancy, -roles, -jobs). Every account is
 // an example.invalid address made by the identity harness and removed by it; every gym is purged by `purgeGyms`.
@@ -103,11 +104,42 @@ export async function seedLedger(h, gymId, owner, memberId, planId = null) {
   return out;
 }
 
-/** Removes every disposable gym, children first. Problems are reported by name; none is swallowed. */
-export async function purgeGyms(h, gyms) {
+/** The request arguments each gym RPC takes, so a check that expects a refusal is not answered by "no such function". */
+export function rpcArgs(name) {
+  const uuid = () => randomUUID();
+  const command = { p_command: { id: uuid(), gymId: uuid(), kind: 'member.save', payload: {} } };
+  const table = {
+    gym_account_v1: { p_gym: uuid(), p_member: uuid() },
+    gym_dashboard_v1: { p_gym: uuid() },
+    gym_staff_list_v1: { p_gym: uuid() },
+    gym_jobs_v1: { p_gym: uuid() },
+    gym_job_get_v1: { p_gym: uuid(), p_job: uuid() },
+    gym_workspaces_v1: {},
+    gym_my_invites_v1: {},
+    gym_staff_claim_v1: { p_invite: uuid() },
+    job_claim_v1: { p_worker: 'suite' },
+    job_complete_v1: { p_job: uuid(), p_worker: 'suite' },
+    job_fail_v1: { p_job: uuid(), p_worker: 'suite', p_error_code: 'SUITE' },
+  };
+  return table[name] ?? command;
+}
+
+/**
+ * Removes every disposable gym, children first. Gyms are closed two years ago first, which is what lets their append-only
+ * audit and job-attempt rows go (one-year retention). Jobs live in the private schema, so they leave through psql on the
+ * checked target. Problems are reported by name; none is swallowed.
+ */
+export async function purgeGyms(h, gyms, options = {}) {
   const problems = [];
+  if (!gyms.length) return problems;
+  const aged = new Date(Date.now() - 2 * 366 * 86_400_000).toISOString();
+  for (const gymId of gyms) await h.call(`/rest/v1/gyms?id=eq.${gymId}`, { method: 'PATCH', admin: true, body: { closed_at: aged } });
+  const list = gyms.map((id) => `'${id}'`).join(',');
+  const db = localDatabase({ projectDir: options.projectDir ?? REPO_ROOT, expectedApiUrl: options.expectedApiUrl ?? LOCAL_API_URL });
+  const jobs = db.psql(['-q', '-c', `delete from private.job_attempts where job_id in (select id from private.jobs where gym_id in (${list})); delete from private.jobs where gym_id in (${list})`]);
+  if (jobs.status !== 0) problems.push(`jobs (${psqlFailure(jobs)})`);
   for (const gymId of gyms) {
-    const out = await purgeGym((path, options) => h.call(path, options), gymId);
+    const out = await purgeGym((path, o) => h.call(path, o), gymId);
     problems.push(...out.map((name) => `${name} (${gymId})`));
   }
   return problems;

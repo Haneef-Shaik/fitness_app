@@ -136,11 +136,11 @@ revoke all on function public.gym_job_get_v1(uuid,uuid) from public,anon;
 grant execute on function public.gym_job_get_v1(uuid,uuid) to authenticated;
 
 create function private.gym_jobs(p_gym uuid,p_limit integer) returns jsonb language plpgsql stable security definer set search_path='' as $$
-declare scope text:=private.gym_scope(p_gym);j private.jobs;listed jsonb:='[]'::jsonb;
+declare caller text:=private.gym_scope(p_gym);j private.jobs;listed jsonb:='[]'::jsonb;
 begin
- if scope is null then raise exception 'Gym record not found' using errcode='PT404'; end if;
- if scope not in ('owner','manager','front_desk') then raise exception 'A staff role is required' using errcode='42501'; end if;
- for j in select * from private.jobs x where x.gym_id=p_gym and private.gym_job_visible(x,scope,auth.uid()) order by x.created_at desc,x.id limit greatest(1,least(coalesce(p_limit,50),100)) loop
+ if caller is null then raise exception 'Gym record not found' using errcode='PT404'; end if;
+ if caller not in ('owner','manager','front_desk') then raise exception 'A staff role is required' using errcode='42501'; end if;
+ for j in select * from private.jobs x where x.gym_id=p_gym and private.gym_job_visible(x,caller,auth.uid()) order by x.created_at desc,x.id limit greatest(1,least(coalesce(p_limit,50),100)) loop
   listed:=listed||jsonb_build_array(private.gym_job_view(j));
  end loop;
  return listed;

@@ -4,7 +4,7 @@ import { LOCAL_API_URL, REPO_ROOT, invokedDirectly, localDatabase, psqlFailure }
 import { brief, runSuite } from './identity-harness.mjs';
 import {
   PERMISSIONS, activeAccount, addMember, adminCmd, createGym, freezeCmd, gate, grantRole, gymCmd, jobCmd, linkMember,
-  message, noticeVersions, ok, purgeGyms, revision, seedLedger, today,
+  message, noticeVersions, ok, purgeGyms, revision, rpcArgs, seedLedger, today,
 } from './gym-fixtures.mjs';
 
 // G16.api boxes 1 and 3 (PRD 12.1, 16.1, 22.1; AC09): another gym's ID answers 404 on every route, no staff role reads or
@@ -14,7 +14,6 @@ import {
 
 const PERSONAL = ['body_entries', 'goals', 'nutrition_targets', 'workout_sessions', 'performed_sets', 'workout_revisions', 'mutation_outcomes', 'meal_items', 'schedule_occurrences', 'programme_schedules', 'programmes', 'foods', 'exercises', 'consent_events'];
 const SEEDED = ['body_entries', 'goals', 'nutrition_targets', 'workout_sessions', 'performed_sets', 'workout_revisions', 'mutation_outcomes'];
-const RPC_ARGS = { p_gym: randomUUID(), p_member: randomUUID(), p_job: randomUUID(), p_command: { id: randomUUID(), gymId: randomUUID(), kind: 'member.save', payload: {} }, p_invite: randomUUID() };
 const identity = (table, row) => (table === 'gym_roles' ? row.user_id : row.id);
 
 /** Personal rows for the linked member, made with the member's own token: the control the staff reads are compared with. */
@@ -23,7 +22,7 @@ async function seedPersonal(h, member) {
   const body = await h.call('/rest/v1/body_entries', { method: 'POST', token: member.token, body: { id: randomUUID(), owner_id: member.id, measured_at: new Date().toISOString(), local_date: date, timezone: 'Asia/Kolkata', weight_kg: 80 } });
   ok(body, 'body entry');
   ok(await h.call('/rest/v1/nutrition_targets', { method: 'POST', token: member.token, body: { id: randomUUID(), owner_id: member.id, effective_date: date, kcal: 2200, protein: 150 } }), 'nutrition target');
-  ok(await h.call('/rest/v1/goals', { method: 'POST', token: member.token, body: { id: randomUUID(), owner_id: member.id, name: 'Fixture goal', goal_type: 'body', metric: 'weight_kg', baseline: 80, baseline_cutoff: new Date().toISOString(), start_date: date, target: 75 } }), 'goal');
+  ok(await h.call('/rest/v1/goals', { method: 'POST', token: member.token, body: { id: randomUUID(), owner_id: member.id, name: 'Fixture goal', goal_type: 'loss', metric: 'weight', baseline: 80, baseline_cutoff: new Date().toISOString(), start_date: date, target: 75 } }), 'goal');
   const row = (await h.call('/rest/v1/exercises?id=eq.20000000-0000-4000-8000-000000000001', { token: member.token })).data[0];
   assert.ok(row, 'the development exercise catalogue is seeded');
   const exercise = { id: row.id, version: row.version, name: row.name, type: row.logging_type, loadBasis: row.load_basis, multiplier: row.multiplier, equipment: row.equipment, primaryMuscles: row.primary_muscles, secondaryMuscles: row.secondary_muscles, instructions: row.instructions, aliases: row.aliases, ownerId: row.owner_id, archived: row.archived };
@@ -189,7 +188,7 @@ export async function suite({ h, check, target, options }) {
     await check('AC09 anonymous: every gym RPC refuses a caller with no session', async () => {
       const names = [...Object.keys(PERMISSIONS.reads), ...surfaces, ...PERMISSIONS.anyActiveAccount, ...PERMISSIONS.serviceRoleOnly];
       for (const name of names) {
-        const out = await h.rpc(name, RPC_ARGS);
+        const out = await h.rpc(name, rpcArgs(name));
         assert.ok([401, 403].includes(out.status), `${name}: ${brief(out)}`);
       }
       for (const table of Object.keys(PERMISSIONS.tables)) {
@@ -200,8 +199,8 @@ export async function suite({ h, check, target, options }) {
     await check('AC09 signed-in callers cannot call the service-role worker RPCs', async () => {
       for (const name of PERMISSIONS.serviceRoleOnly) {
         for (const user of [ownerA, outsider]) {
-          const out = await h.rpc(name, RPC_ARGS, user.token);
-          assert.ok([401, 403, 404].includes(out.status) && !out.ok, `${name}: ${brief(out)}`);
+          const out = await h.rpc(name, rpcArgs(name), user.token);
+          assert.ok([401, 403].includes(out.status), `${name}: ${brief(out)}`);
         }
       }
     });
@@ -285,13 +284,15 @@ export async function suite({ h, check, target, options }) {
     });
     await check('AC09 privacy: no policy outside the gym tables, and none on storage objects, mentions a gym role or gym table', async () => {
       const db = localDatabase({ projectDir: options.projectDir ?? REPO_ROOT, expectedApiUrl: options.expectedApiUrl ?? LOCAL_API_URL });
-      const out = db.psql(['-At', '-c', "select polrelid::regclass::text||'.'||polname from pg_policy where polrelid::regclass::text !~ '^(public\\.)?gym_' and (coalesce(pg_get_expr(polqual,polrelid),'')||coalesce(pg_get_expr(polwithcheck,polrelid),'')) ~* '(gym_role|gym_scope|gym_record_access|gym_members|gym_roles|gym_staff|private\\.gym)'"]);
+      const out = db.psql(['-At', '-c', "select polrelid::regclass::text||'.'||polname from pg_policy where polrelid::regclass::text !~ '^(public\\.)?gyms?(_|$)' and (coalesce(pg_get_expr(polqual,polrelid),'')||coalesce(pg_get_expr(polwithcheck,polrelid),'')) ~* '(gym_role|gym_scope|gym_record_access|gym_members|gym_roles|gym_staff|private\\.gym)'"]);
       assert.equal(out.status, 0, psqlFailure(out));
       assert.equal(out.stdout.trim(), '');
-      const functions = db.psql(['-At', '-c', "select n.nspname||'.'||p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private') and p.proname ~ '^(gym_|freeze_|job_|assert_gym|guard_gym)' and p.prosrc ~* 'public\\.(body_entries|goals|workout_sessions|performed_sets|workout_revisions|meal_items|nutrition_targets|schedule_occurrences|programme_schedules|programmes|mutation_outcomes|foods|exercises|consent_events|profiles)\\y'"]);
+      const functions = db.psql(['-At', '-c', "select n.nspname||'.'||p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private') and p.proname ~ '^(gym_|freeze_|job_|assert_gym|guard_gym)' and p.prosrc ~* 'public\\.(body_entries|goals|workout_sessions|performed_sets|workout_revisions|meal_items|nutrition_targets|schedule_occurrences|programme_schedules|programmes|mutation_outcomes|foods|exercises|consent_events)\\y'"]);
       assert.equal(functions.status, 0, psqlFailure(functions));
-      const readers = functions.stdout.trim().split('\n').filter(Boolean);
-      assert.deepEqual(readers.filter((name) => !/^private\.(gym_staff_list|gym_staff_claim|gym_my_invites|member_active)$/.test(name)), [], 'a gym function reads a personal table');
+      assert.equal(functions.stdout.trim(), '', 'a gym function reads a personal table');
+      const profiles = db.psql(['-At', '-c', "select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private') and p.proname ~ '^(gym_|freeze_|job_|assert_gym|guard_gym)' and p.prosrc ~* 'public\\.profiles\\y' order by 1"]);
+      assert.equal(profiles.status, 0, psqlFailure(profiles));
+      assert.deepEqual(profiles.stdout.trim().split('\n'), ['gym_role_of', 'gym_staff_list'], 'only the staff list (display names) and the worker role check (account status) read profiles');
     });
     await check('AC09 retired trainer role: the staff API answers 422 and the table refuses the value', async () => {
       for (const role of ['trainer', 'owner', 'platform_operator', '', null]) {
@@ -310,7 +311,7 @@ export async function suite({ h, check, target, options }) {
     });
     await check('AC09 the gym tables and RPCs in the catalog are all in the permission fixture', async () => {
       const db = localDatabase({ projectDir: options.projectDir ?? REPO_ROOT, expectedApiUrl: options.expectedApiUrl ?? LOCAL_API_URL });
-      const tables = db.psql(['-At', '-c', "select table_name from information_schema.tables where table_schema='public' and table_name like 'gym\\_%' order by 1"]);
+      const tables = db.psql(['-At', '-c', "select table_name from information_schema.tables where table_schema='public' and table_name ~ '^gyms?(_.*)?$' order by 1"]);
       assert.equal(tables.status, 0, psqlFailure(tables));
       assert.deepEqual(tables.stdout.trim().split('\n').sort(), Object.keys(PERMISSIONS.tables).sort());
       const functions = db.psql(['-At', '-c', "select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname ~ '^(gym_|freeze_|job_)' order by 1"]);
@@ -384,7 +385,7 @@ export async function suite({ h, check, target, options }) {
     }
     assert.ok(ledger2 && personal);
   } finally {
-    const problems = await purgeGyms(h, gyms);
+    const problems = await purgeGyms(h, gyms, options);
     if (problems.length) throw new Error(`Fixture cleanup needs attention: ${problems.join('; ')}`);
   }
 }

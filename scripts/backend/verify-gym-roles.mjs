@@ -264,7 +264,7 @@ export async function suite({ h, check, options }) {
     });
     assert.ok(grantRole && today);
   } finally {
-    const problems = await purgeGyms(h, gyms);
+    const problems = await purgeGyms(h, gyms, options);
     if (problems.length) throw new Error(`Fixture cleanup needs attention: ${problems.join('; ')}`);
   }
 }

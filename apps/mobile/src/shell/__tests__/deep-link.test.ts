@@ -8,6 +8,9 @@ const GYM = '11111111-1111-4111-8111-111111111111';
 const OTHER_GYM = '22222222-2222-4222-8222-222222222222';
 const MEMBER = '33333333-3333-4333-8333-333333333333';
 const OTHER_MEMBER = '44444444-4444-4444-8444-444444444444';
+const HEX_GYM = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+const HEX_MEMBER = 'abcdefab-cdef-4abc-8def-abcdefabcdef';
+const OTHER_HEX_MEMBER = 'fedcbafe-dcba-4fed-8cba-fedcbafedcba';
 
 const ready = <T>(value: T): Source<T> => ({ status: 'ready', value });
 const loading = { status: 'loading' } as const;
@@ -373,6 +376,12 @@ describe('resolveDeepLink: parsing', () => {
     );
     expect(resolveDeepLink('/' + 'a'.repeat(5000), staffCtx('owner')).kind).toBe('fallback');
   });
+
+  it('refuses a link over the length limit, and accepts one exactly at it', () => {
+    const at = (length: number) => `/today?q=${'a'.repeat(length - '/today?q='.length)}`;
+    expect(resolveDeepLink(at(2048), ctx()).kind).toBe('allow');
+    expect(resolveDeepLink(at(2049), ctx()).kind).toBe('fallback');
+  });
 });
 
 describe('resolveDeepLink: hardening found in review', () => {
@@ -387,15 +396,20 @@ describe('resolveDeepLink: hardening found in review', () => {
   );
 
   it('matches an upper-case gym id and member id against lower-case keys, and carries the lower-case id', () => {
-    const upper = GYM.toUpperCase();
-    expect(resolveDeepLink(`/gym/${upper}/today`, staffCtx('owner'))).toMatchObject({
+    // Ids with hex letters, so that upper and lower case really differ.
+    const upper = HEX_GYM.toUpperCase();
+    const staff = ctx({ gyms: ready({ roles: new Map([[HEX_GYM, 'owner']]), linked: new Map() }) });
+    expect(resolveDeepLink(`/gym/${upper}/today`, staff)).toMatchObject({
       kind: 'allow',
-      workspace: { kind: 'gym', gymId: GYM },
+      workspace: { kind: 'gym', gymId: HEX_GYM },
     });
-    const own = `/gym/${upper}/member?memberId=${MEMBER.toUpperCase()}`;
-    expect(resolveDeepLink(own, linkedCtx()).kind).toBe('allow');
-    const other = `/gym/${upper}/member?memberId=${OTHER_MEMBER.toUpperCase()}`;
-    expect(resolveDeepLink(other, linkedCtx()).kind).toBe('fallback');
+    const linked = ctx({
+      gyms: ready({ roles: new Map(), linked: new Map([[HEX_GYM, HEX_MEMBER]]) }),
+    });
+    const own = `/gym/${upper}/member?memberId=${HEX_MEMBER.toUpperCase()}`;
+    expect(resolveDeepLink(own, linked).kind).toBe('allow');
+    const other = `/gym/${upper}/member?memberId=${OTHER_HEX_MEMBER.toUpperCase()}`;
+    expect(resolveDeepLink(other, linked).kind).toBe('fallback');
   });
 
   it('refuses a repeated memberId, so the gate and a screen cannot read different ids', () => {
@@ -453,6 +467,9 @@ describe('resolveDeepLink: hardening found in review', () => {
       `https://fitlog.example/gym/${GYM}/today`,
       'http://evil.example/today',
       'https://evil.example/today',
+      // The host reads as a route name if the scheme is ignored.
+      'https://today',
+      `http://gym/${GYM}/today`,
     ]) {
       expect(resolveDeepLink(link, staffCtx('owner'))).toMatchObject({ kind: 'fallback' });
     }
@@ -461,10 +478,10 @@ describe('resolveDeepLink: hardening found in review', () => {
   it('keeps a valid memberId in the signed-out return path and drops an invalid or new one', () => {
     const signedOut = ctx({ identity: null });
     expect(
-      resolveDeepLink(`/gym/${GYM}/member?memberId=${MEMBER.toUpperCase()}`, signedOut),
+      resolveDeepLink(`/gym/${GYM}/member?memberId=${HEX_MEMBER.toUpperCase()}`, signedOut),
     ).toEqual({
       kind: 'sign-in',
-      returnTo: `/gym/${GYM}/member?memberId=${MEMBER}`,
+      returnTo: `/gym/${GYM}/member?memberId=${HEX_MEMBER}`,
     });
     expect(resolveDeepLink(`/gym/${GYM}/member?memberId=bad`, signedOut)).toMatchObject({
       kind: 'sign-in',

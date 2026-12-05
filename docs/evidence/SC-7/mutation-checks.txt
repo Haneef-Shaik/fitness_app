@@ -27,3 +27,7 @@ RESULT: 2 failed: names the affected capability and says workouts still save (da
 MUTATION 8: ConflictState auto-called onKeepServer after 1 s
 
 RESULT: 1 failed: 'resolves nothing by itself: no callback on render, and none as time passes'.
+
+MUTATION 9: SyncCentre row printed item.error beside the status (the leak the old SyncScreen had)
+
+RESULT: 1 failed: 'shows a rejected change as needing attention with a support reference, not the server words'. Restored.

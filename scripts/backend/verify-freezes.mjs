@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
-const config = JSON.parse(execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
-assert.equal(config.API_URL, 'http://127.0.0.1:55321', 'Tests only run on the isolated local stack');
+import { gymTarget, purgeGym } from './gym-harness.mjs';
+// Optional arguments: <projectDir> <apiUrl> bind the suite to a disposable replay project (see replay-gym.mjs); with none it
+// runs on this repository's own local stack. The target is confirmed by `supabase status --workdir` before any request.
+const config = await gymTarget();
 const accounts = []; const gyms = [];
 async function call(path, { method = 'GET', body, token, admin = false } = {}) {
   const response = await fetch(config.API_URL + path, { method, headers: { apikey: admin ? config.SECRET_KEY : config.PUBLISHABLE_KEY, ...(token ? { Authorization: `Bearer ${token}` } : {}), 'Content-Type': 'application/json', Prefer: 'return=representation' }, ...(body ? { body: JSON.stringify(body) } : {}) });
@@ -75,10 +76,7 @@ try {
  console.log('Freeze integration passed: member/staff requests, permissions, pending isolation, atomic renewal shifts, stale previews, idempotence, overlap/allowance checks, early-return gap, rejection/cancellation, concurrent approvals, attendance eligibility and unchanged finance.');
 } finally {
  for (const gid of gyms) {
-  for (const table of ['gym_audit','gym_commands','gym_receipts','gym_allocations','gym_principal_events','gym_payments','gym_charge_adjustments','gym_charges','gym_freezes','gym_memberships','gym_plans','gym_visits','gym_members','gym_roles','gym_receipt_counters']) {
-   const result = await call(`/rest/v1/${table}?gym_id=eq.${gid}`, { method: 'DELETE', admin: true }); if (!result.ok) console.error('Fixture cleanup needs attention: ' + table);
-  }
-  await call('/rest/v1/gyms?id=eq.' + gid, { method: 'DELETE', admin: true });
+  for (const problem of await purgeGym(call, gid)) console.error('Fixture cleanup needs attention: ' + problem);
  }
  for (const user of accounts) { const result = await call('/auth/v1/admin/users/' + user, { method: 'DELETE', admin: true }); if (!result.ok) console.error('Fixture account cleanup needs attention'); }
 }

@@ -621,3 +621,7 @@ exit 0
 plans guards: 9 groups of checks passed in SQL [scripts/backend/sql/plans-guards.sql in supabase_db_fitlog_mb2_replay at http://127.0.0.1:56521]
 exit 0
 === all done
+
+=== verify-fixtures against the replay (run separately: the script defaults to the shared stack; main() called with projectDir and expectedApiUrl of the replay)
+training.v1 SQL check passed for packages/domain/fixtures/ac03-training.v1.json (sha256 bc0672b5d26aa93b1e9be41219a0b20db1997913a37d6a9a0b2aac01ed1e1877, received unchanged): training.v1: 16 set vectors and 2 session vectors passed in SQL; 1 pending MB-4 session vectors not asserted [in supabase_db_fitlog_mb2_replay at http://127.0.0.1:56521]
+exit 0

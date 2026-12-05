@@ -77,17 +77,31 @@ describe('ErrorState', () => {
     expect(screen.queryByText('constraint violated')).toBeNull();
   });
 
+  it.each([
+    ['a thrown string', 'boom: at x.js:1'],
+    ['a plain object', { message: 'Network request failed', code: '57P01' }],
+    ['a server message that only mentions a connection', new Error('database connection pool exhausted')],
+    ['nothing', undefined],
+  ])('gives %s the general words and shows none of it', async (_name, error) => {
+    await renderKit(<ErrorState referenceId="a" error={error} onRetry={() => {}} />);
+    expect(screen.getByText('Something went wrong on our side. Try again in a moment.')).toBeOnTheScreen();
+    const drawn = words().join(' | ');
+    expect(drawn).not.toContain('x.js');
+    expect(drawn).not.toContain('57P01');
+    expect(drawn).not.toContain('pool exhausted');
+  });
+
   it('can explain a different failure and still keep the reference', async () => {
     await renderKit(
       <ErrorState
         referenceId="op-3"
-        title="Couldn’t save your meal"
-        body="Your input is kept on this device."
+        title="kitStateError"
+        body="kitStateErrorBody"
         onRetry={() => {}}
       />,
     );
-    expect(screen.getByText('Couldn’t save your meal')).toBeOnTheScreen();
-    expect(screen.getByText('Your input is kept on this device.')).toBeOnTheScreen();
+    expect(screen.getByText('Couldn’t load')).toBeOnTheScreen();
+    expect(screen.getByText('Check your connection and try again.')).toBeOnTheScreen();
     expect(screen.getByText(`Support reference: ${supportReference('op-3')}`)).toBeOnTheScreen();
   });
 });

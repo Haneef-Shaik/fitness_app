@@ -86,6 +86,67 @@ describe('SyncCentre', () => {
     expect(review).toHaveBeenCalledWith('x');
   });
 
+  it('makes only a conflict pressable, even when a review is offered for all', async () => {
+    await renderKit(
+      <SyncCentre
+        {...base}
+        onReview={() => {}}
+        items={[
+          item({ id: 'p', kind: 'set.commit', status: 'pending' }),
+          item({ id: 'r', kind: 'set.edit', status: 'rejected' }),
+          item({ id: 's', kind: 'set.edit', status: 'syncing' }),
+        ]}
+      />,
+    );
+    expect(screen.queryAllByRole('button', { name: /^Set,/ })).toHaveLength(0);
+    expect(screen.getAllByText(/waiting to sync/)).toHaveLength(2);
+  });
+
+  it('names an unknown kind, and the keys every object has, as a plain change', async () => {
+    await renderKit(
+      <SyncCentre
+        {...base}
+        items={[
+          item({ id: 'u', kind: 'weird.thing', status: 'pending' }),
+          item({ id: 'c', kind: 'constructor', status: 'pending' }),
+          item({ id: 'h', kind: '__proto__.x', status: 'pending' }),
+        ]}
+      />,
+    );
+    expect(screen.getAllByText('Change')).toHaveLength(3);
+  });
+
+  it('leaves out what has synced, and says all caught up when only synced items remain', async () => {
+    const view = await renderKit(
+      <SyncCentre
+        {...base}
+        items={[
+          item({ id: 'a', kind: 'set.commit', status: 'synced' }),
+          item({ id: 'b', kind: 'session.finish', status: 'pending' }),
+        ]}
+      />,
+    );
+    expect(screen.queryByText('Set')).toBeNull();
+    expect(screen.getByText('Workout')).toBeOnTheScreen();
+    view.unmount();
+    await renderKit(<SyncCentre {...base} items={[item({ id: 'a', kind: 'set.commit', status: 'synced' })]} />);
+    expect(screen.getByRole('header', { name: 'All caught up.' })).toBeOnTheScreen();
+  });
+
+  it('keeps the row, without a time, when its time cannot be read', async () => {
+    await renderKit(
+      <SyncCentre {...base} items={[item({ id: 'a', kind: 'set.commit', status: 'pending', createdAt: 'garbage' })]} />,
+    );
+    expect(screen.getByText('Set')).toBeOnTheScreen();
+    expect(screen.getByText('Saved on this device · waiting to sync')).toBeOnTheScreen();
+  });
+
+  it('shows the offline notice once', async () => {
+    await renderKit(<SyncCentre {...base} offline items={[]} />);
+    expect(screen.getAllByText('You are offline')).toHaveLength(1);
+    expect(screen.queryByText(/workout logging is available/i)).toBeNull();
+  });
+
   it('runs a sync when asked, and shows the button busy while one runs', async () => {
     const sync = jest.fn();
     const view = await renderKit(<SyncCentre {...base} items={[]} onSync={sync} />);

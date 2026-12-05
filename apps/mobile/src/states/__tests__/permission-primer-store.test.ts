@@ -22,7 +22,7 @@ function memoryStorage(initial: Record<string, string> = {}): PrimerStorage & { 
 function fakeGateway(
   osStatus: 'granted' | 'denied' | 'undetermined',
   outcome: NativeOutcome = 'granted',
-): PermissionGateway & { request: jest.Mock; openSettings: jest.Mock } {
+): PermissionGateway & { check: jest.Mock; request: jest.Mock; openSettings: jest.Mock } {
   return {
     check: jest.fn(async () => osStatus),
     request: jest.fn(async () => outcome),
@@ -120,6 +120,61 @@ describe('permission primer store', () => {
     const storage = memoryStorage({ [primerStorageKey(kind)]: 'prompting' });
     const gateway = fakeGateway('undetermined');
     const primer = createPermissionPrimer({ kind, gateway, storage });
+    expect(await primer.begin()).toBe('manual');
+    expect(gateway.request).not.toHaveBeenCalled();
+  });
+
+  it('does not ask the system twice when Continue is pressed twice', async () => {
+    const gateway = fakeGateway('undetermined');
+    let answer: (outcome: NativeOutcome) => void = () => {};
+    gateway.request.mockImplementation(
+      () => new Promise<NativeOutcome>((resolve) => (answer = resolve)),
+    );
+    const primer = createPermissionPrimer({ kind, gateway, storage: memoryStorage() });
+    await primer.begin();
+    const first = primer.accept();
+    const second = primer.accept();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    answer('denied');
+    expect(await first).toBe('manual');
+    expect(await second).toBe('manual');
+    expect(gateway.request).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the answer for this launch when the choice cannot be saved', async () => {
+    const storage: PrimerStorage = {
+      getItem: async () => null,
+      setItem: async () => {
+        throw new Error('disk full');
+      },
+    };
+    const denied = createPermissionPrimer({ kind, gateway: fakeGateway('undetermined', 'denied'), storage });
+    await denied.begin();
+    await expect(denied.accept()).resolves.toBe('manual');
+    await expect(denied.accept()).resolves.toBe('manual');
+    const later = createPermissionPrimer({ kind, gateway: fakeGateway('undetermined'), storage });
+    await later.begin();
+    await expect(later.decline()).resolves.toBe('manual');
+  });
+
+  it('shows the content when the member later allows it in Settings, whatever was saved', async () => {
+    const storage = memoryStorage({ [primerStorageKey(kind)]: 'denied' });
+    const primer = createPermissionPrimer({ kind, gateway: fakeGateway('granted'), storage });
+    expect(await primer.begin()).toBe('granted');
+  });
+
+  it('goes to the manual alternative when a saved grant was revoked in Settings', async () => {
+    const storage = memoryStorage({ [primerStorageKey(kind)]: 'granted' });
+    const gateway = fakeGateway('denied');
+    const primer = createPermissionPrimer({ kind, gateway, storage });
+    expect(await primer.begin()).toBe('manual');
+    expect(gateway.request).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the manual alternative when the permission module cannot say', async () => {
+    const gateway = fakeGateway('undetermined');
+    gateway.check.mockRejectedValue(new Error('module missing'));
+    const primer = createPermissionPrimer({ kind, gateway, storage: memoryStorage() });
     expect(await primer.begin()).toBe('manual');
     expect(gateway.request).not.toHaveBeenCalled();
   });

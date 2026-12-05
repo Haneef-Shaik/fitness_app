@@ -1,6 +1,7 @@
 /** L-06: the primer appears once before the native prompt and never again after denial (Done-when box 2). */
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { useState } from 'react';
+import { Pressable, Text } from 'react-native';
 import { renderKit, schemes, words } from '@/ui/__tests__/kit-harness';
 import { PermissionGate } from '../PermissionGate';
 import type { NativeOutcome, PermissionGateway, PrimerStorage } from '../permission-primer';
@@ -143,6 +144,117 @@ describe('PermissionGate', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Not now' }));
     await waitFor(() => expect(screen.getByRole('header', { name: 'Photos are off' })).toBeOnTheScreen());
     expect(gateway.request).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['camera', 'Use the camera to log food?', 'The camera is off'],
+    ['photos', 'Add progress photos?', 'Photos are off'],
+  ] as const)('does the same for %s: one primer, then never again after a denial', async (kind, primer, off) => {
+    const storage = memoryStorage();
+    const first = gatewayFor('blocked');
+    const view = await renderKit(
+      <PermissionGate kind={kind} gateway={first.gateway} storage={storage}>
+        <Text>ready</Text>
+      </PermissionGate>,
+    );
+    await waitFor(() => expect(screen.getByRole('header', { name: primer })).toBeOnTheScreen());
+    fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(screen.getByRole('header', { name: off })).toBeOnTheScreen());
+    view.unmount();
+    const second = gatewayFor('granted');
+    await renderKit(
+      <PermissionGate kind={kind} gateway={second.gateway} storage={storage}>
+        <Text>ready</Text>
+      </PermissionGate>,
+    );
+    await waitFor(() => expect(screen.getByRole('header', { name: off })).toBeOnTheScreen());
+    expect(screen.queryByRole('header', { name: primer })).toBeNull();
+    expect(second.gateway.request).not.toHaveBeenCalled();
+  });
+
+  it('asks the system once when Continue is pressed twice', async () => {
+    const { gateway } = gatewayFor('denied');
+    await renderKit(
+      <PermissionGate kind="notifications" gateway={gateway} storage={memoryStorage()}>
+        <Text>on</Text>
+      </PermissionGate>,
+    );
+    await waitFor(() => screen.getByRole('button', { name: 'Continue' }));
+    const button = screen.getByRole('button', { name: 'Continue' });
+    fireEvent.press(button);
+    fireEvent.press(button);
+    await waitFor(() => screen.getByRole('header', { name: MANUAL_TITLE }));
+    expect(gateway.request).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the manual alternative, not a blank screen, when the permission module throws', async () => {
+    const { gateway } = gatewayFor('granted');
+    gateway.check.mockRejectedValue(new Error('module missing'));
+    await renderKit(
+      <PermissionGate kind="notifications" gateway={gateway} storage={memoryStorage()}>
+        <Text>on</Text>
+      </PermissionGate>,
+    );
+    await waitFor(() => expect(screen.getByRole('header', { name: MANUAL_TITLE })).toBeOnTheScreen());
+  });
+
+  it('shows the manual alternative, not the primer, when the saved choice cannot be read', async () => {
+    const { gateway } = gatewayFor('granted');
+    const storage: PrimerStorage = {
+      getItem: async () => {
+        throw new Error('disk');
+      },
+      setItem: async () => {},
+    };
+    await renderKit(
+      <PermissionGate kind="notifications" gateway={gateway} storage={storage}>
+        <Text>on</Text>
+      </PermissionGate>,
+    );
+    await waitFor(() => expect(screen.getByRole('header', { name: MANUAL_TITLE })).toBeOnTheScreen());
+    expect(screen.queryByRole('header', { name: PRIMER_TITLE })).toBeNull();
+  });
+
+  it('asks the system once even when the caller builds its gateway inline on every render', async () => {
+    const request = jest.fn(async () => 'denied' as const);
+    const check = jest.fn(async () => 'undetermined' as const);
+    const storage = memoryStorage();
+    function Host() {
+      const [, setTick] = useState(0);
+      return (
+        <>
+          <Pressable accessibilityRole="button" accessibilityLabel="again" onPress={() => setTick((n) => n + 1)} />
+          <PermissionGate
+            kind="notifications"
+            gateway={{ check, request, openSettings: async () => {} }}
+            storage={storage}
+          >
+            <Text>on</Text>
+          </PermissionGate>
+        </>
+      );
+    }
+    await renderKit(<Host />);
+    await waitFor(() => screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.press(screen.getByRole('button', { name: 'again' }));
+    fireEvent.press(screen.getByRole('button', { name: 'again' }));
+    await settle();
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeOnTheScreen();
+  });
+
+  it('does not update after it is gone when the primer is still deciding', async () => {
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const { gateway } = gatewayFor('granted');
+    const view = await renderKit(
+      <PermissionGate kind="notifications" gateway={gateway} storage={memoryStorage()}>
+        <Text>on</Text>
+      </PermissionGate>,
+    );
+    view.unmount();
+    await settle();
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
   });
 
   it('shows the content straight away when the system already allows it', async () => {

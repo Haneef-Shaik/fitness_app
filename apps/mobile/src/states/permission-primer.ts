@@ -39,7 +39,11 @@ interface PrimerOptions {
   storage: PrimerStorage;
 }
 
-export function createPermissionPrimer({ kind, gateway, storage }: PrimerOptions): PermissionPrimer {
+export function createPermissionPrimer({
+  kind,
+  gateway,
+  storage,
+}: PrimerOptions): PermissionPrimer {
   const key = primerStorageKey(kind);
   let phase: PrimerPhase | null = null;
 

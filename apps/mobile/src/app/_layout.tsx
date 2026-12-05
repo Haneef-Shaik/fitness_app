@@ -54,7 +54,8 @@ function AppLayout() {
     process.env.EXPO_PUBLIC_KIT_GALLERY === 'states'
       ? (() => {
           // eslint-disable-next-line @typescript-eslint/no-require-imports -- required only inside the inline flag test, so the gallery is not the app's entry in normal builds
-          const { StatesGalleryScreen } = require('@/states/StatesGallery') as typeof StatesGalleryModule;
+          const { StatesGalleryScreen } =
+            require('@/states/StatesGallery') as typeof StatesGalleryModule;
           return <StatesGalleryScreen />;
         })()
       : null;

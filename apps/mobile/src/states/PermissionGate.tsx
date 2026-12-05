@@ -62,7 +62,11 @@ export interface PermissionGateProps {
  * per mount, from the first gateway and storage given, so a caller that builds its gateway inline cannot
  * restart it: the member is never offered the primer twice by a re-render.
  */
-export function usePermissionPrimer(kind: PermissionKind, gateway: PermissionGateway, storage: PrimerStorage) {
+export function usePermissionPrimer(
+  kind: PermissionKind,
+  gateway: PermissionGateway,
+  storage: PrimerStorage,
+) {
   const [primer] = useState(() => createPermissionPrimer({ kind, gateway, storage }));
   const [phase, setPhase] = useState<PrimerPhase | null>(null);
   const mounted = useRef(true);

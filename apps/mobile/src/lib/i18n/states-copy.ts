@@ -70,9 +70,11 @@ export const statesEn = {
   syncKindDay: 'Plan day',
   syncKindOther: 'Change',
   maintenanceTitle: 'Scheduled maintenance',
-  maintenanceBody: '{capability} is paused while we make improvements. Workout logging still saves on this device.',
+  maintenanceBody:
+    '{capability} is paused while we make improvements. Workout logging still saves on this device.',
   maintenanceDegradedTitle: 'Service is slow',
-  maintenanceDegradedBody: '{capability} may be slow or fail. Workout logging still saves on this device.',
+  maintenanceDegradedBody:
+    '{capability} may be slow or fail. Workout logging still saves on this device.',
 } as const;
 
 export const statesHi = {
@@ -146,7 +148,9 @@ export const statesHi = {
   syncKindDay: 'प्लान का दिन',
   syncKindOther: 'बदलाव',
   maintenanceTitle: 'तय रखरखाव',
-  maintenanceBody: 'सुधार के काम के दौरान {capability} रुका है। वर्कआउट दर्ज करना इस डिवाइस पर अब भी सेव होता है।',
+  maintenanceBody:
+    'सुधार के काम के दौरान {capability} रुका है। वर्कआउट दर्ज करना इस डिवाइस पर अब भी सेव होता है।',
   maintenanceDegradedTitle: 'सेवा धीमी है',
-  maintenanceDegradedBody: '{capability} धीमा हो सकता है या नाकाम हो सकता है। वर्कआउट दर्ज करना इस डिवाइस पर अब भी सेव होता है।',
+  maintenanceDegradedBody:
+    '{capability} धीमा हो सकता है या नाकाम हो सकता है। वर्कआउट दर्ज करना इस डिवाइस पर अब भी सेव होता है।',
 } as const satisfies Record<keyof typeof statesEn, string>;

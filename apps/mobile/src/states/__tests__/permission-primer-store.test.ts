@@ -8,7 +8,9 @@ import {
   type PrimerStorage,
 } from '../permission-primer';
 
-function memoryStorage(initial: Record<string, string> = {}): PrimerStorage & { data: Record<string, string> } {
+function memoryStorage(
+  initial: Record<string, string> = {},
+): PrimerStorage & { data: Record<string, string> } {
   const data = { ...initial };
   return {
     data,
@@ -52,22 +54,25 @@ describe('permission primer store', () => {
     expect(await again.begin()).toBe('granted');
   });
 
-  it.each(['denied', 'blocked'] as const)('never shows the primer again after the system said %s', async (outcome) => {
-    const storage = memoryStorage();
-    const first = fakeGateway('undetermined', outcome);
-    const primer = createPermissionPrimer({ kind, gateway: first, storage });
-    await primer.begin();
-    expect(await primer.accept()).toBe('manual');
+  it.each(['denied', 'blocked'] as const)(
+    'never shows the primer again after the system said %s',
+    async (outcome) => {
+      const storage = memoryStorage();
+      const first = fakeGateway('undetermined', outcome);
+      const primer = createPermissionPrimer({ kind, gateway: first, storage });
+      await primer.begin();
+      expect(await primer.accept()).toBe('manual');
 
-    // A new launch: a fresh store over the same storage, and the system still undetermined or denied.
-    for (const osStatus of ['undetermined', 'denied'] as const) {
-      const gateway = fakeGateway(osStatus);
-      const remounted = createPermissionPrimer({ kind, gateway, storage });
-      expect(await remounted.begin()).toBe('manual');
-      expect(await remounted.accept()).toBe('manual');
-      expect(gateway.request).not.toHaveBeenCalled();
-    }
-  });
+      // A new launch: a fresh store over the same storage, and the system still undetermined or denied.
+      for (const osStatus of ['undetermined', 'denied'] as const) {
+        const gateway = fakeGateway(osStatus);
+        const remounted = createPermissionPrimer({ kind, gateway, storage });
+        expect(await remounted.begin()).toBe('manual');
+        expect(await remounted.accept()).toBe('manual');
+        expect(gateway.request).not.toHaveBeenCalled();
+      }
+    },
+  );
 
   it('treats "Not now" as a no: no system prompt now and no primer on any later launch', async () => {
     const storage = memoryStorage();
@@ -148,7 +153,11 @@ describe('permission primer store', () => {
         throw new Error('disk full');
       },
     };
-    const denied = createPermissionPrimer({ kind, gateway: fakeGateway('undetermined', 'denied'), storage });
+    const denied = createPermissionPrimer({
+      kind,
+      gateway: fakeGateway('undetermined', 'denied'),
+      storage,
+    });
     await denied.begin();
     await expect(denied.accept()).resolves.toBe('manual');
     await expect(denied.accept()).resolves.toBe('manual');
@@ -193,17 +202,29 @@ describe('permission primer store', () => {
 
   it('keeps each permission separate: denying notifications leaves the camera primer', async () => {
     const storage = memoryStorage();
-    const notifications = createPermissionPrimer({ kind: 'notifications', gateway: fakeGateway('undetermined', 'denied'), storage });
+    const notifications = createPermissionPrimer({
+      kind: 'notifications',
+      gateway: fakeGateway('undetermined', 'denied'),
+      storage,
+    });
     await notifications.begin();
     await notifications.accept();
-    const camera = createPermissionPrimer({ kind: 'camera', gateway: fakeGateway('undetermined'), storage });
+    const camera = createPermissionPrimer({
+      kind: 'camera',
+      gateway: fakeGateway('undetermined'),
+      storage,
+    });
     expect(await camera.begin()).toBe('primer');
     expect(primerStorageKey('camera')).not.toBe(primerStorageKey('notifications'));
   });
 
   it('stores only the choice, nothing about the member', async () => {
     const storage = memoryStorage();
-    const primer = createPermissionPrimer({ kind, gateway: fakeGateway('undetermined', 'denied'), storage });
+    const primer = createPermissionPrimer({
+      kind,
+      gateway: fakeGateway('undetermined', 'denied'),
+      storage,
+    });
     await primer.begin();
     await primer.accept();
     expect(storage.data).toEqual({ [primerStorageKey(kind)]: 'denied' });

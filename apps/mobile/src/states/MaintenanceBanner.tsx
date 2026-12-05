@@ -13,7 +13,11 @@ export interface MaintenanceBannerProps {
  * L-08 (PRD §19.3): a warning banner that names what is affected and says workout logging still saves
  * on the device, because read-only maintenance keeps local workout writes.
  */
-export function MaintenanceBanner({ capability, degraded = false, testID }: MaintenanceBannerProps) {
+export function MaintenanceBanner({
+  capability,
+  degraded = false,
+  testID,
+}: MaintenanceBannerProps) {
   return (
     <Banner
       kind="warning"

@@ -146,7 +146,9 @@ describe('StatePanel icon and announcement overrides (SC-7)', () => {
   });
 
   it('interrupts a screen reader when a state asks to be announced, whatever its kind', async () => {
-    await renderKit(<StatePanel kind="unauthorized" title="Signed out" body="Sign in again." announce />);
+    await renderKit(
+      <StatePanel kind="unauthorized" title="Signed out" body="Sign in again." announce />,
+    );
     expect(screen.getByRole('alert', { name: 'Sign in again.' })).toBeOnTheScreen();
   });
 

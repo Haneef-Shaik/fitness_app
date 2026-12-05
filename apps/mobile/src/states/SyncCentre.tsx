@@ -78,7 +78,9 @@ function SyncRow({
     <View style={{ gap: theme.spacing.xs }}>
       <ListRow
         title={kindLabel(item.kind)}
-        supporting={time === null ? t(statusText[item.status]) : `${t(statusText[item.status])} · ${time}`}
+        supporting={
+          time === null ? t(statusText[item.status]) : `${t(statusText[item.status])} · ${time}`
+        }
         leading={
           <Icon
             name={statusIcon[item.status]}
@@ -89,7 +91,12 @@ function SyncRow({
         {...(pressable ? { onPress: () => onReview?.(item.id) } : {})}
       />
       {item.status === 'rejected' && (
-        <AppText variant="caption" tone="muted" selectable style={{ paddingHorizontal: theme.spacing.lg }}>
+        <AppText
+          variant="caption"
+          tone="muted"
+          selectable
+          style={{ paddingHorizontal: theme.spacing.lg }}
+        >
           {tf('supportReference', { reference: supportReference(item.id) })}
         </AppText>
       )}
@@ -101,15 +108,28 @@ function SyncRow({
  * L-02b: what waits to sync, in plain words. Offline keeps the list and says when the data was last
  * updated. A rejected change shows a support reference built from its id, never the server's text.
  */
-export function SyncCentre({ items, syncing, offline, lastUpdated, timeZone, onSync, onReview }: SyncCentreProps) {
+export function SyncCentre({
+  items,
+  syncing,
+  offline,
+  lastUpdated,
+  timeZone,
+  onSync,
+  onReview,
+}: SyncCentreProps) {
   const { theme } = useTheme();
   const waiting = items.filter(
-    (item): item is SyncItem & { status: Exclude<SyncStatus, 'synced'> } => item.status !== 'synced',
+    (item): item is SyncItem & { status: Exclude<SyncStatus, 'synced'> } =>
+      item.status !== 'synced',
   );
   return (
     <View style={{ gap: theme.spacing.md }}>
       <AppButton label={t('syncNow')} loading={syncing} onPress={onSync} />
-      <CachedContent staleReason={offline ? 'offline' : null} lastUpdated={lastUpdated} timeZone={timeZone}>
+      <CachedContent
+        staleReason={offline ? 'offline' : null}
+        lastUpdated={lastUpdated}
+        timeZone={timeZone}
+      >
         {waiting.length === 0 ? (
           <StatePanel kind="empty" icon="check_circle" title={t('emptySync')} />
         ) : (

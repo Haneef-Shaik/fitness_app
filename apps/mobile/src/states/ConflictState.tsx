@@ -19,7 +19,15 @@ export interface ConflictStateProps {
   testID?: string;
 }
 
-function VersionCard({ label, version, tone }: { label: string; version: ConflictVersion; tone: 'surface' | 'tonal' }) {
+function VersionCard({
+  label,
+  version,
+  tone,
+}: {
+  label: string;
+  version: ConflictVersion;
+  tone: 'surface' | 'tonal';
+}) {
   return (
     <Card tone={tone} radius="list">
       <AppText variant="labelLarge" tone="muted">
@@ -42,7 +50,13 @@ function VersionCard({ label, version, tone }: { label: string; version: Conflic
  * confirms it (a `Dialog`) before acting. This covers a same-record edit conflict; the two-offline-
  * sessions "Conflict draft" flow of PRD §20.3 is not drawn here.
  */
-export function ConflictState({ server, local, onKeepServer, onReview, testID }: ConflictStateProps) {
+export function ConflictState({
+  server,
+  local,
+  onKeepServer,
+  onReview,
+  testID,
+}: ConflictStateProps) {
   const { theme } = useTheme();
   return (
     <View testID={testID} style={{ gap: theme.spacing.md }}>

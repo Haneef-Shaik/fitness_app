@@ -40,8 +40,12 @@ describe('StatesGallery', () => {
 
   it('shows the permission primer before the system prompt, and the manual alternative after a denial', async () => {
     await renderKit(<StatesGallery />);
-    await waitFor(() => expect(screen.getByRole('header', { name: t('permNotificationsTitle') })).toBeOnTheScreen());
-    await waitFor(() => expect(screen.getByRole('header', { name: t('permCameraOffTitle') })).toBeOnTheScreen());
+    await waitFor(() =>
+      expect(screen.getByRole('header', { name: t('permNotificationsTitle') })).toBeOnTheScreen(),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('header', { name: t('permCameraOffTitle') })).toBeOnTheScreen(),
+    );
   });
 
   it('keeps cached rows visible beside the offline banner, with Last updated', async () => {

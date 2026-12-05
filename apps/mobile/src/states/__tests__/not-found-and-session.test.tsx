@@ -21,7 +21,9 @@ describe('NotFoundState', () => {
     const home = jest.fn();
     await renderKit(<NotFoundState onGoHome={home} />, { scheme });
     expect(screen.getByRole('header', { name: 'Page not found' })).toBeOnTheScreen();
-    expect(screen.getByText('This page isn’t available. It may have moved or been removed.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('This page isn’t available. It may have moved or been removed.'),
+    ).toBeOnTheScreen();
     fireEvent.press(screen.getByRole('button', { name: 'Go to Today' }));
     expect(home).toHaveBeenCalledTimes(1);
   });
@@ -56,7 +58,9 @@ describe('SessionExpiredState', () => {
   it('tells the member that work saved on this device waits for the same account', async () => {
     await renderKit(<SessionExpiredState onSignIn={() => {}} />);
     expect(
-      screen.getByText('Sign in again with the same account to continue. Work saved on this device syncs after you sign in.'),
+      screen.getByText(
+        'Sign in again with the same account to continue. Work saved on this device syncs after you sign in.',
+      ),
     ).toBeOnTheScreen();
   });
 });

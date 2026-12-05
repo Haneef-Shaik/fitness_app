@@ -40,16 +40,19 @@ describe('supportReference', () => {
 });
 
 describe('ErrorState', () => {
-  it.each(schemes)('says what happened, offers a retry and shows the reference in %s', async (scheme) => {
-    const retry = jest.fn();
-    await renderKit(<ErrorState referenceId="op-1" onRetry={retry} />, { scheme });
-    expect(screen.getByRole('header', { name: 'Couldn’t load this' })).toBeOnTheScreen();
-    expect(screen.getByRole('alert')).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-    expect(retry).toHaveBeenCalledTimes(1);
-    const reference = screen.getByText(`Support reference: ${supportReference('op-1')}`);
-    expect(reference.props.selectable).toBe(true);
-  });
+  it.each(schemes)(
+    'says what happened, offers a retry and shows the reference in %s',
+    async (scheme) => {
+      const retry = jest.fn();
+      await renderKit(<ErrorState referenceId="op-1" onRetry={retry} />, { scheme });
+      expect(screen.getByRole('header', { name: 'Couldn’t load this' })).toBeOnTheScreen();
+      expect(screen.getByRole('alert')).toBeOnTheScreen();
+      fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+      expect(retry).toHaveBeenCalledTimes(1);
+      const reference = screen.getByText(`Support reference: ${supportReference('op-1')}`);
+      expect(reference.props.selectable).toBe(true);
+    },
+  );
 
   it('shows no stack trace and no raw error message, whatever the failure said', async () => {
     const failure = Object.assign(new Error('select * from members where token = sk_live_abc123'), {
@@ -66,25 +69,36 @@ describe('ErrorState', () => {
 
   it('uses the error only to choose between a connection hint and the general words', async () => {
     const offline = await renderKit(
-      <ErrorState referenceId="a" error={new TypeError('Network request failed')} onRetry={() => {}} />,
+      <ErrorState
+        referenceId="a"
+        error={new TypeError('Network request failed')}
+        onRetry={() => {}}
+      />,
     );
     expect(screen.getByText('Check your connection and try again.')).toBeOnTheScreen();
     offline.unmount();
     await renderKit(
       <ErrorState referenceId="a" error={new Error('constraint violated')} onRetry={() => {}} />,
     );
-    expect(screen.getByText('Something went wrong on our side. Try again in a moment.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Something went wrong on our side. Try again in a moment.'),
+    ).toBeOnTheScreen();
     expect(screen.queryByText('constraint violated')).toBeNull();
   });
 
   it.each([
     ['a thrown string', 'boom: at x.js:1'],
     ['a plain object', { message: 'Network request failed', code: '57P01' }],
-    ['a server message that only mentions a connection', new Error('database connection pool exhausted')],
+    [
+      'a server message that only mentions a connection',
+      new Error('database connection pool exhausted'),
+    ],
     ['nothing', undefined],
   ])('gives %s the general words and shows none of it', async (_name, error) => {
     await renderKit(<ErrorState referenceId="a" error={error} onRetry={() => {}} />);
-    expect(screen.getByText('Something went wrong on our side. Try again in a moment.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Something went wrong on our side. Try again in a moment.'),
+    ).toBeOnTheScreen();
     const drawn = words().join(' | ');
     expect(drawn).not.toContain('x.js');
     expect(drawn).not.toContain('57P01');

@@ -23,7 +23,13 @@ const item = (patch: Partial<SyncItem> & Pick<SyncItem, 'id' | 'kind' | 'status'
   createdAt: CREATED,
   ...patch,
 });
-const base = { syncing: false, offline: false, lastUpdated: null, timeZone: ZONE, onSync: () => {} };
+const base = {
+  syncing: false,
+  offline: false,
+  lastUpdated: null,
+  timeZone: ZONE,
+  onSync: () => {},
+};
 
 describe('SyncCentre', () => {
   it.each(schemes)('says everything is synced when nothing waits, in %s', async (scheme) => {
@@ -49,12 +55,15 @@ describe('SyncCentre', () => {
     const drawn = words().join(' | ');
     expect(drawn).not.toMatch(/set\.commit|session\.finish|programme\.save/);
     expect(
-      screen.getAllByText(new RegExp(`Saved on this device · waiting to sync.*${formatDateTime(CREATED, ZONE)}`)),
+      screen.getAllByText(
+        new RegExp(`Saved on this device · waiting to sync.*${formatDateTime(CREATED, ZONE)}`),
+      ),
     ).toHaveLength(3);
   });
 
   it('shows a rejected change as needing attention with a support reference, not the server’s words', async () => {
-    const raw = 'duplicate key value violates unique constraint "sets_pkey" at Object.run (/srv/app/pg.js:1:1)';
+    const raw =
+      'duplicate key value violates unique constraint "sets_pkey" at Object.run (/srv/app/pg.js:1:1)';
     await renderKit(
       <SyncCentre
         {...base}
@@ -129,13 +138,18 @@ describe('SyncCentre', () => {
     expect(screen.queryByText('Set')).toBeNull();
     expect(screen.getByText('Workout')).toBeOnTheScreen();
     view.unmount();
-    await renderKit(<SyncCentre {...base} items={[item({ id: 'a', kind: 'set.commit', status: 'synced' })]} />);
+    await renderKit(
+      <SyncCentre {...base} items={[item({ id: 'a', kind: 'set.commit', status: 'synced' })]} />,
+    );
     expect(screen.getByRole('header', { name: 'All caught up.' })).toBeOnTheScreen();
   });
 
   it('keeps the row, without a time, when its time cannot be read', async () => {
     await renderKit(
-      <SyncCentre {...base} items={[item({ id: 'a', kind: 'set.commit', status: 'pending', createdAt: 'garbage' })]} />,
+      <SyncCentre
+        {...base}
+        items={[item({ id: 'a', kind: 'set.commit', status: 'pending', createdAt: 'garbage' })]}
+      />,
     );
     expect(screen.getByText('Set')).toBeOnTheScreen();
     expect(screen.getByText('Saved on this device · waiting to sync')).toBeOnTheScreen();

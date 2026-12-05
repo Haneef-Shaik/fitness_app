@@ -53,20 +53,25 @@ async function settle() {
 }
 
 describe('PermissionGate', () => {
-  it.each(schemes)('shows the primer before anything else in %s, and no native prompt yet', async (scheme) => {
-    const { gateway } = gatewayFor('granted');
-    await renderKit(
-      <PermissionGate kind="notifications" gateway={gateway} storage={memoryStorage()}>
-        <Text>Reminders are on</Text>
-      </PermissionGate>,
-      { scheme },
-    );
-    await waitFor(() => expect(screen.getByRole('header', { name: PRIMER_TITLE })).toBeOnTheScreen());
-    expect(gateway.request).not.toHaveBeenCalled();
-    expect(screen.queryByText('Reminders are on')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Continue' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Not now' })).toBeOnTheScreen();
-  });
+  it.each(schemes)(
+    'shows the primer before anything else in %s, and no native prompt yet',
+    async (scheme) => {
+      const { gateway } = gatewayFor('granted');
+      await renderKit(
+        <PermissionGate kind="notifications" gateway={gateway} storage={memoryStorage()}>
+          <Text>Reminders are on</Text>
+        </PermissionGate>,
+        { scheme },
+      );
+      await waitFor(() =>
+        expect(screen.getByRole('header', { name: PRIMER_TITLE })).toBeOnTheScreen(),
+      );
+      expect(gateway.request).not.toHaveBeenCalled();
+      expect(screen.queryByText('Reminders are on')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Continue' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Not now' })).toBeOnTheScreen();
+    },
+  );
 
   it('asks the system only after Continue, then shows the content on a grant', async () => {
     const { gateway, calls } = gatewayFor('granted');
@@ -92,7 +97,9 @@ describe('PermissionGate', () => {
     );
     await waitFor(() => screen.getByRole('button', { name: 'Continue' }));
     fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
-    await waitFor(() => expect(screen.getByRole('header', { name: MANUAL_TITLE })).toBeOnTheScreen());
+    await waitFor(() =>
+      expect(screen.getByRole('header', { name: MANUAL_TITLE })).toBeOnTheScreen(),
+    );
     expect(first.gateway.request).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(PRIMER_TITLE)).toBeNull();
     view.unmount();
@@ -104,7 +111,9 @@ describe('PermissionGate', () => {
         <Text>Reminders are on</Text>
       </PermissionGate>,
     );
-    await waitFor(() => expect(screen.getByRole('header', { name: MANUAL_TITLE })).toBeOnTheScreen());
+    await waitFor(() =>
+      expect(screen.getByRole('header', { name: MANUAL_TITLE })).toBeOnTheScreen(),
+    );
     await settle();
     expect(words().join(' ')).not.toContain(PRIMER_TITLE);
     expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
@@ -142,35 +151,40 @@ describe('PermissionGate', () => {
     );
     await waitFor(() => screen.getByRole('button', { name: 'Not now' }));
     fireEvent.press(screen.getByRole('button', { name: 'Not now' }));
-    await waitFor(() => expect(screen.getByRole('header', { name: 'Photos are off' })).toBeOnTheScreen());
+    await waitFor(() =>
+      expect(screen.getByRole('header', { name: 'Photos are off' })).toBeOnTheScreen(),
+    );
     expect(gateway.request).not.toHaveBeenCalled();
   });
 
   it.each([
     ['camera', 'Use the camera to log food?', 'The camera is off'],
     ['photos', 'Add progress photos?', 'Photos are off'],
-  ] as const)('does the same for %s: one primer, then never again after a denial', async (kind, primer, off) => {
-    const storage = memoryStorage();
-    const first = gatewayFor('blocked');
-    const view = await renderKit(
-      <PermissionGate kind={kind} gateway={first.gateway} storage={storage}>
-        <Text>ready</Text>
-      </PermissionGate>,
-    );
-    await waitFor(() => expect(screen.getByRole('header', { name: primer })).toBeOnTheScreen());
-    fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
-    await waitFor(() => expect(screen.getByRole('header', { name: off })).toBeOnTheScreen());
-    view.unmount();
-    const second = gatewayFor('granted');
-    await renderKit(
-      <PermissionGate kind={kind} gateway={second.gateway} storage={storage}>
-        <Text>ready</Text>
-      </PermissionGate>,
-    );
-    await waitFor(() => expect(screen.getByRole('header', { name: off })).toBeOnTheScreen());
-    expect(screen.queryByRole('header', { name: primer })).toBeNull();
-    expect(second.gateway.request).not.toHaveBeenCalled();
-  });
+  ] as const)(
+    'does the same for %s: one primer, then never again after a denial',
+    async (kind, primer, off) => {
+      const storage = memoryStorage();
+      const first = gatewayFor('blocked');
+      const view = await renderKit(
+        <PermissionGate kind={kind} gateway={first.gateway} storage={storage}>
+          <Text>ready</Text>
+        </PermissionGate>,
+      );
+      await waitFor(() => expect(screen.getByRole('header', { name: primer })).toBeOnTheScreen());
+      fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+      await waitFor(() => expect(screen.getByRole('header', { name: off })).toBeOnTheScreen());
+      view.unmount();
+      const second = gatewayFor('granted');
+      await renderKit(
+        <PermissionGate kind={kind} gateway={second.gateway} storage={storage}>
+          <Text>ready</Text>
+        </PermissionGate>,
+      );
+      await waitFor(() => expect(screen.getByRole('header', { name: off })).toBeOnTheScreen());
+      expect(screen.queryByRole('header', { name: primer })).toBeNull();
+      expect(second.gateway.request).not.toHaveBeenCalled();
+    },
+  );
 
   it('asks the system once when Continue is pressed twice', async () => {
     const { gateway } = gatewayFor('denied');
@@ -195,7 +209,9 @@ describe('PermissionGate', () => {
         <Text>on</Text>
       </PermissionGate>,
     );
-    await waitFor(() => expect(screen.getByRole('header', { name: MANUAL_TITLE })).toBeOnTheScreen());
+    await waitFor(() =>
+      expect(screen.getByRole('header', { name: MANUAL_TITLE })).toBeOnTheScreen(),
+    );
   });
 
   it('shows the manual alternative, not the primer, when the saved choice cannot be read', async () => {
@@ -211,7 +227,9 @@ describe('PermissionGate', () => {
         <Text>on</Text>
       </PermissionGate>,
     );
-    await waitFor(() => expect(screen.getByRole('header', { name: MANUAL_TITLE })).toBeOnTheScreen());
+    await waitFor(() =>
+      expect(screen.getByRole('header', { name: MANUAL_TITLE })).toBeOnTheScreen(),
+    );
     expect(screen.queryByRole('header', { name: PRIMER_TITLE })).toBeNull();
   });
 
@@ -223,7 +241,11 @@ describe('PermissionGate', () => {
       const [, setTick] = useState(0);
       return (
         <>
-          <Pressable accessibilityRole="button" accessibilityLabel="again" onPress={() => setTick((n) => n + 1)} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="again"
+            onPress={() => setTick((n) => n + 1)}
+          />
           <PermissionGate
             kind="notifications"
             gateway={{ check, request, openSettings: async () => {} }}

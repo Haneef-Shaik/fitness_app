@@ -14,7 +14,8 @@ export interface ErrorStateProps {
   testID?: string | undefined;
 }
 
-const NETWORK_FAILURE = /^(network request failed|failed to fetch|network error|request timed out|timeout)\b/i;
+const NETWORK_FAILURE =
+  /^(network request failed|failed to fetch|network error|request timed out|timeout)\b/i;
 
 /** Only a real `Error` whose message is one of the platform's own connection messages counts. */
 function isConnectionProblem(error: unknown): boolean {
@@ -23,7 +24,9 @@ function isConnectionProblem(error: unknown): boolean {
 
 /** L-03: a recoverable error says what happened in plain words, offers the way forward and a support reference. */
 export function ErrorState({ referenceId, error, title, body, onRetry, testID }: ErrorStateProps) {
-  const fallbackBody: CopyKey = isConnectionProblem(error) ? 'errorConnectionBody' : 'errorGeneralBody';
+  const fallbackBody: CopyKey = isConnectionProblem(error)
+    ? 'errorConnectionBody'
+    : 'errorGeneralBody';
   return (
     <StatePanel
       kind="error"

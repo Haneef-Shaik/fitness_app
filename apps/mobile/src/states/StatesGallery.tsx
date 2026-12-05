@@ -9,11 +9,7 @@ import { ErrorState } from './ErrorState';
 import { MaintenanceBanner } from './MaintenanceBanner';
 import { NotFoundState } from './NotFoundState';
 import { PermissionGate } from './PermissionGate';
-import {
-  primerStorageKey,
-  type PermissionGateway,
-  type PrimerStorage,
-} from './permission-primer';
+import { primerStorageKey, type PermissionGateway, type PrimerStorage } from './permission-primer';
 import { SessionExpiredState } from './SessionExpiredState';
 import { SyncCentre, type SyncItem } from './SyncCentre';
 
@@ -112,7 +108,11 @@ export function StatesGallery() {
         />
       </Section>
       <Section title={t('galleryError')}>
-        <ErrorState referenceId="gallery-failure-1" error={new Error('Network request failed')} onRetry={noop} />
+        <ErrorState
+          referenceId="gallery-failure-1"
+          error={new Error('Network request failed')}
+          onRetry={noop}
+        />
       </Section>
       <Section title={t('galleryNotFound')}>
         <NotFoundState onGoHome={noop} />
@@ -131,7 +131,9 @@ export function StatesGallery() {
           gateway={askingGateway}
           storage={deniedStorage}
           manual={
-            <Text style={{ color: theme.colors.onSurfaceVariant }}>{t('galleryManualAlternative')}</Text>
+            <Text style={{ color: theme.colors.onSurfaceVariant }}>
+              {t('galleryManualAlternative')}
+            </Text>
           }
         >
           <Text>{t('galleryRowOne')}</Text>

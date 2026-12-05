@@ -40,18 +40,21 @@ describe('CachedContent', () => {
     expect(screen.queryByText(/Last updated/)).toBeNull();
   });
 
-  it.each(schemes)('keeps the saved rows and says when they were last updated, offline, in %s', async (scheme) => {
-    await renderKit(
-      <CachedContent staleReason="offline" lastUpdated={SAVED_AT} timeZone={ZONE}>
-        {rows}
-      </CachedContent>,
-      { scheme },
-    );
-    expect(screen.getByText('Bench press 3 x 5')).toBeOnTheScreen();
-    expect(screen.getByText('Squat 3 x 5')).toBeOnTheScreen();
-    expect(screen.getByText('You are offline')).toBeOnTheScreen();
-    expect(screen.getByText(`Showing saved data. Last updated ${stamp}.`)).toBeOnTheScreen();
-  });
+  it.each(schemes)(
+    'keeps the saved rows and says when they were last updated, offline, in %s',
+    async (scheme) => {
+      await renderKit(
+        <CachedContent staleReason="offline" lastUpdated={SAVED_AT} timeZone={ZONE}>
+          {rows}
+        </CachedContent>,
+        { scheme },
+      );
+      expect(screen.getByText('Bench press 3 x 5')).toBeOnTheScreen();
+      expect(screen.getByText('Squat 3 x 5')).toBeOnTheScreen();
+      expect(screen.getByText('You are offline')).toBeOnTheScreen();
+      expect(screen.getByText(`Showing saved data. Last updated ${stamp}.`)).toBeOnTheScreen();
+    },
+  );
 
   it('keeps the saved rows after a failed refresh, and offers a retry', async () => {
     const retry = jest.fn();

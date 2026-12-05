@@ -21,6 +21,7 @@ import { openCache } from './cache';
 import { createMemberStore, type MemberStore } from './member-store';
 import { currentUserId, loadMemberData, loadProfile, sendOperation } from './api';
 import { ownerBoundTransport } from './owner-guard';
+import { resolveProfile } from './profile-resolution';
 import type { Profile } from './types';
 import { syncGymOutbox } from './gym-outbox';
 
@@ -98,13 +99,11 @@ function MemberWorkspace({ children, userId }: PropsWithChildren<{ userId: strin
       setNeedsOnboarding(false);
       setError('');
       const cached = await cache.read();
-      let profile: Profile | null;
-      try {
-        profile = await loadProfile();
-      } catch (e) {
-        profile = (cached?.drafts.__profile as Profile | undefined) ?? null;
-        if (!profile) throw e;
-      }
+      const profile: Profile | null = await resolveProfile(
+        userId,
+        loadProfile,
+        cached?.drafts.__profile as Profile | undefined,
+      );
       if (!active) {
         await cache.close();
         return;

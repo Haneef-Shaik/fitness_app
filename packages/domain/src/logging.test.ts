@@ -249,7 +249,7 @@ for (const c of fixture.failures) {
   });
 }
 test('outbox failure: the reuse message is the one the server raises', () => {
-  assert.equal(OPERATION_REUSED_MESSAGE, 'Operation ID reused with different input');
+  assert.equal(OPERATION_REUSED_MESSAGE, 'Operation ID reused');
   assert.equal(
     classifyOperationFailure({ code: '22023', message: `${OPERATION_REUSED_MESSAGE}.` }),
     'conflict',

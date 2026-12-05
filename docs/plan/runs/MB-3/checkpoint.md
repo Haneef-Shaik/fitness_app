@@ -12,6 +12,11 @@ Branch `plan/mb-3-durable-outbox` (renamed from the worktree branch), merged mai
 
 ## Done so far
 - merged main, installed deps, read MB-1/MB-2/MB-5 handoffs, router, store, caches, screens.
+- Step 1 done: domain rules, fixture, 69 tests, 20/20 domain mutants killed.
+- Step 2 done: store hardening, owner-bound transport (also gym outbox), profile-resolution; fault tests; 23/23 store mutants killed (docs/evidence/MB-3/mutations-store-logging.txt).
+- Step 4 done: replay-logging.mjs + verify-logging.mjs (15 checks pass on replay fitlog_mb3_replay, API 56721), 12/12 server mutants caught (mutate-logging-output.txt). No migration, contract stays 0.4.0. Added to backend:test and backend:test:replay:logging.
+- Step 3 (row-level cache) deferred: decide from the measured p95 in step 5.
+- NEXT: step 5 perf harness (commit-benchmark runner + gated screen + scripts/perf/commit-p95.mjs + procedure), emulator fitlog-mb3 release build; then pnpm check, native export, reviews, handoff, stop the replay (node scripts/backend/replay-logging.mjs stop <dir> where dir=/private/tmp/claude-502/s/599490142105/scratchpad/mb3-replay).
 
 ## Notes
 - JDK 17 is at /opt/homebrew/opt/openjdk@17 (not on PATH). arm64 android-34 google_apis image exists; AVDs fitlog-ms2, fitlog-test belong to others. Create `fitlog-mb3`, port 5558, always `adb -s emulator-5558`.

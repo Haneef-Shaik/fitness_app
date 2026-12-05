@@ -3,7 +3,7 @@ import type { PerformedSet } from './models.ts';
 /** A second identical tap on Log set inside this window is the same tap (PRD 7.2: prevent double tap locally). */
 export const DOUBLE_TAP_WINDOW_MS = 1000;
 /** Raised by apply_operation_v1 when an operation id comes back with different input; the client sends it to conflict review. */
-export const OPERATION_REUSED_MESSAGE = 'Operation ID reused with different input';
+export const OPERATION_REUSED_MESSAGE = 'Operation ID reused';
 
 const RETRY_START_SECONDS = 2;
 const RETRY_CAP_SECONDS = 300;

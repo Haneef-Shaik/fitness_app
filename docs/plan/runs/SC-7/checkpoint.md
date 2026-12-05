@@ -20,3 +20,4 @@ AC31: SC-7 is not the last prover (SC-6, QA-3, QA-4 follow), so the evidence goe
 - merge main 83c2394
 - step 1 error state, step 2 cached content done (tests then code, mutation-checked)
 - step 3 not found and session expired done; StatePanel got icon/announce overrides; +not-found.tsx adopts NotFoundState
+- step 4 permission primer done (fake gateway only, no native dependency); Not now = a no (decision to record)

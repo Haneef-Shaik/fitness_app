@@ -14,6 +14,27 @@ export const statesEn = {
   sessionExpiredTitle: 'You’ve been signed out',
   sessionExpiredBody:
     'Sign in again with the same account to continue. Work saved on this device syncs after you sign in.',
+  permContinue: 'Continue',
+  permNotNow: 'Not now',
+  permOpenSettings: 'Open Settings',
+  permNotificationsTitle: 'Turn on workout reminders?',
+  permNotificationsBody:
+    'FitLog can remind you on the days and time you choose. Next, your phone will ask to allow notifications.',
+  permNotificationsOffTitle: 'Reminders are off',
+  permNotificationsOffBody:
+    'You can still see your schedule in FitLog. To get reminders, allow notifications in your phone’s Settings.',
+  permCameraTitle: 'Use the camera to log food?',
+  permCameraBody:
+    'Take a photo of a meal or a label and review what FitLog finds before it counts. Next, your phone will ask to allow the camera.',
+  permCameraOffTitle: 'The camera is off',
+  permCameraOffBody:
+    'You can still log food by searching or typing. To use the camera, allow it in your phone’s Settings.',
+  permPhotosTitle: 'Add progress photos?',
+  permPhotosBody:
+    'Your photos stay private to you. Next, your phone will ask to allow access to your photos.',
+  permPhotosOffTitle: 'Photos are off',
+  permPhotosOffBody:
+    'You can still log weight and measurements without photos. To add photos, allow access in your phone’s Settings.',
 } as const;
 
 export const statesHi = {
@@ -31,4 +52,25 @@ export const statesHi = {
   sessionExpiredTitle: 'आप लॉग आउट हो गए हैं',
   sessionExpiredBody:
     'जारी रखने के लिए उसी खाते से फिर लॉग इन करें। इस डिवाइस पर सेव किया काम लॉग इन के बाद सिंक होगा।',
+  permContinue: 'आगे बढ़ें',
+  permNotNow: 'अभी नहीं',
+  permOpenSettings: 'सेटिंग्स खोलें',
+  permNotificationsTitle: 'वर्कआउट रिमाइंडर चालू करें?',
+  permNotificationsBody:
+    'FitLog आपके चुने दिनों और समय पर याद दिला सकता है। इसके बाद आपका फ़ोन नोटिफ़िकेशन की अनुमति माँगेगा।',
+  permNotificationsOffTitle: 'रिमाइंडर बंद हैं',
+  permNotificationsOffBody:
+    'FitLog में आप अपना शेड्यूल अब भी देख सकते हैं। रिमाइंडर के लिए फ़ोन की सेटिंग्स में नोटिफ़िकेशन की अनुमति दें।',
+  permCameraTitle: 'खाना दर्ज करने के लिए कैमरा इस्तेमाल करें?',
+  permCameraBody:
+    'भोजन या लेबल की फ़ोटो लें और गिनती से पहले देखें कि FitLog ने क्या पहचाना। इसके बाद आपका फ़ोन कैमरे की अनुमति माँगेगा।',
+  permCameraOffTitle: 'कैमरा बंद है',
+  permCameraOffBody:
+    'आप खोजकर या लिखकर खाना अब भी दर्ज कर सकते हैं। कैमरे के लिए फ़ोन की सेटिंग्स में अनुमति दें।',
+  permPhotosTitle: 'प्रगति की फ़ोटो जोड़ें?',
+  permPhotosBody:
+    'आपकी फ़ोटो सिर्फ़ आपके लिए निजी रहती हैं। इसके बाद आपका फ़ोन फ़ोटो तक पहुँच की अनुमति माँगेगा।',
+  permPhotosOffTitle: 'फ़ोटो बंद हैं',
+  permPhotosOffBody:
+    'फ़ोटो के बिना भी आप वज़न और माप दर्ज कर सकते हैं। फ़ोटो जोड़ने के लिए फ़ोन की सेटिंग्स में पहुँच दें।',
 } as const satisfies Record<keyof typeof statesEn, string>;

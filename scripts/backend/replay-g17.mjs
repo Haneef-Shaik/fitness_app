@@ -111,6 +111,9 @@ export const G17_REPLAY_SUITES = [
   ['scripts/backend/verify-gym-register.mjs', G17_REPLAY_API_URL],
   ['scripts/backend/verify-gym-import.mjs', G17_REPLAY_API_URL],
   ['scripts/backend/verify-gym-lifecycle.mjs', G17_REPLAY_API_URL],
+  ['scripts/backend/verify-freeze-projection.mjs', G17_REPLAY_API_URL],
+  // Last: the owner-list timing (NF-02). Local replay, synthetic data; set G17_PERF_EVIDENCE=<dir> to record it.
+  ['scripts/backend/perf-register.mjs', G17_REPLAY_API_URL],
 ];
 const runSuite = (script, args) =>
   spawnSync(process.execPath, [script, ...args], { cwd: REPO_ROOT, stdio: 'inherit' }).status;

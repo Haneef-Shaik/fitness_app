@@ -303,7 +303,7 @@ export async function purgeGyms(h, gyms, options = {}) {
         (id) =>
           `insert into private.gym_lifecycle_marks(gym_id,xid) values('${id}',pg_current_xact_id()) on conflict do nothing; update public.gyms set closed_at='${aged}' where id='${id}'`,
       )
-      .concat('delete from private.gym_lifecycle_marks')
+      .concat('delete from private.gym_lifecycle_marks where xid=pg_current_xact_id()')
       .join('; '),
   ]);
   if (closing.status !== 0) problems.push(`gyms (close: ${psqlFailure(closing)})`);
@@ -313,33 +313,37 @@ export async function purgeGyms(h, gyms, options = {}) {
     `delete from private.gym_export_downloads where gym_id in (${list}); delete from private.gym_exports where gym_id in (${list}); delete from private.gym_erasure_requests where gym_id in (${list}); delete from private.job_operations where gym_id in (${list}); delete from private.job_attempts where job_id in (select id from private.jobs where gym_id in (${list})); delete from private.jobs where gym_id in (${list})`,
   ]);
   if (jobs.status !== 0) problems.push(`jobs (${psqlFailure(jobs)})`);
-  // The seeded retention schedule keeps every ledger row (DEC-04 is open). Fixture gyms were closed two years ago above, so the
-  // cleanup sets a zero period for its own duration only and puts the original back, even when a delete fails.
-  const original = db.psql([
-    '-At',
+  // The seeded retention schedule keeps every ledger row (DEC-04 is open). The fixture gyms were closed two years ago above, so
+  // their ledger rows are removed in ONE transaction that sets a zero period, deletes, and puts the original back before it
+  // commits: no other session ever sees the changed period, and a killed process rolls all of it back.
+  const ledger = [
+    'gym_correction_groups',
+    'gym_allocations',
+    'gym_principal_events',
+    'gym_receipts',
+    'gym_charge_adjustments',
+    'gym_payments',
+    'gym_receipt_counters',
+    'gym_charges',
+  ];
+  const removal = db.psql([
+    '-q',
+    '-v',
+    'ON_ERROR_STOP=1',
     '-c',
-    `select coalesce(retain_months::text,'null') from private.retention_schedule where kind='gym_ledger'`,
+    [
+      'begin',
+      "create temp table fixture_period on commit drop as select retain_months from private.retention_schedule where kind='gym_ledger'",
+      "update private.retention_schedule set retain_months=0 where kind='gym_ledger'",
+      ...ledger.map((table) => `delete from public.${table} where gym_id in (${list})`),
+      "update private.retention_schedule set retain_months=(select retain_months from fixture_period) where kind='gym_ledger'",
+      'commit',
+    ].join('; '),
   ]);
-  const period = original.stdout.trim();
-  if (original.status !== 0 || !/^(\d+|null)$/.test(period)) {
-    problems.push(`retention schedule (read: ${psqlFailure(original)})`);
-    return problems;
-  }
-  const setPeriod = (value) =>
-    db.psql([
-      '-q',
-      '-c',
-      `update private.retention_schedule set retain_months=${value} where kind='gym_ledger'`,
-    ]);
-  setPeriod(0);
-  try {
-    for (const gymId of gyms) {
-      const out = await purgeGym((path, o) => h.call(path, o), gymId);
-      problems.push(...out.map((name) => `${name} (${gymId})`));
-    }
-  } finally {
-    const back = setPeriod(period);
-    if (back.status !== 0) problems.push(`retention schedule (restore: ${psqlFailure(back)})`);
+  if (removal.status !== 0) problems.push(`ledger rows (${psqlFailure(removal)})`);
+  for (const gymId of gyms) {
+    const out = await purgeGym((path, o) => h.call(path, o), gymId);
+    problems.push(...out.map((name) => `${name} (${gymId})`));
   }
   return problems;
 }

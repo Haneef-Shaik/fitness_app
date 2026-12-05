@@ -1094,6 +1094,18 @@ export async function suite({ h, check, options }) {
         const sameGym = await group(gym1, a, { groupId });
         assert.equal(sameGym.status, 409, 'a reused group ID in the same gym stays 409');
         assert.equal((await group(gym1, a, { groupId: 'not-a-uuid' })).status, 422, 'bad group ID');
+        for (const shape of [
+          { steps: 'x' },
+          { steps: null },
+          { members: 'x' },
+          { members: null },
+          { steps: [] },
+        ])
+          assert.equal(
+            (await group(gym1, a, shape)).status,
+            422,
+            `malformed ${JSON.stringify(shape)}`,
+          );
         assert.equal(
           (
             await group(gym1, a, {

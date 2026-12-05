@@ -62,6 +62,7 @@ const LEDGER = [
   'gym_payments',
   'gym_receipt_counters',
   'gym_charges',
+  'gym_correction_groups',
 ];
 
 /** A small RFC 4180 reader for the checks: quoted cells, doubled quotes, embedded commas and line breaks. */
@@ -123,7 +124,7 @@ export async function suite({ h, check, options }) {
     // Runs a statement the way the lifecycle functions do (as the database owner, marked for this gym, in one transaction).
     const lifecycle = (statement) =>
       sql(
-        `insert into private.gym_lifecycle_marks(gym_id,xid) values('${gym}',pg_current_xact_id()); ${statement}; delete from private.gym_lifecycle_marks`,
+        `insert into private.gym_lifecycle_marks(gym_id,xid) values('${gym}',pg_current_xact_id()); ${statement}; delete from private.gym_lifecycle_marks where xid=pg_current_xact_id()`,
       );
     const admin = (path, o = {}) => h.call(path, { admin: true, ...o });
     const count = (table, gymId = gym) =>
@@ -147,6 +148,10 @@ export async function suite({ h, check, options }) {
       body: { name: 'Comma, "Quote"\nLine' },
     });
     const ledger = await seedLedger(h, gym, owner, ids[2], planId);
+    // A finance correction group is a ledger record too: it must stay with the ledger and leave with it.
+    sql(
+      `insert into public.gym_correction_groups(id,gym_id,reason,links,actor_id) values(gen_random_uuid(),'${gym}','fixture group','[]'::jsonb,'${owner.id}')`,
+    );
     await linkMember(h, ids[3], member);
     await linkMember(h, ids[4], member2);
     ok(
@@ -1139,6 +1144,7 @@ export async function suite({ h, check, options }) {
         });
         assert.ok(out.data.exportBodiesPurged >= 1, `the sweep emptied the body: ${brief(out)}`);
         assert.equal(state(swept), 'true:{}');
+        assert.equal(out.data.gymsFailed, 0, 'no closed gym failed its retention run');
       },
     );
 

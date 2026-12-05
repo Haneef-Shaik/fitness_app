@@ -72,7 +72,7 @@ export const mutants = [
   ],
   [
     'an expired token is discarded as rejected',
-    "if (status === 401 || code === 'PGRST301' || code === 'PGRST302' || code === 'PGRST303') return 'auth';",
+    "if (status === 401 || code === 'PGRST301' || code === 'PGRST302' || code === 'PGRST303')\n    return 'auth';",
     '',
   ],
   [
@@ -80,6 +80,12 @@ export const mutants = [
     "if (code === '42501' || code?.startsWith('22')) return 'rejected';",
     '',
   ],
+  [
+    'an unexpected client error is retried forever',
+    "  if (status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429)\n    return 'rejected';",
+    '',
+  ],
+  ['a rate limit becomes permanent', 'status !== 408 && status !== 429', 'status !== 408'],
   [
     'retry backoff has no cap',
     'Math.min(RETRY_CAP_SECONDS, RETRY_START_SECONDS * 2 ** Math.min(attempts, 20))',

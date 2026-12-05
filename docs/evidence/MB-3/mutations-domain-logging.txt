@@ -28,9 +28,13 @@ killed    an expired token is discarded as rejected
             -> not ok 51 - outbox failure: an expired token pauses sync and keeps the queue (2 failing)
 killed    an inactive account is retried forever
             -> not ok 49 - outbox failure: invalid set values need attention and are not retried (2 failing)
+killed    an unexpected client error is retried forever
+            -> not ok 53 - outbox failure: a malformed request is a client error that needs attention (1 failing)
+killed    a rate limit becomes permanent
+            -> not ok 54 - outbox failure: a rate limit is a retry (1 failing)
 killed    retry backoff has no cap
-            -> not ok 62 - retry delay after 8 attempts stays within 150-300 s (2 failing)
+            -> not ok 65 - retry delay after 8 attempts stays within 150-300 s (2 failing)
 killed    retry backoff has no jitter
-            -> not ok 58 - retry delay after 0 attempts stays within 1-2 s (7 failing)
+            -> not ok 61 - retry delay after 0 attempts stays within 1-2 s (7 failing)
 restored: byte for byte; suite green
-17 of 17 mutants killed
+19 of 19 mutants killed

@@ -25,9 +25,10 @@ Branch `plan/g16-api-gym-tenancy`, lane S2 Backend. Orchestrator mode: status is
 - [x] 3. Migration `20261210090000_g16_gym_tenancy.sql`: policies, roles guard, audit, wrappers, staff admin, claim, workspaces.
 - [x] 4. Migration `20261210090100_g16_gym_jobs.sql`: jobs. All five suites green on the dev replay (56821).
 - [x] 5a. Contract 0.3.0 (`packages/domain/src/gym.ts`, gym.test.ts, snapshot, manifest), backend:test wiring, replay-gym.test.mjs.
-- [ ] 5b. database.types.ts (regenerate from the replay or request), RPC inventory rows in QA-9.
-- [ ] 6. Mutation checks on the replay (record output in docs/evidence/G16.api/).
-- [ ] 7. pnpm check, fresh-replay full run, remove replay, reviews (code, security with QA-2 text, tdd; model sonnet), fixes, handoff.
+- [x] 5b. database.types.ts regenerated from the replay; inventory in docs/evidence/G16.api/rpc-test-inventory.md.
+- [x] 6. Mutation checks: scripts/backend/mutate-gym.mjs, 16 of 16 caught (docs/evidence/G16.api/mutation-checks.txt).
+- [x] 7a. pnpm check green; fresh-replay run green (fresh-replay-run.txt); replay stopped, no g16 container or volume left.
+- [ ] 7b. Reviews (code, security with QA-2 text, tdd; model sonnet), fixes, handoff.
 
 ## Notes
 - SLIP: `node scripts/backend/verify-contracts.mjs` was run once with no target and so read `private.contracts` on the shared

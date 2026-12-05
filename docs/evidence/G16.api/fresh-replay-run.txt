@@ -1,0 +1,309 @@
+
+> fitlog@ backend:test:replay-gym /Users/Adya/personals/fitness_app/.claude/worktrees/agent-ad36b24543bddecee
+> node scripts/backend/replay-gym.mjs verify
+
+Gym integration passed: tenant isolation, live roles/revocation, retired role rejection, month-end dates, overlap rejection, immutable money, idempotent receipts, disjoint corrections, waiver/credit, consistent account reads, health privacy and 50 concurrent gap-free receipts.
+Freeze integration passed: member/staff requests, permissions, pending isolation, atomic renewal shifts, stale previews, idempotence, overlap/allowance checks, early-return gap, rejection/cancellation, concurrent approvals, attendance eligibility and unchanged finance.
+ok - AC09 cross-tenant: owner of another gym gets 404 from every gym_command_v1 kind on another gym
+ok - AC09 cross-tenant: owner of another gym gets 404 from every freeze_command_v1 kind on another gym
+ok - AC09 cross-tenant: owner of another gym gets 404 from every freeze_preview_v1 kind on another gym
+ok - AC09 cross-tenant: owner of another gym gets 404 from every gym_admin_command_v1 kind on another gym
+ok - AC09 cross-tenant: owner of another gym gets 404 from every gym_job_enqueue_v1 kind on another gym
+ok - AC09 cross-tenant: owner of another gym gets 404 from every gym read RPC on another gym
+ok - AC09 cross-tenant: owner of another gym reads no row of another gym from any gym table
+ok - AC09 cross-tenant: manager of another gym gets 404 from every gym_command_v1 kind on another gym
+ok - AC09 cross-tenant: manager of another gym gets 404 from every freeze_command_v1 kind on another gym
+ok - AC09 cross-tenant: manager of another gym gets 404 from every freeze_preview_v1 kind on another gym
+ok - AC09 cross-tenant: manager of another gym gets 404 from every gym_admin_command_v1 kind on another gym
+ok - AC09 cross-tenant: manager of another gym gets 404 from every gym_job_enqueue_v1 kind on another gym
+ok - AC09 cross-tenant: manager of another gym gets 404 from every gym read RPC on another gym
+ok - AC09 cross-tenant: manager of another gym reads no row of another gym from any gym table
+ok - AC09 cross-tenant: front desk of another gym gets 404 from every gym_command_v1 kind on another gym
+ok - AC09 cross-tenant: front desk of another gym gets 404 from every freeze_command_v1 kind on another gym
+ok - AC09 cross-tenant: front desk of another gym gets 404 from every freeze_preview_v1 kind on another gym
+ok - AC09 cross-tenant: front desk of another gym gets 404 from every gym_admin_command_v1 kind on another gym
+ok - AC09 cross-tenant: front desk of another gym gets 404 from every gym_job_enqueue_v1 kind on another gym
+ok - AC09 cross-tenant: front desk of another gym gets 404 from every gym read RPC on another gym
+ok - AC09 cross-tenant: front desk of another gym reads no row of another gym from any gym table
+ok - AC09 cross-tenant: signed-in outsider gets 404 from every gym_command_v1 kind on another gym
+ok - AC09 cross-tenant: signed-in outsider gets 404 from every freeze_command_v1 kind on another gym
+ok - AC09 cross-tenant: signed-in outsider gets 404 from every freeze_preview_v1 kind on another gym
+ok - AC09 cross-tenant: signed-in outsider gets 404 from every gym_admin_command_v1 kind on another gym
+ok - AC09 cross-tenant: signed-in outsider gets 404 from every gym_job_enqueue_v1 kind on another gym
+ok - AC09 cross-tenant: signed-in outsider gets 404 from every gym read RPC on another gym
+ok - AC09 cross-tenant: signed-in outsider reads no row of another gym from any gym table
+ok - AC09 cross-tenant: nothing in the gym changed after every foreign request
+ok - AC09 cross-tenant: foreign child IDs under the caller's own gym answer 404, never 409 or a key collision
+ok - AC09 cross-tenant: every gym table refuses client writes from staff of the gym and of another gym
+ok - AC09 anonymous: every gym RPC refuses a caller with no session
+ok - AC09 signed-in callers cannot call the service-role worker RPCs
+ok - AC09 privacy control: the member reads their own personal rows in every seeded table
+ok - AC09 privacy: owner of the member's own gym reads no personal row of the member
+ok - AC09 privacy: owner cannot write, change or delete the member's personal rows
+ok - AC09 privacy: owner's own personal rows stay invisible to the other staff of the gym
+ok - AC09 privacy: manager of the member's own gym reads no personal row of the member
+ok - AC09 privacy: manager cannot write, change or delete the member's personal rows
+ok - AC09 privacy: manager's own personal rows stay invisible to the other staff of the gym
+ok - AC09 privacy: front_desk of the member's own gym reads no personal row of the member
+ok - AC09 privacy: front_desk cannot write, change or delete the member's personal rows
+ok - AC09 privacy: front_desk's own personal rows stay invisible to the other staff of the gym
+ok - AC09 privacy: a legacy sharing or assignment flag in a gym request is refused for owner
+ok - AC09 privacy: owner has no gym operation that reads or writes health data
+ok - AC09 privacy: a legacy sharing or assignment flag in a gym request is refused for manager
+ok - AC09 privacy: manager has no gym operation that reads or writes health data
+ok - AC09 privacy: a legacy sharing or assignment flag in a gym request is refused for front_desk
+ok - AC09 privacy: front_desk has no gym operation that reads or writes health data
+ok - AC09 privacy: the account read model returns only gym-owned keys, for every role that may read it
+ok - AC09 privacy: no policy outside the gym tables, and none on storage objects, mentions a gym role or gym table
+ok - AC09 retired trainer role: the staff API answers 422 and the table refuses the value
+ok - AC09 the gym tables and RPCs in the catalog are all in the permission fixture
+ok - per-role: gym_command_v1 member.save as owner is allowed
+ok - per-role: gym_command_v1 member.save as manager is allowed
+ok - per-role: gym_command_v1 member.save as front_desk is allowed
+ok - per-role: gym_command_v1 member.save as member is refused with 403
+ok - per-role: gym_command_v1 member.archive as owner is allowed
+ok - per-role: gym_command_v1 member.archive as manager is allowed
+ok - per-role: gym_command_v1 member.archive as front_desk is allowed
+ok - per-role: gym_command_v1 member.archive as member is refused with 403
+ok - per-role: gym_command_v1 plan.save as owner is allowed
+ok - per-role: gym_command_v1 plan.save as manager is allowed
+ok - per-role: gym_command_v1 plan.save as front_desk is refused with 403
+ok - per-role: gym_command_v1 plan.save as member is refused with 403
+ok - per-role: gym_command_v1 membership.issue as owner is allowed
+ok - per-role: gym_command_v1 membership.issue as manager is allowed
+ok - per-role: gym_command_v1 membership.issue as front_desk is refused with 403
+ok - per-role: gym_command_v1 membership.issue as member is refused with 403
+ok - per-role: gym_command_v1 membership.cancel as owner is allowed
+ok - per-role: gym_command_v1 membership.cancel as manager is allowed
+ok - per-role: gym_command_v1 membership.cancel as front_desk is refused with 403
+ok - per-role: gym_command_v1 membership.cancel as member is refused with 403
+ok - per-role: gym_command_v1 payment.record as owner is allowed
+ok - per-role: gym_command_v1 payment.record as manager is allowed
+ok - per-role: gym_command_v1 payment.record as front_desk is allowed
+ok - per-role: gym_command_v1 payment.record as member is refused with 403
+ok - per-role: gym_command_v1 credit.apply as owner is allowed
+ok - per-role: gym_command_v1 credit.apply as manager is allowed
+ok - per-role: gym_command_v1 credit.apply as front_desk is allowed
+ok - per-role: gym_command_v1 credit.apply as member is refused with 403
+ok - per-role: gym_command_v1 charge.waive as owner is allowed
+ok - per-role: gym_command_v1 charge.waive as manager is allowed
+ok - per-role: gym_command_v1 charge.waive as front_desk is refused with 403
+ok - per-role: gym_command_v1 charge.waive as member is refused with 403
+ok - per-role: gym_command_v1 payment.refund as owner is allowed
+ok - per-role: gym_command_v1 payment.refund as manager is allowed
+ok - per-role: gym_command_v1 payment.refund as front_desk is refused with 403
+ok - per-role: gym_command_v1 payment.refund as member is refused with 403
+ok - per-role: gym_command_v1 payment.reverse as owner is allowed
+ok - per-role: gym_command_v1 payment.reverse as manager is allowed
+ok - per-role: gym_command_v1 payment.reverse as front_desk is refused with 403
+ok - per-role: gym_command_v1 payment.reverse as member is refused with 403
+ok - per-role: gym_command_v1 visit.record as owner is allowed
+ok - per-role: gym_command_v1 visit.record as manager is allowed
+ok - per-role: gym_command_v1 visit.record as front_desk is allowed
+ok - per-role: gym_command_v1 visit.record as member is refused with 403
+ok - per-role: freeze_command_v1 request as owner is allowed
+ok - per-role: freeze_command_v1 request as manager is allowed
+ok - per-role: freeze_command_v1 request as front_desk is allowed
+ok - per-role: freeze_command_v1 request as member is allowed
+ok - per-role: freeze_command_v1 approve as owner is allowed
+ok - per-role: freeze_command_v1 approve as manager is allowed
+ok - per-role: freeze_command_v1 approve as front_desk is refused with 403
+ok - per-role: freeze_command_v1 approve as member is refused with 403
+ok - per-role: freeze_command_v1 reject as owner is allowed
+ok - per-role: freeze_command_v1 reject as manager is allowed
+ok - per-role: freeze_command_v1 reject as front_desk is refused with 403
+ok - per-role: freeze_command_v1 reject as member is refused with 403
+ok - per-role: freeze_command_v1 unfreeze as owner is allowed
+ok - per-role: freeze_command_v1 unfreeze as manager is allowed
+ok - per-role: freeze_command_v1 unfreeze as front_desk is refused with 403
+ok - per-role: freeze_command_v1 unfreeze as member is refused with 403
+ok - per-role: freeze_preview_v1 approve as owner is allowed
+ok - per-role: freeze_preview_v1 approve as manager is allowed
+ok - per-role: freeze_preview_v1 approve as front_desk is refused with 403
+ok - per-role: freeze_preview_v1 approve as member is refused with 403
+ok - per-role: freeze_preview_v1 unfreeze as owner is allowed
+ok - per-role: freeze_preview_v1 unfreeze as manager is allowed
+ok - per-role: freeze_preview_v1 unfreeze as front_desk is refused with 403
+ok - per-role: freeze_preview_v1 unfreeze as member is refused with 403
+ok - per-role: gym_admin_command_v1 staff.invite as owner is allowed
+ok - per-role: gym_admin_command_v1 staff.invite as manager is refused with 403
+ok - per-role: gym_admin_command_v1 staff.invite as front_desk is refused with 403
+ok - per-role: gym_admin_command_v1 staff.invite as member is refused with 403
+ok - per-role: gym_admin_command_v1 staff.invite_revoke as owner is allowed
+ok - per-role: gym_admin_command_v1 staff.invite_revoke as manager is refused with 403
+ok - per-role: gym_admin_command_v1 staff.invite_revoke as front_desk is refused with 403
+ok - per-role: gym_admin_command_v1 staff.invite_revoke as member is refused with 403
+ok - per-role: gym_admin_command_v1 staff.change_role as owner is allowed
+ok - per-role: gym_admin_command_v1 staff.change_role as manager is refused with 403
+ok - per-role: gym_admin_command_v1 staff.change_role as front_desk is refused with 403
+ok - per-role: gym_admin_command_v1 staff.change_role as member is refused with 403
+ok - per-role: gym_admin_command_v1 staff.revoke as owner is allowed
+ok - per-role: gym_admin_command_v1 staff.revoke as manager is refused with 403
+ok - per-role: gym_admin_command_v1 staff.revoke as front_desk is refused with 403
+ok - per-role: gym_admin_command_v1 staff.revoke as member is refused with 403
+ok - per-role: gym_admin_command_v1 staff.transfer_owner as owner is allowed
+ok - per-role: gym_admin_command_v1 staff.transfer_owner as manager is refused with 403
+ok - per-role: gym_admin_command_v1 staff.transfer_owner as front_desk is refused with 403
+ok - per-role: gym_admin_command_v1 staff.transfer_owner as member is refused with 403
+ok - per-role: gym_admin_command_v1 gym.update as owner is allowed
+ok - per-role: gym_admin_command_v1 gym.update as manager is refused with 403
+ok - per-role: gym_admin_command_v1 gym.update as front_desk is refused with 403
+ok - per-role: gym_admin_command_v1 gym.update as member is refused with 403
+ok - per-role: gym_job_enqueue_v1 gym.export as owner is allowed
+ok - per-role: gym_job_enqueue_v1 gym.export as manager is refused with 403
+ok - per-role: gym_job_enqueue_v1 gym.export as front_desk is refused with 403
+ok - per-role: gym_job_enqueue_v1 gym.export as member is refused with 403
+ok - per-role: gym_job_enqueue_v1 gym.offboard as owner is allowed
+ok - per-role: gym_job_enqueue_v1 gym.offboard as manager is refused with 403
+ok - per-role: gym_job_enqueue_v1 gym.offboard as front_desk is refused with 403
+ok - per-role: gym_job_enqueue_v1 gym.offboard as member is refused with 403
+ok - per-role: gym_job_enqueue_v1 gym.import as owner is allowed
+ok - per-role: gym_job_enqueue_v1 gym.import as manager is allowed
+ok - per-role: gym_job_enqueue_v1 gym.import as front_desk is allowed
+ok - per-role: gym_job_enqueue_v1 gym.import as member is refused with 403
+ok - per-role: gym_job_enqueue_v1 gym.message as owner is allowed
+ok - per-role: gym_job_enqueue_v1 gym.message as manager is allowed
+ok - per-role: gym_job_enqueue_v1 gym.message as front_desk is refused with 403
+ok - per-role: gym_job_enqueue_v1 gym.message as member is refused with 403
+ok - per-role: gym_job_enqueue_v1 gym.retention as owner is allowed
+ok - per-role: gym_job_enqueue_v1 gym.retention as manager is allowed
+ok - per-role: gym_job_enqueue_v1 gym.retention as front_desk is refused with 403
+ok - per-role: gym_job_enqueue_v1 gym.retention as member is refused with 403
+ok - per-role: gym_account_v1 as owner is allowed
+ok - per-role: gym_account_v1 as manager is allowed
+ok - per-role: gym_account_v1 as front_desk is allowed
+ok - per-role: gym_account_v1 as member is allowed
+ok - per-role: gym_dashboard_v1 as owner is allowed
+ok - per-role: gym_dashboard_v1 as manager is allowed
+ok - per-role: gym_dashboard_v1 as front_desk is allowed
+ok - per-role: gym_dashboard_v1 as member is refused with 403
+ok - per-role: gym_staff_list_v1 as owner is allowed
+ok - per-role: gym_staff_list_v1 as manager is refused with 403
+ok - per-role: gym_staff_list_v1 as front_desk is refused with 403
+ok - per-role: gym_staff_list_v1 as member is refused with 403
+ok - per-role: gym_jobs_v1 as owner is allowed
+ok - per-role: gym_jobs_v1 as manager is allowed
+ok - per-role: gym_jobs_v1 as front_desk is allowed
+ok - per-role: gym_jobs_v1 as member is refused with 403
+ok - per-role: gym_job_get_v1 as owner is allowed
+ok - per-role: gym_job_get_v1 as manager is allowed
+ok - per-role: gym_job_get_v1 as front_desk is allowed
+ok - per-role: gym_job_get_v1 as member is refused with 403
+ok - per-role: a linked member reads their own account and gets 404 for another member of the same gym
+ok - per-role: gym_dashboard_v1 as owner carries exactly 8 fields (front desk gets no money total)
+ok - per-role: gym_dashboard_v1 as manager carries exactly 8 fields (front desk gets no money total)
+ok - per-role: gym_dashboard_v1 as front_desk carries exactly 3 fields (front desk gets no money total)
+ok - per-role: gym_workspaces_v1, gym_my_invites_v1 answer staff with only their own gyms
+ok - per-role: gym_workspaces_v1, gym_my_invites_v1 answer staff with only their own gyms
+ok - per-role: gym_workspaces_v1, gym_my_invites_v1 answer staff with only their own gyms
+ok - per-role: gym_workspaces_v1, gym_my_invites_v1 answer the linked member with only their own gyms
+ok - per-role: gyms rows visible to owner are all
+ok - per-role: gyms rows visible to manager are all
+ok - per-role: gyms rows visible to front_desk are all
+ok - per-role: gyms rows visible to member are all
+ok - per-role: gym_roles rows visible to owner are all
+ok - per-role: gym_roles rows visible to manager are own
+ok - per-role: gym_roles rows visible to front_desk are own
+ok - per-role: gym_roles rows visible to member are none
+ok - per-role: gym_members rows visible to owner are all
+ok - per-role: gym_members rows visible to manager are all
+ok - per-role: gym_members rows visible to front_desk are all
+ok - per-role: gym_members rows visible to member are own
+ok - per-role: gym_plans rows visible to owner are all
+ok - per-role: gym_plans rows visible to manager are all
+ok - per-role: gym_plans rows visible to front_desk are all
+ok - per-role: gym_plans rows visible to member are all
+ok - per-role: gym_memberships rows visible to owner are all
+ok - per-role: gym_memberships rows visible to manager are all
+ok - per-role: gym_memberships rows visible to front_desk are all
+ok - per-role: gym_memberships rows visible to member are own
+ok - per-role: gym_freezes rows visible to owner are all
+ok - per-role: gym_freezes rows visible to manager are all
+ok - per-role: gym_freezes rows visible to front_desk are all
+ok - per-role: gym_freezes rows visible to member are own
+ok - per-role: gym_charges rows visible to owner are all
+ok - per-role: gym_charges rows visible to manager are all
+ok - per-role: gym_charges rows visible to front_desk are all
+ok - per-role: gym_charges rows visible to member are own
+ok - per-role: gym_charge_adjustments rows visible to owner are all
+ok - per-role: gym_charge_adjustments rows visible to manager are all
+ok - per-role: gym_charge_adjustments rows visible to front_desk are all
+ok - per-role: gym_charge_adjustments rows visible to member are own
+ok - per-role: gym_payments rows visible to owner are all
+ok - per-role: gym_payments rows visible to manager are all
+ok - per-role: gym_payments rows visible to front_desk are all
+ok - per-role: gym_payments rows visible to member are own
+ok - per-role: gym_principal_events rows visible to owner are all
+ok - per-role: gym_principal_events rows visible to manager are all
+ok - per-role: gym_principal_events rows visible to front_desk are all
+ok - per-role: gym_principal_events rows visible to member are own
+ok - per-role: gym_allocations rows visible to owner are all
+ok - per-role: gym_allocations rows visible to manager are all
+ok - per-role: gym_allocations rows visible to front_desk are all
+ok - per-role: gym_allocations rows visible to member are own
+ok - per-role: gym_receipts rows visible to owner are all
+ok - per-role: gym_receipts rows visible to manager are all
+ok - per-role: gym_receipts rows visible to front_desk are all
+ok - per-role: gym_receipts rows visible to member are own
+ok - per-role: gym_visits rows visible to owner are all
+ok - per-role: gym_visits rows visible to manager are all
+ok - per-role: gym_visits rows visible to front_desk are all
+ok - per-role: gym_visits rows visible to member are own
+ok - per-role: gym_receipt_counters rows visible to owner are none
+ok - per-role: gym_receipt_counters rows visible to manager are none
+ok - per-role: gym_receipt_counters rows visible to front_desk are none
+ok - per-role: gym_receipt_counters rows visible to member are none
+ok - per-role: gym_commands rows visible to owner are all
+ok - per-role: gym_commands rows visible to manager are all
+ok - per-role: gym_commands rows visible to front_desk are none
+ok - per-role: gym_commands rows visible to member are none
+ok - per-role: gym_audit rows visible to owner are all
+ok - per-role: gym_audit rows visible to manager are none
+ok - per-role: gym_audit rows visible to front_desk are none
+ok - per-role: gym_audit rows visible to member are none
+ok - per-role: gym_staff_invites rows visible to owner are all
+ok - per-role: gym_staff_invites rows visible to manager are none
+ok - per-role: gym_staff_invites rows visible to front_desk are none
+ok - per-role: gym_staff_invites rows visible to member are none
+
+gym tenancy passed, 261 checks on http://127.0.0.1:56821
+ok - invite and claim: the invitee sees the invitation by verified email, claims it, and gets that role
+ok - invite and claim: another account, an unknown ID and a foreign email all get the same 404
+ok - invite and claim: an expired or revoked invitation cannot be claimed, and an expired one can be replaced
+ok - invite and claim: a second pending invitation or one for current staff conflicts with 409
+ok - invite and claim: a malformed email or a missing invitation ID is refused with 422
+ok - AC21 role part: a manager cannot change their own role, and neither can front desk or a linked member
+ok - AC21 role part: a demotion takes effect on the next request with the same token, and so does a promotion
+ok - AC21 role part: a revocation takes effect on the next request, in every read and command
+ok - AC21 role part: a revoked staff member's queued payment is refused, writes no payment and issues no receipt, and cannot replay its earlier outcome
+ok - revoked staff can be invited again and reclaim their place with a higher revision
+ok - a gym keeps its owner: the last owner cannot be demoted, revoked or removed by the API or by a direct write
+ok - ownership transfer: refused without a recent sign-in, to a non-staff target, to oneself, and by anyone but the owner
+ok - ownership transfer: a fresh sign-in moves ownership atomically, and the old owner loses owner powers at once
+ok - a revoked session reads none of the member's own gym rows, even before its access token expires
+ok - a revoked session reads not even a staff member's own role row
+ok - staff list: the owner sees names, roles, statuses and open invitations, and nothing else
+ok - gym settings: only the owner updates them, with a base revision, a valid timezone and valid opening days
+ok - audit: role, invitation and settings changes are recorded with the actor and no email address, readable by the owner only
+ok - audit: rows are append-only, and leave only once the gym has been closed for a year
+ok - workspaces: each person sees only the gyms they hold a live role or link in, with the role, and a closed gym is gone
+
+gym roles passed, 20 checks on http://127.0.0.1:56821
+ok - enqueue: a permitted role queues a job, a repeat with the same operation ID returns the same job, and a changed input is refused
+ok - enqueue: a logical dedupe key returns the running job, is per gym, and frees up once the job has finished
+ok - enqueue: an unknown kind is 400, an oversize payload 413, and a legacy sharing flag 403
+ok - enqueue: every accepted job writes an audit row naming the kind and the job, never the payload
+ok - visibility: the owner sees every job, a manager only the kinds a manager may request, front desk only its own
+ok - visibility: another gym's job is a 404 even for its own owner under the wrong gym, and a member sees nothing
+ok - worker: a claim leases the job and returns its payload once, completion stores a minimised result, and a second completion is refused
+ok - worker: a failure retries until the attempts run out, then the job is failed, and each attempt is logged
+ok - worker: a terminal failure stops at once, and a retry waits for its delay
+ok - worker: an expired lease returns the job to the queue, the old holder cannot complete it, and an exhausted job fails
+ok - worker: a job past its deadline fails instead of running
+ok - AC21 a job whose requester was revoked stops at Needs attention and never runs
+ok - AC21 a job whose requester was demoted below the kind's role also stops at Needs attention
+ok - attempts are append-only: no update, delete or truncate, even by the database owner
+
+gym jobs passed, 14 checks on http://127.0.0.1:56821
+
+G16.api replay: all 5 suites passed on a fresh fitlog_g16_replay (http://127.0.0.1:56821); the replay was stopped

@@ -73,11 +73,15 @@ export const has = (want, opts = {}) => find(want, { contains: true, ...opts }) 
 
 /** Types into the field with this label (its content description): taps it, clears it, types, hides the keyboard. */
 export function typeInto(label, value, { scrolls = 6 } = {}) {
-  tapText(label, { scrolls });
+  tapText(label, { last: true, scrolls }); // the field comes after its label in the tree
   key('KEYCODE_MOVE_END');
   for (let i = 0; i < 24; i += 1) key('KEYCODE_DEL');
   if (value) sh('input', 'text', `'${value.replaceAll(' ', '%s')}'`);
-  key('KEYCODE_BACK');
+  hideKeyboard();
+}
+/** Closes the soft keyboard only when it is up: a BACK with no keyboard would leave the screen. */
+export function hideKeyboard() {
+  if (/mInputShown=true/.test(sh('dumpsys', 'input_method'))) key('KEYCODE_BACK');
   sleep(1);
 }
 export function waitFor(want, { contains = true, seconds = 20 } = {}) {

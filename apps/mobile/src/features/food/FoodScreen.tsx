@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { localDateAt, summariseDiary } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { formatDate, formatMeasure, t } from '@/lib/i18n';
@@ -40,11 +40,11 @@ export function FoodScreen() {
         action={t('foodAnalytics')}
         onAction={() => router.push('/food-analytics')}
       />
+      <AppText variant="titleMedium" accessibilityRole="header">
+        {formatDate(day, 'weekdayDayMonth')}
+      </AppText>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, flexWrap: 'wrap' }}>
         <Chip label={t('foodPrevDay')} icon="arrow_back" onPress={() => setDay(shiftDay(day, -1))} />
-        <AppText variant="titleMedium" style={{ flexShrink: 1 }}>
-          {formatDate(day, 'weekdayDayMonth')}
-        </AppText>
         <Chip label={t('foodNextDay')} icon="arrow_forward" onPress={() => setDay(shiftDay(day, 1))} />
         {day !== today && <Chip label={t('today')} tone="accent" onPress={() => setDay(today)} />}
       </View>
@@ -66,7 +66,21 @@ export function FoodScreen() {
             icon="restaurant"
           />
         )}
-        <Header title={t('meals')} action={t('foodCategoriesLink')} onAction={() => router.push('/food-categories')} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <AppText variant="titleMedium" accessibilityRole="header">
+            {t('meals')}
+          </AppText>
+          <Pressable
+            onPress={() => router.push('/food-categories')}
+            accessibilityRole="button"
+            accessibilityLabel={t('foodCategoriesLink')}
+            style={{ minHeight: theme.dimensions.touchTarget, justifyContent: 'center' }}
+          >
+            <AppText tone="accent" variant="label">
+              {t('foodCategoriesLink')}
+            </AppText>
+          </Pressable>
+        </View>
         <View style={{ gap: theme.spacing.sm }}>
           {groups.map((group) => {
             const kcal = mealTotals(group.items).kcal.known;

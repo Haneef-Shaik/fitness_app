@@ -1,3 +1,0 @@
-    ✕ is denied /plans, as a route that does not exist (2 ms)
-    ✕ is denied /membership, as a route that does not exist (1 ms)
-Tests:       2 failed, 19 passed, 21 total

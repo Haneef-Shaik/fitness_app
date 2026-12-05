@@ -1,0 +1,20 @@
+# SC-7 checkpoint (attempt 1, branch plan/sc-7-system-states)
+
+Entry gate: DS-4 Done (280b453). The worktree branched before DS-4 and DS-5 merged, so main (83c2394) was merged in.
+Emulator `fitlog-test` was not running at start (adb devices empty): boot it before box 3.
+Emulator rule from the orchestrator: a second agent drives `fitlog-ms2` on `emulator-5556`. Every adb, emulator and gradle-install step here uses `adb -s emulator-5554` explicitly. Never bare adb, `adb kill-server`, `adb emu kill` or pkill.
+AC31: SC-7 is not the last prover (SC-6, QA-3, QA-4 follow), so the evidence goes in the handoff only.
+`apps/mobile/src/data/` (MemberProvider raw e.message, bare spinner) belongs to S8: request in the handoff, do not touch.
+
+## Plan (tests committed before implementation, each step committed)
+1. support-reference helper and ErrorState (L-03)
+2. CachedContent and OfflineBanner with Last updated (L-02a)
+3. NotFound (L-04) and SessionExpired (L-05); +not-found.tsx adopts it
+4. PermissionPrimer store and component (L-06), fake gateway only, no new native dependency
+5. Conflict (L-07) and Maintenance (L-08)
+6. Sync centre (L-02b); SyncScreen adopts it and stops rendering o.error raw
+7. States gallery behind EXPO_PUBLIC_KIT_GALLERY, release build, capture both themes
+8. Reviews, gates, handoff
+
+## Done so far
+- merge main 83c2394

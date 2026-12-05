@@ -3,6 +3,7 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { verifyContracts } from './verify-contracts.mjs';
+import { verifyFixtures } from './verify-fixtures.mjs';
 import {
   invokedDirectly,
   LOCAL_API_URL,
@@ -106,6 +107,15 @@ const bind = ([script]) => [script, G17_REPLAY_API_URL];
  * the gym suites and main's plan and food suites, so combined behaviour is proven; G17.api's suites follow.
  */
 export const G17_REPLAY_SUITES = [
+  // MB-1's identity suites (main's `backend:test` runs them too). verify-identity-providers is not here: it needs MB-1's own replay
+  // (its fake sign-in provider and 564xx ports).
+  ...[
+    'verify-identity',
+    'verify-onboarding',
+    'verify-auth-email',
+    'verify-ac16',
+    'verify-identity-guards',
+  ].map((name) => [`scripts/backend/${name}.mjs`, G17_REPLAY_API_URL]),
   ...GYM_REPLAY_SUITES.map(bind),
   ['scripts/backend/verify-gym-finance.mjs', G17_REPLAY_API_URL],
   ['scripts/backend/verify-gym-register.mjs', G17_REPLAY_API_URL],
@@ -122,6 +132,10 @@ const runSuite = (script, args) =>
 const replayContracts = (dir) =>
   verifyContracts({ projectDir: resolve(dir), expectedApiUrl: G17_REPLAY_API_URL });
 
+/** The training.v1 SQL check (verify-fixtures), bound to the replay; its command line takes no target, so it is called here. */
+const replayFixtures = (dir) =>
+  verifyFixtures({ projectDir: resolve(dir), expectedApiUrl: G17_REPLAY_API_URL });
+
 /** Creates and starts a fresh replay, runs the given suites (default: all) and the contract check on it, and always stops it. Returns the failures. */
 export function verify(
   dir = mkdtempSync(join(tmpdir(), 'fitlog-g17-replay-')),
@@ -130,6 +144,7 @@ export function verify(
     suite = runSuite,
     suites = G17_REPLAY_SUITES,
     contracts = replayContracts,
+    fixtures = replayFixtures,
   } = {},
 ) {
   const target = create(dir);
@@ -145,6 +160,13 @@ export function verify(
         : `${checked.line}\n`,
     );
     if (checked.problems.length) failed.push('verify-contracts');
+    const trained = fixtures(target);
+    process.stdout.write(
+      trained.problems.length
+        ? `verify-fixtures failed:\n- ${trained.problems.join('\n- ')}\n`
+        : `${trained.line}\n`,
+    );
+    if (trained.problems.length) failed.push('verify-fixtures');
   } finally {
     stop(target, run);
   }

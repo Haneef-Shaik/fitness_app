@@ -40,6 +40,8 @@ test('every suite of main and G16.api is in the list, rebound to this replay, an
   for (const name of ['finance', 'register', 'import', 'lifecycle'])
     assert.ok(listed.includes(`scripts/backend/verify-gym-${name}.mjs`), name);
   assert.ok(listed.includes('scripts/backend/verify-freeze-projection.mjs'));
+  for (const name of ['identity', 'onboarding', 'auth-email', 'ac16', 'identity-guards'])
+    assert.ok(listed.includes(`scripts/backend/verify-${name}.mjs`), name);
   assert.ok(listed.includes('scripts/backend/perf-register.mjs'));
   for (const [, ...args] of G17_REPLAY_SUITES) assert.deepEqual(args, [G17_REPLAY_API_URL]);
   assert.equal(new Set(listed).size, listed.length, 'no suite is listed twice');
@@ -79,6 +81,7 @@ test('verify runs every suite and the contract check, and always stops the repla
     run,
     suite: (script) => (ran.push(script), 0),
     contracts: () => ({ problems: [], line: 'contracts ok' }),
+    fixtures: () => ({ problems: [], line: 'fixtures ok' }),
   });
   assert.deepEqual(failed, []);
   assert.equal(ran.length, G17_REPLAY_SUITES.length);
@@ -92,9 +95,21 @@ test('verify reports a failing suite and a contract mismatch, and still stops th
     run,
     suite: (script) => (script.includes('lifecycle') ? 1 : 0),
     contracts: () => ({ problems: ['private.contracts differs'], line: '' }),
+    fixtures: () => ({ problems: [], line: 'fixtures ok' }),
   });
   assert.deepEqual(failed, ['scripts/backend/verify-gym-lifecycle.mjs', 'verify-contracts']);
   assert.equal(calls.at(-1), 'stop');
+});
+
+test('verify reports a failing training.v1 SQL check', () => {
+  const run = () => quiet();
+  const failed = verify(fresh(), {
+    run,
+    suite: () => 0,
+    contracts: () => ({ problems: [], line: '' }),
+    fixtures: () => ({ problems: ['vector 3 failed'], line: '' }),
+  });
+  assert.deepEqual(failed, ['verify-fixtures']);
 });
 
 test('verify stops the replay even when a suite throws', () => {

@@ -42,6 +42,7 @@ function ctx(overrides: Partial<AccessContext> = {}): AccessContext {
     gyms: ready({ roles: new Map(), linked: new Map() }),
     consent: ready(new Set()),
     entitlements: ready(new Set()),
+    gymPilotEnabled: true,
     ...overrides,
   };
 }
@@ -334,7 +335,6 @@ describe('resolveDeepLink: parsing', () => {
     for (const link of [
       `/gym/${GYM}/today`,
       `fitlog://gym/${GYM}/today`,
-      `https://fitlog.example/gym/${GYM}/today`,
       `/gym/${GYM}/today?x=1#frag`,
       `/gym/${GYM}/today/`,
     ]) {
@@ -372,6 +372,107 @@ describe('resolveDeepLink: parsing', () => {
       'fallback',
     );
     expect(resolveDeepLink('/' + 'a'.repeat(5000), staffCtx('owner')).kind).toBe('fallback');
+  });
+});
+
+describe('resolveDeepLink: hardening found in review', () => {
+  it.each(['trainer', 'member', '', 'coach'])(
+    'denies a gym-either route to the role %p, even for another member’s record',
+    (role) => {
+      for (const route of ['member', 'receipt', 'membership', 'freezes']) {
+        const link = `/gym/${GYM}/${route}?memberId=${OTHER_MEMBER}`;
+        expect(resolveDeepLink(link, staffCtx(role))).toMatchObject({ kind: 'fallback' });
+      }
+    },
+  );
+
+  it('matches an upper-case gym id and member id against lower-case keys, and carries the lower-case id', () => {
+    const upper = GYM.toUpperCase();
+    expect(resolveDeepLink(`/gym/${upper}/today`, staffCtx('owner'))).toMatchObject({
+      kind: 'allow',
+      workspace: { kind: 'gym', gymId: GYM },
+    });
+    const own = `/gym/${upper}/member?memberId=${MEMBER.toUpperCase()}`;
+    expect(resolveDeepLink(own, linkedCtx()).kind).toBe('allow');
+    const other = `/gym/${upper}/member?memberId=${OTHER_MEMBER.toUpperCase()}`;
+    expect(resolveDeepLink(other, linkedCtx()).kind).toBe('fallback');
+  });
+
+  it('refuses a repeated memberId, so the gate and a screen cannot read different ids', () => {
+    const repeated = `/gym/${GYM}/member?memberId=${MEMBER}&memberId=${OTHER_MEMBER}`;
+    expect(resolveDeepLink(repeated, linkedCtx())).toMatchObject({ kind: 'fallback' });
+    expect(resolveDeepLink(repeated, staffCtx('owner'))).toMatchObject({ kind: 'fallback' });
+  });
+
+  it('does not read a memberId that sits after a fragment', () => {
+    const link = `/gym/${GYM}/member#x?memberId=${MEMBER}`;
+    expect(resolveDeepLink(link, linkedCtx())).toMatchObject({ kind: 'fallback' });
+    expect(resolveDeepLink(`/gym/${GYM}/today#?memberId=bad`, staffCtx('owner')).kind).toBe(
+      'allow',
+    );
+  });
+
+  it('opens the add-member screen with memberId=new for staff only, and no other route', () => {
+    const create = `/gym/${GYM}/member-edit?memberId=new`;
+    for (const role of ['owner', 'manager', 'front_desk']) {
+      expect(resolveDeepLink(create, staffCtx(role)).kind).toBe('allow');
+    }
+    expect(resolveDeepLink(create, linkedCtx()).kind).toBe('fallback');
+    expect(resolveDeepLink(`/gym/${GYM}/member?memberId=new`, staffCtx('owner')).kind).toBe(
+      'fallback',
+    );
+    expect(resolveDeepLink(`/gym/${GYM}/receipt?memberId=new`, linkedCtx()).kind).toBe('fallback');
+    expect(resolveDeepLink(`/gym/${GYM}/member-edit?memberId=NEW`, staffCtx('owner')).kind).toBe(
+      'fallback',
+    );
+  });
+
+  it('accepts a staff-only allowsNew rule and rejects one on another scope', () => {
+    expect(() =>
+      validateRoutes([{ pattern: '/a/[gymId]/x', scope: 'gym-staff', allowsNew: true }]),
+    ).not.toThrow();
+    expect(() => validateRoutes([{ pattern: '/a', scope: 'personal', allowsNew: true }])).toThrow(
+      /new record/,
+    );
+  });
+
+  it('hides the gym tab route itself until the pilot is enabled', () => {
+    expect(resolveDeepLink('/gym', ctx({ gymPilotEnabled: true })).kind).toBe('allow');
+    expect(resolveDeepLink('/gym', ctx({ gymPilotEnabled: false }))).toMatchObject({
+      kind: 'fallback',
+      reason: 'unavailable',
+    });
+    // The pilot flag opens and closes only the tab route, not a gym the account already holds.
+    expect(
+      resolveDeepLink(`/gym/${GYM}/today`, staffCtx('owner', { gymPilotEnabled: false })).kind,
+    ).toBe('allow');
+  });
+
+  it('refuses web links: a host alone is never trusted', () => {
+    for (const link of [
+      `https://fitlog.example/gym/${GYM}/today`,
+      'http://evil.example/today',
+      'https://evil.example/today',
+    ]) {
+      expect(resolveDeepLink(link, staffCtx('owner'))).toMatchObject({ kind: 'fallback' });
+    }
+  });
+
+  it('keeps a valid memberId in the signed-out return path and drops an invalid or new one', () => {
+    const signedOut = ctx({ identity: null });
+    expect(
+      resolveDeepLink(`/gym/${GYM}/member?memberId=${MEMBER.toUpperCase()}`, signedOut),
+    ).toEqual({
+      kind: 'sign-in',
+      returnTo: `/gym/${GYM}/member?memberId=${MEMBER}`,
+    });
+    expect(resolveDeepLink(`/gym/${GYM}/member?memberId=bad`, signedOut)).toMatchObject({
+      kind: 'sign-in',
+    });
+    expect(resolveDeepLink(`/gym/${GYM}/member-edit?memberId=new`, signedOut)).toEqual({
+      kind: 'sign-in',
+      returnTo: `/gym/${GYM}/member-edit`,
+    });
   });
 });
 

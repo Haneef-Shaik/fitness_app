@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type PropsWithChildren } from 'react';
+import { useEffect, type ReactElement } from 'react';
 import { useGlobalSearchParams, usePathname, useRouter, type Href } from 'expo-router';
 import { t } from '@/lib/i18n';
 import { Screen, StatePanel } from '@/ui';
@@ -6,59 +6,88 @@ import { resolveDeepLink, type AccessContext, type Resolution } from './deep-lin
 import { useShell } from './ShellProvider';
 import type { Workspace } from './workspace';
 
-/** The route to resolve, as a link: the focused path plus the one query parameter that names a record. */
+/**
+ * The route to resolve, as a link: the focused path plus the one query parameter that names a record. A
+ * repeated `memberId` is kept as repeated, so the resolver sees it and refuses it: the gate and a screen
+ * must never read different ids from one link.
+ */
 export function linkFor(pathname: string, memberId: string | string[] | undefined): string {
-  const id = Array.isArray(memberId) ? memberId[0] : memberId;
-  return id ? `${pathname}?memberId=${encodeURIComponent(id)}` : pathname;
+  const ids = Array.isArray(memberId) ? memberId : memberId ? [memberId] : [];
+  if (ids.length === 0) return pathname;
+  return `${pathname}?${ids.map((id) => `memberId=${encodeURIComponent(id)}`).join('&')}`;
+}
+
+/** What a navigator hands a screen layout that the gate needs. */
+export interface GatedScreenProps {
+  readonly navigation: { readonly isFocused: () => boolean };
+  readonly children: ReactElement;
+}
+
+function allowedStaffGym(resolution: Resolution): string | null {
+  if (resolution.kind !== 'allow') return null;
+  if (resolution.route.scope !== 'gym-staff' || resolution.workspace.kind !== 'gym') return null;
+  return resolution.workspace.gymId;
 }
 
 /**
- * Resolves the focused route (identity, tenant, consent, entitlement) before any of it renders. While access
- * data loads it shows a loading panel; a denied or missing route is replaced by the current workspace and its
- * content is never mounted. The identity step is done above this gate: MemberProvider shows sign-in until
- * there is a session and a profile.
+ * The root navigator's `screenLayout`: resolves the focused route (identity, tenant, consent, entitlement)
+ * before its screen renders. While access data loads it shows a loading panel; a denied or missing route
+ * shows the panel too and is replaced by the current workspace, so its content is never mounted. The
+ * navigator itself stays mounted throughout, so no navigation state is lost and `router.replace` always has a
+ * navigator to act on. Screens underneath the focused one were admitted when they were focused and are
+ * checked again when they come back into focus.
  *
- * "Current workspace" is the last workspace a route was allowed in, never the one a denied link names.
+ * The identity step is done above this gate: MemberProvider shows sign-in until there is a session and a
+ * profile. "Current workspace" is the last workspace a route was allowed in, never the one a denied link names.
  */
-export function ShellGate({ children }: PropsWithChildren) {
+export function ShellScreenGate({ navigation, children }: GatedScreenProps) {
   const shell = useShell();
   const router = useRouter();
   const pathname = usePathname();
-  const { memberId } = useGlobalSearchParams<{ memberId?: string }>();
-  const [currentGymId, setCurrentGymId] = useState<string | null>(null);
-  const { userId, gyms, consent, entitlements, gymTab } = shell;
+  const { memberId } = useGlobalSearchParams<{ memberId?: string | string[] }>();
+  const focused = navigation.isFocused();
+  const { userId, gyms, consent, entitlements, gymTab, gymPilotEnabled } = shell;
+  const { getCurrentGymId, setCurrentGymId } = shell;
 
-  const context = useMemo<AccessContext>(() => {
-    const current: Workspace = currentGymId
-      ? { kind: 'gym', gymId: currentGymId }
-      : { kind: 'personal', gym: gymTab };
-    return { identity: { userId }, current, gyms, consent, entitlements };
-  }, [userId, gyms, consent, entitlements, currentGymId, gymTab]);
+  // Built on every render, not memoised: the current gym lives in a ref and must be read fresh.
+  const currentGymId = getCurrentGymId();
+  const current: Workspace = currentGymId
+    ? { kind: 'gym', gymId: currentGymId }
+    : { kind: 'personal', gym: gymTab };
+  const context: AccessContext = {
+    identity: { userId },
+    current,
+    gyms,
+    consent,
+    entitlements,
+    gymPilotEnabled,
+  };
   const resolution: Resolution = resolveDeepLink(linkFor(pathname, memberId), context);
 
-  // Adjusted during render, not in an effect: the workspace follows the last route that was allowed.
-  const allowedWorkspace =
-    resolution.kind !== 'allow'
-      ? undefined
-      : resolution.route.scope === 'gym-staff' && resolution.workspace.kind === 'gym'
-        ? resolution.workspace.gymId
-        : resolution.route.scope === 'personal'
-          ? null
-          : undefined;
-  if (allowedWorkspace !== undefined && allowedWorkspace !== currentGymId) {
-    setCurrentGymId(allowedWorkspace);
-  }
+  const allowedGymId = allowedStaffGym(resolution);
+  const allowedPersonal = resolution.kind === 'allow' && resolution.route.scope === 'personal';
+  useEffect(() => {
+    if (!focused) return;
+    if (allowedGymId) setCurrentGymId(allowedGymId);
+    else if (allowedPersonal) setCurrentGymId(null);
+  }, [focused, allowedGymId, allowedPersonal, setCurrentGymId]);
 
   // The target as a string, so the effect runs once per distinct destination and not once per render.
-  const targetKey = resolution.kind === 'fallback' ? JSON.stringify(resolution.to) : null;
+  const targetKey =
+    focused && resolution.kind === 'fallback' ? JSON.stringify(resolution.to) : null;
   useEffect(() => {
     if (targetKey !== null) router.replace(JSON.parse(targetKey) as Href);
   }, [targetKey, router]);
 
-  if (resolution.kind === 'allow') return <>{children}</>;
+  if (!focused || resolution.kind === 'allow') return children;
   return (
     <Screen>
       <StatePanel kind="loading" title={t('checkingAccess')} />
     </Screen>
   );
+}
+
+/** The `screenLayout` prop for the root navigator. */
+export function shellScreenLayout(props: GatedScreenProps): ReactElement {
+  return <ShellScreenGate {...props} />;
 }

@@ -106,7 +106,7 @@ jest.mock('@/shell/ShellProvider', () => ({
   ShellProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 jest.mock('@/shell/ShellGate', () => ({
-  ShellGate: ({ children }: { children: React.ReactNode }) => children,
+  shellScreenLayout: ({ children }: { children: React.ReactNode }) => children,
 }));
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-splash-screen', () => ({

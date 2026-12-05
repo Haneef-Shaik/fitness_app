@@ -1,9 +1,13 @@
 import { act, render, screen } from '@testing-library/react-native';
 import { AppState, Text } from 'react-native';
 import { loadAcceptedConsent, loadGymAccess } from '../access';
-import { ShellProvider, useShell } from '../ShellProvider';
+import { ShellProvider, STALE_ACCESS_MS, useShell } from '../ShellProvider';
 
-jest.mock('../access', () => ({ loadGymAccess: jest.fn(), loadAcceptedConsent: jest.fn() }));
+jest.mock('../access', () => ({
+  ...jest.requireActual<typeof import('../access')>('../access'),
+  loadGymAccess: jest.fn(),
+  loadAcceptedConsent: jest.fn(),
+}));
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => ({ profile: { id: 'user-1' } }) }));
 
 const GYM = '11111111-1111-4111-8111-111111111111';
@@ -106,6 +110,109 @@ describe('ShellProvider', () => {
     act(() => screen.getByTestId('refresh').props.onPress());
     await flush();
     expect(text('gyms')).toBe('ready');
+  });
+
+  it('drops the last good roles once they are older than the grace period', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    render(
+      <ShellProvider>
+        <Probe />
+      </ShellProvider>,
+    );
+    await flush();
+    now.mockReturnValue(1_000_000 + STALE_ACCESS_MS + 1);
+    loadGyms.mockRejectedValue(new Error('offline'));
+    act(() => screen.getByTestId('refresh').props.onPress());
+    await flush();
+    expect(text('gyms')).toBe('unavailable');
+    now.mockRestore();
+  });
+
+  it('keeps the roles for a failure just inside the grace period', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    render(
+      <ShellProvider>
+        <Probe />
+      </ShellProvider>,
+    );
+    await flush();
+    now.mockReturnValue(1_000_000 + STALE_ACCESS_MS - 1);
+    loadGyms.mockRejectedValue(new Error('offline'));
+    act(() => screen.getByTestId('refresh').props.onPress());
+    await flush();
+    expect(text('gyms')).toBe('ready');
+    now.mockRestore();
+  });
+
+  it.each([{ status: 401 }, { status: 403 }, { code: 'PGRST301' }, { code: '42501' }])(
+    'never keeps the last good roles past an auth failure (%o)',
+    async (failure) => {
+      render(
+        <ShellProvider>
+          <Probe />
+        </ShellProvider>,
+      );
+      await flush();
+      loadGyms.mockRejectedValue(failure);
+      act(() => screen.getByTestId('refresh').props.onPress());
+      await flush();
+      expect(text('gyms')).toBe('unavailable');
+    },
+  );
+
+  it('never carries consent across a failure: a withdrawal must not be masked by an old acceptance', async () => {
+    render(
+      <ShellProvider>
+        <Probe />
+      </ShellProvider>,
+    );
+    await flush();
+    expect(text('consent')).toBe('ready');
+    loadConsent.mockRejectedValue(new Error('offline'));
+    act(() => screen.getByTestId('refresh').props.onPress());
+    await flush();
+    expect(text('consent')).toBe('unavailable');
+  });
+
+  it('ignores a response that arrives after the provider unmounted', async () => {
+    let resolveGyms: (value: Awaited<ReturnType<typeof loadGymAccess>>) => void = () => {};
+    loadGyms.mockReturnValue(new Promise((resolve) => (resolveGyms = resolve)));
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const view = render(
+      <ShellProvider>
+        <Probe />
+      </ShellProvider>,
+    );
+    view.unmount();
+    await act(async () => resolveGyms({ roles: new Map(), linked: new Map() }));
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it('lets a newer refresh win over an older response that lands late', async () => {
+    const pending: Array<(v: Awaited<ReturnType<typeof loadGymAccess>>) => void> = [];
+    loadGyms.mockImplementation(() => new Promise((resolve) => pending.push(resolve)));
+    render(
+      <ShellProvider gymPilotEnabled>
+        <Probe />
+      </ShellProvider>,
+    );
+    act(() => screen.getByTestId('refresh').props.onPress());
+    await act(async () => pending[1]({ roles: new Map(), linked: new Map([[GYM, 'm1']]) }));
+    await act(async () => pending[0]({ roles: new Map(), linked: new Map() }));
+    expect(text('tab')).toBe('linked');
+  });
+
+  it('removes its app-state listener on unmount', async () => {
+    const remove = jest.fn();
+    jest.spyOn(AppState, 'addEventListener').mockReturnValue({ remove } as never);
+    const view = render(
+      <ShellProvider>
+        <Probe />
+      </ShellProvider>,
+    );
+    await flush();
+    view.unmount();
+    expect(remove).toHaveBeenCalled();
   });
 
   it('applies a revocation: a refresh that succeeds replaces the roles', async () => {

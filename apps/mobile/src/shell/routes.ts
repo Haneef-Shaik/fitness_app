@@ -44,6 +44,10 @@ export interface RouteRule {
   /** The consent purpose that must be currently accepted. Never allowed on a staff route. */
   readonly consent?: ConsentPurpose;
   readonly entitlement?: Entitlement;
+  /** Only while the gym pilot is enabled in this build (PRD 19.1: hide Gym before enablement). */
+  readonly pilot?: boolean;
+  /** The record id may be the literal `new`, for a create screen. Staff routes only. */
+  readonly allowsNew?: boolean;
 }
 
 const personal = (pattern: string): RouteRule => ({ pattern, scope: 'personal' });
@@ -57,7 +61,7 @@ export const ROUTES: readonly RouteRule[] = [
   personal('/train'),
   personal('/food'),
   personal('/progress'),
-  personal('/gym'),
+  { pattern: '/gym', scope: 'personal', pilot: true },
   personal('/settings'),
   personal('/profile'),
   personal('/appearance'),
@@ -85,7 +89,7 @@ export const ROUTES: readonly RouteRule[] = [
   staff('/gym/[gymId]/visits'),
   staff('/gym/[gymId]/more'),
   staff('/gym/[gymId]/plans'),
-  staff('/gym/[gymId]/member-edit'),
+  { pattern: '/gym/[gymId]/member-edit', scope: 'gym-staff', allowsNew: true },
   staff('/gym/[gymId]/payment'),
   { pattern: '/gym/[gymId]/card', scope: 'gym-linked' },
   either('/gym/[gymId]/member'),
@@ -102,6 +106,9 @@ export function validateRoutes(rules: readonly RouteRule[]): void {
     seen.add(rule.pattern);
     if (!SCOPES.includes(rule.scope))
       throw new Error(`unknown scope ${String(rule.scope)} on ${rule.pattern}`);
+    if (rule.allowsNew && rule.scope !== 'gym-staff') {
+      throw new Error(`only a staff route may accept a new record: ${rule.pattern}`);
+    }
     const isStaffRoute = rule.scope === 'gym-staff' || rule.scope === 'gym-either';
     if (isStaffRoute && (rule.consent || rule.entitlement)) {
       // PRD 16.1: consent, sharing and entitlement flags never open a staff route.

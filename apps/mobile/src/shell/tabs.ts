@@ -48,13 +48,14 @@ const define = (tab: TabDefinition): ShellTab => ({
   actions: tab.actions ?? [],
 });
 
-const today = define({
+const TODAY: TabDefinition = {
   id: 'today',
   labelKey: 'today',
   sf: 'house',
   md: 'home',
   asset: 'imgIconHomeFill',
-});
+};
+const today = define(TODAY);
 const train = define({
   id: 'train',
   labelKey: 'train',
@@ -86,7 +87,7 @@ const gym = define({
 const joinGym: ShellTab = { ...gym, labelKey: 'joinGym' };
 
 const STAFF_TABS: readonly TabDefinition[] = [
-  { id: 'today', labelKey: 'today', sf: 'house', md: 'home', asset: 'imgIconHomeFill' },
+  TODAY,
   {
     id: 'members',
     labelKey: 'members',

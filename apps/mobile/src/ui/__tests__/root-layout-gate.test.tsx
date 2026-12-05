@@ -38,7 +38,7 @@ jest.mock('@/shell/ShellProvider', () => ({
   ShellProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 jest.mock('@/shell/ShellGate', () => ({
-  ShellGate: ({ children }: { children: React.ReactNode }) => children,
+  shellScreenLayout: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 const original = process.env.EXPO_PUBLIC_TYPE_SPECIMEN;

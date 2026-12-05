@@ -1,6 +1,6 @@
 import type { Href } from 'expo-router';
 import { ROUTES, type ConsentPurpose, type Entitlement, type RouteRule } from './routes';
-import { parseStaffRole, workspaceHome, type GymTabState, type Workspace } from './workspace';
+import { parseStaffRole, workspaceHome, type Workspace } from './workspace';
 
 /** A piece of access data that may still be loading or may have failed to load. */
 export type Source<T> =
@@ -25,6 +25,8 @@ export interface AccessContext {
   /** The purposes whose latest consent decision is `accepted`. */
   readonly consent: Source<ReadonlySet<ConsentPurpose>>;
   readonly entitlements: Source<ReadonlySet<Entitlement>>;
+  /** Whether the gym pilot is enabled in this build: a `pilot` route is not found without it. */
+  readonly gymPilotEnabled: boolean;
 }
 
 export type Resolution =
@@ -51,40 +53,46 @@ export type Resolution =
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_LINK_LENGTH = 2048;
-const WEB_LINK = /^https?:\/\/[^/?#]+(\/[^?#]*)?/i;
 const APP_LINK = /^fitlog:\/\/([^?#]*)/i;
 const ANY_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
 interface ParsedLink {
   readonly segments: readonly string[];
-  readonly memberId: string | null | 'invalid';
+  /** The one `memberId` the link names: null if none, `new` for a create screen, `invalid` if malformed or repeated. */
+  readonly memberId: string | null | 'new' | 'invalid';
 }
 
-function parseMemberId(query: string): string | null | 'invalid' {
-  const raw = new URLSearchParams(query).get('memberId');
-  if (raw === null) return null;
+function parseMemberId(query: string): ParsedLink['memberId'] {
+  const all = new URLSearchParams(query).getAll('memberId');
+  if (all.length === 0) return null;
+  // A repeated id is refused: a screen must never read a different one from what was checked here.
+  if (all.length > 1) return 'invalid';
+  const raw = all[0] ?? '';
+  if (raw === 'new') return 'new';
   return UUID.test(raw) ? raw.toLowerCase() : 'invalid';
 }
 
-/** The path segments of an app link, an https link or a bare path; null for anything that is not one. */
+/**
+ * The path segments of an app link (`fitlog://...`) or a bare path; null for anything else. Web links are not
+ * accepted: no universal-link domain is configured, and a link must not be trusted for its host alone.
+ */
 function parseLink(link: unknown): ParsedLink | null {
   if (typeof link !== 'string') return null;
-  const text = link.trim();
+  // The fragment is never part of the route or its query.
+  const text = (link.trim().split('#', 1)[0] ?? '').trim();
   if (text === '' || text.length > MAX_LINK_LENGTH) return null;
   let path: string;
   if (ANY_SCHEME.test(text)) {
     const app = APP_LINK.exec(text);
-    const web = WEB_LINK.exec(text);
-    if (app) path = `/${app[1] ?? ''}`;
-    else if (web) path = web[1] ?? '/';
-    else return null;
+    if (!app) return null;
+    path = `/${app[1] ?? ''}`;
   } else if (text.startsWith('/') && !text.startsWith('//')) {
-    path = text.split(/[?#]/, 1)[0] ?? '';
+    path = text.split('?', 1)[0] ?? '';
   } else {
     return null;
   }
   const queryStart = text.indexOf('?');
-  const query = queryStart >= 0 ? (text.slice(queryStart + 1).split('#', 1)[0] ?? '') : '';
+  const query = queryStart >= 0 ? text.slice(queryStart + 1) : '';
   const trimmed = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
   const segments = trimmed === '/' ? [] : trimmed.slice(1).split('/');
   // No guard on the characters here: a segment matches only a literal route name, a uuid or SAFE_ID, so an
@@ -124,20 +132,11 @@ function matchRoute(segments: readonly string[], rules: readonly RouteRule[]): M
   return null;
 }
 
-/**
- * The workspace a path sits in: the gym when it is one of that gym's staff routes, else the personal one.
- * A linked member's own card and receipts are personal-workspace screens, not a staff workspace.
- */
-export function workspaceFromPath(path: string, personalGym: GymTabState): Workspace {
-  const parsed = parseLink(path);
-  const match = parsed ? matchRoute(parsed.segments, ROUTES) : null;
-  if (match?.rule.scope === 'gym-staff' && match.gymId) return { kind: 'gym', gymId: match.gymId };
-  return { kind: 'personal', gym: personalGym };
-}
-
 function returnPath(segments: readonly string[], memberId: ParsedLink['memberId']): string {
   const path = `/${segments.join('/')}`;
-  return memberId && memberId !== 'invalid' ? `${path}?memberId=${memberId}` : path;
+  return memberId && memberId !== 'invalid' && memberId !== 'new'
+    ? `${path}?memberId=${memberId}`
+    : path;
 }
 
 /** The workspace a denied route returns to: the current one, unless it is a gym the account no longer holds. */
@@ -172,7 +171,7 @@ function tenantVerdict(match: Match, parsed: ParsedLink, ctx: AccessContext): Te
   if (scope === 'gym-staff') return isStaff ? 'ok' : 'denied';
   if (scope === 'gym-linked') return ownRecord ? 'ok' : 'denied';
   if (isStaff) return 'ok';
-  if (!ownRecord || parsed.memberId === 'invalid') return 'denied';
+  if (!ownRecord || parsed.memberId === 'invalid' || parsed.memberId === 'new') return 'denied';
   // A linked member opens only their own record: the id must be present and be theirs.
   return parsed.memberId === ownRecord.toLowerCase() ? 'ok' : 'denied';
 }
@@ -216,6 +215,9 @@ export function resolveDeepLink(
   if (!parsed || !match || parsed.memberId === 'invalid') return deny(ctx, 'unavailable');
 
   const { rule } = match;
+  if (rule.pilot && !ctx.gymPilotEnabled) return deny(ctx, 'unavailable');
+  // `new` names no record, so it opens only a create screen, and only for staff.
+  if (parsed.memberId === 'new' && !rule.allowsNew) return deny(ctx, 'unavailable');
   const isStaffRoute = rule.scope === 'gym-staff' || rule.scope === 'gym-either';
   if (isStaffRoute && (rule.consent || rule.entitlement)) return deny(ctx, 'unavailable');
 

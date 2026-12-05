@@ -3,7 +3,7 @@ import { Text } from 'react-native';
 import { useEffect, useState } from 'react';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { t } from '@/lib/i18n';
-import { ShellGate, linkFor } from '../ShellGate';
+import { linkFor, shellScreenLayout } from '../ShellGate';
 import type { ShellValue } from '../ShellProvider';
 
 jest.mock('react-native-reanimated', () =>
@@ -24,9 +24,11 @@ jest.mock(
 
 const mockReplace = jest.fn();
 let mockPathname = '/today';
-let mockParams: Record<string, string> = {};
+let mockParams: Record<string, string | string[]> = {};
+// The real router is one module-level object, so the mock returns one too.
+const mockRouter = { replace: (...args: unknown[]) => mockReplace(...args) };
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ replace: mockReplace }),
+  useRouter: () => mockRouter,
   usePathname: () => mockPathname,
   useGlobalSearchParams: () => mockParams,
 }));
@@ -34,11 +36,13 @@ jest.mock('expo-router', () => ({
 const GYM = '11111111-1111-4111-8111-111111111111';
 const OTHER_GYM = '22222222-2222-4222-8222-222222222222';
 const MEMBER = '33333333-3333-4333-8333-333333333333';
+const OTHER_MEMBER = '44444444-4444-4444-8444-444444444444';
 
 let mockShell: ShellValue;
 jest.mock('../ShellProvider', () => ({ useShell: () => mockShell }));
 
 const ready = <T,>(value: T) => ({ status: 'ready', value }) as const;
+let currentGym: string | null = null;
 function shell(overrides: Partial<ShellValue> = {}): ShellValue {
   return {
     userId: 'user-1',
@@ -46,6 +50,11 @@ function shell(overrides: Partial<ShellValue> = {}): ShellValue {
     consent: ready(new Set()),
     entitlements: { status: 'unavailable' },
     gymTab: 'linked',
+    gymPilotEnabled: true,
+    getCurrentGymId: () => currentGym,
+    setCurrentGymId: (id) => {
+      currentGym = id;
+    },
     refresh: jest.fn(),
     ...overrides,
   };
@@ -58,6 +67,8 @@ function Content() {
   }, []);
   return <Text testID="content">content</Text>;
 }
+
+let focused = true;
 const rerenderListeners = new Set<() => void>();
 const rerenderGate = () => rerenderListeners.forEach((listener) => listener());
 function Harness() {
@@ -69,21 +80,19 @@ function Harness() {
       rerenderListeners.delete(listener);
     };
   }, []);
-  return (
-    <ShellGate>
-      <Content />
-    </ShellGate>
-  );
+  return shellScreenLayout({ navigation: { isFocused: () => focused }, children: <Content /> });
 }
 const renderGate = () => renderKit(<Harness />);
 
 beforeEach(() => {
   mockPathname = '/today';
   mockParams = {};
+  focused = true;
+  currentGym = null;
   mockShell = shell();
 });
 
-describe('ShellGate', () => {
+describe('ShellScreenGate', () => {
   it('shows a personal route at once, with no gym data needed', async () => {
     mockShell = shell({ gyms: { status: 'unavailable' }, consent: { status: 'loading' } });
     await renderGate();
@@ -98,13 +107,16 @@ describe('ShellGate', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  it('never mounts a foreign gym’s route, and sends the member to their workspace', async () => {
+  it('never mounts a foreign gym’s route, and sends the member to their workspace once', async () => {
     mockPathname = `/gym/${OTHER_GYM}/money`;
     await renderGate();
     expect(screen.queryByTestId('content')).toBeNull();
     expect(mounted).not.toHaveBeenCalled();
-    expect(mockReplace).toHaveBeenCalledWith('/today');
     expect(screen.getByText(t('checkingAccess'))).toBeOnTheScreen();
+    act(() => rerenderGate());
+    act(() => rerenderGate());
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith('/today');
   });
 
   it('shows a loading panel, not the content, while gym memberships load, and does not redirect yet', async () => {
@@ -139,10 +151,23 @@ describe('ShellGate', () => {
     expect(mockReplace).toHaveBeenCalledWith('/today');
   });
 
-  it('carries the memberId a record route names into the check', async () => {
+  it('lets a linked member open their own record and denies another member’s', async () => {
     mockPathname = `/gym/${GYM}/member`;
-    mockParams = { memberId: '44444444-4444-4444-8444-444444444444' };
     mockShell = shell({ gyms: ready({ roles: new Map(), linked: new Map([[GYM, MEMBER]]) }) });
+    mockParams = { memberId: MEMBER };
+    await renderGate();
+    expect(screen.getByTestId('content')).toBeOnTheScreen();
+    expect(mockReplace).not.toHaveBeenCalled();
+    mockParams = { memberId: OTHER_MEMBER };
+    act(() => rerenderGate());
+    expect(screen.queryByTestId('content')).toBeNull();
+    expect(mockReplace).toHaveBeenCalledWith('/today');
+  });
+
+  it('refuses a repeated memberId', async () => {
+    mockPathname = `/gym/${GYM}/member`;
+    mockShell = shell({ gyms: ready({ roles: new Map(), linked: new Map([[GYM, MEMBER]]) }) });
+    mockParams = { memberId: [MEMBER, OTHER_MEMBER] };
     await renderGate();
     expect(screen.queryByTestId('content')).toBeNull();
   });
@@ -162,13 +187,44 @@ describe('ShellGate', () => {
       params: { gymId: OTHER_GYM },
     });
   });
+
+  it('returns a denial to the personal workspace once the member has moved to a personal route', async () => {
+    mockPathname = `/gym/${GYM}/today`;
+    await renderGate();
+    mockPathname = '/settings';
+    act(() => rerenderGate());
+    expect(currentGym).toBeNull();
+    mockPathname = `/gym/${OTHER_GYM}/today`;
+    act(() => rerenderGate());
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith('/today');
+  });
+
+  it('leaves a screen that is not in focus alone: it was admitted when it was', async () => {
+    mockPathname = `/gym/${OTHER_GYM}/money`;
+    focused = false;
+    await renderGate();
+    expect(screen.getByTestId('content')).toBeOnTheScreen();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('hides the gym tab route until the pilot is enabled', async () => {
+    mockPathname = '/gym';
+    mockShell = shell({ gymPilotEnabled: false });
+    await renderGate();
+    expect(screen.queryByTestId('content')).toBeNull();
+    expect(mockReplace).toHaveBeenCalledWith('/today');
+  });
 });
 
 describe('linkFor', () => {
   it('adds the memberId to the path, encoded, and ignores anything else', () => {
     expect(linkFor('/gym/x/member', 'abc')).toBe('/gym/x/member?memberId=abc');
-    expect(linkFor('/gym/x/member', ['a', 'b'])).toBe('/gym/x/member?memberId=a');
     expect(linkFor('/today', undefined)).toBe('/today');
     expect(linkFor('/x', 'a&b=c')).toBe('/x?memberId=a%26b%3Dc');
+  });
+
+  it('keeps every value of a repeated memberId, so the resolver can refuse it', () => {
+    expect(linkFor('/gym/x/member', ['a', 'b'])).toBe('/gym/x/member?memberId=a&memberId=b');
   });
 });

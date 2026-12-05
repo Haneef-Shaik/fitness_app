@@ -4,9 +4,9 @@ import { View as MockView } from 'react-native';
 import RootLayout from '@/app/_layout';
 
 /**
- * DS-5: the root layout resolves every route through the shell gate before the navigator shows it. The gate sits
- * inside the member provider (identity is already settled) and the shell provider (its data), and around the
- * stack, so no screen is reachable except through it.
+ * DS-5: the root layout resolves every route through the shell gate before its screen mounts. The gate is the
+ * stack's `screenLayout`, so it wraps every screen and the navigator stays mounted; it sits inside the member
+ * provider (identity is already settled) and the shell provider (its data).
  */
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -30,7 +30,17 @@ jest.mock('expo/metro-config', () => ({
 }));
 jest.mock('expo-router', () => {
   const { View: RNView } = jest.requireActual<typeof import('react-native')>('react-native');
-  return { Stack: () => <RNView testID="app-stack" /> };
+  // The stack hands each screen to its `screenLayout`, as a real navigator does.
+  return {
+    Stack: ({ screenLayout }: { screenLayout?: (props: unknown) => ReactNode }) => (
+      <RNView testID="app-stack">
+        {screenLayout?.({
+          navigation: { isFocused: () => true },
+          children: <RNView testID="screen" />,
+        })}
+      </RNView>
+    ),
+  };
 });
 jest.mock('@/data/MemberProvider', () => ({
   MemberProvider: ({ children }: { children: ReactNode }) => (
@@ -43,17 +53,18 @@ jest.mock('@/shell/ShellProvider', () => ({
   ),
 }));
 jest.mock('@/shell/ShellGate', () => ({
-  ShellGate: ({ children }: { children: ReactNode }) => (
+  shellScreenLayout: ({ children }: { children: ReactNode }) => (
     <MockView testID="shell-gate">{children}</MockView>
   ),
 }));
 
 describe('root layout', () => {
-  it('wraps the stack in the shell gate, inside the shell provider, inside the member provider', async () => {
+  it('hands every screen to the shell gate, inside the shell provider, inside the member provider', async () => {
     render(<RootLayout />);
     const member = await screen.findByTestId('member');
     const provider = within(member).getByTestId('shell-provider');
-    const gate = within(provider).getByTestId('shell-gate');
-    expect(within(gate).getByTestId('app-stack')).toBeOnTheScreen();
+    const stack = within(provider).getByTestId('app-stack');
+    const gate = within(stack).getByTestId('shell-gate');
+    expect(within(gate).getByTestId('screen')).toBeOnTheScreen();
   });
 });

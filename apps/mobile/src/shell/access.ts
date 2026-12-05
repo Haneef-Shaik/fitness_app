@@ -47,9 +47,17 @@ export function toGymAccess(
   return { roles: active, linked };
 }
 
+/** Milliseconds for a timestamp; an unparseable one counts as the oldest possible instant. */
+function instant(text: string): number {
+  const ms = Date.parse(text);
+  return Number.isNaN(ms) ? Number.NEGATIVE_INFINITY : ms;
+}
+
 /**
  * The purposes whose latest decision is `accepted`. Consent events are append-only, so the newest event for a
- * purpose wins: a later `withdrawn` or `declined` removes an earlier acceptance. A tie keeps the later row.
+ * purpose wins: a later `withdrawn` or `declined` removes an earlier acceptance. Consent fails closed: on a
+ * tie in time an acceptance never beats another decision, whatever the row order, and an event whose time
+ * cannot be read is the oldest, so it cannot hide a newer withdrawal.
  */
 export function acceptedPurposes(rows: readonly ConsentRow[]): ReadonlySet<ConsentPurpose> {
   const latest = new Map<ConsentPurpose, ConsentRow>();
@@ -57,12 +65,20 @@ export function acceptedPurposes(rows: readonly ConsentRow[]): ReadonlySet<Conse
     const purpose = PURPOSES.find((p) => p === row.purpose);
     if (!purpose) continue;
     const seen = latest.get(purpose);
-    if (!seen || Date.parse(row.recorded_at) >= Date.parse(seen.recorded_at))
-      latest.set(purpose, row);
+    const newer = !seen || instant(row.recorded_at) > instant(seen.recorded_at);
+    const tie = seen && instant(row.recorded_at) === instant(seen.recorded_at);
+    if (newer || (tie && row.decision !== 'accepted')) latest.set(purpose, row);
   }
   return new Set(
     [...latest].filter(([, row]) => row.decision === 'accepted').map(([purpose]) => purpose),
   );
+}
+
+/** A failure that says the session or the role is gone, as opposed to a connection that dropped. */
+export function isAuthFailure(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const { status, code } = error as { status?: unknown; code?: unknown };
+  return status === 401 || status === 403 || code === 'PGRST301' || code === '42501';
 }
 
 export async function loadGymAccess(userId: string): Promise<GymAccess> {

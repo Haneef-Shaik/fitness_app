@@ -1,0 +1,1097 @@
+TAP version 13
+# Subtest: rest timer: a commit starts the rest from the commit instant
+not ok 1 - rest timer: a commit starts the rest from the commit instant
+  ---
+  duration_ms: 0.382
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:2478'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    restAfterCommit (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:32:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:109:11)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: rest timer: a commit with no rest leaves no timer
+not ok 2 - rest timer: a commit with no rest leaves no timer
+  ---
+  duration_ms: 0.026166
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:2478'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    restAfterCommit (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:32:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:109:11)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: rest timer: another commit restarts the rest
+not ok 3 - rest timer: another commit restarts the rest
+  ---
+  duration_ms: 0.511375
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:2478'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    restAfterCommit (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:32:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:109:11)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: rest timer: plus 15 extends a running rest
+not ok 4 - rest timer: plus 15 extends a running rest
+  ---
+  duration_ms: 0.023792
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:2478'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    adjustRest (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:35:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:110:11)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: rest timer: minus 15 shortens a running rest
+not ok 5 - rest timer: minus 15 shortens a running rest
+  ---
+  duration_ms: 0.016667
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:2478'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    adjustRest (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:35:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:110:11)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: rest timer: minus 15 never goes below zero and ends the rest
+not ok 6 - rest timer: minus 15 never goes below zero and ends the rest
+  ---
+  duration_ms: 0.013917
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:2478'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    adjustRest (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:35:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:110:11)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: rest timer: minus 15 with no rest running stays with no rest
+not ok 7 - rest timer: minus 15 with no rest running stays with no rest
+  ---
+  duration_ms: 0.013041
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:2478'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    adjustRest (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:35:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:110:11)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: rest timer: plus 15 after the deadline passed starts from now, not from the old deadline
+not ok 8 - rest timer: plus 15 after the deadline passed starts from now, not from the old deadline
+  ---
+  duration_ms: 0.012875
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:2478'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    adjustRest (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:35:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:110:11)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: rest timer: skip ends the rest
+not ok 9 - rest timer: skip ends the rest
+  ---
+  duration_ms: 0.107459
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:2478'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    adjustRest (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:35:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:110:11)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: rest timer: remaining time comes from the stored deadline, rounded up
+not ok 10 - rest timer: remaining time comes from the stored deadline, rounded up
+  ---
+  duration_ms: 0.173708
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:2478'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    restRemaining (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:38:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:104:20)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: rest timer: remaining time after a restart is what the deadline says, however long the app was away
+not ok 11 - rest timer: remaining time after a restart is what the deadline says, however long the app was away
+  ---
+  duration_ms: 0.030209
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:2478'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    restRemaining (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:38:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:104:20)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: rest timer: no deadline means no remaining time
+not ok 12 - rest timer: no deadline means no remaining time
+  ---
+  duration_ms: 0.021458
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:2478'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    restRemaining (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:38:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:104:20)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: rest timer: a rest is never negative or fractional and refuses garbage
+not ok 13 - rest timer: a rest is never negative or fractional and refuses garbage
+  ---
+  duration_ms: 0.085833
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:2930'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    restRemaining (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:38:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:118:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: plate calculator: 100 kg on a 20 kg bar needs 40 kg a side (PRD 7.3)
+ok 14 - plate calculator: 100 kg on a 20 kg bar needs 40 kg a side (PRD 7.3)
+  ---
+  duration_ms: 0.300875
+  type: 'test'
+  ...
+# Subtest: plate calculator: largest plates first without going over
+ok 15 - plate calculator: largest plates first without going over
+  ---
+  duration_ms: 0.030292
+  type: 'test'
+  ...
+# Subtest: plate calculator: a remainder is shown, never silently rounded
+ok 16 - plate calculator: a remainder is shown, never silently rounded
+  ---
+  duration_ms: 0.0665
+  type: 'test'
+  ...
+# Subtest: plate calculator: only the plates the member owns are used
+ok 17 - plate calculator: only the plates the member owns are used
+  ---
+  duration_ms: 0.026083
+  type: 'test'
+  ...
+# Subtest: plate calculator: fractional plates make up an odd target
+ok 18 - plate calculator: fractional plates make up an odd target
+  ---
+  duration_ms: 0.061833
+  type: 'test'
+  ...
+# Subtest: plate calculator: the bar alone needs no plates
+ok 19 - plate calculator: the bar alone needs no plates
+  ---
+  duration_ms: 0.018291
+  type: 'test'
+  ...
+# Subtest: plate calculator: duplicated plate sizes are counted once
+ok 20 - plate calculator: duplicated plate sizes are counted once
+  ---
+  duration_ms: 0.01675
+  type: 'test'
+  ...
+# Subtest: plate calculator: pounds work in pounds: 225 lb on a 45 lb bar is 90 lb a side
+ok 21 - plate calculator: pounds work in pounds: 225 lb on a 45 lb bar is 90 lb a side
+  ---
+  duration_ms: 0.017792
+  type: 'test'
+  ...
+# Subtest: plate calculator: a target under the bar is refused
+ok 22 - plate calculator: a target under the bar is refused
+  ---
+  duration_ms: 0.092417
+  type: 'test'
+  ...
+# Subtest: plate calculator: a zero plate is refused
+ok 23 - plate calculator: a zero plate is refused
+  ---
+  duration_ms: 0.023625
+  type: 'test'
+  ...
+# Subtest: plate calculator: a negative bar is refused
+ok 24 - plate calculator: a negative bar is refused
+  ---
+  duration_ms: 0.019333
+  type: 'test'
+  ...
+# Subtest: superset: A1 then B1 then A2 then B2, with the rest only after each round
+not ok 25 - superset: A1 then B1 then A2 then B2, with the rest only after each round
+  ---
+  duration_ms: 0.068667
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:3714'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    nextInstanceAfterSet (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:41:9)
+    <anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:141:20)
+    Array.forEach (<anonymous>)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:138:13)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: superset: a manual override: start with B and the order follows the member
+not ok 26 - superset: a manual override: start with B and the order follows the member
+  ---
+  duration_ms: 0.020959
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:3714'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    nextInstanceAfterSet (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:41:9)
+    <anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:141:20)
+    Array.forEach (<anonymous>)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:138:13)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: superset: logging the same exercise twice in a row moves on to the one that is behind
+not ok 27 - superset: logging the same exercise twice in a row moves on to the one that is behind
+  ---
+  duration_ms: 0.019458
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:3714'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    nextInstanceAfterSet (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:41:9)
+    <anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:141:20)
+    Array.forEach (<anonymous>)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:138:13)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: superset: three exercises rotate A, B, C
+not ok 28 - superset: three exercises rotate A, B, C
+  ---
+  duration_ms: 0.020959
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:3714'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    nextInstanceAfterSet (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:41:9)
+    <anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:141:20)
+    Array.forEach (<anonymous>)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:138:13)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: superset: a skipped member is passed over
+not ok 29 - superset: a skipped member is passed over
+  ---
+  duration_ms: 0.020542
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:3714'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    nextInstanceAfterSet (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:41:9)
+    <anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:141:20)
+    Array.forEach (<anonymous>)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:138:13)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: superset: an exercise outside a superset never advances to another one and always rests
+not ok 30 - superset: an exercise outside a superset never advances to another one and always rests
+  ---
+  duration_ms: 0.019667
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:3714'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    nextInstanceAfterSet (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:41:9)
+    <anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:141:20)
+    Array.forEach (<anonymous>)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:138:13)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: superset: a superset of one is an ordinary exercise
+not ok 31 - superset: a superset of one is an ordinary exercise
+  ---
+  duration_ms: 0.021042
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:3714'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    nextInstanceAfterSet (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:41:9)
+    <anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:141:20)
+    Array.forEach (<anonymous>)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:138:13)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: superset: sets beyond the plan are still ordinary rows, never multiplied by rounds
+not ok 32 - superset: sets beyond the plan are still ordinary rows, never multiplied by rounds
+  ---
+  duration_ms: 0.018917
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:3714'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    nextInstanceAfterSet (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:41:9)
+    <anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:141:20)
+    Array.forEach (<anonymous>)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:138:13)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: superset: a manual choice of a finished exercise is still allowed to log (the rule only suggests)
+not ok 33 - superset: a manual choice of a finished exercise is still allowed to log (the rule only suggests)
+  ---
+  duration_ms: 0.029666
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:4441'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    nextInstanceAfterSet (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:41:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:159:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: superset: a logged id that is not an instance is refused
+not ok 34 - superset: a logged id that is not an instance is refused
+  ---
+  duration_ms: 0.886375
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:4761'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /instance/i. Input:
+    
+    'Error: not implemented'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'not implemented'
+  stack: |-
+    nextInstanceAfterSet (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:41:9)
+    <anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:164:23)
+    getActual (node:assert:609:5)
+    Function.throws (node:assert:757:24)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:164:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:164:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: double tap: the same set again within the window is the same tap
+not ok 35 - double tap: the same set again within the window is the same tap
+  ---
+  duration_ms: 0.087583
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5216'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    isDoubleTap (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:47:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:180:18)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: double tap: the same set again just inside the window
+not ok 36 - double tap: the same set again just inside the window
+  ---
+  duration_ms: 0.03775
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5216'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    isDoubleTap (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:47:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:180:18)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: double tap: the same set after the window is a real second set
+not ok 37 - double tap: the same set after the window is a real second set
+  ---
+  duration_ms: 0.022167
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5216'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    isDoubleTap (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:47:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:180:18)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: double tap: different values are a different set however fast
+not ok 38 - double tap: different values are a different set however fast
+  ---
+  duration_ms: 0.020166
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5216'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    isDoubleTap (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:47:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:180:18)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: double tap: another exercise is a different set however fast
+not ok 39 - double tap: another exercise is a different set however fast
+  ---
+  duration_ms: 0.020208
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5216'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    isDoubleTap (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:47:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:180:18)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: double tap: nothing logged before is never a double tap
+not ok 40 - double tap: nothing logged before is never a double tap
+  ---
+  duration_ms: 0.018667
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5216'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    isDoubleTap (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:47:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:180:18)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: double tap: the window is one second and a clock that went backwards is not a double tap
+not ok 41 - double tap: the window is one second and a clock that went backwards is not a double tap
+  ---
+  duration_ms: 0.0445
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5532'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    isDoubleTap (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:47:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:185:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: outbox failure: a stale base revision goes to conflict review
+not ok 42 - outbox failure: a stale base revision goes to conflict review
+  ---
+  duration_ms: 0.030875
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5804'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    classifyOperationFailure (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:50:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:191:7)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: outbox failure: changed input under a used operation id goes to conflict review
+not ok 43 - outbox failure: changed input under a used operation id goes to conflict review
+  ---
+  duration_ms: 0.019375
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5804'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    classifyOperationFailure (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:50:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:191:7)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: outbox failure: a second device starting a workout goes to conflict review
+not ok 44 - outbox failure: a second device starting a workout goes to conflict review
+  ---
+  duration_ms: 0.02075
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5804'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    classifyOperationFailure (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:50:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:191:7)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: outbox failure: a set that already exists goes to conflict review
+not ok 45 - outbox failure: a set that already exists goes to conflict review
+  ---
+  duration_ms: 0.018375
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5804'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    classifyOperationFailure (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:50:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:191:7)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: outbox failure: a finished workout takes no more sets: conflict review
+not ok 46 - outbox failure: a finished workout takes no more sets: conflict review
+  ---
+  duration_ms: 0.018167
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5804'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    classifyOperationFailure (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:50:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:191:7)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: outbox failure: an earlier operation not yet applied is a retry, not a conflict
+not ok 47 - outbox failure: an earlier operation not yet applied is a retry, not a conflict
+  ---
+  duration_ms: 0.018041
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5804'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    classifyOperationFailure (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:50:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:191:7)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: outbox failure: invalid set values need attention and are not retried
+not ok 48 - outbox failure: invalid set values need attention and are not retried
+  ---
+  duration_ms: 0.018916
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5804'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    classifyOperationFailure (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:50:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:191:7)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: outbox failure: an account that is not active is not retried
+not ok 49 - outbox failure: an account that is not active is not retried
+  ---
+  duration_ms: 0.018125
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5804'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    classifyOperationFailure (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:50:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:191:7)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: outbox failure: an expired token pauses sync and keeps the queue
+not ok 50 - outbox failure: an expired token pauses sync and keeps the queue
+  ---
+  duration_ms: 0.018667
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5804'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    classifyOperationFailure (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:50:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:191:7)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: outbox failure: any 401 pauses sync
+not ok 51 - outbox failure: any 401 pauses sync
+  ---
+  duration_ms: 0.020417
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5804'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    classifyOperationFailure (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:50:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:191:7)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: outbox failure: a lost network is a retry
+not ok 52 - outbox failure: a lost network is a retry
+  ---
+  duration_ms: 0.019041
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5804'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    classifyOperationFailure (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:50:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:191:7)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: outbox failure: a server error is a retry
+not ok 53 - outbox failure: a server error is a retry
+  ---
+  duration_ms: 0.021917
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5804'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    classifyOperationFailure (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:50:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:191:7)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: outbox failure: a statement timeout is a retry
+not ok 54 - outbox failure: a statement timeout is a retry
+  ---
+  duration_ms: 0.018459
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5804'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    classifyOperationFailure (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:50:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:191:7)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: outbox failure: an error with nothing in it is a retry, never a silent drop
+not ok 55 - outbox failure: an error with nothing in it is a retry, never a silent drop
+  ---
+  duration_ms: 0.019291
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5804'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    classifyOperationFailure (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:50:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:191:7)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: outbox failure: the reuse message is the one the server raises
+not ok 56 - outbox failure: the reuse message is the one the server raises
+  ---
+  duration_ms: 0.026792
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:5941'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    classifyOperationFailure (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:50:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:198:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: retry delay after 0 attempts stays within 1-2 s
+not ok 57 - retry delay after 0 attempts stays within 1-2 s
+  ---
+  duration_ms: 0.033125
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:6237'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    retryDelaySeconds (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:53:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:203:18)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: retry delay after 1 attempts stays within 2-4 s
+not ok 58 - retry delay after 1 attempts stays within 2-4 s
+  ---
+  duration_ms: 0.0175
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:6237'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    retryDelaySeconds (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:53:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:203:18)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: retry delay after 3 attempts stays within 8-16 s
+not ok 59 - retry delay after 3 attempts stays within 8-16 s
+  ---
+  duration_ms: 0.017292
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:6237'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    retryDelaySeconds (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:53:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:203:18)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: retry delay after 7 attempts stays within 128-256 s
+not ok 60 - retry delay after 7 attempts stays within 128-256 s
+  ---
+  duration_ms: 0.017375
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:6237'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    retryDelaySeconds (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:53:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:203:18)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: retry delay after 8 attempts stays within 150-300 s
+not ok 61 - retry delay after 8 attempts stays within 150-300 s
+  ---
+  duration_ms: 0.017334
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:6237'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    retryDelaySeconds (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:53:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:203:18)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: retry delay after 40 attempts stays within 150-300 s
+not ok 62 - retry delay after 40 attempts stays within 150-300 s
+  ---
+  duration_ms: 0.017291
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:6237'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    retryDelaySeconds (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:53:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:203:18)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: retry delay: jitter is monotonic and a bad attempt count or random value is refused
+not ok 63 - retry delay: jitter is monotonic and a bad attempt count or random value is refused
+  ---
+  duration_ms: 0.026
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:1:6543'
+  failureType: 'testCodeFailure'
+  error: 'not implemented'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    retryDelaySeconds (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.ts:53:9)
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/packages/domain/src/logging.test.ts:209:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..63
+# tests 63
+# suites 0
+# pass 11
+# fail 52
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 132.576209

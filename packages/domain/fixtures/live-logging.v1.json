@@ -1,0 +1,176 @@
+{
+  "version": 1,
+  "about": "Live logging rules (PRD 7.2, 7.3, 20.2, 20.3, TR10): rest timer, plate calculator, supersets, double tap, outbox failure classes and retry backoff. One file drives packages/domain/src/logging.test.ts and scripts/backend/verify-logging.mjs (the server codes and messages in 'failures' are the ones the real commands return).",
+  "nowMs": 1800000000000,
+  "rest": [
+    { "name": "a commit starts the rest from the commit instant", "deadlineInSeconds": null, "action": { "kind": "commit", "restSeconds": 90 }, "expect": { "deadlineInSeconds": 90 } },
+    { "name": "a commit with no rest leaves no timer", "deadlineInSeconds": null, "action": { "kind": "commit", "restSeconds": 0 }, "expect": { "deadlineInSeconds": null } },
+    { "name": "another commit restarts the rest", "deadlineInSeconds": 20, "action": { "kind": "commit", "restSeconds": 120 }, "expect": { "deadlineInSeconds": 120 } },
+    { "name": "plus 15 extends a running rest", "deadlineInSeconds": 30, "action": { "kind": "adjust", "seconds": 15 }, "expect": { "deadlineInSeconds": 45 } },
+    { "name": "minus 15 shortens a running rest", "deadlineInSeconds": 40, "action": { "kind": "adjust", "seconds": -15 }, "expect": { "deadlineInSeconds": 25 } },
+    { "name": "minus 15 never goes below zero and ends the rest", "deadlineInSeconds": 10, "action": { "kind": "adjust", "seconds": -15 }, "expect": { "deadlineInSeconds": null } },
+    { "name": "minus 15 with no rest running stays with no rest", "deadlineInSeconds": null, "action": { "kind": "adjust", "seconds": -15 }, "expect": { "deadlineInSeconds": null } },
+    { "name": "plus 15 after the deadline passed starts from now, not from the old deadline", "deadlineInSeconds": -40, "action": { "kind": "adjust", "seconds": 15 }, "expect": { "deadlineInSeconds": 15 } },
+    { "name": "skip ends the rest", "deadlineInSeconds": 60, "action": { "kind": "skip" }, "expect": { "deadlineInSeconds": null } },
+    { "name": "remaining time comes from the stored deadline, rounded up", "deadlineInSeconds": 31.2, "action": { "kind": "remaining" }, "expect": { "remainingSeconds": 32 } },
+    { "name": "remaining time after a restart is what the deadline says, however long the app was away", "deadlineInSeconds": 3, "action": { "kind": "remaining", "laterBySeconds": 600 }, "expect": { "remainingSeconds": 0 } },
+    { "name": "no deadline means no remaining time", "deadlineInSeconds": null, "action": { "kind": "remaining" }, "expect": { "remainingSeconds": 0 } }
+  ],
+  "plates": [
+    { "name": "100 kg on a 20 kg bar needs 40 kg a side (PRD 7.3)", "targetKg": 100, "barKg": 20, "available": [25, 20, 15, 10, 5, 2.5, 1.25], "expect": { "perSide": [25, 15], "remainderKg": 0, "achievedKg": 100 } },
+    { "name": "largest plates first without going over", "targetKg": 140, "barKg": 20, "available": [25, 20, 15, 10, 5, 2.5, 1.25], "expect": { "perSide": [25, 25, 10], "remainderKg": 0, "achievedKg": 140 } },
+    { "name": "a remainder is shown, never silently rounded", "targetKg": 101, "barKg": 20, "available": [25, 20, 15, 10, 5, 2.5, 1.25], "expect": { "perSide": [25, 15], "remainderKg": 1, "achievedKg": 100 } },
+    { "name": "only the plates the member owns are used", "targetKg": 60, "barKg": 20, "available": [10, 5], "expect": { "perSide": [10, 10], "remainderKg": 0, "achievedKg": 60 } },
+    { "name": "fractional plates make up an odd target", "targetKg": 62.5, "barKg": 20, "available": [25, 20, 15, 10, 5, 2.5, 1.25], "expect": { "perSide": [20, 1.25], "remainderKg": 0, "achievedKg": 62.5 } },
+    { "name": "the bar alone needs no plates", "targetKg": 20, "barKg": 20, "available": [25, 10], "expect": { "perSide": [], "remainderKg": 0, "achievedKg": 20 } },
+    { "name": "duplicated plate sizes are counted once", "targetKg": 60, "barKg": 20, "available": [10, 10, 5], "expect": { "perSide": [10, 10], "remainderKg": 0, "achievedKg": 60 } },
+    { "name": "pounds work in pounds: 225 lb on a 45 lb bar is 90 lb a side", "targetKg": 225, "barKg": 45, "available": [45, 35, 25, 10, 5, 2.5], "expect": { "perSide": [45, 45], "remainderKg": 0, "achievedKg": 225 } },
+    { "name": "a target under the bar is refused", "targetKg": 15, "barKg": 20, "available": [10], "expect": { "error": "Invalid plate setup" } },
+    { "name": "a zero plate is refused", "targetKg": 60, "barKg": 20, "available": [10, 0], "expect": { "error": "Invalid plate setup" } },
+    { "name": "a negative bar is refused", "targetKg": 60, "barKg": -5, "available": [10], "expect": { "error": "Invalid plate setup" } }
+  ],
+  "supersets": [
+    {
+      "name": "A1 then B1 then A2 then B2, with the rest only after each round",
+      "instances": [
+        { "id": "a", "supersetId": "s1", "planned": 2, "restSeconds": 90, "skipped": false },
+        { "id": "b", "supersetId": "s1", "planned": 2, "restSeconds": 120, "skipped": false },
+        { "id": "c", "supersetId": null, "planned": 3, "restSeconds": 60, "skipped": false }
+      ],
+      "steps": [
+        { "log": "a", "next": "b", "restSeconds": 0 },
+        { "log": "b", "next": "a", "restSeconds": 120 },
+        { "log": "a", "next": "b", "restSeconds": 0 },
+        { "log": "b", "next": null, "restSeconds": 120 }
+      ],
+      "expect": { "rows": 4 }
+    },
+    {
+      "name": "a manual override: start with B and the order follows the member",
+      "instances": [
+        { "id": "a", "supersetId": "s1", "planned": 2, "restSeconds": 90, "skipped": false },
+        { "id": "b", "supersetId": "s1", "planned": 2, "restSeconds": 90, "skipped": false }
+      ],
+      "steps": [
+        { "log": "b", "next": "a", "restSeconds": 0 },
+        { "log": "a", "next": "b", "restSeconds": 90 },
+        { "log": "b", "next": "a", "restSeconds": 0 },
+        { "log": "a", "next": null, "restSeconds": 90 }
+      ],
+      "expect": { "rows": 4 }
+    },
+    {
+      "name": "logging the same exercise twice in a row moves on to the one that is behind",
+      "instances": [
+        { "id": "a", "supersetId": "s1", "planned": 3, "restSeconds": 60, "skipped": false },
+        { "id": "b", "supersetId": "s1", "planned": 3, "restSeconds": 60, "skipped": false }
+      ],
+      "steps": [
+        { "log": "a", "next": "b", "restSeconds": 0 },
+        { "log": "a", "next": "b", "restSeconds": 0 },
+        { "log": "b", "next": "b", "restSeconds": 60 },
+        { "log": "b", "next": "a", "restSeconds": 60 }
+      ],
+      "expect": { "rows": 4 }
+    },
+    {
+      "name": "three exercises rotate A, B, C",
+      "instances": [
+        { "id": "a", "supersetId": "s1", "planned": 2, "restSeconds": 30, "skipped": false },
+        { "id": "b", "supersetId": "s1", "planned": 2, "restSeconds": 30, "skipped": false },
+        { "id": "c", "supersetId": "s1", "planned": 2, "restSeconds": 150, "skipped": false }
+      ],
+      "steps": [
+        { "log": "a", "next": "b", "restSeconds": 0 },
+        { "log": "b", "next": "c", "restSeconds": 0 },
+        { "log": "c", "next": "a", "restSeconds": 150 },
+        { "log": "a", "next": "b", "restSeconds": 0 },
+        { "log": "b", "next": "c", "restSeconds": 0 },
+        { "log": "c", "next": null, "restSeconds": 150 }
+      ],
+      "expect": { "rows": 6 }
+    },
+    {
+      "name": "a skipped member is passed over",
+      "instances": [
+        { "id": "a", "supersetId": "s1", "planned": 2, "restSeconds": 90, "skipped": false },
+        { "id": "b", "supersetId": "s1", "planned": 2, "restSeconds": 90, "skipped": true },
+        { "id": "c", "supersetId": "s1", "planned": 2, "restSeconds": 45, "skipped": false }
+      ],
+      "steps": [
+        { "log": "a", "next": "c", "restSeconds": 0 },
+        { "log": "c", "next": "a", "restSeconds": 45 }
+      ],
+      "expect": { "rows": 2 }
+    },
+    {
+      "name": "an exercise outside a superset never advances to another one and always rests",
+      "instances": [
+        { "id": "a", "supersetId": "s1", "planned": 2, "restSeconds": 90, "skipped": false },
+        { "id": "b", "supersetId": "s1", "planned": 2, "restSeconds": 90, "skipped": false },
+        { "id": "c", "supersetId": null, "planned": 3, "restSeconds": 75, "skipped": false }
+      ],
+      "steps": [
+        { "log": "c", "next": null, "restSeconds": 75 },
+        { "log": "c", "next": null, "restSeconds": 75 }
+      ],
+      "expect": { "rows": 2 }
+    },
+    {
+      "name": "a superset of one is an ordinary exercise",
+      "instances": [
+        { "id": "a", "supersetId": "s1", "planned": 2, "restSeconds": 80, "skipped": false },
+        { "id": "c", "supersetId": null, "planned": 3, "restSeconds": 75, "skipped": false }
+      ],
+      "steps": [
+        { "log": "a", "next": null, "restSeconds": 80 }
+      ],
+      "expect": { "rows": 1 }
+    },
+    {
+      "name": "sets beyond the plan are still ordinary rows, never multiplied by rounds",
+      "instances": [
+        { "id": "a", "supersetId": "s1", "planned": 1, "restSeconds": 60, "skipped": false },
+        { "id": "b", "supersetId": "s1", "planned": 1, "restSeconds": 60, "skipped": false }
+      ],
+      "steps": [
+        { "log": "a", "next": "b", "restSeconds": 0 },
+        { "log": "b", "next": null, "restSeconds": 60 },
+        { "log": "a", "next": null, "restSeconds": 60 }
+      ],
+      "expect": { "rows": 3 }
+    }
+  ],
+  "doubleTap": [
+    { "name": "the same set again within the window is the same tap", "gapMs": 200, "sameValues": true, "sameInstance": true, "expect": true },
+    { "name": "the same set again just inside the window", "gapMs": 999, "sameValues": true, "sameInstance": true, "expect": true },
+    { "name": "the same set after the window is a real second set", "gapMs": 1000, "sameValues": true, "sameInstance": true, "expect": false },
+    { "name": "different values are a different set however fast", "gapMs": 100, "sameValues": false, "sameInstance": true, "expect": false },
+    { "name": "another exercise is a different set however fast", "gapMs": 100, "sameValues": true, "sameInstance": false, "expect": false },
+    { "name": "nothing logged before is never a double tap", "gapMs": null, "sameValues": true, "sameInstance": true, "expect": false }
+  ],
+  "failures": [
+    { "name": "a stale base revision goes to conflict review", "code": "40001", "message": "Workout changed; review conflict", "expect": "conflict" },
+    { "name": "changed input under a used operation id goes to conflict review", "code": "22023", "message": "Operation ID reused with different input", "expect": "conflict" },
+    { "name": "a second device starting a workout goes to conflict review", "code": "40001", "message": "Another workout is active", "expect": "conflict" },
+    { "name": "a set that already exists goes to conflict review", "code": "23505", "message": "duplicate key value violates unique constraint", "expect": "conflict" },
+    { "name": "a finished workout takes no more sets: conflict review", "code": "40001", "message": "Workout is no longer active", "expect": "conflict" },
+    { "name": "an earlier operation not yet applied is a retry, not a conflict", "code": "40001", "message": "Operation dependency pending", "expect": "retry" },
+    { "name": "invalid set values need attention and are not retried", "code": "22023", "message": "Required set values missing", "expect": "rejected" },
+    { "name": "an account that is not active is not retried", "code": "42501", "message": "Active verified account required", "expect": "rejected" },
+    { "name": "an expired token pauses sync and keeps the queue", "code": "PGRST301", "message": "JWT expired", "status": 401, "expect": "auth" },
+    { "name": "any 401 pauses sync", "message": "Unauthorized", "status": 401, "expect": "auth" },
+    { "name": "a lost network is a retry", "message": "Network request failed", "expect": "retry" },
+    { "name": "a server error is a retry", "code": "PGRST000", "message": "Service unavailable", "status": 503, "expect": "retry" },
+    { "name": "a statement timeout is a retry", "code": "57014", "message": "canceling statement due to statement timeout", "expect": "retry" },
+    { "name": "an error with nothing in it is a retry, never a silent drop", "expect": "retry" }
+  ],
+  "backoff": [
+    { "attempts": 0, "minSeconds": 1, "maxSeconds": 2 },
+    { "attempts": 1, "minSeconds": 2, "maxSeconds": 4 },
+    { "attempts": 3, "minSeconds": 8, "maxSeconds": 16 },
+    { "attempts": 7, "minSeconds": 128, "maxSeconds": 256 },
+    { "attempts": 8, "minSeconds": 150, "maxSeconds": 300 },
+    { "attempts": 40, "minSeconds": 150, "maxSeconds": 300 }
+  ]
+}

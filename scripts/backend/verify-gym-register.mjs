@@ -393,12 +393,14 @@ export async function suite({ h, check, options }) {
         );
         assert.equal('notes' in mine.member, false);
         assert.equal('tags' in mine.member, false);
+        assert.equal('external_id' in mine.member, false, 'the external ID is staff-only');
         assert.equal('requests' in mine, false);
         const staff = ok(
           await h.rpc('gym_account_v1', { p_gym: gym, p_member: ids[0] }, desk.token),
           'staff account',
         );
         assert.equal('notes' in staff.member, true);
+        assert.equal('external_id' in staff.member, true);
         assert.equal(Array.isArray(staff.requests), true);
       },
     );

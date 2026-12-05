@@ -278,7 +278,7 @@ function stub(surface, kind, ctx) {
       'export.request': {},
       'offboard.confirm': { previewHash: 'stub' },
       'close.confirm': {},
-      'erasure.request': { memberId: randomUUID(), reason: 'stub' },
+      'erasure.request': { memberId: mid, reason: 'stub' },
     },
     freeze_command_v1: {
       request: {
@@ -897,8 +897,8 @@ export async function suite({ h, check, target, options }) {
           'tags',
           'updated_at',
         ];
-        // Staff-only notes and tags never reach a linked member (003 section 6, QA-1 F-2).
-        const staffOnly = ['notes', 'tags'];
+        // Staff-only notes, tags and the external ID never reach a linked member through the account read (003 section 6, QA-1 F-2).
+        const staffOnly = ['notes', 'tags', 'external_id'];
         for (const [role, user] of Object.entries(roleUsers)) {
           const out = ok(
             await h.rpc('gym_account_v1', { p_gym: gymA, p_member: mA }, user.token),

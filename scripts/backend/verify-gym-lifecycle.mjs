@@ -118,6 +118,13 @@ export async function suite({ h, check, options }) {
     const gymB = await createGym(h, ownerB, gyms);
     await grantRole(h, gym, manager, 'manager');
     await grantRole(h, gym, desk, 'front_desk');
+    const leaver = await make('leaver');
+    await grantRole(h, gym, leaver, 'manager');
+    // Runs a statement the way the lifecycle functions do (as the database owner, marked for this gym, in one transaction).
+    const lifecycle = (statement) =>
+      sql(
+        `insert into private.gym_lifecycle_marks(gym_id,xid) values('${gym}',pg_current_xact_id()); ${statement}; delete from private.gym_lifecycle_marks`,
+      );
     const admin = (path, o = {}) => h.call(path, { admin: true, ...o });
     const count = (table, gymId = gym) =>
       Number(sql(`select count(*) from public.${table} where gym_id='${gymId}'`));
@@ -536,8 +543,8 @@ export async function suite({ h, check, options }) {
               reason: 'x',
             })
           ).status,
-          422,
-          'a member of this gym',
+          404,
+          "a member of this gym; another gym's member answers 404, not 422",
         );
         assert.equal(
           (await lifecycleCmd(h, owner, gym, 'erasure.request', { memberId: ids[5], reason: '  ' }))
@@ -896,6 +903,72 @@ export async function suite({ h, check, options }) {
     );
 
     await check(
+      'an offboarded gym still lets the owner revoke staff access, but grants, promotions and ownership transfers stay refused; a hand-set lifecycle setting bypasses nothing',
+      async () => {
+        const roleRevision = (user) =>
+          Number(
+            sql(
+              `select revision from public.gym_roles where gym_id='${gym}' and user_id='${user.id}'`,
+            ),
+          );
+        const register = (user) =>
+          h.rpc('gym_register_v1', { p_gym: gym, p_query: {} }, user.token);
+        assert.equal((await register(leaver)).ok, true, 'a manager reads the register');
+        const promote = await adminCmd(h, owner, gym, 'staff.change_role', {
+          userId: desk.id,
+          role: 'manager',
+          expectedRevision: roleRevision(desk),
+        });
+        assert.equal(promote.status, 423, `promotion: ${brief(promote)}`);
+        const transfer = await adminCmd(h, owner, gym, 'staff.transfer_owner', {
+          toUserId: manager.id,
+        });
+        assert.ok([403, 423].includes(transfer.status), `transfer: ${brief(transfer)}`);
+        assert.equal(
+          sql(`select role from public.gym_roles where gym_id='${gym}' and user_id='${owner.id}'`),
+          'owner',
+        );
+        const revoked = await adminCmd(h, owner, gym, 'staff.revoke', {
+          userId: leaver.id,
+          expectedRevision: roleRevision(leaver),
+        });
+        assert.equal(revoked.ok, true, `revoke: ${brief(revoked)} ${message(revoked)}`);
+        assert.equal(
+          (await register(leaver)).status,
+          404,
+          'the revoked manager no longer reads the register',
+        );
+        assert.equal(
+          sql(
+            `select (revoked_at is not null)::text from public.gym_roles where gym_id='${gym}' and user_id='${leaver.id}'`,
+          ),
+          'true',
+        );
+        // A revoke is the only role change that passes: the role itself cannot change in the same write.
+        const sneaky = db.psql(
+          ['-q'],
+          `begin;\nupdate public.gym_roles set role='manager',revoked_at=now() where gym_id='${gym}' and user_id='${desk.id}';\nrollback;\n`,
+        );
+        assert.match(
+          `${sneaky.stderr}`,
+          /offboarded and read-only/,
+          'a revoke that also widens a role is refused',
+        );
+        // The old bypass was a setting any session could set. It must open nothing now.
+        for (const statement of [
+          `update public.gym_plans set name='bypass' where gym_id='${gym}'`,
+          `update public.gyms set name='bypass' where id='${gym}'`,
+        ]) {
+          const attempt = db.psql(
+            ['-q'],
+            `begin;\nselect set_config('fitlog.gym_lifecycle','${gym}',true);\n${statement};\nrollback;\n`,
+          );
+          assert.match(`${attempt.stderr}`, /offboarded and read-only/, statement);
+        }
+      },
+    );
+
+    await check(
       'the gym row does not show who offboarded it or any legal hold to front desk or a linked member',
       async () => {
         for (const user of [desk, member]) {
@@ -935,7 +1008,8 @@ export async function suite({ h, check, options }) {
         assert.equal(closed.status, 'closed');
         assert.equal(closed.unlinkedMembers, 2);
         assert.equal(closed.ledgerRetention.provisional, true);
-        assert.ok(closed.ledgerRetention.removableAfter, 'a removal date from the schedule');
+        assert.equal(closed.ledgerRetention.months, null, 'no period is set while DEC-04 is open');
+        assert.equal(closed.ledgerRetention.removableAfter, null, 'so nothing becomes removable');
         assert.equal(
           Number(
             sql(
@@ -1025,13 +1099,67 @@ export async function suite({ h, check, options }) {
     );
 
     await check(
+      'expired export bodies are emptied by the retention run and the sweep, even with no retention period or under a legal hold',
+      async () => {
+        const run = () =>
+          admin('/rest/v1/rpc/gym_retention_run_v1', { method: 'POST', body: { p_gym: gym } });
+        const state = (id) =>
+          sql(
+            `select (purged_at is not null)::text||':'||files::text from private.gym_exports where id='${id}'`,
+          );
+        const spare = () =>
+          sql(
+            `insert into private.gym_exports(id,gym_id,requested_by,fingerprint,manifest,files,expires_at,created_at) select gen_random_uuid(),gym_id,requested_by,fingerprint,manifest,'{"x.csv":"synthetic"}'::jsonb,now()-interval '1 day',now()-interval '3 days' from private.gym_exports where id='${exportId}' returning id`,
+          ).split('\n')[0];
+        sql(
+          `update private.gym_exports set created_at=now()-interval '3 days',expires_at=now()-interval '1 day' where id='${exportId}'`,
+        );
+        assert.notEqual(state(exportId), 'true:{}');
+        const first = ok(await run(), 'run with no period');
+        assert.equal(first.reason, 'kept_by_schedule');
+        assert.equal(state(exportId), 'true:{}', 'the body is gone although no period is set');
+        const held = spare();
+        lifecycle(
+          `insert into private.gym_lifecycle_state(gym_id,legal_hold_at,legal_hold_note) values('${gym}',now(),'Fixture hold') on conflict(gym_id) do update set legal_hold_at=excluded.legal_hold_at`,
+        );
+        assert.equal(ok(await run(), 'run on hold').reason, 'legal_hold');
+        assert.equal(state(held), 'true:{}', 'the body is gone under a legal hold');
+        lifecycle(
+          `update private.gym_lifecycle_state set legal_hold_at=null where gym_id='${gym}'`,
+        );
+        const swept = spare();
+        for (const user of [owner, manager])
+          assert.ok(
+            [401, 403].includes((await h.rpc('gym_retention_sweep_v1', {}, user.token)).status),
+            'the sweep is service-role only',
+          );
+        const out = await admin('/rest/v1/rpc/gym_retention_sweep_v1', {
+          method: 'POST',
+          body: {},
+        });
+        assert.ok(out.data.exportBodiesPurged >= 1, `the sweep emptied the body: ${brief(out)}`);
+        assert.equal(state(swept), 'true:{}');
+      },
+    );
+
+    await check(
       'ledger rows follow the retention schedule: kept while the period runs, under legal hold and when the schedule keeps all; removed only after',
       async () => {
         const run = () =>
           admin('/rest/v1/rpc/gym_retention_run_v1', { method: 'POST', body: { p_gym: gym } });
         const keep = Object.fromEntries(LEDGER.map((t) => [t, before[t]]));
-        const lifecycle = (statement) =>
-          sql(`select set_config('fitlog.gym_lifecycle','${gym}',true); ${statement}`);
+        // The seeded schedule sets no period (DEC-04 is open); a test sets its own explicit period and restores the original.
+        const original = sql(
+          `select coalesce(retain_months::text,'null') from private.retention_schedule where kind='gym_ledger'`,
+        );
+        assert.equal(
+          original,
+          'null',
+          'the seeded retention period is null: every ledger row is kept',
+        );
+        restore.push(
+          `update private.retention_schedule set retain_months=${original} where kind='gym_ledger'`,
+        );
         for (const user of [owner, manager])
           assert.ok(
             [401, 403].includes(
@@ -1049,6 +1177,9 @@ export async function suite({ h, check, options }) {
             ).status,
           ),
         );
+        assert.equal(ok(await run(), 'run with no period').reason, 'kept_by_schedule');
+        assert.deepEqual(ledgerCounts(), keep);
+        sql(`update private.retention_schedule set retain_months=12 where kind='gym_ledger'`);
         // Closed just now: nothing may go.
         assert.equal(ok(await run(), 'run').reason, 'period_not_elapsed');
         assert.deepEqual(ledgerCounts(), keep);
@@ -1069,14 +1200,6 @@ export async function suite({ h, check, options }) {
         );
         assert.deepEqual(ledgerCounts(), keep);
         // One minute short of the period: still kept. One minute past it, with a hold: still kept.
-        const original = sql(
-          `select coalesce(retain_months::text,'null') from private.retention_schedule where kind='gym_ledger'`,
-        );
-        assert.match(original, /^(\d+|null)$/);
-        restore.push(
-          `update private.retention_schedule set retain_months=${original} where kind='gym_ledger'`,
-        );
-        sql(`update private.retention_schedule set retain_months=12 where kind='gym_ledger'`);
         lifecycle(
           `update public.gyms set closed_at=now()-interval '12 months'+interval '1 minute' where id='${gym}'`,
         );

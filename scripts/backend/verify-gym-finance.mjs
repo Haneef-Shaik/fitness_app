@@ -985,6 +985,137 @@ export async function suite({ h, check, options }) {
       },
     );
 
+    await check(
+      'a front desk cannot review its own duplicate reference in any spelling: the key itself is refused, and a non-boolean is a 422',
+      async () => {
+        const gym = await createGym(h, owner, gyms);
+        await grantRole(h, gym, desk, 'front_desk');
+        const planId = await savePlan(h, owner, gym);
+        const m = await addMember(h, gym, owner, 'Spelling fixture');
+        ok((await issueTerm(h, owner, gym, m, planId, today(-2))).out);
+        const base = () => ({
+          memberId: m,
+          paymentId: randomUUID(),
+          amountPaise: 100,
+          method: 'cash',
+          receivedAt: new Date().toISOString(),
+          reference: 'SPELL1',
+        });
+        ok(
+          await gymCmd(h, owner, gym, 'payment.record', {
+            ...base(),
+            expectedRevision: await revision(h, m),
+          }),
+          'first use of the reference',
+        );
+        const payments = () =>
+          sql(`select count(*) from public.gym_payments where gym_id='${gym}'`);
+        const before = payments();
+        for (const spelling of [
+          'yes',
+          '1',
+          1,
+          't',
+          'on',
+          'TRUE',
+          'tr',
+          'true',
+          true,
+          false,
+          null,
+        ]) {
+          const out = await gymCmd(h, desk, gym, 'payment.record', {
+            ...base(),
+            reviewDuplicateReference: spelling,
+            expectedRevision: await revision(h, m),
+          });
+          assert.equal(
+            out.status,
+            403,
+            `front desk with ${JSON.stringify(spelling)}: ${brief(out)}`,
+          );
+        }
+        assert.equal(payments(), before, 'no duplicate payment was written');
+        for (const spelling of ['yes', '1', 1, 'tr', null]) {
+          const out = await gymCmd(h, owner, gym, 'payment.record', {
+            ...base(),
+            reviewDuplicateReference: spelling,
+            expectedRevision: await revision(h, m),
+          });
+          assert.equal(out.status, 422, `owner with ${JSON.stringify(spelling)}: ${brief(out)}`);
+        }
+        assert.equal(payments(), before);
+      },
+    );
+
+    await check(
+      "a correction group names each member once, answers 404 for another gym's group or step IDs, and 422 for malformed IDs and numbers",
+      async () => {
+        const [gym1, gym2] = [await createGym(h, owner, gyms), await createGym(h, owner, gyms)];
+        const [a, b] = [
+          await addMember(h, gym1, owner, 'Dup A'),
+          await addMember(h, gym2, owner, 'Other gym member'),
+        ];
+        const pay = (member, extra = {}) => ({
+          memberId: member,
+          paymentId: randomUUID(),
+          amountPaise: 500,
+          method: 'cash',
+          receivedAt: new Date().toISOString(),
+          reference: '',
+          ...extra,
+        });
+        const group = async (gym, member, o = {}) =>
+          gymCmd(h, owner, gym, 'finance.group', {
+            groupId: randomUUID(),
+            reason: 'check',
+            members: [{ memberId: member, expectedRevision: await revision(h, member) }],
+            steps: [{ id: randomUUID(), kind: 'payment.record', payload: pay(member) }],
+            ...o,
+          });
+        const twice = await group(gym1, a, {
+          members: [
+            { memberId: a, expectedRevision: await revision(h, a) },
+            { memberId: a, expectedRevision: await revision(h, a) },
+          ],
+        });
+        assert.equal(twice.status, 422, `the same member twice: ${brief(twice)}`);
+        assert.equal(sql(`select count(*) from public.gym_payments where gym_id='${gym1}'`), '0');
+        const good = await group(gym1, a);
+        ok(good, 'a valid group');
+        const groupId = ok(good).groupId;
+        const stepId = ok(good).steps[0].stepId;
+        const foreignGroup = await group(gym2, b, { groupId });
+        assert.equal(foreignGroup.status, 404, `another gym's group ID: ${brief(foreignGroup)}`);
+        const foreignStep = await group(gym2, b, {
+          steps: [{ id: stepId, kind: 'payment.record', payload: pay(b) }],
+        });
+        assert.equal(foreignStep.status, 404, `another gym's step ID: ${brief(foreignStep)}`);
+        const sameGym = await group(gym1, a, { groupId });
+        assert.equal(sameGym.status, 409, 'a reused group ID in the same gym stays 409');
+        assert.equal((await group(gym1, a, { groupId: 'not-a-uuid' })).status, 422, 'bad group ID');
+        assert.equal(
+          (
+            await group(gym1, a, {
+              steps: [{ id: 'nope', kind: 'payment.record', payload: pay(a) }],
+            })
+          ).status,
+          422,
+          'bad step ID',
+        );
+        assert.equal(
+          (await group(gym1, a, { members: [{ memberId: a, expectedRevision: 'abc' }] })).status,
+          422,
+          'bad revision',
+        );
+        assert.equal(
+          (await group(gym1, a, { members: [{ memberId: 'x', expectedRevision: 1 }] })).status,
+          422,
+          'bad member ID',
+        );
+      },
+    );
+
     // ---- AC43: a front desk prepares a renewal, records real money, and cannot approve; the owner issues it; money is kept.
     await check(
       'AC43 front desk prepares a renewal and records real money; only an owner or manager issues the membership and fee; rejection keeps the money',

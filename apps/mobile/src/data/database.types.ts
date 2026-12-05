@@ -1161,6 +1161,9 @@ isOneToOne: false
 "gym_retention_run_v1":
 { Args: { "p_gym": string }; Returns: Json
                            },
+"gym_retention_sweep_v1":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "gym_staff_claim_v1":
 { Args: { "p_invite": string }; Returns: Json
                            },

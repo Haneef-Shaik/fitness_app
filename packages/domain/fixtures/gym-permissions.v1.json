@@ -81,7 +81,7 @@
     "front_desk": ["activeMembers", "date", "visitsToday"]
   },
   "anyActiveAccount": ["gym_workspaces_v1", "gym_my_invites_v1", "gym_staff_claim_v1"],
-  "serviceRoleOnly": ["job_claim_v1", "job_complete_v1", "job_fail_v1", "gym_retention_run_v1", "gym_exports_purge_v1"],
+  "serviceRoleOnly": ["job_claim_v1", "job_complete_v1", "job_fail_v1", "gym_retention_run_v1", "gym_exports_purge_v1", "gym_retention_sweep_v1"],
   "tables": {
     "gyms": { "owner": "all", "manager": "all", "front_desk": "all", "member": "all" },
     "gym_roles": { "owner": "all", "manager": "own", "front_desk": "own", "member": "none" },

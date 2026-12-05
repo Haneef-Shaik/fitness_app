@@ -37,7 +37,7 @@ Result of the run: `Night mode: yes` then `no` as intended, 11 pages per theme, 
 
 ## What the captures show
 
-Buttons (logger 96 dp, standard, secondary, outline, unavailable, saving), the wavy ring and bar, the segmented unit control, all five AI proposal states (waiting with actions, waiting with a tick box, accepted, dismissed) each with the visible "Coach suggests" label, chips and shape badges, list rows and cards, banners, state panels (loading, empty, filtered empty, error with support reference, unauthorized) and the sheet and dialog triggers.
+Buttons (logger 96 dp, standard, secondary, outline, unavailable, saving), the wavy ring and bar, the segmented unit control, the four AI proposal variants (waiting with actions, waiting with a tick box, accepted, dismissed) each with the visible "Coach suggests" label, chips and shape badges, list rows and cards, banners, state panels (loading, empty, filtered empty, error with support reference, unauthorized) and the sheet and dialog triggers.
 
 ## Limits, stated plainly
 

@@ -1013,5 +1013,53 @@
     "by": "session:cli",
     "at": "2026-12-03T04:02:09.356Z",
     "id": "a-1796270529356-9tdqf9"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-4",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S3",
+    "ref": "plan/ds-4-component-kit",
+    "note": "attempt 1, orchestrator run 5 Dec 2026 (resumes the paused WIP)",
+    "by": "session:S3",
+    "at": "2026-12-05T15:59:58.218Z",
+    "id": "a-1796486398218-mqupvn"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-2",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S8",
+    "ref": "plan/mb-2-training-backend",
+    "note": "attempt 1, orchestrator run 5 Dec 2026",
+    "by": "session:S8",
+    "at": "2026-12-05T15:59:58.264Z",
+    "id": "a-1796486398264-6hw0kr"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-4",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S3",
+    "ref": "plan/ds-4-component-kit",
+    "note": "verified attempt 1 (pass)",
+    "by": "session:cli",
+    "at": "2026-12-05T16:41:55.576Z",
+    "id": "a-1796488915576-s419mu"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-4",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "280b453",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-05T16:43:53.216Z",
+    "id": "a-1796489033216-v13nsg"
   }
 ]

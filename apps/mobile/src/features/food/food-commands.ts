@@ -7,6 +7,7 @@ import {
   operationSchema,
   targetDraftSchema,
   type Food,
+  type FoodAmount,
   type FoodDraft,
   type FoodUnit,
   type MealDraft,
@@ -89,13 +90,13 @@ const nutrientsOf = (values: Values) =>
   >;
 
 /** A quick add: the member's own values, blank macros staying unknown. */
-export function quickMealDraft(when: MealWhen, label: string, values: Values): MealDraft {
+export function quickMealDraft(when: MealWhen, label: string, values: Values): Extract<MealDraft, { source: 'quick' }> {
   return mealDraftSchema.parse({
     ...when,
     source: 'quick',
     label: label.trim(),
     nutrients: nutrientsOf(values),
-  });
+  }) as Extract<MealDraft, { source: 'quick' }>;
 }
 
 /** A catalogue or custom food by quantity in its reference unit; the server scales it from the version named. */
@@ -108,6 +109,35 @@ export function foodMealDraft(when: MealWhen, food: Food, quantity: string): Mea
     foodId: food.id,
     foodVersion: food.version,
     amount: { kind: 'reference', quantity: amount, unit: food.referenceUnit },
+  });
+}
+
+/** A food logged by any amount: a quantity in its reference unit, or a count of one of its household portions. */
+export function foodAmountMealDraft(when: MealWhen, food: Pick<Food, 'id' | 'version'>, amount: FoodAmount): MealDraft {
+  return mealDraftSchema.parse({
+    ...when,
+    source: 'food',
+    foodId: food.id,
+    foodVersion: food.version,
+    amount,
+  });
+}
+
+/** A recipe logged by servings (or its cooked weight or volume); the server prices it from the version named. */
+export function recipeMealDraft(
+  when: MealWhen,
+  recipe: { id: string; version: number },
+  quantity: string,
+  unit: 'serving' | 'g' | 'ml',
+): MealDraft {
+  const amount = parseNumber(quantity);
+  if (amount === null || amount <= 0) throw new FieldError(t('enterQuantity'));
+  return mealDraftSchema.parse({
+    ...when,
+    source: 'recipe',
+    recipeId: recipe.id,
+    recipeVersion: recipe.version,
+    amount: { kind: 'reference', quantity: amount, unit },
   });
 }
 
@@ -270,6 +300,25 @@ export function mealStateOperation(
   createdAt = new Date().toISOString(),
 ): Operation {
   return operationOf(kind, ownerId, operationId, itemId, foodPayloadSchemas[kind].parse({}), createdAt, baseRevision);
+}
+
+/** favourite.set: base 0 and idempotent, so setting a favourite twice is the same command. */
+export function favouriteOperation(
+  ownerId: string,
+  operationId: string,
+  subject: 'food' | 'recipe',
+  subjectId: string,
+  favourite: boolean,
+  createdAt = new Date().toISOString(),
+): Operation {
+  return operationOf(
+    'favourite.set',
+    ownerId,
+    operationId,
+    subjectId,
+    foodPayloadSchemas['favourite.set'].parse({ subject, favourite }),
+    createdAt,
+  );
 }
 
 /** Sends one command online. Throws when it cannot be delivered; nothing is queued and no data changes. */

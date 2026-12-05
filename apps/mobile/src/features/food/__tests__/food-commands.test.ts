@@ -1,7 +1,10 @@
 import {
   FieldError,
   failureText,
+  favouriteOperation,
+  foodAmountMealDraft,
   foodDraftFrom,
+  recipeMealDraft,
   foodSaveOperation,
   mealEditOperation,
   mealStateOperation,
@@ -100,5 +103,38 @@ describe('failureText', () => {
     expect(failureText({ code: '', message: 'TypeError: Network request failed' })).toContain('offline');
     expect(failureText(new Error('boom'))).toBe('Couldn’t save. Your draft is still here.');
     expect(failureText(undefined)).toBe('Couldn’t save. Your draft is still here.');
+  });
+});
+
+describe('portion, recipe and favourite commands', () => {
+  const when = {
+    id: FOOD,
+    category: 'dinner',
+    consumedAt: '2026-12-05T14:00:00.000Z',
+    localDate: '2026-12-05',
+    timezone: 'Asia/Kolkata',
+  };
+  const food = { id: FOOD, version: 3 } as never;
+
+  it('logs a household portion by its name and count, naming the food version the member saw', () => {
+    const meal = foodAmountMealDraft(when, food, { kind: 'portion', name: '1 piece', count: 1.5 });
+    expect(meal).toMatchObject({ source: 'food', foodId: FOOD, foodVersion: 3, amount: { kind: 'portion', name: '1 piece', count: 1.5 } });
+  });
+
+  it('logs a recipe by servings, and refuses a blank or non-numeric amount before any send', () => {
+    const meal = recipeMealDraft(when, { id: FOOD, version: 2 } as never, '1,5', 'serving');
+    expect(meal).toMatchObject({ source: 'recipe', recipeId: FOOD, recipeVersion: 2, amount: { kind: 'reference', quantity: 1.5, unit: 'serving' } });
+    expect(() => recipeMealDraft(when, { id: FOOD, version: 2 } as never, '', 'serving')).toThrow(FieldError);
+    expect(() => recipeMealDraft(when, { id: FOOD, version: 2 } as never, '-1', 'serving')).toThrow(FieldError);
+  });
+
+  it('sets and clears a favourite at base 0 for a food or a recipe', () => {
+    expect(favouriteOperation(OWNER, OP, 'recipe', FOOD, true)).toMatchObject({
+      kind: 'favourite.set',
+      entityId: FOOD,
+      baseRevision: 0,
+      payload: { subject: 'recipe', favourite: true },
+    });
+    expect(favouriteOperation(OWNER, OP, 'food', FOOD, false).payload).toEqual({ subject: 'food', favourite: false });
   });
 });

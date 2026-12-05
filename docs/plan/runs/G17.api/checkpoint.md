@@ -13,10 +13,10 @@ Branch `plan/g17-api-register-finance`, merged `main` (cd9546e, fast-forward fro
 ## Done so far (committed)
 - Migrations 090000 (guards), 090100 (register, import, requests), 090200 (finance commands, correction groups) on the 570xx dev replay at /private/tmp/claude-502/s/599490142105/scratchpad/g17-dev (port 57021).
 - Suites passing there: verify-gym-import (12), verify-gym-finance (14), verify-gym-register (6). Fixtures: finance-13-3.v1.json, g17-fixtures.mjs, replay-g17.mjs (no test yet).
+- Migration 090300 (lifecycle: export, offboard preview/confirm, close, erasure request, retention run) and verify-gym-lifecycle (12 checks) pass on the dev replay. purgeGyms ages gyms through psql with the lifecycle mark.
 - Known: verify-gym-tenancy account-keys check fails until the tenancy fixtures are updated.
 
 ## Next (in order)
-1. Migration 090300 lifecycle (export, offboard, close, erasure, retention) + verify-gym-lifecycle (AC30 gym part, AC33, AC21 denial).
 2. AC22/AC36 literal fixtures via verify-freeze-projection parametrised.
 3. Tenancy/permission fixture integration (gym-permissions.v1.json, rpcArgs, seeds, key check), run all main + G16 suites on the replay.
 4. Contract 0.6.0 (TS finance reference test, snapshot once at the end), database.types.ts regenerated from the replay.

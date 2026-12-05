@@ -279,21 +279,27 @@ export async function purgeGyms(h, gyms, options = {}) {
   const problems = [];
   if (!gyms.length) return problems;
   const aged = new Date(Date.now() - 2 * 366 * 86_400_000).toISOString();
-  for (const gymId of gyms)
-    await h.call(`/rest/v1/gyms?id=eq.${gymId}`, {
-      method: 'PATCH',
-      admin: true,
-      body: { closed_at: aged },
-    });
   const list = gyms.map((id) => `'${id}'`).join(',');
   const db = localDatabase({
     projectDir: options.projectDir ?? REPO_ROOT,
     expectedApiUrl: options.expectedApiUrl ?? LOCAL_API_URL,
   });
+  // One transaction per call: the lifecycle mark lets the close pass for a gym that was already offboarded (read-only).
+  const closing = db.psql([
+    '-q',
+    '-c',
+    gyms
+      .map(
+        (id) =>
+          `select set_config('fitlog.gym_lifecycle','${id}',true); update public.gyms set closed_at='${aged}' where id='${id}'`,
+      )
+      .join('; '),
+  ]);
+  if (closing.status !== 0) problems.push(`gyms (close: ${psqlFailure(closing)})`);
   const jobs = db.psql([
     '-q',
     '-c',
-    `delete from private.job_operations where gym_id in (${list}); delete from private.job_attempts where job_id in (select id from private.jobs where gym_id in (${list})); delete from private.jobs where gym_id in (${list})`,
+    `delete from private.gym_export_downloads where gym_id in (${list}); delete from private.gym_exports where gym_id in (${list}); delete from private.gym_erasure_requests where gym_id in (${list}); delete from private.job_operations where gym_id in (${list}); delete from private.job_attempts where job_id in (select id from private.jobs where gym_id in (${list})); delete from private.jobs where gym_id in (${list})`,
   ]);
   if (jobs.status !== 0) problems.push(`jobs (${psqlFailure(jobs)})`);
   for (const gymId of gyms) {

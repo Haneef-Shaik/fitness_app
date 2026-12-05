@@ -136,7 +136,7 @@ describe('tabsFor: staff shell (PRD 19.1)', () => {
 
 describe('staff action matrix (PRD 9, permission matrix), row by row', () => {
   // [action, owner, manager, front desk]
-  const rows: ReadonlyArray<readonly [StaffAction, boolean, boolean, boolean]> = [
+  const rows: readonly (readonly [StaffAction, boolean, boolean, boolean])[] = [
     ['gym.settings', true, false, false],
     ['staff.manage', true, false, false],
     ['gym.offboard', true, false, false],

@@ -58,10 +58,17 @@ function Content() {
   }, []);
   return <Text testID="content">content</Text>;
 }
-let rerenderGate: () => void = () => {};
+const rerenderListeners = new Set<() => void>();
+const rerenderGate = () => rerenderListeners.forEach((listener) => listener());
 function Harness() {
   const [, setTick] = useState(0);
-  rerenderGate = () => setTick((n) => n + 1);
+  useEffect(() => {
+    const listener = () => setTick((n) => n + 1);
+    rerenderListeners.add(listener);
+    return () => {
+      rerenderListeners.delete(listener);
+    };
+  }, []);
   return (
     <ShellGate>
       <Content />

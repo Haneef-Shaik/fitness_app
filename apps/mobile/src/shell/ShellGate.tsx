@@ -36,17 +36,18 @@ export function ShellGate({ children }: PropsWithChildren) {
   }, [userId, gyms, consent, entitlements, currentGymId, gymTab]);
   const resolution: Resolution = resolveDeepLink(linkFor(pathname, memberId), context);
 
-  const allowedGymId =
-    resolution.kind === 'allow' &&
-    resolution.route.scope === 'gym-staff' &&
-    resolution.workspace.kind === 'gym'
-      ? resolution.workspace.gymId
-      : null;
-  const allowedPersonal = resolution.kind === 'allow' && resolution.route.scope === 'personal';
-  useEffect(() => {
-    if (allowedGymId) setCurrentGymId(allowedGymId);
-    else if (allowedPersonal) setCurrentGymId(null);
-  }, [allowedGymId, allowedPersonal]);
+  // Adjusted during render, not in an effect: the workspace follows the last route that was allowed.
+  const allowedWorkspace =
+    resolution.kind !== 'allow'
+      ? undefined
+      : resolution.route.scope === 'gym-staff' && resolution.workspace.kind === 'gym'
+        ? resolution.workspace.gymId
+        : resolution.route.scope === 'personal'
+          ? null
+          : undefined;
+  if (allowedWorkspace !== undefined && allowedWorkspace !== currentGymId) {
+    setCurrentGymId(allowedWorkspace);
+  }
 
   // The target as a string, so the effect runs once per distinct destination and not once per render.
   const targetKey = resolution.kind === 'fallback' ? JSON.stringify(resolution.to) : null;

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { invokedDirectly } from './local-stack.mjs';
 import {
   activeMember,
@@ -170,6 +170,20 @@ export async function suite({ h, check, ids, catalogue, gyms }) {
       save(a, ok, 0, foodDraft(ok, { nutrients: nutrients(170, 10, 10, 10, null) })),
     );
     assert.equal(clean.warnings, undefined);
+    // Inside the tolerance (20 kcal, or 20% of the larger figure) nothing warns: 4x10 + 4x10 + 9x10 = 170 against 180, and
+    // 4x100 + 4x100 + 9x20 = 980 against 1100 (a gap of 120 kcal, under 220).
+    for (const [kcal, p, c, f] of [
+      [180, 10, 10, 10],
+      [1100, 100, 100, 20],
+    ]) {
+      const quietId = randomUUID();
+      const quiet = await applyOk(
+        h,
+        a,
+        save(a, quietId, 0, foodDraft(quietId, { nutrients: nutrients(kcal, p, c, f, null) })),
+      );
+      assert.equal(quiet.warnings, undefined, `${kcal} kcal against ${p}/${c}/${f}`);
+    }
   });
   await check(
     'archiving a food hides it from the default search, keeps it findable, and blocks new logs until restored',
@@ -944,6 +958,13 @@ export async function suite({ h, check, ids, catalogue, gyms }) {
         new Date(`${targetDay}T13:15:00+05:30`).toISOString(),
       );
       assert.notEqual(row.id, lunch.id);
+      // The copy's id is derived from the operation and the source item (the contract's copiedItemId with md5), so a retry
+      // can never double an entry.
+      const digest = createHash('md5').update(`${copyOp.id}:${lunch.id}`).digest('hex');
+      assert.equal(
+        copied.itemIds[0],
+        `${digest.slice(0, 8)}-${digest.slice(8, 12)}-4${digest.slice(13, 16)}-8${digest.slice(17, 20)}-${digest.slice(20, 32)}`,
+      );
       const everything = await rowsOf(
         h,
         'meal_items',
@@ -1221,6 +1242,19 @@ export async function suite({ h, check, ids, catalogue, gyms }) {
       });
       assert.equal(forged.ok, false);
       assert.equal(code(forged), '42501');
+      // An operation id belongs to its owner: another member who sends the same envelope under it gets no replay of the outcome.
+      const mine = quickMeal(today, 'Replay theft', nutrients(77));
+      const mineOp = operation(a, 'meal.log', mine.id, 0, { meal: mine });
+      await applyOk(h, a, mineOp);
+      const theft = await applyRefused(
+        h,
+        b,
+        { ...mineOp, ownerId: b.id },
+        '22023',
+        "B replays A's operation id",
+      );
+      assert.match(message(theft), /reused/i);
+      assert.equal((await rowsOf(h, 'meal_items', `id=eq.${mine.id}`))[0].owner_id, a.id);
     },
   );
   await check(
@@ -1261,6 +1295,15 @@ export async function suite({ h, check, ids, catalogue, gyms }) {
         },
       });
       assert.equal(meal.ok, false, 'a direct meal insert is closed');
+      const [owned] = await rowsOf(h, 'meal_items', `owner_id=eq.${a.id}&deleted_at=is.null`);
+      const patched = await h.call(`/rest/v1/meal_items?id=eq.${owned.id}`, {
+        method: 'PATCH',
+        token: a.token,
+        body: { label: 'Direct meal edit', kcal: 99999 },
+      });
+      assert.ok(!patched.ok || !patched.data?.length, 'a direct meal update is closed');
+      const after = (await rowsOf(h, 'meal_items', `id=eq.${owned.id}`))[0];
+      assert.deepEqual([after.label, after.kcal], [owned.label, owned.kcal]);
       const edit = await h.call(`/rest/v1/foods?id=eq.${foodId}`, {
         method: 'PATCH',
         token: a.token,

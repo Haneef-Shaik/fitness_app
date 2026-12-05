@@ -80,22 +80,36 @@ describe('ShellProvider', () => {
   });
 
   it('remembers the current gym and clears it on request', async () => {
-    let shellValue: ReturnType<typeof useShell> | undefined;
-    function Grab() {
-      shellValue = useShell();
-      return null;
+    const read = jest.fn();
+    function Gym() {
+      const shell = useShell();
+      return (
+        <>
+          <Text testID="read" onPress={() => read(shell.getCurrentGymId())}>
+            read
+          </Text>
+          <Text testID="set" onPress={() => shell.setCurrentGymId(GYM)}>
+            set
+          </Text>
+          <Text testID="clear" onPress={() => shell.setCurrentGymId(null)}>
+            clear
+          </Text>
+        </>
+      );
     }
     render(
       <ShellProvider>
-        <Grab />
+        <Gym />
       </ShellProvider>,
     );
     await flush();
-    expect(shellValue?.getCurrentGymId()).toBeNull();
-    shellValue?.setCurrentGymId(GYM);
-    expect(shellValue?.getCurrentGymId()).toBe(GYM);
-    shellValue?.setCurrentGymId(null);
-    expect(shellValue?.getCurrentGymId()).toBeNull();
+    const press = (id: string) => screen.getByTestId(id).props.onPress();
+    press('read');
+    press('set');
+    press('read');
+    press('clear');
+    press('read');
+    expect(read.mock.calls).toEqual([[null], [GYM], [null]]);
   });
 
   it('hides the Gym tab with the pilot off and shows Join gym with it on and no link', async () => {

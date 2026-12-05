@@ -10,8 +10,15 @@ Branch `plan/g17-api-register-finance`, merged `main` (cd9546e, fast-forward fro
 5. Export (all gym tables CSV + manifest + receipts index, formula-neutralised, time-limited audited download), offboarding (preview, export first, confirm read-only + stop jobs, close/unlink), member erasure request with ledger retention schedule.
 6. Domain contract 0.6.0 (`gymFinance.ts`/`gymRegister.ts`), finance vectors file, suites `verify-gym-finance.mjs`, `verify-gym-import.mjs`, `verify-gym-lifecycle.mjs`, perf harness, mutations, replay runner on 570xx.
 
-## Done so far
-- Orientation read (PRD 12-13, 22.3, AC list, 003 3.3/4.3/5/6, existing migrations, G16 handoff).
+## Done so far (committed)
+- Migrations 090000 (guards), 090100 (register, import, requests), 090200 (finance commands, correction groups) on the 570xx dev replay at /private/tmp/claude-502/s/599490142105/scratchpad/g17-dev (port 57021).
+- Suites passing there: verify-gym-import (12), verify-gym-finance (14), verify-gym-register (6). Fixtures: finance-13-3.v1.json, g17-fixtures.mjs, replay-g17.mjs (no test yet).
+- Known: verify-gym-tenancy account-keys check fails until the tenancy fixtures are updated.
 
-## Next
-- Advisor check, then step 1 tests first.
+## Next (in order)
+1. Migration 090300 lifecycle (export, offboard, close, erasure, retention) + verify-gym-lifecycle (AC30 gym part, AC33, AC21 denial).
+2. AC22/AC36 literal fixtures via verify-freeze-projection parametrised.
+3. Tenancy/permission fixture integration (gym-permissions.v1.json, rpcArgs, seeds, key check), run all main + G16 suites on the replay.
+4. Contract 0.6.0 (TS finance reference test, snapshot once at the end), database.types.ts regenerated from the replay.
+5. perf harness + evidence; mutation checks; package.json wiring + replay-g17 test; pnpm check; fresh 570xx run; cleanup.
+6. Reviews (model sonnet; QA-2 override first), handoff, final block.

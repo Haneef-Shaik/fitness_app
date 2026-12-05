@@ -635,6 +635,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"programme_revisions": {
+                  Row: {
+                    "created_at": string,"id": string,"owner_id": string,"programme_id": string,"snapshot": NonNullable<Json>,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"owner_id": string,"programme_id": string,"snapshot": NonNullable<Json>,"version": number
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"owner_id"?: string,"programme_id"?: string,"snapshot"?: NonNullable<Json>,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "programme_revisions_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "programme_revisions_owner_id_programme_id_fkey"
+      columns: ["owner_id","programme_id"]
+isOneToOne: false
+      referencedRelation: "programmes"
+      referencedColumns: ["owner_id","id"]
+    }
+                  ]
                 },"programme_schedules": {
                   Row: {
                     "effective_date": string,"owner_id": string,"programme_id": string,"programme_version": number,"revision": number,"timezone": string
@@ -843,10 +869,16 @@ isOneToOne: false
 "gym_dashboard_v1":
 { Args: { "p_gym": string }; Returns: Json
                            },
+"list_programmes_v1":
+{ Args: { "p_archived"?: string }; Returns: Json
+                           },
 "my_sessions_v1":
 { Args: Record<PropertyKey, never>; Returns: {
               "created_at": string,"current": boolean,"id": string,"refreshed_at": string,"user_agent": string
             }[]
+                           },
+"occurrence_options_v1":
+{ Args: { "p_at"?: string }; Returns: Json
                            },
 "refresh_schedules_v1":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -883,6 +915,12 @@ isOneToOne: false
       } },
 "schedule_programme_v1":
 { Args: { "p_effective": string,"p_id": string,"p_timezone": string,"p_version": number }; Returns: undefined
+                           },
+"schedule_v1":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
+"search_exercises_v1":
+{ Args: { "p_archived"?: string,"p_equipment"?: string,"p_limit"?: number,"p_muscle"?: string,"p_query"?: string,"p_scope"?: string }; Returns: Json
                            },
 "update_preferences_v1":
 { Args: { "p": Json }; Returns: {

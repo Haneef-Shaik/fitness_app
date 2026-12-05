@@ -29,7 +29,11 @@ function memoryStorage(): PrimerStorage {
 
 function gatewayFor(outcome: NativeOutcome) {
   const calls: string[] = [];
-  const gateway: PermissionGateway & { request: jest.Mock; openSettings: jest.Mock } = {
+  const gateway: PermissionGateway & {
+    check: jest.Mock;
+    request: jest.Mock;
+    openSettings: jest.Mock;
+  } = {
     check: jest.fn(async () => 'undetermined' as const),
     request: jest.fn(async () => {
       calls.push('native prompt');

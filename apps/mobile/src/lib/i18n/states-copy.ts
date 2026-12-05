@@ -35,6 +35,16 @@ export const statesEn = {
   permPhotosOffTitle: 'Photos are off',
   permPhotosOffBody:
     'You can still log weight and measurements without photos. To add photos, allow access in your phone’s Settings.',
+  conflictTitle: 'This was changed in two places',
+  conflictBody: 'Your version stays on this device until you choose.',
+  conflictOnServer: 'On the server',
+  conflictOnDevice: 'On this device',
+  conflictKeepServer: 'Keep server version',
+  conflictReview: 'Review my version',
+  maintenanceTitle: 'Scheduled maintenance',
+  maintenanceBody: '{capability} is paused while we make improvements. Workout logging still saves on this device.',
+  maintenanceDegradedTitle: 'Service is slow',
+  maintenanceDegradedBody: '{capability} may be slow or fail. Workout logging still saves on this device.',
 } as const;
 
 export const statesHi = {
@@ -73,4 +83,14 @@ export const statesHi = {
   permPhotosOffTitle: 'फ़ोटो बंद हैं',
   permPhotosOffBody:
     'फ़ोटो के बिना भी आप वज़न और माप दर्ज कर सकते हैं। फ़ोटो जोड़ने के लिए फ़ोन की सेटिंग्स में पहुँच दें।',
+  conflictTitle: 'यह दो जगह बदला गया है',
+  conflictBody: 'आपके चुनने तक आपका वर्शन इसी डिवाइस पर रहेगा।',
+  conflictOnServer: 'सर्वर पर',
+  conflictOnDevice: 'इस डिवाइस पर',
+  conflictKeepServer: 'सर्वर का वर्शन रखें',
+  conflictReview: 'मेरा वर्शन देखें',
+  maintenanceTitle: 'तय रखरखाव',
+  maintenanceBody: 'सुधार के काम के दौरान {capability} रुका है। वर्कआउट दर्ज करना इस डिवाइस पर अब भी सेव होता है।',
+  maintenanceDegradedTitle: 'सेवा धीमी है',
+  maintenanceDegradedBody: '{capability} धीमा हो सकता है या नाकाम हो सकता है। वर्कआउट दर्ज करना इस डिवाइस पर अब भी सेव होता है।',
 } as const satisfies Record<keyof typeof statesEn, string>;

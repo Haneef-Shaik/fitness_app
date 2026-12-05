@@ -36,7 +36,7 @@ export interface StatePanelProps {
   announce?: boolean;
   /** An error's support reference as a whole line, from `tf()`, with no stack trace or secret (PRD §19.3). */
   supportReference?: string;
-  testID?: string;
+  testID?: string | undefined;
 }
 
 /**

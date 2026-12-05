@@ -15,3 +15,15 @@ RESULT: 1 failed: 'stores only the choice, nothing about the member'.
 MUTATION 5: accept() no longer requires a primer on screen
 
 RESULT: 3 failed: denied, blocked and 'ignores an accept that did not come from a primer on screen'. All restored; suite green.
+
+MUTATION 6: Keep server also ran the review callback (after the test was strengthened to assert review stayed at 1 call)
+
+RESULT: 1 failed: 'offers two equal choices and runs only the one pressed' (first run passed: the test was too weak, so it was strengthened).
+
+MUTATION 7: maintenance copy lost 'Workout logging still saves on this device.'
+
+RESULT: 2 failed: names the affected capability and says workouts still save (dark, light).
+
+MUTATION 8: ConflictState auto-called onKeepServer after 1 s
+
+RESULT: 1 failed: 'resolves nothing by itself: no callback on render, and none as time passes'.

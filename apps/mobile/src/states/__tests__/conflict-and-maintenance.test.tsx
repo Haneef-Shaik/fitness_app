@@ -63,6 +63,7 @@ describe('ConflictState', () => {
     expect(keep).not.toHaveBeenCalled();
     fireEvent.press(screen.getByRole('button', { name: 'Keep server version' }));
     expect(keep).toHaveBeenCalledTimes(1);
+    expect(review).toHaveBeenCalledTimes(1);
   });
 
   it('says the member’s version is kept on the device until they decide', async () => {

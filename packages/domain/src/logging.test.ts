@@ -41,7 +41,11 @@ const plateCase = z.strictObject({
   barKg: z.number(),
   available: z.array(z.number()),
   expect: z.union([
-    z.strictObject({ perSide: z.array(z.number()), remainderKg: z.number(), achievedKg: z.number() }),
+    z.strictObject({
+      perSide: z.array(z.number()),
+      remainderKg: z.number(),
+      achievedKg: z.number(),
+    }),
     z.strictObject({ error: z.string() }),
   ]),
 });
@@ -101,7 +105,10 @@ for (const c of fixture.rest) {
     const start = at(c.deadlineInSeconds);
     if (c.action.kind === 'remaining') {
       const now = fixture.nowMs + (c.action.laterBySeconds ?? 0) * 1000;
-      assert.equal(restRemaining(start, now), (c.expect as { remainingSeconds: number }).remainingSeconds);
+      assert.equal(
+        restRemaining(start, now),
+        (c.expect as { remainingSeconds: number }).remainingSeconds,
+      );
       return;
     }
     const result =
@@ -121,7 +128,9 @@ test('rest timer: a rest is never negative or fractional and refuses garbage', (
 for (const c of fixture.plates) {
   test(`plate calculator: ${c.name}`, () => {
     if ('error' in c.expect) {
-      assert.throws(() => platePairs(c.targetKg, c.barKg, c.available), { message: c.expect.error });
+      assert.throws(() => platePairs(c.targetKg, c.barKg, c.available), {
+        message: c.expect.error,
+      });
       return;
     }
     assert.deepEqual(platePairs(c.targetKg, c.barKg, c.available), c.expect);
@@ -139,15 +148,30 @@ for (const c of fixture.supersets) {
       const after = counts(c, index + 1);
       const label = `step ${index + 1} (log ${step.log})`;
       assert.equal(nextInstanceAfterSet(c.instances, after, step.log), step.next, `${label}: next`);
-      assert.equal(restSecondsForCommit(c.instances, after, step.log), step.restSeconds, `${label}: rest`);
+      assert.equal(
+        restSecondsForCommit(c.instances, after, step.log),
+        step.restSeconds,
+        `${label}: rest`,
+      );
     });
     // Sets stay ordinary rows: the session summary counts one per commit, never one per round.
     const sets = c.steps.map((step, i) => ({
-      id: `s${i}`, instanceId: step.log, type: 'working', deletedAt: null, reps: 5, loadKg: 20,
+      id: `s${i}`,
+      instanceId: step.log,
+      type: 'working',
+      deletedAt: null,
+      reps: 5,
+      loadKg: 20,
     }));
     const session = {
-      startedAt: at(0), endedAt: at(60), pauses: [], sets,
-      instances: c.instances.map((i) => ({ id: i.id, exercise: { type: 'resistance', loadBasis: 'total', multiplier: 1 } })),
+      startedAt: at(0),
+      endedAt: at(60),
+      pauses: [],
+      sets,
+      instances: c.instances.map((i) => ({
+        id: i.id,
+        exercise: { type: 'resistance', loadBasis: 'total', multiplier: 1 },
+      })),
     } as unknown as WorkoutSession;
     assert.equal(sessionSummary(session, at(60) ?? '').workingSets, c.expect.rows);
     assert.equal(sets.length, c.expect.rows);
@@ -166,12 +190,20 @@ test('superset: a logged id that is not an instance is refused', () => {
 });
 
 const base: SetInput = {
-  instanceId: '11111111-1111-4111-8111-111111111111', reps: 8, loadKg: 80, durationSeconds: null,
-  distanceMetres: null, rpe: null, rir: null, type: 'working', notes: '',
+  instanceId: '11111111-1111-4111-8111-111111111111',
+  reps: 8,
+  loadKg: 80,
+  durationSeconds: null,
+  distanceMetres: null,
+  rpe: null,
+  rir: null,
+  type: 'working',
+  notes: '',
 };
 for (const c of fixture.doubleTap) {
   test(`double tap: ${c.name}`, () => {
-    const previous = c.gapMs === null ? null : { input: base, committedAtMs: fixture.nowMs - c.gapMs };
+    const previous =
+      c.gapMs === null ? null : { input: base, committedAtMs: fixture.nowMs - c.gapMs };
     const next: SetInput = {
       ...base,
       instanceId: c.sameInstance ? base.instanceId : '22222222-2222-4222-8222-222222222222',
@@ -180,9 +212,32 @@ for (const c of fixture.doubleTap) {
     assert.equal(isDoubleTap(previous, next, fixture.nowMs), c.expect);
   });
 }
+test('double tap: a change in any one field makes it a different set', () => {
+  const changes: Partial<SetInput>[] = [
+    { reps: 9 },
+    { loadKg: 82.5 },
+    { durationSeconds: 30 },
+    { distanceMetres: 100 },
+    { rpe: 8 },
+    { rir: 2 },
+    { type: 'warmup' },
+    { notes: 'felt heavy' },
+  ];
+  for (const change of changes) {
+    const previous = { input: base, committedAtMs: fixture.nowMs - 100 };
+    assert.equal(
+      isDoubleTap(previous, { ...base, ...change }, fixture.nowMs),
+      false,
+      JSON.stringify(change),
+    );
+  }
+});
 test('double tap: the window is one second and a clock that went backwards is not a double tap', () => {
   assert.equal(DOUBLE_TAP_WINDOW_MS, 1000);
-  assert.equal(isDoubleTap({ input: base, committedAtMs: fixture.nowMs + 5000 }, base, fixture.nowMs), false);
+  assert.equal(
+    isDoubleTap({ input: base, committedAtMs: fixture.nowMs + 5000 }, base, fixture.nowMs),
+    false,
+  );
 });
 
 for (const c of fixture.failures) {
@@ -195,7 +250,10 @@ for (const c of fixture.failures) {
 }
 test('outbox failure: the reuse message is the one the server raises', () => {
   assert.equal(OPERATION_REUSED_MESSAGE, 'Operation ID reused with different input');
-  assert.equal(classifyOperationFailure({ code: '22023', message: `${OPERATION_REUSED_MESSAGE}.` }), 'conflict');
+  assert.equal(
+    classifyOperationFailure({ code: '22023', message: `${OPERATION_REUSED_MESSAGE}.` }),
+    'conflict',
+  );
 });
 
 for (const c of fixture.backoff) {

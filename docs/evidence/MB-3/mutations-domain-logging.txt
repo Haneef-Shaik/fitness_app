@@ -1,0 +1,36 @@
+killed    superset suggests an exercise that has done its planned sets
+            -> not ok 25 - superset: A1 then B1 then A2 then B2, with the rest only after each round (5 failing)
+killed    superset rests after every exercise of a round
+            -> not ok 25 - superset: A1 then B1 then A2 then B2, with the rest only after each round (6 failing)
+killed    a spent rest is extended from its old deadline
+            -> not ok 8 - rest timer: plus 15 after the deadline passed starts from now, not from the old deadline (1 failing)
+killed    minus 15 can leave a deadline in the past
+            -> not ok 6 - rest timer: minus 15 never goes below zero and ends the rest (2 failing)
+killed    skip keeps the rest
+            -> not ok 9 - rest timer: skip ends the rest (1 failing)
+killed    remaining time rounds down
+            -> not ok 10 - rest timer: remaining time comes from the stored deadline, rounded up (1 failing)
+killed    a fractional rest is accepted
+            -> not ok 13 - rest timer: a rest is never negative or fractional and refuses garbage (1 failing)
+killed    the double-tap window is open-ended on the far side
+            -> not ok 37 - double tap: the same set after the window is a real second set (1 failing)
+killed    a clock that went backwards counts as a double tap
+            -> not ok 42 - double tap: the window is one second and a clock that went backwards is not a double tap (1 failing)
+killed    a different note does not break a double tap
+            -> not ok 41 - double tap: a change in any one field makes it a different set (1 failing)
+killed    a changed replay is not sent to conflict review
+            -> not ok 44 - outbox failure: changed input under a used operation id goes to conflict review (2 failing)
+killed    a pending dependency becomes a conflict
+            -> not ok 48 - outbox failure: an earlier operation not yet applied is a retry, not a conflict (1 failing)
+killed    a stale base is not a conflict
+            -> not ok 43 - outbox failure: a stale base revision goes to conflict review (4 failing)
+killed    an expired token is discarded as rejected
+            -> not ok 51 - outbox failure: an expired token pauses sync and keeps the queue (2 failing)
+killed    an inactive account is retried forever
+            -> not ok 49 - outbox failure: invalid set values need attention and are not retried (2 failing)
+killed    retry backoff has no cap
+            -> not ok 62 - retry delay after 8 attempts stays within 150-300 s (2 failing)
+killed    retry backoff has no jitter
+            -> not ok 58 - retry delay after 0 attempts stays within 1-2 s (7 failing)
+restored: byte for byte; suite green
+17 of 17 mutants killed

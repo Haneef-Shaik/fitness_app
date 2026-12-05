@@ -9,3 +9,4 @@ export * from './identity.ts';
 export * from './plans.ts';
 export * from './units.ts';
 export * from './contract.ts';
+export * from './logging.ts';

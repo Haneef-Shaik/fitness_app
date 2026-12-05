@@ -18,11 +18,9 @@ import { useTheme } from '@/theme';
 import { AuthScreen } from '@/features/auth/AuthScreen';
 import { OnboardingScreen } from '@/features/auth/OnboardingScreen';
 import { openCache } from './cache';
-import { createMemberStore, type MemberStore } from './member-store';
+import type { MemberStore } from './member-store';
 import { currentUserId, loadMemberData, loadProfile, sendOperation } from './api';
-import { ownerBoundTransport } from './owner-guard';
-import { resolveProfile } from './profile-resolution';
-import type { Profile } from './types';
+import { openMemberStore } from './member-session';
 import { syncGymOutbox } from './gym-outbox';
 import { CommitBenchmarkScreen } from './CommitBenchmarkScreen';
 
@@ -110,48 +108,26 @@ function MemberWorkspace({ children, userId }: PropsWithChildren<{ userId: strin
       }
       setNeedsOnboarding(false);
       setError('');
-      const cached = await cache.read();
-      const profile: Profile | null = await resolveProfile(
+      const opened = await openMemberStore(
         userId,
-        loadProfile,
-        cached?.drafts.__profile as Profile | undefined,
+        cache,
+        {
+          loadProfile,
+          currentUserId,
+          load: loadMemberData,
+          send: sendOperation,
+          uuid: Crypto.randomUUID,
+        },
+        () => active,
       );
-      if (!active) {
-        await cache.close();
-        return;
-      }
-      if (!profile) {
-        await cache.close();
+      if (!opened) return;
+      if (opened.kind === 'onboarding') {
         setNeedsOnboarding(true);
         return;
       }
-      const chosen = profile;
-      setCurrentLocale(chosen.locale);
-      await cache.write(
-        cached?.data ?? {
-          exercises: [],
-          programmes: [],
-          sessions: [],
-          foods: [],
-          meals: [],
-          targets: [],
-          body: [],
-          goals: [],
-          occurrences: [],
-        },
-        cached?.operations ?? [],
-        { ...cached?.drafts, __profile: chosen },
-      );
-      // Bound to this account: queued work is sent only while this member is the signed-in user (AC29).
-      const transport = ownerBoundTransport(chosen.id, {
-        userId: currentUserId,
-        load: loadMemberData,
-        send: sendOperation,
-      });
-      instance = createMemberStore(chosen, cache, transport, Crypto.randomUUID);
-      await instance.initialize();
-      if (active) setStore(instance);
-      else await instance.close();
+      instance = opened.store;
+      setCurrentLocale(opened.profile.locale);
+      setStore(opened.store);
     })().catch((e: unknown) => {
       if (active) setError(e instanceof Error ? e.message : t('loadFailed'));
     });
@@ -163,7 +139,7 @@ function MemberWorkspace({ children, userId }: PropsWithChildren<{ userId: strin
   useEffect(() => {
     if (!store) return;
     const timer = setInterval(() => {
-      void store.sync();
+      void store.sync({ respectBackoff: true });
       void syncGymOutbox(store).catch(() => {});
     }, 15_000);
     const sub = AppState.addEventListener('change', (state) => {

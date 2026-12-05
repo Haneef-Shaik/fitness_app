@@ -1,4 +1,6 @@
 import { openCache } from '../cache.native';
+import type { Operation, WorkoutSession } from '@fitlog/domain';
+import { seedMemberData } from '../commit-benchmark-seed';
 import { emptyMemberData } from '../types';
 
 /**
@@ -13,15 +15,28 @@ import { emptyMemberData } from '../types';
 
 const NOT_A_DATABASE =
   "Call to function 'NativeDatabase.prepareAsync' has been rejected.\n→ Caused by: Error code : file is not a database";
+interface FakeRow {
+  kind: string;
+  id: string;
+  seq: number;
+  value: string;
+}
 interface FakeFile {
   key: string | null;
+  /** The value the first version of the cache stored: one JSON document in row 1. */
   rows: Map<number, string>;
+  /** The rows table, by kind and id. */
+  table?: Map<string, FakeRow>;
 }
 const mockFiles = new Map<string, FakeFile>();
 const mockSecure = new Map<string, string>();
 const mockDeleted: string[] = [];
 let mockConnections = 0;
 let mockCloseFails = false;
+/** Every statement that changed a row, in order. */
+const mockWrites: string[] = [];
+/** Fails the n-th row write of the next transaction (1 is the first). */
+let mockFailRowWrite: number | null = null;
 
 function mockConnection(name: string) {
   mockConnections += 1;
@@ -29,7 +44,7 @@ function mockConnection(name: string) {
   const file = () => {
     const existing = mockFiles.get(name);
     if (existing) return existing;
-    const created: FakeFile = { key, rows: new Map() };
+    const created: FakeFile = { key, rows: new Map(), table: new Map() };
     mockFiles.set(name, created);
     return created;
   };
@@ -38,6 +53,8 @@ function mockConnection(name: string) {
     if (f.key !== key) throw new Error(NOT_A_DATABASE);
     return f;
   };
+  let snapshot: { table: Map<string, FakeRow>; rows: Map<number, string> } | null = null;
+  let rowWrites = 0;
   const db = {
     async execAsync(sql: string) {
       const match = /^PRAGMA key = "x'([0-9a-f]+)'";$/.exec(sql);
@@ -45,7 +62,23 @@ function mockConnection(name: string) {
         key = match[1] ?? null;
         return;
       }
-      if (/^(BEGIN|COMMIT|ROLLBACK)$/.test(sql)) return;
+      if (sql === 'BEGIN') {
+        const f = readable();
+        f.table ??= new Map();
+        snapshot = { table: new Map(f.table), rows: new Map(f.rows) };
+        rowWrites = 0;
+        return;
+      }
+      if (sql === 'COMMIT') {
+        snapshot = null;
+        return;
+      }
+      if (sql === 'ROLLBACK') {
+        const f = readable();
+        if (snapshot) Object.assign(f, snapshot);
+        snapshot = null;
+        return;
+      }
       readable();
     },
     async getFirstAsync(sql: string) {
@@ -55,13 +88,35 @@ function mockConnection(name: string) {
         const value = f.rows.get(1);
         return value === undefined ? null : { value };
       }
+      if (sql.startsWith('SELECT count(*) AS n FROM member_rows'))
+        return { n: (f.table ??= new Map()).size };
       if (sql.startsWith('SELECT count(*)')) return { n: 0 };
       throw new Error(`unexpected query ${sql}`);
     },
+    async getAllAsync(sql: string) {
+      const f = readable();
+      if (!sql.startsWith('SELECT kind,id,seq,value FROM member_rows'))
+        throw new Error(`unexpected query ${sql}`);
+      return [...(f.table ??= new Map()).values()].map((row) => ({ ...row }));
+    },
     async runAsync(sql: string, ...params: unknown[]) {
       const f = readable();
-      if (sql.startsWith('INSERT INTO member_cache')) f.rows.set(1, params[0] as string);
-      else if (sql.startsWith('DELETE FROM member_cache')) f.rows.delete(1);
+      const table = (f.table ??= new Map());
+      if (sql.startsWith('INSERT INTO member_rows')) {
+        rowWrites += 1;
+        if (mockFailRowWrite !== null && rowWrites === mockFailRowWrite) {
+          mockFailRowWrite = null;
+          throw new Error('disk full');
+        }
+        const [kind, id, seq, value] = params as [string, string, number, string];
+        table.set(`${kind}\u0000${id}`, { kind, id, seq, value });
+        mockWrites.push(`upsert ${kind}`);
+      } else if (sql.startsWith('DELETE FROM member_rows WHERE')) {
+        const [kind, id] = params as [string, string];
+        table.delete(`${kind}\u0000${id}`);
+        mockWrites.push(`delete ${kind}`);
+      } else if (sql === 'DELETE FROM member_rows') table.clear();
+      else if (sql.startsWith('DELETE FROM member_cache')) f.rows.clear();
       else throw new Error(`unexpected statement ${sql}`);
       return { changes: 1, lastInsertRowId: 1 };
     },
@@ -110,6 +165,8 @@ beforeEach(() => {
   mockDeleted.length = 0;
   mockConnections = 0;
   mockCloseFails = false;
+  mockWrites.length = 0;
+  mockFailRowWrite = null;
 });
 
 describe('encrypted member cache (native)', () => {
@@ -181,15 +238,24 @@ describe('encrypted member cache (native)', () => {
 
   it('never treats a failed key read as "no key": the file and its unsynced work are kept', async () => {
     mockSecure.set(keyName, 'ab'.repeat(32));
-    mockFiles.set(dbName, { key: 'ab'.repeat(32), rows: new Map([[1, '{"pending":true}']]) });
+    const blob = JSON.stringify({
+      data: emptyMemberData(),
+      operations: [],
+      drafts: { pending: true },
+    });
+    mockFiles.set(dbName, { key: 'ab'.repeat(32), rows: new Map([[1, blob]]) });
     const secure = jest.requireMock<{ getItemAsync: jest.Mock }>('expo-secure-store');
     secure.getItemAsync.mockImplementationOnce(async () => {
       throw new Error('User interaction is not allowed');
     });
     await expect(openCache(owner)).rejects.toThrow('User interaction is not allowed');
     expect(mockDeleted).toEqual([]);
-    expect(mockFiles.get(dbName)?.rows.get(1)).toBe('{"pending":true}');
-    await expect((await openCache(owner)).read()).resolves.toEqual({ pending: true });
+    expect(mockFiles.get(dbName)?.rows.get(1)).toBe(blob);
+    await expect((await openCache(owner)).read()).resolves.toEqual({
+      data: emptyMemberData(),
+      operations: [],
+      drafts: { pending: true },
+    });
   });
 
   it('fails the first open when the new key cannot be saved, so nothing is written under a key that is lost', async () => {
@@ -227,5 +293,190 @@ describe('encrypted member cache (native)', () => {
   it('rejects an owner id that is not a UUID before touching storage', async () => {
     await expect(openCache('../escape')).rejects.toThrow('Invalid account');
     expect(mockConnections).toBe(0);
+  });
+});
+
+describe('the cache as rows (MB-3 durable commit)', () => {
+  const history = {
+    exercises: 6,
+    foods: 5,
+    completedSessions: 4,
+    setsPerSession: 3,
+    meals: 6,
+    bodyEntries: 3,
+  };
+  const world = () => seedMemberData(owner, history);
+  const operation = (n: number) =>
+    ({
+      id: `00000000-0000-4000-8000-${String(900 + n).padStart(12, '0')}`,
+      ownerId: owner,
+      entityId: '00000000-0000-4000-8000-000000000001',
+      kind: 'set.commit',
+      baseRevision: n,
+      payload: { n },
+      dependencies: [],
+      attempts: 0,
+      status: 'pending',
+      error: null,
+      createdAt: '2026-12-06T10:00:00.000Z',
+    }) as unknown as Operation;
+
+  it('reads back exactly what was written, lists in order, with operations and drafts', async () => {
+    const cache = await openCache(owner);
+    const data = world();
+    const operations = [operation(1), operation(2), operation(3)];
+    await cache.write(data, operations, { a: 1, b: { nested: [1, 2] } });
+    await expect(cache.read()).resolves.toEqual({
+      data,
+      operations,
+      drafts: { a: 1, b: { nested: [1, 2] } },
+    });
+  });
+
+  it('writes only the rows that changed: one session and one operation for a set commit', async () => {
+    const cache = await openCache(owner);
+    const data = world();
+    await cache.write(data, [operation(1)], {});
+    mockWrites.length = 0;
+    const [first, ...rest] = data.sessions;
+    const changed = { ...(first as WorkoutSession), revision: 99 };
+    await cache.write({ ...data, sessions: [changed, ...rest] }, [operation(1), operation(2)], {});
+    expect([...mockWrites].sort()).toEqual(['upsert operation', 'upsert sessions']);
+    const back = await cache.read();
+    expect(back?.data.sessions[0]?.revision).toBe(99);
+    expect(back?.operations).toHaveLength(2);
+  });
+
+  it('writes nothing when nothing changed, even for a new copy of the same data', async () => {
+    const cache = await openCache(owner);
+    const data = world();
+    await cache.write(data, [operation(1)], { k: 'v' });
+    mockWrites.length = 0;
+    await cache.write(structuredClone(data), [operation(1)], { k: 'v' });
+    expect(mockWrites).toEqual([]);
+  });
+
+  it('removes the row of a deleted entity, a dropped operation and a dropped draft', async () => {
+    const cache = await openCache(owner);
+    const data = world();
+    await cache.write(data, [operation(1), operation(2)], { gone: true });
+    mockWrites.length = 0;
+    await cache.write({ ...data, meals: data.meals.slice(1) }, [operation(2)], {});
+    const back = await cache.read();
+    expect(back?.data.meals).toHaveLength(data.meals.length - 1);
+    expect(back?.operations.map((o) => o.baseRevision)).toEqual([2]);
+    expect(back?.drafts).toEqual({});
+    expect(mockWrites).toContain('delete meals');
+    expect(mockWrites).toContain('delete operation');
+    expect(mockWrites).toContain('delete draft');
+  });
+
+  it('keeps the order of a list that is reordered', async () => {
+    const cache = await openCache(owner);
+    const data = world();
+    await cache.write(data, [], {});
+    mockWrites.length = 0;
+    const [a, b, ...rest] = data.sessions as WorkoutSession[];
+    const reordered = [b, a, ...rest] as WorkoutSession[];
+    await cache.write({ ...data, sessions: reordered }, [], {});
+    expect(mockWrites).toEqual(['upsert sessions', 'upsert sessions']);
+    expect((await cache.read())?.data.sessions.map((s) => s.id)).toEqual(
+      reordered.map((s) => s.id),
+    );
+  });
+
+  it('a commit that fails part way changes nothing, and the next write goes through', async () => {
+    const cache = await openCache(owner);
+    const data = world();
+    await cache.write(data, [operation(1)], {});
+    const [first, ...rest] = data.sessions;
+    const nextData = {
+      ...data,
+      sessions: [{ ...(first as WorkoutSession), revision: 50 }, ...rest],
+    };
+    const nextOperations = [operation(1), operation(2)];
+    mockFailRowWrite = 2;
+    await expect(cache.write(nextData, nextOperations, {})).rejects.toThrow('disk full');
+    const kept = await cache.read();
+    expect(kept?.operations).toHaveLength(1);
+    expect(kept?.data.sessions[0]?.revision).toBe(data.sessions[0]?.revision);
+    await cache.write(nextData, nextOperations, {});
+    const after = await cache.read();
+    expect(after?.operations).toHaveLength(2);
+    expect(after?.data.sessions[0]?.revision).toBe(50);
+  });
+
+  it('two writes started together are applied in order', async () => {
+    const cache = await openCache(owner);
+    const data = world();
+    await Promise.all([
+      cache.write(data, [operation(1)], {}),
+      cache.write(data, [operation(1), operation(2)], {}),
+    ]);
+    expect((await cache.read())?.operations).toHaveLength(2);
+  });
+
+  it('survives a relaunch: a new open of the same file sees every committed row', async () => {
+    const data = world();
+    await (await openCache(owner)).write(data, [operation(1), operation(2)], { d: 1 });
+    const again = await openCache(owner);
+    await expect(again.read()).resolves.toEqual({
+      data,
+      operations: [operation(1), operation(2)],
+      drafts: { d: 1 },
+    });
+    mockWrites.length = 0;
+    await again.write(data, [operation(1), operation(2), operation(3)], { d: 1 });
+    expect(mockWrites).toEqual(['upsert operation']);
+  });
+
+  it('splits a cache written as one JSON value into rows on the first open, then removes the value', async () => {
+    const data = world();
+    const legacy = JSON.stringify({ data, operations: [operation(1)], drafts: { d: 2 } });
+    mockSecure.set(keyName, 'ab'.repeat(32));
+    mockFiles.set(dbName, { key: 'ab'.repeat(32), rows: new Map([[1, legacy]]) });
+    const cache = await openCache(owner);
+    await expect(cache.read()).resolves.toEqual({
+      data,
+      operations: [operation(1)],
+      drafts: { d: 2 },
+    });
+    expect(mockFiles.get(dbName)?.rows.size).toBe(0);
+    mockWrites.length = 0;
+    await cache.write(data, [operation(1)], { d: 2 });
+    expect(mockWrites).toEqual([]);
+  });
+
+  it('a migration that fails leaves the original value untouched, and the next open completes it', async () => {
+    const data = world();
+    const legacy = JSON.stringify({ data, operations: [operation(1)], drafts: {} });
+    mockSecure.set(keyName, 'ab'.repeat(32));
+    mockFiles.set(dbName, { key: 'ab'.repeat(32), rows: new Map([[1, legacy]]) });
+    mockFailRowWrite = 3;
+    await expect(openCache(owner)).rejects.toThrow('disk full');
+    expect(mockFiles.get(dbName)?.rows.get(1)).toBe(legacy);
+    expect(mockFiles.get(dbName)?.table?.size).toBe(0);
+    const cache = await openCache(owner);
+    await expect(cache.read()).resolves.toMatchObject({ operations: [operation(1)] });
+    expect(mockFiles.get(dbName)?.rows.size).toBe(0);
+  });
+
+  it('clears every row, and the next write puts everything back', async () => {
+    const cache = await openCache(owner);
+    const data = world();
+    await cache.write(data, [operation(1)], {});
+    await cache.clear();
+    await expect(cache.read()).resolves.toBeNull();
+    mockWrites.length = 0;
+    await cache.write(data, [operation(1)], {});
+    expect(mockWrites.length).toBeGreaterThan(data.sessions.length);
+    await expect(cache.read()).resolves.toMatchObject({ operations: [operation(1)] });
+  });
+
+  it('stays on the one keyed connection: no second connection opens for a transaction', async () => {
+    const cache = await openCache(owner);
+    await cache.write(world(), [operation(1)], {});
+    await cache.read();
+    expect(mockConnections).toBe(1);
   });
 });

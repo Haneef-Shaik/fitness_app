@@ -155,7 +155,8 @@ export function classifyOperationFailure(failure: FailureEvidence): OutboxFailur
   if (message.includes(OPERATION_REUSED_MESSAGE)) return 'conflict';
   if (/dependency pending/i.test(message)) return 'retry';
   if (code === '40001' || code === '23505') return 'conflict';
-  if (code === '42501' || code?.startsWith('22')) return 'rejected';
+  if (code === '42501' || code === 'P0001' || code?.startsWith('22') || code?.startsWith('23'))
+    return 'rejected';
   if (status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429)
     return 'rejected';
   return 'retry';

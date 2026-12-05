@@ -38,7 +38,9 @@ export function ownerBoundTransport(ownerId: string, deps: OwnerBoundDeps): Memb
       return data;
     },
     async send(operation) {
-      if (operation.ownerId !== ownerId) throw new Error('Account cache mismatch');
+      if (operation.ownerId !== ownerId)
+        // Not retried and not a sign-in problem: it goes to review with the other refused commands.
+        throw Object.assign(new Error('Account cache mismatch'), { code: '42501' });
       await assertOwner();
       try {
         return await deps.send(operation);

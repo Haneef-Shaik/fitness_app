@@ -77,9 +77,13 @@ export const mutants = [
   ],
   [
     'an inactive account is retried forever',
-    "if (code === '42501' || code?.startsWith('22')) return 'rejected';",
+    "if (code === '42501' || code === 'P0001' || code?.startsWith('22') || code?.startsWith('23'))\n    return 'rejected';",
     '',
   ],
+  ['a constraint violation is retried forever', "|| code?.startsWith('23'))", ')'],
+  ['an error raised by the function is retried forever', "code === 'P0001' || ", ''],
+  ['a missing JWT is rejected instead of pausing sync', "|| code === 'PGRST302'", ''],
+  ['a JWT claim error is rejected instead of pausing sync', "|| code === 'PGRST303')", ')'],
   [
     'work is sent under whichever account is signed in',
     "if (code === 'ACCOUNT_CHANGED') return 'auth';",

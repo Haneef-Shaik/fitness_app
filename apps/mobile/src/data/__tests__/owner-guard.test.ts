@@ -76,6 +76,8 @@ describe('the transport is bound to the account that queued the work', () => {
     const b = backend();
     const transport = ownerBoundTransport(A, b.deps);
     await expect(transport.send(operation(B))).rejects.toThrow('Account cache mismatch');
+    // Classified as a refusal that is reviewed, not retried forever.
+    await expect(transport.send(operation(B))).rejects.toMatchObject({ code: '42501' });
     expect(b.deps.send).not.toHaveBeenCalled();
   });
   it('turns a server refusal into "account changed" when the user switched during the request', async () => {

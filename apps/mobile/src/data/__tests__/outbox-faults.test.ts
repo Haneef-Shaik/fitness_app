@@ -296,18 +296,31 @@ describe('sync pauses and backs off instead of dropping work', () => {
     await store.sync();
     expect(w.server.sent).toHaveLength(1);
     expect(store.getSnapshot().operations[0]?.attempts).toBe(1);
-    await store.sync();
+    await store.sync({ respectBackoff: true });
     expect(w.server.sent).toHaveLength(1); // still inside the delay
     w.clock.now += 1000; // the first wait is 2 s with jitter, and random() = 0 gives half of it
-    await store.sync();
+    await store.sync({ respectBackoff: true });
     expect(w.server.sent).toHaveLength(2);
     expect(store.getSnapshot().operations[0]?.attempts).toBe(2);
     w.clock.now += 1000; // the second wait is 4 s with jitter, half of it at random() = 0
-    await store.sync();
+    await store.sync({ respectBackoff: true });
     expect(w.server.sent).toHaveLength(2);
     w.clock.now += 1000;
-    await store.sync();
+    await store.sync({ respectBackoff: true });
     expect(w.server.sent).toHaveLength(3);
+    expect(store.getSnapshot().operations[0]?.status).toBe('synced');
+  });
+  it('a member asking for a sync (Sync now, back in the app) is not held back by the backoff', async () => {
+    const w = world();
+    const store = w.open();
+    await store.startWorkout('Scratch');
+    w.server.failNext.push({ message: 'Network request failed' });
+    await store.sync();
+    expect(w.server.sent).toHaveLength(1);
+    await store.sync({ respectBackoff: true }); // the timer: inside the wait, nothing is sent
+    expect(w.server.sent).toHaveLength(1);
+    await store.sync(); // the member asked: sent at once
+    expect(w.server.sent).toHaveLength(2);
     expect(store.getSnapshot().operations[0]?.status).toBe('synced');
   });
 });

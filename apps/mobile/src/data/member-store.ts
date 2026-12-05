@@ -118,6 +118,7 @@ export function createMemberStore(
   let serial: Promise<unknown> = Promise.resolve();
   let syncing: Promise<void> | undefined;
   let closed = false;
+  let closing: Promise<void> | undefined;
   /** When a failed operation may be sent again. Memory only: a relaunch tries everything pending once. */
   const retryAt = new Map<string, number>();
   let lastCommit: { sessionId: string; input: SetInput; committedAtMs: number } | null = null;
@@ -261,7 +262,8 @@ export function createMemberStore(
         listeners.delete(listener);
       };
     },
-    async initialize() {
+    /** Loads the cache and opens the store. A caller that must not wait for the network passes `awaitSync: false`. */
+    async initialize({ awaitSync = true }: { awaitSync?: boolean } = {}) {
       const saved = await cache.read();
       if (saved) {
         saved.data.sessions = saved.data.sessions.map((s) => sessionSchema.parse(s));
@@ -277,15 +279,21 @@ export function createMemberStore(
         notify({ ...saved, operations });
       }
       notify({ ready: true });
-      await store.sync();
+      const first = store.sync();
+      if (awaitSync) await first;
     },
-    sync(): Promise<void> {
+    /**
+     * Sends the queue, then reloads. A member asking (Sync now, back in the app, a screen that needs the server) overrides
+     * the backoff; the timer passes `respectBackoff` so a server that is down is not hammered.
+     */
+    sync(options: { respectBackoff?: boolean } = {}): Promise<void> {
       if (closed) return Promise.resolve();
       if (syncing) return syncing;
       syncing = (async () => {
         notify({ syncing: true });
         try {
           // Network calls do not hold the local mutation queue or delay Log set.
+          if (!options.respectBackoff) retryAt.clear();
           const outcome = await sendPending();
           if (outcome === 'paused' || closed) return;
           if (outcome === 'offline') {
@@ -337,7 +345,15 @@ export function createMemberStore(
           .filter((s) => !(startsHere && s.id === target.entityId))
           .map((s) =>
             s.id === target.entityId
-              ? { ...s, sets: s.sets.filter((set) => !droppedSets.has(set.mutationId)) }
+              ? {
+                  ...s,
+                  sets: s.sets.filter((set) => !droppedSets.has(set.mutationId)),
+                  // Back to the revision the first dropped command was written against, so the next one is not stale.
+                  revision: Math.min(
+                    s.revision,
+                    ...gone.filter((o) => o.entityId === s.id).map((o) => o.baseRevision),
+                  ),
+                }
               : s,
           );
         gone.forEach((o) => retryAt.delete(o.id));
@@ -469,7 +485,8 @@ export function createMemberStore(
           restDeadline: restAfterCommit(at, rest),
         };
         await saveSession(next, op('set.commit', sessionId, current.revision, { set }, mutationId));
-        lastCommit = { sessionId, input, committedAtMs: at };
+        // From the moment the member was told it is saved, not from the tap: a slow write must not widen the window.
+        lastCommit = { sessionId, input, committedAtMs: clock() };
       });
     },
     finishWorkout(id: string, discard = false, notes = '') {
@@ -520,6 +537,8 @@ export function createMemberStore(
         const current = snapshot.data.sessions.find((s) => s.id === sessionId && !s.deletedAt);
         const set = current?.sets.find((s) => s.id === setId);
         if (!current || !set) throw new Error('Set not found');
+        // Removing a set ends the tap before it: the same values logged next are a new set, not a repeat.
+        lastCommit = null;
         if (restore && (!set.deletedAt || clock() - new Date(set.deletedAt).getTime() > 10000))
           throw new Error('Undo window expired');
         const next = { ...set, deletedAt: restore ? null : stamp(), revision: set.revision + 1 };
@@ -642,11 +661,14 @@ export function createMemberStore(
       await store.sync();
     },
     /** Stops sending, waits for a send already in flight to be recorded, then closes the cache. Nothing goes out after it resolves. */
-    async close() {
-      closed = true;
-      await syncing?.catch(() => {});
-      await serial;
-      await cache.close();
+    close() {
+      closing ??= (async () => {
+        closed = true;
+        await syncing?.catch(() => {});
+        await serial;
+        await cache.close();
+      })();
+      return closing;
     },
     async clear() {
       await cache.clear();

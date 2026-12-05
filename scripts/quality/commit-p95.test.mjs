@@ -7,8 +7,8 @@ import {
   percentile,
   renderEvidence,
   stats,
-} from './commit-p95-lib.mjs';
-import { parseArgs } from './commit-p95.mjs';
+} from '../perf/commit-p95-lib.mjs';
+import { parseArgs } from '../perf/commit-p95.mjs';
 
 const config = {
   sessions: 20,
@@ -159,6 +159,14 @@ test('the device must be named and options are checked', () => {
   assert.throws(() => parseArgs(['--serial', 'a']), /--out is required/);
   assert.throws(() => parseArgs(['--serial', 'a', '--out', 'x', '--bogus', '1']), /Unknown option/);
   assert.throws(() => parseArgs(['--serial', 'a', '--out']), /needs a value/);
+  assert.throws(
+    () => parseArgs(['--serial', 'a; rm -rf /', '--out', 'x']),
+    /--serial has characters/,
+  );
+  assert.throws(
+    () => parseArgs(['--serial', 'a', '--out', 'x', '--package', 'com.x; id']),
+    /not an Android package name/,
+  );
   assert.deepEqual(parseArgs(['--serial', 'a', '--out', 'x', '--timeout-min', '5']), {
     package: 'com.fitlog.app',
     timeoutMin: 5,

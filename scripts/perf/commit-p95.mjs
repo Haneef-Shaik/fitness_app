@@ -29,6 +29,10 @@ export function parseArgs(argv) {
   }
   if (!out.serial)
     throw new Error('--serial is required: name the device, never rely on a default');
+  if (!/^[\w.:-]+$/.test(out.serial))
+    throw new Error('--serial has characters an adb serial never has');
+  if (!/^[A-Za-z]\w*(\.[A-Za-z]\w*)+$/.test(out.package))
+    throw new Error('--package is not an Android package name');
   if (!out.out) throw new Error('--out is required');
   if (!Number.isFinite(out.timeoutMin) || out.timeoutMin <= 0)
     throw new Error('--timeout-min must be positive');
@@ -75,7 +79,22 @@ function describeBuild(serial, packageName, apk) {
 async function collect(serial, packageName, timeoutMin) {
   adb(serial, 'logcat', '-c');
   adb(serial, 'shell', 'am', 'force-stop', packageName);
-  adb(serial, 'shell', 'monkey', '-p', packageName, '-c', 'android.intent.category.LAUNCHER', '1');
+  const component = adb(
+    serial,
+    'shell',
+    'cmd',
+    'package',
+    'resolve-activity',
+    '--brief',
+    '-c',
+    'android.intent.category.LAUNCHER',
+    packageName,
+  )
+    .trim()
+    .split('\n')
+    .pop();
+  if (!component?.includes('/')) throw new Error(`No launcher activity found for ${packageName}`);
+  adb(serial, 'shell', 'am', 'start', '-n', component);
   const deadline = Date.now() + timeoutMin * 60_000;
   while (Date.now() < deadline) {
     await sleep(10_000);

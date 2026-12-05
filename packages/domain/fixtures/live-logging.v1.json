@@ -150,6 +150,13 @@
     { "name": "nothing logged before is never a double tap", "gapMs": null, "sameValues": true, "sameInstance": true, "expect": false }
   ],
   "failures": [
+    { "name": "a check constraint violation is a client error that is not retried", "code": "23514", "message": "new row violates check constraint", "expect": "rejected" },
+    { "name": "a foreign key violation is not retried", "code": "23503", "message": "violates foreign key constraint", "expect": "rejected" },
+    { "name": "a not null violation is not retried", "code": "23502", "message": "null value in column", "expect": "rejected" },
+    { "name": "an error raised by the database function with no other code is not retried", "code": "P0001", "message": "raised", "expect": "rejected" },
+    { "name": "a missing JWT pauses sync", "code": "PGRST302", "message": "Anonymous access is disabled", "expect": "auth" },
+    { "name": "a JWT for no role pauses sync", "code": "PGRST303", "message": "JWT claim error", "expect": "auth" },
+    { "name": "a refused request with a 403 is a rejection, not a sign-in problem", "code": "42501", "message": "permission denied", "status": 403, "expect": "rejected" },
     { "name": "the plan and food commands say it with more words and mean the same", "code": "22023", "message": "Operation ID reused with different input", "expect": "conflict" },
     { "name": "a stale base revision goes to conflict review", "code": "40001", "message": "Workout changed; review conflict", "expect": "conflict" },
     { "name": "changed input under a used operation id goes to conflict review", "code": "22023", "message": "Operation ID reused", "expect": "conflict" },

@@ -81,7 +81,6 @@ export const screenshot = (path) =>
       maxBuffer: 64 * 1024 * 1024,
     }),
   );
-execFileSync('sh', ['-c', `adb -s ${SERIAL} exec-out screencap -p > '${path}'`]);
 
 /** Taps the element with this text or content description, scrolling down to find it. Throws when it never appears. */
 export function tapText(want, { contains = false, last = false, scrolls = 6 } = {}) {

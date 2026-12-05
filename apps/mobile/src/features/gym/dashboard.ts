@@ -10,7 +10,7 @@ const paymentSchema = z.object({
   id: z.uuid(),
   member_id: z.uuid(),
   name: z.string(),
-  amount_paise: z.number(),
+  amount_paise: z.number().int().safe(),
   method: z.string(),
   received_at: z.string(),
 });
@@ -28,14 +28,18 @@ export interface Dashboard {
   } | null;
 }
 
-const paise = z.number().finite();
+const paise = z.number().int().safe();
 
 /** Parses gym_dashboard_v1 with the contract's own schema. Money is read only when the server sent all of it. */
-export function parseDashboard(raw: unknown): Dashboard {
+export function parseDashboard(raw: unknown, requireMoney = false): Dashboard {
   const base = gymDashboardSchema.parse(raw);
   const totalDue = paise.safeParse(base.totalDue);
   const collections = paise.safeParse(base.collections);
   const payments = z.array(paymentSchema).safeParse(base.recentPayments);
+  // A role that may read the report and gets none (or a broken one) is an error, not a quiet blank.
+  if (requireMoney && !(totalDue.success && collections.success)) {
+    throw new Error('gym_dashboard_v1 sent no usable money fields');
+  }
   return {
     date: base.date,
     visitsToday: base.visitsToday,
@@ -57,20 +61,21 @@ export interface DashboardState {
   readonly reload: () => void;
 }
 
-export function useDashboard(): DashboardState {
+export function useDashboard(enabled = true, requireMoney = false): DashboardState {
   const { gym } = useGym();
   const [data, setData] = useState<Dashboard | null>(null);
   const [failure, setFailure] = useState<DashboardState['failure']>(null);
   const [attempt, setAttempt] = useState(0);
   useFocusEffect(
     useCallback(() => {
+      if (!enabled) return undefined;
       let active = true;
       void Promise.resolve(requireBackend().rpc('gym_dashboard_v1', { p_gym: gym.id })).then(
         ({ data: raw, error }) => {
           if (!active) return;
           try {
             if (error) throw error;
-            setData(parseDashboard(raw));
+            setData(parseDashboard(raw, requireMoney));
             setFailure(null);
           } catch (caught) {
             setFailure({ error: caught, referenceId: Crypto.randomUUID() });
@@ -82,7 +87,7 @@ export function useDashboard(): DashboardState {
       };
       // `attempt` is the retry: a press runs the load again.
       // eslint-disable-next-line react-hooks/exhaustive-deps -- `attempt` is the retry trigger, not a value the effect reads
-    }, [gym.id, attempt]),
+    }, [gym.id, attempt, enabled, requireMoney]),
   );
   const reload = useCallback(() => {
     setFailure(null);

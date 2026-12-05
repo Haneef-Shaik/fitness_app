@@ -264,3 +264,70 @@ describe('Visits', () => {
     expect(screen.queryByText(t('markVisit'))).toBeNull();
   });
 });
+
+describe('Today and Money: manager, loading, payment methods and bad money', () => {
+  it('manager sees the same report as the owner', async () => {
+    mockRole = 'manager';
+    await show(<GymTodayScreen />);
+    expect(screen.getByText(t('dues'))).toBeOnTheScreen();
+    expect(screen.getByText(t('collections'))).toBeOnTheScreen();
+    expect(screen.getByText(`${t('roleManager')} · 6 Dec 2026`)).toBeOnTheScreen();
+  });
+
+  it('shows a loading panel until the dashboard arrives', async () => {
+    mockRpc.mockReturnValue(new Promise(() => {}));
+    await renderKit(<GymTodayScreen />);
+    expect(screen.getByText(t('loadingData'))).toBeOnTheScreen();
+  });
+
+  it('names a payment method in words, in both languages', async () => {
+    for (const locale of ['en', 'hi'] as const) {
+      setCurrentLocale(locale);
+      const view = await show(<GymTodayScreen />);
+      expect(screen.getByText(new RegExp(t('upi')))).toBeOnTheScreen();
+      expect(screen.queryByText(/card_external/)).toBeNull();
+      view.unmount();
+    }
+  });
+
+  it('reads an unknown payment method as Other, never as the database word', async () => {
+    mockRpc.mockResolvedValue({
+      data: {
+        ...OWNER_DASHBOARD,
+        recentPayments: [{ ...OWNER_DASHBOARD.recentPayments[0], method: 'barter_v2' }],
+      },
+      error: null,
+    });
+    await show(<GymTodayScreen />);
+    expect(screen.getByText(new RegExp(t('other')))).toBeOnTheScreen();
+    expect(screen.queryByText(/barter_v2/)).toBeNull();
+  });
+
+  it('shows an error, not a crash, when the server sends money that is not whole paise', async () => {
+    mockRpc.mockResolvedValue({
+      data: { ...OWNER_DASHBOARD, totalDue: 1050.5 },
+      error: null,
+    });
+    await show(<GymTodayScreen />);
+    expect(screen.getByText(t('errorTitle'))).toBeOnTheScreen();
+    expect(screen.queryByText(t('frontDeskTodayNote'))).toBeNull();
+  });
+
+  it('front desk on the Money screen asks for no dashboard at all', async () => {
+    mockRole = 'front_desk';
+    await show(<GymMoneyScreen />);
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it.each(['en', 'hi'] as const)('front desk Today reads in %s in both themes', async (locale) => {
+    setCurrentLocale(locale);
+    mockRole = 'front_desk';
+    mockRpc.mockResolvedValue({ data: FRONT_DESK_DASHBOARD, error: null });
+    for (const scheme of schemes) {
+      const view = await show(<GymTodayScreen />, scheme);
+      expect(screen.getByText(t('frontDeskTodayNote'))).toBeOnTheScreen();
+      expect(screen.queryByText(t('dues'))).toBeNull();
+      view.unmount();
+    }
+  });
+});

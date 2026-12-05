@@ -56,6 +56,11 @@ export interface RouteRule {
    * Staff routes only: a linked member's own-record routes carry no staff action.
    */
   readonly action?: StaffAction;
+  /**
+   * Opening this route neither enters nor leaves a gym workspace: the switcher and create-gym are reached from
+   * inside a gym, and must not make it forget which gym the member came from.
+   */
+  readonly keepsWorkspace?: boolean;
 }
 
 const personal = (pattern: string): RouteRule => ({ pattern, scope: 'personal' });
@@ -90,8 +95,8 @@ export const ROUTES: readonly RouteRule[] = [
   personal('/body-add'),
   personal('/goals'),
   personal('/goal-new'),
-  personal('/gyms'),
-  personal('/gym-new'),
+  { pattern: '/gyms', scope: 'personal', keepsWorkspace: true },
+  { pattern: '/gym-new', scope: 'personal', keepsWorkspace: true },
   staff('/gym/[gymId]/today'),
   staff('/gym/[gymId]/members', 'member.edit'),
   staff('/gym/[gymId]/money', 'receipt.view'),

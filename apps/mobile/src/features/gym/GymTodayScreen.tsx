@@ -6,6 +6,7 @@ import { AppButton, AppText, Card, Header, Screen } from '@/ui';
 import { DashboardGate } from './DashboardGate';
 import { useDashboard, type Dashboard, type RecentPayment } from './dashboard';
 import { useGym } from './GymProvider';
+import { paymentMethodLabel } from './payment-method';
 import { roleLabelKey } from './roles';
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -28,7 +29,7 @@ function PaymentRow({ payment, onOpen }: { payment: RecentPayment; onOpen: () =>
         <AppText variant="label">{payment.name}</AppText>
         <AppText>{formatMoney(payment.amount_paise, { wholeUnits: true })}</AppText>
         <AppText tone="muted" variant="caption">
-          {payment.method} · {formatDateTime(payment.received_at, gym.timezone)}
+          {paymentMethodLabel(payment.method)} · {formatDateTime(payment.received_at, gym.timezone)}
         </AppText>
       </Card>
     </Pressable>
@@ -72,9 +73,9 @@ function TodayContent({ data }: { data: Dashboard }) {
 }
 
 export function GymTodayScreen() {
-  const { gym, role } = useGym();
+  const { gym, role, can } = useGym();
   const router = useRouter();
-  const state = useDashboard();
+  const state = useDashboard(true, can('report.view'));
   return (
     <Screen>
       <Header title={gym.name} action={t('workspaces')} onAction={() => router.push('/gyms')} />

@@ -1,6 +1,6 @@
 import { resolveDeepLink, type AccessContext, type Source } from '../deep-link';
 import { ROUTES, validateRoutes } from '../routes';
-import { canDo, STAFF_ACTIONS } from '../staff-actions';
+import { canDo, STAFF_ACTIONS, type StaffAction } from '../staff-actions';
 
 /**
  * G16.app: a staff route that carries an action is denied to a role the permission matrix withholds it from.
@@ -133,4 +133,55 @@ describe('route table: actions', () => {
       validateRoutes([{ pattern: '/a/[gymId]/x', scope: 'gym-staff', action: 'plan.manage' }]),
     ).not.toThrow();
   });
+});
+
+describe('route table: every staff route is pinned to its action', () => {
+  // `today` and `more` are open to every staff role; the rest name the action their screen exists for.
+  const EXPECTED: Record<string, StaffAction | undefined> = {
+    '/gym/[gymId]/today': undefined,
+    '/gym/[gymId]/more': undefined,
+    '/gym/[gymId]/members': 'member.edit',
+    '/gym/[gymId]/money': 'receipt.view',
+    '/gym/[gymId]/visits': 'visit.view',
+    '/gym/[gymId]/plans': 'plan.manage',
+    '/gym/[gymId]/member-edit': 'member.edit',
+    '/gym/[gymId]/payment': 'payment.record',
+    '/gym/[gymId]/membership': 'membership.issue',
+  };
+
+  it('lists exactly the gym-staff routes, each with the action the author chose', () => {
+    const staffRules = ROUTES.filter((rule) => rule.scope === 'gym-staff');
+    expect(staffRules.map((rule) => rule.pattern).sort()).toEqual(Object.keys(EXPECTED).sort());
+    for (const rule of staffRules) expect(rule.action).toBe(EXPECTED[rule.pattern]);
+  });
+
+  it('keeps the gym a member came from when they open the switcher or create-gym', () => {
+    const keeps = ROUTES.filter((rule) => rule.keepsWorkspace).map((rule) => rule.pattern);
+    expect(keeps.sort()).toEqual(['/gym-new', '/gyms']);
+  });
+});
+
+describe('staff never reach personal health data under a gym path (PRD 16.1, AC09)', () => {
+  it.each(['owner', 'manager', 'front_desk'])(
+    '%s: no route opens another member’s data',
+    (role) => {
+      for (const route of [
+        'sessions',
+        'workouts',
+        'food',
+        'diary',
+        'body',
+        'goals',
+        'photos',
+        'progress',
+        'ai',
+        'health',
+      ]) {
+        expect(resolveDeepLink(link(route, MEMBER), asStaff(role))).toMatchObject({
+          kind: 'fallback',
+          reason: 'unavailable',
+        });
+      }
+    },
+  );
 });

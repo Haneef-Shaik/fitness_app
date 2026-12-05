@@ -8,7 +8,7 @@ import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
 import { shellScreenLayout } from '../ShellGate';
-import { WorkspaceReady } from '../WorkspaceReady';
+import { WorkspaceReady, WORKSPACE_WAIT_MS } from '../WorkspaceReady';
 import StaffTabs from '@/app/gym/[gymId]/(tabs)/_layout';
 import type { ShellValue } from '../ShellProvider';
 
@@ -171,5 +171,90 @@ describe('cold start through a link into the staff workspace', () => {
     });
     jest.useRealTimers();
     await waitFor(() => expect(screen.getByTestId('personal-today')).toBeOnTheScreen());
+  });
+});
+
+async function startAt(url: string) {
+  jest.useFakeTimers();
+  const app = renderRouter(tree, { initialUrl: url });
+  await act(async () => {
+    jest.advanceTimersByTime(200);
+  });
+  jest.useRealTimers();
+  return app;
+}
+const rolesOf = (role: string) =>
+  shell({ gyms: ready({ roles: new Map([[GYM, role]]), linked: new Map() }) });
+
+describe('cold start: a link the account may not open still ends on its own workspace', () => {
+  it.each([
+    ['a retired trainer role', rolesOf('trainer')],
+    ['no role at all', shell({ gyms: ready({ roles: new Map(), linked: new Map() }) })],
+    ['gym roles that cannot be read', shell({ gyms: { status: 'unavailable' } })],
+  ])('lands on personal Today for %s, and never mounts the staff screen', async (_, value) => {
+    mockShell = { ...value, gyms: { status: 'loading' } };
+    const app = await startAt(`/gym/${GYM}/today`);
+    await act(async () => {
+      setShell(value);
+    });
+    await waitFor(() => expect(screen.getByTestId('personal-today')).toBeOnTheScreen());
+    expect(screen.queryByTestId('staff-today')).toBeNull();
+    expect(app.getPathname()).toBe('/today');
+  });
+
+  it('denies a cold link to Membership plans for front desk', async () => {
+    mockShell = rolesOf('front_desk');
+    await startAt(`/gym/${GYM}/plans`);
+    await waitFor(() => expect(screen.getByTestId('personal-today')).toBeOnTheScreen());
+    expect(screen.queryByTestId('staff-plans')).toBeNull();
+  });
+
+  it('opens the staff Today for an owner through the same path, so the denials above are the roles', async () => {
+    mockShell = rolesOf('owner');
+    await startAt(`/gym/${GYM}/today`);
+    await waitFor(() => expect(screen.getByTestId('staff-today')).toBeOnTheScreen());
+  });
+});
+
+describe('the navigator does not wait for ever on a slow role lookup', () => {
+  it('mounts after the wait, so a personal link is not held behind a gym lookup', async () => {
+    mockShell = { ...shell(), gyms: { status: 'loading' } };
+    jest.useFakeTimers();
+    renderRouter(tree, { initialUrl: '/today' });
+    await act(async () => {
+      jest.advanceTimersByTime(100);
+    });
+    expect(screen.queryByTestId('personal-today')).toBeNull();
+    await act(async () => {
+      jest.advanceTimersByTime(WORKSPACE_WAIT_MS);
+    });
+    jest.useRealTimers();
+    await waitFor(() => expect(screen.getByTestId('personal-today')).toBeOnTheScreen());
+  });
+});
+
+describe('role revocation while a staff screen is open', () => {
+  it('a manager downgraded to front desk leaves Membership plans for Today', async () => {
+    mockShell = rolesOf('manager');
+    const app = await startAt(`/gym/${GYM}/plans`);
+    await waitFor(() => expect(screen.getByTestId('staff-plans')).toBeOnTheScreen());
+    await act(async () => {
+      setShell(rolesOf('front_desk'));
+    });
+    await waitFor(() => expect(app.getPathname()).not.toBe(`/gym/${GYM}/plans`));
+    expect(screen.queryByTestId('staff-plans')).toBeNull();
+  });
+
+  it('an owner whose role is revoked leaves the staff Today for the personal one', async () => {
+    mockShell = rolesOf('owner');
+    const app = await startAt(`/gym/${GYM}/today`);
+    await waitFor(() => expect(screen.getByTestId('staff-today')).toBeOnTheScreen());
+    await act(async () => {
+      setShell(shell({ gyms: ready({ roles: new Map(), linked: new Map() }) }));
+    });
+    await waitFor(() => expect(screen.getByTestId('personal-today')).toBeOnTheScreen());
+    expect(screen.queryByTestId('staff-today')).toBeNull();
+    expect(app.getPathname()).toBe('/today');
+    expect(currentGym).toBeNull();
   });
 });

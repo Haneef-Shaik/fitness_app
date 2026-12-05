@@ -4,6 +4,7 @@ import { AppButton, AppText, Card, Header, Screen } from '@/ui';
 import { DashboardGate } from './DashboardGate';
 import { useDashboard, type Dashboard } from './dashboard';
 import { useGym } from './GymProvider';
+import { paymentMethodLabel } from './payment-method';
 
 const whole = { wholeUnits: true } as const;
 
@@ -23,7 +24,7 @@ function MoneyReport({ money }: { money: NonNullable<Dashboard['money']> }) {
         <Card key={p.id}>
           <AppText variant="title">{p.name}</AppText>
           <AppText>
-            {formatMoney(p.amount_paise, whole)} · {p.method}
+            {formatMoney(p.amount_paise, whole)} · {paymentMethodLabel(p.method)}
           </AppText>
           <AppButton
             label={t('receipts')}
@@ -48,8 +49,9 @@ function MoneyReport({ money }: { money: NonNullable<Dashboard['money']> }) {
 export function GymMoneyScreen() {
   const { gym, can } = useGym();
   const router = useRouter();
-  const state = useDashboard();
   const canReport = can('report.view');
+  // Front desk is shown no report, so it does not ask for one.
+  const state = useDashboard(canReport, true);
   return (
     <Screen>
       <Header title={t('money')} />

@@ -153,6 +153,28 @@ describe('ShellScreenGate', () => {
       expect(currentGym).toBeNull();
     });
 
+    it('is kept while the roles cannot be read at all (unavailable)', async () => {
+      currentGym = GYM;
+      mockPathname = `/gym/${GYM}/today`;
+      mockShell = shell({ gyms: { status: 'unavailable' } });
+      await renderGate();
+      expect(currentGym).toBe(GYM);
+    });
+
+    it.each(['/gyms', '/gym-new'])(
+      'is kept when the member opens %s from inside the gym, and left by any other personal route',
+      async (path) => {
+        currentGym = GYM;
+        mockPathname = path;
+        await renderGate();
+        expect(screen.getByTestId('content')).toBeOnTheScreen();
+        expect(currentGym).toBe(GYM);
+        mockPathname = '/today';
+        act(() => rerenderGate());
+        expect(currentGym).toBeNull();
+      },
+    );
+
     it('is kept while the role is still held, and while it cannot yet be read', async () => {
       currentGym = GYM;
       mockPathname = `/gym/${GYM}/today`;

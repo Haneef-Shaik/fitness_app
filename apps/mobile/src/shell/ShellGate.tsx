@@ -65,7 +65,10 @@ export function ShellScreenGate({ navigation, children }: GatedScreenProps) {
   const resolution: Resolution = resolveDeepLink(linkFor(pathname, memberId), context);
 
   const allowedGymId = allowedStaffGym(resolution);
-  const allowedPersonal = resolution.kind === 'allow' && resolution.route.scope === 'personal';
+  const allowedPersonal =
+    resolution.kind === 'allow' &&
+    resolution.route.scope === 'personal' &&
+    !resolution.route.keepsWorkspace;
   useEffect(() => {
     if (!focused) return;
     if (allowedGymId) setCurrentGymId(allowedGymId);

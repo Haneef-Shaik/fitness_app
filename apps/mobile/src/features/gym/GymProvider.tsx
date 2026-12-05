@@ -8,7 +8,7 @@ import {
   type PropsWithChildren,
 } from 'react';
 import * as Crypto from 'expo-crypto';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { loadGym, type Gym, type GymPlan } from '@/data/gym-api';
 import { t } from '@/lib/i18n';
 import { canDo, type StaffAction } from '@/shell/staff-actions';
@@ -22,6 +22,8 @@ interface GymData {
   readonly plans: GymPlan[];
 }
 interface GymFailure {
+  /** The gym it was for: a failure of another gym is never shown for this one. */
+  readonly gymId: string;
   readonly error: unknown;
   /** Opaque, made when the failure happened: the support reference hashes it, never the message. */
   readonly referenceId: string;
@@ -47,6 +49,7 @@ function Centered({ children }: PropsWithChildren) {
 export function GymProvider({ children }: PropsWithChildren) {
   const { gymId } = useLocalSearchParams<{ gymId: string }>();
   const { gyms, refresh: refreshAccess } = useShell();
+  const router = useRouter();
   const [data, setData] = useState<GymData | null>(null);
   const [failure, setFailure] = useState<GymFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -69,13 +72,13 @@ export function GymProvider({ children }: PropsWithChildren) {
         setFailure(null);
       },
       (error: unknown) => {
-        if (active) setFailure({ error, referenceId: Crypto.randomUUID() });
+        if (active) setFailure({ gymId, error, referenceId: Crypto.randomUUID() });
       },
     );
     return () => {
       active = false;
     };
-  }, [fetchData, hasRole, attempt]);
+  }, [fetchData, gymId, hasRole, attempt]);
 
   const value = useMemo<GymContextValue | null>(
     () => (data && role ? { ...data, role, can: (action) => canDo(role, action), refresh } : null),
@@ -103,11 +106,12 @@ export function GymProvider({ children }: PropsWithChildren) {
           kind="unauthorized"
           title={t('gymUnavailableTitle')}
           body={t('gymUnavailableBody')}
+          action={{ label: t('goToToday'), onPress: () => router.replace('/today') }}
         />
       </Centered>
     );
   }
-  if (failure) {
+  if (failure && failure.gymId === gymId) {
     return (
       <Centered>
         <ErrorState
@@ -122,7 +126,7 @@ export function GymProvider({ children }: PropsWithChildren) {
       </Centered>
     );
   }
-  if (!value || value.gym.id !== gymId) {
+  if (!value || value.gym.id.toLowerCase() !== gymId.toLowerCase()) {
     return (
       <Centered>
         <StatePanel kind="loading" title={t('loadingData')} />

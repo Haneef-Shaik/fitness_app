@@ -40,16 +40,14 @@ export function GymMoreScreen() {
           <AppText>
             {o.kind === 'payment.record' ? t('provisionalPayment') : t('pendingSync')}
           </AppText>
-          <AppText tone="error">{o.error}</AppText>
+          {!!o.error && <AppText tone="error">{t('needsAttention')}</AppText>}
           <AppText variant="caption">{o.id}</AppText>
         </Card>
       ))}
       <AppButton
         label={t('syncNow')}
         onPress={() => {
-          void syncGymOutbox(store).catch((e: unknown) =>
-            setError(e instanceof Error ? e.message : t('loadFailed')),
-          );
+          void syncGymOutbox(store).catch(() => setError(t('loadFailed')));
         }}
       />
       {!!error && <AppText tone="error">{error}</AppText>}

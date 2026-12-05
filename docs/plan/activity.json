@@ -1337,5 +1337,29 @@
     "by": "session:integrator",
     "at": "2026-12-05T22:06:03.041Z",
     "id": "a-1796508363041-rms2vq"
+  },
+  {
+    "kind": "update",
+    "goal": "G17.api",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S2",
+    "ref": "plan/g17-api-register-finance",
+    "note": "attempt 2 verified (pass); HEAD 2fdf96f; awaiting integrator",
+    "by": "session:cli",
+    "at": "2026-12-05T22:31:17.201Z",
+    "id": "a-1796509877201-5r7ehq"
+  },
+  {
+    "kind": "update",
+    "goal": "G17.api",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "2fdf96f",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-05T22:32:58.004Z",
+    "id": "a-1796509978004-c8qqol"
   }
 ]

@@ -123,7 +123,7 @@ export const MUTATIONS = [
     'a base revision ahead of the programme',
     EDIT,
     'if p.version <> p_base then',
-    'if p.version < p_base then',
+    'if p.version > p_base then',
   ),
   fn(
     'programme.create accepts a base revision',
@@ -293,13 +293,26 @@ export const MUTATIONS = [
     "'exercise', snapshot,",
     "'exercise', coalesce(p_payload -> 'exercise', snapshot),",
   ),
-  fn(
-    "a prescription may name another member's private exercise",
+  together(
+    "a prescription may name another member's private exercise (the command and the older programme trigger both stop checking the owner)",
     'plans',
     'a prescription must name an exercise the member can use',
-    PRESCRIPTION,
-    'and (owner_id is null or owner_id = p_uid)',
-    'and true',
+    fn(
+      'prescription owner filter',
+      'plans',
+      '',
+      PRESCRIPTION,
+      'and (owner_id is null or owner_id = p_uid)',
+      'and true',
+    ),
+    fn(
+      'programme trigger owner filter',
+      'plans',
+      '',
+      'private.validate_member_record()',
+      "version=(ex->>'version')::integer and (owner_id is null or owner_id=new.owner_id)",
+      "version=(ex->>'version')::integer and true",
+    ),
   ),
   fn(
     'a prescription id may repeat in another day',
@@ -351,12 +364,15 @@ export const MUTATIONS = [
     "select has_table_privilege('authenticated', 'public.exercises', 'update')::text;",
   ),
   sql(
-    'authenticated may insert schedule occurrences',
+    'authenticated may insert schedule occurrences (the grant and an insert policy are both open)',
     'plans',
     'direct writes to programmes, revisions, schedules and outcomes are closed',
-    'grant insert on public.schedule_occurrences to authenticated;',
-    'revoke insert on public.schedule_occurrences from authenticated;',
-    "select has_table_privilege('authenticated', 'public.schedule_occurrences', 'insert')::text;",
+    `grant insert on public.schedule_occurrences to authenticated;
+     create policy mutation_probe_insert on public.schedule_occurrences for insert to authenticated with check (owner_id = (select auth.uid()));`,
+    `drop policy mutation_probe_insert on public.schedule_occurrences;
+     revoke insert on public.schedule_occurrences from authenticated;`,
+    `select has_table_privilege('authenticated', 'public.schedule_occurrences', 'insert')::text
+       || (select count(*)::text from pg_policies where policyname = 'mutation_probe_insert');`,
   ),
   sql(
     'authenticated may truncate programme revisions',
@@ -432,7 +448,7 @@ export function runMutation(mutation, dir, run = runSuite) {
 function main(dir, only) {
   if (!dir)
     throw new Error(
-      'usage: node scripts/backend/mutate-plans.mjs <replay directory> [name filter]',
+      'usage: node scripts/backend/mutate-plans.mjs <replay directory> [names to run: parts of mutation names joined by |]',
     );
   for (const suite of Object.keys(SUITE_SCRIPTS)) {
     const baseline = runSuite(dir, suite);
@@ -443,7 +459,9 @@ function main(dir, only) {
   }
   process.stdout.write(`baseline: all ${REPLAY_SUITES.length} suites pass on ${REPLAY_API_URL}\n`);
   const rows = [];
-  for (const mutation of MUTATIONS.filter((one) => !only || one.name.includes(only))) {
+  for (const mutation of MUTATIONS.filter(
+    (one) => !only || only.split('|').some((part) => one.name.includes(part)),
+  )) {
     const row = runMutation(mutation, dir);
     rows.push(row);
     process.stdout.write(`${JSON.stringify(row)}\n`);

@@ -708,17 +708,21 @@ export async function suite({ h, check, ids, gyms }) {
         ['programme.archive', {}],
       ])
         await applyRefused(h, a, edit(kind, payload, ahead), '40001', `${kind} with a base ahead`);
+      const fresh = randomUUID();
       await applyRefused(
         h,
         a,
         edit(
           'programme.create',
-          { programme: { id: randomUUID(), name: 'With a base', description: '' } },
+          { programme: { id: fresh, name: 'With a base', description: '' } },
           1,
+          a,
+          fresh,
         ),
         '22023',
         'programme.create with a base revision',
       );
+      assert.deepEqual((await own(a, 'programmes', `id=eq.${fresh}`)).data, []);
       assert.equal((await current()).version, before.version);
     },
   );

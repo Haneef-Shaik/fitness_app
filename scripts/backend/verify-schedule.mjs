@@ -388,6 +388,28 @@ export async function suite({ h, check, ids }) {
         body: { status: 'cancelled' },
       });
       assert.equal(ok.ok, true, 'pending -> cancelled is allowed');
+      // an occurrence a running workout holds cannot be cancelled underneath it
+      const held = await seedOccurrence(a, plan, {
+        date: addDays(localDate(zone), -1),
+        zone,
+        status: 'missed',
+      });
+      const sessionId = randomUUID();
+      const started = await startSession(a, plan, {
+        sessionId,
+        startedAt: new Date(Date.now() - 60_000),
+        zone,
+        occurrenceId: held,
+      });
+      assert.equal(started.ok, true, `${brief(started)} ${message(started)}`);
+      const cancelHeld = await h.call(`/rest/v1/schedule_occurrences?id=eq.${held}`, {
+        method: 'PATCH',
+        admin: true,
+        body: { status: 'cancelled' },
+      });
+      assert.equal(cancelHeld.ok, false, 'a held occurrence is not cancelled');
+      assert.equal((await occurrenceRow(held)).session_id, sessionId);
+      await finishSession(a, plan, sessionId, 'discarded');
     },
   );
   await check(
@@ -661,6 +683,15 @@ export async function suite({ h, check, ids }) {
         status: 'missed',
       });
       const weekday = (date) => new Date(`${date}T00:00:00Z`).getUTCDay();
+      // an overdue pending occurrence on a weekday the edits below drop: history, so it must stay as it is
+      const overdueDate = [4, 5, 6, 7]
+        .map((back) => addDays(today, -back))
+        .find((date) => ![1, 3].includes(weekday(date)));
+      const overdue = await seedOccurrence(a, plan, {
+        date: overdueDate,
+        zone,
+        status: 'pending',
+      });
       const edit = async (kind, payload) => {
         const out = await applyOk(h, a, operation(a, kind, plan.programmeId, revision, payload));
         revision = out.revision;
@@ -675,6 +706,11 @@ export async function suite({ h, check, ids }) {
         'only Mondays stay pending',
       );
       assert.equal((await occurrenceRow(past)).status, 'missed', 'history is untouched');
+      assert.equal(
+        (await occurrenceRow(overdue)).status,
+        'missed',
+        'an overdue pending occurrence on a dropped weekday is history (the refresh marks it missed), not cancelled',
+      );
       await edit('day.save', {
         day: { id: plan.dayId, name: 'Chest day', notes: '', weekdays: [1, 3] },
       });

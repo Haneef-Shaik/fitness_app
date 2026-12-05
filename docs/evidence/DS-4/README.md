@@ -23,7 +23,7 @@ The kit gallery (`apps/mobile/src/ui/KitGallery.tsx`), one scroll through the wh
 | APK SHA-256 | `ec5bd1379bfc3343dc49cbadb4a89d8ab98af885201ac77bdf12053acf3f906a` |
 | Built from | the commit after the review fixes (`fe505be`), so the gallery shown is the final component code |
 
-The gallery is behind `EXPO_PUBLIC_KIT_GALLERY=1`. Without the flag the route is absent from the bundle; `root-layout-gate.test.tsx` asserts this.
+The gallery opens as the app's first screen only when built with `EXPO_PUBLIC_KIT_GALLERY=1`; `root-layout-gate.test.tsx` asserts that the gate is off by default and on only for `'1'`. The gallery code itself is still in every bundle, because the existing `/design-system` route (`__DEV__ ? <ComponentGalleryScreen /> : <Redirect />`, from QA-1) imports it and now renders `KitGallery`. That route redirects in a release build, so the gallery is unreachable there without the flag. A native export on the final head shows the module in both the iOS and Android `.hbc` (`KitGallery` string count 1 each), so absence is not claimed.
 
 ## Device
 

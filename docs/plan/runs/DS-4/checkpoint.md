@@ -31,3 +31,8 @@
 - Emulator: AVD `fitlog-test` (API 34 arm64) exists. DS-2's procedure (prebuild, `assembleRelease`, JDK 17 at
   /opt/homebrew/opt/openjdk@17) is in docs/plan/runs/DS-2/handoff.md and
   docs/evidence/DS-2/probes/capture-specimen.sh.
+
+## Final (attempt 1)
+4. Gallery, i18n, reviews and fixes done (`fdf90c7`, `fd94ad0`, `fe505be`). Release APK built from `fe505be`, captured on
+   emulator `fitlog-test`, both themes, 11 pages each (`c79e07c`). `pnpm check` exit 0 (55 suites, 1465 tests) and native
+   export exit 0 on that code. Handoff written: `docs/plan/runs/DS-4/handoff.md`. Nothing left to resume; next is the verifier.

@@ -1,5 +1,4 @@
-import { View } from 'react-native';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { usePressScale } from '@/motion';
 import { useTheme } from '@/theme';
@@ -41,7 +40,12 @@ export function ButtonGroup({ label, items, selection = 'actions' }: ButtonGroup
       style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs }}
     >
       {items.map((item, index) => (
-        <Segment key={item.key} item={item} single={single} position={position(index, items.length)} />
+        <Segment
+          key={item.key}
+          item={item}
+          single={single}
+          position={position(index, items.length)}
+        />
       ))}
     </View>
   );
@@ -54,14 +58,30 @@ function position(index: number, count: number): Position {
   return index === count - 1 ? 'last' : 'middle';
 }
 
-function Segment({ item, single, position: at }: { item: ButtonGroupItem; single: boolean; position: Position }) {
+function Segment({
+  item,
+  single,
+  position: at,
+}: {
+  item: ButtonGroupItem;
+  single: boolean;
+  position: Position;
+}) {
   const { theme } = useTheme();
   const { colors, radius, spacing, dimensions } = theme;
   const press = usePressScale();
   const selected = single && item.selected === true;
   const unavailable = item.disabled === true;
-  const fill = unavailable ? colors.surfaceHigh : selected ? colors.primaryContainer : colors.secondaryContainer;
-  const ink = unavailable ? 'onSurfaceVariant' : selected ? 'onPrimaryContainer' : 'onSecondaryContainer';
+  const fill = unavailable
+    ? colors.surfaceHigh
+    : selected
+      ? colors.primaryContainer
+      : colors.secondaryContainer;
+  const ink = unavailable
+    ? 'onSurfaceVariant'
+    : selected
+      ? 'onPrimaryContainer'
+      : 'onSecondaryContainer';
   const outer = radius.full;
   const inner = radius.sm;
   const leftOuter = at === 'only' || at === 'first';
@@ -72,7 +92,9 @@ function Segment({ item, single, position: at }: { item: ButtonGroupItem; single
       <Pressable
         accessibilityRole={single ? 'radio' : 'button'}
         accessibilityLabel={item.label}
-        accessibilityState={single ? { checked: selected, disabled: unavailable } : { disabled: unavailable }}
+        accessibilityState={
+          single ? { checked: selected, disabled: unavailable } : { disabled: unavailable }
+        }
         disabled={unavailable}
         onPress={item.onPress}
         onPressIn={press.onPressIn}
@@ -90,9 +112,19 @@ function Segment({ item, single, position: at }: { item: ButtonGroupItem; single
           borderBottomRightRadius: rightOuter ? outer : inner,
         }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: spacing.sm,
+          }}
+        >
           {icon && <Icon name={icon} role={ink} size={dimensions.icon} />}
-          <AppText variant="label" style={{ color: colors[ink], flexShrink: 1, textAlign: 'center' }}>
+          <AppText
+            variant="label"
+            style={{ color: colors[ink], flexShrink: 1, textAlign: 'center' }}
+          >
             {item.label}
           </AppText>
         </View>

@@ -25,7 +25,13 @@ export function ringProportion(value: number, target: number | null, incomplete 
  * the label under it. The figure is announced with its target, so the arc never carries meaning alone.
  * The box grows with large text rather than clip it; the ring itself keeps its size.
  */
-export function ProgressRing({ value, target, label, unit, incomplete = false }: ProgressRingProps) {
+export function ProgressRing({
+  value,
+  target,
+  label,
+  unit,
+  incomplete = false,
+}: ProgressRingProps) {
   const { theme } = useTheme();
   const size = theme.dimensions.ring;
   const stroke = theme.dimensions.ringStroke;
@@ -41,11 +47,15 @@ export function ProgressRing({ value, target, label, unit, incomplete = false }:
       accessibilityRole="progressbar"
       accessibilityLabel={`${label}: ${spoken}`}
       accessibilityValue={
-        target && !incomplete ? { min: 0, max: target, now: Math.min(figure, target) } : { text: spoken }
+        target && !incomplete
+          ? { min: 0, max: target, now: Math.min(figure, target) }
+          : { text: spoken }
       }
       style={{ alignItems: 'center', gap: theme.spacing.xs }}
     >
-      <View style={{ minWidth: size, minHeight: size, justifyContent: 'center', alignItems: 'center' }}>
+      <View
+        style={{ minWidth: size, minHeight: size, justifyContent: 'center', alignItems: 'center' }}
+      >
         <Svg width={size} height={size} style={{ position: 'absolute' }}>
           <Circle
             cx={size / 2}

@@ -17,30 +17,68 @@ import { MemberProvider } from '@/data/MemberProvider';
 import { emptyMemberData, type LocalCache, type MemberData, type Profile } from '@/data/types';
 import type { Operation } from '@fitlog/domain';
 import { ProfileScreen } from '@/features/settings/ProfileScreen';
-import { createLanguageStore, getCurrentLocale, languageStorageKey, LANGUAGE_NAMES, setCurrentLocale, SUPPORTED_LOCALES, t } from '..';
+import {
+  createLanguageStore,
+  getCurrentLocale,
+  languageStorageKey,
+  LANGUAGE_NAMES,
+  setCurrentLocale,
+  SUPPORTED_LOCALES,
+  t,
+} from '..';
 import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
 
 type ProfileUpdate = Database['public']['Tables']['profiles']['Update'];
 type ProfileRow = Database['public']['Tables']['profiles']['Row'];
 
-interface FsLike { readdirSync(path: string): string[]; readFileSync(path: string, encoding: 'utf8'): string }
+interface FsLike {
+  readdirSync(path: string): string[];
+  readFileSync(path: string, encoding: 'utf8'): string;
+}
 const fs = jest.requireActual<FsLike>('fs');
 const path = jest.requireActual<{ join(...parts: string[]): string }>('path');
 declare const __dirname: string;
-const migrationsDir = path.join(__dirname, '..', '..', '..', '..', '..', '..', 'supabase', 'migrations');
+const migrationsDir = path.join(
+  __dirname,
+  '..',
+  '..',
+  '..',
+  '..',
+  '..',
+  '..',
+  'supabase',
+  'migrations',
+);
 
 /** Every migration, in the order the database applies them (timestamped names sort in time order). */
 function migrations(): { name: string; sql: string }[] {
-  return fs.readdirSync(migrationsDir).filter((name) => name.endsWith('.sql')).sort()
+  return fs
+    .readdirSync(migrationsDir)
+    .filter((name) => name.endsWith('.sql'))
+    .sort()
     .map((name) => ({ name, sql: fs.readFileSync(path.join(migrationsDir, name), 'utf8') }));
 }
-const quotedSet = (list: string) => [...list.matchAll(/'([^']*)'/g)].map((match) => match[1]).sort();
+const quotedSet = (list: string) =>
+  [...list.matchAll(/'([^']*)'/g)].map((match) => match[1]).sort();
 
 const owner = '00000000-0000-4000-8000-000000000001';
-const accountProfile: Profile = { id: owner, displayName: 'Fixture', timezone: 'Asia/Kolkata', locale: 'en', weightUnit: 'kg', lengthUnit: 'cm', weeklyGoal: 3 };
+const accountProfile: Profile = {
+  id: owner,
+  displayName: 'Fixture',
+  timezone: 'Asia/Kolkata',
+  locale: 'en',
+  weightUnit: 'kg',
+  lengthUnit: 'cm',
+  weeklyGoal: 3,
+};
 
-interface ProfileWrite { table: string; patch: ProfileUpdate; column: string; value: string }
+interface ProfileWrite {
+  table: string;
+  patch: ProfileUpdate;
+  column: string;
+  value: string;
+}
 const mockBackend = {
   writes: [] as ProfileWrite[],
   failWrite: false,
@@ -49,12 +87,17 @@ const mockBackend = {
   uuid: 100,
 };
 
+// Reanimated needs its native worklets runtime, which Jest lacks; DS-3's deterministic fake stands in.
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
 jest.mock('@/lib/supabase', () => {
   const session = { user: { id: '00000000-0000-4000-8000-000000000001' } };
   const auth = {
     getSession: jest.fn(async () => ({ data: { session }, error: null })),
     onAuthStateChange: jest.fn(() => ({ data: { subscription: { unsubscribe: jest.fn() } } })),
-    startAutoRefresh: jest.fn(), stopAutoRefresh: jest.fn(),
+    startAutoRefresh: jest.fn(),
+    stopAutoRefresh: jest.fn(),
   };
   const backend = {
     auth,
@@ -72,8 +115,12 @@ jest.mock('@/lib/supabase', () => {
 });
 jest.mock('@/data/api', () => ({
   loadProfile: () => mockBackend.loadProfile(),
-  loadMemberData: async () => { throw new Error('Offline'); },
-  sendOperation: async () => { throw new Error('Offline'); },
+  loadMemberData: async () => {
+    throw new Error('Offline');
+  },
+  sendOperation: async () => {
+    throw new Error('Offline');
+  },
 }));
 jest.mock('@/data/cache', () => ({
   openCache: async () => {
@@ -82,47 +129,91 @@ jest.mock('@/data/cache', () => ({
   },
 }));
 jest.mock('@/data/gym-outbox', () => ({ syncGymOutbox: async () => {} }));
-jest.mock('@/lib/auth-callback', () => ({ AUTH_CALLBACK_PATH: '/auth/callback', createAuthCallbackHandler: () => async () => {} }));
-jest.mock('expo-linking', () => ({ createURL: () => 'fitlog://auth/callback', getInitialURL: async () => null, addEventListener: () => ({ remove: () => {} }) }));
-jest.mock('expo-crypto', () => ({ randomUUID: () => `00000000-0000-4000-8000-${String(mockBackend.uuid++).padStart(12, '0')}` }));
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false }) }));
-jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn(async () => null), setItem: jest.fn(async () => {}) }));
-jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+jest.mock('@/lib/auth-callback', () => ({
+  AUTH_CALLBACK_PATH: '/auth/callback',
+  createAuthCallbackHandler: () => async () => {},
+}));
+jest.mock('expo-linking', () => ({
+  createURL: () => 'fitlog://auth/callback',
+  getInitialURL: async () => null,
+  addEventListener: () => ({ remove: () => {} }),
+}));
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => `00000000-0000-4000-8000-${String(mockBackend.uuid++).padStart(12, '0')}`,
+}));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+    canGoBack: () => false,
+  }),
+}));
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
+}));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
 
 /** The encrypted member cache, kept in memory: what a relaunch reads back. */
-function memoryCache(): LocalCache & { saved(): { data: MemberData; operations: Operation[]; drafts: Record<string, unknown> } | null } {
-  let saved: { data: MemberData; operations: Operation[]; drafts: Record<string, unknown> } | null = null;
+function memoryCache(): LocalCache & {
+  saved(): { data: MemberData; operations: Operation[]; drafts: Record<string, unknown> } | null;
+} {
+  let saved: { data: MemberData; operations: Operation[]; drafts: Record<string, unknown> } | null =
+    null;
   return {
     read: async () => saved,
-    write: async (data, operations, drafts) => { saved = structuredClone({ data, operations, drafts }); },
+    write: async (data, operations, drafts) => {
+      saved = structuredClone({ data, operations, drafts });
+    },
     close: async () => {},
-    clear: async () => { saved = null; },
+    clear: async () => {
+      saved = null;
+    },
     saved: () => saved,
   };
 }
 
 function memoryStorage(initial: string | null = null) {
   let value: string | null = initial;
-  return { getItem: jest.fn(async () => value), setItem: jest.fn(async (_key: string, next: string) => { value = next; }) };
+  return {
+    getItem: jest.fn(async () => value),
+    setItem: jest.fn(async (_key: string, next: string) => {
+      value = next;
+    }),
+  };
 }
 
-function SaveLabel() { return <Text>{t('save')}</Text>; }
+function SaveLabel() {
+  return <Text>{t('save')}</Text>;
+}
 
 async function launch(element: React.ReactElement) {
   const themeStore = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
   await themeStore.hydrate();
-  const result = render(<ThemeProvider store={themeStore}><MemberProvider>{element}</MemberProvider></ThemeProvider>);
+  const result = render(
+    <ThemeProvider store={themeStore}>
+      <MemberProvider>{element}</MemberProvider>
+    </ThemeProvider>,
+  );
   await settle();
   return result;
 }
 
 /** Lets pending reads, writes and state updates finish inside act. */
 async function settle() {
-  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 }
 
 beforeEach(() => {
-  mockBackend.writes = []; mockBackend.failWrite = false; mockBackend.uuid = 100;
+  mockBackend.writes = [];
+  mockBackend.failWrite = false;
+  mockBackend.uuid = 100;
   mockBackend.loadProfile.mockReset();
   mockBackend.cache = memoryCache();
 });
@@ -130,21 +221,36 @@ afterEach(() => setCurrentLocale(undefined));
 
 describe('the profile contract for the language preference', () => {
   it('constrains profiles.locale to exactly the languages the catalog ships', () => {
-    const definitions = migrations().flatMap(({ name, sql }) => [...sql.matchAll(/\blocale\s+text\b[^,\n]*check\s*\(\s*locale\s+in\s*\(([^)]*)\)/gi)]
-      .map((match) => ({ name, set: quotedSet(match[1] ?? '') })));
+    const definitions = migrations().flatMap(({ name, sql }) =>
+      [...sql.matchAll(/\blocale\s+text\b[^,\n]*check\s*\(\s*locale\s+in\s*\(([^)]*)\)/gi)].map(
+        (match) => ({ name, set: quotedSet(match[1] ?? '') }),
+      ),
+    );
     expect(definitions.length).toBeGreaterThan(0);
-    const later = migrations().filter(({ sql }) => /alter\s+table\s+(public\.)?profiles[^;]*\blocale\b/i.test(sql));
+    const later = migrations().filter(({ sql }) =>
+      /alter\s+table\s+(public\.)?profiles[^;]*\blocale\b/i.test(sql),
+    );
     expect(later.map(({ name }) => name)).toEqual([]);
     expect(definitions.at(-1)?.set).toEqual([...SUPPORTED_LOCALES].sort());
   });
 
   it('lets a member update their own locale column, and onboarding validates the same set', () => {
-    const all = migrations().map(({ sql }) => sql).join('\n');
-    const lastRevoke = all.search(/revoke\s+all\s+on\s+all\s+tables\s+in\s+schema\s+public\s+from\s+anon,\s*authenticated/i);
-    const grants = [...all.matchAll(/grant\s+update\s*\(([^)]*)\)\s+on\s+public\.profiles\s+to\s+authenticated/gi)];
+    const all = migrations()
+      .map(({ sql }) => sql)
+      .join('\n');
+    const lastRevoke = all.search(
+      /revoke\s+all\s+on\s+all\s+tables\s+in\s+schema\s+public\s+from\s+anon,\s*authenticated/i,
+    );
+    const grants = [
+      ...all.matchAll(
+        /grant\s+update\s*\(([^)]*)\)\s+on\s+public\.profiles\s+to\s+authenticated/gi,
+      ),
+    ];
     const grantAfterRevoke = grants.filter((match) => (match.index ?? 0) > lastRevoke).at(-1);
     expect(grantAfterRevoke?.[1]?.split(',').map((column) => column.trim())).toContain('locale');
-    expect(all).toMatch(/create policy profile_update on public\.profiles for update to authenticated using\s*\(\s*id\s*=\s*\(select auth\.uid\(\)\)/i);
+    expect(all).toMatch(
+      /create policy profile_update on public\.profiles for update to authenticated using\s*\(\s*id\s*=\s*\(select auth\.uid\(\)\)/i,
+    );
     const onboarding = [...all.matchAll(/p_locale\s+not\s+in\s*\(([^)]*)\)/gi)].at(-1);
     expect(quotedSet(onboarding?.[1] ?? '')).toEqual([...SUPPORTED_LOCALES].sort());
   });
@@ -176,14 +282,23 @@ describe('the language preference in the shipping app (profile contract and encr
     await chooseHindiOnProfileScreen();
     await waitFor(() => expect(mockBackend.writes).toHaveLength(1));
     // One own-row update of profiles carrying the language column.
-    expect(mockBackend.writes[0]).toMatchObject({ table: 'profiles', column: 'id', value: owner, patch: { locale: 'hi' } });
+    expect(mockBackend.writes[0]).toMatchObject({
+      table: 'profiles',
+      column: 'id',
+      value: owner,
+      patch: { locale: 'hi' },
+    });
     await waitFor(() => expect(getCurrentLocale()).toBe('hi'));
-    await waitFor(() => expect(savedCache()?.drafts.__profile).toMatchObject({ id: owner, locale: 'hi' }));
+    await waitFor(() =>
+      expect(savedCache()?.drafts.__profile).toMatchObject({ id: owner, locale: 'hi' }),
+    );
     await settle();
   });
 
   it('comes back from the member cache after a relaunch with no network', async () => {
-    await mockBackend.cache?.write(emptyMemberData(), [], { __profile: { ...accountProfile, locale: 'hi' } });
+    await mockBackend.cache?.write(emptyMemberData(), [], {
+      __profile: { ...accountProfile, locale: 'hi' },
+    });
     mockBackend.loadProfile.mockRejectedValue(new Error('Network request failed'));
     await launch(<SaveLabel />);
     expect(await screen.findByText(t('save', 'hi'))).toBeTruthy();
@@ -191,7 +306,9 @@ describe('the language preference in the shipping app (profile contract and encr
   });
 
   it('applies the account language when the profile loads online, over the cached copy', async () => {
-    await mockBackend.cache?.write(emptyMemberData(), [], { __profile: { ...accountProfile, locale: 'en' } });
+    await mockBackend.cache?.write(emptyMemberData(), [], {
+      __profile: { ...accountProfile, locale: 'en' },
+    });
     mockBackend.loadProfile.mockResolvedValue({ ...accountProfile, locale: 'hi' });
     await launch(<SaveLabel />);
     expect(await screen.findByText(t('save', 'hi'))).toBeTruthy();
@@ -233,7 +350,9 @@ describe('the device language copy, once LanguageProvider is mounted (S3 request
       stopDevice();
     }
     setCurrentLocale(undefined);
-    await act(async () => { await createLanguageStore(deviceStorage).hydrate(); });
+    await act(async () => {
+      await createLanguageStore(deviceStorage).hydrate();
+    });
     expect(getCurrentLocale()).toBe('hi');
   });
 

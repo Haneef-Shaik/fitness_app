@@ -7,7 +7,16 @@
 import type { ReactElement } from 'react';
 import * as kit from '../index';
 
-type Role = 'button' | 'radio' | 'checkbox' | 'header' | 'image' | 'progressbar' | 'alert' | 'text' | 'link';
+type Role =
+  | 'button'
+  | 'radio'
+  | 'checkbox'
+  | 'header'
+  | 'image'
+  | 'progressbar'
+  | 'alert'
+  | 'text'
+  | 'link';
 
 export interface KitCase {
   readonly name: string;
@@ -220,7 +229,9 @@ export const kitCases: readonly KitCase[] = [
   {
     name: 'ListRow pressable',
     component: 'ListRow',
-    render: () => <kit.ListRow title="Bench press" supporting="3 sets" trailingText="80 kg" onPress={noop} />,
+    render: () => (
+      <kit.ListRow title="Bench press" supporting="3 sets" trailingText="80 kg" onPress={noop} />
+    ),
     announces: [{ role: 'button', label: 'Bench press, 3 sets, 80 kg', pressable: true }],
   },
   {

@@ -23,7 +23,15 @@ export interface ListRowProps {
  * A list row on the list corner token: a leading mark, title and supporting text, trailing words. A
  * pressable row is one button named by all its words and is at least 56 dp tall. It grows with text.
  */
-export function ListRow({ title, supporting, leading, trailingText, onPress, disabled = false, testID }: ListRowProps) {
+export function ListRow({
+  title,
+  supporting,
+  leading,
+  trailingText,
+  onPress,
+  disabled = false,
+  testID,
+}: ListRowProps) {
   const { theme } = useTheme();
   const { colors, radius, spacing, dimensions } = theme;
   const press = usePressScale();
@@ -47,9 +55,17 @@ export function ListRow({ title, supporting, leading, trailingText, onPress, dis
         <AppText variant="titleMedium" style={{ color: colors[ink] }}>
           {title}
         </AppText>
-        {!!supporting && <AppText variant="bodyMedium" tone="muted">{supporting}</AppText>}
+        {!!supporting && (
+          <AppText variant="bodyMedium" tone="muted">
+            {supporting}
+          </AppText>
+        )}
       </View>
-      {!!trailingText && <AppText variant="label" tone="muted">{trailingText}</AppText>}
+      {!!trailingText && (
+        <AppText variant="label" tone="muted">
+          {trailingText}
+        </AppText>
+      )}
       {pressable && <Icon name="chevron_right" role="onSurfaceVariant" size={dimensions.icon} />}
     </>
   );

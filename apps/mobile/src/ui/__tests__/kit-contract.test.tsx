@@ -9,13 +9,16 @@
  */
 import { fireEvent, screen } from '@testing-library/react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
-import { iconFontFile } from '@/theme/tokens';
-import { fontScaling } from '@/theme/tokens';
+import { fontScaling, iconFontFile } from '@/theme/tokens';
 import { scheduled } from '@/motion/__tests__/reanimated-fake';
 import * as kit from '../index';
 import { kitCases } from './kit-cases';
 import { flat, renderKit, schemes, textStyles } from './kit-harness';
 
+// Reanimated needs its native worklets runtime, which Jest lacks; DS-3's deterministic fake stands in.
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
@@ -27,8 +30,9 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 jest.mock('expo-router', () => ({
   useRouter: () => ({ canGoBack: () => true, back: jest.fn(), replace: jest.fn() }),
 }));
-jest.mock('react-native-safe-area-context', () =>
-  jest.requireActual('react-native-safe-area-context/jest/mock').default,
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 
 const MIN_TARGET = 48;

@@ -6,12 +6,17 @@ import { Dialog } from '../Dialog';
 import { Sheet } from '../Sheet';
 import { flat, renderKit, schemes } from './kit-harness';
 
+// Reanimated needs its native worklets runtime, which Jest lacks; DS-3's deterministic fake stands in.
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
 }));
-jest.mock('react-native-safe-area-context', () =>
-  jest.requireActual('react-native-safe-area-context/jest/mock').default,
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
@@ -31,13 +36,16 @@ describe('Sheet', () => {
     expect(screen.queryByText('BODY')).toBeNull();
   });
 
-  it.each(schemes)('opens with a heading, a text close control and its content (%s)', async (scheme) => {
-    await renderKit(sheet(), { scheme });
-    expect(screen.getByRole('header', { name: 'Add to Today' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Close' })).toBeOnTheScreen();
-    expect(screen.getByText('Close')).toBeVisible();
-    expect(screen.getByText('BODY')).toBeOnTheScreen();
-  });
+  it.each(schemes)(
+    'opens with a heading, a text close control and its content (%s)',
+    async (scheme) => {
+      await renderKit(sheet(), { scheme });
+      expect(screen.getByRole('header', { name: 'Add to Today' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Close' })).toBeOnTheScreen();
+      expect(screen.getByText('Close')).toBeVisible();
+      expect(screen.getByText('BODY')).toBeOnTheScreen();
+    },
+  );
 
   it('tells a screen reader the screen behind is out of reach', async () => {
     await renderKit(sheet(), {});
@@ -67,8 +75,13 @@ describe('Sheet', () => {
     const style = flat(screen.getByTestId('sheet').props.style);
     expect(style.borderTopLeftRadius).toBe(48);
     expect(style.borderTopRightRadius).toBe(48);
-    expect(screen.getByTestId('sheet-handle', { includeHiddenElements: true }).props.accessibilityElementsHidden).toBe(true);
-    expect(Number(flat(screen.getByRole('button', { name: 'Close' }).props.style).minHeight)).toBeGreaterThanOrEqual(48);
+    expect(
+      screen.getByTestId('sheet-handle', { includeHiddenElements: true }).props
+        .accessibilityElementsHidden,
+    ).toBe(true);
+    expect(
+      Number(flat(screen.getByRole('button', { name: 'Close' }).props.style).minHeight),
+    ).toBeGreaterThanOrEqual(48);
   });
 
   it('scrolls its content rather than grow past the screen, and fixes no height around text at 200%', async () => {
@@ -107,15 +120,18 @@ describe('Dialog', () => {
     expect(screen.queryByText('Discard this workout?')).toBeNull();
   });
 
-  it.each(schemes)('asks in words: a heading, the message, and a text button for each answer (%s)', async (scheme) => {
-    await renderKit(dialog(), { scheme });
-    expect(screen.getByRole('header', { name: 'Discard this workout?' })).toBeOnTheScreen();
-    expect(screen.getByText('Your 3 logged sets will be removed.')).toBeVisible();
-    for (const name of ['Discard', 'Keep training']) {
-      expect(screen.getByRole('button', { name })).toBeOnTheScreen();
-      expect(screen.getByText(name)).toBeVisible();
-    }
-  });
+  it.each(schemes)(
+    'asks in words: a heading, the message, and a text button for each answer (%s)',
+    async (scheme) => {
+      await renderKit(dialog(), { scheme });
+      expect(screen.getByRole('header', { name: 'Discard this workout?' })).toBeOnTheScreen();
+      expect(screen.getByText('Your 3 logged sets will be removed.')).toBeVisible();
+      for (const name of ['Discard', 'Keep training']) {
+        expect(screen.getByRole('button', { name })).toBeOnTheScreen();
+        expect(screen.getByText(name)).toBeVisible();
+      }
+    },
+  );
 
   it('announces itself when it opens and holds a screen reader inside', async () => {
     await renderKit(dialog());
@@ -138,7 +154,9 @@ describe('Dialog', () => {
   it('makes both answers 56 dp tall, stacked so neither is squeezed at 200% text', async () => {
     await renderKit(dialog(), { fontScale: 2 });
     for (const name of ['Discard', 'Keep training']) {
-      expect(Number(flat(screen.getByRole('button', { name }).props.style).minHeight)).toBeGreaterThanOrEqual(56);
+      expect(
+        Number(flat(screen.getByRole('button', { name }).props.style).minHeight),
+      ).toBeGreaterThanOrEqual(56);
     }
     expect(flat(screen.getByTestId('dialog-actions').props.style).flexDirection).toBe('column');
     expect(flat(screen.getByTestId('dialog').props.style).height).toBeUndefined();

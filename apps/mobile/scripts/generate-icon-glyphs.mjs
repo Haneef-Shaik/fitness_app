@@ -68,7 +68,8 @@ function cmapGlyphToCodepoint(bytes) {
   let cmap = -1;
   for (let i = 0; i < view.getUint16(4); i += 1) {
     const at = 12 + i * 16;
-    if (String.fromCharCode(...bytes.subarray(at, at + 4)) === 'cmap') cmap = view.getUint32(at + 8);
+    if (String.fromCharCode(...bytes.subarray(at, at + 4)) === 'cmap')
+      cmap = view.getUint32(at + 8);
   }
   if (cmap < 0) throw new Error('no cmap table');
   const byGlyph = new Map();
@@ -77,7 +78,11 @@ function cmapGlyphToCodepoint(bytes) {
     if (view.getUint16(sub) !== 12) continue;
     for (let g = 0; g < view.getUint32(sub + 12); g += 1) {
       const at = sub + 16 + g * 12;
-      const [start, end, glyph] = [view.getUint32(at), view.getUint32(at + 4), view.getUint32(at + 8)];
+      const [start, end, glyph] = [
+        view.getUint32(at),
+        view.getUint32(at + 4),
+        view.getUint32(at + 8),
+      ];
       for (let cp = start; cp <= end; cp += 1) {
         const id = glyph + (cp - start);
         // Prefer the Private Use Area codepoint each icon has; some icons also map an emoji codepoint.
@@ -91,9 +96,13 @@ function cmapGlyphToCodepoint(bytes) {
 
 const byGlyph = cmapGlyphToCodepoint(readFileSync(font));
 const lines = NAMES.map((name) => {
-  const out = execFileSync('hb-shape', ['--no-glyph-names', '--no-positions', '--no-clusters', font, name], {
-    encoding: 'utf8',
-  }).trim();
+  const out = execFileSync(
+    'hb-shape',
+    ['--no-glyph-names', '--no-positions', '--no-clusters', font, name],
+    {
+      encoding: 'utf8',
+    },
+  ).trim();
   const match = /^\[(\d+)\]$/.exec(out);
   if (!match) throw new Error(`${name} is not a single ligature in the font: ${out}`);
   const codepoint = byGlyph.get(Number(match[1]));

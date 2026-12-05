@@ -69,7 +69,9 @@ export function useSharedValue(initial: number): FakeSharedValue {
   const [value] = useState(() => new FakeSharedValue(initial, () => repaint()));
   useEffect(() => {
     live.add(value);
-    return () => { live.delete(value); };
+    return () => {
+      live.delete(value);
+    };
   }, [value]);
   return value;
 }
@@ -83,7 +85,9 @@ export function useAnimatedStyle<T>(updater: () => T): T {
 /** The distinct styles drawn so far, in the order each first appeared. */
 export function framesDrawn(): unknown[] {
   const frames = new Map<string, unknown>();
-  drawn.forEach((frame) => { if (!frames.has(JSON.stringify(frame))) frames.set(JSON.stringify(frame), frame); });
+  drawn.forEach((frame) => {
+    if (!frames.has(JSON.stringify(frame))) frames.set(JSON.stringify(frame), frame);
+  });
   return [...frames.values()];
 }
 

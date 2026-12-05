@@ -24,7 +24,14 @@ const MAX_CONTENT_SHARE = 0.7;
  * tap on the scrim, the close control and the back gesture all dismiss it. It slides in on the
  * system's own sheet motion, and with Reduce Motion appears at once.
  */
-export function Sheet({ visible, title, closeLabel, onDismiss, testID = 'sheet', children }: PropsWithChildren<SheetProps>) {
+export function Sheet({
+  visible,
+  title,
+  closeLabel,
+  onDismiss,
+  testID = 'sheet',
+  children,
+}: PropsWithChildren<SheetProps>) {
   const { theme } = useTheme();
   const reduced = useReducedMotion();
   const insets = useSafeAreaInsets();
@@ -77,14 +84,21 @@ export function Sheet({ visible, title, closeLabel, onDismiss, testID = 'sheet',
               accessibilityRole="button"
               accessibilityLabel={closeLabel}
               onPress={onDismiss}
-              style={{ minHeight: dimensions.touchTarget, minWidth: dimensions.touchTarget, justifyContent: 'center' }}
+              style={{
+                minHeight: dimensions.touchTarget,
+                minWidth: dimensions.touchTarget,
+                justifyContent: 'center',
+              }}
             >
               <AppText variant="label" tone="accent">
                 {closeLabel}
               </AppText>
             </Pressable>
           </View>
-          <ScrollView style={{ maxHeight: height * MAX_CONTENT_SHARE }} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            style={{ maxHeight: height * MAX_CONTENT_SHARE }}
+            keyboardShouldPersistTaps="handled"
+          >
             <View style={{ gap: spacing.md }}>{children}</View>
           </ScrollView>
         </View>

@@ -7,6 +7,10 @@ import { createPreferenceStore } from '@/theme/preference-store';
 import { momentum } from '@/theme/themes/momentum';
 import { OnboardingScreen } from '../OnboardingScreen';
 
+// Reanimated needs its native worklets runtime, which Jest lacks; DS-3's deterministic fake stands in.
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
 jest.mock('@/lib/supabase', () => ({
   requireBackend: () => ({ rpc: jest.fn(async () => ({ error: null })) }),
 }));

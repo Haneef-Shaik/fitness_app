@@ -3,6 +3,10 @@ import { dimensions } from '@/theme/tokens';
 import { ButtonGroup } from '../ButtonGroup';
 import { flat, iconNames, renderKit, schemes } from './kit-harness';
 
+// Reanimated needs its native worklets runtime, which Jest lacks; DS-3's deterministic fake stands in.
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
@@ -24,14 +28,17 @@ const rest = (onSkip = jest.fn(), onLess = jest.fn(), onMore = jest.fn()) => (
 );
 
 describe('ButtonGroup as actions (the rest timer: ±15 s, Skip)', () => {
-  it.each(schemes)('is a labelled toolbar (a container, so each button stays reachable) of buttons, each named by its text (%s)', async (scheme) => {
-    await renderKit(rest(), { scheme });
-    expect(screen.getByLabelText('Rest timer').props.accessibilityRole).toBe('toolbar');
-    for (const name of ['−15 s', '+15 s', 'Skip']) {
-      expect(screen.getByRole('button', { name })).toBeOnTheScreen();
-      expect(screen.getByText(name)).toBeVisible();
-    }
-  });
+  it.each(schemes)(
+    'is a labelled toolbar (a container, so each button stays reachable) of buttons, each named by its text (%s)',
+    async (scheme) => {
+      await renderKit(rest(), { scheme });
+      expect(screen.getByLabelText('Rest timer').props.accessibilityRole).toBe('toolbar');
+      for (const name of ['−15 s', '+15 s', 'Skip']) {
+        expect(screen.getByRole('button', { name })).toBeOnTheScreen();
+        expect(screen.getByText(name)).toBeVisible();
+      }
+    },
+  );
 
   it('presses only the segment touched', async () => {
     const [skip, less, more] = [jest.fn(), jest.fn(), jest.fn()];
@@ -60,7 +67,9 @@ describe('ButtonGroup as actions (the rest timer: ±15 s, Skip)', () => {
 
   it('joins its segments: the outer corners are round, the inner corners square-ish', async () => {
     await renderKit(rest());
-    const corners = ['−15 s', '+15 s', 'Skip'].map((name) => flat(screen.getByRole('button', { name }).props.style));
+    const corners = ['−15 s', '+15 s', 'Skip'].map((name) =>
+      flat(screen.getByRole('button', { name }).props.style),
+    );
     expect(corners[0]?.borderTopLeftRadius).toBe(9999);
     expect(corners[0]?.borderTopRightRadius).toBe(8);
     expect(corners[1]?.borderTopLeftRadius).toBe(8);
@@ -72,7 +81,10 @@ describe('ButtonGroup as actions (the rest timer: ±15 s, Skip)', () => {
   it('keeps a disabled segment unavailable, and says so', async () => {
     const press = jest.fn();
     await renderKit(
-      <ButtonGroup label="Rest timer" items={[{ key: 'skip', label: 'Skip', onPress: press, disabled: true }]} />,
+      <ButtonGroup
+        label="Rest timer"
+        items={[{ key: 'skip', label: 'Skip', onPress: press, disabled: true }]}
+      />,
     );
     fireEvent.press(screen.getByRole('button', { name: 'Skip' }));
     expect(press).not.toHaveBeenCalled();
@@ -80,7 +92,9 @@ describe('ButtonGroup as actions (the rest timer: ±15 s, Skip)', () => {
   });
 
   it('draws one segment alone as a whole round button', async () => {
-    await renderKit(<ButtonGroup label="Rest" items={[{ key: 'skip', label: 'Skip', onPress: jest.fn() }]} />);
+    await renderKit(
+      <ButtonGroup label="Rest" items={[{ key: 'skip', label: 'Skip', onPress: jest.fn() }]} />,
+    );
     const style = flat(screen.getByRole('button', { name: 'Skip' }).props.style);
     expect(style.borderTopLeftRadius).toBe(9999);
     expect(style.borderTopRightRadius).toBe(9999);

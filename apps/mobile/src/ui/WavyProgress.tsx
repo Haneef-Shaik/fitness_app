@@ -43,7 +43,15 @@ export function clampProgress(value: number | null): number | null {
  * wave travels along the filled part while time runs; with Reduce Motion it holds still, and the
  * state is the same. The value is always announced, so the wave carries no meaning alone.
  */
-export function WavyProgress({ variant, value, label, valueText, size, children, testID }: WavyProgressProps) {
+export function WavyProgress({
+  variant,
+  value,
+  label,
+  valueText,
+  size,
+  children,
+  testID,
+}: WavyProgressProps) {
   const { theme } = useTheme();
   const reduced = useReducedMotion();
   const phase = useSharedValue(0);
@@ -106,7 +114,12 @@ export function WavyProgress({ variant, value, label, valueText, size, children,
     percent === null
       ? { accessibilityState: { busy: true } }
       : {
-          accessibilityValue: { min: 0, max: 100, now: percent, text: valueText ?? `${formatNumber(percent)}%` },
+          accessibilityValue: {
+            min: 0,
+            max: 100,
+            now: percent,
+            text: valueText ?? `${formatNumber(percent)}%`,
+          },
         };
   const common = {
     testID,

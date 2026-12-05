@@ -6,6 +6,10 @@ import { KitGallery, KitGalleryScreen } from '../KitGallery';
 import { iconFontFile } from '@/theme/tokens';
 import { flat, isText, renderKit, schemes } from './kit-harness';
 
+// Reanimated needs its native worklets runtime, which Jest lacks; DS-3's deterministic fake stands in.
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
@@ -14,8 +18,9 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
   setItem: jest.fn(async () => {}),
 }));
-jest.mock('react-native-safe-area-context', () =>
-  jest.requireActual('react-native-safe-area-context/jest/mock').default,
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 
 const sections = [
@@ -34,7 +39,8 @@ describe('KitGallery', () => {
     await renderKit(<KitGalleryScreen />, { scheme });
     expect(screen.getByTestId('kit-gallery')).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: t('kitTitle') })).toBeOnTheScreen();
-    for (const key of sections) expect(screen.getByRole('header', { name: t(key) })).toBeOnTheScreen();
+    for (const key of sections)
+      expect(screen.getByRole('header', { name: t(key) })).toBeOnTheScreen();
   });
 
   it('shows each component the kit exports, so a new component cannot be left out of the gallery', () => {
@@ -59,7 +65,8 @@ describe('KitGallery', () => {
         typeof node.props.onClick === 'function',
     );
     expect(controls.length).toBeGreaterThan(15);
-    for (const node of controls) expect(Number(flat(node.props.style).minHeight ?? 0)).toBeGreaterThanOrEqual(48);
+    for (const node of controls)
+      expect(Number(flat(node.props.style).minHeight ?? 0)).toBeGreaterThanOrEqual(48);
   });
 
   it('opens and closes its sheet and its dialog', async () => {

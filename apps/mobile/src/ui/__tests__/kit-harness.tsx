@@ -7,8 +7,9 @@
  *     __esModule: true,
  *     default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
  *   }));
- * Reanimated is the DS-3 fake for every test (jest.setup.js), so `scheduled` shows what a component
- * asked to animate.
+ * A test file using it must also mock Reanimated with DS-3's fake, so `scheduled` shows what a
+ * component asked to animate (the jest config may not add setup files, so each file says so):
+ *   jest.mock('react-native-reanimated', () => jest.requireActual('@/motion/__tests__/reanimated-fake'));
  */
 import { render, screen } from '@testing-library/react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
@@ -64,7 +65,9 @@ export async function renderKit(
 /** A host element's style, flattened (Pressable style functions are called unpressed). */
 export function flat(style: unknown): Record<string, unknown> {
   const resolved =
-    typeof style === 'function' ? (style as (s: { pressed: boolean }) => unknown)({ pressed: false }) : style;
+    typeof style === 'function'
+      ? (style as (s: { pressed: boolean }) => unknown)({ pressed: false })
+      : style;
   return (StyleSheet.flatten(resolved as StyleProp<object>) ?? {}) as Record<string, unknown>;
 }
 
@@ -80,22 +83,26 @@ export function isText(node: ReactTestInstance): boolean {
 
 /** The name of every icon drawn, in render order, read back from the glyph each one shows. */
 export function iconNames(): string[] {
-  const byGlyph = new Map(Object.entries(iconGlyphs).map(([name, code]) => [String.fromCodePoint(code), name]));
-  return screen.UNSAFE_root
-    .findAll((node) => isText(node) && flat(node.props.style).fontFamily === iconFontFile)
-    .map((node) => byGlyph.get(String(node.props.children)) ?? `unknown:${String(node.props.children)}`);
+  const byGlyph = new Map(
+    Object.entries(iconGlyphs).map(([name, code]) => [String.fromCodePoint(code), name]),
+  );
+  return screen.UNSAFE_root.findAll(
+    (node) => isText(node) && flat(node.props.style).fontFamily === iconFontFile,
+  ).map(
+    (node) => byGlyph.get(String(node.props.children)) ?? `unknown:${String(node.props.children)}`,
+  );
 }
 
 /** Every visible string drawn by a text that is not an icon, in render order. */
 export function words(): string[] {
-  return screen.UNSAFE_root
-    .findAll((node) => isText(node) && flat(node.props.style).fontFamily !== iconFontFile)
-    .map((node) => [node.props.children].flat().join(''));
+  return screen.UNSAFE_root.findAll(
+    (node) => isText(node) && flat(node.props.style).fontFamily !== iconFontFile,
+  ).map((node) => [node.props.children].flat().join(''));
 }
 
 /** The drawn size of every icon, in render order. */
 export function iconSizes(): number[] {
-  return screen.UNSAFE_root
-    .findAll((node) => isText(node) && flat(node.props.style).fontFamily === iconFontFile)
-    .map((node) => Number(flat(node.props.style).fontSize));
+  return screen.UNSAFE_root.findAll(
+    (node) => isText(node) && flat(node.props.style).fontFamily === iconFontFile,
+  ).map((node) => Number(flat(node.props.style).fontSize));
 }

@@ -50,7 +50,12 @@ function Progress() {
   return (
     <Section title={t('kitProgress')}>
       <View style={{ alignItems: 'center' }}>
-        <WavyProgress variant="circular" value={0.6} label={t('kitRestTimer')} valueText={t('kitRestSpoken')}>
+        <WavyProgress
+          variant="circular"
+          value={0.6}
+          label={t('kitRestTimer')}
+          valueText={t('kitRestSpoken')}
+        >
           <AppText variant="numberLarge">{t('kitRestFigure')}</AppText>
         </WavyProgress>
       </View>
@@ -65,7 +70,12 @@ function Progress() {
       <WavyProgress variant="linear" value={0.4} label={t('kitSyncLabel')} />
       <WavyProgress variant="linear" value={null} label={t('kitStateLoading')} />
       <View style={{ alignItems: 'center' }}>
-        <ProgressRing value={96} target={140} label={t('kitProteinLabel')} unit={t('kitGramUnit')} />
+        <ProgressRing
+          value={96}
+          target={140}
+          label={t('kitProteinLabel')}
+          unit={t('kitGramUnit')}
+        />
       </View>
       <ButtonGroup
         label={t('kitUnits')}
@@ -195,7 +205,11 @@ function SharedStates() {
         action={{ label: t('kitTryAgain'), onPress: noop }}
         supportReference={t('kitSupportRef')}
       />
-      <StatePanel kind="unauthorized" title={t('kitStateUnauthorized')} body={t('kitStateUnauthorizedBody')} />
+      <StatePanel
+        kind="unauthorized"
+        title={t('kitStateUnauthorized')}
+        body={t('kitStateUnauthorizedBody')}
+      />
     </Section>
   );
 }
@@ -207,7 +221,12 @@ function Overlays() {
     <Section title={t('kitOverlays')}>
       <AppButton label={t('kitOpenSheet')} variant="secondary" onPress={() => setSheet(true)} />
       <AppButton label={t('kitOpenDialog')} variant="secondary" onPress={() => setDialog(true)} />
-      <Sheet visible={sheet} title={t('kitSheetTitle')} closeLabel={t('kitClose')} onDismiss={() => setSheet(false)}>
+      <Sheet
+        visible={sheet}
+        title={t('kitSheetTitle')}
+        closeLabel={t('kitClose')}
+        onDismiss={() => setSheet(false)}
+      >
         <AppText>{t('kitSheetBody')}</AppText>
       </Sheet>
       <Dialog

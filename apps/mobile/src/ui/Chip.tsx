@@ -35,7 +35,15 @@ export interface ChipProps {
  * A tonal chip: a 32 dp pill of words and an optional icon. A chip that can be pressed keeps the pill
  * and takes a 48 dp touch target around it (PRD §23.1). Selected adds a check, not only a fill.
  */
-export function Chip({ label, tone = 'tonal', icon, onPress, selected, disabled = false, testID }: ChipProps) {
+export function Chip({
+  label,
+  tone = 'tonal',
+  icon,
+  onPress,
+  selected,
+  disabled = false,
+  testID,
+}: ChipProps) {
   const { theme } = useTheme();
   const { colors, radius, spacing, dimensions } = theme;
   const press = usePressScale();
@@ -77,7 +85,9 @@ export function Chip({ label, tone = 'tonal', icon, onPress, selected, disabled 
         accessibilityRole={selected === undefined ? 'button' : 'checkbox'}
         accessibilityLabel={label}
         accessibilityState={
-          selected === undefined ? { disabled: unavailable } : { checked: on, disabled: unavailable }
+          selected === undefined
+            ? { disabled: unavailable }
+            : { checked: on, disabled: unavailable }
         }
         disabled={unavailable}
         onPress={onPress}

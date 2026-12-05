@@ -4,6 +4,10 @@ import { dimensions } from '@/theme/tokens';
 import { Chip, type ChipTone } from '../Chip';
 import { flat, iconNames, renderKit, schemes } from './kit-harness';
 
+// Reanimated needs its native worklets runtime, which Jest lacks; DS-3's deterministic fake stands in.
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),

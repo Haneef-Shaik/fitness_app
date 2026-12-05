@@ -4,6 +4,10 @@ import { useFonts } from 'expo-font';
 import RootLayout from '@/app/_layout';
 import { t } from '@/lib/i18n';
 
+// Reanimated needs its native worklets runtime, which Jest lacks; DS-3's deterministic fake stands in.
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
   setItem: jest.fn(async () => {}),
@@ -165,7 +169,9 @@ describe('root layout specimen gate', () => {
         setGallery(value);
         let version: unknown;
         jest.isolateModules(() => {
-          version = jest.requireActual<{ cacheVersion?: string }>('../../../metro.config.js').cacheVersion;
+          version = jest.requireActual<{ cacheVersion?: string }>(
+            '../../../metro.config.js',
+          ).cacheVersion;
         });
         return version;
       };

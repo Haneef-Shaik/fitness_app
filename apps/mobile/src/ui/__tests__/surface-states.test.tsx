@@ -17,9 +17,14 @@ import { ShapeBadge, badgeColors, type BadgeTone } from '../ShapeBadge';
 import { flat, iconNames, iconSizes, renderKit, schemes, themeFor } from './kit-harness';
 
 const mockRouter = { canGoBack: jest.fn(() => true), back: jest.fn(), replace: jest.fn() };
+// Reanimated needs its native worklets runtime, which Jest lacks; DS-3's deterministic fake stands in.
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
-jest.mock('react-native-safe-area-context', () =>
-  jest.requireActual('react-native-safe-area-context/jest/mock').default,
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -31,25 +36,32 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 
 describe('Card', () => {
-  it.each(schemes)('fills with the container each tone names, on the corner token each radius names (%s)', async (scheme) => {
-    const { colors } = themeFor(scheme);
-    const cases = [
-      ['surface', 'surfaceContainer'],
-      ['high', 'surfaceHigh'],
-      ['accent', 'primaryContainer'],
-      ['tonal', 'secondaryContainer'],
-    ] as const;
-    for (const [tone, role] of cases) {
-      const view = await renderKit(<Card tone={tone} testID="card" />, { scheme });
-      expect(flat(screen.getByTestId('card').props.style).backgroundColor).toBe(colors[role]);
-      view.unmount();
-    }
-    for (const [radius, value] of [['list', 20], ['card', 28], ['hero', 32]] as const) {
-      const view = await renderKit(<Card radius={radius} testID="card" />, { scheme });
-      expect(flat(screen.getByTestId('card').props.style).borderRadius).toBe(value);
-      view.unmount();
-    }
-  });
+  it.each(schemes)(
+    'fills with the container each tone names, on the corner token each radius names (%s)',
+    async (scheme) => {
+      const { colors } = themeFor(scheme);
+      const cases = [
+        ['surface', 'surfaceContainer'],
+        ['high', 'surfaceHigh'],
+        ['accent', 'primaryContainer'],
+        ['tonal', 'secondaryContainer'],
+      ] as const;
+      for (const [tone, role] of cases) {
+        const view = await renderKit(<Card tone={tone} testID="card" />, { scheme });
+        expect(flat(screen.getByTestId('card').props.style).backgroundColor).toBe(colors[role]);
+        view.unmount();
+      }
+      for (const [radius, value] of [
+        ['list', 20],
+        ['card', 28],
+        ['hero', 32],
+      ] as const) {
+        const view = await renderKit(<Card radius={radius} testID="card" />, { scheme });
+        expect(flat(screen.getByTestId('card').props.style).borderRadius).toBe(value);
+        view.unmount();
+      }
+    },
+  );
 
   it('defaults to a neutral card on the 28 dp corner', async () => {
     await renderKit(<Card testID="card" />);
@@ -59,7 +71,12 @@ describe('Card', () => {
   });
 
   it('grows with its content: it fixes no height, at any text size', async () => {
-    await renderKit(<Card testID="card"><Text>Content</Text></Card>, { fontScale: 2 });
+    await renderKit(
+      <Card testID="card">
+        <Text>Content</Text>
+      </Card>,
+      { fontScale: 2 },
+    );
     expect(flat(screen.getByTestId('card').props.style).height).toBeUndefined();
   });
 });
@@ -80,8 +97,13 @@ describe('Choice', () => {
 
   it.each(schemes)('reads its label at 4.5:1 or better selected and not (%s)', async (scheme) => {
     for (const selected of [true, false]) {
-      const view = await renderKit(<Choice label="Dark" selected={selected} onPress={jest.fn()} />, { scheme });
-      const fill = String(flat(screen.getByRole('radio', { name: 'Dark' }).props.style).backgroundColor);
+      const view = await renderKit(
+        <Choice label="Dark" selected={selected} onPress={jest.fn()} />,
+        { scheme },
+      );
+      const fill = String(
+        flat(screen.getByRole('radio', { name: 'Dark' }).props.style).backgroundColor,
+      );
       const ink = String(flat(screen.getByText('Dark').props.style).color);
       expect(contrastRatio(ink, fill)).toBeGreaterThanOrEqual(4.5);
       view.unmount();
@@ -121,7 +143,10 @@ describe('Header', () => {
   });
 
   it('lets a long title wrap at 200% text beside its action', async () => {
-    await renderKit(<Header title="Personal records this month" action="Filter" onAction={jest.fn()} />, { fontScale: 2 });
+    await renderKit(
+      <Header title="Personal records this month" action="Filter" onAction={jest.fn()} />,
+      { fontScale: 2 },
+    );
     expect(screen.getByText('Personal records this month').props.numberOfLines).toBeUndefined();
   });
 });
@@ -148,9 +173,9 @@ describe('Icon', () => {
   it('is drawn in the colour role it names, in each theme', async () => {
     for (const scheme of schemes) {
       const view = await renderKit(<Icon name="check" role="primary" testID="icon" />, { scheme });
-      expect(flat(screen.getByTestId('icon', { includeHiddenElements: true }).props.style).color).toBe(
-        themeFor(scheme).colors.primary,
-      );
+      expect(
+        flat(screen.getByTestId('icon', { includeHiddenElements: true }).props.style).color,
+      ).toBe(themeFor(scheme).colors.primary);
       view.unmount();
     }
   });
@@ -170,10 +195,14 @@ describe('ShapeBadge', () => {
 
   it('draws the plain circle as a full radius, and an expressive shape from its asset', async () => {
     const view = await renderKit(<ShapeBadge icon="check" shape="circle" testID="badge" />);
-    expect(flat(screen.getByTestId('badge', { includeHiddenElements: true }).props.style).borderRadius).toBe(9999);
+    expect(
+      flat(screen.getByTestId('badge', { includeHiddenElements: true }).props.style).borderRadius,
+    ).toBe(9999);
     view.unmount();
     await renderKit(<ShapeBadge icon="check" shape="clover4" testID="badge" />);
-    expect(flat(screen.getByTestId('badge', { includeHiddenElements: true }).props.style).borderRadius).toBe(0);
+    expect(
+      flat(screen.getByTestId('badge', { includeHiddenElements: true }).props.style).borderRadius,
+    ).toBe(0);
   });
 
   it('is 48 dp by default and half its size in icon', async () => {
@@ -185,7 +214,9 @@ describe('ShapeBadge', () => {
 
   it('is decorative without a label, and an image with one', async () => {
     const view = await renderKit(<ShapeBadge icon="check" testID="badge" />);
-    expect(screen.getByTestId('badge', { includeHiddenElements: true }).props.accessible).toBe(false);
+    expect(screen.getByTestId('badge', { includeHiddenElements: true }).props.accessible).toBe(
+      false,
+    );
     view.unmount();
     await renderKit(<ShapeBadge icon="check" label="Logged" />);
     expect(screen.getByRole('image', { name: 'Logged' })).toBeOnTheScreen();
@@ -210,8 +241,12 @@ describe('ProgressRing', () => {
   });
 
   it('says only the figure when there is no target, and holds an empty ring while data is partial', async () => {
-    const view = await renderKit(<ProgressRing value={96} target={null} label="Protein" unit="g" />);
-    expect(screen.getByRole('progressbar', { name: 'Protein: 96 g' })).toHaveAccessibilityValue({ text: '96 g' });
+    const view = await renderKit(
+      <ProgressRing value={96} target={null} label="Protein" unit="g" />,
+    );
+    expect(screen.getByRole('progressbar', { name: 'Protein: 96 g' })).toHaveAccessibilityValue({
+      text: '96 g',
+    });
     view.unmount();
     await renderKit(<ProgressRing value={96} target={140} label="Protein" unit="g" incomplete />);
     expect(screen.getByRole('progressbar')).toHaveAccessibilityValue({ text: '96 / 140 g' });
@@ -236,13 +271,17 @@ describe('Field', () => {
     await renderKit(<Field label="Body weight" error="Enter a weight" />);
     const error = screen.getByText('Enter a weight');
     expect(error.props.accessibilityLiveRegion).toBe('polite');
-    expect(flat(screen.getByLabelText('Body weight').props.style).borderColor).toBe(themeFor('dark').colors.error);
+    expect(flat(screen.getByLabelText('Body weight').props.style).borderColor).toBe(
+      themeFor('dark').colors.error,
+    );
   });
 
   it('shows no error text when there is none', async () => {
     await renderKit(<Field label="Body weight" />);
     expect(screen.queryByText('Enter a weight')).toBeNull();
-    expect(flat(screen.getByLabelText('Body weight').props.style).borderColor).toBe(themeFor('dark').colors.outline);
+    expect(flat(screen.getByLabelText('Body weight').props.style).borderColor).toBe(
+      themeFor('dark').colors.outline,
+    );
   });
 
   it('is at least 56 dp tall to touch, and grows with 200% text', async () => {
@@ -255,7 +294,11 @@ describe('Field', () => {
 
 describe('Screen', () => {
   it('holds its content in a scrolling column that never exceeds the content width', async () => {
-    await renderKit(<Screen><Text>Today</Text></Screen>);
+    await renderKit(
+      <Screen>
+        <Text>Today</Text>
+      </Screen>,
+    );
     expect(screen.getByText('Today')).toBeOnTheScreen();
     const columns = screen.UNSAFE_root.findAll((node) => flat(node.props.style).maxWidth === 640);
     expect(columns.length).toBeGreaterThan(0);

@@ -9,7 +9,9 @@ function points(path: string): [number, number][] {
 
 describe('wavyLinePath', () => {
   it('runs from 0 to the length, one wave per wavelength', () => {
-    const pts = points(wavyLinePath({ length: 96, amplitude: 3, wavelength: 24, baseline: 10, phase: 0 }));
+    const pts = points(
+      wavyLinePath({ length: 96, amplitude: 3, wavelength: 24, baseline: 10, phase: 0 }),
+    );
     expect(pts[0]?.[0]).toBe(0);
     expect(pts[pts.length - 1]?.[0]).toBe(96);
     const ys = pts.map(([, y]) => y);
@@ -28,14 +30,27 @@ describe('wavyLinePath', () => {
   });
 
   it('is a straight line with no amplitude, and empty for no length', () => {
-    const flat = points(wavyLinePath({ length: 30, amplitude: 0, wavelength: 24, baseline: 5, phase: 0.3 }));
+    const flat = points(
+      wavyLinePath({ length: 30, amplitude: 0, wavelength: 24, baseline: 5, phase: 0.3 }),
+    );
     expect(new Set(flat.map(([, y]) => y))).toEqual(new Set([5]));
-    expect(wavyLinePath({ length: 0, amplitude: 3, wavelength: 24, baseline: 5, phase: 0 })).toBe('');
+    expect(wavyLinePath({ length: 0, amplitude: 3, wavelength: 24, baseline: 5, phase: 0 })).toBe(
+      '',
+    );
   });
 });
 
 describe('wavyArcPath', () => {
-  const arc = { cx: 100, cy: 100, radius: 80, amplitude: 3, wavelength: 24, start: 0, sweep: 2 * Math.PI, phase: 0 };
+  const arc = {
+    cx: 100,
+    cy: 100,
+    radius: 80,
+    amplitude: 3,
+    wavelength: 24,
+    start: 0,
+    sweep: 2 * Math.PI,
+    phase: 0,
+  };
 
   it('stays within the wave height of the radius, from the top of the ring', () => {
     const pts = points(wavyArcPath(arc));

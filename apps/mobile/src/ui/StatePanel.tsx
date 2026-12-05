@@ -40,13 +40,26 @@ export interface StatePanelProps {
  * action the member can take. An error is announced; a support reference can be selected and quoted.
  * Screens keep their valid cached content during a refresh failure and show a `Banner` instead.
  */
-export function StatePanel({ kind, title, body, action, secondaryAction, supportReference, testID }: StatePanelProps) {
+export function StatePanel({
+  kind,
+  title,
+  body,
+  action,
+  secondaryAction,
+  supportReference,
+  testID,
+}: StatePanelProps) {
   const { theme } = useTheme();
   const { spacing, dimensions } = theme;
   return (
     <View
       testID={testID}
-      style={{ alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg }}
+      style={{
+        alignItems: 'center',
+        gap: spacing.md,
+        paddingVertical: spacing.xl,
+        paddingHorizontal: spacing.lg,
+      }}
     >
       {kind === 'loading' ? (
         <WavyProgress variant="linear" value={null} label={title} />
@@ -72,7 +85,13 @@ export function StatePanel({ kind, title, body, action, secondaryAction, support
       {(action || secondaryAction) && (
         <View style={{ alignSelf: 'stretch', gap: spacing.sm }}>
           {action && <AppButton label={action.label} onPress={action.onPress} />}
-          {secondaryAction && <AppButton label={secondaryAction.label} variant="outline" onPress={secondaryAction.onPress} />}
+          {secondaryAction && (
+            <AppButton
+              label={secondaryAction.label}
+              variant="outline"
+              onPress={secondaryAction.onPress}
+            />
+          )}
         </View>
       )}
       {!!supportReference && (

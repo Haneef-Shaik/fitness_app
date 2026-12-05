@@ -4,6 +4,10 @@ import { scheduled } from '@/motion/__tests__/reanimated-fake';
 import { StatePanel, type StateKind } from '../StatePanel';
 import { flat, iconNames, renderKit, schemes } from './kit-harness';
 
+// Reanimated needs its native worklets runtime, which Jest lacks; DS-3's deterministic fake stands in.
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
@@ -21,15 +25,19 @@ const withIcon: Record<Exclude<StateKind, 'loading'>, string> = {
 };
 
 describe('StatePanel kinds', () => {
-  it.each(schemes.flatMap((scheme) => Object.keys(withIcon).map((kind) => [scheme, kind as keyof typeof withIcon] as const)))(
-    'says a %s %s state with a heading, words and its own icon',
-    async (scheme, kind) => {
-      await renderKit(<StatePanel kind={kind} title="Nothing here yet" body="Log a session to see it." />, { scheme });
-      expect(screen.getByRole('header', { name: 'Nothing here yet' })).toBeOnTheScreen();
-      expect(screen.getByText('Log a session to see it.')).toBeVisible();
-      expect(iconNames()).toEqual([withIcon[kind]]);
-    },
-  );
+  it.each(
+    schemes.flatMap((scheme) =>
+      Object.keys(withIcon).map((kind) => [scheme, kind as keyof typeof withIcon] as const),
+    ),
+  )('says a %s %s state with a heading, words and its own icon', async (scheme, kind) => {
+    await renderKit(
+      <StatePanel kind={kind} title="Nothing here yet" body="Log a session to see it." />,
+      { scheme },
+    );
+    expect(screen.getByRole('header', { name: 'Nothing here yet' })).toBeOnTheScreen();
+    expect(screen.getByText('Log a session to see it.')).toBeVisible();
+    expect(iconNames()).toEqual([withIcon[kind]]);
+  });
 
   it('gives every state its own icon, so no state is told apart by colour', () => {
     expect(new Set(Object.values(withIcon)).size).toBe(4);
@@ -49,7 +57,9 @@ describe('StatePanel kinds', () => {
   });
 
   it('interrupts a screen reader for an error, and not for the others', async () => {
-    const view = await renderKit(<StatePanel kind="error" title="Couldn’t load" body="Check your connection." />);
+    const view = await renderKit(
+      <StatePanel kind="error" title="Couldn’t load" body="Check your connection." />,
+    );
     expect(screen.getByRole('alert', { name: 'Check your connection.' })).toBeOnTheScreen();
     view.unmount();
     await renderKit(<StatePanel kind="empty" title="Empty" body="Nothing to show." />);
@@ -61,7 +71,11 @@ describe('StatePanel actions', () => {
   it('offers the way forward as a 56 dp text button', async () => {
     const retry = jest.fn();
     await renderKit(
-      <StatePanel kind="error" title="Couldn’t load" action={{ label: 'Try again', onPress: retry }} />,
+      <StatePanel
+        kind="error"
+        title="Couldn’t load"
+        action={{ label: 'Try again', onPress: retry }}
+      />,
     );
     const button = screen.getByRole('button', { name: 'Try again' });
     expect(Number(flat(button.props.style).minHeight)).toBeGreaterThanOrEqual(56);
@@ -93,7 +107,11 @@ describe('StatePanel actions', () => {
 describe('StatePanel support reference', () => {
   it('shows an error’s support reference as selectable text, for the member to quote', async () => {
     await renderKit(
-      <StatePanel kind="error" title="Couldn’t save" supportReference="Support reference: FL-4F2A" />,
+      <StatePanel
+        kind="error"
+        title="Couldn’t save"
+        supportReference="Support reference: FL-4F2A"
+      />,
     );
     const reference = screen.getByText('Support reference: FL-4F2A');
     expect(reference).toBeVisible();
@@ -104,7 +122,12 @@ describe('StatePanel support reference', () => {
 describe('StatePanel text size', () => {
   it('grows with 200% text and fixes no height around it', async () => {
     await renderKit(
-      <StatePanel kind="error" title="Couldn’t save" body="Check your connection and try again." testID="panel" />,
+      <StatePanel
+        kind="error"
+        title="Couldn’t save"
+        body="Check your connection and try again."
+        testID="panel"
+      />,
       { fontScale: 2 },
     );
     expect(flat(screen.getByTestId('panel').props.style).height).toBeUndefined();

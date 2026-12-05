@@ -44,7 +44,9 @@ export function Dialog({
       statusBarTranslucent
       navigationBarTranslucent
     >
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl }}>
+      <View
+        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl }}
+      >
         <Scrim />
         <View
           testID={testID}

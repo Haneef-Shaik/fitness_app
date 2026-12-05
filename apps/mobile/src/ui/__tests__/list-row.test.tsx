@@ -3,6 +3,10 @@ import { Text } from 'react-native';
 import { ListRow } from '../ListRow';
 import { flat, iconNames, renderKit, schemes } from './kit-harness';
 
+// Reanimated needs its native worklets runtime, which Jest lacks; DS-3's deterministic fake stands in.
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
@@ -13,12 +17,15 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 
 describe('ListRow display', () => {
-  it.each(schemes)('shows its title and supporting text, with nothing to press (%s)', async (scheme) => {
-    await renderKit(<ListRow title="Bench press" supporting="3 sets · last 80 kg" />, { scheme });
-    expect(screen.getByText('Bench press')).toBeVisible();
-    expect(screen.getByText('3 sets · last 80 kg')).toBeVisible();
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
-  });
+  it.each(schemes)(
+    'shows its title and supporting text, with nothing to press (%s)',
+    async (scheme) => {
+      await renderKit(<ListRow title="Bench press" supporting="3 sets · last 80 kg" />, { scheme });
+      expect(screen.getByText('Bench press')).toBeVisible();
+      expect(screen.getByText('3 sets · last 80 kg')).toBeVisible();
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
+    },
+  );
 
   it('puts the leading mark and the trailing words around the text', async () => {
     await renderKit(
@@ -40,7 +47,13 @@ describe('ListRow as a control', () => {
   it('is one button naming its title, supporting text and trailing words', async () => {
     const press = jest.fn();
     await renderKit(
-      <ListRow title="Bench press" supporting="3 sets" trailingText="80 kg" onPress={press} testID="row" />,
+      <ListRow
+        title="Bench press"
+        supporting="3 sets"
+        trailingText="80 kg"
+        onPress={press}
+        testID="row"
+      />,
     );
     const row = screen.getByRole('button', { name: 'Bench press, 3 sets, 80 kg' });
     fireEvent.press(row);

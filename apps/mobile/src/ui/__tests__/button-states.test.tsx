@@ -9,6 +9,10 @@ import { scheduled } from '@/motion/__tests__/reanimated-fake';
 import { AppButton, type ButtonVariant } from '../AppButton';
 import { flat, iconNames, iconSizes, renderKit, schemes, themeFor } from './kit-harness';
 
+// Reanimated needs its native worklets runtime, which Jest lacks; DS-3's deterministic fake stands in.
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
@@ -35,7 +39,9 @@ describe('AppButton sizes (PRD §19.1 and §23.1)', () => {
   });
 
   it('keeps the logger size at 200% text, and lets it grow', async () => {
-    await renderKit(<AppButton label="Log set" size="logger" onPress={jest.fn()} />, { fontScale: 2 });
+    await renderKit(<AppButton label="Log set" size="logger" onPress={jest.fn()} />, {
+      fontScale: 2,
+    });
     const style = flat(button().props.style);
     expect(style.minHeight).toBe(96);
     expect(style.height).toBeUndefined();
@@ -52,36 +58,47 @@ describe('AppButton sizes (PRD §19.1 and §23.1)', () => {
   });
 });
 
-describe.each(['primary', 'secondary', 'outline'] as const satisfies readonly ButtonVariant[])('AppButton %s', (variant) => {
-  it.each(schemes)('reads its label at 4.5:1 or better on what it sits on (%s)', async (scheme) => {
-    await renderKit(<AppButton label="Log set" variant={variant} onPress={jest.fn()} />, { scheme });
-    const { colors } = themeFor(scheme);
-    const style = flat(button().props.style);
-    const ground = typeof style.backgroundColor === 'string' ? style.backgroundColor : colors.surface;
-    const ink = String(flat(screen.getByText('Log set').props.style).color);
-    expect(contrastRatio(ink, ground)).toBeGreaterThanOrEqual(4.5);
-  });
+describe.each(['primary', 'secondary', 'outline'] as const satisfies readonly ButtonVariant[])(
+  'AppButton %s',
+  (variant) => {
+    it.each(schemes)(
+      'reads its label at 4.5:1 or better on what it sits on (%s)',
+      async (scheme) => {
+        await renderKit(<AppButton label="Log set" variant={variant} onPress={jest.fn()} />, {
+          scheme,
+        });
+        const { colors } = themeFor(scheme);
+        const style = flat(button().props.style);
+        const ground =
+          typeof style.backgroundColor === 'string' ? style.backgroundColor : colors.surface;
+        const ink = String(flat(screen.getByText('Log set').props.style).color);
+        expect(contrastRatio(ink, ground)).toBeGreaterThanOrEqual(4.5);
+      },
+    );
 
-  it('presses once per tap, and not when disabled or loading', async () => {
-    const press = jest.fn();
-    const view = await renderKit(<AppButton label="Log set" variant={variant} onPress={press} />);
-    fireEvent.press(button());
-    expect(press).toHaveBeenCalledTimes(1);
-    view.unmount();
-    await renderKit(<AppButton label="Log set" variant={variant} disabled onPress={press} />);
-    fireEvent.press(button());
-    expect(press).toHaveBeenCalledTimes(1);
-  });
+    it('presses once per tap, and not when disabled or loading', async () => {
+      const press = jest.fn();
+      const view = await renderKit(<AppButton label="Log set" variant={variant} onPress={press} />);
+      fireEvent.press(button());
+      expect(press).toHaveBeenCalledTimes(1);
+      view.unmount();
+      await renderKit(<AppButton label="Log set" variant={variant} disabled onPress={press} />);
+      fireEvent.press(button());
+      expect(press).toHaveBeenCalledTimes(1);
+    });
 
-  it('says disabled and busy to a screen reader', async () => {
-    const view = await renderKit(<AppButton label="Log set" variant={variant} disabled onPress={jest.fn()} />);
-    expect(button()).toBeDisabled();
-    view.unmount();
-    await renderKit(<AppButton label="Log set" variant={variant} loading onPress={jest.fn()} />);
-    expect(button()).toBeBusy();
-    expect(button()).toBeDisabled();
-  });
-});
+    it('says disabled and busy to a screen reader', async () => {
+      const view = await renderKit(
+        <AppButton label="Log set" variant={variant} disabled onPress={jest.fn()} />,
+      );
+      expect(button()).toBeDisabled();
+      view.unmount();
+      await renderKit(<AppButton label="Log set" variant={variant} loading onPress={jest.fn()} />);
+      expect(button()).toBeBusy();
+      expect(button()).toBeDisabled();
+    });
+  },
+);
 
 describe('AppButton states beyond colour', () => {
   it('draws an outline button with no fill and a visible boundary at 3:1', async () => {
@@ -89,7 +106,9 @@ describe('AppButton states beyond colour', () => {
     const style = flat(button().props.style);
     expect(style.backgroundColor).toBeUndefined();
     expect(style.borderWidth).toBe(2);
-    expect(contrastRatio(String(style.borderColor), themeFor('dark').colors.surface)).toBeGreaterThanOrEqual(3);
+    expect(
+      contrastRatio(String(style.borderColor), themeFor('dark').colors.surface),
+    ).toBeGreaterThanOrEqual(3);
   });
 
   it('puts an icon beside the words, and replaces it with a busy indicator while loading', async () => {
@@ -102,7 +121,9 @@ describe('AppButton states beyond colour', () => {
   });
 
   it('draws the logger icon larger than the standard icon', async () => {
-    const standard = await renderKit(<AppButton label="Log set" icon="check" onPress={jest.fn()} />);
+    const standard = await renderKit(
+      <AppButton label="Log set" icon="check" onPress={jest.fn()} />,
+    );
     const small = iconSizes();
     standard.unmount();
     await renderKit(<AppButton label="Log set" icon="check" size="logger" onPress={jest.fn()} />);

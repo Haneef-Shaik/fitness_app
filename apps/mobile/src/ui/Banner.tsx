@@ -71,7 +71,10 @@ export function Banner({
               {title}
             </AppText>
           )}
-          <AppText accessibilityRole={urgent ? 'alert' : undefined} style={{ color: colors[style.ink] }}>
+          <AppText
+            accessibilityRole={urgent ? 'alert' : undefined}
+            style={{ color: colors[style.ink] }}
+          >
             {message}
           </AppText>
           {!!actionLabel && !!onAction && (
@@ -79,9 +82,16 @@ export function Banner({
               accessibilityRole="button"
               accessibilityLabel={actionLabel}
               onPress={onAction}
-              style={{ minHeight: dimensions.touchTarget, minWidth: dimensions.touchTarget, justifyContent: 'center' }}
+              style={{
+                minHeight: dimensions.touchTarget,
+                minWidth: dimensions.touchTarget,
+                justifyContent: 'center',
+              }}
             >
-              <AppText variant="labelLargeEmphasized" style={{ color: colors[style.ink], textDecorationLine: 'underline' }}>
+              <AppText
+                variant="labelLargeEmphasized"
+                style={{ color: colors[style.ink], textDecorationLine: 'underline' }}
+              >
                 {actionLabel}
               </AppText>
             </Pressable>

@@ -5,10 +5,15 @@
  * hold: the outline only decorates.
  */
 import { fireEvent, screen } from '@testing-library/react-native';
+import type { ComponentProps } from 'react';
 import { contrastRatio } from '@/theme/contrast';
 import { AiProposalCard } from '../AiProposalCard';
 import { flat, iconNames, isText, renderKit, schemes, themeFor, words } from './kit-harness';
 
+// Reanimated needs its native worklets runtime, which Jest lacks; DS-3's deterministic fake stands in.
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
@@ -72,7 +77,9 @@ describe('AiProposalCard states', () => {
   it('marks accepted and dismissed with an icon as well as words, never colour alone', async () => {
     await renderKit(<AiProposalCard {...base} state="accepted" stateText="Added to your log" />);
     expect(iconNames()).toContain('check_circle');
-    const view = await renderKit(<AiProposalCard {...base} state="dismissed" stateText="Not used" />);
+    const view = await renderKit(
+      <AiProposalCard {...base} state="dismissed" stateText="Not used" />,
+    );
     expect(iconNames()).toContain('close');
     view.unmount();
   });
@@ -83,9 +90,14 @@ describe('AiProposalCard states', () => {
   });
 
   it('keeps no action on a proposal that is already accepted or dismissed', async () => {
-    // @ts-expect-error the types already refuse an action on an answered proposal; the card must too
-    const answered = <AiProposalCard {...base} state="accepted" stateText="Added" actions={[{ label: 'Use', onPress: noop }]} />;
-    await renderKit(answered);
+    // The types already refuse an action on an answered proposal; the card must refuse it too.
+    const answered = {
+      ...base,
+      state: 'accepted',
+      stateText: 'Added',
+      actions: [{ label: 'Use', onPress: noop }],
+    } as unknown as ComponentProps<typeof AiProposalCard>;
+    await renderKit(<AiProposalCard {...answered} />);
     expect(screen.queryByRole('button', { name: 'Use' })).toBeNull();
   });
 });
@@ -131,7 +143,11 @@ describe('AiProposalCard as a tickable item (a detected food, "Unsure" starts un
   it('is a checkbox that says whether it is ticked, in state and in the glyph it draws', async () => {
     const change = jest.fn();
     const view = await renderKit(
-      <AiProposalCard {...base} confidence="Unsure" selection={{ checked: false, onChange: change }} />,
+      <AiProposalCard
+        {...base}
+        confidence="Unsure"
+        selection={{ checked: false, onChange: change }}
+      />,
     );
     const box = screen.getByRole('checkbox', { name: /Log 80 kg × 8/ });
     expect(box).not.toBeChecked();
@@ -149,21 +165,30 @@ describe('AiProposalCard as a tickable item (a detected food, "Unsure" starts un
 
   it('reads its confidence with the item, so "Unsure" is heard as well as seen', async () => {
     await renderKit(
-      <AiProposalCard {...base} confidence="Unsure" selection={{ checked: false, onChange: noop }} />,
+      <AiProposalCard
+        {...base}
+        confidence="Unsure"
+        selection={{ checked: false, onChange: noop }}
+      />,
     );
     expect(screen.getByRole('checkbox', { name: /Unsure/ })).toBeOnTheScreen();
   });
 
-  it.each(schemes)('draws its tick box at 3:1 or better against the card, without the outline (%s)', async (scheme) => {
-    await renderKit(<AiProposalCard {...base} selection={{ checked: false, onChange: noop }} />, { scheme });
-    const { colors } = themeFor(scheme);
-    const glyph = screen.UNSAFE_root.findAll(
-      (node) => isText(node) && node.props.children === '',
-    )[0];
-    expect(glyph).toBeDefined();
-    const ink = String(flat(glyph?.props.style).color);
-    expect(contrastRatio(ink, colors.coachContainer)).toBeGreaterThanOrEqual(3);
-  });
+  it.each(schemes)(
+    'draws its tick box at 3:1 or better against the card, without the outline (%s)',
+    async (scheme) => {
+      await renderKit(<AiProposalCard {...base} selection={{ checked: false, onChange: noop }} />, {
+        scheme,
+      });
+      const { colors } = themeFor(scheme);
+      const glyph = screen.UNSAFE_root.findAll(
+        (node) => isText(node) && node.props.children === '',
+      )[0];
+      expect(glyph).toBeDefined();
+      const ink = String(flat(glyph?.props.style).color);
+      expect(contrastRatio(ink, colors.coachContainer)).toBeGreaterThanOrEqual(3);
+    },
+  );
 
   it('is at least 48 dp tall to touch', async () => {
     await renderKit(<AiProposalCard {...base} selection={{ checked: false, onChange: noop }} />);

@@ -44,7 +44,16 @@ export interface WavyArc {
 }
 
 /** A wave around a ring (or part of it); a whole number of waves fit the full circle. '' for no sweep. */
-export function wavyArcPath({ cx, cy, radius, amplitude, wavelength, start, sweep, phase }: WavyArc): string {
+export function wavyArcPath({
+  cx,
+  cy,
+  radius,
+  amplitude,
+  wavelength,
+  start,
+  sweep,
+  phase,
+}: WavyArc): string {
   'worklet';
   if (!(sweep > 0) || !(radius > 0)) return '';
   const waves = Math.max(1, Math.round((2 * Math.PI * radius) / wavelength));

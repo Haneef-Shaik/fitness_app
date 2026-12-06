@@ -120,7 +120,7 @@ if (process.env.IMPORT_GYMS === '1') {
   // ANN), no members. Each gym takes one import, so a second file never meets the first one's members.
   const tester = await account('tester', 'Upload Owner', 'en');
   record.importGyms = [];
-  for (const letter of ['A', 'B', 'C']) {
+  for (const letter of process.env.IMPORT_GYM_LETTERS ?? 'ABC') {
     const id = randomUUID();
     record.importGyms.push({ letter, id });
     save();
@@ -152,7 +152,7 @@ if (process.env.IMPORT_GYMS === '1') {
       );
     }
   }
-  console.log(`Three upload gyms for ${tester.email}. Credentials in ${out} (mode 0600).`);
+  console.log(`${record.importGyms.length} upload gyms for ${tester.email}. Credentials in ${out} (mode 0600).`);
   process.exit(0);
 }
 

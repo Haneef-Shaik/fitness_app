@@ -2,9 +2,13 @@
 
 Read this first. It says what the evidence is, what it is not, and every place where the build differs from Figma.
 
-## Status of Done-when box 4
+## Done-when box 4 and what each sheet shows
 
-**Box 4 is NOT claimed met.** The box asks for the screens in both themes beside their Figma frames. The Dark half is done. The Light half cannot be done read-only: the owner's Figma file has no Light frame of any A-xx screen, and a Light render needs an edit to that file. Decision for the owner is at the end of this file.
+Box 4 reads (as reworded on 6 Dec 2026): "Each screen is captured in both themes in docs/evidence/SC-5/: the Dark build beside its Dark Figma frame, and the Light build on the same sheet checked against the same tokens (the Figma file has no Light frames for the A-xx screens; the owner accepted this on 6 Dec 2026)."
+
+Each sheet in `sheets/` has three panels, left to right: **Figma Dark** (the owner's A-xx frame), **Build Dark** (the Android release build on the emulator) and **Build Light** (the same screen, same build, system theme flipped). There is no Figma Light panel, because the Figma file has no Light frame of any A-xx screen. Screens the design never drew (error and sent states and the like) have no Figma panel at all and show Build Dark and Build Light only. The Light panel is checked against the Momentum Light tokens by `tools/light-token-check.py`; its output is `light-token-check.txt` (see "Light build against the Light tokens" below).
+
+The owner chose this on 6 Dec 2026 (option 1 of three offered): Dark Figma partners only, with the Light build held to the tokens. Nothing in Figma was changed by this goal.
 
 ## What was built and run
 
@@ -15,7 +19,7 @@ Read this first. It says what the evidence is, what it is not, and every place w
 - Journey run (`journeys-run.txt`): ONE clean full run, J1 to J5 in order, one script at a time, on the APK above, 74 PASS and 0 FAIL. The script prints the run record (date, commit, APK sha256, device) at the top. Per journey: J1 email sign-up, verify, onboarding and resume 25 PASS; J2 sign in, wrong password and reset 13 PASS; J3 Google 20 PASS; J4 Apple new account 4 PASS; J5 Apple returning sign-in 12 PASS. Re-run with `zsh tools/journeys.sh fitlog_sc5_replay <apk path>`.
 - Earlier runs, kept for history in `earlier-runs/` and superseded by the run above: `journeys-run-attempt1-033765b.txt` (attempt 1, 57 PASS, J1 to J4, APK built from `033765b`) and `journeys-apple-only-c7b4e23.txt` (J4 and J5 only, 16 PASS). Several other attempt-2 runs failed because the emulator's System UI raised "isn't responding" dialogs and two of my runs overlapped; they were stopped, their output was not kept, and nothing from them is used.
 - Captures: `captures/dark` and `captures/light`, 1080 x 2400, taken by `tools/cap.sh` during the clean run, on the same screen by flipping the system theme. Sheets were regenerated from them. After regenerating I opened A-10, A-09 build-own-plan and A-14 under-18; they match what I recorded from the earlier capture set, with one correction (below). I did not re-open the other 19 sheets after this regeneration; they were opened in full in attempt 2 on the attempt-1 captures of the same screens.
-- Sheets: `sheets/<capture>.png`, made by `tools/sheet.py`. Layout: Figma Dark, Build Dark, Build Light (the same three-up form as SC-4 used where Figma has no Light frame). There is no Figma Light panel because there is no Figma Light frame; each sheet carries a caption saying so. If an owner-approved Light frame is later saved as `figma/<code>-light.png`, `sheet.py` adds it as a panel without a change.
+- Sheets: `sheets/<capture>.png`, 23 of them, made by `tools/sheet.py` from the captures. Layout: Figma Dark, Build Dark, Build Light (the same three-up form as SC-4 used). The Build Light panel is labelled "checked against Light tokens". The sheets were regenerated after the token check only to change that label; the captures did not change. I opened `A-04-login.png` after regenerating to confirm the label fits and the panels are intact.
 - Mutation checks: `mutations/guards.md` (37 guards).
 - Flag-on capture: `captures/*/A-08-targets-estimates-flag-on-not-shipped.png`, from a separate APK variant built with `EXPO_PUBLIC_TARGET_ESTIMATES=1` from the earlier commit `c7b4e23` (before the later merges of main; the auth screens are unchanged by them). It shows what A-08 looks like once DEC-14 is reviewed and the flag is on. It is not the shipped default and not the APK the journeys ran on.
 
@@ -31,7 +35,18 @@ Light attempt (6 Dec 2026), reads only, `figma/INDEX.md` has the detail:
 4. Limit hit on the way: the Figma MCP Starter-plan call limit answered some reads with "You've reached the Figma MCP tool call limit on the Starter plan"; the calls that failed were retried and succeeded or were not needed.
 5. Forcing Light would mean applying a variable mode to a frame or to a copy of it. Both are edits to the owner's file, so I did not do it.
 
-So the Light panels in the sheets are the build in Light with no Figma partner. The Light values the build uses (page `#fefcf4`, text `#383833`, tonal buttons `#dce8b4`, lime fill `#cafd00`) agree with `figma/light-tokens.md` by eye; I did not measure pixels.
+So the Light panels in the sheets have no Figma partner, and the owner accepted that on 6 Dec 2026. What stands in for the missing frames is the token check below, which does measure pixels.
+
+## Light build against the Light tokens
+
+`tools/light-token-check.py` (run from the repository root: `python3 -I docs/evidence/SC-5/tools/light-token-check.py > docs/evidence/SC-5/light-token-check.txt`; exit 0 when everything passes) does two things. Its output is `light-token-check.txt`.
+
+1. Token chain. Every Light colour role in the app's token source (`apps/mobile/src/theme/themes/momentum.json`, generated from `momentum.recipe.json`) is compared with the Light value read from the Figma "Momentum color" variables (saved read-only in `figma/light-tokens.md`). I also spot-read the surface, primary, primaryContainer and onPrimaryContainer values in `docs/22-UI-MOMENTUM.md` (lines 188 to 192) and they agree; the script does not parse docs/22. Result: 30 roles present in both, 0 differ. Four Figma variables have no role in the app palette (surfaceBright, tertiary, tertiaryContainer, onTertiaryContainer); they are listed as "Figma only" and are not counted as differences.
+2. Pixels. For each of the 23 Light captures it lists the surfaces that screen draws (page background, heading text, input or card fill, lime button, tonal button, outline, secondary text, progress meter or toggle, error text, text on lime where they appear), and for each prints screen, surface, token, expected hex, sampled hex, largest per-channel delta, pixel count and PASS or FAIL. The sampled colour is the exact RGB value in the capture nearest the token (a colour must cover at least 300 of the 2,592,000 pixels). A row passes when that delta is at most 2 of 255 per channel. The page background is also read at five fixed points in the margins. Result: 141 rows, 141 PASS, 0 FAIL; the token chain has 0 differences. Tolerance was never loosened: an early run reported 6 false findings because the first version picked the most frequent colour near the token instead of the nearest one, and I fixed the picking, not the tolerance.
+
+A negative control shows the check can fail: `light-token-check-negative-control.txt` runs the same check on the Dark captures (`python3 -I docs/evidence/SC-5/tools/light-token-check.py dark`) and reports 119 failures, exit 1.
+
+What this proves and what it does not. It proves that the colour of each listed role is rendered on each Light screen, to within 2 of 255 per channel. It does not prove that a given widget uses a given role: the roles listed per screen are what each screen was seen to draw. Translucent tints (pressed or selected overlays, for example `#FAFCE1` and `#EBE9E2`) and system bars are not checked against a token; the colours of 2,000 pixels or more that match no token are listed at the end of the output as informational (for example `#666562` in 22 captures and `#AAAAA2` in 13, which look like border, icon and disabled-text tones). The check also does not look at layout or contrast ratios. Hindi was not captured (OW-13).
 
 ## Frames with no build, and screens with no frame
 
@@ -107,12 +122,6 @@ What the capture shows: with the flag on, A-08 adds a "Which constant fits you?"
 
 With the flag off (the shipped default) A-08 shows only the four manual fields. Manual entry works in both builds. The Jest tests (`apps/mobile/src/features/auth/__tests__/targets-flow.test.ts`, `first-run-offers.test.tsx`) and the mutation guard `mutations/flag-default-on.txt` prove the default is off.
 
-## Decision for the owner (box 4)
+## Owner decision on box 4 (6 Dec 2026)
 
-Box 4 stays open until you choose one:
-
-1. Accept Dark-only Figma partners. The Light build panels would stay beside a Dark frame, and this README and the sheet captions would be the record. Cheapest.
-2. Export Light frames of the A-xx screens yourself (apply the Light mode to a copy in your own file and save the PNGs as `docs/evidence/SC-5/figma/<code>-light.png`). `tools/sheet.py` then draws them as an extra panel.
-3. Approve a scratch copy in your Figma file for me to apply the Light mode to and screenshot, then delete.
-
-I changed nothing in Figma.
+The owner accepted option 1: Dark Figma partners only. The Light build is held to the Momentum Light tokens by the pixel check above, and box 4 was reworded to say so. The other two options (the owner exporting Light frames, or a scratch copy in the Figma file) were not taken. If Light frames of the A-xx screens are ever drawn and saved as `figma/<code>-light.png`, `tools/sheet.py` adds them as a fourth panel without a change.

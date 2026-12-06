@@ -356,6 +356,25 @@ describe('the seam under failure (found by the review of the merge)', () => {
     ]);
   });
 
+  test('a refusal whose account check then fails stops the pass: the next payment is not sent ahead of it', async () => {
+    const b = backend();
+    const a = openStore(A, { saved: null, writes: 0 }, b);
+    jest.mocked(gymCommand).mockRejectedValue(offline());
+    await queueGymCommand(a, GYM, 'payment.record', { ...payment, paymentId: P1 }, P1);
+    await queueGymCommand(a, GYM, 'payment.record', { ...payment, paymentId: P2 }, P2);
+    await syncGymOutbox(a);
+    jest.mocked(gymCommand).mockReset();
+    jest
+      .mocked(gymCommand)
+      .mockRejectedValueOnce(failWith('PT409'))
+      .mockImplementation(b.gymServer);
+    // The check before the first send sees A, the check after its refusal sees B, then A again.
+    b.deps.userId.mockResolvedValueOnce(A).mockResolvedValueOnce(B);
+    await syncGymOutbox(a);
+    expect(b.gymRequests).toEqual([]);
+    expect(gymOperations(a).map((o) => o.status)).toEqual(['pending', 'pending']);
+  });
+
   test.each([
     ['a plain error', new Error('getSession failed')],
     ['an error that carries a final-looking code (23505)', failWith('23505')],

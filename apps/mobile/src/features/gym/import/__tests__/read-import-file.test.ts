@@ -126,6 +126,12 @@ describe('readImportBytes: files it refuses', () => {
     expect(refused(new Uint8Array(GYM_IMPORT_BYTES_MAX + 1).fill(97), 'big.csv')).toBe('tooLarge');
   });
 
+  test('a spreadsheet over 10 MB is refused for its size before it is opened', () => {
+    const zip = new Uint8Array(GYM_IMPORT_BYTES_MAX + 1);
+    zip.set([0x50, 0x4b, 0x03, 0x04]);
+    expect(refused(zip, 'big.xlsx')).toBe('tooLarge');
+  });
+
   test('a file of exactly 10 MB is not refused for its size', () => {
     const head = utf8('name\n');
     const bytes = new Uint8Array(GYM_IMPORT_BYTES_MAX).fill(97);

@@ -73,6 +73,35 @@ describe('decodeText', () => {
     });
   });
 
+  test('overlong UTF-8 forms are invalid, so the bytes fall back to Windows-1252', () => {
+    expect(text(Uint8Array.from([0x6e, 0x0a, 0xe0, 0x80, 0xaf])).encoding).toBe('windows-1252');
+    expect(text(Uint8Array.from([0x6e, 0x0a, 0xf0, 0x80, 0x80, 0xaf])).encoding).toBe(
+      'windows-1252',
+    );
+  });
+
+  test('a high surrogate that ends the text, with nothing after it, is unreadable', () => {
+    expect(decodeText(utf16('name\n\ud800', 'le', true))).toEqual({
+      ok: false,
+      problem: 'unreadable',
+    });
+  });
+
+  test('control characters without a zero byte are binary too, a single stray one is not', () => {
+    const noisy = utf8('name,phone\nAsha,1\n'.repeat(20));
+    const withControls = Uint8Array.from(noisy, (byte, i) => (i % 9 === 4 ? 0x01 + (i % 7) : byte));
+    expect(decodeText(withControls)).toEqual({ ok: false, problem: 'binary' });
+    const oneStray = Uint8Array.from(noisy);
+    oneStray[40] = 0x07;
+    expect(decodeText(oneStray).ok).toBe(true);
+  });
+
+  test('UTF-16 without a mark and with an odd number of bytes is not read as UTF-16', () => {
+    const bytes = utf16('name,phone\nAsha,9876543210', 'le', false);
+    expect(decodeText(Uint8Array.from([...bytes, 0x41]))).toEqual({ ok: false, problem: 'binary' });
+    expect(decodeText(bytes).ok).toBe(true);
+  });
+
   test('UTF-32 is not guessed at', () => {
     expect(decodeText(Uint8Array.from([0xff, 0xfe, 0, 0, 0x6e, 0, 0, 0]))).toEqual({
       ok: false,

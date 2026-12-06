@@ -289,22 +289,32 @@ describe('phone numbers are reshaped only where unambiguous', () => {
 });
 
 describe('the date arithmetic does not depend on the time zone of the phone', () => {
-  const original = process.env.TZ;
-  afterEach(() => {
-    if (original === undefined) delete process.env.TZ;
-    else process.env.TZ = original;
-  });
+  // A test cannot change the zone of the process (jest gives each test file a copy of process.env), so the guard is
+  // that the conversion never asks a Date for local time: the local getters throw while it runs.
+  const localGetters = [
+    'getFullYear',
+    'getMonth',
+    'getDate',
+    'getDay',
+    'getHours',
+    'getTimezoneOffset',
+  ] as const;
 
-  test.each(['America/Los_Angeles', 'Pacific/Kiritimati', 'Asia/Kolkata', 'UTC'])(
-    'serials read the same in %s',
-    (zone) => {
-      process.env.TZ = zone;
+  test('serials are read with UTC getters only, so every zone gives the same day', () => {
+    const spies = localGetters.map((name) =>
+      jest.spyOn(Date.prototype, name).mockImplementation(() => {
+        throw new Error(`${name} reads local time`);
+      }),
+    );
+    try {
       expect(excelSerialToIso(46023)).toBe('2026-01-01');
       expect(excelSerialToIso(46023 - 1462, true)).toBe('2026-01-01');
       expect(excelSerialToIso(59)).toBe('1900-02-28');
       expect(excelSerialToIso(61)).toBe('1900-03-01');
-    },
-  );
+    } finally {
+      spies.forEach((spy) => spy.mockRestore());
+    }
+  });
 });
 
 describe('the 1950 to 2100 window holds in the 1904 system too', () => {

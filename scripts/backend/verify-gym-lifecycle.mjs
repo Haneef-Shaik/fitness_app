@@ -18,10 +18,12 @@ import {
 } from './gym-fixtures.mjs';
 import {
   gymCmd,
+  gymIdsOutsideRfc4122,
   importMembers,
   lifecycleCmd,
   nextPhone,
   ok,
+  RFC4122_UUID,
   savePlan,
   today,
 } from './g17-fixtures.mjs';
@@ -345,6 +347,16 @@ export async function suite({ h, check, options }) {
           'one index line per receipt',
         );
         assert.ok(count('gym_receipts') >= 2, 'the fixture has payment and refund receipts');
+      },
+    );
+    await check(
+      'G17.api-fix1 the export ID derived from the operation ID is a valid RFC 4122 UUID, as is every other ID in the gym',
+      async () => {
+        assert.match(exportId, RFC4122_UUID, 'the export ID');
+        const swept = gymIdsOutsideRfc4122(sql, [gym]);
+        assert.ok(swept.seen > 20, `the sweep looked at ${swept.seen} IDs`);
+        assert.ok(swept.tables.includes('private.gym_exports'));
+        assert.deepEqual(swept.bad, [], `IDs outside RFC 4122: ${swept.bad.slice(0, 3)}`);
       },
     );
     await check(

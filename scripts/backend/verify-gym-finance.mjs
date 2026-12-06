@@ -1440,6 +1440,20 @@ export async function suite({ h, check, options }) {
         );
       },
     );
+    await check(
+      'G17.api-fix1 every ID the finance commands derive (the cancel and issue steps of an approved request, its membership) is a valid RFC 4122 UUID',
+      async () => {
+        // Runs after the approved renewal and cancellation requests above, so those derived IDs exist in the gym's tables.
+        const derived = sql(
+          `select count(*) from public.gym_commands where gym_id='${gym}' and kind in ('membership.cancel','membership.issue') and id::text !~ '${RFC4122_UUID.source}'`,
+        );
+        assert.equal(derived, '0', 'derived command IDs');
+        const swept = gymIdsOutsideRfc4122(sql, gyms);
+        assert.ok(swept.seen > 100, `the sweep looked at ${swept.seen} IDs`);
+        assert.ok(swept.tables.includes('public.gym_memberships'));
+        assert.deepEqual(swept.bad, [], `IDs outside RFC 4122: ${swept.bad.slice(0, 3)}`);
+      },
+    );
   } finally {
     const problems = await purgeGyms(h, gyms, options);
     if (problems.length) throw new Error(`Fixture cleanup needs attention: ${problems.join('; ')}`);

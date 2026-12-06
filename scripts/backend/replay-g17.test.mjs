@@ -8,6 +8,7 @@ import {
   G17_REPLAY_PROJECT_ID,
   G17_REPLAY_SUITES,
   g17ReplayConfig,
+  g17ReplayTarget,
   verify,
 } from './replay-g17.mjs';
 import { GYM_REPLAY_SUITES } from './replay-gym.mjs';
@@ -32,6 +33,18 @@ test('the replay refuses a config that keeps a shared-stack port or uses another
     () => g17ReplayConfig(`${shared}\n[extra]\nport = 56821\n`),
     /another replay's port/,
   );
+});
+
+test('the replay target takes its project id and port base from the environment, and refuses anything that could be another stack', () => {
+  assert.deepEqual(g17ReplayTarget({}), { id: 'fitlog_g17_replay', base: 57020 });
+  assert.deepEqual(
+    g17ReplayTarget({ G17_REPLAY_PROJECT_ID: 'fitlog_g17fix_replay', G17_REPLAY_PORT_BASE: '57120' }),
+    { id: 'fitlog_g17fix_replay', base: 57120 },
+  );
+  for (const id of ['fitlog_rebuild_20261017', 'fitlog', 'other_replay', 'fitlog_A', 'fitlog_a-b', ''])
+    assert.throws(() => g17ReplayTarget({ G17_REPLAY_PROJECT_ID: id }), /disposable replay name/, id);
+  for (const base of ['55320', '56920', '58020', '57025', '57000x', '', '-57020', '57999'])
+    assert.throws(() => g17ReplayTarget({ G17_REPLAY_PORT_BASE: base }), /PORT_BASE/, base);
 });
 
 test('every suite of main and G16.api is in the list, rebound to this replay, and so are the G17.api suites', () => {

@@ -14,11 +14,13 @@ import {
 } from './gym-fixtures.mjs';
 import {
   commit,
+  gymIdsOutsideRfc4122,
   importMembers,
   importRows,
   nextPhone,
   ok,
   preview,
+  RFC4122_UUID,
   savePlan,
   today,
 } from './g17-fixtures.mjs';
@@ -803,6 +805,63 @@ export async function suite({ h, check, options }) {
           ),
           0,
         );
+      },
+    );
+    await check(
+      'G17.api-fix1 every ID an import of 150 rows derives is a valid RFC 4122 UUID, and a second commit of the batch returns the same IDs and adds nothing',
+      async () => {
+        // Every row carries a plan and an opening balance, so the import derives a member, a membership and a charge ID per row.
+        const file = importRows(150, {
+          prefix: 'Derived',
+          extra: () => ({ plan_code: 'MONTH', starts_on: '2026-12-01', opening_due: '10' }),
+        });
+        const { batchId, out } = await preview(h, owner, gym, file);
+        const previewed = ok(out, 'preview');
+        assert.equal(previewed.summary.valid, 150);
+        const every = file.map((r) => r.row);
+        const saved = ok(
+          await commit(h, owner, gym, batchId, previewed.previewHash, every),
+          'commit',
+        );
+        assert.equal(saved.saved, 150);
+        const memberIds = saved.rows.map((r) => r.memberId);
+        assert.equal(new Set(memberIds).size, 150);
+        const outside = memberIds.filter((id) => !RFC4122_UUID.test(id));
+        assert.deepEqual(outside, [], `${outside.length} of 150 member IDs fail the RFC 4122 pattern`);
+        // The memberships and opening charges the import derived, and every other ID in the gym's tables.
+        const derivedRows = sql(
+          `select (select count(*) from public.gym_memberships where gym_id='${gym}' and member_id=any('{${memberIds.join(',')}}')),
+                  (select count(*) from public.gym_charges where gym_id='${gym}' and kind='opening_balance' and member_id=any('{${memberIds.join(',')}}'))`,
+        );
+        assert.equal(derivedRows, '150|150');
+        const swept = gymIdsOutsideRfc4122(sql, [gym]);
+        assert.ok(swept.seen > 450, `the sweep looked at ${swept.seen} IDs`);
+        assert.ok(swept.tables.includes('public.gym_members'));
+        assert.deepEqual(swept.bad, [], `IDs outside RFC 4122: ${swept.bad.slice(0, 3)}`);
+        // Same rows again: the stored result comes back (same IDs, same order), under a new operation ID too, and nothing is added.
+        const members = await count('gym_members');
+        const charges = await count('gym_charges');
+        const memberships = await count('gym_memberships');
+        const again = ok(
+          await commit(h, owner, gym, batchId, previewed.previewHash, every),
+          'second commit',
+        );
+        assert.deepEqual(again.rows, saved.rows, 'a second commit returns the same IDs');
+        assert.equal(await count('gym_members'), members, 'a second commit saves nothing');
+        assert.equal(await count('gym_charges'), charges, 'a second commit adds no charge');
+        assert.equal(await count('gym_memberships'), memberships, 'a second commit adds no term');
+      },
+    );
+    await check(
+      'G17.api-fix1 a derived ID is a pure function of its seed: fixed vector, same seed in two statements, different seeds differ',
+      async () => {
+        const derive = (seed) => sql(`select private.derived_uuid('${seed}')`);
+        // md5('abc') = 900150983cd24fb0d6963f7d28e17f72: version 3 and variant bits are set, every other bit is kept.
+        assert.equal(derive('abc'), '90015098-3cd2-3fb0-9696-3f7d28e17f72');
+        assert.equal(derive('abc'), derive('abc'));
+        assert.notEqual(derive('abc'), derive('abd'));
+        assert.match(derive(`${randomUUID()}:m:2`), RFC4122_UUID);
+        assert.equal(sql(`select private.derived_uuid(null) is null`), 't');
       },
     );
     assert.ok(planId);

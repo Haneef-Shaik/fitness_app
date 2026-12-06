@@ -1,0 +1,19 @@
+G17.app file-upload journey, 6 Dec 2026, emulator-5558, release build. Device log read after the journey (`adb logcat -d`, 79,539 lines,
+covering sign-in, the picker, the imports of 150, 150 and 149 members, and the refusals).
+
+Question: did the app write anything from the picked files (member names, phones, e-mails, file names) to the device log?
+
+Search: Aarav | Rao 00 | 9000000 | example.invalid | sample-150 | Asha Numeric | Ravi Numeric
+Lines matching, all processes ........................ 231
+  from the app's own process (pid 4512) ................ 0
+  AccessibilityNodeInfoDumper (the evidence tooling's own uiautomator dumps of the screen) ... 217
+  TaplEvents, PickerActionHandler, MediaProvider (Android's file picker and media index, which name the files) ... 13
+  other ................................................ 1 (a hardware clock line that contains "9000000")
+
+The app's process logged "Running "main"" and framework lines (BridgelessReact, EGL, TrafficStats) only. The import code
+(`apps/mobile/src/features/gym/import/`, `ImportScreen.tsx`) contains no console call; a test also checks that nothing reaches
+the console when a read fails with an error that quotes a name and a phone.
+
+What this does not show: the temporary-copy rule. The picker is asked for no copy (copyToCacheDirectory: false), so on Android
+the file is read in place through its content:// address and nothing is written to the app's cache; the delete-after-read path
+is covered by tests (pick-import-file.test.ts), not by a device check, because a release build cannot be inspected with run-as.

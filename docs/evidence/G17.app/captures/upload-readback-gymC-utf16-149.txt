@@ -1,0 +1,7 @@
+gym C dfc1eb3c-ed33-4655-b90e-e3dee7e108cf
+members saved: 149 (expected 149 of 150 rows in the file)
+ids that are not valid UUIDs: 0
+rows with a plan: 149, memberships saved: 149
+rows with an opening due: 18, charges saved: 18
+rows deselected by the owner: 2
+mismatches against the file: 0

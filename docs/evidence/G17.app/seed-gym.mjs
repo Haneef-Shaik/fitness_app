@@ -3,6 +3,8 @@
 // Creates an owner (English), an owner (Hindi), a manager, a front-desk user, the gym, three plans, previews the 150-row
 // timed-setup sample through the real import command (proving the file), adds twelve members with member.save (client-made
 // ids), issues memberships so some are overdue, and gives the front desk one payment and one prepared request.
+// IMPORT_GYMS=1 makes one owner (users.tester) and three empty gyms with the three plans, for the file-upload journey.
+// EMPTY_GYM=1 makes one owner and one gym with no plans and no members.
 // IMPORT_PROOF=1 also commits the sample into a second gym of its own and reports how many imported member ids are
 // not valid UUIDs (G17.api derives them with md5(...)::uuid, which sets no version or variant bits). It refuses any API
 // other than the replay's.
@@ -110,6 +112,47 @@ if (process.env.EMPTY_GYM === '1') {
     'empty gym.create',
   );
   console.log(`Empty gym ${emptyGymId} for ${tester.email}. Credentials in ${out} (mode 0600).`);
+  process.exit(0);
+}
+
+if (process.env.IMPORT_GYMS === '1') {
+  // For the file-upload journey: one owner and three empty gyms, each with the three plans the sample file names (MON, QTR,
+  // ANN), no members. Each gym takes one import, so a second file never meets the first one's members.
+  const tester = await account('tester', 'Upload Owner', 'en');
+  record.importGyms = [];
+  for (const letter of ['A', 'B', 'C']) {
+    const id = randomUUID();
+    record.importGyms.push({ letter, id });
+    save();
+    need(
+      await command(tester, id, 'gym.create', {
+        code: `U${letter}` + randomUUID().replaceAll('-', '').slice(0, 8).toUpperCase(),
+        name: `Upload Gym ${letter} (disposable)`,
+        timezone: 'Asia/Kolkata',
+      }),
+      `gym ${letter}`,
+    );
+    for (const [code, months, feePaise] of [
+      ['MON', 1, 150000],
+      ['QTR', 3, 400000],
+      ['ANN', 12, 1200000],
+    ]) {
+      need(
+        await command(tester, id, 'plan.save', {
+          planId: randomUUID(),
+          baseVersion: 0,
+          code,
+          name: code,
+          durationValue: months,
+          durationUnit: 'months',
+          feePaise,
+          freezeDays: 30,
+        }),
+        `gym ${letter} plan ${code}`,
+      );
+    }
+  }
+  console.log(`Three upload gyms for ${tester.email}. Credentials in ${out} (mode 0600).`);
   process.exit(0);
 }
 

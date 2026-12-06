@@ -3,12 +3,13 @@
 Everything below was run on 6 Dec 2026 by me, on an emulator and a disposable backend. It is not a person's check and not a physical-phone check.
 
 ## Done (no device needed)
-- **Timed setup (AC06), box 1: owner-gated, procedure ready.** `timed-setup-procedure.md` holds the steps, a blank timing sheet and the pass condition; `sample-150-members.csv` is 150 synthetic rows. No timing has been recorded and none is claimed. The sample was previewed through the real import command on a disposable replay: 150 rows, 150 valid. A unit test pins the file at 150 importable rows. The imported-id defect that blocked it is fixed on main and proved on a device (below and `defect/README.md`). A dry run by the implementer is recorded in the procedure; it is not a timing record.
-- **Cold link to a deeper gym screen:** a decision, not a fix. On a device the router first reports only `/gym/<id>`, so a cold link to `/gym/<id>/more` lands on the gym's Today (`captures/fd-dark-cold-link-more-lands-on-today.png`). Navigator tests cover owner, manager and front desk opening members, dues, import and staff, a denied route behaving as a missing route, and mid-session revocation.
+- **The timed setup is no longer a box of this goal.** The owner split it out as goal `G17.app.timed` (lane "You"; its record is `docs/evidence/G17.app/timed-setup-record.md`, not yet written). Nothing here claims it. `timed-setup-procedure.md` is the procedure for that run, rewritten for the upload route; it holds a blank timing sheet and the pass condition, and no timing has been recorded.
+- **The new box 1 is the file upload** (a picked CSV or .xlsx file, a preview with row errors, only the selected rows saved, six refusals in English and Hindi). See "File upload on a release build" below: what ran on a device and what only in tests are listed separately.
+- **Cold link to a deeper gym screen: deferred, with a reason (not fixed).** On a device the router first reports only `/gym/<id>`, so a cold link to `/gym/<id>/more` lands on the gym's Today (`captures/fd-dark-cold-link-more-lands-on-today.png`). The app registers the `fitlog` scheme but declares no Android `intentFilters`, and no code builds a link to a deeper gym screen, so no surface a user can reach produces such a cold link today; a fix would change the router entry, which is beyond this goal. Navigator tests cover owner, manager and front desk opening members, dues, import and staff, a denied route behaving as a missing route, and mid-session revocation, but `cold-start.test.tsx` passes because jest supplies the full path at once; it does not reproduce the device's two-step report.
 
 ## Where this was run
 - Emulator: AVD `fitlog-mb3` on `emulator-5558` (Android 14, 1080x2400). Only this serial was driven.
-- Backend: my own disposable replay, project `fitlog_g17app_replay`, ports 590xx (`replay-app.mjs create|start|stop`), at the committed migrations; never the shared stack. It is stopped and its containers and volumes removed at the end.
+- Backend: my own disposable replay, project `fitlog_g17app_replay`, ports 590xx (`replay-app.mjs create|start|stop`), at the committed migrations; never the shared stack. It is stopped and its containers and volumes removed at the end. (The task suggested a base such as 57940. The evidence tooling here, `replay-app.mjs`, `build-apk.sh` and `readback*.mjs`, is wired to `127.0.0.1:59021` and refuses anything else, so I kept the 590xx base; `docker ps -a` and `docker volume ls` showed no `g17app` container or volume beforehand.)
 - App: release APK from `build-apk.sh` (cleartext http to `10.0.2.2:59021`, local publishable key baked in; for this emulator only, not committed). `apps/mobile/package.json` was restored after each build. Captures up to the AC37 journey were taken on the build at 488cc66; the AC37 and receipt captures on the build at d305541 (see "A real defect the device found").
 - Seed: `seed-gym.mjs` (owner English, owner Hindi, manager, front desk; three plans; twelve members made with `member.save`; memberships for eight; one payment and one prepared request by front desk). Read-back of payments and receipts: `readback.mjs`.
 
@@ -23,6 +24,7 @@ Everything below was run on 6 Dec 2026 by me, on an emulator and a disposable ba
 | `fd-dark-more-roster-downloaded.png` | Front desk after "Download the list for offline use": "Last synced", the "no phone, email, notes" line, and the remove button. |
 | `ac37-1` to `ac37-5` | The AC37 journey, below. |
 | `receipt-1` to `receipt-5` | Receipt screen, Android share sheet, Android print preview of the generated PDF, English and Hindi. |
+| `upload-01` to `upload-36`, `upload-*.txt` | The file-upload import journeys, below ("File upload on a release build"), with read-backs from the database and the device-log privacy check. |
 
 **Figma comparison.** Three Dark frames were fetched read-only into `figma/` (`O-01-Create-gym`, `O-01b-Workspace-switcher-sheet`, `O-02-Gym-today`). There is no Light frame for these (only "O-08a Light" exists), so the Light captures were checked against the Dark frame and the token table. Against O-02: same ground, tonal cards, volt-lime accent, five-tab bar and condensed numerals. Not matched, and not this goal's lane or phase: the gym chip and bell in the header (the app shows the gym name as a large title with a "Workspaces" link), "Today's calls", the "Ask the gym" phase-2 card, and the floating "Record payment" button. The owner Today shows outstanding dues, visits, active register, corrected collections and receipts instead.
 
@@ -49,8 +51,32 @@ Fresh replay at the merged HEAD (it includes `20261212090600_g17_derived_uuid.sq
 - Dry run of the timed-setup steps by the implementer (not a timing record, box 1 not met): `captures/dryrun-1` to `dryrun-5` and the notes in `timed-setup-procedure.md`, which was corrected where a step was missing or wrong (step 7 had no plan step; the phone needs `+91`; the gym is reached through Settings, Workspaces).
 - The 409 hint (M4): the outbox keeps the server's `duplicate_reference` or `stale_revision` hint instead of reading the message; covered by tests and mutations. Against the replay (not through the app UI) a front-desk duplicate reference returned 409 `{"code":"PT409","hint":"duplicate_reference"}` and a stale revision 409 `{"code":"PT409","hint":"stale_revision"}`, so the field the outbox reads is really on the wire; the duplicate-review journey itself was not walked on a device.
 
+## File upload on a release build (attempt 3, 6 Dec 2026)
+The owner picks a file; nobody types or pastes rows. Release build of the head with the upload code, emulator-5558 (Android 14), own replay, signed in as the importing owner (`seed-gym.mjs` with `IMPORT_GYMS=1`: three empty gyms A, B and C, each with plans MON, QTR and ANN). Fixtures are made by `make-device-fixtures.mjs` and `make-sample-xlsx.mjs`, and pushed to `/sdcard/Download` with `adb push` (step 4 of `timed-setup-procedure.md`). The file is chosen in Android's own document picker (`upload-02` to `upload-04`: Recent, the roots, Downloads); the app asks for no copy and reads the file in place through its `content://` address.
+
+**Proven on the device (each with a capture in `captures/`):**
+| Journey | Capture | What the database held afterwards |
+|---------|---------|-----------------------------------|
+| The import screen, file first, "Paste CSV text instead" as the secondary action | `upload-01` | |
+| Picker cancelled: back on the import screen, no error | `upload-07` | |
+| `sample-150-members.csv` (UTF-8): preview 150 rows, ready to save, 150 saved | `upload-08`, `upload-09`, `upload-10` | gym A: 150 members, 150 memberships, 18 charges, 0 mismatches against the file, 0 invalid ids (`upload-readback-gymA-csv.txt`) |
+| `sample-150-members.xlsx`: preview 150, 150 saved, register lists them | `upload-11`, `upload-12`, `upload-13` | gym B: the same figures (`upload-readback-gymB-xlsx.txt`) |
+| UTF-16 LE with a byte-order mark: preview 150; row 2 deselected; **149 saved** | `upload-14`, `upload-15`, `upload-16` | gym C: 149 members, the deselected row absent, 0 mismatches (`upload-readback-gymC-utf16-149.txt`) |
+| Semicolon-delimited file, properly quoted: read as 150 rows (1 ready, 149 already in the gym) | `upload-18` | not saved |
+| Semicolon-delimited file with unquoted tags that contain `;`: refused, naming row 11 | `upload-17` | not saved |
+| `.xlsx` whose phone column is a number: the rounded phones are flagged "stored as a number", not saved; the date serials read as dates | `upload-19` (English), `upload-20` (Hindi, dark) | not saved |
+| Refusals: empty file, a file of random bytes, an old `.xls` workbook, a file with no header row | empty: `upload-05` (en dark), `upload-27` (en light), `upload-21` (hi dark), `upload-25` (hi light). Binary: `upload-06`, `upload-28`, `upload-22`, `upload-26`. Old `.xls`: `upload-30`, `upload-29`, `upload-23`, `upload-24`. No header: `upload-31` (en dark) | nothing saved |
+| Plans after an import, a new plan, and a renewal of an imported member | `upload-32` to `upload-36` | 151 memberships, 19 charges; member 5 holds ANN 2026-11-06..2027-11-06 and a trial 2027-11-06..2027-12-06 with a 500 charge (`upload-readback-gymA-after-plan-and-renewal.txt`) |
+
+Refusals were captured in English and Hindi, dark and light, for empty, binary and old `.xls`; the header-less file only in English dark.
+**Proven only in tests (nothing on a device):** Windows-1252, UTF-16 big-endian and UTF-16 without a byte-order mark, UTF-8 with a byte-order mark, a tab-delimited file, a file that vanished after it was picked, a file over the 10 MB limit (checked from the picker's size before anything is read), a quote that never closes, a PNG named `.csv`, a zip bomb, forged sizes in a zip, a DOCTYPE or entities in the sheet XML, a macro `.xlsm`, the 3,000-row and cell limits, and the deletion of a temporary copy. No temporary copy exists on this route (`copyToCacheDirectory: false`), and a release build cannot be inspected with `run-as`, so the deletion is a unit test only.
+
+**Privacy check on the device:** `captures/upload-logcat-check.txt`. After the journey, the whole device log (79,539 lines) was searched for member names, phones, e-mails and the file name: 0 lines from the app's own process. The matches came from Android's picker and media index, and from the evidence tooling's own screen dumps. The raw file is never sent to the backend: the app reads it, parses it on the phone, and sends the rows through the existing `import.preview` and `import.commit` commands, which re-check every cell on the server.
+
+**Build notes.** `apps/mobile/package.json` gained three dependency lines (`expo-document-picker`, `expo-file-system`, `fflate`), no script changed, and it was restored after the builds. `type-csv.sh` (the chunked typing helper from attempt 2b) was removed: the route it served no longer exists.
+
 ## Not captured on a device (so nothing here is claimed for them)
-- **Screens with no capture at all:** O-08 freeze screen (never opened on a device); the import preview with errors and the import result screens as screenshots (the error rows were read as text only, and the 150-row preview summary was not seen on a device).
+- **Screens with no capture at all:** O-08 freeze screen (never opened on a device); the import result screen for a commit with row errors (the file route captured a clean preview, the unselectable error rows and the saved results, but no commit that came back with errors).
 - **Screens with a single capture:** O-05 Add member (dark, English, dry run only: `dryrun-5`), O-07 Membership plans (dark, English: `dryrun-2`; no light, no Hindi). O-10 receipt exists in the dark theme only, English and Hindi; there is no light capture of it.
 - **Hindi:** only the owner account, 9 screens, both themes (today, members, money, more, import, dues, reports, member, payment), plus the receipt and its print preview. Not captured in Hindi: coverage, reconcile, staff, export, requests, renew, request, correction, add member, plans, freeze, and every manager and front-desk screen.
 - **Roles:** the manager role was not run on a device at all. Front desk: dark and English only (Money, Import, denied links, More with the offline list, the AC37 journey); no light and no Hindi.
@@ -60,6 +86,6 @@ Fresh replay at the merged HEAD (it includes `20261212090600_g17_derived_uuid.sq
 - **Backend suites not run here:** `pnpm backend:test` (no backend change in this goal; the replay was exercised by the seed script).
 
 ## What a person still has to do
-- The timed setup (box 1), by someone who did not build the app. The G17.api id fix has landed; follow `timed-setup-procedure.md`.
+- The timed setup, now goal `G17.app.timed`, by someone who did not build the app: follow `timed-setup-procedure.md` and write `timed-setup-record.md`. Its estimates there are guesses, not measurements.
 - A print check on a physical phone.
 - Review of the Hindi copy (OW-13).

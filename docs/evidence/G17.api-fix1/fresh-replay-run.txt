@@ -706,7 +706,7 @@ ok - AC22/AC36 overlap and started renewals are refused: overlapping freezes, an
 ok - AC36 leap year and DST: dates are counted as calendar dates, not 24-hour spans
 
 freeze projection passed, 8 checks
-register p95 121.2 ms (p50 44.3, p99 167.9) over 600 requests, peak 20 in flight, 1000 members; local replay, synthetic data, not a hosted staging run
+register p95 174 ms (p50 62.9, p99 226.8) over 600 requests, peak 20 in flight, 1000 members; local replay, synthetic data, not a hosted staging run
 ok - owner register list: p95 under 300 ms over 600 requests, at most 20 in flight, 1000 members
 
 register performance passed, 1 checks on http://127.0.0.1:57121

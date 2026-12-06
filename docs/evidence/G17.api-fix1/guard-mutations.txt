@@ -1,0 +1,50 @@
+CAUGHT ledger-allocations-editable (finance): an allocation of money to a charge must not be editable either
+    not ok - settled finance rows are append-only in all six ledger tables: no change and no deletion from the service role either
+CAUGHT import-reviewed-duplicate-repeats-external-id (import): a reviewed duplicate must save without a second copy of an external ID (never a 500)
+    not ok - AC06 a reviewed duplicate that repeats an external ID, in the register or in the same file, saves without a second copy of the ID
+CAUGHT offboarded-replay-refused (lifecycle): a replay of a command sent before offboarding returns its stored result
+    not ok - an offboarded gym refuses every write with 423 and queues no new work, yet reads and exports still work
+CAUGHT export-purge-does-nothing (lifecycle): an expired export body is emptied by the purge
+    not ok - downloads are audited, listed without file bodies, scoped to the owner, and gone after 48 hours
+    not ok - the offboarding preview shows the impact, and the confirmation refuses without a current export or a matching preview
+    not ok - expired export bodies are emptied by the retention run and the sweep, even with no retention period or under a legal hold
+CAUGHT valid-through-ignores-cancellation (register): valid through stops at a scheduled cancellation
+    not ok - valid through stops at a scheduled cancellation and is the last included day
+CAUGHT ledger-payments-editable (finance): a settled payment row must not be editable by anyone
+    not ok - AC11 an erroneous ₹400 receipt against a ₹1,000 charge: due ₹600, the receipt is immutable, the reversal restores ₹1,000 and is linked, no refund is claimed
+    not ok - settled finance rows are append-only in all six ledger tables: no change and no deletion from the service role either
+CAUGHT ledger-delete-ignores-period (lifecycle): a ledger row must stay until the retention period after closure has run
+    not ok - ledger rows follow the retention schedule: kept while the period runs, under legal hold and when the schedule keeps all; removed only after
+CAUGHT ledger-delete-ignores-legal-hold (lifecycle): a legal hold must keep ledger rows past the period
+    not ok - ledger rows follow the retention schedule: kept while the period runs, under legal hold and when the schedule keeps all; removed only after
+CAUGHT offboarded-gym-writable (lifecycle): an offboarded gym must refuse every write, not only the commands that check
+    not ok - an offboarded gym refuses every write with 423 and queues no new work, yet reads and exports still work
+    not ok - an offboarded gym still lets the owner revoke staff access, but grants, promotions and ownership transfers stay refused; a hand-set lifecycle setting bypasses nothing
+CAUGHT retention-run-ignores-hold (lifecycle): the retention job must stop at a legal hold
+    not ok - ledger rows follow the retention schedule: kept while the period runs, under legal hold and when the schedule keeps all; removed only after
+CAUGHT export-carries-account-ids (lifecycle): the gym export must not carry the account ID of a linked member
+    not ok - the export carries no personal fitness record, no member account ID and no other gym
+CAUGHT export-formulas-not-neutralised (lifecycle): a spreadsheet formula in an exported cell must be neutralised
+    not ok - spreadsheet formulas are neutralised, CSV quoting round-trips, and money stays a plain integer
+CAUGHT export-open-to-staff (lifecycle): only the owner may read an export (AC21)
+    not ok - only the owner exports: manager, front desk, a linked member, a stranger and another gym get nothing (AC21 export denial)
+    not ok - the owner can still download the unexpired export after closure; a stranger and the closed gym staff cannot
+CAUGHT export-never-expires (lifecycle): an export download is time-limited
+    not ok - downloads are audited, listed without file bodies, scoped to the owner, and gone after 48 hours
+    not ok - the offboarding preview shows the impact, and the confirmation refuses without a current export or a matching preview
+CAUGHT lifecycle-open-to-managers (lifecycle): export, offboarding and closure are the owner only
+    not ok - only the owner exports: manager, front desk, a linked member, a stranger and another gym get nothing (AC21 export denial)
+    not ok - the export holds every gym table as CSV plus a receipt index and a manifest whose counts and hashes match
+    not ok - spreadsheet formulas are neutralised, CSV quoting round-trips, and money stays a plain integer
+    not ok - the export carries no personal fitness record, no member account ID and no other gym
+    ... and 5 more failing checks
+CAUGHT offboard-accepts-stale-export (lifecycle): offboarding needs an export that covers the latest data
+    not ok - the offboarding preview shows the impact, and the confirmation refuses without a current export or a matching preview
+    not ok - offboarding makes the gym read-only, cancels queued reminders and imports, keeps the export job, and leaves personal histories alone
+CAUGHT offboard-keeps-queued-jobs (lifecycle): offboarding must stop queued reminders and imports
+    not ok - offboarding makes the gym read-only, cancels queued reminders and imports, keeps the export job, and leaves personal histories alone
+CAUGHT close-does-not-unlink (lifecycle): closing the gym must unlink the register
+    not ok - closing unlinks the register and ends staff access, while both members keep their accounts and personal histories and the ledger stays
+CAUGHT refund-reversal-overlap-allowed (finance): the same principal must never be refunded and reversed (AC35, 409)
+    not ok - AC35 §13.3 fixture 13.3-6: Payment 1,000 already refunded 200, caller reverses the same 200: rejected with 409, nothing changes
+    not ok - a correction group is atomic: a failing step leaves no step, no group and no receipt number consumed

@@ -3,11 +3,8 @@
 Branch `plan/g17-api-uuid-fix`, from main 2371f7a. Nothing is claimed on the board; no `status.mjs set`.
 
 ## Done
-1. Grep of every md5- or hash-derived uuid (supabase/migrations, scripts, packages): 7 live sites in 3 functions
-   (`gym_import_command`: member, membership, opening charge; `gym_finance_command`: cancel and issue step command IDs, membership;
-   `gym_lifecycle_command`: export ID). MB-5's `private.copied_item_id` already sets version and variant bits; content ids use a real uuid v5 in JS.
-2. `replay-g17.mjs` takes `G17_REPLAY_PROJECT_ID` and `G17_REPLAY_PORT_BASE` (defaults unchanged); my replay is `fitlog_g17fix_replay`, base 57120.
-3. RED: new checks in verify-gym-import / -finance / -lifecycle fail on the pre-fix replay (`docs/evidence/G17.api-fix1/red-before-fix.txt`).
+- Grep, replay env override, RED checks, migration `20261212090600_g17_derived_uuid.sql` (helper, three functions, hint wrapper), GREEN, 16 new mutations, review fixes, `pnpm check` exit 0, fresh combined replay 23 of 23 suites (652 ok, 0 not ok), contract 0.6.0 matches, types unchanged.
+- Handoff written: `docs/plan/runs/G17.api-fix1/handoff.md`.
 
-## Next
-- Migration `20261212090600_g17_derived_uuid.sql` (helper `private.derived_uuid`, three functions re-created), GREEN, mutations, full replay, contract check, reviews, handoff.
+## Remaining
+- Full 52-mutation run on replay `fitlog_g17fixmut_replay` (project id fitlog_g17fixmut_replay, port base 57130, dir in the session scratchpad) writes `docs/evidence/G17.api-fix1/guard-mutations.txt`. When its last line says "52 of 52 mutations caught", put that line into the handoff (placeholder MUTATION_RESULT_LINE), commit, then stop and remove the replay: `G17_REPLAY_PROJECT_ID=fitlog_g17fixmut_replay G17_REPLAY_PORT_BASE=57130 node scripts/backend/replay-g17.mjs stop <dir>`.

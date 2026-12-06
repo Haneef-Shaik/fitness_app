@@ -95,6 +95,24 @@ async function account(label, name, locale) {
 const command = (user, gymId, kind, payload) =>
   rpc('gym_command_v1', { p_command: { id: randomUUID(), gymId, kind, payload } }, user.token);
 
+if (process.env.EMPTY_GYM === '1') {
+  // For the timed-setup dry run: one owner and an empty gym (no plans, no members), nothing else.
+  const tester = await account('tester', 'Dry Run Owner', 'en');
+  const emptyGymId = randomUUID();
+  record.emptyGymId = emptyGymId;
+  save();
+  need(
+    await command(tester, emptyGymId, 'gym.create', {
+      code: 'E17' + randomUUID().replaceAll('-', '').slice(0, 8).toUpperCase(),
+      name: 'Dry Run Gym (disposable)',
+      timezone: 'Asia/Kolkata',
+    }),
+    'empty gym.create',
+  );
+  console.log(`Empty gym ${emptyGymId} for ${tester.email}. Credentials in ${out} (mode 0600).`);
+  process.exit(0);
+}
+
 const owner = await account('owner', 'G17 Evidence Owner', 'en');
 const ownerHi = await account('ownerhi', 'G17 Evidence Owner Hindi', 'hi');
 const manager = await account('manager', 'G17 Evidence Manager', 'en');

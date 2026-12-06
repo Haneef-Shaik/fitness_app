@@ -3,7 +3,7 @@
 Everything below was run on 6 Dec 2026 by me, on an emulator and a disposable backend. It is not a person's check and not a physical-phone check.
 
 ## Done (no device needed)
-- **Timed setup (AC06), box 1: owner-gated, procedure ready.** `timed-setup-procedure.md` holds the steps, a blank timing sheet and the pass condition; `sample-150-members.csv` is 150 synthetic rows. No timing has been recorded and none is claimed. The sample was previewed through the real import command on a disposable replay: 150 rows, 150 valid. A unit test pins the file at 150 importable rows. **Known blocker:** G17.api derives imported member ids with `md5(...)::uuid`, which are mostly not valid UUIDs, so the Members list fails after an import (see `defect/`). The procedure carries a "do not run until the G17.api fix" note.
+- **Timed setup (AC06), box 1: owner-gated, procedure ready.** `timed-setup-procedure.md` holds the steps, a blank timing sheet and the pass condition; `sample-150-members.csv` is 150 synthetic rows. No timing has been recorded and none is claimed. The sample was previewed through the real import command on a disposable replay: 150 rows, 150 valid. A unit test pins the file at 150 importable rows. The imported-id defect that blocked it is fixed on main and proved on a device (below and `defect/README.md`). A dry run by the implementer is recorded in the procedure; it is not a timing record.
 - **Cold link to a deeper gym screen:** a decision, not a fix. On a device the router first reports only `/gym/<id>`, so a cold link to `/gym/<id>/more` lands on the gym's Today (`captures/fd-dark-cold-link-more-lands-on-today.png`). Navigator tests cover owner, manager and front desk opening members, dues, import and staff, a denied route behaving as a missing route, and mid-session revocation.
 
 ## Where this was run
@@ -42,7 +42,24 @@ The first offline attempt failed: the payment screen showed "Couldn't load this"
 - Choosing Print opens the Android print framework with the generated page: English `receipt-3-android-print-preview-en.png`, Hindi (Devanagari labels, from the owner Hindi account) `receipt-4-screen-hi-dark.png` and `receipt-5-android-print-preview-hi.png`. One page each, all fields present, no clipped glyphs.
 - **Not checked, owner-side:** a print on a **physical phone** (a real printer, or a PDF viewer on a real device), the `Save as PDF` destination and the Drive and Messages targets. The emulator shows the sheet and the generated page only.
 
+## Import with the fixed backend, on a device (attempt 2, 6 Dec 2026)
+Fresh replay at the merged HEAD (it includes `20261212090600_g17_derived_uuid.sql`), seeded by `seed-gym.mjs` with `IMPORT_PROOF=1`:
+- preview of the 150-row sample: 150 valid, 0 errors; commit: 150 saved, 0 errors; **imported members 150, ids that are not valid UUIDs 0** (before the fix: 138 of 150).
+- Emulator, release build of the merged HEAD, signed in as the importing owner: the Members list loads (`captures/fixed-members-list-after-import-dark.png`) and a link to member 8 opens the member, not Today (`captures/fixed-member-detail-link-dark.png`). `defect/README.md` records the fix; the old screenshots stay as history.
+- Dry run of the timed-setup steps by the implementer (not a timing record, box 1 not met): `captures/dryrun-1` to `dryrun-5` and the notes in `timed-setup-procedure.md`, which was corrected where a step was missing or wrong (step 7 had no plan step; the phone needs `+91`; the gym is reached through Settings, Workspaces).
+- The 409 hint (M4): the outbox keeps the server's `duplicate_reference` or `stale_revision` hint instead of reading the message; covered by tests and mutations, and not exercised on a device.
+
+## Not captured on a device (so nothing here is claimed for them)
+- **Screens with no capture at all:** O-08 freeze screen (never opened on a device); the import preview with errors and the import result screens as screenshots (the error rows were read as text only, and the 150-row preview summary was not seen on a device).
+- **Screens with a single capture:** O-05 Add member (dark, English, dry run only: `dryrun-5`), O-07 Membership plans (dark, English: `dryrun-2`; no light, no Hindi). O-10 receipt exists in the dark theme only, English and Hindi; there is no light capture of it.
+- **Hindi:** only the owner account, 9 screens, both themes (today, members, money, more, import, dues, reports, member, payment), plus the receipt and its print preview. Not captured in Hindi: coverage, reconcile, staff, export, requests, renew, request, correction, add member, plans, freeze, and every manager and front-desk screen.
+- **Roles:** the manager role was not run on a device at all. Front desk: dark and English only (Money, Import, denied links, More with the offline list, the AC37 journey); no light and no Hindi.
+- **Light theme:** owner English only (17 screens); none for front desk, none in the AC37 journey, none for the receipt.
+- **States:** Needs attention with a conflicted or refused payment (tests only); a duplicate-reference review by an owner or manager; revocation of a role mid-session; the 24h stop and 72h purge of the roster (tests only, no clock change on a device); sign-out purge (not built, requested from another lane).
+- **Print and share:** physical-phone print, Save as PDF, Drive and Messages targets.
+- **Backend suites not run here:** `pnpm backend:test` (no backend change in this goal; the replay was exercised by the seed script).
+
 ## What a person still has to do
-- The timed setup (box 1), by someone who did not build the app, after the G17.api id fix.
+- The timed setup (box 1), by someone who did not build the app. The G17.api id fix has landed; follow `timed-setup-procedure.md`.
 - A print check on a physical phone.
 - Review of the Hindi copy (OW-13).

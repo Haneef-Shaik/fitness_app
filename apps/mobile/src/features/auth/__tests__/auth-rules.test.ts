@@ -9,6 +9,21 @@ import {
   passwordMeter,
   passwordProblem,
 } from '../auth-rules';
+import {
+  AUTH_GATEWAY_ANSWER,
+  BROWSER_FETCH_FAILURE,
+  CLASSIC_RN_FETCH_FAILURE,
+  DEVICE_POSTGREST_UNREACHABLE,
+  DEVICE_STYLE_AUTH_UNREACHABLE,
+  FORBIDDEN_403,
+  GATEWAY_502_EMPTY_CODE,
+  NODE_AUTH_UNREACHABLE,
+  NODE_POSTGREST_UNREACHABLE,
+  POSTGREST_ABORTED,
+  POSTGREST_REFUSED_READ,
+  REVOKED_SESSION_401,
+  SERVER_500_WITH_BODY,
+} from './real-failures';
 
 describe('email and password rules (PRD 5.1)', () => {
   it('accepts a plain address and refuses blanks and malformed text', () => {
@@ -129,6 +144,34 @@ describe('sign-in failures map to copy, never to raw server text', () => {
     expect(isNetworkFailure({ message: 'permission denied', code: '42501' })).toBe(false);
     expect(isNetworkFailure(null)).toBe(false);
     expect(isNetworkFailure('Network request failed')).toBe(false);
+  });
+
+  describe('with the failures the app really throws (captured, not invented)', () => {
+    it.each([
+      ['the device: Expo fetch refused, wrapped by PostgREST', DEVICE_POSTGREST_UNREACHABLE],
+      ['node: undici refused, wrapped by PostgREST', NODE_POSTGREST_UNREACHABLE],
+      ['node: auth-js AuthRetryableFetchError, status 0', NODE_AUTH_UNREACHABLE],
+      ['auth-js with the Android message', DEVICE_STYLE_AUTH_UNREACHABLE],
+      ['PostgREST aborted by a timeout', POSTGREST_ABORTED],
+      ['a response with status 0 whatever the text', { message: 'anything', code: '', status: 0 }],
+      ['classic React Native fetch (not observed on this build)', CLASSIC_RN_FETCH_FAILURE],
+      ['a browser fetch (not observed)', BROWSER_FETCH_FAILURE],
+    ])('%s is a failure to reach the server', (_, failure) => {
+      expect(isNetworkFailure(failure)).toBe(true);
+      expect(authFailureKey(failure)).toBe('authErrNetwork');
+    });
+
+    it.each([
+      ['a refused read (42501)', POSTGREST_REFUSED_READ],
+      ['a revoked session (401)', REVOKED_SESSION_401],
+      ['forbidden (403) with an empty code', FORBIDDEN_403],
+      ['a 500 with a body, even one that says "fetch failed"', SERVER_500_WITH_BODY],
+      ['a gateway 502 whose code is empty', GATEWAY_502_EMPTY_CODE],
+      ['auth-js retryable class carrying a gateway 503', AUTH_GATEWAY_ANSWER],
+    ])('%s is a server answer, never a network failure', (_, failure) => {
+      expect(isNetworkFailure(failure)).toBe(false);
+      expect(authFailureKey(failure)).not.toBe('authErrNetwork');
+    });
   });
 
   it('maps the server under-18 refusal and a provider account clash', () => {

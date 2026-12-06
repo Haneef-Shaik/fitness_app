@@ -1,0 +1,26 @@
+# Red run on the unfixed gate (main 98ffcc8 + new tests only), 6 Dec 2026
+# cd apps/mobile && pnpm exec jest <the four suites> --colors=false
+PASS src/features/auth/__tests__/first-run.test.ts
+FAIL src/features/auth/__tests__/auth-rules.test.ts
+FAIL src/features/auth/__tests__/onboarding-api.test.ts
+FAIL src/features/auth/__tests__/offline-cold-start.test.tsx
+Test Suites: 3 failed, 1 passed, 4 total
+Tests:       16 failed, 57 passed, 73 total
+
+# failing tests
+  ● a backend that accepts the connection and never answers › an account this device has not admitted gets the load-failed state with Retry, not an endless spinner
+  ● a backend that accepts the connection and never answers › shows the checking state first, then opens an admitted account from the cache once the wait is over
+  ● a cold start with no HTTP answer, on an account this device has admitted › a request aborted by a timeout opens the app from the saved profile
+  ● a cold start with no HTTP answer, on an account this device has admitted › also opens when the profile read, not the status call, is the one that cannot be answered
+  ● a cold start with no HTTP answer, on an account this device has admitted › an account set up before the gate existed (no marker, a cached profile) opens too
+  ● a cold start with no HTTP answer, on an account this device has admitted › the failure captured in node opens the app from the saved profile
+  ● a cold start with no HTTP answer, on an account this device has admitted › the failure captured on the device opens the app from the saved profile
+  ● a cold start with no HTTP answer, on an account this device has admitted › writes the marker the next cold start reads: home online, then the same account opens offline
+  ● loadAccountSnapshot › carries the response status onto the failure, so "no HTTP answer" (0) is told from an answer
+  ● loadAccountSnapshot › does the same for a failed read of the profile row
+  ● sign-in failures map to copy, never to raw server text › with the failures the app really throws (captured, not invented) › PostgREST aborted by a timeout is a failure to reach the server
+  ● sign-in failures map to copy, never to raw server text › with the failures the app really throws (captured, not invented) › a response with status 0 whatever the text is a failure to reach the server
+  ● sign-in failures map to copy, never to raw server text › with the failures the app really throws (captured, not invented) › auth-js with the Android message is a failure to reach the server
+  ● sign-in failures map to copy, never to raw server text › with the failures the app really throws (captured, not invented) › node: auth-js AuthRetryableFetchError, status 0 is a failure to reach the server
+  ● sign-in failures map to copy, never to raw server text › with the failures the app really throws (captured, not invented) › node: undici refused, wrapped by PostgREST is a failure to reach the server
+  ● sign-in failures map to copy, never to raw server text › with the failures the app really throws (captured, not invented) › the device: Expo fetch refused, wrapped by PostgREST is a failure to reach the server

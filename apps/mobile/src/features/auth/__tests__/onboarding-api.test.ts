@@ -5,7 +5,14 @@ import {
   saveSetupStep,
 } from '../onboarding-api';
 import { signOutAndForget } from '../session-actions';
+import { isNetworkFailure } from '../auth-rules';
 import { OWNER } from './support';
+import {
+  DEVICE_POSTGREST_UNREACHABLE,
+  GATEWAY_502_EMPTY_CODE,
+  POSTGREST_REFUSED_READ,
+  SERVER_500_WITH_BODY,
+} from './real-failures';
 
 const mockClient = {
   rpc: jest.fn(),
@@ -144,6 +151,55 @@ describe('loadAccountSnapshot', () => {
     mockClient.rpc.mockResolvedValue({ data: 'active', error: null });
     mockClient.from.mockReturnValue(query({ data: null, error: failure }));
     await expect(loadAccountSnapshot(session)).rejects.toBe(failure);
+  });
+
+  it('carries the response status onto the failure, so "no HTTP answer" (0) is told from an answer', async () => {
+    // supabase-js puts the HTTP status on the response and none on the error object
+    mockClient.rpc.mockResolvedValue({
+      data: null,
+      error: DEVICE_POSTGREST_UNREACHABLE,
+      status: 0,
+    });
+    const unreachable = await loadAccountSnapshot(session).catch((e: unknown) => e);
+    expect(unreachable).toMatchObject({ ...DEVICE_POSTGREST_UNREACHABLE, status: 0 });
+    expect(isNetworkFailure(unreachable)).toBe(true);
+    // the same wrapper with a reply behind it is an answer, even though its code is empty and its text is odd
+    mockClient.rpc.mockResolvedValue({ data: null, error: SERVER_500_WITH_BODY, status: 500 });
+    const answered = await loadAccountSnapshot(session).catch((e: unknown) => e);
+    expect(answered).toMatchObject({ status: 500 });
+    expect(isNetworkFailure(answered)).toBe(false);
+    mockClient.rpc.mockResolvedValue({
+      data: null,
+      error: { ...GATEWAY_502_EMPTY_CODE, status: undefined },
+      status: 502,
+    });
+    expect(isNetworkFailure(await loadAccountSnapshot(session).catch((e: unknown) => e))).toBe(
+      false,
+    );
+  });
+
+  it('does the same for a failed read of the profile row', async () => {
+    mockClient.rpc.mockResolvedValue({ data: 'active', error: null, status: 200 });
+    mockClient.from.mockReturnValue(
+      query({ data: null, error: DEVICE_POSTGREST_UNREACHABLE, status: 0 }),
+    );
+    expect(isNetworkFailure(await loadAccountSnapshot(session).catch((e: unknown) => e))).toBe(
+      true,
+    );
+    mockClient.from.mockReturnValue(
+      query({ data: null, error: POSTGREST_REFUSED_READ, status: 403 }),
+    );
+    expect(isNetworkFailure(await loadAccountSnapshot(session).catch((e: unknown) => e))).toBe(
+      false,
+    );
+  });
+
+  it('does not change the error object it was given', async () => {
+    const original = { ...DEVICE_POSTGREST_UNREACHABLE };
+    mockClient.rpc.mockResolvedValue({ data: null, error: original, status: 0 });
+    await loadAccountSnapshot(session).catch(() => undefined);
+    expect(original).toEqual(DEVICE_POSTGREST_UNREACHABLE);
+    expect('status' in original).toBe(false);
   });
 });
 

@@ -1,0 +1,33 @@
+diff --git a/apps/mobile/src/features/auth/OnboardingGate.tsx b/apps/mobile/src/features/auth/OnboardingGate.tsx
+index 2d5e63c..374937a 100644
+--- a/apps/mobile/src/features/auth/OnboardingGate.tsx
++++ b/apps/mobile/src/features/auth/OnboardingGate.tsx
+@@ -48,6 +48,28 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
+       async (failure: unknown) => {
+         // Only a failure to reach the server may open the app from the cache. A server answer that is an error (a revoked
+         // session, a refused read, a reply the app cannot parse) shows the error panel, never cached health data.
++        // TEMPORARY SC5FIX1 CAPTURE (removed before the fix commit)
++        try {
++          const f = failure as Record<string, unknown> | null;
++          const own = f && typeof f === 'object' ? Object.getOwnPropertyNames(f) : [];
++          const dump: Record<string, unknown> = {};
++          for (const k of own) dump[k] = String(f?.[k]).slice(0, 300);
++          console.warn(
++            'SC5FIX1 failure ' +
++              JSON.stringify({
++                type: typeof failure,
++                ctor: (failure as { constructor?: { name?: string } } | null)?.constructor?.name,
++                own,
++                dump,
++                isNetworkFailure: isNetworkFailure(failure),
++              }),
++          );
++          const deviceAdmitsResult = await deviceAdmits(userId);
++          const markerRaw = await firstRun.wasAdmitted(userId).catch((e: unknown) => 'ERR ' + String(e));
++          console.warn('SC5FIX1 admits ' + JSON.stringify({ deviceAdmitsResult, markerRaw }));
++        } catch (e) {
++          console.warn('SC5FIX1 capture failed ' + String(e));
++        }
+         const admitted = isNetworkFailure(failure) && (await deviceAdmits(userId));
+         if (active) setLoad({ status: admitted ? 'offline_admitted' : 'error' });
+       },

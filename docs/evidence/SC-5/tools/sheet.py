@@ -1,7 +1,8 @@
 """SC-5 evidence: put each capture beside its Figma frame. Run from the repository root:
     python3 -I docs/evidence/SC-5/tools/sheet.py
 Writes docs/evidence/SC-5/sheets/<capture>.png: Figma Dark | Build Dark | Figma Light (only when figma/<code>-light.png exists) | Build Light.
-The Figma file holds no Light frame of any A-xx screen (read-only probe, README.md), so today the Light build panel has no Figma partner and is labelled so.
+The Figma file holds no Light frame of any A-xx screen (read-only probe, README.md; the owner accepted this on 6 Dec 2026), so the Light build panel is checked
+against the Momentum Light tokens instead (tools/light-token-check.py, light-token-check.txt) and is labelled so.
 Where the build's screen has no Figma frame of its own, the sheet says so and shows the build in both themes only.
 Figma frames are 412 x 915; captures are 1080 x 2400. Everything is scaled to the same height.
 """
@@ -59,7 +60,7 @@ def main():
         light_frame = BASE / 'figma' / f'{code}-light.png' if code else None
         if light_frame and light_frame.exists():
             panels.append((f'Figma {code} (Light)', fit(light_frame)))
-        panels.append(('Build, Light (no Figma Light frame exists)' if code and not (light_frame and light_frame.exists()) else 'Build, Light', fit(light)))
+        panels.append(('Build, Light (checked against Light tokens)' if code and not (light_frame and light_frame.exists()) else 'Build, Light', fit(light)))
         width = sum(p.width for _, p in panels) + 20 * (len(panels) + 1)
         sheet = Image.new('RGB', (width, H + LABEL * 2), (40, 40, 40))
         draw = ImageDraw.Draw(sheet)

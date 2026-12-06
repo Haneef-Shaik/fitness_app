@@ -9,6 +9,7 @@ import { EligibilityScreen } from './EligibilityScreen';
 import { SetupStepScreen, type ActiveSetupStep } from './SetupStepScreen';
 import { loadAccountSnapshot, type AccountSnapshot } from './onboarding-api';
 import { isNetworkFailure } from './auth-rules';
+import { withDeadline } from './deadline';
 import { deviceAdmits, firstRun, signOutAndForget } from './session-actions';
 
 type Load =
@@ -36,7 +37,7 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
 
   useEffect(() => {
     let active = true;
-    loadAccountSnapshot({ userId, emailVerified }).then(
+    withDeadline(loadAccountSnapshot({ userId, emailVerified })).then(
       (snapshot) => {
         if (!active) return;
         setLoad({ status: 'ready', snapshot });

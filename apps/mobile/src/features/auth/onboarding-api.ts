@@ -45,6 +45,16 @@ export interface AccountSnapshot {
   readonly dateOfBirth: string | null;
 }
 
+/**
+ * The error of a failed call with the HTTP status of its response on it. supabase-js keeps the status on the response and
+ * not on the error, and a call that got no answer at all (status 0) looks like a server error without it: a failure to
+ * reach the server is the only thing that may open the app from the device cache (`isNetworkFailure`). A copy, never a
+ * change to the error it was given; an error with no status beside it is thrown as it came.
+ */
+function withStatus<E extends object>(error: E, status: unknown): E {
+  return typeof status === 'number' ? { ...error, status } : error;
+}
+
 /** What `resumeStep` needs, from the live session: the account status and, once activated, the saved setup step. */
 export async function loadAccountSnapshot(session: {
   readonly userId: string;
@@ -52,14 +62,14 @@ export async function loadAccountSnapshot(session: {
 }): Promise<AccountSnapshot> {
   const client = requireBackend();
   const status = await client.rpc('account_status_v1');
-  if (status.error) throw status.error;
+  if (status.error) throw withStatus(status.error, status.status);
   const accountStatus = accountStatusSchema.parse(status.data);
   const profile = await client
     .from('profiles')
     .select('setup_step, setup_answers, display_name, date_of_birth')
     .eq('id', session.userId)
     .maybeSingle();
-  if (profile.error) throw profile.error;
+  if (profile.error) throw withStatus(profile.error, profile.status);
   const row = profile.data;
   return {
     state: {

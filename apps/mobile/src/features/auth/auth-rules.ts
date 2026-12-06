@@ -86,18 +86,28 @@ const RATE_LIMITED = new Set([
   'over_email_send_rate_limit',
   'over_sms_send_rate_limit',
 ]);
-const NETWORK = /network request failed|failed to fetch|timed out|network error/i;
+// What a fetch that never got an HTTP answer says, by runtime: Expo's native fetch on Android ("fetch failed: java.net.…",
+// the one this app's release build really throws), undici ("fetch failed"), React Native's XHR fetch ("Network request
+// failed"), a browser ("Failed to fetch"), and the app's own wait running out ("timed out"). Only a fallback for an error
+// that carries no status; the status is the real signal.
+const NETWORK =
+  /fetch failed|network request failed|failed to fetch|timed out|network error|aborterror|timeouterror/i;
 
 /**
- * True only for a failure to reach the server at all (no HTTP answer): a fetch `TypeError`, or a PostgREST error wrapping
- * one, which carries an empty code. A server answer, even an error, is never a network failure.
+ * True only for a failure to reach the server at all, meaning no HTTP answer.
+ *
+ * The signal is the HTTP status: supabase-js reports `0` when no answer came (auth-js puts it on the error, PostgREST on
+ * the response, which `loadAccountSnapshot` copies onto the error), and any status above 0 means a server replied, however
+ * odd its text or empty its code (auth-js uses its "retryable" error class for a gateway 502 or 503 too). A non-empty code
+ * (a Postgres or GoTrue code) is a reply as well. Only an error with neither a status nor a code, such as a raw `TypeError`
+ * from fetch, is told by its text.
  */
 export function isNetworkFailure(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
   const { code, status, message } = error as Failure;
-  const text = typeof message === 'string' ? message : '';
-  const answered = (typeof code === 'string' && code !== '') || typeof status === 'number';
-  return NETWORK.test(text) && !answered;
+  if (typeof code === 'string' && code !== '') return false;
+  if (typeof status === 'number') return status === 0;
+  return NETWORK.test(typeof message === 'string' ? message : '');
 }
 
 /** The copy for a failed auth or onboarding call. Unknown failures get the generic line and never show their own text. */

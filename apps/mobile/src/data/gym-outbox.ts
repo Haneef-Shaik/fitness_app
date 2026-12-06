@@ -94,10 +94,16 @@ export function syncGymOutbox(store: MemberStore): Promise<void> {
   const work = (async () => {
     for (const operation of gymOperations(store).filter((o) => o.status === 'pending')) {
       let patch: Partial<GymOperation>;
-      // Queued work is sent only while the member who queued it is signed in (AC29), and a refusal that arrives after the
-      // account changed is never recorded against the operation.
+      // Queued work is sent only while the member who queued it is signed in (AC29). If that cannot be confirmed, for any
+      // reason, nothing is sent, nothing is recorded against the operation (it was never sent) and the pass stops, which
+      // also keeps the queue in order; the next pass asks again. Asking is outside the send's try on purpose: an error
+      // from the check that happens to carry a final-looking code must not be read as the server refusing the payment.
       try {
         await store.assertSignedIn();
+      } catch {
+        return;
+      }
+      try {
         const result = await gymCommand(
           operation.gymId,
           operation.kind,
@@ -106,7 +112,6 @@ export function syncGymOutbox(store: MemberStore): Promise<void> {
         );
         patch = { result, status: 'confirmed', error: null };
       } catch (e) {
-        if ((e as { code?: string }).code === 'ACCOUNT_CHANGED') return;
         // No answer, or an answer that is not final: leave it queued, in order, for the next try.
         const status = outcomeOf(e);
         if (!status) continue;

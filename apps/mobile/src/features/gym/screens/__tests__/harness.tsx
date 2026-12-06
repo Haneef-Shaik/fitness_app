@@ -88,7 +88,7 @@ export const setRole = (role: typeof gymState.role) => {
 };
 jest.mock('../../GymProvider', () => ({
   useGym: () => ({
-    gym: { id: '11111111-1111-4111-8111-111111111111', name: 'Iron Works', timezone: 'Asia/Kolkata', code: 'IW' },
+    gym: { id: '11111111-1111-4111-8111-111111111111', name: 'Iron Works', timezone: 'Asia/Kolkata', code: 'IW', revision: 7, coverage_mode: 'partial', opening_days: [1, 2, 3, 4, 5, 6] },
     plans: [
       { id: '44444444-4444-4444-8444-444444444444', name: 'Monthly', code: 'MON', fee_paise: 150000, duration_value: 1, duration_unit: 'months', freeze_days: 7, version: 1, archived: false },
     ],

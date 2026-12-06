@@ -5,6 +5,7 @@
 //   members-spaced-phones-expected.csv         the same 150 members with the phones as the app should save them
 //   members-prefixed-xml.xlsx                  sample-150-members.xlsx with every XML tag in a namespace prefix (x:)
 //   members-date1904.xlsx                      5 members, dates stored in the 1904 date system
+//   members-date1904-expected.csv              what that workbook must save (for readback-import.mjs, EXPECTED_CSV)
 //   members-2000-rows.xlsx                     2,000 synthetic members, an honest large sheet, for timing
 //   bomb-declares-100-bytes.xlsx               a part that holds ~1 GB of zeros but declares 100 bytes
 //   bomb-declares-3mb.xlsx                     the same part declaring 3 MB, under the 4 MB limit for a part that is read:
@@ -82,7 +83,7 @@ const workbook = (sheet, properties = '') =>
       `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>`,
     ),
     'xl/workbook.xml': strToU8(
-      `${XML}<workbook xmlns="${MAIN}" xmlns:r="${REL}">${properties}<sheets><sheet name="Members" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+      `${XML}<workbook xmlns="${MAIN}" xmlns:r="${REL}">${properties}<sheets><sheet name="Members" sheetId="1" r:id="rId1"/></sheets><extLst><ext uri="{140A7094-0E35-4892-8432-C4D2E57EDEB5}" xmlns:x15="http://schemas.microsoft.com/office/spreadsheetml/2010/11/main"><x15:workbookPr chartTrackingRefBase="1"/></ext></extLst></workbook>`,
     ),
     'xl/_rels/workbook.xml.rels': strToU8(
       `${XML}<Relationships xmlns="${PKG}"><Relationship Id="rId1" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
@@ -124,6 +125,17 @@ writeFileSync(
     ]),
     '<workbookPr date1904="1"/>',
   ),
+);
+
+// What the 1904 workbook must save, as a CSV that readback-import.mjs can compare with (EXPECTED_CSV).
+writeFileSync(
+  join(out, 'members-date1904-expected.csv'),
+  `${[
+    'external_member_id,name,phone,email,age_status,joined_on,plan_code,starts_on,ends_on,opening_due,tags',
+    ...days.map(
+      (d, i) => `,Date Check ${i + 1},910000000${i + 1},,adult,${d},MON,${d},${endOf(d)},,`,
+    ),
+  ].join('\n')}\n`,
 );
 
 // 4. An honest large sheet: 2,000 members with shared strings, as a spreadsheet program saves them.

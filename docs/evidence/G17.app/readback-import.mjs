@@ -4,6 +4,9 @@
 // Checks, for the members saved in that gym: how many, that every id is a valid UUID, that name, phone (+91), email and joined
 // date match the file row by row, that each plan_code row has a membership on the right plan with the file's dates, and that
 // each opening_due row has a charge of that amount. Rows named after the gym letter are rows the owner deselected before saving.
+// EXPECTED_CSV=<file> compares with that file instead of sample-150-members.csv (for example the expected file written by
+// make-attempt4-fixtures.mjs for the Devanagari file with spaced phones). DATES=1 prints what was saved for each member
+// (joined date and membership dates), for a file whose dates are not text (an .xlsx in the 1904 date system).
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -35,7 +38,10 @@ const get = async (path) => {
 };
 
 const here = dirname(fileURLToPath(import.meta.url));
-const [head, ...lines] = readFileSync(join(here, 'sample-150-members.csv'), 'utf8')
+const [head, ...lines] = readFileSync(
+  process.env.EXPECTED_CSV ?? join(here, 'sample-150-members.csv'),
+  'utf8',
+)
   .trimEnd()
   .split('\n');
 const columns = head.split(',');
@@ -110,6 +116,16 @@ console.log(`rows with a plan: ${withPlan}, memberships saved: ${memberships.len
 console.log(`rows with an opening due: ${withDue}, charges saved: ${charges.length}`);
 console.log(`rows deselected by the owner: ${skipped.length ? skipped.join(', ') : 'none'}`);
 console.log(`mismatches against the file: ${mismatches}`);
+if (process.env.DATES) {
+  for (const m of members) {
+    const ms = memberships.filter((x) => x.member_id === m.id);
+    console.log(
+      `  ${m.name}: joined ${m.joined_on}, phone ${m.phone}, ` +
+        (ms.map((x) => `${planCode.get(x.plan_id)} ${x.starts_on}..${x.ends_on}`).join('; ') ||
+          'no membership'),
+    );
+  }
+}
 if (process.env.MEMBER) {
   // One member after the owner changed something on the device (for example a renewal): what is stored for them now.
   const member = members.find((m) => String(m.number) === process.env.MEMBER);

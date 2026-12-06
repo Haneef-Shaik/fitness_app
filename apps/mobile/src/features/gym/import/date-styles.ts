@@ -10,11 +10,15 @@ import { scanXml } from './xml-scan';
  * in `cellXfs`. The `xf` entries under `cellStyleXfs` are named styles, not cell styles, and are not counted.
  */
 
-/** Number formats that Excel defines without writing them into the file, and that show a date. */
+/**
+ * Number formats that Excel defines without writing them into the file, and that show a date: 14 to 17 (dates), 22
+ * (date and time), and 27 to 36 and 50 to 58 (the East Asian date formats). The times of day and elapsed times, 18 to 21
+ * (h:mm and h:mm:ss, with and without AM/PM) and 45 to 47 (mm:ss, [h]:mm:ss, mmss.0), are not dates.
+ */
 const BUILT_IN_DATE_FORMATS: ReadonlySet<number> = new Set([
-  ...range(14, 22),
+  ...range(14, 17),
+  22,
   ...range(27, 36),
-  ...range(45, 47),
   ...range(50, 58),
 ]);
 

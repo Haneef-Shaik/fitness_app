@@ -49,16 +49,26 @@ export function decodeEscapedCodes(text: string): string {
     : text;
 }
 
+// XML whitespace is a space, tab, line feed or carriage return: every one is at or below 0x20. These scans use character
+// codes, not one-character strings or regular expressions: on a phone's JavaScript engine that is several times faster.
+const isSpace = (code: number) => code <= 0x20;
+
+/** The index of the first whitespace character at or after `from`, or -1. */
+function spaceAt(text: string, from: number): number {
+  for (let i = from; i < text.length; i += 1) if (isSpace(text.charCodeAt(i))) return i;
+  return -1;
+}
+
 function parseAttrs(source: string): Record<string, string> {
   const attrs: Record<string, string> = {};
   let i = 0;
   while (i < source.length) {
-    while (i < source.length && /\s/.test(source[i] as string)) i += 1;
+    while (i < source.length && isSpace(source.charCodeAt(i))) i += 1;
     const eq = source.indexOf('=', i);
     if (eq === -1) break;
     const name = source.slice(i, eq).trim();
     let j = eq + 1;
-    while (j < source.length && /\s/.test(source[j] as string)) j += 1;
+    while (j < source.length && isSpace(source.charCodeAt(j))) j += 1;
     const quote = source[j];
     if (quote !== '"' && quote !== "'") throw new XmlError('malformed');
     const end = source.indexOf(quote, j + 1);
@@ -71,13 +81,13 @@ function parseAttrs(source: string): Record<string, string> {
 
 /** The index of the `>` that ends the tag starting at `from`, skipping any `>` inside a quoted attribute. */
 function tagEnd(xml: string, from: number): number {
-  let quote = '';
+  let quote = 0;
   for (let i = from; i < xml.length; i += 1) {
-    const char = xml[i] as string;
-    if (quote) {
-      if (char === quote) quote = '';
-    } else if (char === '"' || char === "'") quote = char;
-    else if (char === '>') return i;
+    const code = xml.charCodeAt(i);
+    if (quote !== 0) {
+      if (code === quote) quote = 0;
+    } else if (code === 0x22 || code === 0x27) quote = code;
+    else if (code === 0x3e) return i;
   }
   return -1;
 }
@@ -123,7 +133,7 @@ export function scanXml(xml: string, handlers: XmlHandlers): void {
       if (end === -1) throw new XmlError('malformed');
       const selfClosing = xml[end - 1] === '/';
       const inner = xml.slice(lt + 1, selfClosing ? end - 1 : end);
-      const space = inner.search(/\s/);
+      const space = spaceAt(inner, 0);
       const name = space === -1 ? inner : inner.slice(0, space);
       if (name === '') throw new XmlError('malformed');
       handlers.open?.(localName(name), space === -1 ? {} : parseAttrs(inner.slice(space)));

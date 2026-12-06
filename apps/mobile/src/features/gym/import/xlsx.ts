@@ -13,8 +13,14 @@ import { ZipError, readZipEntries, readZipEntry, type ZipEntry } from './zip-rea
  */
 
 export const XLSX_ENTRY_MAX = 500;
-/** One sheet of 2,000 members is about 1 MB of XML; a part may be several times that, not more. */
+/** Any part of the zip, read or not (a logo is only listed). */
 export const XLSX_PART_MAX = 8 * 1024 * 1024;
+/**
+ * A part that is expanded and parsed: the workbook, its relationships, the shared strings and the first sheet. A sheet of
+ * 2,000 members is about 0.5 to 1.5 MB of XML, and on a phone's JavaScript engine parsing costs about ten seconds per
+ * megabyte (measured, see the handoff), so 4 MB is the most that is worth waiting for, with room over a real file.
+ */
+export const XLSX_OPENED_MAX = 4 * 1024 * 1024;
 export const XLSX_TOTAL_MAX = 48 * 1024 * 1024;
 /** A part of at most this size may compress as much as it likes; above it, the ratio below applies. */
 export const XLSX_RATIO_FLOOR = 64 * 1024;
@@ -26,6 +32,7 @@ const ROW_STOP = GYM_IMPORT_ROW_MAX + 1000;
 export interface XlsxLimits {
   readonly entries: number;
   readonly partBytes: number;
+  readonly openedBytes: number;
   readonly totalBytes: number;
   readonly ratio: number;
   readonly ratioFloorBytes: number;
@@ -34,6 +41,7 @@ export interface XlsxLimits {
 export const XLSX_LIMITS: XlsxLimits = {
   entries: XLSX_ENTRY_MAX,
   partBytes: XLSX_PART_MAX,
+  openedBytes: XLSX_OPENED_MAX,
   totalBytes: XLSX_TOTAL_MAX,
   ratio: XLSX_RATIO_MAX,
   ratioFloorBytes: XLSX_RATIO_FLOOR,
@@ -96,10 +104,12 @@ function openParts(
   bytes: Uint8Array,
   entries: readonly ZipEntry[],
   names: ReadonlySet<string>,
+  limits: XlsxLimits,
 ): Record<string, string> {
   const parts: Record<string, string> = {};
   for (const entry of entries) {
     if (names.has(entry.name)) {
+      if (entry.size > limits.openedBytes) throw new Refusal('unsafeFile');
       parts[entry.name] = strFromU8(guarded(() => readZipEntry(bytes, entry)));
     }
   }
@@ -177,11 +187,21 @@ function sharedStrings(xml: string | undefined): readonly string[] {
   return strings;
 }
 
+/** The 0-based column of a cell reference such as `B7` (letters, then an optional row number), or null. */
 function columnIndex(ref: string): number | null {
-  const match = /^([A-Z]{1,3})\d*$/.exec(ref);
-  if (!match) return null;
   let index = 0;
-  for (const letter of match[1] as string) index = index * 26 + (letter.charCodeAt(0) - 64);
+  let at = 0;
+  while (at < ref.length) {
+    const code = ref.charCodeAt(at);
+    if (code < 65 || code > 90) break;
+    index = index * 26 + (code - 64);
+    at += 1;
+  }
+  if (at === 0 || at > 3) return null;
+  for (let i = at; i < ref.length; i += 1) {
+    const code = ref.charCodeAt(i);
+    if (code < 48 || code > 57) return null;
+  }
   return index - 1;
 }
 
@@ -271,12 +291,13 @@ export function readXlsx(bytes: Uint8Array, limits: XlsxLimits = XLSX_LIMITS): X
       bytes,
       entries,
       new Set(['xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/sharedStrings.xml']),
+      limits,
     );
     const workbook = parts['xl/workbook.xml'] as string;
     const date1904 = dateSystem(workbook);
     const path = firstSheetPath(workbook, parts['xl/_rels/workbook.xml.rels']);
     if (!names.has(path)) throw new Refusal('unreadable');
-    const sheet = openParts(bytes, entries, new Set([path]))[path];
+    const sheet = openParts(bytes, entries, new Set([path]), limits)[path];
     if (sheet === undefined) throw new Refusal('unreadable');
     const table = sheetTable(sheet, sharedStrings(parts['xl/sharedStrings.xml']));
     return table.length === 0 ? { ok: false, problem: 'empty' } : { ok: true, table, date1904 };

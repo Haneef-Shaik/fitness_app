@@ -397,6 +397,7 @@ describe('readXlsx: every limit is exact', () => {
     expect(XLSX_LIMITS).toEqual({
       entries: 500,
       partBytes: 8 * 1024 * 1024,
+      openedBytes: 4 * 1024 * 1024,
       totalBytes: 48 * 1024 * 1024,
       ratio: 200,
       ratioFloorBytes: 64 * 1024,
@@ -424,6 +425,26 @@ describe('readXlsx: every limit is exact', () => {
       ok: false,
       problem: 'unsafeFile',
     });
+  });
+
+  test('a part that is read may be at most the read limit; a part that is only listed may be larger', () => {
+    const bytes = small();
+    const opened = entrySizes(bytes).filter((e) =>
+      ['xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/worksheets/sheet1.xml'].includes(
+        e.name,
+      ),
+    );
+    const largest = Math.max(...opened.map((e) => e.originalSize));
+    expect(readXlsx(bytes, { ...XLSX_LIMITS, openedBytes: largest }).ok).toBe(true);
+    expect(readXlsx(bytes, { ...XLSX_LIMITS, openedBytes: largest - 1 })).toEqual({
+      ok: false,
+      problem: 'unsafeFile',
+    });
+    const withMedia = buildXlsx({
+      sheets: [sheetXml(textRows([['name'], ['Asha']]))],
+      extra: { 'xl/media/logo.bin': randomBytes(largest + 5000) },
+    });
+    expect(readXlsx(withMedia, { ...XLSX_LIMITS, openedBytes: largest }).ok).toBe(true);
   });
 
   test('parts that add up to exactly the total limit are read, one byte less allowed is refused', () => {

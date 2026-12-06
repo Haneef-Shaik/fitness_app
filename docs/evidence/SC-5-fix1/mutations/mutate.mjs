@@ -113,14 +113,26 @@ let survived = 0;
 for (const mutant of mutants) {
   const path = join(REPO, mutant.file);
   const original = readFileSync(path, 'utf8');
-  if (original.split(mutant.from).length !== 2) throw new Error(`${mutant.id}: the text to break is not unique in ${mutant.file}`);
+  if (original.split(mutant.from).length !== 2)
+    throw new Error(`${mutant.id}: the text to break is not unique in ${mutant.file}`);
   const before = sha(original);
-  writeFileSync(path, original.replace(mutant.from, () => mutant.to));
+  writeFileSync(
+    path,
+    original.replace(mutant.from, () => mutant.to),
+  );
   let result;
   try {
     result = spawnSync(
       'pnpm',
-      ['--filter', '@fitlog/mobile', 'exec', 'jest', '--colors=false', '--coverage=false', ...SUITES.map((s) => s.replace('apps/mobile/', ''))],
+      [
+        '--filter',
+        '@fitlog/mobile',
+        'exec',
+        'jest',
+        '--colors=false',
+        '--coverage=false',
+        ...SUITES.map((s) => s.replace('apps/mobile/', '')),
+      ],
       { cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
     );
   } finally {
@@ -128,13 +140,19 @@ for (const mutant of mutants) {
   }
   const restored = sha(readFileSync(path, 'utf8')) === before;
   const text = `${result.stdout}\n${result.stderr}`;
-  const failing = [...new Set([...text.matchAll(/^\s+● (.+)$/gm)].map((m) => m[1]))].filter((n) => !n.startsWith('Test suite failed'));
+  const failing = [...new Set([...text.matchAll(/^\s+● (.+)$/gm)].map((m) => m[1]))].filter(
+    (n) => !n.startsWith('Test suite failed'),
+  );
   const killed = result.status !== 0 && failing.length > 0;
   if (!killed) survived += 1;
-  console.log(`\n### ${mutant.id}\nfile: ${mutant.file}\nresult: ${killed ? `KILLED by ${failing.length} test(s)` : 'SURVIVED'}; file restored byte for byte: ${restored}`);
+  console.log(
+    `\n### ${mutant.id}\nfile: ${mutant.file}\nresult: ${killed ? `KILLED by ${failing.length} test(s)` : 'SURVIVED'}; file restored byte for byte: ${restored}`,
+  );
   failing.slice(0, 6).forEach((name) => console.log(`  - ${name}`));
   if (failing.length > 6) console.log(`  - ... and ${failing.length - 6} more`);
   if (!restored) throw new Error(`${mutant.file} was not restored`);
 }
-console.log(`\n${mutants.length} mutants, ${mutants.length - survived} killed, ${survived} survived`);
+console.log(
+  `\n${mutants.length} mutants, ${mutants.length - survived} killed, ${survived} survived`,
+);
 process.exit(survived ? 1 : 0);

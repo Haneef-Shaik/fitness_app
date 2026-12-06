@@ -52,10 +52,12 @@ backend_start() {
   return 1
 }
 member() { node $HERE/make-member.mjs $REPLAY "$@" >/dev/null; }
+# Press BACK only when the soft keyboard is up: with it down, BACK would leave the screen (or the app).
+hidekb() { adbx shell dumpsys input_method | grep -q "mInputShown=true" && D hidekeys >/dev/null; sleep 1; }
 sign_in() { # <email>
   D wait "I already have an account" 30 >/dev/null 2>&1 || true
   D tap "I already have an account" >/dev/null; must "Welcome back" 20 "log in opens"
-  sleep 2; D fill Email "$1"; D hidekeys; D fill Password "$PW"; D hidekeys; sleep 1; D tap "Log in" --last
+  sleep 2; D fill Email "$1"; hidekb; D fill Password "$PW"; hidekb; sleep 1; D tap "Log in" --last
 }
 sign_out() { dismiss_anr; D tap Settings >/dev/null; sleep 3; D tap "Sign out" --last >/dev/null; sleep 5; }
 uid() { sql "select id from auth.users where email='$1'"; }
@@ -63,6 +65,11 @@ sets() { sql "select count(*) from performed_sets where owner_id='$(uid $1)'"; }
 
 [[ $(adbx emu avd name 2>/dev/null | head -1 | tr -d '\r') == fitlog-ms2 ]] || { echo "emulator-5556 is not fitlog-ms2"; exit 2; }
 [[ $(docker ps --filter name=$DB --format '{{.Names}}') == $DB ]] || { echo "the SC-5 replay is not running"; exit 2; }
+trap 'echo "== script ended, status $? =="; adb -s emulator-5556 shell svc power stayon false >/dev/null 2>&1; zsh $HERE/net.sh on >/dev/null 2>&1' EXIT
+# the screen must stay on for the whole run: a sleeping emulator gives the driver no UI to read ("null root node")
+adbx shell svc power stayon true
+adbx shell input keyevent KEYCODE_WAKEUP
+adbx shell wm dismiss-keyguard
 adbx shell settings put system font_scale 1.0
 adbx shell settings put global hide_error_dialogs 1
 adbx shell cmd uimode night yes >/dev/null
@@ -104,7 +111,7 @@ BEFORE=$(sets $A); [[ $BEFORE == 0 ]] && pass "B: the account has no set on the 
 D tap "Start workout" --last >/dev/null; must "Choose an exercise to log" 30 "B: an empty workout starts offline"
 D tap "Add exercise" --last >/dev/null; must "Barbell bench press" 30 "B: the exercise list opens offline"
 D tap "Barbell bench press" >/dev/null; must "Weight (kg)" 30 "B: the set form opens"
-D fill "Weight (kg)" 60; D fill "Reps" 5; D hidekeys; sleep 2; D scroll down; sleep 2
+D fill "Weight (kg)" 60; D fill "Reps" 5; hidekb; sleep 2; D scroll down; sleep 2
 D tap "Log set" --last >/dev/null; must "1 · 5 × 60 kg" 30 "B: the set is logged offline (5 x 60 kg listed)"
 D has "waiting to sync" --contains >/dev/null 2>&1 && pass "B: the screen says it is saved on this device and waiting to sync" || fail "B: the screen says it is saved on this device and waiting to sync"
 shot B1-set-logged-offline "a set logged offline, saved on this device, waiting to sync"
@@ -180,7 +187,7 @@ must "Get started" 60 "D: signed out and offline: AuthFlow (welcome) shows"
 never "load this" "D: no load-failed panel when signed out"
 shot D2-signed-out-offline-authflow "signed out and offline: the welcome screen of AuthFlow"
 D tap "I already have an account" >/dev/null; must "Welcome back" 20 "D: log in opens offline"
-sleep 2; D fill Email "$A"; D hidekeys; D fill Password "$PW"; D hidekeys; sleep 1; D tap "Log in" --last
+sleep 2; D fill Email "$A"; hidekb; D fill Password "$PW"; hidekb; sleep 1; D tap "Log in" --last
 must "No connection" 60 "D: an offline sign-in attempt says there is no connection"
 for bad in "fetch failed" "java.net" "ConnectException" "AuthRetryable" "PostgREST" "supabase" "10.0.2.2" "56921"; do
   never "$bad" "D: the offline sign-in message shows no transport or database text ($bad)"

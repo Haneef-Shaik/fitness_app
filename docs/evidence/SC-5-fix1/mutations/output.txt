@@ -1,0 +1,114 @@
+
+### M1 admits an unadmitted account offline
+file: apps/mobile/src/features/auth/OnboardingGate.tsx
+result: KILLED by 7 test(s); file restored byte for byte: true
+  - a cold start with no HTTP answer, on an account this device has not admitted › shows the load-failed state with Retry: never onboarding, never the app, never data
+  - a cold start with no HTTP answer, on an account this device has not admitted › Retry works once the backend is back
+  - a cold start with no HTTP answer, on an account this device has not admitted › another account's marker or cache never opens the app for this account
+  - a cold start with no HTTP answer, on an account this device has not admitted › an account that was never onboarded, or is under 18, is not admitted offline: the server answer took the marker back
+  - a backend that accepts the connection and never answers › an account this device has not admitted gets the load-failed state with Retry, not an endless spinner
+  - when the server cannot be reached › a device that has never admitted it shows an error with Try again, never the app
+  - ... and 1 more
+
+### M2a ignores the marker (deviceAdmits no longer reads it)
+file: apps/mobile/src/features/auth/session-actions.ts
+result: KILLED by 7 test(s); file restored byte for byte: true
+  - what a device admits when the server cannot be asked › admits an account the gate has seen at home, without opening the cache
+  - a cold start with no HTTP answer, on an account this device has admitted › the failure captured on the device opens the app from the saved profile
+  - a cold start with no HTTP answer, on an account this device has admitted › the failure captured in node opens the app from the saved profile
+  - a cold start with no HTTP answer, on an account this device has admitted › a request aborted by a timeout opens the app from the saved profile
+  - a cold start with no HTTP answer, on an account this device has admitted › also opens when the profile read, not the status call, is the one that cannot be answered
+  - a cold start with no HTTP answer, on an account this device has admitted › writes the marker the next cold start reads: home online, then the same account opens offline
+  - ... and 1 more
+
+### M2b the marker is read as always set
+file: apps/mobile/src/features/auth/first-run.ts
+result: KILLED by 15 test(s); file restored byte for byte: true
+  - the admitted marker › is absent until written, present after, and gone after the server answers with anything but home
+  - the admitted marker › is one account only: the marker of one account never admits another
+  - the admitted marker › admits only the exact stored value
+  - the admitted marker › is removed with the first-run position on sign-out, and survives advancing the first run
+  - the admitted marker › refuses an id that is not an account id, so no stray key is written or read
+  - what a device admits when the server cannot be asked › admits an account set up before the gate existed: its member cache holds the profile
+  - ... and 9 more
+
+### M2c the marker is not account-bound (one key for everyone)
+file: apps/mobile/src/features/auth/first-run.ts
+result: KILLED by 4 test(s); file restored byte for byte: true
+  - signOutAndForget › forgets the eligibility draft and the first-run record on this device, then signs out
+  - the admitted marker › is one account only: the marker of one account never admits another
+  - the admitted marker › refuses an id that is not an account id, so no stray key is written or read
+  - a cold start with no HTTP answer, on an account this device has not admitted › another account's marker or cache never opens the app for this account
+
+### M2d the gate never writes the marker at home
+file: apps/mobile/src/features/auth/OnboardingGate.tsx
+result: KILLED by 3 test(s); file restored byte for byte: true
+  - a cold start with no HTTP answer, on an account this device has admitted › writes the marker the next cold start reads: home online, then the same account opens offline
+  - onboarding resumes at the right step (box 2) › a finished setup opens the app, and remembers on the device that this account was admitted
+  - when the server cannot be reached › the device admission is written only at home, and any other server answer takes it back
+
+### M2e the gate keeps the marker when the server answers with anything but home
+file: apps/mobile/src/features/auth/OnboardingGate.tsx
+result: KILLED by 2 test(s); file restored byte for byte: true
+  - a cold start with no HTTP answer, on an account this device has not admitted › an account that was never onboarded, or is under 18, is not admitted offline: the server answer took the marker back
+  - when the server cannot be reached › the device admission is written only at home, and any other server answer takes it back
+
+### M3a a server refusal counts as network down (any status is "no answer")
+file: apps/mobile/src/features/auth/auth-rules.ts
+result: KILLED by 10 test(s); file restored byte for byte: true
+  - loadAccountSnapshot › carries the response status onto the failure, so "no HTTP answer" (0) is told from an answer
+  - sign-in failures map to copy, never to raw server text › a network failure is only a failure to reach the server, never an answer from it
+  - sign-in failures map to copy, never to raw server text › with the failures the app really throws (captured, not invented) › forbidden (403) with an empty code is a server answer, never a network failure
+  - sign-in failures map to copy, never to raw server text › with the failures the app really throws (captured, not invented) › a 500 with a body, even one that says "fetch failed" is a server answer, never a network failure
+  - sign-in failures map to copy, never to raw server text › with the failures the app really throws (captured, not invented) › a gateway 502 whose code is empty is a server answer, never a network failure
+  - sign-in failures map to copy, never to raw server text › with the failures the app really throws (captured, not invented) › auth-js retryable class carrying a gateway 503 is a server answer, never a network failure
+  - ... and 4 more
+
+### M3b a non-empty code (Postgres, GoTrue) no longer counts as an answer
+file: apps/mobile/src/features/auth/auth-rules.ts
+result: KILLED by 1 test(s); file restored byte for byte: true
+  - sign-in failures map to copy, never to raw server text › a network failure is only a failure to reach the server, never an answer from it
+
+### M3c the response status is not copied onto the error (a 500 with a body is judged by its text)
+file: apps/mobile/src/features/auth/onboarding-api.ts
+result: KILLED by 2 test(s); file restored byte for byte: true
+  - loadAccountSnapshot › carries the response status onto the failure, so "no HTTP answer" (0) is told from an answer
+  - a server answer is never "the network is down", even on an admitted device › a 500 with a body shows the error panel, never the cached app
+
+### M3d every error counts as network down
+file: apps/mobile/src/features/auth/auth-rules.ts
+result: KILLED by 2 test(s); file restored byte for byte: true
+  - sign-in failures map to copy, never to raw server text › treats anything unknown as the generic failure and never echoes its text
+  - when the server cannot be reached › a reply the app cannot parse is a server answer: the error panel, never the cached app, even on an admitted device
+
+### M3e the fetch-failed text of the real device error is not recognised (the original defect)
+file: apps/mobile/src/features/auth/auth-rules.ts
+result: KILLED by 3 test(s); file restored byte for byte: true
+  - sign-in failures map to copy, never to raw server text › with the failures the app really throws (captured, not invented) › the device: Expo fetch refused, wrapped by PostgREST is a failure to reach the server
+  - sign-in failures map to copy, never to raw server text › with the failures the app really throws (captured, not invented) › node: undici refused, wrapped by PostgREST is a failure to reach the server
+  - sign-in failures map to copy, never to raw server text › with the failures the app really throws (captured, not invented) › PostgREST aborted by a timeout is a failure to reach the server
+
+### M3f status 0 is treated as an answer (a response with no HTTP answer opens nothing)
+file: apps/mobile/src/features/auth/auth-rules.ts
+result: KILLED by 13 test(s); file restored byte for byte: true
+  - loadAccountSnapshot › carries the response status onto the failure, so "no HTTP answer" (0) is told from an answer
+  - loadAccountSnapshot › does the same for a failed read of the profile row
+  - sign-in failures map to copy, never to raw server text › with the failures the app really throws (captured, not invented) › node: auth-js AuthRetryableFetchError, status 0 is a failure to reach the server
+  - sign-in failures map to copy, never to raw server text › with the failures the app really throws (captured, not invented) › auth-js with the Android message is a failure to reach the server
+  - sign-in failures map to copy, never to raw server text › with the failures the app really throws (captured, not invented) › a response with status 0 whatever the text is a failure to reach the server
+  - the wait for the server on a cold start › gives up after the limit with a failure that counts as no answer from the server
+  - ... and 7 more
+
+### M4 the gate waits for ever (no deadline)
+file: apps/mobile/src/features/auth/OnboardingGate.tsx
+result: KILLED by 2 test(s); file restored byte for byte: true
+  - a backend that accepts the connection and never answers › shows the checking state first, then opens an admitted account from the cache once the wait is over
+  - a backend that accepts the connection and never answers › an account this device has not admitted gets the load-failed state with Retry, not an endless spinner
+
+### M5 the deadline is not a network failure (no status)
+file: apps/mobile/src/features/auth/deadline.ts
+result: KILLED by 2 test(s); file restored byte for byte: true
+  - the wait for the server on a cold start › gives up after the limit with a failure that counts as no answer from the server
+  - a backend that accepts the connection and never answers › shows the checking state first, then opens an admitted account from the cache once the wait is over
+
+14 mutants, 14 killed, 0 survived

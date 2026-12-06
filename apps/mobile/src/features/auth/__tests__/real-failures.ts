@@ -17,8 +17,7 @@ export const DEVICE_POSTGREST_UNREACHABLE = {
 /** CAPTURED IN NODE (supabase-js 2.118.0, refused port): the same wrapper around undici's failure. */
 export const NODE_POSTGREST_UNREACHABLE = {
   message: 'TypeError: fetch failed',
-  details:
-    'TypeError: fetch failed\n\nCaused by: Error: connect ECONNREFUSED 127.0.0.1:59999 ',
+  details: 'TypeError: fetch failed\n\nCaused by: Error: connect ECONNREFUSED 127.0.0.1:59999 ',
   hint: '',
   code: '',
 } as const;
@@ -65,7 +64,11 @@ export const POSTGREST_REFUSED_READ = {
   hint: '',
   code: '42501',
 } as const;
-export const REVOKED_SESSION_401 = { message: 'JWT expired', code: 'PGRST301', status: 401 } as const;
+export const REVOKED_SESSION_401 = {
+  message: 'JWT expired',
+  code: 'PGRST301',
+  status: 401,
+} as const;
 export const FORBIDDEN_403 = { message: 'forbidden', code: '', status: 403 } as const;
 /** A 500 with a body, and a PostgREST error wrapper with an empty code (status taken from the response). */
 export const SERVER_500_WITH_BODY = {

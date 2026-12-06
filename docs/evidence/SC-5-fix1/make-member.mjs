@@ -8,7 +8,9 @@ import { execFileSync } from 'node:child_process';
 
 const [dir, email, password, mode = 'onboarded'] = process.argv.slice(2);
 if (!dir || !email || !password || !/@example\.invalid$/.test(email)) {
-  process.stderr.write('usage: node make-member.mjs <replay dir> <x@example.invalid> <password> [onboarded|new]\n');
+  process.stderr.write(
+    'usage: node make-member.mjs <replay dir> <x@example.invalid> <password> [onboarded|new]\n',
+  );
   process.exit(2);
 }
 const API = 'http://127.0.0.1:56921';
@@ -21,10 +23,28 @@ const status = JSON.parse(
 );
 if (status.API_URL !== API) throw new Error('not the SC-5 replay');
 const sql = (text) =>
-  execFileSync('docker', ['exec', '-i', DB, 'psql', '-U', 'postgres', '-d', 'postgres', '-X', '-t', '-A', '-v', 'ON_ERROR_STOP=1'], {
-    input: text,
-    encoding: 'utf8',
-  }).trim();
+  execFileSync(
+    'docker',
+    [
+      'exec',
+      '-i',
+      DB,
+      'psql',
+      '-U',
+      'postgres',
+      '-d',
+      'postgres',
+      '-X',
+      '-t',
+      '-A',
+      '-v',
+      'ON_ERROR_STOP=1',
+    ],
+    {
+      input: text,
+      encoding: 'utf8',
+    },
+  ).trim();
 
 const made = await fetch(`${API}/auth/v1/admin/users`, {
   method: 'POST',
@@ -49,7 +69,11 @@ if (mode === 'onboarded') {
   const rpc = async (name, args) => {
     const res = await fetch(`${API}/rest/v1/rpc/${name}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', apikey: status.PUBLISHABLE_KEY, authorization: `Bearer ${token}` },
+      headers: {
+        'content-type': 'application/json',
+        apikey: status.PUBLISHABLE_KEY,
+        authorization: `Bearer ${token}`,
+      },
       body: JSON.stringify(args),
     });
     if (!res.ok) throw new Error(`${name} failed: ${res.status}`);

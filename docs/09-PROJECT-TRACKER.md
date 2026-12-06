@@ -4076,3 +4076,47 @@ _6 December 2026: a follow-up fix with no board card, like G17.api-fix1. No stat
 6. **Device coverage (owner: MS-5 / device check).** Device proof is an Android 14 emulator only: no physical phone, no iOS. The under-18 offline case is tests only.
 
 </details>
+
+<!-- handoff:G17.app:338f3e9 -->
+<details>
+<summary>G17.app integration handoff: Owner, manager and front-desk screens — 6 December 2026 (merged 338f3e9)</summary>
+
+_6 December 2026: a plain summary written by the integrator. The full handoff, with every table, is `plan/runs/G17.app/handoff.md`; the evidence is in `evidence/G17.app/`. Nothing in this entry was copied link by link, so no links were re-based._
+
+**The goal and its four boxes.** The register, imports, plans, dues, payments, receipts, staff, reports and exports work in Momentum with role controls, front-desk requests, correction previews and an offline roster. The four boxes are met: (1) the member import takes a picked CSV or Excel file with a preview, row-level errors and only the selected rows saved; (2) an offline payment gets a provisional acknowledgement only, and reconciliation issues exactly one receipt (AC37); (3) the cached roster stops staff mutations at 24 hours, purges at 72 hours and holds no sensitive fields; (4) the screens work in English and Hindi and both themes. The timed 150-member setup run is not part of this goal (see the end).
+
+**History.**
+- Attempts 1 and 2 passed verification on the earlier scope.
+- On 6 December 2026 the owner approved splitting the timed run into G17.app.timed and corrected the product: the import is a picked file upload (CSV and Excel), not typed or pasted rows.
+- Attempt 3 FAILED verification: a red gate, 1904-system dates 1462 days off, a forged-size zip that froze the app for over 7 minutes, and phone shapes that were not read.
+- Attempt 4 FAILED: a plain number in a date column was saved as an invisible wrong date (25000 became 1968-06-11 or 1972-06-12; the preview never showed the date).
+- Attempt 5 PASSED an independent verifier at `5a68adf`.
+- Then main (SC-5, MB-3, SC-5-fix1) was merged into the branch (merge commit `340bf06`, no rebase). There was one real conflict, six hunks in `apps/mobile/src/data/gym-outbox.ts`, resolved by hand by the implementer, and the merge delta passed a separate verifier at `ea6c6b8`.
+- Integration: main had moved only by the status commit that put this goal in review, so main was merged into the branch once more (docs/plan status files only) giving `338f3e9`, which was then fast-forwarded.
+
+**What the import does.** A decoder for UTF-8, UTF-16 and Windows-1252; delimiter sniffing (comma, semicolon, tab); a bounded minimal .xlsx reader with a streaming inflate and limits (500 entries, 4 MB per parsed part, 6 MB together, ratio 200, 2,000 data rows, cell text kept to 501 characters); date cells are converted only when the cell has a date number format (read from `xl/styles.xml`; 1900 and 1904 systems), otherwise the number is passed on as written and the server flags the row; phone normalisation for +91, 91, 0 and 0091 prefixes. The server stays the validation authority: rows go through the existing `import.preview` and `import.commit`, and the raw file is never sent or logged.
+
+**Evidence.**
+- Reproduced by an independent verifier: the attempt-5 verification used its own release build and 36 of its own .xlsx files with 0 silent wrong values. The merge-delta verification used its own release build of the merged code: AC37 offline payment gave 1 payment and 1 receipt, a 150-row .xlsx saved 150 with 0 mismatches, the attempt-5 date regressions held, its own account-switch tests passed on the merged and main `gym-outbox`, its own mutants were killed, `pnpm check` exited 0 and the native export exited 0.
+- The implementer's device journeys on Android release builds on an emulator: 150-row CSV and 150-row .xlsx, 150 saved with 0 mismatches; the AC37 offline payment (1 payment row, 1 receipt row, read back from the database); the date, phone and refusal journeys; Hindi screens and both themes on the earlier builds.
+- Mutation counts: the attempt-5 date guard 42 of 42 killed, and the time-id follow-up 47 of 47 killed; the merge resolution 17 mutants with 16 killed, then the survivor killed alone. These are the implementer's counts as written in the handoff. I (the integrator) did not re-run them; I read them. The verifiers report their own mutants killed, but I did not see per-count logs for those.
+- Integration gates, run by the integrator on the merged head `338f3e9` in the worktree: `pnpm install --frozen-lockfile` clean; `pnpm check` exit 0 (`Test Suites: 158 passed, 158 total`, `Tests: 3347 passed, 3347 total`, `plan.json and board.html match GOALS.md`); native export (iOS and Android) exit 0; `supabase/`, `contracts/`, `packages/` and `scripts/` untouched against main, so no backend suites were run and the shared stack was not touched; `apps/mobile/package.json` differs from main only by `expo-document-picker`, `expo-file-system` and `fflate`.
+- Read only, not reproduced by me: the device journeys, the timing figures (66.9 s worst case on a loaded emulator), the review findings.
+
+## OPEN FOLLOW-UPS at integration (added by the integrator, 6 December 2026; none of these is done)
+
+1. **`gym_command_v1` carries no owner id (owner: a new gym-lane contract goal; MB-3's follow-up of the same name is the same item).** An account switch between the check and the request cannot be refused by the server. The window is the same size as on main and the recording side is narrower. In-app switching from A to B with queued work is blocked by sign-out guarding (`SettingsScreen.tsx:12`), and the deep-link callback exchanges a session only when signed out, so only a forced sign-out plus another login within milliseconds could trigger it. The effect would be an attribution error (A's payment recorded under B's name if B holds a role in the same gym), not lost or duplicated money (the operation id dedupes). The verifier's pick: add an owner id to `gym_command_v1` and have the server refuse it unless it equals `auth.uid()` (`apply_operation_v1` already refuses an owner mismatch with 42501).
+2. **The import screen still has a secondary "Paste CSV text instead" button, although the owner said nobody types or pastes rows (owner: the product owner decides).** Recommended: keep it as a fallback, or remove it in a small follow-up.
+3. **Hostile names (owner: G17.api, a server change).** A NUL or a lone surrogate makes the server reject the whole batch with a generic sentence and no row named. Bidi override characters are accepted.
+4. **Long parse (owner: a future G17.app follow-up, if wanted).** A crafted in-limit file can hold the import screen on "Reading the file" for about 30 to 67 s (measured on a loaded emulator). The owner cannot cancel it; the app recovers. A progress indicator, yielding and a lower combined budget are not built.
+5. **Small import limits (owner: same follow-up).** The styles part counts in the 6 MB parse budget; a second `cellXfs` appends indexes; `numFmts` written after `cellXfs` (schema-invalid) breaks overrides; unquoted custom codes like `0 days` read as dates; the sentence "or be a cell formatted as a date" is mildly confusing for CSV owners.
+6. **A staff account with no member profile meets the six-step member onboarding after SC-5, and a deep link does not skip it (owner: SC-5 and G17 seam, identity owner).** Reproduced on the real build.
+7. **Unreproduced observations (owner: G17.app.timed or the next device check).** The workspace took about 10 s to open after the offline payment link (implementer's observation, not reproduced). A possible stale receipt number under a new member's name when opening a payment link while the previous "Payment confirmed" screen is mounted (seen on an older build only, unconfirmed at the head).
+8. **`evidence/G17.app/timed-setup-procedure.md` still describes the old sign-in and has no onboarding step (owner: G17.app.timed).**
+9. **Sign-out does not purge the cached roster (PRD 20.1.1; owner: the settings lane).**
+10. **Low items.** The gym pass ignores `store.close()` (`MemberStore.assertSignedIn` should fail closed once closed; `member-store.ts` is MB-3's file); a send pass's list is fixed when it starts; there is no timeout on `gymCommand` (also on main); `refreshRoster` does not re-confirm the account.
+11. **Not re-walked on the merged head.** Hindi screens, light theme, receipt print and share, and the import refusal journeys (jest only on the merged head; device-proven on earlier builds). iOS and a physical phone are untested, and physical-phone print is owner-side.
+
+**Not started.** G17.app.timed (lane You) holds the timed 150-member proof (AC06) and was NOT started. G17.app is not the last prover of any acceptance row it names, so no ledger row was written.
+
+</details>

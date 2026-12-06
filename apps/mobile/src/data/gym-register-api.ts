@@ -47,7 +47,11 @@ export interface ImportPreviewInput {
   readonly rows: readonly Record<string, unknown>[];
 }
 
-export async function previewImport(gymId: string, input: ImportPreviewInput, id = Crypto.randomUUID()) {
+export async function previewImport(
+  gymId: string,
+  input: ImportPreviewInput,
+  id = Crypto.randomUUID(),
+) {
   const data = await rpc('gym_import_command_v1', {
     p_command: asJson({ id, gymId, kind: 'import.preview', payload: input }),
   });
@@ -62,7 +66,11 @@ export interface ImportCommitInput {
   readonly reviewedDuplicates?: readonly number[];
 }
 
-export async function commitImport(gymId: string, input: ImportCommitInput, id = Crypto.randomUUID()) {
+export async function commitImport(
+  gymId: string,
+  input: ImportCommitInput,
+  id = Crypto.randomUUID(),
+) {
   const data = await rpc('gym_import_command_v1', {
     p_command: asJson({ id, gymId, kind: 'import.commit', payload: input }),
   });

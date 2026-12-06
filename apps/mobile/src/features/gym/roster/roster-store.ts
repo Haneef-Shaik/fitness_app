@@ -75,7 +75,11 @@ export async function purgeRoster(store: MemberStore, gymId: string): Promise<vo
 }
 
 /** loadRoster, then delete from storage whatever the rules say is past keeping. Run on every foreground. */
-export async function sweepRoster(store: MemberStore, who: RosterWho, now: number): Promise<RosterRead> {
+export async function sweepRoster(
+  store: MemberStore,
+  who: RosterWho,
+  now: number,
+): Promise<RosterRead> {
   const result = loadRoster(store, who, now);
   if (result.freshness === 'purge') await purgeRoster(store, who.gymId);
   return result;

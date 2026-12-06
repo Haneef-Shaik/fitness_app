@@ -1,6 +1,7 @@
 import type { CopyKey } from '@/lib/i18n';
 
-const NETWORK = /^(network request failed|failed to fetch|network error|request timed out|timeout)\b/i;
+const NETWORK =
+  /^(network request failed|failed to fetch|network error|request timed out|timeout)\b/i;
 
 /** Whether a failure is the platform's own "no connection" error, as opposed to an answer from the server. */
 export function isConnectionProblem(error: unknown): boolean {

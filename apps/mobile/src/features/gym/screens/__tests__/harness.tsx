@@ -9,7 +9,9 @@ import { setCurrentLocale } from '@/lib/i18n';
 import type { StaffAction } from '@/shell/staff-actions';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 
-jest.mock('react-native-reanimated', () => jest.requireActual('@/motion/__tests__/reanimated-fake'));
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
@@ -18,12 +20,20 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
   setItem: jest.fn(async () => {}),
 }));
-jest.mock('react-native-safe-area-context', () =>
-  jest.requireActual('react-native-safe-area-context/jest/mock').default,
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 jest.mock('react-native-svg', () => {
   const Nothing = () => null;
-  return { __esModule: true, default: Nothing, SvgXml: Nothing, Circle: Nothing, Line: Nothing, Path: Nothing };
+  return {
+    __esModule: true,
+    default: Nothing,
+    SvgXml: Nothing,
+    Circle: Nothing,
+    Line: Nothing,
+    Path: Nothing,
+  };
 });
 let mockUuidCounter = 0;
 jest.mock('expo-crypto', () => ({
@@ -38,14 +48,23 @@ export const mockRouteParams: Record<string, string> = {};
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
-    useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn(), canGoBack: () => true }),
+    useRouter: () => ({
+      push: mockPush,
+      replace: mockReplace,
+      back: jest.fn(),
+      canGoBack: () => true,
+    }),
     useLocalSearchParams: () => mockRouteParams,
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };
 });
 /** The member store the mocked provider hands screens. A test replaces `store` with a real one when it needs the outbox or roster. */
 export const memberState: { store: unknown } = {
-  store: { getSnapshot: () => ({ drafts: {} }), saveDraft: async () => {}, mutateDraft: async () => {} },
+  store: {
+    getSnapshot: () => ({ drafts: {} }),
+    saveDraft: async () => {},
+    mutateDraft: async () => {},
+  },
 };
 export const TEST_USER = '00000000-0000-4000-8000-0000000000aa';
 jest.mock('@/data/MemberProvider', () => ({
@@ -62,7 +81,12 @@ jest.mock('@/data/useDraft', () => {
   return {
     useDraft: <T,>(_key: string, initial: T) => {
       const [value, set] = useDraftState(initial);
-      return { value, setValue: (update: (d: T) => T) => set(update), clear: jest.fn(async () => {}), resume: jest.fn() };
+      return {
+        value,
+        setValue: (update: (d: T) => T) => set(update),
+        clear: jest.fn(async () => {}),
+        resume: jest.fn(),
+      };
     },
   };
 });
@@ -88,9 +112,27 @@ export const setRole = (role: typeof gymState.role) => {
 };
 jest.mock('../../GymProvider', () => ({
   useGym: () => ({
-    gym: { id: '11111111-1111-4111-8111-111111111111', name: 'Iron Works', timezone: 'Asia/Kolkata', code: 'IW', revision: 7, coverage_mode: 'partial', opening_days: [1, 2, 3, 4, 5, 6] },
+    gym: {
+      id: '11111111-1111-4111-8111-111111111111',
+      name: 'Iron Works',
+      timezone: 'Asia/Kolkata',
+      code: 'IW',
+      revision: 7,
+      coverage_mode: 'partial',
+      opening_days: [1, 2, 3, 4, 5, 6],
+    },
     plans: [
-      { id: '44444444-4444-4444-8444-444444444444', name: 'Monthly', code: 'MON', fee_paise: 150000, duration_value: 1, duration_unit: 'months', freeze_days: 7, version: 1, archived: false },
+      {
+        id: '44444444-4444-4444-8444-444444444444',
+        name: 'Monthly',
+        code: 'MON',
+        fee_paise: 150000,
+        duration_value: 1,
+        duration_unit: 'months',
+        freeze_days: 7,
+        version: 1,
+        archived: false,
+      },
     ],
     role: mockGymState().role,
     can: (action: StaffAction) =>

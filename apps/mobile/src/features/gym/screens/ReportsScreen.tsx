@@ -27,21 +27,29 @@ export function ReportsScreen() {
             <AppText tone="muted">{tf('ownReportDate', { date: formatDate(data.date) })}</AppText>
             <View style={{ gap: theme.spacing.md }}>
               <Card>
-                <AppText variant="caption" tone="muted">{t('ownReportActive')}</AppText>
+                <AppText variant="caption" tone="muted">
+                  {t('ownReportActive')}
+                </AppText>
                 <AppText variant="headline">{formatNumber(data.activeMembers)}</AppText>
               </Card>
               <Card>
-                <AppText variant="caption" tone="muted">{t('ownReportVisits')}</AppText>
+                <AppText variant="caption" tone="muted">
+                  {t('ownReportVisits')}
+                </AppText>
                 <AppText variant="headline">{formatNumber(data.visitsToday)}</AppText>
               </Card>
               {data.money && (
                 <>
                   <Card>
-                    <AppText variant="caption" tone="muted">{t('collections')}</AppText>
+                    <AppText variant="caption" tone="muted">
+                      {t('collections')}
+                    </AppText>
                     <AppText variant="headline">{formatMoney(data.money.collections)}</AppText>
                   </Card>
                   <Card>
-                    <AppText variant="caption" tone="muted">{t('ownReportOpenDues')}</AppText>
+                    <AppText variant="caption" tone="muted">
+                      {t('ownReportOpenDues')}
+                    </AppText>
                     <AppText variant="headline">{formatMoney(data.money.totalDue)}</AppText>
                   </Card>
                 </>
@@ -49,16 +57,26 @@ export function ReportsScreen() {
             </View>
             <Banner
               kind={gym.coverage_mode === 'complete' ? 'success' : 'warning'}
-              message={t(gym.coverage_mode === 'complete' ? 'ownCoverageComplete' : 'ownCoveragePartial')}
+              message={t(
+                gym.coverage_mode === 'complete' ? 'ownCoverageComplete' : 'ownCoveragePartial',
+              )}
             />
           </>
         )}
       </DashboardGate>
-      <AppButton label={t('ownMoreDues')} variant="secondary" onPress={() => go('/gym/[gymId]/dues')} />
+      <AppButton
+        label={t('ownMoreDues')}
+        variant="secondary"
+        onPress={() => go('/gym/[gymId]/dues')}
+      />
       {can('export.all') && (
         <>
           <AppText tone="muted">{t('ownReportExportHint')}</AppText>
-          <AppButton label={t('ownMoreExport')} variant="outline" onPress={() => go('/gym/[gymId]/export')} />
+          <AppButton
+            label={t('ownMoreExport')}
+            variant="outline"
+            onPress={() => go('/gym/[gymId]/export')}
+          />
         </>
       )}
     </Screen>

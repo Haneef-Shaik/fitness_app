@@ -11,7 +11,14 @@ import { useImport, type ImportMode, type ImportPreview } from '../import/use-im
 
 const PAGE = 50;
 type Filter = 'all' | 'error' | 'duplicate' | 'ready';
-const FILTERS: readonly { id: Filter; label: 'ownImportFilterAll' | 'ownImportFilterErrors' | 'ownImportFilterDuplicates' | 'ownImportFilterReady' }[] = [
+const FILTERS: readonly {
+  id: Filter;
+  label:
+    | 'ownImportFilterAll'
+    | 'ownImportFilterErrors'
+    | 'ownImportFilterDuplicates'
+    | 'ownImportFilterReady';
+}[] = [
   { id: 'all', label: 'ownImportFilterAll' },
   { id: 'error', label: 'ownImportFilterErrors' },
   { id: 'duplicate', label: 'ownImportFilterDuplicates' },
@@ -46,7 +53,9 @@ function PreviewRow({
           {t(rowErrorKey(code))}
         </AppText>
       ))}
-      {row.status === 'duplicate' && <AppText tone="muted">{t('ownImportReviewDuplicate')}</AppText>}
+      {row.status === 'duplicate' && (
+        <AppText tone="muted">{t('ownImportReviewDuplicate')}</AppText>
+      )}
       {canSelect && (
         <Choice label={t('selected')} selected={selected} onPress={() => onToggle(row.row)} />
       )}
@@ -92,7 +101,9 @@ export function ImportScreen() {
         </Card>
         <AppButton
           label={t('ownImportOpenRegister')}
-          onPress={() => router.replace({ pathname: '/gym/[gymId]/members', params: { gymId: gym.id } })}
+          onPress={() =>
+            router.replace({ pathname: '/gym/[gymId]/members', params: { gymId: gym.id } })
+          }
         />
         <AppButton label={t('ownImportAnother')} variant="secondary" onPress={flow.reset} />
       </Screen>
@@ -109,10 +120,25 @@ export function ImportScreen() {
             {tf('ownImportTemplate', { columns: GYM_IMPORT_COLUMNS.join(', ') })}
           </AppText>
           <View style={{ gap: theme.spacing.sm }}>
-            <Choice label={t('ownImportModeCreate')} selected={mode === 'create'} onPress={() => setMode('create')} />
-            <Choice label={t('ownImportModeUpdate')} selected={mode === 'create_update'} onPress={() => setMode('create_update')} />
+            <Choice
+              label={t('ownImportModeCreate')}
+              selected={mode === 'create'}
+              onPress={() => setMode('create')}
+            />
+            <Choice
+              label={t('ownImportModeUpdate')}
+              selected={mode === 'create_update'}
+              onPress={() => setMode('create_update')}
+            />
           </View>
-          <Field label={t('ownImportPaste')} value={text} onChangeText={setText} multiline autoCapitalize="none" autoCorrect={false} />
+          <Field
+            label={t('ownImportPaste')}
+            value={text}
+            onChangeText={setText}
+            multiline
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
           {problemText && <Banner kind="error" message={problemText} />}
           <AppButton
             label={t(flow.busy ? 'ownImportChecking' : 'ownImportCheck')}
@@ -126,11 +152,11 @@ export function ImportScreen() {
       ) : (
         <>
           <Card tone="high">
-            <AppText variant="title">
-              {tf('ownImportSummary', { ...preview.summary })}
-            </AppText>
+            <AppText variant="title">{tf('ownImportSummary', { ...preview.summary })}</AppText>
             {preview.summary.updates > 0 && (
-              <AppText tone="muted">{tf('ownImportUpdates', { updates: preview.summary.updates })}</AppText>
+              <AppText tone="muted">
+                {tf('ownImportUpdates', { updates: preview.summary.updates })}
+              </AppText>
             )}
             {flow.ignored.length > 0 && (
               <AppText variant="caption" tone="muted">
@@ -151,15 +177,32 @@ export function ImportScreen() {
               />
             ))}
           </View>
-          <AppButton label={t('ownImportSelectReady')} variant="secondary" onPress={flow.selectReady} />
+          <AppButton
+            label={t('ownImportSelectReady')}
+            variant="secondary"
+            onPress={flow.selectReady}
+          />
           {visible.slice(0, shown).map((row) => (
-            <PreviewRow key={row.row} row={row} selected={selection.selected.includes(row.row)} onToggle={flow.toggle} />
+            <PreviewRow
+              key={row.row}
+              row={row}
+              selected={selection.selected.includes(row.row)}
+              onToggle={flow.toggle}
+            />
           ))}
           {visible.length > shown && (
-            <AppButton label={t('ownImportShowMore')} variant="outline" onPress={() => setShown((n) => n + PAGE)} />
+            <AppButton
+              label={t('ownImportShowMore')}
+              variant="outline"
+              onPress={() => setShown((n) => n + PAGE)}
+            />
           )}
           <AppText>{tf('ownImportSelected', { count: selection.selected.length })}</AppText>
-          <Choice label={t('ownImportNotice')} selected={confirmed} onPress={() => setConfirmed((c) => !c)} />
+          <Choice
+            label={t('ownImportNotice')}
+            selected={confirmed}
+            onPress={() => setConfirmed((c) => !c)}
+          />
           {problemText && <Banner kind="error" message={problemText} />}
           <AppButton
             label={tf('ownImportCommit', { count: selection.selected.length })}

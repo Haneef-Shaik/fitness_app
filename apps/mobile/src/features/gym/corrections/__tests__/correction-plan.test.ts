@@ -1,4 +1,10 @@
-import { memberBalance, recordPayment, reversePayment, addCharge, emptyLedger } from '@fitlog/domain';
+import {
+  memberBalance,
+  recordPayment,
+  reversePayment,
+  addCharge,
+  emptyLedger,
+} from '@fitlog/domain';
 import {
   chargesStillDue,
   freePortion,
@@ -28,7 +34,14 @@ describe('freePortion: the first part of a payment not yet reversed or refunded'
   });
   test('finds a gap between two corrections when the end is taken', () => {
     expect(
-      freePortion(150000, [{ start: 0, amountPaise: 10000 }, { start: 60000, amountPaise: 90000 }], 50000),
+      freePortion(
+        150000,
+        [
+          { start: 0, amountPaise: 10000 },
+          { start: 60000, amountPaise: 90000 },
+        ],
+        50000,
+      ),
     ).toBe(10000);
   });
   test('is null when nothing that large is left', () => {
@@ -42,7 +55,10 @@ describe('refundablePayments', () => {
   test('lists what is left of each payment after corrections, newest ledger order kept', () => {
     const list = refundablePayments(
       account({
-        payments: [{ id: 'p1', amountPaise: 150000 }, { id: 'p2', amountPaise: 20000 }],
+        payments: [
+          { id: 'p1', amountPaise: 150000 },
+          { id: 'p2', amountPaise: 20000 },
+        ],
         principalEvents: [{ paymentId: 'p1', start: 0, amountPaise: 150000 }],
       }),
     );
@@ -58,11 +74,17 @@ describe('previewReversal matches the reference ledger the server vectors use (P
     return memberBalance(ledger, M);
   }
 
-  test.each([20000, 50000, 60000, 150000])('reversing %i paise gives the same due and credit', (amount) => {
-    const preview = previewReversal(account(), 'p1', amount);
-    const expected = reference(amount);
-    expect(preview).toMatchObject({ dueAfterPaise: expected.due, creditAfterPaise: expected.credit });
-  });
+  test.each([20000, 50000, 60000, 150000])(
+    'reversing %i paise gives the same due and credit',
+    (amount) => {
+      const preview = previewReversal(account(), 'p1', amount);
+      const expected = reference(amount);
+      expect(preview).toMatchObject({
+        dueAfterPaise: expected.due,
+        creditAfterPaise: expected.credit,
+      });
+    },
+  );
 
   test('before the correction it shows the balance as it stands', () => {
     const preview = previewReversal(account(), 'p1', 20000);
@@ -76,12 +98,16 @@ describe('previewReversal matches the reference ledger the server vectors use (P
   });
 
   test('a portion already reversed is not offered again', () => {
-    const corrected = account({ principalEvents: [{ paymentId: 'p1', start: 0, amountPaise: 150000 }] });
+    const corrected = account({
+      principalEvents: [{ paymentId: 'p1', start: 0, amountPaise: 150000 }],
+    });
     expect(previewReversal(corrected, 'p1', 1)).toBeNull();
   });
 
   test('says which part of the payment it will take', () => {
-    const corrected = account({ principalEvents: [{ paymentId: 'p1', start: 120000, amountPaise: 30000 }] });
+    const corrected = account({
+      principalEvents: [{ paymentId: 'p1', start: 120000, amountPaise: 30000 }],
+    });
     expect(previewReversal(corrected, 'p1', 20000)?.principalStartPaise).toBe(100000);
   });
 });
@@ -100,7 +126,10 @@ describe('waivers', () => {
 
   test('previews the due after a waiver, at most what is still due', () => {
     const open = account({ allocations: [], payments: [] });
-    expect(previewWaiver(open, 'c1', 25000)).toEqual({ dueBeforePaise: 100000, dueAfterPaise: 75000 });
+    expect(previewWaiver(open, 'c1', 25000)).toEqual({
+      dueBeforePaise: 100000,
+      dueAfterPaise: 75000,
+    });
     expect(previewWaiver(open, 'c1', 100000)?.dueAfterPaise).toBe(0);
     expect(previewWaiver(open, 'c1', 100001)).toBeNull();
     expect(previewWaiver(open, 'c1', 0)).toBeNull();

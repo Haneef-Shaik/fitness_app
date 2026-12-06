@@ -49,7 +49,11 @@ export function usePaymentMember(gymId: string, memberId: string): PaymentMember
       (account) =>
         set({
           status: 'server',
-          member: { name: account.member.name, number: account.member.number, revision: account.member.revision },
+          member: {
+            name: account.member.name,
+            number: account.member.number,
+            revision: account.member.revision,
+          },
           balance: balanceOf(account),
         }),
       (error: unknown) => {

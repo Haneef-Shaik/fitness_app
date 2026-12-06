@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { loadGymAccount } from '@/data/gym-api';
-import { gymOperations, resubmitOperation, syncGymOutbox, type GymOperation } from '@/data/gym-outbox';
+import {
+  gymOperations,
+  resubmitOperation,
+  syncGymOutbox,
+  type GymOperation,
+} from '@/data/gym-outbox';
 import { useMember } from '@/data/MemberProvider';
 import { formatMoney, t, tf } from '@/lib/i18n';
 import type { CopyKey } from '@/lib/i18n';
@@ -9,7 +14,10 @@ import { useGym } from '../GymProvider';
 import { conflictKind } from '../payment/payment-command';
 import { commandErrorKey } from './command-error';
 
-function describe(operation: GymOperation, canReview: boolean): { key: CopyKey; action: 'again' | 'review' | 'ask' | 'none' } {
+function describe(
+  operation: GymOperation,
+  canReview: boolean,
+): { key: CopyKey; action: 'again' | 'review' | 'ask' | 'none' } {
   if (operation.status === 'pending') return { key: 'ownReconcileProvisional', action: 'none' };
   if (operation.status === 'rejected') return { key: 'ownReconcileDenied', action: 'none' };
   if (conflictKind(operation.error) === 'duplicate_reference') {
@@ -24,7 +32,8 @@ function OperationCard({ operation, canReview }: { operation: GymOperation; canR
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; key: CopyKey } | null>(null);
   const info = describe(operation, canReview);
-  const amount = typeof operation.payload.amountPaise === 'number' ? operation.payload.amountPaise : 0;
+  const amount =
+    typeof operation.payload.amountPaise === 'number' ? operation.payload.amountPaise : 0;
   const memberId = typeof operation.payload.memberId === 'string' ? operation.payload.memberId : '';
 
   async function sendAgain(review: boolean) {
@@ -52,10 +61,22 @@ function OperationCard({ operation, canReview }: { operation: GymOperation; canR
       <AppText tone={operation.status === 'pending' ? 'muted' : 'error'}>{t(info.key)}</AppText>
       <AppText variant="caption" tone="muted">{`${t('operationId')}: ${operation.id}`}</AppText>
       {info.action === 'again' && (
-        <AppButton label={t('ownReconcileSendAgain')} loading={busy} onPress={() => { void sendAgain(false); }} />
+        <AppButton
+          label={t('ownReconcileSendAgain')}
+          loading={busy}
+          onPress={() => {
+            void sendAgain(false);
+          }}
+        />
       )}
       {info.action === 'review' && (
-        <AppButton label={t('ownReconcileReviewDuplicate')} loading={busy} onPress={() => { void sendAgain(true); }} />
+        <AppButton
+          label={t('ownReconcileReviewDuplicate')}
+          loading={busy}
+          onPress={() => {
+            void sendAgain(true);
+          }}
+        />
       )}
       {info.action === 'ask' && <AppText tone="muted">{t('ownReconcileAskManager')}</AppText>}
       {message && <Banner kind={message.kind} message={t(message.key)} />}

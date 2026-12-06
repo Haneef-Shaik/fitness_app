@@ -77,11 +77,19 @@ export type ImportRowInput = { readonly row: number } & Partial<
 >;
 
 export type CsvResult =
-  | { readonly ok: true; readonly rows: readonly ImportRowInput[]; readonly ignoredColumns: readonly string[] }
+  | {
+      readonly ok: true;
+      readonly rows: readonly ImportRowInput[];
+      readonly ignoredColumns: readonly string[];
+    }
   | { readonly ok: false; readonly problem: CsvProblem; readonly row?: number };
 
 const KNOWN = new Set<string>(GYM_IMPORT_COLUMNS);
-const normaliseHeader = (cell: string) => cell.trim().toLowerCase().replace(/[\s-]+/g, '_');
+const normaliseHeader = (cell: string) =>
+  cell
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_');
 
 function utf8Length(text: string): number {
   let bytes = 0;
@@ -119,7 +127,9 @@ export function rowsFromCsv(text: string): CsvResult {
     return { ok: false, problem: 'duplicateColumn' };
   }
   if (!columns.includes('name')) return { ok: false, problem: 'noNameColumn' };
-  const ignoredColumns = header.filter((_, i) => !KNOWN.has(columns[i] as string)).map((c) => c.trim());
+  const ignoredColumns = header
+    .filter((_, i) => !KNOWN.has(columns[i] as string))
+    .map((c) => c.trim());
 
   const rows: ImportRowInput[] = [];
   for (let index = 1; index < records.length; index += 1) {

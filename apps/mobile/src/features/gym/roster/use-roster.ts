@@ -3,7 +3,13 @@ import { loadRegister } from '@/data/gym-register-api';
 import { useMember } from '@/data/MemberProvider';
 import type { StaffRole } from '@/shell/workspace';
 import type { RosterFreshness } from './roster-policy';
-import { loadRoster, purgeRoster, refreshRoster, sweepRoster, type RosterRead } from './roster-store';
+import {
+  loadRoster,
+  purgeRoster,
+  refreshRoster,
+  sweepRoster,
+  type RosterRead,
+} from './roster-store';
 
 export interface RosterView extends Omit<RosterRead, 'freshness'> {
   /** Nothing downloaded, or the roster went past its limits and was removed. */
@@ -23,11 +29,12 @@ export interface RosterView extends Omit<RosterRead, 'freshness'> {
 export function useRoster(gymId: string, role: StaffRole): RosterView {
   const { store, profile } = useMember();
   const who = { userId: profile.id, gymId };
-  const [, bump] = useState(0);
+  // The clock the freshness is read against; it moves on when something changed, never during a render.
+  const [now, setNow] = useState(() => ({ at: Date.now() }));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const alive = useRef(true);
-  const refresh = useCallback(() => bump((n) => n + 1), []);
+  const refresh = useCallback(() => setNow({ at: Date.now() }), []);
   const userId = profile.id;
 
   const download = useCallback(async () => {
@@ -55,8 +62,7 @@ export function useRoster(gymId: string, role: StaffRole): RosterView {
     return () => {
       alive.current = false;
     };
-    // Runs when the gym or account opens; a download is a separate action.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the gym or account opens; a download is a separate action
   }, [gymId, userId]);
 
   const remove = useCallback(async () => {
@@ -64,7 +70,7 @@ export function useRoster(gymId: string, role: StaffRole): RosterView {
     refresh();
   }, [store, gymId, refresh]);
 
-  const read = loadRoster(store, who, Date.now());
+  const read = loadRoster(store, who, now.at);
   return {
     ...read,
     present: read.roster !== null,

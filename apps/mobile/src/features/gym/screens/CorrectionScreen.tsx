@@ -30,8 +30,16 @@ const toCorrectionAccount = (a: GymAccount): CorrectionAccount => ({
   charges: a.charges.map((c) => ({ id: c.id, amountPaise: c.amount_paise })),
   adjustments: a.adjustments.map((x) => ({ chargeId: x.charge_id, deltaPaise: x.delta_paise })),
   payments: a.payments.map((p) => ({ id: p.id, amountPaise: p.amount_paise })),
-  allocations: a.allocations.map((x) => ({ paymentId: x.payment_id, chargeId: x.charge_id, deltaPaise: x.delta_paise })),
-  principalEvents: a.principal.map((x) => ({ paymentId: x.payment_id, start: x.start_paise, amountPaise: x.amount_paise })),
+  allocations: a.allocations.map((x) => ({
+    paymentId: x.payment_id,
+    chargeId: x.charge_id,
+    deltaPaise: x.delta_paise,
+  })),
+  principalEvents: a.principal.map((x) => ({
+    paymentId: x.payment_id,
+    start: x.start_paise,
+    amountPaise: x.amount_paise,
+  })),
 });
 
 function amountOf(text: string): number | null {
@@ -67,11 +75,22 @@ function Form({ account, onDone }: { account: GymAccount; onDone: () => void }) 
     setBusy(true);
     setProblem(null);
     try {
-      const base = { memberId: account.member.id, expectedRevision: account.member.revision, amountPaise: amount, reason: reason.trim() };
+      const base = {
+        memberId: account.member.id,
+        expectedRevision: account.member.revision,
+        amountPaise: amount,
+        reason: reason.trim(),
+      };
       await gymCommand(
         gym.id,
         kind,
-        waive ? { ...base, chargeId: targetId } : { ...base, paymentId: targetId, principalStartPaise: reversal?.principalStartPaise ?? 0 },
+        waive
+          ? { ...base, chargeId: targetId }
+          : {
+              ...base,
+              paymentId: targetId,
+              principalStartPaise: reversal?.principalStartPaise ?? 0,
+            },
         operation.current,
       );
       onDone();
@@ -105,16 +124,29 @@ function Form({ account, onDone }: { account: GymAccount; onDone: () => void }) 
         payments.map((p) => (
           <Choice
             key={p.id}
-            label={tf('ownCorrectionPayment', { amount: formatMoney(p.amountPaise), left: formatMoney(p.remainingPaise) })}
+            label={tf('ownCorrectionPayment', {
+              amount: formatMoney(p.amountPaise),
+              left: formatMoney(p.remainingPaise),
+            })}
             selected={targetId === p.id}
             onPress={() => setTargetId(p.id)}
           />
         ))}
       {waive &&
         charges.map((c) => (
-          <Choice key={c.id} label={tf('ownCorrectionCharge', { due: formatMoney(c.duePaise) })} selected={targetId === c.id} onPress={() => setTargetId(c.id)} />
+          <Choice
+            key={c.id}
+            label={tf('ownCorrectionCharge', { due: formatMoney(c.duePaise) })}
+            selected={targetId === c.id}
+            onPress={() => setTargetId(c.id)}
+          />
         ))}
-      <Field label={t('ownCorrectionAmount')} value={text} onChangeText={setText} inputMode="decimal" />
+      <Field
+        label={t('ownCorrectionAmount')}
+        value={text}
+        onChangeText={setText}
+        inputMode="decimal"
+      />
       <Field label={t('ownCorrectionReason')} value={reason} onChangeText={setReason} multiline />
       {targetId !== '' && amount !== null && reversal === null && waiver === null && (
         <Banner kind="error" message={t('ownCorrectionInvalid')} />
@@ -134,7 +166,10 @@ function Form({ account, onDone }: { account: GymAccount; onDone: () => void }) 
       {waiver && (
         <Card tone="high">
           <AppText>
-            {tf('ownCorrectionWaivePreview', { before: formatMoney(waiver.dueBeforePaise), after: formatMoney(waiver.dueAfterPaise) })}
+            {tf('ownCorrectionWaivePreview', {
+              before: formatMoney(waiver.dueBeforePaise),
+              after: formatMoney(waiver.dueAfterPaise),
+            })}
           </AppText>
         </Card>
       )}

@@ -59,10 +59,13 @@ export function refundablePayments(account: CorrectionAccount) {
 }
 
 const chargeTotal = (account: CorrectionAccount) =>
-  sum(account.charges.map((c) => c.amountPaise)) + sum(account.adjustments.map((a) => a.deltaPaise));
-const allocatedTotal = (account: CorrectionAccount) => sum(account.allocations.map((a) => a.deltaPaise));
+  sum(account.charges.map((c) => c.amountPaise)) +
+  sum(account.adjustments.map((a) => a.deltaPaise));
+const allocatedTotal = (account: CorrectionAccount) =>
+  sum(account.allocations.map((a) => a.deltaPaise));
 const principalTotal = (account: CorrectionAccount) =>
-  sum(account.payments.map((p) => p.amountPaise)) - sum(account.principalEvents.map((e) => e.amountPaise));
+  sum(account.payments.map((p) => p.amountPaise)) -
+  sum(account.principalEvents.map((e) => e.amountPaise));
 
 export interface ReversalPreview {
   readonly principalStartPaise: number;
@@ -84,7 +87,9 @@ export function previewReversal(
   if (start === null) return null;
   const available = payment.amountPaise - sum(events.map((e) => e.amountPaise));
   if (amountPaise > available) return null;
-  const used = sum(account.allocations.filter((a) => a.paymentId === paymentId).map((a) => a.deltaPaise));
+  const used = sum(
+    account.allocations.filter((a) => a.paymentId === paymentId).map((a) => a.deltaPaise),
+  );
   const release = Math.max(used - (available - amountPaise), 0);
   const allocatedAfter = allocatedTotal(account) - release;
   return {
@@ -111,7 +116,12 @@ export function chargesStillDue(account: CorrectionAccount) {
 
 export function previewWaiver(account: CorrectionAccount, chargeId: string, amountPaise: number) {
   const charge = chargesStillDue(account).find((c) => c.id === chargeId);
-  if (!charge || !Number.isSafeInteger(amountPaise) || amountPaise < 1 || amountPaise > charge.duePaise) {
+  if (
+    !charge ||
+    !Number.isSafeInteger(amountPaise) ||
+    amountPaise < 1 ||
+    amountPaise > charge.duePaise
+  ) {
     return null;
   }
   const dueBefore = chargeTotal(account) - allocatedTotal(account);

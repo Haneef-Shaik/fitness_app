@@ -1,9 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import * as Crypto from 'expo-crypto';
 import type { GymRegisterPage, GymRegisterQuery } from '@fitlog/domain';
 import { loadRegister } from '@/data/gym-register-api';
 
 type Row = GymRegisterPage['rows'][number];
+
+interface Loaded {
+  readonly id: string;
+  readonly rows: readonly Row[];
+  readonly cursor: number | null;
+  readonly today: string;
+}
+interface Failure {
+  readonly id: string;
+  readonly error: unknown;
+  readonly referenceId: string;
+}
 
 export type RegisterState =
   | { readonly status: 'loading' }
@@ -15,58 +27,69 @@ export type RegisterState =
  * starts again from the first page; an answer for an older query never lands on a newer one.
  */
 export function useRegister(gymId: string, query: GymRegisterQuery) {
-  const [rows, setRows] = useState<readonly Row[]>([]);
-  const [cursor, setCursor] = useState<number | null>(null);
-  const [today, setToday] = useState<string | null>(null);
-  const [state, setState] = useState<RegisterState>({ status: 'loading' });
-  const [loadingMore, setLoadingMore] = useState(false);
-  const run = useRef(0);
   const key = JSON.stringify(query);
-
-  const first = useCallback(() => {
-    const mine = (run.current += 1);
-    setState({ status: 'loading' });
-    loadRegister(gymId, JSON.parse(key) as GymRegisterQuery).then(
-      (page) => {
-        if (run.current !== mine) return;
-        setRows(page.rows);
-        setCursor(page.nextCursor);
-        setToday(page.today);
-        setState({ status: 'ready' });
-      },
-      (error: unknown) => {
-        if (run.current === mine) {
-          setState({ status: 'failed', error, referenceId: Crypto.randomUUID() });
-        }
-      },
-    );
-  }, [gymId, key]);
+  const [version, setVersion] = useState(0);
+  const [page, setPage] = useState<Loaded | null>(null);
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  // Everything shown belongs to one read. An answer or failure for any other read (another query, gym or retry)
+  // is simply not shown, so an older answer never lands on a newer query.
+  const id = `${gymId}|${key}|${version}`;
 
   useEffect(() => {
-    first();
+    let current = true;
+    loadRegister(gymId, JSON.parse(key) as GymRegisterQuery).then(
+      (next) => {
+        if (current) {
+          setPage({ id, rows: next.rows, cursor: next.nextCursor, today: next.today });
+        }
+      },
+      (error: unknown) => {
+        if (current) setFailure({ id, error, referenceId: Crypto.randomUUID() });
+      },
+    );
     return () => {
-      run.current += 1;
+      current = false;
     };
-  }, [first]);
+  }, [gymId, key, id]);
+
+  const shown = page && page.id === id ? page : null;
+  const cursor = shown?.cursor ?? null;
 
   const loadMore = useCallback(() => {
     if (cursor === null || loadingMore) return;
-    const mine = run.current;
     setLoadingMore(true);
     loadRegister(gymId, { ...(JSON.parse(key) as GymRegisterQuery), after: cursor }).then(
-      (page) => {
-        if (run.current !== mine) return;
-        setRows((current) => [...current, ...page.rows]);
-        setCursor(page.nextCursor);
+      (next) => {
+        setPage((now) =>
+          now && now.id === id
+            ? { ...now, rows: [...now.rows, ...next.rows], cursor: next.nextCursor }
+            : now,
+        );
         setLoadingMore(false);
       },
       (error: unknown) => {
-        if (run.current !== mine) return;
         setLoadingMore(false);
-        setState({ status: 'failed', error, referenceId: Crypto.randomUUID() });
+        setFailure({ id, error, referenceId: Crypto.randomUUID() });
       },
     );
-  }, [cursor, gymId, key, loadingMore]);
+  }, [cursor, gymId, id, key, loadingMore]);
 
-  return { rows, today, state, hasMore: cursor !== null, loadingMore, loadMore, reload: first };
+  const reload = useCallback(() => setVersion((n) => n + 1), []);
+  const state: RegisterState =
+    failure && failure.id === id
+      ? { status: 'failed', error: failure.error, referenceId: failure.referenceId }
+      : shown
+        ? { status: 'ready' }
+        : { status: 'loading' };
+
+  return {
+    rows: shown?.rows ?? [],
+    today: shown?.today ?? null,
+    state,
+    hasMore: cursor !== null,
+    loadingMore,
+    loadMore,
+    reload,
+  };
 }

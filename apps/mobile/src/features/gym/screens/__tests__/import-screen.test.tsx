@@ -18,7 +18,12 @@ const CSV = [
   'E4,Meena Iyer,+919876500004,2026-01-01,adult',
 ].join('\n');
 
-const row = (n: number, status: 'valid' | 'error' | 'duplicate' | 'update', errors: string[] = [], name = `Name ${n}`) => ({
+const row = (
+  n: number,
+  status: 'valid' | 'error' | 'duplicate' | 'update',
+  errors: string[] = [],
+  name = `Name ${n}`,
+) => ({
   row: n,
   status,
   errors,
@@ -73,7 +78,11 @@ describe('O-06 import: preview first, then save only what was selected (AC06)', 
 
   test('shows the summary, the row error in words and the duplicate warning', async () => {
     await checkFile();
-    expect(await screen.findByText(tf('ownImportSummary', { rows: 4, valid: 2, errors: 1, duplicates: 1 }))).toBeOnTheScreen();
+    expect(
+      await screen.findByText(
+        tf('ownImportSummary', { rows: 4, valid: 2, errors: 1, duplicates: 1 }),
+      ),
+    ).toBeOnTheScreen();
     expect(screen.getByText(t('ownRowErr_NAME_REQUIRED'))).toBeOnTheScreen();
     expect(screen.getByText(t('ownImportReviewDuplicate'))).toBeOnTheScreen();
     expect(screen.queryByText('NAME_REQUIRED')).toBeNull();
@@ -120,7 +129,11 @@ describe('O-06 import: preview first, then save only what was selected (AC06)', 
   });
 
   test('a server refusal shows words, never the server message', async () => {
-    jest.mocked(commitImport).mockRejectedValue(Object.assign(new Error('The preview changed; preview the file again'), { code: 'PT409' }));
+    jest
+      .mocked(commitImport)
+      .mockRejectedValue(
+        Object.assign(new Error('The preview changed; preview the file again'), { code: 'PT409' }),
+      );
     await checkFile();
     await screen.findByText(t('ownRowErr_NAME_REQUIRED'));
     fireEvent.press(screen.getByText(t('ownImportNotice')));
@@ -134,9 +147,14 @@ describe('O-06 import: preview first, then save only what was selected (AC06)', 
     await screen.findByText(t('ownRowErr_NAME_REQUIRED'));
     fireEvent.press(screen.getByText(t('ownImportNotice')));
     fireEvent.press(screen.getByText(tf('ownImportCommit', { count: 2 })));
-    expect(await screen.findByText(tf('ownImportDone', { saved: 2, updated: 0, skipped: 0, errors: 0 }))).toBeOnTheScreen();
+    expect(
+      await screen.findByText(tf('ownImportDone', { saved: 2, updated: 0, skipped: 0, errors: 0 })),
+    ).toBeOnTheScreen();
     fireEvent.press(screen.getByText(t('ownImportOpenRegister')));
-    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/gym/[gymId]/members', params: { gymId: GYM_ID } });
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: '/gym/[gymId]/members',
+      params: { gymId: GYM_ID },
+    });
     expect(mockPush).not.toHaveBeenCalled();
   });
 
@@ -148,6 +166,8 @@ describe('O-06 import: preview first, then save only what was selected (AC06)', 
   ] as const)('works in %s and the %s theme', async (locale, scheme) => {
     await checkFile(locale, scheme);
     expect(await screen.findByText(t('ownRowErr_NAME_REQUIRED', locale))).toBeOnTheScreen();
-    expect(screen.getByText(t('ownImportCommit', locale).replace('{count}', '2'))).toBeOnTheScreen();
+    expect(
+      screen.getByText(t('ownImportCommit', locale).replace('{count}', '2')),
+    ).toBeOnTheScreen();
   });
 });

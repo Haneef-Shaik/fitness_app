@@ -81,7 +81,8 @@ export const gymFinanceEn = {
   ownRosterDownloading: 'Downloading the list',
   ownRosterSynced: 'Last synced {time}',
   ownRosterNever: 'Not downloaded on this phone.',
-  ownRosterStale: 'The list is more than 24 hours old. You can read names, but marking and payments need a connection.',
+  ownRosterStale:
+    'The list is more than 24 hours old. You can read names, but marking and payments need a connection.',
   ownRosterPurged: 'The list was removed from this phone after 72 hours.',
   ownRosterContents:
     'Holds names, member numbers, membership dates and dues only. No phone, email, notes or personal records.',
@@ -137,7 +138,8 @@ export const gymFinanceHi = {
   ownConflict_MEMBER_ARCHIVED: 'सदस्य आर्काइव है',
   ownConflict_MEMBERSHIP_OVERLAP: 'तारीख़ें किसी सदस्यता से टकराती हैं',
   ownConflict_RENEWAL_TARGET_UNKNOWN: 'रिन्यू होने वाली सदस्यता नहीं मिली',
-  ownConflict_RENEWAL_MUST_START_AT_PREVIOUS_END: 'वहीं से शुरू होनी चाहिए जहाँ मौजूदा अवधि खत्म होती है',
+  ownConflict_RENEWAL_MUST_START_AT_PREVIOUS_END:
+    'वहीं से शुरू होनी चाहिए जहाँ मौजूदा अवधि खत्म होती है',
   ownConflict_MEMBERSHIP_UNKNOWN: 'सदस्यता नहीं मिली',
   ownConflict_MEMBERSHIP_ALREADY_CANCELLED: 'पहले ही रद्द है',
   ownRequestEnds: '{date} तक मान्य',
@@ -176,7 +178,8 @@ export const gymFinanceHi = {
   ownRosterDownloading: 'सूची डाउनलोड हो रही है',
   ownRosterSynced: 'आख़िरी सिंक {time}',
   ownRosterNever: 'इस फ़ोन पर डाउनलोड नहीं है।',
-  ownRosterStale: 'सूची 24 घंटे से पुरानी है। नाम पढ़ सकते हैं, पर विज़िट और भुगतान के लिए कनेक्शन चाहिए।',
+  ownRosterStale:
+    'सूची 24 घंटे से पुरानी है। नाम पढ़ सकते हैं, पर विज़िट और भुगतान के लिए कनेक्शन चाहिए।',
   ownRosterPurged: '72 घंटे बाद सूची इस फ़ोन से हटा दी गई।',
   ownRosterContents:
     'इसमें सिर्फ़ नाम, सदस्य नंबर, सदस्यता की तारीख़ें और बकाया है। फ़ोन, ईमेल, नोट्स या निजी रिकॉर्ड नहीं।',

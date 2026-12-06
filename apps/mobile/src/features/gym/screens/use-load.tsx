@@ -9,36 +9,54 @@ export type LoadState<T> =
   | { readonly status: 'ready'; readonly data: T }
   | { readonly status: 'failed'; readonly error: unknown; readonly referenceId: string };
 
+interface Settled<T> {
+  readonly key: string;
+  readonly version: number;
+  readonly result: Exclude<LoadState<T>, { status: 'loading' }>;
+}
+
 /**
  * Runs a read when a screen opens and again on `reload`. A newer run replaces an older one, so a slow answer for
  * an earlier input never overwrites a later one; and a failure keeps its error out of the screen (ErrorState).
  */
 export function useLoad<T>(load: () => Promise<T>, deps: readonly unknown[]) {
-  const [state, setState] = useState<LoadState<T>>({ status: 'loading' });
-  const run = useRef(0);
-  const loadRef = useRef(load);
-  loadRef.current = load;
-  const reload = useCallback(() => {
-    const mine = (run.current += 1);
-    setState((s) => (s.status === 'ready' ? s : { status: 'loading' }));
-    loadRef.current().then(
+  const key = JSON.stringify(deps);
+  const [version, setVersion] = useState(0);
+  const [settled, setSettled] = useState<Settled<T> | null>(null);
+  const latest = useRef(load);
+  useEffect(() => {
+    latest.current = load;
+  });
+  useEffect(() => {
+    let current = true;
+    latest.current().then(
       (data) => {
-        if (run.current === mine) setState({ status: 'ready', data });
+        if (current) setSettled({ key, version, result: { status: 'ready', data } });
       },
       (error: unknown) => {
-        if (run.current === mine) {
-          setState({ status: 'failed', error, referenceId: Crypto.randomUUID() });
+        if (current) {
+          setSettled({
+            key,
+            version,
+            result: { status: 'failed', error, referenceId: Crypto.randomUUID() },
+          });
         }
       },
     );
-  }, []);
-  useEffect(() => {
-    reload();
     return () => {
-      run.current += 1;
+      current = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller names what a new read depends on
-  }, deps);
+  }, [key, version]);
+  const reload = useCallback(() => setVersion((n) => n + 1), []);
+  // What is shown is derived: an answer for other inputs is not shown, and a failure is replaced by "loading" while
+  // the retry runs. A ready answer stays on screen while a reload runs, so the screen does not flash.
+  const shown =
+    settled &&
+    settled.key === key &&
+    (settled.result.status === 'ready' || settled.version === version)
+      ? settled.result
+      : null;
+  const state: LoadState<T> = shown ?? { status: 'loading' };
   return { state, reload };
 }
 

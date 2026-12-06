@@ -1,5 +1,14 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { GYM_ID, MEMBER_ID, memberState, mockRouteParams, resetScreenState, setRole, show, TEST_USER } from './harness';
+import {
+  GYM_ID,
+  MEMBER_ID,
+  memberState,
+  mockRouteParams,
+  resetScreenState,
+  setRole,
+  show,
+  TEST_USER,
+} from './harness';
 import { createMemberStore } from '@/data/member-store';
 import { emptyMemberData, type LocalCache, type Profile } from '@/data/types';
 import { gymCommand, loadGymAccount } from '@/data/gym-api';
@@ -10,13 +19,28 @@ import { PaymentScreen } from '../PaymentScreen';
 
 jest.mock('@/data/gym-api', () => ({ gymCommand: jest.fn(), loadGymAccount: jest.fn() }));
 
-const profile: Profile = { id: TEST_USER, displayName: 'Staff', timezone: 'Asia/Kolkata', locale: 'en', weightUnit: 'kg', lengthUnit: 'cm', weeklyGoal: 3 };
+const profile: Profile = {
+  id: TEST_USER,
+  displayName: 'Staff',
+  timezone: 'Asia/Kolkata',
+  locale: 'en',
+  weightUnit: 'kg',
+  lengthUnit: 'cm',
+  weeklyGoal: 3,
+};
 const HOUR = 3_600_000;
 const offline = () => new Error('Network request failed');
 const coded = (code: string, message: string) => Object.assign(new Error(message), { code });
 
 const ACCOUNT = {
-  member: { id: MEMBER_ID, gym_id: GYM_ID, name: 'Asha Rao', number: 12, revision: 4, archived: false },
+  member: {
+    id: MEMBER_ID,
+    gym_id: GYM_ID,
+    name: 'Asha Rao',
+    number: 12,
+    revision: 4,
+    archived: false,
+  },
   memberships: [],
   freezes: [],
   charges: [{ id: 'c1', amount_paise: 150000, due_on: '2026-12-01' }],
@@ -104,27 +128,44 @@ describe('payment entry online', () => {
     expect(await screen.findByText('IW/2026/000001')).toBeOnTheScreen();
     const [, kind, payload] = jest.mocked(gymCommand).mock.calls[0]!;
     expect(kind).toBe('payment.record');
-    expect(payload).toMatchObject({ memberId: MEMBER_ID, expectedRevision: 4, amountPaise: 150000, method: 'cash', reference: 'UTR-77', reviewDuplicateReference: false });
+    expect(payload).toMatchObject({
+      memberId: MEMBER_ID,
+      expectedRevision: 4,
+      amountPaise: 150000,
+      method: 'cash',
+      reference: 'UTR-77',
+      reviewDuplicateReference: false,
+    });
   });
 
-  test.each(['owner', 'manager'] as const)('%s sends the duplicate-review flag as a real boolean', async (role) => {
-    setRole(role);
-    await show(<PaymentScreen />);
-    await enterAndConfirm();
-    await waitFor(() => expect(gymCommand).toHaveBeenCalled());
-    expect(jest.mocked(gymCommand).mock.calls[0]![2]).toHaveProperty('reviewDuplicateReference', false);
-  });
+  test.each(['owner', 'manager'] as const)(
+    '%s sends the duplicate-review flag as a real boolean',
+    async (role) => {
+      setRole(role);
+      await show(<PaymentScreen />);
+      await enterAndConfirm();
+      await waitFor(() => expect(gymCommand).toHaveBeenCalled());
+      expect(jest.mocked(gymCommand).mock.calls[0]![2]).toHaveProperty(
+        'reviewDuplicateReference',
+        false,
+      );
+    },
+  );
 
   test('front desk never sends the duplicate-review key in any form (AC21)', async () => {
     setRole('front_desk');
     await show(<PaymentScreen />);
     await enterAndConfirm();
     await waitFor(() => expect(gymCommand).toHaveBeenCalled());
-    expect(Object.keys(jest.mocked(gymCommand).mock.calls[0]![2])).not.toContain('reviewDuplicateReference');
+    expect(Object.keys(jest.mocked(gymCommand).mock.calls[0]![2])).not.toContain(
+      'reviewDuplicateReference',
+    );
   });
 
   test('a possible duplicate reference is Needs attention, not a lost payment, and points to reconciliation', async () => {
-    jest.mocked(gymCommand).mockRejectedValue(coded('40001', 'Possible duplicate payment reference; review required'));
+    jest
+      .mocked(gymCommand)
+      .mockRejectedValue(coded('40001', 'Possible duplicate payment reference; review required'));
     await show(<PaymentScreen />);
     await enterAndConfirm();
     expect(await screen.findByText(t('ownReconcileTitle'))).toBeOnTheScreen();
@@ -160,7 +201,11 @@ describe('payment entry offline (AC37)', () => {
     expect(screen.queryByText(/\/2026\//)).toBeNull();
     expect(queued()).toHaveLength(1);
     expect(queued()[0]).toMatchObject({ status: 'pending', result: null, kind: 'payment.record' });
-    expect(queued()[0]!.payload).toMatchObject({ memberId: MEMBER_ID, expectedRevision: 4, amountPaise: 150000 });
+    expect(queued()[0]!.payload).toMatchObject({
+      memberId: MEMBER_ID,
+      expectedRevision: 4,
+      amountPaise: 150000,
+    });
   });
 
   test('then reconnecting issues exactly one receipt, with the same operation and payment ID', async () => {
@@ -182,7 +227,11 @@ describe('payment entry offline (AC37)', () => {
     const calls = jest.mocked(gymCommand).mock.calls.filter((c) => c[0] === GYM_ID);
     expect(calls).toHaveLength(2);
     expect(calls.every((c) => c[3] === operation!.id)).toBe(true);
-    expect(calls.every((c) => (c[2] as { paymentId: string }).paymentId === operation!.payload.paymentId)).toBe(true);
+    expect(
+      calls.every(
+        (c) => (c[2] as { paymentId: string }).paymentId === operation!.payload.paymentId,
+      ),
+    ).toBe(true);
     expect(queued()).toHaveLength(1);
   });
 

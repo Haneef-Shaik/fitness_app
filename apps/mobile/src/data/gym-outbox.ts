@@ -130,7 +130,9 @@ export async function resubmitOperation(
               ...o.payload,
               expectedRevision: patch.expectedRevision,
               // Only a person who reviewed the duplicate sets this, and only as a real boolean.
-              ...(patch.reviewDuplicateReference === true ? { reviewDuplicateReference: true } : {}),
+              ...(patch.reviewDuplicateReference === true
+                ? { reviewDuplicateReference: true }
+                : {}),
             },
             status: 'pending' as const,
             error: null,

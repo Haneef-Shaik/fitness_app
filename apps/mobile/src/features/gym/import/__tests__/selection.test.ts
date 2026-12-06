@@ -70,10 +70,14 @@ describe('import selection (AC06: only selected rows are saved)', () => {
   test('an empty selection has no commit, and a selected error row is never sent', () => {
     expect(commitPayload(PREVIEW, { selected: [], reviewed: [] }, 'n')).toBeNull();
     expect(commitPayload(PREVIEW, { selected: [3], reviewed: [] }, 'n')).toBeNull();
-    expect(commitPayload(PREVIEW, { selected: [2, 3], reviewed: [] }, 'n')?.selectedRows).toEqual([2]);
+    expect(commitPayload(PREVIEW, { selected: [2, 3], reviewed: [] }, 'n')?.selectedRows).toEqual([
+      2,
+    ]);
   });
 
   test('a duplicate that is selected without a review is not sent', () => {
-    expect(commitPayload(PREVIEW, { selected: [2, 4], reviewed: [] }, 'n')?.selectedRows).toEqual([2]);
+    expect(commitPayload(PREVIEW, { selected: [2, 4], reviewed: [] }, 'n')?.selectedRows).toEqual([
+      2,
+    ]);
   });
 });

@@ -37,7 +37,11 @@ export function useImport(gymId: string) {
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
   // A new batch for each file, one operation per request: a retry of the same request replays, never doubles.
-  const ids = useRef({ batch: Crypto.randomUUID(), preview: Crypto.randomUUID(), commit: Crypto.randomUUID() });
+  const ids = useRef({
+    batch: Crypto.randomUUID(),
+    preview: Crypto.randomUUID(),
+    commit: Crypto.randomUUID(),
+  });
 
   const check = useCallback(
     async (text: string, mode: ImportMode, fileName?: string) => {
@@ -53,7 +57,11 @@ export function useImport(gymId: string) {
       sending.current = true;
       setBusy(true);
       setProblem(null);
-      ids.current = { batch: Crypto.randomUUID(), preview: Crypto.randomUUID(), commit: Crypto.randomUUID() };
+      ids.current = {
+        batch: Crypto.randomUUID(),
+        preview: Crypto.randomUUID(),
+        commit: Crypto.randomUUID(),
+      };
       try {
         const rows: readonly ImportRowInput[] = parsed.rows;
         const next = await previewImport(
@@ -113,5 +121,17 @@ export function useImport(gymId: string) {
     setSelection({ selected: [], reviewed: [] });
   }, []);
 
-  return { preview, ignored, selection, result, problem, busy, check, toggle, selectReady, commit, reset };
+  return {
+    preview,
+    ignored,
+    selection,
+    result,
+    problem,
+    busy,
+    check,
+    toggle,
+    selectReady,
+    commit,
+    reset,
+  };
 }

@@ -1,5 +1,13 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { GYM_ID, MEMBER_ID, memberState, resetScreenState, setRole, show, TEST_USER } from './harness';
+import {
+  GYM_ID,
+  MEMBER_ID,
+  memberState,
+  resetScreenState,
+  setRole,
+  show,
+  TEST_USER,
+} from './harness';
 import { createMemberStore } from '@/data/member-store';
 import { emptyMemberData, type LocalCache, type Profile } from '@/data/types';
 import { gymCommand, loadGymAccount } from '@/data/gym-api';
@@ -9,7 +17,15 @@ import { ReconcileScreen } from '../ReconcileScreen';
 
 jest.mock('@/data/gym-api', () => ({ gymCommand: jest.fn(), loadGymAccount: jest.fn() }));
 
-const profile: Profile = { id: TEST_USER, displayName: 'Staff', timezone: 'Asia/Kolkata', locale: 'en', weightUnit: 'kg', lengthUnit: 'cm', weeklyGoal: 3 };
+const profile: Profile = {
+  id: TEST_USER,
+  displayName: 'Staff',
+  timezone: 'Asia/Kolkata',
+  locale: 'en',
+  weightUnit: 'kg',
+  lengthUnit: 'cm',
+  weeklyGoal: 3,
+};
 const coded = (code: string, message: string) => Object.assign(new Error(message), { code });
 
 function newStore() {
@@ -33,7 +49,14 @@ function newStore() {
 
 const OP = '00000000-0000-4000-8000-0000000005aa';
 const PAY = '00000000-0000-4000-8000-0000000005bb';
-const PAYLOAD = { memberId: MEMBER_ID, expectedRevision: 4, paymentId: PAY, amountPaise: 150000, method: 'upi', reference: 'UTR-1' };
+const PAYLOAD = {
+  memberId: MEMBER_ID,
+  expectedRevision: 4,
+  paymentId: PAY,
+  amountPaise: 150000,
+  method: 'upi',
+  reference: 'UTR-1',
+};
 
 /** Queues a payment and lets the server answer with `outcome` so the operation lands in conflict or rejected. */
 async function operationThatFailed(outcome: Error) {
@@ -47,7 +70,9 @@ async function operationThatFailed(outcome: Error) {
 beforeEach(() => {
   resetScreenState();
   jest.mocked(gymCommand).mockReset();
-  jest.mocked(loadGymAccount).mockResolvedValue({ member: { id: MEMBER_ID, revision: 9 } } as never);
+  jest
+    .mocked(loadGymAccount)
+    .mockResolvedValue({ member: { id: MEMBER_ID, revision: 9 } } as never);
 });
 
 describe('O-10 reconcile', () => {
@@ -72,17 +97,22 @@ describe('O-10 reconcile', () => {
     expect(gymOperations(store).find((o) => o.id === OP)?.status).toBe('confirmed');
   });
 
-  test.each(['owner', 'manager'] as const)('%s reviews a duplicate reference with a real boolean', async (role) => {
-    setRole(role);
-    await operationThatFailed(coded('PT409', 'duplicate payment reference'));
-    await show(<ReconcileScreen />);
-    expect(screen.getByText(t('ownReconcileDuplicate'))).toBeOnTheScreen();
-    jest.mocked(gymCommand).mockResolvedValueOnce({ receipt: 'R-1' });
-    await act(async () => {
-      fireEvent.press(screen.getByText(t('ownReconcileReviewDuplicate')));
-    });
-    expect(jest.mocked(gymCommand).mock.calls.at(-1)![2]).toMatchObject({ reviewDuplicateReference: true });
-  });
+  test.each(['owner', 'manager'] as const)(
+    '%s reviews a duplicate reference with a real boolean',
+    async (role) => {
+      setRole(role);
+      await operationThatFailed(coded('PT409', 'duplicate payment reference'));
+      await show(<ReconcileScreen />);
+      expect(screen.getByText(t('ownReconcileDuplicate'))).toBeOnTheScreen();
+      jest.mocked(gymCommand).mockResolvedValueOnce({ receipt: 'R-1' });
+      await act(async () => {
+        fireEvent.press(screen.getByText(t('ownReconcileReviewDuplicate')));
+      });
+      expect(jest.mocked(gymCommand).mock.calls.at(-1)![2]).toMatchObject({
+        reviewDuplicateReference: true,
+      });
+    },
+  );
 
   test('front desk is told to ask, and has no review control and never sends the flag', async () => {
     setRole('front_desk');

@@ -5,7 +5,12 @@ import * as Crypto from 'expo-crypto';
 import { parseRupees } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { useDraft } from '@/data/useDraft';
-import { gymOperations, queueGymCommand, syncGymOutbox, type GymAuthority } from '@/data/gym-outbox';
+import {
+  gymOperations,
+  queueGymCommand,
+  syncGymOutbox,
+  type GymAuthority,
+} from '@/data/gym-outbox';
 import { formatMoney, t, tf } from '@/lib/i18n';
 import type { CopyKey } from '@/lib/i18n';
 import { ErrorState } from '@/states/ErrorState';
@@ -79,7 +84,11 @@ export function PaymentScreen() {
     return (
       <Screen>
         <Header title={t('recordPayment')} back />
-        <ErrorState referenceId={`payment:${memberId}`} error={source.error} onRetry={source.retry} />
+        <ErrorState
+          referenceId={`payment:${memberId}`}
+          error={source.error}
+          onRetry={source.retry}
+        />
       </Screen>
     );
   }
@@ -129,7 +138,10 @@ export function PaymentScreen() {
     const attention = operation?.status === 'conflict' || operation?.status === 'rejected';
     return (
       <Screen>
-        <Header title={t(operation?.status === 'confirmed' ? 'paymentConfirmed' : 'recordPayment')} back />
+        <Header
+          title={t(operation?.status === 'confirmed' ? 'paymentConfirmed' : 'recordPayment')}
+          back
+        />
         {operation?.status === 'confirmed' && (
           <Card>
             <AppText variant="title">{result?.receipt ?? t('paymentConfirmed')}</AppText>
@@ -140,7 +152,10 @@ export function PaymentScreen() {
           <Card>
             <AppText variant="title">{t('ownOfflinePaymentTitle')}</AppText>
             <AppText>
-              {tf('ownOfflinePaymentBody', { amount: formatMoney(Number(operation?.payload.amountPaise ?? amount)), name: member.name })}
+              {tf('ownOfflinePaymentBody', {
+                amount: formatMoney(Number(operation?.payload.amountPaise ?? amount)),
+                name: member.name,
+              })}
             </AppText>
             <AppText variant="caption">{`${t('operationId')}: ${submitted}`}</AppText>
           </Card>
@@ -148,9 +163,18 @@ export function PaymentScreen() {
         {attention && operation && (
           <Banner
             kind="warning"
-            message={t(operation.status === 'conflict' && conflictKind(operation.error) === 'duplicate_reference' ? 'ownReconcileDuplicate' : operation.status === 'conflict' ? 'ownReconcileStale' : 'ownReconcileDenied')}
+            message={t(
+              operation.status === 'conflict' &&
+                conflictKind(operation.error) === 'duplicate_reference'
+                ? 'ownReconcileDuplicate'
+                : operation.status === 'conflict'
+                  ? 'ownReconcileStale'
+                  : 'ownReconcileDenied',
+            )}
             actionLabel={t('ownReconcileTitle')}
-            onAction={() => router.replace({ pathname: '/gym/[gymId]/reconcile', params: { gymId: gym.id } })}
+            onAction={() =>
+              router.replace({ pathname: '/gym/[gymId]/reconcile', params: { gymId: gym.id } })
+            }
           />
         )}
         {operation?.status !== 'confirmed' && (
@@ -202,7 +226,11 @@ export function PaymentScreen() {
           draft.setValue((d) => ({ ...d, reference }));
         }}
       />
-      <Field label={t('notes')} value={draft.value.note} onChangeText={(note) => draft.setValue((d) => ({ ...d, note }))} />
+      <Field
+        label={t('notes')}
+        value={draft.value.note}
+        onChangeText={(note) => draft.setValue((d) => ({ ...d, note }))}
+      />
       {review && (
         <Card>
           <AppText>{`${t('amount')}: ${formatMoney(amount)}`}</AppText>
@@ -211,7 +239,14 @@ export function PaymentScreen() {
           <AppText tone="muted">{t('allocationHint')}</AppText>
         </Card>
       )}
-      {source.status === 'roster' && <Banner kind="offline" message={t('ownOfflinePaymentBody').replace('{amount}', formatMoney(amount)).replace('{name}', member.name)} />}
+      {source.status === 'roster' && (
+        <Banner
+          kind="offline"
+          message={t('ownOfflinePaymentBody')
+            .replace('{amount}', formatMoney(amount))
+            .replace('{name}', member.name)}
+        />
+      )}
       {problem && <Banner kind="error" message={t(problem)} />}
       <AppButton
         label={t(review ? 'confirmPayment' : 'recordPayment')}

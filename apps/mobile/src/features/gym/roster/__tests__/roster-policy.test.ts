@@ -44,7 +44,13 @@ const FULL_ROW = {
 
 function cache(syncedAtMs: number, overrides: Partial<RosterCache> = {}): RosterCache {
   return {
-    ...buildRoster({ userId: USER, gymId: GYM, role: 'front_desk', rows: [FULL_ROW], now: syncedAtMs }),
+    ...buildRoster({
+      userId: USER,
+      gymId: GYM,
+      role: 'front_desk',
+      rows: [FULL_ROW],
+      now: syncedAtMs,
+    }),
     ...overrides,
   };
 }
@@ -76,7 +82,15 @@ describe('the roster holds only the PRD 20.1.1 operational fields', () => {
 
   test('no sensitive value survives anywhere in the serialised roster', () => {
     const text = JSON.stringify(cache(SYNCED));
-    for (const secret of ['98765', 'asha@example', 'EXT-9', 'pays late', 'UTR123', '1 Test Road', 'vip']) {
+    for (const secret of [
+      '98765',
+      'asha@example',
+      'EXT-9',
+      'pays late',
+      'UTR123',
+      '1 Test Road',
+      'vip',
+    ]) {
       expect(text).not.toContain(secret);
     }
   });
@@ -100,15 +114,25 @@ describe('roster freshness (PRD 20.1.1)', () => {
   test('mutations are allowed while the cache is at most 24 hours old, and stop after', () => {
     const roster = cache(SYNCED);
     expect(rosterFreshness(roster, at(0), { userId: USER, gymId: GYM })).toBe('fresh');
-    expect(rosterFreshness(roster, at(ROSTER_MUTATION_STOP_MS - 1), { userId: USER, gymId: GYM })).toBe('fresh');
-    expect(rosterFreshness(roster, at(ROSTER_MUTATION_STOP_MS), { userId: USER, gymId: GYM })).toBe('fresh');
-    expect(rosterFreshness(roster, at(ROSTER_MUTATION_STOP_MS + 1), { userId: USER, gymId: GYM })).toBe('stale');
+    expect(
+      rosterFreshness(roster, at(ROSTER_MUTATION_STOP_MS - 1), { userId: USER, gymId: GYM }),
+    ).toBe('fresh');
+    expect(rosterFreshness(roster, at(ROSTER_MUTATION_STOP_MS), { userId: USER, gymId: GYM })).toBe(
+      'fresh',
+    );
+    expect(
+      rosterFreshness(roster, at(ROSTER_MUTATION_STOP_MS + 1), { userId: USER, gymId: GYM }),
+    ).toBe('stale');
   });
 
   test('the roster is purged at 72 hours and one millisecond earlier it is only stale', () => {
     const roster = cache(SYNCED);
-    expect(rosterFreshness(roster, at(ROSTER_PURGE_MS - 1), { userId: USER, gymId: GYM })).toBe('stale');
-    expect(rosterFreshness(roster, at(ROSTER_PURGE_MS), { userId: USER, gymId: GYM })).toBe('purge');
+    expect(rosterFreshness(roster, at(ROSTER_PURGE_MS - 1), { userId: USER, gymId: GYM })).toBe(
+      'stale',
+    );
+    expect(rosterFreshness(roster, at(ROSTER_PURGE_MS), { userId: USER, gymId: GYM })).toBe(
+      'purge',
+    );
     expect(rosterFreshness(roster, at(100 * HOUR), { userId: USER, gymId: GYM })).toBe('purge');
   });
 
@@ -122,14 +146,21 @@ describe('roster freshness (PRD 20.1.1)', () => {
   });
 
   test('a cache for another account or another gym is purged, not used', () => {
-    expect(rosterFreshness(cache(SYNCED), SYNCED, { userId: OTHER_USER, gymId: GYM })).toBe('purge');
-    expect(rosterFreshness(cache(SYNCED), SYNCED, { userId: USER, gymId: OTHER_GYM })).toBe('purge');
+    expect(rosterFreshness(cache(SYNCED), SYNCED, { userId: OTHER_USER, gymId: GYM })).toBe(
+      'purge',
+    );
+    expect(rosterFreshness(cache(SYNCED), SYNCED, { userId: USER, gymId: OTHER_GYM })).toBe(
+      'purge',
+    );
   });
 
   test('an unreadable sync time is purged', () => {
-    expect(rosterFreshness(cache(SYNCED, { syncedAt: 'not a date' }), SYNCED, { userId: USER, gymId: GYM })).toBe(
-      'purge',
-    );
+    expect(
+      rosterFreshness(cache(SYNCED, { syncedAt: 'not a date' }), SYNCED, {
+        userId: USER,
+        gymId: GYM,
+      }),
+    ).toBe('purge');
   });
 
   test('age is read from the sync time', () => {

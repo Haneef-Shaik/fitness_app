@@ -27,7 +27,15 @@ const CONFLICTS: Readonly<Record<string, CopyKey>> = {
   MEMBERSHIP_ALREADY_CANCELLED: 'ownConflict_MEMBERSHIP_ALREADY_CANCELLED',
 };
 
-function RequestCard({ request, gymId, onChanged }: { request: GymRequest; gymId: string; onChanged: () => void }) {
+function RequestCard({
+  request,
+  gymId,
+  onChanged,
+}: {
+  request: GymRequest;
+  gymId: string;
+  onChanged: () => void;
+}) {
   const [preview, setPreview] = useState<RequestPreview | null>(null);
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState('');
@@ -43,8 +51,16 @@ function RequestCard({ request, gymId, onChanged }: { request: GymRequest; gymId
         gymId,
         kind,
         kind === 'request.approve'
-          ? { requestId: request.id, expectedRevision: preview.requestRevision, previewHash: preview.previewHash }
-          : { requestId: request.id, expectedRevision: preview.requestRevision, reason: reason.trim() },
+          ? {
+              requestId: request.id,
+              expectedRevision: preview.requestRevision,
+              previewHash: preview.previewHash,
+            }
+          : {
+              requestId: request.id,
+              expectedRevision: preview.requestRevision,
+              reason: reason.trim(),
+            },
         Crypto.randomUUID(),
       );
       onChanged();
@@ -67,17 +83,37 @@ function RequestCard({ request, gymId, onChanged }: { request: GymRequest; gymId
   return (
     <Card>
       <AppText variant="title">{request.reason}</AppText>
-      <AppText tone="muted">{tf('ownRequestStatus', { status: t(STATUS[request.status] ?? 'ownRequestPending') })}</AppText>
+      <AppText tone="muted">
+        {tf('ownRequestStatus', { status: t(STATUS[request.status] ?? 'ownRequestPending') })}
+      </AppText>
       {request.status === 'pending' && !preview && (
-        <AppButton label={t('ownRequestReview')} variant="secondary" onPress={() => { void review(); }} />
+        <AppButton
+          label={t('ownRequestReview')}
+          variant="secondary"
+          onPress={() => {
+            void review();
+          }}
+        />
       )}
       {preview && (
         <>
-          {preview.plan && <AppText>{tf('ownRequestPrice', { fee: formatMoney(preview.plan.feePaise) })}</AppText>}
-          {preview.feeChanged === true && <Banner kind="warning" message={t('ownRequestPriceChanged')} />}
-          {preview.validThrough && <AppText>{tf('ownRequestEnds', { date: formatDate(preview.validThrough) })}</AppText>}
-          {preview.effectiveOn && <AppText>{tf('ownRequestEffective', { date: formatDate(preview.effectiveOn) })}</AppText>}
-          <AppText>{tf('ownRequestReceived', { amount: formatMoney(preview.receivedCreditPaise) })}</AppText>
+          {preview.plan && (
+            <AppText>{tf('ownRequestPrice', { fee: formatMoney(preview.plan.feePaise) })}</AppText>
+          )}
+          {preview.feeChanged === true && (
+            <Banner kind="warning" message={t('ownRequestPriceChanged')} />
+          )}
+          {preview.validThrough && (
+            <AppText>{tf('ownRequestEnds', { date: formatDate(preview.validThrough) })}</AppText>
+          )}
+          {preview.effectiveOn && (
+            <AppText>
+              {tf('ownRequestEffective', { date: formatDate(preview.effectiveOn) })}
+            </AppText>
+          )}
+          <AppText>
+            {tf('ownRequestReceived', { amount: formatMoney(preview.receivedCreditPaise) })}
+          </AppText>
           {preview.conflicts.length > 0 && (
             <Banner
               kind="error"
@@ -86,14 +122,23 @@ function RequestCard({ request, gymId, onChanged }: { request: GymRequest; gymId
               })}
             />
           )}
-          {declining && <Field label={t('ownRequestDeclineReason')} value={reason} onChangeText={setReason} multiline />}
+          {declining && (
+            <Field
+              label={t('ownRequestDeclineReason')}
+              value={reason}
+              onChangeText={setReason}
+              multiline
+            />
+          )}
           {problem && <Banner kind="error" message={t(problem)} />}
           {!declining && (
             <AppButton
               label={t('ownRequestApprove')}
               loading={busy}
               disabled={preview.conflicts.length > 0}
-              onPress={() => { void act('request.approve'); }}
+              onPress={() => {
+                void act('request.approve');
+              }}
             />
           )}
           <AppButton

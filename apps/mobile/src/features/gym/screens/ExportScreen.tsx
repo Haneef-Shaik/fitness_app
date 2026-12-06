@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { Share } from 'react-native';
-import { exportFile, getExport, lifecycleCommand, listExports, offboardPreview } from '@/data/gym-register-api';
+import {
+  exportFile,
+  getExport,
+  lifecycleCommand,
+  listExports,
+  offboardPreview,
+} from '@/data/gym-register-api';
 import { formatDate, formatMoney, t, tf } from '@/lib/i18n';
 import type { CopyKey } from '@/lib/i18n';
 import { AppButton, AppText, Banner, Card, Header, Screen, StatePanel } from '@/ui';
@@ -35,7 +41,9 @@ export function ExportScreen() {
     <Screen>
       <Header title={t('ownExportTitle')} back />
       <AppText tone="muted">{t('ownExportIntro')}</AppText>
-      <AppText variant="caption" tone="muted">{tf('ownExportMoney', { zone: gym.timezone })}</AppText>
+      <AppText variant="caption" tone="muted">
+        {tf('ownExportMoney', { zone: gym.timezone })}
+      </AppText>
       <AppButton
         label={t('ownExportRequest')}
         loading={busy}

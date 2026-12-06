@@ -321,33 +321,39 @@ describe('role revocation while a staff screen is open', () => {
 });
 
 describe('G17.app screens through a cold link and through revocation', () => {
-  it.each(['owner', 'manager', 'front_desk'])('a cold link to the member register opens it for %s', async (role) => {
-    mockShell = rolesOf(role);
-    const app = await startAt(`/gym/${GYM}/members`);
-    await waitFor(() => expect(screen.getByTestId('staff-members')).toBeOnTheScreen());
-    expect(app.getPathname()).toBe(`/gym/${GYM}/members`);
-  });
+  it.each(['owner', 'manager', 'front_desk'])(
+    'a cold link to the member register opens it for %s',
+    async (role) => {
+      mockShell = rolesOf(role);
+      const app = await startAt(`/gym/${GYM}/members`);
+      await waitFor(() => expect(screen.getByTestId('staff-members')).toBeOnTheScreen());
+      expect(app.getPathname()).toBe(`/gym/${GYM}/members`);
+    },
+  );
 
   it.each([
     ['dues', 'staff-dues', ['owner', 'manager']],
     ['import', 'staff-import', ['owner', 'manager', 'front_desk']],
     ['staff', 'staff-staff', ['owner']],
-  ])('a cold link to %s opens only for %j, and for no one else is a missing route', async (route, id, allowed) => {
-    for (const role of ['owner', 'manager', 'front_desk']) {
-      mockShell = rolesOf(role);
-      currentGym = null;
-      const app = await startAt(`/gym/${GYM}/${route}`);
-      if (allowed.includes(role)) {
-        await waitFor(() => expect(screen.getByTestId(id)).toBeOnTheScreen());
-        expect(app.getPathname()).toBe(`/gym/${GYM}/${route}`);
-      } else {
-        await waitFor(() => expect(app.getPathname()).not.toBe(`/gym/${GYM}/${route}`));
-        expect(screen.queryByTestId(id)).toBeNull();
-        expect(screen.queryByTestId('not-found')).toBeNull();
+  ])(
+    'a cold link to %s opens only for %j, and for no one else is a missing route',
+    async (route, id, allowed) => {
+      for (const role of ['owner', 'manager', 'front_desk']) {
+        mockShell = rolesOf(role);
+        currentGym = null;
+        const app = await startAt(`/gym/${GYM}/${route}`);
+        if (allowed.includes(role)) {
+          await waitFor(() => expect(screen.getByTestId(id)).toBeOnTheScreen());
+          expect(app.getPathname()).toBe(`/gym/${GYM}/${route}`);
+        } else {
+          await waitFor(() => expect(app.getPathname()).not.toBe(`/gym/${GYM}/${route}`));
+          expect(screen.queryByTestId(id)).toBeNull();
+          expect(screen.queryByTestId('not-found')).toBeNull();
+        }
+        screen.unmount();
       }
-      screen.unmount();
-    }
-  });
+    },
+  );
 
   it('front desk revoked while on the import screen leaves it for personal Today', async () => {
     mockShell = rolesOf('front_desk');

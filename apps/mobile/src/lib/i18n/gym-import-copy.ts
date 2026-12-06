@@ -15,7 +15,8 @@ export const gymImportEn = {
   ownImportModeUpdate: 'Add new and update known IDs',
   ownImportCheck: 'Check the file',
   ownImportChecking: 'Checking the file',
-  ownImportSummary: '{rows} rows · {valid} ready · {errors} with errors · {duplicates} possible duplicates',
+  ownImportSummary:
+    '{rows} rows · {valid} ready · {errors} with errors · {duplicates} possible duplicates',
   ownImportUpdates: '{updates} will update an existing member',
   ownImportFilterAll: 'All',
   ownImportFilterErrors: 'Errors',
@@ -71,7 +72,8 @@ export const gymImportEn = {
   ownRowErr_ENDS_BEFORE_START: 'End date is not after the start date.',
   ownRowErr_ROW_NUMBER_INVALID: 'Row number is invalid.',
   ownRowErr_VALUE_NOT_TEXT: 'A cell isn’t text.',
-  ownRowErr_FINANCIAL_COLUMNS_IGNORED: 'Plan, dates and opening due are ignored for a known member.',
+  ownRowErr_FINANCIAL_COLUMNS_IGNORED:
+    'Plan, dates and opening due are ignored for a known member.',
 } as const;
 
 export const gymImportHi = {
@@ -90,7 +92,8 @@ export const gymImportHi = {
   ownImportModeUpdate: 'नए जोड़ें और जानी-पहचानी ID अपडेट करें',
   ownImportCheck: 'फ़ाइल जाँचें',
   ownImportChecking: 'फ़ाइल जाँची जा रही है',
-  ownImportSummary: '{rows} पंक्तियाँ · {valid} तैयार · {errors} में गड़बड़ी · {duplicates} संभावित डुप्लिकेट',
+  ownImportSummary:
+    '{rows} पंक्तियाँ · {valid} तैयार · {errors} में गड़बड़ी · {duplicates} संभावित डुप्लिकेट',
   ownImportUpdates: '{updates} मौजूदा सदस्य अपडेट होंगे',
   ownImportFilterAll: 'सभी',
   ownImportFilterErrors: 'गड़बड़ी',
@@ -146,5 +149,6 @@ export const gymImportHi = {
   ownRowErr_ENDS_BEFORE_START: 'खत्म होने की तारीख़ शुरू होने की तारीख़ के बाद की नहीं है।',
   ownRowErr_ROW_NUMBER_INVALID: 'पंक्ति संख्या सही नहीं है।',
   ownRowErr_VALUE_NOT_TEXT: 'एक सेल टेक्स्ट नहीं है।',
-  ownRowErr_FINANCIAL_COLUMNS_IGNORED: 'जाने-पहचाने सदस्य के लिए प्लान, तारीख़ें और शुरुआती बकाया छोड़े जाते हैं।',
+  ownRowErr_FINANCIAL_COLUMNS_IGNORED:
+    'जाने-पहचाने सदस्य के लिए प्लान, तारीख़ें और शुरुआती बकाया छोड़े जाते हैं।',
 } as const;

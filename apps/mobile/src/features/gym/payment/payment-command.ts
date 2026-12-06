@@ -27,7 +27,9 @@ export function buildPaymentPayload(role: StaffRole, input: PaymentInput): Recor
 
 /** A conflict on a payment is either a changed balance or a reference the gym already has. */
 export function conflictKind(message: string | null): 'duplicate_reference' | 'stale' {
-  return message !== null && /duplicate payment reference/i.test(message) ? 'duplicate_reference' : 'stale';
+  return message !== null && /duplicate payment reference/i.test(message)
+    ? 'duplicate_reference'
+    : 'stale';
 }
 
 /** What the member owes and holds after a received amount: dues first, the rest as credit. */

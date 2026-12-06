@@ -28,7 +28,7 @@ const open = (route: string, context: AccessContext, gym = GYM) =>
   resolveDeepLink(`/gym/${gym}/${route}`, context);
 
 /** route file -> the action it needs -> the roles the PRD section 9 matrix gives it. */
-const SCREENS: ReadonlyArray<readonly [string, StaffAction, readonly string[]]> = [
+const SCREENS: readonly (readonly [string, StaffAction, readonly string[]])[] = [
   ['import', 'member.import', ['owner', 'manager', 'front_desk']],
   ['dues', 'report.view', ['owner', 'manager']],
   ['reports', 'report.view', ['owner', 'manager']],

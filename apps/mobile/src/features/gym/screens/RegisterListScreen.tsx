@@ -37,7 +37,10 @@ export function RegisterListScreen() {
     const timer = setTimeout(() => setQuery(search), 300);
     return () => clearTimeout(timer);
   }, [search]);
-  const register = useRegister(gym.id, useMemo(() => registerQuery(query, filter), [query, filter]));
+  const register = useRegister(
+    gym.id,
+    useMemo(() => registerQuery(query, filter), [query, filter]),
+  );
   const filtered = query.trim() !== '' || filter !== 'all';
   const showMoney = can('report.view');
   const open = (memberId: string) =>
@@ -51,7 +54,10 @@ export function RegisterListScreen() {
           ? {
               action: t('addMember'),
               onAction: () =>
-                router.push({ pathname: '/gym/[gymId]/member-edit', params: { gymId: gym.id, memberId: 'new' } }),
+                router.push({
+                  pathname: '/gym/[gymId]/member-edit',
+                  params: { gymId: gym.id, memberId: 'new' },
+                }),
             }
           : {})}
       />
@@ -59,35 +65,71 @@ export function RegisterListScreen() {
         <AppButton
           label={t('ownMembersImport')}
           variant="secondary"
-          onPress={() => router.push({ pathname: '/gym/[gymId]/import', params: { gymId: gym.id } })}
+          onPress={() =>
+            router.push({ pathname: '/gym/[gymId]/import', params: { gymId: gym.id } })
+          }
         />
       )}
       <Field label={t('searchMembers')} value={search} onChangeText={setSearch} />
       <View style={{ flexDirection: 'row', gap: theme.spacing.sm, flexWrap: 'wrap' }}>
-        <Choice label={t('ownMembersFilterAll')} selected={filter === 'all'} onPress={() => setFilter('all')} />
-        {showMoney && <Choice label={t('ownMembersFilterDue')} selected={filter === 'overdue'} onPress={() => setFilter('overdue')} />}
-        <Choice label={t('archivedRegister')} selected={filter === 'archived'} onPress={() => setFilter('archived')} />
+        <Choice
+          label={t('ownMembersFilterAll')}
+          selected={filter === 'all'}
+          onPress={() => setFilter('all')}
+        />
+        {showMoney && (
+          <Choice
+            label={t('ownMembersFilterDue')}
+            selected={filter === 'overdue'}
+            onPress={() => setFilter('overdue')}
+          />
+        )}
+        <Choice
+          label={t('archivedRegister')}
+          selected={filter === 'archived'}
+          onPress={() => setFilter('archived')}
+        />
       </View>
-      {register.state.status === 'loading' && <StatePanel kind="loading" title={t('loadingData')} />}
+      {register.state.status === 'loading' && (
+        <StatePanel kind="loading" title={t('loadingData')} />
+      )}
       {register.state.status === 'failed' && (
-        <ErrorState referenceId={register.state.referenceId} error={register.state.error} onRetry={register.reload} />
+        <ErrorState
+          referenceId={register.state.referenceId}
+          error={register.state.error}
+          onRetry={register.reload}
+        />
       )}
       {register.state.status === 'ready' && register.rows.length === 0 && (
-        <StatePanel kind={filtered ? 'filteredEmpty' : 'empty'} title={t(filtered ? 'ownMembersEmptyFiltered' : 'noMembers')} />
+        <StatePanel
+          kind={filtered ? 'filteredEmpty' : 'empty'}
+          title={t(filtered ? 'ownMembersEmptyFiltered' : 'noMembers')}
+        />
       )}
       {register.rows.map((row) => (
         <Pressable key={row.id} accessibilityRole="button" onPress={() => open(row.id)}>
           <Card>
             <AppText variant="title">{row.name}</AppText>
             <AppText tone="muted">{`#${row.number} · ${row.phone ?? t(row.ageStatus === 'adult' ? 'adult' : 'unknown')}`}</AppText>
-            {row.validThrough && <AppText variant="caption" tone="muted">{tf('ownValidThrough', { date: formatDate(row.validThrough) })}</AppText>}
-            {showMoney && row.dueAmountPaise > 0 && <AppText tone="error">{`${t('dues')}: ${formatMoney(row.dueAmountPaise)}`}</AppText>}
+            {row.validThrough && (
+              <AppText variant="caption" tone="muted">
+                {tf('ownValidThrough', { date: formatDate(row.validThrough) })}
+              </AppText>
+            )}
+            {showMoney && row.dueAmountPaise > 0 && (
+              <AppText tone="error">{`${t('dues')}: ${formatMoney(row.dueAmountPaise)}`}</AppText>
+            )}
             {row.pendingRequest && <Chip label={t('ownMembersPending')} tone="streak" />}
           </Card>
         </Pressable>
       ))}
       {register.hasMore && (
-        <AppButton label={t('ownLoadMore')} variant="secondary" loading={register.loadingMore} onPress={register.loadMore} />
+        <AppButton
+          label={t('ownLoadMore')}
+          variant="secondary"
+          loading={register.loadingMore}
+          onPress={register.loadMore}
+        />
       )}
     </Screen>
   );

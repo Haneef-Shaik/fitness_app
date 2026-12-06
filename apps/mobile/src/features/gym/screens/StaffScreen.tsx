@@ -7,7 +7,18 @@ import { adminCommand, staffList } from '@/data/gym-register-api';
 import { formatDate, t, tf } from '@/lib/i18n';
 import type { CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Banner, Card, Choice, Dialog, Field, Header, Screen, StatePanel } from '@/ui';
+import {
+  AppButton,
+  AppText,
+  Banner,
+  Card,
+  Choice,
+  Dialog,
+  Field,
+  Header,
+  Screen,
+  StatePanel,
+} from '@/ui';
 import { useGym } from '../GymProvider';
 import { roleLabelKey } from '../roles';
 import { commandErrorKey } from './command-error';
@@ -59,7 +70,9 @@ export function StaffScreen() {
                   <AppText variant="title">{member.displayName ?? t('ownStaffUnnamed')}</AppText>
                   <AppText tone="muted">{`${t(roleLabelKey(member.role))} · ${formatDate(member.since.slice(0, 10))}`}</AppText>
                   {member.role === 'owner' ? (
-                    <AppText variant="caption" tone="muted">{t('ownStaffOwnerNote')}</AppText>
+                    <AppText variant="caption" tone="muted">
+                      {t('ownStaffOwnerNote')}
+                    </AppText>
                   ) : (
                     <View style={{ gap: theme.spacing.sm }}>
                       <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
@@ -72,7 +85,11 @@ export function StaffScreen() {
                               if (member.role !== next) {
                                 void run(
                                   'staff.change_role',
-                                  { userId: member.userId, role: next, expectedRevision: member.revision },
+                                  {
+                                    userId: member.userId,
+                                    role: next,
+                                    expectedRevision: member.revision,
+                                  },
                                   'ownStaffRoleChanged',
                                 );
                               }
@@ -80,7 +97,11 @@ export function StaffScreen() {
                           />
                         ))}
                       </View>
-                      <AppButton label={t('ownStaffRevoke')} variant="outline" onPress={() => setRevoking(member)} />
+                      <AppButton
+                        label={t('ownStaffRevoke')}
+                        variant="outline"
+                        onPress={() => setRevoking(member)}
+                      />
                     </View>
                   )}
                 </Card>
@@ -101,10 +122,21 @@ export function StaffScreen() {
           </>
         )}
       </LoadGate>
-      <Field label={t('ownStaffInviteEmail')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+      <Field
+        label={t('ownStaffInviteEmail')}
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        keyboardType="email-address"
+      />
       <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
         {ASSIGNABLE.map((next) => (
-          <Choice key={next} label={t(roleLabelKey(next))} selected={role === next} onPress={() => setRole(next)} />
+          <Choice
+            key={next}
+            label={t(roleLabelKey(next))}
+            selected={role === next}
+            onPress={() => setRole(next)}
+          />
         ))}
       </View>
       {message && <Banner kind={message.kind} message={t(message.key)} />}
@@ -113,17 +145,21 @@ export function StaffScreen() {
         loading={busy}
         disabled={email.trim() === ''}
         onPress={() => {
-          void run('staff.invite', { inviteId: Crypto.randomUUID(), email: email.trim(), role }, 'ownStaffInvited').then(
-            (ok) => {
-              if (ok) setEmail('');
-            },
-          );
+          void run(
+            'staff.invite',
+            { inviteId: Crypto.randomUUID(), email: email.trim(), role },
+            'ownStaffInvited',
+          ).then((ok) => {
+            if (ok) setEmail('');
+          });
         }}
       />
       <Dialog
         visible={revoking !== null}
         title={t('ownStaffRevoke')}
-        message={tf('ownStaffRevokeConfirm', { name: revoking?.displayName ?? t('ownStaffUnnamed') })}
+        message={tf('ownStaffRevokeConfirm', {
+          name: revoking?.displayName ?? t('ownStaffUnnamed'),
+        })}
         confirmLabel={t('ownStaffRevoke')}
         cancelLabel={t('cancel')}
         onCancel={() => setRevoking(null)}
@@ -131,7 +167,11 @@ export function StaffScreen() {
           const target = revoking;
           setRevoking(null);
           if (target) {
-            void run('staff.revoke', { userId: target.userId, expectedRevision: target.revision }, 'ownStaffRevoked');
+            void run(
+              'staff.revoke',
+              { userId: target.userId, expectedRevision: target.revision },
+              'ownStaffRevoked',
+            );
           }
         }}
       />

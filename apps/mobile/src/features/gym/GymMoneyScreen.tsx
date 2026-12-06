@@ -67,12 +67,16 @@ export function GymMoneyScreen() {
           <AppButton
             label={t('ownMoreDues')}
             variant="secondary"
-            onPress={() => router.push({ pathname: '/gym/[gymId]/dues', params: { gymId: gym.id } })}
+            onPress={() =>
+              router.push({ pathname: '/gym/[gymId]/dues', params: { gymId: gym.id } })
+            }
           />
           <AppButton
             label={t('ownMoreReports')}
             variant="secondary"
-            onPress={() => router.push({ pathname: '/gym/[gymId]/reports', params: { gymId: gym.id } })}
+            onPress={() =>
+              router.push({ pathname: '/gym/[gymId]/reports', params: { gymId: gym.id } })
+            }
           />
         </>
       )}
@@ -80,7 +84,9 @@ export function GymMoneyScreen() {
         <AppButton
           label={t('ownMoreReconcile')}
           variant="outline"
-          onPress={() => router.push({ pathname: '/gym/[gymId]/reconcile', params: { gymId: gym.id } })}
+          onPress={() =>
+            router.push({ pathname: '/gym/[gymId]/reconcile', params: { gymId: gym.id } })
+          }
         />
       )}
       {can('payment.record') && (

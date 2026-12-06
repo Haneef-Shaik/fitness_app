@@ -47,7 +47,14 @@ function fixture() {
   );
 }
 
-const payload = { memberId: MEMBER, expectedRevision: 3, paymentId: OP2, amountPaise: 50000, method: 'cash', receivedAt: '2026-12-06T07:00:00.000Z' };
+const payload = {
+  memberId: MEMBER,
+  expectedRevision: 3,
+  paymentId: OP2,
+  amountPaise: 50000,
+  method: 'cash',
+  receivedAt: '2026-12-06T07:00:00.000Z',
+};
 const failWith = (code: string) => Object.assign(new Error(`server said ${code}`), { code });
 const first = (store: ReturnType<typeof fixture>): GymOperation => gymOperations(store)[0]!;
 
@@ -127,7 +134,14 @@ describe('the roster gates a mutation created from the cache (PRD 20.1.1)', () =
     const store = fixture();
     await withRoster(store);
     jest.mocked(gymCommand).mockRejectedValue(new Error('Offline'));
-    await queueGymCommand(store, GYM, 'payment.record', payload, OP, roster(T0 + ROSTER_MUTATION_STOP_MS));
+    await queueGymCommand(
+      store,
+      GYM,
+      'payment.record',
+      payload,
+      OP,
+      roster(T0 + ROSTER_MUTATION_STOP_MS),
+    );
     expect(first(store)).toMatchObject({ status: 'pending', result: null });
     expect(JSON.stringify(first(store))).not.toContain('receipt');
   });
@@ -136,7 +150,14 @@ describe('the roster gates a mutation created from the cache (PRD 20.1.1)', () =
     const store = fixture();
     await withRoster(store);
     await expect(
-      queueGymCommand(store, GYM, 'payment.record', payload, OP, roster(T0 + ROSTER_MUTATION_STOP_MS + 1)),
+      queueGymCommand(
+        store,
+        GYM,
+        'payment.record',
+        payload,
+        OP,
+        roster(T0 + ROSTER_MUTATION_STOP_MS + 1),
+      ),
     ).rejects.toBeInstanceOf(RosterStaleError);
     expect(gymOperations(store)).toEqual([]);
     expect(gymCommand).not.toHaveBeenCalled();
@@ -144,9 +165,9 @@ describe('the roster gates a mutation created from the cache (PRD 20.1.1)', () =
 
   test('no roster at all queues nothing', async () => {
     const store = fixture();
-    await expect(queueGymCommand(store, GYM, 'payment.record', payload, OP, roster(T0))).rejects.toBeInstanceOf(
-      RosterStaleError,
-    );
+    await expect(
+      queueGymCommand(store, GYM, 'payment.record', payload, OP, roster(T0)),
+    ).rejects.toBeInstanceOf(RosterStaleError);
     expect(gymOperations(store)).toEqual([]);
   });
 
@@ -171,7 +192,10 @@ describe('reconciliation issues exactly one receipt (AC37)', () => {
     const calls = jest.mocked(gymCommand).mock.calls;
     expect(calls).toHaveLength(2);
     expect(calls[1]).toEqual([GYM, 'payment.record', payload, OP]);
-    expect(first(store)).toMatchObject({ status: 'confirmed', result: { receipt: 'G/2026/000001' } });
+    expect(first(store)).toMatchObject({
+      status: 'confirmed',
+      result: { receipt: 'G/2026/000001' },
+    });
   });
 
   test('a confirmed operation is never sent again, even when sync runs concurrently', async () => {
@@ -197,7 +221,10 @@ describe('reconciliation issues exactly one receipt (AC37)', () => {
       { ...payload, expectedRevision: 9 },
       OP,
     ]);
-    expect(first(store)).toMatchObject({ status: 'confirmed', result: { receipt: 'G/2026/000002' } });
+    expect(first(store)).toMatchObject({
+      status: 'confirmed',
+      result: { receipt: 'G/2026/000002' },
+    });
   });
 
   test('a reviewed duplicate reference is resubmitted with the review flag as a real boolean', async () => {
@@ -246,7 +273,16 @@ describe('reconciliation issues exactly one receipt (AC37)', () => {
 test('a queue written by the earlier build still parses', async () => {
   const store = fixture();
   await store.saveDraft('gym-outbox:v1', [
-    { id: OP, gymId: GYM, kind: 'visit.record', payload: {}, createdAt: '2026-10-19T10:00:00.000Z', status: 'pending', result: null, error: null },
+    {
+      id: OP,
+      gymId: GYM,
+      kind: 'visit.record',
+      payload: {},
+      createdAt: '2026-10-19T10:00:00.000Z',
+      status: 'pending',
+      result: null,
+      error: null,
+    },
   ]);
   expect(gymOperations(store)).toHaveLength(1);
 });

@@ -11,7 +11,9 @@ export function RosterCard({ roster }: { readonly roster: RosterView }) {
       <AppText variant="title">{t('ownRosterTitle')}</AppText>
       <AppText tone="muted">{t('ownRosterContents')}</AppText>
       {roster.roster ? (
-        <AppText>{tf('ownRosterSynced', { time: formatDateTime(roster.roster.syncedAt, gym.timezone) })}</AppText>
+        <AppText>
+          {tf('ownRosterSynced', { time: formatDateTime(roster.roster.syncedAt, gym.timezone) })}
+        </AppText>
       ) : (
         <AppText tone="muted">{t('ownRosterNever')}</AppText>
       )}

@@ -262,7 +262,18 @@ describe('members list: §19.3 states and the add action', () => {
   it('shows members when there are some', async () => {
     mockListMembers.mockResolvedValue({
       ...emptyPage,
-      rows: [{ id: MEMBER, name: 'Asha', number: 12, phone: null, ageStatus: 'adult', validThrough: null, dueAmountPaise: 0, pendingRequest: false }],
+      rows: [
+        {
+          id: MEMBER,
+          name: 'Asha',
+          number: 12,
+          phone: null,
+          ageStatus: 'adult',
+          validThrough: null,
+          dueAmountPaise: 0,
+          pendingRequest: false,
+        },
+      ],
     });
     await show(<GymMembersScreen />);
     expect(screen.getByText('Asha')).toBeOnTheScreen();

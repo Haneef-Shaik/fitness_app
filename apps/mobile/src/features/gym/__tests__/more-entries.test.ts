@@ -1,10 +1,20 @@
 import { moreEntries } from '../more-entries';
 
-const ids = (role: 'owner' | 'manager' | 'front_desk') => moreEntries(role).map((entry) => entry.id);
+const ids = (role: 'owner' | 'manager' | 'front_desk') =>
+  moreEntries(role).map((entry) => entry.id);
 
 describe('More offers exactly the screens the permission matrix gives each role', () => {
   test('owner: every owner, manager and front-desk screen', () => {
-    expect(ids('owner')).toEqual(['plans', 'staff', 'coverage', 'export', 'import', 'reports', 'dues', 'reconcile']);
+    expect(ids('owner')).toEqual([
+      'plans',
+      'staff',
+      'coverage',
+      'export',
+      'import',
+      'reports',
+      'dues',
+      'reconcile',
+    ]);
   });
 
   test('manager: no staff, coverage or export (owner only)', () => {
@@ -21,6 +31,7 @@ describe('More offers exactly the screens the permission matrix gives each role'
 
   test('every entry opens a route that is in the route table with the same action', () => {
     // route-permissions-g17.test.ts pins each route's action; here the entry's path is checked to be a gym screen.
-    for (const entry of moreEntries('owner')) expect(entry.pathname).toMatch(/^\/gym\/\[gymId\]\/[a-z-]+$/);
+    for (const entry of moreEntries('owner'))
+      expect(entry.pathname).toMatch(/^\/gym\/\[gymId\]\/[a-z-]+$/);
   });
 });

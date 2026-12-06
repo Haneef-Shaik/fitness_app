@@ -236,7 +236,10 @@ export function GymMemberScreen() {
               variant="secondary"
               disabled={member.archived}
               onPress={() =>
-                router.push({ pathname: '/gym/[gymId]/request', params: { gymId: gym.id, memberId } })
+                router.push({
+                  pathname: '/gym/[gymId]/request',
+                  params: { gymId: gym.id, memberId },
+                })
               }
             />
           )}
@@ -245,7 +248,10 @@ export function GymMemberScreen() {
               label={t('ownMembersRequests')}
               variant="secondary"
               onPress={() =>
-                router.push({ pathname: '/gym/[gymId]/requests', params: { gymId: gym.id, memberId } })
+                router.push({
+                  pathname: '/gym/[gymId]/requests',
+                  params: { gymId: gym.id, memberId },
+                })
               }
             />
           )}
@@ -254,7 +260,10 @@ export function GymMemberScreen() {
               label={t('ownMembersCorrect')}
               variant="outline"
               onPress={() =>
-                router.push({ pathname: '/gym/[gymId]/correction', params: { gymId: gym.id, memberId } })
+                router.push({
+                  pathname: '/gym/[gymId]/correction',
+                  params: { gymId: gym.id, memberId },
+                })
               }
             />
           )}

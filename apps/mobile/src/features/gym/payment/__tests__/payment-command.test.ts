@@ -18,10 +18,16 @@ describe('buildPaymentPayload (AC21, G17.api F2)', () => {
     expect(payload).toMatchObject({ amountPaise: 150000, method: 'upi', reference: 'UTR-1' });
   });
 
-  test.each(['owner', 'manager'] as const)('%s sends a real boolean, false until it has reviewed', (role) => {
-    expect(buildPaymentPayload(role, BASE).reviewDuplicateReference).toBe(false);
-    expect(buildPaymentPayload(role, { ...BASE, reviewDuplicateReference: true }).reviewDuplicateReference).toBe(true);
-  });
+  test.each(['owner', 'manager'] as const)(
+    '%s sends a real boolean, false until it has reviewed',
+    (role) => {
+      expect(buildPaymentPayload(role, BASE).reviewDuplicateReference).toBe(false);
+      expect(
+        buildPaymentPayload(role, { ...BASE, reviewDuplicateReference: true })
+          .reviewDuplicateReference,
+      ).toBe(true);
+    },
+  );
 
   test('front desk cannot turn the review on by passing it', () => {
     const payload = buildPaymentPayload('front_desk', { ...BASE, reviewDuplicateReference: true });
@@ -41,7 +47,9 @@ describe('buildPaymentPayload (AC21, G17.api F2)', () => {
 
 describe('conflictKind', () => {
   test('tells a duplicate reference from a changed balance', () => {
-    expect(conflictKind('Possible duplicate payment reference; review required')).toBe('duplicate_reference');
+    expect(conflictKind('Possible duplicate payment reference; review required')).toBe(
+      'duplicate_reference',
+    );
     expect(conflictKind('Member changed')).toBe('stale');
     expect(conflictKind(null)).toBe('stale');
   });
@@ -49,8 +57,14 @@ describe('conflictKind', () => {
 
 describe('paymentPreview', () => {
   test('puts the money against the dues first and keeps the rest as credit', () => {
-    expect(paymentPreview({ due: 100000, credit: 0 }, 150000)).toEqual({ dueAfter: 0, creditAfter: 50000 });
-    expect(paymentPreview({ due: 100000, credit: 2000 }, 40000)).toEqual({ dueAfter: 60000, creditAfter: 2000 });
+    expect(paymentPreview({ due: 100000, credit: 0 }, 150000)).toEqual({
+      dueAfter: 0,
+      creditAfter: 50000,
+    });
+    expect(paymentPreview({ due: 100000, credit: 2000 }, 40000)).toEqual({
+      dueAfter: 60000,
+      creditAfter: 2000,
+    });
   });
 
   test('never shows a negative due', () => {

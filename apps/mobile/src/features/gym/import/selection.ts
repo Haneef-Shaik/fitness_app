@@ -19,10 +19,17 @@ const sorted = (rows: Iterable<number>): number[] => [...new Set(rows)].sort((a,
 const savesByDefault = (status: PreviewStatus) => status === 'valid' || status === 'update';
 
 export function initialSelection(rows: readonly PreviewRow[]): Selection {
-  return { selected: sorted(rows.filter((r) => savesByDefault(r.status)).map((r) => r.row)), reviewed: [] };
+  return {
+    selected: sorted(rows.filter((r) => savesByDefault(r.status)).map((r) => r.row)),
+    reviewed: [],
+  };
 }
 
-export function toggleRow(selection: Selection, rows: readonly PreviewRow[], row: number): Selection {
+export function toggleRow(
+  selection: Selection,
+  rows: readonly PreviewRow[],
+  row: number,
+): Selection {
   const target = rows.find((r) => r.row === row);
   if (!target || target.status === 'error') return selection;
   if (selection.selected.includes(row)) {
@@ -33,7 +40,8 @@ export function toggleRow(selection: Selection, rows: readonly PreviewRow[], row
   }
   return {
     selected: sorted([...selection.selected, row]),
-    reviewed: target.status === 'duplicate' ? sorted([...selection.reviewed, row]) : selection.reviewed,
+    reviewed:
+      target.status === 'duplicate' ? sorted([...selection.reviewed, row]) : selection.reviewed,
   };
 }
 
@@ -44,7 +52,11 @@ export function selectAllValid(selection: Selection, rows: readonly PreviewRow[]
 
 /** The commit for this selection, or null when nothing savable is selected. */
 export function commitPayload(
-  preview: { readonly batchId: string; readonly previewHash: string; readonly rows: readonly PreviewRow[] },
+  preview: {
+    readonly batchId: string;
+    readonly previewHash: string;
+    readonly rows: readonly PreviewRow[];
+  },
   selection: Selection,
   noticeVersion: string,
 ): ImportCommitInput | null {

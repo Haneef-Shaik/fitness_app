@@ -90,14 +90,27 @@ describe('refreshRoster', () => {
     const { roster } = loadRoster(store, who, NOW);
     expect(roster?.rows.map((r) => r.number)).toEqual([1, 2, 3]);
     const text = persisted();
-    for (const secret of ['+919876543210', 'x@example.invalid', 'EXT-1', 'phone', 'email', 'externalId']) {
+    for (const secret of [
+      '+919876543210',
+      'x@example.invalid',
+      'EXT-1',
+      'phone',
+      'email',
+      'externalId',
+    ]) {
       expect(text).not.toContain(secret);
     }
   });
 
   test('a failed read leaves the earlier roster as it was', async () => {
     const { store } = fixture();
-    await refreshRoster({ store, ...who, role: 'owner', load: async () => page([row(1)], null), now: () => NOW });
+    await refreshRoster({
+      store,
+      ...who,
+      role: 'owner',
+      load: async () => page([row(1)], null),
+      now: () => NOW,
+    });
     await expect(
       refreshRoster({
         store,
@@ -112,29 +125,44 @@ describe('refreshRoster', () => {
     expect(loadRoster(store, who, NOW + 1000).roster?.syncedAt).toBe(new Date(NOW).toISOString());
   });
 
-  test.each(['PT404', '42501'])('a revoked or missing role (%s) purges the roster', async (code) => {
-    const { store, persisted } = fixture();
-    await refreshRoster({ store, ...who, role: 'owner', load: async () => page([row(1)], null), now: () => NOW });
-    await expect(
-      refreshRoster({
+  test.each(['PT404', '42501'])(
+    'a revoked or missing role (%s) purges the roster',
+    async (code) => {
+      const { store, persisted } = fixture();
+      await refreshRoster({
         store,
         ...who,
         role: 'owner',
-        load: async () => {
-          throw Object.assign(new Error('no'), { code });
-        },
-        now: () => NOW + 1000,
-      }),
-    ).rejects.toMatchObject({ code });
-    expect(loadRoster(store, who, NOW + 1000).roster).toBeNull();
-    expect(persisted()).not.toContain('Member 1');
-  });
+        load: async () => page([row(1)], null),
+        now: () => NOW,
+      });
+      await expect(
+        refreshRoster({
+          store,
+          ...who,
+          role: 'owner',
+          load: async () => {
+            throw Object.assign(new Error('no'), { code });
+          },
+          now: () => NOW + 1000,
+        }),
+      ).rejects.toMatchObject({ code });
+      expect(loadRoster(store, who, NOW + 1000).roster).toBeNull();
+      expect(persisted()).not.toContain('Member 1');
+    },
+  );
 });
 
 describe('loadRoster', () => {
   async function seeded() {
     const f = fixture();
-    await refreshRoster({ store: f.store, ...who, role: 'front_desk', load: async () => page([row(1)], null), now: () => NOW });
+    await refreshRoster({
+      store: f.store,
+      ...who,
+      role: 'front_desk',
+      load: async () => page([row(1)], null),
+      now: () => NOW,
+    });
     return f;
   }
 
@@ -155,7 +183,10 @@ describe('loadRoster', () => {
   test('at 72 hours the roster is gone from the store itself, not only from view', async () => {
     const { store, persisted } = await seeded();
     expect(persisted()).toContain('Member 1');
-    expect(loadRoster(store, who, NOW + ROSTER_PURGE_MS)).toEqual({ roster: null, freshness: 'purge' });
+    expect(loadRoster(store, who, NOW + ROSTER_PURGE_MS)).toEqual({
+      roster: null,
+      freshness: 'purge',
+    });
     const result = await sweepRoster(store, who, NOW + ROSTER_PURGE_MS);
     expect(result).toEqual({ roster: null, freshness: 'purge' });
     expect(persisted()).not.toContain('Member 1');
@@ -187,8 +218,16 @@ describe('assertRosterFresh', () => {
   test('refuses when there is no roster, a stale one, and passes a fresh one', async () => {
     const { store } = fixture();
     expect(() => assertRosterFresh(store, who, NOW)).toThrow(RosterStaleError);
-    await refreshRoster({ store, ...who, role: 'front_desk', load: async () => page([row(1)], null), now: () => NOW });
+    await refreshRoster({
+      store,
+      ...who,
+      role: 'front_desk',
+      load: async () => page([row(1)], null),
+      now: () => NOW,
+    });
     expect(() => assertRosterFresh(store, who, NOW + ROSTER_MUTATION_STOP_MS)).not.toThrow();
-    expect(() => assertRosterFresh(store, who, NOW + ROSTER_MUTATION_STOP_MS + 1)).toThrow(RosterStaleError);
+    expect(() => assertRosterFresh(store, who, NOW + ROSTER_MUTATION_STOP_MS + 1)).toThrow(
+      RosterStaleError,
+    );
   });
 });

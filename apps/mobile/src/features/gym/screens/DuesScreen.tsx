@@ -16,9 +16,15 @@ export function DuesScreen() {
   return (
     <Screen>
       <Header title={t('ownDuesTitle')} back />
-      {register.state.status === 'loading' && <StatePanel kind="loading" title={t('loadingData')} />}
+      {register.state.status === 'loading' && (
+        <StatePanel kind="loading" title={t('loadingData')} />
+      )}
       {register.state.status === 'failed' && (
-        <ErrorState referenceId={register.state.referenceId} error={register.state.error} onRetry={register.reload} />
+        <ErrorState
+          referenceId={register.state.referenceId}
+          error={register.state.error}
+          onRetry={register.reload}
+        />
       )}
       {register.state.status === 'ready' && register.rows.length === 0 && (
         <StatePanel kind="empty" title={t('ownDuesEmpty')} />
@@ -28,7 +34,10 @@ export function DuesScreen() {
           key={row.id}
           accessibilityRole="button"
           onPress={() =>
-            router.push({ pathname: '/gym/[gymId]/member', params: { gymId: gym.id, memberId: row.id } })
+            router.push({
+              pathname: '/gym/[gymId]/member',
+              params: { gymId: gym.id, memberId: row.id },
+            })
           }
         >
           <Card>
@@ -41,13 +50,20 @@ export function DuesScreen() {
               })}
             </AppText>
             {row.validThrough && (
-              <AppText tone="muted">{tf('ownValidThrough', { date: formatDate(row.validThrough) })}</AppText>
+              <AppText tone="muted">
+                {tf('ownValidThrough', { date: formatDate(row.validThrough) })}
+              </AppText>
             )}
           </Card>
         </Pressable>
       ))}
       {register.hasMore && (
-        <AppButton label={t('ownLoadMore')} variant="secondary" loading={register.loadingMore} onPress={register.loadMore} />
+        <AppButton
+          label={t('ownLoadMore')}
+          variant="secondary"
+          loading={register.loadingMore}
+          onPress={register.loadMore}
+        />
       )}
     </Screen>
   );

@@ -2,8 +2,7 @@ import { useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { addDays, localDateAt, membershipEndExclusive } from '@fitlog/domain';
-import { loadGymAccount } from '@/data/gym-api';
-import { gymCommand } from '@/data/gym-api';
+import { gymCommand, loadGymAccount } from '@/data/gym-api';
 import { formatDate, formatMoney, t, tf } from '@/lib/i18n';
 import type { CopyKey } from '@/lib/i18n';
 import { AppButton, AppText, Banner, Card, Choice, Field, Header, Screen } from '@/ui';
@@ -90,7 +89,10 @@ export function MembershipFormScreen({ mode }: { readonly mode: 'renew' | 'reque
           let end = '';
           try {
             if (plan) {
-              end = plan.duration_unit === 'days' ? addDays(start, plan.duration_value) : membershipEndExclusive(start, plan.duration_value);
+              end =
+                plan.duration_unit === 'days'
+                  ? addDays(start, plan.duration_value)
+                  : membershipEndExclusive(start, plan.duration_value);
             }
           } catch {
             // An unreadable date shows no preview and keeps the button off.
@@ -101,7 +103,12 @@ export function MembershipFormScreen({ mode }: { readonly mode: 'renew' | 'reque
                 <Banner kind="success" message={t('ownRequestSent')} />
                 <AppButton
                   label={t('ownRequestPay')}
-                  onPress={() => router.replace({ pathname: '/gym/[gymId]/payment', params: { gymId: gym.id, memberId } })}
+                  onPress={() =>
+                    router.replace({
+                      pathname: '/gym/[gymId]/payment',
+                      params: { gymId: gym.id, memberId },
+                    })
+                  }
                 />
                 <AppButton label={t('done')} variant="secondary" onPress={() => router.back()} />
               </>
@@ -112,19 +119,40 @@ export function MembershipFormScreen({ mode }: { readonly mode: 'renew' | 'reque
               <AppText variant="title">{`${account.member.name} · #${account.member.number}`}</AppText>
               {mode === 'request' && <AppText tone="muted">{t('ownRequestHint')}</AppText>}
               <AppText tone="muted">
-                {target ? tf('ownRenewFrom', { date: formatDate(addDays(target.ends_on, -1)) }) : t('ownRenewNone')}
+                {target
+                  ? tf('ownRenewFrom', { date: formatDate(addDays(target.ends_on, -1)) })
+                  : t('ownRenewNone')}
               </AppText>
               {open.map((p) => (
-                <Choice key={p.id} label={`${p.name} · ${formatMoney(p.fee_paise)}`} selected={p.id === planId} onPress={() => setPlanId(p.id)} />
+                <Choice
+                  key={p.id}
+                  label={`${p.name} · ${formatMoney(p.fee_paise)}`}
+                  selected={p.id === planId}
+                  onPress={() => setPlanId(p.id)}
+                />
               ))}
-              <Field label={t('startsOn')} value={start} onChangeText={setStartsOn} autoCapitalize="none" />
+              <Field
+                label={t('startsOn')}
+                value={start}
+                onChangeText={setStartsOn}
+                autoCapitalize="none"
+              />
               {plan && end !== '' && (
                 <Card>
-                  <AppText variant="title">{tf('ownValidThrough', { date: formatDate(addDays(end, -1)) })}</AppText>
+                  <AppText variant="title">
+                    {tf('ownValidThrough', { date: formatDate(addDays(end, -1)) })}
+                  </AppText>
                   <AppText>{`${t('fee')}: ${formatMoney(plan.fee_paise)}`}</AppText>
                 </Card>
               )}
-              {mode === 'request' && <Field label={t('ownRequestReason')} value={reason} onChangeText={setReason} multiline />}
+              {mode === 'request' && (
+                <Field
+                  label={t('ownRequestReason')}
+                  value={reason}
+                  onChangeText={setReason}
+                  multiline
+                />
+              )}
               {problem && <Banner kind="error" message={t(problem)} />}
               <AppButton
                 label={t(mode === 'renew' ? 'confirm' : 'ownRequestSend')}

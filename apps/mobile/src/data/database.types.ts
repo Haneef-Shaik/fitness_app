@@ -65,16 +65,62 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"foods": {
+                },"food_favourites": {
                   Row: {
-                    "aliases": (string)[],"archived": boolean,"brand": string,"created_at": string,"id": string,"name": string,"nutrients": NonNullable<Json>,"owner_id": string | null,"reference_quantity": number,"reference_unit": string,"servings": NonNullable<Json>,"source": string,"source_version": string
+                    "created_at": string,"kind": string,"owner_id": string,"subject_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "aliases"?: (string)[],"archived"?: boolean,"brand"?: string,"created_at"?: string,"id": string,"name": string,"nutrients": NonNullable<Json>,"owner_id"?: string | null,"reference_quantity": number,"reference_unit": string,"servings"?: NonNullable<Json>,"source": string,"source_version": string
+                    "created_at"?: string,"kind": string,"owner_id": string,"subject_id": string
                   }
                   Update: {
-                    "aliases"?: (string)[],"archived"?: boolean,"brand"?: string,"created_at"?: string,"id"?: string,"name"?: string,"nutrients"?: NonNullable<Json>,"owner_id"?: string | null,"reference_quantity"?: number,"reference_unit"?: string,"servings"?: NonNullable<Json>,"source"?: string,"source_version"?: string
+                    "created_at"?: string,"kind"?: string,"owner_id"?: string,"subject_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "food_favourites_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"food_revisions": {
+                  Row: {
+                    "created_at": string,"food_id": string,"owner_id": string | null,"snapshot": NonNullable<Json>,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"food_id": string,"owner_id"?: string | null,"snapshot": NonNullable<Json>,"version": number
+                  }
+                  Update: {
+                    "created_at"?: string,"food_id"?: string,"owner_id"?: string | null,"snapshot"?: NonNullable<Json>,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "food_revisions_food_id_fkey"
+      columns: ["food_id"]
+isOneToOne: false
+      referencedRelation: "foods"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "food_revisions_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"foods": {
+                  Row: {
+                    "aliases": (string)[],"archived": boolean,"brand": string,"created_at": string,"id": string,"name": string,"nutrients": NonNullable<Json>,"owner_id": string | null,"reference_quantity": number,"reference_unit": string,"servings": NonNullable<Json>,"source": string,"source_version": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aliases"?: (string)[],"archived"?: boolean,"brand"?: string,"created_at"?: string,"id": string,"name": string,"nutrients": NonNullable<Json>,"owner_id"?: string | null,"reference_quantity": number,"reference_unit": string,"servings"?: NonNullable<Json>,"source": string,"source_version": string,"version"?: number
+                  }
+                  Update: {
+                    "aliases"?: (string)[],"archived"?: boolean,"brand"?: string,"created_at"?: string,"id"?: string,"name"?: string,"nutrients"?: NonNullable<Json>,"owner_id"?: string | null,"reference_quantity"?: number,"reference_unit"?: string,"servings"?: NonNullable<Json>,"source"?: string,"source_version"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -197,14 +243,14 @@ isOneToOne: false
                   ]
                 },"gym_charges": {
                   Row: {
-                    "actor_id": string,"amount_paise": number,"created_at": string,"due_on": string,"gym_id": string,"id": string,"label": string,"member_id": string,"membership_id": string | null
+                    "actor_id": string,"amount_paise": number,"created_at": string,"due_on": string,"gym_id": string,"id": string,"kind": string,"label": string,"member_id": string,"membership_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id": string,"amount_paise": number,"created_at"?: string,"due_on": string,"gym_id": string,"id": string,"label": string,"member_id": string,"membership_id"?: string | null
+                    "actor_id": string,"amount_paise": number,"created_at"?: string,"due_on": string,"gym_id": string,"id": string,"kind"?: string,"label": string,"member_id": string,"membership_id"?: string | null
                   }
                   Update: {
-                    "actor_id"?: string,"amount_paise"?: number,"created_at"?: string,"due_on"?: string,"gym_id"?: string,"id"?: string,"label"?: string,"member_id"?: string,"membership_id"?: string | null
+                    "actor_id"?: string,"amount_paise"?: number,"created_at"?: string,"due_on"?: string,"gym_id"?: string,"id"?: string,"kind"?: string,"label"?: string,"member_id"?: string,"membership_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -253,16 +299,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"gym_freezes": {
+                },"gym_correction_groups": {
                   Row: {
-                    "actor_id": string,"created_at": string,"decided_by": string | null,"decision_reason": string | null,"ended_early_on": string | null,"ends_on": string,"gym_id": string,"id": string,"member_id": string,"membership_id": string,"reason": string,"requested_ends_on": string | null,"revision": number,"starts_on": string,"status": string
+                    "actor_id": string,"created_at": string,"gym_id": string,"id": string,"links": NonNullable<Json>,"reason": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id": string,"created_at"?: string,"decided_by"?: string | null,"decision_reason"?: string | null,"ended_early_on"?: string | null,"ends_on": string,"gym_id": string,"id": string,"member_id": string,"membership_id": string,"reason": string,"requested_ends_on"?: string | null,"revision"?: number,"starts_on": string,"status": string
+                    "actor_id": string,"created_at"?: string,"gym_id": string,"id": string,"links": NonNullable<Json>,"reason": string
                   }
                   Update: {
-                    "actor_id"?: string,"created_at"?: string,"decided_by"?: string | null,"decision_reason"?: string | null,"ended_early_on"?: string | null,"ends_on"?: string,"gym_id"?: string,"id"?: string,"member_id"?: string,"membership_id"?: string,"reason"?: string,"requested_ends_on"?: string | null,"revision"?: number,"starts_on"?: string,"status"?: string
+                    "actor_id"?: string,"created_at"?: string,"gym_id"?: string,"id"?: string,"links"?: NonNullable<Json>,"reason"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gym_correction_groups_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gym_correction_groups_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"gym_freezes": {
+                  Row: {
+                    "actor_id": string,"created_at": string,"decided_by": string | null,"decision_reason": string | null,"ended_early_on": string | null,"ends_on": string,"gym_id": string,"id": string,"member_id": string,"membership_id": string,"reason": string,"requested_ends_on": string | null,"revision": number,"starts_on": string,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"created_at"?: string,"decided_by"?: string | null,"decision_reason"?: string | null,"ended_early_on"?: string | null,"ends_on": string,"gym_id": string,"id": string,"member_id": string,"membership_id": string,"reason": string,"requested_ends_on"?: string | null,"revision"?: number,"starts_on": string,"status": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "actor_id"?: string,"created_at"?: string,"decided_by"?: string | null,"decision_reason"?: string | null,"ended_early_on"?: string | null,"ends_on"?: string,"gym_id"?: string,"id"?: string,"member_id"?: string,"membership_id"?: string,"reason"?: string,"requested_ends_on"?: string | null,"revision"?: number,"starts_on"?: string,"status"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -285,16 +357,48 @@ isOneToOne: false
       referencedColumns: ["gym_id","member_id","id"]
     }
                   ]
-                },"gym_members": {
+                },"gym_import_batches": {
                   Row: {
-                    "age_status": string,"archived": boolean,"created_at": string,"email": string | null,"gym_id": string,"id": string,"joined_on": string,"linked_user_id": string | null,"name": string,"notes": string,"notice_version": string,"number": number,"phone": string | null,"revision": number,"tags": (string)[]
+                    "committed_at": string | null,"committed_by": string | null,"created_at": string,"created_by": string,"duplicate_count": number,"error_count": number,"file_name": string,"gym_id": string,"id": string,"mode": string,"preview_hash": string,"result": Json | null,"revision": number,"row_count": number,"rows": NonNullable<Json>,"selection_hash": string | null,"status": string,"update_count": number,"updated_at": string,"valid_count": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "age_status": string,"archived"?: boolean,"created_at"?: string,"email"?: string | null,"gym_id": string,"id": string,"joined_on": string,"linked_user_id"?: string | null,"name": string,"notes"?: string,"notice_version": string,"number": number,"phone"?: string | null,"revision"?: number,"tags"?: (string)[]
+                    "committed_at"?: string | null,"committed_by"?: string | null,"created_at"?: string,"created_by": string,"duplicate_count": number,"error_count": number,"file_name"?: string,"gym_id": string,"id": string,"mode": string,"preview_hash": string,"result"?: Json | null,"revision"?: number,"row_count": number,"rows": NonNullable<Json>,"selection_hash"?: string | null,"status"?: string,"update_count": number,"updated_at"?: string,"valid_count": number
                   }
                   Update: {
-                    "age_status"?: string,"archived"?: boolean,"created_at"?: string,"email"?: string | null,"gym_id"?: string,"id"?: string,"joined_on"?: string,"linked_user_id"?: string | null,"name"?: string,"notes"?: string,"notice_version"?: string,"number"?: number,"phone"?: string | null,"revision"?: number,"tags"?: (string)[]
+                    "committed_at"?: string | null,"committed_by"?: string | null,"created_at"?: string,"created_by"?: string,"duplicate_count"?: number,"error_count"?: number,"file_name"?: string,"gym_id"?: string,"id"?: string,"mode"?: string,"preview_hash"?: string,"result"?: Json | null,"revision"?: number,"row_count"?: number,"rows"?: NonNullable<Json>,"selection_hash"?: string | null,"status"?: string,"update_count"?: number,"updated_at"?: string,"valid_count"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gym_import_batches_committed_by_fkey"
+      columns: ["committed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gym_import_batches_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gym_import_batches_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"gym_members": {
+                  Row: {
+                    "age_status": string,"archived": boolean,"created_at": string,"email": string | null,"external_id": string | null,"gym_id": string,"id": string,"joined_on": string,"linked_user_id": string | null,"name": string,"notes": string,"notice_version": string,"number": number,"phone": string | null,"revision": number,"tags": (string)[],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "age_status": string,"archived"?: boolean,"created_at"?: string,"email"?: string | null,"external_id"?: string | null,"gym_id": string,"id": string,"joined_on": string,"linked_user_id"?: string | null,"name": string,"notes"?: string,"notice_version": string,"number": number,"phone"?: string | null,"revision"?: number,"tags"?: (string)[],"updated_at"?: string
+                  }
+                  Update: {
+                    "age_status"?: string,"archived"?: boolean,"created_at"?: string,"email"?: string | null,"external_id"?: string | null,"gym_id"?: string,"id"?: string,"joined_on"?: string,"linked_user_id"?: string | null,"name"?: string,"notes"?: string,"notice_version"?: string,"number"?: number,"phone"?: string | null,"revision"?: number,"tags"?: (string)[],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -313,14 +417,14 @@ isOneToOne: false
                   ]
                 },"gym_memberships": {
                   Row: {
-                    "actor_id": string,"cancel_reason": string | null,"cancelled_on": string | null,"created_at": string,"ends_on": string,"gym_id": string,"id": string,"member_id": string,"original_ends_on": string,"plan_id": string,"plan_version": number,"renewal_of": string | null,"revision": number,"snapshot": NonNullable<Json>,"starts_on": string
+                    "actor_id": string,"cancel_reason": string | null,"cancelled_on": string | null,"created_at": string,"ends_on": string,"gym_id": string,"id": string,"member_id": string,"original_ends_on": string,"plan_id": string,"plan_version": number,"renewal_of": string | null,"revision": number,"snapshot": NonNullable<Json>,"starts_on": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id": string,"cancel_reason"?: string | null,"cancelled_on"?: string | null,"created_at"?: string,"ends_on": string,"gym_id": string,"id": string,"member_id": string,"original_ends_on": string,"plan_id": string,"plan_version": number,"renewal_of"?: string | null,"revision"?: number,"snapshot": NonNullable<Json>,"starts_on": string
+                    "actor_id": string,"cancel_reason"?: string | null,"cancelled_on"?: string | null,"created_at"?: string,"ends_on": string,"gym_id": string,"id": string,"member_id": string,"original_ends_on": string,"plan_id": string,"plan_version": number,"renewal_of"?: string | null,"revision"?: number,"snapshot": NonNullable<Json>,"starts_on": string,"updated_at"?: string
                   }
                   Update: {
-                    "actor_id"?: string,"cancel_reason"?: string | null,"cancelled_on"?: string | null,"created_at"?: string,"ends_on"?: string,"gym_id"?: string,"id"?: string,"member_id"?: string,"original_ends_on"?: string,"plan_id"?: string,"plan_version"?: number,"renewal_of"?: string | null,"revision"?: number,"snapshot"?: NonNullable<Json>,"starts_on"?: string
+                    "actor_id"?: string,"cancel_reason"?: string | null,"cancelled_on"?: string | null,"created_at"?: string,"ends_on"?: string,"gym_id"?: string,"id"?: string,"member_id"?: string,"original_ends_on"?: string,"plan_id"?: string,"plan_version"?: number,"renewal_of"?: string | null,"revision"?: number,"snapshot"?: NonNullable<Json>,"starts_on"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -455,27 +559,103 @@ isOneToOne: false
       referencedColumns: ["gym_id","member_id","id"]
     }
                   ]
-                },"gym_roles": {
+                },"gym_requests": {
                   Row: {
-                    "created_at": string,"gym_id": string,"revoked_at": string | null,"role": string,"user_id": string
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"decision_reason": string | null,"effective_on": string | null,"gym_id": string,"id": string,"member_id": string,"membership_id": string | null,"plan_id": string | null,"plan_version": number | null,"reason": string,"renewal_of": string | null,"requested_by": string,"result": Json | null,"revision": number,"starts_on": string | null,"status": string,"type": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"gym_id": string,"revoked_at"?: string | null,"role": string,"user_id": string
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_reason"?: string | null,"effective_on"?: string | null,"gym_id": string,"id": string,"member_id": string,"membership_id"?: string | null,"plan_id"?: string | null,"plan_version"?: number | null,"reason": string,"renewal_of"?: string | null,"requested_by": string,"result"?: Json | null,"revision"?: number,"starts_on"?: string | null,"status"?: string,"type": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"gym_id"?: string,"revoked_at"?: string | null,"role"?: string,"user_id"?: string
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_reason"?: string | null,"effective_on"?: string | null,"gym_id"?: string,"id"?: string,"member_id"?: string,"membership_id"?: string | null,"plan_id"?: string | null,"plan_version"?: number | null,"reason"?: string,"renewal_of"?: string | null,"requested_by"?: string,"result"?: Json | null,"revision"?: number,"starts_on"?: string | null,"status"?: string,"type"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "gym_requests_decided_by_fkey"
+      columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gym_requests_gym_id_member_id_fkey"
+      columns: ["gym_id","member_id"]
+isOneToOne: false
+      referencedRelation: "gym_members"
+      referencedColumns: ["gym_id","id"]
+    },{
+      foreignKeyName: "gym_requests_requested_by_fkey"
+      columns: ["requested_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"gym_roles": {
+                  Row: {
+                    "created_at": string,"granted_by": string | null,"gym_id": string,"revision": number,"revoked_at": string | null,"revoked_by": string | null,"role": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"granted_by"?: string | null,"gym_id": string,"revision"?: number,"revoked_at"?: string | null,"revoked_by"?: string | null,"role": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"granted_by"?: string | null,"gym_id"?: string,"revision"?: number,"revoked_at"?: string | null,"revoked_by"?: string | null,"role"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gym_roles_granted_by_fkey"
+      columns: ["granted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "gym_roles_gym_id_fkey"
       columns: ["gym_id"]
 isOneToOne: false
       referencedRelation: "gyms"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "gym_roles_revoked_by_fkey"
+      columns: ["revoked_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "gym_roles_user_id_fkey"
       columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"gym_staff_invites": {
+                  Row: {
+                    "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"email": string,"expires_at": string,"gym_id": string,"id": string,"invited_by": string,"revision": number,"role": string,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email": string,"expires_at": string,"gym_id": string,"id": string,"invited_by": string,"revision"?: number,"role": string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"gym_id"?: string,"id"?: string,"invited_by"?: string,"revision"?: number,"role"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gym_staff_invites_accepted_by_fkey"
+      columns: ["accepted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gym_staff_invites_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gym_staff_invites_invited_by_fkey"
+      columns: ["invited_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -509,28 +689,28 @@ isOneToOne: false
                   ]
                 },"gyms": {
                   Row: {
-                    "address": string,"closed_at": string | null,"code": string,"contact": string,"coverage_mode": string,"created_at": string,"currency": string,"id": string,"member_sequence": number,"name": string,"opening_days": (number)[],"revision": number,"timezone": string
+                    "address": string,"closed_at": string | null,"code": string,"contact": string,"coverage_mode": string,"created_at": string,"currency": string,"id": string,"member_sequence": number,"name": string,"offboarded_at": string | null,"opening_days": (number)[],"revision": number,"timezone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string,"closed_at"?: string | null,"code": string,"contact"?: string,"coverage_mode"?: string,"created_at"?: string,"currency"?: string,"id": string,"member_sequence"?: number,"name": string,"opening_days"?: (number)[],"revision"?: number,"timezone"?: string
+                    "address"?: string,"closed_at"?: string | null,"code": string,"contact"?: string,"coverage_mode"?: string,"created_at"?: string,"currency"?: string,"id": string,"member_sequence"?: number,"name": string,"offboarded_at"?: string | null,"opening_days"?: (number)[],"revision"?: number,"timezone"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: string,"closed_at"?: string | null,"code"?: string,"contact"?: string,"coverage_mode"?: string,"created_at"?: string,"currency"?: string,"id"?: string,"member_sequence"?: number,"name"?: string,"opening_days"?: (number)[],"revision"?: number,"timezone"?: string
+                    "address"?: string,"closed_at"?: string | null,"code"?: string,"contact"?: string,"coverage_mode"?: string,"created_at"?: string,"currency"?: string,"id"?: string,"member_sequence"?: number,"name"?: string,"offboarded_at"?: string | null,"opening_days"?: (number)[],"revision"?: number,"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"meal_items": {
                   Row: {
-                    "carbs": number | null,"category": string,"confirmed": boolean,"consumed_at": string,"deleted_at": string | null,"estimate": boolean,"fat": number | null,"fibre": number | null,"food_id": string | null,"id": string,"kcal": number | null,"label": string,"local_date": string,"owner_id": string,"protein": number | null,"quantity": number,"revision": number,"source": string,"timezone": string,"unit": string
+                    "carbs": number | null,"category": string,"confirmed": boolean,"consumed_at": string,"copied_from": string | null,"deleted_at": string | null,"estimate": boolean,"fat": number | null,"fibre": number | null,"food_id": string | null,"food_version": number | null,"id": string,"kcal": number | null,"label": string,"local_date": string,"owner_id": string,"portion": Json | null,"protein": number | null,"quantity": number,"recipe_id": string | null,"recipe_version": number | null,"revision": number,"source": string,"timezone": string,"unit": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "carbs"?: number | null,"category": string,"confirmed"?: boolean,"consumed_at": string,"deleted_at"?: string | null,"estimate"?: boolean,"fat"?: number | null,"fibre"?: number | null,"food_id"?: string | null,"id": string,"kcal"?: number | null,"label": string,"local_date": string,"owner_id": string,"protein"?: number | null,"quantity": number,"revision"?: number,"source": string,"timezone": string,"unit": string
+                    "carbs"?: number | null,"category": string,"confirmed"?: boolean,"consumed_at": string,"copied_from"?: string | null,"deleted_at"?: string | null,"estimate"?: boolean,"fat"?: number | null,"fibre"?: number | null,"food_id"?: string | null,"food_version"?: number | null,"id": string,"kcal"?: number | null,"label": string,"local_date": string,"owner_id": string,"portion"?: Json | null,"protein"?: number | null,"quantity": number,"recipe_id"?: string | null,"recipe_version"?: number | null,"revision"?: number,"source": string,"timezone": string,"unit": string
                   }
                   Update: {
-                    "carbs"?: number | null,"category"?: string,"confirmed"?: boolean,"consumed_at"?: string,"deleted_at"?: string | null,"estimate"?: boolean,"fat"?: number | null,"fibre"?: number | null,"food_id"?: string | null,"id"?: string,"kcal"?: number | null,"label"?: string,"local_date"?: string,"owner_id"?: string,"protein"?: number | null,"quantity"?: number,"revision"?: number,"source"?: string,"timezone"?: string,"unit"?: string
+                    "carbs"?: number | null,"category"?: string,"confirmed"?: boolean,"consumed_at"?: string,"copied_from"?: string | null,"deleted_at"?: string | null,"estimate"?: boolean,"fat"?: number | null,"fibre"?: number | null,"food_id"?: string | null,"food_version"?: number | null,"id"?: string,"kcal"?: number | null,"label"?: string,"local_date"?: string,"owner_id"?: string,"portion"?: Json | null,"protein"?: number | null,"quantity"?: number,"recipe_id"?: string | null,"recipe_version"?: number | null,"revision"?: number,"source"?: string,"timezone"?: string,"unit"?: string
                   }
                   Relationships: [
                     {
@@ -540,11 +720,23 @@ isOneToOne: false
       referencedRelation: "foods"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "meal_items_food_revision"
+      columns: ["food_id","food_version"]
+isOneToOne: false
+      referencedRelation: "food_revisions"
+      referencedColumns: ["food_id","version"]
+    },{
       foreignKeyName: "meal_items_owner_id_fkey"
       columns: ["owner_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meal_items_recipe_revision"
+      columns: ["recipe_id","recipe_version"]
+isOneToOne: false
+      referencedRelation: "recipe_revisions"
+      referencedColumns: ["recipe_id","version"]
     }
                   ]
                 },"mutation_outcomes": {
@@ -583,14 +775,14 @@ isOneToOne: false
                   ]
                 },"nutrition_targets": {
                   Row: {
-                    "carbs": number | null,"effective_date": string,"fat": number | null,"fibre": number | null,"id": string,"kcal": number | null,"owner_id": string,"protein": number | null
+                    "carbs": number | null,"effective_date": string,"fat": number | null,"fibre": number | null,"id": string,"kcal": number | null,"method": string,"owner_id": string,"protein": number | null,"revision": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "carbs"?: number | null,"effective_date": string,"fat"?: number | null,"fibre"?: number | null,"id": string,"kcal"?: number | null,"owner_id": string,"protein"?: number | null
+                    "carbs"?: number | null,"effective_date": string,"fat"?: number | null,"fibre"?: number | null,"id": string,"kcal"?: number | null,"method"?: string,"owner_id": string,"protein"?: number | null,"revision"?: number
                   }
                   Update: {
-                    "carbs"?: number | null,"effective_date"?: string,"fat"?: number | null,"fibre"?: number | null,"id"?: string,"kcal"?: number | null,"owner_id"?: string,"protein"?: number | null
+                    "carbs"?: number | null,"effective_date"?: string,"fat"?: number | null,"fibre"?: number | null,"id"?: string,"kcal"?: number | null,"method"?: string,"owner_id"?: string,"protein"?: number | null,"revision"?: number
                   }
                   Relationships: [
                     {
@@ -695,6 +887,52 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "programmes_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"recipe_revisions": {
+                  Row: {
+                    "created_at": string,"owner_id": string,"recipe_id": string,"snapshot": NonNullable<Json>,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"owner_id": string,"recipe_id": string,"snapshot": NonNullable<Json>,"version": number
+                  }
+                  Update: {
+                    "created_at"?: string,"owner_id"?: string,"recipe_id"?: string,"snapshot"?: NonNullable<Json>,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recipe_revisions_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recipe_revisions_recipe_id_fkey"
+      columns: ["recipe_id"]
+isOneToOne: false
+      referencedRelation: "recipes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"recipes": {
+                  Row: {
+                    "archived": boolean,"cooked_yield": Json | null,"created_at": string,"id": string,"incomplete": boolean,"ingredients": NonNullable<Json>,"name": string,"notes": string,"nutrients": NonNullable<Json>,"owner_id": string,"updated_at": string,"version": number,"yield_servings": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived"?: boolean,"cooked_yield"?: Json | null,"created_at"?: string,"id": string,"incomplete": boolean,"ingredients": NonNullable<Json>,"name": string,"notes"?: string,"nutrients": NonNullable<Json>,"owner_id": string,"updated_at"?: string,"version"?: number,"yield_servings": number
+                  }
+                  Update: {
+                    "archived"?: boolean,"cooked_yield"?: Json | null,"created_at"?: string,"id"?: string,"incomplete"?: boolean,"ingredients"?: NonNullable<Json>,"name"?: string,"notes"?: string,"nutrients"?: NonNullable<Json>,"owner_id"?: string,"updated_at"?: string,"version"?: number,"yield_servings"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recipes_owner_id_fkey"
       columns: ["owner_id"]
 isOneToOne: false
       referencedRelation: "profiles"
@@ -854,6 +1092,12 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"copy_preview_v1":
+{ Args: { "p_destination_category"?: string,"p_destination_date"?: string,"p_source_category"?: string,"p_source_date": string,"p_timezone"?: string }; Returns: Json
+                           },
+"diary_summary_v1":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
 "freeze_command_v1":
 { Args: { "p_command": Json }; Returns: Json
                            },
@@ -863,11 +1107,83 @@ isOneToOne: false
 "gym_account_v1":
 { Args: { "p_gym": string,"p_member": string }; Returns: Json
                            },
+"gym_admin_command_v1":
+{ Args: { "p_command": Json }; Returns: Json
+                           },
 "gym_command_v1":
 { Args: { "p_command": Json }; Returns: Json
                            },
 "gym_dashboard_v1":
 { Args: { "p_gym": string }; Returns: Json
+                           },
+"gym_export_file_v1":
+{ Args: { "p_export": string,"p_file": string,"p_gym": string }; Returns: Json
+                           },
+"gym_export_get_v1":
+{ Args: { "p_export": string,"p_gym": string }; Returns: Json
+                           },
+"gym_export_list_v1":
+{ Args: { "p_gym": string }; Returns: Json
+                           },
+"gym_exports_purge_v1":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"gym_import_command_v1":
+{ Args: { "p_command": Json }; Returns: Json
+                           },
+"gym_import_get_v1":
+{ Args: { "p_batch": string,"p_gym": string }; Returns: Json
+                           },
+"gym_job_enqueue_v1":
+{ Args: { "p_command": Json }; Returns: Json
+                           },
+"gym_job_get_v1":
+{ Args: { "p_gym": string,"p_job": string }; Returns: Json
+                           },
+"gym_jobs_v1":
+{ Args: { "p_gym": string,"p_limit"?: number }; Returns: Json
+                           },
+"gym_lifecycle_command_v1":
+{ Args: { "p_command": Json }; Returns: Json
+                           },
+"gym_my_invites_v1":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"gym_offboard_preview_v1":
+{ Args: { "p_gym": string }; Returns: Json
+                           },
+"gym_register_v1":
+{ Args: { "p_gym": string,"p_query"?: Json }; Returns: Json
+                           },
+"gym_request_preview_v1":
+{ Args: { "p_gym": string,"p_request": string }; Returns: Json
+                           },
+"gym_retention_run_v1":
+{ Args: { "p_gym": string }; Returns: Json
+                           },
+"gym_retention_sweep_v1":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"gym_staff_claim_v1":
+{ Args: { "p_invite": string }; Returns: Json
+                           },
+"gym_staff_list_v1":
+{ Args: { "p_gym": string }; Returns: Json
+                           },
+"gym_workspaces_v1":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"job_claim_v1":
+{ Args: { "p_lease_seconds"?: number,"p_limit"?: number,"p_worker": string }; Returns: Json
+                           },
+"job_complete_v1":
+{ Args: { "p_job": string,"p_result"?: Json,"p_worker": string }; Returns: Json
+                           },
+"job_fail_v1":
+{ Args: { "p_error_code": string,"p_job": string,"p_retry_seconds"?: number,"p_terminal"?: boolean,"p_worker": string }; Returns: Json
+                           },
+"list_favourites_v1":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "list_programmes_v1":
 { Args: { "p_archived"?: string }; Returns: Json
@@ -879,6 +1195,9 @@ isOneToOne: false
                            },
 "occurrence_options_v1":
 { Args: { "p_at"?: string }; Returns: Json
+                           },
+"recent_items_v1":
+{ Args: { "p_limit"?: number }; Returns: Json
                            },
 "refresh_schedules_v1":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -921,6 +1240,12 @@ isOneToOne: false
                            },
 "search_exercises_v1":
 { Args: { "p_archived"?: string,"p_equipment"?: string,"p_limit"?: number,"p_muscle"?: string,"p_query"?: string,"p_scope"?: string }; Returns: Json
+                           },
+"search_foods_v1":
+{ Args: { "p_archived"?: string,"p_kind"?: string,"p_limit"?: number,"p_query"?: string,"p_scope"?: string }; Returns: Json
+                           },
+"target_preview_v1":
+{ Args: { "p_effective": string }; Returns: Json
                            },
 "update_preferences_v1":
 { Args: { "p": Json }; Returns: {

@@ -1,0 +1,17 @@
+Migration 20261212090600 applied over a database that already holds rows written by the pre-fix functions.
+
+Method (disposable replay fitlog_g17fix_replay, ports 57120 to 57129, never the shared stack):
+1. The replay had migrations up to 20261212090500 plus 090600 applied. The three functions were put back to their pre-fix definitions
+   (taken from the replay before 090600) and private.derived_uuid dropped, so the database was in the pre-fix state.
+2. Legacy rows were inserted with the old md5()::uuid IDs: one gym, 5 members (4 of 5 fail the RFC 4122 pattern), and 5 ledger
+   charges (gym_charges is append-only) that reference those members, written by a synthetic profile.
+3. `pnpm exec supabase migration up --local --workdir <replay>` applied 20261212090600 on top: "Migrations applied", no error.
+4. The member IDs and counts were read before and after and compared byte for byte.
+
+before: 4 bad members | 5 members | 5 charges | ids bb6df43d-bdee-a5c7-5cb0-210f60cf2f79, 7d1ce33b-34ca-3623-8bfb-e43a039e56d3,
+        1c046cec-b9d4-5769-7d35-87e8c93af4c9, 4c391336-0576-c775-88c8-de177a1cfbd4, a0403241-1f81-046e-4a55-637cad9d0314
+after:  identical (old rows keep their IDs; nothing is rewritten; no ledger row was touched; no trigger or guard was altered)
+
+Those legacy rows stayed in that replay while the three suites were re-run (green-after-fix.txt), so the new checks also ran beside
+rows with old-style IDs (the sweep is scoped to the gyms each suite creates). The full combined run and the mutation run used fresh
+replays, which hold no legacy rows.

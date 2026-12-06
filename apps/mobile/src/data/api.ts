@@ -10,10 +10,9 @@ import {
   targetSchema,
   type BodyEntry,
   type Goal,
-  type MealItem,
-  type NutritionTarget,
   type Operation,
 } from '@fitlog/domain';
+import { loadFavourites, loadRecipes } from './food-reads';
 import { requireBackend } from '@/lib/supabase';
 import type { Database, Json } from './database.types';
 import type { MemberData, Profile } from './types';
@@ -69,19 +68,33 @@ export async function currentUserId(): Promise<string | null> {
 export async function loadMemberData(): Promise<MemberData> {
   const refresh = await requireBackend().rpc('refresh_schedules_v1');
   if (refresh.error) throw refresh.error;
-  const [exercises, programmes, sessions, sets, foods, meals, targets, body, goals, occurrences] =
-    await Promise.all([
-      rows('exercises'),
-      rows('programmes'),
-      rows('workout_sessions'),
-      rows('performed_sets'),
-      rows('foods'),
-      rows('meal_items'),
-      rows('nutrition_targets'),
-      rows('body_entries'),
-      rows('goals'),
-      rows('schedule_occurrences'),
-    ]);
+  const [
+    exercises,
+    programmes,
+    sessions,
+    sets,
+    foods,
+    meals,
+    targets,
+    body,
+    goals,
+    occurrences,
+    recipes,
+    favourites,
+  ] = await Promise.all([
+    rows('exercises'),
+    rows('programmes'),
+    rows('workout_sessions'),
+    rows('performed_sets'),
+    rows('foods'),
+    rows('meal_items'),
+    rows('nutrition_targets'),
+    rows('body_entries'),
+    rows('goals'),
+    rows('schedule_occurrences'),
+    loadRecipes(),
+    loadFavourites(),
+  ]);
   return {
     exercises: exercises.map((e) =>
       exerciseSchema.parse({
@@ -191,6 +204,8 @@ export async function loadMemberData(): Promise<MemberData> {
         sessionId: o.session_id,
       }),
     ),
+    recipes,
+    favourites,
   };
 }
 export async function scheduleProgramme(
@@ -213,29 +228,6 @@ export async function sendOperation(operation: Operation) {
   });
   if (error) throw error;
   return data;
-}
-export async function saveMeal(item: MealItem) {
-  const m = mealItemSchema.parse(item);
-  const { error } = await requireBackend()
-    .from('meal_items')
-    .insert({
-      id: m.id,
-      owner_id: m.ownerId,
-      label: m.label,
-      food_id: m.foodId,
-      quantity: m.quantity,
-      unit: m.unit,
-      ...m.nutrients,
-      category: m.category,
-      consumed_at: m.consumedAt,
-      local_date: m.localDate,
-      timezone: m.timezone,
-      source: m.source,
-      confirmed: true,
-      estimate: m.estimate,
-      revision: m.revision,
-    });
-  if (error) throw error;
 }
 export async function saveBody(entry: BodyEntry) {
   const b = bodyEntrySchema.parse(entry);
@@ -275,20 +267,6 @@ export async function saveGoal(goal: Goal, ownerId: string) {
     status: g.status,
     notes: g.notes,
     revision: g.revision,
-  });
-  if (error) throw error;
-}
-export async function saveTargets(target: NutritionTarget, ownerId: string) {
-  const t = targetSchema.parse(target);
-  const { error } = await requireBackend().from('nutrition_targets').insert({
-    id: t.id,
-    owner_id: ownerId,
-    effective_date: t.effectiveDate,
-    kcal: t.kcal,
-    protein: t.protein,
-    carbs: t.carbs,
-    fat: t.fat,
-    fibre: t.fibre,
   });
   if (error) throw error;
 }

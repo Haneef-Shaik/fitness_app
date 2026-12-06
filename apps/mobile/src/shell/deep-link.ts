@@ -1,5 +1,6 @@
 import type { Href } from 'expo-router';
 import { ROUTES, type ConsentPurpose, type Entitlement, type RouteRule } from './routes';
+import { canDo } from './staff-actions';
 import { parseStaffRole, workspaceHome, type Workspace } from './workspace';
 
 /** A piece of access data that may still be loading or may have failed to load. */
@@ -50,7 +51,7 @@ export type Resolution =
       readonly workspace: Workspace;
     };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_LINK_LENGTH = 2048;
 const APP_LINK = /^fitlog:\/\/([^?#]*)/i;
@@ -172,7 +173,11 @@ function tenantVerdict(match: Match, parsed: ParsedLink, ctx: AccessContext): Te
   const { roles, linked } = ctx.gyms.value;
   const isStaff = parseStaffRole(roles.get(match.gymId)) !== null;
   const ownRecord = linked.get(match.gymId);
-  if (scope === 'gym-staff') return isStaff ? 'ok' : 'denied';
+  if (scope === 'gym-staff') {
+    if (!isStaff) return 'denied';
+    // The permission matrix decides: a role withheld the route's action gets what a missing route gets.
+    return match.rule.action && !canDo(roles.get(match.gymId), match.rule.action) ? 'denied' : 'ok';
+  }
   if (scope === 'gym-linked') return ownRecord ? 'ok' : 'denied';
   if (isStaff) return 'ok';
   if (!ownRecord || parsed.memberId === 'invalid' || parsed.memberId === 'new') return 'denied';

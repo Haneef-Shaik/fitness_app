@@ -1,0 +1,4 @@
+--- recipe
+PASS  an empty recipe list offers a first recipe  [No recipes yet]
+PASS  the recipe is listed  [SC4 Shake]
+PASS  the list shows the server-priced figure per serving  [Back | Back | Recipes | SC4 Shake, 1 ingredients · Some ingredient values are unknown, so this is a known subtotal., 320 kcal · Per serving | SC4 Shake | 1 ingredients · Some ingredient values are unknown, so this is a known subtotal. | 320 kcal · Per serving |  | New recipe |  | New recipe]

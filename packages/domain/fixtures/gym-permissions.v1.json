@@ -1,0 +1,107 @@
+{
+  "fixture": "gym-permissions",
+  "fixtureVersion": 1,
+  "source": "PRD 12.1 permission matrix, 13.5 money screens, 16.1 data boundary; architecture 003 4.3. One file drives packages/domain/src/gym.test.ts and scripts/backend/verify-gym-tenancy.mjs; the server (supabase/migrations/20261210090000_g16_gym_tenancy.sql, 20261210090100_g16_gym_jobs.sql and the G17.api migrations 20261212090100 to 20261212090300) is the authority.",
+  "roles": ["owner", "manager", "front_desk", "member"],
+  "roleValues": ["owner", "manager", "front_desk"],
+  "assignableRoles": ["manager", "front_desk"],
+  "retiredRoles": ["trainer"],
+  "commands": {
+    "gym_command_v1": {
+      "member.save": ["owner", "manager", "front_desk"],
+      "member.archive": ["owner", "manager", "front_desk"],
+      "plan.save": ["owner", "manager"],
+      "membership.issue": ["owner", "manager"],
+      "membership.cancel": ["owner", "manager"],
+      "payment.record": ["owner", "manager", "front_desk"],
+      "credit.apply": ["owner", "manager", "front_desk"],
+      "charge.waive": ["owner", "manager"],
+      "payment.refund": ["owner", "manager"],
+      "payment.reverse": ["owner", "manager"],
+      "visit.record": ["owner", "manager", "front_desk"],
+      "finance.group": ["owner", "manager"],
+      "request.prepare": ["owner", "manager", "front_desk"],
+      "request.approve": ["owner", "manager"],
+      "request.reject": ["owner", "manager"],
+      "request.cancel": ["owner", "manager", "front_desk"]
+    },
+    "gym_import_command_v1": {
+      "import.preview": ["owner", "manager", "front_desk"],
+      "import.commit": ["owner", "manager", "front_desk"]
+    },
+    "gym_lifecycle_command_v1": {
+      "export.request": ["owner"],
+      "offboard.confirm": ["owner"],
+      "close.confirm": ["owner"],
+      "erasure.request": ["owner"]
+    },
+    "freeze_command_v1": {
+      "request": ["owner", "manager", "front_desk", "member"],
+      "approve": ["owner", "manager"],
+      "reject": ["owner", "manager"],
+      "unfreeze": ["owner", "manager"]
+    },
+    "freeze_preview_v1": {
+      "approve": ["owner", "manager"],
+      "unfreeze": ["owner", "manager"]
+    },
+    "gym_admin_command_v1": {
+      "staff.invite": ["owner"],
+      "staff.invite_revoke": ["owner"],
+      "staff.change_role": ["owner"],
+      "staff.revoke": ["owner"],
+      "staff.transfer_owner": ["owner"],
+      "gym.update": ["owner"]
+    },
+    "gym_job_enqueue_v1": {
+      "gym.export": ["owner"],
+      "gym.offboard": ["owner"],
+      "gym.import": ["owner", "manager", "front_desk"],
+      "gym.message": ["owner", "manager"],
+      "gym.retention": ["owner", "manager"]
+    }
+  },
+  "reads": {
+    "gym_account_v1": ["owner", "manager", "front_desk", "member"],
+    "gym_dashboard_v1": ["owner", "manager", "front_desk"],
+    "gym_staff_list_v1": ["owner"],
+    "gym_jobs_v1": ["owner", "manager", "front_desk"],
+    "gym_job_get_v1": ["owner", "manager", "front_desk"],
+    "gym_register_v1": ["owner", "manager", "front_desk"],
+    "gym_import_get_v1": ["owner", "manager", "front_desk"],
+    "gym_request_preview_v1": ["owner", "manager"],
+    "gym_export_list_v1": ["owner"],
+    "gym_export_get_v1": ["owner"],
+    "gym_export_file_v1": ["owner"],
+    "gym_offboard_preview_v1": ["owner"]
+  },
+  "dashboardFields": {
+    "owner": ["activeMembers", "collections", "date", "dueToday", "overdue", "recentPayments", "totalDue", "visitsToday"],
+    "manager": ["activeMembers", "collections", "date", "dueToday", "overdue", "recentPayments", "totalDue", "visitsToday"],
+    "front_desk": ["activeMembers", "date", "visitsToday"]
+  },
+  "anyActiveAccount": ["gym_workspaces_v1", "gym_my_invites_v1", "gym_staff_claim_v1"],
+  "serviceRoleOnly": ["job_claim_v1", "job_complete_v1", "job_fail_v1", "gym_retention_run_v1", "gym_exports_purge_v1", "gym_retention_sweep_v1"],
+  "tables": {
+    "gyms": { "owner": "all", "manager": "all", "front_desk": "all", "member": "all" },
+    "gym_roles": { "owner": "all", "manager": "own", "front_desk": "own", "member": "none" },
+    "gym_members": { "owner": "all", "manager": "all", "front_desk": "all", "member": "own" },
+    "gym_plans": { "owner": "all", "manager": "all", "front_desk": "all", "member": "all" },
+    "gym_memberships": { "owner": "all", "manager": "all", "front_desk": "all", "member": "own" },
+    "gym_freezes": { "owner": "all", "manager": "all", "front_desk": "all", "member": "own" },
+    "gym_charges": { "owner": "all", "manager": "all", "front_desk": "all", "member": "own" },
+    "gym_charge_adjustments": { "owner": "all", "manager": "all", "front_desk": "all", "member": "own" },
+    "gym_payments": { "owner": "all", "manager": "all", "front_desk": "all", "member": "own" },
+    "gym_principal_events": { "owner": "all", "manager": "all", "front_desk": "all", "member": "own" },
+    "gym_allocations": { "owner": "all", "manager": "all", "front_desk": "all", "member": "own" },
+    "gym_receipts": { "owner": "all", "manager": "all", "front_desk": "all", "member": "own" },
+    "gym_visits": { "owner": "all", "manager": "all", "front_desk": "all", "member": "own" },
+    "gym_receipt_counters": { "owner": "none", "manager": "none", "front_desk": "none", "member": "none" },
+    "gym_commands": { "owner": "all", "manager": "operational", "front_desk": "none", "member": "none" },
+    "gym_audit": { "owner": "all", "manager": "none", "front_desk": "none", "member": "none" },
+    "gym_staff_invites": { "owner": "all", "manager": "none", "front_desk": "none", "member": "none" },
+    "gym_requests": { "owner": "all", "manager": "all", "front_desk": "all", "member": "none" },
+    "gym_correction_groups": { "owner": "all", "manager": "all", "front_desk": "none", "member": "none" },
+    "gym_import_batches": { "owner": "all", "manager": "all", "front_desk": "none", "member": "none" }
+  }
+}

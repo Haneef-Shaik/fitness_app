@@ -1,10 +1,16 @@
 import type { CopyKey } from './en';
 import { appHi } from './app';
 import { formatCopyHi } from './format-copy';
+import { foodHi } from './food-copy';
+import { statesHi } from './states-copy';
+import { workspaceHi } from './workspace-copy';
 
 export const hi = {
   ...appHi,
   ...formatCopyHi,
+  ...statesHi,
+  ...workspaceHi,
+  ...foodHi,
   appearance: 'दिखावट',
   appearanceIntro: 'अपना ध्यान बनाए रखें। चुनें कि आपके डिवाइस पर FitLog कैसा दिखे।',
   colorScheme: 'रंग थीम',
@@ -36,7 +42,7 @@ export const hi = {
   errorSample: 'सेव नहीं हुआ। कनेक्शन जाँचें और फिर कोशिश करें।',
   backToAppearance: 'दिखावट पर वापस जाएँ',
   notFound: 'पेज नहीं मिला',
-  notFoundBody: 'यह पेज उपलब्ध नहीं है। जारी रखने के लिए दिखावट पर वापस जाएँ।',
+  notFoundBody: 'यह पेज उपलब्ध नहीं है। हो सकता है वह हटा या हटाया गया हो।',
   kitTitle: 'कंपोनेंट किट',
   kitIntro: 'हर साझा कंपोनेंट, मौजूदा थीम में। सारी सामग्री उदाहरण है।',
   kitButtons: 'बटन',

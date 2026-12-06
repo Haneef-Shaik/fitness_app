@@ -1,8 +1,14 @@
 import { appEn } from './app';
 import { formatCopyEn } from './format-copy';
+import { foodEn } from './food-copy';
+import { statesEn } from './states-copy';
+import { workspaceEn } from './workspace-copy';
 export const en = {
   ...appEn,
   ...formatCopyEn,
+  ...statesEn,
+  ...workspaceEn,
+  ...foodEn,
   appearance: 'Appearance',
   appearanceIntro: 'Find your focus. Choose how FitLog looks on your device.',
   colorScheme: 'Color theme',
@@ -34,7 +40,7 @@ export const en = {
   errorSample: 'Couldn’t save. Check your connection and try again.',
   backToAppearance: 'Back to appearance',
   notFound: 'Page not found',
-  notFoundBody: 'This page is unavailable. Return to appearance to continue.',
+  notFoundBody: 'This page isn’t available. It may have moved or been removed.',
   kitTitle: 'Component kit',
   kitIntro: 'Every shared component in the current theme. All content is illustrative.',
   kitButtons: 'Buttons',

@@ -266,6 +266,8 @@ export function createMemberStore(
     async initialize({ awaitSync = true }: { awaitSync?: boolean } = {}) {
       const saved = await cache.read();
       if (saved) {
+        // A cache written before recipes and favourites existed has neither: start them empty.
+        saved.data = { ...emptyMemberData(), ...saved.data };
         saved.data.sessions = saved.data.sessions.map((s) => sessionSchema.parse(s));
         if (
           saved.data.sessions.some((s) => s.ownerId !== profile.id) ||

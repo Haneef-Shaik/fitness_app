@@ -108,4 +108,27 @@ describe('shell gate in a real navigator', () => {
     expect(staffScreenMounted).not.toHaveBeenCalled();
     expect(app.getPathname()).toBe('/today');
   });
+
+  it.each([
+    ['a retired trainer role', 'trainer'],
+    ['an unknown role', 'coach'],
+  ])('never opens a gym workspace for %s, even as the stored current workspace', async (_, raw) => {
+    currentGym = GYM;
+    mockShell = shell({ gyms: ready({ roles: new Map([[GYM, raw]]), linked: new Map() }) });
+    const app = renderRouter(tree, { initialUrl: `/gym/${GYM}/today` });
+    expect(await screen.findByTestId('personal-today')).toBeOnTheScreen();
+    expect(staffScreenMounted).not.toHaveBeenCalled();
+    expect(app.getPathname()).toBe('/today');
+    expect(currentGym).toBeNull();
+  });
+
+  it.each(['trainer', 'trainers', 'coach', 'clients'])(
+    'a direct link to a trainer route (%s) lands on the current workspace, with no screen',
+    async (route) => {
+      const app = renderRouter(tree, { initialUrl: `/gym/${GYM}/${route}` });
+      expect(await screen.findByTestId('personal-today')).toBeOnTheScreen();
+      expect(screen.queryByTestId('not-found')).toBeNull();
+      expect(app.getPathname()).toBe('/today');
+    },
+  );
 });

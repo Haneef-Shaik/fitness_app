@@ -22,17 +22,8 @@ export interface RowKey {
   id: string;
 }
 
-export const COLLECTIONS = [
-  'exercises',
-  'programmes',
-  'sessions',
-  'foods',
-  'meals',
-  'targets',
-  'body',
-  'goals',
-  'occurrences',
-] as const satisfies readonly (keyof MemberData)[];
+/** Every list a member's data holds, read from the empty member so a list added to `MemberData` is stored from the day it exists. */
+export const COLLECTIONS = Object.keys(emptyMemberData()) as (keyof MemberData)[];
 const OPERATION = 'operation';
 const DRAFT = 'draft';
 /** Written with every cache, so a cache that holds an empty member still reads back as written and not as missing. */

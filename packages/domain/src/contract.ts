@@ -4,6 +4,8 @@ import * as dates from './dates.ts';
 import * as diary from './diary.ts';
 import * as finance from './finance.ts';
 import * as food from './food.ts';
+import * as gym from './gym.ts';
+import * as gymRegister from './gymRegister.ts';
 import * as identity from './identity.ts';
 import * as models from './models.ts';
 import * as plans from './plans.ts';
@@ -11,7 +13,7 @@ import * as targets from './targets.ts';
 import * as units from './units.ts';
 
 /** Semver of the published contract (docs/architecture/003 §8). Changing any schema below needs a bump and a new snapshot. */
-export const CONTRACT_VERSION = '0.4.0';
+export const CONTRACT_VERSION = '0.6.0';
 
 export type ContractJson =
   | null
@@ -49,6 +51,8 @@ export const contractSchemas = exportedSchemas([
   diary,
   finance,
   food,
+  gym,
+  gymRegister,
   identity,
   plans,
   targets,

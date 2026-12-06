@@ -1,5 +1,5 @@
 import { openMemberStore, type MemberSessionDeps } from '../member-session';
-import type { Profile } from '../types';
+import { emptyMemberData, type Profile } from '../types';
 import { counter, diskCache, fakeServer, profile, type Disk } from './outbox-world';
 
 /**
@@ -87,7 +87,7 @@ describe('opening one account’s workspace', () => {
 
   it('opens from the saved profile when the backend never answers, after the wait', async () => {
     const disk: Disk = {
-      saved: { data: { ...emptyData() }, operations: [], drafts: { __profile: profile } },
+      saved: { data: emptyMemberData(), operations: [], drafts: { __profile: profile } },
       writes: 0,
     };
     const s = setup({ loadProfile: () => never<Profile | null>() }, disk);
@@ -98,7 +98,7 @@ describe('opening one account’s workspace', () => {
   it('does not use the saved profile of another account when the backend is down', async () => {
     const disk: Disk = {
       saved: {
-        data: { ...emptyData() },
+        data: emptyMemberData(),
         operations: [],
         drafts: { __profile: { ...profile, id: other } },
       },
@@ -124,17 +124,3 @@ describe('opening one account’s workspace', () => {
     expect(opened.store.getSnapshot().data.sessions.map((x) => x.id)).toContain(id);
   });
 });
-
-function emptyData() {
-  return {
-    exercises: [],
-    programmes: [],
-    sessions: [],
-    foods: [],
-    meals: [],
-    targets: [],
-    body: [],
-    goals: [],
-    occurrences: [],
-  };
-}

@@ -138,3 +138,22 @@ describe('StatePanel text size', () => {
     expect(flat(screen.getByTestId('panel').props.style).height).toBeUndefined();
   });
 });
+
+describe('StatePanel icon and announcement overrides (SC-7)', () => {
+  it('draws the icon a state names instead of its kind’s default', async () => {
+    await renderKit(<StatePanel kind="empty" title="Gone" icon="help" />);
+    expect(iconNames()).toEqual(['help']);
+  });
+
+  it('interrupts a screen reader when a state asks to be announced, whatever its kind', async () => {
+    await renderKit(
+      <StatePanel kind="unauthorized" title="Signed out" body="Sign in again." announce />,
+    );
+    expect(screen.getByRole('alert', { name: 'Sign in again.' })).toBeOnTheScreen();
+  });
+
+  it('stays quiet for an error that asks not to be announced', async () => {
+    await renderKit(<StatePanel kind="error" title="Old" body="Shown again." announce={false} />);
+    expect(screen.queryAllByRole('alert')).toHaveLength(0);
+  });
+});

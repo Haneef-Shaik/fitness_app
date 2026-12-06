@@ -170,12 +170,76 @@
       "at": "2026-12-05T17:47:53.992Z"
     },
     "SC-7": {
-      "status": "claimed",
+      "status": "done",
+      "who": "integrator",
+      "ref": "893bfe0",
+      "note": "verified attempt 1 (pass)",
+      "by": "session:integrator",
+      "at": "2026-12-05T18:33:07.644Z"
+    },
+    "MB-3": {
+      "status": "on hold",
+      "who": "S8",
+      "ref": "plan/mb-3-durable-outbox",
+      "note": "boxes 1-3 built (branch plan/mb-3-durable-outbox, head eabc583); box 4 needs the reference Android phone. Triage: escalate, owner to approve splitting box 4 into MB-3.perf (see INBOX). Branch kept, not merged.",
+      "by": "session:cli",
+      "at": "2026-12-05T19:37:04.803Z"
+    },
+    "G16.api": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "79814da",
+      "note": "verified attempt 2 (pass; attempt 1 failed on a stale contract base)",
+      "by": "session:integrator",
+      "at": "2026-12-05T20:06:54.154Z"
+    },
+    "MS-2": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "gate verdict 2026-12-06, attempt 2",
+      "note": "",
+      "by": "session:integrator",
+      "at": "2026-12-05T19:18:13.678Z"
+    },
+    "SC-4": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "09b78ea",
+      "note": "attempt 2 verified (pass); HEAD 09b78ea; awaiting integrator",
+      "by": "session:integrator",
+      "at": "2026-12-05T22:06:03.041Z"
+    },
+    "SC-5": {
+      "status": "on hold",
       "who": "S3",
-      "ref": "plan/sc-7-system-states",
-      "note": "attempt 1, orchestrator run 5 Dec 2026",
-      "by": "session:S3",
-      "at": "2026-12-05T17:48:37.420Z"
+      "ref": "plan/sc-5-auth-onboarding",
+      "note": "boxes 1-3 pass independent verification (74 journey PASS, 0 FAIL on the merged-HEAD release APK; pnpm check 2384 tests; native export). Box 4 only: no Light Figma frame exists for any A-xx screen and making one means editing the owner's Figma file. Owner decision needed (README options 1-3; recommended: accept Dark-only Figma partners, as SC-4 did). Branch plan/sc-5-auth-onboarding head 42bb0c6 kept, contains main a8e4ff3, not merged.",
+      "by": "session:cli",
+      "at": "2026-12-06T00:05:45.221Z"
+    },
+    "G17.api": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "2fdf96f",
+      "note": "attempt 2 verified (pass); HEAD 2fdf96f; awaiting integrator",
+      "by": "session:integrator",
+      "at": "2026-12-05T22:32:58.004Z"
+    },
+    "G16.app": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "d015d7e",
+      "note": "attempt 1 verified (pass); HEAD d015d7e; awaiting integrator",
+      "by": "session:integrator",
+      "at": "2026-12-05T23:34:52.440Z"
+    },
+    "G17.app": {
+      "status": "on hold",
+      "who": "S5",
+      "ref": "plan/g17-app-owner-screens",
+      "note": "boxes 2-4 verified (attempt 2: pnpm check 2553 tests, native export, AC37 device read-back, M4 closed, import proved on device with the fixed backend). Box 1 only: the AC06 timed setup needs a person who did not build the app; procedure (docs/evidence/G17.app/timed-setup-procedure.md, emulator route; CSV paste is the one unproven step), 150-row synthetic CSV and timing sheet ready. Owner: run it (~2h plus ~23 min typing) or approve splitting box 1 into G17.app.timed. Branch plan/g17-app-owner-screens head 3faa999 kept, contains main 0c72648, not merged.",
+      "by": "session:cli",
+      "at": "2026-12-06T02:55:18.241Z"
     }
   }
 }

@@ -1,0 +1,10 @@
+--- offline
+PASS  the diary shows the saved Breakfast before going offline  [Breakfast, SC4 Rajma, SC4 Rajma +1, 953 kcal]
+PASS  the draft has 321 in Calories and its label before the relaunch  [ | Adding food needs a connection. Your unsaved entries are kept on this device. | Calories | 321 | Calories | Protein (g) | Protein (g) | Carbs (g) | Carbs (g) | Fat (g) | Fat (g) | Fibre (g) | Fibr]
+PASS  the saved diary is still shown after an offline relaunch (Breakfast, 953 kcal)  [Protein: 56 / 120 g | 56 | Protein | 56.1 of 120 g | 63.9 g left | Known for 3 of 3 logged | Carbs | — | Known subtotal · some values unknown | Known for 0 of 3 logged | Fat | — | Known subtotal · some values unknown | Known for 0 of 3 logged | Meals | Categories | Categories | Breakfast, SC4 Rajma,]
+PASS  the unsaved draft did not change the diary totals (no 321 or 1,274 kcal)
+PASS  the draft calories are back after the offline relaunch  [321]
+PASS  the draft label is back
+PASS  Save while offline is refused in the app’s words  [ | Adding food needs a connection. Your unsaved entries are kept on this device. | Calories | 321 | Calories | Protein (g) | Protein (g) | Carbs (g) | Carbs (g) | Fat (g) | Fat (g) | Fibre (g) | Fibr]
+PASS  the draft is still there after the refusal
+PASS  after reconnecting, Save logs the meal and only now do the totals change (953 + 321 = 1,274 kcal)  [1,274 kcal]

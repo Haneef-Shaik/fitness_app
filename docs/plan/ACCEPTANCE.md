@@ -47,7 +47,7 @@ lists what still stands between a gate and its declaration.
 | AC03 | M | Volume 1,920 kg·reps, e1RM 101.333…, frequency one, adherence, same after reload | MB-4, SC-3, QA-3, QA-4 | MS-5 | open |
 | AC04 | M | Manual meal plus text/photo AI; proposals never count; corrected confirmation counts once | MB-5, SC-4, AI-3, QA-4 | MS-5 | open |
 | AC05 | M | Today agrees with sources; edits recalculate; export, deletion and recovery deadlines met | MB-6, MB-7, SC-3, SC-6, QA-3, QA-4 | MS-5 | open |
-| AC06 | G | 150+ rows imported and configured in ≤90 minutes; only selected rows saved | G17.api, G17.app, G23 | MS-6 | open |
+| AC06 | G | 150+ rows imported and configured in ≤90 minutes; only selected rows saved | G17.api, G17.app, G17.app.timed, G23 | MS-6 | open |
 | AC07 | G | Invited adult verifies phone and reaches the right gym card; minor and wrong phone refused | G13, G18.api, G18.app, G23 | MS-6 | open |
 | AC08 | G | QR check-in online and offline, durable p95 <3 s, one counting visit | G19.api, G19.app, G23 | MS-6 | open |
 | AC09 | G | Foreign tenant 404; all staff private-health reads and writes denied; trainer role invalid | G16.api, G21.api, G23 | MS-6 | open |
@@ -63,7 +63,7 @@ lists what still stands between a gate and its declaration.
 | AC19 | M | Latest daily weight, measured-day means, 80→75 goal at 78 is 40%, no interpolation | MB-6, SC-3, QA-3, QA-4 | MS-5 | open |
 | AC20 | G | 50 parallel payments give a unique gap-free receipt sequence; replays return the same receipt | G17.api, G23 | MS-6 | open |
 | AC21 | G | Front desk denied reversal/export; role change immediate; revoked queued payment Needs attention | G16.api, G17.api, G17.app, G23 | MS-6 | open |
-| AC22 | G | Calendar and fixed plans, freeze overlap, early unfreeze and renewal during freeze dated exactly | G17.api, G17.app, G23 | MS-6 | open |
+| AC22 | G | Calendar and fixed plans, freeze overlap, early unfreeze and renewal during freeze dated exactly | G17.api, G17.app, G17.app.timed, G23 | MS-6 | open |
 | AC23 | G | Invite replay, expiry, wrong phone, duplicate identity and already-linked claims handled safely | G13, G18.api, G23 | MS-6 | open |
 | AC24 | G | Tampered poster rejected; denied location saved unverified; imports deduped; off-clock held | G19.api, G23 | MS-6 | open |
 | AC25 | G | Only eligible adult opt-ins rank under the tie rule; no phone or health fields exposed | G22.api, G22.app, G23 | MS-6 | open |
@@ -88,14 +88,14 @@ lists what still stands between a gate and its declaration.
 | AC40 | M | Cancel, withdrawal and expiry races reserve, consume or release once in the original bucket | G15.api, QA-4 | MS-5 | open |
 | AC41 | G | Frozen protocol, per-gym rates, ≥20 samples, ≥5-point gains in ≥3 gyms, precision 4/6 | G20.api, G23, OW-12 | MS-7 | open |
 | AC42 | M | Strength goal: no pre-baseline progress, correct load basis, missing baseline explicit | MB-6, SC-3, QA-3, QA-4 | MS-5 | open |
-| AC43 | G | Front desk prepares a renewal; only owner or manager issues it; received money kept | G17.api, G17.app, G23 | MS-6 | open |
+| AC43 | G | Front desk prepares a renewal; only owner or manager issues it; received money kept | G17.api, G17.app, G17.app.timed, G23 | MS-6 | open |
 | AC44 | M | 1 GiB / 2,000-image limits reserved atomically; Pro expiry loses nothing | MB-6, G15.api, G15.app, QA-4 | MS-5 | open |
 
 ## Nonfunctional budgets (PRD §23.1)
 
 | ID | Release | Requirement | Proved by | Gate | Result |
 |---|---|---|---|---|---|
-| NF-01 | M | Set commit p95 <100 ms tap→durable, release build, ≥200 commits in ≥20 sessions | MB-3, SC-1, QA-3, QA-4 | MS-5 | open |
+| NF-01 | M | Set commit p95 <100 ms tap→durable, release build, ≥200 commits in ≥20 sessions | MB-3, MB-3.perf, SC-1, QA-3, QA-4 | MS-5 | open |
 | NF-02 | G | Owner list p95 <300 ms, 1,000-member tenant, ≥500 requests, ≤20 concurrent | G17.api, G23 | MS-6 | open |
 | NF-03 | G | Self check-in p95 <3 s scan→durable on the reference device and 3G profile | G19.app, G23 | MS-6 | open |
 | NF-04 | G | Gym cold start p95 <3.5 s to a cached actionable gym card, ≥30 cold starts | G19.app, G23 | MS-6 | open |

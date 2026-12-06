@@ -24,12 +24,12 @@ export interface BannerProps {
   message: string;
   title?: string;
   /** A text button on the banner (for example "Try again"). Give both, or neither. */
-  actionLabel?: string;
-  onAction?: () => void;
+  actionLabel?: string | undefined;
+  onAction?: (() => void) | undefined;
   /** Names the dismiss control, from `t()`. Give both, or neither. */
   dismissLabel?: string;
   onDismiss?: () => void;
-  testID?: string;
+  testID?: string | undefined;
 }
 
 /**

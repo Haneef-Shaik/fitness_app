@@ -11,8 +11,10 @@ import { ThemeProvider, useTheme } from '@/theme';
 import { MemberProvider } from '@/data/MemberProvider';
 import { shellScreenLayout } from '@/shell/ShellGate';
 import { ShellProvider } from '@/shell/ShellProvider';
+import { WorkspaceReady } from '@/shell/WorkspaceReady';
 import type * as TypeSpecimenModule from '@/ui/TypeSpecimen';
 import type * as KitGalleryModule from '@/ui/KitGallery';
+import type * as StatesGalleryModule from '@/states/StatesGallery';
 import { useFonts } from 'expo-font';
 import { GoogleSansFlex_400Regular } from '@expo-google-fonts/google-sans-flex/400Regular';
 import { GoogleSansFlex_600SemiBold } from '@expo-google-fonts/google-sans-flex/600SemiBold';
@@ -47,6 +49,16 @@ function AppLayout() {
           return <KitGalleryScreen />;
         })()
       : null;
+  // Build-time QA mode (SC-7), the same flag with the value `states`: the system states gallery, for
+  // the release-build captures in docs/evidence/SC-7. Gated the same way, so normal builds drop it.
+  const statesGallery =
+    process.env.EXPO_PUBLIC_KIT_GALLERY === 'states'
+      ? (() => {
+          // eslint-disable-next-line @typescript-eslint/no-require-imports -- required only inside the inline flag test, so the gallery is not the app's entry in normal builds
+          const gallery = require('@/states/StatesGallery') as typeof StatesGalleryModule;
+          return <gallery.StatesGalleryScreen />;
+        })()
+      : null;
   const [fontsLoaded, fontError] = useFonts({
     GoogleSansFlex_400Regular,
     GoogleSansFlex_600SemiBold,
@@ -79,19 +91,24 @@ function AppLayout() {
         typeSpecimen
       ) : ready && kitGallery ? (
         kitGallery
+      ) : ready && statesGallery ? (
+        statesGallery
       ) : ready ? (
         <LanguageProvider fallback={loading}>
           {/* Around MemberProvider, so the device copy subscribes before the profile applies its language (D-G14-5). */}
           <MemberProvider>
             {/* The shell resolves each route (identity, tenant, consent, entitlement) before its screen mounts (DS-5). */}
             <ShellProvider>
-              <Stack
-                screenLayout={shellScreenLayout}
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: theme.colors.surface },
-                }}
-              />
+              {/* The roles load before the navigator mounts, so a cold-start link keeps its nested route (G16.app). */}
+              <WorkspaceReady>
+                <Stack
+                  screenLayout={shellScreenLayout}
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: theme.colors.surface },
+                  }}
+                />
+              </WorkspaceReady>
             </ShellProvider>
           </MemberProvider>
         </LanguageProvider>

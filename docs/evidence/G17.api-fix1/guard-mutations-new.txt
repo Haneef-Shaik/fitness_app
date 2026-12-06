@@ -1,0 +1,25 @@
+CAUGHT derived-uuid-version-unset (import): a derived ID carries a version nibble from 1 to 8 (zod z.uuid() and the app deep-link check refuse the others)
+    not ok - G17.api-fix1 every ID an import of 150 rows derives is a valid RFC 4122 UUID, and a second commit of the batch returns the same IDs and adds nothing
+    not ok - G17.api-fix1 a derived ID is a pure function of its seed: fixed vector, same seed in two statements, different seeds differ
+CAUGHT derived-uuid-variant-unset (import): a derived ID carries the RFC 4122 variant (8, 9, a or b)
+    not ok - G17.api-fix1 every ID an import of 150 rows derives is a valid RFC 4122 UUID, and a second commit of the batch returns the same IDs and adds nothing
+    not ok - G17.api-fix1 a derived ID is a pure function of its seed: fixed vector, same seed in two statements, different seeds differ
+CAUGHT derived-uuid-not-deterministic (import): a derived ID is a pure function of its seed, so a recomputed or replayed command names the same rows
+    not ok - G17.api-fix1 every ID an import of 150 rows derives is a valid RFC 4122 UUID, and a second commit of the batch returns the same IDs and adds nothing
+    not ok - G17.api-fix1 a derived ID is a pure function of its seed: fixed vector, same seed in two statements, different seeds differ
+CAUGHT import-member-id-plain-md5 (import): the import derives each member ID through the RFC 4122 helper
+    not ok - G17.api-fix1 every ID an import of 150 rows derives is a valid RFC 4122 UUID, and a second commit of the batch returns the same IDs and adds nothing
+CAUGHT import-membership-id-plain-md5 (import): the import derives each membership ID through the RFC 4122 helper
+    not ok - G17.api-fix1 every ID an import of 150 rows derives is a valid RFC 4122 UUID, and a second commit of the batch returns the same IDs and adds nothing
+CAUGHT import-charge-id-plain-md5 (import): the import derives each opening-balance charge ID through the RFC 4122 helper
+    not ok - G17.api-fix1 every ID an import of 150 rows derives is a valid RFC 4122 UUID, and a second commit of the batch returns the same IDs and adds nothing
+CAUGHT request-membership-id-plain-md5 (finance): an approved request derives its membership ID through the RFC 4122 helper
+    not ok - G17.api-fix1 every ID the finance commands derive (the cancel and issue steps of an approved request, its membership) is a valid RFC 4122 UUID
+CAUGHT request-issue-step-id-plain-md5 (finance): an approved request derives its issue step command ID through the RFC 4122 helper
+    not ok - G17.api-fix1 every ID the finance commands derive (the cancel and issue steps of an approved request, its membership) is a valid RFC 4122 UUID
+CAUGHT request-cancel-step-id-plain-md5 (finance): an approved cancellation derives its step command ID through the RFC 4122 helper
+    not ok - G17.api-fix1 every ID the finance commands derive (the cancel and issue steps of an approved request, its membership) is a valid RFC 4122 UUID
+CAUGHT export-id-plain-md5 (lifecycle): an export ID is derived through the RFC 4122 helper
+    not ok - G17.api-fix1 the export ID derived from the operation ID is a valid RFC 4122 UUID, as is every other ID in the gym
+
+10 of 10 mutations caught; every guard was restored

@@ -1,7 +1,7 @@
 import { openCache } from '../cache.native';
 import type { Operation, WorkoutSession } from '@fitlog/domain';
 import { seedMemberData } from '../commit-benchmark-seed';
-import { emptyMemberData } from '../types';
+import { emptyMemberData, type MemberData } from '../types';
 
 /**
  * The encrypted member cache (SQLCipher, key in SecureStore) on a native build.
@@ -493,6 +493,20 @@ describe('the cache as rows (MB-3 durable commit)', () => {
     await cache.write(data, [operation(1)], {});
     expect(mockWrites.length).toBeGreaterThan(data.sessions.length);
     await expect(cache.read()).resolves.toMatchObject({ operations: [operation(1)] });
+  });
+
+  it('stores every list a member has, including recipes and favourites added after the first version', async () => {
+    const cache = await openCache(owner);
+    const data = {
+      ...world(),
+      recipes: [{ id: '00000000-0000-4000-8000-0000000000c1', name: 'Dal' }],
+      favourites: [{ kind: 'food', id: '00000000-0000-4000-8000-0000000000c2' }],
+    } as unknown as MemberData;
+    expect(Object.keys(data).sort()).toEqual(Object.keys(emptyMemberData()).sort());
+    await cache.write(data, [], {});
+    await expect(cache.read()).resolves.toMatchObject({
+      data: { recipes: data.recipes, favourites: data.favourites },
+    });
   });
 
   it('stays on the one keyed connection: no second connection opens for a transaction', async () => {

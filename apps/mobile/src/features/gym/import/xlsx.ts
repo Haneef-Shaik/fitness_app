@@ -149,8 +149,12 @@ const declaredSize = (entries: readonly ZipEntry[], names: ReadonlySet<string>) 
   entries.reduce((sum, entry) => (names.has(entry.name) ? sum + entry.size : sum), 0);
 
 /** A cell's text: the raw text cut where it cannot matter, escapes decoded, then kept to one past the cell limit. */
-const cellText = (raw: string) =>
-  decodeEscapedCodes(raw.slice(0, CELL_RAW_MAX)).slice(0, CELL_KEEP);
+const cellText = (raw: string) => {
+  const decoded = decodeEscapedCodes(raw.slice(0, CELL_RAW_MAX));
+  const kept = decoded.slice(0, CELL_KEEP);
+  // A long text whose kept part is all blanks must not turn into a blank cell: its row would vanish without a word.
+  return decoded.length > CELL_KEEP && kept.trim() === '' ? `${kept.slice(0, -1)}\ufffd` : kept;
+};
 /** Appends text unless there is already more than a cell can use (no quadratic growth on a text in many pieces). */
 const append = (kept: string, text: string) => (kept.length >= CELL_RAW_MAX ? kept : kept + text);
 

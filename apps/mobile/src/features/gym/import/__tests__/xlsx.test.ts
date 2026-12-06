@@ -584,7 +584,7 @@ describe('readXlsx: what a sheet and its parts may hold', () => {
     expect(longest(result)).toBe(CELL);
   });
 
-  test('a whitespace-only huge string is bounded too, and its row is still a blank row', () => {
+  test('a whitespace-only huge string is bounded too, and its row is reported, not dropped', () => {
     const bytes = buildXlsx({
       sheets: [
         sheetXml([
@@ -596,8 +596,9 @@ describe('readXlsx: what a sheet and its parts may hold', () => {
       shared: ['name', noisy(100_000, ' \t'), 'Asha'],
     });
     const result = table(bytes);
-    expect(result.map((r) => r.row)).toEqual([1, 3]);
+    expect(result.map((r) => r.row)).toEqual([1, 2, 3]);
     expect(longest(result)).toBeLessThanOrEqual(CELL);
+    expect(rowsFromTable(result)).toEqual({ ok: false, problem: 'ragged', row: 2 });
   });
 
   test('inline and formula-string cells are cut the same way', () => {
@@ -626,6 +627,40 @@ describe('readXlsx: what a sheet and its parts may hold', () => {
       problem: 'cellTooLong',
       row: 2,
     });
+  });
+
+  test('a long text that begins with blanks is not cut down to a blank row: the row is kept and says too long', () => {
+    const lead = ' '.repeat(600);
+    const viaShared = buildXlsx({
+      sheets: [
+        sheetXml([
+          { r: 1, cells: [{ i: 'name' }] },
+          { r: 2, cells: [{ shared: 0 }] },
+        ]),
+      ],
+      shared: [`${lead}Asha`],
+    });
+    const inline = buildXlsx({
+      sheets: [sheetXml(textRows([['name'], [`${lead}Asha`]]))],
+    });
+    for (const bytes of [viaShared, inline]) {
+      const result = table(bytes);
+      expect(result.map((r) => r.row)).toEqual([1, 2]);
+      expect(rowsFromTable(result)).toEqual({ ok: false, problem: 'cellTooLong', row: 2 });
+    }
+  });
+
+  test('a long shared string in a data cell is reported as too long on its row, not only cut', () => {
+    const bytes = buildXlsx({
+      sheets: [
+        sheetXml([
+          { r: 1, cells: [{ shared: 0 }] },
+          { r: 2, cells: [{ shared: 1 }] },
+        ]),
+      ],
+      shared: ['name', noisy(100_000)],
+    });
+    expect(rowsFromTable(table(bytes))).toEqual({ ok: false, problem: 'cellTooLong', row: 2 });
   });
 
   test('escapes that shrink a long text can not shrink it below the limit when it was cut', () => {

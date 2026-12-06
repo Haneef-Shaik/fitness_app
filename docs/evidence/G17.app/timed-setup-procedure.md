@@ -50,18 +50,45 @@ FitLog and has not seen these screens before. They may read this page and the in
 
 Use a **disposable gym on a disposable backend**. Never the shared development stack, and never a real gym.
 
-1. Bring up your own disposable backend and create an empty gym with one owner account for the tester:
+**Route that was run, and the one to use: an Android emulator on the developer's Mac** (AVD `fitlog-mb3` as `emulator-5558`,
+Android 14, 1080x2400, started with `emulator -avd fitlog-mb3 -port 5558`). Everything below was run on it, except what is marked
+untested. A real phone is **untested and not the supported route** until someone proves the steps in "Real phone (untested)".
+
+1. **Backend.** Bring up your own disposable backend and create an empty gym with one owner account for the tester:
    `node docs/evidence/G17.app/replay-app.mjs create <empty directory>`, then `start <directory>`, then
-   `REPLAY_DIR=<directory> EMPTY_GYM=1 node docs/evidence/G17.app/seed-gym.mjs <credentials file>` (a tester owner and a gym
-   with no plans and no members; the file holds the sign-in, mode 0600). Build the app against it with
-   `REPLAY_DIR=<directory> zsh docs/evidence/G17.app/build-apk.sh <out directory>` (a debug build for this backend only).
-2. Install the build on the tester's phone (or an Android emulator) and sign in as the gym owner. The gym must have **no
-   members and no plans**, and "Register coverage" left at its default.
-3. Put `docs/evidence/G17.app/sample-150-members.csv` where the tester can open it on the phone (a note, a chat message to
-   themselves, or the clipboard). The file is synthetic: 150 invented names, phones `9000000001` to `9000000150`,
-   `@example.invalid` emails, three plans (`MON` 1 month, `QTR` 3 months, `ANN` 12 months), start dates in November 2026, and
-   opening dues on every eighth row. It has no row that is wrong on purpose. Put it on the phone's clipboard (copy it from a note), because the Import screen takes pasted text, not a file.
-4. Tell the tester the three plans the gym sells, so that setup needs no guessing:
+   `REPLAY_DIR=<directory> EMPTY_GYM=1 node docs/evidence/G17.app/seed-gym.mjs <credentials file>`. That makes a tester owner
+   and a gym with no plans and no members. Use a fresh replay every time: a replay copied before the G17.api id fix
+   (migration `20261212090600_g17_derived_uuid.sql`) is not good enough.
+2. **Build.** `REPLAY_DIR=<directory> zsh docs/evidence/G17.app/build-apk.sh <out directory>` makes a **release** build
+   (`assembleRelease`; it is not a debug build) that talks to `http://10.0.2.2:59021`, the emulator's name for the Mac. For
+   this evidence build only the script adds `usesCleartextTraffic="true"` to the generated manifest, because a release build
+   otherwise refuses plain http and the local backend has no TLS. Then `adb -s emulator-5558 install -r <out directory>/fitlog-app.apk`.
+   After building, run `git checkout -- apps/mobile/package.json` (the build edits it) and check `git status` is clean.
+3. **Sign-in handoff.** The credentials file is the `<credentials file>` path given to the seed script. Keep it outside the
+   repository (mode 0600; the seed script writes it that way). It is JSON; the tester account is `users.tester`, with
+   `email` (`g17app-tester-<run>@example.invalid`) and `password` (a random string of letters and digits ending in `aA1`),
+   and the empty gym is `emptyGymId`. Give the tester the email and password on paper or in a message, not in the repo.
+   On the device the tester taps Email, types the email, taps Password, types the password, and chooses Sign in; type slowly
+   on the emulator's keyboard (a long string can lose characters when sent with `adb`). For the developer, `zsh
+   docs/evidence/G17.app/signin.sh <credentials file> tester` does it by `adb` and works **only** on `emulator-5558` (it
+   refuses any AVD not named `fitlog-mb3`); it clears the app's data first, and prints "no Today tab" in Hindi, which is harmless.
+   After sign-in the gym must have **no members and no plans**, and "Register coverage" left at its default.
+4. **The CSV on the clipboard.** The Import screen takes pasted text, not a file. Getting 150 rows (16.5 KB) onto the device's
+   clipboard was **not achieved on the emulator used for the evidence**: the Mac clipboard did not reach it
+   (`pbcopy`, then the `adb` paste key, put nothing in the box; whether the emulator window would have carried it was not tried), and typing the file with `adb input text` at speed
+   dropped and garbled characters. What was and was not verified:
+   - Verified: typing 6 characters at a time with a half-second pause worked for a 4-line file
+     (`docs/evidence/G17.app/type-csv.sh <file>`, after tapping the "CSV text" box). It was **not** tried for the 150 rows
+     (about 23 minutes of typing); do it before the clock starts. A garbled paste is caught, not imported: the Check the file
+     step shows error rows instead of 150 ready.
+   - Untested: in Android Studio's emulator window (not the headless run used here) copy the file on the Mac and paste with
+     the window's paste (its clipboard sharing is meant to carry text from the Mac), and on a real phone send the file to
+     yourself as text (a note or message), copy it there, then paste. Prefer these two over typing, and say in the sheet which was used.
+   The file is synthetic: 150 invented names, phones `9000000001` to `9000000150`, `@example.invalid` emails, three plans (`MON`
+   1 month, `QTR` 3 months, `ANN` 12 months), start dates in November 2026. **18 of the 150 rows carry an opening due**
+   (every eighth member: numbers 8, 16 and so on up to 144; amounts 500 to 3,500). The tester can tell from the `opening_due`
+   column of the file (non-empty), and later from Dues, which must list exactly those 18 members. It has no row that is wrong on purpose.
+5. Tell the tester the three plans the gym sells, so that setup needs no guessing:
 
    | Code | Name | Duration | Fee |
    |---|---|---|---|
@@ -69,11 +96,24 @@ Use a **disposable gym on a disposable backend**. Never the shared development s
    | `QTR` | Quarterly | 3 months | 4,000 |
    | `ANN` | Annual | 12 months | 12,000 |
 
-5. Hand the tester the timing sheet. Confirm the phone's clock is visible, or give them a stopwatch.
+6. Hand the tester the timing sheet. Confirm the device's clock is visible (the emulator shows it in the status bar), or give them a stopwatch.
+
+### Real phone (untested)
+Nothing in this goal ran on a real phone. A route that might work, each part unproven: (a) the replay's API port `59021` must
+be reachable from the phone on the same Wi-Fi: check with `lsof -iTCP:59021 -sTCP:LISTEN` that it listens on all interfaces
+(`*:59021`), not only `127.0.0.1`, and allow incoming connections to it in the Mac's firewall; (b) find the Mac's LAN address
+(`ipconfig getifaddr en0`); (c) build with `BACKEND_URL=http://<that address>:59021` (the script's option; the manifest flag it
+adds already allows plain http to any host); (d) install the apk with `adb install` over USB; (e) open `http://<address>:59021/auth/v1/health`
+in the phone's browser first. Only the Mac's own emulator reaching `10.0.2.2:59021` was run. Use a throwaway Wi-Fi, never a
+public one, because the disposable backend has weak local keys.
+
+## What the offline roster rules covered
+The 24h stop and 72h purge of the downloaded roster were tested in code only (Jest, with a moved clock); they were not run on a
+device and are not part of this timed run.
 
 ## Steps the tester follows (the clock runs from step 1 to the end of step 7)
 
-1. Open the app. Choose Settings (top right of Today), then Workspaces, then the gym. Read what Today offers for an empty gym.
+1. Open the app. Choose Settings (top right of Today), then Workspaces, then the gym. Look at the four tiles on the gym's Today: Outstanding dues, Visits, Active register and Corrected collections should all read zero (₹0, 0, 0, ₹0). Write them on the sheet.
 2. **Plans.** More, then Membership plans. Choose New plan and add the three plans in the table above (name, code, fee, duration in calendar months; leave the freeze allowance at 30). Check each plan shows the fee and duration.
 3. **Import.** More, then Import members. Paste the contents of `sample-150-members.csv` into the CSV text box and choose
    Check the file. Read the summary: it should read 150 rows, 150 ready, 0 with errors, 0 possible duplicates. If the summary shows anything else, note it in the

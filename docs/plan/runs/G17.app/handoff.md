@@ -10,6 +10,14 @@
 - **README** now lists, by name, what was not captured on a device.
 - Teardown, `pnpm check` and the native export were re-run at the final HEAD (see Gates).
 
+## Attempt 2b (6 Dec 2026): documentation and tooling pass on the timed-setup procedure
+Docs and tooling only; no app code changed (check: `git diff f04aff0 HEAD --stat` lists only `docs/evidence/G17.app` and `docs/plan/runs/G17.app`). Gaps a stranger would hit, now closed or stated:
+- **Route:** the supported route is the Mac's Android emulator (AVD `fitlog-mb3`, `emulator-5558`); the build is a **release** build (the old text said debug). `build-apk.sh` gained a `BACKEND_URL` option (default `http://10.0.2.2:59021`); a LAN phone route is written down (what to check, port 59021, firewall, LAN address, health URL) and marked **untested**.
+- **CSV on the clipboard:** the emulator used could not take the 150 rows (clipboard not shared; fast typing garbled). Only slow chunked typing for 4 lines was verified (`type-csv.sh`); the emulator-window paste and a real phone note-copy are untested. A garbled paste shows as error rows, not a bad import.
+- **Sign-in handoff:** credentials file outside the repo, `users.tester` with email and random password, how to type it, `signin.sh` works only on `emulator-5558`.
+- **Smaller:** 18 of the 150 rows carry an opening due (every eighth, 500 to 3,500) and how to tell; step 1 names the four Today tiles to read (all zero); the 24h and 72h roster stops are stated as tested in code only.
+- App change I would suggest but did not make: a file picker or share-sheet import (the screen takes pasted text only), which is what makes the 150-row paste hard on an emulator.
+
 ## Done when
 | Box | Met | Evidence |
 |-----|-----|----------|

@@ -4048,3 +4048,31 @@ No critical finding. No staff or gym-staff path to member health data in the dif
 6. MB-3.perf (lane You) holds the phone p95 proof: run `evidence/MB-3/commit-p95-procedure.md` on the reference phone.
 
 </details>
+
+<!-- handoff:SC-5-fix1:27e79a4 -->
+<details>
+<summary>SC-5-fix1 integration handoff (follow-up fix to SC-5, no board card): offline cold start of an admitted account — 6 December 2026 (merged 27e79a4)</summary>
+
+_6 December 2026: a follow-up fix with no board card, like G17.api-fix1. No status.mjs set, no ledger row, no change to GOALS.md, ACCEPTANCE.md or the board files. This entry is a plain summary written by the integrator; the full handoff is `plan/runs/SC-5-fix1/handoff.md` and the evidence is in `evidence/SC-5-fix1/`._
+
+**The defect.** An admitted account cold-started offline on a release Android build showed the load-failed panel instead of Today. The app's real network error is `fetch failed: java.net.ConnectException ...`; SC-5's tests only used `Network request failed`, so the gate did not recognise the real error as a network failure. Separately, a backend that accepted the connection but never answered held the gate for over 170 s.
+
+**The fix.** `isNetworkFailure` now decides from the error's status instead of its message text; the status is copied onto the errors the gate sees; the profile read has a 10 s deadline; a superseded attempt decides nothing; the admission rule is unchanged.
+
+**Evidence.**
+- Release build on the Android 14 emulator: `journeys-offline-run` 62 PASS, 0 FAIL.
+- SC-5 journeys J1 to J5 re-run on the fix build: 74 PASS, 0 FAIL.
+- The implementer's mutants: 19 of 19 killed.
+- The independent verifier passed it with its own release build from 2eb05fb, 62 PASS 0 FAIL on emulator-5556, its own jest probes, three of its own mutants killed, `pnpm check` exit 0 (129 suites, 2559 tests) and the native export exit 0.
+- Integration: two doc-only fixes (head placeholder filled with `2eb05fb`; `green-auth-suites.txt` re-run on the head: 18 suites, 236 tests). `pnpm check` exit 0 on the merged head (129 suites, 2559 tests), native export exit 0. supabase/, packages/ and contracts/ untouched, so no backend suites were run.
+
+## OPEN FOLLOW-UPS at integration (added by the integrator, 6 December 2026; none of these is done)
+
+1. **EXPIRED TOKEN (top item; owner: a data-lane goal, to be scheduled).** Offline cold start works only within about 1 hour of the last token issue or refresh (supabase `jwt_expiry` 3600). The verifier reproduced this in node with the real supabase-js 2.118.0: an expired session and an unreachable server gives a null session with `AuthRetryableFetchError` status 0 after about 25 s. `MemberProvider.tsx` turns that into `setSession(null)` and the welcome screen, so a user who last opened the app yesterday and has no signal at the gym still gets the welcome screen. Needed: MemberProvider keeps the stored session when the refresh fails with a retryable network error. The same goal must decide the staff-disabled case, because token expiry currently bounds the cached-profile fallback. Reproduced in node by the verifier; not device-verified.
+2. **OnboardingGate has no key on the user id (low; owner: the same data-lane goal).** Add `key={session.user.id}` in `MemberProvider.tsx`. Read, not reproduced.
+3. **Cached-profile fallback (owner: identity owner).** In `session-actions.ts` `deviceAdmits` (unchanged from SC-5), a deleted or server-disabled account that was admitted on this device and still has its cache and stored session is admitted offline within the token window. The identity owner decides whether a taken-back marker outranks the cached `__profile`. Read, not reproduced.
+4. **Sign-out (owner: S8 / SC-6).** SettingsScreen sign-out should go through `signOutAndForget`.
+5. **Low items (owner: whoever next touches the gate).** A late answer after the 10 s wait is dropped and `offline_admitted` is never re-checked; `withDeadline` does not abort the request; there is no gate-level under-18 test and no gate-level test of the exact 10 s limit; an `isNetworkFailure` call on an error with throwing getters throws (same as main, unreachable from supabase-js).
+6. **Device coverage (owner: MS-5 / device check).** Device proof is an Android 14 emulator only: no physical phone, no iOS. The under-18 offline case is tests only.
+
+</details>

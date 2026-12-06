@@ -1,11 +1,8 @@
-== run record (added in attempt 2; the run itself is attempt 1's, unedited below) ==
-what:   the full journey run J1 to J4, 57 PASS and 0 FAIL, from the attempt-1 version of tools/journeys.sh
-apk:    fitlog-sc5-default.apk, 52508025 bytes, sha256 0f6c2e46b1fbda1b1b56ba29f9e2b67dbda5aa652201e53dd839548b780f0920
-build:  built from commit 033765b7ec7e101db049534ea0b303ba9a499653 (committed 2026-12-06T02:47:25+05:30)
-when:   after that build and before the evidence commit 97661616a5512df4fb5ef2148505dcf569f831ce (2026-12-06T03:07:09+05:30). The start time was not printed by that script; this window is taken from the two commits.
-device: Android emulator-5556 (AVD fitlog-ms2), Android 14, 100% text
-note:   the returning-Apple journey (J5) was added in attempt 2 and ran on the same APK: see journeys-apple-run.txt. tools/journeys.sh has changed since this run (step waits, J5, an emulator-ANR guard, a run record); this output is from the earlier version.
-== end of run record ==
+== run record ==
+date:   2026-12-05T23:41:28Z
+commit: 93d437cebaf2ce05fa25b7c7e1552b82e6a8f5db  (the APK below was built from the commit named in docs/evidence/SC-5/README.md; app code is unchanged between them)
+apk:    fitlog-sc5-default.apk, 52627677 bytes, sha256 e46f42c4d1834568a1ae698a1c7cdd55684addc7d792d4bee39d24388062394b
+device: sdk_gphone64_arm64, Android 14, emulator-5556
 == J1 email sign-up, verify, onboarding, resume ==
 PASS  welcome screen shows
 PASS  A-03 sign-up opens
@@ -62,13 +59,31 @@ PASS  declining the notices ends signup with a plain screen
 PASS  the same Google identity signs in again
 PASS  an adult Google account is activated
 PASS  profile row exists for the adult Google account
-PASS  the body step can be skipped and A-08 opens
+PASS  Google account: units step done
+PASS  Google account: experience step done
+PASS  Google account: schedule step done
+PASS  Google account: goal step done
+PASS  Google account: the body step can be skipped and A-08 opens
 PASS  manual targets can be skipped
 PASS  Build my own plan opens the plan builder, not Today
+PASS  after the plan builder the member is back on Today
 == J4 Apple (fake issuer): new account ==
 PASS  a new Apple identity creates an account and opens A-14/A-07a
 PASS  Apple account exists in local auth
 PASS  an adult Apple account is activated
 PASS  the Apple account resumes at units after a kill
+== J5 Apple (fake issuer): returning sign-in ==
+PASS  Apple account: units step done
+PASS  Apple account: experience step done
+PASS  Apple account: schedule step done
+PASS  Apple account: goal step done
+PASS  Apple account: the body step can be skipped and A-08 opens
+PASS  Apple account: manual targets skipped
+PASS  Apple account: A-10 done screen
+PASS  Apple account: Today opens
+PASS  Apple account: server setup_step is done
+PASS  Apple account: signed out to the welcome screen
+PASS  the returning Apple identity signs in straight to Today (no sign-up, no onboarding)
+PASS  no second account was created for the returning Apple identity
 == done: 0 failed ==
 exit 0

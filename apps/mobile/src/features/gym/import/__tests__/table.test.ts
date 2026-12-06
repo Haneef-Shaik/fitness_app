@@ -85,9 +85,11 @@ describe('rowsFromTable', () => {
   });
 
   test('a row longer than the header is refused with its row number, a shorter one is padded', () => {
-    expect(
-      rowsFromTable([header('name'), { row: 7, cells: ['Asha', 'extra'] }]),
-    ).toEqual({ ok: false, problem: 'ragged', row: 7 });
+    expect(rowsFromTable([header('name'), { row: 7, cells: ['Asha', 'extra'] }])).toEqual({
+      ok: false,
+      problem: 'ragged',
+      row: 7,
+    });
     const short = rowsFromTable([header('name', 'phone'), { row: 2, cells: ['Asha'] }]);
     expect(short.ok && short.rows[0]).toEqual({ row: 2, name: 'Asha', phone: '' });
   });

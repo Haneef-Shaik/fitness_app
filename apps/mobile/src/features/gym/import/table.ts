@@ -1,8 +1,4 @@
-import {
-  GYM_IMPORT_CELL_MAX,
-  GYM_IMPORT_COLUMNS,
-  GYM_IMPORT_ROW_MAX,
-} from '@fitlog/domain';
+import { GYM_IMPORT_CELL_MAX, GYM_IMPORT_COLUMNS, GYM_IMPORT_ROW_MAX } from '@fitlog/domain';
 
 /**
  * The step every file format shares: a table of cells (from a CSV or from the first sheet of an .xlsx) becomes import

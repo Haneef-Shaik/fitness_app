@@ -8,8 +8,12 @@ export const gymImportEn = {
   ownErrGeneral: 'Couldn’t save this. Try again.',
   ownImportTitle: 'Import members',
   ownImportIntro:
-    'Paste your member list as CSV, with a header row. Nothing is saved until you check the preview and confirm.',
+    'Choose your member list: a CSV or Excel (.xlsx) file from this phone, with a header row. Nothing is saved until you check the preview and confirm.',
   ownImportTemplate: 'Columns: {columns}',
+  ownImportPick: 'Choose a file',
+  ownImportReading: 'Reading the file',
+  ownImportPasteInstead: 'Paste CSV text instead',
+  ownImportPickInstead: 'Choose a file instead',
   ownImportPaste: 'CSV text',
   ownImportModeCreate: 'Add new members only',
   ownImportModeUpdate: 'Add new and update known IDs',
@@ -38,14 +42,23 @@ export const gymImportEn = {
   ownImportStale: 'The file changed on the server. Check it again before saving.',
   ownImportNoRows: 'Select at least one row to save.',
   ownImportIgnored: 'These columns are not used: {columns}',
-  ownCsvEmpty: 'The file has no member rows.',
-  ownCsvNoName: 'The file needs a “name” column in its first row.',
+  ownCsvEmpty: 'The file is empty or has no member rows.',
+  ownCsvNoName:
+    'The first row must be a header row with a “name” column. See the columns listed above.',
   ownCsvTooMany: 'The file has more than 2,000 rows. Split it and import in parts.',
   ownCsvTooLarge: 'The file is larger than 10 MB. Split it and import in parts.',
   ownCsvCell: 'Row {row} has a cell longer than 500 characters.',
   ownCsvRagged: 'Row {row} has more cells than the header.',
   ownCsvQuote: 'A quote in the file is not closed.',
   ownCsvDuplicateColumn: 'Two columns have the same name.',
+  ownFileBinary: 'This doesn’t look like a CSV or Excel file. Choose a .csv or .xlsx file.',
+  ownFileUnreadable:
+    'This file can’t be read. It may be damaged. Save it again as .xlsx or CSV and choose it again.',
+  ownFileUnsupported:
+    'This type of file can’t be imported. Open it in your spreadsheet app, save it as .xlsx or CSV, and choose that file.',
+  ownFileUnsafe:
+    'This file can’t be opened safely. Save it again from your spreadsheet app as .xlsx or CSV.',
+  ownFileMissing: 'The file is no longer there. Choose it again.',
   ownRowErrorUnknown: 'This row can’t be imported.',
   ownRowErr_NAME_REQUIRED: 'Name is missing.',
   ownRowErr_NAME_TOO_LONG: 'Name is longer than 100 characters.',
@@ -74,6 +87,8 @@ export const gymImportEn = {
   ownRowErr_VALUE_NOT_TEXT: 'A cell isn’t text.',
   ownRowErr_FINANCIAL_COLUMNS_IGNORED:
     'Plan, dates and opening due are ignored for a known member.',
+  ownRowErr_PHONE_STORED_AS_NUMBER:
+    'The spreadsheet saved this phone number as a rounded number, so its digits are lost. Format the phone column as Text and enter it again.',
 } as const;
 
 export const gymImportHi = {
@@ -85,8 +100,12 @@ export const gymImportHi = {
   ownErrGeneral: 'यह सेव नहीं हो सका। फिर कोशिश करें।',
   ownImportTitle: 'सदस्य इम्पोर्ट करें',
   ownImportIntro:
-    'अपनी सदस्य सूची CSV के रूप में पेस्ट करें, पहली पंक्ति में हेडर के साथ। प्रीव्यू देखकर पुष्टि करने तक कुछ भी सेव नहीं होता।',
+    'अपनी सदस्य सूची चुनें: इस फ़ोन से CSV या Excel (.xlsx) फ़ाइल, पहली पंक्ति में हेडर के साथ। प्रीव्यू देखकर पुष्टि करने तक कुछ भी सेव नहीं होता।',
   ownImportTemplate: 'कॉलम: {columns}',
+  ownImportPick: 'फ़ाइल चुनें',
+  ownImportReading: 'फ़ाइल पढ़ी जा रही है',
+  ownImportPasteInstead: 'इसकी जगह CSV टेक्स्ट पेस्ट करें',
+  ownImportPickInstead: 'इसकी जगह फ़ाइल चुनें',
   ownImportPaste: 'CSV टेक्स्ट',
   ownImportModeCreate: 'सिर्फ़ नए सदस्य जोड़ें',
   ownImportModeUpdate: 'नए जोड़ें और जानी-पहचानी ID अपडेट करें',
@@ -115,14 +134,22 @@ export const gymImportHi = {
   ownImportStale: 'सर्वर पर फ़ाइल बदल गई। सेव से पहले फिर जाँचें।',
   ownImportNoRows: 'सेव करने के लिए कम से कम एक पंक्ति चुनें।',
   ownImportIgnored: 'ये कॉलम इस्तेमाल नहीं होंगे: {columns}',
-  ownCsvEmpty: 'फ़ाइल में कोई सदस्य पंक्ति नहीं है।',
-  ownCsvNoName: 'फ़ाइल की पहली पंक्ति में “name” कॉलम चाहिए।',
+  ownCsvEmpty: 'फ़ाइल खाली है या उसमें कोई सदस्य पंक्ति नहीं है।',
+  ownCsvNoName: 'पहली पंक्ति हेडर की होनी चाहिए, जिसमें “name” कॉलम हो। ऊपर दिए कॉलम देखें।',
   ownCsvTooMany: 'फ़ाइल में 2,000 से ज़्यादा पंक्तियाँ हैं। इसे बाँटकर हिस्सों में इम्पोर्ट करें।',
   ownCsvTooLarge: 'फ़ाइल 10 MB से बड़ी है। इसे बाँटकर हिस्सों में इम्पोर्ट करें।',
   ownCsvCell: 'पंक्ति {row} में 500 अक्षरों से लंबा सेल है।',
   ownCsvRagged: 'पंक्ति {row} में हेडर से ज़्यादा सेल हैं।',
   ownCsvQuote: 'फ़ाइल में एक कोट बंद नहीं हुआ।',
   ownCsvDuplicateColumn: 'दो कॉलमों का नाम एक ही है।',
+  ownFileBinary: 'यह CSV या Excel फ़ाइल जैसी नहीं लगती। .csv या .xlsx फ़ाइल चुनें।',
+  ownFileUnreadable:
+    'यह फ़ाइल पढ़ी नहीं जा सकती। हो सकता है वह खराब हो। उसे फिर से .xlsx या CSV के रूप में सेव करके दोबारा चुनें।',
+  ownFileUnsupported:
+    'इस तरह की फ़ाइल इम्पोर्ट नहीं हो सकती। उसे अपने स्प्रेडशीट ऐप में खोलकर .xlsx या CSV के रूप में सेव करें, और वह फ़ाइल चुनें।',
+  ownFileUnsafe:
+    'यह फ़ाइल सुरक्षित रूप से नहीं खोली जा सकती। उसे अपने स्प्रेडशीट ऐप से फिर .xlsx या CSV के रूप में सेव करें।',
+  ownFileMissing: 'फ़ाइल अब वहाँ नहीं है। उसे फिर से चुनें।',
   ownRowErrorUnknown: 'यह पंक्ति इम्पोर्ट नहीं हो सकती।',
   ownRowErr_NAME_REQUIRED: 'नाम नहीं है।',
   ownRowErr_NAME_TOO_LONG: 'नाम 100 अक्षरों से लंबा है।',
@@ -151,4 +178,6 @@ export const gymImportHi = {
   ownRowErr_VALUE_NOT_TEXT: 'एक सेल टेक्स्ट नहीं है।',
   ownRowErr_FINANCIAL_COLUMNS_IGNORED:
     'जाने-पहचाने सदस्य के लिए प्लान, तारीख़ें और शुरुआती बकाया छोड़े जाते हैं।',
+  ownRowErr_PHONE_STORED_AS_NUMBER:
+    'स्प्रेडशीट ने इस फ़ोन नंबर को गोल किए हुए अंक के रूप में सेव किया, इसलिए इसके अंक खो गए। फ़ोन कॉलम को Text फ़ॉर्मेट करके दोबारा भरें।',
 } as const;

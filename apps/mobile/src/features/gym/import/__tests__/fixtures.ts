@@ -51,9 +51,7 @@ const WIN1252: Readonly<Record<string, number>> = {
 
 /** Windows-1252 bytes, as an older Excel on Windows writes "Save as CSV". */
 export function windows1252(text: string): Uint8Array {
-  return Uint8Array.from(
-    [...text].map((char) => WIN1252[char] ?? char.charCodeAt(0)),
-  );
+  return Uint8Array.from([...text].map((char) => WIN1252[char] ?? char.charCodeAt(0)));
 }
 
 /** Deterministic pseudo-random bytes (a fixed seed, so a failure repeats). */
@@ -72,7 +70,15 @@ export const PNG_BYTES = Uint8Array.from([
 
 /** The signature of an old binary .xls (OLE2 compound file). */
 export const XLS_BYTES = Uint8Array.from([
-  0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, ...randomBytes(600, 3),
+  0xd0,
+  0xcf,
+  0x11,
+  0xe0,
+  0xa1,
+  0xb1,
+  0x1a,
+  0xe1,
+  ...randomBytes(600, 3),
 ]);
 
 export type XlsxCell =

@@ -163,7 +163,10 @@ describe('readXlsx: hostile files are refused before they are expanded', () => {
   });
 
   test('an entity the file never declared is left as text, never expanded or dropped', () => {
-    const xml = sheetXml(textRows([['name'], ['x']])).replace('<t>x</t>', '<t>a&lol;b&amp;lol;</t>');
+    const xml = sheetXml(textRows([['name'], ['x']])).replace(
+      '<t>x</t>',
+      '<t>a&lol;b&amp;lol;</t>',
+    );
     expect(table(buildXlsx({ sheets: [xml] }))[1]?.cells).toEqual(['a&lol;b&lol;']);
   });
 

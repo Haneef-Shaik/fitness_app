@@ -7,6 +7,7 @@ import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Card, Choice, Field, Header, Screen } from '@/ui';
 import { useGym } from '../GymProvider';
 import { rowErrorKey } from '../import/row-errors';
+import { nativePicker } from '../import/native-picker';
 import { useImport, type ImportMode, type ImportPreview } from '../import/use-import';
 
 const PAGE = 50;
@@ -68,8 +69,9 @@ export function ImportScreen() {
   const { gym } = useGym();
   const router = useRouter();
   const { theme } = useTheme();
-  const flow = useImport(gym.id);
+  const flow = useImport(gym.id, nativePicker);
   const [text, setText] = useState('');
+  const [pasting, setPasting] = useState(false);
   const [mode, setMode] = useState<ImportMode>('create');
   const [filter, setFilter] = useState<Filter>('all');
   const [shown, setShown] = useState(PAGE);
@@ -131,23 +133,48 @@ export function ImportScreen() {
               onPress={() => setMode('create_update')}
             />
           </View>
-          <Field
-            label={t('ownImportPaste')}
-            value={text}
-            onChangeText={setText}
-            multiline
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-          {problemText && <Banner kind="error" message={problemText} />}
-          <AppButton
-            label={t(flow.busy ? 'ownImportChecking' : 'ownImportCheck')}
-            loading={flow.busy}
-            disabled={text.trim() === ''}
-            onPress={() => {
-              void flow.check(text, mode);
-            }}
-          />
+          {pasting ? (
+            <>
+              <Field
+                label={t('ownImportPaste')}
+                value={text}
+                onChangeText={setText}
+                multiline
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+              {problemText && <Banner kind="error" message={problemText} />}
+              <AppButton
+                label={t(flow.busy ? 'ownImportChecking' : 'ownImportCheck')}
+                loading={flow.busy}
+                disabled={text.trim() === ''}
+                onPress={() => {
+                  void flow.check(text, mode);
+                }}
+              />
+              <AppButton
+                label={t('ownImportPickInstead')}
+                variant="outline"
+                onPress={() => setPasting(false)}
+              />
+            </>
+          ) : (
+            <>
+              {problemText && <Banner kind="error" message={problemText} />}
+              <AppButton
+                label={t(flow.busy ? 'ownImportReading' : 'ownImportPick')}
+                loading={flow.busy}
+                onPress={() => {
+                  void flow.checkFile(mode);
+                }}
+              />
+              <AppButton
+                label={t('ownImportPasteInstead')}
+                variant="outline"
+                onPress={() => setPasting(true)}
+              />
+            </>
+          )}
         </>
       ) : (
         <>

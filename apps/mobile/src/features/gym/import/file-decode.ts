@@ -44,22 +44,35 @@ export function sniffContainer(bytes: Uint8Array): ContainerKind | null {
 
 const CHUNK = 8192;
 
-function fromCodes(codes: readonly number[]): string {
-  const parts: string[] = [];
-  for (let i = 0; i < codes.length; i += CHUNK) {
-    parts.push(String.fromCharCode(...codes.slice(i, i + CHUNK)));
+/** Collects UTF-16 code units and turns them into a string a chunk at a time, so a 10 MB file is never a 10M-element array. */
+class Sink {
+  private readonly parts: string[] = [];
+  private buffer: number[] = [];
+
+  push(code: number): void {
+    this.buffer.push(code);
+    if (this.buffer.length >= CHUNK) this.flush();
   }
-  return parts.join('');
+
+  private flush(): void {
+    this.parts.push(String.fromCharCode(...this.buffer));
+    this.buffer = [];
+  }
+
+  text(): string {
+    this.flush();
+    return this.parts.join('');
+  }
 }
 
 /** Strict UTF-8: returns null for any invalid sequence (overlong, surrogate, past U+10FFFF, truncated). */
 function decodeUtf8(bytes: Uint8Array, start: number): string | null {
-  const codes: number[] = [];
+  const sink = new Sink();
   let i = start;
   while (i < bytes.length) {
     const b0 = bytes[i] as number;
     if (b0 < 0x80) {
-      codes.push(b0);
+      sink.push(b0);
       i += 1;
       continue;
     }
@@ -78,30 +91,30 @@ function decodeUtf8(bytes: Uint8Array, start: number): string | null {
     if (point < min || point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff)) return null;
     if (point >= 0x10000) {
       const offset = point - 0x10000;
-      codes.push(0xd800 + (offset >> 10), 0xdc00 + (offset & 0x3ff));
-    } else codes.push(point);
+      sink.push(0xd800 + (offset >> 10));
+      sink.push(0xdc00 + (offset & 0x3ff));
+    } else sink.push(point);
     i += need + 1;
   }
-  return fromCodes(codes);
+  return sink.text();
 }
 
 function decodeUtf16(bytes: Uint8Array, start: number, littleEndian: boolean): string | null {
   if ((bytes.length - start) % 2 !== 0) return null;
-  const codes: number[] = [];
+  const sink = new Sink();
+  let pendingHigh = false;
   for (let i = start; i < bytes.length; i += 2) {
     const a = bytes[i] as number;
     const b = bytes[i + 1] as number;
-    codes.push(littleEndian ? a | (b << 8) : (a << 8) | b);
+    const unit = littleEndian ? a | (b << 8) : (a << 8) | b;
+    const high = unit >= 0xd800 && unit <= 0xdbff;
+    const low = unit >= 0xdc00 && unit <= 0xdfff;
+    // A high surrogate must be followed by a low one, and a low one must follow a high one.
+    if (pendingHigh !== low || (pendingHigh && high)) return null;
+    pendingHigh = high;
+    sink.push(unit);
   }
-  for (let i = 0; i < codes.length; i += 1) {
-    const unit = codes[i] as number;
-    if (unit >= 0xd800 && unit <= 0xdbff) {
-      const low = codes[i + 1];
-      if (low === undefined || low < 0xdc00 || low > 0xdfff) return null;
-      i += 1;
-    } else if (unit >= 0xdc00 && unit <= 0xdfff) return null;
-  }
-  return fromCodes(codes);
+  return pendingHigh ? null : sink.text();
 }
 
 // The Windows-1252 block 0x80-0x9F; the five bytes it leaves undefined keep their control code.
@@ -112,16 +125,18 @@ const WINDOWS_1252_HIGH = [
 ];
 
 function decodeWindows1252(bytes: Uint8Array): string {
-  const codes: number[] = [];
+  const sink = new Sink();
   for (const byte of bytes) {
-    codes.push(byte >= 0x80 && byte <= 0x9f ? (WINDOWS_1252_HIGH[byte - 0x80] as number) : byte);
+    sink.push(byte >= 0x80 && byte <= 0x9f ? (WINDOWS_1252_HIGH[byte - 0x80] as number) : byte);
   }
-  return fromCodes(codes);
+  return sink.text();
 }
 
 const SAMPLE = 8192;
 const isControl = (byte: number) =>
-  byte === 0 || (byte < 0x20 && byte !== 0x09 && byte !== 0x0a && byte !== 0x0d && byte !== 0x0c) || byte === 0x7f;
+  byte === 0 ||
+  (byte < 0x20 && byte !== 0x09 && byte !== 0x0a && byte !== 0x0d && byte !== 0x0c) ||
+  byte === 0x7f;
 
 /** UTF-16 without a mark: ASCII-heavy text has a zero byte in every second place. */
 function guessUtf16Order(bytes: Uint8Array): 'le' | 'be' | null {
@@ -167,7 +182,8 @@ export function decodeText(bytes: Uint8Array): DecodeResult {
   if (startsWith(bytes, [0xff, 0xfe])) return finish(decodeUtf16(bytes, 2, true), 'utf-16le');
   if (startsWith(bytes, [0xfe, 0xff])) return finish(decodeUtf16(bytes, 2, false), 'utf-16be');
   const order = guessUtf16Order(bytes);
-  if (order) return finish(decodeUtf16(bytes, 0, order === 'le'), order === 'le' ? 'utf-16le' : 'utf-16be');
+  if (order)
+    return finish(decodeUtf16(bytes, 0, order === 'le'), order === 'le' ? 'utf-16le' : 'utf-16be');
   if (looksBinary(bytes)) return { ok: false, problem: 'binary' };
   const utf8 = decodeUtf8(bytes, 0);
   return utf8 === null ? finish(decodeWindows1252(bytes), 'windows-1252') : finish(utf8, 'utf-8');

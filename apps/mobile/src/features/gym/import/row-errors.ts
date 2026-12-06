@@ -1,5 +1,5 @@
 import type { CopyKey } from '@/lib/i18n';
-import type { CsvProblem } from './csv';
+import type { ReadProblem } from './table';
 
 /** The row codes the server's preview can return (supabase g17_register_import), each with its own sentence. */
 const ROW_ERROR_KEYS: Readonly<Record<string, CopyKey>> = {
@@ -28,6 +28,8 @@ const ROW_ERROR_KEYS: Readonly<Record<string, CopyKey>> = {
   ENDS_BEFORE_START: 'ownRowErr_ENDS_BEFORE_START',
   ROW_NUMBER_INVALID: 'ownRowErr_ROW_NUMBER_INVALID',
   VALUE_NOT_TEXT: 'ownRowErr_VALUE_NOT_TEXT',
+  // Found on the phone, not by the server: a spreadsheet rounded the phone number.
+  PHONE_STORED_AS_NUMBER: 'ownRowErr_PHONE_STORED_AS_NUMBER',
 };
 
 /** The sentence for a row code. A code this build does not know is a generic sentence, never the raw code. */
@@ -37,7 +39,7 @@ export function rowErrorKey(code: string): CopyKey {
 
 export const ROW_ERROR_CODES = Object.keys(ROW_ERROR_KEYS);
 
-const CSV_PROBLEM_KEYS: Readonly<Record<CsvProblem, CopyKey>> = {
+const READ_PROBLEM_KEYS: Readonly<Record<ReadProblem, CopyKey>> = {
   empty: 'ownCsvEmpty',
   noNameColumn: 'ownCsvNoName',
   tooManyRows: 'ownCsvTooMany',
@@ -46,5 +48,10 @@ const CSV_PROBLEM_KEYS: Readonly<Record<CsvProblem, CopyKey>> = {
   ragged: 'ownCsvRagged',
   badQuote: 'ownCsvQuote',
   duplicateColumn: 'ownCsvDuplicateColumn',
+  binary: 'ownFileBinary',
+  unreadable: 'ownFileUnreadable',
+  unsupportedType: 'ownFileUnsupported',
+  unsafeFile: 'ownFileUnsafe',
+  missing: 'ownFileMissing',
 };
-export const csvProblemKey = (problem: CsvProblem): CopyKey => CSV_PROBLEM_KEYS[problem];
+export const csvProblemKey = (problem: ReadProblem): CopyKey => READ_PROBLEM_KEYS[problem];

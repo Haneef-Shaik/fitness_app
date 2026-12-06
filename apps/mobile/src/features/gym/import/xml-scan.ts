@@ -37,7 +37,9 @@ function fromReference(ref: string, whole: string): string {
 
 /** Decodes the five built-in entities and character references in one pass. Any other `&name;` stays as written. */
 export function decodeEntities(text: string): string {
-  return text.includes('&') ? text.replace(REFERENCE, (whole, ref: string) => fromReference(ref, whole)) : text;
+  return text.includes('&')
+    ? text.replace(REFERENCE, (whole, ref: string) => fromReference(ref, whole))
+    : text;
 }
 
 /** Decodes Excel's _xHHHH_ escapes in a string cell. */
@@ -87,7 +89,8 @@ export function scanXml(xml: string, handlers: XmlHandlers): void {
   while (i < xml.length) {
     const lt = xml.indexOf('<', i);
     const textEnd = lt === -1 ? xml.length : lt;
-    if (textEnd > i && stack.length > 0 && handlers.text) handlers.text(decodeEntities(xml.slice(i, textEnd)));
+    if (textEnd > i && stack.length > 0 && handlers.text)
+      handlers.text(decodeEntities(xml.slice(i, textEnd)));
     if (lt === -1) break;
     if (xml.startsWith('<!--', lt)) {
       const end = xml.indexOf('-->', lt + 4);

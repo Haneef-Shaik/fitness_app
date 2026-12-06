@@ -8,6 +8,12 @@ jest.mock('@/data/gym-register-api', () => ({
   previewImport: jest.fn(),
   commitImport: jest.fn(),
 }));
+jest.mock('../../import/native-picker', () => ({
+  nativePicker: { pick: jest.fn(), open: jest.fn(), isTemporary: jest.fn() },
+}));
+jest.mock('../../import/native-picker', () => ({
+  nativePicker: { pick: jest.fn(), open: jest.fn(), isTemporary: jest.fn() },
+}));
 
 const BATCH = '99999999-9999-4999-8999-999999999999';
 const CSV = [
@@ -61,6 +67,7 @@ beforeEach(() => {
 
 async function checkFile(locale: 'en' | 'hi' = 'en', scheme: 'dark' | 'light' = 'dark') {
   await show(<ImportScreen />, { locale, scheme });
+  fireEvent.press(screen.getByText(t('ownImportPasteInstead', locale)));
   fireEvent.changeText(screen.getByLabelText(t('ownImportPaste', locale)), CSV);
   fireEvent.press(screen.getByText(t('ownImportCheck', locale)));
   await waitFor(() => expect(previewImport).toHaveBeenCalled());
@@ -122,6 +129,7 @@ describe('O-06 import: preview first, then save only what was selected (AC06)', 
 
   test('a file the reader refuses never reaches the server', async () => {
     await show(<ImportScreen />);
+    fireEvent.press(screen.getByText(t('ownImportPasteInstead')));
     fireEvent.changeText(screen.getByLabelText(t('ownImportPaste')), 'phone\n123');
     fireEvent.press(screen.getByText(t('ownImportCheck')));
     expect(await screen.findByText(t('ownCsvNoName'))).toBeOnTheScreen();

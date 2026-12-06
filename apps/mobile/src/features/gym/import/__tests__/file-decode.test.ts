@@ -30,7 +30,10 @@ describe('decodeText', () => {
 
   test('Windows-1252 is the fallback when the bytes are not valid UTF-8', () => {
     const result = text(windows1252('name,city\nRené,Zürich – “old”\n'));
-    expect(result).toMatchObject({ text: 'name,city\nRené,Zürich – “old”\n', encoding: 'windows-1252' });
+    expect(result).toMatchObject({
+      text: 'name,city\nRené,Zürich – “old”\n',
+      encoding: 'windows-1252',
+    });
   });
 
   test('a stray UTF-8 sequence is not mistaken for Windows-1252, and a truncated one falls back', () => {
@@ -53,7 +56,10 @@ describe('decodeText', () => {
   test('an empty file, or one that is only whitespace or a mark, is empty', () => {
     expect(decodeText(new Uint8Array())).toEqual({ ok: false, problem: 'empty' });
     expect(decodeText(utf8('  \r\n\t\n'))).toEqual({ ok: false, problem: 'empty' });
-    expect(decodeText(Uint8Array.from([0xef, 0xbb, 0xbf]))).toEqual({ ok: false, problem: 'empty' });
+    expect(decodeText(Uint8Array.from([0xef, 0xbb, 0xbf]))).toEqual({
+      ok: false,
+      problem: 'empty',
+    });
     expect(decodeText(Uint8Array.from([0xff, 0xfe]))).toEqual({ ok: false, problem: 'empty' });
   });
 

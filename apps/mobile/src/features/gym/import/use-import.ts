@@ -5,8 +5,10 @@ import type { gymImportCommitResultSchema, gymImportPreviewSchema } from '@fitlo
 import { commitImport, previewImport } from '@/data/gym-register-api';
 import type { CopyKey } from '@/lib/i18n';
 import { commandErrorKey } from '../screens/command-error';
-import { rowsFromCsv, type ImportRowInput } from './csv';
+import { rowsFromCsv } from './csv';
+import { pickImportFile, type PickerDeps } from './pick-import-file';
 import { csvProblemKey } from './row-errors';
+import { mergeRowIssues } from './row-issues';
 import {
   commitPayload,
   initialSelection,
@@ -14,6 +16,7 @@ import {
   toggleRow,
   type Selection,
 } from './selection';
+import type { TableResult } from './table';
 
 export type ImportPreview = z.infer<typeof gymImportPreviewSchema>;
 export type ImportResult = z.infer<typeof gymImportCommitResultSchema>;
@@ -27,8 +30,10 @@ export interface ImportProblem {
   readonly row?: number;
 }
 
-/** One import: read the text, ask the server for a preview, choose rows, then commit that exact preview. */
-export function useImport(gymId: string) {
+type ReadRows = Extract<TableResult, { ok: true }>;
+
+/** One import: read the file, ask the server for a preview, choose rows, then commit that exact preview. */
+export function useImport(gymId: string, picker: PickerDeps) {
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [ignored, setIgnored] = useState<readonly string[]>([]);
   const [selection, setSelection] = useState<Selection>({ selected: [], reviewed: [] });
@@ -43,43 +48,78 @@ export function useImport(gymId: string) {
     commit: Crypto.randomUUID(),
   });
 
-  const check = useCallback(
-    async (text: string, mode: ImportMode, fileName?: string) => {
-      if (sending.current) return;
-      const parsed = rowsFromCsv(text);
-      if (!parsed.ok) {
-        setProblem({
-          key: csvProblemKey(parsed.problem),
-          ...(parsed.row === undefined ? {} : { row: parsed.row }),
-        });
-        return;
-      }
-      sending.current = true;
-      setBusy(true);
-      setProblem(null);
+  const refuse = useCallback((refused: Exclude<TableResult, { ok: true }>) => {
+    setProblem({
+      key: csvProblemKey(refused.problem),
+      ...(refused.row === undefined ? {} : { row: refused.row }),
+    });
+  }, []);
+
+  /** Sends rows that were read on the phone for a preview. Nothing is saved by this. */
+  const submit = useCallback(
+    async (parsed: ReadRows, mode: ImportMode, fileName?: string) => {
       ids.current = {
         batch: Crypto.randomUUID(),
         preview: Crypto.randomUUID(),
         commit: Crypto.randomUUID(),
       };
       try {
-        const rows: readonly ImportRowInput[] = parsed.rows;
         const next = await previewImport(
           gymId,
-          { batchId: ids.current.batch, mode, ...(fileName ? { fileName } : {}), rows },
+          {
+            batchId: ids.current.batch,
+            mode,
+            ...(fileName ? { fileName } : {}),
+            rows: parsed.rows,
+          },
           ids.current.preview,
         );
+        const merged = mergeRowIssues(next, parsed.issues);
         setIgnored(parsed.ignoredColumns);
-        setPreview(next);
-        setSelection(initialSelection(next.rows));
+        setPreview(merged);
+        setSelection(initialSelection(merged.rows));
       } catch (error) {
         setProblem({ key: commandErrorKey(error) });
-      } finally {
-        sending.current = false;
-        setBusy(false);
       }
     },
     [gymId],
+  );
+
+  /** Runs one step that needs the screen to be busy, once at a time. */
+  const exclusive = useCallback(async (step: () => Promise<void>) => {
+    if (sending.current) return;
+    sending.current = true;
+    setBusy(true);
+    setProblem(null);
+    try {
+      await step();
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
+  }, []);
+
+  /** The paste route: text the owner typed or pasted. */
+  const check = useCallback(
+    (text: string, mode: ImportMode) =>
+      exclusive(async () => {
+        const parsed = rowsFromCsv(text);
+        if (parsed.ok) await submit(parsed, mode);
+        else refuse(parsed);
+      }),
+    [exclusive, refuse, submit],
+  );
+
+  /** The file route: the owner picks a CSV or .xlsx from the phone; it is read here and never leaves the phone. */
+  const checkFile = useCallback(
+    (mode: ImportMode) =>
+      exclusive(async () => {
+        const picked = await pickImportFile(picker);
+        if (picked.kind === 'cancelled') return;
+        if (picked.result.ok) await submit(picked.result, mode, picked.name);
+        else refuse(picked.result);
+      }),
+    [exclusive, picker, refuse, submit],
   );
 
   const toggle = useCallback(
@@ -93,25 +133,21 @@ export function useImport(gymId: string) {
   }, [preview]);
 
   const commit = useCallback(async () => {
-    if (!preview || sending.current) return;
+    if (!preview) return;
     const payload = commitPayload(preview, selection, IMPORT_NOTICE_VERSION);
     if (!payload) {
       setProblem({ key: 'ownImportNoRows' });
       return;
     }
-    sending.current = true;
-    setBusy(true);
-    setProblem(null);
-    try {
-      setResult(await commitImport(gymId, payload, ids.current.commit));
-    } catch (error) {
-      const code = (error as { code?: unknown } | null)?.code;
-      setProblem({ key: code === 'PT409' ? 'ownImportStale' : commandErrorKey(error) });
-    } finally {
-      sending.current = false;
-      setBusy(false);
-    }
-  }, [gymId, preview, selection]);
+    await exclusive(async () => {
+      try {
+        setResult(await commitImport(gymId, payload, ids.current.commit));
+      } catch (error) {
+        const code = (error as { code?: unknown } | null)?.code;
+        setProblem({ key: code === 'PT409' ? 'ownImportStale' : commandErrorKey(error) });
+      }
+    });
+  }, [exclusive, gymId, preview, selection]);
 
   const reset = useCallback(() => {
     setPreview(null);
@@ -129,6 +165,7 @@ export function useImport(gymId: string) {
     problem,
     busy,
     check,
+    checkFile,
     toggle,
     selectReady,
     commit,

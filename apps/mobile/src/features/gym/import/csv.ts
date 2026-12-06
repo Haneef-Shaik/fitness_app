@@ -36,7 +36,8 @@ export function sniffDelimiter(text: string): Delimiter {
     }
   }
   let best: Delimiter = ',';
-  for (const d of DELIMITERS) if ((counts.get(d) as number) > (counts.get(best) as number)) best = d;
+  for (const d of DELIMITERS)
+    if ((counts.get(d) as number) > (counts.get(best) as number)) best = d;
   return best;
 }
 

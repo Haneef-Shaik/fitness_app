@@ -101,7 +101,8 @@ function scan(xml: string, handlers: Parameters<typeof scanXml>[1]): void {
   try {
     scanXml(xml, handlers);
   } catch (error) {
-    if (error instanceof XmlError) throw new Refusal(error.kind === 'unsafe' ? 'unsafeFile' : 'unreadable');
+    if (error instanceof XmlError)
+      throw new Refusal(error.kind === 'unsafe' ? 'unsafeFile' : 'unreadable');
     throw error;
   }
 }
@@ -192,7 +193,8 @@ function sheetTable(xml: string, strings: readonly string[]): readonly TableRow[
     open: (name, attrs) => {
       if (name === 'row') {
         const given = attrs.r === undefined ? rowNumber + 1 : Number(attrs.r);
-        if (!Number.isInteger(given) || given < 1 || given > 1_048_576) throw new Refusal('unreadable');
+        if (!Number.isInteger(given) || given < 1 || given > 1_048_576)
+          throw new Refusal('unreadable');
         rowNumber = given;
         cells = [];
         numeric = [];

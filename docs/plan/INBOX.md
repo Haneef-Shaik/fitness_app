@@ -1,6 +1,6 @@
 # Owner inbox · 6 December 2026 (evening)
 
-Plain-language list of what needs you. Board state: Done 22 of 114 (counted from `docs/plan/status.json` on the evening of 6 Dec; `node scripts/plan/status.mjs summary` gives the same count when a shell is available).
+Plain-language list of what needs you. Board state: **Done 22 of 114**, read from `docs/plan/status.json` (the shell summary could not run in this session). Expected: PL-1 running (waits for your push); MB-3, SC-5 and G17.app on hold (each waits for one line from you).
 
 **Draft status.** This inbox and its packs are DRAFT, for you to review. They are not legal or financial advice.
 
@@ -12,9 +12,9 @@ Plain-language list of what needs you. Board state: Done 22 of 114 (counted from
 4. **OW-5: start the SMS and WhatsApp registrations.** About 1 to 2 hours to start (estimate). Then weeks of waiting: the archived plan gives 1 to 2 weeks for DLT and 1 to 3 weeks for Meta. Blocks G13 and OW-11. Steps: OW-5 card, section 2.
 5. **OW-9: book counsel and start field work.** About 1 hour to book (estimate). Counsel can take 2 to 4 weeks to start (archived plan). Blocks OW-10, then OW-11 and G23 (the gym pilot).
 
-**Two one-line approvals (30 seconds each): MB-3 split, SC-5 box 4.** Details in section 3 (D13) and section 4.
+**Three one-line approvals (about 30 seconds each, each has a recommended default):** MB-3 split (b), SC-5 box 4 option 1, G17.app split. You can give all three in one message. Details: D13 and D14 in section 3, and section 4.
 
-**Parallel on one afternoon.** Items 2, 3, 4 and 5 are separate sign-ups with no dependency on each other. Do PL-1 first (it is one push and one pull request). Do the decisions in section 3 (about 45 min) before item 2, because D1 sets the region.
+**Parallel on one afternoon.** Items 2, 3, 4 and 5 are separate sign-ups with no dependency on each other. Do PL-1 first (it is one push and one pull request). Do the decisions in section 3 (about 45 min, estimate) before item 2, because D1 sets the region.
 
 **Also waiting for you, smaller:** OW-8 (recruit 12 to 20 beta testers, about 2 to 3 hours, estimate), OW-13 (read the exercise texts, time not estimated), DS-6 (approve the icon direction and the name), G14.data (choose how the food records are made).
 
@@ -98,6 +98,7 @@ Each line is the question, the default, and the consequence in brief. The short 
 | D11 | Crash-report region (Sentry) | US |
 | D12 | Sign-up email sender | Resend |
 | D13 | SC-5 box 4: the Light-mode check for sign-in and onboarding screens (blocks SC-5, and QA-3 with MB-3) | Option 1: accept Dark-only Figma partners |
+| D14 | G17.app box 1: who runs the 150-member timed setup, or split it off (blocks G17.app) | Option 2: split it off as G17.app.timed, so G17.app can merge now |
 
 Answer by telling a session, for example: "decisions: all defaults". The session records them in the tracker.
 
@@ -112,9 +113,24 @@ Answer by telling a session, for example: "decisions: all defaults". The session
 **How to answer:** tell the next session "approve SC-5 box 4 option 1" (or "option 2" or "option 3").
 **What it unblocks:** SC-5 Done, and QA-3 (together with MB-3).
 
+### D14 · G17.app box 1 (one-line approval, about 30 seconds, recommended: option 2)
+
+**Background.** G17.app (owner, manager and front-desk screens) is built on branch `plan/g17-app-owner-screens` (head `3faa999`). The branch contains current `main`. It is verified but not merged. So the Android app on `main` does not yet have the owner screens.
+
+- **Boxes 2 to 4 passed independent verification twice.** Offline payment and the one-receipt journey on an emulator; roster 24-hour and 72-hour rules; all screens in English and Hindi, in both themes; receipt share and print preview on an emulator. `pnpm check`: 2,553 tests. Native export is green.
+- **Box 1 is a timed run.** A person who did not build the app imports and configures 150 members within 90 minutes.
+
+- **Option 1: run the timed setup yourself, or have a friend do it.** Follow `docs/evidence/G17.app/timed-setup-procedure.md` on branch `plan/g17-app-owner-screens`, on the Mac's Android emulator. The 150-row sample is `sample-150-members.csv`. Write the times on the blank timing sheet, then record the result in `docs/evidence/G17.app/timed-setup-record.md`. The emulator could not paste 150 rows. Try pasting in Android Studio's emulator window first. If that fails, use `type-csv.sh`, which adds about 23 minutes of slow typing (estimate). Budget about 2 hours in total (estimate). The person must not be the builder. A real-phone route is written up but not tested. Then an agent session verifies and merges (30 to 60 minutes, estimate). Result: G17.app Done on all four boxes, and the owner screens reach `main`.
+- **Option 2 (recommended default): split box 1 into a new card, `G17.app.timed`.** Lane You, needs G17.app. The goals that need G17.app's timing move to need `G17.app.timed`. Result: G17.app can merge now on boxes 2 to 4. Goals that only need the screens can start. Goals that need the timing result wait for `G17.app.timed`. Why this is the default: everything downstream (G18.app, G20.app, G23, G28) waits on G17.app being Done. Cost to you: about 30 seconds.
+
+**How to answer:** tell the next session "approve G17.app split" (for option 1, tell the session once the timing record is written).
+**Suggested app improvement (not built):** the import screen only takes pasted text. A file picker or share-sheet import would make the 150-member run much faster. It is a later improvement, not needed for the decision.
+
 ## 4 · Escalations (triage handed to you)
 
-Two goals wait on a one-line approval each (about 30 seconds): **MB-3 split** and **SC-5 box 4** (see D13).
+Three goals each wait on one line from you (about 30 seconds each). Recommended defaults are set, so "go" works.
+
+**After any of the three approvals,** an agent session needs about 30 to 60 minutes (estimate) to re-verify and merge. You can give all three approvals in one message.
 
 ### SC-5 · Sign-in and onboarding · ON HOLD (box 4 only)
 - **What passed:** boxes 1 to 3, independently verified. 74 journey checks passed and 0 failed, on a release APK built from the final merged head. `pnpm check` is green (119 suites, 2384 tests). The native export is green.
@@ -133,6 +149,14 @@ Two goals wait on a one-line approval each (about 30 seconds): **MB-3 split** an
 - **How you approve (b):** the orchestrator cannot split a goal itself, because the split edits `GOALS.md`. Tell the next session "approve MB-3 split (b)". Editing `GOALS.md` by hand is possible, but the build refuses a card without a contract, so use the session. The new card would be: heading "MB-3.perf · Durable commit p95 on the reference Android device", lane You, size S, milestone M3, needs MB-3, with the one box about p95 under 100 ms on the reference phone. QA-3's Needs line would also list MB-3.perf.
 - **Default if you say "go":** (b).
 
+### G17.app · Owner, manager and front-desk screens · ON HOLD (box 1 only)
+- **What passed:** boxes 2 to 4, verified twice (details in D14).
+- **What is blocked:** box 1, the timed 150-member setup by a person who did not build the app.
+- **Options:** D14 in section 3. Option 1: run the timed setup yourself (about 2 hours, estimate). Option 2: split box 1 into `G17.app.timed` so G17.app can merge now.
+- **Recommendation:** option 2.
+- **How you approve:** tell the next session "approve G17.app split".
+- **Branch:** `plan/g17-app-owner-screens` (head `3faa999`) is kept, not merged. The Android app on `main` does not have the owner screens until it merges.
+
 ## 5 · Waiting on the outside world
 
 | Wait | Goal | Length (estimate or archived plan) | Since |
@@ -147,7 +171,8 @@ Two goals wait on a one-line approval each (about 30 seconds): **MB-3 split** an
 
 ## 6 · Awareness (no decision needed now)
 
-- **G17.app is being built now (owner, manager and front-desk screens).** Its first Done-when box needs a person who did not build the app to import and configure 150 members in at most 90 minutes on a phone. The agent writes the procedure and a 150-row synthetic sample file in `docs/evidence/G17.app/` (`timed-setup-procedure.md`). You or a tester run it: about 2 hours (estimate), including setup. The goal waits for that timing record, the same pattern as MB-3's phone run.
+- **G17.app timed setup needs a person.** Decide it in D14 (section 3). Nothing to do until you choose.
+- **Follow-up backend fix is merged (`0c72648`).** Imported members and other derived ids now get valid UUIDs. Stable error hints: `duplicate_reference` and `stale_revision`. Migration `20261212090600` is applied on the shared local stack (34 migrations in total). Members imported before the fix keep their old ids. This is test data only. Nothing is in production yet.
 - **Expired exports are not cleaned up automatically yet.** A background cleanup job (`gym_retention_sweep_v1`, hourly, service role) exists in the database, but nothing calls it. It needs a scheduled caller from the worker work (G16.api or G19 owners). Until then, expired export files are removed only when someone runs the retention job by hand. Also watch for `gymsFailed > 0` in its results.
 - **H1 is not yet enforced.** A linked member can read the staff-only notes and tags on their own gym record (`register_read`). G17.api has merged, but no goal's Done-when, and not the MS-6 gate (`status.mjs gate MS-6`), requires a fix. Suggestion: add an explicit Done-when box to G18.api and G18.app that a linked member cannot read notes, tags or external_id. Approve by telling a session "approve H1 box". An agent session then makes the `GOALS.md` edit. Your time: about 30 seconds.
 - **The gym workspace screens O-01 and O-01b were not compared with Figma.** The agent that checked had no Figma connector. Left to QA-3 or G17.app. Nothing for you to do now.
@@ -158,16 +183,20 @@ Two goals wait on a one-line approval each (about 30 seconds): **MB-3 split** an
 - **Android build script** (`docs/evidence/MS-2/build-apks.sh`) rewrites `apps/mobile/package.json`. Agents have been told to restore it. If you ever see `apps/mobile/package.json` modified in `git status`, run `git checkout -- apps/mobile/package.json`.
 - **Shared test data is clean.** One agent's disposable test accounts and gyms on the shared local database stack were removed, and a read-back shows 0 left. The backend suites use a cleanup helper that sets the ledger retention period to 0 inside one transaction and restores it before commit. The retention period on the shared stack was checked read-only and is unchanged (NULL means keep everything, until you decide DEC-04).
 - **Possible stray test user on the shared local stack.** An earlier test session may have created one auth user (port 55321). The reporting agent did not verify it. If you want to check: in the local Supabase dashboard, look for an email starting `probe-` and ending `@example.invalid`, and delete it if found. Nothing depends on this.
-- **Harness worktrees** under `.claude/worktrees/` can be removed after the session ends. Unlock first: `git worktree unlock <path>`, then `git worktree remove <path>`. Do not remove the PL-1 worktree until its branch is pushed (see PL-1 steps).
+- **Harness worktrees under `.claude/worktrees/` (clean up after the session).** Unlock first with `git worktree unlock <path>`, then `git worktree remove <path>`. Remove a worktree only once its branch is merged or you no longer need it. Some worktrees are still needed:
+  - Keep `agent-a2018a807750be514`. It holds the PL-1 branch. Do not delete it until you have pushed the branch.
+  - Keep the worktrees for the unmerged MB-3 (`agent-a64b6f4743c63a535`), SC-5 (`agent-a0ccad99718412f39`) and G17.app (`agent-a2dd0d434d6147ccc`) branches.
+  - The others (for example `agent-a7b052bd58a5ddb3a`, `agent-add1680f43462dc52`, `agent-a6e0aab2c4171c732`, and anything else listed by `git worktree list`) can go once their branch is merged or not needed.
+- **Unmerged branches (keep until you decide):** `plan/mb-3-durable-outbox` (eabc583), `plan/sc-5-auth-onboarding` (42bb0c6), `plan/g17-app-owner-screens` (3faa999), `plan/pl-1-backend-diff`.
 - **NF-02** (speed on a hosted run) stays open for G23.
 
 ## 7 · Where the run stands and what happens next
 
-- **Remaining agent-doable work: G17.app only** (in progress now).
-- **Everything else that is Ready is yours:** OW-3, OW-4, OW-5, OW-8, OW-9, OW-13, DS-6, G14.data and PL-1.
-- **Waiting on a one-line approval:** MB-3 split (section 4) and SC-5 box 4 (D13). Each takes about 30 seconds.
+- **No agent-doable work is left on the board.** Every Ready goal is yours: OW-3, OW-4, OW-5, OW-8, OW-9, OW-13, DS-6 and G14.data. PL-1 is running and waits for your push. Three held goals each wait for one line: MB-3 split (section 4), SC-5 box 4 (D13) and G17.app split (D14). Everything else is blocked behind those.
+- **To resume:** open a new session and say: `continue the master plan; approvals: <list>`. For example: `continue the master plan; approvals: MB-3 split (b), SC-5 box 4 option 1, G17.app split`. The orchestrator picks up from `node scripts/plan/status.mjs summary`.
+- **Quickest order:** PL-1 push (about 40 min, estimate) and the three approvals (about 2 minutes together), then OW-3, OW-4, OW-5 and OW-9 in one afternoon.
 - The run pauses at the five-hour usage limit and resumes after the reset. It does not ask questions while paused.
 
 ---
 
-**Note on this update.** This evening's update read `docs/plan/status.json` directly (no shell run in this session), so the board count is 22 of 114. The count differs from the 20 in the earlier 6 December draft; the earlier number was not re-checked. Separate owner-pack files (`docs/plan/owner-packs/`) were not saved in this update. Everything the owner needs is in this inbox instead. Remaining gaps: the click-by-click account pages, and a drafted decision pack file.
+**Note on this update.** Written on the evening of 6 December. The board count of 22 Done was read from `docs/plan/status.json`. Main is at `0c72648`. Separate owner-pack files (`docs/plan/owner-packs/`) were not saved in this update. Everything the owner needs is in this inbox instead.

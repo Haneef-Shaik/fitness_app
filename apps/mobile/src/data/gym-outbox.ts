@@ -4,6 +4,10 @@ import { assertRosterFresh } from '@/features/gym/roster/roster-store';
 import { gymCommand } from './gym-api';
 import type { MemberStore } from './member-store';
 
+/** The two 409 reasons the server names. Any other 409 carries no hint. */
+export const CONFLICT_HINTS = ['duplicate_reference', 'stale_revision'] as const;
+export type ConflictHint = (typeof CONFLICT_HINTS)[number];
+
 const schema = z.array(
   z.object({
     id: z.uuid(),
@@ -14,6 +18,8 @@ const schema = z.array(
     status: z.enum(['pending', 'confirmed', 'conflict', 'rejected']),
     result: z.unknown().nullable(),
     error: z.string().nullable(),
+    /** Why the server answered 409, from its stable `hint` (never from the message text). */
+    hint: z.enum(CONFLICT_HINTS).optional(),
   }),
 );
 export type GymOperation = z.infer<typeof schema>[number];
@@ -75,6 +81,12 @@ function outcomeOf(error: unknown): 'conflict' | 'rejected' | null {
   return null;
 }
 
+/** The server's hint, only if it is one the app knows; anything else is dropped, not stored. */
+function hintOf(error: unknown): ConflictHint | undefined {
+  const hint = (error as { hint?: unknown } | null)?.hint;
+  return CONFLICT_HINTS.find((known) => known === hint);
+}
+
 const inFlight = new WeakMap<MemberStore, Promise<void>>();
 export function syncGymOutbox(store: MemberStore): Promise<void> {
   const running = inFlight.get(store);
@@ -94,7 +106,12 @@ export function syncGymOutbox(store: MemberStore): Promise<void> {
         // No answer, or an answer that is not final: leave it queued, in order, for the next try.
         const status = outcomeOf(e);
         if (!status) continue;
-        patch = { status, error: (e as { message?: string }).message ?? 'Could not save' };
+        const hint = status === 'conflict' ? hintOf(e) : undefined;
+        patch = {
+          status,
+          error: (e as { message?: string }).message ?? 'Could not save',
+          ...(hint ? { hint } : {}),
+        };
       }
       await store.mutateDraft(key, (raw) =>
         schema.parse(raw).map((o) => (o.id === operation.id ? { ...o, ...patch } : o)),
@@ -150,6 +167,7 @@ export async function resubmitOperation(
         },
         status: 'pending' as const,
         error: null,
+        hint: undefined,
       };
     });
   });

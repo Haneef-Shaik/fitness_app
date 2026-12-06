@@ -21,7 +21,7 @@ function describe(
 ): { key: CopyKey; action: 'again' | 'review' | 'ask' | 'none' } {
   if (operation.status === 'pending') return { key: 'ownReconcileProvisional', action: 'none' };
   if (operation.status === 'rejected') return { key: 'ownReconcileDenied', action: 'none' };
-  if (conflictKind(operation.error) === 'duplicate_reference') {
+  if (conflictKind(operation.hint) === 'duplicate_reference') {
     return { key: 'ownReconcileDuplicate', action: canReview ? 'review' : 'ask' };
   }
   return { key: 'ownReconcileStale', action: 'again' };

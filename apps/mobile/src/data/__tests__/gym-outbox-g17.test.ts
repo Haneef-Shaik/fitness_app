@@ -377,3 +377,64 @@ describe('discardOperation: a payment nobody can send is removed after review', 
     expect(gymOperations(store)).toHaveLength(1);
   });
 });
+
+describe('the 409 hint from the server is kept as the reason (security finding M4)', () => {
+  const failWithHint = (
+    code: string,
+    hint: unknown,
+    message = 'Possible duplicate payment reference',
+  ) => Object.assign(new Error(message), { code, hint });
+
+  async function queueAndFail(error: unknown) {
+    const store = fixture();
+    jest.mocked(gymCommand).mockRejectedValue(error);
+    await queueGymCommand(store, GYM, 'payment.record', payload, OP, { source: 'server' });
+    await syncGymOutbox(store);
+    return first(store);
+  }
+
+  test.each(['duplicate_reference', 'stale_revision'] as const)(
+    'hint %s is stored with the conflict',
+    async (hint) => {
+      expect(await queueAndFail(failWithHint('PT409', hint))).toMatchObject({
+        status: 'conflict',
+        hint,
+      });
+    },
+  );
+
+  test('no hint is stored as none: a freeze or import conflict stays a plain stale conflict', async () => {
+    const op = await queueAndFail(
+      failWithHint('PT409', undefined, 'Membership changed; refresh the date preview'),
+    );
+    expect(op.status).toBe('conflict');
+    expect(op.hint).toBeUndefined();
+  });
+
+  test('the words in the message never make a duplicate: only the hint does', async () => {
+    const op = await queueAndFail(
+      failWithHint('PT409', undefined, 'Possible duplicate payment reference'),
+    );
+    expect(op.hint).toBeUndefined();
+  });
+
+  test('a hint that is not one the app knows is dropped, not stored', async () => {
+    const op = await queueAndFail(failWithHint('PT409', '<script>alert(1)</script>'));
+    expect(op.hint).toBeUndefined();
+  });
+
+  test('sending it again clears the old reason', async () => {
+    const store = fixture();
+    jest.mocked(gymCommand).mockRejectedValue(failWithHint('PT409', 'duplicate_reference'));
+    await queueGymCommand(store, GYM, 'payment.record', payload, OP, { source: 'server' });
+    await syncGymOutbox(store);
+    jest.mocked(gymCommand).mockRejectedValue(failWith('PT409'));
+    await resubmitOperation(store, OP, {
+      role: 'owner',
+      expectedRevision: 4,
+      reviewDuplicateReference: true,
+    });
+    await syncGymOutbox(store);
+    expect(first(store).hint).toBeUndefined();
+  });
+});

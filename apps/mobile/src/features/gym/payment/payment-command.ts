@@ -25,11 +25,13 @@ export function buildPaymentPayload(role: StaffRole, input: PaymentInput): Recor
     : { ...rest, reviewDuplicateReference: reviewDuplicateReference === true };
 }
 
-/** A conflict on a payment is either a changed balance or a reference the gym already has. */
-export function conflictKind(message: string | null): 'duplicate_reference' | 'stale' {
-  return message !== null && /duplicate payment reference/i.test(message)
-    ? 'duplicate_reference'
-    : 'stale';
+/**
+ * A conflict on a payment is either a changed balance or a reference the gym already has. The server names the second
+ * with the hint `duplicate_reference`; every other conflict (a stale revision, or the freeze and import conflicts, which
+ * carry no hint) is a changed balance. The message text is never read.
+ */
+export function conflictKind(hint: string | null | undefined): 'duplicate_reference' | 'stale' {
+  return hint === 'duplicate_reference' ? 'duplicate_reference' : 'stale';
 }
 
 /** What the member owes and holds after a received amount: dues first, the rest as credit. */

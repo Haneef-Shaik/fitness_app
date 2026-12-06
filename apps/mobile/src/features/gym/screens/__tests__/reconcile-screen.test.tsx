@@ -26,6 +26,12 @@ const profile: Profile = {
   lengthUnit: 'cm',
   weeklyGoal: 3,
 };
+// The server says which 409 this is with a stable hint (G17.api); the app never reads the message for it.
+const duplicate = () =>
+  Object.assign(new Error('Possible duplicate payment reference; review required'), {
+    code: 'PT409',
+    hint: 'duplicate_reference',
+  });
 const coded = (code: string, message: string) => Object.assign(new Error(message), { code });
 
 function newStore() {
@@ -101,7 +107,7 @@ describe('O-10 reconcile', () => {
     '%s reviews a duplicate reference with a real boolean',
     async (role) => {
       setRole(role);
-      await operationThatFailed(coded('PT409', 'duplicate payment reference'));
+      await operationThatFailed(duplicate());
       await show(<ReconcileScreen />);
       expect(screen.getByText(t('ownReconcileDuplicate'))).toBeOnTheScreen();
       jest.mocked(gymCommand).mockResolvedValueOnce({ receipt: 'R-1' });
@@ -116,7 +122,7 @@ describe('O-10 reconcile', () => {
 
   test('front desk is told to ask, and has no review control and never sends the flag', async () => {
     setRole('front_desk');
-    await operationThatFailed(coded('PT409', 'duplicate payment reference'));
+    await operationThatFailed(duplicate());
     await show(<ReconcileScreen />);
     expect(screen.getByText(t('ownReconcileAskManager'))).toBeOnTheScreen();
     expect(screen.queryByText(t('ownReconcileReviewDuplicate'))).toBeNull();
@@ -144,7 +150,7 @@ describe('O-10 reconcile', () => {
 
   test.each([
     ['a refused payment', coded('42501', 'permission denied')],
-    ['a duplicate front desk cannot review', coded('PT409', 'duplicate payment reference')],
+    ['a duplicate front desk cannot review', duplicate()],
   ])('%s can be removed from the phone, after asking once', async (_name, outcome) => {
     setRole('front_desk');
     const store = await operationThatFailed(outcome);

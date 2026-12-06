@@ -164,9 +164,11 @@ describe('payment entry online', () => {
   });
 
   test('a possible duplicate reference is Needs attention, not a lost payment, and points to reconciliation', async () => {
-    jest
-      .mocked(gymCommand)
-      .mockRejectedValue(coded('40001', 'Possible duplicate payment reference; review required'));
+    jest.mocked(gymCommand).mockRejectedValue(
+      Object.assign(coded('40001', 'Possible duplicate payment reference; review required'), {
+        hint: 'duplicate_reference',
+      }),
+    );
     await show(<PaymentScreen />);
     await enterAndConfirm();
     expect(await screen.findByText(t('ownReconcileTitle'))).toBeOnTheScreen();

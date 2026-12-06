@@ -166,7 +166,7 @@ export function PaymentScreen() {
             kind="warning"
             message={t(
               operation.status === 'conflict' &&
-                conflictKind(operation.error) === 'duplicate_reference'
+                conflictKind(operation.hint) === 'duplicate_reference'
                 ? 'ownReconcileDuplicate'
                 : operation.status === 'conflict'
                   ? 'ownReconcileStale'

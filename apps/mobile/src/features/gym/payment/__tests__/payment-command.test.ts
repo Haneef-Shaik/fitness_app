@@ -45,14 +45,16 @@ describe('buildPaymentPayload (AC21, G17.api F2)', () => {
   });
 });
 
-describe('conflictKind', () => {
-  test('tells a duplicate reference from a changed balance', () => {
-    expect(conflictKind('Possible duplicate payment reference; review required')).toBe(
-      'duplicate_reference',
-    );
-    expect(conflictKind('Member changed')).toBe('stale');
-    expect(conflictKind(null)).toBe('stale');
+describe('conflictKind: the server hint decides, never the message text', () => {
+  test('a duplicate reference is told apart by its hint', () => {
+    expect(conflictKind('duplicate_reference')).toBe('duplicate_reference');
   });
+  test.each(['stale_revision', undefined, null, '', 'something_else', 'DUPLICATE_REFERENCE'])(
+    'hint %p is a changed balance (stale)',
+    (hint) => {
+      expect(conflictKind(hint)).toBe('stale');
+    },
+  );
 });
 
 describe('paymentPreview', () => {

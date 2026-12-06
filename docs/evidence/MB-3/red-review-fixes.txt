@@ -1,0 +1,19 @@
+Red run for the review findings of attempt 2 (tests written first, run against the code before the fix).
+Command: pnpm exec jest --no-watchman src/data/__tests__/cache-native.test.ts src/data/__tests__/outbox-hardening.test.ts   (in apps/mobile)
+
+cache-native.test.ts, before the fix (Tests: 4 failed, 27 passed):
+  FAIL keeps every version of an exercise: the server keys exercises by id and version
+       (expected two rows for exercise 00000001-...-0001 v1 and v2; received only v2, "Exercise 1 v2")
+  FAIL keeps a food favourite and a recipe favourite that carry the same id
+  FAIL refuses to write two entities that would share a row, instead of silently dropping one
+  FAIL migrates a cache written before recipes and favourites existed
+       (TypeError: undefined.forEach in toRows for a legacy value without recipes and favourites)
+
+outbox-hardening.test.ts, before the fix (Tests: 4 failed, 21 passed):
+  FAIL editing a set and logging the first values again inside the window is a real set   (Expected length: 2, Received length: 1)
+  FAIL while recording that a send failed: a storage error, nothing counted, and the next sync sends it again   (offline: Expected false, Received true)
+  FAIL while saving the server copy after a good load: a storage error, not offline   (offline: Expected false, Received true)
+  FAIL keeps the workout where it is, so the rows behind it keep their place   (session order changed: the edited workout moved to the end)
+  PASS the account changes while the server copy loads (covers the sync catch that sets authPaused; it was uncovered, not wrong)
+
+Green after the fix: pnpm exec jest --no-watchman src/data  ->  Tests: 159 passed, 159 total

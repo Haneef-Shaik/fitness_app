@@ -509,6 +509,74 @@ describe('the cache as rows (MB-3 durable commit)', () => {
     });
   });
 
+  it('keeps every version of an exercise: the server keys exercises by id and version', async () => {
+    const cache = await openCache(owner);
+    const data = world();
+    const v1 = data.exercises[0] as MemberData['exercises'][number];
+    const v2 = { ...v1, version: v1.version + 1, name: `${v1.name} v2` };
+    const withVersions = { ...data, exercises: [v1, v2, ...data.exercises.slice(1)] };
+    await cache.write(withVersions, [], {});
+    expect((await cache.read())?.data.exercises).toEqual(withVersions.exercises);
+    const again = await openCache(owner);
+    expect((await again.read())?.data.exercises).toEqual(withVersions.exercises);
+  });
+
+  it('keeps a food favourite and a recipe favourite that carry the same id', async () => {
+    const cache = await openCache(owner);
+    const id = '00000000-0000-4000-8000-0000000000c3';
+    const favourites = [
+      { kind: 'food', id },
+      { kind: 'recipe', id },
+    ] as MemberData['favourites'];
+    await cache.write({ ...world(), favourites }, [], {});
+    expect((await cache.read())?.data.favourites).toEqual(favourites);
+  });
+
+  it('refuses to write two entities that would share a row, instead of silently dropping one', async () => {
+    const cache = await openCache(owner);
+    const data = world();
+    const first = data.meals[0] as MemberData['meals'][number];
+    await expect(
+      cache.write({ ...data, meals: [first, { ...first, revision: first.revision + 1 }] }, [], {}),
+    ).rejects.toThrow(/same row/);
+  });
+
+  it('migrates a cache written before recipes and favourites existed', async () => {
+    const { recipes: _recipes, favourites: _favourites, ...before } = world();
+    const legacy = JSON.stringify({ data: before, operations: [operation(1)], drafts: {} });
+    mockSecure.set(keyName, 'ab'.repeat(32));
+    mockFiles.set(dbName, { key: 'ab'.repeat(32), rows: new Map([[1, legacy]]) });
+    const cache = await openCache(owner);
+    await expect(cache.read()).resolves.toMatchObject({
+      data: { ...before, recipes: [], favourites: [] },
+      operations: [operation(1)],
+    });
+    expect(mockFiles.get(dbName)?.rows.size).toBe(0);
+  });
+
+  it('a legacy value found beside rows never overwrites them, and is removed', async () => {
+    const data = world();
+    const cache = await openCache(owner);
+    await cache.write(data, [operation(1), operation(2)], {});
+    const [first, ...rest] = data.sessions as WorkoutSession[];
+    const older = {
+      ...(first as WorkoutSession),
+      revision: (first as WorkoutSession).revision - 1,
+    };
+    const stale = JSON.stringify({
+      data: { ...data, sessions: [older, ...rest] },
+      operations: [operation(1)],
+      drafts: {},
+    });
+    mockFiles.get(dbName)?.rows.set(1, stale);
+    const reopened = await openCache(owner);
+    await expect(reopened.read()).resolves.toMatchObject({
+      data,
+      operations: [operation(1), operation(2)],
+    });
+    expect(mockFiles.get(dbName)?.rows.size).toBe(0);
+  });
+
   it('stays on the one keyed connection: no second connection opens for a transaction', async () => {
     const cache = await openCache(owner);
     await cache.write(world(), [operation(1)], {});

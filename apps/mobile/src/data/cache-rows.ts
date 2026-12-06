@@ -46,11 +46,33 @@ function encode(entity: object): string {
   return text;
 }
 
+/**
+ * What makes an entity one row. The server keys exercises and recipes by id and version, and a favourite by its kind and id,
+ * so the id alone would fold two of them into one row and lose one.
+ */
+export function rowIdOf(
+  kind: string,
+  entity: { id: string; version?: number; kind?: string },
+): string {
+  if (typeof entity.version === 'number') return `${entity.id}:${entity.version}`;
+  if (kind === 'favourites') return `${entity.kind ?? ''}:${entity.id}`;
+  return entity.id;
+}
+
 export function toRows({ data, operations, drafts }: Persisted): Row[] {
   const rows: Row[] = [MARKER];
+  const taken = new Set<string>();
+  // A cache written before a list existed has no such list: it reads as empty, as it did before.
   for (const kind of COLLECTIONS)
-    (data[kind] as { id: string }[]).forEach((entity, seq) =>
-      rows.push({ kind, id: entity.id, seq, value: encode(entity) }),
+    ((data[kind] ?? []) as { id: string; version?: number; kind?: string }[]).forEach(
+      (entity, seq) => {
+        const id = rowIdOf(kind, entity);
+        // Two entities on one row would silently lose one of them: fail loudly instead.
+        if (taken.has(keyOf({ kind, id })))
+          throw new Error(`Two ${kind} would be stored in the same row (${id})`);
+        taken.add(keyOf({ kind, id }));
+        rows.push({ kind, id, seq, value: encode(entity) });
+      },
     );
   operations.forEach((operation, seq) =>
     rows.push({ kind: OPERATION, id: operation.id, seq, value: encode(operation) }),

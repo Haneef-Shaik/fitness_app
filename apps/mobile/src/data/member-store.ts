@@ -175,7 +175,10 @@ export function createMemberStore(
     await persist(
       {
         ...snapshot.data,
-        sessions: [...snapshot.data.sessions.filter((s) => s.id !== parsed.id), parsed],
+        // Replaced where it is: moving it to the end would renumber every row behind it in the cache.
+        sessions: snapshot.data.sessions.some((s) => s.id === parsed.id)
+          ? snapshot.data.sessions.map((s) => (s.id === parsed.id ? parsed : s))
+          : [...snapshot.data.sessions, parsed],
       },
       [...snapshot.operations, operation],
     );
@@ -203,14 +206,20 @@ export function createMemberStore(
           notify({ authPaused: true });
           return 'paused';
         }
-        await serialize(() =>
-          markOperation(operation.id, (o) => ({
-            ...o,
-            attempts: o.attempts + 1,
-            status: kind === 'retry' ? 'pending' : kind,
-            error: failure.message ?? 'Could not sync',
-          })),
-        );
+        try {
+          await serialize(() =>
+            markOperation(operation.id, (o) => ({
+              ...o,
+              attempts: o.attempts + 1,
+              status: kind === 'retry' ? 'pending' : kind,
+              error: failure.message ?? 'Could not sync',
+            })),
+          );
+        } catch (writeError) {
+          // The failure could not be written down: a storage problem, not a network one. The operation is tried again.
+          notify({ error: (writeError as Error).message || 'Could not save' });
+          return 'storage';
+        }
         if (kind === 'retry') {
           retryAt.set(
             operation.id,
@@ -258,7 +267,17 @@ export function createMemberStore(
           ...snapshot.data.programmes.filter((p) => unsynced.has(p.id)),
         ],
       };
-      await persist(reflectOperations(merged, snapshot.operations));
+      try {
+        await persist(reflectOperations(merged, snapshot.operations));
+      } catch (error) {
+        // The server answered; the phone could not keep the copy. That is a storage problem, not an offline one.
+        notify({
+          offline: false,
+          authPaused: false,
+          error: (error as Error).message || 'Could not save',
+        });
+        return;
+      }
       notify({ offline: false, authPaused: false });
     });
   }
@@ -542,6 +561,8 @@ export function createMemberStore(
         if (!current || !old || !instance) throw new Error('Set not found');
         const set = performedSetSchema.parse({ ...nextSet, revision: old.revision + 1 });
         validateSetForExercise(set, instance.exercise);
+        // Changing a set ends the tap before it, as removing one does.
+        lastCommit = null;
         await saveSession(
           {
             ...current,

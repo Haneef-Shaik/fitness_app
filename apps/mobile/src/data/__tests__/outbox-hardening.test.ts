@@ -1,4 +1,5 @@
 import { createMemberStore } from '../member-store';
+import { ownerBoundTransport } from '../owner-guard';
 import { diskCache, exercise, profile, setInput, world } from './outbox-world';
 
 /**
@@ -113,6 +114,21 @@ describe('double tap edges', () => {
     w.clock.now += 200;
     await store.logSet(sessionId, setInput(instanceId), 90, w.uuid());
     expect(store.getSnapshot().data.sessions[0]?.sets.filter((s) => !s.deletedAt)).toHaveLength(1);
+  });
+});
+
+describe('an edit ends the tap before it', () => {
+  it('editing a set and logging the first values again inside the window is a real set', async () => {
+    const w = world();
+    const store = w.open();
+    const { sessionId, instanceId } = await w.started(store);
+    await store.logSet(sessionId, setInput(instanceId), 90, w.uuid());
+    const set = store.getSnapshot().data.sessions[0]?.sets[0];
+    if (!set) throw new Error('no set');
+    await store.editSet(sessionId, { ...set, reps: 9 });
+    w.clock.now += 200;
+    await store.logSet(sessionId, setInput(instanceId), 90, w.uuid());
+    expect(store.getSnapshot().data.sessions[0]?.sets.filter((x) => !x.deletedAt)).toHaveLength(2);
   });
 });
 
@@ -286,5 +302,83 @@ describe('a queue that asks who is signed in', () => {
       w.uuid,
     );
     await expect(store.assertSignedIn()).resolves.toBeUndefined();
+  });
+});
+
+describe('a cache failure around a sync is never shown as offline', () => {
+  const failing = () => {
+    const w = world();
+    const cache = diskCache(w.disk);
+    const store = createMemberStore(profile, cache, w.server, w.uuid, {
+      now: () => w.clock.now,
+      random: () => 0,
+    });
+    return { w, cache, store, write: cache.write as jest.Mock };
+  };
+  it('while recording that a send failed: a storage error, nothing counted, and the next sync sends it again', async () => {
+    const { w, store, write } = failing();
+    await store.startWorkout('Scratch');
+    w.server.failNext.push({ message: 'Network request failed' });
+    write.mockRejectedValueOnce(new Error('disk full'));
+    await store.sync();
+    expect(store.getSnapshot().offline).toBe(false);
+    expect(store.getSnapshot().error).toBe('disk full');
+    expect(store.getSnapshot().operations[0]?.attempts).toBe(0);
+    await store.sync();
+    expect(store.getSnapshot().operations[0]?.status).toBe('synced');
+    expect(store.getSnapshot().error).toBeNull();
+  });
+  it('while saving the server copy after a good load: a storage error, not offline', async () => {
+    const { store, write } = failing();
+    await store.startWorkout('Scratch');
+    const fast = write.getMockImplementation() as (...args: unknown[]) => Promise<void>;
+    write.mockImplementationOnce(fast); // the record that the send was accepted
+    write.mockRejectedValueOnce(new Error('disk full')); // the merge of the server copy
+    await store.sync();
+    expect(store.getSnapshot().offline).toBe(false);
+    expect(store.getSnapshot().error).toBe('disk full');
+    expect(store.getSnapshot().operations[0]?.status).toBe('synced');
+  });
+});
+
+describe('the account changes while the server copy loads', () => {
+  it('pauses the sync and keeps the queue: not offline, nothing dropped, nothing merged', async () => {
+    const w = world();
+    let user: string | null = profile.id;
+    const transport = ownerBoundTransport(profile.id, {
+      userId: async () => user,
+      load: async () => {
+        user = 'another-user';
+        return w.server.load();
+      },
+      send: w.server.send,
+    });
+    const store = w.open(transport);
+    await store.startWorkout('Scratch');
+    user = profile.id;
+    // The send passes (the owner is signed in); the reload then finds a different account signed in.
+    await store.sync();
+    const snapshot = store.getSnapshot();
+    expect(snapshot.authPaused).toBe(true);
+    expect(snapshot.offline).toBe(false);
+    expect(snapshot.operations).toHaveLength(1);
+    expect(snapshot.data.sessions).toHaveLength(1);
+  });
+});
+
+describe('a set logged in a workout in the middle of the list', () => {
+  it('keeps the workout where it is, so the rows behind it keep their place', async () => {
+    const w = world();
+    const store = w.open();
+    const first = await w.started(store);
+    await store.logSet(first.sessionId, setInput(first.instanceId), 90, w.uuid());
+    await store.finishWorkout(first.sessionId);
+    const second = await w.started(store);
+    const order = () => store.getSnapshot().data.sessions.map((s) => s.id);
+    expect(order()).toEqual([first.sessionId, second.sessionId]);
+    const set = store.getSnapshot().data.sessions[0]?.sets[0];
+    if (!set) throw new Error('no set');
+    await store.editSet(first.sessionId, { ...set, reps: 10 });
+    expect(order()).toEqual([first.sessionId, second.sessionId]);
   });
 });

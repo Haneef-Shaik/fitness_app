@@ -1,14 +1,15 @@
 #!/bin/zsh
 # SC-5-fix1 evidence: the offline cold-start journeys on the Android release APK, on emulator-5556 (AVD fitlog-ms2) only,
 # against the SC-5 replay (http://10.0.2.2:56921). Uses SC-5's driver (docs/evidence/SC-5/tools/drive.mjs).
-# usage: zsh journeys-offline.sh <replay dir> <apk path for the run record> [section letters to run, default ABCD]
+# usage: zsh journeys-offline.sh <replay dir> <apk path for the run record> [section letters to run, default ABCDE]
 #   A  signed in and admitted: a cold start offline (airplane mode, then the backend stopped) opens Today from the saved profile
 #   B  a set logged offline survives a kill and relaunch offline, and syncs exactly once when the network is back
 #   C  an account that was never admitted on this device (activated on the server): load-failed with Try again, never Today
 #   D  an account not yet onboarded: load-failed offline, never the notices; signed out offline: AuthFlow, and an offline
 #      sign-in attempt shows the plain no-connection line and no database or transport text
+#   E  a deleted account (the server answers and refuses it) is not opened from the cache while online
 # The network is switched two ways: airplane mode (net.sh) and stopping or pausing the replay's containers by name. It only
-# ever drives emulator-5556 and the containers of the project fitlog_sc5_replay. Sections B to D need A to have run first.
+# ever drives emulator-5556 and the containers of the project fitlog_sc5_replay. Sections B to E need A to have run first.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../.." && pwd)
@@ -19,7 +20,7 @@ DB=supabase_db_fitlog_sc5_replay
 KONG=supabase_kong_fitlog_sc5_replay
 REST=supabase_rest_fitlog_sc5_replay
 REPLAY=${1:?replay dir}
-SECTIONS=${3:-ABCD}
+SECTIONS=${3:-ABCDE}
 RUN=$(date +%H%M%S)
 PW="an offline journey phrase 4"
 OUT=$HERE/captures
@@ -53,6 +54,13 @@ backend_start() {
 }
 member() { node $HERE/make-member.mjs $REPLAY "$@" >/dev/null; }
 # Press BACK only when the soft keyboard is up: with it down, BACK would leave the screen (or the app).
+# Looks for a text on the current screen, then scrolls up (the set list sits above the form), then down. Leaves it on screen.
+scroll_to() {
+  D has "$1" --contains >/dev/null 2>&1 && return 0
+  for i in 1 2 3 4 5; do D scroll up >/dev/null; sleep 2; D has "$1" --contains >/dev/null 2>&1 && return 0; done
+  for i in 1 2 3 4 5 6 7 8 9 10; do D scroll down >/dev/null; sleep 2; D has "$1" --contains >/dev/null 2>&1 && return 0; done
+  return 1
+}
 hidekb() { adbx shell dumpsys input_method | grep -q "mInputShown=true" && D hidekeys >/dev/null; sleep 1; }
 sign_in() { # <email>
   D wait "I already have an account" 30 >/dev/null 2>&1 || true
@@ -112,15 +120,18 @@ D tap "Start workout" --last >/dev/null; must "Choose an exercise to log" 30 "B:
 D tap "Add exercise" --last >/dev/null; must "Barbell bench press" 30 "B: the exercise list opens offline"
 D tap "Barbell bench press" >/dev/null; must "Weight (kg)" 30 "B: the set form opens"
 D fill "Weight (kg)" 60; D fill "Reps" 5; hidekb; sleep 2; D scroll down; sleep 2
-D tap "Log set" --last >/dev/null; must "1 · 5 × 60 kg" 30 "B: the set is logged offline (5 x 60 kg listed)"
-D has "waiting to sync" --contains >/dev/null 2>&1 && pass "B: the screen says it is saved on this device and waiting to sync" || fail "B: the screen says it is saved on this device and waiting to sync"
+D tap "Log set" --last >/dev/null; sleep 3
+scroll_to "5 × 60 kg"; must "5 × 60 kg" 20 "B: the set is logged offline (5 x 60 kg listed)"
+scroll_to "waiting to sync"; D has "waiting to sync" --contains >/dev/null 2>&1 && pass "B: the screen says it is saved on this device and waiting to sync" || fail "B: the screen says it is saved on this device and waiting to sync"
+scroll_to "5 × 60 kg"
 shot B1-set-logged-offline "a set logged offline, saved on this device, waiting to sync"
 [[ $(sets $A) == 0 ]] && pass "B: the server still has no set while offline" || fail "B: the server still has no set while offline"
 echo "-- kill and relaunch, still offline"
 kill_and_launch
 must "Resume workout" 60 "B: after a kill, offline, Today offers Resume workout"
 D tap "Resume workout" --last >/dev/null
-must "1 · 5 × 60 kg" 40 "B: after a kill and relaunch offline the logged set is still there"
+must "Barbell bench press" 40 "B: the resumed workout shows its exercise"
+scroll_to "5 × 60 kg"; must "5 × 60 kg" 20 "B: after a kill and relaunch offline the logged set is still there"
 shot B2-set-kept-after-kill-offline "after a kill and relaunch offline: the set is still listed"
 [[ $(sets $A) == 0 ]] && pass "B: still no set on the server (nothing was sent offline)" || fail "B: still no set on the server"
 echo "-- network back"
@@ -194,6 +205,24 @@ for bad in "fetch failed" "java.net" "ConnectException" "AuthRetryable" "PostgRE
 done
 shot D3-offline-sign-in-message "an offline sign-in attempt: the plain no-connection line"
 net_on; backend_start || fail "D: the backend came back"
+fi
+
+if [[ $SECTIONS == *E* ]]; then
+echo "== E a real server answer is never read as 'no network': a deleted account (the server refuses it) is not opened =="
+E="off.e.$RUN@example.invalid"
+member $E "$PW" onboarded
+kill_and_launch; D wait "I already have an account" 30 >/dev/null 2>&1 || true
+sign_in $E
+must "Settings" 60 "E: online sign-in reaches Today (the account is admitted on this device, its cache exists)"
+sql "delete from auth.users where email='$E'" >/dev/null
+[[ -z $(uid $E) ]] && pass "E: the account is deleted on the server" || fail "E: the account is deleted on the server"
+echo "-- backend up, network on: kill and relaunch, the server now answers for a deleted account"
+kill_and_launch; sleep 20
+never "Settings" "E: a deleted account is not opened to Today (online, the server answered)"
+if D has "load this" --contains >/dev/null 2>&1; then echo "note  E: the screen shows the load-failed panel (the server's answer was an error, which is not read as no network)"
+elif D has "A couple of things first" --contains >/dev/null 2>&1; then echo "note  E: the screen shows the notices (the server's answer was 'not activated')"
+else echo "note  E: the screen shows neither the load-failed panel nor the notices (see the capture)"; fi
+shot E1-deleted-account-online-not-opened "a deleted account, online: the server answered, Today is not opened"
 fi
 
 adbx shell settings put global hide_error_dialogs 0

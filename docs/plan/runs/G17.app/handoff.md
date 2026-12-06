@@ -1,0 +1,74 @@
+# Handoff — G17.app · Owner, manager and front-desk screens        attempt 1 · plan/g17-app-owner-screens · see `git log -1`
+
+**Outcome claimed.** The register, imports, plans, dues, payments, receipts, staff, reports and exports work in Momentum with role controls, front-desk requests, correction previews and the offline roster, proved by tests and (box 4) by device captures where stated below. Box 1 is owner-gated and is not claimed.
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| AC06 timed setup: 150 members in 90 minutes or less, by someone who did not build it, with a timing record in `docs/evidence/G17.app/` | **no: owner-gated, procedure ready** | `docs/evidence/G17.app/timed-setup-procedure.md` (steps, blank timing sheet, pass condition) and `sample-150-members.csv`. The sample was run through the real `import.preview` and `import.commit` on my own replay: 150 rows, 150 valid, 0 errors, 0 duplicates, 150 saved (`seed-gym.mjs`). A unit test (`csv.test.ts`, "the timed-setup sample file") pins the file at 150 importable rows. No timing numbers exist or are claimed. |
+| An offline payment gets a provisional acknowledgement only, and authorized reconciliation issues exactly one receipt (AC37 journey) | yes by tests; device journey in `docs/evidence/G17.app/README.md` | `payment-screen.test.tsx` "payment entry offline (AC37)": from a fresh roster a provisional acknowledgement and no receipt; reconnecting confirms once with the same operation and payment ID; `gym-outbox-g17.test.ts` (classification, replay with the same ID); `reconcile-screen.test.tsx` (owner and manager review a duplicate with a real boolean, front desk is told to ask, discard after review). Server side "same operation ID replays the stored result" is G17.api's (`verify-gym-finance`). |
+| The cached roster stops staff mutations at 24h, purges at 72h and holds no sensitive fields (tests) | yes | `roster-policy.test.ts` (23), `roster-store.test.ts` (incl. `sweepAllRosters`, too-large guard), `roster-sweeper.test.tsx`, `gym-outbox-g17.test.ts` ("roster gate"). Mutation checks below killed the allow-list, 24h, 72h, clock-skew, account and gym guards. |
+| Every listed screen works in English and Hindi and both themes, and receipt print, PDF and share are checked on a device | **partial until the device section of the README is filled** | Jest: every screen renders in en and hi and dark and light (`owner-screens.test.tsx`, `import-screen.test.tsx`, `payment-screen.test.tsx`, `reconcile-screen.test.tsx`). Device captures and the receipt share check: see `docs/evidence/G17.app/README.md` for exactly what was captured. A print check on a **physical phone remains owner-side**. |
+
+## Acceptance evidence
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| AC06, AC13, AC21, AC29, AC35, AC36, AC37, AC43 | Jest, 6 Dec 2026; device on `fitlog-mb3` emulator against own replay `fitlog_g17app_replay` (590xx) | not a last-prover goal | this handoff and the evidence README | no (G23 is the last prover) |
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Check | `pnpm check` (coverage ratchet, touched-format, typecheck, lint, tests, plan build) | exit 0; mobile 122 suites, 2,530 tests passing at 488cc66 |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | see "Left undone" (re-run at the final HEAD) |
+| Backend suites | none run | no change under `supabase/`, `packages/domain/` or `scripts/backend/`. `apps/mobile/src/data/` changed (client only). `pnpm backend:test` defaults to the shared stack, so it was not run; the real import, register and command RPCs were exercised on my own replay by `seed-gym.mjs`. |
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| G17.api | `gym_command_v1`, `gym_register_v1` (keyset cursor), `gym_import_command_v1` with `noticeVersion`, `gym_request_preview_v1`, staff, export and offboard reads; a replayed command ID returns its stored result; front desk is refused `reviewDuplicateReference` in any spelling | Held. Import preview and commit, register paging, plan, payment and request commands all ran against a fresh replay at the committed migrations. |
+| G16.app | role-pinned routes, `canDo` matrix parity, bare `/gym/<id>` entry | Held. 11 new routes pinned to existing actions; no third table. |
+| MB-3 | durable local outbox | Held, hardened (error classes, roster gate, resend, discard). |
+
+## Mutation checks
+All run with `/private/tmp/.../mutate.py` (edit, run the named jest pattern, restore). 26 of 26 killed (the 27th run, "review flag for any value", first survived and a test was added, then killed):
+roster allow-list gains `phone` (31 failed) · 24h `>` to `>=` (2) · 72h `>=` to `>` (2) · clock-before-sync fresh (1) · other account keeps roster (2) · other gym keeps roster (1) · PT404 no longer purges (1) · 42501 no longer purges (1) · outbox PT403, PT422, PT423 not rejected (1 each) · PT409 not a conflict (1) · roster gate removed (2) · resubmit status guard removed (1) · resubmit review flag sent for `!== undefined` (killed after adding the explicit-false test) · front desk payload carries the flag (3) · owner payload omits the boolean (5) · routes: staff to `report.view` (4), dues to `member.view` (7), import to `report.view` (3), correction to `payment.record` (4) · import: error rows selectable (1), duplicates need no review (1) · csv row limit and cell limit off by one (1 each) · More entries not filtered by role (4). Also, after the reviews: request-card actions and the register-failure clearing were broken on purpose and their new tests failed.
+
+## Review findings left open
+- Security M1, **partly fixed**: `RosterSweeper` (mounted in `app/gym/[gymId]/_layout.tsx`) now sweeps all rosters on open, role change and foreground, including a gym whose role is gone. It does not run when the app is outside any gym route, and **sign-out does not purge rosters**. Request below.
+- Security M4 (medium): the outbox stores the server's error `message` and `conflictKind` parses it for "duplicate payment reference". Left: the codes cannot tell the two 40001 or PT409 cases apart; a server hint code is needed (G17.api).
+- Security M5 (medium): the roster keeps dues and credit for front desk; the PRD allows it and offline payment needs it. Documented.
+- Low: receipt PDF stays in cache after sharing; export shared as message text (large exports can exceed intent size, no file); import hint shows financial columns to front desk (server refuses them); header cells not length-capped; raw `e.message` remains in older screens (`GymPlansScreen`, `FreezeScreen`, `MemberProvider`).
+- Code review low: double-submit guards in Staff, Requests and Export use state, not a ref; `loadingMore` stays true across a query change; `RosterCard` shows "offline" for every download failure; `data/gym-outbox.ts` imports from `features/gym/roster` (layering).
+- TDD gaps left: `ReceiptScreen`, `GymPaymentScreen`, `gym-register-api.ts`, `gym-api.ts` have no direct test (mocked in screens); offline **visit** marking from the roster is not wired (`visit.record` uses server authority), so it is out of scope here; DST/timezone edge for the dues boundary has no test.
+
+## Left undone, and why
+- Box 1 needs a person who did not build the app; procedure ready.
+- Hindi is unreviewed (OW-13).
+- No `finance.group` UI (not in this goal's screens).
+- Requests are per member (no list RPC), reached from the member page.
+- The final `pnpm check`, native export and package.json diff checks are recorded in the evidence README and the final message at the final HEAD.
+
+## Found for other goals
+- G17.api: a stable code (not message text) to tell a duplicate payment reference from a stale revision; a list RPC for requests.
+- Sign-out must purge `gym-roster:v1:*` and not be blocked by a rejected payment (AC21); owner is the Settings lane.
+
+## Requests for other lanes' files
+- `SettingsScreen` / auth sign-out (shell or settings lane): call `sweepAllRosters` with no staff gyms and purge all `gym-roster:v1:*` drafts before `auth.signOut()`; allow sign-out after the new "Remove from this phone" review.
+- `MemberProvider` (data lane): mount `RosterSweeper` or call `sweepAllRosters` from its existing AppState handler so the sweep runs outside gym routes too.
+
+## Decisions forced (for the tracker decision log)
+- CSV only, through a pasted text field (`expo-document-picker` and `expo-file-system` are not dependencies and none were added). Export shares text through the RN share sheet.
+- Import notice version constant `development-notice:v1`.
+- Dues (O-11) and Reports (O-17) need `report.view` (owner, manager); front desk sees a member's dues on the member page only. Reconcile "review duplicate" uses `charge.adjust`; no new action.
+- Correction previews follow the server's credit-first release.
+- Roster in the per-account member store as draft `gym-roster:v1:<gym>`; purge writes `null`. Mutations allowed at age up to 24h, purge at 72h or more, an earlier clock counts as stale.
+- A cold link to a deeper gym screen (`/gym/<id>/members`) lands on the gym's Today on a device because the router first reports only `/gym/<id>`: the decision is that **Today is the entry**; deeper links work in the navigator tests (`cold-start.test.tsx`, owner and manager) and for warm links.
+- Removing a rejected or conflicted payment from the phone is allowed after one confirmation; the server keeps its own record.
+
+## Traps hit
+- `react-hooks/set-state-in-effect` and `refs` lint rules: reads now derive their state from a key instead of setting it in an effect.
+- `jest.mock` factories may not use out-of-scope variables (names start with `mock`).
+- postgrest-js reports a failed fetch as an error with an empty code and the message `TypeError: Network request failed`; an anchored regex missed it (reviewer found it; tests now use the real shape).
+- Operation IDs must be UUIDs in the outbox schema.
+- Heredocs and `cd ..` are refused by the worktree guard; files were written with the Write and Edit tools or small Python scripts.
+- `adb input text` can drop characters on a loaded host; sign-in is retried.

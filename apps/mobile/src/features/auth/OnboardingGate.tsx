@@ -49,6 +49,8 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
       async (failure: unknown) => {
         // Only a failure to reach the server may open the app from the cache. A server answer that is an error (a revoked
         // session, a refused read, a reply the app cannot parse) shows the error panel, never cached health data.
+        // A superseded attempt (a Retry, a sign-out, another account) must not open that account's cache or its timer's result.
+        if (!active) return;
         const admitted = isNetworkFailure(failure) && (await deviceAdmits(userId));
         if (active) setLoad({ status: admitted ? 'offline_admitted' : 'error' });
       },

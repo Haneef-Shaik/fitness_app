@@ -20,11 +20,11 @@ export interface CurrentNotices {
 
 /** The newest published terms and privacy versions: the only ones the server accepts for activation. */
 export async function loadCurrentNotices(): Promise<CurrentNotices> {
-  const { data, error } = await requireBackend()
+  const { data, error, status } = await requireBackend()
     .from('notice_versions')
     .select('notice, version, published_at')
     .order('published_at', { ascending: false });
-  if (error) throw error;
+  if (error) throw withStatus(error, status);
   const notices = (data ?? []).map((row) =>
     noticeVersionSchema.parse({
       notice: row.notice,
@@ -52,7 +52,30 @@ export interface AccountSnapshot {
  * change to the error it was given; an error with no status beside it is thrown as it came.
  */
 function withStatus<E extends object>(error: E, status: unknown): E {
-  return typeof status === 'number' ? { ...error, status } : error;
+  if (typeof status !== 'number') return error;
+  // Keeps the prototype and every own property, the non-enumerable message of an Error included.
+  const copy = Object.create(
+    Object.getPrototypeOf(error) as object | null,
+    Object.getOwnPropertyDescriptors(error),
+  ) as E;
+  return Object.defineProperty(copy, 'status', {
+    value: status,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
+}
+
+/**
+ * A reply the app cannot read (an unknown status or step) is still a reply: it carries status 200 and fixed text, so its
+ * wording, which can quote what the server sent, is never taken for "the server could not be reached".
+ */
+function parsed<T>(read: () => T): T {
+  try {
+    return read();
+  } catch {
+    throw Object.assign(new Error('The reply could not be read'), { status: 200 });
+  }
 }
 
 /** What `resumeStep` needs, from the live session: the account status and, once activated, the saved setup step. */
@@ -63,11 +86,13 @@ export async function loadAccountSnapshot(session: {
   const client = requireBackend();
   const status = await client.rpc('account_status_v1');
   if (status.error) throw withStatus(status.error, status.status);
-  const accountStatus = accountStatusSchema.parse(status.data);
+  const accountStatus = parsed(() => accountStatusSchema.parse(status.data));
   const profile = await client
     .from('profiles')
     .select('setup_step, setup_answers, display_name, date_of_birth')
     .eq('id', session.userId)
+    // the gate's own wait (deadline.ts) is the only waiting policy: no hidden retries with their own back-off
+    .retry(false)
     .maybeSingle();
   if (profile.error) throw withStatus(profile.error, profile.status);
   const row = profile.data;
@@ -75,9 +100,9 @@ export async function loadAccountSnapshot(session: {
     state: {
       session,
       accountStatus,
-      profile: row ? { setupStep: setupStepSchema.parse(row.setup_step) } : null,
+      profile: row ? { setupStep: parsed(() => setupStepSchema.parse(row.setup_step)) } : null,
     },
-    answers: row ? setupAnswersSchema.parse(row.setup_answers) : {},
+    answers: row ? parsed(() => setupAnswersSchema.parse(row.setup_answers)) : {},
     displayName: row?.display_name ?? null,
     dateOfBirth: row?.date_of_birth ?? null,
   };
@@ -85,7 +110,7 @@ export async function loadAccountSnapshot(session: {
 
 /** Adult activation. The server re-checks the age on the member's local date and that the notice versions are current. */
 export async function activateMember(activation: Activation): Promise<void> {
-  const { error } = await requireBackend().rpc('complete_onboarding_v1', {
+  const { error, status } = await requireBackend().rpc('complete_onboarding_v1', {
     p_name: activation.name,
     p_dob: activation.dateOfBirth,
     p_timezone: activation.timezone,
@@ -93,7 +118,7 @@ export async function activateMember(activation: Activation): Promise<void> {
     p_terms: activation.termsVersion,
     p_privacy: activation.privacyVersion,
   });
-  if (error) throw error;
+  if (error) throw withStatus(error, status);
 }
 
 /** Saves one setup step; the server moves the resume point on. Returns the step to show next. */
@@ -101,10 +126,10 @@ export async function saveSetupStep(
   step: Exclude<SetupStep, 'done'>,
   answers: Record<string, unknown>,
 ): Promise<SetupStep> {
-  const { data, error } = await requireBackend().rpc('save_setup_step_v1', {
+  const { data, error, status } = await requireBackend().rpc('save_setup_step_v1', {
     p_step: step,
     p_answers: JSON.parse(JSON.stringify(answers)) as never,
   });
-  if (error) throw error;
+  if (error) throw withStatus(error, status);
   return setupStepSchema.parse((data as { setup_step?: unknown } | null)?.setup_step);
 }

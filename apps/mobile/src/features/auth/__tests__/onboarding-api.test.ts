@@ -20,6 +20,7 @@ const mockClient = {
   auth: { signOut: jest.fn() },
 };
 const mockDevice = new Map<string, string>();
+const mockRetry = jest.fn();
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
@@ -48,6 +49,7 @@ const query = (result: object) => {
   chain.select = () => chain;
   chain.order = async () => result;
   chain.eq = () => chain;
+  chain.retry = mockRetry.mockReturnValue(chain);
   chain.maybeSingle = async () => result;
   return chain;
 };
@@ -194,6 +196,66 @@ describe('loadAccountSnapshot', () => {
     );
   });
 
+  it('the profile read takes its status from its own response, whatever the error text says', async () => {
+    mockClient.rpc.mockResolvedValue({ data: 'active', error: null, status: 200 });
+    // no answer (status 0) with text no pattern knows: only the status says so
+    mockClient.from.mockReturnValue(
+      query({ data: null, error: { message: 'something odd', code: '' }, status: 0 }),
+    );
+    expect(isNetworkFailure(await loadAccountSnapshot(session).catch((e: unknown) => e))).toBe(
+      true,
+    );
+    // an answer (500) whose text looks like a dead network: the status says it was answered
+    mockClient.from.mockReturnValue(
+      query({ data: null, error: { message: 'fetch failed', code: '' }, status: 500 }),
+    );
+    expect(isNetworkFailure(await loadAccountSnapshot(session).catch((e: unknown) => e))).toBe(
+      false,
+    );
+  });
+
+  it('reads the profile once: the gate has its own wait, so the read is told not to retry', async () => {
+    mockClient.rpc.mockResolvedValue({ data: 'active', error: null, status: 200 });
+    mockClient.from.mockReturnValue(query({ data: null, error: null, status: 200 }));
+    await loadAccountSnapshot(session);
+    expect(mockRetry).toHaveBeenCalledWith(false);
+  });
+
+  it('a reply it cannot read is an answer, never "the server could not be reached", even when it quotes a network phrase', async () => {
+    mockClient.rpc.mockResolvedValue({ data: 'timed out: fetch failed', error: null, status: 200 });
+    const unreadable = await loadAccountSnapshot(session).catch((e: unknown) => e);
+    expect(unreadable).toBeInstanceOf(Error);
+    expect(unreadable).toMatchObject({ status: 200, message: 'The reply could not be read' });
+    expect(isNetworkFailure(unreadable)).toBe(false);
+    mockClient.rpc.mockResolvedValue({ data: 'active', error: null, status: 200 });
+    mockClient.from.mockReturnValue(
+      query({
+        data: {
+          setup_step: 'fetch failed',
+          setup_answers: {},
+          display_name: 'A',
+          date_of_birth: 'x',
+        },
+        error: null,
+        status: 200,
+      }),
+    );
+    expect(isNetworkFailure(await loadAccountSnapshot(session).catch((e: unknown) => e))).toBe(
+      false,
+    );
+  });
+
+  it('keeps the message of an Error it copies (a thrown Error has a non-enumerable message)', async () => {
+    mockClient.rpc.mockResolvedValue({
+      data: null,
+      error: new Error('You must be at least 18'),
+      status: 400,
+    });
+    const copied = await loadAccountSnapshot(session).catch((e: unknown) => e);
+    expect(copied).toBeInstanceOf(Error);
+    expect(copied).toMatchObject({ message: 'You must be at least 18', status: 400 });
+  });
+
   it('does not change the error object it was given', async () => {
     const original = { ...DEVICE_POSTGREST_UNREACHABLE };
     mockClient.rpc.mockResolvedValue({ data: null, error: original, status: 0 });
@@ -246,6 +308,32 @@ describe('activateMember and saveSetupStep', () => {
       p_step: 'experience',
       p_answers: { experience: 'new' },
     });
+  });
+
+  it('the other server calls carry the response status too, so a gateway answer is not shown as "no connection"', async () => {
+    const gateway = { message: 'upstream request timed out', code: '' };
+    mockClient.rpc.mockResolvedValue({ data: null, error: gateway, status: 504 });
+    const activation = {
+      name: 'A',
+      dateOfBirth: '1990-01-01',
+      timezone: 'UTC',
+      locale: 'en' as const,
+      termsVersion: 't',
+      privacyVersion: 'p',
+    };
+    expect(isNetworkFailure(await activateMember(activation).catch((e: unknown) => e))).toBe(false);
+    expect(
+      isNetworkFailure(await saveSetupStep('goal', { goal: 'muscle' }).catch((e: unknown) => e)),
+    ).toBe(false);
+    mockClient.from.mockReturnValue(query({ data: null, error: gateway, status: 504 }));
+    expect(isNetworkFailure(await loadCurrentNotices().catch((e: unknown) => e))).toBe(false);
+    // and no answer at all is still no answer
+    mockClient.rpc.mockResolvedValue({
+      data: null,
+      error: DEVICE_POSTGREST_UNREACHABLE,
+      status: 0,
+    });
+    expect(isNetworkFailure(await activateMember(activation).catch((e: unknown) => e))).toBe(true);
   });
 
   it('rejects a reply without a valid step', async () => {

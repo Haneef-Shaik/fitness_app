@@ -73,8 +73,8 @@ const mutants = [
   {
     id: 'M3c the response status is not copied onto the error (a 500 with a body is judged by its text)',
     file: `${AUTH}/onboarding-api.ts`,
-    from: "return typeof status === 'number' ? { ...error, status } : error;",
-    to: 'return error;',
+    from: "if (typeof status !== 'number') return error;",
+    to: 'if (typeof status !== "number" || status >= 0) return error;',
   },
   {
     id: 'M3d every error counts as network down',
@@ -93,6 +93,36 @@ const mutants = [
     file: `${AUTH}/auth-rules.ts`,
     from: "if (typeof status === 'number') return status === 0;",
     to: "if (typeof status === 'number') return false;",
+  },
+  {
+    id: 'M3g the profile read does not copy its own response status',
+    file: `${AUTH}/onboarding-api.ts`,
+    from: 'if (profile.error) throw withStatus(profile.error, profile.status);',
+    to: 'if (profile.error) throw profile.error;',
+  },
+  {
+    id: 'M3h a reply the app cannot read is judged by its own (server-quoting) text',
+    file: `${AUTH}/onboarding-api.ts`,
+    from: 'const accountStatus = parsed(() => accountStatusSchema.parse(status.data));',
+    to: 'const accountStatus = accountStatusSchema.parse(status.data);',
+  },
+  {
+    id: 'M3i the profile read retries on its own (hidden back-off inside the gate wait)',
+    file: `${AUTH}/onboarding-api.ts`,
+    from: '.retry(false)',
+    to: '.retry(true)',
+  },
+  {
+    id: 'M6 a superseded attempt still opens its account cache (early return dropped)',
+    file: `${AUTH}/OnboardingGate.tsx`,
+    from: '        if (!active) return;\n        const admitted =',
+    to: '        const admitted =',
+  },
+  {
+    id: 'M7 a superseded attempt still sets the screen after its device check',
+    file: `${AUTH}/OnboardingGate.tsx`,
+    from: "if (active) setLoad({ status: admitted ? 'offline_admitted' : 'error' });",
+    to: "setLoad({ status: admitted ? 'offline_admitted' : 'error' });",
   },
   {
     id: 'M4 the gate waits for ever (no deadline)',

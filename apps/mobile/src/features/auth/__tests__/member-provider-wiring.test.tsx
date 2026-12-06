@@ -49,14 +49,16 @@ jest.mock('@/lib/supabase', () => {
     from: () => ({
       select: () => ({
         eq: () => ({
-          maybeSingle: async () => ({
-            data: {
-              setup_step: 'done',
-              setup_answers: {},
-              display_name: 'Arjun',
-              date_of_birth: '1990-01-01',
-            },
-            error: null,
+          retry: () => ({
+            maybeSingle: async () => ({
+              data: {
+                setup_step: 'done',
+                setup_answers: {},
+                display_name: 'Arjun',
+                date_of_birth: '1990-01-01',
+              },
+              error: null,
+            }),
           }),
         }),
       }),

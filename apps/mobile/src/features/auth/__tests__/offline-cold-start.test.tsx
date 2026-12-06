@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { useState } from 'react';
 import { Text } from 'react-native';
 import { t } from '@/lib/i18n';
 import { OnboardingGate } from '../OnboardingGate';
@@ -22,6 +23,9 @@ const OTHER = '00000000-0000-4000-8000-000000000002';
 const mockClient = { rpc: jest.fn(), from: jest.fn() };
 const mockDevice = memoryStore();
 const mockCaches = new Map<string, { __profile?: unknown } | null>();
+/** Whose member cache was opened, in order: a superseded attempt must not open one. */
+const mockOpened: string[] = [];
+const mockHold: { next: Promise<void> | null } = { next: null };
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -47,13 +51,20 @@ jest.mock('../device-store', () => ({
   },
 }));
 jest.mock('@/data/cache', () => ({
-  openCache: async (userId: string) => ({
-    read: async () => {
-      const drafts = mockCaches.get(userId);
-      return drafts ? { data: {}, operations: [], drafts } : null;
-    },
-    close: async () => {},
-  }),
+  openCache: async (userId: string) => {
+    mockOpened.push(userId);
+    // a test can hold the first open of a cache until it says so (a slow keychain or disk)
+    const hold = mockHold.next;
+    mockHold.next = null;
+    if (hold) await hold;
+    return {
+      read: async () => {
+        const drafts = mockCaches.get(userId);
+        return drafts ? { data: {}, operations: [], drafts } : null;
+      },
+      close: async () => {},
+    };
+  },
 }));
 
 const profileRow = (setup_step: string) => ({
@@ -66,6 +77,7 @@ const query = (result: object) => {
   const chain: Record<string, unknown> = {};
   chain.select = () => chain;
   chain.eq = () => chain;
+  chain.retry = () => chain;
   chain.maybeSingle = async () => result;
   return chain;
 };
@@ -86,12 +98,13 @@ const session = { user: { id: OWNER, email_confirmed_at: '2026-12-01T00:00:00Z' 
 const sessionOf = (id: string) =>
   ({ user: { id, email_confirmed_at: '2026-12-01T00:00:00Z' } }) as never;
 async function open(sess = session) {
-  await renderThemed(
+  const view = await renderThemed(
     <OnboardingGate session={sess}>
       <Text>The app</Text>
     </OnboardingGate>,
   );
   await settle();
+  return view;
 }
 const admitted = (id = OWNER) => createFirstRun(mockDevice).markAdmitted(id);
 
@@ -100,6 +113,8 @@ beforeEach(() => {
   mockClient.from.mockReset();
   mockDevice.kept.clear();
   mockCaches.clear();
+  mockOpened.length = 0;
+  mockHold.next = null;
 });
 
 describe('a cold start with no HTTP answer, on an account this device has admitted', () => {
@@ -131,13 +146,14 @@ describe('a cold start with no HTTP answer, on an account this device has admitt
 
   it('writes the marker the next cold start reads: home online, then the same account opens offline', async () => {
     serverAnswers('active', profileRow('done'));
-    await open();
+    const firstLaunch = await open();
     expect(screen.getByText('The app')).toBeTruthy();
     expect(await createFirstRun(mockDevice).wasAdmitted(OWNER)).toBe(true);
     // a kill and relaunch with the backend gone: a new gate, the same device store
+    firstLaunch.unmount();
     mockClient.rpc.mockResolvedValue(unreachable());
     await open();
-    expect(screen.getAllByText('The app').length).toBeGreaterThan(0);
+    expect(screen.getByText('The app')).toBeTruthy();
   });
 });
 
@@ -174,9 +190,10 @@ describe('a cold start with no HTTP answer, on an account this device has not ad
     await admitted();
     // online, the server says the account is not activated (an under-18 attempt leaves it so)
     serverAnswers('none', null);
-    await open();
+    const firstLaunch = await open();
     expect(await createFirstRun(mockDevice).wasAdmitted(OWNER)).toBe(false);
     // the next cold start has no network
+    firstLaunch.unmount();
     mockClient.rpc.mockResolvedValue(unreachable());
     await open();
     expect(screen.queryByText('The app')).toBeNull();
@@ -194,6 +211,20 @@ describe('a server answer is never "the network is down", even on an admitted de
     await admitted();
     mockCaches.set(OWNER, { __profile: { id: OWNER } });
     mockClient.rpc.mockResolvedValue({ data: null, error, count: null, status, statusText: '' });
+    await open();
+    expect(screen.queryByText('The app')).toBeNull();
+    expect(screen.getByLabelText(t('authRetry'))).toBeTruthy();
+  });
+});
+
+describe('a failure that is not an error object, on an admitted device', () => {
+  it.each([
+    ['undefined', undefined],
+    ['a string', 'fetch failed'],
+    ['null', null],
+  ])('a rejection with %s shows the error panel, never the cached app', async (_, failure) => {
+    await admitted();
+    mockClient.rpc.mockRejectedValue(failure);
     await open();
     expect(screen.queryByText('The app')).toBeNull();
     expect(screen.getByLabelText(t('authRetry'))).toBeTruthy();
@@ -250,5 +281,67 @@ describe('a backend that accepts the connection and never answers', () => {
     );
     await pass(5000);
     expect(screen.getByText(t('authUnitsTitle'))).toBeTruthy();
+  });
+});
+
+describe('a superseded attempt never decides anything', () => {
+  let switchTo: (id: string) => void = () => {};
+  function Switchable() {
+    const [id, setId] = useState(OWNER);
+    switchTo = setId;
+    return (
+      <OnboardingGate session={sessionOf(id)}>
+        <Text>The app</Text>
+      </OnboardingGate>
+    );
+  }
+  const mountSwitchable = () => renderThemed(<Switchable />);
+  const never = () => new Promise(() => {});
+  const pass = (ms: number) =>
+    act(async () => {
+      await jest.advanceTimersByTimeAsync(ms);
+    });
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("a signed-out screen: when the gate unmounts while waiting, the wait running out opens no one's cache", async () => {
+    mockCaches.set(OWNER, { __profile: { id: OWNER } });
+    mockClient.rpc.mockReturnValue(never());
+    const view = await mountSwitchable();
+    await pass(1000);
+    view.unmount();
+    await pass(15_000);
+    expect(mockOpened).toEqual([]);
+  });
+
+  it("another account's attempt: the first account's wait running out later neither opens its cache nor changes the screen", async () => {
+    mockCaches.set(OWNER, { __profile: { id: OWNER } });
+    mockClient.rpc.mockReturnValueOnce(never()).mockResolvedValue(unreachable());
+    await mountSwitchable();
+    await pass(1000);
+    act(() => switchTo(OTHER));
+    await pass(15_000);
+    // the second account is not admitted here: load-failed, not the first account's cached app
+    expect(mockOpened).toEqual([OTHER]);
+    expect(screen.queryByText('The app')).toBeNull();
+    expect(screen.getByLabelText(t('authRetry'))).toBeTruthy();
+  });
+
+  it('an attempt that is superseded while its device check is still running does not set the screen afterwards', async () => {
+    mockCaches.set(OWNER, { __profile: { id: OWNER } });
+    let release: () => void = () => {};
+    mockHold.next = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mockClient.rpc.mockResolvedValue(unreachable());
+    await mountSwitchable();
+    await pass(100);
+    // the first account's cache open is held; meanwhile the member switches to an account this device never admitted
+    act(() => switchTo(OTHER));
+    await pass(100);
+    release();
+    await pass(100);
+    expect(screen.queryByText('The app')).toBeNull();
+    expect(screen.getByLabelText(t('authRetry'))).toBeTruthy();
   });
 });

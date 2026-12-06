@@ -151,8 +151,11 @@ describe('sign-in failures map to copy, never to raw server text', () => {
       ['the device: Expo fetch refused, wrapped by PostgREST', DEVICE_POSTGREST_UNREACHABLE],
       ['node: undici refused, wrapped by PostgREST', NODE_POSTGREST_UNREACHABLE],
       ['node: auth-js AuthRetryableFetchError, status 0', NODE_AUTH_UNREACHABLE],
-      ['auth-js with the Android message', DEVICE_STYLE_AUTH_UNREACHABLE],
-      ['PostgREST aborted by a timeout', POSTGREST_ABORTED],
+      [
+        'auth-js with the Android message (a constructed hybrid, not captured)',
+        DEVICE_STYLE_AUTH_UNREACHABLE,
+      ],
+      ['PostgREST aborted by a timeout (read from its source, not captured)', POSTGREST_ABORTED],
       ['a response with status 0 whatever the text', { message: 'anything', code: '', status: 0 }],
       ['classic React Native fetch (not observed on this build)', CLASSIC_RN_FETCH_FAILURE],
       ['a browser fetch (not observed)', BROWSER_FETCH_FAILURE],
@@ -168,9 +171,31 @@ describe('sign-in failures map to copy, never to raw server text', () => {
       ['a 500 with a body, even one that says "fetch failed"', SERVER_500_WITH_BODY],
       ['a gateway 502 whose code is empty', GATEWAY_502_EMPTY_CODE],
       ['auth-js retryable class carrying a gateway 503', AUTH_GATEWAY_ANSWER],
-    ])('%s is a server answer, never a network failure', (_, failure) => {
-      expect(isNetworkFailure(failure)).toBe(false);
-      expect(authFailureKey(failure)).not.toBe('authErrNetwork');
+    ])(
+      '%s (constructed, not captured) is a server answer, never a network failure',
+      (_, failure) => {
+        expect(isNetworkFailure(failure)).toBe(false);
+        expect(authFailureKey(failure)).not.toBe('authErrNetwork');
+      },
+    );
+
+    it('a non-empty code is an answer even when the text looks like a dead network', () => {
+      for (const code of ['57014', 'PGRST301', '42501', 'invalid_credentials'])
+        expect(isNetworkFailure({ message: 'fetch failed', code })).toBe(false);
+      expect(isNetworkFailure({ message: 'fetch failed', code: '', status: 0 })).toBe(true);
+      // contradictory: a status 0 with a code is judged by the code, an answer
+      expect(isNetworkFailure({ message: 'x', code: '42501', status: 0 })).toBe(false);
+    });
+
+    it('edge shapes: no message, odd types, nothing at all', () => {
+      expect(isNetworkFailure({ status: 0 })).toBe(true);
+      expect(isNetworkFailure({})).toBe(false);
+      expect(isNetworkFailure({ message: 42 })).toBe(false);
+      expect(isNetworkFailure({ message: 'fetch failed', status: '0' })).toBe(true);
+      expect(isNetworkFailure({ message: 'x', status: Number.NaN })).toBe(false);
+      expect(isNetworkFailure(undefined)).toBe(false);
+      expect(isNetworkFailure(0)).toBe(false);
+      expect(isNetworkFailure(new Error('Internal server error'))).toBe(false);
     });
   });
 

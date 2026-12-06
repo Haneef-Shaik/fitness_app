@@ -30,7 +30,7 @@ export const NODE_AUTH_UNREACHABLE = Object.assign(new Error('fetch failed'), {
   code: undefined,
 });
 
-/** The same, with the Android message the device gave for PostgREST (auth-js passes the fetch message through). */
+/** CONSTRUCTED HYBRID, NOT CAPTURED: the node-captured auth-js error with the Android PostgREST message spliced in (the device-side auth message was never captured). */
 export const DEVICE_STYLE_AUTH_UNREACHABLE = Object.assign(
   new Error('fetch failed: java.net.ConnectException: Failed to connect to /10.0.2.2:56921'),
   { name: 'AuthRetryableFetchError', __isAuthError: true, status: 0, code: undefined },
@@ -50,7 +50,7 @@ export const POSTGREST_ABORTED = {
   code: '',
 } as const;
 
-// Server answers: a reply came back, so the server was reached, whatever the text says.
+// Server answers: a reply came back, so the server was reached, whatever the text says. EVERYTHING BELOW IS CONSTRUCTED (built from the library sources and the HTTP rules), NOT CAPTURED on a device.
 
 /** auth-js raises its retryable class for a gateway answer too (502, 503, 504): a real status, so an answer. */
 export const AUTH_GATEWAY_ANSWER = Object.assign(new Error('HTTP 503'), {

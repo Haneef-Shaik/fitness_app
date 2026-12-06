@@ -6,6 +6,13 @@ Done-when box 1 of G17.app. AC06: *an owner can set up a gym with 150 members in
 when a person who did not build the app runs this procedure, fills the timing sheet below and the owner accepts it. No
 agent can satisfy it, and nobody should write times into this file on their behalf.
 
+## Known blocker (found 6 Dec 2026, before any run)
+
+The server's `import.commit` makes member ids with `md5(...)::uuid`, which are mostly not valid UUIDs, so after step 4 the
+Members list and the member pages fail in the app. **Do not run this procedure until the G17.api fix is merged** (see
+`docs/plan/runs/G17.app/handoff.md`, Found for other goals; the evidence is in `docs/evidence/G17.app/defect/`). A run
+before then would fail for a reason that is not the tester's.
+
 ## What is being proved
 
 A new gym owner, working alone on a phone, can get from an empty gym to a working register of 150 members, each on the right

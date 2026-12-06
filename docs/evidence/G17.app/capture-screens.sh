@@ -2,7 +2,7 @@
 # G17.app captures, on the fitlog-mb3 emulator (emulator-5558) only. The user must already be signed in (signin.sh).
 # For each theme it relaunches the app on the first link, then opens every other link as a warm app link and screenshots it.
 # usage: GYM=<gym id> OUT=<dir> PREFIX=<file prefix> zsh capture-screens.sh <name:path>...
-#   a link is <file name>:<path under fitlog://gym/<gym id>/>, for example dues:dues or member-requests:requests?memberId=<id>
+#   a link is <file name>:<path under fitlog://gym/<gym id>/ (never name a variable `path` in zsh: it is tied to PATH)>, for example dues:dues or member-requests:requests?memberId=<id>
 # THEMES="light" runs one theme only. Text size is reset to 100% first. Night mode is restored at the end.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -22,8 +22,8 @@ for theme in ${=THEMES:-dark light}; do
   first=1
   for item in "$@"; do
     name=${item%%:*}
-    path=${item#*:}
-    adbx shell am start -W -a android.intent.action.VIEW -d "fitlog://gym/$GYM/$path" $PKG >/dev/null
+    link=${item#*:}
+    adbx shell am start -W -a android.intent.action.VIEW -d "fitlog://gym/$GYM/$link" $PKG >/dev/null
     if [[ $first -eq 1 ]]; then sleep 16; first=0; else sleep 6; fi
     unstick
     adbx exec-out screencap -p > $OUT/$PREFIX-$theme-$name.png

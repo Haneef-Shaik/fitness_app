@@ -1,8 +1,11 @@
 // G17.app evidence: seed a disposable gym on the G17.app replay (replay-app.mjs, 590xx) through auth and the API only.
 //   REPLAY_DIR=<replay directory> node docs/evidence/G17.app/seed-gym.mjs <credentials file>
-// Creates an owner (English), an owner (Hindi), a manager, a front-desk user, the gym, three plans, then imports the
-// 150-row timed-setup sample through the real preview and commit commands (which also proves the sample file), and gives
-// the front desk one payment and one prepared renewal request. It refuses any API other than the replay's.
+// Creates an owner (English), an owner (Hindi), a manager, a front-desk user, the gym, three plans, previews the 150-row
+// timed-setup sample through the real import command (proving the file), adds twelve members with member.save (client-made
+// ids), issues memberships so some are overdue, and gives the front desk one payment and one prepared request.
+// IMPORT_PROOF=1 also commits the sample into a second gym of its own and reports how many imported member ids are
+// not valid UUIDs (G17.api derives them with md5(...)::uuid, which sets no version or variant bits). It refuses any API
+// other than the replay's.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -142,81 +145,88 @@ for (const [code, name, value, unit, fee] of [
   );
 }
 
-// The timed-setup sample, through the real import commands.
+// The timed-setup sample, through the real import preview (nothing is saved here).
 const csv = readFileSync(join(here, 'sample-150-members.csv'), 'utf8').trim().split('\n');
 const header = csv[0].split(',');
-const rows = csv
-  .slice(1)
-  .map((line, i) => ({
-    row: i + 2,
-    ...Object.fromEntries(line.split(',').map((v, j) => [header[j], v])),
-  }));
-assert.equal(rows.length, 150);
+const sampleRows = csv.slice(1).map((line, i) => ({
+  row: i + 2,
+  ...Object.fromEntries(line.split(',').map((v, j) => [header[j], v])),
+}));
+assert.equal(sampleRows.length, 150);
+const importCommand = (user, gym, kind, payload) =>
+  rpc(
+    'gym_import_command_v1',
+    { p_command: { id: randomUUID(), gymId: gym, kind, payload } },
+    user.token,
+  );
 const batchId = randomUUID();
 const preview = need(
-  await rpc(
-    'gym_import_command_v1',
-    {
-      p_command: {
-        id: randomUUID(),
-        gymId,
-        kind: 'import.preview',
-        payload: { batchId, mode: 'create', fileName: 'sample-150-members.csv', rows },
-      },
-    },
-    owner.token,
-  ),
+  await importCommand(owner, gymId, 'import.preview', {
+    batchId,
+    mode: 'create',
+    fileName: 'sample-150-members.csv',
+    rows: sampleRows,
+  }),
   'import.preview',
 );
-console.log('preview summary:', JSON.stringify(preview.summary ?? Object.keys(preview)));
-const bad = (preview.rows ?? []).filter((r) => r.status !== 'valid');
-assert.equal(
-  bad.length,
-  0,
-  `the sample has rows that are not valid: ${JSON.stringify(bad.slice(0, 3))}`,
-);
-const committed = need(
-  await rpc(
-    'gym_import_command_v1',
-    {
-      p_command: {
-        id: randomUUID(),
-        gymId,
-        kind: 'import.commit',
-        payload: {
-          batchId,
-          previewHash: preview.previewHash,
-          selectedRows: rows.map((r) => r.row),
-          noticeVersion: 'development-notice:v1',
-        },
-      },
-    },
-    owner.token,
-  ),
-  'import.commit',
-);
-console.log(
-  'commit result:',
-  JSON.stringify({
-    status: committed.status,
-    saved: committed.saved,
-    errors: committed.errors,
-    skipped: committed.skipped,
-  }),
-);
+console.log('preview summary:', JSON.stringify(preview.summary));
+assert.equal(preview.summary.valid, 150, 'the sample must preview as 150 valid rows');
 
-// One payment and one prepared request by front desk, so Money, Requests and the receipts are not empty.
-const register = need(
-  await rpc('gym_register_v1', { p_gym: gymId, p_query: {} }, owner.token),
-  'register',
+// Twelve members with client-made ids, memberships (some already overdue), one payment, one prepared request.
+const plans = need(
+  await call(`/rest/v1/gym_plans?gym_id=eq.${gymId}&select=id,code,version`, { admin: true }),
+  'plans',
 );
-console.log('register first page rows:', register.rows.length, 'next cursor:', register.nextCursor);
-const byNumber = (n) => register.rows.find((r) => r.number === n);
-const m8 = byNumber(8);
+const plan = Object.fromEntries(plans.map((x) => [x.code, x]));
+const ids = {};
+const names = [
+  'Aarav Rao',
+  'Diya Nair',
+  'Kabir Kulkarni',
+  'Meera Verma',
+  'Rohan Iyer',
+  'Anaya Shetty',
+  'Vihaan Gill',
+  'Isha Das',
+  'Arjun Menon',
+  'Saanvi Patil',
+  'Reyansh Rao',
+  'Tara Nair',
+];
+for (const [i, name] of names.entries()) {
+  const n = i + 1;
+  const memberId = randomUUID();
+  ids[n] = memberId;
+  need(
+    await command(desk, gymId, 'member.save', {
+      memberId,
+      name,
+      phone: `+9190000001${String(n).padStart(2, '0')}`,
+      ageStatus: 'adult',
+      joinedOn: '2026-10-01',
+      noticeVersion: 'dev',
+    }),
+    `member ${n}`,
+  );
+  if (n <= 8) {
+    const code = ['MON', 'QTR', 'ANN'][n % 3];
+    need(
+      await command(owner, gymId, 'membership.issue', {
+        memberId,
+        expectedRevision: 1,
+        planId: plan[code].id,
+        planVersion: plan[code].version,
+        membershipId: randomUUID(),
+        startsOn: `2026-10-${String(10 + n).padStart(2, '0')}`,
+      }),
+      `membership ${n}`,
+    );
+  }
+}
 need(
   await command(desk, gymId, 'payment.record', {
-    memberId: m8.id,
-    expectedRevision: m8.revision,
+    memberId: ids[2],
+    expectedRevision: 2,
     paymentId: randomUUID(),
     amountPaise: 50000,
     method: 'cash',
@@ -225,24 +235,82 @@ need(
   }),
   'payment.record',
 );
-const m3 = byNumber(3);
-const plans = need(
-  await call('/rest/v1/gym_plans?gym_id=eq.' + gymId + '&select=id,code,version', { admin: true }),
-  'plans',
-);
-const mon = plans.find((p) => p.code === 'MON');
 need(
   await command(desk, gymId, 'request.prepare', {
     requestId: randomUUID(),
-    memberId: m3.id,
+    memberId: ids[9],
     type: 'membership.issue',
-    planId: mon.id,
-    planVersion: mon.version,
+    planId: plan.MON.id,
+    planVersion: plan.MON.version,
     startsOn: '2026-12-06',
     reason: 'Asked at the desk',
   }),
   'request.prepare',
 );
-record.memberIds = { 3: m3.id, 5: byNumber(5)?.id, 8: m8.id };
+record.memberIds = ids;
 save();
+
+if (process.env.IMPORT_PROOF === '1') {
+  // A gym of its own, so a bad imported id cannot spoil the screens above.
+  const importer = await account('importer', 'G17 Import Proof Owner', 'en');
+  const proofGym = randomUUID();
+  record.proofGymId = proofGym;
+  save();
+  need(
+    await command(importer, proofGym, 'gym.create', {
+      code: 'P17' + randomUUID().replaceAll('-', '').slice(0, 8).toUpperCase(),
+      name: 'G17 Import Proof (disposable)',
+      timezone: 'Asia/Kolkata',
+    }),
+    'proof gym',
+  );
+  for (const code of ['MON', 'QTR', 'ANN']) {
+    const p = plans.find((x) => x.code === code);
+    need(
+      await command(importer, proofGym, 'plan.save', {
+        planId: randomUUID(),
+        baseVersion: 0,
+        code,
+        name: code,
+        durationValue: code === 'MON' ? 1 : code === 'QTR' ? 3 : 12,
+        durationUnit: 'months',
+        feePaise: p ? 100000 : 100000,
+        freezeDays: 7,
+      }),
+      `proof plan ${code}`,
+    );
+  }
+  const proofBatch = randomUUID();
+  const proofPreview = need(
+    await importCommand(importer, proofGym, 'import.preview', {
+      batchId: proofBatch,
+      mode: 'create',
+      fileName: 'sample-150-members.csv',
+      rows: sampleRows,
+    }),
+    'proof preview',
+  );
+  const committed = need(
+    await importCommand(importer, proofGym, 'import.commit', {
+      batchId: proofBatch,
+      previewHash: proofPreview.previewHash,
+      selectedRows: sampleRows.map((r) => r.row),
+      noticeVersion: 'development-notice:v1',
+    }),
+    'proof commit',
+  );
+  console.log(
+    'import commit:',
+    JSON.stringify({ status: committed.status, saved: committed.saved, errors: committed.errors }),
+  );
+  const members = need(
+    await call(`/rest/v1/gym_members?gym_id=eq.${proofGym}&select=id`, { admin: true }),
+    'proof members',
+  );
+  const rfc = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const invalid = members.filter((m) => !rfc.test(m.id)).length;
+  console.log(
+    `imported members: ${members.length}; ids that are not valid UUIDs (zod z.uuid, deep-link UUID): ${invalid}`,
+  );
+}
 console.log(`Seeded run ${run}: gym ${gymId}. Credentials in ${out} (mode 0600).`);

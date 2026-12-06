@@ -17,10 +17,11 @@ adbx shell am start -W -n $PKG/.MainActivity >/dev/null
 sleep 8
 tap "540 1139"  # the input under the Email label (the label itself is not focusable)
 sleep 1
-adbx shell input text "'$EMAIL'"
+typeit() { local t=$1; while [[ -n $t ]]; do adbx shell input text "'${t[1,8]}'"; t=${t[9,-1]}; sleep 0.4; done; }
+typeit "$EMAIL"
 tap "540 1425"
 sleep 1
-adbx shell input text "'$PASSWORD'"
+typeit "$PASSWORD"
 adbx shell input keyevent KEYCODE_BACK  # hides the soft keyboard (the field is focused by now)
 sleep 1
 tap "540 1636"  # the Sign in button, once the keyboard is hidden

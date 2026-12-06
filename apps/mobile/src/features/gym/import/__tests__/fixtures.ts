@@ -84,7 +84,7 @@ export const XLS_BYTES = Uint8Array.from([
 export type XlsxCell =
   | { readonly s: string }
   /** A number; `style` is its index in the styles part's cellXfs (the `s` attribute), absent for General. */
-  | { readonly n: string; readonly style?: number }
+  | { readonly n: string; readonly style?: number | undefined }
   | { readonly i: string }
   | { readonly shared: number };
 

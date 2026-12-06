@@ -7,7 +7,9 @@
 //   members-date1904.xlsx                      5 members, dates stored in the 1904 date system
 //   members-2000-rows.xlsx                     2,000 synthetic members, an honest large sheet, for timing
 //   bomb-declares-100-bytes.xlsx               a part that holds ~1 GB of zeros but declares 100 bytes
-//   bomb-declares-6mb.xlsx                     the same part declaring 6 MB, a large but legal size
+//   bomb-declares-3mb.xlsx                     the same part declaring 3 MB, under the 4 MB limit for a part that is read:
+//                                              passes every size check and is stopped by the bounded inflate
+//   bomb-declares-6mb.xlsx                     the same part declaring 6 MB, over that limit
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -190,6 +192,10 @@ const bomb = zipSync(bombParts);
 writeFileSync(
   join(out, 'bomb-declares-100-bytes.xlsx'),
   forgeSizes(bomb, 'xl/sharedStrings.xml', 100),
+);
+writeFileSync(
+  join(out, 'bomb-declares-3mb.xlsx'),
+  forgeSizes(bomb, 'xl/sharedStrings.xml', 3 * 1024 * 1024),
 );
 writeFileSync(
   join(out, 'bomb-declares-6mb.xlsx'),

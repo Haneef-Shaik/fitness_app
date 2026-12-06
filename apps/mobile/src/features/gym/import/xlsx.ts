@@ -16,9 +16,10 @@ export const XLSX_ENTRY_MAX = 500;
 /** Any part of the zip, read or not (a logo is only listed). */
 export const XLSX_PART_MAX = 8 * 1024 * 1024;
 /**
- * A part that is expanded and parsed: the workbook, its relationships, the shared strings and the first sheet. A sheet of
- * 2,000 members is about 0.5 to 1.5 MB of XML, and on a phone's JavaScript engine parsing costs about ten seconds per
- * megabyte (measured, see the handoff), so 4 MB is the most that is worth waiting for, with room over a real file.
+ * A part that is expanded and parsed: the workbook, its relationships, the shared strings and the first sheet. Measured on
+ * the Android release build (Hermes): a 2,000-member workbook (0.52 MB of sheet XML, 0.44 MB of shared strings) parses in
+ * 3.1 s, so about 3 s per megabyte of XML; a real Excel sheet of that size is 0.5 to 1.5 MB. 4 MB per part leaves room over
+ * a real file, and bounds the worst case: a part that lies about its size is stopped at 4 MB of output, 4.7 s at 3 MB.
  */
 export const XLSX_OPENED_MAX = 4 * 1024 * 1024;
 export const XLSX_TOTAL_MAX = 48 * 1024 * 1024;

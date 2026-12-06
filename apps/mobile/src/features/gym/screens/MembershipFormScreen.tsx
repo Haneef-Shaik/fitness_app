@@ -73,7 +73,10 @@ export function MembershipFormScreen({ mode }: { readonly mode: 'renew' | 'reque
         setDone(true);
       }
     } catch (error) {
-      setProblem(commandErrorKey(error));
+      const key = commandErrorKey(error);
+      setProblem(key);
+      // The member changed elsewhere: read the account again so the next try names the revision that is there now.
+      if (key === 'ownErrChanged') reload();
     } finally {
       setBusy(false);
     }

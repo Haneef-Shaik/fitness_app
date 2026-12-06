@@ -51,7 +51,15 @@ function amountOf(text: string): number | null {
   }
 }
 
-function Form({ account, onDone }: { account: GymAccount; onDone: () => void }) {
+function Form({
+  account,
+  onDone,
+  onChanged,
+}: {
+  account: GymAccount;
+  onDone: () => void;
+  onChanged: () => void;
+}) {
   const { gym } = useGym();
   const { theme } = useTheme();
   const view = toCorrectionAccount(account);
@@ -95,7 +103,10 @@ function Form({ account, onDone }: { account: GymAccount; onDone: () => void }) 
       );
       onDone();
     } catch (error) {
-      setProblem(commandErrorKey(error));
+      const key = commandErrorKey(error);
+      setProblem(key);
+      // The member changed elsewhere: read the account again so the next try names the revision that is there now.
+      if (key === 'ownErrChanged') onChanged();
     } finally {
       setBusy(false);
     }
@@ -203,7 +214,7 @@ export function CorrectionScreen() {
         </>
       ) : (
         <LoadGate state={state} onRetry={reload}>
-          {(account) => <Form account={account} onDone={() => setDone(true)} />}
+          {(account) => <Form account={account} onDone={() => setDone(true)} onChanged={reload} />}
         </LoadGate>
       )}
     </Screen>

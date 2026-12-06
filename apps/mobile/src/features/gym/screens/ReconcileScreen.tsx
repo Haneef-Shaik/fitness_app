@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { loadGymAccount } from '@/data/gym-api';
 import {
+  discardOperation,
   gymOperations,
   resubmitOperation,
   syncGymOutbox,
@@ -27,8 +28,9 @@ function describe(
 }
 
 function OperationCard({ operation, canReview }: { operation: GymOperation; canReview: boolean }) {
-  const { gym } = useGym();
+  const { gym, role } = useGym();
   const { store } = useMember();
+  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; key: CopyKey } | null>(null);
   const info = describe(operation, canReview);
@@ -43,6 +45,8 @@ function OperationCard({ operation, canReview }: { operation: GymOperation; canR
       // The balance is read again first: nothing is applied to a stale one (PRD 20.1.1).
       const account = await loadGymAccount(gym.id, memberId);
       await resubmitOperation(store, operation.id, {
+        // The live role, not a stored label: front desk never sends the duplicate review.
+        role: role === 'member' ? 'front_desk' : role,
         expectedRevision: account.member.revision,
         ...(review ? { reviewDuplicateReference: true } : {}),
       });
@@ -51,6 +55,16 @@ function OperationCard({ operation, canReview }: { operation: GymOperation; canR
     } catch (error) {
       setMessage({ kind: 'error', key: commandErrorKey(error) });
     } finally {
+      setBusy(false);
+    }
+  }
+
+  async function discard() {
+    setBusy(true);
+    try {
+      await discardOperation(store, operation.id);
+    } catch (error) {
+      setMessage({ kind: 'error', key: commandErrorKey(error) });
       setBusy(false);
     }
   }
@@ -79,6 +93,26 @@ function OperationCard({ operation, canReview }: { operation: GymOperation; canR
         />
       )}
       {info.action === 'ask' && <AppText tone="muted">{t('ownReconcileAskManager')}</AppText>}
+      {operation.status !== 'pending' && !confirming && (
+        <AppButton
+          label={t('ownReconcileDiscard')}
+          variant="outline"
+          onPress={() => setConfirming(true)}
+        />
+      )}
+      {confirming && (
+        <>
+          <AppText tone="muted">{t('ownReconcileDiscardConfirm')}</AppText>
+          <AppButton
+            label={t('ownReconcileDiscardYes')}
+            variant="outline"
+            loading={busy}
+            onPress={() => {
+              void discard();
+            }}
+          />
+        </>
+      )}
       {message && <Banner kind={message.kind} message={t(message.key)} />}
     </Card>
   );

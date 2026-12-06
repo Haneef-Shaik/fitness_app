@@ -11,8 +11,9 @@ import {
 
 /**
  * The downloaded roster lives in the signed-in member's own encrypted store, under one key per gym (PRD
- * 20.1.1: encrypted and account-isolated). Signing out or switching account clears that store, so the roster
- * goes with it; this module adds the 24-hour and 72-hour rules and the purge on a revoked role.
+ * 20.1.1: encrypted and account-isolated). This module adds the 24-hour and 72-hour rules and the purge on a
+ * revoked role. `sweepAllRosters` is what a shell-level caller runs on start and foreground (see the handoff for the
+ * wiring that belongs to another lane); sign-out is a request to that lane, not done here.
  */
 const PAGE = 100;
 const MAX_PAGES = 60;
@@ -25,6 +26,13 @@ export interface RosterWho {
 export interface RosterRead {
   readonly roster: RosterCache | null;
   readonly freshness: RosterFreshness;
+}
+
+export class RosterTooLargeError extends Error {
+  readonly code = 'ROSTER_TOO_LARGE';
+  constructor() {
+    super('The register is too large to keep whole on this phone');
+  }
 }
 
 export class RosterStaleError extends Error {
@@ -74,7 +82,7 @@ export async function purgeRoster(store: MemberStore, gymId: string): Promise<vo
   await store.mutateDraft(keyFor(gymId), () => null);
 }
 
-/** loadRoster, then delete from storage whatever the rules say is past keeping. Run on every foreground. */
+/** loadRoster, then delete from storage whatever the rules say is past keeping. */
 export async function sweepRoster(
   store: MemberStore,
   who: RosterWho,
@@ -83,6 +91,32 @@ export async function sweepRoster(
   const result = loadRoster(store, who, now);
   if (result.freshness === 'purge') await purgeRoster(store, who.gymId);
   return result;
+}
+
+const ROSTER_PREFIX = 'gym-roster:v1:';
+
+/**
+ * Sweeps every roster in the account's store, whichever screen is open: a roster 72 hours old, one that belongs to
+ * another account, and (when the account's staff gyms are known) one for a gym where it no longer holds a staff role.
+ * `staffGyms` is left out while the roles are still loading, so nothing is purged on a guess.
+ */
+export async function sweepAllRosters(
+  store: MemberStore,
+  input: {
+    readonly userId: string;
+    readonly now: number;
+    readonly staffGyms?: ReadonlySet<string> | undefined;
+  },
+): Promise<void> {
+  const staff = input.staffGyms
+    ? new Set([...input.staffGyms].map((id) => id.toLowerCase()))
+    : null;
+  for (const [key, value] of Object.entries(store.getSnapshot().drafts)) {
+    if (!key.startsWith(ROSTER_PREFIX) || value == null) continue;
+    const gymId = key.slice(ROSTER_PREFIX.length);
+    if (staff && !staff.has(gymId)) await purgeRoster(store, gymId);
+    else await sweepRoster(store, { userId: input.userId, gymId }, input.now);
+  }
 }
 
 /** Throws unless a roster from the last 24 hours exists for this account and gym. */
@@ -113,12 +147,15 @@ export async function refreshRoster(input: {
   try {
     const rows: unknown[] = [];
     let query: GymRegisterQuery = { archived: 'all', limit: PAGE };
-    for (let pages = 0; pages < MAX_PAGES; pages += 1) {
+    let more = true;
+    for (let pages = 0; more && pages < MAX_PAGES; pages += 1) {
       const result = await load(gymId, query);
       rows.push(...result.rows);
-      if (result.nextCursor === null) break;
-      query = { ...query, after: result.nextCursor };
+      more = result.nextCursor !== null;
+      if (result.nextCursor !== null) query = { ...query, after: result.nextCursor };
     }
+    // A partial roster must never be kept as if it were the whole register.
+    if (more) throw new RosterTooLargeError();
     const roster = buildRoster({ userId, gymId, role, rows, now: now() });
     await store.saveDraft(keyFor(gymId), roster);
     return roster;

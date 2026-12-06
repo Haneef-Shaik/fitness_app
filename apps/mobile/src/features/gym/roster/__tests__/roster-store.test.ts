@@ -6,6 +6,8 @@ import {
   loadRoster,
   purgeRoster,
   sweepRoster,
+  sweepAllRosters,
+  RosterTooLargeError,
   refreshRoster,
   RosterStaleError,
 } from '../roster-store';
@@ -229,5 +231,81 @@ describe('assertRosterFresh', () => {
     expect(() => assertRosterFresh(store, who, NOW + ROSTER_MUTATION_STOP_MS + 1)).toThrow(
       RosterStaleError,
     );
+  });
+});
+
+describe('a roster too big to download whole', () => {
+  test('is refused, not saved as if it were complete, and an earlier roster stays', async () => {
+    const { store } = fixture();
+    await refreshRoster({
+      store,
+      ...who,
+      role: 'front_desk',
+      load: async () => page([row(1)], null),
+      now: () => NOW,
+    });
+    let cursor = 0;
+    await expect(
+      refreshRoster({
+        store,
+        ...who,
+        role: 'front_desk',
+        load: async () => page([row((cursor += 1))], cursor),
+        now: () => NOW + 1,
+      }),
+    ).rejects.toThrow(RosterTooLargeError);
+    expect(loadRoster(store, who, NOW + 1).roster?.rows).toHaveLength(1);
+  });
+});
+
+describe('sweepAllRosters: every cached gym, with no screen open', () => {
+  async function twoGyms() {
+    const { store } = fixture();
+    for (const gymId of [GYM, OTHER_GYM]) {
+      await refreshRoster({
+        store,
+        userId: USER,
+        gymId,
+        role: 'front_desk',
+        load: async () => page([row(1)], null),
+        now: () => NOW,
+      });
+    }
+    return store;
+  }
+
+  test('removes what is 72 hours old in every gym, and keeps what is younger', async () => {
+    const store = await twoGyms();
+    await sweepAllRosters(store, { userId: USER, now: NOW + ROSTER_PURGE_MS - 1 });
+    expect(loadRoster(store, who, NOW).roster).not.toBeNull();
+    await sweepAllRosters(store, { userId: USER, now: NOW + ROSTER_PURGE_MS });
+    expect(store.getSnapshot().drafts[`gym-roster:v1:${GYM}`]).toBeNull();
+    expect(store.getSnapshot().drafts[`gym-roster:v1:${OTHER_GYM}`]).toBeNull();
+  });
+
+  test('removes the roster of a gym where the account no longer holds a staff role', async () => {
+    const store = await twoGyms();
+    await sweepAllRosters(store, { userId: USER, now: NOW + 1, staffGyms: new Set([GYM]) });
+    expect(store.getSnapshot().drafts[`gym-roster:v1:${GYM}`]).not.toBeNull();
+    expect(store.getSnapshot().drafts[`gym-roster:v1:${OTHER_GYM}`]).toBeNull();
+  });
+
+  test('without the list of staff gyms, a gym is kept: nothing is purged because roles have not loaded', async () => {
+    const store = await twoGyms();
+    await sweepAllRosters(store, { userId: USER, now: NOW + 1 });
+    expect(loadRoster(store, who, NOW + 1).roster).not.toBeNull();
+  });
+
+  test('removes a roster that belongs to another account', async () => {
+    const store = await twoGyms();
+    await sweepAllRosters(store, { userId: '00000000-0000-4000-8000-0000000000ff', now: NOW + 1 });
+    expect(store.getSnapshot().drafts[`gym-roster:v1:${GYM}`]).toBeNull();
+  });
+
+  test('leaves every other draft alone', async () => {
+    const store = await twoGyms();
+    await store.saveDraft('gym-outbox:v1', [{ keep: true }]);
+    await sweepAllRosters(store, { userId: USER, now: NOW + ROSTER_PURGE_MS });
+    expect(store.getSnapshot().drafts['gym-outbox:v1']).toEqual([{ keep: true }]);
   });
 });

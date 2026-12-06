@@ -114,31 +114,59 @@ export function syncGymOutbox(store: MemberStore): Promise<void> {
 export async function resubmitOperation(
   store: MemberStore,
   id: string,
-  patch: { readonly expectedRevision: number; readonly reviewDuplicateReference?: boolean },
+  patch: {
+    /** The role the person holds now (the shell's live role): front desk never sends the duplicate-review key. */
+    readonly role: 'owner' | 'manager' | 'front_desk';
+    readonly expectedRevision: number;
+    readonly reviewDuplicateReference?: boolean;
+  },
 ): Promise<void> {
+  if (patch.role === 'front_desk' && patch.reviewDuplicateReference === true) {
+    throw new Error('Front desk cannot review a duplicate payment reference');
+  }
   await store.mutateDraft(key, (raw) => {
     const all = raw ? schema.parse(raw) : [];
     const target = all.find((o) => o.id === id);
     if (!target || (target.status !== 'conflict' && target.status !== 'rejected')) {
       throw new Error('Only an operation that needs attention can be sent again');
     }
-    return all.map((o) =>
-      o.id === id
-        ? {
-            ...o,
-            payload: {
-              ...o.payload,
-              expectedRevision: patch.expectedRevision,
-              // Only a person who reviewed the duplicate sets this, and only as a real boolean.
-              ...(patch.reviewDuplicateReference === true
-                ? { reviewDuplicateReference: true }
-                : {}),
-            },
-            status: 'pending' as const,
-            error: null,
-          }
-        : o,
-    );
+    return all.map((o) => {
+      if (o.id !== id) return o;
+      // The server refuses the key in any spelling from front desk, so a payload queued by an owner or manager who has
+      // since become front desk loses it here.
+      const { reviewDuplicateReference: queued, ...rest } = o.payload;
+      const carried =
+        patch.role === 'front_desk' || queued === undefined
+          ? {}
+          : { reviewDuplicateReference: queued };
+      return {
+        ...o,
+        payload: {
+          ...rest,
+          ...carried,
+          expectedRevision: patch.expectedRevision,
+          // Only a person who reviewed the duplicate sets this, and only as a real boolean.
+          ...(patch.reviewDuplicateReference === true ? { reviewDuplicateReference: true } : {}),
+        },
+        status: 'pending' as const,
+        error: null,
+      };
+    });
   });
   void syncGymOutbox(store).catch(() => {});
+}
+
+/**
+ * Removes an operation that needs attention after a person has reviewed it: the payload, with its reference and note,
+ * leaves the phone. The server keeps its own record of anything it accepted. A pending or confirmed operation is refused.
+ */
+export async function discardOperation(store: MemberStore, id: string): Promise<void> {
+  await store.mutateDraft(key, (raw) => {
+    const all = raw ? schema.parse(raw) : [];
+    const target = all.find((o) => o.id === id);
+    if (!target || (target.status !== 'conflict' && target.status !== 'rejected')) {
+      throw new Error('Only an operation that needs attention can be discarded');
+    }
+    return all.filter((o) => o.id !== id);
+  });
 }

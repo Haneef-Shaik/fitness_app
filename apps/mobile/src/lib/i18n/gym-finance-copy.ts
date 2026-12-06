@@ -92,6 +92,13 @@ export const gymFinanceEn = {
   ownOfflinePaymentBody:
     'Payment of {amount} for {name} is saved here. It is not a receipt. A receipt is issued once, when you are online and the server accepts it.',
   ownOfflinePayment: 'Record offline',
+  ownOfflinePaymentPre:
+    'You are offline. Confirming saves this payment on this phone. It is not a receipt until you are online and the server accepts it.',
+  ownReconcileDiscard: 'Remove from this phone',
+  ownReconcileDiscardConfirm:
+    'Remove it for good. The payment was not recorded; take it again if it is still owed.',
+  ownReconcileDiscardYes: 'Yes, remove it',
+  ownReconcileDiscarded: 'Removed from this phone.',
   ownReceiptHtmlLang: 'en',
 } as const;
 
@@ -189,5 +196,12 @@ export const gymFinanceHi = {
   ownOfflinePaymentBody:
     '{name} के लिए {amount} का भुगतान यहाँ सेव है। यह रसीद नहीं है। ऑनलाइन होने पर सर्वर के मानने पर रसीद एक ही बार बनेगी।',
   ownOfflinePayment: 'ऑफ़लाइन दर्ज करें',
+  ownOfflinePaymentPre:
+    'आप ऑफ़लाइन हैं। पुष्टि करने पर यह भुगतान इस फ़ोन पर सेव होगा। ऑनलाइन होकर सर्वर के मानने तक यह रसीद नहीं है।',
+  ownReconcileDiscard: 'इस फ़ोन से हटाएँ',
+  ownReconcileDiscardConfirm:
+    'इसे हमेशा के लिए हटाएँ। भुगतान दर्ज नहीं हुआ था; अगर अब भी बाकी है तो फिर से लें।',
+  ownReconcileDiscardYes: 'हाँ, हटाएँ',
+  ownReconcileDiscarded: 'इस फ़ोन से हटा दिया गया।',
   ownReceiptHtmlLang: 'hi',
 } as const;

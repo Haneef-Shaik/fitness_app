@@ -141,4 +141,55 @@ describe('O-10 reconcile', () => {
     });
     expect(screen.queryByText(/Network request failed/)).toBeNull();
   });
+
+  test.each([
+    ['a refused payment', coded('42501', 'permission denied')],
+    ['a duplicate front desk cannot review', coded('PT409', 'duplicate payment reference')],
+  ])('%s can be removed from the phone, after asking once', async (_name, outcome) => {
+    setRole('front_desk');
+    const store = await operationThatFailed(outcome);
+    await show(<ReconcileScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('ownReconcileDiscard')));
+    });
+    expect(gymOperations(store)).toHaveLength(1);
+    expect(screen.getByText(t('ownReconcileDiscardConfirm'))).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('ownReconcileDiscardYes')));
+    });
+    expect(gymOperations(store)).toEqual([]);
+    expect(JSON.stringify(store.getSnapshot().drafts)).not.toContain('UTR-1');
+  });
+
+  test('a payment still waiting to reach the server cannot be removed', async () => {
+    memberState.store = newStore();
+    const store = memberState.store as ReturnType<typeof newStore>;
+    jest.mocked(gymCommand).mockRejectedValueOnce(new Error('Network request failed'));
+    await queueGymCommand(store, GYM_ID, 'payment.record', PAYLOAD, OP);
+    await show(<ReconcileScreen />);
+    expect(screen.getByText(t('ownReconcileProvisional'))).toBeOnTheScreen();
+    expect(screen.queryByText(t('ownReconcileDiscard'))).toBeNull();
+  });
+
+  test('an owner demoted to front desk after queueing resends without the review key', async () => {
+    setRole('front_desk');
+    memberState.store = newStore();
+    const store = memberState.store as ReturnType<typeof newStore>;
+    jest.mocked(gymCommand).mockRejectedValueOnce(coded('PT409', 'stale'));
+    await queueGymCommand(
+      store,
+      GYM_ID,
+      'payment.record',
+      { ...PAYLOAD, reviewDuplicateReference: false },
+      OP,
+    );
+    await show(<ReconcileScreen />);
+    jest.mocked(gymCommand).mockResolvedValueOnce({ receipt: 'R-1' });
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('ownReconcileSendAgain')));
+    });
+    expect(jest.mocked(gymCommand).mock.calls.at(-1)![2]).not.toHaveProperty(
+      'reviewDuplicateReference',
+    );
+  });
 });

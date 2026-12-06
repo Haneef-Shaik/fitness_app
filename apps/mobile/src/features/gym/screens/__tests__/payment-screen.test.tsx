@@ -29,7 +29,8 @@ const profile: Profile = {
   weeklyGoal: 3,
 };
 const HOUR = 3_600_000;
-const offline = () => new Error('Network request failed');
+// The shape postgrest-js gives a failed fetch: an empty code and the cause's name in front of the message.
+const offline = () => Object.assign(new Error('TypeError: Network request failed'), { code: '' });
 const coded = (code: string, message: string) => Object.assign(new Error(message), { code });
 
 const ACCOUNT = {
@@ -206,6 +207,18 @@ describe('payment entry offline (AC37)', () => {
       expectedRevision: 4,
       amountPaise: 150000,
     });
+  });
+
+  test('before it is saved the screen says what confirming will do, not that it is already saved; receivedAt is the moment of confirming', async () => {
+    await seedRoster(2 * HOUR);
+    await show(<PaymentScreen />);
+    expect(await screen.findByText(t('ownOfflinePaymentPre'))).toBeOnTheScreen();
+    expect(screen.queryByText(t('ownOfflinePaymentTitle'))).toBeNull();
+    const before = Date.now();
+    await enterAndConfirm();
+    const receivedAt = Date.parse(String(queued()[0]!.payload.receivedAt));
+    expect(receivedAt).toBeGreaterThanOrEqual(before);
+    expect(receivedAt).toBeLessThanOrEqual(Date.now());
   });
 
   test('then reconnecting issues exactly one receipt, with the same operation and payment ID', async () => {

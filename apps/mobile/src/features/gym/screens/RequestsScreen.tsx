@@ -95,7 +95,7 @@ function RequestCard({
           }}
         />
       )}
-      {preview && (
+      {preview && request.status === 'pending' && (
         <>
           {preview.plan && (
             <AppText>{tf('ownRequestPrice', { fee: formatMoney(preview.plan.feePaise) })}</AppText>

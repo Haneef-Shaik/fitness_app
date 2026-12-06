@@ -5,6 +5,7 @@ import {
   gymOperations,
   queueGymCommand,
   resubmitOperation,
+  discardOperation,
   syncGymOutbox,
   type GymOperation,
 } from '../gym-outbox';
@@ -101,6 +102,8 @@ describe('which server answers end a queued operation (AC21: a revoked queued pa
     ['PT404', 'rejected'],
     ['42501', 'rejected'],
     ['PT422', 'rejected'],
+    ['23503', 'rejected'],
+    ['23514', 'rejected'],
     ['PT423', 'rejected'],
     ['22023', 'rejected'],
     ['PT409', 'conflict'],
@@ -213,7 +216,7 @@ describe('reconciliation issues exactly one receipt (AC37)', () => {
     await syncGymOutbox(store);
     expect(first(store).status).toBe('conflict');
     jest.mocked(gymCommand).mockResolvedValue({ receipt: 'G/2026/000002' });
-    await resubmitOperation(store, OP, { expectedRevision: 9 });
+    await resubmitOperation(store, OP, { role: 'owner', expectedRevision: 9 });
     await syncGymOutbox(store);
     expect(jest.mocked(gymCommand).mock.calls[1]).toEqual([
       GYM,
@@ -233,7 +236,11 @@ describe('reconciliation issues exactly one receipt (AC37)', () => {
     await queueGymCommand(store, GYM, 'payment.record', { ...payload, reference: 'UTR1' }, OP);
     await syncGymOutbox(store);
     jest.mocked(gymCommand).mockResolvedValue({ receipt: 'G/2026/000003' });
-    await resubmitOperation(store, OP, { expectedRevision: 3, reviewDuplicateReference: true });
+    await resubmitOperation(store, OP, {
+      role: 'owner',
+      expectedRevision: 3,
+      reviewDuplicateReference: true,
+    });
     await syncGymOutbox(store);
     expect(jest.mocked(gymCommand).mock.calls[1]?.[2]).toMatchObject({
       reference: 'UTR1',
@@ -246,7 +253,7 @@ describe('reconciliation issues exactly one receipt (AC37)', () => {
     jest.mocked(gymCommand).mockRejectedValueOnce(failWith('40001'));
     await queueGymCommand(store, GYM, 'payment.record', payload, OP);
     await syncGymOutbox(store);
-    await resubmitOperation(store, OP, { expectedRevision: 4 });
+    await resubmitOperation(store, OP, { role: 'owner', expectedRevision: 4 });
     expect(Object.keys(first(store).payload)).not.toContain('reviewDuplicateReference');
   });
 
@@ -255,7 +262,11 @@ describe('reconciliation issues exactly one receipt (AC37)', () => {
     jest.mocked(gymCommand).mockRejectedValueOnce(failWith('40001'));
     await queueGymCommand(store, GYM, 'payment.record', payload, OP);
     await syncGymOutbox(store);
-    await resubmitOperation(store, OP, { expectedRevision: 4, reviewDuplicateReference: false });
+    await resubmitOperation(store, OP, {
+      role: 'owner',
+      expectedRevision: 4,
+      reviewDuplicateReference: false,
+    });
     expect(Object.keys(first(store).payload)).not.toContain('reviewDuplicateReference');
   });
 
@@ -264,8 +275,12 @@ describe('reconciliation issues exactly one receipt (AC37)', () => {
     jest.mocked(gymCommand).mockResolvedValue({ receipt: 'G/2026/000001' });
     await queueGymCommand(store, GYM, 'payment.record', payload, OP);
     await syncGymOutbox(store);
-    await expect(resubmitOperation(store, OP, { expectedRevision: 9 })).rejects.toThrow();
-    await expect(resubmitOperation(store, 'missing', { expectedRevision: 9 })).rejects.toThrow();
+    await expect(
+      resubmitOperation(store, OP, { role: 'owner', expectedRevision: 9 }),
+    ).rejects.toThrow();
+    await expect(
+      resubmitOperation(store, 'missing', { role: 'owner', expectedRevision: 9 }),
+    ).rejects.toThrow();
     expect(jest.mocked(gymCommand)).toHaveBeenCalledTimes(1);
   });
 });
@@ -285,4 +300,80 @@ test('a queue written by the earlier build still parses', async () => {
     },
   ]);
   expect(gymOperations(store)).toHaveLength(1);
+});
+
+describe('a role change after the payment was queued', () => {
+  test('front desk resubmits a payment that an owner queued with the flag: the key is removed and a review is refused', async () => {
+    const store = fixture();
+    jest.mocked(gymCommand).mockRejectedValueOnce(failWith('40001'));
+    await queueGymCommand(
+      store,
+      GYM,
+      'payment.record',
+      { ...payload, reviewDuplicateReference: false },
+      OP,
+    );
+    await syncGymOutbox(store);
+    await expect(
+      resubmitOperation(store, OP, {
+        role: 'front_desk',
+        expectedRevision: 4,
+        reviewDuplicateReference: true,
+      }),
+    ).rejects.toThrow();
+    await resubmitOperation(store, OP, { role: 'front_desk', expectedRevision: 4 });
+    expect(Object.keys(first(store).payload)).not.toContain('reviewDuplicateReference');
+  });
+
+  test.each(['owner', 'manager'] as const)(
+    '%s keeps a real boolean on the resubmitted payload',
+    async (role) => {
+      const store = fixture();
+      jest.mocked(gymCommand).mockRejectedValueOnce(failWith('40001'));
+      await queueGymCommand(
+        store,
+        GYM,
+        'payment.record',
+        { ...payload, reviewDuplicateReference: false },
+        OP,
+      );
+      await syncGymOutbox(store);
+      await resubmitOperation(store, OP, {
+        role,
+        expectedRevision: 4,
+        reviewDuplicateReference: true,
+      });
+      expect(first(store).payload.reviewDuplicateReference).toBe(true);
+    },
+  );
+});
+
+describe('discardOperation: a payment nobody can send is removed after review', () => {
+  test('removes a rejected or conflicted operation, with its payload, from the store', async () => {
+    const store = fixture();
+    jest.mocked(gymCommand).mockRejectedValueOnce(failWith('42501'));
+    await queueGymCommand(
+      store,
+      GYM,
+      'payment.record',
+      { ...payload, reference: 'UTR-SECRET', note: 'private note' },
+      OP,
+    );
+    await syncGymOutbox(store);
+    expect(first(store).status).toBe('rejected');
+    await discardOperation(store, OP);
+    expect(gymOperations(store)).toEqual([]);
+    expect(JSON.stringify(store.getSnapshot().drafts)).not.toContain('UTR-SECRET');
+  });
+
+  test('refuses an operation that is still pending or confirmed, and one that does not exist', async () => {
+    const store = fixture();
+    jest.mocked(gymCommand).mockRejectedValueOnce(new Error('Network request failed'));
+    await queueGymCommand(store, GYM, 'payment.record', payload, OP);
+    await syncGymOutbox(store);
+    expect(first(store).status).toBe('pending');
+    await expect(discardOperation(store, OP)).rejects.toThrow();
+    await expect(discardOperation(store, 'missing')).rejects.toThrow();
+    expect(gymOperations(store)).toHaveLength(1);
+  });
 });

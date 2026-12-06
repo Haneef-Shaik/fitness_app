@@ -115,7 +115,8 @@ export function PaymentScreen() {
           paymentId: draft.value.id,
           amountPaise: amount,
           method: draft.value.method,
-          receivedAt: draft.value.receivedAt,
+          // When it was received is the moment of confirming, not when a draft was first opened.
+          receivedAt: new Date().toISOString(),
           reference: draft.value.reference,
           note: draft.value.note,
         }),
@@ -239,14 +240,7 @@ export function PaymentScreen() {
           <AppText tone="muted">{t('allocationHint')}</AppText>
         </Card>
       )}
-      {source.status === 'roster' && (
-        <Banner
-          kind="offline"
-          message={t('ownOfflinePaymentBody')
-            .replace('{amount}', formatMoney(amount))
-            .replace('{name}', member.name)}
-        />
-      )}
+      {source.status === 'roster' && <Banner kind="offline" message={t('ownOfflinePaymentPre')} />}
       {problem && <Banner kind="error" message={t(problem)} />}
       <AppButton
         label={t(review ? 'confirmPayment' : 'recordPayment')}

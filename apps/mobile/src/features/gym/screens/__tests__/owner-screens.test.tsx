@@ -46,6 +46,8 @@ jest.mock('../../dashboard', () => ({
   }),
 }));
 
+const coded = (code: string, message: string) => Object.assign(new Error(message), { code });
+
 const row = (n: number, extra: Record<string, unknown> = {}) => ({
   id: `00000000-0000-4000-8000-0000000003${String(n).padStart(2, '0')}`,
   number: n,
@@ -157,6 +159,24 @@ describe('O-03 register list', () => {
     expect(screen.getByText('Member 1')).toBeOnTheScreen();
     expect(screen.getByText('Member 2')).toBeOnTheScreen();
     expect(jest.mocked(api.loadRegister).mock.calls[1]![1]).toMatchObject({ after: 1 });
+  });
+
+  test('a failure for one filter is not shown again after another filter loaded and the first is chosen again', async () => {
+    jest
+      .mocked(api.loadRegister)
+      .mockRejectedValueOnce(new Error('first read failed'))
+      .mockResolvedValue(page([row(1)]) as never);
+    await show(<RegisterListScreen />);
+    expect(screen.getByText(t('errorTitle'))).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('ownMembersFilterDue')));
+    });
+    expect(await screen.findByText('Member 1')).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('ownMembersFilterAll')));
+    });
+    expect(await screen.findByText('Member 1')).toBeOnTheScreen();
+    expect(screen.queryByText(t('errorTitle'))).toBeNull();
   });
 
   test('a failed read is a recoverable error with no raw message', async () => {
@@ -397,6 +417,25 @@ describe('O-08 renewal and the front-desk request (AC43)', () => {
     expect(screen.getByText(t('ownRequestPay'))).toBeOnTheScreen();
   });
 
+  test('a renewal refused as changed reads the member again and sends the new revision', async () => {
+    jest.mocked(gymCommand).mockRejectedValueOnce(coded('PT409', 'stale'));
+    await choosePlanAndSend('renew');
+    jest
+      .mocked(loadGymAccount)
+      .mockResolvedValue({ ...ACCOUNT, member: { ...ACCOUNT.member, revision: 6 } } as never);
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('confirm')));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('confirm')));
+    });
+    const calls = jest.mocked(gymCommand).mock.calls;
+    expect(calls.map((c) => (c[2] as { expectedRevision: number }).expectedRevision)).toEqual([
+      4, 6,
+    ]);
+    expect(calls[0]![3]).toBe(calls[1]![3]);
+  });
+
   test('a request needs a reason before it can be sent', async () => {
     setRole('front_desk');
     await choosePlanAndSend('request');
@@ -449,6 +488,27 @@ describe('request approval', () => {
       { requestId: 'r1', expectedRevision: 2, previewHash: 'hash-9' },
       expect.any(String),
     );
+  });
+
+  test('once the request is decided the card shows its new status and no longer offers Approve or Decline', async () => {
+    jest.mocked(api.previewRequest).mockResolvedValue(preview as never);
+    await show(<RequestsScreen />);
+    await act(async () => {
+      fireEvent.press(await screen.findByText(t('ownRequestReview')));
+    });
+    jest.mocked(loadGymAccount).mockResolvedValue({
+      ...ACCOUNT,
+      requests: [{ ...ACCOUNT.requests[0]!, status: 'approved', revision: 3 }],
+    } as never);
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('ownRequestApprove')));
+    });
+    expect(gymCommand).toHaveBeenCalledTimes(1);
+    expect(
+      await screen.findByText(tf('ownRequestStatus', { status: t('ownRequestApproved') })),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(t('ownRequestApprove'))).toBeNull();
+    expect(screen.queryByText(t('ownRequestDecline'))).toBeNull();
   });
 
   test('a conflict switches approval off, and declining needs a reason', async () => {
@@ -529,6 +589,32 @@ describe('corrections with a preview', () => {
     expect(screen.getByText(t('ownCorrectionInvalid'))).toBeOnTheScreen();
     fireEvent.press(screen.getByText(t('ownCorrectionConfirm')));
     expect(gymCommand).not.toHaveBeenCalled();
+  });
+
+  test('a changed member is read again, so the next try names the current revision', async () => {
+    jest.mocked(gymCommand).mockRejectedValueOnce(coded('40001', 'stale'));
+    await show(<CorrectionScreen />);
+    fireEvent.press(
+      await screen.findByText(
+        tf('ownCorrectionPayment', { amount: formatMoney(150000), left: formatMoney(150000) }),
+      ),
+    );
+    fireEvent.changeText(screen.getByLabelText(t('ownCorrectionAmount')), '200');
+    fireEvent.changeText(screen.getByLabelText(t('ownCorrectionReason')), 'Wrong amount typed');
+    jest
+      .mocked(loadGymAccount)
+      .mockResolvedValue({ ...ACCOUNT, member: { ...ACCOUNT.member, revision: 5 } } as never);
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('ownCorrectionConfirm')));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('ownCorrectionConfirm')));
+    });
+    expect(
+      jest
+        .mocked(gymCommand)
+        .mock.calls.map((c) => (c[2] as { expectedRevision: number }).expectedRevision),
+    ).toEqual([4, 5]);
   });
 
   test('a server refusal is words only', async () => {

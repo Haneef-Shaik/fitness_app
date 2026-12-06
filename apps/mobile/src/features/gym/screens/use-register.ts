@@ -42,6 +42,7 @@ export function useRegister(gymId: string, query: GymRegisterQuery) {
       (next) => {
         if (current) {
           setPage({ id, rows: next.rows, cursor: next.nextCursor, today: next.today });
+          setFailure(null);
         }
       },
       (error: unknown) => {

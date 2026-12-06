@@ -57,9 +57,7 @@ describe('the real picker and file system', () => {
     expect(nativePicker.isTemporary('file:///data/user/0/app/cache/DocumentPicker/a.csv')).toBe(
       true,
     );
-    expect(nativePicker.isTemporary('content://com.android.providers.downloads/doc/1')).toBe(
-      false,
-    );
+    expect(nativePicker.isTemporary('content://com.android.providers.downloads/doc/1')).toBe(false);
     expect(nativePicker.isTemporary('file:///storage/emulated/0/Download/a.csv')).toBe(false);
     expect(nativePicker.isTemporary('file:///data/user/0/app/files/a.csv')).toBe(false);
     expect(nativePicker.isTemporary('file:///data/user/0/app/cache')).toBe(false);

@@ -1,5 +1,6 @@
 import { strFromU8 } from 'fflate';
 import { GYM_IMPORT_CELL_MAX, GYM_IMPORT_ROW_MAX } from '@fitlog/domain';
+import { readDateStyles } from './date-styles';
 import type { ReadProblem, TableRow } from './table';
 import { XmlError, decodeEscapedCodes, scanXml } from './xml-scan';
 import { ZipError, readZipEntries, readZipEntry, type ZipEntry } from './zip-read';
@@ -9,7 +10,8 @@ import { ZipError, readZipEntries, readZipEntry, type ZipEntry } from './zip-rea
  * before and while it is opened: how many entries, how large each part and all parts together may be, how much a part
  * may expand, and that an entry never holds more than it declared. A file that breaks a limit is refused before a byte
  * of it is expanded, and a file that lies about a size is stopped after a few hundred bytes of work (zip-read.ts). Only
- * the parts needed are opened, and no DTD or entity is ever expanded.
+ * the parts needed are opened, and no DTD or entity is ever expanded. The cell styles are read too (the styles part),
+ * because a number is a date only when its cell is formatted as one.
  */
 
 export const XLSX_ENTRY_MAX = 500;
@@ -22,9 +24,9 @@ export const XLSX_PART_MAX = 8 * 1024 * 1024;
  * a real file, and bounds the worst case: a part that lies about its size is stopped at 4 MB of output, 4.7 s at 3 MB.
  */
 export const XLSX_OPENED_MAX = 4 * 1024 * 1024;
-/** The workbook and its relationships are a few kilobytes in a real file; nothing about them needs more than this. */
+/** The workbook, its relationships and the styles are a few kilobytes in a real file; nothing about them needs more than this. */
 export const XLSX_SMALL_PART_MAX = 512 * 1024;
-/** The parts that are parsed, all together: the workbook, relationships, shared strings and sheet (parsing is the slow part). */
+/** The parts that are parsed, all together: the workbook, relationships, shared strings, styles and sheet (parsing is the slow part). */
 export const XLSX_OPENED_TOTAL_MAX = 6 * 1024 * 1024;
 export const XLSX_TOTAL_MAX = 48 * 1024 * 1024;
 /** A part of at most this size may compress as much as it likes; above it, the ratio below applies. */
@@ -120,6 +122,8 @@ function listEntries(bytes: Uint8Array, limits: XlsxLimits): readonly ZipEntry[]
 }
 
 const SMALL_PARTS: ReadonlySet<string> = new Set(['xl/workbook.xml', 'xl/_rels/workbook.xml.rels']);
+/** Read like a small part, but over the same cap it is skipped instead of refusing the file (see readXlsx). */
+const STYLES_PART = 'xl/styles.xml';
 
 function openParts(
   bytes: Uint8Array,
@@ -234,6 +238,24 @@ function sharedStrings(xml: string | undefined): readonly string[] {
   return strings;
 }
 
+/**
+ * Whether each cell style is a date format. A styles part that is missing, over its size cap (it is then not opened at
+ * all) or not readable gives no date styles, so no number is read as a date: the server flags it and the owner sees the
+ * row. A DOCTYPE or entity is refused like anywhere else.
+ */
+function dateStyles(xml: string | undefined): readonly boolean[] {
+  if (xml === undefined) return [];
+  try {
+    return readDateStyles(xml);
+  } catch (error) {
+    if (error instanceof XmlError) {
+      if (error.kind === 'unsafe') throw new Refusal('unsafeFile');
+      return [];
+    }
+    throw error;
+  }
+}
+
 /** The 0-based column of a cell reference such as `B7` (letters, then an optional row number), or null. */
 function columnIndex(ref: string): number | null {
   let index = 0;
@@ -252,13 +274,19 @@ function columnIndex(ref: string): number | null {
   return index - 1;
 }
 
-function sheetTable(xml: string, strings: readonly string[]): readonly TableRow[] {
+function sheetTable(
+  xml: string,
+  strings: readonly string[],
+  dateStyle: readonly boolean[],
+): readonly TableRow[] {
   const table: TableRow[] = [];
   let rowNumber = 0;
   let cells: string[] = [];
   let numeric: number[] = [];
+  let dated: number[] = [];
   let column = -1;
   let type = '';
+  let style: string | undefined;
   let value = '';
   let inline = '';
   let inValue = false;
@@ -277,7 +305,17 @@ function sheetTable(xml: string, strings: readonly string[]): readonly TableRow[
     else if (type === 'str') text = cellText(value);
     while (cells.length < column) cells.push('');
     cells[column] = text;
-    if (type === '' || type === 'n') numeric.push(column);
+    if (type === '' || type === 'n') {
+      numeric.push(column);
+      // No style attribute is the first style. One that is not a whole number or is past the list is not a date.
+      if (
+        style === undefined
+          ? dateStyle[0] === true
+          : /^\d+$/.test(style) && dateStyle[Number(style)] === true
+      ) {
+        dated.push(column);
+      }
+    }
   };
   scan(xml, {
     open: (name, attrs) => {
@@ -289,12 +327,14 @@ function sheetTable(xml: string, strings: readonly string[]): readonly TableRow[
         rowNumber = given;
         cells = [];
         numeric = [];
+        dated = [];
         column = -1;
       } else if (name === 'c') {
         const at = attrs.r === undefined ? column + 1 : columnIndex(attrs.r);
         if (at === null) throw new Refusal('unreadable');
         column = at;
         type = attrs.t ?? '';
+        style = attrs.s;
         value = '';
         inline = '';
         inCell = true;
@@ -318,7 +358,7 @@ function sheetTable(xml: string, strings: readonly string[]): readonly TableRow[
         inCell = false;
       } else if (name === 'row') {
         if (cells.some((cell) => cell.trim() !== '')) {
-          table.push({ row: rowNumber, cells, numeric });
+          table.push({ row: rowNumber, cells, numeric, ...(dated.length > 0 ? { dated } : {}) });
           if (table.length > ROW_STOP) throw new Refusal('tooManyRows');
         }
       }
@@ -335,10 +375,13 @@ export function readXlsx(bytes: Uint8Array, limits: XlsxLimits = XLSX_LIMITS): X
     if (!names.has('xl/workbook.xml') || names.has('xl/vbaProject.bin')) {
       throw new Refusal('unsupportedType');
     }
+    const styles = entries.find((entry) => entry.name === STYLES_PART);
     const first = new Set([
       'xl/workbook.xml',
       'xl/_rels/workbook.xml.rels',
       'xl/sharedStrings.xml',
+      // Over its cap the styles part is not opened: the file is not refused, no number is read as a date.
+      ...(styles !== undefined && styles.size <= XLSX_SMALL_PART_MAX ? [STYLES_PART] : []),
     ]);
     const parts = openParts(bytes, entries, first, limits);
     const workbook = parts['xl/workbook.xml'] as string;
@@ -348,7 +391,11 @@ export function readXlsx(bytes: Uint8Array, limits: XlsxLimits = XLSX_LIMITS): X
     const opened = declaredSize(entries, first);
     const sheet = openParts(bytes, entries, new Set([path]), limits, opened)[path];
     if (sheet === undefined) throw new Refusal('unreadable');
-    const table = sheetTable(sheet, sharedStrings(parts['xl/sharedStrings.xml']));
+    const table = sheetTable(
+      sheet,
+      sharedStrings(parts['xl/sharedStrings.xml']),
+      dateStyles(parts[STYLES_PART]),
+    );
     return table.length === 0 ? { ok: false, problem: 'empty' } : { ok: true, table, date1904 };
   } catch (error) {
     if (error instanceof Refusal) return { ok: false, problem: error.problem };

@@ -92,6 +92,14 @@ describe('rowsFromTable', () => {
     });
   });
 
+  test('a cell listed as dated but not as a number is text and is left as written', () => {
+    const result = rowsFromTable([
+      header('name', 'joined_on'),
+      { row: 2, cells: ['Asha', '46023'], dated: [1] },
+    ]);
+    expect(result.ok && result.rows[0]?.joined_on).toBe('46023');
+  });
+
   test('a number cell with no mention of dates at all is not a date, in either system', () => {
     for (const date1904 of [false, true]) {
       const result = rowsFromTable(

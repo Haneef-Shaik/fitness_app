@@ -29,11 +29,15 @@ export type ImportRowInput = { readonly row: number } & Partial<
   Record<(typeof GYM_IMPORT_COLUMNS)[number], string>
 >;
 
-/** One row of the file. `numeric` lists the cells that the file itself stored as numbers (an .xlsx knows). */
+/**
+ * One row of the file. `numeric` lists the cells that the file itself stored as numbers (an .xlsx knows), and `dated`
+ * the numeric ones whose cell format is a date format. A number that is not in `dated` is never read as a date.
+ */
 export interface TableRow {
   readonly row: number;
   readonly cells: readonly string[];
   readonly numeric?: readonly number[];
+  readonly dated?: readonly number[];
 }
 
 /** A problem the phone found in one row, shown beside the server's own findings for that row. */
@@ -180,6 +184,7 @@ export function rowsFromTable(table: readonly TableRow[], options: TableOptions 
     }
     if (rows.length >= GYM_IMPORT_ROW_MAX) return { ok: false, problem: 'tooManyRows' };
     const numeric = new Set(record.numeric);
+    const dated = new Set(record.dated);
     const cells: Partial<Record<Column, string>> = {};
     columns.forEach((column, i) => {
       if (!KNOWN.has(column)) return;
@@ -192,7 +197,9 @@ export function rowsFromTable(table: readonly TableRow[], options: TableOptions 
           issues.push({ row: record.row, code: phone.problem });
           cells.phone = '';
         } else cells.phone = phone.phone;
-      } else if (DATE_COLUMNS.has(column) && numeric.has(i)) {
+      } else if (DATE_COLUMNS.has(column) && numeric.has(i) && dated.has(i)) {
+        // Only a number whose cell is formatted as a date is a serial. A plain number is passed on as written, so the
+        // server flags it and the owner sees the row: it is never silently turned into a day.
         cells[column as Column] = dateCell(text, options.date1904 === true);
       } else cells[column as Column] = text;
     });

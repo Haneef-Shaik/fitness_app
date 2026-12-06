@@ -68,7 +68,8 @@ export const gymImportEn = {
   ownRowErr_AGE_STATUS_INVALID: 'Age status must be adult or unknown.',
   ownRowErr_MINOR_DISABLED: 'Members under 18 can’t be added.',
   ownRowErr_JOINED_ON_REQUIRED: 'Joined date is missing.',
-  ownRowErr_JOINED_ON_INVALID: 'Joined date must be YYYY-MM-DD.',
+  ownRowErr_JOINED_ON_INVALID:
+    'Joined date must be written YYYY-MM-DD, or be a cell formatted as a date.',
   ownRowErr_EXTERNAL_ID_TOO_LONG: 'External ID is longer than 64 characters.',
   ownRowErr_TAGS_INVALID: 'Tags: at most 10, each up to 40 characters.',
   ownRowErr_OPENING_DUE_INVALID:
@@ -79,9 +80,11 @@ export const gymImportEn = {
   ownRowErr_PLAN_AMBIGUOUS: 'More than one plan has this code.',
   ownRowErr_PLAN_ARCHIVED: 'This plan is archived.',
   ownRowErr_STARTS_ON_REQUIRED: 'Start date is missing for the plan.',
-  ownRowErr_STARTS_ON_INVALID: 'Start date must be YYYY-MM-DD.',
+  ownRowErr_STARTS_ON_INVALID:
+    'Start date must be written YYYY-MM-DD, or be a cell formatted as a date.',
   ownRowErr_STARTS_ON_NEEDS_PLAN: 'A start date needs a plan code.',
-  ownRowErr_ENDS_ON_INVALID: 'End date must be YYYY-MM-DD.',
+  ownRowErr_ENDS_ON_INVALID:
+    'End date must be written YYYY-MM-DD, or be a cell formatted as a date.',
   ownRowErr_ENDS_ON_NEEDS_PLAN: 'An end date needs a plan code.',
   ownRowErr_ENDS_BEFORE_START: 'End date is not after the start date.',
   ownRowErr_ROW_NUMBER_INVALID: 'Row number is invalid.',
@@ -169,7 +172,8 @@ export const gymImportHi = {
   ownRowErr_AGE_STATUS_INVALID: 'आयु स्थिति adult या unknown होनी चाहिए।',
   ownRowErr_MINOR_DISABLED: '18 से कम उम्र के सदस्य नहीं जोड़े जा सकते।',
   ownRowErr_JOINED_ON_REQUIRED: 'जुड़ने की तारीख़ नहीं है।',
-  ownRowErr_JOINED_ON_INVALID: 'जुड़ने की तारीख़ YYYY-MM-DD में होनी चाहिए।',
+  ownRowErr_JOINED_ON_INVALID:
+    'जुड़ने की तारीख़ YYYY-MM-DD में लिखी होनी चाहिए, या तारीख़ के रूप में फ़ॉर्मैट किया हुआ सेल होना चाहिए।',
   ownRowErr_EXTERNAL_ID_TOO_LONG: 'बाहरी ID 64 अक्षरों से लंबी है।',
   ownRowErr_TAGS_INVALID: 'टैग: ज़्यादा से ज़्यादा 10, हर एक 40 अक्षर तक।',
   ownRowErr_OPENING_DUE_INVALID:
@@ -180,9 +184,11 @@ export const gymImportHi = {
   ownRowErr_PLAN_AMBIGUOUS: 'इस कोड के एक से ज़्यादा प्लान हैं।',
   ownRowErr_PLAN_ARCHIVED: 'यह प्लान आर्काइव है।',
   ownRowErr_STARTS_ON_REQUIRED: 'प्लान के लिए शुरू होने की तारीख़ नहीं है।',
-  ownRowErr_STARTS_ON_INVALID: 'शुरू होने की तारीख़ YYYY-MM-DD में होनी चाहिए।',
+  ownRowErr_STARTS_ON_INVALID:
+    'शुरू होने की तारीख़ YYYY-MM-DD में लिखी होनी चाहिए, या तारीख़ के रूप में फ़ॉर्मैट किया हुआ सेल होना चाहिए।',
   ownRowErr_STARTS_ON_NEEDS_PLAN: 'शुरू होने की तारीख़ के लिए प्लान कोड चाहिए।',
-  ownRowErr_ENDS_ON_INVALID: 'खत्म होने की तारीख़ YYYY-MM-DD में होनी चाहिए।',
+  ownRowErr_ENDS_ON_INVALID:
+    'खत्म होने की तारीख़ YYYY-MM-DD में लिखी होनी चाहिए, या तारीख़ के रूप में फ़ॉर्मैट किया हुआ सेल होना चाहिए।',
   ownRowErr_ENDS_ON_NEEDS_PLAN: 'खत्म होने की तारीख़ के लिए प्लान कोड चाहिए।',
   ownRowErr_ENDS_BEFORE_START: 'खत्म होने की तारीख़ शुरू होने की तारीख़ के बाद की नहीं है।',
   ownRowErr_ROW_NUMBER_INVALID: 'पंक्ति संख्या सही नहीं है।',

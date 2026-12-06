@@ -436,9 +436,12 @@ describe('readXlsx: every limit is exact', () => {
   test('a part that is read may be at most the read limit; a part that is only listed may be larger', () => {
     const bytes = small();
     const opened = entrySizes(bytes).filter((e) =>
-      ['xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/worksheets/sheet1.xml'].includes(
-        e.name,
-      ),
+      [
+        'xl/workbook.xml',
+        'xl/_rels/workbook.xml.rels',
+        'xl/styles.xml',
+        'xl/worksheets/sheet1.xml',
+      ].includes(e.name),
     );
     const largest = Math.max(...opened.map((e) => e.originalSize));
     expect(readXlsx(bytes, { ...XLSX_LIMITS, openedBytes: largest }).ok).toBe(true);

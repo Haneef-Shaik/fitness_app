@@ -1,18 +1,21 @@
-import { strFromU8, unzipSync } from 'fflate';
+import { strFromU8 } from 'fflate';
 import { GYM_IMPORT_ROW_MAX } from '@fitlog/domain';
 import type { ReadProblem, TableRow } from './table';
 import { XmlError, decodeEscapedCodes, scanXml } from './xml-scan';
+import { ZipError, readZipEntries, readZipEntry, type ZipEntry } from './zip-read';
 
 /**
  * Reads the first sheet of an .xlsx file into a table (PRD 12.3). An .xlsx is a zip of XML, so the file is checked
- * before and while it is opened: how many entries, how large each part and all parts together may be, and how much a
- * part may expand. A file that breaks a limit is refused before a byte of it is decompressed. Only the parts needed
- * are opened, and no DTD or entity is ever expanded.
+ * before and while it is opened: how many entries, how large each part and all parts together may be, how much a part
+ * may expand, and that an entry never holds more than it declared. A file that breaks a limit is refused before a byte
+ * of it is expanded, and a file that lies about a size is stopped after a few hundred bytes of work (zip-read.ts). Only
+ * the parts needed are opened, and no DTD or entity is ever expanded.
  */
 
 export const XLSX_ENTRY_MAX = 500;
-export const XLSX_PART_MAX = 32 * 1024 * 1024;
-export const XLSX_TOTAL_MAX = 96 * 1024 * 1024;
+/** One sheet of 2,000 members is about 1 MB of XML; a part may be several times that, not more. */
+export const XLSX_PART_MAX = 8 * 1024 * 1024;
+export const XLSX_TOTAL_MAX = 48 * 1024 * 1024;
 /** A part of at most this size may compress as much as it likes; above it, the ratio below applies. */
 export const XLSX_RATIO_FLOOR = 64 * 1024;
 export const XLSX_RATIO_MAX = 200;
@@ -41,7 +44,12 @@ export type XlsxProblem = Extract<
   'unsafeFile' | 'unreadable' | 'unsupportedType' | 'empty' | 'tooManyRows'
 >;
 export type XlsxResult =
-  | { readonly ok: true; readonly table: readonly TableRow[] }
+  | {
+      readonly ok: true;
+      readonly table: readonly TableRow[];
+      /** True when the workbook counts dates from 1904 (an old Mac Excel setting), not 1900. */
+      readonly date1904: boolean;
+    }
   | { readonly ok: false; readonly problem: XlsxProblem };
 
 class Refusal extends Error {
@@ -50,36 +58,33 @@ class Refusal extends Error {
   }
 }
 
-interface Entry {
-  readonly name: string;
-  readonly size: number;
-  readonly originalSize: number;
+/** Deflate can make incompressible data a little larger; an entry bigger than this over its declared size is a lie. */
+const compressedLimit = (size: number) => size + 64 + Math.ceil(size / 1000);
+
+function guarded<T>(step: () => T): T {
+  try {
+    return step();
+  } catch (error) {
+    if (error instanceof ZipError) {
+      throw new Refusal(error.failure === 'unsafe' ? 'unsafeFile' : 'unreadable');
+    }
+    throw error;
+  }
 }
 
 /** Lists the entries without opening any of them, and refuses the file if the entries alone break a limit. */
-function listEntries(bytes: Uint8Array, limits: XlsxLimits): readonly Entry[] {
-  const entries: Entry[] = [];
-  try {
-    unzipSync(bytes, {
-      filter: (file) => {
-        entries.push({ name: file.name, size: file.size, originalSize: file.originalSize });
-        // Stop reading the central directory as soon as there are too many entries.
-        if (entries.length > limits.entries) throw new Refusal('unsafeFile');
-        return false;
-      },
-    });
-  } catch (error) {
-    if (error instanceof Refusal) throw error;
-    throw new Refusal('unreadable');
-  }
+function listEntries(bytes: Uint8Array, limits: XlsxLimits): readonly ZipEntry[] {
+  const entries = guarded(() => readZipEntries(bytes, limits.entries));
   let total = 0;
   for (const entry of entries) {
-    total += entry.originalSize;
-    const ratio = entry.originalSize / Math.max(entry.size, 1);
+    total += entry.size;
+    const ratio = entry.size / Math.max(entry.compressedSize, 1);
     if (
-      entry.originalSize > limits.partBytes ||
+      entry.size > limits.partBytes ||
       total > limits.totalBytes ||
-      (entry.originalSize > limits.ratioFloorBytes && ratio > limits.ratio)
+      // More stored than it says it holds: the declared size is a lie, whatever it is used for.
+      entry.compressedSize > compressedLimit(entry.size) ||
+      (entry.size > limits.ratioFloorBytes && ratio > limits.ratio)
     ) {
       throw new Refusal('unsafeFile');
     }
@@ -87,14 +92,18 @@ function listEntries(bytes: Uint8Array, limits: XlsxLimits): readonly Entry[] {
   return entries;
 }
 
-function openParts(bytes: Uint8Array, names: ReadonlySet<string>): Record<string, string> {
-  let parts: Record<string, Uint8Array>;
-  try {
-    parts = unzipSync(bytes, { filter: (file) => names.has(file.name) });
-  } catch {
-    throw new Refusal('unreadable');
+function openParts(
+  bytes: Uint8Array,
+  entries: readonly ZipEntry[],
+  names: ReadonlySet<string>,
+): Record<string, string> {
+  const parts: Record<string, string> = {};
+  for (const entry of entries) {
+    if (names.has(entry.name)) {
+      parts[entry.name] = strFromU8(guarded(() => readZipEntry(bytes, entry)));
+    }
   }
-  return Object.fromEntries(Object.entries(parts).map(([name, data]) => [name, strFromU8(data)]));
+  return parts;
 }
 
 function scan(xml: string, handlers: Parameters<typeof scanXml>[1]): void {
@@ -109,6 +118,20 @@ function scan(xml: string, handlers: Parameters<typeof scanXml>[1]): void {
 
 const idAttribute = (attrs: Readonly<Record<string, string>>) =>
   Object.entries(attrs).find(([name]) => name === 'id' || name.endsWith(':id'))?.[1];
+
+/** What the workbook says about its date system: 1904 is the old Mac setting, an absent or false flag is 1900. */
+function dateSystem(workbook: string): boolean {
+  let flag: string | undefined;
+  scan(workbook, {
+    open: (name, attrs) => {
+      if (name === 'workbookPr') flag = attrs.date1904;
+    },
+  });
+  if (flag === undefined || flag === '0' || flag === 'false') return false;
+  if (flag === '1' || flag === 'true') return true;
+  // A value that is not a boolean: the dates cannot be read honestly, so the file is not guessed at.
+  throw new Refusal('unreadable');
+}
 
 /** The path of the first sheet, by the workbook's own order. Without a relationships part, the conventional path. */
 function firstSheetPath(workbook: string, rels: string | undefined): string {
@@ -246,17 +269,17 @@ export function readXlsx(bytes: Uint8Array, limits: XlsxLimits = XLSX_LIMITS): X
     }
     const parts = openParts(
       bytes,
+      entries,
       new Set(['xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/sharedStrings.xml']),
     );
-    const path = firstSheetPath(
-      parts['xl/workbook.xml'] as string,
-      parts['xl/_rels/workbook.xml.rels'],
-    );
+    const workbook = parts['xl/workbook.xml'] as string;
+    const date1904 = dateSystem(workbook);
+    const path = firstSheetPath(workbook, parts['xl/_rels/workbook.xml.rels']);
     if (!names.has(path)) throw new Refusal('unreadable');
-    const sheet = openParts(bytes, new Set([path]))[path];
+    const sheet = openParts(bytes, entries, new Set([path]))[path];
     if (sheet === undefined) throw new Refusal('unreadable');
     const table = sheetTable(sheet, sharedStrings(parts['xl/sharedStrings.xml']));
-    return table.length === 0 ? { ok: false, problem: 'empty' } : { ok: true, table };
+    return table.length === 0 ? { ok: false, problem: 'empty' } : { ok: true, table, date1904 };
   } catch (error) {
     if (error instanceof Refusal) return { ok: false, problem: error.problem };
     return { ok: false, problem: 'unreadable' };

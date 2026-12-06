@@ -82,6 +82,9 @@ function tagEnd(xml: string, from: number): number {
   return -1;
 }
 
+/** The element name without a namespace prefix: `x:sheetData` is `sheetData` (the OpenXML SDK writes every tag so). */
+const localName = (name: string): string => name.slice(name.indexOf(':') + 1);
+
 /** Walks the XML once, calling the handlers. Throws XmlError for a declaration it refuses or for broken XML. */
 export function scanXml(xml: string, handlers: XmlHandlers): void {
   const stack: string[] = [];
@@ -113,7 +116,7 @@ export function scanXml(xml: string, handlers: XmlHandlers): void {
       if (end === -1) throw new XmlError('malformed');
       const name = xml.slice(lt + 2, end).trim();
       if (stack.pop() !== name) throw new XmlError('malformed');
-      handlers.close?.(name);
+      handlers.close?.(localName(name));
       i = end + 1;
     } else {
       const end = tagEnd(xml, lt + 1);
@@ -123,8 +126,8 @@ export function scanXml(xml: string, handlers: XmlHandlers): void {
       const space = inner.search(/\s/);
       const name = space === -1 ? inner : inner.slice(0, space);
       if (name === '') throw new XmlError('malformed');
-      handlers.open?.(name, space === -1 ? {} : parseAttrs(inner.slice(space)));
-      if (selfClosing) handlers.close?.(name);
+      handlers.open?.(localName(name), space === -1 ? {} : parseAttrs(inner.slice(space)));
+      if (selfClosing) handlers.close?.(localName(name));
       else stack.push(name);
       i = end + 1;
     }

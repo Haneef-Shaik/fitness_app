@@ -71,7 +71,8 @@ export const gymImportEn = {
   ownRowErr_JOINED_ON_INVALID: 'Joined date must be YYYY-MM-DD.',
   ownRowErr_EXTERNAL_ID_TOO_LONG: 'External ID is longer than 64 characters.',
   ownRowErr_TAGS_INVALID: 'Tags: at most 10, each up to 40 characters.',
-  ownRowErr_OPENING_DUE_INVALID: 'Opening due isn’t a valid amount.',
+  ownRowErr_OPENING_DUE_INVALID:
+    'Opening due isn’t a valid amount. Use digits only, with a dot for paise (1500 or 1500.50, not 1,500 or 1500,50).',
   ownRowErr_FINANCIAL_COLUMNS_NEED_OWNER_OR_MANAGER:
     'Plan, dates and opening due need an owner or manager.',
   ownRowErr_PLAN_UNKNOWN: 'No plan has this code.',
@@ -89,6 +90,15 @@ export const gymImportEn = {
     'Plan, dates and opening due are ignored for a known member.',
   ownRowErr_PHONE_STORED_AS_NUMBER:
     'The spreadsheet saved this phone number as a rounded number, so its digits are lost. Format the phone column as Text and enter it again.',
+  ownRowErr_PHONE_TOO_SHORT:
+    'Phone number has too few digits. It needs 10 digits starting with 6 to 9 (a +91 or 0 in front is fine).',
+  ownRowErr_PHONE_TOO_LONG:
+    'Phone number has too many digits for an Indian mobile number. It needs 10 digits starting with 6 to 9 (a +91 or 0 in front is fine).',
+  ownRowErr_PHONE_BAD_START:
+    'Phone number must start with 6, 7, 8 or 9 (after any +91 or 0 in front).',
+  ownRowErr_PHONE_NOT_DIGITS:
+    'Phone number has letters or symbols. Use digits only (spaces, dashes and a + at the start are fine).',
+  ownImportRowPhone: 'Phone to save: {phone}',
 } as const;
 
 export const gymImportHi = {
@@ -162,7 +172,8 @@ export const gymImportHi = {
   ownRowErr_JOINED_ON_INVALID: 'जुड़ने की तारीख़ YYYY-MM-DD में होनी चाहिए।',
   ownRowErr_EXTERNAL_ID_TOO_LONG: 'बाहरी ID 64 अक्षरों से लंबी है।',
   ownRowErr_TAGS_INVALID: 'टैग: ज़्यादा से ज़्यादा 10, हर एक 40 अक्षर तक।',
-  ownRowErr_OPENING_DUE_INVALID: 'शुरुआती बकाया सही राशि नहीं है।',
+  ownRowErr_OPENING_DUE_INVALID:
+    'शुरुआती बकाया सही राशि नहीं है। सिर्फ़ अंक लिखें, पैसे के लिए बिंदु के साथ (1500 या 1500.50, 1,500 या 1500,50 नहीं)।',
   ownRowErr_FINANCIAL_COLUMNS_NEED_OWNER_OR_MANAGER:
     'प्लान, तारीख़ें और शुरुआती बकाया के लिए मालिक या मैनेजर चाहिए।',
   ownRowErr_PLAN_UNKNOWN: 'इस कोड वाला कोई प्लान नहीं है।',
@@ -180,4 +191,12 @@ export const gymImportHi = {
     'जाने-पहचाने सदस्य के लिए प्लान, तारीख़ें और शुरुआती बकाया छोड़े जाते हैं।',
   ownRowErr_PHONE_STORED_AS_NUMBER:
     'स्प्रेडशीट ने इस फ़ोन नंबर को गोल किए हुए अंक के रूप में सेव किया, इसलिए इसके अंक खो गए। फ़ोन कॉलम को Text फ़ॉर्मेट करके दोबारा भरें।',
+  ownRowErr_PHONE_TOO_SHORT:
+    'फ़ोन नंबर में अंक कम हैं। इसमें 6 से 9 से शुरू होने वाले 10 अंक चाहिए (आगे +91 या 0 हो तो चलेगा)।',
+  ownRowErr_PHONE_TOO_LONG:
+    'भारतीय मोबाइल नंबर के लिए फ़ोन नंबर में अंक ज़्यादा हैं। इसमें 6 से 9 से शुरू होने वाले 10 अंक चाहिए (आगे +91 या 0 हो तो चलेगा)।',
+  ownRowErr_PHONE_BAD_START: 'फ़ोन नंबर 6, 7, 8 या 9 से शुरू होना चाहिए (आगे के +91 या 0 के बाद)।',
+  ownRowErr_PHONE_NOT_DIGITS:
+    'फ़ोन नंबर में अक्षर या चिह्न हैं। सिर्फ़ अंक लिखें (स्पेस, डैश और शुरू में + चलेगा)।',
+  ownImportRowPhone: 'सेव होने वाला फ़ोन: {phone}',
 } as const;

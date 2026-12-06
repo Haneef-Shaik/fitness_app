@@ -46,10 +46,12 @@ describe('rowsFromTable', () => {
       { row: 4, cells: ['Meena', '9876543212.5'] },
     ]);
     if (!result.ok) throw new Error('expected rows');
-    expect(result.issues.map((i) => i.row)).toEqual([2]);
+    expect(result.issues.map((i) => i.row)).toEqual([2, 4]);
     expect(result.rows[1]?.phone).toBe('9876543211');
-    // The same text in a text cell is the person's own text, left for the server to judge.
-    expect(result.rows[2]?.phone).toBe('9876543212.5');
+    // The same text in a text cell is not a rounded number, but it is 11 digits once the dot is a separator: refused
+    // with its own reason, not sent.
+    expect(result.issues[1]?.code).toBe('PHONE_TOO_LONG');
+    expect(result.rows[2]?.phone).toBe('');
   });
 
   test('a rounded number in another column is not mistaken for a phone', () => {
@@ -115,11 +117,154 @@ describe('excelSerialToIso', () => {
     [45658, '2025-01-01'],
     [61, '1900-03-01'],
     [60, null],
+    [59, '1900-02-28'],
+    [1, '1900-01-01'],
     [0, null],
     [2958465, '9999-12-31'],
     [2958466, null],
     [-5, null],
   ])('serial %p is %p', (serial, iso) => {
     expect(excelSerialToIso(serial)).toBe(iso);
+  });
+});
+
+describe('excelSerialToIso in the 1904 system', () => {
+  test.each([
+    [0, '1904-01-01'],
+    [59, '1904-02-29'],
+    [60, '1904-03-01'],
+    [1461, '1908-01-01'],
+    [44561, '2026-01-01'],
+    [46023, '2030-01-02'],
+    [2957003, '9999-12-31'],
+    [2957004, null],
+    [-1, null],
+  ])('serial %p is %p', (serial, iso) => {
+    expect(excelSerialToIso(serial, true)).toBe(iso);
+  });
+
+  test('the two systems are 1,462 days apart for the same day', () => {
+    expect(excelSerialToIso(46023, false)).toBe('2026-01-01');
+    expect(excelSerialToIso(46023 - 1462, true)).toBe('2026-01-01');
+  });
+});
+
+describe('dates in a spreadsheet are read correctly or left for the server to refuse', () => {
+  const dates = (cell: string, numeric: boolean, date1904 = false) => {
+    const result = rowsFromTable(
+      [
+        header('name', 'joined_on'),
+        { row: 2, cells: ['Asha', cell], ...(numeric ? { numeric: [1] } : {}) },
+      ],
+      { date1904 },
+    );
+    return result.ok ? result.rows[0]?.joined_on : result;
+  };
+  const serialOf = (year: number, month: number, day: number) =>
+    Math.round((Date.UTC(year, month - 1, day) - Date.UTC(1899, 11, 30)) / 86_400_000);
+
+  test('a 1904 workbook reads its serials from 1904, not 1900 (no silent 1,462-day shift)', () => {
+    expect(dates('44561', true, true)).toBe('2026-01-01');
+    expect(dates('46023', true, true)).toBe('2030-01-02');
+    expect(dates('46023', true, false)).toBe('2026-01-01');
+  });
+
+  test('a time of day is dropped, never rounded up to the next day', () => {
+    expect(dates('46023.75', true)).toBe('2026-01-01');
+    expect(dates('46022.99999', true)).toBe('2025-12-31');
+  });
+
+  test('a number that is not plausibly a date (a year, 20260101, a small count) is left as written', () => {
+    for (const cell of ['2026', '20260101', '-5', '1', '12', '0'])
+      expect(dates(cell, true)).toBe(cell);
+  });
+
+  test('only dates from 1950 to 2100 are taken from a number', () => {
+    const first = serialOf(1950, 1, 1);
+    const last = serialOf(2100, 12, 31);
+    expect(dates(String(first), true)).toBe('1950-01-01');
+    expect(dates(String(first - 1), true)).toBe(String(first - 1));
+    expect(dates(String(last), true)).toBe('2100-12-31');
+    expect(dates(String(last + 1), true)).toBe(String(last + 1));
+  });
+
+  test('a date written as text is never reinterpreted: DD/MM, MM/DD, two-digit years, date and time', () => {
+    for (const cell of [
+      '01/02/2026',
+      '1-2-26',
+      '26-01-01',
+      '2026-01-01 10:30:00',
+      '1 Jan 2026',
+      '01.02.2026',
+    ]) {
+      expect(dates(cell, false)).toBe(cell);
+      // Even if the file stored it as a number-looking cell, a non-number is not converted.
+      expect(dates(cell, true)).toBe(cell);
+    }
+  });
+
+  test('an ISO date in a text cell is unchanged', () => {
+    expect(dates('2026-01-01', false)).toBe('2026-01-01');
+  });
+});
+
+describe('phone numbers are reshaped only where unambiguous', () => {
+  const phone = (cell: string, numeric = false) => {
+    const result = rowsFromTable([
+      header('name', 'phone'),
+      { row: 2, cells: ['Asha', cell], ...(numeric ? { numeric: [1] } : {}) },
+    ]);
+    if (!result.ok) throw new Error('refused');
+    return { phone: result.rows[0]?.phone, issues: result.issues.map((i) => i.code) };
+  };
+
+  test.each([
+    ['98765 43210', '9876543210'],
+    ['+91 98765 43210', '9876543210'],
+    ['+91-98765-43210', '9876543210'],
+    ['+91 (98765) 43210', '9876543210'],
+    ['(+91) 98765.43210', '9876543210'],
+    ['91 98765 43210', '9876543210'],
+    ['919876543210', '9876543210'],
+    ['09876543210', '9876543210'],
+    ['0 98765 43210', '9876543210'],
+    ['\u00a09876543210\u00a0', '9876543210'],
+    ['9876543210', '9876543210'],
+    ['6000000001', '6000000001'],
+  ])('%j is saved as %j', (cell, expected) => {
+    expect(phone(cell)).toEqual({ phone: expected, issues: [] });
+  });
+
+  test('a number cell of 12 digits starting 91, or 11 starting 0, is read the same way', () => {
+    expect(phone('919876543241', true)).toEqual({ phone: '9876543241', issues: [] });
+    expect(phone('09876543241', true)).toEqual({ phone: '9876543241', issues: [] });
+    expect(phone('9876543241', true)).toEqual({ phone: '9876543241', issues: [] });
+  });
+
+  test.each([
+    ['987654321', 'PHONE_TOO_SHORT'],
+    ['12345', 'PHONE_TOO_SHORT'],
+    ['+91', 'PHONE_TOO_SHORT'],
+    ['98765432101', 'PHONE_TOO_LONG'],
+    ['9198765432101', 'PHONE_TOO_LONG'],
+    ['+44 7911 123456', 'PHONE_TOO_LONG'],
+    ['5876543210', 'PHONE_BAD_START'],
+    ['+91 5876543210', 'PHONE_BAD_START'],
+    ['05876543210', 'PHONE_BAD_START'],
+    ['abc9876543210', 'PHONE_NOT_DIGITS'],
+    ['98765 4321O', 'PHONE_NOT_DIGITS'],
+    ['9876543210 / 9876543211', 'PHONE_NOT_DIGITS'],
+    ['98765+43210', 'PHONE_NOT_DIGITS'],
+  ])('%j is refused on its row as %s, and is not sent', (cell, code) => {
+    expect(phone(cell)).toEqual({ phone: '', issues: [code] });
+  });
+
+  test('a rounded number is still its own refusal, ahead of the shape check', () => {
+    expect(phone('9.87654E+09')).toEqual({ phone: '', issues: ['PHONE_STORED_AS_NUMBER'] });
+  });
+
+  test('an empty phone stays empty and is not an error', () => {
+    expect(phone('')).toEqual({ phone: '', issues: [] });
+    expect(phone('   ')).toEqual({ phone: '', issues: [] });
   });
 });

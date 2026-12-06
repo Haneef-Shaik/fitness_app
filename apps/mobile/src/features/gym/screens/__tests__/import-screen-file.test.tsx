@@ -213,6 +213,44 @@ describe('O-06 import takes a picked file (G17.app)', () => {
     expect(jest.mocked(commitImport).mock.calls[0]![1]).toMatchObject({ selectedRows: [3] });
   });
 
+  describe.each(['en', 'hi'] as const)('phone numbers as people write them (%s)', (locale) => {
+    const withPhone = (phone: string) =>
+      [HEADER, `E1,Asha Rao,${phone},,adult,2026-01-01,,,,,`].join('\r\n');
+
+    test('a phone with spaces and +91 is reshaped before sending, and the preview shows what will be saved', async () => {
+      jest.mocked(previewImport).mockResolvedValue({
+        ...PREVIEW,
+        summary: { rows: 1, valid: 1, errors: 0, duplicates: 0, updates: 0 },
+        rows: [
+          {
+            ...row(2, 'valid', [], 'Asha Rao'),
+            normalized: { name: 'Asha Rao', phone: '+919876543210' },
+          },
+        ],
+      });
+      choose({ name: 'members.csv', bytes: utf8(withPhone('+91 98765 43210')) });
+      await pickFile(locale);
+      expect(
+        await screen.findByText(tf('ownImportRowPhone', { phone: '+919876543210' }, locale)),
+      ).toBeOnTheScreen();
+      expect(jest.mocked(previewImport).mock.calls[0]![1].rows[0]?.phone).toBe('9876543210');
+    });
+
+    test('a phone that cannot be read is refused on its row with its reason, and cannot be saved', async () => {
+      jest.mocked(previewImport).mockResolvedValue({
+        ...PREVIEW,
+        summary: { rows: 1, valid: 1, errors: 0, duplicates: 0, updates: 0 },
+        rows: [row(2, 'valid', [], 'Asha Rao')],
+      });
+      choose({ name: 'members.csv', bytes: utf8(withPhone('98765')) });
+      await pickFile(locale);
+      expect(await screen.findByText(t('ownRowErr_PHONE_TOO_SHORT', locale))).toBeOnTheScreen();
+      expect(t('ownRowErr_PHONE_TOO_SHORT', locale)).not.toBe(t('ownRowErr_PHONE_INVALID', locale));
+      expect(screen.queryByText(t('selected', locale))).toBeNull();
+      expect(jest.mocked(previewImport).mock.calls[0]![1].rows[0]?.phone).toBe('');
+    });
+  });
+
   describe('files it refuses, in words, without contacting the server', () => {
     type CaseArgs = readonly [string, Picked, Parameters<typeof t>[0], number?];
     const cases: readonly CaseArgs[] = [

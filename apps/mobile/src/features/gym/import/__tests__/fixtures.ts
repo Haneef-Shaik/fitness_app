@@ -132,8 +132,8 @@ export function sharedStringsXml(strings: readonly string[]): string {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${strings.length}" uniqueCount="${strings.length}">${items}</sst>`;
 }
 
-const WORKBOOK = (sheets: readonly { name: string; rId: string }[]) =>
-  `<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets
+const WORKBOOK = (sheets: readonly { name: string; rId: string }[], properties = '') =>
+  `<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${properties}<sheets>${sheets
     .map((s, i) => `<sheet name="${s.name}" sheetId="${i + 1}" r:id="${s.rId}"/>`)
     .join('')}</sheets></workbook>`;
 
@@ -152,6 +152,10 @@ export interface XlsxSpec {
   /** Raw extra entries (for example a hostile one). */
   readonly extra?: Readonly<Record<string, Uint8Array>>;
   readonly workbookXml?: string;
+  /** Raw XML placed before the sheet list in the generated workbook, for example `<workbookPr date1904="1"/>`. */
+  readonly workbookProperties?: string;
+  /** 0 stores every part uncompressed; the default is the usual deflate. */
+  readonly level?: 0 | 6;
 }
 
 /** A real zip with the parts of an .xlsx the reader needs. Sheet n is stored as xl/worksheets/sheet{n}.xml. */
@@ -163,7 +167,7 @@ export function buildXlsx(spec: XlsxSpec): Uint8Array {
   }));
   const files: Record<string, Uint8Array> = {
     '[Content_Types].xml': strToU8('<?xml version="1.0"?><Types/>'),
-    'xl/workbook.xml': strToU8(spec.workbookXml ?? WORKBOOK(sheets)),
+    'xl/workbook.xml': strToU8(spec.workbookXml ?? WORKBOOK(sheets, spec.workbookProperties)),
     'xl/_rels/workbook.xml.rels': strToU8(RELS(sheets)),
     ...Object.fromEntries(
       spec.sheets.map((xml, i) => [`xl/worksheets/sheet${i + 1}.xml`, strToU8(xml)]),
@@ -171,7 +175,7 @@ export function buildXlsx(spec: XlsxSpec): Uint8Array {
     ...(spec.shared ? { 'xl/sharedStrings.xml': strToU8(sharedStringsXml(spec.shared)) } : {}),
     ...spec.extra,
   };
-  return zipSync(files, { level: 6 });
+  return zipSync(files, { level: spec.level ?? 6 });
 }
 
 /** A header row plus data rows, all as inline strings, in the template's column order. */
@@ -180,4 +184,14 @@ export function textRows(table: readonly (readonly string[])[], firstRow = 1): X
     r: firstRow + index,
     cells: cells.map((value) => (value === '' ? null : { i: value })),
   }));
+}
+
+/**
+ * The same part with every element in a namespace prefix, as the OpenXML SDK and some exporters write it
+ * (`<x:worksheet xmlns:x="...">`): the default namespace becomes the prefix, and every tag carries it.
+ */
+export function withPrefix(xml: string, prefix = 'x'): string {
+  return xml
+    .replace(/<(\/?)([A-Za-z][\w-]*)/g, `<$1${prefix}:$2`)
+    .replace(/xmlns="/g, `xmlns:${prefix}="`);
 }

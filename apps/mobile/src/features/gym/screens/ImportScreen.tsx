@@ -40,10 +40,17 @@ function PreviewRow({
   onToggle: (row: number) => void;
 }) {
   const name = typeof row.normalized.name === 'string' ? row.normalized.name : '';
+  // The number the server will save (it adds +91): shown so a reshaped phone is never a surprise.
+  const phone = typeof row.normalized.phone === 'string' ? row.normalized.phone : '';
   const canSelect = row.status !== 'error';
   return (
     <Card>
       <AppText variant="title">{`${tf('ownImportRow', { row: row.row })} · ${name}`}</AppText>
+      {phone !== '' && (
+        <AppText variant="caption" tone="muted">
+          {tf('ownImportRowPhone', { phone })}
+        </AppText>
+      )}
       {row.errors.map((code) => (
         <AppText key={code} tone="error">
           {t(rowErrorKey(code))}

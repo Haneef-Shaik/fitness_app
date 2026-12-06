@@ -46,7 +46,9 @@ export function readImportBytes(bytes: Uint8Array, name: string): CsvResult {
   const container = sniffContainer(bytes);
   if (container === 'zip') {
     const sheet = readXlsx(bytes);
-    return sheet.ok ? rowsFromTable(sheet.table) : { ok: false, problem: sheet.problem };
+    return sheet.ok
+      ? rowsFromTable(sheet.table, { date1904: sheet.date1904 })
+      : { ok: false, problem: sheet.problem };
   }
   if (container !== null) return { ok: false, problem: 'unsupportedType' };
   const decoded = decodeText(bytes);

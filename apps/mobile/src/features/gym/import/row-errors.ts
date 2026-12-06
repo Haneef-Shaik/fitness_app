@@ -28,8 +28,12 @@ const ROW_ERROR_KEYS: Readonly<Record<string, CopyKey>> = {
   ENDS_BEFORE_START: 'ownRowErr_ENDS_BEFORE_START',
   ROW_NUMBER_INVALID: 'ownRowErr_ROW_NUMBER_INVALID',
   VALUE_NOT_TEXT: 'ownRowErr_VALUE_NOT_TEXT',
-  // Found on the phone, not by the server: a spreadsheet rounded the phone number.
+  // Found on the phone, not by the server: a spreadsheet rounded the phone number, or its shape is wrong.
   PHONE_STORED_AS_NUMBER: 'ownRowErr_PHONE_STORED_AS_NUMBER',
+  PHONE_TOO_SHORT: 'ownRowErr_PHONE_TOO_SHORT',
+  PHONE_TOO_LONG: 'ownRowErr_PHONE_TOO_LONG',
+  PHONE_BAD_START: 'ownRowErr_PHONE_BAD_START',
+  PHONE_NOT_DIGITS: 'ownRowErr_PHONE_NOT_DIGITS',
 };
 
 /** The sentence for a row code. A code this build does not know is a generic sentence, never the raw code. */

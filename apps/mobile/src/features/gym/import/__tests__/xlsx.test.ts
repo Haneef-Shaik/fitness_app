@@ -2,7 +2,15 @@ import { strToU8, unzipSync, zipSync } from 'fflate';
 import { GYM_IMPORT_ROW_MAX } from '@fitlog/domain';
 import { XLSX_ENTRY_MAX, XLSX_LIMITS, XLSX_PART_MAX, readXlsx } from '../xlsx';
 import { rowsFromTable } from '../table';
-import { buildXlsx, randomBytes, sheetXml, textRows, type XlsxRow } from './fixtures';
+import {
+  buildXlsx,
+  randomBytes,
+  sharedStringsXml,
+  sheetXml,
+  textRows,
+  withPrefix,
+  type XlsxRow,
+} from './fixtures';
 
 const table = (bytes: Uint8Array) => {
   const result = readXlsx(bytes);
@@ -209,13 +217,164 @@ describe('readXlsx: hostile files are refused before they are expanded', () => {
     expect(readXlsx(bytes, { ...small, totalBytes: 60_000 }).ok).toBe(true);
   });
 
-  test('a part whose recorded size is understated cannot expand past what was checked', () => {
+  test('a part whose recorded size is understated is refused, not half read', () => {
     const big = sheetXml(
       Array.from({ length: 4000 }, (_, i) => ({ r: i + 1, cells: [{ i: `Member number ${i}` }] })),
     );
     const honest = buildXlsx({ sheets: [big] });
     const forged = forgeSizes(honest, 'xl/worksheets/sheet1.xml', 64);
-    expect(readXlsx(forged)).toEqual({ ok: false, problem: 'unreadable' });
+    expect(readXlsx(forged)).toEqual({ ok: false, problem: 'unsafeFile' });
+  });
+});
+
+describe('readXlsx: a file that lies about a size cannot cause work (the Hermes hang)', () => {
+  const MB = 1024 * 1024;
+  const withBomb = (zeros: number) =>
+    buildXlsx({
+      sheets: [sheetXml(textRows([['name'], ['Asha']]))],
+      extra: { 'xl/sharedStrings.xml': new Uint8Array(zeros) },
+    });
+  const timed = (bytes: Uint8Array) => {
+    const started = Date.now();
+    const result = readXlsx(bytes);
+    return { result, ms: Date.now() - started };
+  };
+
+  test('declaring 100 bytes for a part that holds far more is refused at once, before any inflate', () => {
+    const bomb = forgeSizes(withBomb(64 * MB), 'xl/sharedStrings.xml', 100);
+    const { result, ms } = timed(bomb);
+    expect(result).toEqual({ ok: false, problem: 'unsafeFile' });
+    expect(ms).toBeLessThan(500);
+  });
+
+  test('declaring a large but legal size and lying is stopped when the output passes what was declared', () => {
+    const bomb = forgeSizes(withBomb(64 * MB), 'xl/sharedStrings.xml', 6 * MB);
+    const { result, ms } = timed(bomb);
+    expect(result).toEqual({ ok: false, problem: 'unsafeFile' });
+    expect(ms).toBeLessThan(1000);
+  });
+
+  test('a small lie that passes the size checks is stopped after a few hundred bytes of work', () => {
+    // 1 MB of zeros is about 1 KB compressed; declaring 2,000 bytes passes "stored <= declared" and the ratio floor.
+    const bomb = forgeSizes(withBomb(1 * MB), 'xl/sharedStrings.xml', 2000);
+    const { result, ms } = timed(bomb);
+    expect(result).toEqual({ ok: false, problem: 'unsafeFile' });
+    expect(ms).toBeLessThan(500);
+  });
+
+  test('a part that holds less than it declared is a damaged file, not a safe one', () => {
+    const honest = buildXlsx({ sheets: [sheetXml(textRows([['name'], ['Asha']]))] });
+    const declaredMore = forgeSizes(honest, 'xl/worksheets/sheet1.xml', 5000);
+    expect(readXlsx(declaredMore)).toEqual({ ok: false, problem: 'unreadable' });
+  });
+
+  test('incompressible media, stored parts and a sheet of 2,000 members still import', () => {
+    const noise = buildXlsx({
+      sheets: [sheetXml(textRows([['name'], ['Asha']]))],
+      extra: { 'xl/media/noise.bin': randomBytes(200_000) },
+    });
+    expect(readXlsx(noise).ok).toBe(true);
+    const stored = buildXlsx({ sheets: [sheetXml(textRows([['name'], ['Asha']]))], level: 0 });
+    expect(readXlsx(stored).ok).toBe(true);
+    const rows = Array.from({ length: GYM_IMPORT_ROW_MAX }, (_, i) => [`Member ${i}`, `98765${i}`]);
+    const started = Date.now();
+    const full = readXlsx(
+      buildXlsx({ sheets: [sheetXml(textRows([['name', 'phone'], ...rows]))] }),
+    );
+    expect(full.ok && full.table.length).toBe(GYM_IMPORT_ROW_MAX + 1);
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
+
+  test('a zip with a damaged directory, or zip64 markers, is refused', () => {
+    const honest = buildXlsx({ sheets: [sheetXml(textRows([['name'], ['Asha']]))] });
+    expect(readXlsx(honest.slice(0, honest.length - 30))).toEqual({
+      ok: false,
+      problem: 'unreadable',
+    });
+    const damaged = Uint8Array.from(honest);
+    const view = new DataView(damaged.buffer);
+    for (let i = damaged.length - 22; i >= 0; i -= 1) {
+      if (view.getUint32(i, true) === 0x06054b50) view.setUint32(i + 16, 0xffffffff, true);
+    }
+    expect(readXlsx(damaged)).toEqual({ ok: false, problem: 'unsafeFile' });
+  });
+});
+
+describe('readXlsx: the date system', () => {
+  const workbook = (properties: string) =>
+    buildXlsx({
+      sheets: [sheetXml(textRows([['name'], ['Asha']]))],
+      workbookProperties: properties,
+    });
+
+  test.each([
+    ['<workbookPr date1904="1"/>', true],
+    ['<workbookPr date1904="true"/>', true],
+    ['<workbookPr date1904="0"/>', false],
+    ['<workbookPr date1904="false"/>', false],
+    ['<workbookPr defaultThemeVersion="164011"/>', false],
+    ['', false],
+  ])('%s is the 1904 system: %s', (properties, expected) => {
+    const result = readXlsx(workbook(properties));
+    expect(result.ok && result.date1904).toBe(expected);
+  });
+
+  test('a flag that is not a boolean is refused rather than guessed', () => {
+    expect(readXlsx(workbook('<workbookPr date1904="yes"/>'))).toEqual({
+      ok: false,
+      problem: 'unreadable',
+    });
+  });
+});
+
+describe('readXlsx: elements in a namespace prefix', () => {
+  const NS_MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const prefixed = (rows: ReturnType<typeof textRows>, shared?: readonly string[]) => {
+    const workbook = withPrefix(
+      `<?xml version="1.0"?><workbook xmlns="${NS_MAIN}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><workbookPr date1904="1"/><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    );
+    const rels = withPrefix(
+      '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="x" Target="worksheets/sheet1.xml"/></Relationships>',
+    );
+    return buildXlsx({
+      sheets: [withPrefix(sheetXml(rows))],
+      workbookXml: workbook,
+      extra: {
+        'xl/_rels/workbook.xml.rels': strToU8(rels),
+        ...(shared
+          ? { 'xl/sharedStrings.xml': strToU8(withPrefix(sharedStringsXml(shared))) }
+          : {}),
+      },
+    });
+  };
+
+  test('a sheet, workbook and relationships written with a prefix read like any other', () => {
+    const result = readXlsx(
+      prefixed(
+        textRows([
+          ['name', 'phone'],
+          ['Asha Rao', '9876543210'],
+        ]),
+      ),
+    );
+    expect(result.ok && result.date1904).toBe(true);
+    expect(result.ok && result.table.map((r) => r.cells)).toEqual([
+      ['name', 'phone'],
+      ['Asha Rao', '9876543210'],
+    ]);
+  });
+
+  test('shared strings written with a prefix are read too', () => {
+    const result = readXlsx(
+      prefixed(
+        [
+          { r: 1, cells: [{ shared: 0 }] },
+          { r: 2, cells: [{ shared: 1 }] },
+        ],
+        ['name', 'आशा राव'],
+      ),
+    );
+    expect(result.ok && result.table.map((r) => r.cells[0])).toEqual(['name', 'आशा राव']);
   });
 });
 
@@ -237,8 +396,8 @@ describe('readXlsx: every limit is exact', () => {
   test('the limits are the numbers the plan names', () => {
     expect(XLSX_LIMITS).toEqual({
       entries: 500,
-      partBytes: 32 * 1024 * 1024,
-      totalBytes: 96 * 1024 * 1024,
+      partBytes: 8 * 1024 * 1024,
+      totalBytes: 48 * 1024 * 1024,
       ratio: 200,
       ratioFloorBytes: 64 * 1024,
     });

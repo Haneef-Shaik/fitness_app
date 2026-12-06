@@ -14,6 +14,7 @@ import {
   utf8,
   utf8Bom,
   windows1252,
+  withPrefix,
 } from './fixtures';
 
 const DOCS = join(__dirname, '../../../../../../..', 'docs/evidence/G17.app');
@@ -183,7 +184,7 @@ describe('readImportBytes: files it refuses', () => {
 });
 
 describe('readImportBytes: numeric phones in a spreadsheet', () => {
-  test('a phone Excel rounded is flagged on its row; the digits that survived are kept', () => {
+  test('a phone Excel rounded is flagged on its row; the digits that survived are kept, a leading 0 is dropped', () => {
     const sheet = sheetXml([
       { r: 1, cells: [{ i: 'name' }, { i: 'phone' }] },
       { r: 2, cells: [{ i: 'Asha' }, { n: '9.87654E+09' }] },
@@ -193,6 +194,112 @@ describe('readImportBytes: numeric phones in a spreadsheet', () => {
     const result = readImportBytes(buildXlsx({ sheets: [sheet] }), 'a.xlsx');
     if (!result.ok) throw new Error('expected rows');
     expect(result.issues).toEqual([{ row: 2, code: 'PHONE_STORED_AS_NUMBER' }]);
-    expect(result.rows.map((r) => r.phone)).toEqual(['', '9876543211', '09876543212']);
+    expect(result.rows.map((r) => r.phone)).toEqual(['', '9876543211', '9876543212']);
+  });
+});
+
+describe('readImportBytes: files an owner really has', () => {
+  const rows = (result: ReturnType<typeof readImportBytes>) => {
+    if (!result.ok) throw new Error(`refused: ${result.problem}`);
+    return result;
+  };
+
+  test('a CRLF CSV with Devanagari names and spaced +91 phones imports with the phones reshaped', () => {
+    const csv = [
+      'name,phone,joined_on,age_status',
+      'आशा राव,+91 98765 43210,2026-01-01,adult',
+      'रवि कुमार,98765 43211,2026-01-02,adult',
+      'मीना,919876543212,2026-01-03,adult',
+      'सीमा,09876543213,2026-01-04,adult',
+    ].join('\r\n');
+    const result = rows(readImportBytes(utf8(csv), 'members.csv'));
+    expect(result.issues).toEqual([]);
+    expect(result.rows.map((r) => [r.name, r.phone])).toEqual([
+      ['आशा राव', '9876543210'],
+      ['रवि कुमार', '9876543211'],
+      ['मीना', '9876543212'],
+      ['सीमा', '9876543213'],
+    ]);
+  });
+
+  const datedSheet = (properties: string) =>
+    buildXlsx({
+      workbookProperties: properties,
+      sheets: [
+        sheetXml([
+          {
+            r: 1,
+            cells: [
+              { i: 'name' },
+              { i: 'joined_on' },
+              { i: 'plan_code' },
+              { i: 'starts_on' },
+              { i: 'ends_on' },
+            ],
+          },
+          {
+            r: 2,
+            cells: [{ i: 'Asha' }, { n: '46023' }, { i: 'MON' }, { n: '46023' }, { n: '46054' }],
+          },
+        ]),
+      ],
+    });
+
+  test('a workbook in the 1904 system gives the day the owner sees, not one 1,462 days later', () => {
+    // 46023 is 2026-01-01 in the 1900 system, and 2030-01-02 if it is wrongly read in the 1904 system.
+    const in1900 = rows(readImportBytes(datedSheet(''), 'a.xlsx'));
+    expect(in1900.rows[0]).toMatchObject({
+      joined_on: '2026-01-01',
+      starts_on: '2026-01-01',
+      ends_on: '2026-02-01',
+    });
+    // The same day in a 1904 workbook is stored as 44561 (and 44592 for 2026-02-01).
+    const sheet1904 = buildXlsx({
+      workbookProperties: '<workbookPr date1904="1"/>',
+      sheets: [
+        sheetXml([
+          {
+            r: 1,
+            cells: [
+              { i: 'name' },
+              { i: 'joined_on' },
+              { i: 'plan_code' },
+              { i: 'starts_on' },
+              { i: 'ends_on' },
+            ],
+          },
+          {
+            r: 2,
+            cells: [{ i: 'Asha' }, { n: '44561' }, { i: 'MON' }, { n: '44561' }, { n: '44592' }],
+          },
+        ]),
+      ],
+    });
+    const in1904 = rows(readImportBytes(sheet1904, 'b.xlsx'));
+    expect(in1904.rows[0]).toMatchObject({
+      joined_on: '2026-01-01',
+      starts_on: '2026-01-01',
+      ends_on: '2026-02-01',
+    });
+    // And the 1900-system serial read in a 1904 workbook is what it really is there: four years on, not hidden.
+    const misread = rows(readImportBytes(datedSheet('<workbookPr date1904="1"/>'), 'c.xlsx'));
+    expect(misread.rows[0]?.joined_on).toBe('2030-01-02');
+  });
+
+  test('an .xlsx whose XML carries a namespace prefix is read, not called empty', () => {
+    const xlsx = buildXlsx({
+      sheets: [
+        withPrefix(
+          sheetXml(
+            textRows([
+              ['name', 'phone'],
+              ['Asha Rao', '98765 43210'],
+            ]),
+          ),
+        ),
+      ],
+    });
+    const result = rows(readImportBytes(xlsx, 'sdk.xlsx'));
+    expect(result.rows).toEqual([{ row: 2, name: 'Asha Rao', phone: '9876543210' }]);
   });
 });

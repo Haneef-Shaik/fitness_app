@@ -223,6 +223,15 @@ describe('reconciliation issues exactly one receipt (AC37)', () => {
     expect(Object.keys(first(store).payload)).not.toContain('reviewDuplicateReference');
   });
 
+  test('an explicit false review is not sent either: the key appears only for a real true', async () => {
+    const store = fixture();
+    jest.mocked(gymCommand).mockRejectedValueOnce(failWith('40001'));
+    await queueGymCommand(store, GYM, 'payment.record', payload, OP);
+    await syncGymOutbox(store);
+    await resubmitOperation(store, OP, { expectedRevision: 4, reviewDuplicateReference: false });
+    expect(Object.keys(first(store).payload)).not.toContain('reviewDuplicateReference');
+  });
+
   test('only a conflict or a rejection can be resubmitted; a pending or confirmed one cannot', async () => {
     const store = fixture();
     jest.mocked(gymCommand).mockResolvedValue({ receipt: 'G/2026/000001' });

@@ -1,7 +1,7 @@
 import type { Operation } from '@fitlog/domain';
 import { createMemberStore, type MemberStore, type MemberTransport } from '../member-store';
 import { ownerBoundTransport } from '../owner-guard';
-import { emptyMemberData, type Profile } from '../types';
+import { emptyMemberData, type LocalCache, type Profile } from '../types';
 import { gymCommand } from '../gym-api';
 import {
   gymOperations,
@@ -10,6 +10,7 @@ import {
   syncGymOutbox,
   type GymOperation,
 } from '../gym-outbox';
+import { refreshRoster } from '@/features/gym/roster/roster-store';
 import { diskCache, exercise, setInput, type Disk } from './outbox-world';
 
 /**
@@ -78,11 +79,12 @@ function openStore(
   disk: Disk,
   b: ReturnType<typeof backend>,
   transport?: MemberTransport,
+  cache: LocalCache = diskCache(disk),
 ) {
   let n = 500;
   return createMemberStore(
     profileOf(id),
-    diskCache(disk),
+    cache,
     transport ?? ownerBoundTransport(id, b.deps),
     () => `00000000-0000-4000-8000-${String(n++).padStart(12, '0')}`,
     { now: () => Date.parse('2026-12-06T08:00:00Z'), random: () => 0 },
@@ -127,7 +129,7 @@ describe('no gym operation is sent under another account than the one that queue
     expect(first(a)).toMatchObject({ status: 'pending', result: null, error: null });
   });
 
-  test('B has its own store and file: A’s payment is not in it, and B’s sync does not send it', async () => {
+  test('storage isolation: B has its own file, A’s payment is not in it, and B’s own payment goes out as B only', async () => {
     const b = backend();
     const diskA: Disk = { saved: null, writes: 0 };
     const diskB: Disk = { saved: null, writes: 0 };
@@ -143,6 +145,11 @@ describe('no gym operation is sent under another account than the one that queue
     expect(gymOperations(bStore)).toEqual([]);
     expect(b.gymRequests).toEqual([]);
     expect(JSON.stringify(diskB.saved)).not.toContain(PAYMENT_OP);
+    const B_OP = '00000000-0000-4000-8000-000000000b01';
+    await queueGymCommand(bStore, GYM, 'payment.record', { ...payment, paymentId: B_OP }, B_OP);
+    await syncGymOutbox(bStore);
+    expect(b.gymRequests).toEqual([{ as: B, id: B_OP }]);
+    expect(first(a)).toMatchObject({ id: PAYMENT_OP, status: 'pending' });
   });
 
   test('signed out (nobody signed in): nothing is sent either', async () => {
@@ -206,6 +213,7 @@ describe('no gym operation is sent under another account than the one that queue
     await syncGymOutbox(a);
     expect(b.memberRequests).toEqual([]);
     expect(b.gymRequests).toEqual([]);
+    expect(a.getSnapshot().operations.length).toBeGreaterThan(0);
     expect(a.getSnapshot().operations.every((o) => o.status === 'pending')).toBe(true);
     // A signs back in on a fresh launch of A's own file.
     b.state.user = A;
@@ -290,6 +298,7 @@ describe('AC37 offline payment on the merged outbox', () => {
     expect(first(a)).toMatchObject({ status: 'conflict', payload: payment });
     // The gym queue's review state is its own (Needs attention); the member queue's reviewItems is not touched by it.
     expect(a.reviewItems()).toEqual([]);
+    expect(a.getSnapshot().operations.length).toBeGreaterThan(0);
     expect(a.getSnapshot().operations.every((o) => o.status === 'pending')).toBe(true);
     // A person resends it after reviewing: same operation id, one more request, one receipt.
     jest.mocked(gymCommand).mockImplementation(b.gymServer);
@@ -298,5 +307,168 @@ describe('AC37 offline payment on the merged outbox', () => {
     expect(b.gymRequests).toEqual([{ as: A, id: PAYMENT_OP }]);
     expect(b.receipts.size).toBe(1);
     expect(first(a)).toMatchObject({ status: 'confirmed' });
+  });
+});
+
+const P1 = '00000000-0000-4000-8000-000000000a11';
+const P2 = '00000000-0000-4000-8000-000000000a12';
+const rosterRows = [
+  {
+    id: MEMBER,
+    number: 5,
+    name: 'Asha',
+    ageStatus: 'adult' as const,
+    archived: false,
+    linkState: 'unlinked' as const,
+    revision: 3,
+    status: 'active' as const,
+    validThrough: '2026-12-31',
+    dueAmountPaise: 50000,
+    overdueAmountPaise: 0,
+    creditAmountPaise: 0,
+    pendingRequest: false,
+    phone: null,
+    email: null,
+    joinedOn: '2026-01-01',
+    tags: [],
+    externalId: null,
+  },
+];
+
+describe('the seam under failure (found by the review of the merge)', () => {
+  test('an account that flips for one check stops the pass: nothing is sent and the order is kept', async () => {
+    const b = backend();
+    const a = openStore(A, { saved: null, writes: 0 }, b);
+    jest.mocked(gymCommand).mockRejectedValue(offline());
+    await queueGymCommand(a, GYM, 'payment.record', { ...payment, paymentId: P1 }, P1);
+    await queueGymCommand(a, GYM, 'payment.record', { ...payment, paymentId: P2 }, P2);
+    await syncGymOutbox(a);
+    expect(gymOperations(a).map((o) => o.status)).toEqual(['pending', 'pending']);
+    jest.mocked(gymCommand).mockImplementation(b.gymServer);
+    b.deps.userId.mockImplementationOnce(async () => B); // one check sees B, the next sees A again
+    await syncGymOutbox(a);
+    expect(b.gymRequests).toEqual([]);
+    expect(gymOperations(a).map((o) => o.status)).toEqual(['pending', 'pending']);
+    await syncGymOutbox(a);
+    expect(b.gymRequests).toEqual([
+      { as: A, id: P1 },
+      { as: A, id: P2 },
+    ]);
+  });
+
+  test.each([
+    ['a plain error', new Error('getSession failed')],
+    ['an error that carries a final-looking code (23505)', failWith('23505')],
+    ['an error that carries 42501', failWith('42501')],
+  ])(
+    'when asking who is signed in fails with %s, nothing is sent and the operation is not marked',
+    async (_name, failure) => {
+      const b = backend();
+      const a = openStore(A, { saved: null, writes: 0 }, b);
+      jest.mocked(gymCommand).mockRejectedValueOnce(offline());
+      await queueGymCommand(a, GYM, 'payment.record', payment, PAYMENT_OP);
+      await syncGymOutbox(a);
+      const callsBefore = sentCount();
+      jest.mocked(gymCommand).mockImplementation(b.gymServer);
+      b.deps.userId.mockRejectedValueOnce(failure);
+      await syncGymOutbox(a);
+      expect(sentCount()).toBe(callsBefore);
+      expect(first(a)).toMatchObject({ status: 'pending', result: null, error: null });
+      await syncGymOutbox(a); // the next pass sends it
+      expect(b.gymRequests).toEqual([{ as: A, id: PAYMENT_OP }]);
+      expect(first(a).status).toBe('confirmed');
+    },
+  );
+
+  test('a storage failure after the server accepted the payment: it is sent again with the same ids and one receipt results', async () => {
+    const b = backend();
+    const disk: Disk = { saved: null, writes: 0 };
+    const cache = diskCache(disk);
+    const a = openStore(A, disk, b, undefined, cache);
+    jest.mocked(gymCommand).mockRejectedValueOnce(offline());
+    await queueGymCommand(a, GYM, 'payment.record', payment, PAYMENT_OP);
+    await syncGymOutbox(a);
+    jest.mocked(gymCommand).mockImplementation(b.gymServer);
+    jest.mocked(cache.write).mockRejectedValueOnce(new Error('Storage full'));
+    await expect(syncGymOutbox(a)).rejects.toThrow('Storage full');
+    expect(b.gymRequests).toHaveLength(1);
+    const relaunched = openStore(A, disk, b);
+    await relaunched.initialize();
+    expect(first(relaunched).status).toBe('pending');
+    await syncGymOutbox(relaunched);
+    expect(b.gymRequests).toEqual([
+      { as: A, id: PAYMENT_OP },
+      { as: A, id: PAYMENT_OP },
+    ]);
+    expect(b.receipts.size).toBe(1);
+    expect(first(relaunched)).toMatchObject({
+      status: 'confirmed',
+      result: { receipt: 'R/2026/000001' },
+    });
+  });
+
+  test('a payment queued from the downloaded roster while offline is not sent under B, and goes out once as A', async () => {
+    const b = backend();
+    const disk: Disk = { saved: null, writes: 0 };
+    const a = openStore(A, disk, b);
+    await refreshRoster({
+      store: a,
+      userId: A,
+      gymId: GYM,
+      role: 'front_desk',
+      now: () => Date.parse('2026-12-06T08:00:00Z'),
+      load: async () => ({ rows: rosterRows, limit: 100, nextCursor: null, today: '2026-12-06' }),
+    });
+    jest.mocked(gymCommand).mockRejectedValueOnce(offline());
+    await queueGymCommand(a, GYM, 'payment.record', payment, PAYMENT_OP, {
+      source: 'roster',
+      userId: A,
+      now: () => Date.parse('2026-12-06T09:00:00Z'),
+    });
+    await syncGymOutbox(a);
+    b.state.user = B;
+    jest.mocked(gymCommand).mockImplementation(b.gymServer);
+    await syncGymOutbox(a);
+    expect(b.gymRequests).toEqual([]);
+    b.state.user = A;
+    await syncGymOutbox(a);
+    expect(b.gymRequests).toEqual([{ as: A, id: PAYMENT_OP }]);
+  });
+
+  test('a refused payment resubmitted while B is signed in is not sent; it is sent once as A afterwards', async () => {
+    const b = backend();
+    const a = openStore(A, { saved: null, writes: 0 }, b);
+    jest.mocked(gymCommand).mockRejectedValueOnce(failWith('PT409'));
+    await queueGymCommand(a, GYM, 'payment.record', payment, PAYMENT_OP);
+    await syncGymOutbox(a);
+    expect(first(a).status).toBe('conflict');
+    b.state.user = B;
+    jest.mocked(gymCommand).mockImplementation(b.gymServer);
+    await resubmitOperation(a, PAYMENT_OP, { role: 'owner', expectedRevision: 4 });
+    await syncGymOutbox(a);
+    expect(b.gymRequests).toEqual([]);
+    expect(first(a).status).toBe('pending');
+    b.state.user = A;
+    await syncGymOutbox(a);
+    expect(b.gymRequests).toEqual([{ as: A, id: PAYMENT_OP }]);
+  });
+
+  test('KNOWN WINDOW: if the session changes between the check and the request, the request leaves as the new account (closing it needs an owner id on gym_command_v1, a contract change)', async () => {
+    const b = backend();
+    const a = openStore(A, { saved: null, writes: 0 }, b);
+    jest.mocked(gymCommand).mockRejectedValueOnce(offline());
+    await queueGymCommand(a, GYM, 'payment.record', payment, PAYMENT_OP);
+    await syncGymOutbox(a);
+    jest.mocked(gymCommand).mockImplementation(async (...args) => {
+      b.state.user = B; // the person switches after the check passed, before the request is made
+      return b.gymServer(...args);
+    });
+    await syncGymOutbox(a);
+    // What is true today, pinned so that a change that closes or widens the window is noticed: the request went out as B.
+    expect(b.gymRequests).toEqual([{ as: B, id: PAYMENT_OP }]);
+    expect(first(a).status).toBe('confirmed');
+    // The server is the second line (its own role check and the operation id); the next pass sends nothing more.
+    await syncGymOutbox(a);
+    expect(b.gymRequests).toHaveLength(1);
   });
 });

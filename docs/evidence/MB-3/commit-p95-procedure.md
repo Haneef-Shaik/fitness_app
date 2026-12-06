@@ -1,6 +1,6 @@
 # Durable commit p95: how it is measured and how to run it on the reference device
 
-Done-when box 4 of MB-3: *durable commit p95 is under 100 ms over at least 200 commits in 20 sessions, on a release build on
+The goal MB-3.perf (split out of MB-3 on 6 Dec 2026), whose one box is: *durable commit p95 is under 100 ms over at least 200 commits in 20 sessions, on a release build on
 the reference Android device.* PRD 23.1 row "Set commit".
 
 **Status: the harness is built and has run on an emulator only. The box is not met until the owner runs it on the reference

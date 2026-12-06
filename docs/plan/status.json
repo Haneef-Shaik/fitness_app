@@ -210,12 +210,12 @@
       "at": "2026-12-05T22:06:03.041Z"
     },
     "SC-5": {
-      "status": "in review",
-      "who": "S3",
-      "ref": "plan/sc-5-auth-onboarding",
+      "status": "done",
+      "who": "integrator",
+      "ref": "a760d54",
       "note": "Verifier pass attempt 2 (all four boxes, 6 Dec). Head 6efedbe, docs-only since the passed journeys. Ready for the integrator.",
-      "by": "session:S3",
-      "at": "2026-12-06T04:14:47.700Z"
+      "by": "session:integrator",
+      "at": "2026-12-06T04:17:33.679Z"
     },
     "G17.api": {
       "status": "done",

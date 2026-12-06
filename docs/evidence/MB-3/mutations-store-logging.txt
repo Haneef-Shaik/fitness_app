@@ -1,87 +1,96 @@
 killed    a double tap makes a second set
-            -> ✕ two taps in the same instant, each with its own mutation id, make one set and one operation (16 ms) (4 failing)
+            -> ✕ the window runs from the acknowledgement, so a slow write does not let the second half of a tap through (1 ms) (4 failing)
 killed    a retried mutation id makes a second set
-            -> ✕ a retried command with the same mutation id is acknowledged once, even long after (1 ms) (1 failing)
+            -> ✕ a retried command with the same mutation id is acknowledged once, even long after (2 ms) (1 failing)
 killed    a closed store still starts a sync and sends (both closed checks removed)
             -> ✕ closing the store stops it sending: nothing goes out after close() resolves (2 ms) (1 failing)
 killed    a closing store keeps sending its in-flight queue
-            -> ✕ closing the store stops it sending: nothing goes out after close() resolves (1 ms) (1 failing)
+            -> ✕ closing the store stops it sending: nothing goes out after close() resolves (2 ms) (1 failing)
 killed    a conflict is recorded as pending and retried forever
             -> ✕ changed input under a used operation id is a conflict that keeps the local set (2 ms) (7 failing)
 killed    a rejection is recorded as a conflict
-            -> ✕ a permanently invalid operation needs attention and is not retried (1 ms) (1 failing)
+            -> ✕ a permanently invalid operation needs attention and is not retried (2 ms) (1 failing)
 killed    a failed send does not count an attempt
-            -> ✕ a transient failure waits 2 s, then longer, before the same operation is sent again (1 ms) (2 failing)
+            -> ✕ a transient failure waits 2 s, then longer, before the same operation is sent again (1 ms) (3 failing)
 killed    no backoff between tries
             -> ✕ a transient failure waits 2 s, then longer, before the same operation is sent again (1 ms) (2 failing)
 killed    an operation is sent before the one it depends on is synced
             -> ✕ work behind a conflicted operation waits for its review (2 ms) (2 failing)
 killed    an expired session marks the operation failed
-            -> ✕ an expired session pauses sync, keeps every operation pending and does not count an attempt (2 ms) (1 failing)
+            -> ✕ an expired session pauses sync, keeps every operation pending and does not count an attempt (1 ms) (1 failing)
 killed    the server copy overwrites unsynced local work
-            -> ✕ changed input under a used operation id is a conflict that keeps the local set (2 ms) (5 failing)
+            -> ✕ changed input under a used operation id is a conflict that keeps the local set (1 ms) (5 failing)
 killed    a conflict is not shown on the session
             -> ✕ changed input under a used operation id is a conflict that keeps the local set (2 ms) (1 failing)
 killed    keep server leaves the operations queued behind the conflict
             -> ✕ keep server removes the conflicted operation and what depends on it, then the server copy wins (2 ms) (2 failing)
 killed    a superset rests after every exercise
-            -> ✕ suggests the next exercise and rests only after the round (1 ms) (1 failing)
+            -> ✕ suggests the next exercise and rests only after the round (2 ms) (1 failing)
 killed    work is sent under whichever account is signed in
             -> ✕ queued work is not sent once another account is signed in: the store is bound to its account (2 ms) (4 failing)
 killed    an operation that names another owner is sent
-            -> ✕ refuses to send an operation that names another owner, even for the signed-in account (14 ms) (1 failing)
+            -> ✕ refuses to send an operation that names another owner, even for the signed-in account (11 ms) (1 failing)
 killed    a refusal after an account switch is recorded against the operation
-            -> ✕ turns a server refusal into "account changed" when the user switched during the request (3 ms) (1 failing)
+            -> ✕ turns a server refusal into "account changed" when the user switched during the request (1 ms) (1 failing)
 killed    another account’s data is loaded after the read
-            -> ✕ does not load another account’s data into this account, before or after the read (2 ms) (1 failing)
+            -> ✕ does not load another account’s data into this account, before or after the read (1 ms) (1 failing)
 killed    another account’s data is loaded before the read
             -> ✕ does not load another account’s data into this account, before or after the read (1 ms) (1 failing)
 killed    a gym operation is sent under another account
             -> ✕ a gym operation queued under one account is not sent while another account is signed in (AC29) (1 ms) (1 failing)
 killed    a gym refusal after an account switch is recorded
-            -> ✕ a refusal while the account changed is not recorded against the operation (2 ms) (1 failing)
+            -> ✕ a refusal while the account changed is not recorded against the operation (1 ms) (1 failing)
 killed    a profile saved for another account opens the workspace
             -> ✕ never opens with a profile saved for another account (3 failing)
 killed    a backend failure with a saved profile is not survived
             -> ✕ falls back to the profile saved on this device for this account (3 failing)
 killed    a member asking for a sync is held back by the backoff
-            -> ✕ a member asking for a sync (Sync now, back in the app) is not held back by the backoff (1 failing)
+            -> ✕ a member asking for a sync (Sync now, back in the app) is not held back by the backoff (2 ms) (1 failing)
 killed    the timer ignores the backoff and hammers a server that is down
             -> ✕ a transient failure waits 2 s, then longer, before the same operation is sent again (1 ms) (2 failing)
 killed    discarding leaves the workout at its inflated revision
-            -> ✕ puts the workout back to the revision the dropped command was written against, so the next set is not stale (4 ms) (1 failing)
+            -> ✕ puts the workout back to the revision the dropped command was written against, so the next set is not stale (2 ms) (1 failing)
 killed    a deleted set leaves the double-tap memory
-            -> ✕ deleting a set and logging the same values at once is a real set (1 ms) (1 failing)
+            -> ✕ deleting a set and logging the same values at once is a real set (2 ms) (1 failing)
 killed    a slow write widens the double-tap window (timed from the tap, not the acknowledgement)
-            -> ✕ the window runs from the acknowledgement, so a slow write does not let the second half of a tap through (1 ms) (1 failing)
+            -> ✕ the window runs from the acknowledgement, so a slow write does not let the second half of a tap through (2 ms) (1 failing)
 killed    closing twice closes the cache twice
-            -> ✕ twice closes the cache once and the second call waits for the first (2 ms) (1 failing)
+            -> ✕ twice closes the cache once and the second call waits for the first (1 ms) (1 failing)
 killed    opening waits for the first sync, so a hung network holds the workspace
-            -> ✕ opens without waiting for a sync that never finishes, so logging is never held behind the network (5002 ms) (1 failing)
+            -> ✕ opens without waiting for a sync that never finishes, so logging is never held behind the network (5001 ms) (1 failing)
 killed    another account’s profile is written into this cache
-            -> ✕ refuses a profile that belongs to another account, and writes nothing into this cache (1 ms) (1 failing)
+            -> ✕ refuses a profile that belongs to another account, and writes nothing into this cache (2 ms) (1 failing)
 killed    the workspace store is not bound to its account
-            -> ✕ queued work is not sent once another account is signed in: the store is bound to its account (10 ms) (1 failing)
+            -> ✕ queued work is not sent once another account is signed in: the store is bound to its account (11 ms) (1 failing)
 killed    an account that changed while opening still gets its workspace
             -> ✕ closes everything and returns nothing when the account changed while it was opening (1 ms) (2 failing)
 killed    a saved profile waits for the network to give up
             -> ✕ opens from the saved profile when the backend never answers, after the wait (5002 ms) (2 failing)
 killed    an operation for another owner is retried forever instead of reviewed
-            -> ✕ refuses to send an operation that names another owner, even for the signed-in account (6 ms) (1 failing)
+            -> ✕ refuses to send an operation that names another owner, even for the signed-in account (8 ms) (1 failing)
 killed    a commit rewrites every row
-            -> ✕ writes only the rows that changed: one session and one operation for a set commit (2 ms) (5 failing)
+            -> ✕ writes only the rows that changed: one session and one operation for a set commit (3 ms) (5 failing)
 killed    a deleted entity keeps its row
-            -> ✕ removes the row of a deleted entity, a dropped operation and a dropped draft (2 ms) (1 failing)
+            -> ✕ removes the row of a deleted entity, a dropped operation and a dropped draft (1 ms) (1 failing)
 killed    lists read back in any order
             -> ✕ keeps the order of a list that is reordered (2 ms) (1 failing)
 killed    an empty member reads back as missing
             -> ✕ replaces a file left without a key (a previous install), since nothing in it can ever be read (3 failing)
 killed    a failed commit is not rolled back
-            -> ✕ a commit that fails part way changes nothing, and the next write goes through (2 ms) (2 failing)
+            -> ✕ a commit that fails part way changes nothing, and the next write goes through (1 ms) (2 failing)
 killed    the old single value is kept after it is split into rows
             -> ✕ splits a cache written as one JSON value into rows on the first open, then removes the value (4 ms) (2 failing)
-SURVIVED  two writes run at the same time
+killed    two writes run at the same time
+            -> ✕ two writes started together are applied in order (2 failing)
+killed    an operation the server accepted is sent again because its record failed
+            -> ✕ does not send the operation again: the next sync only records what the server already accepted (1 ms) (2 failing)
+killed    a storage failure after a send is shown as offline
+            -> ✕ is not a send failure: no attempt is counted, the member is not shown offline, and the error is a storage error (1 ms) (1 failing)
+killed    the reload runs over a cache that just failed
+            -> ✕ is not a send failure: no attempt is counted, the member is not shown offline, and the error is a storage error (1 ms) (2 failing)
+killed    a storage failure is not shown to the member
+            -> ✕ is not a send failure: no attempt is counted, the member is not shown offline, and the error is a storage error (2 ms) (1 failing)
+killed    a queue is let through when the transport cannot say who is signed in
+            -> ✕ is refused when the transport cannot say: it fails closed, with the code that pauses a queue (1 failing)
 restored: byte for byte; suites green
-41 of 42 mutants killed
-
-Follow-up: the survivor "two writes run at the same time" was closed by the test "a write that starts while another is in its transaction waits for it" (the fake now refuses a transaction inside a transaction, as SQLite does). With the mutant applied by hand, jest reports: x two writes started together are applied in order; x a write that starts while another is in its transaction waits for it (2 failed, 23 passed); the file was restored with git checkout. All 42 mutants are therefore killed.
+47 of 47 mutants killed

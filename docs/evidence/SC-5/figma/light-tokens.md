@@ -40,3 +40,5 @@ This table is a record of Light values only. It is not a Figma Light render of a
 | gym/brand                         | #c8262b | #c1121f |
 
 What the build's Light captures show against this table: page background `#fefcf4`, headings `#383833`, accent button fill the lime `#cafd00` (primaryContainer, the same in both modes), tonal buttons `#dce8b4`. That matches the table by eye; I did not measure pixels.
+
+The pixel measurement was done later by `tools/light-token-check.py` (output in `light-token-check.txt`, one level up from this folder): 0 token differences and 141 of 141 pixel rows within 2 of 255 per channel.

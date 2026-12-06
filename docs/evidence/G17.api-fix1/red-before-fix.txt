@@ -1,10 +1,17 @@
-=== verify-gym-import (RED, pre-fix replay)
+=== verify-gym-import (RED, pre-fix functions)
 not ok - G17.api-fix1 every ID an import of 150 rows derives is a valid RFC 4122 UUID, and a second commit of the batch returns the same IDs and adds nothing
+  134 of 150 member IDs fail the RFC 4122 pattern
 not ok - G17.api-fix1 a derived ID is a pure function of its seed: fixed vector, same seed in two statements, different seeds differ
-2 of 16 gym import checks failed: G17.api-fix1 every ID an import of 150 rows derives is a valid RFC 4122 UUID, and a second commit of the batch returns the same IDs and adds nothing; G17.api-fix1 a derived ID is a pure function of its seed: fixed vector, same seed in two statements, different seeds differ
-=== verify-gym-finance (RED, pre-fix replay)
+  ERROR:  function private.derived_uuid(unknown) does not exist
+
+2 of 16 gym import checks failed: G17.api-fix1 every ID an import of 150 rows derives is a valid RFC 4122 UUID, and a second commit of the batch returns the same IDs and adds nothing; G17.api-fix1 a derived ID is a pure function of its seed: fixed vector, same
+=== verify-gym-finance (RED, pre-fix functions)
 not ok - G17.api-fix1 every ID the finance commands derive (the cancel and issue steps of an approved request, its membership) is a valid RFC 4122 UUID
+  derived command IDs outside RFC 4122 / all: 1/20
+
 1 of 19 gym finance checks failed: G17.api-fix1 every ID the finance commands derive (the cancel and issue steps of an approved request, its membership) is a valid RFC 4122 UUID
-=== verify-gym-lifecycle (RED, pre-fix replay)
+=== verify-gym-lifecycle (RED, pre-fix functions)
 not ok - G17.api-fix1 the export ID derived from the operation ID is a valid RFC 4122 UUID, as is every other ID in the gym
+  the export ID
+ok - spreadsheet formulas are neutralised, CSV quoting round-trips, and money stays a plain integer
 1 of 16 gym lifecycle checks failed: G17.api-fix1 the export ID derived from the operation ID is a valid RFC 4122 UUID, as is every other ID in the gym

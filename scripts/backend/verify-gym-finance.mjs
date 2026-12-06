@@ -16,10 +16,12 @@ import {
 import {
   balanceOf,
   gymCmd,
+  gymIdsOutsideRfc4122,
   importMembers,
   issueTerm,
   ok,
   payAmount,
+  RFC4122_UUID,
   revision,
   savePlan,
   today,
@@ -1444,10 +1446,11 @@ export async function suite({ h, check, options }) {
       'G17.api-fix1 every ID the finance commands derive (the cancel and issue steps of an approved request, its membership) is a valid RFC 4122 UUID',
       async () => {
         // Runs after the approved renewal and cancellation requests above, so those derived IDs exist in the gym's tables.
+        const inGyms = gyms.map((g) => `'${g}'`).join(',');
         const derived = sql(
-          `select count(*) from public.gym_commands where gym_id='${gym}' and kind in ('membership.cancel','membership.issue') and id::text !~ '${RFC4122_UUID.source}'`,
+          `select count(*) filter (where id::text !~ '${RFC4122_UUID.source}')||'/'||count(*) from public.gym_commands where gym_id in (${inGyms}) and kind in ('membership.cancel','membership.issue')`,
         );
-        assert.equal(derived, '0', 'derived command IDs');
+        assert.match(derived, /^0\/[1-9]/, `derived command IDs outside RFC 4122 / all: ${derived}`);
         const swept = gymIdsOutsideRfc4122(sql, gyms);
         assert.ok(swept.seen > 100, `the sweep looked at ${swept.seen} IDs`);
         assert.ok(swept.tables.includes('public.gym_memberships'));

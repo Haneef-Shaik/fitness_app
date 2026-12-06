@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { GYM_IMPORT_BYTES_MAX } from '@fitlog/domain';
+import { GYM_IMPORT_BYTES_MAX, GYM_IMPORT_CELL_MAX, GYM_IMPORT_ROW_MAX } from '@fitlog/domain';
 import { GYM_ID, resetScreenState, show } from './harness';
 import { t, tf } from '@/lib/i18n';
 import { commitImport, previewImport } from '@/data/gym-register-api';
@@ -11,6 +11,7 @@ import {
   buildXlsx,
   randomBytes,
   sheetXml,
+  textRows,
   utf16,
   utf8,
 } from '../../import/__tests__/fixtures';
@@ -47,6 +48,8 @@ const PREVIEW = {
 
 beforeEach(() => {
   resetScreenState();
+  jest.mocked(previewImport).mockReset();
+  jest.mocked(commitImport).mockReset();
   jest.mocked(previewImport).mockResolvedValue(PREVIEW);
   jest.mocked(commitImport).mockResolvedValue({
     batchId: BATCH,
@@ -211,7 +214,8 @@ describe('O-06 import takes a picked file (G17.app)', () => {
   });
 
   describe('files it refuses, in words, without contacting the server', () => {
-    const cases: readonly [string, Picked, Parameters<typeof t>[0]][] = [
+    type CaseArgs = readonly [string, Picked, Parameters<typeof t>[0], number?];
+    const cases: readonly CaseArgs[] = [
       ['an empty file', { name: 'empty.csv', bytes: new Uint8Array() }, 'ownCsvEmpty'],
       [
         'random binary named .csv',
@@ -236,12 +240,79 @@ describe('O-06 import takes a picked file (G17.app)', () => {
         { name: 'gone.csv', bytes: utf8('name'), fails: true },
         'ownFileMissing',
       ],
+      [
+        'a sheet that declares an entity',
+        {
+          name: 'bomb.xlsx',
+          bytes: buildXlsx({
+            sheets: [
+              sheetXml(textRows([['name'], ['Asha']])).replace(
+                '<worksheet',
+                '<!DOCTYPE x [<!ENTITY a "b">]><worksheet',
+              ),
+            ],
+          }),
+        },
+        'ownFileUnsafe',
+      ],
+      [
+        'an .xlsx cut short',
+        {
+          name: 'cut.xlsx',
+          bytes: buildXlsx({ sheets: [sheetXml(textRows([['name'], ['Asha']]))] }).slice(0, 200),
+        },
+        'ownFileUnreadable',
+      ],
+      [
+        'more than 2,000 rows',
+        {
+          name: 'many.csv',
+          bytes: utf8(
+            ['name', ...Array.from({ length: GYM_IMPORT_ROW_MAX + 1 }, (_, i) => `M${i}`)].join(
+              '\n',
+            ),
+          ),
+        },
+        'ownCsvTooMany',
+      ],
+      [
+        'two columns with one name',
+        { name: 'dup.csv', bytes: utf8('name,Name\nAsha,Asha') },
+        'ownCsvDuplicateColumn',
+      ],
+      [
+        'a row with more cells than the header',
+        { name: 'wide.csv', bytes: utf8('name\nAsha\nRavi,9876500002') },
+        'ownCsvRagged',
+        3,
+      ],
+      [
+        'a cell over 500 characters',
+        { name: 'long.csv', bytes: utf8(`name\nAsha\n${'x'.repeat(GYM_IMPORT_CELL_MAX + 1)}`) },
+        'ownCsvCell',
+        3,
+      ],
     ];
 
-    test.each(cases)('%s', async (_label, picked, key) => {
+    const words = (key: Parameters<typeof t>[0], locale: 'en' | 'hi', rowNumber?: number) =>
+      rowNumber === undefined ? t(key, locale) : tf(key, { row: rowNumber }, locale);
+
+    // Two items per table row (label, case): a longer callback would be handed a `done` callback by jest.
+    const table = cases.map((c) => [c[0], c] as const);
+
+    test.each(table)('%s', async (_label, [, picked, key, rowNumber]) => {
       choose(picked);
       await pickFile();
-      expect(await screen.findByText(t(key))).toBeOnTheScreen();
+      expect(await screen.findByText(words(key, 'en', rowNumber))).toBeOnTheScreen();
+      expect(previewImport).not.toHaveBeenCalled();
+    });
+
+    test.each(table)('%s, in Hindi', async (_label, [, picked, key, rowNumber]) => {
+      choose(picked);
+      await pickFile('hi');
+      const hindi = words(key, 'hi', rowNumber);
+      expect(hindi).not.toBe(words(key, 'en', rowNumber));
+      expect(await screen.findByText(hindi)).toBeOnTheScreen();
       expect(previewImport).not.toHaveBeenCalled();
     });
 
@@ -255,6 +326,94 @@ describe('O-06 import takes a picked file (G17.app)', () => {
       await pickFile(locale, scheme);
       expect(await screen.findByText(t('ownCsvEmpty', locale))).toBeOnTheScreen();
     });
+  });
+
+  test('a ready row can be left out, and “select all ready” puts it back', async () => {
+    choose({ name: 'members.csv', bytes: utf8(MEMBERS) });
+    await pickFile();
+    await screen.findByText(t('ownRowErr_NAME_REQUIRED'));
+    // Rows 2 and 4 are ready and selected; row 3 has an error and offers no choice.
+    expect(screen.getAllByText(t('selected'))).toHaveLength(2);
+    fireEvent.press(screen.getAllByText(t('selected'))[0]!);
+    fireEvent.press(screen.getByText(t('ownImportNotice')));
+    fireEvent.press(screen.getByText(tf('ownImportCommit', { count: 1 })));
+    await waitFor(() => expect(commitImport).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(commitImport).mock.calls[0]![1]).toMatchObject({ selectedRows: [4] });
+  });
+
+  test('“select all ready” after clearing selects every ready row again', async () => {
+    choose({ name: 'members.csv', bytes: utf8(MEMBERS) });
+    await pickFile();
+    await screen.findByText(t('ownRowErr_NAME_REQUIRED'));
+    fireEvent.press(screen.getAllByText(t('selected'))[0]!);
+    fireEvent.press(screen.getAllByText(t('selected'))[0]!);
+    fireEvent.press(screen.getByText(t('ownImportSelectReady')));
+    fireEvent.press(screen.getByText(t('ownImportNotice')));
+    fireEvent.press(screen.getByText(tf('ownImportCommit', { count: 2 })));
+    await waitFor(() => expect(commitImport).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(commitImport).mock.calls[0]![1]).toMatchObject({ selectedRows: [2, 4] });
+  });
+
+  test('the owner’s confirmation does not carry over to the next file', async () => {
+    choose({ name: 'members.csv', bytes: utf8(MEMBERS) });
+    await pickFile();
+    await screen.findByText(t('ownRowErr_NAME_REQUIRED'));
+    fireEvent.press(screen.getByText(t('ownImportNotice')));
+    fireEvent.press(screen.getByText(t('cancel')));
+    fireEvent.press(await screen.findByText(t('ownImportPick')));
+    await screen.findByText(t('ownRowErr_NAME_REQUIRED'));
+    // Saving without confirming again does nothing.
+    fireEvent.press(screen.getByText(tf('ownImportCommit', { count: 2 })));
+    expect(commitImport).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByText(t('ownImportNotice')));
+    fireEvent.press(screen.getByText(tf('ownImportCommit', { count: 2 })));
+    await waitFor(() => expect(commitImport).toHaveBeenCalledTimes(1));
+  });
+
+  test('a retry of the same save replays one operation; a different selection is a new one', async () => {
+    jest.mocked(commitImport).mockRejectedValue(new Error('Network request failed'));
+    choose({ name: 'members.csv', bytes: utf8(MEMBERS) });
+    await pickFile();
+    await screen.findByText(t('ownRowErr_NAME_REQUIRED'));
+    fireEvent.press(screen.getByText(t('ownImportNotice')));
+    fireEvent.press(screen.getByText(tf('ownImportCommit', { count: 2 })));
+    await waitFor(() => expect(commitImport).toHaveBeenCalledTimes(1));
+    await screen.findByText(t('ownErrOffline'));
+    fireEvent.press(screen.getByText(tf('ownImportCommit', { count: 2 })));
+    await waitFor(() => expect(commitImport).toHaveBeenCalledTimes(2));
+    const [first, second] = jest.mocked(commitImport).mock.calls;
+    expect(second![2]).toBe(first![2]);
+    expect(second![1]).toEqual(first![1]);
+
+    jest.mocked(commitImport).mockClear();
+    fireEvent.press(screen.getAllByText(t('selected'))[0]!);
+    fireEvent.press(screen.getByText(tf('ownImportCommit', { count: 1 })));
+    await waitFor(() => expect(commitImport).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(commitImport).mock.calls[0]![2]).not.toBe(first![2]);
+  });
+
+  test('an unexpected failure while reading is told in words, not lost', async () => {
+    choose({ name: 'members.csv', bytes: utf8(MEMBERS) });
+    jest.mocked(nativePicker.isTemporary).mockImplementation(() => {
+      throw new Error('Asha Rao 9876500001');
+    });
+    await pickFile();
+    expect(await screen.findByText(t('ownFileUnreadable'))).toBeOnTheScreen();
+    expect(screen.queryByText(/Asha Rao 9876/)).toBeNull();
+    expect(screen.getByText(t('ownImportPick'))).toBeOnTheScreen();
+  });
+
+  test('a server that is offline or has changed the rows is told as such, and another file can be chosen', async () => {
+    jest.mocked(previewImport).mockRejectedValueOnce(new Error('Network request failed'));
+    choose({ name: 'members.csv', bytes: utf8(MEMBERS) });
+    await pickFile();
+    expect(await screen.findByText(t('ownErrOffline'))).toBeOnTheScreen();
+    fireEvent.press(screen.getByText(t('ownImportPick')));
+    await screen.findByText(t('ownRowErr_NAME_REQUIRED'));
+    jest.mocked(commitImport).mockRejectedValueOnce({ code: 'PT409', message: 'changed' });
+    fireEvent.press(screen.getByText(t('ownImportNotice')));
+    fireEvent.press(screen.getByText(tf('ownImportCommit', { count: 2 })));
+    expect(await screen.findByText(t('ownImportStale'))).toBeOnTheScreen();
   });
 
   test('a server refusal of a picked file shows words, and the owner can choose another file', async () => {

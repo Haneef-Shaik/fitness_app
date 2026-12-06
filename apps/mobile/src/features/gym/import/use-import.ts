@@ -30,6 +30,17 @@ export interface ImportProblem {
   readonly row?: number;
 }
 
+interface OperationIds {
+  batch: string;
+  preview: string;
+  commit: string;
+}
+const newIds = (): OperationIds => ({
+  batch: Crypto.randomUUID(),
+  preview: Crypto.randomUUID(),
+  commit: Crypto.randomUUID(),
+});
+
 type ReadRows = Extract<TableResult, { ok: true }>;
 
 /** One import: read the file, ask the server for a preview, choose rows, then commit that exact preview. */
@@ -42,11 +53,8 @@ export function useImport(gymId: string, picker: PickerDeps) {
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
   // A new batch for each file, one operation per request: a retry of the same request replays, never doubles.
-  const ids = useRef({
-    batch: Crypto.randomUUID(),
-    preview: Crypto.randomUUID(),
-    commit: Crypto.randomUUID(),
-  });
+  const ids = useRef<OperationIds | null>(null);
+  if (ids.current === null) ids.current = newIds();
 
   const refuse = useCallback((refused: Exclude<TableResult, { ok: true }>) => {
     setProblem({
@@ -58,21 +66,18 @@ export function useImport(gymId: string, picker: PickerDeps) {
   /** Sends rows that were read on the phone for a preview. Nothing is saved by this. */
   const submit = useCallback(
     async (parsed: ReadRows, mode: ImportMode, fileName?: string) => {
-      ids.current = {
-        batch: Crypto.randomUUID(),
-        preview: Crypto.randomUUID(),
-        commit: Crypto.randomUUID(),
-      };
+      const operation = newIds();
+      ids.current = operation;
       try {
         const next = await previewImport(
           gymId,
           {
-            batchId: ids.current.batch,
+            batchId: operation.batch,
             mode,
             ...(fileName ? { fileName } : {}),
             rows: parsed.rows,
           },
-          ids.current.preview,
+          operation.preview,
         );
         const merged = mergeRowIssues(next, parsed.issues);
         setIgnored(parsed.ignoredColumns);
@@ -93,6 +98,9 @@ export function useImport(gymId: string, picker: PickerDeps) {
     setProblem(null);
     try {
       await step();
+    } catch {
+      // Whatever went wrong, the owner is told in words; no message from the error is shown (it could quote the file).
+      setProblem({ key: 'ownFileUnreadable' });
     } finally {
       sending.current = false;
       setBusy(false);
@@ -124,12 +132,17 @@ export function useImport(gymId: string, picker: PickerDeps) {
 
   const toggle = useCallback(
     (row: number) => {
-      if (preview) setSelection((s) => toggleRow(s, preview.rows, row));
+      if (!preview) return;
+      // A different selection is a different request: it must not reuse the operation of an earlier one.
+      if (ids.current) ids.current = { ...ids.current, commit: Crypto.randomUUID() };
+      setSelection((s) => toggleRow(s, preview.rows, row));
     },
     [preview],
   );
   const selectReady = useCallback(() => {
-    if (preview) setSelection((s) => selectAllValid(s, preview.rows));
+    if (!preview) return;
+    if (ids.current) ids.current = { ...ids.current, commit: Crypto.randomUUID() };
+    setSelection((s) => selectAllValid(s, preview.rows));
   }, [preview]);
 
   const commit = useCallback(async () => {
@@ -141,7 +154,7 @@ export function useImport(gymId: string, picker: PickerDeps) {
     }
     await exclusive(async () => {
       try {
-        setResult(await commitImport(gymId, payload, ids.current.commit));
+        setResult(await commitImport(gymId, payload, (ids.current as OperationIds).commit));
       } catch (error) {
         const code = (error as { code?: unknown } | null)?.code;
         setProblem({ key: code === 'PT409' ? 'ownImportStale' : commandErrorKey(error) });

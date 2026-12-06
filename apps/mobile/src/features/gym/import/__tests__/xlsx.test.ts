@@ -1,4 +1,4 @@
-import { strToU8, zipSync } from 'fflate';
+import { strToU8, unzipSync, zipSync } from 'fflate';
 import { GYM_IMPORT_ROW_MAX } from '@fitlog/domain';
 import { XLSX_ENTRY_MAX, XLSX_LIMITS, XLSX_PART_MAX, readXlsx } from '../xlsx';
 import { rowsFromTable } from '../table';
@@ -216,6 +216,95 @@ describe('readXlsx: hostile files are refused before they are expanded', () => {
     const honest = buildXlsx({ sheets: [big] });
     const forged = forgeSizes(honest, 'xl/worksheets/sheet1.xml', 64);
     expect(readXlsx(forged)).toEqual({ ok: false, problem: 'unreadable' });
+  });
+});
+
+/** What the zip says about each entry: its name, stored size and expanded size. */
+function entrySizes(zip: Uint8Array) {
+  const found: { name: string; size: number; originalSize: number }[] = [];
+  unzipSync(zip, {
+    filter: (file) => {
+      found.push({ name: file.name, size: file.size, originalSize: file.originalSize });
+      return false;
+    },
+  });
+  return found;
+}
+
+describe('readXlsx: every limit is exact', () => {
+  const small = () => buildXlsx({ sheets: [sheetXml(textRows([['name'], ['Asha']]))] });
+
+  test('the limits are the numbers the plan names', () => {
+    expect(XLSX_LIMITS).toEqual({
+      entries: 500,
+      partBytes: 32 * 1024 * 1024,
+      totalBytes: 96 * 1024 * 1024,
+      ratio: 200,
+      ratioFloorBytes: 64 * 1024,
+    });
+  });
+
+  test('exactly the entry limit is read, one more is refused', () => {
+    const base = entrySizes(small()).length;
+    const withEntries = (count: number) =>
+      buildXlsx({
+        sheets: [sheetXml(textRows([['name'], ['Asha']]))],
+        extra: Object.fromEntries(
+          Array.from({ length: count - base }, (_, i) => [`xl/media/${i}.bin`, Uint8Array.of(i)]),
+        ),
+      });
+    expect(readXlsx(withEntries(XLSX_ENTRY_MAX)).ok).toBe(true);
+    expect(readXlsx(withEntries(XLSX_ENTRY_MAX + 1))).toEqual({ ok: false, problem: 'unsafeFile' });
+  });
+
+  test('a part of exactly the part limit is read, one byte less allowed is refused', () => {
+    const bytes = small();
+    const largest = Math.max(...entrySizes(bytes).map((e) => e.originalSize));
+    expect(readXlsx(bytes, { ...XLSX_LIMITS, partBytes: largest }).ok).toBe(true);
+    expect(readXlsx(bytes, { ...XLSX_LIMITS, partBytes: largest - 1 })).toEqual({
+      ok: false,
+      problem: 'unsafeFile',
+    });
+  });
+
+  test('parts that add up to exactly the total limit are read, one byte less allowed is refused', () => {
+    const bytes = small();
+    const total = entrySizes(bytes).reduce((sum, e) => sum + e.originalSize, 0);
+    expect(readXlsx(bytes, { ...XLSX_LIMITS, totalBytes: total }).ok).toBe(true);
+    expect(readXlsx(bytes, { ...XLSX_LIMITS, totalBytes: total - 1 })).toEqual({
+      ok: false,
+      problem: 'unsafeFile',
+    });
+  });
+
+  test('a part up to the ratio floor may compress as much as it likes; one byte above must meet the ratio', () => {
+    const withZeros = (length: number) =>
+      buildXlsx({
+        sheets: [sheetXml(textRows([['name'], ['Asha']]))],
+        extra: { 'xl/media/zeros.bin': new Uint8Array(length) },
+      });
+    expect(readXlsx(withZeros(XLSX_LIMITS.ratioFloorBytes)).ok).toBe(true);
+    expect(readXlsx(withZeros(XLSX_LIMITS.ratioFloorBytes + 1))).toEqual({
+      ok: false,
+      problem: 'unsafeFile',
+    });
+  });
+
+  test('above the floor, a part at exactly the ratio is read and one just over is refused', () => {
+    const text = strToU8('Asha Rao 9876543210 '.repeat(8_000));
+    const bytes = buildXlsx({
+      sheets: [sheetXml(textRows([['name'], ['Asha']]))],
+      extra: { 'xl/media/text.bin': text },
+    });
+    const part = entrySizes(bytes).find((e) => e.name === 'xl/media/text.bin')!;
+    expect(part.originalSize).toBeGreaterThan(XLSX_LIMITS.ratioFloorBytes);
+    const ratio = part.originalSize / part.size;
+    expect(ratio).toBeGreaterThan(5);
+    expect(readXlsx(bytes, { ...XLSX_LIMITS, ratio }).ok).toBe(true);
+    expect(readXlsx(bytes, { ...XLSX_LIMITS, ratio: ratio - 0.01 })).toEqual({
+      ok: false,
+      problem: 'unsafeFile',
+    });
   });
 });
 

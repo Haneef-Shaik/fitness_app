@@ -128,6 +128,16 @@ describe('sniffContainer', () => {
     expect(sniffContainer(utf8('RIFF\u0000\u0000\u0000\u0000WEBP'))).toBe('image');
   });
 
+  test('a bitmap is recognised by its header, and a CSV that merely starts with “BM” is not a bitmap', () => {
+    const header = new Uint8Array(30);
+    header.set([0x42, 0x4d], 0);
+    header[14] = 40; // the size of the info header that follows
+    expect(sniffContainer(header)).toBe('image');
+    expect(sniffContainer(utf8('BMI,name\nx,Asha Rao\n'))).toBeNull();
+    expect(sniffContainer(utf8('BM'))).toBeNull();
+    expect(decodeText(utf8('BMI,name\nx,Asha Rao\n'))).toMatchObject({ ok: true });
+  });
+
   test('text and short input are not containers', () => {
     expect(sniffContainer(utf8('name,phone'))).toBeNull();
     expect(sniffContainer(new Uint8Array())).toBeNull();

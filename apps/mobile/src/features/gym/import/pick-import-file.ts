@@ -46,8 +46,16 @@ const refused = (
 
 async function read(handle: FileHandle, asset: PickedAsset): Promise<PickOutcome> {
   if (hasUnsupportedName(asset.name)) return refused(asset.name, 'unsupportedType');
-  if (!handle.exists) return refused(asset.name, 'missing');
-  if (handle.size > GYM_IMPORT_BYTES_MAX) return refused(asset.name, 'tooLarge');
+  let size: number;
+  try {
+    if (!handle.exists) return refused(asset.name, 'missing');
+    size = asset.size ?? handle.size;
+  } catch {
+    return refused(asset.name, 'unreadable');
+  }
+  if (size > GYM_IMPORT_BYTES_MAX) return refused(asset.name, 'tooLarge');
+  // No size from the picker and none from the file system: the file could be of any length, so it is not read.
+  if (size === 0 && asset.size === undefined) return refused(asset.name, 'unreadable');
   let bytes: Uint8Array;
   try {
     bytes = await handle.bytes();
@@ -66,11 +74,13 @@ export async function pickImportFile(deps: PickerDeps): Promise<PickOutcome> {
     return refused('', 'unreadable');
   }
   if (asset === null) return { kind: 'cancelled' };
-  const handle = deps.open(asset.uri);
+  let handle: FileHandle;
   try {
-    if (asset.size !== undefined && asset.size > GYM_IMPORT_BYTES_MAX) {
-      return refused(asset.name, 'tooLarge');
-    }
+    handle = deps.open(asset.uri);
+  } catch {
+    return refused(asset.name, 'unreadable');
+  }
+  try {
     return await read(handle, asset);
   } finally {
     if (deps.isTemporary(asset.uri)) {

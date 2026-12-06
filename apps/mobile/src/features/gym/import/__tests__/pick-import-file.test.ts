@@ -173,6 +173,79 @@ describe('pickImportFile', () => {
     });
   });
 
+  describe('size at the limit, and no way to know the size', () => {
+    test('a file of exactly the limit is read, one byte more is refused (by the picker and by the file)', async () => {
+      const picker = setup({
+        asset: { uri: 'content://x/1', name: 'edge.csv', size: GYM_IMPORT_BYTES_MAX },
+      });
+      expect(await pickImportFile(picker.deps)).toMatchObject({ result: { ok: true } });
+      expect(picker.handle.bytes).toHaveBeenCalledTimes(1);
+
+      const file = setup({
+        asset: { uri: 'content://x/1', name: 'edge.csv' },
+        handle: { size: GYM_IMPORT_BYTES_MAX },
+      });
+      expect(await pickImportFile(file.deps)).toMatchObject({ result: { ok: true } });
+      expect(file.handle.bytes).toHaveBeenCalledTimes(1);
+    });
+
+    test('a file whose size neither the picker nor the file system can tell is refused unread', async () => {
+      const { deps, handle } = setup({
+        asset: { uri: 'content://x/1', name: 'huge.csv' },
+        handle: { size: 0 },
+      });
+      expect(await pickImportFile(deps)).toEqual({
+        kind: 'read',
+        name: 'huge.csv',
+        result: { ok: false, problem: 'unreadable' },
+      });
+      expect(handle.bytes).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a file system that throws', () => {
+    const boom = () => {
+      throw new Error('Asha Rao 9876543210');
+    };
+
+    test('opening the file fails: unreadable, not an unhandled error', async () => {
+      const { deps } = setup();
+      const failing: PickerDeps = { ...deps, open: boom };
+      expect(await pickImportFile(failing)).toMatchObject({
+        kind: 'read',
+        result: { ok: false, problem: 'unreadable' },
+      });
+    });
+
+    test.each(['exists', 'size'] as const)(
+      'reading its %s fails: unreadable, and a temporary copy is still deleted',
+      async (property) => {
+        // With no size from the picker, the file's own size is read as well.
+        const { deps, handle } = setup({
+          temporary: true,
+          asset: { uri: 'file:///cache/m.csv', name: 'm.csv' },
+        });
+        Object.defineProperty(handle, property, { get: boom });
+        expect(await pickImportFile(deps)).toMatchObject({
+          result: { ok: false, problem: 'unreadable' },
+        });
+        expect(handle.delete).toHaveBeenCalledTimes(1);
+      },
+    );
+  });
+
+  test('a temporary copy is deleted when the file is missing and when it is refused by name', async () => {
+    const missing = setup({ temporary: true, handle: { exists: false } });
+    await pickImportFile(missing.deps);
+    expect(missing.handle.delete).toHaveBeenCalledTimes(1);
+    const named = setup({
+      temporary: true,
+      asset: { uri: 'file:///c/a.docx', name: 'a.docx', size: 1 },
+    });
+    await pickImportFile(named.deps);
+    expect(named.handle.delete).toHaveBeenCalledTimes(1);
+  });
+
   test('nothing from the file reaches the console', async () => {
     const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) =>
       jest.spyOn(console, level).mockImplementation(() => undefined),

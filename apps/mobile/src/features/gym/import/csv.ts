@@ -1,5 +1,5 @@
-import { GYM_IMPORT_BYTES_MAX } from '@fitlog/domain';
-import { rowsFromTable, type TableResult, type TableRow } from './table';
+import { GYM_IMPORT_BYTES_MAX, GYM_IMPORT_ROW_MAX } from '@fitlog/domain';
+import { isBlank, rowsFromTable, type TableResult, type TableRow } from './table';
 
 export type { CsvProblem, ImportRowInput, ReadProblem, RowIssue, TableRow } from './table';
 export type CsvResult = TableResult;
@@ -41,10 +41,22 @@ export function sniffDelimiter(text: string): Delimiter {
   return best;
 }
 
-/** Splits CSV text into records of fields. Throws CsvQuoteError for a quote that never closes. */
-export function parseCsv(input: string, delimiter: Delimiter = ','): string[][] {
+/**
+ * Reads the records one at a time and hands each to `keep` with its row number (counting every line, blank or not).
+ * `keep` returns false to stop reading. Throws CsvQuoteError for a quote that never closes.
+ */
+function readRecords(
+  input: string,
+  delimiter: Delimiter,
+  keep: (cells: string[], row: number) => boolean,
+): void {
   const text = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
-  const records: string[][] = [];
+  let row = 0;
+  let stopped = false;
+  const emit = (cells: string[]) => {
+    row += 1;
+    if (!keep(cells, row)) stopped = true;
+  };
   let record: string[] = [];
   let field = '';
   let quoted = false;
@@ -69,7 +81,8 @@ export function parseCsv(input: string, delimiter: Delimiter = ','): string[][] 
     } else if (char === '\n' || char === '\r') {
       if (char === '\r' && text[i + 1] === '\n') i += 1;
       record.push(field);
-      records.push(record);
+      emit(record);
+      if (stopped) return;
       record = [];
       field = '';
       started = false;
@@ -81,9 +94,32 @@ export function parseCsv(input: string, delimiter: Delimiter = ','): string[][] 
   if (quoted) throw new CsvQuoteError();
   if (started || field !== '') {
     record.push(field);
-    records.push(record);
+    emit(record);
   }
+}
+
+/** Splits CSV text into records of fields. Throws CsvQuoteError for a quote that never closes. */
+export function parseCsv(input: string, delimiter: Delimiter = ','): string[][] {
+  const records: string[][] = [];
+  readRecords(input, delimiter, (cells) => {
+    records.push(cells);
+    return true;
+  });
   return records;
+}
+
+/**
+ * The non-blank records with their row numbers in the file. A header and one row more than an import can hold are
+ * enough to decide, so reading stops there: a file padded with a million empty lines costs nothing.
+ */
+export function parseCsvRows(input: string, delimiter: Delimiter = ','): TableRow[] {
+  const rows: TableRow[] = [];
+  readRecords(input, delimiter, (cells, row) => {
+    if (isBlank(cells)) return true;
+    rows.push({ row, cells });
+    return rows.length < GYM_IMPORT_ROW_MAX + 2;
+  });
+  return rows;
 }
 
 function utf8Length(text: string): number {
@@ -107,12 +143,11 @@ export function rowsFromCsv(text: string): CsvResult {
     return { ok: false, problem: 'tooLarge' };
   }
   if (text.trim() === '') return { ok: false, problem: 'empty' };
-  let records: string[][];
+  let table: TableRow[];
   try {
-    records = parseCsv(text, sniffDelimiter(text));
+    table = parseCsvRows(text, sniffDelimiter(text));
   } catch {
     return { ok: false, problem: 'badQuote' };
   }
-  const table: TableRow[] = records.map((cells, index) => ({ row: index + 1, cells }));
   return rowsFromTable(table);
 }

@@ -63,7 +63,7 @@ export const normaliseHeader = (cell: string) =>
     .toLowerCase()
     .replace(/[\s-]+/g, '_');
 
-const isBlank = (cells: readonly string[]) => cells.every((cell) => cell.trim() === '');
+export const isBlank = (cells: readonly string[]) => cells.every((cell) => cell.trim() === '');
 
 const MAX_SERIAL = 2958465;
 

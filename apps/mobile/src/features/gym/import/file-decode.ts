@@ -23,6 +23,25 @@ const ascii = (bytes: Uint8Array, text: string, at = 0) =>
     at,
   );
 
+const BITMAP_INFO_HEADER_SIZES: readonly number[] = [12, 40, 52, 56, 64, 108, 124];
+
+/** "BM" alone is also how a CSV can begin ("BMI,name"), so a bitmap must also have its reserved bytes and header size. */
+function isBitmap(bytes: Uint8Array): boolean {
+  return (
+    bytes.length >= 18 &&
+    bytes[0] === 0x42 &&
+    bytes[1] === 0x4d &&
+    bytes[6] === 0 &&
+    bytes[7] === 0 &&
+    bytes[8] === 0 &&
+    bytes[9] === 0 &&
+    BITMAP_INFO_HEADER_SIZES.includes(bytes[14] as number) &&
+    bytes[15] === 0 &&
+    bytes[16] === 0 &&
+    bytes[17] === 0
+  );
+}
+
 /** What a file is by its first bytes: a zip (an .xlsx is one), an old Office file, a PDF or a picture. */
 export function sniffContainer(bytes: Uint8Array): ContainerKind | null {
   if (startsWith(bytes, [0x50, 0x4b, 0x03, 0x04]) || startsWith(bytes, [0x50, 0x4b, 0x05, 0x06])) {
@@ -34,7 +53,7 @@ export function sniffContainer(bytes: Uint8Array): ContainerKind | null {
     startsWith(bytes, [0x89, 0x50, 0x4e, 0x47]) ||
     startsWith(bytes, [0xff, 0xd8, 0xff]) ||
     ascii(bytes, 'GIF8') ||
-    startsWith(bytes, [0x42, 0x4d]) ||
+    isBitmap(bytes) ||
     (ascii(bytes, 'RIFF') && ascii(bytes, 'WEBP', 8))
   ) {
     return 'image';

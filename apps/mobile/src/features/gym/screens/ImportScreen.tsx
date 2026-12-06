@@ -77,6 +77,13 @@ export function ImportScreen() {
   const [shown, setShown] = useState(PAGE);
   const [confirmed, setConfirmed] = useState(false);
   const { preview, selection, result, problem } = flow;
+  // A new file starts from nothing: the confirmation, the filter and the page do not carry over from the last one.
+  const restart = () => {
+    flow.reset();
+    setConfirmed(false);
+    setFilter('all');
+    setShown(PAGE);
+  };
   const visible = useMemo(
     () => (preview ? preview.rows.filter((r) => inFilter(r.status, filter)) : []),
     [preview, filter],
@@ -107,7 +114,7 @@ export function ImportScreen() {
             router.replace({ pathname: '/gym/[gymId]/members', params: { gymId: gym.id } })
           }
         />
-        <AppButton label={t('ownImportAnother')} variant="secondary" onPress={flow.reset} />
+        <AppButton label={t('ownImportAnother')} variant="secondary" onPress={restart} />
       </Screen>
     );
   }
@@ -239,7 +246,7 @@ export function ImportScreen() {
               void flow.commit();
             }}
           />
-          <AppButton label={t('cancel')} variant="outline" onPress={flow.reset} />
+          <AppButton label={t('cancel')} variant="outline" onPress={restart} />
         </>
       )}
     </Screen>

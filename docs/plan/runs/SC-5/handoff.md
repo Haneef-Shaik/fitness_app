@@ -140,4 +140,11 @@ The owner approved box 4 option 1 and the box was reworded (quoted in Done when,
 - `tools/sheet.py`: the Build Light panel label now reads "checked against Light tokens" instead of "no Figma Light frame exists"; all 23 sheets were regenerated from unchanged captures. I opened `A-04-login.png` afterwards; I did not re-open the other 22.
 - Not done: no Figma edit, no variable mode applied, no Light Figma frame. No new review sub-agents were run: the diff since the last review is docs, a Python evidence script and regenerated sheets, with no product code.
 
-Gates for attempt 3 are in the table below (recorded at the final head).
+Gates for attempt 3, run after the last content commit (`d8f6b90`; the only later commit is this gate record):
+
+| Gate          | Command                                                                                                            | Result                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Quality gates | `pnpm check`                                                                                                       | exit 0: 119 Jest suites, 2384 tests passed; plan build check (116 goals) matches GOALS.md  |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0                                                                                     |
+| Token check   | `python3 -I docs/evidence/SC-5/tools/light-token-check.py`                                                         | exit 0: 0 token differences, 141 of 141 pixel rows PASS (negative control on Dark: exit 1) |
+| Journeys      | not re-run                                                                                                         | merge brought no app code; the 74 PASS run on the `93d437c` APK stands                     |

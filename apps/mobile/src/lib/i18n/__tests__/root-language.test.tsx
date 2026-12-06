@@ -68,16 +68,18 @@ jest.mock('@/lib/supabase', () => {
           error: null,
         }),
         eq: () => ({
-          maybeSingle: async () => ({
-            data: mockApp.profile
-              ? {
-                  setup_step: 'done',
-                  setup_answers: {},
-                  display_name: mockApp.profile.displayName,
-                  date_of_birth: '1990-01-01',
-                }
-              : null,
-            error: null,
+          retry: () => ({
+            maybeSingle: async () => ({
+              data: mockApp.profile
+                ? {
+                    setup_step: 'done',
+                    setup_answers: {},
+                    display_name: mockApp.profile.displayName,
+                    date_of_birth: '1990-01-01',
+                  }
+                : null,
+              error: null,
+            }),
           }),
         }),
       }),

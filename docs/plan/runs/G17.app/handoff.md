@@ -26,7 +26,7 @@
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| Check | `pnpm check` (coverage ratchet, touched-format, typecheck, lint, tests, plan build) | exit 0 at the final HEAD (after merging main, which only changed `docs/plan/INBOX.md`); mobile 122 suites, 2,541 tests passing |
+| Check | `pnpm check` (coverage ratchet, touched-format, typecheck, lint, tests, plan build) | exit 0 at the final HEAD (after merging main, which only changed `docs/plan/INBOX.md`); mobile 122 suites, 2,553 tests passing (attempt 2 final HEAD; main 0c72648 merged) |
 | Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0 at the final HEAD (`Exported: .expo/export-native`) |
 | Backend suites | none run | no change under `supabase/`, `packages/domain/` or `scripts/backend/`. `apps/mobile/src/data/` changed (client only). `pnpm backend:test` defaults to the shared stack, so it was not run; the real import, register and command RPCs were exercised on my own replay by `seed-gym.mjs`. |
 
@@ -57,7 +57,7 @@ The real offline failure on Android was not read as "no connection" (the Jest te
 - Hindi is unreviewed (OW-13).
 - No `finance.group` UI (not in this goal's screens).
 - Requests are per member (no list RPC), reached from the member page.
-- Teardown done: replay stopped (0 containers, 0 volumes), `emulator-5558` killed, `apps/mobile/package.json` restored; `git diff main...HEAD -- apps/mobile/package.json pnpm-lock.yaml` is empty.
+- Teardown done (twice, attempt 1 and attempt 2): replay stopped (0 containers, 0 volumes), `emulator-5558` killed, `apps/mobile/package.json` restored; `git diff main...HEAD -- apps/mobile/package.json pnpm-lock.yaml` is empty.
 - Device checks not made: physical-phone print; Hindi captures for manager and front desk; manager role on a device at all (owner and front desk only); a rejected or conflicted payment reviewed on a device (tests only).
 
 ## Found for other goals

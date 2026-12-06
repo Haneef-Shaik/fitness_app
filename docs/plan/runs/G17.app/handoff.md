@@ -18,8 +18,8 @@
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| Check | `pnpm check` (coverage ratchet, touched-format, typecheck, lint, tests, plan build) | exit 0; mobile 122 suites, 2,530 tests passing at 488cc66 |
-| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | see "Left undone" (re-run at the final HEAD) |
+| Check | `pnpm check` (coverage ratchet, touched-format, typecheck, lint, tests, plan build) | exit 0 at the final HEAD (after merging main, which only changed `docs/plan/INBOX.md`); mobile 122 suites, 2,541 tests passing |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0 at the final HEAD (`Exported: .expo/export-native`) |
 | Backend suites | none run | no change under `supabase/`, `packages/domain/` or `scripts/backend/`. `apps/mobile/src/data/` changed (client only). `pnpm backend:test` defaults to the shared stack, so it was not run; the real import, register and command RPCs were exercised on my own replay by `seed-gym.mjs`. |
 
 ## Inherited and used
@@ -30,7 +30,7 @@
 | MB-3 | durable local outbox | Held, hardened (error classes, roster gate, resend, discard). |
 
 ## Mutation checks
-All run with `/private/tmp/.../mutate.py` (edit, run the named jest pattern, restore). 26 of 26 killed (the 27th run, "review flag for any value", first survived and a test was added, then killed):
+All run with a scratch script (edit, run the named jest pattern, restore). 26 mutations killed; a 27th, "review flag for any value", first survived, a test was added, and it was then killed. After the device check, removing the new empty-code rule from `isConnectionProblem` also fails 2 tests:
 roster allow-list gains `phone` (31 failed) · 24h `>` to `>=` (2) · 72h `>=` to `>` (2) · clock-before-sync fresh (1) · other account keeps roster (2) · other gym keeps roster (1) · PT404 no longer purges (1) · 42501 no longer purges (1) · outbox PT403, PT422, PT423 not rejected (1 each) · PT409 not a conflict (1) · roster gate removed (2) · resubmit status guard removed (1) · resubmit review flag sent for `!== undefined` (killed after adding the explicit-false test) · front desk payload carries the flag (3) · owner payload omits the boolean (5) · routes: staff to `report.view` (4), dues to `member.view` (7), import to `report.view` (3), correction to `payment.record` (4) · import: error rows selectable (1), duplicates need no review (1) · csv row limit and cell limit off by one (1 each) · More entries not filtered by role (4). Also, after the reviews: request-card actions and the register-failure clearing were broken on purpose and their new tests failed.
 
 ## Defect found by the device check (fixed here)
@@ -49,7 +49,8 @@ The real offline failure on Android was not read as "no connection" (the Jest te
 - Hindi is unreviewed (OW-13).
 - No `finance.group` UI (not in this goal's screens).
 - Requests are per member (no list RPC), reached from the member page.
-- The final `pnpm check`, native export and package.json diff checks are recorded in the evidence README and the final message at the final HEAD.
+- Teardown done: replay stopped (0 containers, 0 volumes), `emulator-5558` killed, `apps/mobile/package.json` restored; `git diff main...HEAD -- apps/mobile/package.json pnpm-lock.yaml` is empty.
+- Device checks not made: physical-phone print; Hindi captures for manager and front desk; manager role on a device at all (owner and front desk only); a rejected or conflicted payment reviewed on a device (tests only).
 
 ## Found for other goals
 - **CRITICAL, G17.api (migration needed; I may not add one): imported members get invalid UUIDs.** `import.commit` derives member, membership and charge ids as `md5(...)::uuid` (`supabase/migrations/20261212090100_g17_register_import.sql` lines 343, 353, 359; the lifecycle and cancel paths do the same for export and cancel ids). `md5` sets no version or variant bits, so a random one in eight is a valid RFC UUID. On my replay, 138 of the 150 imported members had ids that fail `z.uuid()` (the contract) and the deep-link `UUID` check. Effects seen on the emulator: **the Members list shows "Couldn't load this" for the whole gym** (one bad row fails the page parse), a link or push to such a member's page, payment, renewal or correction falls back to Today, and so the AC06 import is not usable end to end until fixed (`docs/evidence/G17.app/defect/`). Fix (G17.api): generate ids with the version and variant bits set (for example `overlay(overlay(md5(...) placing '4' from 13) placing '8' from 17)::uuid`) in a new migration, and repair existing rows; add a test that every imported id passes `z.uuid()`. Until then the timed-setup procedure cannot pass at step 6. My seed script reproduces it (`IMPORT_PROOF=1`), and all other device captures use members created with `member.save`.

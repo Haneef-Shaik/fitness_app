@@ -111,10 +111,13 @@ const tree = {
   today: () => <Text testID="personal-today">personal today</Text>,
   'gym/[gymId]/(tabs)/_layout': StaffTabs,
   'gym/[gymId]/(tabs)/today': () => <Text testID="staff-today">staff today</Text>,
-  'gym/[gymId]/(tabs)/members': () => <Text>members</Text>,
+  'gym/[gymId]/(tabs)/members': () => <Text testID="staff-members">members</Text>,
   'gym/[gymId]/(tabs)/money': () => <Text>money</Text>,
   'gym/[gymId]/(tabs)/visits': () => <Text>visits</Text>,
   'gym/[gymId]/(tabs)/more': () => <Text>more</Text>,
+  'gym/[gymId]/dues': () => <Text testID="staff-dues">dues</Text>,
+  'gym/[gymId]/staff': () => <Text testID="staff-staff">staff</Text>,
+  'gym/[gymId]/import': () => <Text testID="staff-import">import</Text>,
   'gym/[gymId]/plans': () => <Text testID="staff-plans">staff plans</Text>,
   'gym/[gymId]/card': () => <Text testID="member-card">member card</Text>,
   '+not-found': () => <Text testID="not-found">not found</Text>,
@@ -314,5 +317,80 @@ describe('role revocation while a staff screen is open', () => {
     expect(screen.queryByTestId('staff-today')).toBeNull();
     expect(app.getPathname()).toBe('/today');
     expect(currentGym).toBeNull();
+  });
+});
+
+describe('G17.app screens through a cold link and through revocation', () => {
+  it.each(['owner', 'manager', 'front_desk'])('a cold link to the member register opens it for %s', async (role) => {
+    mockShell = rolesOf(role);
+    const app = await startAt(`/gym/${GYM}/members`);
+    await waitFor(() => expect(screen.getByTestId('staff-members')).toBeOnTheScreen());
+    expect(app.getPathname()).toBe(`/gym/${GYM}/members`);
+  });
+
+  it.each([
+    ['dues', 'staff-dues', ['owner', 'manager']],
+    ['import', 'staff-import', ['owner', 'manager', 'front_desk']],
+    ['staff', 'staff-staff', ['owner']],
+  ])('a cold link to %s opens only for %j, and for no one else is a missing route', async (route, id, allowed) => {
+    for (const role of ['owner', 'manager', 'front_desk']) {
+      mockShell = rolesOf(role);
+      currentGym = null;
+      const app = await startAt(`/gym/${GYM}/${route}`);
+      if (allowed.includes(role)) {
+        await waitFor(() => expect(screen.getByTestId(id)).toBeOnTheScreen());
+        expect(app.getPathname()).toBe(`/gym/${GYM}/${route}`);
+      } else {
+        await waitFor(() => expect(app.getPathname()).not.toBe(`/gym/${GYM}/${route}`));
+        expect(screen.queryByTestId(id)).toBeNull();
+        expect(screen.queryByTestId('not-found')).toBeNull();
+      }
+      screen.unmount();
+    }
+  });
+
+  it('front desk revoked while on the import screen leaves it for personal Today', async () => {
+    mockShell = rolesOf('front_desk');
+    const app = await startAt(`/gym/${GYM}/import`);
+    await waitFor(() => expect(screen.getByTestId('staff-import')).toBeOnTheScreen());
+    await act(async () => {
+      setShell(shell({ gyms: ready({ roles: new Map(), linked: new Map() }) }));
+    });
+    await waitFor(() => expect(screen.getByTestId('personal-today')).toBeOnTheScreen());
+    expect(screen.queryByTestId('staff-import')).toBeNull();
+    expect(app.getPathname()).toBe('/today');
+  });
+
+  it('a manager downgraded to front desk leaves Dues, and an owner downgraded to manager leaves Staff', async () => {
+    mockShell = rolesOf('manager');
+    const first = await startAt(`/gym/${GYM}/dues`);
+    await waitFor(() => expect(screen.getByTestId('staff-dues')).toBeOnTheScreen());
+    await act(async () => {
+      setShell(rolesOf('front_desk'));
+    });
+    await waitFor(() => expect(first.getPathname()).not.toBe(`/gym/${GYM}/dues`));
+    expect(screen.queryByTestId('staff-dues')).toBeNull();
+    screen.unmount();
+
+    mockShell = rolesOf('owner');
+    const second = await startAt(`/gym/${GYM}/staff`);
+    await waitFor(() => expect(screen.getByTestId('staff-staff')).toBeOnTheScreen());
+    await act(async () => {
+      setShell(rolesOf('manager'));
+    });
+    await waitFor(() => expect(second.getPathname()).not.toBe(`/gym/${GYM}/staff`));
+    expect(screen.queryByTestId('staff-staff')).toBeNull();
+  });
+
+  it('a linked member who loses the link leaves the gym card', async () => {
+    mockShell = shell({ gyms: ready({ roles: new Map(), linked: new Map([[GYM, MEMBER]]) }) });
+    const app = await startAt(`/gym/${GYM}/card`);
+    await waitFor(() => expect(screen.getByTestId('member-card')).toBeOnTheScreen());
+    await act(async () => {
+      setShell(shell({ gyms: ready({ roles: new Map(), linked: new Map() }) }));
+    });
+    await waitFor(() => expect(screen.getByTestId('personal-today')).toBeOnTheScreen());
+    expect(screen.queryByTestId('member-card')).toBeNull();
+    expect(app.getPathname()).toBe('/today');
   });
 });

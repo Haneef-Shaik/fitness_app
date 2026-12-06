@@ -152,7 +152,9 @@ if (process.env.IMPORT_GYMS === '1') {
       );
     }
   }
-  console.log(`${record.importGyms.length} upload gyms for ${tester.email}. Credentials in ${out} (mode 0600).`);
+  console.log(
+    `${record.importGyms.length} upload gyms for ${tester.email}. Credentials in ${out} (mode 0600).`,
+  );
   process.exit(0);
 }
 

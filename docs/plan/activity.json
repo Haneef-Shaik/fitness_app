@@ -1421,5 +1421,17 @@
     "by": "session:cli",
     "at": "2026-12-06T01:31:35.545Z",
     "id": "a-1796520695545-c9w04x"
+  },
+  {
+    "kind": "update",
+    "goal": "G17.app",
+    "from": "on hold",
+    "to": "on hold",
+    "who": "S5",
+    "ref": "plan/g17-app-owner-screens",
+    "note": "boxes 2-4 verified (attempt 2: pnpm check 2553 tests, native export, AC37 device read-back, M4 closed, import proved on device with the fixed backend). Box 1 only: the AC06 timed setup needs a person who did not build the app; procedure (docs/evidence/G17.app/timed-setup-procedure.md, emulator route; CSV paste is the one unproven step), 150-row synthetic CSV and timing sheet ready. Owner: run it (~2h plus ~23 min typing) or approve splitting box 1 into G17.app.timed. Branch plan/g17-app-owner-screens head 3faa999 kept, contains main 0c72648, not merged.",
+    "by": "session:cli",
+    "at": "2026-12-06T02:55:18.241Z",
+    "id": "a-1796525718241-ysju4o"
   }
 ]

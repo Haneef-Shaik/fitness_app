@@ -137,3 +137,38 @@ export async function payAmount(h, user, gymId, memberId, amountPaise, options =
 export const balanceOf = async (h, user, gymId, memberId) =>
   ok(await h.rpc('gym_account_v1', { p_gym: gymId, p_member: memberId }, user.token), 'account')
     .balance;
+
+/** The shape zod's `z.uuid()` accepts (RFC 4122 versions 1 to 8, variant 10xx); the app's deep-link check uses the same one. */
+export const RFC4122_UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+/**
+ * Every `id` of every gym table (public and private: any base table with a uuid `id` and a `gym_id`) for the given gyms that is not
+ * a valid RFC 4122 UUID, as `schema.table:id`. `sql` runs one statement and returns its trimmed -At output. Tables are found by
+ * catalog, so one added later is covered without a list to update. `seen` is how many ids it looked at, so an empty sweep cannot pass.
+ */
+export function gymIdsOutsideRfc4122(sql, gymIds) {
+  const tables = sql(
+    `select c.table_schema||'.'||c.table_name from information_schema.columns c
+       join information_schema.columns g on g.table_schema=c.table_schema and g.table_name=c.table_name and g.column_name='gym_id'
+       join information_schema.tables t on t.table_schema=c.table_schema and t.table_name=c.table_name and t.table_type='BASE TABLE'
+      where c.column_name='id' and c.data_type='uuid' and c.table_schema in ('public','private') order by 1`,
+  )
+    .split('\n')
+    .filter(Boolean);
+  if (!tables.length) throw new Error('No gym tables found to sweep');
+  const gyms = gymIds.map((g) => `'${g}'`).join(',');
+  const all = tables
+    .map((t) => `select '${t}' t, id::text id from ${t} where gym_id in (${gyms})`)
+    .join(' union all ');
+  const lines = sql(
+    `select 'bad:'||t||':'||id from (${all}) a where id !~ '${RFC4122_UUID.source}' union all select 'seen:'||count(*) from (${all}) b`,
+  )
+    .split('\n')
+    .filter(Boolean);
+  return {
+    bad: lines.filter((l) => l.startsWith('bad:')).map((l) => l.slice(4)),
+    seen: Number(lines.find((l) => l.startsWith('seen:')).slice(5)),
+    tables,
+  };
+}

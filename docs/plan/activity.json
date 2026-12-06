@@ -1385,5 +1385,53 @@
     "by": "session:integrator",
     "at": "2026-12-05T23:34:52.440Z",
     "id": "a-1796513692440-isbt9r"
+  },
+  {
+    "kind": "update",
+    "goal": "G17.app",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S5",
+    "ref": "plan/g17-app-owner-screens",
+    "note": "attempt 1, orchestrator run 5-6 Dec 2026",
+    "by": "session:S5",
+    "at": "2026-12-05T23:35:29.474Z",
+    "id": "a-1796513729474-5x0eh5"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-5",
+    "from": "claimed",
+    "to": "on hold",
+    "who": "S3",
+    "ref": "plan/sc-5-auth-onboarding",
+    "note": "boxes 1-3 pass independent verification (74 journey PASS, 0 FAIL on the merged-HEAD release APK; pnpm check 2384 tests; native export). Box 4 only: no Light Figma frame exists for any A-xx screen and making one means editing the owner's Figma file. Owner decision needed (README options 1-3; recommended: accept Dark-only Figma partners, as SC-4 did). Branch plan/sc-5-auth-onboarding head 42bb0c6 kept, contains main a8e4ff3, not merged.",
+    "by": "session:cli",
+    "at": "2026-12-06T00:05:45.221Z",
+    "id": "a-1796515545221-34o7hs"
+  },
+  {
+    "kind": "update",
+    "goal": "G17.app",
+    "from": "claimed",
+    "to": "on hold",
+    "who": "S5",
+    "ref": "plan/g17-app-owner-screens",
+    "note": "boxes 2-4 pass independent verification (pnpm check 2541 tests, native export, AC37 device read-back 0 then 1 receipt). Box 1 only: the AC06 timed setup needs a person who did not build the app; procedure, 150-row synthetic CSV and timing sheet ready in docs/evidence/G17.app/. Cannot start until the G17.api member-id (md5 uuid) fix is merged. Owner: run the procedure (~2h) or approve splitting box 1 into G17.app.timed. Branch plan/g17-app-owner-screens head 2b33b6e kept, contains main 2371f7a, not merged.",
+    "by": "session:cli",
+    "at": "2026-12-06T01:31:35.545Z",
+    "id": "a-1796520695545-c9w04x"
+  },
+  {
+    "kind": "update",
+    "goal": "G17.app",
+    "from": "on hold",
+    "to": "on hold",
+    "who": "S5",
+    "ref": "plan/g17-app-owner-screens",
+    "note": "boxes 2-4 verified (attempt 2: pnpm check 2553 tests, native export, AC37 device read-back, M4 closed, import proved on device with the fixed backend). Box 1 only: the AC06 timed setup needs a person who did not build the app; procedure (docs/evidence/G17.app/timed-setup-procedure.md, emulator route; CSV paste is the one unproven step), 150-row synthetic CSV and timing sheet ready. Owner: run it (~2h plus ~23 min typing) or approve splitting box 1 into G17.app.timed. Branch plan/g17-app-owner-screens head 3faa999 kept, contains main 0c72648, not merged.",
+    "by": "session:cli",
+    "at": "2026-12-06T02:55:18.241Z",
+    "id": "a-1796525718241-ysju4o"
   }
 ]

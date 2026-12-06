@@ -1,0 +1,10 @@
+=== verify-gym-import (GREEN)
+ok - G17.api-fix1 every ID an import of 150 rows derives is a valid RFC 4122 UUID, and a second commit of the batch returns the same IDs and adds nothing
+ok - G17.api-fix1 a derived ID is a pure function of its seed: fixed vector, same seed in two statements, different seeds differ
+gym import passed, 16 checks on http://127.0.0.1:57121
+=== verify-gym-finance (GREEN)
+ok - G17.api-fix1 every ID the finance commands derive (the cancel and issue steps of an approved request, its membership) is a valid RFC 4122 UUID
+gym finance passed, 19 checks on http://127.0.0.1:57121
+=== verify-gym-lifecycle (GREEN)
+ok - G17.api-fix1 the export ID derived from the operation ID is a valid RFC 4122 UUID, as is every other ID in the gym
+gym lifecycle passed, 16 checks on http://127.0.0.1:57121

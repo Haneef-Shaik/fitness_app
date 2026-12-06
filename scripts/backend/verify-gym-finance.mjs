@@ -16,10 +16,12 @@ import {
 import {
   balanceOf,
   gymCmd,
+  gymIdsOutsideRfc4122,
   importMembers,
   issueTerm,
   ok,
   payAmount,
+  RFC4122_UUID,
   revision,
   savePlan,
   today,
@@ -489,6 +491,18 @@ export async function suite({ h, check, options }) {
           409,
           `a duplicate reference needs review: ${brief(unreviewed)}`,
         );
+        // G17.api-fix1 (M4): the app tells the two 409s apart by a stable code in the error body, not by message text.
+        assert.equal(unreviewed.data.hint, 'duplicate_reference', brief(unreviewed));
+        assert.equal(unreviewed.data.code, 'PT409', 'the existing code field is unchanged');
+        assert.match(unreviewed.data.message, /duplicate payment reference/, 'the message stays');
+        const stale = await gymCmd(h, desk, gym, 'payment.record', {
+          ...dup,
+          paymentId: randomUUID(),
+          reference: 'FRESHREF',
+          expectedRevision: (await revision(h, m)) - 1,
+        });
+        assert.equal(stale.status, 409, brief(stale));
+        assert.equal(stale.data.hint, 'stale_revision', brief(stale));
         const selfReviewed = await gymCmd(h, desk, gym, 'payment.record', {
           ...dup,
           reviewDuplicateReference: true,
@@ -1438,6 +1452,68 @@ export async function suite({ h, check, options }) {
           0,
           'a member cannot read staff requests',
         );
+      },
+    );
+    await check(
+      'G17.api-fix1 every ID the finance commands derive (the cancel and issue steps of an approved request, its membership) is a valid RFC 4122 UUID',
+      async () => {
+        // Runs after the approved renewal and cancellation requests above, so those derived IDs exist in the gym's tables.
+        const inGyms = gyms.map((g) => `'${g}'`).join(',');
+        const derived = sql(
+          `select count(*) filter (where id::text !~ '${RFC4122_UUID.source}')||'/'||count(*) from public.gym_commands where gym_id in (${inGyms}) and kind in ('membership.cancel','membership.issue')`,
+        );
+        assert.match(
+          derived,
+          /^0\/[1-9]/,
+          `derived command IDs outside RFC 4122 / all: ${derived}`,
+        );
+        // The derivation itself is unchanged: each approval's inner command and membership ID is derived from the request and
+        // the approving command's IDs, so an approval replayed or recomputed names the same rows.
+        const issued = sql(
+          `select count(*) filter (where r.result->>'membershipId'=private.derived_uuid(r.id::text||':membership')::text)||'/'||count(*)
+             from public.gym_requests r where r.gym_id in (${inGyms}) and r.status='approved' and r.type<>'membership.cancel'`,
+        );
+        assert.match(
+          issued,
+          /^([1-9]\d*)\/\1$/,
+          `approved renewals with a derived membership ID: ${issued}`,
+        );
+        const steps = sql(
+          `select count(*) filter (where exists(select 1 from public.gym_commands i where i.gym_id=c.gym_id
+                   and i.kind=case when r.type='membership.cancel' then 'membership.cancel' else 'membership.issue' end
+                   and i.id=private.derived_uuid(c.id::text||case when r.type='membership.cancel' then ':cancel' else ':issue' end)))||'/'||count(*)
+             from public.gym_commands c join public.gym_requests r on r.gym_id=c.gym_id and r.id::text=c.result->>'requestId'
+            where c.gym_id in (${inGyms}) and c.kind='request.approve'`,
+        );
+        // Each approval's step uses its own seed: ':issue' for a renewal or new term, ':cancel' for a cancellation (never swapped).
+        assert.match(
+          steps,
+          /^([1-9]\d*)\/\1$/,
+          `approvals whose inner command ID is derived: ${steps}`,
+        );
+        const approvals = sql(
+          `select count(*) filter (where r.type='membership.cancel')||'/'||count(*) filter (where r.type<>'membership.cancel')
+             from public.gym_commands c join public.gym_requests r on r.gym_id=c.gym_id and r.id::text=c.result->>'requestId'
+            where c.gym_id in (${inGyms}) and c.kind='request.approve'`,
+        );
+        assert.match(
+          approvals,
+          /^[1-9]\d*\/[1-9]\d*$/,
+          `the suite approves both kinds: ${approvals}`,
+        );
+        // A 409 that is neither case (overlapping terms) keeps no hint, so the app never mistakes it for a stale revision.
+        const hintGym = await createGym(h, owner, gyms);
+        const hintPlan = await savePlan(h, owner, hintGym, { code: 'HINT', name: 'Hint plan' });
+        const [hintMember] = (await importMembers(h, owner, hintGym, 1, { prefix: 'Hint' })).ids;
+        ok((await issueTerm(h, owner, hintGym, hintMember, hintPlan, today(1))).out, 'first term');
+        const overlap = (await issueTerm(h, owner, hintGym, hintMember, hintPlan, today(2))).out;
+        assert.equal(overlap.status, 409, brief(overlap));
+        assert.equal(overlap.data.code, 'PT409');
+        assert.equal(overlap.data.hint ?? null, null, `an overlap has no hint: ${brief(overlap)}`);
+        const swept = gymIdsOutsideRfc4122(sql, gyms);
+        assert.ok(swept.seen > 100, `the sweep looked at ${swept.seen} IDs`);
+        assert.ok(swept.tables.includes('public.gym_memberships'));
+        assert.deepEqual(swept.bad, [], `IDs outside RFC 4122: ${swept.bad.slice(0, 3)}`);
       },
     );
   } finally {

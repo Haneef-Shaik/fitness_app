@@ -23,17 +23,36 @@ import { GYM_REPLAY_SUITES } from './replay-gym.mjs';
 // `verify` builds a fresh replay from the committed migrations, runs main's suites and G17.api's on it, and always stops it
 // and removes its containers and volumes afterwards.
 
-export const G17_REPLAY_PROJECT_ID = 'fitlog_g17_replay';
-export const G17_REPLAY_API_URL = 'http://127.0.0.1:57021';
+// A second replay can run beside the first: set G17_REPLAY_PROJECT_ID and G17_REPLAY_PORT_BASE (the replay's "55320" port; the API
+// is base + 1). Both default to this file's original values (fitlog_g17_replay, 57020). The project id must be `fitlog_g17`, up
+// to 30 lowercase letters or digits, then `_replay` (so never the shared stack's or another lane's replay); the base must be a multiple of 10 from 57000 to 57990
+// (never the shared stack's 553xx, nor another replay's 564xx to 569xx or the 580xx and 590xx ranges).
+export const DEFAULT_G17_PROJECT_ID = 'fitlog_g17_replay';
+export const DEFAULT_G17_PORT_BASE = 57020;
+
+/** The project id and port base from the environment (or the defaults). Throws on a value that could name another stack. */
+export function g17ReplayTarget(env = process.env) {
+  const id = env.G17_REPLAY_PROJECT_ID ?? DEFAULT_G17_PROJECT_ID;
+  if (!/^fitlog_g17[a-z0-9]{0,30}_replay$/.test(id))
+    throw new Error(`G17_REPLAY_PROJECT_ID "${id}" is not a disposable G17 replay name`);
+  const raw = env.G17_REPLAY_PORT_BASE ?? String(DEFAULT_G17_PORT_BASE);
+  const base = Number(raw);
+  if (!/^\d+$/.test(raw) || base < 57000 || base > 57990 || base % 10 !== 0)
+    throw new Error(`G17_REPLAY_PORT_BASE "${raw}" must be a multiple of 10 from 57000 to 57990`);
+  return { id, base };
+}
+const TARGET = g17ReplayTarget();
+export const G17_REPLAY_PROJECT_ID = TARGET.id;
+export const G17_REPLAY_API_URL = `http://127.0.0.1:${TARGET.base + 1}`;
 const PORTS = {
-  55321: 57021,
-  55322: 57022,
-  55320: 57020,
-  55329: 57029,
-  55323: 57023,
-  55324: 57024,
-  55327: 57027,
-  8183: 57028,
+  55321: TARGET.base + 1,
+  55322: TARGET.base + 2,
+  55320: TARGET.base,
+  55329: TARGET.base + 9,
+  55323: TARGET.base + 3,
+  55324: TARGET.base + 4,
+  55327: TARGET.base + 7,
+  8183: TARGET.base + 8,
 };
 /** Any port setting in the shared stack's 553xx range, mapped or not. */
 const SHARED_PORT = /^\s*\w*port\s*=\s*553\d\d\b/m;

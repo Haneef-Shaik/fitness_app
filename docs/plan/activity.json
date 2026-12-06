@@ -1541,5 +1541,17 @@
     "by": "session:integrator",
     "at": "2026-12-06T05:39:18.593Z",
     "id": "a-1796535558593-apscm1"
+  },
+  {
+    "kind": "update",
+    "goal": "G17.app",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S5",
+    "ref": "plan/g17-app-owner-screens",
+    "note": "Verified at ea6c6b8: upload import (CSV and xlsx, date-style handling) passed attempt 5; merge of main passed a merge-delta verification; ready to integrate.",
+    "by": "session:S5",
+    "at": "2026-12-06T13:34:08.941Z",
+    "id": "a-1796564048941-614u1n"
   }
 ]

@@ -234,12 +234,12 @@
       "at": "2026-12-05T23:34:52.440Z"
     },
     "G17.app": {
-      "status": "claimed",
+      "status": "in review",
       "who": "S5",
       "ref": "plan/g17-app-owner-screens",
-      "note": "Owner approved the split of box 1 into G17.app.timed on 6 Dec and asked for file-upload import (CSV and Excel), not typed or pasted rows. Attempt 3: build the upload import, then verification.",
+      "note": "Verified at ea6c6b8: upload import (CSV and xlsx, date-style handling) passed attempt 5; merge of main passed a merge-delta verification; ready to integrate.",
       "by": "session:S5",
-      "at": "2026-12-06T04:02:52.567Z"
+      "at": "2026-12-06T13:34:08.941Z"
     }
   }
 }

@@ -1,0 +1,22 @@
+G17.app attempt 5: timings on the device, from the app's own log lines with logcat wall-clock times.
+Build: an INSTRUMENTED release build of 521d1df (Android release, Hermes, emulator-5558 = AVD fitlog-mb3, own replay), made with
+four temporary console.log lines (G17T: pick start, read start, read done with milliseconds and ok/problem, screen updated;
+no file content, no name, no phone). The lines were reverted before the final build and never committed. The host had a second
+emulator (emulator-5556, another agent's) running; the numbers are upper bounds on a loaded emulator, not a phone.
+"pick-start to read-start" includes me scrolling and tapping in Android's picker, so it is not a measurement.
+
+worst-in-limit.xlsx (1,999,644 bytes; a sheet of about 4.19 MB of blank rows and about 2.09 MB of unreferenced shared strings: the most a file inside every limit can cost)
+  12-06 15:34:02.803 G17T read-start bytes=1999644
+  12-06 15:35:09.654 G17T read-done ms=66850 ok=true          <- 66.9 s of parsing on the JS thread; the screen showed "Reading the file" meanwhile
+  (same file in node/jest on this Mac: 257 ms)
+
+bomb-declares-3mb.xlsx (1,049,524 bytes; a part that declares 3 MB and holds about 1 GB of zeros)
+  12-06 15:36:37.452 G17T read-start bytes=1049524
+  12-06 15:36:43.991 G17T read-done ms=6540 ok=false problem=unsafeFile   <- refused after 6.5 s
+  12-06 15:36:44.111 G17T screen-updated
+
+members-2000-rows.xlsx (80,367 bytes; an honest 2,000-member workbook)
+  12-06 15:37:48.671 G17T read-start bytes=80367
+  12-06 15:37:49.744 G17T read-done ms=1073 ok=true           <- 1.07 s of parsing
+  12-06 15:37:51.072 G17T screen-updated                       <- 1.3 s later the preview came back from the server and was stored
+  (drawing the 2,000 preview rows after that is not in these lines)

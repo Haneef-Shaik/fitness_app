@@ -1,13 +1,14 @@
-# G17.app checkpoint (attempt 4)
+# G17.app checkpoint (attempt 5)
 
 Branch `plan/g17-app-owner-screens`, worktree `.claude/worktrees/agent-a2dd0d434d6147ccc`.
 
 ## Done and committed
 
 - Attempts 1 and 2: screens, offline roster, outbox, AC37 journey, receipts, import with the fixed backend (see the handoff).
-- Attempt 3: the member import takes a picked CSV or .xlsx file (decoder, table rules, delimiter sniffer, .xlsx reader with limits, picker seam, preview with row issues, English and Hindi refusals), review fixes, device journey on a release build, read-backs, privacy check, rewritten timed-setup procedure for goal `G17.app.timed`. Its claim "`pnpm check` exit 0 at `9e5e749`" was **false**: the check exited 1 (touched-format, `native-picker.test.ts` unformatted; it ran while that file was still untracked). Corrected here and in the handoff.
-- Attempt 4 (after the verifier failed attempt 3): bounded streaming zip reader (a forged-size part no longer hangs the app), the 1904 date system and date audit, phone reshaping, namespace-prefixed XML, bounded cell text, duplicate-entry and row-order refusals, review fixes, device re-walk on a release build of the final code, README and handoff corrected.
-- Gates at the final code head: see the Gates table of the handoff (real output quoted there).
+- Attempt 3: the member import takes a picked CSV or .xlsx file (decoder, table rules, delimiter sniffer, .xlsx reader with limits, picker seam, preview with row issues, English and Hindi refusals), review fixes, device journey on a release build, read-backs, privacy check, rewritten timed-setup procedure for goal `G17.app.timed`. Its claim "`pnpm check` exit 0 at `9e5e749`" was **false**: the check exited 1 (touched-format, `native-picker.test.ts` unformatted; it ran while that file was still untracked). Corrected in the handoff.
+- Attempt 4: bounded streaming zip reader, the 1904 date system, phone reshaping, namespace-prefixed XML, bounded cell text, duplicate-entry and row-order refusals, device re-walk.
+- Attempt 5 (after the verifier failed attempt 4 on one defect): a number in a date column is read as a date only when its cell is date-formatted (`import/date-styles.ts`, `xlsx.ts`, `table.ts`, English and Hindi row sentences). RED `6212eb5`, fix `31d3d3c`, more tests `a1112f3` and `521d1df`, fixtures `65bffa3`. Mutation checks 42 of 42 killed. Figures corrected and measured with timestamps. Device re-walk on a release build of `521d1df`. Reviews done.
+- Gates at the final head: see the Gates table of the handoff (real output quoted there).
 
 ## If cut off
 

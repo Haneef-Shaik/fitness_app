@@ -1,0 +1,12 @@
+gym C d9815b43-5e01-48bf-8685-ed50a1367c2f
+members saved: 5 (expected 5 of 5 rows in the file)
+ids that are not valid UUIDs: 0
+rows with a plan: 5, memberships saved: 5
+rows with an opening due: 0, charges saved: 0
+rows deselected by the owner: none
+mismatches against the file: 0
+  Date Check 1: joined 2026-01-01, phone +919100000001, MON 2026-01-01..2026-02-01
+  Date Check 2: joined 2026-01-02, phone +919100000002, MON 2026-01-02..2026-02-02
+  Date Check 3: joined 2026-01-03, phone +919100000003, MON 2026-01-03..2026-02-03
+  Date Check 4: joined 2026-01-04, phone +919100000004, MON 2026-01-04..2026-02-04
+  Date Check 5: joined 2026-01-05, phone +919100000005, MON 2026-01-05..2026-02-05

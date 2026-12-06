@@ -1,0 +1,4 @@
+G17.app attempt 5: device log privacy check (emulator-5558, release build from 521d1df)
+Whole log dumped after the walk: 28,434 lines. Searched for member names (Plain Number, Date Check, Date1900), phones (9300000001, 9200000001, 9100000001), the file names (members-general*, members-date*, sample-150*) and the account e-mail prefix.
+Matches: 19 lines, by tag: AccessibilityNodeInfoDumper 8 (the evidence tool's own screen dump), MediaProvider 6 and PickerActionHandler 5 (Android's picker and media index).
+Matches from the app (the tag ReactNativeJS has 9 lines in the log, none of them a match). The 8 dump lines mention the package name only because the screen-dump tool prints the visible app's texts: 0 lines were written by the app.

@@ -22,6 +22,7 @@ import {
   type SupersetInstance,
   type WorkoutSession,
 } from '@fitlog/domain';
+import { AccountChangedError } from './owner-guard';
 import type { LocalCache, MemberData, Profile } from './types';
 import { emptyMemberData } from './types';
 
@@ -39,7 +40,7 @@ export interface MemberSnapshot {
 export interface MemberTransport {
   load(): Promise<MemberData>;
   send(operation: Operation): Promise<unknown>;
-  /** Throws `AccountChangedError` unless the signed-in account is this store's owner. Other queues use it before they send. */
+  /** Throws `AccountChangedError` unless the signed-in account is this store's owner. Other queues use it before they send; without it they never send (fail closed). */
   assertOwner?(): Promise<void>;
 }
 export interface StoreOptions {
@@ -120,6 +121,8 @@ export function createMemberStore(
   let closed = false;
   let closing: Promise<void> | undefined;
   /** When a failed operation may be sent again. Memory only: a relaunch tries everything pending once. */
+  /** Operations the server accepted whose "synced" record could not be written yet. */
+  const accepted = new Set<string>();
   const retryAt = new Map<string, number>();
   let lastCommit: { sessionId: string; input: SetInput; committedAtMs: number } | null = null;
 
@@ -181,8 +184,8 @@ export function createMemberStore(
     persistOperations(snapshot.operations.map((o) => (o.id === id ? patch(o) : o)));
 
   /** One pass over the queue: oldest first, an operation waits for the ones it depends on, and one failure stops nothing else. */
-  async function sendPending(): Promise<'done' | 'paused' | 'offline'> {
-    let outcome: 'done' | 'paused' | 'offline' = 'done';
+  async function sendPending(): Promise<'done' | 'paused' | 'offline' | 'storage'> {
+    let outcome: 'done' | 'paused' | 'offline' | 'storage' = 'done';
     for (const queued of snapshot.operations.filter((o) => o.status === 'pending')) {
       if (closed) return outcome;
       const operation = snapshot.operations.find((o) => o.id === queued.id);
@@ -191,12 +194,8 @@ export function createMemberStore(
         continue;
       if ((retryAt.get(operation.id) ?? 0) > clock()) continue;
       try {
-        await transport.send(operation);
-        retryAt.delete(operation.id);
-        await serialize(() =>
-          markOperation(operation.id, (o) => ({ ...o, status: 'synced', error: null })),
-        );
-        notify({ authPaused: false });
+        // The server may already hold it from an earlier pass whose record failed: only the record is retried then.
+        if (!accepted.has(operation.id)) await transport.send(operation);
       } catch (error) {
         const failure = error as { code?: string; message?: string; status?: number };
         const kind = classifyOperationFailure(failure);
@@ -219,7 +218,22 @@ export function createMemberStore(
           );
           outcome = 'offline';
         }
+        continue;
       }
+      accepted.add(operation.id);
+      try {
+        await serialize(() =>
+          markOperation(operation.id, (o) => ({ ...o, status: 'synced', error: null })),
+        );
+      } catch (error) {
+        // The server has it and the phone could not write that down: a storage problem, not a network one. Nothing
+        // is counted against the operation, the member is not shown offline, and the pass stops until the disk works.
+        notify({ error: (error as Error).message || 'Could not save' });
+        return 'storage';
+      }
+      accepted.delete(operation.id);
+      retryAt.delete(operation.id);
+      notify({ authPaused: false });
     }
     return outcome;
   }
@@ -255,7 +269,9 @@ export function createMemberStore(
     },
     getSnapshot: () => snapshot,
     /** For queues that send on their own (the gym outbox): resolves only while the signed-in account is this member. */
-    assertSignedIn: () => transport.assertOwner?.() ?? Promise.resolve(),
+    assertSignedIn: () =>
+      // Fails closed: a transport that cannot say who is signed in never lets another queue send.
+      transport.assertOwner ? transport.assertOwner() : Promise.reject(new AccountChangedError()),
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => {
@@ -297,7 +313,7 @@ export function createMemberStore(
           // Network calls do not hold the local mutation queue or delay Log set.
           if (!options.respectBackoff) retryAt.clear();
           const outcome = await sendPending();
-          if (outcome === 'paused' || closed) return;
+          if (outcome === 'paused' || outcome === 'storage' || closed) return;
           if (outcome === 'offline') {
             notify({ offline: true });
             return;
@@ -358,7 +374,10 @@ export function createMemberStore(
                 }
               : s,
           );
-        gone.forEach((o) => retryAt.delete(o.id));
+        gone.forEach((o) => {
+          retryAt.delete(o.id);
+          accepted.delete(o.id);
+        });
         await persist(reflectOperations({ ...snapshot.data, sessions }, operations), operations);
       }).then(() => store.sync());
     },

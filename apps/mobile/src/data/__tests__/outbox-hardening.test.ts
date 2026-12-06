@@ -209,3 +209,82 @@ describe('closing', () => {
     expect(w.server.sent.length).toBeGreaterThan(0);
   });
 });
+
+describe('a cache failure after a successful send', () => {
+  const failing = () => {
+    const w = world();
+    const cache = diskCache(w.disk);
+    const store = createMemberStore(profile, cache, w.server, w.uuid, {
+      now: () => w.clock.now,
+      random: () => 0,
+    });
+    return { w, cache, store };
+  };
+  it('is not a send failure: no attempt is counted, the member is not shown offline, and the error is a storage error', async () => {
+    const { w, cache, store } = failing();
+    await store.startWorkout('Scratch');
+    (cache.write as jest.Mock).mockRejectedValueOnce(new Error('disk full'));
+    await store.sync();
+    expect(w.server.sent).toHaveLength(1);
+    const [operation] = store.getSnapshot().operations;
+    expect(operation?.attempts).toBe(0);
+    expect(operation?.status).toBe('pending');
+    expect(store.getSnapshot().offline).toBe(false);
+    expect(store.getSnapshot().error).toBe('disk full');
+  });
+  it('does not send the operation again: the next sync only records what the server already accepted', async () => {
+    const { w, cache, store } = failing();
+    await store.startWorkout('Scratch');
+    (cache.write as jest.Mock).mockRejectedValueOnce(new Error('disk full'));
+    await store.sync();
+    await store.sync();
+    expect(w.server.sent).toHaveLength(1);
+    expect(store.getSnapshot().operations[0]?.status).toBe('synced');
+    expect(store.getSnapshot().error).toBeNull();
+    expect(store.getSnapshot().offline).toBe(false);
+  });
+  it('stops the pass, so the reload does not run over a cache that just failed', async () => {
+    const { w, cache, store } = failing();
+    const { sessionId } = await w.started(store);
+    (cache.write as jest.Mock).mockRejectedValueOnce(new Error('disk full'));
+    await store.sync();
+    // Only the first operation was sent; the one behind it waits for the record of the first.
+    expect(w.server.sent).toHaveLength(1);
+    expect(w.server.load).not.toHaveBeenCalled();
+    await store.sync();
+    expect(w.server.sent).toHaveLength(2);
+    expect(store.getSnapshot().operations.every((o) => o.status === 'synced')).toBe(true);
+    expect(store.getSnapshot().data.sessions.find((s) => s.id === sessionId)).toBeDefined();
+  });
+  it('a real send failure still counts an attempt and shows offline', async () => {
+    const { w, store } = failing();
+    await store.startWorkout('Scratch');
+    w.server.failNext.push({ message: 'Network request failed' });
+    await store.sync();
+    expect(store.getSnapshot().operations[0]?.attempts).toBe(1);
+    expect(store.getSnapshot().offline).toBe(true);
+  });
+});
+
+describe('a queue that asks who is signed in', () => {
+  it('is refused when the transport cannot say: it fails closed, with the code that pauses a queue', async () => {
+    const w = world();
+    const store = createMemberStore(
+      profile,
+      diskCache(w.disk),
+      { load: w.server.load, send: w.server.send },
+      w.uuid,
+    );
+    await expect(store.assertSignedIn()).rejects.toMatchObject({ code: 'ACCOUNT_CHANGED' });
+  });
+  it('is let through when the transport confirms the owner', async () => {
+    const w = world();
+    const store = createMemberStore(
+      profile,
+      diskCache(w.disk),
+      { load: w.server.load, send: w.server.send, assertOwner: async () => {} },
+      w.uuid,
+    );
+    await expect(store.assertSignedIn()).resolves.toBeUndefined();
+  });
+});

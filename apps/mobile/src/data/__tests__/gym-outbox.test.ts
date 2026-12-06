@@ -28,7 +28,7 @@ function fixture() {
   const store = createMemberStore(
     profile,
     cache,
-    { load: async () => emptyMemberData(), send: async () => ({}) },
+    { load: async () => emptyMemberData(), send: async () => ({}), assertOwner: async () => {} },
     () => mutation,
   );
   return { store, cache };
@@ -58,6 +58,7 @@ test('offline provisional payment restores and retries the same operation withou
         throw new Error('Offline');
       },
       send: async () => ({}),
+      assertOwner: async () => {},
     },
     () => mutation,
   );

@@ -252,6 +252,36 @@ export const mutants = [
     'const run = queue.then(task, task);',
     'const run = task();',
   ],
+  [
+    store,
+    'an operation the server accepted is sent again because its record failed',
+    'if (!accepted.has(operation.id)) await transport.send(operation);',
+    'await transport.send(operation);',
+  ],
+  [
+    store,
+    'a storage failure after a send is shown as offline',
+    "return 'storage';",
+    'throw error;',
+  ],
+  [
+    store,
+    'the reload runs over a cache that just failed',
+    "outcome === 'paused' || outcome === 'storage' || closed",
+    "outcome === 'paused' || closed",
+  ],
+  [
+    store,
+    'a storage failure is not shown to the member',
+    "notify({ error: (error as Error).message || 'Could not save' });",
+    '',
+  ],
+  [
+    store,
+    'a queue is let through when the transport cannot say who is signed in',
+    'Promise.reject(new AccountChangedError())',
+    'Promise.resolve()',
+  ],
 ];
 
 const TIMEOUT_MS = 90_000;

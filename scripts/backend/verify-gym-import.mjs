@@ -834,6 +834,15 @@ export async function suite({ h, check, options }) {
                   (select count(*) from public.gym_charges where gym_id='${gym}' and kind='opening_balance' and member_id=any('{${memberIds.join(',')}}'))`,
         );
         assert.equal(derivedRows, '150|150');
+        // The derivation is unchanged: member, membership and opening-charge IDs come from the batch ID and the row number.
+        const values = saved.rows.map((r) => `(${Number(r.row)},'${r.memberId}'::uuid)`).join(',');
+        const exact = sql(
+          `select count(*) filter (where v.id=private.derived_uuid('${batchId}:'||v.r))||'|'||
+                  count(*) filter (where exists(select 1 from public.gym_memberships s where s.id=private.derived_uuid('${batchId}:m:'||v.r) and s.member_id=v.id))||'|'||
+                  count(*) filter (where exists(select 1 from public.gym_charges c where c.id=private.derived_uuid('${batchId}:c:'||v.r) and c.member_id=v.id))
+             from (values ${values}) v(r,id)`,
+        );
+        assert.equal(exact, '150|150|150', 'IDs are the same function of the batch and row as before');
         const swept = gymIdsOutsideRfc4122(sql, [gym]);
         assert.ok(swept.seen > 450, `the sweep looked at ${swept.seen} IDs`);
         assert.ok(swept.tables.includes('public.gym_members'));

@@ -491,6 +491,18 @@ export async function suite({ h, check, options }) {
           409,
           `a duplicate reference needs review: ${brief(unreviewed)}`,
         );
+        // G17.api-fix1 (M4): the app tells the two 409s apart by a stable code in the error body, not by message text.
+        assert.equal(unreviewed.data.hint, 'duplicate_reference', brief(unreviewed));
+        assert.equal(unreviewed.data.code, 'PT409', 'the existing code field is unchanged');
+        assert.match(unreviewed.data.message, /duplicate payment reference/, 'the message stays');
+        const stale = await gymCmd(h, desk, gym, 'payment.record', {
+          ...dup,
+          paymentId: randomUUID(),
+          reference: 'FRESHREF',
+          expectedRevision: (await revision(h, m)) - 1,
+        });
+        assert.equal(stale.status, 409, brief(stale));
+        assert.equal(stale.data.hint, 'stale_revision', brief(stale));
         const selfReviewed = await gymCmd(h, desk, gym, 'payment.record', {
           ...dup,
           reviewDuplicateReference: true,
@@ -1451,6 +1463,19 @@ export async function suite({ h, check, options }) {
           `select count(*) filter (where id::text !~ '${RFC4122_UUID.source}')||'/'||count(*) from public.gym_commands where gym_id in (${inGyms}) and kind in ('membership.cancel','membership.issue')`,
         );
         assert.match(derived, /^0\/[1-9]/, `derived command IDs outside RFC 4122 / all: ${derived}`);
+        // The derivation itself is unchanged: each approval's inner command and membership ID is derived from the request and
+        // the approving command's IDs, so an approval replayed or recomputed names the same rows.
+        const issued = sql(
+          `select count(*) filter (where r.result->>'membershipId'=private.derived_uuid(r.id::text||':membership')::text)||'/'||count(*)
+             from public.gym_requests r where r.gym_id in (${inGyms}) and r.status='approved' and r.type<>'membership.cancel'`,
+        );
+        assert.match(issued, /^([1-9]\d*)\/\1$/, `approved renewals with a derived membership ID: ${issued}`);
+        const steps = sql(
+          `select count(*) filter (where exists(select 1 from public.gym_commands i where i.gym_id=c.gym_id
+                   and i.id in (private.derived_uuid(c.id::text||':issue'),private.derived_uuid(c.id::text||':cancel'))))||'/'||count(*)
+             from public.gym_commands c where c.gym_id in (${inGyms}) and c.kind='request.approve'`,
+        );
+        assert.match(steps, /^([1-9]\d*)\/\1$/, `approvals whose inner command ID is derived: ${steps}`);
         const swept = gymIdsOutsideRfc4122(sql, gyms);
         assert.ok(swept.seen > 100, `the sweep looked at ${swept.seen} IDs`);
         assert.ok(swept.tables.includes('public.gym_memberships'));

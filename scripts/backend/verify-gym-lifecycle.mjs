@@ -353,6 +353,14 @@ export async function suite({ h, check, options }) {
       'G17.api-fix1 the export ID derived from the operation ID is a valid RFC 4122 UUID, as is every other ID in the gym',
       async () => {
         assert.match(exportId, RFC4122_UUID, 'the export ID');
+        // Still derived from the request's operation ID, as before, so the same request names the same export.
+        assert.equal(
+          sql(
+            `select count(*) from public.gym_commands c where c.gym_id='${gym}' and c.kind='export.request' and private.derived_uuid(c.id::text||':export')='${exportId}'`,
+          ),
+          '1',
+          'the export ID is derived from the operation ID',
+        );
         const swept = gymIdsOutsideRfc4122(sql, [gym]);
         assert.ok(swept.seen > 20, `the sweep looked at ${swept.seen} IDs`);
         assert.ok(swept.tables.includes('private.gym_exports'));

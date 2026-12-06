@@ -14,6 +14,9 @@
 -- lifecycle command from 20261212090400) with only `md5(x)::uuid` replaced by `private.derived_uuid(x)`; nothing else is edited.
 -- MB-5's `private.copied_item_id` already sets both bit groups and is left as it is.
 --
+-- Also here (security finding M4 from G17.api's app review, additive): `private.gym_command` puts a stable `hint` in the 409 error
+-- body for the two cases the app has to tell apart, `duplicate_reference` and `stale_revision`. See the last section.
+--
 -- Existing rows. Nothing is rewritten and the migration cannot fail on a database that has rows: it adds one function and re-creates
 -- three. Rows written before it keep the IDs they have. Those IDs sit in `gym_members`, `gym_memberships`, `gym_charges` and, through
 -- member IDs and membership IDs, in the append-only ledger tables (`gym_payments`, `gym_receipts`, `gym_allocations`,
@@ -360,4 +363,48 @@ exception
  when no_data_found then raise exception 'Gym record not found' using errcode='PT404';
  when serialization_failure then raise exception '%',sqlerrm using errcode='PT409';
  when invalid_text_representation then raise exception 'A valid ID is required' using errcode='PT422';
+end $function$;
+
+-- private.gym_command: the wrapper every gym command goes through. A 40001 from the core becomes HTTP 409 (PT409) as before; the only
+-- change is a stable machine-readable `hint` in the error body, so the app tells a duplicate payment reference (needs an owner or
+-- manager review) from a stale member or membership revision (refresh and retry) without reading the message text. The `code`
+-- (PT409) and `message` fields are unchanged; every other 409 keeps a null hint. The hint is not part of the persisted contract.
+create or replace function private.gym_command(p_command jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare gid uuid;kind text;body jsonb;scope text;
+begin
+ gid:=(p_command->>'gymId')::uuid;kind:=p_command->>'kind';body:=p_command->'payload';
+ if private.member_active() and gid is not null and jsonb_typeof(body)='object' then
+  scope:=private.gym_scope(gid);
+  if kind='gym.create' then
+   if exists(select 1 from public.gyms where id=gid) and scope is null then raise exception 'Gym record not found' using errcode='PT404'; end if;
+  else
+   if scope is null then raise exception 'Gym record not found' using errcode='PT404'; end if;
+   if scope='member' then raise exception 'A staff role is required' using errcode='42501'; end if;
+  end if;
+  perform private.assert_no_health_scope(body);
+  perform private.assert_gym_ids_not_foreign(gid,kind,body);
+  if kind<>'gym.create' then
+   if exists(select 1 from public.gyms g where g.id=gid and g.offboarded_at is not null)
+    and not exists(select 1 from public.gym_commands c where c.gym_id=gid and c.id::text=p_command->>'id') then raise exception 'This gym is offboarded and read-only; its export stays available' using errcode='PT423'; end if;
+   -- F2: the core casts this field with ::boolean, which accepts 'yes', '1', 't', 'on' and prefixes. Front desk never sends the key
+   -- at all, and anyone else must send a real boolean.
+   if kind='payment.record' and body ? 'reviewDuplicateReference' then
+    if scope='front_desk' then raise exception 'A duplicate payment reference needs an owner or manager review' using errcode='42501'; end if;
+    if jsonb_typeof(body->'reviewDuplicateReference')<>'boolean' then raise exception 'reviewDuplicateReference must be true or false' using errcode='PT422'; end if;
+   end if;
+  end if;
+ end if;
+ if kind in ('finance.group','request.prepare','request.approve','request.reject','request.cancel') then return private.gym_finance_command(p_command); end if;
+ return private.gym_command_core(p_command);
+exception
+ when no_data_found then raise exception 'Gym record not found' using errcode='PT404';
+ when serialization_failure then
+  if sqlerrm like 'Possible duplicate payment reference%' then raise exception '%',sqlerrm using errcode='PT409',hint='duplicate_reference'; end if;
+  if sqlerrm in ('Member account changed; review current amounts','Member changed','Membership changed') then raise exception '%',sqlerrm using errcode='PT409',hint='stale_revision'; end if;
+  raise exception '%',sqlerrm using errcode='PT409';
 end $function$;

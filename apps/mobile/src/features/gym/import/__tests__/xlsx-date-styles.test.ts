@@ -64,14 +64,15 @@ describe('a plain number in a date column is never read as a date', () => {
 });
 
 describe('built-in number format ids', () => {
+  // 14 to 17 are dates, 22 is date and time, 27 to 36 and 50 to 58 are the East Asian date formats.
   const DATE_IDS = [
-    ...Array.from({ length: 9 }, (_, i) => 14 + i), // 14 to 22
+    ...Array.from({ length: 4 }, (_, i) => 14 + i), // 14 to 17
+    22,
     ...Array.from({ length: 10 }, (_, i) => 27 + i), // 27 to 36
-    45,
-    46,
-    47,
     ...Array.from({ length: 9 }, (_, i) => 50 + i), // 50 to 58
   ];
+  // 18 h:mm AM/PM, 19 h:mm:ss AM/PM, 20 h:mm, 21 h:mm:ss, 45 mm:ss, 46 [h]:mm:ss, 47 mmss.0: times, not dates.
+  const TIME_IDS = [18, 19, 20, 21, 45, 46, 47];
   const OTHER_IDS = [
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 23, 24, 25, 26, 37, 38, 39, 40, 41, 42, 43, 44,
     48, 49, 59, 100,
@@ -80,6 +81,14 @@ describe('built-in number format ids', () => {
   test.each(DATE_IDS)('id %i is a date format', (id) => {
     expect(sent(SERIAL, 1, { stylesXml: stylesXml([0, id]) })).toEqual(date('2026-01-05'));
   });
+
+  test.each(TIME_IDS)(
+    'id %i is a time of day or an elapsed time: the number is sent as written',
+    (id) => {
+      expect(sent(SERIAL, 1, { stylesXml: stylesXml([0, id]) })).toEqual(left(SERIAL));
+      expect(sent('25000', 1, { stylesXml: stylesXml([0, id]) })).toEqual(left('25000'));
+    },
+  );
 
   test.each(OTHER_IDS)('id %i is not a date format', (id) => {
     expect(sent(SERIAL, 1, { stylesXml: stylesXml([0, id]) })).toEqual(left(SERIAL));
@@ -103,6 +112,7 @@ describe('custom number formats', () => {
     'DD/MM/YYYY',
     '[Red]dd/mm/yyyy',
     '"Joined" dd/mm/yyyy',
+    'yyyy-mm-dd hh:mm',
   ])('%j is a date format', (code) => {
     expect(run(code)).toEqual(date('2026-01-05'));
   });
@@ -120,6 +130,7 @@ describe('custom number formats', () => {
     '[h]:mm:ss',
     '[m]:ss',
     'h:mm:ss AM/PM',
+    'hh:mm:ss AM/PM',
     'h:mm',
     'mm:ss',
     '0.00_y',

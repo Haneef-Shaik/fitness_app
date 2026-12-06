@@ -1,4 +1,4 @@
-# Handoff: SC-5-fix1, offline cold start of an admitted account attempt 1 · plan/sc-5-fix1-offline-cold-start · HEAD_PLACEHOLDER
+# Handoff: SC-5-fix1, offline cold start of an admitted account attempt 1 · plan/sc-5-fix1-offline-cold-start · 2eb05fb
 
 A follow-up fix with no board card (like G17.api-fix1). I did not touch `docs/plan/GOALS.md`, `status.json`, `activity.json` or `docs/plan/ACCEPTANCE.md`, and I did not run `status.mjs set`.
 

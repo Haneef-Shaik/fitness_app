@@ -1,7 +1,7 @@
 import { GYM_IMPORT_CELL_MAX, GYM_IMPORT_ROW_MAX } from '@fitlog/domain';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseCsv, rowsFromCsv } from '../csv';
+import { parseCsv, rowsFromCsv, sniffDelimiter } from '../csv';
 
 const HEADER =
   'external_member_id,name,phone,email,age_status,joined_on,plan_code,starts_on,ends_on,opening_due,tags';
@@ -112,6 +112,53 @@ describe('rowsFromCsv', () => {
 
   test('a duplicated header column is refused', () => {
     expect(rowsFromCsv('name,name\nA,B')).toEqual({ ok: false, problem: 'duplicateColumn' });
+  });
+});
+
+describe('sniffDelimiter and delimited files', () => {
+  test.each([
+    ['name,phone,email\nAsha,1,a@x.in', ','],
+    ['name;phone;email\nAsha;1;a@x.in', ';'],
+    ['name\tphone\temail\nAsha\t1\ta@x.in', '\t'],
+    ['name\nAsha', ','],
+    ['"name, full";phone\nAsha;1', ';'],
+    ['﻿name;phone\nAsha;1', ';'],
+    ['name;phone\r\nAsha;1,5', ';'],
+  ])('%j is %j', (text, delimiter) => {
+    expect(sniffDelimiter(text)).toBe(delimiter);
+  });
+
+  test('the header line decides, so commas inside the data of a semicolon file stay in their cells', () => {
+    const result = rowsFromCsv(
+      'name;phone;tags\nAsha Rao;9876543210;"a, b"\nRavi, Jr;9876543211;x',
+    );
+    expect(result.ok && result.rows).toEqual([
+      { row: 2, name: 'Asha Rao', phone: '9876543210', tags: 'a, b' },
+      { row: 3, name: 'Ravi, Jr', phone: '9876543211', tags: 'x' },
+    ]);
+  });
+
+  test('a tab-separated file works, with CRLF endings, quoted line breaks and blank lines at the end', () => {
+    const text = 'name\tphone\r\n"Asha\nRao"\t9876543210\r\nRavi\t9876543211\r\n\r\n\r\n';
+    const result = rowsFromCsv(text);
+    expect(result.ok && result.rows).toEqual([
+      { row: 2, name: 'Asha\nRao', phone: '9876543210' },
+      { row: 3, name: 'Ravi', phone: '9876543211' },
+    ]);
+  });
+
+  test('a phone saved as 9.87654E+09 by a spreadsheet is flagged, not imported', () => {
+    const result = rowsFromCsv('name,phone\nAsha,9.87654E+09\nRavi,9876543211');
+    if (!result.ok) throw new Error('expected rows');
+    expect(result.issues).toEqual([{ row: 2, code: 'PHONE_STORED_AS_NUMBER' }]);
+    expect(result.rows.map((r) => r.phone)).toEqual(['', '9876543211']);
+  });
+
+  test('a file whose first row is data, not a header, is refused', () => {
+    expect(rowsFromCsv('Asha Rao,9876543210\nRavi,9876543211')).toEqual({
+      ok: false,
+      problem: 'noNameColumn',
+    });
   });
 });
 

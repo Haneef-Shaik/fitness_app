@@ -1,0 +1,236 @@
+import { strToU8, zipSync } from 'fflate';
+import { GYM_IMPORT_ROW_MAX } from '@fitlog/domain';
+import { XLSX_ENTRY_MAX, XLSX_LIMITS, XLSX_PART_MAX, readXlsx } from '../xlsx';
+import { rowsFromTable } from '../table';
+import { buildXlsx, randomBytes, sheetXml, textRows, type XlsxRow } from './fixtures';
+
+const table = (bytes: Uint8Array) => {
+  const result = readXlsx(bytes);
+  if (!result.ok) throw new Error(`refused: ${result.problem}`);
+  return result.table;
+};
+
+describe('readXlsx: reading', () => {
+  test('reads inline strings, shared strings, numbers and Devanagari, with the file’s own row numbers', () => {
+    const rows: XlsxRow[] = [
+      { r: 1, cells: [{ shared: 0 }, { shared: 1 }, { shared: 2 }] },
+      { r: 2, cells: [{ shared: 3 }, { n: '9876543210' }, { i: 'a&b <c>' }] },
+      { r: 7, cells: [{ i: 'Ravi' }, null, { s: 'formula text' }] },
+    ];
+    const bytes = buildXlsx({
+      sheets: [sheetXml(rows)],
+      shared: ['name', 'phone', 'email', 'आशा राव'],
+    });
+    expect(table(bytes)).toEqual([
+      { row: 1, cells: ['name', 'phone', 'email'], numeric: [] },
+      { row: 2, cells: ['आशा राव', '9876543210', 'a&b <c>'], numeric: [1] },
+      { row: 7, cells: ['Ravi', '', 'formula text'], numeric: [] },
+    ]);
+  });
+
+  test('reads shared strings with rich-text runs and skips phonetic text, and decodes character references', () => {
+    const sst =
+      '<sst><si><r><t>Asha </t></r><r><rPr/><t>Rao</t></r><rPh><t>PHONETIC</t></rPh></si><si><t>x&#x939;y&#1001;&quot;</t></si></sst>';
+    const bytes = buildXlsx({
+      sheets: [sheetXml([{ r: 1, cells: [{ shared: 0 }, { shared: 1 }] }])],
+      extra: { 'xl/sharedStrings.xml': strToU8(sst) },
+    });
+    expect(table(bytes)[0]?.cells).toEqual(['Asha Rao', 'xहyϩ"']);
+  });
+
+  test('reads only the first sheet, in workbook order (not by file name)', () => {
+    const first = sheetXml(textRows([['name'], ['From the first sheet']]));
+    const second = sheetXml(textRows([['name'], ['From the second sheet']]));
+    const workbook =
+      '<workbook xmlns:r="x"><sheets><sheet name="B" sheetId="2" r:id="rId2"/><sheet name="A" sheetId="1" r:id="rId1"/></sheets></workbook>';
+    const bytes = buildXlsx({ sheets: [first, second], workbookXml: workbook });
+    expect(table(bytes).map((r) => r.cells[0])).toEqual(['name', 'From the second sheet']);
+  });
+
+  test('a cell with no reference follows the one before it, and a row with no number follows the row before', () => {
+    const xml =
+      '<worksheet><sheetData><row><c t="inlineStr"><is><t>name</t></is></c><c t="inlineStr"><is><t>phone</t></is></c></row><row><c t="inlineStr"><is><t>Asha</t></is></c></row></sheetData></worksheet>';
+    expect(table(buildXlsx({ sheets: [xml] }))).toEqual([
+      { row: 1, cells: ['name', 'phone'], numeric: [] },
+      { row: 2, cells: ['Asha'], numeric: [] },
+    ]);
+  });
+
+  test('a numeric phone arrives as the number it is, ready to be flagged when it was rounded', () => {
+    const bytes = buildXlsx({
+      sheets: [
+        sheetXml([
+          { r: 1, cells: [{ i: 'name' }, { i: 'phone' }, { i: 'joined_on' }] },
+          { r: 2, cells: [{ i: 'Asha' }, { n: '9.87654E+09' }, { n: '46023' }] },
+          { r: 3, cells: [{ i: 'Ravi' }, { n: '9876543211' }, { n: '46024' }] },
+        ]),
+      ],
+    });
+    const result = rowsFromTable(table(bytes));
+    if (!result.ok) throw new Error('expected rows');
+    expect(result.issues).toEqual([{ row: 2, code: 'PHONE_STORED_AS_NUMBER' }]);
+    expect(result.rows).toEqual([
+      { row: 2, name: 'Asha', phone: '', joined_on: '2026-01-01' },
+      { row: 3, name: 'Ravi', phone: '9876543211', joined_on: '2026-01-02' },
+    ]);
+  });
+
+  test('a sheet with no cells is empty', () => {
+    expect(readXlsx(buildXlsx({ sheets: [sheetXml([])] }))).toEqual({
+      ok: false,
+      problem: 'empty',
+    });
+  });
+
+  test('stops reading a sheet that has far more rows than an import can take', () => {
+    const rows = Array.from({ length: GYM_IMPORT_ROW_MAX + 1200 }, (_, i) => ({
+      r: i + 1,
+      cells: [{ i: i === 0 ? 'name' : `M${i}` }],
+    }));
+    expect(readXlsx(buildXlsx({ sheets: [sheetXml(rows)] }))).toEqual({
+      ok: false,
+      problem: 'tooManyRows',
+    });
+  });
+});
+
+describe('readXlsx: files that are not a usable .xlsx', () => {
+  test('bytes that are not a zip, or a zip cut short, are unreadable', () => {
+    expect(readXlsx(Uint8Array.from([0x50, 0x4b, 0x03, 0x04, 1, 2, 3]))).toEqual({
+      ok: false,
+      problem: 'unreadable',
+    });
+    const whole = buildXlsx({ sheets: [sheetXml(textRows([['name'], ['Asha']]))] });
+    expect(readXlsx(whole.slice(0, Math.floor(whole.length / 2)))).toEqual({
+      ok: false,
+      problem: 'unreadable',
+    });
+  });
+
+  test('a zip that is not a spreadsheet (a Word file, an .ods) is the wrong type', () => {
+    const docx = zipSync({ 'word/document.xml': strToU8('<w/>') });
+    expect(readXlsx(docx)).toEqual({ ok: false, problem: 'unsupportedType' });
+    const ods = zipSync({ 'content.xml': strToU8('<c/>'), mimetype: strToU8('x') });
+    expect(readXlsx(ods)).toEqual({ ok: false, problem: 'unsupportedType' });
+  });
+
+  test('a macro workbook (.xlsm) is the wrong type', () => {
+    const bytes = buildXlsx({
+      sheets: [sheetXml(textRows([['name'], ['Asha']]))],
+      extra: { 'xl/vbaProject.bin': Uint8Array.from([1, 2, 3]) },
+    });
+    expect(readXlsx(bytes)).toEqual({ ok: false, problem: 'unsupportedType' });
+  });
+
+  test('a sheet with broken XML is unreadable, not half imported', () => {
+    const broken = '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>name</t></is>';
+    expect(readXlsx(buildXlsx({ sheets: [broken] }))).toEqual({ ok: false, problem: 'unreadable' });
+  });
+
+  test('a workbook that names a sheet the zip does not hold is unreadable', () => {
+    const bytes = buildXlsx({
+      sheets: [sheetXml(textRows([['name']]))],
+      workbookXml:
+        '<workbook xmlns:r="x"><sheets><sheet name="A" sheetId="1" r:id="rId9"/></sheets></workbook>',
+    });
+    expect(readXlsx(bytes)).toEqual({ ok: false, problem: 'unreadable' });
+  });
+});
+
+describe('readXlsx: hostile files are refused before they are expanded', () => {
+  const doctype =
+    '<?xml version="1.0"?><!DOCTYPE lolz [<!ENTITY lol "lol"><!ENTITY lol2 "&lol;&lol;&lol;&lol;">]>';
+
+  test.each([
+    ['the sheet', (x: string) => ({ sheets: [x.replace('<worksheet', `${doctype}<worksheet`)] })],
+    [
+      'the shared strings',
+      (x: string) => ({
+        sheets: [x],
+        extra: { 'xl/sharedStrings.xml': strToU8(`${doctype}<sst><si><t>&lol2;</t></si></sst>`) },
+      }),
+    ],
+    [
+      'the workbook',
+      (x: string) => ({
+        sheets: [x],
+        workbookXml: `${doctype}<workbook xmlns:r="x"><sheets><sheet name="A" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+      }),
+    ],
+  ])('a DOCTYPE or ENTITY declaration in %s is refused', (_where, make) => {
+    const xml = sheetXml(textRows([['name'], ['&lol2;']]));
+    expect(readXlsx(buildXlsx(make(xml)))).toEqual({ ok: false, problem: 'unsafeFile' });
+  });
+
+  test('an entity the file never declared is left as text, never expanded or dropped', () => {
+    const xml = sheetXml(textRows([['name'], ['x']])).replace('<t>x</t>', '<t>a&lol;b&amp;lol;</t>');
+    expect(table(buildXlsx({ sheets: [xml] }))[1]?.cells).toEqual(['a&lol;b&lol;']);
+  });
+
+  test(`more than ${XLSX_ENTRY_MAX} entries is refused`, () => {
+    const extra = Object.fromEntries(
+      Array.from({ length: XLSX_ENTRY_MAX + 1 }, (_, i) => [`xl/media/${i}.bin`, Uint8Array.of(i)]),
+    );
+    const bytes = buildXlsx({ sheets: [sheetXml(textRows([['name'], ['Asha']]))], extra });
+    expect(readXlsx(bytes)).toEqual({ ok: false, problem: 'unsafeFile' });
+  });
+
+  test('a part that expands far more than it should (a zip bomb) is refused by its ratio', () => {
+    const bomb = new Uint8Array(24 * 1024 * 1024);
+    const bytes = buildXlsx({
+      sheets: [sheetXml(textRows([['name'], ['Asha']]))],
+      extra: { 'xl/media/bomb.bin': bomb },
+    });
+    expect(bytes.length).toBeLessThan(200_000);
+    expect(readXlsx(bytes)).toEqual({ ok: false, problem: 'unsafeFile' });
+  });
+
+  test('a single part over the size limit is refused', () => {
+    const bytes = buildXlsx({ sheets: [sheetXml(textRows([['name'], ['Asha']]))] });
+    expect(readXlsx(bytes, { ...XLSX_LIMITS, partBytes: 100 })).toEqual({
+      ok: false,
+      problem: 'unsafeFile',
+    });
+    expect(readXlsx(bytes).ok).toBe(true);
+    expect(XLSX_LIMITS.partBytes).toBe(XLSX_PART_MAX);
+  });
+
+  test('together the parts may not expand past the total limit', () => {
+    const noise = (seed: number) => randomBytes(2_000, seed);
+    const extra = Object.fromEntries(
+      Array.from({ length: 3 }, (_, i) => [`xl/media/${i}.bin`, noise(i + 1)]),
+    );
+    const bytes = buildXlsx({ sheets: [sheetXml(textRows([['name'], ['Asha']]))], extra });
+    const small = { ...XLSX_LIMITS, totalBytes: 6_000 };
+    expect(readXlsx(bytes, small)).toEqual({ ok: false, problem: 'unsafeFile' });
+    expect(readXlsx(bytes, { ...small, totalBytes: 60_000 }).ok).toBe(true);
+  });
+
+  test('a part whose recorded size is understated cannot expand past what was checked', () => {
+    const big = sheetXml(
+      Array.from({ length: 4000 }, (_, i) => ({ r: i + 1, cells: [{ i: `Member number ${i}` }] })),
+    );
+    const honest = buildXlsx({ sheets: [big] });
+    const forged = forgeSizes(honest, 'xl/worksheets/sheet1.xml', 64);
+    expect(readXlsx(forged)).toEqual({ ok: false, problem: 'unreadable' });
+  });
+});
+
+/** Rewrites the recorded uncompressed size of one entry, in its local header and in the central directory. */
+function forgeSizes(zip: Uint8Array, name: string, size: number): Uint8Array {
+  const copy = Uint8Array.from(zip);
+  const view = new DataView(copy.buffer);
+  const nameBytes = strToU8(name);
+  const matches = (at: number, length: number) =>
+    nameBytes.length === length && nameBytes.every((b, i) => copy[at + i] === b);
+  for (let i = 0; i + 46 < copy.length; i += 1) {
+    if (view.getUint32(i, true) === 0x04034b50) {
+      const length = view.getUint16(i + 26, true);
+      if (matches(i + 30, length)) view.setUint32(i + 22, size, true);
+    } else if (view.getUint32(i, true) === 0x02014b50) {
+      const length = view.getUint16(i + 28, true);
+      if (matches(i + 46, length)) view.setUint32(i + 24, size, true);
+    }
+  }
+  return copy;
+}

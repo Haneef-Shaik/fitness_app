@@ -1,0 +1,9 @@
+PASS src/data/__tests__/gym-outbox.test.ts
+PASS src/data/__tests__/owner-guard.test.ts
+PASS src/data/__tests__/outbox-faults.test.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       37 passed, 37 total
+Snapshots:   0 total
+Time:        0.531 s, estimated 1 s
+Ran all test suites matching /src\/data\/__tests__\/outbox-faults.test.ts|src\/data\/__tests__\/owner-guard.test.ts|src\/data\/__tests__\/gym-outbox.test.ts/i.

@@ -1,0 +1,12 @@
+Red run: merge of main (SC-5 a760d54) with a deliberately wrong resolution of MemberProvider.tsx (a profile of null returned silently, so the workspace stays on Loading).
+Command: pnpm --filter @fitlog/mobile exec jest --no-watchman src/data/__tests__/member-provider.test.tsx
+
+    ✓ opens offline from the profile saved on this phone (38 ms)
+    ✓ shows the load-failed state, not onboarding, on a first-ever open with no cache and no network (5 ms)
+    ✕ treats an account the server knows no profile for as a failure to load, never as a new member (3 ms)
+    ✓ treats no profile the same when a saved profile belongs to another account (3 ms)
+    ✓ never shows a server message: the copy is fixed (2 ms)
+    ✓ Retry opens the workspace once the profile can be read (6 ms)
+Tests:       1 failed, 5 passed, 6 total
+
+The failing case shows only the Loading spinner where the load-failed copy was expected.

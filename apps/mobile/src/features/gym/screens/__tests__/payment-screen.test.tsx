@@ -67,7 +67,7 @@ function newStore() {
   return createMemberStore(
     profile,
     cache,
-    { load: async () => emptyMemberData(), send: async () => ({}) },
+    { load: async () => emptyMemberData(), send: async () => ({}), assertOwner: async () => {} },
     () => `00000000-0000-4000-8000-0000000002${String((n += 1)).padStart(2, '0')}`,
   );
 }

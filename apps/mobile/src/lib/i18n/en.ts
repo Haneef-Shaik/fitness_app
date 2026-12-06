@@ -2,12 +2,14 @@ import { appEn } from './app';
 import { formatCopyEn } from './format-copy';
 import { foodEn } from './food-copy';
 import { statesEn } from './states-copy';
+import { authEn } from './auth-copy';
 import { workspaceEn } from './workspace-copy';
 import { gymOwnerEn } from './gym-owner-copy';
 export const en = {
   ...appEn,
   ...formatCopyEn,
   ...statesEn,
+  ...authEn,
   ...workspaceEn,
   ...gymOwnerEn,
   ...foodEn,

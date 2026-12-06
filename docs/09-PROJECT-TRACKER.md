@@ -3761,3 +3761,318 @@ None.
 8. The G17.app AC06 timed run is now unblocked on the backend side once this is merged and the migration applied.
 
 </details>
+
+<!-- handoff:SC-5:a760d54 -->
+<details>
+<summary>SC-5 integration handoff (Auth and onboarding) — 6 December 2026 (merged a760d54)</summary>
+
+_6 December 2026: copied from `docs/plan/runs/SC-5/handoff.md`; it has no relative links, so none were re-based. The handoff body is unchanged._
+
+# SC-5 Auth and onboarding: handoff (attempt 1, with Attempt 2 and Attempt 3 sections at the end)
+
+Branch `plan/sc-5-auth-onboarding`, lane S3 Design. Main was merged in at `a8e4ff3` (merge commit `93d437c`), then fast-forwarded to `02c94c8` in attempt 3 (docs-only changes to the plan files; no app code). I did not change the goal status and wrote nothing to the acceptance ledger.
+
+## Build under test
+
+- Final evidence APK: built from `93d437cebaf2ce05fa25b7c7e1552b82e6a8f5db` (the merge of main `a8e4ff3` into SC-5) with `docs/evidence/SC-5/tools/build-apk.sh`, which is the SC-5 adaptation of `docs/evidence/MS-2/build-apks.sh` that bakes the replay API URL and the fake-issuer URL: 52,627,677 bytes, SHA-256 `e46f42c4d1834568a1ae698a1c7cdd55684addc7d792d4bee39d24388062394b`. Every commit after `93d437c` changes docs and evidence only (the `02c94c8` merge brought plan docs, nothing under `apps/` or `packages/`), so this APK matches the app code at the final HEAD.
+- `apps/mobile/package.json`: the build script restores it; `git diff main...HEAD -- apps/mobile/package.json` is empty.
+- Attempt 1's APK (built from `033765b`, sha256 `0f6c2e46b1fbda1b1b56ba29f9e2b67dbda5aa652201e53dd839548b780f0920`) is superseded; its run output is kept in `docs/evidence/SC-5/earlier-runs/`.
+- Emulator `emulator-5556` (Android 14, AVD fitlog-ms2, rebooted before the final run, 100% text), local Supabase replay `fitlog_sc5_replay` (ports 569xx, built from commit `93d437c`'s `supabase/`, 33 migrations; HEAD now has 34, and the later G17.api-fix1 migration `20261212090600_g17_derived_uuid.sql` arrived from main by the merge and is not in the replay; it adds one private UUID helper and redefines the gym import, finance, lifecycle and command functions, and touches nothing in auth or onboarding), Mailpit as the mail catcher, and a local fake OIDC issuer for Google and Apple. I left `emulator-5556` running.
+
+## Done when
+
+1. Met. Email sign-up, verify, log in, reset (J1, J2), Google and Apple sign-up and sign-in (the provider journeys) run on the release APK against local auth: `docs/evidence/SC-5/journeys-run.txt`, ONE clean full run J1 to J5 on the final APK, 74 PASS and 0 FAIL (J1 25, J2 13, J3 20, J4 4, J5 12), driven by `tools/journeys.sh` and `tools/drive.mjs`. J5 is the returning Apple sign-in. Provider journeys use the local fake issuer only, no real Google or Apple credential. The native Google and Apple SDK sign-in sources are not built (they need owner credentials); only the GoTrue provider path is proved.
+2. Met. Resume after a kill: before activation (same step, draft name and date of birth restored), after activation (units, experience, schedule, goal, body), at A-08. The Apple account resumes at units after a kill. An under-18 date of birth is refused with a plain message and nothing is stored (PRD 5.2; the server also refuses with 22023). Journeys plus Jest (`onboarding-gate`, `eligibility-screen`).
+3. Met. `TARGET_ESTIMATES_ENABLED` (`EXPO_PUBLIC_TARGET_ESTIMATES === '1'`) is off by default. Jest `targets-flow.test.ts` and `first-run-offers.test.tsx` prove no estimate card or control with the flag off and that manual targets always save. On the device A-08 showed no estimate controls and the DB row was `manual` (2400/150/250/70). Mutation guard `flag-default-on.txt` shows the test fails if the default flips on.
+4. Met, under the box's wording of 6 Dec 2026 ("Each screen is captured in both themes in docs/evidence/SC-5/: the Dark build beside its Dark Figma frame, and the Light build on the same sheet checked against the same tokens (the Figma file has no Light frames for the A-xx screens; the owner accepted this on 6 Dec 2026)"). `docs/evidence/SC-5/sheets/` has 23 sheets (22 plus the flag-on A-08). Each shows Figma Dark, Build Dark and Build Light; there is no Figma Light panel because the Figma file has no Light frame of any A-xx screen. The Light build is checked against the Momentum Light tokens by `docs/evidence/SC-5/tools/light-token-check.py`, output `docs/evidence/SC-5/light-token-check.txt`: token chain 30 roles compared, 0 differ (4 Figma-only variables listed, not counted); pixels 141 rows, 141 PASS, 0 FAIL at a tolerance of 2 of 255 per channel, at least 300 pixels per surface. Negative control (Dark captures against the Light tokens): 119 failures, `light-token-check-negative-control.txt`. Limit: this proves each listed role colour is rendered on each Light screen, not that a given widget uses a given role; translucent tints and system bars are not checked. The build differs from Figma far more than "spacing, some chrome" (attempt 1 understated it); the full screen-by-screen list is in `docs/evidence/SC-5/README.md`.
+
+## Acceptance evidence
+
+- Journeys: `docs/evidence/SC-5/journeys-run.txt`, 74 PASS, 0 FAIL, one clean run on the final APK above (run record at its top: date, commit `93d437c`, APK sha256, device).
+- AC16 and DEC-14 evidence lives here and in the journeys and Jest suites only. Neither is last-proved by SC-5, so no ledger write.
+- Sheets: attempt 1 opened 12 of 22. In attempt 2 I opened all 22 plus the flag-on A-08 sheet, and wrote what differs on each into `docs/evidence/SC-5/README.md`.
+- Backend suites on my own replay (25+ migrations, including the G16 ones): `verify-identity` 37 checks, `verify-onboarding` 29 checks, `verify-auth-email` 10 checks, all passed. I did not run the MB-1 provider suite or `replay-project.mjs verify`, because no backend code changed.
+
+## Gates
+
+- Attempt 1's gates are superseded by the Attempt 2 table at the end (`pnpm check` exit 0, 119 suites, 2384 tests, and the native export exit 0 at the final merged HEAD).
+- `node --test scripts/backend/*.test.mjs` for my scripts: 11 tests pass (attempt 1).
+
+## Inherited and used
+
+MB-1 identity layer (`resumeStep`, `complete_onboarding_v1`, `save_setup_step_v1`, `account_status_v1`, `notice_versions`, `consent_events`, `nutrition_targets`, the server age check), the G16 auth-email setup, the DS design system and `i18n` `t`/`tf`, the existing replay tooling and the `localDatabase` binding.
+
+## Mutation checks
+
+`docs/evidence/SC-5/mutations/guards.md`: 37 guards in two batches, with `mutate.py` that applies each break and shows the named test failing. One mutation survived at first (a test that did not pin the behaviour); I tightened the test and the guard now fails. One mutation was invalid (unbalanced JSX) and I redid it by hand; it fails 2 tests. Two weak assertions I wrote (`|| true`, a trivial mint test) were removed or replaced.
+
+## Review findings left open
+
+Sonnet `code-reviewer`, `security-reviewer` (with the QA-2 text first) and `tdd-guide` ran on `git diff main...HEAD` once. All critical and high findings are fixed (offline admission only on a network failure and from a device admission, admission taken back on any non-home answer, unreadable draft no longer blocks, stale notice versions reload, fixed load-error copy, recovery exit, narrower fake-URL allowlist, device-only keychain, target ids regenerated on edit). I did not re-run the reviewers on the last docs and mock commits. Left open:
+
+- `SettingsScreen` sign-out should call `signOutAndForget` (SC-6 / S8 file).
+- Legacy `public.complete_onboarding` is still executable by `authenticated` and skips the strict notice check (request to the MB-1 identity owner).
+- The gate shows the generic "unavailable" copy for `verify_email` and has no resend there.
+- `EligibilityScreen` and `TargetReview` exceed the 50-line function guideline.
+- `FirstRunOffers` blocks on an async device read at start.
+- A kill during the password-recovery screen loses the recovery flag; the member signs in normally next time.
+- No bundle-grep check proves that a normal build excludes `fake-credentials`; the guard is a literal-folded env check plus tests.
+- `replay-auth.mjs`, `fake-oidc-mint.mjs` and the journey scripts are local tools, not CI.
+
+## Left undone
+
+- A-09 starter programmes: there is no clone-programme RPC. A-09 offers Build my own plan and Later only. Needs a backend request (below).
+- Native Google and Apple SDK sign-in sources, which need owner credentials.
+- Light Figma frames for the A-xx screens do not exist in the file; the owner accepted checking the Light build against the Light tokens instead (see Attempt 3).
+- The Figma deviations listed screen by screen in `docs/evidence/SC-5/README.md`.
+- Not proven: no physical phone was used (`emulator-5556` only), iOS was not run, and only 100% text size was tested (Android emulator), so accessibility at larger text sizes is unchecked.
+
+## Found for other goals
+
+- Starter-plan cloning RPC for A-09 (backend / programmes lane).
+- Revoke or make strict `public.complete_onboarding` (MB-1 identity owner).
+- `SettingsScreen` sign-out through `signOutAndForget` (SC-6 / S8).
+
+## Requests for other lanes' files
+
+- `apps/mobile/src/data/MemberProvider.tsx` (I touched it, outside my lane): the catch now sets the fixed `loadFailed` copy instead of the raw error. Please confirm with the data lane.
+- Minimal wiring in shared app shell files: the onboarding gate, the recovery screen and the first-run offers. I deleted the old `AuthScreen.tsx` and `OnboardingScreen.tsx`, which the new screens replace.
+- I did not touch `supabase/` or `packages/domain/contracts/`.
+
+## Hindi
+
+All new Hindi strings in `apps/mobile/src/lib/i18n/auth-copy.ts` are unreviewed (OW-13). The journeys ran in English only.
+
+## Decisions forced
+
+- A-14 under-18 refusal follows PRD 5.2 over the Figma frame.
+- A-08 shows manual entry only while the DEC-14 flag is off.
+- Offline cold start is admitted only after a network failure with a device admission (marker or cached profile).
+- The release APK for evidence carries a cleartext patch and a baked local backend URL, and the fake-credentials module is allowed only for `10.0.2.2`, `127.0.0.1` and `localhost`.
+
+## Traps hit
+
+- The A-10 accessibility label showed an unfilled `{name}` template; it now uses `tf`.
+- "Build my own plan" used the wrong route and the push was lost at mount. It now goes to `/programme/new` after the root navigator has a key plus a 400 ms settle.
+- A message promised a Security screen that does not exist; reworded.
+- zsh does not word-split a string variable (`D="node ..."`); I used a function.
+- A Jest `AsyncStorage` mock is needed for `session-actions` tests; a `jest.mock` factory cannot use an uninitialised variable.
+- Another lane's i18n tests mock `expo-router` and broke when the first-run offers read the navigation state.
+- The `rtk` hook and the worktree refuse some compound Bash commands; I split them.
+- The driver typed a value into the wrong field until I added a 2 s wait before the dump.
+
+## Teardown
+
+`replay-auth.mjs stop` removed my `sc5` containers and volumes (0 containers and 0 volumes remain). The test accounts were synthetic `@example.invalid` accounts that went with the volumes; I did not delete and read them back one by one. The shared 55321 stack and the MB-1 replay were not touched. The fake issuer and my journey runs were stopped by pid.
+
+## Attempt 2
+
+Verifier findings addressed, in the coordinator's order. Box 4 was left open at the end of attempt 2 and closed by the owner's decision in attempt 3 (below); boxes 1 to 3 are unchanged.
+
+**Box 4, Light partners (finding 1).** I probed the Figma file read-only through a sonnet sub-agent: `get_metadata` on every page, `get_variable_defs` on the Dark and Light swatch frames, the `get_screenshot` schema and `get_design_context` on A-02. Result: the file has a Light variable mode, and Light copies of other screens (page 02 B-01, H-01, I-01, N-01; and H-08a, K-07c, O-08a), but no Light frame of any A-xx screen anywhere. `get_screenshot` takes no mode or theme parameter (nodeId, fileKey, sessionId, maxDimension, contentsOnly, enableBase64Response). A Light render would need a variable mode applied to a frame or a copy, which is an edit to the owner's file, so I did not do it. One Figma call hit the Starter-plan MCP rate limit ("You've reached the Figma MCP tool call limit on the Starter plan"); retries worked. The Light token values are saved in `docs/evidence/SC-5/figma/light-tokens.md`. Attempt 1's statement "Light frames do not exist" was wrong as written (the Light mode exists, the A-xx Light frames do not) and `figma/INDEX.md` ("not checked") is corrected.
+
+**Decision for the owner (box 4), as offered in attempt 2.** Options: (1) accept Dark-only Figma partners (the Light build panels stay beside a Dark frame, labelled so); (2) export Light frames of the A-xx screens yourself into `docs/evidence/SC-5/figma/<code>-light.png`; (3) approve a scratch copy in your Figma file for me to apply the Light mode to and screenshot. I did not claim box 4 met then. The owner took option 1 on 6 Dec 2026 (see Attempt 3).
+
+**Disclosure (finding 2).** New `docs/evidence/SC-5/README.md`: build commit and APK sha256, run records, which screens have no Figma frame (A-07c, declined notices, the error and state screens, the plan builder), which Figma frames were not built (A-01, A-11 to A-13b), and the screen-by-screen difference list. The A-02 differences the verifier listed hold (no phone button, a much smaller hero, the language chip under the subtitle, "I already have an account" an outlined button), and there are more: A-03 has no Name field or terms checkbox; A-04 and A-05a lack the phone option and field icons; A-05b has no close X or strength sentence; A-06 has no envelope badge or "Open email app"; A-07b has no back, Skip, Week starts on or Language rows; A-07d has five stacked goals and no Pace; A-07e has height plus three activity cards; A-07f asks a day count, not weekdays, with no time-of-day or reminder rows and ends at step 4 of 6; A-08 has four empty fields; A-09 has no starters; A-10 has one button and no plan summary; A-14 asks one switch for both documents and shows the label "development-2026-10-17". Defects I saw and did not fix: "Show password" touches its field with no gap; the Dark A-10 badge is low contrast; the A-08 flag-on note reads "add: the constant, weight." All are listed in the README.
+
+**Review of sheets (finding 3).** All 22 sheets opened and described, including the 10 attempt 1 did not open. Sheets read Figma Dark, Build Dark, Build Light. `tools/sheet.py` adds a Figma Light panel if `figma/<code>-light.png` ever exists.
+
+**Box 1 gap and extras (finding 4).**
+
+- Returning Apple sign-in: `journeys.sh` has a new J5 (new Apple account finished through onboarding, signed out, signed in again with the same identity: straight to Today, no second account). It passes in the clean full run (12 PASS).
+- `journeys-run.txt` is now the clean full run and prints a run record at its top (date, commit, APK sha256, device).
+- Flag-on A-08 capture, labelled "flag on, not shipped": `sheets/A-08-targets-estimates-flag-on-not-shipped.png`, from an `estimates` APK variant (sha256 `474bd8e981d787faf54bfc62bd14038556cde1ba999c9bf771285c16a7333f83`, built from `c7b4e23`), `tools/estimates-capture.sh`, 6 PASS. It shows the constant chooser and weight field but no estimate card, because no inputs were entered.
+
+**The clean full run (coordinator's request).** Main moved twice during attempt 2 (to `3731d2f`, then to `a8e4ff3` with G16.app), so I merged main twice (`89dd65d`, then `93d437c`; never rebased) and built the APK from the final merged HEAD `93d437c`: 52,627,677 bytes, sha256 `e46f42c4d1834568a1ae698a1c7cdd55684addc7d792d4bee39d24388062394b`. I first built from the earlier merge and ran part of the journeys on it (34 PASS, 0 FAIL up to J2), then stopped that run when main moved again; nothing from it is kept. The final run was on a rebooted `emulator-5556` (`adb -s emulator-5556 reboot`, waited for `sys.boot_completed`), one script at a time with no overlap, against a fresh replay built from commit `93d437c`'s `supabase/` (33 migrations; the 34th, from main, is described in Build under test): **J1 to J5, 74 PASS, 0 FAIL** (J1 25, J2 13, J3 20, J4 4, J5 12). No System UI dialog interfered. No journey failed on the merged HEAD, so no regression fix was needed and no app code changed beyond the merge resolutions. The earlier attempt-2 runs that failed (emulator System UI "isn't responding" dialogs, and two of my runs overlapping on the one emulator, my mistake) are not used; the attempt-1 run and an Apple-only run are kept under `docs/evidence/SC-5/earlier-runs/` for history only. `tools/journeys.sh` now hides emulator error dialogs for the run (setting restored to 0 afterwards), waits for each onboarding step, guards against that dialog and can run one section alone. The package.json restore is done by `build-apk.sh`; `git diff main...HEAD -- apps/mobile/package.json` is empty.
+
+**Captures and sheets.** The clean run retook every capture and I regenerated all sheets from them. I re-opened A-10, A-09 build-own-plan and A-14 under-18 after regenerating; they match what I recorded, with one correction: the Dark under-18 status bar that looked unreadable in attempt 1's capture is normal in the clean-run capture, so that was a capture artefact and the defect is withdrawn from the README. The other 19 sheets I did not re-open after this regeneration (I opened all 22 earlier in attempt 2 on attempt 1's captures of the same screens).
+
+**Main merged (never rebased).** Conflicts: `apps/mobile/src/data/MemberProvider.tsx` (the cross-lane file I touched) and `en.ts`/`hi.ts` at the first merge; `en.ts`/`hi.ts` at the second (G16.app added `workspaceEn`/`workspaceHi`). Resolution: SC-5's gate, recovery and first-run wiring kept; main's `emptyMemberData()` kept (it gained `recipes` and `favourites`); the `authEn`, `workspaceEn` and `foodEn` spreads (and the Hindi ones) all kept. My `member-provider-wiring.test.tsx` now uses `emptyMemberData()` with every assertion unchanged. Request for the integrator: the merged `MemberProvider.tsx` differs from the file attempt 1's APK was built from; the final APK above was built from the merged file.
+
+**Gates (attempt 2, at the final merged HEAD `93d437c`).**
+
+| Gate           | Command                                                                                                            | Result                                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Quality gates  | `pnpm check`                                                                                                       | exit 0: 119 Jest suites, 2384 tests passed; coverage ratchet, Prettier, typecheck, lint with zero warnings, plan build check |
+| Native export  | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0                                                                                                                       |
+| Journeys       | `zsh docs/evidence/SC-5/tools/journeys.sh fitlog_sc5_replay <apk>`                                                 | 74 PASS, 0 FAIL, J1 to J5, final APK, one clean run                                                                          |
+| Backend suites | not re-run                                                                                                         | no backend code in my diff; attempt 1's results stand                                                                        |
+
+I did not re-run the three review sub-agents in attempt 2: the attempt-2 diff is evidence, scripts, docs, merge resolutions and one test type fix (no app code beyond the merges). Teardown: `replay-auth.mjs stop` left 0 `sc5` containers and 0 volumes; the mint server was stopped; `emulator-5556` left running with the final APK.
+
+## Attempt 3 (owner decision on box 4, 6 Dec 2026)
+
+The owner approved box 4 option 1 and the box was reworded (quoted in Done when, row 4). This attempt is docs and evidence only.
+
+- Merged `main` (now `02c94c8`) into the branch, no rebase. It was a fast-forward: the previous head `42bb0c685ba07877a86c0100fb31df2ebe53c139` is an ancestor, and `git diff --stat 42bb0c6..HEAD -- apps packages` is empty at the merge, so app code is unchanged and I did not rebuild the APK or re-run the journeys. The evidence APK and `journeys-run.txt` (74 PASS) from `93d437c` stand. `apps/mobile/package.json` is unchanged versus main.
+- Rewrote `docs/evidence/SC-5/README.md` to the new wording: what each sheet shows (Figma Dark, Build Dark, Build Light), the owner's decision recorded in place of the three options, no sentence saying a Light Figma frame exists or is awaited. The Figma probe facts stay (they explain why there are no Light frames).
+- Made "checked against the same tokens" true by measurement: `tools/light-token-check.py` samples the real pixel colours of each Light capture for background, surface, text, accent and error where the screen draws them, and compares them with the Momentum Light tokens from the repo token source (and the Figma Light variables saved in `figma/light-tokens.md`). Result: 0 token differences, 141 of 141 pixel rows PASS, tolerance 2 per channel, never loosened. An early version reported 6 false findings because it chose the most frequent colour near a token instead of the nearest; I fixed the picking, not the tolerance. Findings reported honestly: none from the final run; the informational list shows non-token colours (for example `#666562` in 22 captures) that look like border, icon and disabled-text tones, which the script does not claim to check. I did not read `docs/22` by script; I spot-read its Light values (surface, primary, primaryContainer, onPrimaryContainer) and they agree with the token source.
+- `tools/sheet.py`: the Build Light panel label now reads "checked against Light tokens" instead of "no Figma Light frame exists"; all 23 sheets were regenerated from unchanged captures. I opened `A-04-login.png` afterwards; I did not re-open the other 22.
+- Not done: no Figma edit, no variable mode applied, no Light Figma frame. No new review sub-agents were run: the diff since the last review is docs, a Python evidence script and regenerated sheets, with no product code.
+
+Gates for attempt 3, run after the last content commit (`d8f6b90`; the only later commit is this gate record):
+
+| Gate          | Command                                                                                                            | Result                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Quality gates | `pnpm check`                                                                                                       | exit 0: 119 Jest suites, 2384 tests passed; plan build check (116 goals) matches GOALS.md  |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0                                                                                     |
+| Token check   | `python3 -I docs/evidence/SC-5/tools/light-token-check.py`                                                         | exit 0: 0 token differences, 141 of 141 pixel rows PASS (negative control on Dark: exit 1) |
+| Journeys      | not re-run                                                                                                         | merge brought no app code; the 74 PASS run on the `93d437c` APK stands                     |
+
+</details>
+
+<!-- handoff:MB-3:206f96a -->
+<details>
+<summary>MB-3 integration handoff (Live logging and the durable offline outbox) — 6 December 2026 (merged 206f96a)</summary>
+
+_6 December 2026: copied from `docs/plan/runs/MB-3/handoff.md`. Relative links re-based to `docs/` (the handoff has no markdown links, only code-formatted paths, left as written). The handoff body is unchanged; the open follow-ups section at the end was added by the integrator. Merged by merging main into the branch, then a fast-forward; MB-3 is Done on its three boxes, the phone p95 is split out to MB-3.perf._
+
+# Handoff — MB-3 · Live logging and the durable offline outbox        attempt 2 · plan/mb-3-durable-outbox · see HEAD in the summary
+
+**Outcome claimed.** All three boxes are met and proved by tests, a replay on a disposable database and mutation checks. The owner approved split (b) on 6 Dec 2026: the phone p95 (old box 4) is now the separate goal **MB-3.perf** (lane You) and is **not claimed here**. Its harness, procedure and the indicative emulator figures stay in `docs/evidence/MB-3/` for that goal; the emulator figures never count as a pass or a fail.
+
+Main was merged into the branch (no rebase, no history rewrite): main at 02c94c8, contract 0.6.0 (G17.api). MB-3 changes no contract, migration or schema.
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| 1. Fault tests pass (AC14, AC29 member part): a double tap makes one set; a kill right after local feedback leaves the set there on relaunch; a replay returns the original outcome; changed replay input or a stale revision goes to conflict review | yes | Client: `apps/mobile/src/data/__tests__/outbox-faults.test.ts` and `outbox-hardening.test.ts` (double tap incl. a late second tap, an edit or delete ends the tap, kill and relaunch over a disk that outlives the store, lost response and replay, stale base to conflict review, backoff, auth pause). Server, real database: `scripts/backend/verify-logging.mjs`, `logging passed, 15 checks` on the fresh replay (56721) and on 55321 (inside `pnpm backend:test`): "a set commit sent twice returns the original outcome and makes one set", "changed input under a used operation id is refused and writes nothing", "a stale base revision is refused, writes nothing and leaves the session as it was". Note: the store-level "changed replay input" test (`outbox-faults.test.ts`) injects the server's refusal and proves the routing to review; that the real server produces it is proved by `verify-logging.mjs` and the server mutants, not by jest. Red first: `red-store-faults.txt` (16 of 32 failed) then `green-store-faults.txt`; `red-send-then-cache-failure.txt`; `red-review-fixes.txt` for the attempt-2 review fixes. |
+| 2. Logging out or switching user with queued work never sends it under another account (test) | yes | `owner-guard.test.ts`; `member-session.test.ts` "queued work is not sent once another account is signed in" (through `openMemberStore`, the wiring `MemberProvider` uses); `outbox-hardening.test.ts` "a queue that asks who is signed in" (a transport that cannot say who is signed in is refused: fails closed) and "the account changes while the server copy loads" (pauses, keeps the queue, not offline); `gym-outbox.test.ts` for the gym queue; server second line in `verify-logging.mjs` "AC29: A's queued operation sent under B's session is refused and changes nothing for either member". |
+| 3. The rest timer, plate calculator and superset rules have domain fixtures, and logging works with the backend down (AC32 member part) | yes | `packages/domain/fixtures/live-logging.v1.json` driven by `packages/domain/src/logging.test.ts` (domain mutants 24 of 24). Store: `outbox-hardening.test.ts` (rest +15/-15/skip, exact deadline, survives relaunch and a sync); `outbox-faults.test.ts` "logging works with the backend down" (start, log, finish locally, offline, survives relaunch); `member-session.test.ts` and `profile-resolution.test.ts` (the workspace opens from the saved profile and does not wait for a hung network). |
+
+**Old box 4 (phone p95 under 100 ms, 200 commits in 20 sessions, release build, reference device) belongs to MB-3.perf.** Steps for the owner are in `docs/evidence/MB-3/commit-p95-procedure.md`; the script `scripts/perf/commit-p95.mjs` and its lib are unchanged. Indicative only (emulator-5558, not the reference device): before the row cache p95 105.6 ms (`commit-p95-emulator-before-row-cache.md`), after p95 20.6 ms (`commit-p95-emulator.md`). Neither is a result for any box.
+
+## Attempt 2 merge of main at 7bf89be (SC-5 merged)
+Merge commit 84b8b78. One conflict, in `apps/mobile/src/data/MemberProvider.tsx`, in the body of the workspace-open effect. Git merged everything else, including the SC-5 header (AuthFlow, recovery state, OnboardingGate around MemberWorkspace, FirstRunOffers).
+- **Kept from SC-5:** AuthFlow when signed out; the PASSWORD_RECOVERY state with NewPasswordScreen; OnboardingGate around MemberWorkspace; FirstRunOffers around children; no needsOnboarding; fixed `t('loadFailed')` copy in the catch (a server message is never shown).
+- **Kept from MB-3:** `openMemberStore` (profile resolution with the saved profile and the 3 s wait, the owner-bound transport, offline open without waiting for the first sync, the profile-id check), the benchmark screen switch, the timer with `respectBackoff`. `member-session.ts` is unchanged, so its contract (`{ kind: 'onboarding' }` when no profile) and test stay.
+- **The interaction:** SC-5 says no profile is a load failure, MB-3 says a saved profile opens offline. In `MemberWorkspace`, `opened.kind === 'onboarding'` now throws, and the shared catch shows `t('loadFailed')` with Retry. A saved profile never reaches that branch (it is resolved first), so offline open is unchanged; a first open with no cache and no network (`loadProfile` rejects) and a server that returns no profile both show the load-failed state, never onboarding. `openMemberStore` has already closed the cache in that case.
+- **New test, red first:** `apps/mobile/src/data/__tests__/member-provider.test.tsx` (6 cases, the real `MemberProvider`, gate faked): opens offline from the saved profile; first-ever open with no cache and no network shows load-failed; server returns no profile shows load-failed; a saved profile of another account is not used; a server message is never shown; Retry opens the workspace. With a deliberately wrong resolution (no profile returned silently) the "server knows no profile" case failed, showing only the spinner: `docs/evidence/MB-3/red-merge-sc5-member-provider.txt`. This also closes the tdd-guide note that `MemberProvider` had no component test.
+- **Behaviour versus either side before the merge:** versus SC-5 alone, nothing changed except that the workspace now opens from the saved profile when the backend is down or slow, and syncs are owner-bound (that is MB-3). Versus MB-3 alone, an account with no profile no longer goes to the onboarding screen from the provider (the gate owns onboarding), and the error text is always the fixed copy. SC-5's `root-language.test.tsx` mocks `@/data/api` without `currentUserId`; it still passes because its server is offline throughout, and I did not edit that file (S4's). A later change that lets it reach a send would need `currentUserId` in that mock.
+- **Gates on the merged head 84b8b78 (base main@7bf89be):** `pnpm check` exit 0, `Test Suites: 126 passed, 126 total`, `Tests: 2502 passed, 2502 total`, `Formatting verified: the 35 touched JavaScript and TypeScript files`, `plan.json and board.html match GOALS.md`. Native export exit 0 (`Exported: .expo/export-native`). `pnpm backend:test` exit 0 on the shared 55321 stack (non-mutating): `# pass 113`, `# fail 0`, contract 0.6.0, `logging passed, 15 checks on http://127.0.0.1:55321`. `pnpm backend:test:replay:logging` exit 0: `logging passed, 15 checks on http://127.0.0.1:56721`, the replay was stopped, 0 containers and 0 volumes named mb3 afterwards. Store mutants 56 of 56 and domain mutants 24 of 24 re-run (`mutations-store-logging.txt`, `mutations-domain-logging.txt`); the server mutants (12 of 12) were not re-run: no backend file changed in this merge. `apps/mobile/package.json` has no diff versus main.
+
+## Acceptance evidence
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| AC01, AC14, AC29, AC32, NF-01, NF-07 | local stack and disposable replay, jest, 5 to 6 Dec 2026 | member-part evidence only; NF-01 and NF-07 not proved here (phone p95 is MB-3.perf) | as above | **No.** MS-5 is the last prover of every row, so `docs/plan/ACCEPTANCE.md` is untouched. |
+
+## Gates (fresh, on the final head)
+| Gate | Command | Result |
+|------|---------|--------|
+| Standard | `pnpm check` | exit 0. `Formatting verified: the 34 touched JavaScript and TypeScript files ... Base: main@02c94c8717ba`; mobile `Test Suites: 111 passed, 111 total`, `Tests: 2327 passed, 2327 total`; `plan.json and board.html match GOALS.md`. Thresholds unchanged. |
+| Backend | `pnpm backend:test` (shared 55321, non-mutating) | exit 0 on the merged head before the review fixes (`# pass 102`, contract 0.6.0, `logging passed, 15 checks on http://127.0.0.1:55321`). The review fixes touch only `apps/mobile/src/data` and a mutation script, not the backend. |
+| Backend replay | `pnpm backend:test:replay:logging` | exit 0 on the merged head: `15 checks` on a fresh `fitlog_mb3_replay` (http://127.0.0.1:56721), stopped; 0 containers and 0 volumes named mb3 afterwards. |
+| Native export | `expo export --platform ios --platform android` | exit 0 on the merged head. |
+| Domain mutants | `scripts/quality/mutate-logging-domain.mjs` | 24 of 24 killed, `mutations-domain-logging.txt`. |
+| Store mutants | `scripts/quality/mutate-logging-store.mjs` | 56 of 56 killed (47 earlier plus 9 for the review fixes), restored byte for byte, suites green, `mutations-store-logging.txt`. |
+| Server mutants | `scripts/backend/mutate-logging.mjs` on the 567xx replay only | 12 of 12 caught, `mutate-logging-output.txt`; replay removed. |
+| Unchanged versus main | `apps/mobile/package.json`, `contracts/`, `supabase/` | no diff. |
+
+## Fixed in this attempt
+- Merge of main (02c94c8): `member-store.ts`, `api.ts` (main removed `saveTargets`), `MemberProvider.tsx`, `package.json` (`backend:test` is main's line plus `verify-logging.mjs`). `MemberData` gained recipes and favourites, so the row cache now derives its lists from `emptyMemberData()` and stores them.
+- 2a: a cache failure after a successful send is a storage problem, not a send failure (no attempt counted, not offline, `error` set, not sent again, pass stops). `red-send-then-cache-failure.txt`.
+- 2b: `assertSignedIn` fails closed at runtime when the transport cannot say who is signed in. The type keeps `assertOwner?` optional so other lanes' tests (food drafts, offline relaunch, set-commit feedback) are untouched; only the two gym-outbox test transports gained `assertOwner`.
+- `docs/evidence/MB-3/review-api.md`: the review API of the store for SC-1, with quoted signatures and one example per state.
+- Review fixes (all three reviewers ran again on `git diff main...HEAD`, `model: sonnet`, QA-2 text first on the security reviewer), test first, `red-review-fixes.txt`:
+  - high: the row cache keyed exercises by id only, but the server keys them by id and version, so a second version overwrote the first. Rows now key by id and version (also recipes), favourites by kind and id, and two entities on one row throw instead of being folded.
+  - high: a cache saved before recipes and favourites existed made the migration throw on every open. A missing list reads as empty.
+  - medium: a workout saved again now keeps its place in the list, so a commit no longer renumbers (and rewrites) the rows behind it.
+  - low: a storage failure while recording a send failure, or while saving the server copy after a good load, is a storage error and not "offline"; an edited set ends the double-tap window as a delete does.
+  - tests added for: the sync catch on an account change during the reload, and a legacy value found beside rows (never overwrites them).
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| MB-5 | `apply_operation_v1` router, idempotent outcomes with `request_hash`, owner check | Yes, proved on the replay. |
+| MB-2 | set commit, session lifecycle RPCs and unique `performed_sets.mutation_id` | Yes. |
+| DS-1 | one keyed SQLCipher connection; `withExclusiveTransactionAsync` opens an unkeyed one | Held: the row cache runs `BEGIN`/`COMMIT` on the same connection; test "stays on the one keyed connection". |
+
+## Review findings left open
+No critical finding. No staff or gym-staff path to member health data in the diff (the security reviewer confirmed: no migration, RLS, RPC or contract change; AC09 is not touched).
+- **high for the product, not for this goal's boxes · no screen calls `reviewItems`, `discardLocal`, `retryOperation` or `authPaused`.** A rejected or conflicted set blocks the later commands of that workout (including finish's sync) until the member decides. SC-1 owns the screen; `docs/evidence/MB-3/review-api.md` is its spec.
+- **medium · `retryOperation` is not a real Keep mine** for a stale base or a reused id with different input (the operation carries its old base and id; it fails again with the same class). Documented in `review-api.md` section 4: the screen should offer Keep server only for those, or the store needs a `keepMine(id)` that rebases the chain. Decide with the owner.
+- medium · `gym-outbox.ts` · the account check and the gym request are separate steps, and `gym_command_v1` carries no owner, so the server cannot refuse a switch inside that window (both the security reviewer and the code reviewer raised it). Narrow, pre-existing. Fix needs an owner id on `gym_command_v1` (gym lane, contract change). A device-only mitigation (send with the token read at the check, or re-check after the send and keep the command pending) is possible; not done because it is the gym lane's file and flow.
+- medium · the cache rewrites rows behind a session when a sync inserts a server session mid-list (server order is by id, local unsynced ones are appended). Rare; a commit in a stable list writes one row. A deterministic order by id on both sides would remove it.
+- low · `cache.native.ts` `transaction`: if COMMIT fails and ROLLBACK also fails, later `BEGIN`s fail until the app restarts. Fix: retry after a `ROLLBACK`, or reopen the connection. Not tested on real SQLite (the fake refuses nested transactions as SQLite does).
+- low · a corrupt legacy value or a corrupt row makes the cache unopenable (`JSON.parse` throws on open). Nothing is deleted. Quarantine instead of failing is a later hardening.
+- low · `initialize()` checks the owner on sessions and operations only; the per-owner file and key already isolate accounts.
+- low · `scripts/perf/commit-p95-lib.mjs` prints the adb serial; for a physical phone it is the hardware serial and would be committed with the evidence. Redact it for non-emulator devices when MB-3.perf runs it.
+- low · the mutation scripts rewrite real sources and restore them in a `finally`; a kill skips it. Check `git status` after an interrupted run.
+- low · `MemberProvider.tsx` imports the benchmark screen and seed unconditionally (dead code unless `EXPO_PUBLIC_COMMIT_BENCHMARK=1` is set at build time); no runtime switch.
+- tdd-guide notes · `CommitBenchmarkScreen.tsx` and `api.ts` have no component tests (the logic is in `member-session.ts` and the runner, both tested; `MemberProvider.tsx` got one in the SC-5 merge); the cache tests use an in-memory fake, so the real SQLite upsert, a failed COMMIT and `close()` behind a held write are not exercised; `classifyOperationFailure` has no fixtures at the 399/400/499/500 boundaries; storage-failure-then-kill-then-relaunch is not tested (it relies on the server replaying the original outcome, which `verify-logging.mjs` proves).
+- tdd-guide note on order: the row cache, `member-session` and `profile-resolution` were written with their tests in one commit, not red first; each has its mutants killed.
+
+## Left undone, and why
+- The phone p95 on the reference device: now MB-3.perf (lane You).
+- The web cache (IndexedDB) still writes one value; the p95 target is Android.
+- Backoff state is memory-only; a relaunch retries at once.
+
+## Found for other goals
+- Gym outbox: add an owner id to `gym_command_v1` (gym backend lane); see above.
+- `mutation_outcomes.id` is a global key: another member can squat an operation id (they get a refusal, never data). Consider a per-owner key.
+- The server answers 42501 for "not found" (`Workout not found`), indistinguishable from "not allowed"; the client treats it as rejected.
+- `docs/evidence/devices.md` (reference device) does not exist yet; MB-3.perf names the device with `--reference-device`.
+- Plan wording: SC-1 measures tap to durable through the UI on the same device; MB-3 measured the data layer.
+
+## Requests for other lanes' files
+- S3 (`WorkoutScreen.tsx`, SC-1): disable or cool down the Log button for the double-tap window (the data layer already guards); show `nextInstance(sessionId, instanceId)` for supersets; show rest from `restDeadline` with `adjustRest`.
+- S3/S5 (`SyncScreen` or a review screen, SC-1): list `store.reviewItems()` with Keep server (`discardLocal`) and Keep mine (`retryOperation`, see the medium finding), show `authPaused`; copy through `t()`. Spec: `docs/evidence/MB-3/review-api.md`.
+- S4: i18n keys for those messages. `SettingsScreen` sign-out already blocks while work is pending.
+- QA-9 owners: the quality test list in `gate-wiring.test.mjs` is pinned, so the perf script test lives in `scripts/backend/commit-p95.test.mjs`.
+
+## Decisions forced (for the tracker decision log)
+- Failure classes: auth (pause, keep queue), conflict (40001, 23505, reused operation id), rejected (other 22xxx, 23xxx, 42501, P0001, other 4xx except 408/429), retry (the rest, dependency pending). Backoff 2 s doubling to 300 s, 50 to 100 percent jitter, memory-only.
+- Double-tap window 1 s in the data layer, from the acknowledgement; ended by a delete or an edit; the screen should add its own cooldown.
+- `OPERATION_REUSED_MESSAGE` is a prefix match ('Operation ID reused'), so both server wordings classify the same.
+- The member cache is rows, not one value (whole-member rewrite measured 105.6 ms p95 on the emulator, `commit-p95-decision.md`); rows key by id and version where the server does.
+- `assertSignedIn` fails closed at runtime; `assertOwner` stays optional in the type to keep other lanes' tests untouched.
+- No contract bump: 0.6.0 stays; nothing persisted or on the wire changed.
+- The benchmark build flag is build-time only; a phone benchmark build uses its own application id.
+
+## Traps hit
+- Layered guards (client and server both check): a mutant must break both layers or it survives.
+- A mutant that creates an infinite loop hangs the harness: the harness has a timeout and kills the process group.
+- A shell `&` job is killed when the tool call ends; use run_in_background. Two mutation runs at once corrupt each other's originals.
+- Prettier reflow breaks mutation target strings; the harness throws "target not found" and a dry check of all targets is cheap.
+- A row cache keyed on `id` alone looks right until a table has a composite key (exercises: id and version). Check the schema's primary key for every list that is stored.
+- `pnpm check` pins the root test script and the quality test list, and its touched-format check formats whole touched files.
+- expo-sqlite `withExclusiveTransactionAsync` opens an unkeyed connection (DS-1); transactions here use `BEGIN`/`COMMIT` on the one connection.
+
+## OPEN FOLLOW-UPS at integration (added by the integrator, 6 December 2026; none of these is done)
+
+1. Cold start with the network off does not open the app on a release build: the SC-5 OnboardingGate shows its error panel instead of Today. The same happens on main without MB-3. A separate fix is being scheduled.
+2. A corrupt legacy cache row or value makes the cache unopenable, with no recovery path. Needed: quarantine the row and keep the queue, or a recovery screen. To be done before MS-5 claims NF-07.
+3. The cache tests use an in-memory fake, not real SQLite.
+4. The `keepMine(id)` rebase is not built. SC-1 must offer Keep server only for a stale base or a reused id with changed input; see `evidence/MB-3/review-api.md`.
+5. `gym_command_v1` needs an owner id (a gym lane contract change).
+6. MB-3.perf (lane You) holds the phone p95 proof: run `evidence/MB-3/commit-p95-procedure.md` on the reference phone.
+
+</details>
+
+<!-- handoff:SC-5-fix1:27e79a4 -->
+<details>
+<summary>SC-5-fix1 integration handoff (follow-up fix to SC-5, no board card): offline cold start of an admitted account — 6 December 2026 (merged 27e79a4)</summary>
+
+_6 December 2026: a follow-up fix with no board card, like G17.api-fix1. No status.mjs set, no ledger row, no change to GOALS.md, ACCEPTANCE.md or the board files. This entry is a plain summary written by the integrator; the full handoff is `plan/runs/SC-5-fix1/handoff.md` and the evidence is in `evidence/SC-5-fix1/`._
+
+**The defect.** An admitted account cold-started offline on a release Android build showed the load-failed panel instead of Today. The app's real network error is `fetch failed: java.net.ConnectException ...`; SC-5's tests only used `Network request failed`, so the gate did not recognise the real error as a network failure. Separately, a backend that accepted the connection but never answered held the gate for over 170 s.
+
+**The fix.** `isNetworkFailure` now decides from the error's status instead of its message text; the status is copied onto the errors the gate sees; the profile read has a 10 s deadline; a superseded attempt decides nothing; the admission rule is unchanged.
+
+**Evidence.**
+- Release build on the Android 14 emulator: `journeys-offline-run` 62 PASS, 0 FAIL.
+- SC-5 journeys J1 to J5 re-run on the fix build: 74 PASS, 0 FAIL.
+- The implementer's mutants: 19 of 19 killed.
+- The independent verifier passed it with its own release build from 2eb05fb, 62 PASS 0 FAIL on emulator-5556, its own jest probes, three of its own mutants killed, `pnpm check` exit 0 (129 suites, 2559 tests) and the native export exit 0.
+- Integration: two doc-only fixes (head placeholder filled with `2eb05fb`; `green-auth-suites.txt` re-run on the head: 18 suites, 236 tests). `pnpm check` exit 0 on the merged head (129 suites, 2559 tests), native export exit 0. supabase/, packages/ and contracts/ untouched, so no backend suites were run.
+
+## OPEN FOLLOW-UPS at integration (added by the integrator, 6 December 2026; none of these is done)
+
+1. **EXPIRED TOKEN (top item; owner: a data-lane goal, to be scheduled).** Offline cold start works only within about 1 hour of the last token issue or refresh (supabase `jwt_expiry` 3600). The verifier reproduced this in node with the real supabase-js 2.118.0: an expired session and an unreachable server gives a null session with `AuthRetryableFetchError` status 0 after about 25 s. `MemberProvider.tsx` turns that into `setSession(null)` and the welcome screen, so a user who last opened the app yesterday and has no signal at the gym still gets the welcome screen. Needed: MemberProvider keeps the stored session when the refresh fails with a retryable network error. The same goal must decide the staff-disabled case, because token expiry currently bounds the cached-profile fallback. Reproduced in node by the verifier; not device-verified.
+2. **OnboardingGate has no key on the user id (low; owner: the same data-lane goal).** Add `key={session.user.id}` in `MemberProvider.tsx`. Read, not reproduced.
+3. **Cached-profile fallback (owner: identity owner).** In `session-actions.ts` `deviceAdmits` (unchanged from SC-5), a deleted or server-disabled account that was admitted on this device and still has its cache and stored session is admitted offline within the token window. The identity owner decides whether a taken-back marker outranks the cached `__profile`. Read, not reproduced.
+4. **Sign-out (owner: S8 / SC-6).** SettingsScreen sign-out should go through `signOutAndForget`.
+5. **Low items (owner: whoever next touches the gate).** A late answer after the 10 s wait is dropped and `offline_admitted` is never re-checked; `withDeadline` does not abort the request; there is no gate-level under-18 test and no gate-level test of the exact 10 s limit; an `isNetworkFailure` call on an error with throwing getters throws (same as main, unreachable from supabase-js).
+6. **Device coverage (owner: MS-5 / device check).** Device proof is an Android 14 emulator only: no physical phone, no iOS. The under-18 offline case is tests only.
+
+</details>

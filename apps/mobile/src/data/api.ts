@@ -59,6 +59,12 @@ export async function loadProfile(): Promise<Profile | null> {
       }
     : null;
 }
+/** The user of the session the backend client would use for the next request; null when signed out. */
+export async function currentUserId(): Promise<string | null> {
+  const { data, error } = await requireBackend().auth.getSession();
+  if (error) throw error;
+  return data.session?.user.id ?? null;
+}
 export async function loadMemberData(): Promise<MemberData> {
   const refresh = await requireBackend().rpc('refresh_schedules_v1');
   if (refresh.error) throw refresh.error;

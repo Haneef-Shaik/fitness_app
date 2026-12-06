@@ -43,7 +43,7 @@ function fixture() {
   return createMemberStore(
     profile,
     cache,
-    { load: async () => emptyMemberData(), send: async () => ({}) },
+    { load: async () => emptyMemberData(), send: async () => ({}), assertOwner: async () => {} },
     () => OP,
   );
 }

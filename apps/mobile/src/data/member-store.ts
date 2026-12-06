@@ -1,9 +1,16 @@
 import {
+  adjustRest,
   canLinkOccurrence,
+  classifyOperationFailure,
+  isDoubleTap,
   localDateAt,
+  nextInstanceAfterSet,
   operationSchema,
   performedSetSchema,
   programmeSchema,
+  restAfterCommit,
+  restSecondsForCommit,
+  retryDelaySeconds,
   sessionSchema,
   validateSetForExercise,
   type Occurrence,
@@ -11,8 +18,11 @@ import {
   type PerformedSet,
   type PlanDay,
   type Programme,
+  type SetInput,
+  type SupersetInstance,
   type WorkoutSession,
 } from '@fitlog/domain';
+import { AccountChangedError } from './owner-guard';
 import type { LocalCache, MemberData, Profile } from './types';
 import { emptyMemberData } from './types';
 
@@ -24,17 +34,77 @@ export interface MemberSnapshot {
   syncing: boolean;
   error: string | null;
   offline: boolean;
+  /** Sync stopped on an expired or changed sign-in. Nothing was dropped; the next sign-in resumes it. */
+  authPaused: boolean;
 }
 export interface MemberTransport {
   load(): Promise<MemberData>;
   send(operation: Operation): Promise<unknown>;
+  /** Throws `AccountChangedError` unless the signed-in account is this store's owner. Other queues use it before they send; without it they never send (fail closed). */
+  assertOwner?(): Promise<void>;
 }
+export interface StoreOptions {
+  now?: () => number;
+  random?: () => number;
+}
+export interface ReviewItem {
+  id: string;
+  entityId: string;
+  kind: Operation['kind'];
+  status: 'conflict' | 'rejected';
+  error: string | null;
+  createdAt: string;
+}
+
+const UNPLANNED_REST_SECONDS = 90;
+const isUnsynced = (o: Operation) => o.status !== 'synced';
+const isReview = (o: Operation) => o.status === 'conflict' || o.status === 'rejected';
+
+/** A session's sync state follows its operations: a conflict is visible, pending work is pending, the rest is synced. */
+function reflectOperations(data: MemberData, operations: Operation[]): MemberData {
+  const sessions = data.sessions.map((session) => {
+    const mine = operations.filter((o) => o.entityId === session.id);
+    if (mine.length === 0) return session;
+    const syncState = mine.some(isReview)
+      ? ('conflict' as const)
+      : mine.some(isUnsynced)
+        ? ('pending' as const)
+        : ('synced' as const);
+    return syncState === session.syncState ? session : { ...session, syncState };
+  });
+  return { ...data, sessions };
+}
+const liveSetCounts = (sets: readonly PerformedSet[]) =>
+  sets.reduce(
+    (counts, s) =>
+      s.deletedAt ? counts : counts.set(s.instanceId, (counts.get(s.instanceId) ?? 0) + 1),
+    new Map<string, number>(),
+  );
+function supersetInstances(
+  session: WorkoutSession,
+  loggedId: string,
+  loggedRest: number,
+): SupersetInstance[] {
+  return session.instances.map((i) => ({
+    id: i.id,
+    supersetId: i.prescription?.supersetId ?? null,
+    planned: i.prescription?.sets ?? Number.POSITIVE_INFINITY,
+    restSeconds:
+      i.id === loggedId ? loggedRest : (i.prescription?.restSeconds ?? UNPLANNED_REST_SECONDS),
+    skipped: i.skipped,
+  }));
+}
+
 export function createMemberStore(
   profile: Profile,
   cache: LocalCache,
   transport: MemberTransport,
   uuid: () => string,
+  options: StoreOptions = {},
 ) {
+  const clock = options.now ?? Date.now;
+  const random = options.random ?? Math.random;
+  const stamp = () => new Date(clock()).toISOString();
   let snapshot: MemberSnapshot = {
     data: emptyMemberData(),
     operations: [],
@@ -43,10 +113,19 @@ export function createMemberStore(
     syncing: false,
     error: null,
     offline: false,
+    authPaused: false,
   };
   const listeners = new Set<() => void>();
   let serial: Promise<unknown> = Promise.resolve();
   let syncing: Promise<void> | undefined;
+  let closed = false;
+  let closing: Promise<void> | undefined;
+  /** When a failed operation may be sent again. Memory only: a relaunch tries everything pending once. */
+  /** Operations the server accepted whose "synced" record could not be written yet. */
+  const accepted = new Set<string>();
+  const retryAt = new Map<string, number>();
+  let lastCommit: { sessionId: string; input: SetInput; committedAtMs: number } | null = null;
+
   const notify = (patch: Partial<MemberSnapshot>) => {
     snapshot = { ...snapshot, ...patch };
     listeners.forEach((l) => l());
@@ -56,6 +135,7 @@ export function createMemberStore(
     serial = task.catch(() => {});
     return task;
   };
+  /** Resolves only after the cache acknowledged the write, so callers can treat it as durable. */
   async function persist(
     data: MemberData,
     operations = snapshot.operations,
@@ -64,6 +144,8 @@ export function createMemberStore(
     await cache.write(data, operations, drafts);
     notify({ data, operations, drafts, error: null });
   }
+  const persistOperations = (operations: Operation[]) =>
+    persist(reflectOperations(snapshot.data, operations), operations);
   function op(
     kind: Operation['kind'],
     entityId: string,
@@ -72,7 +154,7 @@ export function createMemberStore(
     mutationId = uuid(),
   ): Operation {
     const prior = snapshot.operations
-      .filter((o) => o.entityId === entityId && o.status !== 'synced')
+      .filter((o) => o.entityId === entityId && isUnsynced(o))
       .at(-1);
     return operationSchema.parse({
       id: mutationId,
@@ -81,7 +163,7 @@ export function createMemberStore(
       kind,
       baseRevision,
       payload,
-      createdAt: new Date().toISOString(),
+      createdAt: stamp(),
       dependencies: prior ? [prior.id] : [],
       attempts: 0,
       status: 'pending',
@@ -93,23 +175,130 @@ export function createMemberStore(
     await persist(
       {
         ...snapshot.data,
-        sessions: [...snapshot.data.sessions.filter((s) => s.id !== parsed.id), parsed],
+        // Replaced where it is: moving it to the end would renumber every row behind it in the cache.
+        sessions: snapshot.data.sessions.some((s) => s.id === parsed.id)
+          ? snapshot.data.sessions.map((s) => (s.id === parsed.id ? parsed : s))
+          : [...snapshot.data.sessions, parsed],
       },
       [...snapshot.operations, operation],
     );
   }
+  const markOperation = (id: string, patch: (o: Operation) => Operation) =>
+    persistOperations(snapshot.operations.map((o) => (o.id === id ? patch(o) : o)));
+
+  /** One pass over the queue: oldest first, an operation waits for the ones it depends on, and one failure stops nothing else. */
+  async function sendPending(): Promise<'done' | 'paused' | 'offline' | 'storage'> {
+    let outcome: 'done' | 'paused' | 'offline' | 'storage' = 'done';
+    for (const queued of snapshot.operations.filter((o) => o.status === 'pending')) {
+      if (closed) return outcome;
+      const operation = snapshot.operations.find((o) => o.id === queued.id);
+      if (!operation || operation.status !== 'pending') continue;
+      if (snapshot.operations.some((o) => operation.dependencies.includes(o.id) && isUnsynced(o)))
+        continue;
+      if ((retryAt.get(operation.id) ?? 0) > clock()) continue;
+      try {
+        // The server may already hold it from an earlier pass whose record failed: only the record is retried then.
+        if (!accepted.has(operation.id)) await transport.send(operation);
+      } catch (error) {
+        const failure = error as { code?: string; message?: string; status?: number };
+        const kind = classifyOperationFailure(failure);
+        if (kind === 'auth') {
+          notify({ authPaused: true });
+          return 'paused';
+        }
+        try {
+          await serialize(() =>
+            markOperation(operation.id, (o) => ({
+              ...o,
+              attempts: o.attempts + 1,
+              status: kind === 'retry' ? 'pending' : kind,
+              error: failure.message ?? 'Could not sync',
+            })),
+          );
+        } catch (writeError) {
+          // The failure could not be written down: a storage problem, not a network one. The operation is tried again.
+          notify({ error: (writeError as Error).message || 'Could not save' });
+          return 'storage';
+        }
+        if (kind === 'retry') {
+          retryAt.set(
+            operation.id,
+            clock() + retryDelaySeconds(operation.attempts, random()) * 1000,
+          );
+          outcome = 'offline';
+        }
+        continue;
+      }
+      accepted.add(operation.id);
+      try {
+        await serialize(() =>
+          markOperation(operation.id, (o) => ({ ...o, status: 'synced', error: null })),
+        );
+      } catch (error) {
+        // The server has it and the phone could not write that down: a storage problem, not a network one. Nothing
+        // is counted against the operation, the member is not shown offline, and the pass stops until the disk works.
+        notify({ error: (error as Error).message || 'Could not save' });
+        return 'storage';
+      }
+      accepted.delete(operation.id);
+      retryAt.delete(operation.id);
+      notify({ authPaused: false });
+    }
+    return outcome;
+  }
+  async function mergeRemote() {
+    const remote = await transport.load();
+    await serialize(async () => {
+      const unsynced = new Set(snapshot.operations.filter(isUnsynced).map((o) => o.entityId));
+      const merged = {
+        ...remote,
+        sessions: [
+          ...remote.sessions
+            .filter((s) => !unsynced.has(s.id))
+            .map((s) => ({
+              ...s,
+              restDeadline:
+                snapshot.data.sessions.find((old) => old.id === s.id)?.restDeadline ?? null,
+            })),
+          ...snapshot.data.sessions.filter((s) => unsynced.has(s.id)),
+        ],
+        programmes: [
+          ...remote.programmes.filter((p) => !unsynced.has(p.id)),
+          ...snapshot.data.programmes.filter((p) => unsynced.has(p.id)),
+        ],
+      };
+      try {
+        await persist(reflectOperations(merged, snapshot.operations));
+      } catch (error) {
+        // The server answered; the phone could not keep the copy. That is a storage problem, not an offline one.
+        notify({
+          offline: false,
+          authPaused: false,
+          error: (error as Error).message || 'Could not save',
+        });
+        return;
+      }
+      notify({ offline: false, authPaused: false });
+    });
+  }
+
   const store = {
     get profile() {
       return profile;
     },
     getSnapshot: () => snapshot,
+    /** For queues that send on their own (the gym outbox): resolves only while the signed-in account is this member. */
+    assertSignedIn: () =>
+      // Fails closed: a transport that cannot say who is signed in never lets another queue send.
+      transport.assertOwner ? transport.assertOwner() : Promise.reject(new AccountChangedError()),
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
       };
     },
-    async initialize() {
+    /** Loads the cache and opens the store. A caller that must not wait for the network passes `awaitSync: false`. */
+    async initialize({ awaitSync = true }: { awaitSync?: boolean } = {}) {
       const saved = await cache.read();
       if (saved) {
         // A cache written before recipes and favourites existed has neither: start them empty.
@@ -127,80 +316,32 @@ export function createMemberStore(
         notify({ ...saved, operations });
       }
       notify({ ready: true });
-      await store.sync();
+      const first = store.sync();
+      if (awaitSync) await first;
     },
-    sync(): Promise<void> {
+    /**
+     * Sends the queue, then reloads. A member asking (Sync now, back in the app, a screen that needs the server) overrides
+     * the backoff; the timer passes `respectBackoff` so a server that is down is not hammered.
+     */
+    sync(options: { respectBackoff?: boolean } = {}): Promise<void> {
+      if (closed) return Promise.resolve();
       if (syncing) return syncing;
       syncing = (async () => {
         notify({ syncing: true });
         try {
           // Network calls do not hold the local mutation queue or delay Log set.
-          const pending = snapshot.operations.filter((o) => o.status === 'pending');
-          for (const operation of pending) {
-            const dependencies = snapshot.operations.filter((o) =>
-              operation.dependencies.includes(o.id),
-            );
-            if (dependencies.some((o) => o.status !== 'synced')) continue;
-            try {
-              await transport.send(operation);
-              await serialize(() =>
-                persist(
-                  snapshot.data,
-                  snapshot.operations.map((o) =>
-                    o.id === operation.id ? { ...o, status: 'synced', error: null } : o,
-                  ),
-                ),
-              );
-            } catch (error) {
-              const failure = error as { code?: string; message?: string };
-              const conflict = failure.code === '40001' || failure.code === '23505';
-              const permanent =
-                conflict || failure.code?.startsWith('22') || failure.code === '42501';
-              await serialize(() =>
-                persist(
-                  snapshot.data,
-                  snapshot.operations.map((o) =>
-                    o.id === operation.id
-                      ? {
-                          ...o,
-                          attempts: o.attempts + 1,
-                          status: conflict ? 'conflict' : permanent ? 'rejected' : 'pending',
-                          error: failure.message ?? 'Could not sync',
-                        }
-                      : o,
-                  ),
-                ),
-              );
-              if (!permanent) notify({ offline: true });
-            }
+          if (!options.respectBackoff) retryAt.clear();
+          const outcome = await sendPending();
+          if (outcome === 'paused' || outcome === 'storage' || closed) return;
+          if (outcome === 'offline') {
+            notify({ offline: true });
+            return;
           }
-          const remote = await transport.load();
-          await serialize(async () => {
-            const unsynced = new Set(
-              snapshot.operations.filter((o) => o.status !== 'synced').map((o) => o.entityId),
-            );
-            const merged = {
-              ...remote,
-              sessions: [
-                ...remote.sessions
-                  .filter((s) => !unsynced.has(s.id))
-                  .map((s) => ({
-                    ...s,
-                    restDeadline:
-                      snapshot.data.sessions.find((old) => old.id === s.id)?.restDeadline ?? null,
-                  })),
-                ...snapshot.data.sessions.filter((s) => unsynced.has(s.id)),
-              ],
-              programmes: [
-                ...remote.programmes.filter((p) => !unsynced.has(p.id)),
-                ...snapshot.data.programmes.filter((p) => unsynced.has(p.id)),
-              ],
-            };
-            await persist(merged);
-            notify({ offline: false });
-          });
-        } catch {
-          notify({ offline: true });
+          await mergeRemote();
+        } catch (error) {
+          if (classifyOperationFailure(error as { code?: string }) === 'auth')
+            notify({ authPaused: true });
+          else notify({ offline: true });
         } finally {
           notify({ syncing: false });
           syncing = undefined;
@@ -208,13 +349,85 @@ export function createMemberStore(
       })();
       return syncing;
     },
+    /** Operations that need the member's decision: a conflict, or a rejection that is not retried. */
+    reviewItems(): ReviewItem[] {
+      return snapshot.operations.filter(isReview).map((o) => ({
+        id: o.id,
+        entityId: o.entityId,
+        kind: o.kind,
+        status: o.status as 'conflict' | 'rejected',
+        error: o.error,
+        createdAt: o.createdAt,
+      }));
+    },
+    /** Keep the server's version: drop this operation and everything queued behind it, then reload (explicit, never automatic). */
+    discardLocal(operationId: string) {
+      return serialize(async () => {
+        const target = snapshot.operations.find((o) => o.id === operationId);
+        if (!target || !isReview(target)) throw new Error('Nothing to review');
+        const dropped = new Set([operationId]);
+        for (let grew = true; grew; ) {
+          grew = false;
+          for (const o of snapshot.operations)
+            if (!dropped.has(o.id) && o.dependencies.some((d) => dropped.has(d))) {
+              dropped.add(o.id);
+              grew = true;
+            }
+        }
+        const gone = snapshot.operations.filter((o) => dropped.has(o.id));
+        const operations = snapshot.operations.filter((o) => !dropped.has(o.id));
+        const droppedSets = new Set(gone.filter((o) => o.kind === 'set.commit').map((o) => o.id));
+        const startsHere = gone.some((o) => o.kind === 'session.create');
+        const sessions = snapshot.data.sessions
+          .filter((s) => !(startsHere && s.id === target.entityId))
+          .map((s) =>
+            s.id === target.entityId
+              ? {
+                  ...s,
+                  sets: s.sets.filter((set) => !droppedSets.has(set.mutationId)),
+                  // Back to the revision the first dropped command was written against, so the next one is not stale.
+                  revision: Math.min(
+                    s.revision,
+                    ...gone.filter((o) => o.entityId === s.id).map((o) => o.baseRevision),
+                  ),
+                }
+              : s,
+          );
+        gone.forEach((o) => {
+          retryAt.delete(o.id);
+          accepted.delete(o.id);
+        });
+        await persist(reflectOperations({ ...snapshot.data, sessions }, operations), operations);
+      }).then(() => store.sync());
+    },
+    /** After the member resolved the cause (for example finished the other workout), send a reviewed operation again. */
+    retryOperation(operationId: string) {
+      return serialize(async () => {
+        const target = snapshot.operations.find((o) => o.id === operationId);
+        if (!target || !isReview(target)) throw new Error('Nothing to review');
+        retryAt.delete(operationId);
+        await markOperation(operationId, (o) => ({ ...o, status: 'pending', error: null }));
+      }).then(() => store.sync());
+    },
+    /** The exercise to suggest after a set, inside a superset (PRD 7.3). Only a suggestion: any exercise can be logged. */
+    nextInstance(sessionId: string, loggedInstanceId: string): string | null {
+      const session = snapshot.data.sessions.find((s) => s.id === sessionId);
+      if (!session) return null;
+      const rest = session.instances.find((i) => i.id === loggedInstanceId)?.prescription
+        ?.restSeconds;
+      return nextInstanceAfterSet(
+        supersetInstances(session, loggedInstanceId, rest ?? UNPLANNED_REST_SECONDS),
+        liveSetCounts(session.sets),
+        loggedInstanceId,
+      );
+    },
     startWorkout(name: string, day?: PlanDay, programme?: Programme, occurrence?: Occurrence) {
       return serialize(async () => {
         const active = snapshot.data.sessions.find(
           (s) => s.status === 'in_progress' && !s.deletedAt,
         );
         if (active) return active.id;
-        const now = new Date().toISOString();
+        const now = stamp();
         const id = uuid();
         if (
           occurrence &&
@@ -286,24 +499,34 @@ export function createMemberStore(
         if (!current || current.status !== 'in_progress') throw new Error('Workout is not active');
         const instance = current.instances.find((i) => i.id === input.instanceId);
         if (!instance) throw new Error('Exercise not found');
+        const at = clock();
+        // The second half of a double tap: the same set again, a moment after the first was acknowledged.
+        if (isDoubleTap(lastCommit?.sessionId === sessionId ? lastCommit : null, input, at)) return;
         const set = performedSetSchema.parse({
           ...input,
           id: uuid(),
           mutationId,
-          performedAt: new Date().toISOString(),
+          performedAt: new Date(at).toISOString(),
           revision: 1,
           deletedAt: null,
         });
         validateSetForExercise(set, instance.exercise);
+        const sets = [...current.sets, set];
+        const rest = restSecondsForCommit(
+          supersetInstances(current, input.instanceId, restSeconds),
+          liveSetCounts(sets),
+          input.instanceId,
+        );
         const next = {
           ...current,
-          sets: [...current.sets, set],
+          sets,
           revision: current.revision + 1,
           syncState: 'pending' as const,
-          restDeadline:
-            restSeconds > 0 ? new Date(Date.now() + restSeconds * 1000).toISOString() : null,
+          restDeadline: restAfterCommit(at, rest),
         };
         await saveSession(next, op('set.commit', sessionId, current.revision, { set }, mutationId));
+        // From the moment the member was told it is saved, not from the tap: a slow write must not widen the window.
+        lastCommit = { sessionId, input, committedAtMs: clock() };
       });
     },
     finishWorkout(id: string, discard = false, notes = '') {
@@ -312,7 +535,7 @@ export function createMemberStore(
         if (!current || current.status !== 'in_progress') throw new Error('Workout is not active');
         if (!discard && !current.sets.some((s) => !s.deletedAt))
           throw new Error('Log a set before finishing');
-        const endedAt = new Date().toISOString();
+        const endedAt = stamp();
         const status = discard ? ('discarded' as const) : ('completed' as const);
         const next = {
           ...current,
@@ -338,6 +561,8 @@ export function createMemberStore(
         if (!current || !old || !instance) throw new Error('Set not found');
         const set = performedSetSchema.parse({ ...nextSet, revision: old.revision + 1 });
         validateSetForExercise(set, instance.exercise);
+        // Changing a set ends the tap before it, as removing one does.
+        lastCommit = null;
         await saveSession(
           {
             ...current,
@@ -354,13 +579,11 @@ export function createMemberStore(
         const current = snapshot.data.sessions.find((s) => s.id === sessionId && !s.deletedAt);
         const set = current?.sets.find((s) => s.id === setId);
         if (!current || !set) throw new Error('Set not found');
-        if (restore && (!set.deletedAt || Date.now() - new Date(set.deletedAt).getTime() > 10000))
+        // Removing a set ends the tap before it: the same values logged next are a new set, not a repeat.
+        lastCommit = null;
+        if (restore && (!set.deletedAt || clock() - new Date(set.deletedAt).getTime() > 10000))
           throw new Error('Undo window expired');
-        const next = {
-          ...set,
-          deletedAt: restore ? null : new Date().toISOString(),
-          revision: set.revision + 1,
-        };
+        const next = { ...set, deletedAt: restore ? null : stamp(), revision: set.revision + 1 };
         await saveSession(
           {
             ...current,
@@ -380,21 +603,7 @@ export function createMemberStore(
         await persist({
           ...snapshot.data,
           sessions: snapshot.data.sessions.map((s) =>
-            s.id === id
-              ? {
-                  ...s,
-                  restDeadline:
-                    seconds === null
-                      ? null
-                      : new Date(
-                          Math.max(
-                            Date.now(),
-                            new Date(s.restDeadline ?? new Date().toISOString()).getTime(),
-                          ) +
-                            seconds * 1000,
-                        ).toISOString(),
-                }
-              : s,
+            s.id === id ? { ...s, restDeadline: adjustRest(s.restDeadline, clock(), seconds) } : s,
           ),
         });
       });
@@ -406,13 +615,13 @@ export function createMemberStore(
           throw new Error('Completed workout required');
         if (
           restore &&
-          (!current.deletedAt || Date.now() - new Date(current.deletedAt).getTime() > 10000)
+          (!current.deletedAt || clock() - new Date(current.deletedAt).getTime() > 10000)
         )
           throw new Error('Undo window expired');
         await saveSession(
           {
             ...current,
-            deletedAt: restore ? null : new Date().toISOString(),
+            deletedAt: restore ? null : stamp(),
             revision: current.revision + 1,
             syncState: 'pending',
           },
@@ -426,7 +635,7 @@ export function createMemberStore(
         const next = programmeSchema.parse({
           ...programme,
           version: (old?.version ?? 0) + 1,
-          updatedAt: new Date().toISOString(),
+          updatedAt: stamp(),
         });
         const data = {
           ...snapshot.data,
@@ -452,9 +661,9 @@ export function createMemberStore(
           archived: true,
           current: false,
           version: old.version + 1,
-          updatedAt: new Date().toISOString(),
+          updatedAt: stamp(),
         };
-        const today = localDateAt(new Date(), profile.timezone);
+        const today = localDateAt(new Date(clock()), profile.timezone);
         await persist(
           {
             ...snapshot.data,
@@ -493,9 +702,15 @@ export function createMemberStore(
       await work();
       await store.sync();
     },
-    async close() {
-      await serial;
-      await cache.close();
+    /** Stops sending, waits for a send already in flight to be recorded, then closes the cache. Nothing goes out after it resolves. */
+    close() {
+      closing ??= (async () => {
+        closed = true;
+        await syncing?.catch(() => {});
+        await serial;
+        await cache.close();
+      })();
+      return closing;
     },
     async clear() {
       await cache.clear();

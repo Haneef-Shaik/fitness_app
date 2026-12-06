@@ -1,0 +1,74 @@
+== run record (added in attempt 2; the run itself is attempt 1's, unedited below) ==
+what:   the full journey run J1 to J4, 57 PASS and 0 FAIL, from the attempt-1 version of tools/journeys.sh
+apk:    fitlog-sc5-default.apk, 52508025 bytes, sha256 0f6c2e46b1fbda1b1b56ba29f9e2b67dbda5aa652201e53dd839548b780f0920
+build:  built from commit 033765b7ec7e101db049534ea0b303ba9a499653 (committed 2026-12-06T02:47:25+05:30)
+when:   after that build and before the evidence commit 97661616a5512df4fb5ef2148505dcf569f831ce (2026-12-06T03:07:09+05:30). The start time was not printed by that script; this window is taken from the two commits.
+device: Android emulator-5556 (AVD fitlog-ms2), Android 14, 100% text
+note:   the returning-Apple journey (J5) was added in attempt 2 and ran on the same APK: see journeys-apple-run.txt. tools/journeys.sh has changed since this run (step waits, J5, an emulator-ANR guard, a run record); this output is from the earlier version.
+== end of run record ==
+== J1 email sign-up, verify, onboarding, resume ==
+PASS  welcome screen shows
+PASS  A-03 sign-up opens
+PASS  A-06 verify screen after sign-up
+PASS  verification mail arrived in the local inbox
+PASS  the verify link signs the member in and opens A-14/A-07a
+-- kill before activation
+PASS  after a kill before activation: the same step
+PASS  the draft name and date of birth are back
+PASS  activation succeeds and the server's next step is units
+PASS  server profile exists with setup_step units
+PASS  consent events written on activation
+-- kill after activation
+PASS  after a kill after activation: resumes at units, not the app
+PASS  experience step
+PASS  kill at experience resumes at experience
+PASS  schedule step
+PASS  goal step
+PASS  body step
+PASS  A-08 target review opens after setup
+PASS  A-08 shows no estimate controls while the DEC-14 flag is off
+-- kill at A-08
+PASS  kill at A-08 resumes at A-08
+PASS  manual targets save and A-09 opens
+PASS  target row is 2400/150/250/70, method manual
+PASS  A-10 done screen
+PASS  no unfilled {name} template on A-10
+PASS  Today opens
+PASS  server setup_step is done
+== J2 sign in, wrong password, reset ==
+PASS  signed out to the welcome screen
+PASS  A-04 log in opens
+PASS  a wrong password shows the plain mismatch line
+PASS  the right password signs in, straight to Today (setup is done)
+PASS  log in again
+PASS  A-05a opens
+PASS  reset request is acknowledged
+PASS  reset mail arrived in the local inbox
+PASS  the reset link opens A-05b
+PASS  the new password is saved and the member is in
+PASS  log in with the old password
+PASS  the old password no longer works
+PASS  the new password works
+== J3 Google (fake issuer): cancel, account exists, new account, under 18, adult ==
+PASS  a cancelled Google sheet shows nothing and stays on the welcome screen
+PASS  a Google email that matches an account is not merged: plain message
+PASS  a new Google identity creates an account and opens A-14/A-07a
+PASS  an under-18 date of birth is refused with a clear message
+PASS  no profile row exists for the under-18 account
+PASS  no consent event exists for the under-18 account
+PASS  after a kill the account is asked again (the refusal is not a stored verdict, and the draft was forgotten)
+PASS  the under-18 date of birth was forgotten by the device
+PASS  declining the notices ends signup with a plain screen
+PASS  the same Google identity signs in again
+PASS  an adult Google account is activated
+PASS  profile row exists for the adult Google account
+PASS  the body step can be skipped and A-08 opens
+PASS  manual targets can be skipped
+PASS  Build my own plan opens the plan builder, not Today
+== J4 Apple (fake issuer): new account ==
+PASS  a new Apple identity creates an account and opens A-14/A-07a
+PASS  Apple account exists in local auth
+PASS  an adult Apple account is activated
+PASS  the Apple account resumes at units after a kill
+== done: 0 failed ==
+exit 0

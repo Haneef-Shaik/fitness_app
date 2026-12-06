@@ -1,0 +1,316 @@
+PART 1  Light tokens: repo palette (momentum.json) against Figma Light variables (figma/light-tokens.md)
+  PASS  surface                repo #FEFCF4  figma #FEFCF4
+  PASS  surfaceLow             repo #FBF9F1  figma #FBF9F1
+  PASS  surfaceContainer       repo #F5F4EA  figma #F5F4EA
+  PASS  surfaceHigh            repo #EFEEE4  figma #EFEEE4
+  PASS  surfaceHighest         repo #E9E9DE  figma #E9E9DE
+  FIGMA ONLY  surfaceBright  figma #FEFCF4  (a Figma variable the app has no role for; not a mismatch)
+  PASS  onSurface              repo #383833  figma #383833
+  PASS  onSurfaceVariant       repo #65655E  figma #65655E
+  PASS  outline                repo #81817A  figma #81817A
+  PASS  outlineVariant         repo #BAB9B2  figma #BAB9B2
+  PASS  primary                repo #556D00  figma #556D00
+  PASS  onPrimary              repo #FFFFFF  figma #FFFFFF
+  PASS  primaryContainer       repo #CAFD00  figma #CAFD00
+  PASS  onPrimaryContainer     repo #495E00  figma #495E00
+  PASS  secondaryContainer     repo #DCE8B4  figma #DCE8B4
+  PASS  onSecondaryContainer   repo #4C562E  figma #4C562E
+  FIGMA ONLY  tertiary  figma #556D00  (a Figma variable the app has no role for; not a mismatch)
+  FIGMA ONLY  tertiaryContainer  figma #DCE8B4  (a Figma variable the app has no role for; not a mismatch)
+  FIGMA ONLY  onTertiaryContainer  figma #4C562E  (a Figma variable the app has no role for; not a mismatch)
+  PASS  error                  repo #B31B25  figma #B31B25
+  PASS  errorContainer         repo #FB5151  figma #FB5151
+  PASS  onErrorContainer       repo #570008  figma #570008
+  PASS  dataTrain              repo #556D00  figma #556D00
+  PASS  dataFuel               repo #556D00  figma #556D00
+  PASS  dataGold               repo #556D00  figma #556D00
+  PASS  dataStreak             repo #65655E  figma #65655E
+  PASS  dataStreakContainer    repo #E9E9DE  figma #E9E9DE
+  PASS  dataGoldContainer      repo #DCE8B4  figma #DCE8B4
+  PASS  onDataGoldContainer    repo #4C562E  figma #4C562E
+  PASS  coachInk               repo #6745C7  figma #6745C7
+  PASS  coachContainer         repo #EFEEE4  figma #EFEEE4
+  PASS  onCoachContainer       repo #383833  figma #383833
+  PASS  coachOutline           repo #9B7BFF  figma #9B7BFF
+  PASS  gymBrand               repo #C1121F  figma #C1121F
+  compared 30 Light tokens present in both, 0 differ; 4 Figma-only variables not in the repo palette
+
+PART 2  Light captures against the Light tokens (tolerance 2 per channel, at least 300 pixels)
+  columns: screen | surface | token | expected | sampled | delta | pixels | result
+  A-02-welcome | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-02-welcome | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-02-welcome | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 139765 | PASS
+  A-02-welcome | tonal button | secondaryContainer | #DCE8B4 | none within 12 | - | 0 | FAIL
+  A-02-welcome | outline | outline | #81817A | #76766F | 11 | 11793 | FAIL
+  A-02-welcome | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  A-02-welcome-provider-account-exists | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-02-welcome-provider-account-exists | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-02-welcome-provider-account-exists | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 139765 | PASS
+  A-02-welcome-provider-account-exists | tonal button | secondaryContainer | #DCE8B4 | none within 12 | - | 0 | FAIL
+  A-02-welcome-provider-account-exists | outline | outline | #81817A | #76766F | 11 | 11793 | FAIL
+  A-02-welcome-provider-account-exists | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  A-02-welcome-provider-account-exists | error text | error | #B31B25 | none within 12 | - | 0 | FAIL
+  A-03-signup | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-03-signup | heading text | onSurface | #383833 | #393934 | 1 | 324 | PASS
+  A-03-signup | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 140106 | PASS
+  A-03-signup | input or card fill | surfaceHigh | #EFEEE4 | #ECECEC | 8 | 2530 | FAIL
+  A-03-signup | outline | outline | #81817A | #878680 | 6 | 394 | FAIL
+  A-03-signup | secondary text | onSurfaceVariant | #65655E | #62625C | 3 | 570 | FAIL
+  A-04-login | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-04-login | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-04-login | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 142133 | PASS
+  A-04-login | input or card fill | surfaceHigh | #EFEEE4 | #ECECEC | 8 | 2529 | FAIL
+  A-04-login | outline | outline | #81817A | #76766F | 11 | 38919 | FAIL
+  A-04-login | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  A-04-login-wrong-password | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-04-login-wrong-password | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-04-login-wrong-password | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 142433 | PASS
+  A-04-login-wrong-password | input or card fill | surfaceHigh | #EFEEE4 | #ECECEC | 8 | 2530 | FAIL
+  A-04-login-wrong-password | outline | outline | #81817A | #76766F | 11 | 38954 | FAIL
+  A-04-login-wrong-password | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  A-04-login-wrong-password | error text | error | #B31B25 | none within 12 | - | 0 | FAIL
+  A-05a-forgot-request | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-05a-forgot-request | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-05a-forgot-request | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 140162 | PASS
+  A-05a-forgot-request | input or card fill | surfaceHigh | #EFEEE4 | #ECECEC | 8 | 2529 | FAIL
+  A-05a-forgot-request | outline | outline | #81817A | #76766F | 11 | 4330 | FAIL
+  A-05a-forgot-request | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  A-05a-forgot-sent | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-05a-forgot-sent | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-05a-forgot-sent | input or card fill | surfaceHigh | #EFEEE4 | #ECECEC | 8 | 2529 | FAIL
+  A-05a-forgot-sent | tonal button | secondaryContainer | #DCE8B4 | none within 12 | - | 0 | FAIL
+  A-05a-forgot-sent | outline | outline | #81817A | #76766F | 11 | 10456 | FAIL
+  A-05a-forgot-sent | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  A-05b-new-password | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-05b-new-password | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-05b-new-password | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 138231 | PASS
+  A-05b-new-password | input or card fill | surfaceHigh | #EFEEE4 | #ECECEC | 8 | 2529 | FAIL
+  A-05b-new-password | outline | outline | #81817A | #76766F | 11 | 57871 | FAIL
+  A-05b-new-password | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  A-05b-new-password-filled | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-05b-new-password-filled | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-05b-new-password-filled | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 160611 | PASS
+  A-05b-new-password-filled | input or card fill | surfaceHigh | #EFEEE4 | #ECECEC | 8 | 2530 | FAIL
+  A-05b-new-password-filled | outline | outline | #81817A | #76766F | 11 | 38147 | FAIL
+  A-05b-new-password-filled | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  A-05b-new-password-filled | progress meter or toggle | primary | #556D00 | none within 12 | - | 0 | FAIL
+  A-06-verify-email | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-06-verify-email | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-06-verify-email | input or card fill | surfaceHigh | #EFEEE4 | #ECECEC | 8 | 2529 | FAIL
+  A-06-verify-email | outline | outline | #81817A | #76766F | 11 | 10413 | FAIL
+  A-06-verify-email | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  A-14-A-07a-eligibility-resumed | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-14-A-07a-eligibility-resumed | heading text | onSurface | #383833 | #34352F | 4 | 363 | FAIL
+  A-14-A-07a-eligibility-resumed | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 142677 | PASS
+  A-14-A-07a-eligibility-resumed | input or card fill | surfaceHigh | #EFEEE4 | #ECECEC | 8 | 2530 | FAIL
+  A-14-A-07a-eligibility-resumed | outline | outline | #81817A | #797972 | 8 | 304 | FAIL
+  A-14-A-07a-eligibility-resumed | secondary text | onSurfaceVariant | #65655E | #62625C | 3 | 366 | FAIL
+  A-14-A-07a-eligibility-resumed | progress meter or toggle | primary | #556D00 | none within 12 | - | 0 | FAIL
+  A-14-under-18-refused | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-14-under-18-refused | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-14-under-18-refused | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 140507 | PASS
+  A-14-under-18-refused | secondary text | onSurfaceVariant | #65655E | #62625C | 3 | 329 | FAIL
+  A-14-notices-declined | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-14-notices-declined | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-14-notices-declined | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 140304 | PASS
+  A-14-notices-declined | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  A-07b-units | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-07b-units | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-07b-units | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 266258 | PASS
+  A-07b-units | input or card fill | surfaceHigh | #EFEEE4 | #ECECEC | 8 | 2530 | FAIL
+  A-07b-units | outline | outline | #81817A | #76766F | 11 | 17038 | FAIL
+  A-07b-units | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  A-07b-units | progress meter or toggle | primary | #556D00 | none within 12 | - | 0 | FAIL
+  A-07c-experience | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-07c-experience | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-07c-experience | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 333732 | PASS
+  A-07c-experience | input or card fill | surfaceHigh | #EFEEE4 | #ECECEC | 8 | 2542 | FAIL
+  A-07c-experience | outline | outline | #81817A | #76766F | 11 | 18522 | FAIL
+  A-07c-experience | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  A-07c-experience | progress meter or toggle | primary | #556D00 | none within 12 | - | 0 | FAIL
+  A-07f-schedule | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-07f-schedule | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-07f-schedule | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 254952 | PASS
+  A-07f-schedule | input or card fill | surfaceHigh | #EFEEE4 | #ECECEC | 8 | 2542 | FAIL
+  A-07f-schedule | outline | outline | #81817A | #76766F | 11 | 23448 | FAIL
+  A-07f-schedule | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  A-07f-schedule | progress meter or toggle | primary | #556D00 | none within 12 | - | 0 | FAIL
+  A-07d-goal | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-07d-goal | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-07d-goal | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 302758 | PASS
+  A-07d-goal | input or card fill | surfaceHigh | #EFEEE4 | #ECECEC | 8 | 2542 | FAIL
+  A-07d-goal | outline | outline | #81817A | #76766F | 11 | 20269 | FAIL
+  A-07d-goal | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  A-07d-goal | progress meter or toggle | primary | #556D00 | none within 12 | - | 0 | FAIL
+  A-07d-goal | text on lime | onPrimaryContainer | #495E00 | #495E00 | 0 | 3213 | PASS
+  A-07e-body | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-07e-body | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-07e-body | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 342550 | PASS
+  A-07e-body | input or card fill | surfaceHigh | #EFEEE4 | #ECECEC | 8 | 2529 | FAIL
+  A-07e-body | outline | outline | #81817A | #76766F | 11 | 23710 | FAIL
+  A-07e-body | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  A-07e-body | progress meter or toggle | primary | #556D00 | none within 12 | - | 0 | FAIL
+  A-08-targets-manual | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-08-targets-manual | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-08-targets-manual | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 139503 | PASS
+  A-08-targets-manual | input or card fill | surfaceHigh | #EFEEE4 | #ECECEC | 8 | 2529 | FAIL
+  A-08-targets-manual | outline | outline | #81817A | #76766F | 11 | 27611 | FAIL
+  A-08-targets-manual | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  A-08-targets-estimates-flag-on-not-shipped | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-08-targets-estimates-flag-on-not-shipped | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-08-targets-estimates-flag-on-not-shipped | input or card fill | surfaceHigh | #EFEEE4 | #ECECEC | 8 | 2554 | FAIL
+  A-08-targets-estimates-flag-on-not-shipped | outline | outline | #81817A | #76766F | 11 | 17273 | FAIL
+  A-08-targets-estimates-flag-on-not-shipped | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  A-09-plan | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-09-plan | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-09-plan | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 138457 | PASS
+  A-09-plan | input or card fill | surfaceHigh | #EFEEE4 | #ECECEC | 8 | 2529 | FAIL
+  A-09-plan | outline | outline | #81817A | #76766F | 11 | 10412 | FAIL
+  A-09-plan | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  A-09-build-own-plan-lands | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-09-build-own-plan-lands | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-09-build-own-plan-lands | input or card fill | surfaceHigh | #EFEEE4 | #ECECEC | 8 | 2528 | FAIL
+  A-09-build-own-plan-lands | tonal button | secondaryContainer | #DCE8B4 | none within 12 | - | 0 | FAIL
+  A-09-build-own-plan-lands | outline | outline | #81817A | #76766F | 11 | 16554 | FAIL
+  A-09-build-own-plan-lands | card fill | surfaceContainer | #F5F4EA | #FBF9F1 | 7 | 33781 | FAIL
+  A-10-done | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  A-10-done | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  A-10-done | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 139650 | PASS
+  A-10-done | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  A-10-done | text on lime | onPrimaryContainer | #495E00 | #495E00 | 0 | 2670 | PASS
+
+Other colours covering 2,000 pixels or more that match no Light token (translucent tints, system bars, anti-aliasing); informational, not checked:
+  #0E0F0A: 23 captures, for example A-02-welcome (2032270)
+  #191A15: 1 captures, for example A-09-build-own-plan-lands (714599)
+  #1D2209: 3 captures, for example A-02-welcome (10231)
+  #1F201A: 18 captures, for example A-03-signup (282448)
+  #252620: 2 captures, for example A-02-welcome (7240)
+  #282923: 5 captures, for example A-03-signup (3617)
+  #414B24: 4 captures, for example A-02-welcome (284648)
+  #55564F: 13 captures, for example A-03-signup (3926)
+  #76766F: 20 captures, for example A-02-welcome (11793)
+  #ACABA4: 20 captures, for example A-02-welcome (7420)
+  #CAD6A3: 3 captures, for example A-02-welcome (6377)
+  #ECECEC: 23 captures, for example A-02-welcome (2530)
+  #FF716C: 2 captures, for example A-02-welcome-provider-account-exists (8803)
+
+SUMMARY  token chain differences: 0; pixel checks failed: 119
+  FINDING A-02-welcome: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-02-welcome: heading text (onSurface #383833) not drawn
+  FINDING A-02-welcome: tonal button (secondaryContainer #DCE8B4) not drawn
+  FINDING A-02-welcome: outline (outline #81817A) sampled #76766F delta 11 pixels 11793
+  FINDING A-02-welcome: secondary text (onSurfaceVariant #65655E) not drawn
+  FINDING A-02-welcome-provider-account-exists: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-02-welcome-provider-account-exists: heading text (onSurface #383833) not drawn
+  FINDING A-02-welcome-provider-account-exists: tonal button (secondaryContainer #DCE8B4) not drawn
+  FINDING A-02-welcome-provider-account-exists: outline (outline #81817A) sampled #76766F delta 11 pixels 11793
+  FINDING A-02-welcome-provider-account-exists: secondary text (onSurfaceVariant #65655E) not drawn
+  FINDING A-02-welcome-provider-account-exists: error text (error #B31B25) not drawn
+  FINDING A-03-signup: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-03-signup: input or card fill (surfaceHigh #EFEEE4) sampled #ECECEC delta 8 pixels 2530
+  FINDING A-03-signup: outline (outline #81817A) sampled #878680 delta 6 pixels 394
+  FINDING A-03-signup: secondary text (onSurfaceVariant #65655E) sampled #62625C delta 3 pixels 570
+  FINDING A-04-login: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-04-login: heading text (onSurface #383833) not drawn
+  FINDING A-04-login: input or card fill (surfaceHigh #EFEEE4) sampled #ECECEC delta 8 pixels 2529
+  FINDING A-04-login: outline (outline #81817A) sampled #76766F delta 11 pixels 38919
+  FINDING A-04-login: secondary text (onSurfaceVariant #65655E) not drawn
+  FINDING A-04-login-wrong-password: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-04-login-wrong-password: heading text (onSurface #383833) not drawn
+  FINDING A-04-login-wrong-password: input or card fill (surfaceHigh #EFEEE4) sampled #ECECEC delta 8 pixels 2530
+  FINDING A-04-login-wrong-password: outline (outline #81817A) sampled #76766F delta 11 pixels 38954
+  FINDING A-04-login-wrong-password: secondary text (onSurfaceVariant #65655E) not drawn
+  FINDING A-04-login-wrong-password: error text (error #B31B25) not drawn
+  FINDING A-05a-forgot-request: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-05a-forgot-request: heading text (onSurface #383833) not drawn
+  FINDING A-05a-forgot-request: input or card fill (surfaceHigh #EFEEE4) sampled #ECECEC delta 8 pixels 2529
+  FINDING A-05a-forgot-request: outline (outline #81817A) sampled #76766F delta 11 pixels 4330
+  FINDING A-05a-forgot-request: secondary text (onSurfaceVariant #65655E) not drawn
+  FINDING A-05a-forgot-sent: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-05a-forgot-sent: heading text (onSurface #383833) not drawn
+  FINDING A-05a-forgot-sent: input or card fill (surfaceHigh #EFEEE4) sampled #ECECEC delta 8 pixels 2529
+  FINDING A-05a-forgot-sent: tonal button (secondaryContainer #DCE8B4) not drawn
+  FINDING A-05a-forgot-sent: outline (outline #81817A) sampled #76766F delta 11 pixels 10456
+  FINDING A-05a-forgot-sent: secondary text (onSurfaceVariant #65655E) not drawn
+  FINDING A-05b-new-password: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-05b-new-password: heading text (onSurface #383833) not drawn
+  FINDING A-05b-new-password: input or card fill (surfaceHigh #EFEEE4) sampled #ECECEC delta 8 pixels 2529
+  FINDING A-05b-new-password: outline (outline #81817A) sampled #76766F delta 11 pixels 57871
+  FINDING A-05b-new-password: secondary text (onSurfaceVariant #65655E) not drawn
+  FINDING A-05b-new-password-filled: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-05b-new-password-filled: heading text (onSurface #383833) not drawn
+  FINDING A-05b-new-password-filled: input or card fill (surfaceHigh #EFEEE4) sampled #ECECEC delta 8 pixels 2530
+  FINDING A-05b-new-password-filled: outline (outline #81817A) sampled #76766F delta 11 pixels 38147
+  FINDING A-05b-new-password-filled: secondary text (onSurfaceVariant #65655E) not drawn
+  FINDING A-05b-new-password-filled: progress meter or toggle (primary #556D00) not drawn
+  FINDING A-06-verify-email: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-06-verify-email: heading text (onSurface #383833) not drawn
+  FINDING A-06-verify-email: input or card fill (surfaceHigh #EFEEE4) sampled #ECECEC delta 8 pixels 2529
+  FINDING A-06-verify-email: outline (outline #81817A) sampled #76766F delta 11 pixels 10413
+  FINDING A-06-verify-email: secondary text (onSurfaceVariant #65655E) not drawn
+  FINDING A-14-A-07a-eligibility-resumed: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-14-A-07a-eligibility-resumed: heading text (onSurface #383833) sampled #34352F delta 4 pixels 363
+  FINDING A-14-A-07a-eligibility-resumed: input or card fill (surfaceHigh #EFEEE4) sampled #ECECEC delta 8 pixels 2530
+  FINDING A-14-A-07a-eligibility-resumed: outline (outline #81817A) sampled #797972 delta 8 pixels 304
+  FINDING A-14-A-07a-eligibility-resumed: secondary text (onSurfaceVariant #65655E) sampled #62625C delta 3 pixels 366
+  FINDING A-14-A-07a-eligibility-resumed: progress meter or toggle (primary #556D00) not drawn
+  FINDING A-14-under-18-refused: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-14-under-18-refused: heading text (onSurface #383833) not drawn
+  FINDING A-14-under-18-refused: secondary text (onSurfaceVariant #65655E) sampled #62625C delta 3 pixels 329
+  FINDING A-14-notices-declined: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-14-notices-declined: heading text (onSurface #383833) not drawn
+  FINDING A-14-notices-declined: secondary text (onSurfaceVariant #65655E) not drawn
+  FINDING A-07b-units: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-07b-units: heading text (onSurface #383833) not drawn
+  FINDING A-07b-units: input or card fill (surfaceHigh #EFEEE4) sampled #ECECEC delta 8 pixels 2530
+  FINDING A-07b-units: outline (outline #81817A) sampled #76766F delta 11 pixels 17038
+  FINDING A-07b-units: secondary text (onSurfaceVariant #65655E) not drawn
+  FINDING A-07b-units: progress meter or toggle (primary #556D00) not drawn
+  FINDING A-07c-experience: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-07c-experience: heading text (onSurface #383833) not drawn
+  FINDING A-07c-experience: input or card fill (surfaceHigh #EFEEE4) sampled #ECECEC delta 8 pixels 2542
+  FINDING A-07c-experience: outline (outline #81817A) sampled #76766F delta 11 pixels 18522
+  FINDING A-07c-experience: secondary text (onSurfaceVariant #65655E) not drawn
+  FINDING A-07c-experience: progress meter or toggle (primary #556D00) not drawn
+  FINDING A-07f-schedule: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-07f-schedule: heading text (onSurface #383833) not drawn
+  FINDING A-07f-schedule: input or card fill (surfaceHigh #EFEEE4) sampled #ECECEC delta 8 pixels 2542
+  FINDING A-07f-schedule: outline (outline #81817A) sampled #76766F delta 11 pixels 23448
+  FINDING A-07f-schedule: secondary text (onSurfaceVariant #65655E) not drawn
+  FINDING A-07f-schedule: progress meter or toggle (primary #556D00) not drawn
+  FINDING A-07d-goal: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-07d-goal: heading text (onSurface #383833) not drawn
+  FINDING A-07d-goal: input or card fill (surfaceHigh #EFEEE4) sampled #ECECEC delta 8 pixels 2542
+  FINDING A-07d-goal: outline (outline #81817A) sampled #76766F delta 11 pixels 20269
+  FINDING A-07d-goal: secondary text (onSurfaceVariant #65655E) not drawn
+  FINDING A-07d-goal: progress meter or toggle (primary #556D00) not drawn
+  FINDING A-07e-body: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-07e-body: heading text (onSurface #383833) not drawn
+  FINDING A-07e-body: input or card fill (surfaceHigh #EFEEE4) sampled #ECECEC delta 8 pixels 2529
+  FINDING A-07e-body: outline (outline #81817A) sampled #76766F delta 11 pixels 23710
+  FINDING A-07e-body: secondary text (onSurfaceVariant #65655E) not drawn
+  FINDING A-07e-body: progress meter or toggle (primary #556D00) not drawn
+  FINDING A-08-targets-manual: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-08-targets-manual: heading text (onSurface #383833) not drawn
+  FINDING A-08-targets-manual: input or card fill (surfaceHigh #EFEEE4) sampled #ECECEC delta 8 pixels 2529
+  FINDING A-08-targets-manual: outline (outline #81817A) sampled #76766F delta 11 pixels 27611
+  FINDING A-08-targets-manual: secondary text (onSurfaceVariant #65655E) not drawn
+  FINDING A-08-targets-estimates-flag-on-not-shipped: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-08-targets-estimates-flag-on-not-shipped: heading text (onSurface #383833) not drawn
+  FINDING A-08-targets-estimates-flag-on-not-shipped: input or card fill (surfaceHigh #EFEEE4) sampled #ECECEC delta 8 pixels 2554
+  FINDING A-08-targets-estimates-flag-on-not-shipped: outline (outline #81817A) sampled #76766F delta 11 pixels 17273
+  FINDING A-08-targets-estimates-flag-on-not-shipped: secondary text (onSurfaceVariant #65655E) not drawn
+  FINDING A-09-plan: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-09-plan: heading text (onSurface #383833) not drawn
+  FINDING A-09-plan: input or card fill (surfaceHigh #EFEEE4) sampled #ECECEC delta 8 pixels 2529
+  FINDING A-09-plan: outline (outline #81817A) sampled #76766F delta 11 pixels 10412
+  FINDING A-09-plan: secondary text (onSurfaceVariant #65655E) not drawn
+  FINDING A-09-build-own-plan-lands: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-09-build-own-plan-lands: heading text (onSurface #383833) not drawn
+  FINDING A-09-build-own-plan-lands: input or card fill (surfaceHigh #EFEEE4) sampled #ECECEC delta 8 pixels 2528
+  FINDING A-09-build-own-plan-lands: tonal button (secondaryContainer #DCE8B4) not drawn
+  FINDING A-09-build-own-plan-lands: outline (outline #81817A) sampled #76766F delta 11 pixels 16554
+  FINDING A-09-build-own-plan-lands: card fill (surfaceContainer #F5F4EA) sampled #FBF9F1 delta 7 pixels 33781
+  FINDING A-10-done: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING A-10-done: heading text (onSurface #383833) not drawn
+  FINDING A-10-done: secondary text (onSurfaceVariant #65655E) not drawn

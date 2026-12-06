@@ -1,8 +1,8 @@
 import * as SQLite from 'expo-sqlite';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
-import type { LocalCache, MemberData } from './types';
-import type { Operation } from '@fitlog/domain';
+import type { LocalCache } from './types';
+import { changesBetween, fromRows, keyOf, toRows, type Persisted, type Row } from './cache-rows';
 
 /** SQLCipher's answer when a file is read without its key (SQLITE_NOTADB). */
 const unreadable = /file is not a database|SQLITE_NOTADB/i;
@@ -66,7 +66,7 @@ async function openSerially(ownerId: string): Promise<LocalCache> {
     db = await openKeyed(name, key);
   }
   await db.execAsync(
-    'PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; CREATE TABLE IF NOT EXISTS member_cache (id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL);',
+    'PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; CREATE TABLE IF NOT EXISTS member_cache (id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS member_rows (kind TEXT NOT NULL, id TEXT NOT NULL, seq INTEGER NOT NULL, value TEXT NOT NULL, PRIMARY KEY (kind, id));',
   );
   // The new key is saved only once the file opens with it. If anything before this fails, the next launch
   // still sees no key and may recover again; the file then holds no member data, because nothing has been
@@ -81,30 +81,90 @@ async function openSerially(ownerId: string): Promise<LocalCache> {
       throw error;
     }
   }
+  try {
+    return await rowCache(db);
+  } catch (error) {
+    await db.closeAsync().catch(() => undefined);
+    throw error;
+  }
+}
+
+const UPSERT =
+  'INSERT INTO member_rows(kind,id,seq,value) VALUES(?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET seq=excluded.seq,value=excluded.value';
+
+/**
+ * The cache as rows on the one keyed connection. A write sends only the rows that changed, inside one transaction
+ * (BEGIN and COMMIT run on this connection; `withExclusiveTransactionAsync` would open the unkeyed one). A cache written
+ * by an earlier version, one JSON value, is split into rows on the first open, in one transaction with the removal of that value.
+ */
+async function rowCache(db: SQLite.SQLiteDatabase): Promise<LocalCache> {
+  let written: Map<string, Row> | undefined;
+  let queue: Promise<unknown> = Promise.resolve();
+  const exclusive = <T>(task: () => Promise<T>): Promise<T> => {
+    const run = queue.then(task, task);
+    queue = run.catch(() => undefined);
+    return run;
+  };
+  const transaction = async (task: () => Promise<void>) => {
+    await db.execAsync('BEGIN');
+    try {
+      await task();
+      await db.execAsync('COMMIT');
+    } catch (error) {
+      await db.execAsync('ROLLBACK').catch(() => undefined);
+      throw error;
+    }
+  };
+  const load = async () => {
+    if (written) return written;
+    const rows = await db.getAllAsync<Row>('SELECT kind,id,seq,value FROM member_rows');
+    written = new Map(rows.map((row) => [keyOf(row), row]));
+    return written;
+  };
+  async function apply(next: Row[]) {
+    const before = await load();
+    const { upserts, deletes } = changesBetween(before, next);
+    if (upserts.length === 0 && deletes.length === 0) return;
+    await transaction(async () => {
+      for (const row of upserts) await db.runAsync(UPSERT, row.kind, row.id, row.seq, row.value);
+      for (const row of deletes)
+        await db.runAsync('DELETE FROM member_rows WHERE kind=? AND id=?', row.kind, row.id);
+    });
+    written = new Map(next.map((row) => [keyOf(row), row]));
+  }
+  async function migrateLegacy() {
+    const legacy = await db.getFirstAsync<{ value: string }>(
+      'SELECT value FROM member_cache WHERE id=1',
+    );
+    if (!legacy) return;
+    const existing = await db.getFirstAsync<{ n: number }>('SELECT count(*) AS n FROM member_rows');
+    const next = existing?.n ? [] : toRows(JSON.parse(legacy.value) as Persisted);
+    const before = await load();
+    await transaction(async () => {
+      for (const row of next) await db.runAsync(UPSERT, row.kind, row.id, row.seq, row.value);
+      await db.runAsync('DELETE FROM member_cache');
+    });
+    for (const row of next) before.set(keyOf(row), row);
+  }
+  await migrateLegacy();
   return {
     async read() {
-      const row = await db.getFirstAsync<{ value: string }>(
-        'SELECT value FROM member_cache WHERE id=1',
-      );
-      return row
-        ? (JSON.parse(row.value) as {
-            data: MemberData;
-            operations: Operation[];
-            drafts: Record<string, unknown>;
-          })
-        : null;
+      const rows = await db.getAllAsync<Row>('SELECT kind,id,seq,value FROM member_rows');
+      written ??= new Map(rows.map((row) => [keyOf(row), row]));
+      return fromRows(rows);
     },
-    async write(data, operations, drafts) {
-      // One upsert is atomic in SQLite, and it runs on the keyed connection.
-      const value = JSON.stringify({ data, operations, drafts });
-      await db.runAsync(
-        'INSERT INTO member_cache(id,value) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET value=excluded.value',
-        value,
-      );
-    },
-    close: () => db.closeAsync(),
-    async clear() {
-      await db.runAsync('DELETE FROM member_cache');
-    },
+    write: (data, operations, drafts) =>
+      exclusive(async () => {
+        await apply(toRows({ data, operations, drafts }));
+      }),
+    close: () => exclusive(() => db.closeAsync()),
+    clear: () =>
+      exclusive(async () => {
+        await transaction(async () => {
+          await db.runAsync('DELETE FROM member_rows');
+          await db.runAsync('DELETE FROM member_cache');
+        });
+        written = new Map();
+      }),
   };
 }

@@ -1,0 +1,50 @@
+killed    superset suggests an exercise that has done its planned sets
+            -> not ok 25 - superset: A1 then B1 then A2 then B2, with the rest only after each round (5 failing)
+killed    superset rests after every exercise of a round
+            -> not ok 25 - superset: A1 then B1 then A2 then B2, with the rest only after each round (6 failing)
+killed    a spent rest is extended from its old deadline
+            -> not ok 8 - rest timer: plus 15 after the deadline passed starts from now, not from the old deadline (1 failing)
+killed    minus 15 can leave a deadline in the past
+            -> not ok 6 - rest timer: minus 15 never goes below zero and ends the rest (2 failing)
+killed    skip keeps the rest
+            -> not ok 9 - rest timer: skip ends the rest (1 failing)
+killed    remaining time rounds down
+            -> not ok 10 - rest timer: remaining time comes from the stored deadline, rounded up (1 failing)
+killed    a fractional rest is accepted
+            -> not ok 13 - rest timer: a rest is never negative or fractional and refuses garbage (1 failing)
+killed    the double-tap window is open-ended on the far side
+            -> not ok 37 - double tap: the same set after the window is a real second set (1 failing)
+killed    a clock that went backwards counts as a double tap
+            -> not ok 42 - double tap: the window is one second and a clock that went backwards is not a double tap (1 failing)
+killed    a different note does not break a double tap
+            -> not ok 41 - double tap: a change in any one field makes it a different set (1 failing)
+killed    a changed replay is not sent to conflict review
+            -> not ok 50 - outbox failure: the plan and food commands say it with more words and mean the same (3 failing)
+killed    a pending dependency becomes a conflict
+            -> not ok 56 - outbox failure: an earlier operation not yet applied is a retry, not a conflict (1 failing)
+killed    a stale base is not a conflict
+            -> not ok 51 - outbox failure: a stale base revision goes to conflict review (4 failing)
+killed    an expired token is discarded as rejected
+            -> not ok 47 - outbox failure: a missing JWT pauses sync (4 failing)
+killed    an inactive account is retried forever
+            -> not ok 43 - outbox failure: a check constraint violation is a client error that is not retried (6 failing)
+killed    a constraint violation is retried forever
+            -> not ok 43 - outbox failure: a check constraint violation is a client error that is not retried (3 failing)
+killed    an error raised by the function is retried forever
+            -> not ok 46 - outbox failure: an error raised by the database function with no other code is not retried (1 failing)
+killed    a missing JWT is rejected instead of pausing sync
+            -> not ok 47 - outbox failure: a missing JWT pauses sync (1 failing)
+killed    a JWT claim error is rejected instead of pausing sync
+            -> not ok 48 - outbox failure: a JWT for no role pauses sync (1 failing)
+killed    work is sent under whichever account is signed in
+            -> not ok 60 - outbox failure: a different account signed in pauses sync and leaves the queue untouched (1 failing)
+killed    an unexpected client error is retried forever
+            -> not ok 62 - outbox failure: a malformed request is a client error that needs attention (1 failing)
+killed    a rate limit becomes permanent
+            -> not ok 63 - outbox failure: a rate limit is a retry (1 failing)
+killed    retry backoff has no cap
+            -> not ok 74 - retry delay after 8 attempts stays within 150-300 s (2 failing)
+killed    retry backoff has no jitter
+            -> not ok 70 - retry delay after 0 attempts stays within 1-2 s (7 failing)
+restored: byte for byte; suite green
+24 of 24 mutants killed

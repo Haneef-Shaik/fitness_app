@@ -11,7 +11,7 @@ import {
 import { createMemberStore } from '@/data/member-store';
 import { emptyMemberData, type LocalCache, type Profile } from '@/data/types';
 import { gymCommand, loadGymAccount } from '@/data/gym-api';
-import { gymOperations, queueGymCommand } from '@/data/gym-outbox';
+import { gymOperations, queueGymCommand, syncGymOutbox } from '@/data/gym-outbox';
 import { t } from '@/lib/i18n';
 import { ReconcileScreen } from '../ReconcileScreen';
 
@@ -48,7 +48,7 @@ function newStore() {
   return createMemberStore(
     profile,
     cache,
-    { load: async () => emptyMemberData(), send: async () => ({}) },
+    { load: async () => emptyMemberData(), send: async () => ({}), assertOwner: async () => {} },
     () => `00000000-0000-4000-8000-0000000004${String((n += 1)).padStart(2, '0')}`,
   );
 }
@@ -70,6 +70,8 @@ async function operationThatFailed(outcome: Error) {
   const store = memberState.store as ReturnType<typeof newStore>;
   jest.mocked(gymCommand).mockRejectedValueOnce(outcome);
   await queueGymCommand(store, GYM_ID, 'payment.record', PAYLOAD, OP);
+  // The send starts on its own after the queue write and now checks the account first; wait for that pass to end.
+  await syncGymOutbox(store);
   return store;
 }
 
@@ -189,6 +191,7 @@ describe('O-10 reconcile', () => {
       { ...PAYLOAD, reviewDuplicateReference: false },
       OP,
     );
+    await syncGymOutbox(store);
     await show(<ReconcileScreen />);
     jest.mocked(gymCommand).mockResolvedValueOnce({ receipt: 'R-1' });
     await act(async () => {

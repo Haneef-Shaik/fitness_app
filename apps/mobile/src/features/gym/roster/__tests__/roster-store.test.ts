@@ -65,7 +65,7 @@ function fixture() {
   const store = createMemberStore(
     profile,
     cache,
-    { load: async () => emptyMemberData(), send: async () => ({}) },
+    { load: async () => emptyMemberData(), send: async () => ({}), assertOwner: async () => {} },
     () => '00000000-0000-4000-8000-000000000003',
   );
   return { store, persisted: () => JSON.stringify(saved) };

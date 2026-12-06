@@ -92,7 +92,12 @@ jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
 );
 jest.mock('@/lib/supabase', () => {
-  const session = { user: { id: '00000000-0000-4000-8000-000000000001' } };
+  const session = {
+    user: {
+      id: '00000000-0000-4000-8000-000000000001',
+      email_confirmed_at: '2026-12-01T00:00:00Z',
+    },
+  };
   const auth = {
     getSession: jest.fn(async () => ({ data: { session }, error: null })),
     onAuthStateChange: jest.fn(() => ({ data: { subscription: { unsubscribe: jest.fn() } } })),
@@ -101,7 +106,24 @@ jest.mock('@/lib/supabase', () => {
   };
   const backend = {
     auth,
+    // The onboarding gate (SC-5) asks the account status and the profile's setup step before the app mounts.
+    rpc: async () => ({ data: 'active', error: null }),
     from: (table: string) => ({
+      select: () => ({
+        eq: () => ({
+          retry: () => ({
+            maybeSingle: async () => ({
+              data: {
+                setup_step: 'done',
+                setup_answers: {},
+                display_name: 'Fixture',
+                date_of_birth: '1990-01-01',
+              },
+              error: null,
+            }),
+          }),
+        }),
+      }),
       update: (patch: ProfileUpdate) => ({
         eq: async (column: string, value: string) => {
           if (mockBackend.failWrite) return { error: new Error('Network request failed') };
@@ -128,6 +150,19 @@ jest.mock('@/data/cache', () => ({
     return mockBackend.cache;
   },
 }));
+// The device's encrypted storage (the first-run position).
+jest.mock('expo-secure-store', () => {
+  const kept = new Map<string, string>();
+  return {
+    getItemAsync: async (key: string) => kept.get(key) ?? null,
+    setItemAsync: async (key: string, value: string) => {
+      kept.set(key, value);
+    },
+    deleteItemAsync: async (key: string) => {
+      kept.delete(key);
+    },
+  };
+});
 jest.mock('@/data/gym-outbox', () => ({ syncGymOutbox: async () => {} }));
 jest.mock('@/lib/auth-callback', () => ({
   AUTH_CALLBACK_PATH: '/auth/callback',
@@ -148,6 +183,7 @@ jest.mock('expo-router', () => ({
     back: jest.fn(),
     canGoBack: () => false,
   }),
+  useRootNavigationState: () => ({ key: 'root' }),
 }));
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),

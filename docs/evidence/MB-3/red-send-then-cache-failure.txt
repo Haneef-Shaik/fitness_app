@@ -1,0 +1,93 @@
+FAIL src/data/__tests__/outbox-hardening.test.ts
+  the rest timer on the store
+    ○ skipped a committed set starts the rest at exactly the prescribed seconds
+    ○ skipped +15 and -15 move the deadline and skip clears it; each survives a relaunch
+    ○ skipped adjusting an unknown session changes nothing
+    ○ skipped a sync in the middle of a rest does not wipe the timer
+  double tap edges
+    ○ skipped the same values in another workout inside the window are a real set
+    ○ skipped a tap whose write failed is not remembered: the retry logs the set
+    ○ skipped the window runs from the acknowledgement, so a slow write does not let the second half of a tap through
+    ○ skipped deleting a set and logging the same values at once is a real set
+  a set command that cannot be accepted
+    ○ skipped on a finished workout it is refused and writes nothing
+    ○ skipped for an exercise that is not in the workout it is refused
+    ○ skipped with values the exercise cannot take, or a bad rest, it is refused and writes nothing
+  keeping the server version
+    ○ skipped puts the workout back to the revision the dropped command was written against, so the next set is not stale
+  closing
+    ○ skipped twice closes the cache once and the second call waits for the first
+    ○ skipped a store opened without waiting for sync still syncs in the background
+  a cache failure after a successful send
+    ✕ is not a send failure: no attempt is counted, the member is not shown offline, and the error is a storage error (24 ms)
+    ✕ does not send the operation again: the next sync only records what the server already accepted (1 ms)
+    ✕ stops the pass, so the reload does not run over a cache that just failed (2 ms)
+    ✓ a real send failure still counts an attempt and shows offline (1 ms)
+
+  ● a cache failure after a successful send › is not a send failure: no attempt is counted, the member is not shown offline, and the error is a storage error
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 1
+
+      228 |     expect(w.server.sent).toHaveLength(1);
+      229 |     const [operation] = store.getSnapshot().operations;
+    > 230 |     expect(operation?.attempts).toBe(0);
+          |                                 ^
+      231 |     expect(operation?.status).toBe('pending');
+      232 |     expect(store.getSnapshot().offline).toBe(false);
+      233 |     expect(store.getSnapshot().error).toBe('disk full');
+
+      at Object.toBe (src/data/__tests__/outbox-hardening.test.ts:230:33)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● a cache failure after a successful send › does not send the operation again: the next sync only records what the server already accepted
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 2
+    Received array:  [{"attempts": 0, "baseRevision": 0, "createdAt": "2026-12-05T10:00:00.000Z", "dependencies": [], "entityId": "00000000-0000-4000-8000-000000000100", "error": null, "id": "00000000-0000-4000-8000-000000000101", "kind": "session.create", "ownerId": "00000000-0000-4000-8000-000000000001", "payload": {"session": {"dayId": null, "deletedAt": null, "endedAt": null, "id": "00000000-0000-4000-8000-000000000100", "instances": [], "localDate": "2026-12-05", "name": "Scratch", "notes": "", "occurrenceId": null, "ownerId": "00000000-0000-4000-8000-000000000001", "pauses": [], "programmeId": null, "restDeadline": null, "revision": 1, "sets": [], "startedAt": "2026-12-05T10:00:00.000Z", "status": "in_progress", "syncState": "pending", "timezone": "Asia/Kolkata"}}, "status": "pending"}, {"attempts": 1, "baseRevision": 0, "createdAt": "2026-12-05T10:00:00.000Z", "dependencies": [], "entityId": "00000000-0000-4000-8000-000000000100", "error": "disk full", "id": "00000000-0000-4000-8000-000000000101", "kind": "session.create", "ownerId": "00000000-0000-4000-8000-000000000001", "payload": {"session": {"dayId": null, "deletedAt": null, "endedAt": null, "id": "00000000-0000-4000-8000-000000000100", "instances": [], "localDate": "2026-12-05", "name": "Scratch", "notes": "", "occurrenceId": null, "ownerId": "00000000-0000-4000-8000-000000000001", "pauses": [], "programmeId": null, "restDeadline": null, "revision": 1, "sets": [], "startedAt": "2026-12-05T10:00:00.000Z", "status": "in_progress", "syncState": "pending", "timezone": "Asia/Kolkata"}}, "status": "pending"}]
+
+      239 |     await store.sync();
+      240 |     await store.sync();
+    > 241 |     expect(w.server.sent).toHaveLength(1);
+          |                           ^
+      242 |     expect(store.getSnapshot().operations[0]?.status).toBe('synced');
+      243 |     expect(store.getSnapshot().error).toBeNull();
+      244 |     expect(store.getSnapshot().offline).toBe(false);
+
+      at Object.toHaveLength (src/data/__tests__/outbox-hardening.test.ts:241:27)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● a cache failure after a successful send › stops the pass, so the reload does not run over a cache that just failed
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 2
+    Received length: 3
+    Received array:  [{"attempts": 0, "baseRevision": 0, "createdAt": "2026-12-05T10:00:00.000Z", "dependencies": [], "entityId": "00000000-0000-4000-8000-000000000100", "error": null, "id": "00000000-0000-4000-8000-000000000101", "kind": "session.create", "ownerId": "00000000-0000-4000-8000-000000000001", "payload": {"session": {"dayId": null, "deletedAt": null, "endedAt": null, "id": "00000000-0000-4000-8000-000000000100", "instances": [], "localDate": "2026-12-05", "name": "Chest day", "notes": "", "occurrenceId": null, "ownerId": "00000000-0000-4000-8000-000000000001", "pauses": [], "programmeId": null, "restDeadline": null, "revision": 1, "sets": [], "startedAt": "2026-12-05T10:00:00.000Z", "status": "in_progress", "syncState": "pending", "timezone": "Asia/Kolkata"}}, "status": "pending"}, {"attempts": 1, "baseRevision": 0, "createdAt": "2026-12-05T10:00:00.000Z", "dependencies": [], "entityId": "00000000-0000-4000-8000-000000000100", "error": "disk full", "id": "00000000-0000-4000-8000-000000000101", "kind": "session.create", "ownerId": "00000000-0000-4000-8000-000000000001", "payload": {"session": {"dayId": null, "deletedAt": null, "endedAt": null, "id": "00000000-0000-4000-8000-000000000100", "instances": [], "localDate": "2026-12-05", "name": "Chest day", "notes": "", "occurrenceId": null, "ownerId": "00000000-0000-4000-8000-000000000001", "pauses": [], "programmeId": null, "restDeadline": null, "revision": 1, "sets": [], "startedAt": "2026-12-05T10:00:00.000Z", "status": "in_progress", "syncState": "pending", "timezone": "Asia/Kolkata"}}, "status": "pending"}, {"attempts": 0, "baseRevision": 1, "createdAt": "2026-12-05T10:00:00.000Z", "dependencies": ["00000000-0000-4000-8000-000000000101"], "entityId": "00000000-0000-4000-8000-000000000100", "error": null, "id": "00000000-0000-4000-8000-000000000103", "kind": "session.update", "ownerId": "00000000-0000-4000-8000-000000000001", "payload": {"session": {"dayId": null, "deletedAt": null, "endedAt": null, "id": "00000000-0000-4000-8000-000000000100", "instances": [{"exercise": {"aliases": [], "archived": false, "equipment": "Barbell", "id": "00000000-0000-4000-8000-0000000000e1", "instructions": "", "loadBasis": "total", "multiplier": 1, "name": "Bench", "ownerId": null, "primaryMuscles": ["Chest"], "secondaryMuscles": [], "type": "resistance", "version": 1}, "id": "00000000-0000-4000-8000-000000000102", "prescription": null, "skipped": false}], "localDate": "2026-12-05", "name": "Chest day", "notes": "", "occurrenceId": null, "ownerId": "00000000-0000-4000-8000-000000000001", "pauses": [], "programmeId": null, "restDeadline": null, "revision": 2, "sets": [], "startedAt": "2026-12-05T10:00:00.000Z", "status": "in_progress", "syncState": "pending", "timezone": "Asia/Kolkata"}}, "status": "pending"}]
+
+      253 |     expect(w.server.load).not.toHaveBeenCalled();
+      254 |     await store.sync();
+    > 255 |     expect(w.server.sent).toHaveLength(2);
+          |                           ^
+      256 |     expect(store.getSnapshot().operations.every((o) => o.status === 'synced')).toBe(true);
+      257 |     expect(store.getSnapshot().data.sessions.find((s) => s.id === sessionId)).toBeDefined();
+      258 |   });
+
+      at Object.toHaveLength (src/data/__tests__/outbox-hardening.test.ts:255:27)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 14 skipped, 1 passed, 18 total
+Snapshots:   0 total
+Time:        0.257 s, estimated 1 s
+Ran all test suites matching /src\/data\/__tests__\/outbox-hardening.test.ts/i with tests matching "cache failure after a successful send".
+undefined
+/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a64b6f4743c63a535/apps/mobile:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest --no-watchman src/data/__tests__/outbox-hardening.test.ts -t cache failure after a successful send

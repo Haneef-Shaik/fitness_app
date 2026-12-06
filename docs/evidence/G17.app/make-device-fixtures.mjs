@@ -75,8 +75,8 @@ const inline = (ref, text) => `<c r="${ref}" t="inlineStr"><is><t>${text}</t></i
 const sheet =
   `<worksheet xmlns="${main}"><sheetData>` +
   `<row r="1">${inline('A1', 'name')}${inline('B1', 'phone')}${inline('C1', 'joined_on')}${inline('D1', 'age_status')}</row>` +
-  `<row r="2">${inline('A2', 'Asha Numeric')}<c r="B2"><v>9.87654E+09</v></c><c r="C2"><v>46023</v></c>${inline('D2', 'adult')}</row>` +
-  `<row r="3">${inline('A3', 'Ravi Numeric')}<c r="B3"><v>9876500002</v></c><c r="C3"><v>46024</v></c>${inline('D3', 'adult')}</row>` +
+  `<row r="2">${inline('A2', 'Asha Numeric')}<c r="B2"><v>9.87654E+09</v></c><c r="C2" s="1"><v>46023</v></c>${inline('D2', 'adult')}</row>` +
+  `<row r="3">${inline('A3', 'Ravi Numeric')}<c r="B3"><v>9876500002</v></c><c r="C3" s="1"><v>46024</v></c>${inline('D3', 'adult')}</row>` +
   `</sheetData></worksheet>`;
 writeFileSync(
   join(out, 'numeric-phone.xlsx'),
@@ -86,6 +86,10 @@ writeFileSync(
     ),
     'xl/_rels/workbook.xml.rels': strToU8(
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+    ),
+    // Style 1 is the date format 14: only a number in a date-styled cell is read as a date.
+    'xl/styles.xml': strToU8(
+      `<styleSheet xmlns="${main}"><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="14" applyNumberFormat="1"/></cellXfs></styleSheet>`,
     ),
     'xl/worksheets/sheet1.xml': strToU8(sheet),
   }),

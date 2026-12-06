@@ -234,12 +234,12 @@
       "at": "2026-12-05T23:34:52.440Z"
     },
     "G17.app": {
-      "status": "in review",
+      "status": "done",
       "who": "S5",
-      "ref": "plan/g17-app-owner-screens",
+      "ref": "338f3e9",
       "note": "Verified at ea6c6b8: upload import (CSV and xlsx, date-style handling) passed attempt 5; merge of main passed a merge-delta verification; ready to integrate.",
       "by": "session:S5",
-      "at": "2026-12-06T13:34:08.941Z"
+      "at": "2026-12-06T13:35:49.606Z"
     }
   }
 }

@@ -1553,5 +1553,17 @@
     "by": "session:S5",
     "at": "2026-12-06T13:34:08.941Z",
     "id": "a-1796564048941-614u1n"
+  },
+  {
+    "kind": "update",
+    "goal": "G17.app",
+    "from": "in review",
+    "to": "done",
+    "who": "S5",
+    "ref": "338f3e9",
+    "note": "",
+    "by": "session:S5",
+    "at": "2026-12-06T13:35:49.606Z",
+    "id": "a-1796564149606-2jcrua"
   }
 ]

@@ -178,12 +178,12 @@
       "at": "2026-12-05T18:33:07.644Z"
     },
     "MB-3": {
-      "status": "claimed",
+      "status": "in review",
       "who": "S8",
       "ref": "plan/mb-3-durable-outbox",
-      "note": "Verifier pass on 576c8bd. Main moved (SC-5 merged); the branch conflicts in MemberProvider.tsx, so the implementer is resolving it, then a merge-delta verification, then the integrator.",
+      "note": "Verifier pass: 576c8bd (three boxes) and merge-delta pass on 7f8f4b4 (SC-5 merged in; 74 PASS 0 FAIL on device; cold-start-offline defect is on main from SC-5, tracked as a follow-up fix). Ready for the integrator.",
       "by": "session:S8",
-      "at": "2026-12-06T04:45:02.936Z"
+      "at": "2026-12-06T05:33:58.110Z"
     },
     "G16.api": {
       "status": "done",

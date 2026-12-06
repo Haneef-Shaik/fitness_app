@@ -133,6 +133,26 @@ Release build of `521d1df` (`build-apk.sh`), emulator-5558, own replay (`fitlog_
 
 **Proven on the device:** the rows above. **Only in tests:** every format id and code, missing, garbled and oversized styles, `s` out of range, prefixed styles. **Not re-walked on this build:** the attempt-4 CSV, 100-byte and 6 MB bomb and refusal journeys.
 
+## Merge of main (6 Dec 2026): the gym queue on MB-3's owner-bound outbox
+
+Main (MB-3, SC-5, SC-5-fix1) was merged into this branch; one conflict, in `apps/mobile/src/data/gym-outbox.ts`, six hunks, resolved by hand (the table is in `docs/plan/runs/G17.app/handoff.md`, "Merge of main"). The gym queue keeps its roster gate, its 409 hints and its resubmit and discard; the send now asks MB-3's owner-bound transport who is signed in first, and a refusal that arrives after an account change is never recorded.
+
+Release build of `ee70979` (the merge head's code; `build-apk.sh`), emulator-5558, own replay on 590xx at the merge head's migrations, front desk and the importing owner. Captures `captures/merge-*`:
+
+| Journey | Captures | What the screen showed, and what the database held |
+|---|---|---|
+| roster downloaded | `merge-01-roster-downloaded` | "Last synced ... 5:51 pm" |
+| offline payment form, airplane mode on | `merge-02-offline-payment-form` | the offline banner; amount 1234 |
+| confirm offline | `merge-03-confirm-offline`, `merge-04-provisional-only` | "Saved on this phone ... It is not a receipt", an operation ID; database `merge-readback-1-before-reconnect.txt`: 0 payments, 0 receipts |
+| airplane mode off | `merge-05-after-reconnect` | "Payment confirmed", receipt `G178921D2A4/2026/000002`; `merge-readback-2-after-reconnect.txt`: 1 payment, 1 receipt; `merge-readback-3-a-minute-later.txt`: still 1 and 1 |
+| 150-row xlsx import, gym A | `merge-06-import-preview`, `merge-07-import-saved`, `merge-readback-import-gymA.txt` | 150 ready, 150 saved; 150 members, 0 invalid ids, 150 memberships, 18 charges, 0 mismatches |
+
+**Proven on the device:** the offline payment journey and the 150-row import on the merged code. **Only in tests:** the account binding (a payment queued as A is not sent under B, not sent when signed out, a refusal after a switch is not recorded; `gym-outbox-merge.test.ts`). **Not re-run:** the roster 24 h and 72 h rules on a device, receipts, Hindi and light theme, the date-style import cases.
+
+**New here, and why.** A staff account has no member profile, so after SC-5 it first meets the member onboarding (six steps, a deep link does not skip it) and only then the gym screens. `signin.sh` was rewritten for the SC-5 sign-in screen and `onboard.sh` is new; both are used by the timed-setup procedure's step that signs in (`timed-setup-procedure.md` still describes the old sign-in and has no onboarding step: a request for goal `G17.app.timed`, not changed here).
+
+**Not reconciled:** `gym_command_v1` carries no owner id, so a switch of account between the account check and the request cannot be refused by the server (MB-3's own open follow-up; closing it needs a contract change, which this merge may not make). Options are in the handoff.
+
 ## Not captured on a device (so nothing here is claimed for them)
 
 - **Screens with no capture at all:** O-08 freeze screen (never opened on a device); the import result screen for a commit with row errors (the file route captured a clean preview, the unselectable error rows and the saved results, but no commit that came back with errors).

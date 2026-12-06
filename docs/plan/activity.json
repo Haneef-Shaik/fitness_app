@@ -1493,5 +1493,17 @@
     "by": "session:integrator",
     "at": "2026-12-06T04:17:33.679Z",
     "id": "a-1796530653679-3477pj"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S8",
+    "ref": "plan/mb-3-durable-outbox",
+    "note": "Verifier pass attempt 2 on head 576c8bd (three boxes; box 4 is MB-3.perf). Head a333de5 adds docs-only wording fixes. Open follow-ups recorded in the handoff and inbox.",
+    "by": "session:S8",
+    "at": "2026-12-06T04:44:44.889Z",
+    "id": "a-1796532284889-y5b510"
   }
 ]

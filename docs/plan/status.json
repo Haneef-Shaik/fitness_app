@@ -178,12 +178,12 @@
       "at": "2026-12-05T18:33:07.644Z"
     },
     "MB-3": {
-      "status": "claimed",
+      "status": "in review",
       "who": "S8",
       "ref": "plan/mb-3-durable-outbox",
-      "note": "Owner approved split (b) 6 Dec: box 4 is now MB-3.perf. Attempt 2: merge main, re-run gates, close two correctness mediums, hand back for verification of the three remaining boxes.",
+      "note": "Verifier pass attempt 2 on head 576c8bd (three boxes; box 4 is MB-3.perf). Head a333de5 adds docs-only wording fixes. Open follow-ups recorded in the handoff and inbox.",
       "by": "session:S8",
-      "at": "2026-12-06T04:02:52.471Z"
+      "at": "2026-12-06T04:44:44.889Z"
     },
     "G16.api": {
       "status": "done",

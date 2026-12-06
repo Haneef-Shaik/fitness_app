@@ -1,4 +1,6 @@
 import { GYM_IMPORT_CELL_MAX, GYM_IMPORT_ROW_MAX } from '@fitlog/domain';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { parseCsv, rowsFromCsv } from '../csv';
 
 const HEADER =
@@ -110,5 +112,23 @@ describe('rowsFromCsv', () => {
 
   test('a duplicated header column is refused', () => {
     expect(rowsFromCsv('name,name\nA,B')).toEqual({ ok: false, problem: 'duplicateColumn' });
+  });
+});
+
+describe('the timed-setup sample file (docs/evidence/G17.app)', () => {
+  const file = join(
+    __dirname,
+    '../../../../../../..',
+    'docs/evidence/G17.app/sample-150-members.csv',
+  );
+
+  test('reads as exactly 150 importable rows with the template columns and no ignored column', () => {
+    const result = rowsFromCsv(readFileSync(file, 'utf8'));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.rows).toHaveLength(150);
+    expect(result.ignoredColumns).toEqual([]);
+    expect(new Set(result.rows.map((r) => r.phone)).size).toBe(150);
+    expect(result.rows.every((r) => /^[6-9]\d{9}$/.test(r.phone ?? ''))).toBe(true);
   });
 });

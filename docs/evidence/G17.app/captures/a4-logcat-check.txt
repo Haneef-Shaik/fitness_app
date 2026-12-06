@@ -1,0 +1,19 @@
+G17.app attempt 4 re-walk, 6 Dec 2026, emulator-5558, release build of the final code head. Device log read after the walk
+(`adb logcat -d -v threadtime`, 51,296 lines, 12:08:40 to 13:07:31, which covers install, sign-in, the imports of 150, 150, 150, 5 and
+150 members, the bombs in English and Hindi, the refusals, the cancelled picker and the 2,000-row preview).
+
+Question: did the app write anything from the picked files (member names, phones, e-mails, file names) to the device log?
+
+Search: Aarav | Rao 00 | 9000000 | 9100000 | 9110000 | example.invalid | sample-150 | Date Check | members-spaced | bomb-declares |
+members-date1904 | members-prefixed | members-2000 | four Devanagari first names used in the files | Upload Owner
+
+Lines matching, all processes ............................ 505
+  AccessibilityNodeInfoDumper (the evidence tooling's own uiautomator dumps of the screen) ... 479
+  MediaProvider (Android's media index, which names the files) ............................... 16
+  PickerActionHandler (Android's file picker) ................................................ 10
+The app's own processes (the four `Start proc ... com.fitlog.app` pids in this log: 12819, 13014, 13797, 8900) ........ 0 matches
+(2,017 lines between them, 298 + 406 + 546 + 767; together they run from the install at 12:40 to the end of the walk; pid 8131, the build before the reinstall, ran
+12:08 to 12:40 and has 0 matches too).
+
+What this does not show: the temporary-copy rule (no copy is asked for: copyToCacheDirectory is false, so on Android the file is read in
+place through its content:// address; the delete-after-read path is a unit test, a release build cannot be inspected with run-as).

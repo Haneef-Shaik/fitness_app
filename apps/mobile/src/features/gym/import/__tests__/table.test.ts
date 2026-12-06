@@ -100,6 +100,17 @@ describe('rowsFromTable', () => {
     expect(result.ok && result.rows[0]?.joined_on).toBe('46023');
   });
 
+  test('a dated number outside the three date columns is left as written', () => {
+    const result = rowsFromTable([
+      header('name', 'opening_due', 'plan_code'),
+      { row: 2, cells: ['Asha', '46023', '46023'], numeric: [1, 2], dated: [1, 2] },
+    ]);
+    expect(result.ok && [result.rows[0]?.opening_due, result.rows[0]?.plan_code]).toEqual([
+      '46023',
+      '46023',
+    ]);
+  });
+
   test('a number cell with no mention of dates at all is not a date, in either system', () => {
     for (const date1904 of [false, true]) {
       const result = rowsFromTable(

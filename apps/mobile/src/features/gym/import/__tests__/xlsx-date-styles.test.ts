@@ -2,6 +2,7 @@ import { readXlsx } from '../xlsx';
 import { rowsFromTable } from '../table';
 import {
   buildXlsx,
+  corruptEntryData,
   randomBytes,
   sheetXml,
   stylesXml,
@@ -297,5 +298,80 @@ describe('styles written with a namespace prefix', () => {
       '<extLst><ext uri="x"><x14:xf numFmtId="14"/></ext></extLst></styleSheet>',
     );
     expect(sent(SERIAL, 1, { stylesXml: withExtension })).toEqual(left(SERIAL));
+  });
+});
+
+describe('odd but possible styles parts (found by the test-first review)', () => {
+  test('a number format with no code, or with no id, is not a format and does not stop the file opening', () => {
+    const bare = (numFmt: string) =>
+      stylesXml([0, 164]).replace('<fonts', `<numFmts count="1">${numFmt}</numFmts><fonts`);
+    expect(sent(SERIAL, 1, { stylesXml: bare('<numFmt numFmtId="164"/>') })).toEqual(left(SERIAL));
+    expect(sent(SERIAL, 1, { stylesXml: bare('<numFmt formatCode="dd/mm/yyyy"/>') })).toEqual(
+      left(SERIAL),
+    );
+  });
+
+  test('number formats listed after cellXfs are not used (a writer puts them first): fail safe', () => {
+    const late = stylesXml([0, 164], { 164: 'dd/mm/yyyy' });
+    const [numFmts] = late.match(/<numFmts[\s\S]*?<\/numFmts>/) ?? [''];
+    expect(numFmts).not.toBe('');
+    const moved = late.replace(numFmts, '').replace('</styleSheet>', `${numFmts}</styleSheet>`);
+    expect(sent(SERIAL, 1, { stylesXml: moved })).toEqual(left(SERIAL));
+  });
+
+  test('an empty cellXfs, or none at all, leaves every number as written', () => {
+    expect(sent(SERIAL, undefined, { stylesXml: stylesXml([]) })).toEqual(left(SERIAL));
+    expect(sent(SERIAL, 0, { stylesXml: stylesXml([]) })).toEqual(left(SERIAL));
+    expect(
+      sent(SERIAL, 1, { stylesXml: '<styleSheet><fonts count="1"><font/></fonts></styleSheet>' }),
+    ).toEqual(left(SERIAL));
+  });
+
+  test('an xf with children, and applyNumberFormat="0", still count by their number format id', () => {
+    const real = stylesXml([0, 14]).replace(
+      '<xf numFmtId="14" applyNumberFormat="1"/>',
+      '<xf numFmtId="14" applyNumberFormat="0"><alignment horizontal="center"/></xf>',
+    );
+    expect(real).toContain('<alignment');
+    expect(sent(SERIAL, 1, { stylesXml: real })).toEqual(date('2026-01-05'));
+  });
+
+  test('a damaged styles entry (bad deflate data) is a damaged file, not a quiet "no dates"', () => {
+    const bytes = buildXlsx({
+      sheets: [
+        sheetXml([
+          { r: 1, cells: [{ i: 'name' }, { i: 'joined_on' }] },
+          { r: 2, cells: [{ i: 'Asha' }, { n: SERIAL, style: 1 }] },
+        ]),
+      ],
+    });
+    expect(readXlsx(corruptEntryData(bytes, 'xl/styles.xml'))).toEqual({
+      ok: false,
+      problem: 'unreadable',
+    });
+  });
+
+  test('an explicit t="n" cell counts as a number, and a date-formatted cell holding text is text', () => {
+    const sheet =
+      '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>name</t></is></c><c r="B1" t="inlineStr"><is><t>joined_on</t></is></c><c r="C1" t="inlineStr"><is><t>starts_on</t></is></c></row>' +
+      `<row r="2"><c r="A2" t="inlineStr"><is><t>Asha</t></is></c><c r="B2" t="n" s="1"><v>${SERIAL}</v></c><c r="C2" t="inlineStr" s="1"><is><t>${SERIAL}</t></is></c></row></sheetData></worksheet>`;
+    const read = readXlsx(buildXlsx({ sheets: [sheet] }));
+    if (!read.ok) throw new Error('refused');
+    expect(read.table[1]?.dated).toEqual([1]);
+    const result = rowsFromTable(read.table);
+    expect(result.ok && [result.rows[0]?.joined_on, result.rows[0]?.starts_on]).toEqual([
+      '2026-01-05',
+      SERIAL,
+    ]);
+  });
+
+  test('a date-formatted number outside the date columns is never touched', () => {
+    const sheet =
+      '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>name</t></is></c><c r="B1" t="inlineStr"><is><t>phone</t></is></c><c r="C1" t="inlineStr"><is><t>opening_due</t></is></c></row>' +
+      `<row r="2"><c r="A2" t="inlineStr"><is><t>Asha</t></is></c><c r="B2" s="1"><v>${SERIAL}</v></c><c r="C2" s="1"><v>${SERIAL}</v></c></row></sheetData></worksheet>`;
+    const read = readXlsx(buildXlsx({ sheets: [sheet] }));
+    if (!read.ok) throw new Error('refused');
+    const result = rowsFromTable(read.table);
+    expect(result.ok && result.rows[0]?.opening_due).toBe(SERIAL);
   });
 });

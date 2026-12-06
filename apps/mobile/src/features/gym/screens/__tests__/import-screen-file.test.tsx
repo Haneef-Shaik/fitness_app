@@ -573,7 +573,13 @@ describe('a number in a date column is shown to the owner, never saved as a date
         const sentence = t(`ownRowErr_${code}`, locale);
         expect(sentence).toContain('YYYY-MM-DD');
         expect(sentence).toMatch(locale === 'en' ? /formatted as a date/ : /फ़ॉर्मैट/);
-        if (locale === 'en') expect(sentence.toLowerCase()).toContain(column[code]);
+        const named =
+          locale === 'en'
+            ? column[code]
+            : { JOINED_ON_INVALID: 'जुड़ने', STARTS_ON_INVALID: 'शुरू', ENDS_ON_INVALID: 'खत्म' }[
+                code
+              ];
+        expect(sentence.toLowerCase()).toContain(named);
       }
     },
   );

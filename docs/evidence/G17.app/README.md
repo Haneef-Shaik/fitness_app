@@ -1,20 +1,48 @@
 # G17.app evidence: owner, manager and front-desk screens on an Android emulator
 
-Status of this file: written early and updated as device evidence is made. Everything under "Done" is true now; "Device run" lists what the emulator run has produced so far.
+Everything below was run on 6 Dec 2026 by me, on an emulator and a disposable backend. It is not a person's check and not a physical-phone check.
 
 ## Done (no device needed)
-- **Timed setup (AC06), box 1: owner-gated, procedure ready.** `timed-setup-procedure.md` holds the steps, a blank timing sheet and the pass condition; `sample-150-members.csv` is 150 synthetic rows. No timing has been recorded and none is claimed. The sample was previewed and committed through the real import commands on a disposable replay: 150 rows, 150 valid, 0 errors, 0 duplicates, 150 saved.
-- **Figma comparison:** `figma/findings.md` plus three Dark frames fetched read-only (`O-01-Create-gym.png`, `O-01b-Workspace-switcher-sheet.png`, `O-02-Gym-today.png`). **There is no Light frame** for O-01, O-01b or O-02 (only "O-08a Light" exists in the file), so Light captures are compared against the Dark frame and the token table. In the Figma file, O-01 is "Create gym" and the staff Today is O-02.
-- **Cold link to a deeper gym screen:** decision, not a fix. On a device the router first reports only `/gym/<id>`, so a cold link to `/gym/<id>/members` lands on the gym's Today. Navigator tests cover owner, manager and front desk opening members, dues, import and staff, denial as a missing route, and mid-session revocation (front desk revoked, role downgraded, linked member losing the link).
+- **Timed setup (AC06), box 1: owner-gated, procedure ready.** `timed-setup-procedure.md` holds the steps, a blank timing sheet and the pass condition; `sample-150-members.csv` is 150 synthetic rows. No timing has been recorded and none is claimed. The sample was previewed through the real import command on a disposable replay: 150 rows, 150 valid. A unit test pins the file at 150 importable rows. **Known blocker:** G17.api derives imported member ids with `md5(...)::uuid`, which are mostly not valid UUIDs, so the Members list fails after an import (see `defect/`). The procedure carries a "do not run until the G17.api fix" note.
+- **Cold link to a deeper gym screen:** a decision, not a fix. On a device the router first reports only `/gym/<id>`, so a cold link to `/gym/<id>/more` lands on the gym's Today (`captures/fd-dark-cold-link-more-lands-on-today.png`). Navigator tests cover owner, manager and front desk opening members, dues, import and staff, a denied route behaving as a missing route, and mid-session revocation.
 
 ## Where this was run
 - Emulator: AVD `fitlog-mb3` on `emulator-5558` (Android 14, 1080x2400). Only this serial was driven.
 - Backend: my own disposable replay, project `fitlog_g17app_replay`, ports 590xx (`replay-app.mjs create|start|stop`), at the committed migrations; never the shared stack. It is stopped and its containers and volumes removed at the end.
-- App: release APK from `build-apk.sh` (cleartext http to `10.0.2.2:59021`, local publishable key baked in; for this emulator only, not committed). `apps/mobile/package.json` was restored after each build.
-- Seed: `seed-gym.mjs` (owner English, owner Hindi, manager, front desk; three plans; the 150-member sample imported; one payment and one prepared request by front desk).
+- App: release APK from `build-apk.sh` (cleartext http to `10.0.2.2:59021`, local publishable key baked in; for this emulator only, not committed). `apps/mobile/package.json` was restored after each build. Captures up to the AC37 journey were taken on the build at 488cc66; the AC37 and receipt captures on the build at d305541 (see "A real defect the device found").
+- Seed: `seed-gym.mjs` (owner English, owner Hindi, manager, front desk; three plans; twelve members made with `member.save`; memberships for eight; one payment and one prepared request by front desk). Read-back of payments and receipts: `readback.mjs`.
 
-## Device run
-(see the sections below, added as captured)
+## Captures (`captures/`)
+| Files | What they show |
+|-------|----------------|
+| `en-owner-dark-*.png`, `en-owner-light-*.png` (34) | Owner, English, both themes, 17 screens: today, members, money, more, import, dues, reports, staff, export, coverage, reconcile, member, requests, renew, request, correction, payment. Dark and light for each name differ (no duplicate images). |
+| `hi-owner-dark-*.png`, `hi-owner-light-*.png` (18) | Owner, Hindi, both themes, 9 screens: today, members, money, more, import, dues, reports, member, payment. Devanagari renders with correct conjuncts. |
+| `fd-dark-money.png`, `fd-dark-import.png` | Front desk: Money has no totals or corrections, only "Needs attention" and "Record received payment"; Import is open to front desk. |
+| `fd-dark-staff-denied-lands-on-today.png`, `fd-dark-dues-denied-lands-on-today.png` | Front desk opening staff and dues links: the route is denied as if missing, so the user stays on Today. |
+| `fd-dark-cold-link-more-lands-on-today.png` | The cold-link decision, on a device. |
+| `fd-dark-more-roster-downloaded.png` | Front desk after "Download the list for offline use": "Last synced", the "no phone, email, notes" line, and the remove button. |
+| `ac37-1` to `ac37-5` | The AC37 journey, below. |
+| `receipt-1` to `receipt-5` | Receipt screen, Android share sheet, Android print preview of the generated PDF, English and Hindi. |
+
+**Figma comparison.** Three Dark frames were fetched read-only into `figma/` (`O-01-Create-gym`, `O-01b-Workspace-switcher-sheet`, `O-02-Gym-today`). There is no Light frame for these (only "O-08a Light" exists), so the Light captures were checked against the Dark frame and the token table. Against O-02: same ground, tonal cards, volt-lime accent, five-tab bar and condensed numerals. Not matched, and not this goal's lane or phase: the gym chip and bell in the header (the app shows the gym name as a large title with a "Workspaces" link), "Today's calls", the "Ask the gym" phase-2 card, and the floating "Record payment" button. The owner Today shows outstanding dues, visits, active register, corrected collections and receipts instead.
+
+## AC37 device journey (front desk, offline payment, one receipt)
+Run as front desk on the emulator against the replay. Member 5 (Rohan Iyer).
+1. Online, More, "Download the list for offline use" (`fd-dark-more-roster-downloaded.png`). Airplane mode on (`adb ... airplane-mode enable`).
+2. The payment link opens the form from the roster, with the banner "You are offline. Confirming saves this payment on this phone. It is not a receipt until you are online and the server accepts it." (`ac37-1`, `ac37-2`).
+3. Review and confirm (`ac37-3`). The result is "Saved on this phone ... It is not a receipt." with an operation ID and **no receipt** (`ac37-4`). Read-back from the database at this point: **0 payment rows, 0 receipt rows** for the member (`ac37-readback-before-reconnect.txt`).
+4. Airplane mode off. The app sent the saved operation by itself and showed "Payment confirmed", receipt `G17159B686C/2026/000002`, Rohan Iyer, ₹1,234 (`ac37-5`). Read-back: **1 payment row (123400 paise, received 01:18:28 offline), 1 receipt row (issued 01:18:55 on reconnect)** (`ac37-readback-after-reconnect.txt`). The Pending operations list was then empty.
+- Not done on a device: a rejected or conflicted payment being reviewed by an owner or manager (covered by `reconcile-screen.test.tsx`), and a second send of the same operation (the server replaying the stored result is G17.api's, covered by its backend tests and by `gym-outbox-g17.test.ts` on the client).
+
+## A real defect the device found (fixed)
+The first offline attempt failed: the payment screen showed "Couldn't load this" instead of the roster form, and an offline import preview said "Couldn't save this" instead of "No connection". The Jest tests had used one assumed shape of a failed fetch, and the device's real failure was not read as "no connection". Fixed in `command-error.ts`: no answer from the server (an empty `code`, which postgrest-js always sets for a failed fetch) now counts by itself, and the platforms' own wordings are added; tests for ten shapes were added and a mutation of the new rule fails two of them. After the fix the same journey worked (above). A related, unfixed item: the shared `ErrorState` has its own anchored copy of the check, so a connection failure on a plain load still shows the general text (request for the shell lane).
+
+## Receipt print, PDF and share on the emulator
+- `receipt-1-screen-dark.png`: receipt screen. "Print or save receipt" builds a PDF and opens the Android share sheet: "Sharing 1 file", `<id>.pdf`, with Nearby Share, Print, Drive, Messages and Bluetooth (`receipt-2-share-sheet.png`).
+- Choosing Print opens the Android print framework with the generated page: English `receipt-3-android-print-preview-en.png`, Hindi (Devanagari labels, from the owner Hindi account) `receipt-4-screen-hi-dark.png` and `receipt-5-android-print-preview-hi.png`. One page each, all fields present, no clipped glyphs.
+- **Not checked, owner-side:** a print on a **physical phone** (a real printer, or a PDF viewer on a real device), the `Save as PDF` destination and the Drive and Messages targets. The emulator shows the sheet and the generated page only.
 
 ## What a person still has to do
-A print check on a **physical phone** (a real printer or a PDF viewer on a real device) is **owner-side**. The emulator check below shows the share sheet and the generated receipt only.
+- The timed setup (box 1), by someone who did not build the app, after the G17.api id fix.
+- A print check on a physical phone.
+- Review of the Hindi copy (OW-13).

@@ -1,6 +1,6 @@
 # MB-3 durable commit time: Indicative, emulator, not the reference device
 
-> **Indicative, emulator, not the reference device.** This run does not decide Done-when box 4. The box needs the same measurement on the reference Android device, and an emulator number is never recorded as that result.
+> **Indicative, emulator, not the reference device.** This run does not decide MB-3.perf. That goal needs the same measurement on the reference Android device, and an emulator number is never recorded as that result.
 
 Generated 2026-12-05T19:23:44.490Z by `scripts/perf/commit-p95.mjs` from the raw log lines in the appendix.
 

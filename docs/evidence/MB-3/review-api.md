@@ -61,7 +61,7 @@ Order of the rules, first match wins:
 | -------------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------- |
 | code `ACCOUNT_CHANGED`                                                                       | `auth`     | stays `pending`; `authPaused` true; nothing counted                                 |
 | HTTP 401, or PGRST301/302/303                                                                | `auth`     | same                                                                                |
-| message starts with `Operation ID reused` (either wording)                                   | `conflict` | `conflict`                                                                          |
+| message contains `Operation ID reused` (either wording)                                      | `conflict` | `conflict`                                                                          |
 | message matches `dependency pending`                                                         | `retry`    | `pending`, backoff                                                                  |
 | code 40001 (stale base, "Another workout is active", "Workout is no longer active") or 23505 | `conflict` | `conflict`                                                                          |
 | code 42501, P0001, any 22xxx, any other 23xxx                                                | `rejected` | `rejected`                                                                          |

@@ -90,8 +90,8 @@ Needs the Android SDK, JDK 17 and the phone with USB debugging on. Replace `<ser
 4. Repeat steps 2 and 3 twice more and keep the worst of the three runs as the result (a cold phone and a warm phone differ).
    Name the files `...-run2.md` and `...-run3.md`.
 
-5. Open the evidence file. The box is met only if it says **Meets the bar on the reference device** (p95 under 100 ms, at least
-   200 commits, 20 sessions). Then tick box 4 in `docs/plan/GOALS.md` through the plan tooling.
+5. Open the evidence file. The result file decides MB-3.perf: it is met only if the file says **Meets the bar on the reference device** (p95 under 100 ms,
+   at least 200 commits, 20 sessions). Then the owner (or an agent session) records MB-3.perf Done through `scripts/plan/status.mjs`.
 
 6. If p95 is 100 ms or more: do not change the bar or the sample. The cache already writes only the rows that changed, so the
    next step is to profile the SQLCipher transaction itself (journal and sync settings, WAL checkpoints). See

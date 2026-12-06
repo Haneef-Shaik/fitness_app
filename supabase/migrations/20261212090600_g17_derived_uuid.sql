@@ -5,7 +5,7 @@
 -- `z.uuid()` and the app's deep-link check refuse those: the Members list showed "Couldn't load this" for the whole gym after an import.
 --
 -- The fix. `private.derived_uuid(seed)` is `md5(seed)` with the version nibble set to 3 and the variant nibble set to 8 + (nibble & 3).
--- That is RFC 4122 section 4.3's name-based MD5 UUID, built in pure SQL: no extension (uuid-ossp's v5 needs one, and Postgres has no
+-- That is a UUID with the version 3 and RFC 4122 variant bits set (not a conformant v3, which hashes a namespace as well), built in pure SQL: no extension (uuid-ossp's v5 needs one, and Postgres has no
 -- built-in sha1) and no new dependency. It stays a pure function of the seed (IMMUTABLE), so a given batch, operation or request still
 -- derives the same IDs every time; 122 of the 128 hash bits are kept, so two different seeds still collide only by chance.
 -- The same seeds are used as before (`bid:row`, `bid:m:row`, `bid:c:row`, `oid:cancel`, `oid:issue`, `rid:membership`, `oid:export`).

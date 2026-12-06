@@ -1472,10 +1472,28 @@ export async function suite({ h, check, options }) {
         assert.match(issued, /^([1-9]\d*)\/\1$/, `approved renewals with a derived membership ID: ${issued}`);
         const steps = sql(
           `select count(*) filter (where exists(select 1 from public.gym_commands i where i.gym_id=c.gym_id
-                   and i.id in (private.derived_uuid(c.id::text||':issue'),private.derived_uuid(c.id::text||':cancel'))))||'/'||count(*)
-             from public.gym_commands c where c.gym_id in (${inGyms}) and c.kind='request.approve'`,
+                   and i.kind=case when r.type='membership.cancel' then 'membership.cancel' else 'membership.issue' end
+                   and i.id=private.derived_uuid(c.id::text||case when r.type='membership.cancel' then ':cancel' else ':issue' end)))||'/'||count(*)
+             from public.gym_commands c join public.gym_requests r on r.gym_id=c.gym_id and r.id::text=c.result->>'requestId'
+            where c.gym_id in (${inGyms}) and c.kind='request.approve'`,
         );
+        // Each approval's step uses its own seed: ':issue' for a renewal or new term, ':cancel' for a cancellation (never swapped).
         assert.match(steps, /^([1-9]\d*)\/\1$/, `approvals whose inner command ID is derived: ${steps}`);
+        const approvals = sql(
+          `select count(*) filter (where r.type='membership.cancel')||'/'||count(*) filter (where r.type<>'membership.cancel')
+             from public.gym_commands c join public.gym_requests r on r.gym_id=c.gym_id and r.id::text=c.result->>'requestId'
+            where c.gym_id in (${inGyms}) and c.kind='request.approve'`,
+        );
+        assert.match(approvals, /^[1-9]\d*\/[1-9]\d*$/, `the suite approves both kinds: ${approvals}`);
+        // A 409 that is neither case (overlapping terms) keeps no hint, so the app never mistakes it for a stale revision.
+        const hintGym = await createGym(h, owner, gyms);
+        const hintPlan = await savePlan(h, owner, hintGym, { code: 'HINT', name: 'Hint plan' });
+        const [hintMember] = (await importMembers(h, owner, hintGym, 1, { prefix: 'Hint' })).ids;
+        ok((await issueTerm(h, owner, hintGym, hintMember, hintPlan, today(1))).out, 'first term');
+        const overlap = (await issueTerm(h, owner, hintGym, hintMember, hintPlan, today(2))).out;
+        assert.equal(overlap.status, 409, brief(overlap));
+        assert.equal(overlap.data.code, 'PT409');
+        assert.equal(overlap.data.hint ?? null, null, `an overlap has no hint: ${brief(overlap)}`);
         const swept = gymIdsOutsideRfc4122(sql, gyms);
         assert.ok(swept.seen > 100, `the sweep looked at ${swept.seen} IDs`);
         assert.ok(swept.tables.includes('public.gym_memberships'));

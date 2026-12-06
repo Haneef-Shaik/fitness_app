@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { LOCAL_API_URL, REPO_ROOT, invokedDirectly, localDatabase } from './local-stack.mjs';
 import { brief, runSuite } from './identity-harness.mjs';
 import {
@@ -28,6 +28,14 @@ import {
 // G17.api box 1 (PRD 12.3; AC06): a preview of up to 2,000 rows shows row errors and duplicates, saves nothing, and an import
 // commit saves only the selected rows, in one idempotent batch, with no invite, no payment and no receipt. Every account, gym
 // and row is synthetic.
+
+/** Node oracle for private.derived_uuid: md5 of the seed, version nibble 3, variant nibble 8 + (nibble & 3), nothing else changed. */
+function jsDerive(seed) {
+  const h = createHash('md5').update(seed).digest('hex');
+  const variant = ((parseInt(h[16], 16) & 3) | 8).toString(16);
+  const s = `${h.slice(0, 12)}3${h.slice(13, 16)}${variant}${h.slice(17)}`;
+  return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20)}`;
+}
 
 export async function suite({ h, check, options }) {
   const notices = await noticeVersions(h);
@@ -871,6 +879,21 @@ export async function suite({ h, check, options }) {
         assert.notEqual(derive('abc'), derive('abd'));
         assert.match(derive(`${randomUUID()}:m:2`), RFC4122_UUID);
         assert.equal(sql(`select private.derived_uuid(null) is null`), 't');
+        assert.equal(derive(''), jsDerive(''), 'an empty seed is a valid seed');
+        // An independent oracle in Node over 1,000 seeds: every md5 nibble at the version and variant positions is covered, every
+        // other hash digit is kept, and the outputs are distinct.
+        const seeds = Array.from({ length: 1000 }, (_, i) => `${randomUUID()}:${i % 7 === 0 ? 'm:' : ''}${i}`);
+        const expected = seeds.map(jsDerive);
+        assert.equal(new Set(expected).size, 1000);
+        const md5s = seeds.map((s) => createHash('md5').update(s).digest('hex'));
+        assert.equal(new Set(md5s.map((h) => h[12])).size, 16, 'every version-position nibble occurs');
+        assert.equal(new Set(md5s.map((h) => h[16])).size, 16, 'every variant-position nibble occurs');
+        const matched = sql(
+          `select count(*) filter (where private.derived_uuid(v.s)::text=v.e) from (values ${seeds
+            .map((s, i) => `('${s}','${expected[i]}')`)
+            .join(',')}) v(s,e)`,
+        );
+        assert.equal(matched, '1000', 'the SQL helper equals the Node oracle for 1,000 seeds');
       },
     );
     assert.ok(planId);

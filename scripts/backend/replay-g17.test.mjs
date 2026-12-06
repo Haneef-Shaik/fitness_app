@@ -41,8 +41,21 @@ test('the replay target takes its project id and port base from the environment,
     g17ReplayTarget({ G17_REPLAY_PROJECT_ID: 'fitlog_g17fix_replay', G17_REPLAY_PORT_BASE: '57120' }),
     { id: 'fitlog_g17fix_replay', base: 57120 },
   );
-  for (const id of ['fitlog_rebuild_20261017', 'fitlog', 'other_replay', 'fitlog_A', 'fitlog_a-b', ''])
-    assert.throws(() => g17ReplayTarget({ G17_REPLAY_PROJECT_ID: id }), /disposable replay name/, id);
+  for (const id of [
+    'fitlog_rebuild_20261017',
+    'fitlog_g16_replay',
+    'fitlog_mb1_replay',
+    'fitlog_g17_replay_20261026',
+    'fitlog_g17',
+    'fitlog',
+    'other_replay',
+    'fitlog_g17A_replay',
+    'fitlog_g17-x_replay',
+    '',
+  ])
+    assert.throws(() => g17ReplayTarget({ G17_REPLAY_PROJECT_ID: id }), /disposable G17 replay name/, id);
+  assert.equal(g17ReplayTarget({ G17_REPLAY_PORT_BASE: '57000' }).base, 57000);
+  assert.equal(g17ReplayTarget({ G17_REPLAY_PORT_BASE: '57990' }).base, 57990);
   for (const base of ['55320', '56920', '58020', '57025', '57000x', '', '-57020', '57999'])
     assert.throws(() => g17ReplayTarget({ G17_REPLAY_PORT_BASE: base }), /PORT_BASE/, base);
 });

@@ -24,8 +24,8 @@ import { GYM_REPLAY_SUITES } from './replay-gym.mjs';
 // and removes its containers and volumes afterwards.
 
 // A second replay can run beside the first: set G17_REPLAY_PROJECT_ID and G17_REPLAY_PORT_BASE (the replay's "55320" port; the API
-// is base + 1). Both default to this file's original values (fitlog_g17_replay, 57020). The project id must be `fitlog_` and
-// lowercase letters, digits and underscores (never the shared stack's); the base must be a multiple of 10 from 57000 to 57990
+// is base + 1). Both default to this file's original values (fitlog_g17_replay, 57020). The project id must be `fitlog_g17`, up
+// to 30 lowercase letters or digits, then `_replay` (so never the shared stack's or another lane's replay); the base must be a multiple of 10 from 57000 to 57990
 // (never the shared stack's 553xx, nor another replay's 564xx to 569xx or the 580xx and 590xx ranges).
 export const DEFAULT_G17_PROJECT_ID = 'fitlog_g17_replay';
 export const DEFAULT_G17_PORT_BASE = 57020;
@@ -33,8 +33,8 @@ export const DEFAULT_G17_PORT_BASE = 57020;
 /** The project id and port base from the environment (or the defaults). Throws on a value that could name another stack. */
 export function g17ReplayTarget(env = process.env) {
   const id = env.G17_REPLAY_PROJECT_ID ?? DEFAULT_G17_PROJECT_ID;
-  if (!/^fitlog_[a-z0-9_]{1,40}$/.test(id) || id === 'fitlog_rebuild_20261017')
-    throw new Error(`G17_REPLAY_PROJECT_ID "${id}" is not a disposable replay name`);
+  if (!/^fitlog_g17[a-z0-9]{0,30}_replay$/.test(id))
+    throw new Error(`G17_REPLAY_PROJECT_ID "${id}" is not a disposable G17 replay name`);
   const raw = env.G17_REPLAY_PORT_BASE ?? String(DEFAULT_G17_PORT_BASE);
   const base = Number(raw);
   if (!/^\d+$/.test(raw) || base < 57000 || base > 57990 || base % 10 !== 0)

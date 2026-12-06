@@ -94,11 +94,17 @@ export function excelSerialToIso(serial: number, date1904 = false): string | nul
 }
 
 const EXPONENT_NUMBER = /^\d+(\.\d+)?[eE][+-]?\d+$/;
+/** Digits, one dot, one or two digits: a number written with decimals (9876543210.0), never a phone grouped with a dot. */
+const DECIMAL_NUMBER = /^\d+\.\d{1,2}$/;
 
 /** A phone that a spreadsheet stored as a rounded number (9.87654E+09), so the real digits are gone. */
 function isRoundedNumber(text: string, storedAsNumber: boolean): boolean {
   const value = text.trim();
-  return EXPONENT_NUMBER.test(value) || (storedAsNumber && value.includes('.'));
+  return (
+    EXPONENT_NUMBER.test(value) ||
+    DECIMAL_NUMBER.test(value) ||
+    (storedAsNumber && value.includes('.'))
+  );
 }
 
 /** A number in a date column is a day only if it is plausibly one: a year typed as a number is not 1905. */
@@ -128,11 +134,16 @@ export function normalisePhone(
   if (/^(\+91)?[6-9]\d{9}$/.test(text.trim())) return { phone: text.trim() };
   const cleaned = text.replace(PHONE_SEPARATORS, '');
   if (cleaned === '') return { phone: '' };
-  const digits = cleaned.startsWith('+') ? cleaned.slice(1) : cleaned;
+  const plus = cleaned.startsWith('+');
+  const digits = plus ? cleaned.slice(1) : cleaned;
   if (!/^\d*$/.test(digits)) return { problem: 'PHONE_NOT_DIGITS' };
   let local = digits;
   if (digits.length === 12 && digits.startsWith('91')) local = digits.slice(2);
-  else if (digits.length === 11 && digits.startsWith('0')) local = digits.slice(1);
+  // A plus says "country code follows", so only 91 may follow it; a 0 or 0091 in front is the other way of writing it.
+  else if (!plus && digits.length === 11 && digits.startsWith('0')) local = digits.slice(1);
+  else if (!plus && digits.length === 14 && digits.startsWith('0091')) local = digits.slice(4);
+  // +9876543210: ten digits after a plus are a country code and a short number, not an Indian mobile number.
+  if (plus && local === digits && digits.length === 10) return { problem: 'PHONE_TOO_SHORT' };
   if (local.length === 10)
     return MOBILE_START.test(local) ? { phone: local } : { problem: 'PHONE_BAD_START' };
   return { problem: digits.length < 10 ? 'PHONE_TOO_SHORT' : 'PHONE_TOO_LONG' };

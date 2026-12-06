@@ -1,4 +1,4 @@
-import { strToU8, zipSync } from 'fflate';
+import { strToU8, unzipSync, zipSync } from 'fflate';
 
 /** Byte-level builders for the import file tests: every real-world file shape is made here, so no binary is committed. */
 
@@ -194,4 +194,83 @@ export function withPrefix(xml: string, prefix = 'x'): string {
   return xml
     .replace(/<(\/?)([A-Za-z][\w-]*)/g, `<$1${prefix}:$2`)
     .replace(/xmlns="/g, `xmlns:${prefix}="`);
+}
+
+/** What the zip says about each entry: its name, stored size and expanded size. */
+export function entrySizes(zip: Uint8Array) {
+  const found: { name: string; size: number; originalSize: number }[] = [];
+  unzipSync(zip, {
+    filter: (file) => {
+      found.push({ name: file.name, size: file.size, originalSize: file.originalSize });
+      return false;
+    },
+  });
+  return found;
+}
+
+/** Rewrites the recorded uncompressed size of one entry, in its local header and in the central directory. */
+export function forgeSizes(zip: Uint8Array, name: string, size: number): Uint8Array {
+  const copy = Uint8Array.from(zip);
+  const view = new DataView(copy.buffer);
+  const nameBytes = strToU8(name);
+  const matches = (at: number, length: number) =>
+    nameBytes.length === length && nameBytes.every((b, i) => copy[at + i] === b);
+  for (let i = 0; i + 46 < copy.length; i += 1) {
+    if (view.getUint32(i, true) === 0x04034b50) {
+      const length = view.getUint16(i + 26, true);
+      if (matches(i + 30, length)) view.setUint32(i + 22, size, true);
+    } else if (view.getUint32(i, true) === 0x02014b50) {
+      const length = view.getUint16(i + 28, true);
+      if (matches(i + 46, length)) view.setUint32(i + 24, size, true);
+    }
+  }
+  return copy;
+}
+
+/** Rewrites the stored (compressed) size and the expanded size of one entry in the central directory only. */
+export function forgeCentralSizes(
+  zip: Uint8Array,
+  name: string,
+  sizes: { readonly compressed: number; readonly size: number },
+): Uint8Array {
+  const copy = Uint8Array.from(zip);
+  const view = new DataView(copy.buffer);
+  const nameBytes = strToU8(name);
+  for (let i = 0; i + 46 < copy.length; i += 1) {
+    if (view.getUint32(i, true) !== 0x02014b50) continue;
+    const length = view.getUint16(i + 28, true);
+    if (nameBytes.length === length && nameBytes.every((b, k) => copy[i + 46 + k] === b)) {
+      view.setUint32(i + 20, sizes.compressed, true);
+      view.setUint32(i + 24, sizes.size, true);
+    }
+  }
+  return copy;
+}
+
+/** Overwrites the first bytes of an entry's data (found through its local header) with bytes that are not deflate. */
+export function corruptEntryData(zip: Uint8Array, name: string): Uint8Array {
+  const copy = Uint8Array.from(zip);
+  const view = new DataView(copy.buffer);
+  const nameBytes = strToU8(name);
+  for (let i = 0; i + 30 < copy.length; i += 1) {
+    if (view.getUint32(i, true) !== 0x04034b50) continue;
+    const length = view.getUint16(i + 26, true);
+    if (nameBytes.length === length && nameBytes.every((b, k) => copy[i + 30 + k] === b)) {
+      const data = i + 30 + length + view.getUint16(i + 28, true);
+      copy.fill(0xff, data, data + 8);
+    }
+  }
+  return copy;
+}
+
+/** Renames an entry to a name of the same length, in the local header and the central directory. */
+export function renameEntry(zip: Uint8Array, from: string, to: string): Uint8Array {
+  if (from.length !== to.length) throw new Error('names must have the same length');
+  const copy = Uint8Array.from(zip);
+  const a = strToU8(from);
+  const b = strToU8(to);
+  for (let i = 0; i + a.length <= copy.length; i += 1) {
+    if (a.every((byte, k) => copy[i + k] === byte)) copy.set(b, i);
+  }
+  return copy;
 }

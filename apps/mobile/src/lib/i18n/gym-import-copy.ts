@@ -97,7 +97,7 @@ export const gymImportEn = {
   ownRowErr_PHONE_BAD_START:
     'Phone number must start with 6, 7, 8 or 9 (after any +91 or 0 in front).',
   ownRowErr_PHONE_NOT_DIGITS:
-    'Phone number has letters or symbols. Use digits only (spaces, dashes and a + at the start are fine).',
+    'Phone number has letters or symbols. Use digits only (spaces, dashes, dots, brackets and a +91 at the start are fine).',
   ownImportRowPhone: 'Phone to save: {phone}',
 } as const;
 
@@ -197,6 +197,6 @@ export const gymImportHi = {
     'भारतीय मोबाइल नंबर के लिए फ़ोन नंबर में अंक ज़्यादा हैं। इसमें 6 से 9 से शुरू होने वाले 10 अंक चाहिए (आगे +91 या 0 हो तो चलेगा)।',
   ownRowErr_PHONE_BAD_START: 'फ़ोन नंबर 6, 7, 8 या 9 से शुरू होना चाहिए (आगे के +91 या 0 के बाद)।',
   ownRowErr_PHONE_NOT_DIGITS:
-    'फ़ोन नंबर में अक्षर या चिह्न हैं। सिर्फ़ अंक लिखें (स्पेस, डैश और शुरू में + चलेगा)।',
+    'फ़ोन नंबर में अक्षर या चिह्न हैं। सिर्फ़ अंक लिखें (स्पेस, डैश, बिंदु, कोष्ठक और शुरू में +91 चलेगा)।',
   ownImportRowPhone: 'सेव होने वाला फ़ोन: {phone}',
 } as const;

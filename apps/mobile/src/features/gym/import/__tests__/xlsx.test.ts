@@ -1,10 +1,15 @@
-import { strToU8, unzipSync, zipSync } from 'fflate';
-import { GYM_IMPORT_ROW_MAX } from '@fitlog/domain';
-import { XLSX_ENTRY_MAX, XLSX_LIMITS, XLSX_PART_MAX, readXlsx } from '../xlsx';
+import { strToU8, zipSync } from 'fflate';
+import { GYM_IMPORT_CELL_MAX, GYM_IMPORT_ROW_MAX } from '@fitlog/domain';
+import { XLSX_ENTRY_MAX, XLSX_LIMITS, XLSX_PART_MAX, XLSX_SMALL_PART_MAX, readXlsx } from '../xlsx';
 import { rowsFromTable } from '../table';
 import {
   buildXlsx,
+  corruptEntryData,
+  entrySizes,
+  forgeCentralSizes,
+  forgeSizes,
   randomBytes,
+  renameEntry,
   sharedStringsXml,
   sheetXml,
   textRows,
@@ -240,7 +245,7 @@ describe('readXlsx: a file that lies about a size cannot cause work (the Hermes 
     return { result, ms: Date.now() - started };
   };
 
-  test('declaring 100 bytes for a part that holds far more is refused at once, before any inflate', () => {
+  test('declaring 100 bytes for a part that holds far more is refused quickly (a coarse smoke bound; the work bound is in xlsx-bounded-work.test.ts)', () => {
     const bomb = forgeSizes(withBomb(64 * MB), 'xl/sharedStrings.xml', 100);
     const { result, ms } = timed(bomb);
     expect(result).toEqual({ ok: false, problem: 'unsafeFile' });
@@ -254,7 +259,7 @@ describe('readXlsx: a file that lies about a size cannot cause work (the Hermes 
     expect(ms).toBeLessThan(1000);
   });
 
-  test('a small lie that passes the size checks is stopped after a few hundred bytes of work', () => {
+  test('a small lie that passes the size checks is refused quickly (a coarse smoke bound)', () => {
     // 1 MB of zeros is about 1 KB compressed; declaring 2,000 bytes passes "stored <= declared" and the ratio floor.
     const bomb = forgeSizes(withBomb(1 * MB), 'xl/sharedStrings.xml', 2000);
     const { result, ms } = timed(bomb);
@@ -315,8 +320,18 @@ describe('readXlsx: the date system', () => {
     ['<workbookPr defaultThemeVersion="164011"/>', false],
     ['', false],
   ])('%s is the 1904 system: %s', (properties, expected) => {
-    const result = readXlsx(workbook(properties));
-    expect(result.ok && result.date1904).toBe(expected);
+    expect(readXlsx(workbook(properties))).toMatchObject({ ok: true, date1904: expected });
+  });
+
+  test('an extension element whose name ends in workbookPr does not erase the flag set by the real one', () => {
+    // Excel 2013 and later write <x15:workbookPr/> inside <extLst> after <sheets>; with prefixes ignored it looks identical.
+    const workbookXml =
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><workbookPr date1904="1"/><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets><extLst><ext uri="{140A7094}"><x15:workbookPr chartTrackingRefBase="1"/></ext></extLst></workbook>';
+    const bytes = buildXlsx({
+      sheets: [sheetXml(textRows([['name'], ['Asha']]))],
+      workbookXml,
+    });
+    expect(readXlsx(bytes)).toMatchObject({ ok: true, date1904: true });
   });
 
   test('a flag that is not a boolean is refused rather than guessed', () => {
@@ -357,7 +372,7 @@ describe('readXlsx: elements in a namespace prefix', () => {
         ]),
       ),
     );
-    expect(result.ok && result.date1904).toBe(true);
+    expect(result).toMatchObject({ ok: true, date1904: true });
     expect(result.ok && result.table.map((r) => r.cells)).toEqual([
       ['name', 'phone'],
       ['Asha Rao', '9876543210'],
@@ -378,18 +393,6 @@ describe('readXlsx: elements in a namespace prefix', () => {
   });
 });
 
-/** What the zip says about each entry: its name, stored size and expanded size. */
-function entrySizes(zip: Uint8Array) {
-  const found: { name: string; size: number; originalSize: number }[] = [];
-  unzipSync(zip, {
-    filter: (file) => {
-      found.push({ name: file.name, size: file.size, originalSize: file.originalSize });
-      return false;
-    },
-  });
-  return found;
-}
-
 describe('readXlsx: every limit is exact', () => {
   const small = () => buildXlsx({ sheets: [sheetXml(textRows([['name'], ['Asha']]))] });
 
@@ -399,9 +402,11 @@ describe('readXlsx: every limit is exact', () => {
       partBytes: 8 * 1024 * 1024,
       openedBytes: 4 * 1024 * 1024,
       totalBytes: 48 * 1024 * 1024,
+      openedTotalBytes: 6 * 1024 * 1024,
       ratio: 200,
       ratioFloorBytes: 64 * 1024,
     });
+    expect(XLSX_SMALL_PART_MAX).toBe(512 * 1024);
   });
 
   test('exactly the entry limit is read, one more is refused', () => {
@@ -488,21 +493,207 @@ describe('readXlsx: every limit is exact', () => {
   });
 });
 
-/** Rewrites the recorded uncompressed size of one entry, in its local header and in the central directory. */
-function forgeSizes(zip: Uint8Array, name: string, size: number): Uint8Array {
-  const copy = Uint8Array.from(zip);
-  const view = new DataView(copy.buffer);
-  const nameBytes = strToU8(name);
-  const matches = (at: number, length: number) =>
-    nameBytes.length === length && nameBytes.every((b, i) => copy[at + i] === b);
-  for (let i = 0; i + 46 < copy.length; i += 1) {
-    if (view.getUint32(i, true) === 0x04034b50) {
-      const length = view.getUint16(i + 26, true);
-      if (matches(i + 30, length)) view.setUint32(i + 22, size, true);
-    } else if (view.getUint32(i, true) === 0x02014b50) {
-      const length = view.getUint16(i + 28, true);
-      if (matches(i + 46, length)) view.setUint32(i + 24, size, true);
-    }
-  }
-  return copy;
-}
+describe('readXlsx: a zip that is built wrongly is refused or called damaged, never read short', () => {
+  const sheet = 'xl/worksheets/sheet1.xml';
+  const rows = () => sheetXml(textRows([['name'], ['Asha']]));
+  const limitOf = (size: number) => size + 64 + Math.ceil(size / 1000);
+
+  test('a part that is only listed may store at most its declared size plus a small slack', () => {
+    const bytes = buildXlsx({
+      sheets: [rows()],
+      extra: { 'xl/media/noise.bin': randomBytes(3000) },
+    });
+    const part = entrySizes(bytes).find((e) => e.name === 'xl/media/noise.bin')!;
+    // The smallest declared size whose slack still covers what is stored.
+    let declared = part.size;
+    while (limitOf(declared - 1) >= part.size) declared -= 1;
+    expect(limitOf(declared)).toBeGreaterThanOrEqual(part.size);
+    expect(limitOf(declared - 1)).toBeLessThan(part.size);
+    expect(readXlsx(forgeSizes(bytes, 'xl/media/noise.bin', declared)).ok).toBe(true);
+    expect(readXlsx(forgeSizes(bytes, 'xl/media/noise.bin', declared - 1))).toEqual({
+      ok: false,
+      problem: 'unsafeFile',
+    });
+  });
+
+  test('a stored (uncompressed) part whose two sizes disagree is damaged', () => {
+    const bytes = buildXlsx({ sheets: [rows()], level: 0 });
+    const real = entrySizes(bytes).find((e) => e.name === sheet)!.originalSize;
+    expect(readXlsx(forgeSizes(bytes, sheet, real + 10))).toEqual({
+      ok: false,
+      problem: 'unreadable',
+    });
+    expect(readXlsx(forgeSizes(bytes, sheet, real - 10))).toEqual({
+      ok: false,
+      problem: 'unreadable',
+    });
+  });
+
+  test('a part whose data would run past the end of the file is damaged', () => {
+    const bytes = buildXlsx({ sheets: [rows()], level: 0 });
+    const forged = forgeCentralSizes(bytes, sheet, { compressed: 2_000_000, size: 2_000_000 });
+    expect(readXlsx(forged)).toEqual({ ok: false, problem: 'unreadable' });
+  });
+
+  test('deflate data that is not deflate is damaged', () => {
+    const bytes = buildXlsx({ sheets: [rows()] });
+    expect(readXlsx(corruptEntryData(bytes, sheet))).toEqual({
+      ok: false,
+      problem: 'unreadable',
+    });
+  });
+
+  test('two entries with the same name are refused, since readers disagree about which one counts', () => {
+    const bytes = buildXlsx({
+      sheets: [rows()],
+      extra: { 'xl/media/aa.bin': Uint8Array.of(1), 'xl/media/bb.bin': Uint8Array.of(2) },
+    });
+    expect(readXlsx(bytes).ok).toBe(true);
+    const duplicated = renameEntry(bytes, 'xl/media/bb.bin', 'xl/media/aa.bin');
+    expect(readXlsx(duplicated)).toEqual({ ok: false, problem: 'unsafeFile' });
+  });
+});
+
+describe('readXlsx: what a sheet and its parts may hold', () => {
+  const CELL = GYM_IMPORT_CELL_MAX + 1;
+  const longest = (rows: readonly { cells: readonly string[] }[]) =>
+    Math.max(...rows.flatMap((r) => r.cells.map((c) => c.length)));
+  // Not compressible enough to trip the ratio limit, so it is the cell bound that is being tested.
+  const noisy = (length: number, alphabet = 'abcdefghijklmnopqrstuvwxyz') =>
+    Array.from(randomBytes(length), (b) => alphabet[b % alphabet.length]).join('');
+
+  test('a long shared string is cut to a bound, however many cells refer to it (no work or memory per reference)', () => {
+    const dataRow: XlsxRow = { r: 2, cells: Array.from({ length: 200 }, () => ({ shared: 1 })) };
+    const bytes = buildXlsx({
+      sheets: [sheetXml([{ r: 1, cells: [{ shared: 0 }] }, dataRow])],
+      shared: ['name', noisy(100_000)],
+    });
+    const result = table(bytes);
+    expect(longest(result)).toBe(CELL);
+    // 200 cells under a one-column header: the import names the row (the cell-length refusal has its own tests below).
+    expect(rowsFromTable(result)).toEqual({ ok: false, problem: 'ragged', row: 2 });
+  });
+
+  test('a header row that refers to one huge string 250 times holds 250 short copies, not 250 huge ones', () => {
+    const header: XlsxRow = { r: 1, cells: Array.from({ length: 250 }, () => ({ shared: 0 })) };
+    const bytes = buildXlsx({
+      sheets: [sheetXml([header, { r: 2, cells: [{ shared: 1 }] }])],
+      shared: [noisy(1_000_000, 'ABCDEFGH'), 'Asha'],
+    });
+    const result = table(bytes);
+    expect(longest(result)).toBe(CELL);
+  });
+
+  test('a whitespace-only huge string is bounded too, and its row is still a blank row', () => {
+    const bytes = buildXlsx({
+      sheets: [
+        sheetXml([
+          { r: 1, cells: [{ shared: 0 }] },
+          { r: 2, cells: [{ shared: 1 }, { shared: 1 }] },
+          { r: 3, cells: [{ shared: 2 }] },
+        ]),
+      ],
+      shared: ['name', noisy(100_000, ' \t'), 'Asha'],
+    });
+    const result = table(bytes);
+    expect(result.map((r) => r.row)).toEqual([1, 3]);
+    expect(longest(result)).toBeLessThanOrEqual(CELL);
+  });
+
+  test('inline and formula-string cells are cut the same way', () => {
+    const long = noisy(100_000);
+    const bytes = buildXlsx({
+      sheets: [
+        sheetXml([
+          { r: 1, cells: [{ i: 'name' }, { i: 'email' }] },
+          { r: 2, cells: [{ i: long }, { s: long }] },
+        ]),
+      ],
+    });
+    expect(longest(table(bytes))).toBe(CELL);
+  });
+
+  test('a text of exactly the cell limit is untouched; one more character is still seen as too long', () => {
+    const exact = 'z'.repeat(GYM_IMPORT_CELL_MAX);
+    const bytes = (text: string) =>
+      buildXlsx({
+        sheets: [sheetXml(textRows([['name'], [text]]))],
+      });
+    expect(table(bytes(exact))[1]?.cells[0]).toBe(exact);
+    expect(rowsFromTable(table(bytes(exact))).ok).toBe(true);
+    expect(rowsFromTable(table(bytes(`${exact}z`)))).toEqual({
+      ok: false,
+      problem: 'cellTooLong',
+      row: 2,
+    });
+  });
+
+  test('escapes that shrink a long text can not shrink it below the limit when it was cut', () => {
+    // _x0041_ is one character ("A") written in 7; cutting before decoding must not make 14,000 characters look short.
+    const bytes = buildXlsx({
+      sheets: [
+        sheetXml([
+          { r: 1, cells: [{ i: 'name' }] },
+          { r: 2, cells: [{ shared: 0 }] },
+        ]),
+      ],
+      shared: ['_x0041_'.repeat(2000)],
+    });
+    expect(rowsFromTable(table(bytes))).toEqual({ ok: false, problem: 'cellTooLong', row: 2 });
+    const short = buildXlsx({
+      sheets: [sheetXml(textRows([['name'], ['_x0041_bc']]))],
+    });
+    expect(table(short)[1]?.cells[0]).toBe('Abc');
+  });
+
+  test('rows must come in increasing order of their own numbers, so an error can name the right line', () => {
+    const rowsAt = (...numbers: number[]) =>
+      buildXlsx({
+        sheets: [
+          sheetXml(numbers.map((r) => ({ r, cells: [{ i: r === numbers[0] ? 'name' : 'A' }] }))),
+        ],
+      });
+    expect(readXlsx(rowsAt(1, 2, 5)).ok).toBe(true);
+    expect(readXlsx(rowsAt(1, 2, 2))).toEqual({ ok: false, problem: 'unreadable' });
+    expect(readXlsx(rowsAt(1, 3, 2))).toEqual({ ok: false, problem: 'unreadable' });
+  });
+
+  test('the workbook and relationships parts may be at most the small-part limit', () => {
+    const comment = (bytes: number) =>
+      `<!--${Buffer.from(randomBytes(bytes)).toString('base64')}-->`;
+    const withComment = (bytes: number) =>
+      buildXlsx({
+        sheets: [sheetXml(textRows([['name'], ['Asha']]))],
+        workbookProperties: comment(bytes),
+      });
+    expect(readXlsx(withComment(300_000)).ok).toBe(true);
+    expect(readXlsx(withComment(400_000))).toEqual({ ok: false, problem: 'unsafeFile' });
+  });
+
+  test('the parts that are parsed may together be at most the combined limit, exactly', () => {
+    const bytes = buildXlsx({
+      sheets: [
+        sheetXml([
+          { r: 1, cells: [{ shared: 0 }] },
+          { r: 2, cells: [{ shared: 1 }] },
+        ]),
+      ],
+      shared: ['name', 'Asha'],
+    });
+    const parsed = entrySizes(bytes)
+      .filter((e) =>
+        [
+          'xl/workbook.xml',
+          'xl/_rels/workbook.xml.rels',
+          'xl/sharedStrings.xml',
+          'xl/worksheets/sheet1.xml',
+        ].includes(e.name),
+      )
+      .reduce((sum, e) => sum + e.originalSize, 0);
+    expect(readXlsx(bytes, { ...XLSX_LIMITS, openedTotalBytes: parsed }).ok).toBe(true);
+    expect(readXlsx(bytes, { ...XLSX_LIMITS, openedTotalBytes: parsed - 1 })).toEqual({
+      ok: false,
+      problem: 'unsafeFile',
+    });
+  });
+});

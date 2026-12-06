@@ -48,9 +48,9 @@ describe('rowsFromTable', () => {
     if (!result.ok) throw new Error('expected rows');
     expect(result.issues.map((i) => i.row)).toEqual([2, 4]);
     expect(result.rows[1]?.phone).toBe('9876543211');
-    // The same text in a text cell is not a rounded number, but it is 11 digits once the dot is a separator: refused
-    // with its own reason, not sent.
-    expect(result.issues[1]?.code).toBe('PHONE_TOO_LONG');
+    // The same text in a text cell is also a number written with decimals (a dot is not a separator before one or two
+    // digits), so it is the same refusal, not "11 digits" (attempt 4: this used to be read as 11 digits, PHONE_TOO_LONG).
+    expect(result.issues[1]?.code).toBe('PHONE_STORED_AS_NUMBER');
     expect(result.rows[2]?.phone).toBe('');
   });
 
@@ -231,6 +231,11 @@ describe('phone numbers are reshaped only where unambiguous', () => {
     ['\u00a09876543210\u00a0', '9876543210'],
     ['9876543210', '9876543210'],
     ['6000000001', '6000000001'],
+    ['+91 60000 00001', '6000000001'],
+    ['06000000001', '6000000001'],
+    ['98765\u00a043210', '9876543210'],
+    ['0091 98765 43210', '9876543210'],
+    ['00919876543210', '9876543210'],
   ])('%j is saved as %j', (cell, expected) => {
     expect(phone(cell)).toEqual({ phone: expected, issues: [] });
   });
@@ -248,6 +253,13 @@ describe('phone numbers are reshaped only where unambiguous', () => {
     ['98765432101', 'PHONE_TOO_LONG'],
     ['9198765432101', 'PHONE_TOO_LONG'],
     ['+44 7911 123456', 'PHONE_TOO_LONG'],
+    ['91987654321', 'PHONE_TOO_LONG'],
+    ['098765432101', 'PHONE_TOO_LONG'],
+    ['915876543210', 'PHONE_BAD_START'],
+    ['+9876543210', 'PHONE_TOO_SHORT'],
+    ['+98 765 432 10', 'PHONE_TOO_SHORT'],
+    ['+09876543210', 'PHONE_TOO_LONG'],
+    ['+0091 98765 43210', 'PHONE_TOO_LONG'],
     ['5876543210', 'PHONE_BAD_START'],
     ['+91 5876543210', 'PHONE_BAD_START'],
     ['05876543210', 'PHONE_BAD_START'],
@@ -263,8 +275,60 @@ describe('phone numbers are reshaped only where unambiguous', () => {
     expect(phone('9.87654E+09')).toEqual({ phone: '', issues: ['PHONE_STORED_AS_NUMBER'] });
   });
 
+  test.each(['9876543210.0', '987654321.0', '9876543210.50'])(
+    'a decimal such as %j is a number written with decimals, not a phone with a dot in it',
+    (cell) => {
+      expect(phone(cell)).toEqual({ phone: '', issues: ['PHONE_STORED_AS_NUMBER'] });
+    },
+  );
+
   test('an empty phone stays empty and is not an error', () => {
     expect(phone('')).toEqual({ phone: '', issues: [] });
     expect(phone('   ')).toEqual({ phone: '', issues: [] });
+  });
+});
+
+describe('the date arithmetic does not depend on the time zone of the phone', () => {
+  const original = process.env.TZ;
+  afterEach(() => {
+    if (original === undefined) delete process.env.TZ;
+    else process.env.TZ = original;
+  });
+
+  test.each(['America/Los_Angeles', 'Pacific/Kiritimati', 'Asia/Kolkata', 'UTC'])(
+    'serials read the same in %s',
+    (zone) => {
+      process.env.TZ = zone;
+      expect(excelSerialToIso(46023)).toBe('2026-01-01');
+      expect(excelSerialToIso(46023 - 1462, true)).toBe('2026-01-01');
+      expect(excelSerialToIso(59)).toBe('1900-02-28');
+      expect(excelSerialToIso(61)).toBe('1900-03-01');
+    },
+  );
+});
+
+describe('the 1950 to 2100 window holds in the 1904 system too', () => {
+  const dates = (serial: string, date1904: boolean) => {
+    const result = rowsFromTable(
+      [header('name', 'joined_on'), { row: 2, cells: ['Asha', serial], numeric: [1] }],
+      { date1904 },
+    );
+    if (!result.ok) throw new Error('refused');
+    return result.rows[0]?.joined_on;
+  };
+
+  const serial1904 = (year: number, month: number, day: number) =>
+    String(Date.UTC(year, month - 1, day) / 86_400_000 + 25569 - 1462);
+
+  test('1904 serials for 1950-01-01 and 2100-12-31 are read, one day outside either end is left as written', () => {
+    expect(dates(serial1904(1950, 1, 1), true)).toBe('1950-01-01');
+    expect(dates(serial1904(2100, 12, 31), true)).toBe('2100-12-31');
+    expect(dates(serial1904(1949, 12, 31), true)).toBe(serial1904(1949, 12, 31));
+    expect(dates(serial1904(2101, 1, 1), true)).toBe(serial1904(2101, 1, 1));
+  });
+
+  test('a fractional serial at the 1900 quirk is floored: 59.5 is 28 Feb, 60.5 is not a day', () => {
+    expect(excelSerialToIso(59.5)).toBe('1900-02-28');
+    expect(excelSerialToIso(60.5)).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import { strFromU8 } from 'fflate';
-import { GYM_IMPORT_ROW_MAX } from '@fitlog/domain';
+import { GYM_IMPORT_CELL_MAX, GYM_IMPORT_ROW_MAX } from '@fitlog/domain';
 import type { ReadProblem, TableRow } from './table';
 import { XmlError, decodeEscapedCodes, scanXml } from './xml-scan';
 import { ZipError, readZipEntries, readZipEntry, type ZipEntry } from './zip-read';
@@ -22,11 +22,23 @@ export const XLSX_PART_MAX = 8 * 1024 * 1024;
  * a real file, and bounds the worst case: a part that lies about its size is stopped at 4 MB of output, 4.7 s at 3 MB.
  */
 export const XLSX_OPENED_MAX = 4 * 1024 * 1024;
+/** The workbook and its relationships are a few kilobytes in a real file; nothing about them needs more than this. */
+export const XLSX_SMALL_PART_MAX = 512 * 1024;
+/** The parts that are parsed, all together: the workbook, relationships, shared strings and sheet (parsing is the slow part). */
+export const XLSX_OPENED_TOTAL_MAX = 6 * 1024 * 1024;
 export const XLSX_TOTAL_MAX = 48 * 1024 * 1024;
 /** A part of at most this size may compress as much as it likes; above it, the ratio below applies. */
 export const XLSX_RATIO_FLOOR = 64 * 1024;
 export const XLSX_RATIO_MAX = 200;
 const COLUMN_MAX = 256;
+/**
+ * A cell is kept up to one character past the cell limit: enough for the import to say "too long" on its row, and no
+ * more, so a cell that many cells point at costs nothing per reference. The raw text is cut before escapes such as
+ * `_x0041_` (7 characters for 1) are decoded, at a length where even all-escapes text decodes to more than the limit,
+ * so cutting can never make a long text look short.
+ */
+const CELL_KEEP = GYM_IMPORT_CELL_MAX + 1;
+const CELL_RAW_MAX = 4096;
 /** Past this many non-empty rows the sheet cannot be an import, so the rest is not read. */
 const ROW_STOP = GYM_IMPORT_ROW_MAX + 1000;
 
@@ -34,6 +46,7 @@ export interface XlsxLimits {
   readonly entries: number;
   readonly partBytes: number;
   readonly openedBytes: number;
+  readonly openedTotalBytes: number;
   readonly totalBytes: number;
   readonly ratio: number;
   readonly ratioFloorBytes: number;
@@ -43,6 +56,7 @@ export const XLSX_LIMITS: XlsxLimits = {
   entries: XLSX_ENTRY_MAX,
   partBytes: XLSX_PART_MAX,
   openedBytes: XLSX_OPENED_MAX,
+  openedTotalBytes: XLSX_OPENED_TOTAL_MAX,
   totalBytes: XLSX_TOTAL_MAX,
   ratio: XLSX_RATIO_MAX,
   ratioFloorBytes: XLSX_RATIO_FLOOR,
@@ -85,8 +99,12 @@ function guarded<T>(step: () => T): T {
 function listEntries(bytes: Uint8Array, limits: XlsxLimits): readonly ZipEntry[] {
   const entries = guarded(() => readZipEntries(bytes, limits.entries));
   let total = 0;
+  const seen = new Set<string>();
   for (const entry of entries) {
     total += entry.size;
+    // Readers disagree about which of two entries with one name counts, and each one would be expanded.
+    if (seen.has(entry.name)) throw new Refusal('unsafeFile');
+    seen.add(entry.name);
     const ratio = entry.size / Math.max(entry.compressedSize, 1);
     if (
       entry.size > limits.partBytes ||
@@ -101,21 +119,40 @@ function listEntries(bytes: Uint8Array, limits: XlsxLimits): readonly ZipEntry[]
   return entries;
 }
 
+const SMALL_PARTS: ReadonlySet<string> = new Set(['xl/workbook.xml', 'xl/_rels/workbook.xml.rels']);
+
 function openParts(
   bytes: Uint8Array,
   entries: readonly ZipEntry[],
   names: ReadonlySet<string>,
   limits: XlsxLimits,
+  alreadyOpened = 0,
 ): Record<string, string> {
+  const wanted = entries.filter((entry) => names.has(entry.name));
+  // Refused on the declared sizes alone, before any of it is expanded.
+  let opened = alreadyOpened;
+  for (const entry of wanted) {
+    const cap = SMALL_PARTS.has(entry.name)
+      ? Math.min(XLSX_SMALL_PART_MAX, limits.openedBytes)
+      : limits.openedBytes;
+    opened += entry.size;
+    if (entry.size > cap || opened > limits.openedTotalBytes) throw new Refusal('unsafeFile');
+  }
   const parts: Record<string, string> = {};
-  for (const entry of entries) {
-    if (names.has(entry.name)) {
-      if (entry.size > limits.openedBytes) throw new Refusal('unsafeFile');
-      parts[entry.name] = strFromU8(guarded(() => readZipEntry(bytes, entry)));
-    }
+  for (const entry of wanted) {
+    parts[entry.name] = strFromU8(guarded(() => readZipEntry(bytes, entry)));
   }
   return parts;
 }
+
+const declaredSize = (entries: readonly ZipEntry[], names: ReadonlySet<string>) =>
+  entries.reduce((sum, entry) => (names.has(entry.name) ? sum + entry.size : sum), 0);
+
+/** A cell's text: the raw text cut where it cannot matter, escapes decoded, then kept to one past the cell limit. */
+const cellText = (raw: string) =>
+  decodeEscapedCodes(raw.slice(0, CELL_RAW_MAX)).slice(0, CELL_KEEP);
+/** Appends text unless there is already more than a cell can use (no quadratic growth on a text in many pieces). */
+const append = (kept: string, text: string) => (kept.length >= CELL_RAW_MAX ? kept : kept + text);
 
 function scan(xml: string, handlers: Parameters<typeof scanXml>[1]): void {
   try {
@@ -133,9 +170,14 @@ const idAttribute = (attrs: Readonly<Record<string, string>>) =>
 /** What the workbook says about its date system: 1904 is the old Mac setting, an absent or false flag is 1900. */
 function dateSystem(workbook: string): boolean {
   let flag: string | undefined;
+  let found = false;
   scan(workbook, {
     open: (name, attrs) => {
-      if (name === 'workbookPr') flag = attrs.date1904;
+      // The first one is the workbook's own; an extension (<x15:workbookPr/>) later in the file looks the same without its prefix.
+      if (name === 'workbookPr' && !found) {
+        found = true;
+        flag = attrs.date1904;
+      }
     },
   });
   if (flag === undefined || flag === '0' || flag === 'false') return false;
@@ -177,12 +219,12 @@ function sharedStrings(xml: string | undefined): readonly string[] {
       else if (name === 't' && phonetic === 0) inText = true;
     },
     text: (text) => {
-      if (inText) current += text;
+      if (inText) current = append(current, text);
     },
     close: (name) => {
       if (name === 't') inText = false;
       else if (name === 'rPh') phonetic -= 1;
-      else if (name === 'si') strings.push(decodeEscapedCodes(current));
+      else if (name === 'si') strings.push(cellText(current));
     },
   });
   return strings;
@@ -222,13 +264,13 @@ function sheetTable(xml: string, strings: readonly string[]): readonly TableRow[
   let inCell = false;
   const finishCell = () => {
     if (column >= COLUMN_MAX || column < 0) return;
-    let text = value;
+    let text = cellText(value);
     if (type === 's') {
       const found = strings[Number(value)];
       if (!/^\d+$/.test(value) || found === undefined) throw new Refusal('unreadable');
       text = found;
-    } else if (type === 'inlineStr') text = decodeEscapedCodes(inline);
-    else if (type === 'str') text = decodeEscapedCodes(value);
+    } else if (type === 'inlineStr') text = cellText(inline);
+    else if (type === 'str') text = cellText(value);
     while (cells.length < column) cells.push('');
     cells[column] = text;
     if (type === '' || type === 'n') numeric.push(column);
@@ -237,7 +279,8 @@ function sheetTable(xml: string, strings: readonly string[]): readonly TableRow[
     open: (name, attrs) => {
       if (name === 'row') {
         const given = attrs.r === undefined ? rowNumber + 1 : Number(attrs.r);
-        if (!Number.isInteger(given) || given < 1 || given > 1_048_576)
+        // Rows are in increasing order in every real file; a repeat or a step back would put an error on the wrong line.
+        if (!Number.isInteger(given) || given < 1 || given > 1_048_576 || given <= rowNumber)
           throw new Refusal('unreadable');
         rowNumber = given;
         cells = [];
@@ -258,8 +301,8 @@ function sheetTable(xml: string, strings: readonly string[]): readonly TableRow[
     },
     text: (text) => {
       if (!inCell) return;
-      if (inValue) value += text;
-      else if (inInlineText) inline += text;
+      if (inValue) value = append(value, text);
+      else if (inInlineText) inline = append(inline, text);
     },
     close: (name) => {
       if (name === 'v') inValue = false;
@@ -288,17 +331,18 @@ export function readXlsx(bytes: Uint8Array, limits: XlsxLimits = XLSX_LIMITS): X
     if (!names.has('xl/workbook.xml') || names.has('xl/vbaProject.bin')) {
       throw new Refusal('unsupportedType');
     }
-    const parts = openParts(
-      bytes,
-      entries,
-      new Set(['xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/sharedStrings.xml']),
-      limits,
-    );
+    const first = new Set([
+      'xl/workbook.xml',
+      'xl/_rels/workbook.xml.rels',
+      'xl/sharedStrings.xml',
+    ]);
+    const parts = openParts(bytes, entries, first, limits);
     const workbook = parts['xl/workbook.xml'] as string;
     const date1904 = dateSystem(workbook);
     const path = firstSheetPath(workbook, parts['xl/_rels/workbook.xml.rels']);
     if (!names.has(path)) throw new Refusal('unreadable');
-    const sheet = openParts(bytes, entries, new Set([path]), limits)[path];
+    const opened = declaredSize(entries, first);
+    const sheet = openParts(bytes, entries, new Set([path]), limits, opened)[path];
     if (sheet === undefined) throw new Refusal('unreadable');
     const table = sheetTable(sheet, sharedStrings(parts['xl/sharedStrings.xml']));
     return table.length === 0 ? { ok: false, problem: 'empty' } : { ok: true, table, date1904 };

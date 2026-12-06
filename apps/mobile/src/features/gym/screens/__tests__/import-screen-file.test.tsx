@@ -249,6 +249,25 @@ describe('O-06 import takes a picked file (G17.app)', () => {
       expect(screen.queryByText(t('selected', locale))).toBeNull();
       expect(jest.mocked(previewImport).mock.calls[0]![1].rows[0]?.phone).toBe('');
     });
+
+    test.each([
+      ['PHONE_TOO_LONG', '98765432101'],
+      ['PHONE_BAD_START', '5876543210'],
+      ['PHONE_NOT_DIGITS', '98765abc10'],
+    ] as const)('%s is said in its own words and not as a generic error', async (code, phone) => {
+      jest.mocked(previewImport).mockResolvedValue({
+        ...PREVIEW,
+        summary: { rows: 1, valid: 1, errors: 0, duplicates: 0, updates: 0 },
+        rows: [row(2, 'valid', [], 'Asha Rao')],
+      });
+      choose({ name: 'members.csv', bytes: utf8(withPhone(phone)) });
+      await pickFile(locale);
+      const key = `ownRowErr_${code}` as const;
+      expect(await screen.findByText(t(key, locale))).toBeOnTheScreen();
+      expect(t(key, locale)).not.toBe(t('ownRowErrorUnknown', locale));
+      expect(t(key, locale)).not.toBe(t('ownRowErr_PHONE_INVALID', locale));
+      expect(screen.queryByText(t('selected', locale))).toBeNull();
+    });
   });
 
   describe('files it refuses, in words, without contacting the server', () => {

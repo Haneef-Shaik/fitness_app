@@ -15,3 +15,12 @@ not ok - G17.api-fix1 the export ID derived from the operation ID is a valid RFC
   the export ID
 ok - spreadsheet formulas are neutralised, CSV quoting round-trips, and money stays a plain integer
 1 of 16 gym lifecycle checks failed: G17.api-fix1 the export ID derived from the operation ID is a valid RFC 4122 UUID, as is every other ID in the gym
+
+=== verify-gym-finance, M4 hint assertions (RED, before the gym_command wrapper change; run against the replay with the ID fix applied)
+not ok - AC21 finance part: front desk is refused every correction, group, waiver and approval, and a manager may do them
+  HTTP 409 {"code":"PT409","message":"Possible duplicate payment reference; review required"}
+  (the 409 body held only code and message: the new assertion `hint === 'duplicate_reference'` failed)
+
+Note: the assertions added after the reviews (Node oracle over 1,000 seeds, no hint on an overlap, per-request-type step seed) were not
+run RED; they are proven by mutation instead (derived-uuid-variant-drops-a-hash-bit, conflict-hint-on-every-409,
+request-issue-step-uses-cancel-seed, import-member-seed-changed in guard-mutations.txt).

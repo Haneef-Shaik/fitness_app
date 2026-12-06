@@ -12,5 +12,6 @@ before: 4 bad members | 5 members | 5 charges | ids bb6df43d-bdee-a5c7-5cb0-210f
         1c046cec-b9d4-5769-7d35-87e8c93af4c9, 4c391336-0576-c775-88c8-de177a1cfbd4, a0403241-1f81-046e-4a55-637cad9d0314
 after:  identical (old rows keep their IDs; nothing is rewritten; no ledger row was touched; no trigger or guard was altered)
 
-Those legacy rows stayed in the replay while the three suites and the full combined run were executed, so the new checks also ran
-beside rows with old-style IDs (the sweep is scoped to the gyms each suite creates).
+Those legacy rows stayed in that replay while the three suites were re-run (green-after-fix.txt), so the new checks also ran beside
+rows with old-style IDs (the sweep is scoped to the gyms each suite creates). The full combined run and the mutation run used fresh
+replays, which hold no legacy rows.

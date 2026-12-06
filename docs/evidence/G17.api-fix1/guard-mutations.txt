@@ -48,3 +48,84 @@ CAUGHT close-does-not-unlink (lifecycle): closing the gym must unlink the regist
 CAUGHT refund-reversal-overlap-allowed (finance): the same principal must never be refunded and reversed (AC35, 409)
     not ok - AC35 §13.3 fixture 13.3-6: Payment 1,000 already refunded 200, caller reverses the same 200: rejected with 409, nothing changes
     not ok - a correction group is atomic: a failing step leaves no step, no group and no receipt number consumed
+CAUGHT gym-lock-removed (finance): the per-gym lock gives gap-free receipts and one winner in a race (AC20, AC35)
+    not ok - one operation ID sent eight times at once applies once: the same receipt comes back every time and one payment exists
+CAUGHT front-desk-can-approve-requests (finance): a front desk request is issued only by an owner or manager (AC43)
+    not ok - AC21 finance part: front desk is refused every correction, group, waiver and approval, and a manager may do them
+    not ok - AC43 front desk prepares a renewal and records real money; only an owner or manager issues the membership and fee; rejection keeps the money
+    not ok - G17.api-fix1 every ID the finance commands derive (the cancel and issue steps of an approved request, its membership) is a valid RFC 4122 UUID
+CAUGHT import-saves-every-row (import): an import commit saves only the selected rows (AC06)
+    not ok - AC06 commit saves only the selected valid rows: no invite, no payment, no receipt, a labelled opening balance
+    not ok - AC06 imported members are numbered in row order and keep their external IDs
+    not ok - AC06 a retry of the same commit is idempotent and a different selection or preview is refused
+    not ok - AC06 rows with errors and unreviewed duplicates cannot be saved
+    ... and 1 more failing checks
+CAUGHT import-row-limit-removed (import): an import file is at most 2,000 rows
+    not ok - AC06 the import accepts 2,000 rows inside the statement timeout and refuses 2,001
+CAUGHT register-ignores-tenant (register): the register lists only the caller's own gym
+    not ok - the register pages by a keyset cursor: 50 by default, 100 at most, in member-number order, each member once
+    not ok - search by name, phone digits and member number; a wildcard in the text matches nothing special
+    not ok - the register never shows another gym's members, and a member read of gym_account carries no staff-only notes, tags or requests
+CAUGHT register-page-unbounded (register): a register page is at most 100 rows
+    not ok - register scope: staff read it, a linked member and a stranger do not, and bad input is refused with nothing leaked
+CAUGHT account-shows-staff-notes-to-member (register): a linked member must not read staff-only notes, tags or the external ID
+    not ok - the register never shows another gym's members, and a member read of gym_account carries no staff-only notes, tags or requests
+CAUGHT front-desk-review-spelling-bypass (finance): front desk must never self-review a duplicate reference, in any spelling ('yes', '1', 1)
+    not ok - a front desk cannot review its own duplicate reference in any spelling: the key itself is refused, and a non-boolean is a 422
+CAUGHT duplicate-review-flag-not-boolean-checked (finance): a non-boolean review flag is refused before the core casts it
+    not ok - a front desk cannot review its own duplicate reference in any spelling: the key itself is refused, and a non-boolean is a 422
+CAUGHT offboarded-revoke-refused (lifecycle): an offboarded gym must still let the owner revoke staff access
+    not ok - an offboarded gym still lets the owner revoke staff access, but grants, promotions and ownership transfers stay refused; a hand-set lifecycle setting bypasses nothing
+CAUGHT offboarded-revoke-also-widens (lifecycle): a revoke must not be able to carry a role change through an offboarded gym
+    not ok - an offboarded gym still lets the owner revoke staff access, but grants, promotions and ownership transfers stay refused; a hand-set lifecycle setting bypasses nothing
+CAUGHT lifecycle-bypass-trusts-setting (lifecycle): a setting any session can set must not lift the offboarded read-only guard
+    not ok - an offboarded gym still lets the owner revoke staff access, but grants, promotions and ownership transfers stay refused; a hand-set lifecycle setting bypasses nothing
+CAUGHT retention-run-purges-after-gate (lifecycle): expired export bodies are emptied even when the retention gate keeps everything
+    not ok - expired export bodies are emptied by the retention run and the sweep, even with no retention period or under a legal hold
+CAUGHT group-allows-same-member-twice (finance): a correction group names each member once
+    not ok - a correction group names each member once, answers 404 for another gym's group or step IDs, and 422 for malformed IDs and numbers
+CAUGHT group-foreign-id-answers-conflict (finance): another gym's group ID answers 404, not 409
+    not ok - a correction group names each member once, answers 404 for another gym's group or step IDs, and 422 for malformed IDs and numbers
+CAUGHT erasure-unknown-member-answers-422 (lifecycle): a member of another gym answers 404 like every cross-gym ID
+    not ok - a gym erasure request is logged for review and erases nothing; ledger rows stay under the schedule
+CAUGHT retention-seeded-with-a-period (lifecycle): no statutory financial period is hard-coded while DEC-04 is open (PRD 22.3)
+    not ok - closing unlinks the register and ends staff access, while both members keep their accounts and personal histories and the ledger stays
+    not ok - expired export bodies are emptied by the retention run and the sweep, even with no retention period or under a legal hold
+    not ok - ledger rows follow the retention schedule: kept while the period runs, under legal hold and when the schedule keeps all; removed only after
+CAUGHT derived-uuid-version-unset (import): a derived ID carries a version nibble from 1 to 8 (zod z.uuid() and the app deep-link check refuse the others)
+    not ok - G17.api-fix1 every ID an import of 150 rows derives is a valid RFC 4122 UUID, and a second commit of the batch returns the same IDs and adds nothing
+    not ok - G17.api-fix1 a derived ID is a pure function of its seed: fixed vector, same seed in two statements, different seeds differ
+CAUGHT derived-uuid-variant-unset (import): a derived ID carries the RFC 4122 variant (8, 9, a or b)
+    not ok - G17.api-fix1 every ID an import of 150 rows derives is a valid RFC 4122 UUID, and a second commit of the batch returns the same IDs and adds nothing
+    not ok - G17.api-fix1 a derived ID is a pure function of its seed: fixed vector, same seed in two statements, different seeds differ
+CAUGHT derived-uuid-not-deterministic (import): a derived ID is a pure function of its seed, so a recomputed or replayed command names the same rows
+    not ok - G17.api-fix1 every ID an import of 150 rows derives is a valid RFC 4122 UUID, and a second commit of the batch returns the same IDs and adds nothing
+    not ok - G17.api-fix1 a derived ID is a pure function of its seed: fixed vector, same seed in two statements, different seeds differ
+CAUGHT import-member-id-plain-md5 (import): the import derives each member ID through the RFC 4122 helper
+    not ok - G17.api-fix1 every ID an import of 150 rows derives is a valid RFC 4122 UUID, and a second commit of the batch returns the same IDs and adds nothing
+CAUGHT import-membership-id-plain-md5 (import): the import derives each membership ID through the RFC 4122 helper
+    not ok - G17.api-fix1 every ID an import of 150 rows derives is a valid RFC 4122 UUID, and a second commit of the batch returns the same IDs and adds nothing
+CAUGHT import-charge-id-plain-md5 (import): the import derives each opening-balance charge ID through the RFC 4122 helper
+    not ok - G17.api-fix1 every ID an import of 150 rows derives is a valid RFC 4122 UUID, and a second commit of the batch returns the same IDs and adds nothing
+CAUGHT request-membership-id-plain-md5 (finance): an approved request derives its membership ID through the RFC 4122 helper
+    not ok - G17.api-fix1 every ID the finance commands derive (the cancel and issue steps of an approved request, its membership) is a valid RFC 4122 UUID
+CAUGHT request-issue-step-id-plain-md5 (finance): an approved request derives its issue step command ID through the RFC 4122 helper
+    not ok - G17.api-fix1 every ID the finance commands derive (the cancel and issue steps of an approved request, its membership) is a valid RFC 4122 UUID
+CAUGHT request-cancel-step-id-plain-md5 (finance): an approved cancellation derives its step command ID through the RFC 4122 helper
+    not ok - G17.api-fix1 every ID the finance commands derive (the cancel and issue steps of an approved request, its membership) is a valid RFC 4122 UUID
+CAUGHT duplicate-reference-hint-missing (finance): a duplicate payment reference answers 409 with the stable hint duplicate_reference (the app must not read message text)
+    not ok - AC21 finance part: front desk is refused every correction, group, waiver and approval, and a manager may do them
+CAUGHT stale-revision-hint-missing (finance): a stale member or membership revision answers 409 with the stable hint stale_revision
+    not ok - AC21 finance part: front desk is refused every correction, group, waiver and approval, and a manager may do them
+CAUGHT derived-uuid-variant-drops-a-hash-bit (import): a derived ID is still a valid UUID but must keep every hash bit outside the version and variant bits (122 of 128)
+    not ok - G17.api-fix1 a derived ID is a pure function of its seed: fixed vector, same seed in two statements, different seeds differ
+CAUGHT conflict-hint-on-every-409 (finance): a 409 that is not a duplicate reference or a stale revision (an overlapping term) carries no hint
+    not ok - G17.api-fix1 every ID the finance commands derive (the cancel and issue steps of an approved request, its membership) is a valid RFC 4122 UUID
+CAUGHT request-issue-step-uses-cancel-seed (finance): an approval derives its step from its own seed, never the other kind's (same RFC 4122 shape, different row)
+    not ok - G17.api-fix1 every ID the finance commands derive (the cancel and issue steps of an approved request, its membership) is a valid RFC 4122 UUID
+CAUGHT import-member-seed-changed (import): the import derives IDs from the same seeds as before (batch ID and row), so a recomputed import names the same rows
+    not ok - G17.api-fix1 every ID an import of 150 rows derives is a valid RFC 4122 UUID, and a second commit of the batch returns the same IDs and adds nothing
+CAUGHT export-id-plain-md5 (lifecycle): an export ID is derived through the RFC 4122 helper
+    not ok - G17.api-fix1 the export ID derived from the operation ID is a valid RFC 4122 UUID, as is every other ID in the gym
+
+52 of 52 mutations caught; every guard was restored

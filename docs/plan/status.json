@@ -178,12 +178,12 @@
       "at": "2026-12-05T18:33:07.644Z"
     },
     "MB-3": {
-      "status": "in review",
+      "status": "claimed",
       "who": "S8",
       "ref": "plan/mb-3-durable-outbox",
-      "note": "Verifier pass attempt 2 on head 576c8bd (three boxes; box 4 is MB-3.perf). Head a333de5 adds docs-only wording fixes. Open follow-ups recorded in the handoff and inbox.",
+      "note": "Verifier pass on 576c8bd. Main moved (SC-5 merged); the branch conflicts in MemberProvider.tsx, so the implementer is resolving it, then a merge-delta verification, then the integrator.",
       "by": "session:S8",
-      "at": "2026-12-06T04:44:44.889Z"
+      "at": "2026-12-06T04:45:02.936Z"
     },
     "G16.api": {
       "status": "done",

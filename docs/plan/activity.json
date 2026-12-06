@@ -1505,5 +1505,17 @@
     "by": "session:S8",
     "at": "2026-12-06T04:44:44.889Z",
     "id": "a-1796532284889-y5b510"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3",
+    "from": "in review",
+    "to": "claimed",
+    "who": "S8",
+    "ref": "plan/mb-3-durable-outbox",
+    "note": "Verifier pass on 576c8bd. Main moved (SC-5 merged); the branch conflicts in MemberProvider.tsx, so the implementer is resolving it, then a merge-delta verification, then the integrator.",
+    "by": "session:S8",
+    "at": "2026-12-06T04:45:02.936Z",
+    "id": "a-1796532302936-y7x3rx"
   }
 ]

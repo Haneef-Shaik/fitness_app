@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readImportBytes } from '../read-import-file';
 import {
+  DATE_STYLE,
   HEADER,
   PNG_BYTES,
   XLS_BYTES,
@@ -239,7 +240,13 @@ describe('readImportBytes: files an owner really has', () => {
           },
           {
             r: 2,
-            cells: [{ i: 'Asha' }, { n: '46023' }, { i: 'MON' }, { n: '46023' }, { n: '46054' }],
+            cells: [
+              { i: 'Asha' },
+              { n: '46023', style: DATE_STYLE },
+              { i: 'MON' },
+              { n: '46023', style: DATE_STYLE },
+              { n: '46054', style: DATE_STYLE },
+            ],
           },
         ]),
       ],
@@ -270,7 +277,13 @@ describe('readImportBytes: files an owner really has', () => {
           },
           {
             r: 2,
-            cells: [{ i: 'Asha' }, { n: '44561' }, { i: 'MON' }, { n: '44561' }, { n: '44592' }],
+            cells: [
+              { i: 'Asha' },
+              { n: '44561', style: DATE_STYLE },
+              { i: 'MON' },
+              { n: '44561', style: DATE_STYLE },
+              { n: '44592', style: DATE_STYLE },
+            ],
           },
         ]),
       ],

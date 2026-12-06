@@ -83,7 +83,8 @@ export const XLS_BYTES = Uint8Array.from([
 
 export type XlsxCell =
   | { readonly s: string }
-  | { readonly n: string }
+  /** A number; `style` is its index in the styles part's cellXfs (the `s` attribute), absent for General. */
+  | { readonly n: string; readonly style?: number }
   | { readonly i: string }
   | { readonly shared: number };
 
@@ -114,7 +115,10 @@ export function sheetXml(rows: readonly XlsxRow[]): string {
           if (!cell) return '';
           const ref = `${colName(index)}${row.r}`;
           if ('shared' in cell) return `<c r="${ref}" t="s"><v>${cell.shared}</v></c>`;
-          if ('n' in cell) return `<c r="${ref}"><v>${cell.n}</v></c>`;
+          if ('n' in cell) {
+            const style = cell.style === undefined ? '' : ` s="${cell.style}"`;
+            return `<c r="${ref}"${style}><v>${cell.n}</v></c>`;
+          }
           if ('i' in cell) {
             return `<c r="${ref}" t="inlineStr"><is><t>${escapeXml(cell.i)}</t></is></c>`;
           }
@@ -145,6 +149,33 @@ const RELS = (sheets: readonly { rId: string; target: string }[]) =>
     )
     .join('')}</Relationships>`;
 
+const STYLES_NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const escapeAttr = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+/**
+ * A styles part: cellXfs holds one xf per number format id given, in order (so a cell's `s="1"` is the second id), and
+ * `formats` names the custom ones. cellStyleXfs holds three decoys with the date format 14, which a reader must not
+ * count as cell styles.
+ */
+export function stylesXml(
+  numFmtIds: readonly number[],
+  formats: Readonly<Record<number, string>> = {},
+): string {
+  const custom = Object.entries(formats)
+    .map(([id, code]) => `<numFmt numFmtId="${id}" formatCode="${escapeAttr(code)}"/>`)
+    .join('');
+  const decoys = '<xf numFmtId="14"/>'.repeat(3);
+  const xfs = numFmtIds.map((id) => `<xf numFmtId="${id}" applyNumberFormat="1"/>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${STYLES_NS}">${
+    custom ? `<numFmts count="${Object.keys(formats).length}">${custom}</numFmts>` : ''
+  }<fonts count="1"><font/></fonts><cellStyleXfs count="3">${decoys}</cellStyleXfs><cellXfs count="${numFmtIds.length}">${xfs}</cellXfs></styleSheet>`;
+}
+
+/** Style 0 is General and style 1 is the built-in date format 14 (m/d/yyyy): what a spreadsheet does for a date cell. */
+export const DATE_STYLE = 1;
+const DEFAULT_STYLES = stylesXml([0, 14]);
+
 export interface XlsxSpec {
   /** The sheets in workbook order; the first one is the one the import reads. */
   readonly sheets: readonly string[];
@@ -154,6 +185,8 @@ export interface XlsxSpec {
   readonly workbookXml?: string;
   /** Raw XML placed before the sheet list in the generated workbook, for example `<workbookPr date1904="1"/>`. */
   readonly workbookProperties?: string;
+  /** The styles part: the default has General and a date style (`DATE_STYLE`); `null` leaves the part out. */
+  readonly stylesXml?: string | null;
   /** 0 stores every part uncompressed; the default is the usual deflate. */
   readonly level?: 0 | 6;
 }
@@ -173,6 +206,9 @@ export function buildXlsx(spec: XlsxSpec): Uint8Array {
       spec.sheets.map((xml, i) => [`xl/worksheets/sheet${i + 1}.xml`, strToU8(xml)]),
     ),
     ...(spec.shared ? { 'xl/sharedStrings.xml': strToU8(sharedStringsXml(spec.shared)) } : {}),
+    ...(spec.stylesXml === null
+      ? {}
+      : { 'xl/styles.xml': strToU8(spec.stylesXml ?? DEFAULT_STYLES) }),
     ...spec.extra,
   };
   return zipSync(files, { level: spec.level ?? 6 });

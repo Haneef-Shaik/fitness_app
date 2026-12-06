@@ -5,6 +5,7 @@ import { t, tf } from '@/lib/i18n';
 import { commitImport, previewImport } from '@/data/gym-register-api';
 import { nativePicker } from '../../import/native-picker';
 import {
+  DATE_STYLE,
   HEADER,
   PNG_BYTES,
   XLS_BYTES,
@@ -480,5 +481,113 @@ describe('O-06 import takes a picked file (G17.app)', () => {
     expect(await screen.findByText(t('ownErrGeneral'))).toBeOnTheScreen();
     expect(screen.queryByText(/boom/)).toBeNull();
     expect(screen.getByText(t('ownImportPick'))).toBeOnTheScreen();
+  });
+});
+
+describe('a number in a date column is shown to the owner, never saved as a date (G17.app)', () => {
+  const DATE_CODES = ['JOINED_ON_INVALID', 'STARTS_ON_INVALID', 'ENDS_ON_INVALID'] as const;
+  const ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+  /** A workbook with one member whose three date cells hold `serial`, with or without a date format. */
+  const withDates = (serial: string, style?: number) =>
+    buildXlsx({
+      sheets: [
+        sheetXml([
+          {
+            r: 1,
+            cells: [
+              { i: 'name' },
+              { i: 'phone' },
+              { i: 'joined_on' },
+              { i: 'plan_code' },
+              { i: 'starts_on' },
+              { i: 'ends_on' },
+            ],
+          },
+          {
+            r: 2,
+            cells: [
+              { i: 'Asha Rao' },
+              { i: '9876500001' },
+              { n: serial, style },
+              { i: 'MON' },
+              { n: serial, style },
+              { n: serial, style },
+            ],
+          },
+        ]),
+      ],
+    });
+
+  /** Stands in for the server: a date that is not YYYY-MM-DD is refused with that column's code. */
+  function serverFlagsBadDates() {
+    jest.mocked(previewImport).mockImplementation(async (_gym, input) => {
+      const sent = input.rows[0] as unknown as Record<string, string | undefined>;
+      const errors = (
+        [
+          ['joined_on', 'JOINED_ON_INVALID'],
+          ['starts_on', 'STARTS_ON_INVALID'],
+          ['ends_on', 'ENDS_ON_INVALID'],
+        ] as const
+      ).flatMap(([column, code]) => (ISO.test(sent[column] ?? '') ? [] : [code]));
+      const bad = errors.length > 0;
+      return {
+        ...PREVIEW,
+        summary: {
+          rows: 1,
+          valid: bad ? 0 : 1,
+          errors: bad ? 1 : 0,
+          duplicates: 0,
+          updates: 0,
+        },
+        rows: [row(2, bad ? 'error' : 'valid', [...errors], 'Asha Rao')],
+      };
+    });
+  }
+
+  test.each(['en', 'hi'] as const)(
+    'a General-formatted 25000 is sent as written and the row says which date and how to write it (%s)',
+    async (locale) => {
+      serverFlagsBadDates();
+      choose({ name: 'members.xlsx', bytes: withDates('25000') });
+      await pickFile(locale);
+      for (const code of DATE_CODES) {
+        expect(await screen.findByText(t(`ownRowErr_${code}`, locale))).toBeOnTheScreen();
+      }
+      const sent = jest.mocked(previewImport).mock.calls[0]![1].rows[0];
+      expect(sent).toMatchObject({ joined_on: '25000', starts_on: '25000', ends_on: '25000' });
+      expect(screen.queryByText(t('selected', locale))).toBeNull();
+      expect(commitImport).not.toHaveBeenCalled();
+    },
+  );
+
+  test.each(['en', 'hi'] as const)(
+    'the sentence names the column, says YYYY-MM-DD and says a date-formatted cell also works (%s)',
+    (locale) => {
+      const column = {
+        JOINED_ON_INVALID: 'joined',
+        STARTS_ON_INVALID: 'start',
+        ENDS_ON_INVALID: 'end',
+      };
+      for (const code of DATE_CODES) {
+        const sentence = t(`ownRowErr_${code}`, locale);
+        expect(sentence).toContain('YYYY-MM-DD');
+        expect(sentence).toMatch(locale === 'en' ? /formatted as a date/ : /फ़ॉर्मैट/);
+        if (locale === 'en') expect(sentence.toLowerCase()).toContain(column[code]);
+      }
+    },
+  );
+
+  test('a date-formatted serial is sent as a date and the row is clean', async () => {
+    serverFlagsBadDates();
+    choose({ name: 'members.xlsx', bytes: withDates('46027', DATE_STYLE) });
+    await pickFile();
+    expect(await screen.findByText(t('selected'))).toBeOnTheScreen();
+    expect(jest.mocked(previewImport).mock.calls[0]![1].rows[0]).toMatchObject({
+      joined_on: '2026-01-05',
+      starts_on: '2026-01-05',
+      ends_on: '2026-01-05',
+    });
+    for (const code of DATE_CODES) expect(screen.queryByText(t(`ownRowErr_${code}`))).toBeNull();
   });
 });

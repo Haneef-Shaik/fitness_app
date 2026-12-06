@@ -66,7 +66,7 @@ describe('rowsFromTable', () => {
   test('a date serial in a numeric date cell becomes YYYY-MM-DD, in a text cell it is left alone', () => {
     const result = rowsFromTable([
       header('name', 'joined_on', 'starts_on', 'ends_on'),
-      { row: 2, cells: ['Asha', '46023', '46023.5', '46023'], numeric: [1, 2] },
+      { row: 2, cells: ['Asha', '46023', '46023.5', '46023'], numeric: [1, 2], dated: [1, 2] },
     ]);
     expect(result.ok && result.rows[0]).toEqual({
       row: 2,
@@ -75,6 +75,31 @@ describe('rowsFromTable', () => {
       starts_on: '2026-01-01',
       ends_on: '46023',
     });
+  });
+
+  test('a plain number in a date column (no date style) is left as written for the server to refuse, never read as a date', () => {
+    // 25000 is 1968-06-11 as a serial; a spreadsheet cell with no date format holding it is an amount or an id.
+    const result = rowsFromTable([
+      header('name', 'joined_on', 'starts_on', 'ends_on'),
+      { row: 2, cells: ['Asha', '25000', '46023', '25000'], numeric: [1, 2, 3], dated: [2] },
+    ]);
+    expect(result.ok && result.rows[0]).toEqual({
+      row: 2,
+      name: 'Asha',
+      joined_on: '25000',
+      starts_on: '2026-01-01',
+      ends_on: '25000',
+    });
+  });
+
+  test('a number cell with no mention of dates at all is not a date, in either system', () => {
+    for (const date1904 of [false, true]) {
+      const result = rowsFromTable(
+        [header('name', 'joined_on'), { row: 2, cells: ['Asha', '46023'], numeric: [1] }],
+        { date1904 },
+      );
+      expect(result.ok && result.rows[0]?.joined_on).toBe('46023');
+    }
   });
 
   test('refuses a file with no recognisable header, however many rows it has', () => {
@@ -154,7 +179,7 @@ describe('dates in a spreadsheet are read correctly or left for the server to re
     const result = rowsFromTable(
       [
         header('name', 'joined_on'),
-        { row: 2, cells: ['Asha', cell], ...(numeric ? { numeric: [1] } : {}) },
+        { row: 2, cells: ['Asha', cell], ...(numeric ? { numeric: [1], dated: [1] } : {}) },
       ],
       { date1904 },
     );
@@ -320,7 +345,7 @@ describe('the date arithmetic does not depend on the time zone of the phone', ()
 describe('the 1950 to 2100 window holds in the 1904 system too', () => {
   const dates = (serial: string, date1904: boolean) => {
     const result = rowsFromTable(
-      [header('name', 'joined_on'), { row: 2, cells: ['Asha', serial], numeric: [1] }],
+      [header('name', 'joined_on'), { row: 2, cells: ['Asha', serial], numeric: [1], dated: [1] }],
       { date1904 },
     );
     if (!result.ok) throw new Error('refused');

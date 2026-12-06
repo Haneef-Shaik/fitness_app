@@ -1,0 +1,206 @@
+import { readXlsx } from '../xlsx';
+import { rowsFromTable } from '../table';
+import {
+  buildXlsx,
+  randomBytes,
+  sheetXml,
+  stylesXml,
+  withPrefix,
+  type XlsxRow,
+  type XlsxSpec,
+} from './fixtures';
+
+/**
+ * A number in a date column is a date only when its cell is formatted as one. A cell with no date format holding 25000 is
+ * an amount or an id, and reading it as 1968-06-11 would save a membership the owner never sees (attempt 4 did).
+ * These tests go from the bytes of an .xlsx to the rows that are sent.
+ */
+
+const SERIAL = '46027'; // 2026-01-05 in the 1900 system, 2030-01-06 in the 1904 system
+
+/** The joined_on and starts_on that would be sent for one member whose two date cells use cellXfs index `style`. */
+function sent(value: string, style: number | undefined, spec: Omit<XlsxSpec, 'sheets'> = {}) {
+  const rows: XlsxRow[] = [
+    { r: 1, cells: [{ i: 'name' }, { i: 'joined_on' }, { i: 'plan_code' }, { i: 'starts_on' }] },
+    {
+      r: 2,
+      cells: [{ i: 'Asha' }, { n: value, style }, { i: 'MON' }, { n: value, style }],
+    },
+  ];
+  const read = readXlsx(buildXlsx({ sheets: [sheetXml(rows)], ...spec }));
+  if (!read.ok) return { refused: read.problem } as const;
+  const result = rowsFromTable(read.table, { date1904: read.date1904 });
+  if (!result.ok) throw new Error(`table refused: ${result.problem}`);
+  return { joined: result.rows[0]?.joined_on, starts: result.rows[0]?.starts_on } as const;
+}
+
+const date = (iso: string) => ({ joined: iso, starts: iso });
+const left = (value: string) => ({ joined: value, starts: value });
+
+describe('a plain number in a date column is never read as a date', () => {
+  test('General-formatted 25000 in joined_on and starts_on is sent as written, so the server flags it', () => {
+    expect(sent('25000', undefined)).toEqual(left('25000'));
+    expect(sent('25000', 0)).toEqual(left('25000'));
+  });
+
+  test('the same in a 1904 workbook', () => {
+    expect(sent('25000', undefined, { workbookProperties: '<workbookPr date1904="1"/>' })).toEqual(
+      left('25000'),
+    );
+  });
+
+  test('a date-formatted serial is converted, in a 1900 file and in a 1904 file', () => {
+    expect(sent(SERIAL, 1)).toEqual(date('2026-01-05'));
+    expect(sent(SERIAL, 1, { workbookProperties: '<workbookPr date1904="1"/>' })).toEqual(
+      date('2030-01-06'),
+    );
+  });
+
+  test('the 1950 to 2100 window still holds for a date-formatted number', () => {
+    expect(sent('5', 1)).toEqual(left('5'));
+    expect(sent('99999', 1)).toEqual(left('99999'));
+  });
+});
+
+describe('built-in number format ids', () => {
+  const DATE_IDS = [
+    ...Array.from({ length: 9 }, (_, i) => 14 + i), // 14 to 22
+    ...Array.from({ length: 10 }, (_, i) => 27 + i), // 27 to 36
+    45,
+    46,
+    47,
+    ...Array.from({ length: 9 }, (_, i) => 50 + i), // 50 to 58
+  ];
+  const OTHER_IDS = [
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 23, 24, 25, 26, 37, 38, 39, 40, 41, 42, 43, 44,
+    48, 49, 59, 100,
+  ];
+
+  test.each(DATE_IDS)('id %i is a date format', (id) => {
+    expect(sent(SERIAL, 1, { stylesXml: stylesXml([0, id]) })).toEqual(date('2026-01-05'));
+  });
+
+  test.each(OTHER_IDS)('id %i is not a date format', (id) => {
+    expect(sent(SERIAL, 1, { stylesXml: stylesXml([0, id]) })).toEqual(left(SERIAL));
+  });
+});
+
+describe('custom number formats', () => {
+  const run = (code: string) => sent(SERIAL, 1, { stylesXml: stylesXml([0, 164], { 164: code }) });
+
+  test.each([
+    'dd/mm/yyyy',
+    '[$-409]d-mmm-yy',
+    'yyyy\\-mm\\-dd',
+    'yyyy-mm-dd',
+    'mmmm yyyy',
+    'd-mmm',
+    '[$-F800]dddd, mmmm dd, yyyy',
+    'm/d/yy h:mm',
+    'DD/MM/YYYY',
+    '[Red]dd/mm/yyyy',
+    '"Joined" dd/mm/yyyy',
+  ])('%j is a date format', (code) => {
+    expect(run(code)).toEqual(date('2026-01-05'));
+  });
+
+  test.each([
+    '"day "0',
+    '0.00',
+    '#,##0',
+    'General',
+    '[Red]0.00',
+    '0.0\\d',
+    '#,##0 "months"',
+    '0.00E+00',
+    '_(* #,##0_);_(* (#,##0);_(* "-"_);_(@_)',
+    '[h]:mm:ss',
+    '[m]:ss',
+    'h:mm:ss AM/PM',
+    'h:mm',
+    'mm:ss',
+    '"year"@',
+    '',
+  ])('%j is not a date format', (code) => {
+    expect(run(code)).toEqual(left(SERIAL));
+  });
+
+  test('a custom id with no definition (beyond the formats the file lists) is not a date', () => {
+    expect(sent(SERIAL, 1, { stylesXml: stylesXml([0, 165], { 164: 'dd/mm/yyyy' }) })).toEqual(
+      left(SERIAL),
+    );
+  });
+});
+
+describe('a style that cannot be trusted fails safe: the number is sent as written, never converted', () => {
+  test('no styles part at all', () => {
+    expect(sent(SERIAL, 1, { stylesXml: null })).toEqual(left(SERIAL));
+    expect(sent(SERIAL, undefined, { stylesXml: null })).toEqual(left(SERIAL));
+  });
+
+  test('a styles part that is not XML (the file still opens)', () => {
+    expect(sent(SERIAL, 1, { stylesXml: '<styleSheet><cellXfs><xf numFmtId="14"' })).toEqual(
+      left(SERIAL),
+    );
+    expect(sent(SERIAL, 1, { stylesXml: 'not xml at all' })).toEqual(left(SERIAL));
+  });
+
+  test('a styles part over its size cap is not read (the file still opens)', () => {
+    const padding = `<!--${Buffer.from(randomBytes(500_000)).toString('base64')}-->`;
+    const big = stylesXml([0, 14]).replace('<fonts', `${padding}<fonts`);
+    expect(big.length).toBeGreaterThan(512 * 1024);
+    expect(sent(SERIAL, 1, { stylesXml: big })).toEqual(left(SERIAL));
+    // The same part under the cap works, so it was the size that stopped it.
+    const small = stylesXml([0, 14]).replace('<fonts', '<!--ok--><fonts');
+    expect(sent(SERIAL, 1, { stylesXml: small })).toEqual(date('2026-01-05'));
+  });
+
+  test('a cell whose style points past the cellXfs list', () => {
+    expect(sent(SERIAL, 2)).toEqual(left(SERIAL));
+    expect(sent(SERIAL, 99)).toEqual(left(SERIAL));
+  });
+
+  test('a style attribute that is not a whole number', () => {
+    const rows = (s: string) =>
+      `<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>name</t></is></c><c r="B1" t="inlineStr"><is><t>joined_on</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>Asha</t></is></c><c r="B2" s="${s}"><v>${SERIAL}</v></c></row></sheetData></worksheet>`;
+    for (const bad of ['abc', '-1', '1.5', '', '1e0', ' 1']) {
+      const read = readXlsx(buildXlsx({ sheets: [rows(bad)] }));
+      if (!read.ok) throw new Error('refused');
+      const result = rowsFromTable(read.table, { date1904: read.date1904 });
+      expect(result.ok && result.rows[0]?.joined_on).toBe(SERIAL);
+    }
+  });
+
+  test('the xf entries under cellStyleXfs are not cell styles (only cellXfs is counted)', () => {
+    // The default styles part has three decoy xf entries with format 14 under cellStyleXfs, before cellXfs [General, 14].
+    expect(sent(SERIAL, 0)).toEqual(left(SERIAL));
+    expect(sent(SERIAL, 1)).toEqual(date('2026-01-05'));
+    expect(sent(SERIAL, 2)).toEqual(left(SERIAL));
+  });
+
+  test('a DOCTYPE in the styles part is refused like one anywhere else', () => {
+    const hostile = stylesXml([0, 14]).replace(
+      '<styleSheet',
+      '<!DOCTYPE x [<!ENTITY a "b">]><styleSheet',
+    );
+    expect(sent(SERIAL, 1, { stylesXml: hostile })).toEqual({ refused: 'unsafeFile' });
+  });
+});
+
+describe('styles written with a namespace prefix', () => {
+  test('are read like any other', () => {
+    const prefixed = withPrefix(stylesXml([0, 14, 164], { 164: 'dd/mm/yyyy' }));
+    expect(sent(SERIAL, 1, { stylesXml: prefixed })).toEqual(date('2026-01-05'));
+    expect(sent(SERIAL, 2, { stylesXml: prefixed })).toEqual(date('2026-01-05'));
+    expect(sent(SERIAL, 0, { stylesXml: prefixed })).toEqual(left(SERIAL));
+  });
+
+  test('a number format element in another namespace does not stand in for a cell format', () => {
+    // An extension element called numFmts or xf inside extLst must not change what style 1 means.
+    const withExtension = stylesXml([0, 2]).replace(
+      '</styleSheet>',
+      '<extLst><ext uri="x"><x14:xf numFmtId="14"/></ext></extLst></styleSheet>',
+    );
+    expect(sent(SERIAL, 1, { stylesXml: withExtension })).toEqual(left(SERIAL));
+  });
+});

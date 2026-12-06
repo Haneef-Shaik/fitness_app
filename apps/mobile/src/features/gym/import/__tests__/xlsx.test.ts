@@ -3,6 +3,7 @@ import { GYM_IMPORT_CELL_MAX, GYM_IMPORT_ROW_MAX } from '@fitlog/domain';
 import { XLSX_ENTRY_MAX, XLSX_LIMITS, XLSX_PART_MAX, XLSX_SMALL_PART_MAX, readXlsx } from '../xlsx';
 import { rowsFromTable } from '../table';
 import {
+  DATE_STYLE,
   buildXlsx,
   corruptEntryData,
   entrySizes,
@@ -74,8 +75,8 @@ describe('readXlsx: reading', () => {
       sheets: [
         sheetXml([
           { r: 1, cells: [{ i: 'name' }, { i: 'phone' }, { i: 'joined_on' }] },
-          { r: 2, cells: [{ i: 'Asha' }, { n: '9.87654E+09' }, { n: '46023' }] },
-          { r: 3, cells: [{ i: 'Ravi' }, { n: '9876543211' }, { n: '46024' }] },
+          { r: 2, cells: [{ i: 'Asha' }, { n: '9.87654E+09' }, { n: '46023', style: DATE_STYLE }] },
+          { r: 3, cells: [{ i: 'Ravi' }, { n: '9876543211' }, { n: '46024', style: DATE_STYLE }] },
         ]),
       ],
     });
@@ -721,6 +722,7 @@ describe('readXlsx: what a sheet and its parts may hold', () => {
           'xl/workbook.xml',
           'xl/_rels/workbook.xml.rels',
           'xl/sharedStrings.xml',
+          'xl/styles.xml',
           'xl/worksheets/sheet1.xml',
         ].includes(e.name),
       )

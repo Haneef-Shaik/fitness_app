@@ -64,7 +64,7 @@ export function readDateStyles(xml: string): readonly boolean[] {
   scanXml(xml, {
     open: (name, attrs) => {
       const [root, parent] = path;
-      if (root === 'styleSheet' && path.length === 2 && parent === 'numFmts' && name === 'numFmt') {
+      if (path.length === 2 && parent === 'numFmts' && name === 'numFmt') {
         const id = attrs.numFmtId;
         if (id !== undefined && WHOLE_NUMBER.test(id)) {
           // A format defined twice is a damaged file: it is not guessed at, so it is not a date.

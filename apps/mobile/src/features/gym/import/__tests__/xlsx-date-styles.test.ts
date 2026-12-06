@@ -233,11 +233,19 @@ describe('a style that cannot be trusted fails safe: the number is sent as writt
   });
 
   test('a number format listed outside the styles root element is not a format', () => {
+    // Before cellXfs, so that a reader that took it for a format would let style 1 be a date.
     const stray = stylesXml([0, 164]).replace(
-      '</styleSheet>',
-      '<extLst><ext uri="x"><numFmts><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts></ext></extLst></styleSheet>',
+      '<fonts',
+      '<extLst><ext uri="x"><numFmts><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts></ext></extLst><fonts',
     );
     expect(sent(SERIAL, 1, { stylesXml: stray })).toEqual(left(SERIAL));
+    // A format element directly under some other element (not numFmts) is not a format either.
+    const wrongParent = stylesXml([0, 164]).replace(
+      '<fonts count="1"><font/>',
+      '<fonts count="1"><font/><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/>',
+    );
+    expect(wrongParent).toContain('<font/><numFmt');
+    expect(sent(SERIAL, 1, { stylesXml: wrongParent })).toEqual(left(SERIAL));
     const wrongRoot = stylesXml([0, 14]).replace(/styleSheet/g, 'other');
     expect(sent(SERIAL, 1, { stylesXml: wrongRoot })).toEqual(left(SERIAL));
   });

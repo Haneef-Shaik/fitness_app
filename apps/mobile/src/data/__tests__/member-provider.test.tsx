@@ -1,0 +1,196 @@
+/**
+ * MB-3 and SC-5 meet in MemberProvider: the onboarding gate admits only an activated account, so an account with no
+ * profile is a failure to load and never "a new member" (SC-5); a profile saved on this device still opens the workspace
+ * when the backend cannot answer (MB-3, AC32). Only the network, native modules and the gate are faked.
+ */
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Text } from 'react-native';
+import type { Operation } from '@fitlog/domain';
+import { t } from '@/lib/i18n';
+import { ThemeProvider } from '@/theme';
+import { MemberProvider } from '../MemberProvider';
+import type { LocalCache, MemberData, Profile } from '../types';
+import { emptyMemberData } from '../types';
+
+const owner = '00000000-0000-4000-8000-000000000001';
+const savedProfile: Profile = {
+  id: owner,
+  displayName: 'Saved on this phone',
+  timezone: 'Asia/Kolkata',
+  locale: 'en',
+  weightUnit: 'kg',
+  lengthUnit: 'cm',
+  weeklyGoal: 3,
+};
+
+const mockApp = {
+  loadProfile: async (): Promise<Profile | null> => null,
+  cache: undefined as LocalCache | undefined,
+  opened: 0,
+};
+
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
+jest.mock('@/lib/supabase', () => {
+  const auth = {
+    getSession: jest.fn(async () => ({
+      data: { session: { user: { id: '00000000-0000-4000-8000-000000000001' } } },
+      error: null,
+    })),
+    onAuthStateChange: jest.fn(() => ({ data: { subscription: { unsubscribe: jest.fn() } } })),
+    startAutoRefresh: jest.fn(),
+    stopAutoRefresh: jest.fn(),
+  };
+  return { supabase: { auth }, backendConfigured: true };
+});
+jest.mock('@/data/api', () => ({
+  loadProfile: () => mockApp.loadProfile(),
+  currentUserId: async () => '00000000-0000-4000-8000-000000000001',
+  loadMemberData: async () => {
+    throw new Error('Offline');
+  },
+  sendOperation: async () => {
+    throw new Error('Offline');
+  },
+}));
+jest.mock('../cache', () => ({
+  openCache: async () => {
+    mockApp.opened += 1;
+    if (!mockApp.cache) throw new Error('Test cache missing');
+    return mockApp.cache;
+  },
+}));
+jest.mock('../gym-outbox', () => ({ syncGymOutbox: async () => {} }));
+jest.mock('@/lib/auth-callback', () => ({
+  AUTH_CALLBACK_PATH: '/auth/callback',
+  createAuthCallbackHandler: () => async () => {},
+}));
+jest.mock('expo-linking', () => ({
+  createURL: () => 'fitlog://auth/callback',
+  getInitialURL: async () => null,
+  addEventListener: () => ({ remove: () => {} }),
+}));
+jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000000000999' }));
+// The gate and the first-run offers have their own tests (SC-5); here they pass the app through.
+jest.mock('@/features/auth/OnboardingGate', () => ({
+  OnboardingGate: ({ children }: { children: React.ReactNode }) => children,
+}));
+jest.mock('@/features/auth/FirstRunOffers', () => ({
+  FirstRunOffers: ({ children }: { children: React.ReactNode }) => children,
+}));
+jest.mock('@/features/auth/AuthFlow', () => ({ AuthFlow: () => null }));
+jest.mock('@/features/auth/NewPasswordScreen', () => ({ NewPasswordScreen: () => null }));
+jest.mock('../CommitBenchmarkScreen', () => ({ CommitBenchmarkScreen: () => null }));
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
+}));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+
+function memoryCache(
+  seed: { data: MemberData; operations: Operation[]; drafts: Record<string, unknown> } | null,
+): LocalCache {
+  let saved = seed;
+  return {
+    read: async () => saved,
+    write: async (data, operations, drafts) => {
+      saved = structuredClone({ data, operations, drafts });
+    },
+    close: async () => {},
+    clear: async () => {
+      saved = null;
+    },
+  };
+}
+const withSavedProfile = () =>
+  memoryCache({ data: emptyMemberData(), operations: [], drafts: { __profile: savedProfile } });
+
+async function launch() {
+  const result = render(
+    <ThemeProvider>
+      <MemberProvider>
+        <Text>Member home</Text>
+      </MemberProvider>
+    </ThemeProvider>,
+  );
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  return result;
+}
+
+beforeEach(() => {
+  mockApp.opened = 0;
+  mockApp.cache = memoryCache(null);
+  mockApp.loadProfile = async () => null;
+});
+
+describe('the member workspace opens over the gate (MB-3 with SC-5)', () => {
+  it('opens offline from the profile saved on this phone', async () => {
+    mockApp.cache = withSavedProfile();
+    mockApp.loadProfile = async () => {
+      throw new Error('Network request failed');
+    };
+    await launch();
+    expect(screen.getByText('Member home')).toBeTruthy();
+    expect(screen.queryByText(t('loadFailed'))).toBeNull();
+  });
+
+  it('shows the load-failed state, not onboarding, on a first-ever open with no cache and no network', async () => {
+    mockApp.loadProfile = async () => {
+      throw new Error('Network request failed');
+    };
+    await launch();
+    expect(screen.getByText(t('loadFailed'))).toBeTruthy();
+    expect(screen.queryByText('Member home')).toBeNull();
+  });
+
+  it('treats an account the server knows no profile for as a failure to load, never as a new member', async () => {
+    mockApp.loadProfile = async () => null;
+    await launch();
+    expect(screen.getByText(t('loadFailed'))).toBeTruthy();
+    expect(screen.queryByText('Member home')).toBeNull();
+  });
+
+  it('treats no profile the same when a saved profile belongs to another account', async () => {
+    mockApp.cache = memoryCache({
+      data: emptyMemberData(),
+      operations: [],
+      drafts: { __profile: { ...savedProfile, id: '00000000-0000-4000-8000-0000000000ff' } },
+    });
+    mockApp.loadProfile = async () => {
+      throw new Error('Network request failed');
+    };
+    await launch();
+    expect(screen.getByText(t('loadFailed'))).toBeTruthy();
+    expect(screen.queryByText('Member home')).toBeNull();
+  });
+
+  it('never shows a server message: the copy is fixed', async () => {
+    mockApp.loadProfile = async () => {
+      throw new Error('relation "profiles" does not exist');
+    };
+    await launch();
+    expect(screen.getByText(t('loadFailed'))).toBeTruthy();
+    expect(screen.queryByText(/profiles/)).toBeNull();
+  });
+
+  it('Retry opens the workspace once the profile can be read', async () => {
+    mockApp.loadProfile = async () => {
+      throw new Error('Network request failed');
+    };
+    await launch();
+    expect(screen.getByText(t('loadFailed'))).toBeTruthy();
+    mockApp.loadProfile = async () => savedProfile;
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('retry')));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.getByText('Member home')).toBeTruthy();
+    expect(mockApp.opened).toBe(2);
+  });
+});

@@ -15,8 +15,10 @@ import { AUTH_CALLBACK_PATH, createAuthCallbackHandler } from '@/lib/auth-callba
 import { setCurrentLocale, t } from '@/lib/i18n';
 import { AppButton, AppText, Screen } from '@/ui';
 import { useTheme } from '@/theme';
-import { AuthScreen } from '@/features/auth/AuthScreen';
-import { OnboardingScreen } from '@/features/auth/OnboardingScreen';
+import { AuthFlow } from '@/features/auth/AuthFlow';
+import { FirstRunOffers } from '@/features/auth/FirstRunOffers';
+import { NewPasswordScreen } from '@/features/auth/NewPasswordScreen';
+import { OnboardingGate } from '@/features/auth/OnboardingGate';
 import { openCache } from './cache';
 import type { MemberStore } from './member-store';
 import { currentUserId, loadMemberData, loadProfile, sendOperation } from './api';
@@ -48,6 +50,8 @@ export function MemberProvider({ children }: PropsWithChildren) {
 function SignedInProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(!supabase);
+  // A reset link signs the member in and says so with PASSWORD_RECOVERY: the new-password screen shows (A-05b) before anything else.
+  const [recovery, setRecovery] = useState(false);
   useEffect(() => {
     if (!supabase) return;
     let active = true;
@@ -59,8 +63,11 @@ function SignedInProvider({ children }: PropsWithChildren) {
     });
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, next) => {
-      if (active) setSession(next);
+    } = supabase.auth.onAuthStateChange((event, next) => {
+      if (!active) return;
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true);
+      setSession(next);
+      if (!next) setRecovery(false);
     });
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') supabase?.auth.startAutoRefresh();
@@ -84,17 +91,20 @@ function SignedInProvider({ children }: PropsWithChildren) {
     };
   }, []);
   if (!authReady) return <Loading />;
-  if (!session) return <AuthScreen />;
+  if (!session) return <AuthFlow />;
+  if (recovery) return <NewPasswordScreen onDone={() => setRecovery(false)} />;
+  // The gate sends the account to the notices, the next personal setup step or the app (MB-1 resumeStep): the app mounts only at `home`.
   return (
-    <MemberWorkspace key={session.user.id} userId={session.user.id}>
-      {children}
-    </MemberWorkspace>
+    <OnboardingGate session={session}>
+      <MemberWorkspace key={session.user.id} userId={session.user.id}>
+        {children}
+      </MemberWorkspace>
+    </OnboardingGate>
   );
 }
 
 function MemberWorkspace({ children, userId }: PropsWithChildren<{ userId: string }>) {
   const [store, setStore] = useState<MemberStore | null>(null);
-  const [needsOnboarding, setNeedsOnboarding] = useState(false);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -106,7 +116,6 @@ function MemberWorkspace({ children, userId }: PropsWithChildren<{ userId: strin
         await cache.close();
         return;
       }
-      setNeedsOnboarding(false);
       setError('');
       const opened = await openMemberStore(
         userId,
@@ -121,15 +130,15 @@ function MemberWorkspace({ children, userId }: PropsWithChildren<{ userId: strin
         () => active,
       );
       if (!opened) return;
-      if (opened.kind === 'onboarding') {
-        setNeedsOnboarding(true);
-        return;
-      }
+      // The gate above admits only an activated account, so no profile here is a failure to load, never "a new member".
+      // (`openMemberStore` has already closed the cache.) A profile saved on this phone never gets here: it opens offline.
+      if (opened.kind === 'onboarding') throw new Error('No profile');
       instance = opened.store;
       setCurrentLocale(opened.profile.locale);
       setStore(opened.store);
-    })().catch((e: unknown) => {
-      if (active) setError(e instanceof Error ? e.message : t('loadFailed'));
+    })().catch(() => {
+      // Fixed copy: a server or database message is never shown to the member.
+      if (active) setError(t('loadFailed'));
     });
     return () => {
       active = false;
@@ -150,7 +159,6 @@ function MemberWorkspace({ children, userId }: PropsWithChildren<{ userId: strin
       sub.remove();
     };
   }, [store]);
-  if (needsOnboarding) return <OnboardingScreen onComplete={() => setAttempt((n) => n + 1)} />;
   if (error)
     return (
       <Screen>
@@ -159,7 +167,11 @@ function MemberWorkspace({ children, userId }: PropsWithChildren<{ userId: strin
       </Screen>
     );
   if (!store) return <Loading />;
-  return <MemberContext.Provider value={store}>{children}</MemberContext.Provider>;
+  return (
+    <MemberContext.Provider value={store}>
+      <FirstRunOffers>{children}</FirstRunOffers>
+    </MemberContext.Provider>
+  );
 }
 
 export function useMember() {

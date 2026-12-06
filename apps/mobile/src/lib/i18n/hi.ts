@@ -3,12 +3,14 @@ import { appHi } from './app';
 import { formatCopyHi } from './format-copy';
 import { foodHi } from './food-copy';
 import { statesHi } from './states-copy';
+import { authHi } from './auth-copy';
 import { workspaceHi } from './workspace-copy';
 
 export const hi = {
   ...appHi,
   ...formatCopyHi,
   ...statesHi,
+  ...authHi,
   ...workspaceHi,
   ...foodHi,
   appearance: 'दिखावट',

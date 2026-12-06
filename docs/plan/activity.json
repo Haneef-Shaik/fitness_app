@@ -1433,5 +1433,89 @@
     "by": "session:cli",
     "at": "2026-12-06T02:55:18.241Z",
     "id": "a-1796525718241-ysju4o"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3",
+    "from": "on hold",
+    "to": "claimed",
+    "who": "S8",
+    "ref": "plan/mb-3-durable-outbox",
+    "note": "Owner approved split (b) 6 Dec: box 4 is now MB-3.perf. Attempt 2: merge main, re-run gates, close two correctness mediums, hand back for verification of the three remaining boxes.",
+    "by": "session:S8",
+    "at": "2026-12-06T04:02:52.471Z",
+    "id": "a-1796529772471-0juf03"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-5",
+    "from": "on hold",
+    "to": "claimed",
+    "who": "S3",
+    "ref": "plan/sc-5-auth-onboarding",
+    "note": "Owner approved box 4 option 1 on 6 Dec (Dark Figma partner; Light checked against tokens). Attempt 2: wording and honest token check only, then verification.",
+    "by": "session:S3",
+    "at": "2026-12-06T04:02:52.523Z",
+    "id": "a-1796529772523-u45f1n"
+  },
+  {
+    "kind": "update",
+    "goal": "G17.app",
+    "from": "on hold",
+    "to": "claimed",
+    "who": "S5",
+    "ref": "plan/g17-app-owner-screens",
+    "note": "Owner approved the split of box 1 into G17.app.timed on 6 Dec and asked for file-upload import (CSV and Excel), not typed or pasted rows. Attempt 3: build the upload import, then verification.",
+    "by": "session:S5",
+    "at": "2026-12-06T04:02:52.567Z",
+    "id": "a-1796529772567-tkeyhs"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-5",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S3",
+    "ref": "plan/sc-5-auth-onboarding",
+    "note": "Verifier pass attempt 2 (all four boxes, 6 Dec). Head 6efedbe, docs-only since the passed journeys. Ready for the integrator.",
+    "by": "session:S3",
+    "at": "2026-12-06T04:14:47.700Z",
+    "id": "a-1796530487700-jn5m5h"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-5",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "a760d54",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-06T04:17:33.679Z",
+    "id": "a-1796530653679-3477pj"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S8",
+    "ref": "plan/mb-3-durable-outbox",
+    "note": "Verifier pass attempt 2 on head 576c8bd (three boxes; box 4 is MB-3.perf). Head a333de5 adds docs-only wording fixes. Open follow-ups recorded in the handoff and inbox.",
+    "by": "session:S8",
+    "at": "2026-12-06T04:44:44.889Z",
+    "id": "a-1796532284889-y5b510"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3",
+    "from": "in review",
+    "to": "claimed",
+    "who": "S8",
+    "ref": "plan/mb-3-durable-outbox",
+    "note": "Verifier pass on 576c8bd. Main moved (SC-5 merged); the branch conflicts in MemberProvider.tsx, so the implementer is resolving it, then a merge-delta verification, then the integrator.",
+    "by": "session:S8",
+    "at": "2026-12-06T04:45:02.936Z",
+    "id": "a-1796532302936-y7x3rx"
   }
 ]

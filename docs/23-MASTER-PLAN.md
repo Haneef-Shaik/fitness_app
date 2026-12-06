@@ -6,7 +6,7 @@
 | Product requirements | [PRD](PRD.md) |
 | Architecture and contract | [003 — architecture freeze](architecture/003-architecture-freeze.md), approved by delegation (tracker ARCH-01) and integrated with AR-1 |
 | Design reference | [Momentum](22-UI-MOMENTUM.md) in Figma |
-| Goal source | [plan/GOALS.md](plan/GOALS.md): 114 goals in 10 lanes |
+| Goal source | [plan/GOALS.md](plan/GOALS.md): 116 goals in 10 lanes |
 | Acceptance results | [plan/ACCEPTANCE.md](plan/ACCEPTANCE.md): 94 ledger rows |
 | Live status | [plan/status.json](plan/status.json) |
 | Evidence and decisions | [09 — Project tracker](09-PROJECT-TRACKER.md) |

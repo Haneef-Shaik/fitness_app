@@ -601,7 +601,22 @@ web). Serialized mutations, and an outbox with stable identity, base revisions a
 - [ ] Fault tests pass (AC14, AC29 member part): a double tap makes one set; a kill right after local feedback leaves the set there on relaunch; a replay returns the original outcome; changed replay input or a stale revision goes to conflict review
 - [ ] Logging out or switching user with queued work never sends it under another account (test)
 - [ ] The rest timer, plate calculator and superset rules have domain fixtures, and logging works with the backend down (AC32 member part)
-- [ ] Durable commit p95 is under 100 ms over at least 200 commits in 20 sessions, on a release build on the reference Android device, recorded in `docs/evidence/MB-3/`
+
+### MB-3.perf · Durable commit p95 on the reference Android device
+- **Lane:** You · **Size:** S · **Milestone:** M3 · **Label:** commit speed proof
+- **Needs:** MB-3
+
+**Outcome.** Measured proof that a logged set is durable in under 100 ms on the reference Android
+phone. Split out of MB-3 on 6 Dec 2026, at the owner's approval, so the logging and outbox work can
+merge before the phone test. It still gates the member core: QA-3 needs it.
+
+**PRD.** NF-01.
+
+**Existing work.** The harness, the emulator figures and the procedure are on MB-3
+(`docs/evidence/MB-3/commit-p95-procedure.md`, `scripts/perf/commit-p95.mjs`).
+
+**Done when.**
+- [ ] Durable commit p95 is under 100 ms over at least 200 commits in 20 sessions, on a release build on the reference Android device, recorded in `docs/evidence/MB-3/commit-p95-reference-device.md`, which must say "Meets the bar on the reference device" (an emulator figure never counts)
 
 ### MB-4 · History, corrections and training analytics *(new 25 Oct)*
 - **Lane:** S8 Member backend · **Size:** M · **Milestone:** M3 · **Label:** history + analytics
@@ -696,6 +711,7 @@ rest, E-08 complete, E-11 PR (docs/22 page 02).
 - [ ] Screen tests cover data, empty, offline, pending, durable, synced and rejected states, and every string goes through `t()`
 - [ ] AC01 and AC14 pass through the UI on an Android release build (journey runs linked in the handoff)
 - [ ] Tap-to-durable p95 through the UI is under 100 ms on the reference device (at least 200 commits in 20 sessions), recorded in `docs/evidence/SC-1/`
+- [ ] A set the server rejects, or a conflict from another device, is listed in the sync centre with Keep mine and Keep server, never silently blocks Finish, and clears once decided (uses the MB-3 outbox review API; journey on an Android release build)
 - [ ] Each screen in both themes sits beside its Figma frame in `docs/evidence/SC-1/`
 
 ### SC-2 · Train, logger details and history
@@ -768,7 +784,7 @@ review.
 - [ ] Email, Google and Apple sign-in and sign-up, reset and verify run as journeys on an Android release build against local auth
 - [ ] Onboarding resumes at the right step after a kill, and an under-18 user is refused with a clear message (journeys)
 - [ ] Target estimates on A-08 stay behind a flag until the DEC-14 review passes, and manual targets always work (tests)
-- [ ] The screens in both themes sit beside their Figma frames in `docs/evidence/SC-5/`
+- [ ] Each screen is captured in both themes in `docs/evidence/SC-5/`: the Dark build beside its Dark Figma frame, and the Light build on the same sheet checked against the same tokens (the Figma file has no Light frames for the A-xx screens; the owner accepted this on 6 Dec 2026)
 
 ### SC-6 · Settings, privacy and account
 - **Lane:** S5 Gym app · **Size:** M · **Milestone:** M3 · **Label:** settings screens
@@ -834,7 +850,7 @@ maintenance.
 
 ### QA-3 · Member core verified on Android release builds
 - **Lane:** S7 Quality · **Size:** M · **Milestone:** M3 · **Label:** verify member core
-- **Needs:** SC-1, SC-2, SC-3, SC-4, SC-5, SC-6, SC-7, AP-1, AP-2, QA-11
+- **Needs:** SC-1, SC-2, SC-3, SC-4, SC-5, SC-6, SC-7, AP-1, AP-2, QA-11, MB-3.perf
 
 **Outcome.** The member core is proven on the reference Android device: acceptance journeys, both
 themes, large text, the screen reader and the performance budgets.
@@ -1318,10 +1334,26 @@ O-15…O-17, O-19, O-20.
 **Existing work.** `features/gym/`: members, plans, payment, receipt and freeze screens.
 
 **Done when.**
-- [ ] AC06 timed setup: someone who did not build it imports and configures 150 members within 90 minutes (timing record in `docs/evidence/G17.app/`)
+- [ ] The member import takes an uploaded file, not typed or pasted rows: the owner picks a CSV or Excel (.xlsx) file from the phone's storage, sees a preview with row-level errors, and only the selected rows are saved; an empty, oversized, binary, unreadable, wrong-type or header-less file is refused with a clear message in English and Hindi (tests, and a journey on an Android release build with the 150-row sample file)
 - [ ] An offline payment gets a provisional acknowledgement only, and authorized reconciliation issues exactly one receipt (AC37 journey)
 - [ ] The cached roster stops staff mutations at 24 hours, purges at 72 hours and holds no sensitive fields (tests)
 - [ ] Every listed screen works in English and Hindi and both themes, and receipt print, PDF and share are checked on a device
+
+### G17.app.timed · Timed 150-member setup (AC06)
+- **Lane:** You · **Size:** M · **Milestone:** M6 · **Label:** timed setup
+- **Needs:** G17.app
+
+**Outcome.** Proof that an owner who did not build the app can bring in a real member file and set
+up the gym within 90 minutes. Split out of G17.app on 6 Dec 2026, at the owner's approval, so the
+owner screens can merge before the timed run. G23 needs it, because AC06 is a gate-level proof.
+
+**PRD.** §12.3; AC06.
+
+**Existing work.** The procedure, the 150-row sample file and the timing sheet are on G17.app
+(`docs/evidence/G17.app/timed-setup-procedure.md`, `sample-150-members.csv`).
+
+**Done when.**
+- [ ] AC06 timed setup: someone who did not build the app uploads the 150-row member file from the phone's storage (no typing or pasting of rows), then imports and configures 150 members within 90 minutes, with the timing record in `docs/evidence/G17.app/timed-setup-record.md`
 
 ### G18.api · Adult gym linking and purpose-aware utility messages
 - **Lane:** S2 Backend · **Size:** L · **Milestone:** M6 · **Label:** join + messages API
@@ -1466,7 +1498,7 @@ friends.
 
 ### G23 · India five-gym pilot release
 - **Lane:** S7 Quality · **Size:** L · **Milestone:** M6 · **Label:** pilot release
-- **Needs:** G17.app, G18.app, G19.app, G20.app, G21.app, G22.app, OW-6, OW-10, OW-11, MS-5
+- **Needs:** G17.app, G17.app.timed, G18.app, G19.app, G20.app, G21.app, G22.app, OW-6, OW-10, OW-11, MS-5
 
 **Outcome.** The gym MVP (owner, manager, front desk and member gym) runs in five signed India gyms,
 with complete English and Hindi, clear operational permissions, and no trainer or private-health

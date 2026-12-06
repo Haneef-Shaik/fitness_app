@@ -503,6 +503,18 @@
       "doc": "docs/plan/GOALS.md#mb-3--live-logging-and-the-durable-offline-outbox-new-25-oct"
     },
     {
+      "id": "MB-3.perf",
+      "title": "Durable commit p95 on the reference Android device",
+      "owner": "You",
+      "needs": [
+        "MB-3"
+      ],
+      "size": "S",
+      "track": "M3",
+      "label": "commit speed proof",
+      "doc": "docs/plan/GOALS.md#mb-3perf--durable-commit-p95-on-the-reference-android-device"
+    },
+    {
       "id": "MB-4",
       "title": "History, corrections and training analytics *(new 25 Oct)*",
       "owner": "S8 Member backend",
@@ -692,7 +704,8 @@
         "SC-7",
         "AP-1",
         "AP-2",
-        "QA-11"
+        "QA-11",
+        "MB-3.perf"
       ],
       "size": "M",
       "track": "M3",
@@ -1119,6 +1132,18 @@
       "doc": "docs/plan/GOALS.md#g17app--owner-manager-and-front-desk-screens"
     },
     {
+      "id": "G17.app.timed",
+      "title": "Timed 150-member setup (AC06)",
+      "owner": "You",
+      "needs": [
+        "G17.app"
+      ],
+      "size": "M",
+      "track": "M6",
+      "label": "timed setup",
+      "doc": "docs/plan/GOALS.md#g17apptimed--timed-150-member-setup-ac06"
+    },
+    {
       "id": "G18.api",
       "title": "Adult gym linking and purpose-aware utility messages",
       "owner": "S2 Backend",
@@ -1251,6 +1276,7 @@
       "owner": "S7 Quality",
       "needs": [
         "G17.app",
+        "G17.app.timed",
         "G18.app",
         "G19.app",
         "G20.app",

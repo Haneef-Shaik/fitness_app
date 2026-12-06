@@ -254,6 +254,22 @@ describe('AC37 offline payment on the merged outbox', () => {
     });
   });
 
+  test('a payment that cannot reach the server yet does not hold up the next operation in the queue', async () => {
+    const b = backend();
+    const a = openStore(A, { saved: null, writes: 0 }, b);
+    const OP_B = '00000000-0000-4000-8000-000000000a03';
+    jest.mocked(gymCommand).mockRejectedValue(offline());
+    await queueGymCommand(a, GYM, 'payment.record', payment, PAYMENT_OP);
+    await queueGymCommand(a, GYM, 'payment.record', { ...payment, paymentId: OP_B }, OP_B);
+    await syncGymOutbox(a);
+    expect(gymOperations(a).map((o) => o.status)).toEqual(['pending', 'pending']);
+    // The first answers "offline" once more, the second goes through: the first stays queued.
+    jest.mocked(gymCommand).mockRejectedValueOnce(offline()).mockImplementation(b.gymServer);
+    await syncGymOutbox(a);
+    expect(gymOperations(a).map((o) => o.status)).toEqual(['pending', 'confirmed']);
+    expect(b.gymRequests).toEqual([{ as: A, id: OP_B }]);
+  });
+
   test('queueing the same operation id twice keeps one operation', async () => {
     const b = backend();
     const a = openStore(A, { saved: null, writes: 0 }, b);

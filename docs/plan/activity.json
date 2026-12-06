@@ -1517,5 +1517,17 @@
     "by": "session:S8",
     "at": "2026-12-06T04:45:02.936Z",
     "id": "a-1796532302936-y7x3rx"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S8",
+    "ref": "plan/mb-3-durable-outbox",
+    "note": "Verifier pass: 576c8bd (three boxes) and merge-delta pass on 7f8f4b4 (SC-5 merged in; 74 PASS 0 FAIL on device; cold-start-offline defect is on main from SC-5, tracked as a follow-up fix). Ready for the integrator.",
+    "by": "session:S8",
+    "at": "2026-12-06T05:33:58.110Z",
+    "id": "a-1796535238110-l2xx1s"
   }
 ]

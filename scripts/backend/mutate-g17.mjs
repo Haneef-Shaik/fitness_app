@@ -334,7 +334,7 @@ export const MUTATIONS = [
     'derived-uuid-not-deterministic',
     'private.derived_uuid(text)',
     'md5(p_seed)',
-    "md5(p_seed||clock_timestamp()::text)",
+    'md5(p_seed||clock_timestamp()::text)',
     'import',
     'a derived ID is a pure function of its seed, so a recomputed or replayed command names the same rows',
   ),
@@ -424,7 +424,7 @@ export const MUTATIONS = [
     "private.derived_uuid(oid::text||':issue')",
     "private.derived_uuid(oid::text||':cancel')",
     'finance',
-    'an approval derives its step from its own seed, never the other kind\'s (same RFC 4122 shape, different row)',
+    "an approval derives its step from its own seed, never the other kind's (same RFC 4122 shape, different row)",
   ),
   fn(
     'import-member-seed-changed',

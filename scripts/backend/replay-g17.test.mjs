@@ -38,7 +38,10 @@ test('the replay refuses a config that keeps a shared-stack port or uses another
 test('the replay target takes its project id and port base from the environment, and refuses anything that could be another stack', () => {
   assert.deepEqual(g17ReplayTarget({}), { id: 'fitlog_g17_replay', base: 57020 });
   assert.deepEqual(
-    g17ReplayTarget({ G17_REPLAY_PROJECT_ID: 'fitlog_g17fix_replay', G17_REPLAY_PORT_BASE: '57120' }),
+    g17ReplayTarget({
+      G17_REPLAY_PROJECT_ID: 'fitlog_g17fix_replay',
+      G17_REPLAY_PORT_BASE: '57120',
+    }),
     { id: 'fitlog_g17fix_replay', base: 57120 },
   );
   for (const id of [
@@ -53,7 +56,11 @@ test('the replay target takes its project id and port base from the environment,
     'fitlog_g17-x_replay',
     '',
   ])
-    assert.throws(() => g17ReplayTarget({ G17_REPLAY_PROJECT_ID: id }), /disposable G17 replay name/, id);
+    assert.throws(
+      () => g17ReplayTarget({ G17_REPLAY_PROJECT_ID: id }),
+      /disposable G17 replay name/,
+      id,
+    );
   assert.equal(g17ReplayTarget({ G17_REPLAY_PORT_BASE: '57000' }).base, 57000);
   assert.equal(g17ReplayTarget({ G17_REPLAY_PORT_BASE: '57990' }).base, 57990);
   for (const base of ['55320', '56920', '58020', '57025', '57000x', '', '-57020', '57999'])

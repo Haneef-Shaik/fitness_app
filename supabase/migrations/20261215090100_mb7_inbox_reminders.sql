@@ -9,8 +9,8 @@
 create table public.notifications (
  id uuid primary key default gen_random_uuid(),
  owner_id uuid not null references public.profiles(id) on delete cascade,
- kind text not null check(kind in ('export_ready','export_failed','deletion_scheduled')),
- destination text not null check(destination ~ '^(account/export|account/deletion)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'),
+ kind text not null check(kind in ('export_ready','export_failed')),
+ destination text not null check(destination ~ '^account/export/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'),
  params jsonb not null default '{}'::jsonb check(jsonb_typeof(params)='object' and pg_column_size(params)<=512),
  dedupe_key text not null check(length(dedupe_key) between 1 and 200),
  read_at timestamptz,

@@ -19,14 +19,14 @@ async function suite({ h, check, ids, options, target }) {
   const a = await activeMember(h, 'inbox-a', ids);
   const b = await activeMember(h, 'inbox-b', ids);
   const exportId = randomUUID();
-  const deletionId = randomUUID();
+  const failedId = randomUUID();
 
   await check(
     'the inbox lists notices newest first with their direct destination and the unread count',
     async () => {
       notify(db, a.id, 'export_ready', `account/export/${exportId}`, `export:${exportId}`);
       exec(db, 'select pg_sleep(0.01)');
-      notify(db, a.id, 'deletion_scheduled', `account/deletion/${deletionId}`, `del:${deletionId}`);
+      notify(db, a.id, 'export_failed', `account/export/${failedId}`, `failed:${failedId}`);
       // The same logical notice twice is one notice.
       assert.equal(
         notify(db, a.id, 'export_ready', `account/export/${exportId}`, `export:${exportId}`),
@@ -37,7 +37,7 @@ async function suite({ h, check, ids, options, target }) {
       assert.deepEqual(
         inbox.items.map((item) => [item.kind, item.destination, item.read]),
         [
-          ['deletion_scheduled', `account/deletion/${deletionId}`, false],
+          ['export_failed', `account/export/${failedId}`, false],
           ['export_ready', `account/export/${exportId}`, false],
         ],
       );
@@ -139,6 +139,13 @@ async function suite({ h, check, ids, options, target }) {
         execError(
           db,
           `select private.notify('${a.id}', 'export_ready', 'https://evil.example/x', '{}', 'bad-dest')`,
+        ) ?? 'accepted',
+        /notifications_destination_check/,
+      );
+      assert.match(
+        execError(
+          db,
+          `select private.notify('${a.id}', 'export_ready', 'account/export/not-an-id', '{}', 'bad-id')`,
         ) ?? 'accepted',
         /notifications_destination_check/,
       );

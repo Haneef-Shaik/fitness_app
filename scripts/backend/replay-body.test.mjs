@@ -101,7 +101,13 @@ test("the replay runs MB-6's suites first and the suites whose routes its router
     'scripts/backend/verify-body.mjs',
     'scripts/backend/verify-photos.mjs',
   ]);
-  for (const name of ['verify-history', 'verify-logging', 'verify-plans', 'verify-schedule', 'verify-food'])
+  for (const name of [
+    'verify-history',
+    'verify-logging',
+    'verify-plans',
+    'verify-schedule',
+    'verify-food',
+  ])
     assert.ok(names.includes(`scripts/backend/${name}.mjs`), name);
   for (const [, url] of REPLAY_SUITES) assert.equal(url, REPLAY_API_URL);
 });

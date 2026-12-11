@@ -107,6 +107,8 @@ export const ROUTES: readonly RouteRule[] = [
   personal('/body/[metric]'),
   personal('/body-fields'),
   personal('/goal/[id]'),
+  personal('/analytics'),
+  personal('/analytics/[view]'),
   { pattern: '/gyms', scope: 'personal', keepsWorkspace: true },
   { pattern: '/gym-new', scope: 'personal', keepsWorkspace: true },
   staff('/gym/[gymId]/today'),

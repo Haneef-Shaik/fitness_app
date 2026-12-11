@@ -272,6 +272,22 @@
       "note": "attempt 1 (Claude coordinator session, 12 Dec 2026)",
       "by": "session:S7 Quality",
       "at": "2026-12-11T18:35:54.545Z"
+    },
+    "MB-7": {
+      "status": "claimed",
+      "who": "S1 Platform",
+      "ref": "orchestrator",
+      "note": "attempt 1 (Claude coordinator session, 12 Dec 2026); S1 lane's PL-1 is only waiting on the owner's push, no active session",
+      "by": "session:S1 Platform",
+      "at": "2026-12-11T20:31:25.714Z"
+    },
+    "SC-3": {
+      "status": "claimed",
+      "who": "S4 Member app",
+      "ref": "orchestrator",
+      "note": "attempt 1 (Claude coordinator session, 12 Dec 2026)",
+      "by": "session:S4 Member app",
+      "at": "2026-12-11T20:31:25.763Z"
     }
   }
 }

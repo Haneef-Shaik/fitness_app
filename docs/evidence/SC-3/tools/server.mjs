@@ -323,7 +323,10 @@ const commands = {
       },
     });
     const edge = (action) =>
-      call('/functions/v1/personal-image-url-v1', { token, body: { action, assetId: reserved.assetId } });
+      call('/functions/v1/personal-image-url-v1', {
+        token,
+        body: { action, assetId: reserved.assetId },
+      });
     const { signedPath } = await edge('upload');
     const answers = [];
     for (const attempt of [1, 2]) {

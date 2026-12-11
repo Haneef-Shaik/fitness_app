@@ -53,9 +53,13 @@ export function verifyBodyFixtures({
       ...(received === undefined
         ? ['the SQL check did not report the sha256 of the fixture text it received']
         : received !== hash
-          ? [`psql received fixture text with sha256 ${received}, but ${fixture} has sha256 ${hash}`]
+          ? [
+              `psql received fixture text with sha256 ${received}, but ${fixture} has sha256 ${hash}`,
+            ]
           : []),
-      ...(passed === undefined ? ['the SQL check did not report that the body-goals.v1 vectors passed'] : []),
+      ...(passed === undefined
+        ? ['the SQL check did not report that the body-goals.v1 vectors passed']
+        : []),
     ],
     line: `body-goals.v1 SQL check passed for ${fixture} (sha256 ${hash}, received unchanged): ${passed} [${sql} in ${db.container} at ${db.apiUrl}]`,
   };

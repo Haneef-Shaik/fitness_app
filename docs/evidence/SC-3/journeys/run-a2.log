@@ -45,3 +45,36 @@
 04:05:58 step: open fitlog://goals
 04:06:01 PASS AC05 Goals recalculates after the delete: saw 'Reach 75, 20% · 79 kg on 12 Dec 2026'
 04:06:01 PASS server: the 78 kg entry is deleted (kept for recovery, deleted_at set), 79 kg stays live: [[79,"live"],[78,"deleted"]]
+04:06:08 step: open fitlog://notifications
+04:06:18 PASS B-04 lists the MB-7 inbox notice as unread, in words: saw '1 unread'; saw 'Unread'; saw 'Your data export is ready'; saw 'Mark all read'
+04:06:25 step: captured B-04 (Dark and Light) with one unread notice
+04:06:33 PASS B-04 opening the notice goes to its destination (Settings, where exports live until SC-6 adds export routes): saw 'Settings'
+04:06:34 PASS server: opening the notice marked it read: read_at set, revision 2
+04:06:46 PASS B-04 destination screen is Settings itself (its own rows are on screen): saw 'Settings'; saw 'Sync centre'; saw 'Appearance'
+04:06:51 PASS B-04 the opened notice now reads as read: saw 'Your data export is ready'; saw 'Mark unread'; absent 'Unread'; absent '1 unread'
+04:06:59 PASS B-04 Mark unread brings the unread state back: saw '1 unread'; saw 'Unread'
+04:07:07 PASS B-04 Mark all read: absent '1 unread'; absent 'Unread'; saw 'Mark unread'
+04:07:20 step: pushed two synthetic JPEGs to /sdcard/Download (sc3-front.jpg 37,481 bytes and sc3-side.jpg 62,886 bytes, each with an Exif block holding a GPS IFD at 12°58'N 77°35'E, made from SC-3 screenshots)
+04:07:23 step: open fitlog://photos
+04:07:28 PASS I-05 new member: private note and empty state, no sample photos: saw 'Only you can see these'; saw 'No progress photos yet'; saw '0 MB of 1 GB used · 0 of 2,000 photos'; absent 'Compare 2 photos'
+04:07:35 step: captured I-05 empty (Dark and Light)
+04:08:33 step: I-05 add: chose sc3-front.jpg in the system picker, view front, caption 'Week 1', Save photo
+04:08:54 FAIL I-05 the uploaded photo is listed with its date and view: MISSING '12 Dec 2026 · front'; MISSING 'Progress photo, 12 Dec 2026 · front'; MISSING 'of 1 GB used · 1 of 2,000 photos' | screen: ["Add photo","Cancel","Cancel","Location and camera details are removed before upload.","Each photo can be up to 5 MB. You have 1 GB and 2,000 photos in all.","Choose a photo","","Choose a photo","Photo chosen · 0 MB","Date taken (YYYY-MM-DD)","2026-12-12","Date taken (YYYY-MM-DD)","View","front","","front","side","side","back","back","custom","custom","Caption (optional)","Week 1","Caption (optional)","Save photo"]
+04:09:01 step: the FAIL above: the tap on Save photo did not land (the button sat at the bottom edge of the sheet; nothing was sent and no error shown); scrolled the sheet and tapped again
+04:09:21 PASS I-05 the uploaded photo is listed with its date, view, caption and image: saw '12 Dec 2026 · front'; saw 'Progress photo, 12 Dec 2026 · front'; saw 'Week 1'; saw '0 MB of 1 GB used · 1 of 2,000 photos'
+04:09:23 PASS server: one progress photo (front, Week 1); its stored object is a JPEG of 37295 bytes (picked file 37,481), exif false, gps false, asset active
+04:09:27 step: screenshot journeys/a2-i05-one-photo.png
+04:10:14 step: I-05 add: chose sc3-side.jpg, date 2026-11-12, view side, Save photo
+04:10:17 PASS I-05 two photos listed newest first: saw '12 Dec 2026 · front'; saw '12 Nov 2026 · side'; saw '0.1 MB of 1 GB used · 2 of 2,000 photos'
+04:10:30 step: captured I-05 with two photos (Dark and Light)
+04:10:40 PASS I-05 two chosen photos offer Compare: saw 'Compare 2 photos'
+04:10:49 PASS I-05 compare shows both photos side by side with a text equivalent, oldest first: saw 'Compare photos'; saw '12 Nov 2026 · side beside 12 Dec 2026 · front'; saw 'Progress photo, 12 Nov 2026 · side'; saw 'Progress photo, 12 Dec 2026 · front'
+04:10:58 step: captured I-05 compare (Dark and Light)
+04:11:20 PASS I-05 one chosen photo (of the two still chosen, one tapped off) offers Delete: saw 'Delete photo'
+04:11:29 PASS I-05 delete asks first: saw 'Delete this photo?'
+04:11:40 step: I-05 delete: tapped the 12 Dec photo off the selection, leaving 12 Nov side; Delete photo › Delete
+04:11:56 FAIL I-05 the deleted photo is gone from the list: saw '12 Dec 2026 · front'; absent '12 Nov 2026 · side'; MISSING '1 of 2,000 photos' | screen: ["Back","Back","Progress photos","Add photo","Add photo","","Only you can see these","Stored privately. Never shared with your gym.","5 MB of 1 GB used · 2 of 2,000 photos","Tap two photos to compare them, or one to delete it.","Progress photo, 12 Dec 2026 · front, 12 Dec 2026 · front, Week 1","Progress photo, 12 Dec 2026 · front","12 Dec 2026 · front","Week 1"]
+04:12:06 step: the FAIL above is the checker's expectation, not the app: MB-6 keeps holding 5 MiB and one photo slot for a deleted image while its signed upload URL could still be used (7,500 s; migration 20261214090200 'deleting never frees room an outstanding URL could still fill'), so the screen rightly shows '5 MB … 2 of 2,000 photos' until then. The list check passed.
+04:12:07 PASS server: the side photo row is deleted (deleted_at set), its asset is deleted and its object is gone (storage answers {"status":400}); the front photo stays active and holds no Exif
+04:12:14 step: server image_usage_v1 for the member now: bytes 5,280,175 (5 MiB held for the deleted image's live upload URL + 37,295 for the front photo), assets 2
+04:12:17 PASS I-05 the usage line agrees with the server's image_usage_v1 (AC44): saw '5 MB of 1 GB used · 2 of 2,000 photos'

@@ -67,3 +67,12 @@ Copy in `lib/i18n/progress-copy.ts`; pure models in `features/*/…-model.ts`; t
 - Open HIGH: Exif orientation (CR-H4). It needs a re-encoder (a new native dependency) or an MB-6 change, so it is declared, not fixed.
 - Gates at 59ed789a: pnpm check exit 0 (3,594 tests). Backend: node --test scripts/backend (148 pass) and check-sql-sources. The full backend:test is pinned to the shared 55321 stack and is not run.
 - Next: the APK from 59ed789a; re-run I-05 and B-04 plus a Today/Goals smoke on it; stop the replay and emulator; write the handoff; fast-forward plan/sc-3-today-progress-body.
+
+## Resume here (end of attempt 2)
+- Everything except CR-H4 is done and handed off (handoff.md). The final-APK run (d6801fc0, from 59ed789a) is in run-a2.log. The replay and the emulator are stopped.
+- CR-H4, Exif orientation: `expo install expo-image-manipulator` was refused by the session's permission system. To resume:
+  1. With approval, add the dependency; commit package.json and the lockfile before building, because build-journey-apk.sh restores package.json.
+  2. Write tests first, then an Orientation reader.
+  3. Add a picker `upright(uri)` step for orientation != 1.
+  4. Rebuild the APK and check a 64x32 Orientation-6 fixture: the stored SOF must be 32x64 with no Exif.
+- plan/sc-3-today-progress-body still points at d471ebb8. The isolation guard refused update-ref; the coordinator fast-forwards it.

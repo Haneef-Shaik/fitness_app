@@ -1,8 +1,10 @@
 # Handoff — SC-3 · Today, progress, body and goals        attempt 2 · worktree-agent-a5653aa1a1f5bf976 → plan/sc-3-today-progress-body · code at 59ed789a
 
-**Branch.** This attempt ran in the worktree branch `worktree-agent-a5653aa1a1f5bf976`. That branch first fast-forwarded
-to attempt 1's head `d471ebb8`, and `plan/sc-3-today-progress-body` was then fast-forwarded to the final HEAD, so both
-names carry the same commits. No history was rewritten.
+**Branch.** This attempt ran in the worktree branch `worktree-agent-a5653aa1a1f5bf976`, which first fast-forwarded to
+attempt 1's head `d471ebb8`. No history was rewritten. **Moving `plan/sc-3-today-progress-body` is left to the
+coordinator:** the worktree isolation guard refused `git update-ref` from here. It is a pure fast-forward: `d471ebb8` is
+an ancestor of this HEAD. Worktree `agent-a921650e59557d3bd` has that branch checked out at the old tree. After the move,
+its index will look like a revert of attempt 2, so nothing may be committed from it.
 
 **Outcome claimed.** Attempt 1's verdict raised six problems. Each is now dealt with:
 - **I-05 photos is built for real.** Its own client lists photos, signs URLs through `personal-image-url-v1`, uploads
@@ -34,7 +36,7 @@ One review HIGH is left open and declared: photos lose their Exif orientation (s
 
 Two FAILs in that section were the driver's own misses: a picker tap that did not match the label, and a date fill typed over the system picker. Nothing was sent; the cause is written under each FAIL, and the same checks then passed. |
 | No screen shows invented progress to a new user (an empty-state test per screen) | yes | Attempt 1's tests stand. New: I-05 "says photos are private and shows a new member an empty state, with no sample photos". B-04 "shows a new member an empty inbox, with no made-up messages". On the device, the new member's I-05 showed "No progress photos yet" and "0 of 2,000 photos". |
-| The screens in both themes sit beside their Figma frames in `docs/evidence/SC-3/` | yes (the Light method is for the verifier to judge, as in attempt 1) | 30 Dark and Light pairs, with sheets in `sheets/`. These were added or re-captured in attempt 2: J-03, J-03a and J-03b (on-container ink on lime, in both themes: `sheets/J-03-goal-detail.png`), B-04 with inbox data, I-05 empty, with two photos, compare, and offline. `light-token-check.txt` was re-run with the same 6 findings as attempt 1, all explained there, and none on the new screens. The dark colours flagged in the I-05 Light capture are the test photo's own pixels. |
+| The screens in both themes sit beside their Figma frames in `docs/evidence/SC-3/` | yes (the Light method is for the verifier to judge, as in attempt 1) | 30 Dark and Light pairs, with sheets in `sheets/`. Note that the I-05 captures (empty, two photos, compare, offline) and the B-04 capture come from the first attempt-2 APK (5af75f91). So I-05 empty shows "0 MB of 1 GB used" (now shown in KB), and I-05 offline shows the older body text "…online, not on this phone" (now "…stored privately online"). Everything else on them is current. These were added or re-captured in attempt 2: J-03, J-03a and J-03b (on-container ink on lime, in both themes: `sheets/J-03-goal-detail.png`), B-04 with inbox data, I-05 empty, with two photos, compare, and offline. `light-token-check.txt` was re-run with the same 6 findings as attempt 1, all explained there, and none on the new screens. The dark colours flagged in the I-05 Light capture are the test photo's own pixels. |
 
 ## Acceptance evidence
 No ledger row is written: SC-3 is not the last prover of AC03, AC05, AC19, AC42 or AC44 (QA-3 and QA-4 follow).
@@ -49,8 +51,8 @@ No ledger row is written: SC-3 is not the last prover of AC03, AC05, AC19, AC42 
 ## Gates
 | Gate | Command | Result |
 |---|---|---|
-| check | `pnpm check` at 59ed789a (the code is unchanged since; only evidence and docs follow) | exit 0. 181 suites, 3,594 tests, "plan.json and board.html match GOALS.md", coverage ratchet verified |
-| native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` at 59ed789a | "Exported: .expo/export-native", exit 0 |
+| check | `pnpm check` at 3e691736 (the last commit with code or tests; only docs follow) | exit 0. 181 suites, 3,605 tests, "plan.json and board.html match GOALS.md", coverage ratchet verified. An earlier run at 59ed789a also passed (3,594 tests) |
+| native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` at 59ed789a. `git diff --stat 59ed789a..3e691736 -- apps packages` changes only three test files, which are not bundled | "Exported: .expo/export-native", exit 0 |
 | backend | `node --test scripts/backend/*.test.mjs` and `node scripts/backend/check-sql-sources.mjs` | 148 pass, 0 fail. "43 migrations (43 unchanged since main…, 0 new)". **The full `pnpm backend:test` was not run.** Its scripts are pinned to the shared 55321 stack (`scripts/backend/local-stack.mjs`) and write to it, and this task forbids writes there. SC-3 changes nothing under `supabase/`, `packages/` or `scripts/backend/`. Its new `src/data/` files are clients only, and they ran against the MB-6 and MB-7 server on the disposable replay (run-a2.log) |
 | release APK 2 | `zsh docs/evidence/SC-3/tools/build-journey-apk.sh <out> <replay>` from 59ed789a | BUILD SUCCESSFUL; 53,205,517 bytes, sha256 d6801fc0f05754aae6e9aed58c32bb4718d208fb23bbb417900256d3680d4b6a ("building from 59ed789add77…") |
 | journeys | `source docs/evidence/SC-3/tools/j2.sh` (check.mjs, drive.mjs, server.mjs) on emulator-5600 | run-a2.log: 53 PASS and 6 FAIL lines over both APKs PASS. Each FAIL has its cause written under it, and in every case the corrected check then passed |
@@ -114,7 +116,8 @@ The reviewers ran on `main...HEAD` at 2f1bd490:
 - **TDD-H1:** Pause, then Complete.
 - **TDD-H2:** the signed-path negatives.
 - **TDD-H3:** inbox client tests.
-- **TDD-M4 to M7, M9 to M14, M16, and L17:** tests added.
+- **TDD-M4, M5, M7 (PNG and every HEIC brand), M9 to M16 (M15: J-03 ink in the progress, not-measured and J-03b states, in both themes), L17 (the delete-retry assertion can now fail), and the picker's 32 MiB edge:** tests added. The new pinning tests passed against the existing code, which was already right, so they have no red run.
+- **TDD-M6, part:** the client-level code and hint mapping is pinned, and so is `isDuplicate`. The `nativePhotoPort` transport (Edge `{code}` body, 413 PUT) has no unit test; the device run exercised it.
 - **CR-M4 / SEC-M3, part:** re-sign on resume, and keep the last URL when a re-sign fails.
 
 **Open:**
@@ -122,11 +125,17 @@ The reviewers ran on `main...HEAD` at 2f1bd490:
   - the MB-6 server allow-list refuses any APP1, so the tag cannot be kept;
   - rotating the pixels needs a re-encoder. That means a new native dependency such as `expo-image-manipulator`: a change to the shared `apps/mobile/package.json` and lockfile, a new native module and a rebuild.
 
+  **Attempted:** `pnpm exec expo install expo-image-manipulator` was refused by this session's permission system, which classed it as an unwanted action. It was not worked around. The fix is planned and ready to resume:
+  - an Orientation reader (APP1 `Exif`, II and MM byte order, tag 0x0112, with bounds checks);
+  - a picker step that re-encodes upright when the orientation is not 1, before the strip;
+  - a device check on a 64×32 Orientation-6 fixture: the stored SOF must be 32×64, with no Exif.
+
   The request is below. Until it is done, a camera photo saved in portrait may show rotated. Android's DocumentPicker test photos were upright, so this was not observed on the device.
 - MEDIUM · `PhotosScreen.tsx` · decoded photos may sit in the platform image disk cache (Fresco on Android, NSURLCache on iOS). Nothing clears that cache on sign-out (SEC-M2). It needs `expo-image` with `cachePolicy="memory"`, which is a new dependency, or a cache clear in the sign-out path, which is the auth lane's.
 - MEDIUM · `use-photos.ts` · every photo is re-signed every 240 s, all at once (up to 500), with no thumbnails or virtualisation (CR-M4, SEC-M3). The server's `thumbnail` variant is unused.
 - MEDIUM · orphaned `active` or expired assets are not purged and keep holding quota (CR-M2). A server-side sweep in MB-6 would be the better fix.
-- MEDIUM (tdd) · the picker's PNG branch, the HEIC brands other than `heic`, and the 32 MiB boundary are not pinned. Neither are the APP2/APP0/APP14 strip cases. The server check is the backstop for the strip.
+- MEDIUM (tdd) · the APP2/APP0/APP14 strip cases are not pinned (the server check is the backstop). The `nativePhotoPort` and `nativeInboxPort` transports have no unit tests.
+- LOW (security) · `isTemporary` treats any `file://` pick as the app's own copy. That holds for this picker setup, because Android returns `content://` and iOS always copies. The reviewer's narrower rule ("inside the app container") was not applied, because it would need a rebuild to check.
 - LOW:
   - APP0 JFXX/JFIF thumbnails and the ICC payload pass on their identifier alone, on both the client and the server (SEC-4);
   - the signed path is checked for shape only, not owner or asset (SEC-5);

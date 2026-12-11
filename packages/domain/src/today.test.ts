@@ -367,6 +367,7 @@ test('Today with no records shows nothing measured, not zeros', () => {
 
 test('Today refuses a malformed date and a strength goal without its exercise', () => {
   assert.throws(() => todaySummary({ ...input(), date: '12/11/2026' }), /Invalid date/);
+  assert.throws(() => todaySummary({ ...input(), date: '2026-02-31' }), /Invalid date/);
   const broken = { ...strengthGoal, exerciseId: null };
   assert.deepEqual(todaySummary({ ...input(), goals: [broken] }).goals[0]!.progress, {
     state: 'baseline_needs_review',

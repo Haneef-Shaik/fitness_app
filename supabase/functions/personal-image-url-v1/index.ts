@@ -3,11 +3,15 @@
 // session (member_active, ownership, reservation and state checks); only then does this function act with the service role:
 //   upload    a signed upload URL for the one key the member reserved with upload_intent_v1
 //   download  a signed URL for one live image, valid for 300 seconds
-//   finalize  finalize_upload_v1; a rejected or expired upload is deleted at once, then confirmed gone
+//   finalize  reads the head of the uploaded file with the service role and records the verdict (image_content_checked_v1:
+//             the media signature matches the reserved type and no Exif or XMP metadata is embedded; image-check.ts), then
+//             finalize_upload_v1; a rejected or expired upload is deleted at once, then confirmed gone
 //   purge     deletes an image marked for deletion (or an unused live one), then asset_purged_v1 confirms it is gone,
 //             which is when its space is released
 // It answers with a JSON body; a refusal from the database keeps its status and code. It logs nothing about the request.
-// No import: plain fetch against the local API, so the function runs offline in the Edge runtime.
+// Plain fetch against the local API and one local module, so the function runs offline in the Edge runtime.
+
+import { checkImage, HEAD_BYTES } from './image-check.ts';
 
 const BUCKET = 'personal-images';
 const DOWNLOAD_SECONDS = 300;
@@ -61,6 +65,65 @@ const asService = (path: string, method: string, body?: unknown) =>
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
+/** An RPC with the service role: only for the content verdict, which members must not be able to give themselves. */
+const asServiceRpc = (name: string, args: Record<string, unknown>) =>
+  call(`/rest/v1/rpc/${name}`, {
+    method: 'POST',
+    headers: {
+      apikey: env('SUPABASE_SERVICE_ROLE_KEY'),
+      Authorization: `Bearer ${env('SUPABASE_SERVICE_ROLE_KEY')}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify(args),
+  });
+/** The first HEAD_BYTES of a stored object, or null when there is none yet. */
+async function head(path: string): Promise<Uint8Array | null> {
+  const response = await fetch(`${env('SUPABASE_URL')}/storage/v1/object/${BUCKET}/${path}`, {
+    headers: {
+      apikey: env('SUPABASE_SERVICE_ROLE_KEY'),
+      Authorization: `Bearer ${env('SUPABASE_SERVICE_ROLE_KEY')}`,
+      Range: `bytes=0-${HEAD_BYTES - 1}`,
+    },
+  });
+  if (!response.ok || !response.body) {
+    await response.body?.cancel();
+    return null;
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  while (length < HEAD_BYTES) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    length += value.length;
+  }
+  await reader.cancel();
+  const bytes = new Uint8Array(Math.min(length, HEAD_BYTES));
+  let at = 0;
+  for (const chunk of chunks) {
+    const part = chunk.subarray(0, bytes.length - at);
+    bytes.set(part, at);
+    at += part.length;
+    if (at >= bytes.length) break;
+  }
+  return bytes;
+}
+/** For an open reservation whose file has arrived: check its head and record the verdict before finalize may run. */
+async function checkUpload(authorization: string, assetId: string) {
+  const access = await asMember(authorization, 'image_access_v1', {
+    p_asset_id: assetId,
+    p_purpose: 'finalize',
+  });
+  if (!access.ok) return; // not open any more: finalize answers for it
+  const bytes = await head(objectPath(access.data));
+  if (!bytes) return; // nothing uploaded: finalize says so
+  const contentType = typeof access.data?.contentType === 'string' ? access.data.contentType : '';
+  await asServiceRpc('image_content_checked_v1', {
+    p_asset_id: assetId,
+    p_ok: checkImage(bytes, contentType).ok,
+  });
+}
 const objectPath = (data: Record<string, unknown> | null) => {
   const path = typeof data?.objectPath === 'string' ? data.objectPath : '';
   if (!/^[0-9a-f-]{36}\/[0-9a-f-]{36}$/.test(path)) throw new Error('Unexpected object path');
@@ -130,6 +193,7 @@ export async function handle(request: Request): Promise<Response> {
   }
 
   if (action === 'finalize') {
+    await checkUpload(authorization, assetId);
     const done = await asMember(authorization, 'finalize_upload_v1', { p_asset_id: assetId });
     if (!done.ok) return passOn(done);
     if (done.data?.cleanup !== true) return json(200, done.data);

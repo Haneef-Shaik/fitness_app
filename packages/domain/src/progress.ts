@@ -38,7 +38,8 @@ export interface Span {
 function metricValue(entry: BodyRecord, metric: BodyMetric): number | null {
   if (metric === 'weight') return entry.weightKg;
   if (metric === 'bodyFat') return entry.bodyFat;
-  return entry.measurements[metric.slice('measurement:'.length)] ?? null;
+  const key = metric.slice('measurement:'.length);
+  return Object.hasOwn(entry.measurements, key) ? (entry.measurements[key] ?? null) : null;
 }
 
 /**

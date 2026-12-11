@@ -12,8 +12,14 @@
 --   intent expires after 10 minutes. An expired intent holds nothing. A rejected reservation calls no model and consumes no
 --   AI allowance (nothing here reaches the AI gateway).
 -- * finalize_upload_v1 checks the actual object (size, type) under the same lock, adjusts the reservation to the real size,
---   and rejects an object that no longer fits; the Edge Function then deletes it. Deletion holds the space until the object
---   is confirmed gone (asset_purged_v1 checks storage.objects itself), so quota never releases early.
+--   and rejects an object that no longer fits; the Edge Function then deletes it. It finalizes only an upload whose bytes the
+--   Edge Function has checked with the service role (image_content_checked_v1: the media signature matches the type and no
+--   Exif or XMP location metadata is embedded; PRD 9.2 "the server validates media signature", 11.1), so a member calling it
+--   directly cannot activate an unchecked file. Deletion holds the space until the object is confirmed gone (asset_purged_v1
+--   checks storage.objects itself), so quota never releases early.
+-- * Usage counts what is stored, not only what the rows say: an object that reached its key after its reservation expired,
+--   was cancelled or was rejected still holds its real size until it is purged, so the 1 GiB / 2,000-image cap cannot be
+--   bypassed by skipping finalize. Any such object can be purged by its owner.
 -- * progress_photos holds the member's dated photo with its caption and front/side/back/custom view (photo.save,
 --   photo.delete through the member router). Deleting a photo marks its images for deletion; it never touches other rows.
 
@@ -42,6 +48,9 @@ create table public.assets (
   created_at timestamptz not null default now(),
   finalized_at timestamptz,
   deleted_at timestamptz,
+  -- Set only by the Edge Function with the service role after it read the uploaded bytes (image_content_checked_v1).
+  checked_at timestamptz,
+  content_ok boolean,
   check (object_path = owner_id::text || '/' || id::text),
   check (status not in ('active', 'deleting') or bytes between 1 and 5242880)
 );
@@ -79,17 +88,26 @@ drop policy if exists image_insert on storage.objects;
 drop policy if exists image_delete on storage.objects;
 
 -- ---------------------------------------------------------------- usage
--- What holds space now: live and deleting assets by their size, open reservations by what they reserved. Expired, rejected
--- and deleted rows hold nothing.
+-- What holds space now: live and deleting assets by their size; an open reservation by what it reserved, or by its object if
+-- that is larger; and any other row (expired, cancelled, rejected, deleted) by the object still stored at its key, if any.
 create function private.image_usage(p_uid uuid) returns jsonb language sql stable security invoker set search_path = '' as $$
+  with held as (
+    select a.status = 'reserved' and a.expires_at > now() as open,
+      case when a.status in ('active', 'deleting') then a.bytes
+           when a.status = 'reserved' and a.expires_at > now() then greatest(a.reserved_bytes, coalesce(o.size, 0))
+           else o.size end as bytes
+    from public.assets a
+    left join lateral (
+      select coalesce((x.metadata ->> 'size')::bigint, 1) as size from storage.objects x
+      where x.bucket_id = 'personal-images' and x.name = a.object_path) as o on true
+    where a.owner_id = p_uid)
   select jsonb_build_object(
-    'bytes', coalesce(sum(case when a.status = 'reserved' then a.reserved_bytes else a.bytes end), 0),
-    'assets', count(*),
-    'openIntents', count(*) filter (where a.status = 'reserved'),
+    'bytes', coalesce(sum(h.bytes), 0),
+    'assets', count(h.bytes),
+    'openIntents', count(*) filter (where h.open),
     'limitBytes', (private.image_limits() ->> 'bytes')::bigint,
     'limitAssets', (private.image_limits() ->> 'assets')::integer)
-  from public.assets a
-  where a.owner_id = p_uid and (a.status in ('active', 'deleting') or (a.status = 'reserved' and a.expires_at > now()))
+  from held h
 $$;
 revoke all on function private.image_usage(uuid) from public, anon, authenticated;
 
@@ -152,15 +170,38 @@ create function private.image_access(p_asset_id uuid, p_purpose text) returns js
 language plpgsql stable security definer set search_path = '' as $$
 declare uid uuid := private.require_member(); a public.assets;
 begin
-  if p_purpose is null or p_purpose not in ('upload', 'download') then raise exception 'Invalid purpose' using errcode = '22023'; end if;
+  if p_purpose is null or p_purpose not in ('upload', 'download', 'finalize') then raise exception 'Invalid purpose' using errcode = '22023'; end if;
   select * into a from public.assets where id = p_asset_id and owner_id = uid;
-  if not found or (p_purpose = 'upload' and (a.status <> 'reserved' or a.expires_at <= now())) or (p_purpose = 'download' and a.status <> 'active') then
+  if not found or (p_purpose = 'upload' and (a.status <> 'reserved' or a.expires_at <= now())) or (p_purpose = 'download' and a.status <> 'active')
+     or (p_purpose = 'finalize' and a.status <> 'reserved') then
     raise sqlstate 'PT404' using message = 'Image not found', hint = 'NOT_FOUND';
   end if;
   return jsonb_build_object('assetId', a.id, 'objectPath', a.object_path, 'contentType', a.content_type, 'expiresAt', a.expires_at);
 end $$;
 
 -- ---------------------------------------------------------------- finalize
+-- The Edge Function's verdict on the uploaded bytes, recorded with the service role only. It can be given once, for an open
+-- reservation whose object exists; finalize_upload then activates the asset only if the verdict was ok.
+create function private.image_content_checked(p_asset_id uuid, p_ok boolean) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare a public.assets;
+begin
+  if p_asset_id is null or p_ok is null then raise exception 'Invalid check' using errcode = '22023'; end if;
+  select * into a from public.assets where id = p_asset_id for update;
+  if not found or a.status <> 'reserved' or a.checked_at is not null
+     or not exists (select 1 from storage.objects o where o.bucket_id = 'personal-images' and o.name = a.object_path) then
+    raise sqlstate 'PT404' using message = 'Image not found', hint = 'NOT_FOUND';
+  end if;
+  update public.assets set checked_at = now(), content_ok = p_ok where id = a.id;
+  return jsonb_build_object('assetId', a.id, 'contentOk', p_ok);
+end $$;
+revoke all on function private.image_content_checked(uuid, boolean) from public, anon, authenticated;
+grant execute on function private.image_content_checked(uuid, boolean) to service_role;
+create function public.image_content_checked_v1(p_asset_id uuid, p_ok boolean) returns jsonb
+language sql volatile security invoker set search_path = '' as $$ select private.image_content_checked(p_asset_id, p_ok) $$;
+revoke all on function public.image_content_checked_v1(uuid, boolean) from public, anon, authenticated;
+grant execute on function public.image_content_checked_v1(uuid, boolean) to service_role;
+
 -- Checks the uploaded object itself (storage.objects is written by the Storage API from the real bytes), adjusts the
 -- reservation to the actual size, and rejects what no longer fits or is not what was reserved. A rejected or expired upload
 -- returns cleanup = true: the Edge Function deletes the object, then asset_purged_v1 confirms it.
@@ -178,12 +219,16 @@ begin
     from storage.objects o where o.bucket_id = 'personal-images' and o.name = a.object_path;
   if a.expires_at <= now() then reason := 'The upload expired; try again';
   elsif size is null then raise exception 'Upload not found; send the image first' using errcode = '22023';
+  elsif a.checked_at is null then
+    raise exception 'The image has not been checked; finalize it through the app' using errcode = '42501';
   elsif size < 1 or size > (lim ->> 'maxObjectBytes')::bigint then reason := 'The image is over 5 MiB; compress or retake it';
   elsif mime is distinct from a.content_type then reason := 'The image type does not match the upload';
+  elsif a.content_ok is not true then reason := 'The file is not a supported image, or it still holds location metadata';
   else
-    -- The space it would hold with its real size, against everything else that holds space now.
+    -- The space it would hold with its real size, against everything else that holds space now (usage counts this open
+    -- reservation at the larger of what it reserved and what was stored).
     usage := private.image_usage(uid);
-    if (usage ->> 'bytes')::bigint - a.reserved_bytes + size > (lim ->> 'bytes')::bigint then
+    if (usage ->> 'bytes')::bigint - greatest(a.reserved_bytes, size) + size > (lim ->> 'bytes')::bigint then
       reason := 'Photo storage is full; delete photos or keep logging without one';
     end if;
   end if;
@@ -196,8 +241,9 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------- delete
--- The object the Edge Function may delete: a rejected upload, an image already marked for deletion, or a live image no live
--- photo uses (marked deleting here). It keeps holding space until asset_purged_v1 sees the object gone.
+-- The object the Edge Function may delete: a rejected upload, an image already marked for deletion, an open or expired
+-- reservation, a live image no live photo uses (marked deleting here), or an object that reached the key of a row already
+-- deleted. It keeps holding space until asset_purged_v1 sees the object gone.
 create function private.asset_purge_target(p_asset_id uuid) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare uid uuid := private.require_member(); a public.assets;
@@ -210,7 +256,8 @@ begin
       raise exception 'Delete the photo first' using errcode = '40001';
     end if;
     update public.assets set status = 'deleting' where id = a.id;
-  elsif a.status not in ('rejected', 'deleting', 'reserved') then
+  elsif a.status = 'deleted'
+     and not exists (select 1 from storage.objects o where o.bucket_id = 'personal-images' and o.name = a.object_path) then
     raise sqlstate 'PT404' using message = 'Image not found', hint = 'NOT_FOUND';
   end if;
   return jsonb_build_object('assetId', a.id, 'objectPath', a.object_path);
@@ -224,11 +271,11 @@ begin
   perform private.lock_image_quota(uid);
   select * into a from public.assets where id = p_asset_id and owner_id = uid for update;
   if not found then raise sqlstate 'PT404' using message = 'Image not found', hint = 'NOT_FOUND'; end if;
-  if a.status = 'deleted' then return jsonb_build_object('assetId', a.id, 'status', 'deleted', 'usage', private.image_usage(uid)); end if;
-  if a.status not in ('rejected', 'deleting', 'reserved') then raise exception 'The image is not being deleted' using errcode = '40001'; end if;
+  if a.status = 'active' then raise exception 'The image is not being deleted' using errcode = '40001'; end if;
   if exists (select 1 from storage.objects o where o.bucket_id = 'personal-images' and o.name = a.object_path) then
     raise exception 'The image is still stored' using errcode = '40001';
   end if;
+  if a.status = 'deleted' then return jsonb_build_object('assetId', a.id, 'status', 'deleted', 'usage', private.image_usage(uid)); end if;
   update public.assets set status = 'deleted', deleted_at = now() where id = a.id;
   return jsonb_build_object('assetId', a.id, 'status', 'deleted', 'usage', private.image_usage(uid));
 end $$;

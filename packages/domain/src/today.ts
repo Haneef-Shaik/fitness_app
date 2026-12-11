@@ -100,7 +100,11 @@ function goalProgressOn(
 /** The Today cards for `date` from the member's records (PRD 11.3). */
 export function todaySummary(input: TodayInput): TodaySummary {
   const { date } = input;
-  if (!LOCAL_DATE.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`)))
+  if (
+    !LOCAL_DATE.test(date) ||
+    Number.isNaN(Date.parse(`${date}T00:00:00Z`)) ||
+    new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) !== date
+  )
     throw new Error('Invalid date');
   const latestWeight = bodyLatest(input.body, 'weight');
   const facts = strengthFacts(input.sessions);

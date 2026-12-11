@@ -1,0 +1,261 @@
+/** SC-6: the settings calls parse every answer and turn every failure into a kind, never server text. */
+import {
+  SettingsFailure,
+  deletionPreview,
+  failureKind,
+  getExport,
+  getExportFile,
+  latestConsent,
+  listExports,
+  listSessions,
+  loadPreferences,
+  reauthenticate,
+  requestDeletion,
+  requestExport,
+  revokeSession,
+  savePreferences,
+  signOutOtherDevices,
+  type Backend,
+} from '../account-api';
+
+jest.mock('@/lib/supabase', () => ({ requireBackend: () => ({}) }));
+
+const ID = '00000000-0000-4000-8000-000000000001';
+const JOB = {
+  jobId: ID,
+  kind: 'account.export',
+  status: 'queued',
+  requestedAt: '2026-12-12T10:00:00.000Z',
+  dueBy: '2026-12-13T10:00:00.000Z',
+  updatedAt: '2026-12-12T10:00:00.000Z',
+  exportId: null,
+  expiresAt: null,
+};
+
+function backend(answer: { data?: unknown; error?: unknown }) {
+  const rpc = jest.fn(async () => ({ data: answer.data ?? null, error: answer.error ?? null }));
+  const query = {
+    select: jest.fn(() => query),
+    eq: jest.fn(() => query),
+    order: jest.fn(() => query),
+    limit: jest.fn(async () => ({ data: answer.data ?? null, error: answer.error ?? null })),
+    maybeSingle: jest.fn(async () => ({ data: answer.data ?? null, error: answer.error ?? null })),
+  };
+  const auth = {
+    signOut: jest.fn(async () => ({ error: answer.error ?? null })),
+    signInWithPassword: jest.fn(async () => ({ error: answer.error ?? null })),
+  };
+  return { rpc, from: jest.fn(() => query), auth, query } as unknown as Backend & {
+    rpc: jest.Mock;
+    query: typeof query;
+    auth: typeof auth;
+  };
+}
+
+const kindOf = async (promise: Promise<unknown>) => {
+  try {
+    await promise;
+  } catch (error) {
+    expect(error).toBeInstanceOf(SettingsFailure);
+    return (error as SettingsFailure).kind;
+  }
+  throw new Error('expected a failure');
+};
+
+describe('failureKind', () => {
+  it.each([
+    [{ code: '42501', message: 'Reauthentication required: sign in again to delete your account' }, 'reauth'],
+    [{ code: '42501', message: 'Active account required' }, 'denied'],
+    [{ code: 'PT409', message: 'Transfer ownership of your gym, or close it' }, 'soleOwner'],
+    [{ code: 'PT409', message: 'Operation ID already used' }, 'unknown'],
+    [{ code: 'PT410', message: 'This export has expired' }, 'expired'],
+    [{ code: 'PT404', message: 'Export not found' }, 'notFound'],
+    [{ code: '22023', message: 'Invalid preferences' }, 'invalid'],
+    [new TypeError('Network request failed'), 'offline'],
+    [{ status: 0, message: 'x' }, 'offline'],
+    ['boom', 'unknown'],
+    [null, 'unknown'],
+  ])('%j is %s', (error, kind) => {
+    expect(failureKind(error)).toBe(kind);
+  });
+});
+
+describe('preferences', () => {
+  it('reads the saved preferences and drops keys this build does not know', async () => {
+    const b = backend({ data: { preferences: { restSeconds: 120, haptics: false, laterKey: 1 } } });
+    await expect(loadPreferences(b)).resolves.toEqual({ restSeconds: 120, haptics: false });
+  });
+
+  it('a missing profile row is not found', async () => {
+    expect(await kindOf(loadPreferences(backend({ data: null })))).toBe('notFound');
+  });
+
+  it('a malformed preference is refused rather than shown', async () => {
+    expect(await kindOf(loadPreferences(backend({ data: { preferences: { restSeconds: -1 } } })))).toBe(
+      'unknown',
+    );
+  });
+
+  it('saves through update_preferences_v1 and returns what the server kept', async () => {
+    const b = backend({ data: { preferences: { haptics: true, notifications: { restTimer: false } } } });
+    await expect(savePreferences({ haptics: true }, b)).resolves.toEqual({
+      haptics: true,
+      notifications: { restTimer: false },
+    });
+    expect(b.rpc).toHaveBeenCalledWith('update_preferences_v1', { p: { haptics: true } });
+  });
+
+  it('a refused save is invalid, never the server words', async () => {
+    const b = backend({ error: { code: '22023', message: 'Invalid preferences' } });
+    expect(await kindOf(savePreferences({ haptics: true }, b))).toBe('invalid');
+  });
+
+  it('a thrown network failure is offline', async () => {
+    const b = backend({});
+    b.rpc.mockRejectedValueOnce(new TypeError('Network request failed'));
+    expect(await kindOf(savePreferences({ haptics: true }, b))).toBe('offline');
+  });
+});
+
+describe('sessions', () => {
+  it('maps my_sessions_v1 rows to the domain shape', async () => {
+    const b = backend({
+      data: [
+        {
+          id: ID,
+          created_at: '2026-12-12T10:00:00+00:00',
+          refreshed_at: null,
+          user_agent: 'okhttp',
+          current: true,
+        },
+      ],
+    });
+    await expect(listSessions(b)).resolves.toEqual([
+      { id: ID, createdAt: '2026-12-12T10:00:00.000Z', refreshedAt: null, userAgent: 'okhttp', current: true },
+    ]);
+  });
+
+  it('revokes one session and refuses an answer that is not true', async () => {
+    const b = backend({ data: true });
+    await revokeSession(ID, b);
+    expect(b.rpc).toHaveBeenCalledWith('revoke_session_v1', { p_session: ID });
+    expect(await kindOf(revokeSession(ID, backend({ data: false })))).toBe('notFound');
+  });
+
+  it('signs out the other devices only', async () => {
+    const b = backend({});
+    await signOutOtherDevices(b);
+    expect(b.auth.signOut).toHaveBeenCalledWith({ scope: 'others' });
+    expect(await kindOf(signOutOtherDevices(backend({ error: { status: 0 } })))).toBe('offline');
+  });
+});
+
+describe('consent', () => {
+  it('reads the latest decision for a purpose, newest first', async () => {
+    const b = backend({
+      data: [
+        {
+          id: ID,
+          purpose: 'ai_processing',
+          version: 'v1',
+          decision: 'withdrawn',
+          source: 'settings',
+          recorded_at: '2026-12-12T10:00:00+00:00',
+        },
+      ],
+    });
+    await expect(latestConsent('ai_processing', b)).resolves.toMatchObject({ decision: 'withdrawn' });
+    expect(b.query.eq).toHaveBeenCalledWith('purpose', 'ai_processing');
+    expect(b.query.order).toHaveBeenCalledWith('recorded_at', { ascending: false });
+  });
+
+  it('no decision is null', async () => {
+    await expect(latestConsent('ai_processing', backend({ data: [] }))).resolves.toBeNull();
+  });
+});
+
+describe('exports', () => {
+  it('lists and requests exports with the operation id', async () => {
+    await expect(listExports(backend({ data: [JOB] }))).resolves.toEqual([JOB]);
+    const b = backend({ data: JOB });
+    await expect(requestExport(ID, b)).resolves.toEqual(JOB);
+    expect(b.rpc).toHaveBeenCalledWith('account_export_request_v1', { p_operation_id: ID });
+  });
+
+  it('an unknown job status is refused', async () => {
+    expect(await kindOf(listExports(backend({ data: [{ ...JOB, status: 'lost' }] })))).toBe('unknown');
+  });
+
+  it('reads a bundle and a file; an expired file is expired', async () => {
+    const bundle = {
+      exportId: ID,
+      status: 'ready',
+      createdAt: JOB.requestedAt,
+      expiresAt: JOB.dueBy,
+      manifest: { entities: [{ entity: 'meals', file: 'meals.json', rows: 2, sha256: 'ab' }] },
+      files: ['meals.json'],
+    };
+    await expect(getExport(ID, backend({ data: bundle }))).resolves.toMatchObject({ status: 'ready' });
+    const b = backend({ data: { name: 'meals.json', content: [], sha256: 'ab' } });
+    await expect(getExportFile(ID, 'meals.json', b)).resolves.toMatchObject({ name: 'meals.json' });
+    expect(b.rpc).toHaveBeenCalledWith('account_export_file_v1', { p_export: ID, p_file: 'meals.json' });
+    expect(
+      await kindOf(getExportFile(ID, 'meals.json', backend({ error: { code: 'PT410', message: 'expired' } }))),
+    ).toBe('expired');
+  });
+});
+
+describe('deletion', () => {
+  const preview = {
+    reauthenticationRequired: false,
+    soleOwnerGyms: [],
+    staffRoles: 0,
+    linkedGymCards: 0,
+    activeExports: 0,
+    photos: 0,
+    subscription: 'none',
+    erasureDays: 30,
+    consequences: ['sign_out_everywhere'],
+  };
+
+  it('parses the preview', async () => {
+    await expect(deletionPreview(backend({ data: preview }))).resolves.toEqual(preview);
+  });
+
+  it('requests deletion as confirmed, from the app, with the operation id', async () => {
+    const b = backend({
+      data: { requestId: ID, status: 'in_progress', requestedAt: JOB.requestedAt, dueBy: JOB.dueBy, completedAt: null },
+    });
+    await expect(requestDeletion(ID, b)).resolves.toMatchObject({ requestId: ID });
+    expect(b.rpc).toHaveBeenCalledWith('account_deletion_request_v1', {
+      p_operation_id: ID,
+      p_confirmed: true,
+      p_source: 'app',
+    });
+  });
+
+  it('a stale sign-in is reauth and a sole owner is soleOwner', async () => {
+    expect(
+      await kindOf(
+        requestDeletion(ID, backend({ error: { code: '42501', message: 'Reauthentication required: sign in again' } })),
+      ),
+    ).toBe('reauth');
+    expect(
+      await kindOf(
+        requestDeletion(ID, backend({ error: { code: 'PT409', message: 'Transfer ownership of your gym' } })),
+      ),
+    ).toBe('soleOwner');
+  });
+
+  it('reauthenticates with the password; a wrong password is invalid', async () => {
+    const b = backend({});
+    await reauthenticate('a@example.test', 'correct horse battery', b);
+    expect(b.auth.signInWithPassword).toHaveBeenCalledWith({
+      email: 'a@example.test',
+      password: 'correct horse battery',
+    });
+    expect(
+      await kindOf(reauthenticate('a@example.test', 'x', backend({ error: { code: 'invalid_credentials', status: 400 } }))),
+    ).toBe('invalid');
+  });
+});

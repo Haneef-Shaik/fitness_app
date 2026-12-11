@@ -1,0 +1,65 @@
+{
+  "startedAt": "2026-12-11T19:46:39.394Z",
+  "finishedAt": "2026-12-11T19:49:17.591Z",
+  "device": {
+    "kind": "emulator",
+    "model": "sdk_gphone64_arm64",
+    "brand": "google",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 3.8
+  },
+  "build": {
+    "bytes": 53019541,
+    "sha256": "4fb8ef908dd92eee0126e621f913caaf37dd5a2f2f7df1f4394703bd4d4a4147",
+    "commit": "de62fb19ff5dfab553f45c29730c216dc876fc68",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:58631"
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": "ui",
+  "exitCode": 1,
+  "journeys": [
+    {
+      "id": "AC14",
+      "title": "AC14 Double tap, lost response and kill after feedback leave exactly one durable set",
+      "flows": [
+        {
+          "flow": "ac14-1-lost-response.yaml",
+          "status": 0,
+          "ms": 63211
+        },
+        {
+          "flow": "ac14-2-kill-after-feedback.yaml",
+          "status": 0,
+          "ms": 18910
+        },
+        {
+          "flow": "ac14-3-relaunch-offline.yaml",
+          "status": 1,
+          "ms": 32240
+        }
+      ],
+      "ms": 126340,
+      "problems": [
+        "expected exactly 2 sets, found 1",
+        "exactly one set must be logged offline, 0 were sent after it",
+        "the operation 75aacf29-1a82-4eb3-9e67-ae10bc77e07c was never replayed with a 2xx answer"
+      ],
+      "passed": false
+    }
+  ],
+  "passed": [],
+  "failed": [
+    "AC14"
+  ]
+}

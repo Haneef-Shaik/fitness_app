@@ -3,20 +3,26 @@
 Base: main 3983d16 (fast-forwarded before any commit).
 
 ## Plan (steps)
-- A. Replay `fitlog_mb6_replay` on 584xx with storage-api and edge-runtime (spike: Edge function served, can sign).
-- B. Shared fixture `packages/domain/fixtures/body-goals.v1.json` + TS pure functions (box 1, TS), red then green.
-- C. Migration: SQL twins of the pure functions + SQL fixture runner (box 1, SQL).
-- D. Body and goal commands through the router (MB-4 routes byte-identical), goal revisions, revoke direct writes; reads.
-- E. Assets, quota intents (1 GiB / 2,000 / 10 open / 10 min), finalize, delete; storage policies replaced; Edge function
-  `personal-image-url-v1` issues 300 s download and upload URLs (box 2), concurrency race test.
-- F. Today summary in the domain + store test after edits and deletes (box 3).
-- G. Contract 0.8.0, types regen, api.ts onto commands, QA-9 inventory rows, gates, reviews, handoff.
+- A. Replay `fitlog_mb6_replay` on 584xx with storage-api and edge-runtime. DONE (`scripts/backend/replay-body.mjs`).
+- B. Shared fixture `packages/domain/fixtures/body-goals.v1.json` + TS (`packages/domain/src/progress.ts`). DONE, red then green.
+- C. SQL twins (`20261214090000_mb6_body_goals.sql`) + `scripts/backend/sql/body-goals-fixtures.sql` +
+  `verify-body-fixtures.mjs`. DONE, red then green on the replay.
+- D. Commands body.save/body.delete/goal.save/goal.delete (+ photo.save/photo.delete) in
+  `20261214090100_mb6_body_goal_commands.sql`; router = MB-4's + one branch. Reads body_trend_v1, goal_progress_v1.
+  `scripts/backend/verify-body.mjs` 9/9 green. DONE (red run against a pre-MB-6 replay still to record).
+- E. Assets, intents, finalize, purge, progress_photos (`20261214090200_mb6_private_photos.sql`); Edge Function
+  `supabase/functions/personal-image-url-v1/index.ts`; `scripts/backend/verify-photos.mjs` 10/10 green. DONE.
+- F. Today summary in the domain + store test after edits and deletes (box 3). NEXT.
+- G. Contract 0.8.0, types regen, api.ts onto commands, operationSchema kinds, QA-9 inventory rows, package.json scripts,
+  replay-body.test.mjs, mutation checks, red runs, gates, reviews, handoff.
 
-## Done
-- (none yet)
-
-## Next
-- Step A.
+## Replay in use
+`/private/tmp/claude-502/s/966233228089/scratchpad/mb6-replay` (fitlog_mb6_replay, API 58421). After copying an Edge
+Function change into it, `docker restart supabase_edge_runtime_fitlog_mb6_replay` (hot reload does not see the copy).
+Stop it with `node scripts/backend/replay-body.mjs stop <dir>` at the end.
 
 ## Surprises
 - MB-4's replay excludes storage-api and edge-runtime; MB-6 needs both.
+- The Storage API fixes a signed upload token at 7,200 s (no lifetime parameter): measured. The 10-minute intent is
+  enforced by finalize (expired → rejected and deleted) and by image_access_v1 (no upload URL after expiry).
+- `upload/sign` needs a JSON body (`{}`), or it answers 400.

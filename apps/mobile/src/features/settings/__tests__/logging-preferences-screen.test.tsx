@@ -1,0 +1,117 @@
+/** K-04 logging preferences: loaded from the server with the 19.3 states, edited as a draft, saved once. */
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { renderKit } from '@/ui/__tests__/kit-harness';
+import { SettingsFailure } from '../account-api';
+import { LoggingPreferencesScreen } from '../LoggingPreferencesScreen';
+import { memberFixture } from './settings-fixtures';
+
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
+}));
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaView: jest.requireActual('react-native').View,
+}));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ back: jest.fn(), push: jest.fn(), canGoBack: () => true }),
+}));
+jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000000000042' }));
+const mockLoad = jest.fn();
+const mockSave = jest.fn();
+jest.mock('../account-api', () => ({
+  ...jest.requireActual('../account-api'),
+  loadPreferences: (...args: unknown[]) => mockLoad(...args),
+  savePreferences: (...args: unknown[]) => mockSave(...args),
+}));
+let mockMember = memberFixture();
+jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
+
+beforeEach(() => {
+  mockMember = memberFixture();
+  mockLoad.mockReset();
+  mockSave.mockReset();
+});
+
+const flush = () => act(async () => {});
+const toggle = (name: RegExp) => fireEvent.press(screen.getByRole('switch', { name }));
+const save = () =>
+  act(async () => fireEvent.press(screen.getByRole('button', { name: 'Save preferences' })));
+
+describe('LoggingPreferencesScreen (K-04)', () => {
+  it('shows a loading state, then the saved choices', async () => {
+    let resolve!: (value: unknown) => void;
+    mockLoad.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    await renderKit(<LoggingPreferencesScreen />);
+    expect(screen.getByTestId('settings-loading')).toBeOnTheScreen();
+    await act(async () => resolve({ loggerFields: ['rpe', 'notes'], restSeconds: 120, haptics: false }));
+    expect(screen.getByRole('switch', { name: /^Show RPE/ })).toBeChecked();
+    expect(screen.getByRole('switch', { name: /^Show reps in reserve/ })).not.toBeChecked();
+    expect(screen.getByRole('switch', { name: /^Haptics/ })).not.toBeChecked();
+    expect(screen.getByRole('switch', { name: /^Sounds/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '2 min' })).toBeChecked();
+  });
+
+  it('saves the edited draft once, keeping logger fields it does not show', async () => {
+    mockLoad.mockResolvedValueOnce({ loggerFields: ['rpe', 'notes'], restSeconds: 120 });
+    mockSave.mockResolvedValueOnce({ loggerFields: ['notes', 'rir'], restSeconds: 90, sound: false, haptics: true });
+    await renderKit(<LoggingPreferencesScreen />);
+    await flush();
+    toggle(/^Show RPE/);
+    toggle(/^Show reps in reserve/);
+    toggle(/^Sounds/);
+    fireEvent.press(screen.getByRole('radio', { name: '90 s' }));
+    await save();
+    expect(mockSave).toHaveBeenCalledWith({
+      loggerFields: ['notes', 'rir'],
+      restSeconds: 90,
+      sound: false,
+      haptics: true,
+    });
+    expect(screen.getByText('Saved.')).toBeOnTheScreen();
+  });
+
+  it('a failed save keeps the draft and says what to do', async () => {
+    mockLoad.mockResolvedValueOnce({});
+    mockSave.mockRejectedValueOnce(new SettingsFailure('unknown'));
+    await renderKit(<LoggingPreferencesScreen />);
+    await flush();
+    toggle(/^Haptics/);
+    await save();
+    expect(screen.getByText('Couldn’t save. Your changes are still here; try again.')).toBeOnTheScreen();
+    expect(screen.getByRole('switch', { name: /^Haptics/ })).not.toBeChecked();
+  });
+
+  it('a failed first load shows the error with a support reference, and retry loads again', async () => {
+    mockLoad.mockRejectedValueOnce(new SettingsFailure('unknown'));
+    await renderKit(<LoggingPreferencesScreen />);
+    await flush();
+    expect(screen.getByTestId('settings-error')).toBeOnTheScreen();
+    expect(screen.getByText(/Support reference: FL-/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Save preferences' })).toBeNull();
+    mockLoad.mockResolvedValueOnce({ haptics: true });
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Try again' })));
+    expect(screen.getByRole('switch', { name: /^Haptics/ })).toBeChecked();
+  });
+
+  it('offline on first load says it is a connection problem', async () => {
+    mockLoad.mockRejectedValueOnce(new SettingsFailure('offline'));
+    await renderKit(<LoggingPreferencesScreen />);
+    await flush();
+    expect(screen.getByText(/connection/i)).toBeOnTheScreen();
+  });
+
+  it('every control stays reachable at 200% text', async () => {
+    mockLoad.mockResolvedValueOnce({});
+    await renderKit(<LoggingPreferencesScreen />, { fontScale: 2 });
+    await flush();
+    expect(screen.getAllByRole('switch')).toHaveLength(4);
+    expect(screen.getAllByRole('radio').length).toBeGreaterThanOrEqual(6);
+  });
+});

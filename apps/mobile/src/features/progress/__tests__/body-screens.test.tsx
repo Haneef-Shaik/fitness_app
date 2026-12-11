@@ -105,7 +105,9 @@ describe('BodyEntryScreen (I-02, I-02a)', () => {
     fireEvent.changeText(screen.getByLabelText('Weight (kg)'), '78');
     await act(async () => fireEvent.press(screen.getByText('Save')));
     expect(
-      screen.getByText('This was changed on another device. Go back to see the latest, then try again.'),
+      screen.getByText(
+        'This was changed on another device. Go back to see the latest, then try again.',
+      ),
     ).toBeOnTheScreen();
     expect(screen.queryByText(/stale revision/)).toBeNull();
     expect(mockBack).not.toHaveBeenCalled();
@@ -178,7 +180,7 @@ describe('BodyTrendScreen (I-03, I-04)', () => {
     fireEvent.press(screen.getByText('7 days'));
     fireEvent.press(screen.getByText('Show as table'));
     expect(screen.getAllByTestId(/^trend-row-/)).toHaveLength(7);
-    expect(screen.getByTestId('trend-row-2026-12-01')).toHaveTextContent('Not measured');
+    expect(screen.getByTestId('trend-row-2026-12-01')).toHaveTextContent(/Not measured$/);
   });
 
   it('shows a waist measurement in centimetres', async () => {
@@ -213,9 +215,12 @@ describe('BodyFieldsScreen (I-06)', () => {
     await act(async () => {});
     expect(screen.getByLabelText('Track Chest')).not.toBeChecked();
     await act(async () => fireEvent(screen.getByLabelText('Track Chest'), 'valueChange', true));
-    expect(JSON.parse(mockStorage.get(`fitlog.body.fields.v1.${mockMember.profile.id}`)!)).toEqual(
-      ['weight', 'bodyFat', 'waist', 'chest'],
-    );
+    expect(JSON.parse(mockStorage.get(`fitlog.body.fields.v1.${mockMember.profile.id}`)!)).toEqual([
+      'weight',
+      'bodyFat',
+      'waist',
+      'chest',
+    ]);
   });
 });
 
@@ -223,7 +228,8 @@ describe('Progress body view (I-01)', () => {
   it('shows nothing invented to a new member', async () => {
     await renderKit(<ProgressScreen />);
     fireEvent.press(screen.getByText('Body'));
-    expect(screen.getByText('Not measured yet')).toBeOnTheScreen();
+    expect(screen.getAllByText('Not measured yet').length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('progress-weight-latest')).toBeNull();
     expect(screen.queryByText(/\b0 kg/)).toBeNull();
   });
 

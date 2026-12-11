@@ -119,7 +119,7 @@ describe('body entry validation (PRD 11.1)', () => {
       { weightUnit: 'lb', lengthUnit: 'in' },
       null,
     );
-    expect(result.ok && result.weightKg).toBeCloseTo(80.013, 3);
+    expect(result.ok && result.weightKg).toBeCloseTo(80.0137, 3);
     expect(result.ok && result.measurements.waist).toBeCloseTo(83.82, 2);
   });
 

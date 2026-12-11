@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { AppNotification, NotificationInbox } from '@fitlog/domain';
@@ -28,30 +28,29 @@ export function NotificationsScreen({ inbox: given }: { inbox?: InboxClient }) {
   const router = useRouter();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [problem, setProblem] = useState<CopyKey | null>(null);
-  const alive = useRef(true);
-  useEffect(
-    () => () => {
-      alive.current = false;
-    },
-    [],
-  );
-
-  const reload = useCallback(async () => {
-    setState((s) => (s.status === 'ready' ? s : { status: 'loading' }));
-    try {
-      const loaded = await inbox.load();
-      if (alive.current) setState({ status: 'ready', inbox: loaded, at: new Date() });
-    } catch (error) {
-      if (!alive.current) return;
-      const code = error instanceof InboxError ? error.code : 'failed';
-      setState((s) =>
-        s.status === 'ready' ? s : { status: code === 'offline' ? 'offline' : 'error' },
-      );
-    }
-  }, [inbox]);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    let active = true;
+    inbox.load().then(
+      (loaded) => {
+        if (active) setState({ status: 'ready', inbox: loaded, at: new Date() });
+      },
+      (error: unknown) => {
+        if (!active) return;
+        const code = error instanceof InboxError ? error.code : 'failed';
+        setState((s) =>
+          s.status === 'ready' ? s : { status: code === 'offline' ? 'offline' : 'error' },
+        );
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [inbox, attempt]);
+  const reload = () => {
+    setState((s) => (s.status === 'ready' ? s : { status: 'loading' }));
+    setAttempt((n) => n + 1);
+  };
 
   /** Applies a changed notice to the list on screen and recounts unread. */
   const replace = (changed: AppNotification) =>
@@ -108,14 +107,14 @@ export function NotificationsScreen({ inbox: given }: { inbox?: InboxClient }) {
           announce={false}
           title={t('notificationsOfflineTitle')}
           body={t('notificationsOfflineBody')}
-          action={{ label: t('retry'), onPress: () => void reload() }}
+          action={{ label: t('retry'), onPress: reload }}
         />
       )}
       {state.status === 'error' && (
         <StatePanel
           kind="error"
           title={t('notificationsLoadFailed')}
-          action={{ label: t('retry'), onPress: () => void reload() }}
+          action={{ label: t('retry'), onPress: reload }}
         />
       )}
       {state.status === 'ready' && (

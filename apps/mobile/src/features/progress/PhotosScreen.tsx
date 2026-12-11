@@ -64,7 +64,7 @@ export function PhotosScreen({
           announce={false}
           title={t('photosOfflineTitle')}
           body={t('photosOfflineBody')}
-          action={{ label: t('retry'), onPress: () => void reload() }}
+          action={{ label: t('retry'), onPress: reload }}
         />
       )}
       {state.status === 'error' && (
@@ -72,7 +72,7 @@ export function PhotosScreen({
           kind="error"
           title={t('photosLoadFailed')}
           body={t('photosLoadFailedBody')}
-          action={{ label: t('retry'), onPress: () => void reload() }}
+          action={{ label: t('retry'), onPress: reload }}
         />
       )}
       {state.status === 'ready' && state.usage && (
@@ -102,7 +102,7 @@ export function PhotosScreen({
               client={client}
               onDeleted={() => {
                 setChosen([]);
-                void reload();
+                reload();
               }}
             />
           )}
@@ -115,7 +115,7 @@ export function PhotosScreen({
         onDismiss={() => setAdding(false)}
         onSaved={() => {
           setAdding(false);
-          void reload();
+          reload();
         }}
       />
     </Screen>

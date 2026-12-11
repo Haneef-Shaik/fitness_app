@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { PhotoError, type ImageUsage, type PhotoClient, type ProgressPhoto } from '@/data/photos';
 
 /** Signed download URLs live 300 s; they are signed again before that, and only ever kept in memory. */
@@ -19,55 +19,58 @@ const isOffline = (error: unknown) => error instanceof PhotoError && error.code 
 export function usePhotos(client: PhotoClient) {
   const [state, setState] = useState<PhotosState>({ status: 'loading' });
   const [urls, setUrls] = useState<Readonly<Record<string, string>>>({});
-  const alive = useRef(true);
-  useEffect(
-    () => () => {
-      alive.current = false;
-    },
-    [],
-  );
-
-  const sign = useCallback(
-    async (photos: readonly ProgressPhoto[]) => {
-      const signed = await Promise.all(
-        photos.map(
-          async (p) => [p.assetId, await client.url(p.assetId).catch(() => null)] as const,
-        ),
-      );
-      if (!alive.current) return;
-      setUrls(
-        Object.fromEntries(
-          signed.filter((entry): entry is readonly [string, string] => entry[1] !== null),
-        ),
-      );
-    },
-    [client],
-  );
-
-  const reload = useCallback(async () => {
-    setState((s) => (s.status === 'ready' ? s : { status: 'loading' }));
-    await client.purgePending().catch(() => undefined);
-    try {
-      const photos = await client.load();
-      const usage = await client.usage().catch(() => null);
-      if (!alive.current) return;
-      setState({ status: 'ready', photos, usage });
-      await sign(photos);
-    } catch (error) {
-      if (alive.current) setState({ status: isOffline(error) ? 'offline' : 'error' });
-    }
-  }, [client, sign]);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    let active = true;
+    client
+      .purgePending()
+      .catch(() => undefined)
+      .then(() => client.load())
+      .then(async (photos) => ({ photos, usage: await client.usage().catch(() => null) }))
+      .then(
+        ({ photos, usage }) => {
+          if (active) setState({ status: 'ready', photos, usage });
+        },
+        (error: unknown) => {
+          if (active) setState({ status: isOffline(error) ? 'offline' : 'error' });
+        },
+      );
+    return () => {
+      active = false;
+    };
+  }, [client, attempt]);
 
   const photos = state.status === 'ready' ? state.photos : null;
   useEffect(() => {
     if (!photos?.length) return;
-    const timer = setInterval(() => void sign(photos), URL_REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [photos, sign]);
+    let active = true;
+    const sign = () =>
+      Promise.all(
+        photos.map(
+          async (p) => [p.assetId, await client.url(p.assetId).catch(() => null)] as const,
+        ),
+      ).then((signed) => {
+        if (!active) return;
+        setUrls(
+          Object.fromEntries(
+            signed.filter((entry): entry is readonly [string, string] => entry[1] !== null),
+          ),
+        );
+      });
+    void sign();
+    const timer = setInterval(() => void sign(), URL_REFRESH_MS);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [photos, client]);
+
+  /** Loads again; the list on screen stays while it does. */
+  const reload = useCallback(() => {
+    setState((s) => (s.status === 'ready' ? s : { status: 'loading' }));
+    setAttempt((n) => n + 1);
+  }, []);
 
   return { state, urls, reload };
 }

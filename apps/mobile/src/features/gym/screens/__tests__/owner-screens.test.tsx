@@ -372,6 +372,33 @@ describe('O-20 coverage', () => {
 });
 
 describe('O-08 renewal and the front-desk request (AC43)', () => {
+  // The fixture membership ends on 2026-12-06 and a renewal starts that day, so the date the screen
+  // reads must not follow the real clock. Only Date is faked; timers and microtasks stay real.
+  beforeAll(() => {
+    jest.useFakeTimers({
+      now: new Date('2026-12-06T12:00:00Z'),
+      doNotFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'setImmediate',
+        'clearImmediate',
+        'nextTick',
+        'queueMicrotask',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'requestIdleCallback',
+        'cancelIdleCallback',
+        'performance',
+        'hrtime',
+      ],
+    });
+  });
+  afterAll(() => {
+    jest.useRealTimers();
+  });
+
   async function choosePlanAndSend(label: string) {
     await show(label === 'renew' ? <RenewScreen /> : <RequestScreen />);
     await screen.findByText('Asha Rao · #12');

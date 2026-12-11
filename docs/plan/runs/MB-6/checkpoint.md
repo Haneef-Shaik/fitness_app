@@ -29,3 +29,9 @@ Stop it with `node scripts/backend/replay-body.mjs stop <dir>` at the end.
 - The Storage API fixes a signed upload token at 7,200 s (no lifetime parameter): measured. The 10-minute intent is
   enforced by finalize (expired → rejected and deleted) and by image_access_v1 (no upload URL after expiry).
 - `upload/sign` needs a JSON body (`{}`), or it answers 400.
+
+## Final state (2026-12-12)
+- Review findings fixed through 5b0b669; the remaining medium and low findings are listed in handoff.md.
+- Fresh replay verify: exit 0 (12 suites, contract, both SQL fixture checks; the replay stopped itself; no mb6 container or volume remains).
+- `pnpm check`: exit 0. `node --test scripts/backend/*.test.mjs`: 131 of 131. Expo export: exit 0.
+- Handoff written: docs/plan/runs/MB-6/handoff.md. Nothing left to resume.

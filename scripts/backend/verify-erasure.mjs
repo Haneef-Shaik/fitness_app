@@ -14,7 +14,12 @@ import {
   seedMember,
   serviceRpc,
 } from './account-harness.mjs';
-import { fileRegister, runAccountJobs, storageApi, unavailableRegister } from './account-worker.mjs';
+import {
+  fileRegister,
+  runAccountJobs,
+  storageApi,
+  unavailableRegister,
+} from './account-worker.mjs';
 import { runFoodSuite } from './food-harness.mjs';
 import { addMember, createGym, grantRole, linkMember } from './gym-fixtures.mjs';
 import { brief } from './identity-harness.mjs';
@@ -52,8 +57,18 @@ const PROBE = 'mb7-erasure-probe';
 /** Leases one erasure job to the probe worker, so a step can be called out of order, then hands it back untouched. */
 async function probeJob(h, db, jobId, body) {
   exec(db, `update private.jobs set run_after = now() where id = '${jobId}'`);
-  const claimed = okData(await serviceRpc(h, 'account_job_claim_v1', { p_worker: PROBE, p_kinds: ['account.erase'], p_limit: 50 }), 'probe claim');
-  assert.ok(claimed.some((j) => j.id === jobId), 'the probe holds the job');
+  const claimed = okData(
+    await serviceRpc(h, 'account_job_claim_v1', {
+      p_worker: PROBE,
+      p_kinds: ['account.erase'],
+      p_limit: 50,
+    }),
+    'probe claim',
+  );
+  assert.ok(
+    claimed.some((j) => j.id === jobId),
+    'the probe holds the job',
+  );
   try {
     await body();
   } finally {
@@ -81,7 +96,19 @@ function container(db, args, input) {
   return { status: out.status, stdout: out.stdout, stderr: out.stderr };
 }
 const scratchSql = (db, sql) => {
-  const out = container(db, ['psql', '-U', 'postgres', '-d', 'mb7_restore_scratch', '-X', '-v', 'ON_ERROR_STOP=1', '-At', '-c', sql]);
+  const out = container(db, [
+    'psql',
+    '-U',
+    'postgres',
+    '-d',
+    'mb7_restore_scratch',
+    '-X',
+    '-v',
+    'ON_ERROR_STOP=1',
+    '-At',
+    '-c',
+    sql,
+  ]);
   assert.equal(out.status, 0, out.stderr);
   return out.stdout.trim();
 };
@@ -89,7 +116,9 @@ const scratchSql = (db, sql) => {
 async function suite({ h, check, ids, gyms, options, target }) {
   const db = database(options, target);
   if (db.apiUrl === LOCAL_API_URL)
-    throw new Error('verify-erasure dumps and restores the database, so it runs only on a disposable replay: pnpm backend:test:replay:account');
+    throw new Error(
+      'verify-erasure dumps and restores the database, so it runs only on a disposable replay: pnpm backend:test:replay:account',
+    );
   const register = fileRegister(mkdtempSync(join(tmpdir(), 'fitlog-mb7-register-')));
   const storage = storageApi(h.call);
   const owner = await activeMember(h, 'erase-owner', ids);
@@ -102,54 +131,144 @@ async function suite({ h, check, ids, gyms, options, target }) {
   await addMember(h, gymId, e, 'Added by the manager');
   const seeded = await seedMember(h, e, target);
   await seedMember(h, control, target);
-  const exportJob = okData(await h.rpc('account_export_request_v1', { p_operation_id: randomUUID() }, e.token), 'export');
+  const exportJob = okData(
+    await h.rpc('account_export_request_v1', { p_operation_id: randomUUID() }, e.token),
+    'export',
+  );
   await runAccountJobs(h.call, { worker: WORKER, kinds: ['account.export'] });
-  const auditRows = Number(scalar(db, `select count(*) from public.gym_audit where actor_id = '${e.id}'`));
+  const auditRows = Number(
+    scalar(db, `select count(*) from public.gym_audit where actor_id = '${e.id}'`),
+  );
   const controlCounts = () =>
-    rows(db, `select entity, relation, owner_column from private.personal_entities where erase = 'purge' order by entity`).map(
-      (x) => [x.entity, Number(scalar(db, `select count(*) from ${x.relation} where ${x.owner_column} = '${control.id}'`))],
-    );
+    rows(
+      db,
+      `select entity, relation, owner_column from private.personal_entities where erase = 'purge' order by entity`,
+    ).map((x) => [
+      x.entity,
+      Number(
+        scalar(db, `select count(*) from ${x.relation} where ${x.owner_column} = '${control.id}'`),
+      ),
+    ]);
   const controlBefore = controlCounts();
   const deleteOp = randomUUID();
   const requests = [];
   let requestId;
   let jobId;
 
-  await check('the preview shows the consequences, and a sole gym owner is told to transfer first', async () => {
-    const preview = okData(await h.rpc('account_deletion_preview_v1', {}, e.token), 'preview');
-    assert.equal(preview.reauthenticationRequired, false);
-    assert.deepEqual(preview.soleOwnerGyms, []);
-    assert.equal(preview.staffRoles, 1);
-    assert.equal(preview.linkedGymCards, 1);
-    assert.equal(preview.photos, 1);
-    assert.equal(preview.erasureDays, 30);
-    assert.ok(preview.consequences.includes('gym_records_kept_by_gym'));
-    const owners = okData(await h.rpc('account_deletion_preview_v1', {}, owner.token), 'owner preview');
-    assert.deepEqual(owners.soleOwnerGyms.map((g) => g.gymId), [gymId]);
-  });
+  await check(
+    'the preview shows the consequences, and a sole gym owner is told to transfer first',
+    async () => {
+      const preview = okData(await h.rpc('account_deletion_preview_v1', {}, e.token), 'preview');
+      assert.equal(preview.reauthenticationRequired, false);
+      assert.deepEqual(preview.soleOwnerGyms, []);
+      assert.equal(preview.staffRoles, 1);
+      assert.equal(preview.linkedGymCards, 1);
+      assert.equal(preview.photos, 1);
+      assert.equal(preview.erasureDays, 30);
+      assert.ok(preview.consequences.includes('gym_records_kept_by_gym'));
+      const owners = okData(
+        await h.rpc('account_deletion_preview_v1', {}, owner.token),
+        'owner preview',
+      );
+      assert.deepEqual(
+        owners.soleOwnerGyms.map((g) => g.gymId),
+        [gymId],
+      );
+    },
+  );
 
   await check(
     'a request is refused without confirmation, from a sole gym owner, without a recent sign-in, and without a session',
     async () => {
-      refused(await h.rpc('account_deletion_request_v1', { p_operation_id: randomUUID(), p_confirmed: false }, e.token), 400, '22023', 'unconfirmed');
-      refused(await h.rpc('account_deletion_request_v1', { p_operation_id: randomUUID(), p_confirmed: true, p_source: 'fax' }, e.token), 400, '22023', 'source');
+      refused(
+        await h.rpc(
+          'account_deletion_request_v1',
+          { p_operation_id: randomUUID(), p_confirmed: false },
+          e.token,
+        ),
+        400,
+        '22023',
+        'unconfirmed',
+      );
+      refused(
+        await h.rpc(
+          'account_deletion_request_v1',
+          { p_operation_id: randomUUID(), p_confirmed: true, p_source: 'fax' },
+          e.token,
+        ),
+        400,
+        '22023',
+        'source',
+      );
       // The request's own guard, not the gym's last-owner trigger further down.
-      const sole = await h.rpc('account_deletion_request_v1', { p_operation_id: randomUUID(), p_confirmed: true }, owner.token);
+      const sole = await h.rpc(
+        'account_deletion_request_v1',
+        { p_operation_id: randomUUID(), p_confirmed: true },
+        owner.token,
+      );
       stepRefused(sole, 409, 'PT409', /Transfer ownership of your gym/, 'sole owner');
-      assert.deepEqual(JSON.parse(sole.data.details).map((g) => g.gymId), [gymId]);
-      exec(db, `update auth.sessions set created_at = now() - interval '11 minutes' where user_id = '${control.id}'`);
-      const stale = await h.rpc('account_deletion_request_v1', { p_operation_id: randomUUID(), p_confirmed: true }, control.token);
+      assert.deepEqual(
+        JSON.parse(sole.data.details).map((g) => g.gymId),
+        [gymId],
+      );
+      exec(
+        db,
+        `update auth.sessions set created_at = now() - interval '11 minutes' where user_id = '${control.id}'`,
+      );
+      const stale = await h.rpc(
+        'account_deletion_request_v1',
+        { p_operation_id: randomUUID(), p_confirmed: true },
+        control.token,
+      );
       refused(stale, 403, '42501', 'stale sign-in');
       assert.match(String(stale.data.message), /Reauthentication required/);
-      assert.equal(okData(await h.rpc('account_deletion_preview_v1', {}, control.token), 'stale preview').reauthenticationRequired, true);
-      refused(await h.rpc('account_deletion_request_v1', { p_operation_id: randomUUID(), p_confirmed: true }), 401, null, 'anon');
-      assert.equal(scalar(db, `select status from public.profiles where id = '${control.id}'`), 'active');
-      assert.equal(scalar(db, `select count(*) from private.account_erasures where actor_id in ('${control.id}', '${owner.id}')`), 0);
+      assert.equal(
+        okData(await h.rpc('account_deletion_preview_v1', {}, control.token), 'stale preview')
+          .reauthenticationRequired,
+        true,
+      );
+      refused(
+        await h.rpc('account_deletion_request_v1', {
+          p_operation_id: randomUUID(),
+          p_confirmed: true,
+        }),
+        401,
+        null,
+        'anon',
+      );
+      assert.equal(
+        scalar(db, `select status from public.profiles where id = '${control.id}'`),
+        'active',
+      );
+      assert.equal(
+        scalar(
+          db,
+          `select count(*) from private.account_erasures where actor_id in ('${control.id}', '${owner.id}')`,
+        ),
+        0,
+      );
     },
   );
 
   // The pre-erasure snapshot for the restore check (taken before any erasure step).
-  const dump = container(db, ['pg_dump', '-U', 'postgres', '-d', 'postgres', '-Fc', '-n', 'public', '-n', 'private', '-n', 'auth', '-n', 'storage', '-f', '/tmp/mb7-pre-erasure.dump']);
+  const dump = container(db, [
+    'pg_dump',
+    '-U',
+    'postgres',
+    '-d',
+    'postgres',
+    '-Fc',
+    '-n',
+    'public',
+    '-n',
+    'private',
+    '-n',
+    'auth',
+    '-n',
+    'storage',
+    '-f',
+    '/tmp/mb7-pre-erasure.dump',
+  ]);
   assert.equal(dump.status, 0, dump.stderr);
 
   await check(
@@ -157,119 +276,331 @@ async function suite({ h, check, ids, gyms, options, target }) {
     async () => {
       e = await fresh(h, e);
       // An export queued but not yet built is cancelled by the request.
-      const pending = okData(await h.rpc('account_export_request_v1', { p_operation_id: randomUUID() }, e.token), 'pending export');
+      const pending = okData(
+        await h.rpc('account_export_request_v1', { p_operation_id: randomUUID() }, e.token),
+        'pending export',
+      );
       // A sign-in nine minutes old is still recent enough.
-      exec(db, `update auth.sessions set created_at = now() - interval '9 minutes' where user_id = '${e.id}'`);
+      exec(
+        db,
+        `update auth.sessions set created_at = now() - interval '9 minutes' where user_id = '${e.id}'`,
+      );
       const out = okData(
-        await h.rpc('account_deletion_request_v1', { p_operation_id: deleteOp, p_confirmed: true, p_source: 'app' }, e.token),
+        await h.rpc(
+          'account_deletion_request_v1',
+          { p_operation_id: deleteOp, p_confirmed: true, p_source: 'app' },
+          e.token,
+        ),
         'request',
       );
       requestId = out.requestId;
       assert.equal(out.status, 'in_progress');
       assert.equal(Date.parse(out.dueBy) - Date.parse(out.requestedAt), 30 * 86_400_000);
       jobId = scalar(db, `select job_id from private.account_erasures where id = '${requestId}'`);
-      assert.equal(scalar(db, `select status from public.profiles where id = '${e.id}'`), 'deletion_pending');
+      assert.equal(
+        scalar(db, `select status from public.profiles where id = '${e.id}'`),
+        'deletion_pending',
+      );
       assert.equal(scalar(db, `select count(*) from auth.sessions where user_id = '${e.id}'`), 0);
       assert.deepEqual((await h.call('/rest/v1/profiles?select=id', { token: e.token })).data, []);
-      refused(await h.rpc('account_export_request_v1', { p_operation_id: randomUUID() }, e.token), 403, '42501', 'old token');
+      refused(
+        await h.rpc('account_export_request_v1', { p_operation_id: randomUUID() }, e.token),
+        403,
+        '42501',
+        'old token',
+      );
       const login = await signIn(h, e);
       assert.equal(login.ok, false, 'a banned account cannot sign in');
-      assert.equal(scalar(db, `select count(*) from public.gym_roles where user_id = '${e.id}' and revoked_at is null`), 0);
-      assert.equal(scalar(db, `select count(*) from private.account_exports where owner_id = '${e.id}'`), 0);
-      assert.equal(scalar(db, `select status from private.jobs where id = '${exportJob.jobId}'`), 'succeeded');
-      assert.deepEqual(rows(db, `select status, last_error_code from private.jobs where id = '${pending.jobId}'`)[0], {
-        status: 'cancelled',
-        last_error_code: 'ACCOUNT_ERASURE',
-      });
+      assert.equal(
+        scalar(
+          db,
+          `select count(*) from public.gym_roles where user_id = '${e.id}' and revoked_at is null`,
+        ),
+        0,
+      );
+      assert.equal(
+        scalar(db, `select count(*) from private.account_exports where owner_id = '${e.id}'`),
+        0,
+      );
+      assert.equal(
+        scalar(db, `select status from private.jobs where id = '${exportJob.jobId}'`),
+        'succeeded',
+      );
+      assert.deepEqual(
+        rows(
+          db,
+          `select status, last_error_code from private.jobs where id = '${pending.jobId}'`,
+        )[0],
+        {
+          status: 'cancelled',
+          last_error_code: 'ACCOUNT_ERASURE',
+        },
+      );
       // The same request again (a retry after a lost reply) answers with the same request.
       assert.equal(
-        okData(await h.rpc('account_deletion_request_v1', { p_operation_id: deleteOp, p_confirmed: true }, e.token), 'replay').requestId,
+        okData(
+          await h.rpc(
+            'account_deletion_request_v1',
+            { p_operation_id: deleteOp, p_confirmed: true },
+            e.token,
+          ),
+          'replay',
+        ).requestId,
         requestId,
       );
-      const status = okData(await h.rpc('account_deletion_status_v1', { p_request: requestId }), 'anon status');
-      assert.deepEqual(Object.keys(status).sort(), ['completedAt', 'dueBy', 'requestId', 'requestedAt', 'status']);
+      const status = okData(
+        await h.rpc('account_deletion_status_v1', { p_request: requestId }),
+        'anon status',
+      );
+      assert.deepEqual(Object.keys(status).sort(), [
+        'completedAt',
+        'dueBy',
+        'requestId',
+        'requestedAt',
+        'status',
+      ]);
       assert.equal(status.status, 'in_progress');
-      refused(await h.rpc('account_deletion_status_v1', { p_request: randomUUID() }), 404, 'PT404', 'unknown request');
+      refused(
+        await h.rpc('account_deletion_status_v1', { p_request: randomUUID() }),
+        404,
+        'PT404',
+        'unknown request',
+      );
     },
   );
 
-  await check('steps called out of order are refused: no object step before the tombstone, no tombstone without a receipt', async () => {
-    await probeJob(h, db, jobId, async () => {
-      const args = { p_job: jobId, p_worker: PROBE };
-      stepRefused(await serviceRpc(h, 'account_erasure_objects_cleared_v1', args), 409, 'PT409', /The tombstone is not confirmed/, 'objects first');
-      stepRefused(await serviceRpc(h, 'account_erasure_purge_v1', args), 409, 'PT409', /Objects are not cleared/, 'purge first');
-      refused(await serviceRpc(h, 'account_erasure_tombstoned_v1', { ...args, p_receipt: null }), 400, '22023', 'no receipt');
-      refused(await serviceRpc(h, 'account_erasure_tombstoned_v1', { ...args, p_receipt: '' }), 400, '22023', 'empty receipt');
-    });
-    assert.equal(scalar(db, `select erased_at from private.actors where id = '${e.id}'`), null);
-    assert.equal(scalar(db, `select tombstoned_at from private.account_erasures where id = '${requestId}'`), null);
-  });
-
-  await check('a failed tombstone append stops erasure before any object or row is deleted, alerts, and retries', async () => {
-    // Even at its attempt cap an erasure is never given up: it stays queued for the retry.
-    exec(db, `update private.jobs set max_attempts = attempts + 1 where id = '${jobId}'`);
-    const results = await runAccountJobs(h.call, { worker: WORKER, kinds: ['account.erase'], register: unavailableRegister, storage });
-    assert.deepEqual(results.find((r) => r.jobId === jobId), { jobId, failed: 'REGISTER_UNAVAILABLE' });
-    assert.equal(scalar(db, `select erased_at from private.actors where id = '${e.id}'`), null);
-    assert.equal(scalar(db, `select tombstoned_at from private.account_erasures where id = '${requestId}'`), null);
-    assert.equal(scalar(db, `select count(*) from storage.objects where name like '${e.id}/%'`), 1, 'the photo object is still there');
-    assert.equal(scalar(db, `select count(*) from public.profiles where id = '${e.id}'`), 1);
-    assert.equal(scalar(db, `select count(*) from private.ops_alerts where job_id = '${jobId}' and kind = 'erasure_step_failed'`), 1);
-    const job = rows(db, `select status, last_error_code, run_after > now() as later from private.jobs where id = '${jobId}'`)[0];
-    assert.deepEqual(job, { status: 'queued', last_error_code: 'REGISTER_UNAVAILABLE', later: true });
-    assert.equal(register.list().length, 0);
-    exec(db, `update private.jobs set run_after = now() where id = '${jobId}'`);
-  });
-
-  await check('the tombstone is appended and confirmed before erased_at is set; objects wait for upload URLs to die', async () => {
-    const results = await runAccountJobs(h.call, { worker: WORKER, kinds: ['account.erase'], register, storage });
-    const mine = results.find((r) => r.jobId === jobId);
-    assert.ok(mine?.deferredUntil, JSON.stringify(results));
-    const waited = Date.parse(mine.deferredUntil) - Date.parse(scalar(db, `select revoked_at from private.account_erasures where id = '${requestId}'`));
-    assert.equal(waited, 7_500_000, 'step 3 waits 7,500 s after step 1');
-    assert.deepEqual(register.list().map((x) => x.actorId), [e.id]);
-    assert.notEqual(scalar(db, `select erased_at from private.actors where id = '${e.id}'`), null);
-    assert.ok(scalar(db, `select register_receipt from private.account_erasures where id = '${requestId}'`).startsWith('sha256:'));
-    assert.equal(scalar(db, `select count(*) from storage.objects where name like '${e.id}/%'`), 1, 'not yet');
-    assert.equal(scalar(db, `select status from private.jobs where id = '${jobId}'`), 'queued');
-    // Called directly before the upload-URL lifetime has passed, the object step is refused.
-    await probeJob(h, db, jobId, async () => {
-      stepRefused(
-        await serviceRpc(h, 'account_erasure_objects_cleared_v1', { p_job: jobId, p_worker: PROBE }),
-        409,
-        'PT409',
-        /Upload URLs issued before the request may still be live/,
-        'objects too early',
+  await check(
+    'steps called out of order are refused: no object step before the tombstone, no tombstone without a receipt',
+    async () => {
+      await probeJob(h, db, jobId, async () => {
+        const args = { p_job: jobId, p_worker: PROBE };
+        stepRefused(
+          await serviceRpc(h, 'account_erasure_objects_cleared_v1', args),
+          409,
+          'PT409',
+          /The tombstone is not confirmed/,
+          'objects first',
+        );
+        stepRefused(
+          await serviceRpc(h, 'account_erasure_purge_v1', args),
+          409,
+          'PT409',
+          /Objects are not cleared/,
+          'purge first',
+        );
+        refused(
+          await serviceRpc(h, 'account_erasure_tombstoned_v1', { ...args, p_receipt: null }),
+          400,
+          '22023',
+          'no receipt',
+        );
+        refused(
+          await serviceRpc(h, 'account_erasure_tombstoned_v1', { ...args, p_receipt: '' }),
+          400,
+          '22023',
+          'empty receipt',
+        );
+      });
+      assert.equal(scalar(db, `select erased_at from private.actors where id = '${e.id}'`), null);
+      assert.equal(
+        scalar(db, `select tombstoned_at from private.account_erasures where id = '${requestId}'`),
+        null,
       );
-    });
-    const early = await runAccountJobs(h.call, { worker: WORKER, kinds: ['account.erase'], register, storage });
-    assert.equal(early.find((r) => r.jobId === jobId), undefined, 'not claimed before its time');
-    // The upload-URL lifetime passes (time moved, not waited for).
-    exec(
-      db,
-      `update private.account_erasures set revoked_at = revoked_at - interval '7600 seconds', objects_after = objects_after - interval '7600 seconds' where id = '${requestId}';
+    },
+  );
+
+  await check(
+    'a failed tombstone append stops erasure before any object or row is deleted, alerts, and retries',
+    async () => {
+      // Even at its attempt cap an erasure is never given up: it stays queued for the retry.
+      exec(db, `update private.jobs set max_attempts = attempts + 1 where id = '${jobId}'`);
+      const results = await runAccountJobs(h.call, {
+        worker: WORKER,
+        kinds: ['account.erase'],
+        register: unavailableRegister,
+        storage,
+      });
+      assert.deepEqual(
+        results.find((r) => r.jobId === jobId),
+        { jobId, failed: 'REGISTER_UNAVAILABLE' },
+      );
+      assert.equal(scalar(db, `select erased_at from private.actors where id = '${e.id}'`), null);
+      assert.equal(
+        scalar(db, `select tombstoned_at from private.account_erasures where id = '${requestId}'`),
+        null,
+      );
+      assert.equal(
+        scalar(db, `select count(*) from storage.objects where name like '${e.id}/%'`),
+        1,
+        'the photo object is still there',
+      );
+      assert.equal(scalar(db, `select count(*) from public.profiles where id = '${e.id}'`), 1);
+      assert.equal(
+        scalar(
+          db,
+          `select count(*) from private.ops_alerts where job_id = '${jobId}' and kind = 'erasure_step_failed'`,
+        ),
+        1,
+      );
+      const job = rows(
+        db,
+        `select status, last_error_code, run_after > now() as later from private.jobs where id = '${jobId}'`,
+      )[0];
+      assert.deepEqual(job, {
+        status: 'queued',
+        last_error_code: 'REGISTER_UNAVAILABLE',
+        later: true,
+      });
+      assert.equal(register.list().length, 0);
+      exec(db, `update private.jobs set run_after = now() where id = '${jobId}'`);
+    },
+  );
+
+  await check(
+    'the tombstone is appended and confirmed before erased_at is set; objects wait for upload URLs to die',
+    async () => {
+      const results = await runAccountJobs(h.call, {
+        worker: WORKER,
+        kinds: ['account.erase'],
+        register,
+        storage,
+      });
+      const mine = results.find((r) => r.jobId === jobId);
+      assert.ok(mine?.deferredUntil, JSON.stringify(results));
+      const waited =
+        Date.parse(mine.deferredUntil) -
+        Date.parse(
+          scalar(db, `select revoked_at from private.account_erasures where id = '${requestId}'`),
+        );
+      assert.equal(waited, 7_500_000, 'step 3 waits 7,500 s after step 1');
+      assert.deepEqual(
+        register.list().map((x) => x.actorId),
+        [e.id],
+      );
+      assert.notEqual(
+        scalar(db, `select erased_at from private.actors where id = '${e.id}'`),
+        null,
+      );
+      assert.ok(
+        scalar(
+          db,
+          `select register_receipt from private.account_erasures where id = '${requestId}'`,
+        ).startsWith('sha256:'),
+      );
+      assert.equal(
+        scalar(db, `select count(*) from storage.objects where name like '${e.id}/%'`),
+        1,
+        'not yet',
+      );
+      assert.equal(scalar(db, `select status from private.jobs where id = '${jobId}'`), 'queued');
+      // Called directly before the upload-URL lifetime has passed, the object step is refused.
+      await probeJob(h, db, jobId, async () => {
+        stepRefused(
+          await serviceRpc(h, 'account_erasure_objects_cleared_v1', {
+            p_job: jobId,
+            p_worker: PROBE,
+          }),
+          409,
+          'PT409',
+          /Upload URLs issued before the request may still be live/,
+          'objects too early',
+        );
+      });
+      const early = await runAccountJobs(h.call, {
+        worker: WORKER,
+        kinds: ['account.erase'],
+        register,
+        storage,
+      });
+      assert.equal(
+        early.find((r) => r.jobId === jobId),
+        undefined,
+        'not claimed before its time',
+      );
+      // The upload-URL lifetime passes (time moved, not waited for).
+      exec(
+        db,
+        `update private.account_erasures set revoked_at = revoked_at - interval '7600 seconds', objects_after = objects_after - interval '7600 seconds' where id = '${requestId}';
        update private.jobs set run_after = now() where id = '${jobId}'`,
-    );
-  });
+      );
+    },
+  );
 
   await check(
     'steps 3 to 5 empty the prefix, the personal rows and the profile; between steps 5 and 6 the account can neither sign in nor onboard',
     async () => {
       // A Storage pass that leaves the object behind does not count as step 3: the job fails, alerts and retries.
-      const stuck = await runAccountJobs(h.call, { worker: WORKER, kinds: ['account.erase'], register, storage: { deletePrefix: async () => 0 } });
-      assert.deepEqual(stuck.find((r) => r.jobId === jobId), { jobId, failed: 'SQL_PT409' });
-      assert.equal(scalar(db, `select objects_cleared_at from private.account_erasures where id = '${requestId}'`), null);
-      assert.equal(scalar(db, `select count(*) from private.ops_alerts where job_id = '${jobId}' and kind = 'erasure_step_failed'`), 2);
-      assert.equal(scalar(db, `select count(*) from public.profiles where id = '${e.id}'`), 1, 'no row purged');
+      const stuck = await runAccountJobs(h.call, {
+        worker: WORKER,
+        kinds: ['account.erase'],
+        register,
+        storage: { deletePrefix: async () => 0 },
+      });
+      assert.deepEqual(
+        stuck.find((r) => r.jobId === jobId),
+        { jobId, failed: 'SQL_PT409' },
+      );
+      assert.equal(
+        scalar(
+          db,
+          `select objects_cleared_at from private.account_erasures where id = '${requestId}'`,
+        ),
+        null,
+      );
+      assert.equal(
+        scalar(
+          db,
+          `select count(*) from private.ops_alerts where job_id = '${jobId}' and kind = 'erasure_step_failed'`,
+        ),
+        2,
+      );
+      assert.equal(
+        scalar(db, `select count(*) from public.profiles where id = '${e.id}'`),
+        1,
+        'no row purged',
+      );
       exec(db, `update private.jobs set run_after = now() where id = '${jobId}'`);
-      const results = await runAccountJobs(h.call, { worker: WORKER, kinds: ['account.erase'], register, storage, stopBefore: 'auth' });
-      assert.deepEqual(results.find((r) => r.jobId === jobId), { jobId, stoppedBefore: 'auth' });
-      assert.equal(scalar(db, `select count(*) from storage.objects where name like '${e.id}/%'`), 0);
-      for (const x of rows(db, `select entity, relation, owner_column from private.personal_entities where erase in ('purge', 'profile')`))
-        assert.equal(Number(scalar(db, `select count(*) from ${x.relation} where ${x.owner_column} = '${e.id}'`)), 0, x.entity);
-      assert.equal(scalar(db, `select linked_user_id from public.gym_members where id = '${card}'`), null, 'the gym link is cleared');
-      assert.equal(Number(scalar(db, `select count(*) from public.gym_audit where actor_id = '${e.id}'`)), auditRows, 'gym records keep the actor id');
-      assert.equal(scalar(db, `select count(*) from auth.users where id = '${e.id}'`), 1, 'step 6 has not run');
+      const results = await runAccountJobs(h.call, {
+        worker: WORKER,
+        kinds: ['account.erase'],
+        register,
+        storage,
+        stopBefore: 'auth',
+      });
+      assert.deepEqual(
+        results.find((r) => r.jobId === jobId),
+        { jobId, stoppedBefore: 'auth' },
+      );
+      assert.equal(
+        scalar(db, `select count(*) from storage.objects where name like '${e.id}/%'`),
+        0,
+      );
+      for (const x of rows(
+        db,
+        `select entity, relation, owner_column from private.personal_entities where erase in ('purge', 'profile')`,
+      ))
+        assert.equal(
+          Number(
+            scalar(db, `select count(*) from ${x.relation} where ${x.owner_column} = '${e.id}'`),
+          ),
+          0,
+          x.entity,
+        );
+      assert.equal(
+        scalar(db, `select linked_user_id from public.gym_members where id = '${card}'`),
+        null,
+        'the gym link is cleared',
+      );
+      assert.equal(
+        Number(scalar(db, `select count(*) from public.gym_audit where actor_id = '${e.id}'`)),
+        auditRows,
+        'gym records keep the actor id',
+      );
+      assert.equal(
+        scalar(db, `select count(*) from auth.users where id = '${e.id}'`),
+        1,
+        'step 6 has not run',
+      );
       assert.equal((await signIn(h, e)).ok, false, 'still banned');
       // Even if the ban were lifted by mistake, onboarding refuses an erased actor.
       exec(db, `update auth.users set banned_until = null where id = '${e.id}'`);
@@ -278,16 +609,37 @@ async function suite({ h, check, ids, gyms, options, target }) {
       const v = (n) => notices.data.find((row) => row.notice === n).version;
       const back = await h.rpc(
         'complete_onboarding_v1',
-        { p_name: 'Back again', p_dob: '1990-05-01', p_timezone: 'Asia/Kolkata', p_locale: 'en', p_terms: v('terms'), p_privacy: v('privacy') },
+        {
+          p_name: 'Back again',
+          p_dob: '1990-05-01',
+          p_timezone: 'Asia/Kolkata',
+          p_locale: 'en',
+          p_terms: v('terms'),
+          p_privacy: v('privacy'),
+        },
         token,
       );
       refused(back, 403, '42501', 'onboarding after erasure');
       assert.equal(scalar(db, `select count(*) from public.profiles where id = '${e.id}'`), 0);
-      exec(db, `update auth.users set banned_until = now() + interval '100 years' where id = '${e.id}'; delete from auth.sessions where user_id = '${e.id}'`);
+      exec(
+        db,
+        `update auth.users set banned_until = now() + interval '100 years' where id = '${e.id}'; delete from auth.sessions where user_id = '${e.id}'`,
+      );
       // The worker that stopped lost its lease; the next claim recovers the job and finishes it.
-      exec(db, `update private.jobs set lease_expires_at = now() - interval '1 second' where id = '${jobId}'`);
-      const done = await runAccountJobs(h.call, { worker: WORKER, kinds: ['account.erase'], register, storage });
-      assert.deepEqual(done.find((r) => r.jobId === jobId), { jobId, done: true });
+      exec(
+        db,
+        `update private.jobs set lease_expires_at = now() - interval '1 second' where id = '${jobId}'`,
+      );
+      const done = await runAccountJobs(h.call, {
+        worker: WORKER,
+        kinds: ['account.erase'],
+        register,
+        storage,
+      });
+      assert.deepEqual(
+        done.find((r) => r.jobId === jobId),
+        { jobId, done: true },
+      );
     },
   );
 
@@ -295,10 +647,23 @@ async function suite({ h, check, ids, gyms, options, target }) {
     'after step 6 nothing in the database refers to the account except actor-keyed gym and job records; status reads completed',
     async () => {
       assert.equal(scalar(db, `select count(*) from auth.users where id = '${e.id}'`), 0);
-      assert.equal(okData(await h.rpc('account_deletion_status_v1', { p_request: requestId }), 'status').status, 'completed');
-      assert.equal(scalar(db, `select status from private.jobs where id = '${jobId}'`), 'succeeded');
-      assert.deepEqual(rows(db, `select result from private.jobs where id = '${jobId}'`)[0].result, { requestId });
-      const keep = rows(db, `select relation from private.personal_entities where erase = 'keep'`).map((x) => x.relation);
+      assert.equal(
+        okData(await h.rpc('account_deletion_status_v1', { p_request: requestId }), 'status')
+          .status,
+        'completed',
+      );
+      assert.equal(
+        scalar(db, `select status from private.jobs where id = '${jobId}'`),
+        'succeeded',
+      );
+      assert.deepEqual(
+        rows(db, `select result from private.jobs where id = '${jobId}'`)[0].result,
+        { requestId },
+      );
+      const keep = rows(
+        db,
+        `select relation from private.personal_entities where erase = 'keep'`,
+      ).map((x) => x.relation);
       // Every uuid column of every table in public, private and auth, and every storage object name.
       const columns = rows(
         db,
@@ -311,17 +676,36 @@ async function suite({ h, check, ids, gyms, options, target }) {
         const n = Number(scalar(db, `select count(*) from ${rel} where "${col}" = '${e.id}'`));
         if (n > 0) found.push(rel);
       }
-      assert.deepEqual([...new Set(found)].filter((rel) => !keep.includes(rel)).sort(), [], 'only kept, actor-keyed records');
-      assert.equal(scalar(db, `select count(*) from storage.objects where name like '${e.id}/%' or owner_id = '${e.id}'`), 0);
+      assert.deepEqual(
+        [...new Set(found)].filter((rel) => !keep.includes(rel)).sort(),
+        [],
+        'only kept, actor-keyed records',
+      );
+      assert.equal(
+        scalar(
+          db,
+          `select count(*) from storage.objects where name like '${e.id}/%' or owner_id = '${e.id}'`,
+        ),
+        0,
+      );
       for (const text of ['email', 'MB-7 seed'])
         assert.equal(
-          scalar(db, `select count(*) from private.jobs where (payload::text || coalesce(result::text, '')) ilike '%${text === 'email' ? e.email : text}%'`),
+          scalar(
+            db,
+            `select count(*) from private.jobs where (payload::text || coalesce(result::text, '')) ilike '%${text === 'email' ? e.email : text}%'`,
+          ),
           0,
           `no ${text} in job records`,
         );
       // A repeated append returns the first receipt and changes nothing.
       const [entry] = register.list();
-      assert.equal(await register.append(entry), scalar(db, `select register_receipt from private.account_erasures where id = '${requestId}'`));
+      assert.equal(
+        await register.append(entry),
+        scalar(
+          db,
+          `select register_receipt from private.account_erasures where id = '${requestId}'`,
+        ),
+      );
       assert.equal(register.list().length, 1);
       assert.deepEqual(controlCounts(), controlBefore, "the control member's rows are untouched");
     },
@@ -334,20 +718,47 @@ async function suite({ h, check, ids, gyms, options, target }) {
       const made = container(db, ['createdb', '-U', 'postgres', 'mb7_restore_scratch']);
       assert.equal(made.status, 0, made.stderr);
       try {
-        const restored = container(db, ['pg_restore', '-U', 'postgres', '-d', 'mb7_restore_scratch', '--no-owner', '/tmp/mb7-pre-erasure.dump']);
+        const restored = container(db, [
+          'pg_restore',
+          '-U',
+          'postgres',
+          '-d',
+          'mb7_restore_scratch',
+          '--no-owner',
+          '/tmp/mb7-pre-erasure.dump',
+        ]);
         // pg_restore reports only what a scratch database cannot take: the existing public schema and the platform's default
         // privileges for its own admin role.
-        const errors = restored.stderr.split('\n').filter((l) => l.startsWith('pg_restore: error:'));
+        const errors = restored.stderr
+          .split('\n')
+          .filter((l) => l.startsWith('pg_restore: error:'));
         assert.ok(
-          errors.every((l) => /schema "public" already exists|permission denied to change default privileges/.test(l)),
+          errors.every((l) =>
+            /schema "public" already exists|permission denied to change default privileges/.test(l),
+          ),
           errors.join('\n'),
         );
         // Control: the snapshot holds the account, alive, with erased_at empty (so the replay cannot rely on it).
-        assert.equal(scratchSql(db, `select count(*) from public.profiles where id = '${e.id}'`), '1');
+        assert.equal(
+          scratchSql(db, `select count(*) from public.profiles where id = '${e.id}'`),
+          '1',
+        );
         assert.equal(scratchSql(db, `select count(*) from auth.users where id = '${e.id}'`), '1');
-        assert.equal(scratchSql(db, `select count(*) from public.workout_sessions where owner_id = '${e.id}'`), '1');
-        assert.equal(scratchSql(db, `select coalesce(erased_at::text, 'null') from private.actors where id = '${e.id}'`), 'null');
-        const controlRows = scratchSql(db, `select count(*) from public.meal_items where owner_id = '${control.id}'`);
+        assert.equal(
+          scratchSql(db, `select count(*) from public.workout_sessions where owner_id = '${e.id}'`),
+          '1',
+        );
+        assert.equal(
+          scratchSql(
+            db,
+            `select coalesce(erased_at::text, 'null') from private.actors where id = '${e.id}'`,
+          ),
+          'null',
+        );
+        const controlRows = scratchSql(
+          db,
+          `select count(*) from public.meal_items where owner_id = '${control.id}'`,
+        );
         // Suppose that after the snapshot the account had become the gym's only owner (then handed it on before erasure):
         // the replay must still purge it, leaving an inert owner role and naming the gym that needs an owner.
         scratchSql(
@@ -357,7 +768,9 @@ async function suite({ h, check, ids, gyms, options, target }) {
            update public.gym_roles set revoked_at = now(), revoked_by = '${owner.id}' where gym_id = '${gymId}' and user_id = '${owner.id}'`,
         );
         const entries = JSON.stringify(register.list()).replaceAll("'", "''");
-        const out = JSON.parse(scratchSql(db, `select private.restore_tombstones('${entries}'::jsonb, true)`));
+        const out = JSON.parse(
+          scratchSql(db, `select private.restore_tombstones('${entries}'::jsonb, true)`),
+        );
         // The register's entries, plus any account the snapshot already marked erased (earlier runs on this replay).
         assert.ok(out.purged.includes(e.id));
         assert.ok(!out.purged.includes(control.id));
@@ -373,13 +786,39 @@ async function suite({ h, check, ids, gyms, options, target }) {
           `select count(*) from public.gym_members where linked_user_id = '${e.id}'`,
         ])
           assert.equal(scratchSql(db, sql), '0', sql);
-        assert.notEqual(scratchSql(db, `select coalesce(erased_at::text, 'null') from private.actors where id = '${e.id}'`), 'null');
-        assert.equal(scratchSql(db, `select count(*) from public.profiles where id = '${control.id}'`), '1');
-        assert.equal(scratchSql(db, `select count(*) from public.meal_items where owner_id = '${control.id}'`), controlRows);
-        assert.equal(scratchSql(db, `select private.restore_check('[]'::jsonb)`), '[]', 'erased_at copy now covers it too');
+        assert.notEqual(
+          scratchSql(
+            db,
+            `select coalesce(erased_at::text, 'null') from private.actors where id = '${e.id}'`,
+          ),
+          'null',
+        );
+        assert.equal(
+          scratchSql(db, `select count(*) from public.profiles where id = '${control.id}'`),
+          '1',
+        );
+        assert.equal(
+          scratchSql(db, `select count(*) from public.meal_items where owner_id = '${control.id}'`),
+          controlRows,
+        );
+        assert.equal(
+          scratchSql(db, `select private.restore_check('[]'::jsonb)`),
+          '[]',
+          'erased_at copy now covers it too',
+        );
         // A profile insert for the erased id (a stale client finishing onboarding) is refused in the restored database too.
-        const insert = container(db, ['psql', '-U', 'postgres', '-d', 'mb7_restore_scratch', '-X', '-v', 'ON_ERROR_STOP=1', '-c',
-          `insert into public.profiles(id, display_name, date_of_birth, terms_version, privacy_version) values ('${e.id}', 'x', '1990-01-01', 't', 'p')`]);
+        const insert = container(db, [
+          'psql',
+          '-U',
+          'postgres',
+          '-d',
+          'mb7_restore_scratch',
+          '-X',
+          '-v',
+          'ON_ERROR_STOP=1',
+          '-c',
+          `insert into public.profiles(id, display_name, date_of_birth, terms_version, privacy_version) values ('${e.id}', 'x', '1990-01-01', 't', 'p')`,
+        ]);
         assert.notEqual(insert.status, 0);
         assert.match(insert.stderr, /Account unavailable/);
         assert.ok(seeded.assetId);
@@ -403,15 +842,27 @@ async function suite({ h, check, ids, gyms, options, target }) {
       ]) {
         const pre = await fetch(`${target.apiUrl}${path}`, {
           method: 'OPTIONS',
-          headers: { Origin: origin, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': headers },
+          headers: {
+            Origin: origin,
+            'Access-Control-Request-Method': 'POST',
+            'Access-Control-Request-Headers': headers,
+          },
         });
         assert.ok(pre.status === 200 || pre.status === 204, `${path} preflight ${pre.status}`);
-        assert.ok(['*', origin].includes(pre.headers.get('access-control-allow-origin')), `${path} allows the page's origin`);
+        assert.ok(
+          ['*', origin].includes(pre.headers.get('access-control-allow-origin')),
+          `${path} allows the page's origin`,
+        );
         for (const header of headers.split(','))
-          assert.match(pre.headers.get('access-control-allow-headers') ?? '', new RegExp(header, 'i'), `${path} ${header}`);
+          assert.match(
+            pre.headers.get('access-control-allow-headers') ?? '',
+            new RegExp(header, 'i'),
+            `${path} ${header}`,
+          );
       }
       // The page's own module, with fetch sending the page's Origin.
-      const withOrigin = (url, init) => fetch(url, { ...init, headers: { ...init.headers, Origin: origin } });
+      const withOrigin = (url, init) =>
+        fetch(url, { ...init, headers: { ...init.headers, Origin: origin } });
       const api = deletionApi(withOrigin, target.apiUrl, target.publishableKey);
       const bad = await api.signInWithPassword(w.email, `${w.password}x`);
       assert.equal(bad.ok, false);
@@ -425,9 +876,22 @@ async function suite({ h, check, ids, gyms, options, target }) {
       const done = await api.request(login.data.access_token, operationId);
       assert.equal(done.ok, true, brief(done));
       requests.push(done.data.requestId);
-      assert.equal(scalar(db, `select source from private.account_erasures where id = '${done.data.requestId}'`), 'web');
-      assert.equal(scalar(db, `select status from public.profiles where id = '${w.id}'`), 'deletion_pending');
-      assert.equal((await api.signInWithPassword(w.email, w.password)).ok, false, 'signed out and banned at once');
+      assert.equal(
+        scalar(
+          db,
+          `select source from private.account_erasures where id = '${done.data.requestId}'`,
+        ),
+        'web',
+      );
+      assert.equal(
+        scalar(db, `select status from public.profiles where id = '${w.id}'`),
+        'deletion_pending',
+      );
+      assert.equal(
+        (await api.signInWithPassword(w.email, w.password)).ok,
+        false,
+        'signed out and banned at once',
+      );
       const status = await api.status(done.data.requestId);
       assert.equal(status.ok, true, brief(status));
       assert.equal(status.data.status, 'in_progress');
@@ -442,34 +906,61 @@ async function suite({ h, check, ids, gyms, options, target }) {
     },
   );
 
-  await check('an erasure past its 30 days is signalled once, and the job is still completed afterwards', async () => {
-    let f = await untrackedMember(h, 'erase-late');
-    f = await fresh(h, f);
-    const late = okData(await h.rpc('account_deletion_request_v1', { p_operation_id: randomUUID(), p_confirmed: true }, f.token), 'late request');
-    const lateJob = scalar(db, `select job_id from private.account_erasures where id = '${late.requestId}'`);
-    requests.push(late.requestId, requestId);
-    exec(
-      db,
-      `update private.account_erasures set requested_at = requested_at - interval '31 days', due_at = due_at - interval '31 days',
-         revoked_at = revoked_at - interval '31 days', objects_after = objects_after - interval '31 days' where id = '${late.requestId}'`,
-    );
-    const overdue = okData(await serviceRpc(h, 'account_lifecycle_overdue_v1', {}), 'overdue');
-    assert.ok(overdue.some((x) => x.jobId === lateJob && x.kind === 'account.erase'));
-    okData(await serviceRpc(h, 'account_lifecycle_overdue_v1', {}), 'again');
-    assert.equal(scalar(db, `select count(*) from private.ops_alerts where job_id = '${lateJob}' and kind = 'deadline_missed'`), 1);
-    const done = await runAccountJobs(h.call, { worker: WORKER, kinds: ['account.erase'], register, storage });
-    assert.deepEqual(done.find((r) => r.jobId === lateJob), { jobId: lateJob, done: true });
-    assert.equal(scalar(db, `select count(*) from auth.users where id = '${f.id}'`), 0);
-    // This suite's own erasures and exports: none is left queued or running.
-    assert.equal(
-      scalar(
+  await check(
+    'an erasure past its 30 days is signalled once, and the job is still completed afterwards',
+    async () => {
+      let f = await untrackedMember(h, 'erase-late');
+      f = await fresh(h, f);
+      const late = okData(
+        await h.rpc(
+          'account_deletion_request_v1',
+          { p_operation_id: randomUUID(), p_confirmed: true },
+          f.token,
+        ),
+        'late request',
+      );
+      const lateJob = scalar(
         db,
-        `select count(*) from private.jobs where kind like 'account.%' and status in ('queued', 'running')
+        `select job_id from private.account_erasures where id = '${late.requestId}'`,
+      );
+      requests.push(late.requestId, requestId);
+      exec(
+        db,
+        `update private.account_erasures set requested_at = requested_at - interval '31 days', due_at = due_at - interval '31 days',
+         revoked_at = revoked_at - interval '31 days', objects_after = objects_after - interval '31 days' where id = '${late.requestId}'`,
+      );
+      const overdue = okData(await serviceRpc(h, 'account_lifecycle_overdue_v1', {}), 'overdue');
+      assert.ok(overdue.some((x) => x.jobId === lateJob && x.kind === 'account.erase'));
+      okData(await serviceRpc(h, 'account_lifecycle_overdue_v1', {}), 'again');
+      assert.equal(
+        scalar(
+          db,
+          `select count(*) from private.ops_alerts where job_id = '${lateJob}' and kind = 'deadline_missed'`,
+        ),
+        1,
+      );
+      const done = await runAccountJobs(h.call, {
+        worker: WORKER,
+        kinds: ['account.erase'],
+        register,
+        storage,
+      });
+      assert.deepEqual(
+        done.find((r) => r.jobId === lateJob),
+        { jobId: lateJob, done: true },
+      );
+      assert.equal(scalar(db, `select count(*) from auth.users where id = '${f.id}'`), 0);
+      // This suite's own erasures and exports: none is left queued or running.
+      assert.equal(
+        scalar(
+          db,
+          `select count(*) from private.jobs where kind like 'account.%' and status in ('queued', 'running')
           and (id in (select job_id from private.account_erasures where id = any('{${requests.join(',')}}'::uuid[])) or user_id in ('${e.id}', '${control.id}'))`,
-      ),
-      0,
-    );
-  });
+        ),
+        0,
+      );
+    },
+  );
 }
 
 export const main = (options) => runFoodSuite('erasure', suite, options);

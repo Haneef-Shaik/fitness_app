@@ -65,22 +65,29 @@ export function storageApi(call) {
         });
         // A bucket that does not exist yet (ai-inputs, exports) holds nothing.
         if (!list.ok && /not found/i.test(JSON.stringify(list.data))) return deleted;
-        if (!list.ok) throw Object.assign(new Error('Storage list failed'), { code: 'STORAGE_LIST_FAILED' });
-        const names = (list.data ?? []).filter((item) => item.id).map((item) => `${prefix}/${item.name}`);
+        if (!list.ok)
+          throw Object.assign(new Error('Storage list failed'), { code: 'STORAGE_LIST_FAILED' });
+        const names = (list.data ?? [])
+          .filter((item) => item.id)
+          .map((item) => `${prefix}/${item.name}`);
         if (!names.length) return deleted;
         const removed = await call(`/storage/v1/object/${encodeURIComponent(bucket)}`, {
           method: 'DELETE',
           admin: true,
           body: { prefixes: names },
         });
-        if (!removed.ok) throw Object.assign(new Error('Storage delete failed'), { code: 'STORAGE_DELETE_FAILED' });
+        if (!removed.ok)
+          throw Object.assign(new Error('Storage delete failed'), {
+            code: 'STORAGE_DELETE_FAILED',
+          });
         deleted += names.length;
       }
     },
   };
 }
 
-const rpc = (call, name, body) => call(`/rest/v1/rpc/${name}`, { method: 'POST', admin: true, body });
+const rpc = (call, name, body) =>
+  call(`/rest/v1/rpc/${name}`, { method: 'POST', admin: true, body });
 async function rpcData(call, name, body) {
   const out = await rpc(call, name, body);
   if (!out.ok)
@@ -90,7 +97,9 @@ async function rpcData(call, name, body) {
   return out.data;
 }
 const errorCode = (error) =>
-  typeof error?.code === 'string' && /^[A-Z][A-Z0-9_]{1,63}$/.test(error.code) ? error.code : 'STEP_FAILED';
+  typeof error?.code === 'string' && /^[A-Z][A-Z0-9_]{1,63}$/.test(error.code)
+    ? error.code
+    : 'STEP_FAILED';
 
 /** Runs one erasure job from where it stands. `stopBefore` (a step name) is for tests that look between steps. */
 async function runErasure(call, job, { worker, register, storage, stopBefore }) {
@@ -126,7 +135,15 @@ async function runErasure(call, job, { worker, register, storage, stopBefore }) 
  */
 export async function runAccountJobs(
   call,
-  { worker = 'mb7-account-worker', register, storage = storageApi(call), kinds = ['account.export', 'account.erase'], stopBefore, retrySeconds = 60, limit = 10 } = {},
+  {
+    worker = 'mb7-account-worker',
+    register,
+    storage = storageApi(call),
+    kinds = ['account.export', 'account.erase'],
+    stopBefore,
+    retrySeconds = 60,
+    limit = 10,
+  } = {},
 ) {
   // One lease covers the whole batch, so the batch is small and the lease sized to it.
   const claimed = await rpcData(call, 'account_job_claim_v1', {
@@ -139,18 +156,36 @@ export async function runAccountJobs(
   for (const job of claimed) {
     try {
       if (job.kind === 'account.export')
-        results.push(await rpcData(call, 'account_export_run_v1', { p_job: job.id, p_worker: worker }));
+        results.push(
+          await rpcData(call, 'account_export_run_v1', { p_job: job.id, p_worker: worker }),
+        );
       else results.push(await runErasure(call, job, { worker, register, storage, stopBefore }));
     } catch (error) {
       // An erasure backs off (doubling, at most an hour), since it is retried until it completes.
-      const retry = job.kind === 'account.erase' ? Math.min(3600, retrySeconds * 2 ** Math.min(job.attempt - 1, 6)) : retrySeconds;
-      const failure = { p_job: job.id, p_worker: worker, p_error_code: errorCode(error), p_retry_seconds: retry };
+      const retry =
+        job.kind === 'account.erase'
+          ? Math.min(3600, retrySeconds * 2 ** Math.min(job.attempt - 1, 6))
+          : retrySeconds;
+      const failure = {
+        p_job: job.id,
+        p_worker: worker,
+        p_error_code: errorCode(error),
+        p_retry_seconds: retry,
+      };
       try {
-        await rpcData(call, job.kind === 'account.erase' ? 'account_erasure_failed_v1' : 'account_job_failed_v1', failure);
+        await rpcData(
+          call,
+          job.kind === 'account.erase' ? 'account_erasure_failed_v1' : 'account_job_failed_v1',
+          failure,
+        );
         results.push({ jobId: job.id, failed: failure.p_error_code });
       } catch (report) {
         // A lost lease: the next claim recovers the job. The other claimed jobs still run.
-        results.push({ jobId: job.id, failed: failure.p_error_code, unreported: errorCode(report) });
+        results.push({
+          jobId: job.id,
+          failed: failure.p_error_code,
+          unreported: errorCode(report),
+        });
       }
     }
   }

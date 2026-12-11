@@ -18,24 +18,29 @@
     <main>
       <h1>Delete your FitLog account</h1>
       <p>
-        You can delete your account here without the app. Sign in to confirm it is you. Your personal records, photos
-        and sign-in are erased within 30 days. Records a gym keeps (dues, receipts, attendance) stay with that gym under
-        its retention rules. Deleting your account does not cancel an app store subscription; cancel that in the store.
-        To keep a copy of your data, request an export in the app first.
+        You can delete your account here without the app. Sign in to confirm it is you. Your
+        personal records, photos and sign-in are erased within 30 days. Records a gym keeps (dues,
+        receipts, attendance) stay with that gym under its retention rules. Deleting your account
+        does not cancel an app store subscription; cancel that in the store. To keep a copy of your
+        data, request an export in the app first.
       </p>
 
       <section id="sign-in">
         <h2>1. Sign in</h2>
         <form id="password-form" novalidate>
           <label>Email <input id="email" type="email" autocomplete="username" required /></label>
-          <label>Password <input id="password" type="password" autocomplete="current-password" required /></label>
+          <label
+            >Password <input id="password" type="password" autocomplete="current-password" required
+          /></label>
           <button type="submit">Sign in</button>
         </form>
         <form id="code-form" novalidate>
           <p>Or get a one-time code by email or SMS (phone with country code, for example +91…).</p>
           <label>Email or phone <input id="address" autocomplete="username" required /></label>
           <button type="submit" id="send-code">Send code</button>
-          <label>Code <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" /></label>
+          <label
+            >Code <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+          /></label>
           <button type="button" id="verify-code">Verify</button>
         </form>
       </section>
@@ -43,7 +48,9 @@
       <section id="confirm" hidden>
         <h2>2. Confirm</h2>
         <ul id="consequences"></ul>
-        <label><input id="understood" type="checkbox" /> I understand that this cannot be undone.</label>
+        <label
+          ><input id="understood" type="checkbox" /> I understand that this cannot be undone.</label
+        >
         <button type="button" id="delete">Delete my account</button>
       </section>
 

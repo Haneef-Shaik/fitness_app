@@ -29,11 +29,18 @@ export function deletionApi(send, api, key) {
     signInWithPassword: (email, password) =>
       call('/auth/v1/token?grant_type=password', { email, password }),
     sendCode: (address) =>
-      call('/auth/v1/otp', isPhone(address) ? { phone: address, create_user: false } : { email: address, create_user: false }),
+      call(
+        '/auth/v1/otp',
+        isPhone(address)
+          ? { phone: address, create_user: false }
+          : { email: address, create_user: false },
+      ),
     verifyCode: (address, token) =>
       call(
         '/auth/v1/verify',
-        isPhone(address) ? { type: 'sms', phone: address, token } : { type: 'email', email: address, token },
+        isPhone(address)
+          ? { type: 'sms', phone: address, token }
+          : { type: 'email', email: address, token },
       ),
     preview: (token) => call('/rest/v1/rpc/account_deletion_preview_v1', {}, token),
     request: (token, operationId) =>
@@ -42,17 +49,22 @@ export function deletionApi(send, api, key) {
         { p_operation_id: operationId, p_confirmed: true, p_source: 'web' },
         token,
       ),
-    status: (requestId) => call('/rest/v1/rpc/account_deletion_status_v1', { p_request: requestId }),
+    status: (requestId) =>
+      call('/rest/v1/rpc/account_deletion_status_v1', { p_request: requestId }),
   };
 }
 
 /** Words for a failed call: never the server's raw text, which may name internals. */
 export function failureText(result) {
-  if (result.status === 400 && /invalid/i.test(result.data?.error_description ?? result.data?.msg ?? ''))
+  if (
+    result.status === 400 &&
+    /invalid/i.test(result.data?.error_description ?? result.data?.msg ?? '')
+  )
     return 'Those sign-in details did not work.';
   if (result.status === 403 && /Reauthentication/.test(result.data?.message ?? ''))
     return 'Please sign in again, then confirm within ten minutes.';
-  if (result.status === 409) return 'You own a gym. Transfer its ownership, or close it, in the app first.';
+  if (result.status === 409)
+    return 'You own a gym. Transfer its ownership, or close it, in the app first.';
   if (result.status === 404) return 'No request has that ID.';
   if (result.status === 429) return 'Too many tries. Wait a minute and try again.';
   return 'Something went wrong. Try again, or contact support.';
@@ -60,15 +72,18 @@ export function failureText(result) {
 
 const CONSEQUENCES = {
   sign_out_everywhere: 'You are signed out on every device at once.',
-  personal_data_erased: 'Your workouts, food, body records, goals and photos are erased within 30 days.',
+  personal_data_erased:
+    'Your workouts, food, body records, goals and photos are erased within 30 days.',
   gym_records_kept_by_gym: 'A gym you belong to keeps its own records of your dues and visits.',
-  store_subscription_not_cancelled: 'An app store subscription is not cancelled by this; cancel it in the store.',
+  store_subscription_not_cancelled:
+    'An app store subscription is not cancelled by this; cancel it in the store.',
   export_first: 'If you want a copy of your data, request an export in the app before you delete.',
 };
 
-function wire(doc) {
+/** Connects the page's form controls. `send` is fetch; tests pass a fake document and a recorder. */
+export function wire(doc, send = globalThis.fetch.bind(globalThis)) {
   const meta = (name) => doc.querySelector(`meta[name="${name}"]`)?.getAttribute('content') ?? '';
-  const api = deletionApi(globalThis.fetch.bind(globalThis), meta('fitlog-api'), meta('fitlog-key'));
+  const api = deletionApi(send, meta('fitlog-api'), meta('fitlog-key'));
   const $ = (id) => doc.getElementById(id);
   const say = (text) => {
     $('message').textContent = text;
@@ -114,14 +129,20 @@ function wire(doc) {
     token = null;
     $('confirm').hidden = true;
     $('request-id').value = done.data.requestId;
-    say(`Your account is being deleted. Keep this request ID to check progress: ${done.data.requestId}`);
+    say(
+      `Your account is being deleted. Keep this request ID to check progress: ${done.data.requestId}`,
+    );
   });
   $('status-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const result = await api.status($('request-id').value.trim());
     if (!result.ok) return say(failureText(result));
     const finished = result.data.status === 'completed';
-    say(finished ? 'This deletion is complete.' : `This deletion is in progress. It finishes by ${new Date(result.data.dueBy).toUTCString()}.`);
+    say(
+      finished
+        ? 'This deletion is complete.'
+        : `This deletion is in progress. It finishes by ${new Date(result.data.dueBy).toUTCString()}.`,
+    );
   });
 }
 

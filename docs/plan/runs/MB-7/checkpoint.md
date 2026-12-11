@@ -45,10 +45,14 @@ Base: main 7e524ff4. Replay: `fitlog_mb7_replay`, 588xx (`scripts/backend/replay
 - Mutation checks: reminders 10/10 caught (docs/evidence/MB-7/mutation-reminders.txt); SQL guards running
   (scratchpad/mb7/sqlmut.py on r2).
 
+- 7c04b246 review fixes (gym claim filter, erasure never terminal, restore with former sole owner, bundle file drop,
+  op-id keeping, export_failed -> account/exports + contract 0.10.0, gap sweep stale rows, page create_user/neutral
+  wording/op-id reuse, _headers) and the tests the reviewers asked for.
+- verify-account is replay-only now (refuses 55321); backend:test keeps verify-inbox only.
+- SQL mutations: A/X/E from scratchpad/mb7/sqlmut-run-3.txt, G3/R1-R3 from run-4, I/P/X4/X5/O1/S1/G1/G2 from run-5
+  (run-4's inbox/account results were contaminated by a wrong I4 restore in run-3). Page W1-W5 caught.
+
 ## Next
-- Record SQL mutation evidence (docs/evidence/MB-7/mutation-sql-guards.txt).
-- Fresh replay verify (`node scripts/backend/replay-account.mjs verify`), pnpm check, node --test scripts/backend/*.test.mjs,
-  check-sql-sources, expo export (apps/mobile changed).
-- P1-P5/P3b checks, then code-reviewer, security-reviewer, tdd-guide on git diff main...HEAD; fix critical/high.
-- Handoff docs/plan/runs/MB-7/handoff.md; advisor; SubagentHandback.
-- Replay r2 (scratchpad/r2, fitlog_mb7_replay) is running; stop it before the fresh verify (same project id).
+- Commit formatting + wire() test + evidence; full pnpm check; node --test scripts/backend/*.test.mjs; check-sql-sources.
+- Stop r3 (scratchpad/mb7/r3), then `node scripts/backend/replay-account.mjs verify` on a fresh dir.
+- Fill Gates + mutation summary in handoff.md; advisor; SubagentHandback.

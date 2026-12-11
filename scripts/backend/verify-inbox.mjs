@@ -41,10 +41,7 @@ async function suite({ h, check, ids, options, target }) {
           ['export_ready', `account/export/${exportId}`, false],
         ],
       );
-      const paged = okData(
-        await h.rpc('notifications_v1', { p_limit: 1 }, a.token),
-        'first page',
-      );
+      const paged = okData(await h.rpc('notifications_v1', { p_limit: 1 }, a.token), 'first page');
       assert.equal(paged.items.length, 1);
       const next = okData(
         await h.rpc(
@@ -156,7 +153,10 @@ async function suite({ h, check, ids, options, target }) {
         /notifications_destination_check/,
       );
       assert.match(
-        execError(db, `select private.notify('${a.id}', 'export_failed', 'account/exports/x', '{}', 'bad-list')`) ?? 'accepted',
+        execError(
+          db,
+          `select private.notify('${a.id}', 'export_failed', 'account/exports/x', '{}', 'bad-list')`,
+        ) ?? 'accepted',
         /notifications_destination_check/,
       );
       for (const kind of ['missed_workout', 'workout_missed', 'reminder'])
@@ -206,61 +206,58 @@ async function suite({ h, check, ids, options, target }) {
     },
   );
 
-  await check(
-    'reminder days, time and opt-out are kept as preferences and validated',
-    async () => {
-      const saved = okData(
-        await h.rpc(
-          'update_preferences_v1',
-          {
-            p: {
-              reminderDays: [1, 3, 5],
-              reminderTime: '06:30',
-              notifications: { workoutReminders: true },
-            },
+  await check('reminder days, time and opt-out are kept as preferences and validated', async () => {
+    const saved = okData(
+      await h.rpc(
+        'update_preferences_v1',
+        {
+          p: {
+            reminderDays: [1, 3, 5],
+            reminderTime: '06:30',
+            notifications: { workoutReminders: true },
           },
-          a.token,
-        ),
-        'save reminders',
+        },
+        a.token,
+      ),
+      'save reminders',
+    );
+    assert.deepEqual(saved.preferences.reminderDays, [1, 3, 5]);
+    assert.equal(saved.preferences.reminderTime, '06:30');
+    assert.equal(saved.preferences.notifications.workoutReminders, true);
+    const off = okData(
+      await h.rpc(
+        'update_preferences_v1',
+        { p: { notifications: { workoutReminders: false } } },
+        a.token,
+      ),
+      'opt out',
+    );
+    assert.equal(off.preferences.notifications.workoutReminders, false);
+    assert.deepEqual(off.preferences.reminderDays, [1, 3, 5], 'opting out keeps the schedule');
+    for (const p of [
+      { reminderDays: [8] },
+      { reminderDays: [0] },
+      { reminderDays: [1, 1] },
+      { reminderDays: ['1'] },
+      { reminderDays: [1.5] },
+      { reminderDays: 1 },
+      { reminderTime: '24:00' },
+      { reminderTime: '7:00' },
+      { reminderTime: '07:60' },
+      { reminderTime: null },
+    ])
+      refused(
+        await h.rpc('update_preferences_v1', { p }, a.token),
+        400,
+        '22023',
+        JSON.stringify(p),
       );
-      assert.deepEqual(saved.preferences.reminderDays, [1, 3, 5]);
-      assert.equal(saved.preferences.reminderTime, '06:30');
-      assert.equal(saved.preferences.notifications.workoutReminders, true);
-      const off = okData(
-        await h.rpc(
-          'update_preferences_v1',
-          { p: { notifications: { workoutReminders: false } } },
-          a.token,
-        ),
-        'opt out',
-      );
-      assert.equal(off.preferences.notifications.workoutReminders, false);
-      assert.deepEqual(off.preferences.reminderDays, [1, 3, 5], 'opting out keeps the schedule');
-      for (const p of [
-        { reminderDays: [8] },
-        { reminderDays: [0] },
-        { reminderDays: [1, 1] },
-        { reminderDays: ['1'] },
-        { reminderDays: [1.5] },
-        { reminderDays: 1 },
-        { reminderTime: '24:00' },
-        { reminderTime: '7:00' },
-        { reminderTime: '07:60' },
-        { reminderTime: null },
-      ])
-        refused(
-          await h.rpc('update_preferences_v1', { p }, a.token),
-          400,
-          '22023',
-          JSON.stringify(p),
-        );
-      const empty = okData(
-        await h.rpc('update_preferences_v1', { p: { reminderDays: [] } }, a.token),
-        'no days',
-      );
-      assert.deepEqual(empty.preferences.reminderDays, []);
-    },
-  );
+    const empty = okData(
+      await h.rpc('update_preferences_v1', { p: { reminderDays: [] } }, a.token),
+      'no days',
+    );
+    assert.deepEqual(empty.preferences.reminderDays, []);
+  });
 }
 
 export const main = (options) => runPlanSuite('inbox', suite, options);

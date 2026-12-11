@@ -27,11 +27,7 @@ export function database(options, target) {
 
 /** Rows of one SELECT as JSON objects, read as postgres. */
 export function rows(db, query) {
-  const out = db.psql([
-    '-At',
-    '-c',
-    `select coalesce(json_agg(x), '[]'::json) from (${query}) x`,
-  ]);
+  const out = db.psql(['-At', '-c', `select coalesce(json_agg(x), '[]'::json) from (${query}) x`]);
   assert.equal(out.status, 0, psqlFailure(out));
   return JSON.parse(out.stdout.trim());
 }
@@ -65,7 +61,11 @@ const JPEG = Buffer.from([
 export async function seedMember(h, member, target) {
   const today = localDate(member.timezone);
   const exerciseId = randomUUID();
-  await applyOk(h, member, operation(member, 'exercise.save', exerciseId, 0, { exercise: exerciseDraft(exerciseId) }));
+  await applyOk(
+    h,
+    member,
+    operation(member, 'exercise.save', exerciseId, 0, { exercise: exerciseDraft(exerciseId) }),
+  );
   const plan = await buildProgramme(h, member, {
     prescriptions: [prescriptionDraft(randomUUID(), exerciseId)],
   });
@@ -91,7 +91,12 @@ export async function seedMember(h, member, target) {
         instances: [
           {
             id: instanceId,
-            exercise: { ...exerciseDraft(exerciseId), version: 1, ownerId: member.id, archived: false },
+            exercise: {
+              ...exerciseDraft(exerciseId),
+              version: 1,
+              ownerId: member.id,
+              archived: false,
+            },
             prescription: null,
             skipped: false,
           },
@@ -129,7 +134,11 @@ export async function seedMember(h, member, target) {
     }),
   );
   const foodId = await saveFood(h, member);
-  await applyOk(h, member, operation(member, 'favourite.set', foodId, 0, { subject: 'food', favourite: true }));
+  await applyOk(
+    h,
+    member,
+    operation(member, 'favourite.set', foodId, 0, { subject: 'food', favourite: true }),
+  );
   const recipeId = randomUUID();
   await applyOk(
     h,
@@ -151,24 +160,35 @@ export async function seedMember(h, member, target) {
     h,
     member,
     operation(member, 'target.save', targetId, 0, {
-      target: { id: targetId, effectiveDate: today, kcal: 2000, protein: 100, carbs: null, fat: null, fibre: null, method: 'manual' },
+      target: {
+        id: targetId,
+        effectiveDate: today,
+        kcal: 2000,
+        protein: 100,
+        carbs: null,
+        fat: null,
+        fibre: null,
+        method: 'manual',
+      },
       replace: false,
       confirmBackdate: false,
     }),
   );
   const bodyId = randomUUID();
-  await h.call('/rest/v1/rpc/apply_operation_v1', {
-    method: 'POST',
-    token: member.token,
-    body: memberCommand('body_entries', {
-      id: bodyId,
-      owner_id: member.id,
-      measured_at: new Date().toISOString(),
-      timezone: member.timezone,
-      weight_kg: 81.5,
-      notes: 'MB-7 seed',
-    }),
-  }).then((out) => assert.equal(out.ok, true, `body.save: ${brief(out)}`));
+  await h
+    .call('/rest/v1/rpc/apply_operation_v1', {
+      method: 'POST',
+      token: member.token,
+      body: memberCommand('body_entries', {
+        id: bodyId,
+        owner_id: member.id,
+        measured_at: new Date().toISOString(),
+        timezone: member.timezone,
+        weight_kg: 81.5,
+        notes: 'MB-7 seed',
+      }),
+    })
+    .then((out) => assert.equal(out.ok, true, `body.save: ${brief(out)}`));
   // An edit, so the revision history has a row too.
   await applyOk(
     h,
@@ -187,18 +207,46 @@ export async function seedMember(h, member, target) {
     h,
     member,
     operation(member, 'goal.save', goalId, 0, {
-      name: 'MB-7 goal', type: 'loss', metric: 'weight', exerciseId: null, exerciseVersion: null, loadBasis: null,
-      fixedLoadKg: null, baseline: 82, baselineSetId: null, baselineCutoff: new Date().toISOString(), startDate: today,
-      deadline: null, target: 78, rangeMin: null, rangeMax: null, status: 'active', notes: '',
+      name: 'MB-7 goal',
+      type: 'loss',
+      metric: 'weight',
+      exerciseId: null,
+      exerciseVersion: null,
+      loadBasis: null,
+      fixedLoadKg: null,
+      baseline: 82,
+      baselineSetId: null,
+      baselineCutoff: new Date().toISOString(),
+      startDate: today,
+      deadline: null,
+      target: 78,
+      rangeMin: null,
+      rangeMax: null,
+      status: 'active',
+      notes: '',
     }),
   );
   await applyOk(
     h,
     member,
     operation(member, 'goal.save', goalId, 1, {
-      name: 'MB-7 goal, edited', type: 'loss', metric: 'weight', exerciseId: null, exerciseVersion: null, loadBasis: null,
-      fixedLoadKg: null, baseline: 82, baselineSetId: null, baselineCutoff: new Date().toISOString(), startDate: today,
-      deadline: null, target: 77, rangeMin: null, rangeMax: null, status: 'active', notes: '',
+      name: 'MB-7 goal, edited',
+      type: 'loss',
+      metric: 'weight',
+      exerciseId: null,
+      exerciseVersion: null,
+      loadBasis: null,
+      fixedLoadKg: null,
+      baseline: 82,
+      baselineSetId: null,
+      baselineCutoff: new Date().toISOString(),
+      startDate: today,
+      deadline: null,
+      target: 77,
+      rangeMin: null,
+      rangeMax: null,
+      status: 'active',
+      notes: '',
     }),
   );
   const assetId = randomUUID();
@@ -207,9 +255,19 @@ export async function seedMember(h, member, target) {
     admin: true,
     headers: { Prefer: 'return=minimal' },
     body: {
-      id: assetId, owner_id: member.id, object_path: `${member.id}/${assetId}`, purpose: 'progress_photo', variant: 'original',
-      content_type: 'image/jpeg', reserved_bytes: JPEG.length, bytes: JPEG.length, status: 'active', operation_id: randomUUID(),
-      request_hash: 'mb7-seed', expires_at: new Date().toISOString(), finalized_at: new Date().toISOString(),
+      id: assetId,
+      owner_id: member.id,
+      object_path: `${member.id}/${assetId}`,
+      purpose: 'progress_photo',
+      variant: 'original',
+      content_type: 'image/jpeg',
+      reserved_bytes: JPEG.length,
+      bytes: JPEG.length,
+      status: 'active',
+      operation_id: randomUUID(),
+      request_hash: 'mb7-seed',
+      expires_at: new Date().toISOString(),
+      finalized_at: new Date().toISOString(),
     },
   });
   assert.equal(asset.ok, true, `asset: ${brief(asset)}`);
@@ -221,13 +279,31 @@ export async function seedMember(h, member, target) {
     body: { id: photoId, owner_id: member.id, asset_id: assetId, taken_on: today, view: 'front' },
   });
   assert.equal(photo.ok, true, `photo: ${brief(photo)}`);
-  const upload = await fetch(`${target.apiUrl}/storage/v1/object/personal-images/${member.id}/${assetId}`, {
-    method: 'POST',
-    headers: { apikey: target.secretKey, Authorization: `Bearer ${target.secretKey}`, 'Content-Type': 'image/jpeg' },
-    body: JPEG,
-  });
+  const upload = await fetch(
+    `${target.apiUrl}/storage/v1/object/personal-images/${member.id}/${assetId}`,
+    {
+      method: 'POST',
+      headers: {
+        apikey: target.secretKey,
+        Authorization: `Bearer ${target.secretKey}`,
+        'Content-Type': 'image/jpeg',
+      },
+      body: JPEG,
+    },
+  );
   assert.equal(upload.ok, true, `upload: ${upload.status} ${await upload.text()}`);
-  return { exerciseId, programmeId: plan.programmeId, sessionId, foodId, recipeId, targetId, bodyId, goalId, assetId, photoId };
+  return {
+    exerciseId,
+    programmeId: plan.programmeId,
+    sessionId,
+    foodId,
+    recipeId,
+    targetId,
+    bodyId,
+    goalId,
+    assetId,
+    photoId,
+  };
 }
 
 export const sqlstate = (result) => result.data?.code ?? result.data?.error_code;

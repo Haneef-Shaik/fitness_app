@@ -129,13 +129,14 @@ revoke all on function private.training_adherence_v1(jsonb, date, date, date) fr
 
 -- The previous occurrence (PRD 8.1, AC02): the latest completed, non-deleted session with performed work that starts strictly
 -- before p_before, is not p_exclude (the current draft), and matches every criterion given: plan day, any version of an exercise,
--- or a primary muscle without case. Identical starts resolve by the greater id. Null when nothing matches.
+-- or a primary muscle without case or surrounding blanks (a blank muscle is none). Identical starts resolve by the greater id.
+-- Null when nothing matches.
 create function private.previous_session_v1(p_facts jsonb, p_before timestamptz, p_exclude text, p_day text, p_exercise text, p_muscle text)
 returns text language plpgsql stable parallel safe security invoker set search_path = '' as $$
-declare found_id text;
+declare found_id text; muscle text := lower(nullif(btrim(p_muscle), ''));
 begin
   if p_before is null then raise exception 'Choose the current start time' using errcode = '22023'; end if;
-  if p_day is null and p_exercise is null and p_muscle is null then
+  if p_day is null and p_exercise is null and muscle is null then
     raise exception 'Choose a plan day, exercise or muscle' using errcode = '22023';
   end if;
   select f.session_id into found_id
@@ -144,7 +145,7 @@ begin
   group by f.session_id, f.started_at, f.day_id
   having (p_day is null or f.day_id = p_day)
     and (p_exercise is null or bool_or(f.exercise_id = p_exercise))
-    and (p_muscle is null or bool_or(lower(p_muscle) = any (array(select lower(m) from unnest(f.primary_muscles) as pm(m)))))
+    and (muscle is null or bool_or(muscle = any (array(select lower(m) from unnest(f.primary_muscles) as pm(m)))))
   order by f.started_at desc, f.session_id collate "C" desc
   limit 1;
   return found_id;

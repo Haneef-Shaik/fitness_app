@@ -87,7 +87,7 @@ begin
    'recordVectors:records-bench-history', 'recordVectors:ac17-delete-strongest-e1rm', 'recordVectors:ac17-delete-two-strongest', 'recordVectors:ac17-edit-strongest', 'recordVectors:records-edge-history',
    'summaryVectors:ac03-day-summary', 'summaryVectors:ac17-month-summary-after-delete', 'summaryVectors:ac17-month-summary-after-edit', 'summaryVectors:nothing-counted-summary',
    'previousVectors:ac02-previous-plan-day', 'previousVectors:ac02-last-chest-without-date', 'previousVectors:ac02-draft-excluded-by-status',
-   'previousVectors:ac02-strictly-before-same-instant', 'previousVectors:ac02-no-match', 'previousVectors:ac02-identical-start-tie-break',
+   'previousVectors:ac02-strictly-before-same-instant', 'previousVectors:ac02-no-match', 'previousVectors:ac02-identical-start-tie-break', 'previousVectors:ac02-muscle-trimmed-any-case',
    'adherenceVectors:adherence-through-today', 'adherenceVectors:adherence-not-scheduled'] loop
   if not exists (select 1 from jsonb_array_elements(f -> split_part(label, ':', 1)) as x(item) where x.item ->> 'id' = split_part(label, ':', 2)) then
    failures := failures || format('%s vector %s is missing', split_part(label, ':', 1), split_part(label, ':', 2));

@@ -584,6 +584,7 @@ test('training.v1 fixture covers the PRD 8.1 and 8.2 cases with explicit nulls',
       'ac02-strictly-before-same-instant',
       'ac02-no-match',
       'ac02-identical-start-tie-break',
+      'ac02-muscle-trimmed-any-case',
     ].map((id): [string, boolean] => [
       `previous ${id}`,
       fixture.previousVectors.some((s) => s.id === id),
@@ -655,7 +656,9 @@ test('training.v1 fixture covers the PRD 8.1 and 8.2 cases with explicit nulls',
     [
       'an assisted set in a history',
       Object.values(fixture.histories).some((h) =>
-        h.sessions.some((s) => s.sets.some((x) => exerciseFor(x.exercise).loadBasis === 'assistance')),
+        h.sessions.some((s) =>
+          s.sets.some((x) => exerciseFor(x.exercise).loadBasis === 'assistance'),
+        ),
       ),
     ],
     [

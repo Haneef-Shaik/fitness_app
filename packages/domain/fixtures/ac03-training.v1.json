@@ -272,6 +272,8 @@
       "before": "2026-10-20T00:00:00Z", "excludeSession": null, "day": "push", "exercise": null, "muscle": null, "expect": { "session": "s2" } },
     { "id": "ac02-strictly-before-same-instant", "description": "Strictly before: s3 starts at exactly the query instant, written with another offset, so s2 is previous", "history": "bench-history",
       "before": "2026-10-10T11:00:00.000+05:30", "excludeSession": null, "day": null, "exercise": "bench", "muscle": null, "expect": { "session": "s2" } },
+    { "id": "ac02-muscle-trimmed-any-case", "description": "A muscle is matched without case or surrounding blanks, on any exercise of the session (Back is the pull-up's, beside the bench)", "history": "bench-history",
+      "before": "2026-10-13T05:30:00Z", "excludeSession": "s6", "day": null, "exercise": "bench", "muscle": "  BACK ", "expect": { "session": "s3" } },
     { "id": "ac02-no-match", "description": "No matching earlier work says so: null", "history": "bench-history",
       "before": "2026-10-13T05:30:00Z", "excludeSession": "s6", "day": null, "exercise": null, "muscle": "Calves", "expect": { "session": null } },
     { "id": "ac02-identical-start-tie-break", "description": "Two sessions with the same start: the greater stable id is the latest", "history": "tie-history",

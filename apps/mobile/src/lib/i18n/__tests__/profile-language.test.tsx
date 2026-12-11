@@ -117,8 +117,8 @@ jest.mock('@/lib/supabase', () => {
     // K-03 saves the language through update_preferences_v1 (MB-1), which returns the updated profile row.
     rpc: async (name: string, args?: { p?: Record<string, unknown> }) => {
       if (name !== 'update_preferences_v1') return { data: 'active', error: null };
-      if (mockBackend.failWrite) return { data: null, error: new Error('Network request failed') };
       mockBackend.preferenceCalls.push({ name, args });
+      if (mockBackend.failWrite) return { data: null, error: new Error('Network request failed') };
       return { data: { locale: args?.p?.locale, preferences: {} }, error: null };
     },
     from: (table: string) => ({
@@ -371,7 +371,8 @@ describe('the language preference in the shipping app (profile contract and encr
     await launch(<UnitsLanguageScreen />);
     await chooseHindiOnLanguageScreen();
     expect(await screen.findByText(t('setSaveOffline', 'en'))).toBeTruthy();
-    expect(mockBackend.preferenceCalls).toEqual([]);
+    // The write was tried once, and refused.
+    expect(mockBackend.preferenceCalls).toHaveLength(1);
     expect(getCurrentLocale()).toBe('en');
     expect(savedCache()?.drafts.__profile).toMatchObject({ locale: 'en' });
     await settle();

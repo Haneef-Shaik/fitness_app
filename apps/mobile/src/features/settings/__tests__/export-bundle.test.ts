@@ -23,6 +23,7 @@ function deps(over: Partial<BundleDeps> = {}) {
     share: jest.fn(async (uri: string) => {
       shared.push(uri);
     }),
+    remove: jest.fn(async () => {}),
     ...over,
   };
   return { base, written, shared };
@@ -48,6 +49,27 @@ describe('saveExportBundle', () => {
     expect(JSON.parse(strFromU8(files['meals.json']!))).toEqual([{ id: 'meals.json' }]);
     expect(JSON.parse(strFromU8(files['manifest.json']!))).toEqual({ schemaVersion: 1 });
     expect(shared).toEqual(['file:///cache/fitlog-export-2026-12-12.zip']);
+  });
+
+  it('deletes the plaintext zip from the phone once the share sheet is done', async () => {
+    const { base } = deps();
+    await saveExportBundle(ID, ['meals.json'], '2026-12-12', base);
+    expect(base.remove).toHaveBeenCalledWith('file:///cache/fitlog-export-2026-12-12.zip');
+    expect((base.remove as jest.Mock).mock.invocationCallOrder[0]).toBeGreaterThan(
+      (base.share as jest.Mock).mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it('deletes the zip even when sharing fails, and reports the failure', async () => {
+    const { base } = deps({
+      share: jest.fn(async () => {
+        throw new Error('No share target');
+      }),
+    });
+    await expect(saveExportBundle(ID, ['meals.json'], '2026-12-12', base)).rejects.toThrow(
+      'No share target',
+    );
+    expect(base.remove).toHaveBeenCalledWith('file:///cache/fitlog-export-2026-12-12.zip');
   });
 
   it('refuses a file name that could leave the zip root', async () => {

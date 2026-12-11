@@ -153,6 +153,24 @@ describe('NotificationSettingsScreen (K-06)', () => {
     expect(screen.queryByText('Turn on workout reminders?')).toBeNull();
   });
 
+  it('a grant after saving schedules the saved reminders straight away', async () => {
+    const saved = {
+      notifications: { workoutReminders: true, restTimer: true, gymUpdates: false },
+      reminderDays: [1, 3],
+      reminderTime: '07:00',
+    };
+    mockGateway.check.mockResolvedValue('undetermined');
+    mockGateway.request.mockResolvedValueOnce('granted');
+    mockLoad.mockResolvedValueOnce(saved);
+    await renderKit(<NotificationSettingsScreen />);
+    await flush();
+    expect(screen.getByText('Turn on workout reminders?')).toBeOnTheScreen();
+    expect(mockApply).not.toHaveBeenCalled();
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Continue' })));
+    await flush();
+    expect(mockApply).toHaveBeenCalledWith(saved, 'Asia/Kolkata');
+  });
+
   it('with notifications denied, choices still save, nothing re-prompts, and Open Settings is offered', async () => {
     mockGateway.check.mockResolvedValue('denied');
     mockApply.mockResolvedValueOnce('blocked');

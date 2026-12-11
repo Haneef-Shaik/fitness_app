@@ -28,6 +28,11 @@ const mockSignOut = jest.fn();
 jest.mock('@/features/auth/session-actions', () => ({
   signOutAndForget: (...args: unknown[]) => mockSignOut(...args),
 }));
+const mockForget = jest.fn();
+jest.mock('../account-device', () => ({
+  cancelWorkoutReminders: () => mockForget('reminders'),
+}));
+jest.mock('../export-bundle', () => ({ clearExportFiles: () => mockForget('exports') }));
 jest.mock('@/data/gym-outbox', () => ({ gymOperations: () => mockGymOps }));
 let mockGymOps: { status: string }[] = [];
 let mockMember = memberFixture();
@@ -38,6 +43,7 @@ beforeEach(() => {
   mockGymOps = [];
   mockPush.mockReset();
   mockSignOut.mockReset();
+  mockForget.mockReset().mockResolvedValue(undefined);
   setCurrentLocale('en');
 });
 
@@ -113,6 +119,15 @@ describe('SettingsScreen (K-01)', () => {
     await renderKit(<SettingsScreen />);
     await act(async () => fireEvent.press(row(/^Sign out$/)));
     expect(mockSignOut).toHaveBeenCalledWith(mockMember.profile.id);
+    // Nothing of the account is left behind on the phone: no reminders for it, no export zip.
+    expect(mockForget.mock.calls.map(([what]) => what).sort()).toEqual(['exports', 'reminders']);
+  });
+
+  it('a refused sign-out leaves the reminders and files alone', async () => {
+    mockMember = memberFixture({ operations: [{ status: 'pending' }] });
+    await renderKit(<SettingsScreen />);
+    await act(async () => fireEvent.press(row(/^Sign out$/)));
+    expect(mockForget).not.toHaveBeenCalled();
   });
 
   it('a failed sign-out shows fixed copy, never the server text', async () => {

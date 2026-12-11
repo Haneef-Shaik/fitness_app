@@ -10,6 +10,8 @@ import { LANGUAGE_NAMES, formatNumber, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppText, Card, Header, Icon, ListRow, Screen } from '@/ui';
 import type { IconName } from '@/ui/icon-glyphs';
+import { cancelWorkoutReminders } from './account-device';
+import { clearExportFiles } from './export-bundle';
 import { RowIcon, SettingsGroup, StatusLine } from './parts';
 
 /** The app version from the build's config, as About and the hub show it. */
@@ -61,6 +63,8 @@ export function SettingsScreen() {
     }
     setBusy(true);
     try {
+      // The next person on this phone gets no reminders for this account and finds no export zip.
+      await Promise.allSettled([cancelWorkoutReminders(), clearExportFiles()]);
       await signOutAndForget(profile.id);
     } catch {
       setError(t('setSignOutFailed'));

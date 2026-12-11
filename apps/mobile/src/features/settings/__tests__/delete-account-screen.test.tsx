@@ -4,6 +4,7 @@
  */
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import type { DeletionPreview } from '@fitlog/domain';
+import { formatDate } from '@/lib/i18n';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { SettingsFailure } from '../account-api';
 import { DeleteAccountScreen } from '../DeleteAccountScreen';
@@ -159,6 +160,83 @@ describe('DeleteAccountScreen (K-07b)', () => {
     expect(mockSignOutLocal).not.toHaveBeenCalled();
     await press('Close');
     expect(mockSignOutLocal).toHaveBeenCalledTimes(1);
+  });
+
+  it('dates the erasure in the member’s own zone', async () => {
+    mockPreview.mockResolvedValueOnce(preview());
+    // 20:00 UTC on 10 Jan is already 11 Jan in Asia/Kolkata.
+    mockRequest.mockResolvedValueOnce({ ...RECEIPT, dueBy: '2027-01-10T20:00:00.000Z' });
+    await renderKit(<DeleteAccountScreen />);
+    await flush();
+    typeWord('DELETE');
+    await press(/^Delete account/);
+    expect(
+      screen.getByText(
+        `You’re signed out on every device. Your data will be erased by ${formatDate('2027-01-11', 'long')}.`,
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('if this phone cannot forget everything, the receipt still shows and says so', async () => {
+    mockPreview.mockResolvedValueOnce(preview());
+    mockRequest.mockResolvedValueOnce(RECEIPT);
+    mockForget.mockRejectedValueOnce(new Error('storage'));
+    await renderKit(<DeleteAccountScreen />);
+    await flush();
+    typeWord('DELETE');
+    await press(/^Delete account/);
+    expect(screen.getByText(`Request ID: ${uuid(77)}`)).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'This phone couldn’t clear everything it kept for this account. Uninstall FitLog or clear its storage to remove the rest.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('a receipt Close that cannot sign this phone out says so and can be tried again', async () => {
+    mockPreview.mockResolvedValueOnce(preview());
+    mockRequest.mockResolvedValueOnce(RECEIPT);
+    mockSignOutLocal.mockRejectedValueOnce(new SettingsFailure('offline'));
+    mockSignOutLocal.mockResolvedValueOnce(undefined);
+    await renderKit(<DeleteAccountScreen />);
+    await flush();
+    typeWord('DELETE');
+    await press(/^Delete account/);
+    expect(screen.queryByText(/couldn’t clear everything/)).toBeNull();
+    await press('Close');
+    expect(
+      screen.getByText('Couldn’t sign this phone out. Check your connection and try again.'),
+    ).toBeOnTheScreen();
+    await press('Close');
+    expect(mockSignOutLocal).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/Couldn’t sign this phone out/)).toBeNull();
+  });
+
+  it('a sole-owner refusal at request time reloads the preview and blocks deletion; nothing is forgotten', async () => {
+    mockPreview.mockResolvedValueOnce(preview());
+    mockPreview.mockResolvedValueOnce(
+      preview({ soleOwnerGyms: [{ gymId: uuid(5), name: 'Iron Temple' }] }),
+    );
+    mockRequest.mockRejectedValueOnce(new SettingsFailure('soleOwner'));
+    await renderKit(<DeleteAccountScreen />);
+    await flush();
+    typeWord('DELETE');
+    await press(/^Delete account/);
+    await flush();
+    expect(mockPreview).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('Transfer your gym first')).toBeOnTheScreen();
+    expect(mockMember.store.clear).not.toHaveBeenCalled();
+    expect(mockForget).not.toHaveBeenCalled();
+  });
+
+  it('near misses of the word do not enable deletion', async () => {
+    mockPreview.mockResolvedValueOnce(preview());
+    await renderKit(<DeleteAccountScreen />);
+    await flush();
+    for (const near of ['DELET', 'DELETE ', ' DELETE', 'DELETES']) {
+      typeWord(near);
+      expect(deleteButton()).toBeDisabled();
+    }
   });
 
   it('a failed request keeps the typed word and retries with the same operation id', async () => {

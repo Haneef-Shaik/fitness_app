@@ -110,7 +110,7 @@ function Ready({ bundle, timeZone }: { bundle: ExportBundle; timeZone: string })
         {bundle.manifest.entities.map((entity) => (
           <ListRow
             key={entity.file}
-            title={entity.entity}
+            title={entity.file}
             supporting={tf('setExportRows', { rows: formatNumber(entity.rows) })}
           />
         ))}

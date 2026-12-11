@@ -189,7 +189,9 @@ describe('ExportDetailScreen', () => {
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Save a copy' })));
     expect(mockBundle).toHaveBeenCalledWith(uuid(20), bundle.files, '2026-12-12');
     expect(
-      screen.getByText('Your export is saved as fitlog-export-2026-12-12.zip.'),
+      screen.getByText(
+        'Your export fitlog-export-2026-12-12.zip was handed to the share sheet. This phone keeps no copy.',
+      ),
     ).toBeOnTheScreen();
   });
 
@@ -202,6 +204,32 @@ describe('ExportDetailScreen', () => {
     expect(screen.queryByRole('button', { name: 'Save a copy' })).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Request a new export' }));
     expect(mockReplace).toHaveBeenCalledWith('/account-exports');
+  });
+
+  it('an export that expired before the screen opened (PT410) shows the expired panel', async () => {
+    mockParams = { id: uuid(20) };
+    mockGet.mockRejectedValueOnce(new SettingsFailure('expired'));
+    await renderKit(<ExportDetailScreen />);
+    await flush();
+    expect(screen.getByText('This export has expired')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Save a copy' })).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Request a new export' }));
+    expect(mockReplace).toHaveBeenCalledWith('/account-exports');
+  });
+
+  it('names the files as they are in the zip, and dates the zip in the member’s zone', async () => {
+    // 20:00 UTC on 12 Dec is already 13 Dec in Asia/Kolkata.
+    jest.setSystemTime(new Date('2026-12-12T20:00:00.000Z'));
+    mockParams = { id: uuid(20) };
+    mockGet.mockResolvedValueOnce(bundle);
+    mockBundle.mockResolvedValueOnce('fitlog-export-2026-12-13.zip');
+    await renderKit(<ExportDetailScreen />);
+    await flush();
+    expect(screen.getByText('meals.json')).toBeOnTheScreen();
+    expect(screen.getByText('workout_sessions.json')).toBeOnTheScreen();
+    expect(screen.queryByText('workout_sessions')).toBeNull();
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Save a copy' })));
+    expect(mockBundle).toHaveBeenCalledWith(uuid(20), bundle.files, '2026-12-13');
   });
 
   it('expiry during the save turns into the expired state', async () => {

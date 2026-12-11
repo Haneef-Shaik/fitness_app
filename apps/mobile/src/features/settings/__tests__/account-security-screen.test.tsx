@@ -29,6 +29,7 @@ const mockSessions = jest.fn();
 const mockRevoke = jest.fn();
 const mockOthers = jest.fn();
 const mockPassword = jest.fn();
+const mockReauth = jest.fn();
 jest.mock('../account-api', () => ({
   ...jest.requireActual('../account-api'),
   currentIdentity: (...args: unknown[]) => mockIdentity(...args),
@@ -36,6 +37,7 @@ jest.mock('../account-api', () => ({
   revokeSession: (...args: unknown[]) => mockRevoke(...args),
   signOutOtherDevices: (...args: unknown[]) => mockOthers(...args),
   changePassword: (...args: unknown[]) => mockPassword(...args),
+  reauthenticate: (...args: unknown[]) => mockReauth(...args),
 }));
 let mockMember = memberFixture();
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
@@ -59,7 +61,9 @@ const session = (n: number, over: Partial<MemberSession> = {}): MemberSession =>
 
 beforeEach(() => {
   mockMember = memberFixture();
-  [mockIdentity, mockSessions, mockRevoke, mockOthers, mockPassword].forEach((m) => m.mockReset());
+  [mockIdentity, mockSessions, mockRevoke, mockOthers, mockPassword, mockReauth].forEach((m) =>
+    m.mockReset(),
+  );
   mockIdentity.mockResolvedValue(identity);
 });
 
@@ -133,20 +137,61 @@ describe('AccountSecurityScreen (K-02)', () => {
     expect(screen.getByText(/That didn’t work/)).toBeOnTheScreen();
   });
 
-  it('changes the password after the length check; a short one is refused before sending', async () => {
+  it('changes the password after the length check and the current password; a short one is refused before sending', async () => {
     mockSessions.mockResolvedValueOnce([session(2, { current: true })]);
+    mockReauth.mockResolvedValueOnce(undefined);
     mockPassword.mockResolvedValueOnce(undefined);
     await renderKit(<AccountSecurityScreen />);
     await flush();
+    fireEvent.changeText(screen.getByLabelText('Current password'), 'the old passphrase');
     fireEvent.changeText(screen.getByLabelText('New password'), 'short');
     await press('Change password');
+    expect(mockReauth).not.toHaveBeenCalled();
     expect(mockPassword).not.toHaveBeenCalled();
     expect(screen.getByText('Use at least 12 characters.')).toBeOnTheScreen();
     fireEvent.changeText(screen.getByLabelText('New password'), 'a much longer passphrase');
     await press('Change password');
+    expect(mockReauth).toHaveBeenCalledWith('asha@example.test', 'the old passphrase');
     expect(mockPassword).toHaveBeenCalledWith('a much longer passphrase');
+    expect(mockReauth.mock.invocationCallOrder[0]).toBeLessThan(
+      mockPassword.mock.invocationCallOrder[0]!,
+    );
     expect(screen.getByText('Password changed.')).toBeOnTheScreen();
     expect(screen.getByLabelText('New password').props.value).toBe('');
+    expect(screen.getByLabelText('Current password').props.value).toBe('');
+  });
+
+  it('refuses a password change without the current password, so a borrowed session cannot set one', async () => {
+    mockSessions.mockResolvedValueOnce([session(2, { current: true })]);
+    await renderKit(<AccountSecurityScreen />);
+    await flush();
+    fireEvent.changeText(screen.getByLabelText('New password'), 'a much longer passphrase');
+    await press('Change password');
+    expect(mockReauth).not.toHaveBeenCalled();
+    expect(mockPassword).not.toHaveBeenCalled();
+    expect(screen.getByText('Enter your current password.')).toBeOnTheScreen();
+  });
+
+  it('a wrong current password changes nothing', async () => {
+    mockSessions.mockResolvedValueOnce([session(2, { current: true })]);
+    mockReauth.mockRejectedValueOnce(new SettingsFailure('invalid'));
+    await renderKit(<AccountSecurityScreen />);
+    await flush();
+    fireEvent.changeText(screen.getByLabelText('Current password'), 'a wrong guess here');
+    fireEvent.changeText(screen.getByLabelText('New password'), 'a much longer passphrase');
+    await press('Change password');
+    expect(mockPassword).not.toHaveBeenCalled();
+    expect(screen.getByText('That password doesn’t match. Try again.')).toBeOnTheScreen();
+  });
+
+  it('a device already signed out elsewhere is removed from the list', async () => {
+    mockSessions.mockResolvedValueOnce([session(2, { current: true }), session(1)]);
+    mockRevoke.mockRejectedValueOnce(new SettingsFailure('notFound'));
+    await renderKit(<AccountSecurityScreen />);
+    await flush();
+    await press(/^Sign out FitLog app, signed in/);
+    expect(screen.queryByTestId(`device-${uuid(1)}`)).toBeNull();
+    expect(screen.getByText('That device is signed out.')).toBeOnTheScreen();
   });
 
   it('an account without a password says how it signs in instead', async () => {

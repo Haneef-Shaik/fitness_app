@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { BackHandler, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { localDateAt, type DeletionPreview } from '@fitlog/domain';
@@ -35,11 +35,17 @@ const loadAll = async (): Promise<Loaded> => {
 export function DeleteAccountScreen() {
   const { profile } = useMember();
   const remote = useRemote(loadAll);
-  const [receipt, setReceipt] = useState<DeletionReceipt | null>(null);
+  const [done, setDone] = useState<{ receipt: DeletionReceipt; deviceCleared: boolean } | null>(
+    null,
+  );
   return (
     <Screen>
-      {receipt ? (
-        <Receipt receipt={receipt} timeZone={profile.timezone} />
+      {done ? (
+        <Receipt
+          receipt={done.receipt}
+          deviceCleared={done.deviceCleared}
+          timeZone={profile.timezone}
+        />
       ) : (
         <>
           <Header title={t('setDeleteTitle')} back />
@@ -49,7 +55,13 @@ export function DeleteAccountScreen() {
             timeZone={profile.timezone}
             loadingLabel={t('setDeleteTitle')}
           >
-            {(loaded) => <Review loaded={loaded} onReload={remote.reload} onDeleted={setReceipt} />}
+            {(loaded) => (
+              <Review
+                loaded={loaded}
+                onReload={remote.reload}
+                onDeleted={(receipt, deviceCleared) => setDone({ receipt, deviceCleared })}
+              />
+            )}
           </RemoteView>
         </>
       )}
@@ -64,7 +76,7 @@ function Review({
 }: {
   loaded: Loaded;
   onReload: () => void;
-  onDeleted: (receipt: DeletionReceipt) => void;
+  onDeleted: (receipt: DeletionReceipt, deviceCleared: boolean) => void;
 }) {
   const { theme } = useTheme();
   const router = useRouter();
@@ -107,8 +119,12 @@ function Review({
     try {
       const receipt = await requestDeletion(operationId);
       // The server has ended every session; this phone now forgets the account's data before showing the receipt.
-      await Promise.allSettled([store.clear(), forgetAccountOnDevice(profile.id)]);
-      onDeleted(receipt);
+      // Each part is tried; if any fails, the receipt says this phone may still hold some of it.
+      const cleared = await Promise.allSettled([store.clear(), forgetAccountOnDevice(profile.id)]);
+      onDeleted(
+        receipt,
+        cleared.every((result) => result.status === 'fulfilled'),
+      );
     } catch (failure) {
       const kind = failureKind(failure);
       if (kind === 'reauth' || kind === 'soleOwner') onReload();
@@ -206,9 +222,23 @@ function Review({
   );
 }
 
-function Receipt({ receipt, timeZone }: { receipt: DeletionReceipt; timeZone: string }) {
+function Receipt({
+  receipt,
+  deviceCleared,
+  timeZone,
+}: {
+  receipt: DeletionReceipt;
+  deviceCleared: boolean;
+  timeZone: string;
+}) {
   const { theme } = useTheme();
   const [busy, setBusy] = useState(false);
+  const [closeFailed, setCloseFailed] = useState(false);
+  // The account is gone: Android's back button must not return to a workspace that can no longer sync.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => sub.remove();
+  }, []);
   return (
     <View style={{ gap: theme.spacing.lg }}>
       <AppText variant="headline" accessibilityRole="header">
@@ -223,14 +253,17 @@ function Receipt({ receipt, timeZone }: { receipt: DeletionReceipt; timeZone: st
         </AppText>
         <AppText tone="muted">{t('setDeletedKeepId')}</AppText>
       </Card>
+      {!deviceCleared && <AppText tone="error">{t('setDeviceForgetFailed')}</AppText>}
+      <StatusLine text={closeFailed ? t('setCloseFailed') : ''} tone="error" />
       <AppButton
         label={t('setDeletedClose')}
         loading={busy}
         onPress={() => {
           setBusy(true);
-          // The sessions are already gone on the server; a failure here still leaves this phone signed out next launch.
+          setCloseFailed(false);
+          // The sessions are already gone on the server; signing out here removes this phone's copy of the session.
           void signOutThisDevice()
-            .catch(() => undefined)
+            .catch(() => setCloseFailed(true))
             .finally(() => setBusy(false));
         }}
       />

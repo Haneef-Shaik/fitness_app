@@ -85,8 +85,10 @@ function LoggingForm({
   async function save() {
     setBusy(true);
     try {
-      const saved = await savePreferences({ ...draft, loggerFields: [...draft.loggerFields] });
-      setEdited(null);
+      const sent = draft;
+      const saved = await savePreferences({ ...sent, loggerFields: [...sent.loggerFields] });
+      // An edit made while the save was on its way stays in the form, unsaved.
+      setEdited((current) => (current === sent ? null : current));
       onSaved(saved);
       setStatus({ text: t('setSaved'), tone: 'default' });
     } catch (failure) {

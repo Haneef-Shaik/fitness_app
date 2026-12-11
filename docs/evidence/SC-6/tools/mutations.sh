@@ -8,23 +8,28 @@ S=$REPO/apps/mobile/src/features/settings
 T=src/features/settings/__tests__
 TMP=$(mktemp -d)
 CAUGHT=0 MISSED=0
+CURRENT=''
+restore() { [[ -n $CURRENT ]] && cp $TMP/orig $CURRENT; }
+trap 'restore; rm -rf $TMP' EXIT INT TERM
 echo "SC-6 guard mutations, $(date -u +%Y-%m-%dT%H:%MZ), commit $(git -C $REPO rev-parse --short HEAD)"
 # mutate <name> <file> <perl substitution> <test file>
 mutate() {
   local name=$1 file=$2 expr=$3 test=$4
-  cp $file $TMP/orig
+  cp $file $TMP/orig; CURRENT=$file
   perl -0pi -e "$expr" $file
   if cmp -s $file $TMP/orig; then
     echo "NOT APPLIED  $name (the pattern did not match; fix the script)"; MISSED=$((MISSED + 1)); return
   fi
   if (cd $REPO/apps/mobile && pnpm exec jest $test >$TMP/out 2>&1); then
     echo "MISSED       $name ($test still passes)"; MISSED=$((MISSED + 1))
+  elif grep -q 'Test suite failed to run' $TMP/out; then
+    echo "INVALID      $name (the suite did not run)"; MISSED=$((MISSED + 1))
   else
     echo "caught       $name: $(grep -E '^Tests:' $TMP/out | tail -1)"
     grep -E '✕' $TMP/out | head -3 | sed 's/^/               /'
     CAUGHT=$((CAUGHT + 1))
   fi
-  cp $TMP/orig $file
+  cp $TMP/orig $file; CURRENT=''
 }
 
 mutate 'L9: the device notifier lists every scheduled item, not only workout reminders' \
@@ -65,5 +70,25 @@ mutate 'Errors: a reauthentication failure is not told apart' \
   $S/account-api.ts "s/if \(code === '42501' && \/reauthenticat\/i\.test\(text\)\) return 'reauth';//" $T/account-api.test.ts
 mutate 'Errors: an expired export is not told apart' \
   $S/account-api.ts "s/if \(code === 'PT410'\) return 'expired';//" $T/account-api.test.ts
+mutate 'K-02: the password changes without the current password' \
+  $S/AccountSecurityScreen.tsx 's/if \(!current \|\| !identity\.email\) \{/if (false) {/' $T/account-security-screen.test.tsx
+mutate 'K-02: a revoke the server no longer knows is a failure' \
+  $S/AccountSecurityScreen.tsx "s/if \(failureKind\(failure\) !== 'notFound'\) throw failure;/throw failure;/" $T/account-security-screen.test.tsx
+mutate 'K-07b: a failed device clean-up is not reported' \
+  $S/DeleteAccountScreen.tsx "s/cleared\.every\(\(result\) => result\.status === 'fulfilled'\)/true/" $T/delete-account-screen.test.tsx
+mutate 'Export detail: a non-UUID id is fetched' \
+  $S/ExportDetailScreen.tsx 's/UUID\.test\(/Boolean(/' $T/data-privacy-screens.test.tsx
+mutate 'Export bundle: the zip stays on the phone after sharing' \
+  $S/export-bundle.ts 's/await deps\.remove\(uri\)\.catch\(\(\) => undefined\);//' $T/export-bundle.test.ts
+mutate 'Device forget: reminders are not cancelled' \
+  $S/account-device.ts 's/    deps\.cancelReminders\(\),\n//' $T/account-device.test.ts
+mutate 'Sign-out: reminders and export zips are left behind' \
+  $S/SettingsScreen.tsx 's/await Promise\.allSettled\(\[cancelWorkoutReminders\(\), clearExportFiles\(\)\]\);//' $T/settings-screen.test.tsx
+mutate 'Upkeep: a blocked plan is not retried' \
+  $S/ReminderUpkeep.tsx "s/if \(outcome !== 'blocked'\) last\.current/last.current/" $T/reminder-upkeep.test.tsx
+mutate 'K-06: a grant does not schedule the saved reminders' \
+  $S/NotificationSettingsScreen.tsx 's/\.then\(\(\) => applyReminders\(prefs, timeZone\)\)//' $T/notification-settings-screen.test.tsx
+mutate 'Exports list: a ready job past its expiry still opens' \
+  $S/ExportsScreen.tsx 's/Date\.parse\(([^)]*)\) > now/true/' $T/data-privacy-screens.test.tsx
 echo "caught $CAUGHT, missed or not applied $MISSED"
-rm -rf $TMP
+echo "source after the run: $(git -C $REPO diff --quiet -- apps/mobile/src && echo unchanged || echo CHANGED)"

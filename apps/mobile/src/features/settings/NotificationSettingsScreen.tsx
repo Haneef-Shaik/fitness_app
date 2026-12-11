@@ -112,6 +112,7 @@ function NotificationForm({
       setStatus({ text: t('setReminderTimeInvalid'), tone: 'error' });
       return;
     }
+    const sent = draft;
     const update = {
       reminderDays: [...draft.days],
       reminderTime: draft.time,
@@ -124,7 +125,8 @@ function NotificationForm({
     setBusy(true);
     try {
       const saved = await savePreferences(update);
-      setEdited(null);
+      // An edit made while the save was on its way stays in the form, unsaved.
+      setEdited((current) => (current === sent ? null : current));
       onSaved(saved);
       // The choices are saved; if this phone cannot schedule right now, the next save or time-zone change catches up.
       const outcome = await applyReminders(update, timeZone).catch(() => null);
@@ -144,7 +146,15 @@ function NotificationForm({
           icon="notifications"
           title={t('permNotificationsTitle')}
           body={t('permNotificationsBody')}
-          action={{ label: t('permContinue'), onPress: () => void primer.accept() }}
+          action={{
+            label: t('permContinue'),
+            // A grant schedules what is already saved; without it, applyReminders schedules nothing.
+            onPress: () =>
+              void primer
+                .accept()
+                .then(() => applyReminders(prefs, timeZone))
+                .catch(() => undefined),
+          }}
           secondaryAction={{ label: t('permNotNow'), onPress: () => void primer.decline() }}
         />
       )}

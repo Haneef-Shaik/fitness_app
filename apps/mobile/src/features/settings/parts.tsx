@@ -175,23 +175,28 @@ export function useRemote<T>(load: () => Promise<T>): Remote<T> {
   const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
   const loader = useRef(load);
+  // Bumped by `replace`, so a load that was already on its way cannot overwrite what an action just returned.
+  const generation = useRef(0);
   useEffect(() => {
     loader.current = load;
   });
   useEffect(() => {
     let active = true;
+    const started = generation.current;
     loader.current().then(
       (next) => {
         if (!active) return;
+        setLoading(false);
+        if (started !== generation.current) return;
         setData(next);
         setFailure(null);
         setLastUpdated(Date.now());
-        setLoading(false);
       },
       (error: unknown) => {
         if (!active) return;
-        setFailure({ kind: failureKind(error), reference: Crypto.randomUUID(), error });
         setLoading(false);
+        if (started !== generation.current) return;
+        setFailure({ kind: failureKind(error), reference: Crypto.randomUUID(), error });
       },
     );
     return () => {
@@ -203,6 +208,7 @@ export function useRemote<T>(load: () => Promise<T>): Remote<T> {
     setAttempt((n) => n + 1);
   }, []);
   const replace = useCallback((next: T) => {
+    generation.current += 1;
     setData(next);
     setFailure(null);
     setLastUpdated(Date.now());

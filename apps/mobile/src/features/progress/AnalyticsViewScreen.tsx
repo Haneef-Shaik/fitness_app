@@ -25,7 +25,7 @@ export function AnalyticsViewScreen() {
     from?: string;
     to?: string;
   }>();
-  const { data, profile, offline } = useMember();
+  const { data, profile, offline, lastLoadedAt } = useMember();
   const router = useRouter();
   const view = viewFromParam(params.view);
   const today = localDateAt(new Date(), profile.timezone);
@@ -54,7 +54,7 @@ export function AnalyticsViewScreen() {
       {ranged && <RangePicker range={range} />}
       <CachedContent
         staleReason={offline ? 'offline' : null}
-        lastUpdated={null}
+        lastUpdated={lastLoadedAt}
         timeZone={profile.timezone}
       >
         {empty ? (

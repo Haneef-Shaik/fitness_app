@@ -11,7 +11,7 @@ import { goalStateLine, goalValue } from './goal-text';
 
 /** J-01: active, paused and completed goals, each with its state from the member's own records. */
 export function GoalsScreen() {
-  const { data, profile, offline } = useMember();
+  const { data, profile, offline, lastLoadedAt } = useMember();
   const { theme } = useTheme();
   const router = useRouter();
   const today = localDateAt(new Date(), profile.timezone);
@@ -21,7 +21,7 @@ export function GoalsScreen() {
       <Header title={t('goals')} back />
       <CachedContent
         staleReason={offline ? 'offline' : null}
-        lastUpdated={null}
+        lastUpdated={lastLoadedAt}
         timeZone={profile.timezone}
       >
         {!groups.length ? (

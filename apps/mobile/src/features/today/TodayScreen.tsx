@@ -312,7 +312,7 @@ function CardBody({ card, input, member }: { card: TodayCard; input: TodayInput;
 
 export function TodayScreen() {
   const member = useMember();
-  const { data, profile, offline, operations } = member;
+  const { data, profile, offline, operations, lastLoadedAt } = member;
   const { theme } = useTheme();
   const router = useRouter();
   const date = useLocalToday(profile.timezone);
@@ -366,7 +366,7 @@ export function TodayScreen() {
         </View>
         <CachedContent
           staleReason={offline ? 'offline' : null}
-          lastUpdated={null}
+          lastUpdated={lastLoadedAt}
           timeZone={profile.timezone}
         >
           <View style={{ gap: theme.spacing.lg }}>

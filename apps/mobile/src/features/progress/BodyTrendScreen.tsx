@@ -30,7 +30,7 @@ const RANGE_LABEL = {
 
 /** I-03 weight trend and I-04 a measurement: raw days as dots, the seven-day mean as the line, gaps left blank. */
 export function BodyTrendScreen() {
-  const { data, profile, offline } = useMember();
+  const { data, profile, offline, lastLoadedAt } = useMember();
   const { theme } = useTheme();
   const router = useRouter();
   const { metric: param } = useLocalSearchParams<{ metric?: string }>();
@@ -84,7 +84,7 @@ export function BodyTrendScreen() {
       <Header title={name} back action={t('addBody')} onAction={() => router.push('/body-add')} />
       <CachedContent
         staleReason={offline ? 'offline' : null}
-        lastUpdated={null}
+        lastUpdated={lastLoadedAt}
         timeZone={profile.timezone}
       >
         {!entries.length ? (

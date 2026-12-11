@@ -13,7 +13,7 @@ type Mode = 'strength' | 'body' | 'habits';
 
 /** I-01 Progress: strength, body and habits, each from the member's own records only. */
 export function ProgressScreen() {
-  const { profile, offline } = useMember();
+  const { profile, offline, lastLoadedAt } = useMember();
   const { theme } = useTheme();
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('strength');
@@ -27,7 +27,7 @@ export function ProgressScreen() {
       </View>
       <CachedContent
         staleReason={offline ? 'offline' : null}
-        lastUpdated={null}
+        lastUpdated={lastLoadedAt}
         timeZone={profile.timezone}
       >
         {mode === 'strength' && <ProgressStrengthView />}

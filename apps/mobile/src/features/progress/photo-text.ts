@@ -32,10 +32,14 @@ export function photoDateProblem(value: string, today: string): CopyKey | null {
 const KB = 1_024;
 const MB = 1_048_576;
 const GB = 1_073_741_824;
-/** Storage in the binary units phones show: "36.4 KB", "3 MB", "1.2 GB". */
+/** Storage in the binary units phones show: "36.4 KB", "3 MB", "1.2 GB", with the unit names from the catalog. */
 export function storageText(bytes: number) {
-  const [size, unit] = bytes >= GB ? [GB, 'GB'] : bytes >= MB ? [MB, 'MB'] : [KB, 'KB'];
-  return `${formatNumber(bytes / size, { maximumFractionDigits: 1 })} ${unit}`;
+  const [size, unit]: [number, CopyKey] =
+    bytes >= GB ? [GB, 'photosUnitGb'] : bytes >= MB ? [MB, 'photosUnitMb'] : [KB, 'photosUnitKb'];
+  return tf('measureValue', {
+    value: formatNumber(bytes / size, { maximumFractionDigits: 1 }),
+    unit: t(unit),
+  });
 }
 
 export function usageText(usage: ImageUsage) {

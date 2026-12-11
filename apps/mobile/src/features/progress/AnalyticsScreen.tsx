@@ -52,7 +52,7 @@ function Stat({ label, children, note }: { label: string; children: ReactNode; n
 
 /** G-01 analytics overview: the range's sessions, volume, records and adherence, a weekly volume chart and the views. */
 export function AnalyticsScreen() {
-  const { data, profile, offline } = useMember();
+  const { data, profile, offline, lastLoadedAt } = useMember();
   const { theme } = useTheme();
   const router = useRouter();
   const today = localDateAt(new Date(), profile.timezone);
@@ -88,7 +88,7 @@ export function AnalyticsScreen() {
       <RangePicker range={range} />
       <CachedContent
         staleReason={offline ? 'offline' : null}
-        lastUpdated={null}
+        lastUpdated={lastLoadedAt}
         timeZone={profile.timezone}
       >
         {o && o.sessions === 0 ? (

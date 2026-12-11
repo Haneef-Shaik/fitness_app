@@ -7,6 +7,7 @@ import {
   getExportFile,
   latestConsent,
   listExports,
+  hermesTimestamps,
   listSessions,
   loadPreferences,
   reauthenticate,
@@ -121,6 +122,28 @@ describe('preferences', () => {
     const b = backend({});
     b.rpc.mockRejectedValueOnce(new TypeError('Network request failed'));
     expect(await kindOf(savePreferences({ haptics: true }, b))).toBe('offline');
+  });
+});
+
+describe('hermesTimestamps', () => {
+  it('cuts Postgres microseconds to milliseconds, which the phone’s JS engine (Hermes) cannot parse, everywhere in an answer', () => {
+    expect(
+      hermesTimestamps({
+        at: '2026-12-11T23:30:31.780933+00:00',
+        list: [{ due: '2026-12-11 23:30:31.7809+05:30' }],
+        plain: '2026-12-11',
+        name: 'meals.json',
+        n: 3,
+        none: null,
+      }),
+    ).toEqual({
+      at: '2026-12-11T23:30:31.780+00:00',
+      list: [{ due: '2026-12-11T23:30:31.780+05:30' }],
+      plain: '2026-12-11',
+      name: 'meals.json',
+      n: 3,
+      none: null,
+    });
   });
 });
 

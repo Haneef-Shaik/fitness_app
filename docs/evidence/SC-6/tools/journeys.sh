@@ -15,6 +15,7 @@ FAILS=0 PASSES=0
 pass() { echo "PASS  $1"; PASSES=$((PASSES + 1)); }
 fail() { echo "FAIL  $1"; FAILS=$((FAILS + 1)); }
 must() { D wait "$1" ${2:-20} --contains >/dev/null 2>&1 && pass "$3" || fail "$3 (waited for: $1)"; }
+seek() { D seek "$1" >/dev/null 2>&1 && pass "$2" || fail "$2 (scrolled for: $1)"; }
 mustnot() { D has "$1" --contains >/dev/null 2>&1 && fail "$2 (still on screen: $1)" || pass "$2"; }
 check() { [[ $1 == 0 ]] && pass "$2" || fail "$2"; }
 json() { node -e "const j=JSON.parse(require('fs').readFileSync(0,'utf8'));process.stdout.write(String($1))"; }
@@ -26,8 +27,8 @@ settings_tab() { D tap Settings --last >/dev/null; sleep 2; }
 # open a hub row, assert a text only that screen has, optionally capture, and come back
 visit() {
   local row=$1 own=$2 label=$3 shot=${4:-}
-  D tap "$row" >/dev/null 2>&1 || { D scroll; sleep 1; D tap "$row" >/dev/null 2>&1; }
-  must "$own" 20 "$label"
+  D tap "$row" >/dev/null 2>&1; sleep 3
+  seek "$own" "$label"
   [[ -n $shot ]] && cap "$shot"
   back
 }
@@ -41,9 +42,8 @@ walk() {
   visit "Notifications" "Workout reminder" "$tag: K-06 opens"
   visit "Food AI" "Not in this version yet" "$tag: K-08 opens and offers no switch it cannot honour"
   visit "Data and privacy" "Export your data" "$tag: K-07 opens"
-  D scroll; sleep 1
-  D tap "About" >/dev/null 2>&1; must "Open-source licences" 20 "$tag: K-10 opens"
-  D tap "Open-source licences" >/dev/null 2>&1; must "Noto Sans Devanagari" 20 "$tag: the licences screen lists the bundled fonts"
+  D tap "About" >/dev/null 2>&1; sleep 3; seek "Open-source licences" "$tag: K-10 opens"
+  D tap "Open-source licences" --last >/dev/null 2>&1; sleep 3; seek "Noto Sans Devanagari" "$tag: the licences screen lists the bundled fonts"
   back; back
 }
 
@@ -83,16 +83,16 @@ cap K-07-exports-preparing
 RUN=$(F jobs $REPLAY export $REGISTER); echo "      worker: $RUN"
 [[ $(state | json 'j.exports.join(",")') == succeeded ]]; check $? "server: the export job succeeded"
 D tap Refresh; must "Ready to download" 20 "exports: the job shows ready after a refresh"; cap K-07-exports-ready
-D tap "Ready to download"; must "Save a copy" 20 "export detail opens"
+D tap "Ready to download"; sleep 4; seek "Save a copy" "export detail opens"
 must "Files:" 5 "export detail: the file count is shown"
-must "workout_sessions.json" 5 "export detail: the files are named as in the zip"; cap K-07-export-detail
-D tap "Save a copy"; sleep 6
+seek "workout_sessions.json" "export detail: the files are named as in the zip"; cap K-07-export-detail
+sleep 1; D tap "Save a copy"; sleep 6
 adbx shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | grep -qiE 'chooser|intentresolver|ResolverActivity'; check $? "save: the system share sheet opens with the zip"
 zsh $HERE/cap.sh K-07-share-sheet >/dev/null
 DL=$(state | json 'j.downloads.join(",")'); echo "      downloads audited: $DL"
 [[ $DL == *manifest.json* && $DL == *workout_sessions.json* ]]; check $? "server: every file read was audited in private.account_export_downloads"
 D back; sleep 3
-must "handed to the share sheet" 15 "save: the screen says the zip went to the share sheet and the phone keeps no copy"
+seek "handed to the share sheet" "save: the screen says the zip went to the share sheet and the phone keeps no copy"
 back; back; back
 
 echo "== J4 notifications denied (AC31) =="
@@ -103,7 +103,7 @@ must "Open Settings" 10 "denied: reminders on offers Open Settings instead of a 
 mustnot "Turn on workout reminders?" "denied: the primer does not re-prompt"
 cap K-06-notifications-denied
 D tap "Mon" --contains >/dev/null 2>&1; D scroll; sleep 1
-D tap "Save preferences" --last; must "Reminders start once notifications are allowed" 20 "denied: the choices still save and the screen says reminders wait for permission"
+D tap "Save preferences" --last; sleep 4; seek "Reminders start once notifications are allowed" "denied: the choices still save and the screen says reminders wait for permission"
 F state $REPLAY $ID >/dev/null
 back
 
@@ -141,7 +141,7 @@ echo "== J9 deletion end to end (AC05 deletion, AC30 member part) =="
 F age-session $REPLAY $ID >/dev/null
 settings_tab; D tap "Data and privacy"; must "Export your data" 15 "K-07 opens"
 D tap "Delete account" --last; must "Delete your account?" 20 "K-07b opens"
-must "Confirm it’s you" 20 "reauth: a sign-in older than 10 minutes asks for the password"; cap K-07b-reauth
+sleep 3; seek "Confirm it’s you" "reauth: a sign-in older than 10 minutes asks for the password"; cap K-07b-reauth
 D fill Password "$PASSWORD"; D hidekeys; sleep 1; D tap Confirm --last; sleep 5
 mustnot "Confirm it’s you" "reauth: the password is accepted and the confirmation opens"
 D scroll; sleep 1

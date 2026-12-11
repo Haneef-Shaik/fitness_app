@@ -67,6 +67,27 @@ const fail = (error: unknown): never => {
   throw new SettingsFailure(failureKind(error), error);
 };
 
+const PG_TIMESTAMP =
+  /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})(\.\d{1,3})\d*(Z|[+-]\d{2}:\d{2})?$/;
+
+/**
+ * Postgres sends microseconds (`…31.780933+00:00`), which the phone's JS engine (Hermes) cannot parse: `new Date` gives
+ * an invalid date there, although Node accepts it. Every timestamp string in an answer is cut to milliseconds, in ISO
+ * form, before anything reads it. Other strings are left as they are.
+ */
+export function hermesTimestamps(value: unknown): unknown {
+  if (typeof value === 'string') {
+    const m = PG_TIMESTAMP.exec(value);
+    return m ? `${m[1]}T${m[2]}${m[3]}${m[4] ?? ''}` : value;
+  }
+  if (Array.isArray(value)) return value.map(hermesTimestamps);
+  if (value && typeof value === 'object')
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, hermesTimestamps(item)]),
+    );
+  return value;
+}
+
 async function rpc(
   backend: Backend,
   name: string,
@@ -82,7 +103,7 @@ async function rpc(
     (thrown: unknown) => ({ data: null, error: thrown }),
   );
   if (error) fail(error);
-  return data;
+  return hermesTimestamps(data);
 }
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
@@ -178,7 +199,7 @@ export async function latestConsent(
     version: row.version,
     decision: row.decision,
     source: row.source,
-    recordedAt: new Date(row.recorded_at).toISOString(),
+    recordedAt: new Date(hermesTimestamps(row.recorded_at) as string).toISOString(),
   });
 }
 
@@ -358,7 +379,7 @@ export async function loadNotices(
   if (notices.error) fail(notices.error);
   if (profile.error) fail(profile.error);
   const published = (notices.data ?? []).filter(
-    (row) => Date.parse(row.published_at) <= now.getTime(),
+    (row) => Date.parse(hermesTimestamps(row.published_at) as string) <= now.getTime(),
   );
   const newest = (notice: string) =>
     published.find((row) => row.notice === notice)?.version ?? null;

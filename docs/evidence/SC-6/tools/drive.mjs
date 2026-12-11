@@ -4,7 +4,8 @@
 //   node drive.mjs texts                         every text / content-desc on screen, one per line
 //   node drive.mjs has "<text>" [--contains]     exit 0 if on screen, 1 if not
 //   node drive.mjs wait "<text>" [seconds]       wait (default 20 s) until the text is on screen; exit 1 on timeout
-//   node drive.mjs tap "<text>" [--contains] [--last]
+//   node drive.mjs tap "<text>" [--contains] [--last]   (scrolls to find it)
+//   node drive.mjs seek "<text>"                   exit 0 once the text is on screen, scrolling down to find it
 //   node drive.mjs fill "<label>" "<value>"      tap the input whose label / content-desc is <label>, then type the value
 //   node drive.mjs clear                         select-all and delete in the focused input
 //   node drive.mjs back | hidekeys               press BACK (also hides the soft keyboard)
@@ -62,6 +63,10 @@ const matches = (n, want, contains) =>
   n.box && [n.text, n.desc].some((v) => (contains ? v.includes(want) : v === want));
 const tapAt = ([x, y]) => adb('shell', 'input', 'tap', String(x), String(y));
 const sleep = (s) => execFileSync('sleep', [String(s)]);
+const swipe = (down) => {
+  adb('shell', 'input', 'swipe', '540', down ? '1700' : '700', '540', down ? '900' : '1500', '300');
+  sleep(1);
+};
 
 const [cmd, ...rest] = process.argv.slice(2);
 const flags = rest.filter((a) => a.startsWith('--'));
@@ -81,9 +86,24 @@ if (cmd === 'texts') {
   }
   console.error(`timed out waiting for: ${args[0]}`);
   process.exit(1);
+} else if (cmd === 'seek') {
+  // Like has, but scrolls down (up to 6 times) to bring content below the fold into view.
+  for (let i = 0; i < 7; i += 1) {
+    if (nodes().some((n) => matches(n, args[0], true))) process.exit(0);
+    swipe(true);
+  }
+  process.exit(1);
 } else if (cmd === 'tap') {
-  const hits = nodes().filter((n) => matches(n, args[0], contains));
-  const hit = flags.includes('--last') ? hits.at(-1) : hits[0];
+  // Not on screen: scroll down (up to 4 times), then up (up to 8 times), looking for it.
+  const pick = () => {
+    const hits = nodes().filter((n) => matches(n, args[0], contains));
+    return flags.includes('--last') ? hits.at(-1) : hits[0];
+  };
+  let hit = pick();
+  for (let i = 0; !hit && i < 12; i += 1) {
+    swipe(i < 4);
+    hit = pick();
+  }
   if (!hit) {
     console.error(`not on screen: ${args[0]}`);
     process.exit(1);

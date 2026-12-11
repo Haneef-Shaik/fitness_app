@@ -56,6 +56,8 @@ async function member(out) {
   const account = { id: created.data.id, email, password, token, timezone: 'Asia/Kolkata' };
   // A row in every entity a member writes, so the export has something in each file.
   await seedMember(h, account, target);
+  // The personal setup steps (SC-5) are not what these journeys test: mark them done, as a finished setup leaves them.
+  exec(db(), `update public.profiles set setup_step = 'done' where id = '${account.id}'`);
   writeFileSync(out, JSON.stringify({ id: account.id, email, password }, null, 2));
   process.stdout.write(`member ${account.id} written to ${out}\n`);
 }

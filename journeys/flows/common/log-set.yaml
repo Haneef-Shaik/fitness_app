@@ -1,0 +1,17 @@
+# Types ${WEIGHT} kg into the selected exercise, taps Log set once and waits for the set chip ${CHIP}: the local feedback.
+appId: ${APP_ID}
+---
+- scrollUntilVisible:
+    element: 'Weight \(kg\)'
+    direction: UP
+- tapOn: 'Weight \(kg\)'
+- eraseText
+- inputText: ${WEIGHT}
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Log set'
+- tapOn: 'Log set'
+- scrollUntilVisible:
+    element: ${CHIP}
+    direction: UP
+    timeout: 10000

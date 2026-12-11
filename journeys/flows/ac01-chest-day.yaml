@@ -1,0 +1,88 @@
+# AC01 (PRD 25): an adult creates Chest day, adds two exercises, starts it, logs some of the prescribed sets, finishes
+# and reloads. Every logged set must persist and no pending (unlogged) prescribed set may be invented. The runner then
+# checks the server copy: one completed session on its start-local date with exactly the three logged sets.
+appId: ${APP_ID}
+name: AC01 Chest day planned, logged, finished and reloaded
+---
+- runFlow: common/sign-in.yaml
+- tapOn: 'Train'
+- tapOn: 'New programme'
+- tapOn: 'Programme name'
+- inputText: 'QA11 Push'
+- tapOn: 'Day name'
+- inputText: 'Chest day'
+- hideKeyboard
+- runFlow:
+    file: common/add-planned-exercise.yaml
+    env:
+      SEARCH: 'Barbell bench'
+      EXERCISE: 'Barbell bench press'
+- runFlow:
+    file: common/add-planned-exercise.yaml
+    env:
+      SEARCH: 'Dumbbell bench'
+      EXERCISE: 'Dumbbell bench press'
+- scrollUntilVisible:
+    element: 'Save'
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: 'Start workout'
+    timeout: 15000
+- assertVisible: 'Chest day'
+- tapOn: 'Start workout'
+# Barbell bench press is selected first: log two of its three prescribed sets.
+- extendedWaitUntil:
+    visible: 'Weight \(kg\)'
+    timeout: 15000
+- runFlow:
+    file: common/log-set.yaml
+    env:
+      WEIGHT: '60'
+      CHIP: '1 · 8 × 60 kg'
+- runFlow:
+    file: common/log-set.yaml
+    env:
+      WEIGHT: '60'
+      CHIP: '2 · 8 × 60 kg'
+# Then one of Dumbbell bench press's three.
+- scrollUntilVisible:
+    element: 'Dumbbell bench press'
+    direction: UP
+- tapOn: 'Dumbbell bench press'
+- runFlow:
+    file: common/log-set.yaml
+    env:
+      WEIGHT: '20'
+      CHIP: '1 · 8 × 20 kg'
+- scrollUntilVisible:
+    element: 'Finish workout'
+- tapOn: 'Finish workout'
+- scrollUntilVisible:
+    element: 'Confirm'
+- tapOn: 'Confirm'
+- scrollUntilVisible:
+    element: 'Workout summary'
+    direction: UP
+    timeout: 15000
+# Reload: a cold start of the app, then the session from History.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000
+- tapOn: 'Train'
+- tapOn: 'History'
+- assertVisible: '3 working sets.*'
+- tapOn: 'Chest day'
+- extendedWaitUntil:
+    visible: 'Work put in.'
+    timeout: 15000
+# The session is synced: the server copy is what the runner checks next.
+- assertVisible: '.* · Up to date'
+- scrollUntilVisible:
+    element: '1 · 8 × 20 kg.*'
+- assertVisible: '1 · 8 × 60 kg.*'
+- assertVisible: '2 · 8 × 60 kg.*'
+- assertVisible: '1 · 8 × 20 kg.*'
+- assertNotVisible: '3 · .*'
+- assertNotVisible: '2 · 8 × 20 kg.*'

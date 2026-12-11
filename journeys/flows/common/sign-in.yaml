@@ -1,0 +1,15 @@
+# Signs the seeded account in through the app's real log-in screen, from a cleared app, and waits for Today.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- tapOn: 'I already have an account'
+- tapOn: 'Email'
+- inputText: ${EMAIL}
+- tapOn: 'Password'
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: 'Log in'
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000

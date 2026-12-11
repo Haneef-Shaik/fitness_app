@@ -60,6 +60,16 @@ describe('liveRecord', () => {
     expect(liveRecord([history(80, 8)], workout, last)).toBeNull();
   });
 
+  it('a warm-up as the first performance earns no First record', () => {
+    const { workout, last } = live([{ loadKg: 40, reps: 10, type: 'warmup' }]);
+    expect(liveRecord([], workout, last)).toBeNull();
+  });
+
+  it('a warm-up with more reps at a known load earns no rep record', () => {
+    const { workout, last } = live([{ loadKg: 80, reps: 12, type: 'warmup' }]);
+    expect(liveRecord([history(80, 8)], workout, last)).toBeNull();
+  });
+
   it('gives nothing for a warm-up, however heavy', () => {
     const { workout, last } = live([{ loadKg: 200, reps: 1, type: 'warmup' }]);
     expect(liveRecord([history(80, 8)], workout, last)).toBeNull();

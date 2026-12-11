@@ -139,9 +139,10 @@ const logSet = () => fireEvent.press(screen.getByRole('button', { name: t('logSe
 const chip = (n: number, value: string) =>
   screen.queryByRole('button', { name: tf('loggerSetDone', { n: String(n), value }) });
 
-/** Moves the screen's wall clock on, past the guard that keeps a double tap on Log set from also ending the rest. */
+/** Sets the screen's wall clock `ms` ahead of real time, past the guard that keeps a double tap on Log set from also ending the rest. */
 let clockSpy: jest.SpyInstance<number, []> | null = null;
 function later(ms: number) {
+  clockSpy?.mockRestore();
   const real = Date.now.bind(Date);
   clockSpy = jest.spyOn(Date, 'now').mockImplementation(() => real() + ms);
 }
@@ -311,6 +312,56 @@ describe('live logger states', () => {
     expect(write.mock.calls[0]?.[3]).toEqual(expect.any(String));
   });
 
+  it('a double tap on a superset logs one set: the second tap does not log the partner exercise', async () => {
+    const w = now();
+    const store = w.open(offline);
+    const sessionId = await store.startWorkout('Superset day');
+    const pair = w.uuid();
+    await store.updateWorkout(sessionId, (s) => ({
+      ...s,
+      instances: [
+        {
+          id: w.uuid(),
+          exercise: bench,
+          prescription: { ...prescribed(w.uuid()), supersetId: pair },
+          skipped: false,
+        },
+        {
+          id: w.uuid(),
+          exercise: bench,
+          prescription: { ...prescribed(w.uuid()), supersetId: pair },
+          skipped: false,
+        },
+      ],
+    }));
+    await show(store, sessionId);
+    logSet();
+    await waitFor(() => expect(store.getSnapshot().data.sessions[0]?.sets).toHaveLength(1));
+    // No rest between partners, so the footer is Log set again, now for the partner, under the same finger.
+    logSet();
+    await act(async () => {});
+    expect(store.getSnapshot().data.sessions[0]?.sets).toHaveLength(1);
+  });
+
+  it('the next set after the rest is a new command: a second set with its own mutation id', async () => {
+    const w = now();
+    const { store, sessionId } = await chestDay(w, offline);
+    await show(store, sessionId);
+    logSet();
+    expect(await screen.findByTestId('rest-timer')).toBeTruthy();
+    later(1_000);
+    endRest();
+    await waitFor(() => expect(screen.getByRole('button', { name: t('logSet') })).toBeTruthy());
+    w.clock.now += 2_000;
+    fireEvent.press(
+      screen.getByRole('button', { name: tf('loggerIncrease', { field: t('loggerReps') }) }),
+    );
+    logSet();
+    await waitFor(() => expect(store.getSnapshot().data.sessions[0]?.sets).toHaveLength(2));
+    const ids = store.getSnapshot().data.sessions[0]!.sets.map((x) => x.mutationId);
+    expect(new Set(ids).size).toBe(2);
+  });
+
   it('a second tap of a double tap on Log set does not end the rest that just began', async () => {
     const w = now();
     const { store, sessionId } = await chestDay(w, offline);
@@ -412,11 +463,12 @@ describe('records and the finished workout', () => {
     expect(within(burst).getByText(t('recordNew').toLocaleUpperCase())).toBeTruthy();
     expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith(t('recordNew'));
     expect(AccessibilityInfo.announceForAccessibility).not.toHaveBeenCalledWith(t('setLogged'));
+    later(1_000);
     fireEvent.press(screen.getByRole('button', { name: t('recordKeepGoing') }));
     expect(screen.queryByTestId('record-celebration')).toBeNull();
     // Same load again: equal is not a record, so the next set is only logged.
     jest.mocked(AccessibilityInfo.announceForAccessibility).mockClear();
-    later(1_000);
+    later(2_000);
     endRest();
     await waitFor(() => expect(screen.getByRole('button', { name: t('logSet') })).toBeTruthy());
     // Past the store's one-second double-tap window, so the same values are a second set.
@@ -432,7 +484,9 @@ describe('records and the finished workout', () => {
     const { store, sessionId } = await withHistory();
     await show(store, sessionId);
     logSet();
-    fireEvent.press(await screen.findByRole('button', { name: t('recordKeepGoing') }));
+    const keepGoing = await screen.findByRole('button', { name: t('recordKeepGoing') });
+    later(1_000);
+    fireEvent.press(keepGoing);
     fireEvent.press(screen.getByRole('button', { name: t('finishWorkout') }));
     fireEvent.press(screen.getByRole('button', { name: t('confirm') }));
     const records = await screen.findByTestId('complete-records');

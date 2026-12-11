@@ -14,7 +14,7 @@ Branch `plan/sc-1-logger-loop` (worktree `agent-a3d496f096f79fcf5`), lane S3 Des
    succeed); Finish never silently blocked.
 6. Mutation checks, coverage thresholds.
 7. Release APK + journeys (AC01, AC14, review) on an emulator against `fitlog_sc1_replay` (585xx).
-8. Phone burst (f24d6dbc) for tap-to-durable p95 through the UI.
+8. Phone burst (the attached phone) for tap-to-durable p95 through the UI.
 9. Figma sheets (archive PNGs `docs/figma-archive/png/02/`), Light token check (SC-5 tools).
 10. Reviews, gates, handoff.
 
@@ -26,7 +26,7 @@ Branch `plan/sc-1-logger-loop` (worktree `agent-a3d496f096f79fcf5`), lane S3 Des
   conflict; the store has no rebase (S8 file, not ours).
 - Server raises 40001 on any workout revision mismatch, `set.commit` included; PRD 20.3 says different new set ids may
   merge. Report to S8.
-- `docs/evidence/devices.md` does not exist (QA-11's file). Phone f24d6dbc is a CPH2381, Android 14, ~5.5 GB RAM.
+- `docs/evidence/devices.md` does not exist (QA-11's file). Phone the attached phone is a CPH2381, Android 14, ~5.5 GB RAM.
 
 ## Progress
 

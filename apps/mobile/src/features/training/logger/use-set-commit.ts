@@ -10,6 +10,13 @@ import { TAP_BENCHMARK, nowMs, tapLine } from './tap-timing';
 /** Unplanned work rests this long (the store applies supersets and the plan's own rest). */
 const UNPLANNED_REST_SECONDS = 90;
 
+/**
+ * After a durable commit the footer changes under the same finger (End rest, Keep going, or Log set for a superset
+ * partner), so the second tap of a double tap would act on something the member never meant. Footer presses this soon
+ * after a commit are ignored (the store's own double-tap window).
+ */
+export const DOUBLE_TAP_WINDOW_MS = 1000;
+
 export type CommitProblem = 'loggerSetIncomplete' | 'loggerSetNotSaved';
 
 /**
@@ -36,12 +43,14 @@ export function useSetCommit({
   const committing = useRef(false);
   const mutation = useRef(Crypto.randomUUID());
   const commits = useRef(0);
+  const committedAt = useRef(0);
+  const justCommitted = () => Date.now() - committedAt.current < DOUBLE_TAP_WINDOW_MS;
   const [problem, setProblem] = useState<CommitProblem | null>(null);
 
   async function commit(event?: GestureResponderEvent) {
     const touchMs = event?.nativeEvent?.timestamp;
     const handlerMs = TAP_BENCHMARK ? nowMs() : 0;
-    if (committing.current || !instance) return;
+    if (committing.current || !instance || justCommitted()) return;
     const parsed = draftToInput(draft, instance, unit);
     if (!parsed.ok) {
       setProblem('loggerSetIncomplete');
@@ -80,6 +89,7 @@ export function useSetCommit({
         tapLine({ touchMs, handlerMs, durableMs, resumedMs }, workout.id, commits.current++),
       );
     mutation.current = Crypto.randomUUID();
+    committedAt.current = Date.now();
     const saved = store
       .getSnapshot()
       .data.sessions.find((s) => s.id === workout.id)
@@ -88,5 +98,5 @@ export function useSetCommit({
     onDurable(saved?.id ?? null);
   }
 
-  return { commit, problem, clearProblem: () => setProblem(null) };
+  return { commit, problem, justCommitted, clearProblem: () => setProblem(null) };
 }

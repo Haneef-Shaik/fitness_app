@@ -69,11 +69,6 @@ export interface LoggerNav {
 type Confirm = 'finish' | 'discard' | 'delete';
 const DURABLE_NOTE_MS = 3000;
 const UNDO_DELETE_MS = 10_000;
-/**
- * After a commit the footer turns into End rest under the same finger, so the second tap of a double tap would end the
- * rest that just began. End rest ignores presses this soon after the set was saved (the store's double-tap window).
- */
-const END_REST_GUARD_MS = 1000;
 
 function useNow() {
   const [now, setNow] = useState(() => Date.now());
@@ -134,7 +129,6 @@ export function LoggerView({
     null,
   );
   const celebrated = useRef(new Set<string>());
-  const savedAt = useRef(0);
   const instance = workout?.instances[index];
   const liveSets = workout && instance ? liveSetsOf(workout, instance.id) : [];
   const draftKey = `${instance?.id ?? ''}:${liveSets.length}`;
@@ -156,7 +150,7 @@ export function LoggerView({
     return () => clearTimeout(timer);
   }, [justSaved]);
 
-  const { commit, problem } = useSetCommit({
+  const { commit, problem, justCommitted } = useSetCommit({
     store,
     workout: workout ?? ({ id: sessionId } as WorkoutSession),
     instance,
@@ -167,7 +161,6 @@ export function LoggerView({
       const current = latest.sessions.find((s) => s.id === sessionId);
       const saved = current?.sets.find((s) => s.id === setId);
       if (!current || !saved || !instance) return;
-      savedAt.current = Date.now();
       const record = liveRecord(latest.sessions, current, saved.id);
       const loggedAt = liveSetsOf(current, instance.id).findIndex((s) => s.id === saved.id) + 1;
       setLogged({
@@ -249,7 +242,9 @@ export function LoggerView({
         record={celebration.record}
         exercise={celebration.exercise}
         unit={unit}
-        onContinue={() => setCelebration(null)}
+        onContinue={() => {
+          if (!justCommitted()) setCelebration(null);
+        }}
       />
     );
 
@@ -303,7 +298,7 @@ export function LoggerView({
       label={t('loggerEndRest')}
       size="logger"
       onPress={() => {
-        if (Date.now() - savedAt.current < END_REST_GUARD_MS) return;
+        if (justCommitted()) return;
         run(() => store.adjustRest(workout.id, null));
       }}
     />

@@ -39,4 +39,13 @@ mutate "Finish blocked while a review is waiting" $L/LoggerView.tsx \
   'disabled={!hasSets}' 'disabled={!hasSets || line === '"'"'review'"'"'}' "$L/__tests__/logger-screen.test.tsx src/states/__tests__/sync-review-screen.test.tsx"
 mutate "Finish allowed with no sets" $L/LoggerView.tsx \
   'disabled={!hasSets}' 'disabled={false}' "$L/__tests__/logger-screen.test.tsx"
+mutate "mutation id not renewed after a durable write (every later set reuses it)" $L/use-set-commit.ts \
+  'mutation.current = Crypto.randomUUID();
+    committedAt' 'committedAt' "$L/__tests__/logger-screen.test.tsx"
+mutate "footer double-tap window removed from Log set (superset partner logged)" $L/use-set-commit.ts \
+  'if (committing.current || !instance || justCommitted()) return;' 'if (committing.current || !instance) return;' "$L/__tests__/logger-screen.test.tsx"
+mutate "footer double-tap window removed from End rest" $L/LoggerView.tsx \
+  'if (justCommitted()) return;' '' "$L/__tests__/logger-screen.test.tsx"
+mutate "live sets left in sync order" $L/logger-model.ts \
+  '.sort(' '.filter(() => true, ' "$L/__tests__/logger-model.test.ts"
 echo "survived or not set up: $SURVIVED"

@@ -1,0 +1,2 @@
+  ● live logger states › a double tap on a superset logs one set: the second tap does not log the partner exercise
+Tests:       1 failed, 54 passed, 55 total

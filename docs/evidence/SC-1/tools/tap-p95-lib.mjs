@@ -96,7 +96,7 @@ export function renderEvidence({ result, device, build, generatedAt, raw }) {
     '',
     '## Device and build',
     '',
-    `- Device: ${device.manufacturer} ${device.model} (adb serial ${device.serial}), Android ${device.release} (SDK ${device.sdk}), ${device.abi}, ${device.memTotal}. Physical phone: ${device.qemu ? 'no (emulator)' : 'yes'}.`,
+    `- Device: ${device.manufacturer} ${device.model}, Android ${device.release} (SDK ${device.sdk}), ${device.abi}, ${device.memTotal}. Physical phone: ${device.qemu ? 'no (emulator)' : 'yes'}.`,
     `- Build: ${build.packageName} ${build.versionName}, release (not debuggable), commit ${build.commit}, APK SHA-256 ${build.apkSha256 ?? 'not given'}.`,
     '',
     '## Method',

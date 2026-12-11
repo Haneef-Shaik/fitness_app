@@ -6,7 +6,7 @@ Generated 2026-12-11T19:26:53.927Z by `docs/evidence/SC-1/tools/tap-p95.mjs` fro
 
 ## Device and build
 
-- Device: OnePlus CPH2381 (adb serial f24d6dbc), Android 14 (SDK 34), arm64-v8a, MemTotal: 5520144 kB. Physical phone: yes.
+- Device: OnePlus CPH2381, Android 14 (SDK 34), arm64-v8a, MemTotal: 5520144 kB. Physical phone: yes.
 - Build: com.fitlog.app.tapbench 0.1.0, release (not debuggable), commit 197aadb, APK SHA-256 2909a9278c10d17d17c40961153a4229a0f133c6f92d7ba9b23794872a5d59fb.
 
 ## Method

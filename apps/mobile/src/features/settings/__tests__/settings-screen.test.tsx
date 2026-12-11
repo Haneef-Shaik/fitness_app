@@ -119,7 +119,9 @@ describe('SettingsScreen (K-01)', () => {
     mockSignOut.mockRejectedValueOnce(new Error('AuthApiError: token xyz invalid'));
     await renderKit(<SettingsScreen />);
     await act(async () => fireEvent.press(row(/^Sign out$/)));
-    expect(screen.getByText('Couldn’t sign out. Check your connection and try again.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Couldn’t sign out. Check your connection and try again.'),
+    ).toBeOnTheScreen();
     expect(screen.queryByText(/xyz/)).toBeNull();
   });
 

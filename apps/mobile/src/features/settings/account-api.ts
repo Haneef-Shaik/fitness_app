@@ -67,7 +67,11 @@ const fail = (error: unknown): never => {
   throw new SettingsFailure(failureKind(error), error);
 };
 
-async function rpc(backend: Backend, name: string, args?: Record<string, unknown>): Promise<unknown> {
+async function rpc(
+  backend: Backend,
+  name: string,
+  args?: Record<string, unknown>,
+): Promise<unknown> {
   // The RPC names are fixed strings in this file; the generated types cannot narrow a name chosen at run time.
   const call = backend.rpc as unknown as (
     fn: string,
@@ -140,7 +144,10 @@ export async function listSessions(backend: Backend = requireBackend()): Promise
 }
 
 /** revoke_session_v1: signs one other device out. The server refuses the current session. */
-export async function revokeSession(id: string, backend: Backend = requireBackend()): Promise<void> {
+export async function revokeSession(
+  id: string,
+  backend: Backend = requireBackend(),
+): Promise<void> {
   const done = await rpc(backend, 'revoke_session_v1', { p_session: id });
   if (done !== true) throw new SettingsFailure('notFound');
 }
@@ -208,7 +215,10 @@ export const exportBundleSchema = z.object({
 export type ExportBundle = z.infer<typeof exportBundleSchema>;
 
 /** account_export_get_v1: one finished export, with its manifest and file names. */
-export async function getExport(id: string, backend: Backend = requireBackend()): Promise<ExportBundle> {
+export async function getExport(
+  id: string,
+  backend: Backend = requireBackend(),
+): Promise<ExportBundle> {
   return parse(exportBundleSchema, await rpc(backend, 'account_export_get_v1', { p_export: id }));
 }
 
@@ -232,7 +242,9 @@ export async function getExportFile(
 }
 
 /** account_deletion_preview_v1: what deleting would do, shown before the member confirms. */
-export async function deletionPreview(backend: Backend = requireBackend()): Promise<DeletionPreview> {
+export async function deletionPreview(
+  backend: Backend = requireBackend(),
+): Promise<DeletionPreview> {
   return parse(deletionPreviewSchema, await rpc(backend, 'account_deletion_preview_v1'));
 }
 
@@ -267,10 +279,7 @@ export async function reauthenticate(
   const { error } = await backend.auth.signInWithPassword({ email, password });
   if (!error) return;
   const code = (error as Raw).code;
-  throw new SettingsFailure(
-    code === 'invalid_credentials' ? 'invalid' : failureKind(error),
-    error,
-  );
+  throw new SettingsFailure(code === 'invalid_credentials' ? 'invalid' : failureKind(error), error);
 }
 
 export interface Identity {
@@ -317,10 +326,16 @@ export async function signOutThisDevice(backend: Backend = requireBackend()): Pr
 }
 
 /** Changes the password of the signed-in account. Auth applies the password rules again. */
-export async function changePassword(password: string, backend: Backend = requireBackend()): Promise<void> {
+export async function changePassword(
+  password: string,
+  backend: Backend = requireBackend(),
+): Promise<void> {
   const { error } = await backend.auth.updateUser({ password });
   if (!error) return;
-  throw new SettingsFailure((error as Raw).code === 'weak_password' ? 'invalid' : failureKind(error), error);
+  throw new SettingsFailure(
+    (error as Raw).code === 'weak_password' ? 'invalid' : failureKind(error),
+    error,
+  );
 }
 
 export interface NoticePair {
@@ -334,15 +349,24 @@ export async function loadNotices(
   now: Date = new Date(),
 ): Promise<{ current: NoticePair; accepted: NoticePair }> {
   const [notices, profile] = await Promise.all([
-    backend.from('notice_versions').select('notice, version, published_at').order('published_at', { ascending: false }),
+    backend
+      .from('notice_versions')
+      .select('notice, version, published_at')
+      .order('published_at', { ascending: false }),
     backend.from('profiles').select('terms_version, privacy_version').maybeSingle(),
   ]);
   if (notices.error) fail(notices.error);
   if (profile.error) fail(profile.error);
-  const published = (notices.data ?? []).filter((row) => Date.parse(row.published_at) <= now.getTime());
-  const newest = (notice: string) => published.find((row) => row.notice === notice)?.version ?? null;
+  const published = (notices.data ?? []).filter(
+    (row) => Date.parse(row.published_at) <= now.getTime(),
+  );
+  const newest = (notice: string) =>
+    published.find((row) => row.notice === notice)?.version ?? null;
   return {
     current: { terms: newest('terms'), privacy: newest('privacy') },
-    accepted: { terms: profile.data?.terms_version ?? null, privacy: profile.data?.privacy_version ?? null },
+    accepted: {
+      terms: profile.data?.terms_version ?? null,
+      privacy: profile.data?.privacy_version ?? null,
+    },
   };
 }

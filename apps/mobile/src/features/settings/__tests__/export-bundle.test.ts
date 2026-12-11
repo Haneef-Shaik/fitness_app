@@ -31,7 +31,12 @@ function deps(over: Partial<BundleDeps> = {}) {
 describe('saveExportBundle', () => {
   it('reads the manifest and every file once, zips them as JSON, writes and shares the zip', async () => {
     const { base, written, shared } = deps();
-    const name = await saveExportBundle(ID, ['meals.json', 'body_entries.json'], '2026-12-12', base);
+    const name = await saveExportBundle(
+      ID,
+      ['meals.json', 'body_entries.json'],
+      '2026-12-12',
+      base,
+    );
     expect(name).toBe('fitlog-export-2026-12-12.zip');
     expect((base.readFile as jest.Mock).mock.calls.map(([, file]) => file)).toEqual([
       'manifest.json',

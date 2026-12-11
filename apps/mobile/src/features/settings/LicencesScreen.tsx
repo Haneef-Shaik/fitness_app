@@ -16,13 +16,19 @@ function FontCard({ entry }: { entry: FontLicence }) {
     <Card>
       <AppText variant="titleMedium">{entry.family}</AppText>
       <AppText tone="muted">
-        {tf('setFontLicence', { licence: entry.licence.name, package: entry.package, version: entry.version })}
+        {tf('setFontLicence', {
+          licence: entry.licence.name,
+          package: entry.package,
+          version: entry.version,
+        })}
       </AppText>
       <AppText tone="muted">{entry.copyright ?? t('setNoCopyright')}</AppText>
       {!!text && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={tf(open ? 'setHideLicenceLabel' : 'setShowLicenceLabel', { family: entry.family })}
+          accessibilityLabel={tf(open ? 'setHideLicenceLabel' : 'setShowLicenceLabel', {
+            family: entry.family,
+          })}
           accessibilityState={{ expanded: open }}
           onPress={() => setOpen((value) => !value)}
           style={{
@@ -68,7 +74,10 @@ export function LicencesScreen() {
         <Card key={source.id}>
           <AppText variant="titleMedium">{t(source.title)}</AppText>
           <AppText tone="muted">
-            {tf('setContentLicence', { licence: t(source.licenceName), versions: source.versions.join(', ') })}
+            {tf('setContentLicence', {
+              licence: t(source.licenceName),
+              versions: source.versions.join(', '),
+            })}
           </AppText>
         </Card>
       ))}

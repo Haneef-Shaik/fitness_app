@@ -45,7 +45,12 @@ export function ProfileScreen() {
   return (
     <Screen>
       <Header title={t('setProfileTitle')} back />
-      <Field label={t('displayName')} value={name} onChangeText={setName} maxLength={NAME_MAX + 20} />
+      <Field
+        label={t('displayName')}
+        value={name}
+        onChangeText={setName}
+        maxLength={NAME_MAX + 20}
+      />
       <Field label={t('weeklyGoal')} value={weekly} onChangeText={setWeekly} inputMode="numeric" />
       <StatusLine text={error} tone="error" />
       <AppButton label={t('save')} loading={busy} onPress={() => void save()} />

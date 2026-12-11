@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PropsWithChildren,
+  type ReactNode,
+} from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { t } from '@/lib/i18n';
@@ -125,7 +132,13 @@ export function SwitchRow({
 }
 
 /** Words that report what a save or an action did; read out when they change. */
-export function StatusLine({ text, tone = 'default' }: { text: string; tone?: 'default' | 'error' }) {
+export function StatusLine({
+  text,
+  tone = 'default',
+}: {
+  text: string;
+  tone?: 'default' | 'error';
+}) {
   if (!text) return null;
   return (
     <AppText tone={tone === 'error' ? 'error' : 'accent'} accessibilityLiveRegion="polite">
@@ -162,10 +175,11 @@ export function useRemote<T>(load: () => Promise<T>): Remote<T> {
   const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
   const loader = useRef(load);
-  loader.current = load;
+  useEffect(() => {
+    loader.current = load;
+  });
   useEffect(() => {
     let active = true;
-    setLoading(true);
     loader.current().then(
       (next) => {
         if (!active) return;
@@ -184,7 +198,10 @@ export function useRemote<T>(load: () => Promise<T>): Remote<T> {
       active = false;
     };
   }, [attempt]);
-  const reload = useCallback(() => setAttempt((n) => n + 1), []);
+  const reload = useCallback(() => {
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  }, []);
   const replace = useCallback((next: T) => {
     setData(next);
     setFailure(null);
@@ -214,7 +231,9 @@ export function RemoteView<T>({
       return (
         <ErrorState
           referenceId={remote.failure.reference}
-          error={remote.failure.kind === 'offline' ? new Error('Network request failed') : undefined}
+          error={
+            remote.failure.kind === 'offline' ? new Error('Network request failed') : undefined
+          }
           onRetry={remote.reload}
           testID="settings-error"
         />
@@ -229,7 +248,9 @@ export function RemoteView<T>({
   }
   return (
     <CachedContent
-      staleReason={remote.failure ? (remote.failure.kind === 'offline' ? 'offline' : 'error') : null}
+      staleReason={
+        remote.failure ? (remote.failure.kind === 'offline' ? 'offline' : 'error') : null
+      }
       lastUpdated={remote.lastUpdated}
       timeZone={timeZone}
       refreshing={remote.loading}
@@ -272,7 +293,10 @@ export function CheckChip({
       }}
     >
       {checked && <Icon name="check" role="onPrimaryContainer" size={dimensions.icon} />}
-      <AppText variant="label" style={{ color: checked ? colors.onPrimaryContainer : colors.onSurface }}>
+      <AppText
+        variant="label"
+        style={{ color: checked ? colors.onPrimaryContainer : colors.onSurface }}
+      >
         {label}
       </AppText>
     </Pressable>

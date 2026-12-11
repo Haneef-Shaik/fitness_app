@@ -44,7 +44,11 @@ export function DeleteAccountScreen() {
         <>
           <Header title={t('setDeleteTitle')} back />
           <Eyebrow>{t('setEyebrowDelete')}</Eyebrow>
-          <RemoteView remote={remote} timeZone={profile.timezone} loadingLabel={t('setDeleteTitle')}>
+          <RemoteView
+            remote={remote}
+            timeZone={profile.timezone}
+            loadingLabel={t('setDeleteTitle')}
+          >
             {(loaded) => <Review loaded={loaded} onReload={remote.reload} onDeleted={setReceipt} />}
           </RemoteView>
         </>
@@ -88,7 +92,9 @@ function Review({
       setPassword('');
       onReload();
     } catch (failure) {
-      setReauthStatus(failureKind(failure) === 'invalid' ? t('setReauthWrong') : t('setActionFailed'));
+      setReauthStatus(
+        failureKind(failure) === 'invalid' ? t('setReauthWrong') : t('setActionFailed'),
+      );
     } finally {
       setBusy(false);
     }
@@ -116,7 +122,9 @@ function Review({
     pending > 0 ? tf('setConsequencePending', { count: formatNumber(pending) }) : null,
     preview.photos > 0 ? tf('setConsequencePhotos', { count: formatNumber(preview.photos) }) : null,
     preview.activeExports > 0 ? t('setConsequenceExports') : null,
-    preview.staffRoles > 0 ? tf('setConsequenceStaff', { count: formatNumber(preview.staffRoles) }) : null,
+    preview.staffRoles > 0
+      ? tf('setConsequenceStaff', { count: formatNumber(preview.staffRoles) })
+      : null,
     t('setConsequenceExport'),
     t('setConsequenceGym'),
     t('setConsequenceStore'),
@@ -126,7 +134,9 @@ function Review({
     <View style={{ gap: theme.spacing.lg }}>
       <Card>
         <AppText variant="titleMedium">{t('setDeleteRevokedTitle')}</AppText>
-        <AppText tone="muted">{tf('setDeleteRevokedBody', { days: formatNumber(preview.erasureDays) })}</AppText>
+        <AppText tone="muted">
+          {tf('setDeleteRevokedBody', { days: formatNumber(preview.erasureDays) })}
+        </AppText>
       </Card>
       <Card>
         <AppText variant="titleMedium">{t('setDeleteBeforeTitle')}</AppText>
@@ -140,7 +150,9 @@ function Review({
         <StatePanel
           kind="unauthorized"
           title={t('setSoleOwnerTitle')}
-          body={tf('setSoleOwnerBody', { gyms: preview.soleOwnerGyms.map((g) => g.name).join(', ') })}
+          body={tf('setSoleOwnerBody', {
+            gyms: preview.soleOwnerGyms.map((g) => g.name).join(', '),
+          })}
         />
       )}
       {needsReauth && (
@@ -185,7 +197,11 @@ function Review({
         loading={busy}
         onPress={() => void confirmDeletion()}
       />
-      <AppButton label={t('setExportFirst')} variant="secondary" onPress={() => router.push('/account-exports')} />
+      <AppButton
+        label={t('setExportFirst')}
+        variant="secondary"
+        onPress={() => router.push('/account-exports')}
+      />
     </View>
   );
 }
@@ -198,7 +214,9 @@ function Receipt({ receipt, timeZone }: { receipt: DeletionReceipt; timeZone: st
       <AppText variant="headline" accessibilityRole="header">
         {t('setDeletedTitle')}
       </AppText>
-      <AppText>{tf('setDeletedBody', { due: formatDate(localDateAt(receipt.dueBy, timeZone), 'long') })}</AppText>
+      <AppText>
+        {tf('setDeletedBody', { due: formatDate(localDateAt(receipt.dueBy, timeZone), 'long') })}
+      </AppText>
       <Card tone="high">
         <AppText variant="titleMedium" selectable>
           {tf('setDeletedReference', { id: receipt.requestId })}
@@ -211,7 +229,9 @@ function Receipt({ receipt, timeZone }: { receipt: DeletionReceipt; timeZone: st
         onPress={() => {
           setBusy(true);
           // The sessions are already gone on the server; a failure here still leaves this phone signed out next launch.
-          void signOutThisDevice().catch(() => undefined).finally(() => setBusy(false));
+          void signOutThisDevice()
+            .catch(() => undefined)
+            .finally(() => setBusy(false));
         }}
       />
     </View>

@@ -15,7 +15,9 @@ const WORKOUT_REMINDER = 'workout_reminder';
 
 /** The part of expo-notifications this file uses, so tests can hand in a fake. */
 export interface NotificationsApi {
-  getAllScheduledNotificationsAsync(): Promise<readonly { identifier: string; content: { data: unknown } }[]>;
+  getAllScheduledNotificationsAsync(): Promise<
+    readonly { identifier: string; content: { data: unknown } }[]
+  >;
   cancelScheduledNotificationAsync(id: string): Promise<void>;
   scheduleNotificationAsync(request: Notifications.NotificationRequestInput): Promise<string>;
   setNotificationChannelAsync(
@@ -28,7 +30,10 @@ export interface NotificationsApi {
 
 const expoApi = Notifications as unknown as NotificationsApi;
 
-function asReminder(item: { identifier: string; content: { data: unknown } }): ScheduledReminder | null {
+function asReminder(item: {
+  identifier: string;
+  content: { data: unknown };
+}): ScheduledReminder | null {
   const data = item.content.data;
   if (typeof data !== 'object' || data === null) return null;
   const { kind, at } = data as { kind?: unknown; at?: unknown };

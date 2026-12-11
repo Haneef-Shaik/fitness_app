@@ -47,15 +47,24 @@ export function AboutScreen() {
 function Notices({ current, accepted }: { current: NoticePair; accepted: NoticePair }) {
   const rows = [
     { key: 'terms', title: t('setTerms'), current: current.terms, accepted: accepted.terms },
-    { key: 'privacy', title: t('setPrivacy'), current: current.privacy, accepted: accepted.privacy },
+    {
+      key: 'privacy',
+      title: t('setPrivacy'),
+      current: current.privacy,
+      accepted: accepted.privacy,
+    },
   ];
   return (
     <>
       {rows.map((row) => (
         <Card key={row.key}>
           <AppText variant="titleMedium">{row.title}</AppText>
-          {row.accepted && <AppText tone="muted">{tf('setNoticeAccepted', { version: row.accepted })}</AppText>}
-          {row.current && <AppText tone="muted">{tf('setNoticeCurrent', { version: row.current })}</AppText>}
+          {row.accepted && (
+            <AppText tone="muted">{tf('setNoticeAccepted', { version: row.accepted })}</AppText>
+          )}
+          {row.current && (
+            <AppText tone="muted">{tf('setNoticeCurrent', { version: row.current })}</AppText>
+          )}
         </Card>
       ))}
     </>

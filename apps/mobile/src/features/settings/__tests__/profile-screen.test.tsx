@@ -72,11 +72,15 @@ describe('ProfileScreen (K-01 edit)', () => {
   });
 
   it('a server refusal shows fixed copy and keeps the input', async () => {
-    mockEq.mockResolvedValueOnce({ error: { code: '42501', message: 'permission denied for table profiles' } });
+    mockEq.mockResolvedValueOnce({
+      error: { code: '42501', message: 'permission denied for table profiles' },
+    });
     await renderKit(<ProfileScreen />);
     fireEvent.changeText(screen.getByLabelText('Your name'), 'Asha New');
     await save();
-    expect(screen.getByText('Couldn’t save. Your changes are still here; try again.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Couldn’t save. Your changes are still here; try again.'),
+    ).toBeOnTheScreen();
     expect(screen.queryByText(/permission denied/)).toBeNull();
     expect(screen.getByLabelText('Your name').props.value).toBe('Asha New');
     expect(mockBack).not.toHaveBeenCalled();

@@ -19,7 +19,11 @@ export function DataPrivacyScreen() {
         <AppText tone="muted">{t('setGymCardBody')}</AppText>
       </Card>
       <AppButton label={t('setOpenExports')} onPress={() => router.push('/account-exports')} />
-      <AppButton label={t('setDeleteAccount')} variant="secondary" onPress={() => router.push('/account-delete')} />
+      <AppButton
+        label={t('setDeleteAccount')}
+        variant="secondary"
+        onPress={() => router.push('/account-delete')}
+      />
     </Screen>
   );
 }

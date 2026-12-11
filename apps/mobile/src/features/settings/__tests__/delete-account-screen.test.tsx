@@ -68,7 +68,13 @@ function preview(over: Partial<DeletionPreview> = {}): DeletionPreview {
     photos: 0,
     subscription: 'none',
     erasureDays: 30,
-    consequences: ['sign_out_everywhere', 'personal_data_erased', 'gym_records_kept_by_gym', 'store_subscription_not_cancelled', 'export_first'],
+    consequences: [
+      'sign_out_everywhere',
+      'personal_data_erased',
+      'gym_records_kept_by_gym',
+      'store_subscription_not_cancelled',
+      'export_first',
+    ],
     ...over,
   };
 }
@@ -81,9 +87,15 @@ const RECEIPT = {
 beforeEach(() => {
   mockMember = memberFixture();
   mockUuid = 0;
-  [mockPush, mockPreview, mockRequest, mockReauth, mockIdentity, mockSignOutLocal, mockForget].forEach((m) =>
-    m.mockReset(),
-  );
+  [
+    mockPush,
+    mockPreview,
+    mockRequest,
+    mockReauth,
+    mockIdentity,
+    mockSignOutLocal,
+    mockForget,
+  ].forEach((m) => m.mockReset());
   mockIdentity.mockResolvedValue(identity);
   mockSignOutLocal.mockResolvedValue(undefined);
   mockForget.mockResolvedValue(undefined);
@@ -91,18 +103,24 @@ beforeEach(() => {
 
 const flush = () => act(async () => {});
 const deleteButton = () => screen.getByRole('button', { name: /^Delete account/ });
-const typeWord = (word: string) => fireEvent.changeText(screen.getByLabelText('Type DELETE to confirm'), word);
-const press = (name: string | RegExp) => act(async () => fireEvent.press(screen.getByRole('button', { name })));
+const typeWord = (word: string) =>
+  fireEvent.changeText(screen.getByLabelText('Type DELETE to confirm'), word);
+const press = (name: string | RegExp) =>
+  act(async () => fireEvent.press(screen.getByRole('button', { name })));
 
 describe('DeleteAccountScreen (K-07b)', () => {
   it('shows the consequences from the preview, including this phone’s unsynced changes', async () => {
-    mockMember = memberFixture({ operations: [{ status: 'pending' }, { status: 'failed' }, { status: 'synced' }] });
+    mockMember = memberFixture({
+      operations: [{ status: 'pending' }, { status: 'failed' }, { status: 'synced' }],
+    });
     mockPreview.mockResolvedValueOnce(preview({ photos: 4, activeExports: 1, staffRoles: 1 }));
     await renderKit(<DeleteAccountScreen />);
     await flush();
     expect(screen.getByText(/erased within 30 days/)).toBeOnTheScreen();
     expect(screen.getByText(/Backups that still hold it expire within 90 days/)).toBeOnTheScreen();
-    expect(screen.getByText('Changes not yet synced from this phone: 2. They will be lost.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Changes not yet synced from this phone: 2. They will be lost.'),
+    ).toBeOnTheScreen();
     expect(screen.getByText('Photos to erase: 4.')).toBeOnTheScreen();
     expect(screen.getByText('An export in progress will be cancelled.')).toBeOnTheScreen();
     expect(screen.getByText('Gym staff roles you will lose: 1.')).toBeOnTheScreen();
@@ -204,7 +222,9 @@ describe('DeleteAccountScreen (K-07b)', () => {
   });
 
   it('a sole gym owner must transfer the gym first', async () => {
-    mockPreview.mockResolvedValueOnce(preview({ soleOwnerGyms: [{ gymId: uuid(5), name: 'Iron Temple' }] }));
+    mockPreview.mockResolvedValueOnce(
+      preview({ soleOwnerGyms: [{ gymId: uuid(5), name: 'Iron Temple' }] }),
+    );
     await renderKit(<DeleteAccountScreen />);
     await flush();
     expect(screen.getByText('Transfer your gym first')).toBeOnTheScreen();

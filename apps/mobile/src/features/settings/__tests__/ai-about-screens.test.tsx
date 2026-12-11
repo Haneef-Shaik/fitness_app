@@ -100,7 +100,10 @@ describe('AboutScreen (K-10)', () => {
   });
 
   it('invents no support contact: it says one is added before launch', async () => {
-    mockNotices.mockResolvedValueOnce({ current: { terms: 'a', privacy: 'b' }, accepted: { terms: 'a', privacy: 'b' } });
+    mockNotices.mockResolvedValueOnce({
+      current: { terms: 'a', privacy: 'b' },
+      accepted: { terms: 'a', privacy: 'b' },
+    });
     await renderKit(<AboutScreen />);
     await flush();
     expect(screen.getByText('Support contact details are added before launch.')).toBeOnTheScreen();

@@ -50,7 +50,9 @@ describe('LoggingPreferencesScreen (K-04)', () => {
     mockLoad.mockReturnValueOnce(new Promise((r) => (resolve = r)));
     await renderKit(<LoggingPreferencesScreen />);
     expect(screen.getByTestId('settings-loading')).toBeOnTheScreen();
-    await act(async () => resolve({ loggerFields: ['rpe', 'notes'], restSeconds: 120, haptics: false }));
+    await act(async () =>
+      resolve({ loggerFields: ['rpe', 'notes'], restSeconds: 120, haptics: false }),
+    );
     expect(screen.getByRole('switch', { name: /^Show RPE/ })).toBeChecked();
     expect(screen.getByRole('switch', { name: /^Show reps in reserve/ })).not.toBeChecked();
     expect(screen.getByRole('switch', { name: /^Haptics/ })).not.toBeChecked();
@@ -60,7 +62,12 @@ describe('LoggingPreferencesScreen (K-04)', () => {
 
   it('saves the edited draft once, keeping logger fields it does not show', async () => {
     mockLoad.mockResolvedValueOnce({ loggerFields: ['rpe', 'notes'], restSeconds: 120 });
-    mockSave.mockResolvedValueOnce({ loggerFields: ['notes', 'rir'], restSeconds: 90, sound: false, haptics: true });
+    mockSave.mockResolvedValueOnce({
+      loggerFields: ['notes', 'rir'],
+      restSeconds: 90,
+      sound: false,
+      haptics: true,
+    });
     await renderKit(<LoggingPreferencesScreen />);
     await flush();
     toggle(/^Show RPE/);
@@ -84,7 +91,9 @@ describe('LoggingPreferencesScreen (K-04)', () => {
     await flush();
     toggle(/^Haptics/);
     await save();
-    expect(screen.getByText('Couldn’t save. Your changes are still here; try again.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Couldn’t save. Your changes are still here; try again.'),
+    ).toBeOnTheScreen();
     expect(screen.getByRole('switch', { name: /^Haptics/ })).not.toBeChecked();
   });
 

@@ -66,7 +66,10 @@ const kindOf = async (promise: Promise<unknown>) => {
 
 describe('failureKind', () => {
   it.each([
-    [{ code: '42501', message: 'Reauthentication required: sign in again to delete your account' }, 'reauth'],
+    [
+      { code: '42501', message: 'Reauthentication required: sign in again to delete your account' },
+      'reauth',
+    ],
     [{ code: '42501', message: 'Active account required' }, 'denied'],
     [{ code: 'PT409', message: 'Transfer ownership of your gym, or close it' }, 'soleOwner'],
     [{ code: 'PT409', message: 'Operation ID already used' }, 'unknown'],
@@ -93,13 +96,15 @@ describe('preferences', () => {
   });
 
   it('a malformed preference is refused rather than shown', async () => {
-    expect(await kindOf(loadPreferences(backend({ data: { preferences: { restSeconds: -1 } } })))).toBe(
-      'unknown',
-    );
+    expect(
+      await kindOf(loadPreferences(backend({ data: { preferences: { restSeconds: -1 } } }))),
+    ).toBe('unknown');
   });
 
   it('saves through update_preferences_v1 and returns what the server kept', async () => {
-    const b = backend({ data: { preferences: { haptics: true, notifications: { restTimer: false } } } });
+    const b = backend({
+      data: { preferences: { haptics: true, notifications: { restTimer: false } } },
+    });
     await expect(savePreferences({ haptics: true }, b)).resolves.toEqual({
       haptics: true,
       notifications: { restTimer: false },
@@ -133,7 +138,13 @@ describe('sessions', () => {
       ],
     });
     await expect(listSessions(b)).resolves.toEqual([
-      { id: ID, createdAt: '2026-12-12T10:00:00.000Z', refreshedAt: null, userAgent: 'okhttp', current: true },
+      {
+        id: ID,
+        createdAt: '2026-12-12T10:00:00.000Z',
+        refreshedAt: null,
+        userAgent: 'okhttp',
+        current: true,
+      },
     ]);
   });
 
@@ -166,7 +177,9 @@ describe('consent', () => {
         },
       ],
     });
-    await expect(latestConsent('ai_processing', b)).resolves.toMatchObject({ decision: 'withdrawn' });
+    await expect(latestConsent('ai_processing', b)).resolves.toMatchObject({
+      decision: 'withdrawn',
+    });
     expect(b.query.eq).toHaveBeenCalledWith('purpose', 'ai_processing');
     expect(b.query.order).toHaveBeenCalledWith('recorded_at', { ascending: false });
   });
@@ -185,7 +198,9 @@ describe('exports', () => {
   });
 
   it('an unknown job status is refused', async () => {
-    expect(await kindOf(listExports(backend({ data: [{ ...JOB, status: 'lost' }] })))).toBe('unknown');
+    expect(await kindOf(listExports(backend({ data: [{ ...JOB, status: 'lost' }] })))).toBe(
+      'unknown',
+    );
   });
 
   it('reads a bundle and a file; an expired file is expired', async () => {
@@ -197,12 +212,19 @@ describe('exports', () => {
       manifest: { entities: [{ entity: 'meals', file: 'meals.json', rows: 2, sha256: 'ab' }] },
       files: ['meals.json'],
     };
-    await expect(getExport(ID, backend({ data: bundle }))).resolves.toMatchObject({ status: 'ready' });
+    await expect(getExport(ID, backend({ data: bundle }))).resolves.toMatchObject({
+      status: 'ready',
+    });
     const b = backend({ data: { name: 'meals.json', content: [], sha256: 'ab' } });
     await expect(getExportFile(ID, 'meals.json', b)).resolves.toMatchObject({ name: 'meals.json' });
-    expect(b.rpc).toHaveBeenCalledWith('account_export_file_v1', { p_export: ID, p_file: 'meals.json' });
+    expect(b.rpc).toHaveBeenCalledWith('account_export_file_v1', {
+      p_export: ID,
+      p_file: 'meals.json',
+    });
     expect(
-      await kindOf(getExportFile(ID, 'meals.json', backend({ error: { code: 'PT410', message: 'expired' } }))),
+      await kindOf(
+        getExportFile(ID, 'meals.json', backend({ error: { code: 'PT410', message: 'expired' } })),
+      ),
     ).toBe('expired');
   });
 });
@@ -226,7 +248,13 @@ describe('deletion', () => {
 
   it('requests deletion as confirmed, from the app, with the operation id', async () => {
     const b = backend({
-      data: { requestId: ID, status: 'in_progress', requestedAt: JOB.requestedAt, dueBy: JOB.dueBy, completedAt: null },
+      data: {
+        requestId: ID,
+        status: 'in_progress',
+        requestedAt: JOB.requestedAt,
+        dueBy: JOB.dueBy,
+        completedAt: null,
+      },
     });
     await expect(requestDeletion(ID, b)).resolves.toMatchObject({ requestId: ID });
     expect(b.rpc).toHaveBeenCalledWith('account_deletion_request_v1', {
@@ -239,12 +267,20 @@ describe('deletion', () => {
   it('a stale sign-in is reauth and a sole owner is soleOwner', async () => {
     expect(
       await kindOf(
-        requestDeletion(ID, backend({ error: { code: '42501', message: 'Reauthentication required: sign in again' } })),
+        requestDeletion(
+          ID,
+          backend({
+            error: { code: '42501', message: 'Reauthentication required: sign in again' },
+          }),
+        ),
       ),
     ).toBe('reauth');
     expect(
       await kindOf(
-        requestDeletion(ID, backend({ error: { code: 'PT409', message: 'Transfer ownership of your gym' } })),
+        requestDeletion(
+          ID,
+          backend({ error: { code: 'PT409', message: 'Transfer ownership of your gym' } }),
+        ),
       ),
     ).toBe('soleOwner');
   });
@@ -257,13 +293,21 @@ describe('deletion', () => {
       password: 'correct horse battery',
     });
     expect(
-      await kindOf(reauthenticate('a@example.test', 'x', backend({ error: { code: 'invalid_credentials', status: 400 } }))),
+      await kindOf(
+        reauthenticate(
+          'a@example.test',
+          'x',
+          backend({ error: { code: 'invalid_credentials', status: 400 } }),
+        ),
+      ),
     ).toBe('invalid');
   });
 });
 
 describe('currentIdentity', () => {
-  const { currentIdentity, signOutThisDevice } = jest.requireActual('../account-api') as typeof import('../account-api');
+  const { currentIdentity, signOutThisDevice } = jest.requireActual(
+    '../account-api',
+  ) as typeof import('../account-api');
   const withUser = (user: unknown, error: unknown = null) =>
     ({ auth: { getUser: jest.fn(async () => ({ data: { user }, error })) } }) as unknown as Backend;
 
@@ -291,8 +335,19 @@ describe('currentIdentity', () => {
 
   it('an account with only a provider identity has no password', async () => {
     await expect(
-      currentIdentity(withUser({ email: 'g@example.test', identities: [{ provider: 'google' }], app_metadata: { provider: 'google' } })),
-    ).resolves.toMatchObject({ hasPassword: false, provider: 'google', phone: null, emailVerified: false });
+      currentIdentity(
+        withUser({
+          email: 'g@example.test',
+          identities: [{ provider: 'google' }],
+          app_metadata: { provider: 'google' },
+        }),
+      ),
+    ).resolves.toMatchObject({
+      hasPassword: false,
+      provider: 'google',
+      phone: null,
+      emailVerified: false,
+    });
   });
 
   it('no user is denied and a failed read keeps its kind', async () => {
@@ -323,9 +378,14 @@ describe('loadNotices', () => {
     const profiles: Record<string, jest.Mock> = {};
     Object.assign(profiles, {
       select: jest.fn(() => profiles),
-      maybeSingle: jest.fn(async () => ({ data: { terms_version: 't1', privacy_version: 'p1' }, error: null })),
+      maybeSingle: jest.fn(async () => ({
+        data: { terms_version: 't1', privacy_version: 'p1' },
+        error: null,
+      })),
     });
-    const b = { from: jest.fn((table: string) => (table === 'profiles' ? profiles : notices)) } as unknown as Backend;
+    const b = {
+      from: jest.fn((table: string) => (table === 'profiles' ? profiles : notices)),
+    } as unknown as Backend;
     await expect(loadNotices(b)).resolves.toEqual({
       current: { terms: 't2', privacy: 'p1' },
       accepted: { terms: 't1', privacy: 'p1' },

@@ -37,7 +37,9 @@ function AiBody({ decision, timeZone }: { decision: ConsentEvent | null; timeZon
         </AppText>
         <AppText variant="title">{on ? t('setOn') : t('setOff')}</AppText>
         <AppText tone="muted">
-          {decision ? tf('setAiSince', { date: formatDateTime(decision.recordedAt, timeZone) }) : t('setAiNever')}
+          {decision
+            ? tf('setAiSince', { date: formatDateTime(decision.recordedAt, timeZone) })
+            : t('setAiNever')}
         </AppText>
       </Card>
       <Card>

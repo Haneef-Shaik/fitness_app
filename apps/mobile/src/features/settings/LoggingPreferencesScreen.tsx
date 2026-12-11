@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 import type { Preferences } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
@@ -6,7 +6,14 @@ import { formatMeasure, t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Choice, Header, Screen } from '@/ui';
 import { failureKind, loadPreferences, savePreferences } from './account-api';
-import { RemoteView, SettingsGroup, StatusLine, SwitchRow, saveFailureText, useRemote } from './parts';
+import {
+  RemoteView,
+  SettingsGroup,
+  StatusLine,
+  SwitchRow,
+  saveFailureText,
+  useRemote,
+} from './parts';
 
 /** The logger's rest when an exercise has no planned rest (member-store UNPLANNED_REST_SECONDS). */
 export const DEFAULT_REST_SECONDS = 90;
@@ -30,7 +37,11 @@ const draftFrom = (prefs: Preferences): Draft => ({
   haptics: prefs.haptics ?? true,
 });
 
-function withField(fields: Draft['loggerFields'], field: 'rpe' | 'rir', on: boolean): Draft['loggerFields'] {
+function withField(
+  fields: Draft['loggerFields'],
+  field: 'rpe' | 'rir',
+  on: boolean,
+): Draft['loggerFields'] {
   const rest = fields.filter((f) => f !== field);
   return on ? [...rest, field] : rest;
 }
@@ -49,27 +60,33 @@ export function LoggingPreferencesScreen() {
   );
 }
 
-function LoggingForm({ prefs, onSaved }: { prefs: Preferences; onSaved: (next: Preferences) => void }) {
+function LoggingForm({
+  prefs,
+  onSaved,
+}: {
+  prefs: Preferences;
+  onSaved: (next: Preferences) => void;
+}) {
   const { theme } = useTheme();
-  const [draft, setDraft] = useState<Draft>(() => draftFrom(prefs));
-  const [status, setStatus] = useState<{ text: string; tone: 'default' | 'error' }>({ text: '', tone: 'default' });
+  // Edits made since the last save; null follows the loaded preferences, so a refreshed load shows through only when
+  // nothing is being edited.
+  const [edited, setEdited] = useState<Draft | null>(null);
+  const draft = edited ?? draftFrom(prefs);
+  const [status, setStatus] = useState<{ text: string; tone: 'default' | 'error' }>({
+    text: '',
+    tone: 'default',
+  });
   const [busy, setBusy] = useState(false);
-  // A refreshed load replaces the draft only when nothing is being edited.
-  const [dirty, setDirty] = useState(false);
-  useEffect(() => {
-    if (!dirty) setDraft(draftFrom(prefs));
-  }, [prefs, dirty]);
   const edit = (next: Partial<Draft>) => {
-    setDirty(true);
     setStatus({ text: '', tone: 'default' });
-    setDraft((current) => ({ ...current, ...next }));
+    setEdited({ ...draft, ...next });
   };
 
   async function save() {
     setBusy(true);
     try {
       const saved = await savePreferences({ ...draft, loggerFields: [...draft.loggerFields] });
-      setDirty(false);
+      setEdited(null);
       onSaved(saved);
       setStatus({ text: t('setSaved'), tone: 'default' });
     } catch (failure) {

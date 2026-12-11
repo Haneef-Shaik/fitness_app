@@ -46,9 +46,18 @@ function ChoiceRow<T extends string>({
       <AppText variant="label" tone="muted">
         {label}
       </AppText>
-      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={label}
+        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}
+      >
         {options.map((option) => (
-          <Choice key={option} label={name(option)} selected={value === option} onPress={() => onChange(option)} />
+          <Choice
+            key={option}
+            label={name(option)}
+            selected={value === option}
+            onPress={() => onChange(option)}
+          />
         ))}
       </View>
     </View>
@@ -62,7 +71,10 @@ export function UnitsLanguageScreen() {
   const [lengthUnit, setLengthUnit] = useState<Profile['lengthUnit']>(profile.lengthUnit);
   const [locale, setLocale] = useState<Locale>(profile.locale);
   const [zone, setZone] = useState(profile.timezone);
-  const [status, setStatus] = useState<{ text: string; tone: 'default' | 'error' }>({ text: '', tone: 'default' });
+  const [status, setStatus] = useState<{ text: string; tone: 'default' | 'error' }>({
+    text: '',
+    tone: 'default',
+  });
   const [busy, setBusy] = useState(false);
   const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -116,7 +128,13 @@ export function UnitsLanguageScreen() {
         name={(option) => LANGUAGE_NAMES[option]}
       />
       <AppText tone="muted">{t('setLanguageNote')}</AppText>
-      <Field label={t('timezoneLabel')} value={zone} onChangeText={setZone} autoCapitalize="none" autoCorrect={false} />
+      <Field
+        label={t('timezoneLabel')}
+        value={zone}
+        onChangeText={setZone}
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
       <AppButton
         variant="outline"
         label={tf('setUseDeviceZone', { zone: deviceZone })}

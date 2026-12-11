@@ -30,8 +30,14 @@ beforeEach(() => setCurrentLocale('en'));
 describe('deviceNotifier', () => {
   it('lists only workout reminders, so a rest timer or anything else is never cancelled by a sync (MB-7 L9)', async () => {
     const api = fakeApi([
-      { identifier: 'a', content: { data: { kind: 'workout_reminder', at: '2026-12-14T13:00:00.000Z' } } },
-      { identifier: 'b', content: { data: { kind: 'rest_timer', at: '2026-12-12T10:00:00.000Z' } } },
+      {
+        identifier: 'a',
+        content: { data: { kind: 'workout_reminder', at: '2026-12-14T13:00:00.000Z' } },
+      },
+      {
+        identifier: 'b',
+        content: { data: { kind: 'rest_timer', at: '2026-12-12T10:00:00.000Z' } },
+      },
       { identifier: 'c', content: { data: null } },
       { identifier: 'd', content: { data: { kind: 'workout_reminder' } } },
     ]);
@@ -126,11 +132,11 @@ describe('applyReminders', () => {
       { id: 'old', at: '2026-12-14T13:00:00.000Z', kind: 'workout_reminder' },
     ]);
     await expect(
-      applyReminders(
-        { ...prefs, notifications: { workoutReminders: false } },
-        'Asia/Kolkata',
-        { notifier, permission: denied, now: () => NOW },
-      ),
+      applyReminders({ ...prefs, notifications: { workoutReminders: false } }, 'Asia/Kolkata', {
+        notifier,
+        permission: denied,
+        now: () => NOW,
+      }),
     ).resolves.toBe('off');
     await expect(notifier.list()).resolves.toEqual([]);
   });

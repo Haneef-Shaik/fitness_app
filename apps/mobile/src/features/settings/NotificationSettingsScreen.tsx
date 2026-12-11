@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { reminderTimeSchema, type Preferences } from '@fitlog/domain';
@@ -9,7 +9,15 @@ import { useTheme } from '@/theme';
 import { AppButton, AppText, Field, Header, Screen, StatePanel } from '@/ui';
 import { failureKind, loadPreferences, savePreferences } from './account-api';
 import { notificationGateway } from './device-notifier';
-import { CheckChip, RemoteView, SettingsGroup, StatusLine, SwitchRow, saveFailureText, useRemote } from './parts';
+import {
+  CheckChip,
+  RemoteView,
+  SettingsGroup,
+  StatusLine,
+  SwitchRow,
+  saveFailureText,
+  useRemote,
+} from './parts';
 import { applyReminders, type ReminderOutcome } from './reminder-sync';
 
 /** ISO weekdays, Monday 1 to Sunday 7, named from the week of Monday 14 December 2026 so labels follow the language. */
@@ -26,7 +34,8 @@ interface Draft {
 }
 
 const draftFrom = (prefs: Preferences): Draft => ({
-  reminders: (prefs.reminderDays?.length ?? 0) > 0 && prefs.notifications?.workoutReminders !== false,
+  reminders:
+    (prefs.reminderDays?.length ?? 0) > 0 && prefs.notifications?.workoutReminders !== false,
   days: prefs.reminderDays ?? [],
   time: prefs.reminderTime ?? DEFAULT_TIME,
   restTimer: prefs.notifications?.restTimer ?? true,
@@ -49,8 +58,14 @@ export function NotificationSettingsScreen() {
   return (
     <Screen>
       <Header title={t('setNotificationsTitle')} back />
-      <RemoteView remote={remote} timeZone={profile.timezone} loadingLabel={t('setNotificationsTitle')}>
-        {(prefs) => <NotificationForm prefs={prefs} timeZone={profile.timezone} onSaved={remote.replace} />}
+      <RemoteView
+        remote={remote}
+        timeZone={profile.timezone}
+        loadingLabel={t('setNotificationsTitle')}
+      >
+        {(prefs) => (
+          <NotificationForm prefs={prefs} timeZone={profile.timezone} onSaved={remote.replace} />
+        )}
       </RemoteView>
     </Screen>
   );
@@ -68,17 +83,18 @@ function NotificationForm({
   const { theme } = useTheme();
   const [gateway] = useState(() => notificationGateway());
   const primer = usePermissionPrimer('notifications', gateway, AsyncStorage);
-  const [draft, setDraft] = useState<Draft>(() => draftFrom(prefs));
-  const [dirty, setDirty] = useState(false);
-  const [status, setStatus] = useState<{ text: string; tone: 'default' | 'error' }>({ text: '', tone: 'default' });
+  // Edits made since the last save; null follows the loaded preferences, so a refreshed load shows through only when
+  // nothing is being edited.
+  const [edited, setEdited] = useState<Draft | null>(null);
+  const draft = edited ?? draftFrom(prefs);
+  const [status, setStatus] = useState<{ text: string; tone: 'default' | 'error' }>({
+    text: '',
+    tone: 'default',
+  });
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (!dirty) setDraft(draftFrom(prefs));
-  }, [prefs, dirty]);
   const edit = (next: Partial<Draft>) => {
-    setDirty(true);
     setStatus({ text: '', tone: 'default' });
-    setDraft((current) => ({ ...current, ...next }));
+    setEdited({ ...draft, ...next });
   };
   const toggleDay = (day: number) =>
     edit({
@@ -99,12 +115,16 @@ function NotificationForm({
     const update = {
       reminderDays: [...draft.days],
       reminderTime: draft.time,
-      notifications: { workoutReminders: draft.reminders, restTimer: draft.restTimer, gymUpdates: draft.gymUpdates },
+      notifications: {
+        workoutReminders: draft.reminders,
+        restTimer: draft.restTimer,
+        gymUpdates: draft.gymUpdates,
+      },
     };
     setBusy(true);
     try {
       const saved = await savePreferences(update);
-      setDirty(false);
+      setEdited(null);
       onSaved(saved);
       // The choices are saved; if this phone cannot schedule right now, the next save or time-zone change catches up.
       const outcome = await applyReminders(update, timeZone).catch(() => null);
@@ -149,7 +169,10 @@ function NotificationForm({
           <AppText variant="label" tone="muted">
             {t('setReminderDays')}
           </AppText>
-          <View accessibilityLabel={t('setReminderDays')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+          <View
+            accessibilityLabel={t('setReminderDays')}
+            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}
+          >
             {WEEK.map((day) => (
               <CheckChip
                 key={day}

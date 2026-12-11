@@ -1,0 +1,10 @@
+== M1: drop locale from the savePreferences payload
+1
+    ✕ is written through the profile contract, applied, and kept in the member cache on the device (102 ms)
+Tests:       1 failed, 8 passed, 9 total
+== M2: skip store.updateProfile
+1
+    ✕ is written through the profile contract, applied, and kept in the member cache on the device (1092 ms)
+Tests:       1 failed, 8 passed, 9 total
+== restored
+Tests:       9 passed, 9 total

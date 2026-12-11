@@ -18,7 +18,11 @@ export function jobView(job: AccountJob, timeZone: string, now: number): JobView
   switch (job.status) {
     case 'queued':
     case 'running':
-      return { title: t('setExportPreparing'), supporting: tf('setExportPreparingSub', { due: when(job.dueBy) }), opens: null };
+      return {
+        title: t('setExportPreparing'),
+        supporting: tf('setExportPreparingSub', { due: when(job.dueBy) }),
+        opens: null,
+      };
     case 'succeeded':
       if (job.exportId && job.expiresAt && Date.parse(job.expiresAt) > now)
         return {
@@ -28,7 +32,11 @@ export function jobView(job: AccountJob, timeZone: string, now: number): JobView
         };
       return { title: t('setExportExpired'), supporting: t('setExportRequestAgain'), opens: null };
     case 'cancelled':
-      return { title: t('setExportCancelled'), supporting: t('setExportRequestAgain'), opens: null };
+      return {
+        title: t('setExportCancelled'),
+        supporting: t('setExportRequestAgain'),
+        opens: null,
+      };
     default:
       return { title: t('setExportFailed'), supporting: t('setExportRequestAgain'), opens: null };
   }
@@ -42,7 +50,14 @@ export function ExportsScreen() {
     <Screen>
       <Header title={t('setExportsTitle')} back action={t('setRefresh')} onAction={remote.reload} />
       <RemoteView remote={remote} timeZone={profile.timezone} loadingLabel={t('setExportsTitle')}>
-        {(jobs) => <ExportList jobs={jobs} timeZone={profile.timezone} onRequested={remote.replace} />}
+        {(jobs) => (
+          <ExportList
+            jobs={jobs}
+            timeZone={profile.timezone}
+            now={remote.lastUpdated ?? 0}
+            onRequested={remote.replace}
+          />
+        )}
       </RemoteView>
     </Screen>
   );
@@ -51,19 +66,24 @@ export function ExportsScreen() {
 function ExportList({
   jobs,
   timeZone,
+  now,
   onRequested,
 }: {
   jobs: readonly AccountJob[];
   timeZone: string;
+  /** When the list was loaded: expiry is judged as of the data shown. */
+  now: number;
   onRequested: (next: AccountJob[]) => void;
 }) {
   const { theme } = useTheme();
   const router = useRouter();
   // One operation ID per request: a retry after a failure reuses it, so the server never makes a second job.
   const [operationId, setOperationId] = useState(() => Crypto.randomUUID());
-  const [status, setStatus] = useState<{ text: string; tone: 'default' | 'error' }>({ text: '', tone: 'default' });
+  const [status, setStatus] = useState<{ text: string; tone: 'default' | 'error' }>({
+    text: '',
+    tone: 'default',
+  });
   const [busy, setBusy] = useState(false);
-  const now = Date.now();
 
   async function request() {
     setBusy(true);
@@ -72,7 +92,12 @@ function ExportList({
       const job = await requestExport(operationId);
       setOperationId(Crypto.randomUUID());
       onRequested([job, ...jobs.filter((j) => j.jobId !== job.jobId)]);
-      setStatus({ text: tf('setExportRequested', { due: job.dueBy ? formatDateTime(job.dueBy, timeZone) : '' }), tone: 'default' });
+      setStatus({
+        text: tf('setExportRequested', {
+          due: job.dueBy ? formatDateTime(job.dueBy, timeZone) : '',
+        }),
+        tone: 'default',
+      });
     } catch {
       setStatus({ text: t('setActionFailed'), tone: 'error' });
     } finally {
@@ -80,7 +105,9 @@ function ExportList({
     }
   }
 
-  const requestButton = <AppButton label={t('setRequestExport')} loading={busy} onPress={() => void request()} />;
+  const requestButton = (
+    <AppButton label={t('setRequestExport')} loading={busy} onPress={() => void request()} />
+  );
   if (jobs.length === 0)
     return (
       <View style={{ gap: theme.spacing.lg }}>
@@ -102,7 +129,10 @@ function ExportList({
               supporting={view.supporting}
               leading={<RowIcon name={opens ? 'check_circle' : 'history'} />}
               {...(opens
-                ? { onPress: () => router.push({ pathname: '/account-export/[id]', params: { id: opens } }) }
+                ? {
+                    onPress: () =>
+                      router.push({ pathname: '/account-export/[id]', params: { id: opens } }),
+                  }
                 : {})}
             />
           );

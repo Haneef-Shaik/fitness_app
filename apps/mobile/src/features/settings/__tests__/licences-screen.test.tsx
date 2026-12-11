@@ -32,10 +32,14 @@ const read = (file: string) => fs.readFileSync(path.join(appRoot, file), 'utf8')
 
 /** Font packages the app bundles: its direct @expo-google-fonts dependencies and every one in the lockfile. */
 function bundledFontPackages(): string[] {
-  const { dependencies } = JSON.parse(read('package.json')) as { dependencies: Record<string, string> };
+  const { dependencies } = JSON.parse(read('package.json')) as {
+    dependencies: Record<string, string>;
+  };
   const direct = Object.keys(dependencies).filter((name) => name.startsWith('@expo-google-fonts/'));
   const lockfile = read('../../pnpm-lock.yaml');
-  const locked = [...lockfile.matchAll(/^ {2}'(@expo-google-fonts\/[\w-]+)@[\w.-]+':$/gm)].map(([, id]) => id!);
+  const locked = [...lockfile.matchAll(/^ {2}'(@expo-google-fonts\/[\w-]+)@[\w.-]+':$/gm)].map(
+    ([, id]) => id!,
+  );
   return [...new Set([...direct, ...locked])].sort();
 }
 
@@ -50,7 +54,9 @@ function loadedFamilies(): string[] {
 
 /** The content seed sources CT-1 registers. */
 function catalogueSources(): string[] {
-  const catalogue = JSON.parse(read('../../content/catalogue.json')) as { sources: Record<string, unknown> };
+  const catalogue = JSON.parse(read('../../content/catalogue.json')) as {
+    sources: Record<string, unknown>;
+  };
   return Object.keys(catalogue.sources).sort();
 }
 
@@ -92,7 +98,8 @@ describe('LicencesScreen (K-10)', () => {
   });
 
   it('ships each font’s licence text byte for byte and shows it on request', async () => {
-    for (const entry of fontLicences) expect(licenceTexts[entry.noticeFile]).toBe(read(entry.noticeFile));
+    for (const entry of fontLicences)
+      expect(licenceTexts[entry.noticeFile]).toBe(read(entry.noticeFile));
     await renderKit(<LicencesScreen />);
     const first = fontLicences[0]!;
     const show = screen.getAllByRole('button', { name: `Show licence text, ${first.family}` })[0]!;

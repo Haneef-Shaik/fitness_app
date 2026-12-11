@@ -64,7 +64,8 @@ beforeEach(() => {
 });
 
 const flush = () => act(async () => {});
-const press = (name: string | RegExp) => act(async () => fireEvent.press(screen.getByRole('button', { name })));
+const press = (name: string | RegExp) =>
+  act(async () => fireEvent.press(screen.getByRole('button', { name })));
 
 describe('deviceName', () => {
   it.each([
@@ -97,7 +98,10 @@ describe('AccountSecurityScreen (K-02)', () => {
   });
 
   it('signs one other device out and removes it from the list', async () => {
-    mockSessions.mockResolvedValueOnce([session(2, { current: true }), session(1, { userAgent: 'Mozilla/5.0' })]);
+    mockSessions.mockResolvedValueOnce([
+      session(2, { current: true }),
+      session(1, { userAgent: 'Mozilla/5.0' }),
+    ]);
     mockRevoke.mockResolvedValueOnce(undefined);
     await renderKit(<AccountSecurityScreen />);
     await flush();
@@ -150,7 +154,9 @@ describe('AccountSecurityScreen (K-02)', () => {
     mockSessions.mockResolvedValueOnce([session(2, { current: true })]);
     await renderKit(<AccountSecurityScreen />);
     await flush();
-    expect(screen.getByText('This account signs in with Google. It has no password.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('This account signs in with Google. It has no password.'),
+    ).toBeOnTheScreen();
     expect(screen.queryByLabelText('New password')).toBeNull();
   });
 

@@ -6,7 +6,10 @@ import { eligibilityDrafts, firstRun } from '@/features/auth/session-actions';
  * fails, and a failure is reported to the caller.
  */
 export async function forgetAccountOnDevice(userId: string): Promise<void> {
-  const results = await Promise.allSettled([eligibilityDrafts.clear(userId), firstRun.clear(userId)]);
+  const results = await Promise.allSettled([
+    eligibilityDrafts.clear(userId),
+    firstRun.clear(userId),
+  ]);
   const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
   if (failed) throw failed.reason;
 }

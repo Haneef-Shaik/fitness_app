@@ -27,7 +27,9 @@ export function ExportDetailScreen() {
 
 function ExportNotFound() {
   const router = useRouter();
-  return <NotFoundState testID="export-not-found" onGoHome={() => router.replace('/account-exports')} />;
+  return (
+    <NotFoundState testID="export-not-found" onGoHome={() => router.replace('/account-exports')} />
+  );
 }
 
 function Expired() {
@@ -38,7 +40,10 @@ function Expired() {
       icon="history"
       title={t('setExportExpiredTitle')}
       body={t('setExportExpiredBody')}
-      action={{ label: t('setExportRequestAgain'), onPress: () => router.replace('/account-exports') }}
+      action={{
+        label: t('setExportRequestAgain'),
+        onPress: () => router.replace('/account-exports'),
+      }}
     />
   );
 }
@@ -50,7 +55,13 @@ function ExportBody({ id }: { id: string }) {
   if (remote.data === null && remote.failure?.kind === 'expired') return <Expired />;
   return (
     <RemoteView remote={remote} timeZone={profile.timezone} loadingLabel={t('setExportTitle')}>
-      {(bundle) => (bundle.status === 'expired' ? <Expired /> : <Ready bundle={bundle} timeZone={profile.timezone} />)}
+      {(bundle) =>
+        bundle.status === 'expired' ? (
+          <Expired />
+        ) : (
+          <Ready bundle={bundle} timeZone={profile.timezone} />
+        )
+      }
     </RemoteView>
   );
 }
@@ -59,7 +70,10 @@ function Ready({ bundle, timeZone }: { bundle: ExportBundle; timeZone: string })
   const { theme } = useTheme();
   const [busy, setBusy] = useState(false);
   const [expired, setExpired] = useState(false);
-  const [status, setStatus] = useState<{ text: string; tone: 'default' | 'error' }>({ text: '', tone: 'default' });
+  const [status, setStatus] = useState<{ text: string; tone: 'default' | 'error' }>({
+    text: '',
+    tone: 'default',
+  });
   const files = bundle.files ?? [];
   if (expired) return <Expired />;
 
@@ -67,7 +81,11 @@ function Ready({ bundle, timeZone }: { bundle: ExportBundle; timeZone: string })
     setBusy(true);
     setStatus({ text: t('setSavingBundle'), tone: 'default' });
     try {
-      const name = await saveExportBundle(bundle.exportId, files, localDateAt(new Date(), timeZone));
+      const name = await saveExportBundle(
+        bundle.exportId,
+        files,
+        localDateAt(new Date(), timeZone),
+      );
       setStatus({ text: tf('setBundleSaved', { name }), tone: 'default' });
     } catch (failure) {
       if (failureKind(failure) === 'expired') setExpired(true);
@@ -79,9 +97,15 @@ function Ready({ bundle, timeZone }: { bundle: ExportBundle; timeZone: string })
 
   return (
     <View style={{ gap: theme.spacing.lg }}>
-      <AppText tone="muted">{tf('setExportCreated', { date: formatDateTime(bundle.createdAt, timeZone) })}</AppText>
-      <AppText tone="muted">{tf('setExportReadySub', { expires: formatDateTime(bundle.expiresAt, timeZone) })}</AppText>
-      <AppText variant="titleMedium">{tf('setExportFileCount', { count: formatNumber(files.length + 1) })}</AppText>
+      <AppText tone="muted">
+        {tf('setExportCreated', { date: formatDateTime(bundle.createdAt, timeZone) })}
+      </AppText>
+      <AppText tone="muted">
+        {tf('setExportReadySub', { expires: formatDateTime(bundle.expiresAt, timeZone) })}
+      </AppText>
+      <AppText variant="titleMedium">
+        {tf('setExportFileCount', { count: formatNumber(files.length + 1) })}
+      </AppText>
       <View style={{ gap: theme.spacing.xs }}>
         {bundle.manifest.entities.map((entity) => (
           <ListRow

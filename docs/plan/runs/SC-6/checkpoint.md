@@ -40,8 +40,20 @@ Base: `main` 68b9fbeb (fast-forwarded from the stale worktree base 9dcabc0e befo
 
 Step 7: `pnpm check` and the native export, then the replay, APK and journeys.
 
+## Running resources (tear down before the handoff)
+
+- Replay `fitlog_sc6_replay` on 593xx, project dir `/private/tmp/claude-502/s/966233228089/scratchpad/sc6-replay`
+  (stop: `node docs/evidence/SC-6/tools/replay.mjs stop <dir>`).
+- AVD `fitlog-sc6` (own, created for SC-6) on `emulator-5640`, pid in `<scratchpad>/emu.pid` (stop: `adb -s emulator-5640 emu kill`).
+- Synthetic member credentials in `<scratchpad>/member1.json` (never in docs/evidence).
+
 ## Surprises
 
 - Adding expo-notifications (and its expo-application dependency) drifts architecture record 004's generated native table; regenerated with `node apps/mobile/scripts/native-versions.cjs` (no floor change).
 - The logger does not read `restSeconds`, `loggerFields`, `sound` or `haptics` yet: K-04 saves them for real, but their effect in the logger is SC-1/S4's (request).
+- Moving language to K-03 broke G14.app's `src/lib/i18n/__tests__/profile-language.test.tsx` (3 tests drove ProfileScreen).
+  Re-pointed at UnitsLanguageScreen with equally strong asserts (RPC call carries locale, no direct write, offline copy);
+  mutations in `docs/evidence/SC-6/mutations/language-tests.txt`. Declare as a shared-file touch.
+- react-hooks lint (purity, set-state-in-effect, refs) rejected the draft effects and `useRemote`'s ref write: drafts are
+  now derived (`edited ?? draftFrom(prefs)`), `useRemote` sets loading in `reload`, ExportList judges expiry at `lastUpdated`.
 - No expo-notifications config plugin: its library manifest already declares POST_NOTIFICATIONS, and the plugin's iOS side adds a push entitlement, which local reminders do not need.

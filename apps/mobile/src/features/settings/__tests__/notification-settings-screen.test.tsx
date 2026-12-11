@@ -114,19 +114,18 @@ describe('NotificationSettingsScreen (K-06)', () => {
     expect(screen.getByText('Saved. Workout reminders are off.')).toBeOnTheScreen();
   });
 
-  it.each([
-    ['25:00'],
-    ['7pm'],
-    [''],
-  ])('refuses the time %j before anything is sent', async (time) => {
-    mockLoad.mockResolvedValueOnce({ reminderDays: [1], reminderTime: '07:00' });
-    await renderKit(<NotificationSettingsScreen />);
-    await flush();
-    fireEvent.changeText(screen.getByLabelText('Time (24-hour, like 18:30)'), time);
-    await save();
-    expect(mockSave).not.toHaveBeenCalled();
-    expect(screen.getByText('Enter a time like 18:30.')).toBeOnTheScreen();
-  });
+  it.each([['25:00'], ['7pm'], ['']])(
+    'refuses the time %j before anything is sent',
+    async (time) => {
+      mockLoad.mockResolvedValueOnce({ reminderDays: [1], reminderTime: '07:00' });
+      await renderKit(<NotificationSettingsScreen />);
+      await flush();
+      fireEvent.changeText(screen.getByLabelText('Time (24-hour, like 18:30)'), time);
+      await save();
+      expect(mockSave).not.toHaveBeenCalled();
+      expect(screen.getByText('Enter a time like 18:30.')).toBeOnTheScreen();
+    },
+  );
 
   it('reminders on with no day picked asks for a day before sending', async () => {
     mockLoad.mockResolvedValueOnce({});
@@ -166,7 +165,9 @@ describe('NotificationSettingsScreen (K-06)', () => {
     fireEvent.press(day('Sun'));
     await save();
     expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ reminderDays: [1, 7] }));
-    expect(screen.getByText('Saved. Reminders start once notifications are allowed.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Saved. Reminders start once notifications are allowed.'),
+    ).toBeOnTheScreen();
     expect(mockGateway.request).not.toHaveBeenCalled();
   });
 

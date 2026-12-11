@@ -64,15 +64,36 @@ export function AccountSecurityScreen() {
   );
 }
 
-function VerifiedRow({ title, value, verified }: { title: string; value: string | null; verified: boolean }) {
+function VerifiedRow({
+  title,
+  value,
+  verified,
+}: {
+  title: string;
+  value: string | null;
+  verified: boolean;
+}) {
   const { theme } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, flexWrap: 'wrap' }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.spacing.md,
+        flexWrap: 'wrap',
+      }}
+    >
       <View style={{ flex: 1, minWidth: 160, gap: theme.spacing.xs }}>
         <AppText variant="titleMedium">{title}</AppText>
         <AppText tone="muted">{value ?? t('setNotAdded')}</AppText>
       </View>
-      {value && <Chip label={verified ? t('setVerified') : t('setUnverified')} tone={verified ? 'accent' : 'neutral'} {...(verified ? { icon: 'check' as const } : {})} />}
+      {value && (
+        <Chip
+          label={verified ? t('setVerified') : t('setUnverified')}
+          tone={verified ? 'accent' : 'neutral'}
+          {...(verified ? { icon: 'check' as const } : {})}
+        />
+      )}
     </View>
   );
 }
@@ -88,8 +109,13 @@ function AccountBody({
 }) {
   const { theme } = useTheme();
   const [password, setPassword] = useState('');
-  const [passwordStatus, setPasswordStatus] = useState<{ text: string; tone: 'default' | 'error' }>({ text: '', tone: 'default' });
-  const [deviceStatus, setDeviceStatus] = useState<{ text: string; tone: 'default' | 'error' }>({ text: '', tone: 'default' });
+  const [passwordStatus, setPasswordStatus] = useState<{ text: string; tone: 'default' | 'error' }>(
+    { text: '', tone: 'default' },
+  );
+  const [deviceStatus, setDeviceStatus] = useState<{ text: string; tone: 'default' | 'error' }>({
+    text: '',
+    tone: 'default',
+  });
   const [busy, setBusy] = useState<string | null>(null);
   const others = sessions.filter((s) => !s.current);
 
@@ -137,8 +163,16 @@ function AccountBody({
   return (
     <View style={{ gap: theme.spacing.lg }}>
       <Card>
-        <VerifiedRow title={t('setEmail')} value={identity.email} verified={identity.emailVerified} />
-        <VerifiedRow title={t('setPhone')} value={identity.phone} verified={identity.phoneVerified} />
+        <VerifiedRow
+          title={t('setEmail')}
+          value={identity.email}
+          verified={identity.emailVerified}
+        />
+        <VerifiedRow
+          title={t('setPhone')}
+          value={identity.phone}
+          verified={identity.phoneVerified}
+        />
       </Card>
       <Card>
         <AppText variant="titleMedium">{t('setPassword')}</AppText>
@@ -163,7 +197,9 @@ function AccountBody({
           </>
         ) : (
           <AppText tone="muted">
-            {tf('setNoPassword', { provider: t(PROVIDERS[identity.provider] ?? 'setProviderOther') })}
+            {tf('setNoPassword', {
+              provider: t(PROVIDERS[identity.provider] ?? 'setProviderOther'),
+            })}
           </AppText>
         )}
       </Card>
@@ -175,7 +211,11 @@ function AccountBody({
           const name = deviceName(session.userAgent);
           const signedIn = formatDateTime(session.createdAt, timeZone);
           return (
-            <View key={session.id} testID={`device-${session.id}`} style={{ gap: theme.spacing.xs }}>
+            <View
+              key={session.id}
+              testID={`device-${session.id}`}
+              style={{ gap: theme.spacing.xs }}
+            >
               <ListRow
                 title={session.current ? tf('setThisDevice', { device: name }) : name}
                 supporting={tf('setDeviceSub', { signedIn })}

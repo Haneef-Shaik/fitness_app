@@ -28,7 +28,12 @@ const mockPush = jest.fn();
 const mockReplace = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: jest.fn(), push: mockPush, replace: mockReplace, canGoBack: () => true }),
+  useRouter: () => ({
+    back: jest.fn(),
+    push: mockPush,
+    replace: mockReplace,
+    canGoBack: () => true,
+  }),
   useLocalSearchParams: () => mockParams,
 }));
 const mockList = jest.fn();
@@ -96,8 +101,18 @@ describe('ExportsScreen', () => {
   it('shows each job state in words; only a ready, unexpired export opens', async () => {
     mockList.mockResolvedValueOnce([
       job({ jobId: uuid(1), status: 'queued' }),
-      job({ jobId: uuid(2), status: 'succeeded', exportId: uuid(20), expiresAt: '2026-12-13T05:00:00.000Z' }),
-      job({ jobId: uuid(3), status: 'succeeded', exportId: uuid(30), expiresAt: '2026-12-11T05:00:00.000Z' }),
+      job({
+        jobId: uuid(2),
+        status: 'succeeded',
+        exportId: uuid(20),
+        expiresAt: '2026-12-13T05:00:00.000Z',
+      }),
+      job({
+        jobId: uuid(3),
+        status: 'succeeded',
+        exportId: uuid(30),
+        expiresAt: '2026-12-11T05:00:00.000Z',
+      }),
       job({ jobId: uuid(4), status: 'failed' }),
       job({ jobId: uuid(5), status: 'cancelled' }),
     ]);
@@ -109,7 +124,10 @@ describe('ExportsScreen', () => {
     expect(screen.getByText('Expired')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /^Expired/ })).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: /^Ready to download/ }));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/account-export/[id]', params: { id: uuid(20) } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/account-export/[id]',
+      params: { id: uuid(20) },
+    });
   });
 
   it('requests with one operation id, keeps it for a retry, and a new id after success', async () => {
@@ -119,7 +137,9 @@ describe('ExportsScreen', () => {
     await renderKit(<ExportsScreen />);
     await flush();
     const request = () =>
-      act(async () => fireEvent.press(screen.getAllByRole('button', { name: 'Request export' })[0]!));
+      act(async () =>
+        fireEvent.press(screen.getAllByRole('button', { name: 'Request export' })[0]!),
+      );
     await request();
     expect(screen.getByText(/That didn’t work/)).toBeOnTheScreen();
     await request();
@@ -168,7 +188,9 @@ describe('ExportDetailScreen', () => {
     expect(screen.getByText('Rows: 12')).toBeOnTheScreen();
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Save a copy' })));
     expect(mockBundle).toHaveBeenCalledWith(uuid(20), bundle.files, '2026-12-12');
-    expect(screen.getByText('Your export is saved as fitlog-export-2026-12-12.zip.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Your export is saved as fitlog-export-2026-12-12.zip.'),
+    ).toBeOnTheScreen();
   });
 
   it('an expired export says so and offers a new request', async () => {

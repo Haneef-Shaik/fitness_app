@@ -70,7 +70,12 @@ export function SettingsScreen() {
   }
 
   const sections: readonly Section[] = [
-    { title: t('setRowAccount'), supporting: t('setRowAccountSub'), icon: 'person', route: '/account-security' },
+    {
+      title: t('setRowAccount'),
+      supporting: t('setRowAccountSub'),
+      icon: 'person',
+      route: '/account-security',
+    },
     {
       title: t('setRowUnits'),
       supporting: tf('setRowUnitsSub', {
@@ -81,19 +86,49 @@ export function SettingsScreen() {
       icon: 'settings',
       route: '/units-language',
     },
-    { title: t('setRowLogging'), supporting: t('setRowLoggingSub'), icon: 'timer', route: '/logging-preferences' },
+    {
+      title: t('setRowLogging'),
+      supporting: t('setRowLoggingSub'),
+      icon: 'timer',
+      route: '/logging-preferences',
+    },
     {
       title: t('setRowNotifications'),
       supporting: t('setRowNotificationsSub'),
       icon: 'notifications',
       route: '/notification-settings',
     },
-    { title: t('setRowAi'), supporting: t('setRowAiSub'), icon: 'psychology', route: '/ai-permission' },
-    { title: t('setRowPrivacy'), supporting: t('setRowPrivacySub'), icon: 'lock', route: '/data-privacy' },
-    { title: t('appearance'), supporting: t('setRowAppearanceSub'), icon: 'star', route: '/appearance' },
+    {
+      title: t('setRowAi'),
+      supporting: t('setRowAiSub'),
+      icon: 'psychology',
+      route: '/ai-permission',
+    },
+    {
+      title: t('setRowPrivacy'),
+      supporting: t('setRowPrivacySub'),
+      icon: 'lock',
+      route: '/data-privacy',
+    },
+    {
+      title: t('appearance'),
+      supporting: t('setRowAppearanceSub'),
+      icon: 'star',
+      route: '/appearance',
+    },
     { title: t('syncCentre'), supporting: t('setRowSyncSub'), icon: 'sync', route: '/sync' },
-    { title: t('nutritionTargets'), supporting: t('setRowTargetsSub'), icon: 'restaurant', route: '/nutrition-targets' },
-    { title: t('workspaces'), supporting: t('setRowWorkspacesSub'), icon: 'fitness_center', route: '/gyms' },
+    {
+      title: t('nutritionTargets'),
+      supporting: t('setRowTargetsSub'),
+      icon: 'restaurant',
+      route: '/nutrition-targets',
+    },
+    {
+      title: t('workspaces'),
+      supporting: t('setRowWorkspacesSub'),
+      icon: 'fitness_center',
+      route: '/gyms',
+    },
     {
       title: t('setRowAbout'),
       supporting: tf('setRowAboutSub', { version: appVersion() }),
@@ -109,8 +144,20 @@ export function SettingsScreen() {
 
   return (
     <Screen>
-      <Header title={t('settings')} back action={t('setEditProfile')} onAction={() => router.push('/profile')} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.lg, flexWrap: 'wrap' }}>
+      <Header
+        title={t('settings')}
+        back
+        action={t('setEditProfile')}
+        onAction={() => router.push('/profile')}
+      />
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing.lg,
+          flexWrap: 'wrap',
+        }}
+      >
         <View
           accessible={false}
           importantForAccessibility="no-hide-descendants"

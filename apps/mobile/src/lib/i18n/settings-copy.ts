@@ -30,7 +30,8 @@ export const settingsEn = {
   setSavePreferences: 'Save preferences',
   setSaved: 'Saved.',
   setSaveFailed: 'Couldn’t save. Your changes are still here; try again.',
-  setSaveOffline: 'You’re offline. Your changes are still here; save again when you’re back online.',
+  setSaveOffline:
+    'You’re offline. Your changes are still here; save again when you’re back online.',
   setSaveInvalid: 'That wasn’t accepted. Check the values and try again.',
   setOn: 'On',
   setOff: 'Off',
@@ -153,7 +154,8 @@ export const settingsEn = {
     'Your personal data is erased within {days} days. Backups that still hold it expire within 90 days.',
   setDeleteBeforeTitle: 'Before you go',
   setConsequenceExport: 'Export first if you want a copy. You can’t export after deleting.',
-  setConsequenceGym: 'Your gym keeps its own operational records: membership, dues, receipts and visits.',
+  setConsequenceGym:
+    'Your gym keeps its own operational records: membership, dues, receipts and visits.',
   setConsequenceStore: 'A store subscription is cancelled separately, in the app store.',
   setConsequencePending: 'Changes not yet synced from this phone: {count}. They will be lost.',
   setConsequencePhotos: 'Photos to erase: {count}.',

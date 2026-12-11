@@ -1,0 +1,6 @@
+# pass 22
+# fail 0
+# pass 75
+# fail 0
+GOALS.md: 116 goals, 234 needs, 10 lanes; ACCEPTANCE.md: 94 ledger rows, every PRD scenario and decision covered
+plan.json and board.html match GOALS.md

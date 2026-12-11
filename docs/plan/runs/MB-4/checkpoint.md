@@ -15,8 +15,11 @@ The shared 55321 stack is not touched (it was stopped when the run began and was
 4. Contract 0.7.0 (training module in contract.ts/index.ts), snapshot + manifest, `database.types.ts` regenerated
    from the replay (+9 lines, three RPCs), RPC inventory §1.10.
 
+5. Mutation checks (domain 20, store 6, SQL 14, server 22 on the replay), review fixes (code, security, tdd), fresh replay
+   verify, gates (`pnpm check` fails only on a clock-dependent gym test outside MB-4), expo export, handoff.
+
 ## Next
-5. Mutation checks (domain, SQL fixture, server guards on the replay), full replay verify, gates, reviews, handoff.
+Nothing: handed back for verification (`docs/plan/runs/MB-4/handoff.md`).
 
 ## Surprises
 - Reads had to be private definers behind public invoker wrappers: the AR-1 formula functions are (rightly) closed to

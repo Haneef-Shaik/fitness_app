@@ -9,6 +9,7 @@ import { BodyTrendScreen } from '../BodyTrendScreen';
 import { formatDateTime } from '@/lib/i18n';
 import {
   body,
+  goal,
   LOADED_AT,
   memberFixture,
   occurrence,
@@ -224,6 +225,9 @@ describe('SC-3 review findings (empty and offline states)', () => {
       mockParams = { ...params };
       const { unmount } = await renderKit(element);
       expect(screen.getByText('You are offline')).toBeOnTheScreen();
+      // No load time is known: the banner never makes one up.
+      expect(screen.getByText('Showing saved data.')).toBeOnTheScreen();
+      expect(screen.queryByText(/Last updated/)).toBeNull();
       unmount();
     }
   });
@@ -251,6 +255,42 @@ describe('SC-3 review findings (empty and offline states)', () => {
       ).toBeOnTheScreen();
     },
   );
+
+  it.each([
+    ['G-01 Analytics', () => <AnalyticsScreen />, {}],
+    ['G-02…G-07 Analytics view', () => <AnalyticsViewScreen />, { view: 'volume' }],
+    ['I-01 Progress', () => <ProgressScreen />, {}],
+    ['J-01 Goals', () => <GoalsScreen />, {}],
+    ['I-03 Body trend', () => <BodyTrendScreen />, { metric: 'weight' }],
+  ] as const)(
+    '%s says the refresh failed, with Last updated and Try again, when the loaded copy was not kept',
+    async (_name, element, params) => {
+      mockMember = memberFixture({
+        error: 'Storage full',
+        lastLoadedAt: LOADED_AT,
+        data: { sessions: [ac03()], body: [body(TODAY, 78)] },
+      });
+      mockParams = { ...params };
+      await renderKit(element());
+      expect(screen.getByText('Couldn’t refresh')).toBeOnTheScreen();
+      expect(
+        screen.getByText(`Showing saved data. Last updated ${formatDateTime(LOADED_AT, ZONE)}.`),
+      ).toBeOnTheScreen();
+      fireEvent.press(screen.getByText('Try again'));
+      expect(mockMember.store.sync).toHaveBeenCalled();
+    },
+  );
+
+  it('J-01 Goals keeps a saved goal on screen under the offline banner', async () => {
+    mockMember = memberFixture({
+      offline: true,
+      lastLoadedAt: LOADED_AT,
+      data: { goals: [goal()], body: [body(TODAY, 78)] },
+    });
+    await renderKit(<GoalsScreen />);
+    expect(screen.getByText(/Last updated/)).toBeOnTheScreen();
+    expect(screen.getByText('Reach 75 kg')).toBeOnTheScreen();
+  });
 
   it('refuses a custom range longer than a year instead of drawing every day', async () => {
     mockMember = memberFixture({ data: { sessions: [ac03()] } });

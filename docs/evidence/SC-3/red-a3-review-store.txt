@@ -1,0 +1,6 @@
+    ✕ reads a stored value that is a day that does not exist as unknown
+    ✕ reads a stored value that is an ISO time in another form than the store writes as unknown
+    ✕ shows every load time but rewrites the stored one at most once a minute, so an idle sync changes no stored row
+    ✕ saveDraft refuses a reserved key, so a route parameter cannot overwrite the time or the profile
+    ✕ mutateDraft refuses a reserved key, so a route parameter cannot overwrite the time or the profile
+Tests:       5 failed, 23 passed, 28 total

@@ -191,6 +191,9 @@ export interface FixtureOptions {
   weeklyGoal?: number;
   /** When the server's copy was last loaded (the store's `lastLoadedAt`); null by default. */
   lastLoadedAt?: string | null;
+  /** The store's storage error (a refresh whose copy could not be kept); null by default. */
+  error?: string | null;
+  timezone?: string;
 }
 /** A last successful load an hour and a half before the tests' fixed clock (11:00 in India). */
 export const LOADED_AT = '2026-12-05T05:30:00.000Z';
@@ -201,7 +204,7 @@ export function memberFixture(over: FixtureOptions = {}) {
     profile: {
       id: OWNER,
       displayName: 'Asha',
-      timezone: ZONE,
+      timezone: over.timezone ?? ZONE,
       locale: 'en' as const,
       weightUnit: 'kg' as const,
       lengthUnit: 'cm' as const,
@@ -212,7 +215,7 @@ export function memberFixture(over: FixtureOptions = {}) {
     lastLoadedAt: over.lastLoadedAt ?? null,
     syncing: false,
     authPaused: false,
-    error: null,
+    error: over.error ?? null,
     drafts: over.drafts ?? {},
     operations: [],
     store: {

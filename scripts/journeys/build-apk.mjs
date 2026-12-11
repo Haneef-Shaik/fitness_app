@@ -88,6 +88,12 @@ const sha256 = (path) => createHash('sha256').update(readFileSync(path)).digest(
 /** Builds the release APK into `out` and returns its path, size, hash and the commit it was built from. */
 export function build({ out, publishableKey, abi = 'arm64-v8a', env = process.env }) {
   const buildEnvironment = buildEnv(env, publishableKey);
+  // The commit and whether app files differ from it, read before anything is generated or compiled.
+  const commit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: REPO_ROOT, encoding: 'utf8' });
+  const dirty = spawnSync('git', ['status', '--porcelain', '--untracked-files=no'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+  });
   const packageJson = join(MOBILE, 'package.json');
   const original = readFileSync(packageJson);
   try {
@@ -106,11 +112,6 @@ export function build({ out, publishableKey, abi = 'arm64-v8a', env = process.en
   mkdirSync(xmlDir, { recursive: true });
   writeFileSync(join(xmlDir, 'journey_network_security.xml'), NETWORK_SECURITY_XML);
   step('./gradlew', gradleArgs(abi), { cwd: join(MOBILE, 'android'), env: buildEnvironment });
-  const commit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: REPO_ROOT, encoding: 'utf8' });
-  const dirty = spawnSync('git', ['status', '--porcelain', '--untracked-files=no'], {
-    cwd: REPO_ROOT,
-    encoding: 'utf8',
-  });
   mkdirSync(resolve(out), { recursive: true });
   const apk = join(resolve(out), `fitlog-journeys-${abi}.apk`);
   copyFileSync(join(MOBILE, 'android/app/build/outputs/apk/release/app-release.apk'), apk);

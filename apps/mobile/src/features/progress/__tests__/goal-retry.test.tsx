@@ -150,8 +150,7 @@ describe('J-03 accent card ink (Momentum contrast)', () => {
       const card = screen.getByTestId('goal-state');
       const texts = within(card).queryAllByText(/.+/);
       expect(texts.length).toBeGreaterThan(1);
-      for (const text of texts)
-        expect(StyleSheet.flatten(text.props.style).color).toBe(ink);
+      for (const text of texts) expect(StyleSheet.flatten(text.props.style).color).toBe(ink);
     },
   );
 });

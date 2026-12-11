@@ -102,7 +102,9 @@ describe('stripImageMetadata (I-05 upload)', () => {
   it('refuses what it cannot read rather than pass it on', () => {
     expect(stripImageMetadata(cleanPng, 'image/jpeg')).toBeNull();
     expect(stripImageMetadata(cleanJpeg, 'image/png')).toBeNull();
-    expect(stripImageMetadata(cleanJpeg.subarray(0, cleanJpeg.length - 6), 'image/jpeg')).toBeNull();
+    expect(
+      stripImageMetadata(cleanJpeg.subarray(0, cleanJpeg.length - 6), 'image/jpeg'),
+    ).toBeNull();
     expect(stripImageMetadata(bytes(SOI, JFIF, EOI), 'image/jpeg')).toBeNull(); // no frame or scan
     expect(stripImageMetadata(cleanPng.subarray(0, cleanPng.length - 4), 'image/png')).toBeNull();
     expect(stripImageMetadata(bytes(PNG_SIG, IDAT, IHDR, IEND), 'image/png')).toBeNull(); // IHDR not first

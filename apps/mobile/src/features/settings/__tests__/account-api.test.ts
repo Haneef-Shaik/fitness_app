@@ -261,3 +261,48 @@ describe('deletion', () => {
     ).toBe('invalid');
   });
 });
+
+describe('currentIdentity', () => {
+  const { currentIdentity, signOutThisDevice } = jest.requireActual('../account-api') as typeof import('../account-api');
+  const withUser = (user: unknown, error: unknown = null) =>
+    ({ auth: { getUser: jest.fn(async () => ({ data: { user }, error })) } }) as unknown as Backend;
+
+  it('reads email, phone, verification and whether a password exists from the signed-in user', async () => {
+    await expect(
+      currentIdentity(
+        withUser({
+          email: 'a@example.test',
+          email_confirmed_at: '2026-12-01T00:00:00Z',
+          phone: '919845024521',
+          phone_confirmed_at: null,
+          identities: [{ provider: 'email' }, { provider: 'google' }],
+          app_metadata: { provider: 'email' },
+        }),
+      ),
+    ).resolves.toEqual({
+      email: 'a@example.test',
+      emailVerified: true,
+      phone: '+919845024521',
+      phoneVerified: false,
+      hasPassword: true,
+      provider: 'email',
+    });
+  });
+
+  it('an account with only a provider identity has no password', async () => {
+    await expect(
+      currentIdentity(withUser({ email: 'g@example.test', identities: [{ provider: 'google' }], app_metadata: { provider: 'google' } })),
+    ).resolves.toMatchObject({ hasPassword: false, provider: 'google', phone: null, emailVerified: false });
+  });
+
+  it('no user is denied and a failed read keeps its kind', async () => {
+    expect(await kindOf(currentIdentity(withUser(null)))).toBe('denied');
+    expect(await kindOf(currentIdentity(withUser(null, { status: 0 })))).toBe('offline');
+  });
+
+  it('signs out on this phone only', async () => {
+    const b = backend({});
+    await signOutThisDevice(b);
+    expect(b.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+});

@@ -272,3 +272,53 @@ export async function reauthenticate(
     error,
   );
 }
+
+export interface Identity {
+  readonly email: string | null;
+  readonly emailVerified: boolean;
+  /** E.164 with the plus sign, as the member reads it. */
+  readonly phone: string | null;
+  readonly phoneVerified: boolean;
+  /** An email identity means the account has a password (PRD 5.1). */
+  readonly hasPassword: boolean;
+  readonly provider: string;
+}
+
+interface AuthUser {
+  email?: string | null;
+  email_confirmed_at?: string | null;
+  phone?: string | null;
+  phone_confirmed_at?: string | null;
+  identities?: { provider?: string }[] | null;
+  app_metadata?: { provider?: string } | null;
+}
+
+/** The signed-in account's own identity, read from Auth (never from another member). */
+export async function currentIdentity(backend: Backend = requireBackend()): Promise<Identity> {
+  const { data, error } = await backend.auth.getUser();
+  if (error) fail(error);
+  const user = (data?.user ?? null) as AuthUser | null;
+  if (!user) throw new SettingsFailure('denied');
+  const phone = user.phone ? `+${user.phone.replace(/^\+/, '')}` : null;
+  return {
+    email: user.email || null,
+    emailVerified: Boolean(user.email && user.email_confirmed_at),
+    phone,
+    phoneVerified: Boolean(phone && user.phone_confirmed_at),
+    hasPassword: (user.identities ?? []).some((identity) => identity.provider === 'email'),
+    provider: user.app_metadata?.provider ?? 'email',
+  };
+}
+
+/** Signs out on this phone only: after a deletion request the server has already ended every session. */
+export async function signOutThisDevice(backend: Backend = requireBackend()): Promise<void> {
+  const { error } = await backend.auth.signOut({ scope: 'local' });
+  if (error) fail(error);
+}
+
+/** Changes the password of the signed-in account. Auth applies the password rules again. */
+export async function changePassword(password: string, backend: Backend = requireBackend()): Promise<void> {
+  const { error } = await backend.auth.updateUser({ password });
+  if (!error) return;
+  throw new SettingsFailure((error as Raw).code === 'weak_password' ? 'invalid' : failureKind(error), error);
+}

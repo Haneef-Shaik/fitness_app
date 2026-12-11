@@ -1,0 +1,17 @@
+# verify-history (new tests) against the committed pre-fix bodies of previous_session_read and apply_session_correction
+# exit 1
+ok - AC03: 3 x 80 x 8 and a 40 x 10 warm-up read back as 1,920 kg.reps, e1RM 101.333333, frequency one, the same on a second read
+not ok - AC02: the previous chest session is found without its date; the draft, a discarded and a deleted session are never it
+  every criterion at once: the muscle may come from another exercise of the session, as on the phone
+ok - AC02: the plan-day lineage finds the last session of that day
+ok - previous_session_v1 needs a criterion and a start, and refuses an over-long muscle
+ok - AC17: deleting, then editing, the strongest set of a session three days old recomputes the next-best record and the summaries; its times do not move
+ok - AC17: session.correct is the explicit change of a past session's times; it recomputes the local date and keeps a session-only history row
+not ok - session.correct refuses a stale base, an active or deleted workout, bad or future times, pauses outside, and another member
+  a start that is not a time: The end must be after the start
+ok - session.correct keeps a scheduled session inside its occurrence window: the planned day to seven days late
+ok - the history reads see only the caller's own rows, and an anonymous caller none
+ok - training_summary_v1 refuses a missing, reversed or over-long range
+ok - adherence through today: ended days count, today's pending does not
+
+2 of 11 history checks failed: AC02: the previous chest session is found without its date; the draft, a discarded and a deleted session are never it; session.correct refuses a stale base, an active or deleted workout, bad or future times, pauses outside, and another member

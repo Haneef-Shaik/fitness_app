@@ -204,7 +204,13 @@ declare found_id text; result jsonb;
 begin
   if (select auth.uid()) is null or not private.member_active() then raise exception 'Active verified account required' using errcode = '42501'; end if;
   if length(p_muscle) > 100 then raise exception 'Invalid muscle' using errcode = '22023'; end if;
-  found_id := private.previous_session_v1(private.training_facts_v1(p_before => p_before, p_exercise => p_exercise_id), p_before,
+  -- The input checks come before the history is read. The facts are not narrowed by exercise: a muscle may match any exercise
+  -- of the session, as on the phone.
+  if p_before is null then raise exception 'Choose the current start time' using errcode = '22023'; end if;
+  if p_day_id is null and p_exercise_id is null and nullif(btrim(p_muscle), '') is null then
+    raise exception 'Choose a plan day, exercise or muscle' using errcode = '22023';
+  end if;
+  found_id := private.previous_session_v1(private.training_facts_v1(p_before => p_before), p_before,
     p_exclude_session::text, p_day_id::text, p_exercise_id::text, nullif(btrim(p_muscle), ''));
   if found_id is null then return null; end if;
   select jsonb_build_object('id', w.id, 'name', w.name, 'programmeId', w.programme_id, 'dayId', w.day_id, 'occurrenceId', w.occurrence_id,
@@ -227,7 +233,8 @@ grant execute on function private.training_records_read(uuid), private.training_
 -- Current records, all exercises or one exercise's versions. Derived values are decimal strings (003 4.9).
 create function public.training_records_v1(p_exercise_id uuid default null) returns jsonb
 language sql stable security invoker set search_path = '' as $$ select private.training_records_read(p_exercise_id) $$;
--- Volume, frequency, muscle exposure and adherence through the member's today for an inclusive local-date range (at most 400 days).
+-- Volume, frequency, muscle exposure and adherence through the member's today for an inclusive local-date range (p_to at most
+-- 400 days after p_from).
 create function public.training_summary_v1(p_from date, p_to date) returns jsonb
 language sql stable security invoker set search_path = '' as $$ select private.training_summary_read(p_from, p_to) $$;
 -- The previous occurrence with its live sets, or null when there is none (AC02). The current draft is never returned: only
@@ -250,7 +257,7 @@ create function private.apply_session_correction(p_operation jsonb) returns json
 declare
   uid uuid := auth.uid(); oid uuid; eid uuid; base integer; kind text; payload jsonb; fingerprint text;
   previous public.mutation_outcomes; dep text; w public.workout_sessions; occ public.schedule_occurrences;
-  new_start timestamptz; new_end timestamptz; new_pauses jsonb; result jsonb;
+  new_start timestamptz; new_end timestamptz; new_pauses jsonb; pauses_outside boolean; result jsonb;
 begin
   if uid is null or not private.member_active() then raise exception 'Active verified account required' using errcode = '42501'; end if;
   begin
@@ -278,20 +285,28 @@ begin
   if not found then raise exception 'Workout not found' using errcode = '42501'; end if;
   if w.revision <> base then raise exception 'Workout changed; review current version' using errcode = '40001'; end if;
   if w.status <> 'completed' or w.deleted_at is not null then raise exception 'Completed workout required' using errcode = '22023'; end if;
+  -- The casts only, inside the handler; the checks after it, in the phone's order (timeCorrectionProblem) with its messages.
   begin
-    new_start := (payload ->> 'startedAt')::timestamptz; new_end := (payload ->> 'endedAt')::timestamptz;
+    -- ISO 8601 instants only, as the phone sends and checks them: Postgres would also take words such as 'yesterday' or
+    -- 'infinity'. A pause may be open (no end), which the containment check below refuses.
     new_pauses := coalesce(payload -> 'pauses', w.pauses);
-    if jsonb_typeof(new_pauses) <> 'array' or exists (select 1 from jsonb_array_elements(new_pauses) p
+    if coalesce(payload ->> 'startedAt', '') !~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}' or coalesce(payload ->> 'endedAt', '') !~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}'
+        or jsonb_typeof(new_pauses) <> 'array' or exists (select 1 from jsonb_array_elements(new_pauses) p
+          where jsonb_typeof(p) = 'object' and (coalesce(p ->> 'startedAt', '') !~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}'
+            or (p ->> 'endedAt') !~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}')) then
+      raise exception using errcode = 'invalid_text_representation';
+    end if;
+    new_start := (payload ->> 'startedAt')::timestamptz; new_end := (payload ->> 'endedAt')::timestamptz;
+    pauses_outside := exists (select 1 from jsonb_array_elements(new_pauses) p
         where jsonb_typeof(p) <> 'object' or (p ->> 'startedAt') is null or (p ->> 'endedAt') is null
           or (p ->> 'endedAt')::timestamptz < (p ->> 'startedAt')::timestamptz
-          or (p ->> 'startedAt')::timestamptz < new_start or (p ->> 'endedAt')::timestamptz > new_end) then
-      raise exception 'Pauses must lie inside the corrected time' using errcode = '22023';
-    end if;
+          or (p ->> 'startedAt')::timestamptz < new_start or (p ->> 'endedAt')::timestamptz > new_end);
   exception when invalid_datetime_format or datetime_field_overflow or invalid_parameter_value or invalid_text_representation then
     raise exception 'Invalid corrected time' using errcode = '22023';
   end;
-  if new_start is null or new_end is null or new_end <= new_start then raise exception 'The end must be after the start' using errcode = '22023'; end if;
+  if new_end <= new_start then raise exception 'The end must be after the start' using errcode = '22023'; end if;
   if new_end > now() + interval '5 minutes' then raise exception 'The corrected time is in the future; check the date and time' using errcode = '22023'; end if;
+  if pauses_outside then raise exception 'Pauses must lie inside the corrected time' using errcode = '22023'; end if;
   if w.occurrence_id is not null then
     select * into occ from public.schedule_occurrences where id = w.occurrence_id and owner_id = uid;
     if found and (new_start at time zone occ.timezone)::date not between occ.local_date and occ.local_date + 7 then

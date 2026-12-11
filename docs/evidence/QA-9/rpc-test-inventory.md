@@ -204,16 +204,16 @@ Test references are `file:line` in `scripts/backend/`. They run in `pnpm backend
 
 Added by `20261213090000_mb4_training_history.sql`. Each public function is a `security invoker` SQL
 wrapper over a `private` definer that requires an active member and filters `owner_id = auth.uid()`.
-Grants: `authenticated` only; `public` and `anon` are revoked (:241–244). Tests are in
+Grants: `authenticated` only; `public` and `anon` are revoked (:248–251). Tests are in
 `scripts/backend/verify-history.mjs` (`pnpm backend:test`, and `pnpm backend:test:replay:history` on a
 disposable replay).
 
 | RPC or kind | Defined | Tested (verify-history.mjs) |
 |---|---|---|
-| `training_records_v1(uuid)` | :228 | AC03 read and repeat read (:162); AC17 next-best record after a delete and an edit (:339); isolation and `anon` refusal (:668) |
-| `training_summary_v1(date,date)` | :231 | AC03 volume and frequency (:162); AC17 summaries recompute (:339); a missing, reversed or over-long range (:713); adherence through today (:730); isolation and `anon` refusal (:668) |
-| `previous_session_v1(timestamptz,uuid,uuid,uuid,text)` | :235 | AC02 last chest session, draft, discarded and deleted excluded, strictly before (:225); plan-day lineage (:308); input refusals (:319); isolation and `anon` refusal (:668) |
-| `apply_operation_v1` kind `session.correct` | :249, routed at :328 | Success, session-only history row, replay, reused id (:422); stale base, active or deleted workout, bad, reversed or future times, pauses outside, another member (:487); occurrence window (:618) |
+| `training_records_v1(uuid)` | :234 | AC03 read and repeat read (:168); AC17 next-best record after a delete and an edit (:364); isolation and `anon` refusal with 42501 (:706) |
+| `training_summary_v1(date,date)` | :238 | AC03 volume and frequency (:168); AC17 summaries recompute (:364); a missing, reversed or over-long range (:756); adherence through today (:773); isolation and `anon` refusal (:706) |
+| `previous_session_v1(timestamptz,uuid,uuid,uuid,text)` | :242 | AC02 last chest session, draft, discarded and deleted excluded, strictly before, every criterion at once (:231); plan-day lineage (:333); input refusals (:344); isolation and `anon` refusal (:706) |
+| `apply_operation_v1` kind `session.correct` | :256, routed at :343 | Success, session-only history row, replay, reused id, another member replaying the id (:447); stale base, active or deleted workout, non-ISO, reversed or future times, pauses outside, another member, each with its message (:521); the occurrence window, both bounds (:659) |
 
 The pure formula functions the definers call (`private.training_fact_rows_v1`, `training_records_v1`,
 `training_summary_v1`, `training_adherence_v1`, `previous_session_v1`, `training_decimal_v1`) are

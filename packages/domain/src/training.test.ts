@@ -6,6 +6,7 @@ import {
   type PerformedSet,
   type WorkoutSession,
 } from './models.ts';
+import { previousPerformance } from './calculations.ts';
 import {
   exerciseRecordsWireSchema,
   previousOccurrence,
@@ -183,7 +184,7 @@ test('a completed session can be corrected to times that end after they start an
 });
 test('a correction is refused for a session that is not completed, or is deleted', () => {
   assert.match(
-    timeCorrectionProblem({ ...done, status: 'in_progress', endedAt: null }, good, now) ?? '',
+    timeCorrectionProblem({ ...done, status: 'in_progress' }, good, now) ?? '',
     /Completed workout required/,
   );
   assert.match(
@@ -352,5 +353,73 @@ test('the record and summary wire schemas take decimal strings and refuse number
     }).success,
     false,
     'due is never 0',
+  );
+});
+
+test('previousPerformance (the workout screen\'s "previous") skips the draft, discarded and deleted sessions and deleted sets, is strictly before by instant, and breaks identical starts by the greater id', () => {
+  const bench = exercise(1);
+  const at = (
+    n: number,
+    startedAt: string,
+    patch: Partial<WorkoutSession> = {},
+    setPatch: Partial<PerformedSet> = {},
+  ) =>
+    session(n, [bench], [set(n, uuid(300), { loadKg: n, ...setPatch })], { startedAt, ...patch });
+  const before = '2026-10-10T11:00:00+05:30';
+  const older = at(10, '2026-10-01T05:30:00Z');
+  const tieLow = at(11, '2026-10-03T05:30:00Z');
+  const tieHigh = at(12, '2026-10-03T05:30:00Z');
+  const sessions = [
+    older,
+    tieLow,
+    tieHigh,
+    at(20, '2026-10-08T05:30:00Z', { status: 'in_progress', endedAt: null }),
+    at(21, '2026-10-08T05:30:00Z', { status: 'discarded' }),
+    at(22, '2026-10-08T05:30:00Z', { deletedAt: '2026-10-09T00:00:00Z' }),
+    at(23, '2026-10-08T05:30:00Z', {}, { deletedAt: '2026-10-09T00:00:00Z' }),
+    // The same instant as `before`, written in UTC: not strictly before.
+    at(24, '2026-10-10T05:30:00Z'),
+  ];
+  const found = previousPerformance(sessions, bench, before);
+  assert.equal(found?.session.id, tieHigh.id);
+  assert.deepEqual(
+    found?.sets.map((s) => s.loadKg),
+    [12],
+  );
+  assert.equal(previousPerformance([...sessions].reverse(), bench, before)?.session.id, tieHigh.id);
+  assert.equal(previousPerformance(sessions, bench, '2026-10-03T05:30:00Z')?.session.id, older.id);
+  assert.equal(previousPerformance(sessions, exercise(1, { version: 2 }), before), null);
+  assert.equal(previousPerformance(sessions, bench, '2026-10-01T05:30:00Z'), null);
+});
+test('previousOccurrence trims the muscle, and a blank one is no criterion', () => {
+  const bench = exercise(1);
+  const s = session(30, [bench], [set(30, uuid(300))]);
+  const before = '2026-10-06T00:00:00Z';
+  assert.equal(previousOccurrence([s], { before, muscle: '  chest ' })?.id, s.id);
+  assert.throws(
+    () => previousOccurrence([s], { before, muscle: '   ' }),
+    /Choose a plan day, exercise or muscle/,
+  );
+});
+test('a correction takes ISO 8601 instants only, as the server does', () => {
+  const done = session(40, [exercise(1)], [set(40, uuid(300))]);
+  const now = '2026-10-10T12:00:00Z';
+  for (const startedAt of ['yesterday', '-infinity', 'Oct 5 2026 05:30', ''])
+    assert.equal(
+      timeCorrectionProblem(done, { startedAt, endedAt: '2026-10-05T06:30:00Z' }, now),
+      'Invalid corrected time',
+      startedAt,
+    );
+  assert.equal(
+    timeCorrectionProblem(
+      done,
+      {
+        startedAt: '2026-10-05T05:30:00Z',
+        endedAt: '2026-10-05T06:30:00Z',
+        pauses: [{ startedAt: 'now', endedAt: '2026-10-05T05:40:00Z' }],
+      },
+      now,
+    ),
+    'Invalid corrected time',
   );
 });

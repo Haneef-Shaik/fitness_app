@@ -241,10 +241,11 @@ export function previousOccurrence(
   sessions: readonly WorkoutSession[],
   query: PreviousQuery,
 ): WorkoutSession | null {
-  if (!query.dayId && !query.exerciseId && !query.muscle)
+  // A blank muscle is no criterion, and the server trims it the same way (nullif(btrim(p_muscle), '')).
+  const muscle = query.muscle?.trim().toLowerCase() || null;
+  if (!query.dayId && !query.exerciseId && !muscle)
     throw new Error('Choose a plan day, exercise or muscle');
   const before = instant(query.before);
-  const muscle = query.muscle?.toLowerCase() ?? null;
   const performed = groupBy(facts(sessions, false), (f) => f.session.id);
   let found: WorkoutSession | null = null;
   for (const [, list] of performed) {
@@ -274,6 +275,10 @@ export interface TimeCorrection {
 }
 /** Clock skew allowed on a corrected end, as on a start (MB-2's guard_session_start). */
 const FUTURE_SKEW_MS = 5 * 60_000;
+/** An ISO 8601 instant, the only form the server's session.correct takes. */
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+const parseInstant = (iso: unknown) =>
+  typeof iso === 'string' && ISO_INSTANT.test(iso) ? Date.parse(iso) : Number.NaN;
 const OCCURRENCE_LATE_DAYS = 7;
 const dayInZone = (ms: number, zone: string) =>
   new Intl.DateTimeFormat('en-CA', {
@@ -298,14 +303,14 @@ export function timeCorrectionProblem(
 ): string | null {
   if (session.status !== 'completed' || session.deletedAt) return 'Completed workout required';
   const pauses = change.pauses ?? session.pauses;
-  const start = Date.parse(change.startedAt);
-  const end = Date.parse(change.endedAt);
+  const start = parseInstant(change.startedAt);
+  const end = parseInstant(change.endedAt);
   if (
     [start, end].some(Number.isNaN) ||
     pauses.some(
       (p) =>
-        Number.isNaN(Date.parse(p.startedAt)) ||
-        (p.endedAt !== null && Number.isNaN(Date.parse(p.endedAt))),
+        Number.isNaN(parseInstant(p.startedAt)) ||
+        (p.endedAt !== null && Number.isNaN(parseInstant(p.endedAt))),
     )
   )
     return 'Invalid corrected time';

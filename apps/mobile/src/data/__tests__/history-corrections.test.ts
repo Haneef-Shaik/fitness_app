@@ -97,6 +97,12 @@ describe('correctWorkoutTimes: the explicit correction', () => {
   });
   it('keeps the pauses when none are given, and writes times in UTC', async () => {
     const { store, sessionId, session } = await pastWorkout();
+    const pause = { startedAt: '2026-12-05T09:40:00.000Z', endedAt: '2026-12-05T09:45:00.000Z' };
+    await store.correctWorkoutTimes(sessionId, {
+      startedAt: '2026-12-05T09:00:00.000Z',
+      endedAt: '2026-12-05T10:45:00.000Z',
+      pauses: [pause],
+    });
     await store.correctWorkoutTimes(sessionId, {
       startedAt: '2026-12-05T15:00:00+05:30',
       endedAt: '2026-12-05T16:00:00+05:30',
@@ -105,7 +111,7 @@ describe('correctWorkoutTimes: the explicit correction', () => {
       startedAt: '2026-12-05T09:30:00.000Z',
       endedAt: '2026-12-05T10:30:00.000Z',
       localDate: '2026-12-05',
-      pauses: [],
+      pauses: [pause],
     });
   });
   it.each([

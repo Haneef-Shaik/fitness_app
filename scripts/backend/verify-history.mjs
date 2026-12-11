@@ -148,6 +148,12 @@ export async function suite({ h, check, ids }) {
   const summaryOf = (member, from, to) =>
     rpcOk(member, 'training_summary_v1', { p_from: from, p_to: to });
   const previous = (member, args) => rpcOk(member, 'previous_session_v1', args);
+  /** A 22023 refusal that also names the problem, with the phone's message (timeCorrectionProblem). */
+  const refusedWith = async (harness, member, op, why, pattern) => {
+    const out = await applyRefused(harness, member, op, '22023', why);
+    assert.match(message(out), pattern, `${why}: ${message(out)}`);
+    return out;
+  };
   const correctOp = (member, row, payload) =>
     operation(member, 'session.correct', row.id, row.revision, payload);
   /** The session fields AC17 says a set correction must leave alone. */
@@ -226,6 +232,14 @@ export async function suite({ h, check, ids }) {
     'AC02: the previous chest session is found without its date; the draft, a discarded and a deleted session are never it',
     async () => {
       const a = await fresh('ac02');
+      const mixed = await workout(a, {
+        startedAt: ago(6),
+        sets: [
+          { reps: 8, loadKg: 70 },
+          { reps: 5, loadKg: 100, exercise: squat },
+        ],
+        exercises: [bench, squat],
+      });
       const older = await workout(a, { startedAt: ago(5), sets: [{ reps: 8, loadKg: 70 }] });
       const latest = await workout(a, {
         startedAt: ago(2),
@@ -302,6 +316,17 @@ export async function suite({ h, check, ids }) {
         (await previous(a, { p_before: strictly, p_muscle: 'chest' }))?.id,
         older.id,
         'strictly before: a session at the query instant is not previous',
+      );
+      assert.equal(
+        (
+          await previous(a, {
+            p_before: draftStart.toISOString(),
+            p_exercise_id: GLOBAL_BENCH,
+            p_muscle: ' quadriceps ',
+          })
+        )?.id,
+        mixed.id,
+        'every criterion at once: the muscle may come from another exercise of the session, as on the phone',
       );
     },
   );
@@ -472,6 +497,15 @@ export async function suite({ h, check, ids }) {
         'session fields only, never the sets (003 4.7)',
       );
       assert.deepEqual(await applyOk(h, a, op), out, 'a replay returns the original outcome');
+      const b = await fresh('correct-replay');
+      const theirs = await applyRefused(
+        h,
+        b,
+        { ...op, ownerId: b.id },
+        '22023',
+        "another member replaying A's operation id",
+      );
+      assert.equal(JSON.stringify(theirs).includes(w.id), false, "B never sees A's outcome");
       await applyRefused(
         h,
         a,
@@ -501,39 +535,46 @@ export async function suite({ h, check, ids }) {
         '40001',
         'a stale base revision',
       );
-      await applyRefused(
+      await refusedWith(
         h,
         a,
         correctOp(a, row, { ...good, endedAt: start.toISOString() }),
-        '22023',
         'an end at the start',
+        /The end must be after the start/,
       );
-      await applyRefused(
+      await refusedWith(
         h,
         a,
         correctOp(a, row, { ...good, endedAt: new Date(start.getTime() - 60_000).toISOString() }),
-        '22023',
         'an end before the start',
+        /The end must be after the start/,
       );
-      await applyRefused(
+      await refusedWith(
         h,
         a,
         correctOp(a, row, {
           startedAt: new Date(Date.now() - 60_000).toISOString(),
           endedAt: new Date(Date.now() + 3_600_000).toISOString(),
         }),
-        '22023',
         'an end in the future',
+        /in the future/,
       );
-      await applyRefused(
+      await refusedWith(
         h,
         a,
         correctOp(a, row, { ...good, startedAt: 'yesterday' }),
-        '22023',
         'a start that is not a time',
+        /Invalid corrected time/,
       );
       await applyRefused(h, a, correctOp(a, row, { endedAt: good.endedAt }), '22023', 'no start');
-      await applyRefused(
+      await refusedWith(
+        h,
+        a,
+        correctOp(a, row, { ...good, startedAt: '-infinity' }),
+        'a start at minus infinity',
+        /Invalid corrected time/,
+      );
+      await refusedWith(
         h,
         a,
         correctOp(a, row, {
@@ -545,10 +586,10 @@ export async function suite({ h, check, ids }) {
             },
           ],
         }),
-        '22023',
         'a pause that starts before the start',
+        /Pauses must lie inside the corrected time/,
       );
-      await applyRefused(
+      await refusedWith(
         h,
         a,
         correctOp(a, row, {
@@ -560,22 +601,22 @@ export async function suite({ h, check, ids }) {
             },
           ],
         }),
-        '22023',
         'a pause that ends after the end',
+        /Pauses must lie inside the corrected time/,
       );
-      await applyRefused(
+      await refusedWith(
         h,
         a,
         correctOp(a, row, { ...good, pauses: [{ startedAt: start.toISOString(), endedAt: null }] }),
-        '22023',
         'an open pause',
+        /Pauses must lie inside the corrected time/,
       );
-      await applyRefused(
+      await refusedWith(
         h,
         a,
         correctOp(a, row, { ...good, pauses: {} }),
-        '22023',
         'pauses that are not a list',
+        /Invalid corrected time/,
       );
       const stranger = await applyRefused(
         h,
@@ -616,11 +657,11 @@ export async function suite({ h, check, ids }) {
     },
   );
   await check(
-    'session.correct keeps a scheduled session inside its occurrence window',
+    'session.correct keeps a scheduled session inside its occurrence window: the planned day to seven days late',
     async () => {
       const a = await fresh('correct-occurrence');
       const plan = await buildProgramme(h, a);
-      const today = localDate(a.timezone);
+      const planned = ago(9);
       const occurrenceId = randomUUID();
       const seeded = await h.call('/rest/v1/schedule_occurrences', {
         method: 'POST',
@@ -630,37 +671,34 @@ export async function suite({ h, check, ids }) {
           owner_id: a.id,
           programme_id: plan.programmeId,
           day_id: plan.dayId,
-          local_date: today,
+          local_date: localDate(a.timezone, planned),
           timezone: a.timezone,
           status: 'pending',
         },
       });
       assert.equal(seeded.ok, true, `seeding an occurrence: ${brief(seeded)}`);
       const w = await workout(a, {
-        startedAt: new Date(Date.now() - 50 * 60_000),
+        startedAt: ago(5),
         sets: [{ reps: 8, loadKg: 80 }],
         minutes: 40,
         plan,
         occurrenceId,
       });
       const row = await sessionRow(w.id);
-      const early = ago(2);
-      await applyRefused(
+      const hour = (start) => ({
+        startedAt: start.toISOString(),
+        endedAt: new Date(start.getTime() + 3_600_000).toISOString(),
+      });
+      const window = /outside the planned day's window/;
+      await refusedWith(
         h,
         a,
-        correctOp(a, row, {
-          startedAt: early.toISOString(),
-          endedAt: new Date(early.getTime() + 3_600_000).toISOString(),
-        }),
-        '22023',
+        correctOp(a, row, hour(ago(10))),
         'a start before the planned day',
+        window,
       );
-      const inside = new Date(Date.parse(row.started_at) - 5 * 60_000);
-      await applyOk(
-        h,
-        a,
-        correctOp(a, row, { startedAt: inside.toISOString(), endedAt: row.ended_at }),
-      );
+      await refusedWith(h, a, correctOp(a, row, hour(ago(1))), 'a start eight days late', window);
+      await applyOk(h, a, correctOp(a, row, hour(ago(6))));
     },
   );
 
@@ -707,6 +745,11 @@ export async function suite({ h, check, ids }) {
       ]) {
         const anonymous = await h.rpc(name, args);
         assert.equal(anonymous.ok, false, `${name} is closed to an anonymous caller`);
+        assert.equal(
+          code(anonymous),
+          '42501',
+          `${name}: ${brief(anonymous)} ${message(anonymous)}`,
+        );
       }
     },
   );

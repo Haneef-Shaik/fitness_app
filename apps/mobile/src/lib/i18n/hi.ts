@@ -7,6 +7,7 @@ import { statesHi } from './states-copy';
 import { authHi } from './auth-copy';
 import { workspaceHi } from './workspace-copy';
 import { gymOwnerHi } from './gym-owner-copy';
+import { settingsHi } from './settings-copy';
 
 export const hi = {
   ...appHi,
@@ -17,6 +18,7 @@ export const hi = {
   ...gymOwnerHi,
   ...foodHi,
   ...progressHi,
+  ...settingsHi,
   appearance: 'दिखावट',
   appearanceIntro: 'अपना ध्यान बनाए रखें। चुनें कि आपके डिवाइस पर FitLog कैसा दिखे।',
   colorScheme: 'रंग थीम',

@@ -6,6 +6,7 @@ import { statesEn } from './states-copy';
 import { authEn } from './auth-copy';
 import { workspaceEn } from './workspace-copy';
 import { gymOwnerEn } from './gym-owner-copy';
+import { settingsEn } from './settings-copy';
 export const en = {
   ...appEn,
   ...formatCopyEn,
@@ -15,6 +16,7 @@ export const en = {
   ...gymOwnerEn,
   ...foodEn,
   ...progressEn,
+  ...settingsEn,
   appearance: 'Appearance',
   appearanceIntro: 'Find your focus. Choose how FitLog looks on your device.',
   colorScheme: 'Color theme',

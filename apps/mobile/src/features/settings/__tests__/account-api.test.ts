@@ -34,13 +34,15 @@ const JOB = {
 
 function backend(answer: { data?: unknown; error?: unknown }) {
   const rpc = jest.fn(async () => ({ data: answer.data ?? null, error: answer.error ?? null }));
-  const query = {
+  const answered = async () => ({ data: answer.data ?? null, error: answer.error ?? null });
+  const query: Record<string, jest.Mock> = {};
+  Object.assign(query, {
     select: jest.fn(() => query),
     eq: jest.fn(() => query),
     order: jest.fn(() => query),
-    limit: jest.fn(async () => ({ data: answer.data ?? null, error: answer.error ?? null })),
-    maybeSingle: jest.fn(async () => ({ data: answer.data ?? null, error: answer.error ?? null })),
-  };
+    limit: jest.fn(answered),
+    maybeSingle: jest.fn(answered),
+  });
   const auth = {
     signOut: jest.fn(async () => ({ error: answer.error ?? null })),
     signInWithPassword: jest.fn(async () => ({ error: answer.error ?? null })),

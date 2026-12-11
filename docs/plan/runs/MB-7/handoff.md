@@ -47,9 +47,10 @@
 ## Mutation checks
 - **SQL guards:** 32 mutants are recorded in [mutation-sql-guards.txt](../../../evidence/MB-7/mutation-sql-guards.txt), with the script that ran them. Each one is applied to the live function or constraint on the replay, the named suite runs, and the original is restored (`restored: yes`). Every mutant is graded by the check that failed first, not by exit code.
   - E1 now fails on `/Transfer ownership of your gym/`, the request's own guard and not the gym trigger.
-  - E4, E5 and E8 fail in the out-of-order check.
-  - E6 fails in the stuck-Storage step.
-  - G3 fails in the attempt-cap check.
+  - E4 and E8 fail first in "steps called out of order are refused…".
+  - E5 fails first in "the tombstone is appended and confirmed before erased_at is set; objects wait for upload URLs to die", where the early-objects probe is.
+  - E6 fails first in "steps 3 to 5 empty the prefix…" (the stuck-Storage pass).
+  - G3 fails first in "a failed tombstone append stops erasure…, alerts, and retries", which sets the attempt cap.
 - **Reminders (domain and mobile):** 10 of 10 caught: [mutation-reminders.txt](../../../evidence/MB-7/mutation-reminders.txt).
 - **Page:** dropping `create_user: false` from the phone branch fails `account-deletion-page.test.mjs`. The tick-box guard is covered by the DOM-stub test. Both are in the SQL file's appendix.
 
@@ -64,6 +65,7 @@ All critical and high findings were fixed in `7c04b246` and the commits after it
 - the phone code creating accounts.
 
 Left open:
+- process · The fix commits `7c04b246` to `232aeafb` were not re-reviewed by the three sub-agents. The gates cover them: a fresh replay of 26 suites, `pnpm check` and the mutants. Two fixes widen the surface: the recreated `private.job_claim` (diffed: only three added clauses) and the new `private.account_job_operations` table (RLS on, no grants, purged at erasure). The status grant was narrowed.
 - medium · `supabase/migrations/20261215090200_mb7_export.sql` account_job_claim · A lease-expired export on its last attempt ends failed without an `export_failed` notice or alert (L1). The overdue alert still fires at 24 h.
 - low · `20261215090300_mb7_erasure.sql` restore_tombstones · An in-flight erasure restored from a snapshot is purged, but its `account_erasures` row never reaches `completed_at` (L2). The PL-5 runbook should close it.
 - low · `20261215090100_mb7_inbox_reminders.sql:70` · Paging uses `created_at` only, so notices that tie at a page boundary can be skipped (L8).

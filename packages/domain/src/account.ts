@@ -171,7 +171,7 @@ export const accountJobSchema = z.strictObject({
 });
 export type AccountJob = z.infer<typeof accountJobSchema>;
 
-/** account_deletion_status_v1: what the app and the public web page show after a deletion request. */
+/** account_deletion_status_v1: a deletion request's progress, for support tooling (service role). */
 export const deletionStatusSchema = z.strictObject({
   requestId: id,
   status: z.enum(['in_progress', 'completed']),

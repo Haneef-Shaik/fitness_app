@@ -1,6 +1,7 @@
 import subprocess, sys, re
-WT = '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a15df5068717ddc5c'
-DIR = '/private/tmp/claude-502/s/966233228089/scratchpad/mb7/r3'
+import os
+WT = os.environ.get('MB7_WORKTREE', os.getcwd())
+DIR = os.environ['MB7_REPLAY_DIR']  # a running fitlog_mb7_replay project directory
 API = 'http://127.0.0.1:58821'
 DB = 'supabase_db_fitlog_mb7_replay'
 FN, SQL = 'fn', 'sql'

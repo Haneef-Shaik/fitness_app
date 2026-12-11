@@ -354,7 +354,7 @@ restored: yes
 CAUGHT
 
 
-# Appendix: the public page (web/account-deletion/page.mjs), node --test scripts/backend/account-deletion-page.test.mjs
+# Appendix: the public page (web/account-deletion/page.mjs, final version after 232aeafb), node --test scripts/backend/account-deletion-page.test.mjs
 
 ## W1: a phone code may create an account
 replaced: '{ phone: address, create_user: false }'
@@ -380,7 +380,7 @@ restored: yes
 ## W4: the page sends source app
 replaced: "p_source: 'web'"
 with:     "p_source: 'app'"
-not ok 3 - the request is the app request with source web, signed with the fresh session, and status needs no session
+not ok 3 - the request is the app request with source web, signed with the fresh session
 not ok 6 - the page sends no deletion until the box is ticked, and a retry after a lost reply reuses the operation ID
 CAUGHT
 restored: yes

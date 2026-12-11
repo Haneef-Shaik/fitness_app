@@ -1,0 +1,11 @@
+SURVIVED  double-tap ref guard removed (use-set-commit)
+SURVIVED  mutation id renewed before the durable write (double tap becomes two sets)
+KILLED    feedback before the durable write (onDurable not awaited)
+KILLED    draft validation skipped (schema result ignored)
+KILLED    Keep mine offered for every review
+KILLED    review no longer first in the sync line
+SURVIVED  warm-ups counted for records
+KILLED    every record celebrated (rewards for non-events)
+KILLED    Finish blocked while a review is waiting
+KILLED    Finish allowed with no sets
+survived or not set up: 3

@@ -9,15 +9,15 @@ L=src/features/training/logger
 SURVIVED=0
 mutate() {
   local name=$1 file=$2 from=$3 to=$4 tests=$5
-  local path=$M/$file
-  grep -qF -- "$from" $path || { echo "SETUP  $name: pattern not found in $file"; SURVIVED=$((SURVIVED + 1)); return; }
-  FROM=$from TO=$to python3 -I -c 'import os,sys;p=sys.argv[1];s=open(p).read();open(p,"w").write(s.replace(os.environ["FROM"],os.environ["TO"],1))' $path
+  local target=$M/$file
+  grep -qF -- "$from" $target || { echo "SETUP  $name: pattern not found in $file"; SURVIVED=$((SURVIVED + 1)); return; }
+  FROM=$from TO=$to python3 -I -c 'import os,sys;p=sys.argv[1];s=open(p).read();open(p,"w").write(s.replace(os.environ["FROM"],os.environ["TO"],1))' $target
   if (cd $M && npx jest --no-watchman --silent ${=tests} >/dev/null 2>&1); then
     echo "SURVIVED  $name"; SURVIVED=$((SURVIVED + 1))
   else
     echo "KILLED    $name"
   fi
-  git -C $REPO checkout -- $path
+  git -C $REPO checkout -- $target
 }
 mutate "double-tap ref guard removed (use-set-commit)" $L/use-set-commit.ts \
   'if (committing.current || !instance) return;' 'if (!instance) return;' "$L/__tests__/logger-screen.test.tsx src/motion/__tests__/set-commit-feedback.test.tsx"

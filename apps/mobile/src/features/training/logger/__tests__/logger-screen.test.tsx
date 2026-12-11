@@ -284,6 +284,33 @@ describe('live logger states', () => {
     expect(screen.queryByTestId('rest-timer')).toBeNull();
   });
 
+  it('a second tap while the first set is still being written does not call the store again', async () => {
+    const w = now();
+    const { store, sessionId } = await chestDay(w, offline);
+    await show(store, sessionId);
+    const write = jest.spyOn(store, 'logSet').mockImplementation(() => new Promise(() => {}));
+    logSet();
+    logSet();
+    await act(async () => {});
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it('a retry after a failed write is the same command: it reuses the mutation id', async () => {
+    const w = now();
+    const { store, sessionId } = await chestDay(w, offline);
+    await show(store, sessionId);
+    const write = jest
+      .spyOn(store, 'logSet')
+      .mockRejectedValueOnce(new Error('Storage full'))
+      .mockResolvedValueOnce(undefined);
+    logSet();
+    expect(await screen.findByText(t('loggerSetNotSaved'))).toBeTruthy();
+    logSet();
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
+    expect(write.mock.calls[1]?.[3]).toBe(write.mock.calls[0]?.[3]);
+    expect(write.mock.calls[0]?.[3]).toEqual(expect.any(String));
+  });
+
   it('a second tap of a double tap on Log set does not end the rest that just began', async () => {
     const w = now();
     const { store, sessionId } = await chestDay(w, offline);

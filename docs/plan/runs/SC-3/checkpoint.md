@@ -88,8 +88,14 @@ Commits land on the branch directly. Worktree agent-a921650e… now has a stale 
 - `storageText` units through t() (en, hi). Mutations M15–M23 in mutations-a3.txt (a5b7fddc).
 - Prettier fix 8f3dca62.
 
+- pnpm check exit 0 at 8f3dca62 (3,625 tests).
+- Reviews (code, security with override text, tdd) at da8d893b: no critical/high. Fixes: red 33d6fc90, green 9a869f0d
+  (refresh-failed banner via features/progress/cached-state.ts, stored time throttled to once a minute, exact ISO round
+  trip, reserved draft keys refused, SC3_LOG confined). Mutations M24–M32 (8337d3f9). pnpm check exit 0 at 8337d3f9 (3,648).
+
 ## Next
-1. `pnpm check` at 8f3dca62 (running); replay in scratchpad/sc3a3/replay (589xx), emulator fitlog-test on 5600.
-2. APK from the final code; device: Today offline banner shows "Last updated" (warm and cold), SC3_LOG=run-a3.log.
-3. Re-capture I-05 empty and offline (Dark, Light) from that APK; sheets.
-4. Reviews (P1–P5, P3b first), native export, handoff.
+1. APK from the sheet commit (code = 8337d3f9) building into scratchpad/sc3a3/apk; replay scratchpad/sc3a3/replay running;
+   emulator-5600 (fitlog-test) running; member creds scratchpad/sc3a3/creds.json.
+2. Device: sign in, Today online, network off → banner with Last updated (warm), force-stop + relaunch offline (cold).
+   SC3_LOG=run-a3.log. Capture B-01-today-offline and I-05 empty/offline (Dark, Light); `python3 -I docs/evidence/SC-3/tools/sheet.py`.
+3. Native export, stop replay + emulator, handoff (handoff.md in the working tree is a stub: rewrite it fully).

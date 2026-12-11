@@ -33,7 +33,8 @@ const draft = {
   label: '',
   caption: '',
 };
-const failure = (code: string, hint?: string) => Object.assign(new Error('server words'), { code, hint });
+const failure = (code: string, hint?: string) =>
+  Object.assign(new Error('server words'), { code, hint });
 
 function fakePort(over: Partial<PhotoPort> = {}) {
   const calls: string[] = [];
@@ -44,15 +45,26 @@ function fakePort(over: Partial<PhotoPort> = {}) {
     rpc: jest.fn(async (name: string) => {
       calls.push(name);
       if (name === 'image_usage_v1')
-        return { bytes: 2_000_000, assets: 1, openIntents: 0, limitBytes: 1073741824, limitAssets: 2000 };
+        return {
+          bytes: 2_000_000,
+          assets: 1,
+          openIntents: 0,
+          limitBytes: 1073741824,
+          limitAssets: 2000,
+        };
       return { assetId: ASSET, objectPath: `${OWNER}/${ASSET}`, status: 'reserved' };
     }),
     edge: jest.fn(async (action: string) => {
       calls.push(`edge:${action}`);
       if (action === 'upload')
-        return { signedPath: `/storage/v1/object/upload/sign/personal-images/${OWNER}/${ASSET}?token=t` };
+        return {
+          signedPath: `/storage/v1/object/upload/sign/personal-images/${OWNER}/${ASSET}?token=t`,
+        };
       if (action === 'download')
-        return { signedPath: `/storage/v1/object/sign/personal-images/${OWNER}/${ASSET}?token=d`, expiresIn: 300 };
+        return {
+          signedPath: `/storage/v1/object/sign/personal-images/${OWNER}/${ASSET}?token=d`,
+          expiresIn: 300,
+        };
       if (action === 'finalize') return { assetId: ASSET, status: 'active', cleanup: false };
       return { assetId: ASSET };
     }),
@@ -78,7 +90,13 @@ describe('photo reads', () => {
     });
     const list = await photoClient(port).load();
     expect(list.map((p) => p.takenOn)).toEqual(['2026-12-01', '2026-11-01']);
-    expect(list[0]).toMatchObject({ id: PHOTO, assetId: ASSET, view: 'front', caption: 'Week 1', revision: 1 });
+    expect(list[0]).toMatchObject({
+      id: PHOTO,
+      assetId: ASSET,
+      view: 'front',
+      caption: 'Week 1',
+      revision: 1,
+    });
   });
 
   it('throws on a row that is not a photo, never shows it', async () => {
@@ -105,7 +123,9 @@ describe('photo reads', () => {
   });
 
   it('refuses a signed path that is not a personal image on this backend', async () => {
-    const { port } = fakePort({ edge: jest.fn(async () => ({ signedPath: 'https://evil.example/x.jpg' })) });
+    const { port } = fakePort({
+      edge: jest.fn(async () => ({ signedPath: 'https://evil.example/x.jpg' })),
+    });
     await expect(photoClient(port).url(ASSET)).rejects.toMatchObject({ code: 'failed' });
   });
 });
@@ -114,7 +134,13 @@ describe('photo upload', () => {
   it('reserves, uploads to the one key, finalizes and only then saves the photo', async () => {
     const { port, calls } = fakePort();
     await photoClient(port).upload(draft, { bytes: jpeg, type: 'image/jpeg' }, OWNER);
-    expect(calls).toEqual(['upload_intent_v1', 'edge:upload', 'put', 'edge:finalize', 'photo.save']);
+    expect(calls).toEqual([
+      'upload_intent_v1',
+      'edge:upload',
+      'put',
+      'edge:finalize',
+      'photo.save',
+    ]);
     expect(port.rpc).toHaveBeenCalledWith('upload_intent_v1', {
       p_operation_id: draft.intentId,
       p_bytes: 4,
@@ -152,7 +178,9 @@ describe('photo upload', () => {
       edge: jest.fn(async (action: string) =>
         action === 'finalize'
           ? { assetId: ASSET, status: 'rejected', cleanup: true }
-          : { signedPath: `/storage/v1/object/upload/sign/personal-images/${OWNER}/${ASSET}?token=t` },
+          : {
+              signedPath: `/storage/v1/object/upload/sign/personal-images/${OWNER}/${ASSET}?token=t`,
+            },
       ),
     });
     await expect(
@@ -165,21 +193,28 @@ describe('photo upload', () => {
     ['PT413', 'PAYLOAD_TOO_LARGE', 'too_large'],
     ['PT409', 'STORAGE_LIMIT_REACHED', 'storage_full'],
     ['PT429', 'QUOTA_EXCEEDED', 'busy'],
-  ])('maps a %s reservation refusal to %s copy, never the server text', async (code, hint, expected) => {
-    const { port } = fakePort({ rpc: jest.fn(async () => Promise.reject(failure(code, hint))) });
-    const error = await photoClient(port)
-      .upload(draft, { bytes: jpeg, type: 'image/jpeg' }, OWNER)
-      .catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(PhotoError);
-    expect(error).toMatchObject({ code: expected });
-    expect(String((error as Error).message)).not.toContain('server words');
-    expect(port.put).not.toHaveBeenCalled();
-  });
+  ])(
+    'maps a %s reservation refusal to %s copy, never the server text',
+    async (code, hint, expected) => {
+      const { port } = fakePort({ rpc: jest.fn(async () => Promise.reject(failure(code, hint))) });
+      const error = await photoClient(port)
+        .upload(draft, { bytes: jpeg, type: 'image/jpeg' }, OWNER)
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(PhotoError);
+      expect(error).toMatchObject({ code: expected });
+      expect(String((error as Error).message)).not.toContain('server words');
+      expect(port.put).not.toHaveBeenCalled();
+    },
+  );
 
   it('refuses a file over 5 MiB before reserving anything', async () => {
     const { port } = fakePort();
     await expect(
-      photoClient(port).upload(draft, { bytes: new Uint8Array(5_242_881), type: 'image/jpeg' }, OWNER),
+      photoClient(port).upload(
+        draft,
+        { bytes: new Uint8Array(5_242_881), type: 'image/jpeg' },
+        OWNER,
+      ),
     ).rejects.toMatchObject({ code: 'too_large' });
     expect(port.rpc).not.toHaveBeenCalled();
   });
@@ -197,7 +232,11 @@ describe('photo upload', () => {
 describe('photo delete', () => {
   it('deletes the photo at its revision, then purges its image so the space is released', async () => {
     const { port, calls } = fakePort({ deletingAssets: jest.fn(async () => [ASSET]) });
-    await photoClient(port).remove({ id: PHOTO, revision: 3 }, OWNER, '70000000-0000-4000-8000-000000000001');
+    await photoClient(port).remove(
+      { id: PHOTO, revision: 3 },
+      OWNER,
+      '70000000-0000-4000-8000-000000000001',
+    );
     expect(calls).toEqual(['photo.delete', 'edge:purge']);
     expect(jest.mocked(port.send).mock.calls[0]![0]).toMatchObject({
       kind: 'photo.delete',
@@ -213,14 +252,26 @@ describe('photo delete', () => {
       deletingAssets: jest.fn(async () => [ASSET]),
       edge: jest.fn(async () => Promise.reject(failure('503', 'UNAVAILABLE'))),
     });
-    await expect(photoClient(port).remove({ id: PHOTO, revision: 1 }, OWNER, '70000000-0000-4000-8000-000000000002')).resolves.toBeUndefined();
+    await expect(
+      photoClient(port).remove(
+        { id: PHOTO, revision: 1 },
+        OWNER,
+        '70000000-0000-4000-8000-000000000002',
+      ),
+    ).resolves.toBeUndefined();
     await photoClient(port).purgePending();
     expect(port.edge).toHaveBeenCalledTimes(2);
   });
 
   it('says a photo changed elsewhere when the revision is stale', async () => {
     const { port } = fakePort({ send: jest.fn(async () => Promise.reject(failure('40001'))) });
-    await expect(photoClient(port).remove({ id: PHOTO, revision: 1 }, OWNER, '70000000-0000-4000-8000-000000000002')).rejects.toMatchObject({
+    await expect(
+      photoClient(port).remove(
+        { id: PHOTO, revision: 1 },
+        OWNER,
+        '70000000-0000-4000-8000-000000000002',
+      ),
+    ).rejects.toMatchObject({
       code: 'changed',
     });
   });

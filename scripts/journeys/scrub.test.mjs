@@ -62,7 +62,10 @@ test('only the unchanged journey build with its record is accepted for --apk', (
       () => checkApk(join(dir, 'missing.apk'), { readPackage: journeyPackage }),
       /does not exist/,
     );
-    assert.throws(() => checkApk(apk, { readPackage: journeyPackage }), /no .*\.json/);
+    assert.throws(
+      () => checkApk(apk, { readPackage: journeyPackage }),
+      /has no .*\.json from build-apk/,
+    );
     const meta = { applicationId: APP_ID, sha256: sha256(apk), apk: '/somewhere/else.apk' };
     writeFileSync(`${apk}.json`, JSON.stringify(meta));
     assert.equal(

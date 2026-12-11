@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 import { NETWORK_PROFILES } from './config.mjs';
-import { request } from 'node:http';
+import { Agent, request } from 'node:http';
 import {
   createFaultProxy,
   describeOperation,
@@ -220,21 +220,47 @@ test('a mode change needs a JSON request with no Origin header', async () => {
 test('setMode offline cuts an open keep-alive connection, and an unknown mode throws', async () => {
   await withProxy(async ({ base, proxy }) => {
     const port = Number(new URL(base).port);
+    // A keep-alive agent leaves the connection idle and open after the reply; only the proxy can cut it.
+    const agent = new Agent({ keepAlive: true });
     const closed = await new Promise((resolve) => {
-      const req = request(
-        { host: '127.0.0.1', port, path: '/auth/v1/user', headers: { connection: 'keep-alive' } },
-        (res) => {
-          res.resume();
-          res.socket.on('close', () => resolve(true));
-          res.on('end', () => proxy.setMode({ mode: 'offline' }));
-        },
-      );
+      let socket;
+      const req = request({ host: '127.0.0.1', port, path: '/auth/v1/user', agent }, (res) => {
+        res.resume();
+        res.on('end', () => {
+          // The agent takes the socket back after the reply, so hold the one captured below.
+          setImmediate(() => {
+            assert.equal(socket.destroyed, false, 'the keep-alive socket should still be open');
+            const timer = setTimeout(() => resolve(false), 1000);
+            socket.on('close', () => {
+              clearTimeout(timer);
+              resolve(true);
+            });
+            proxy.setMode({ mode: 'offline' });
+          });
+        });
+      });
+      req.on('socket', (s) => {
+        socket = s;
+      });
       req.end();
     });
+    agent.destroy();
     assert.equal(closed, true);
     assert.throws(() => proxy.setMode({ mode: 'chaos' }), /Unknown proxy mode/);
     assert.throws(() => proxy.setMode({ mode: 'lose-response', kinds: [] }), /Unknown proxy mode/);
   });
+});
+
+test('offline refuses at once, without waiting for the network delay', async () => {
+  await withProxy(
+    async ({ base, proxy }) => {
+      proxy.setMode({ mode: 'offline' });
+      const started = Date.now();
+      await assert.rejects(fetch(`${base}/auth/v1/user`));
+      assert.ok(Date.now() - started < 500, `took ${Date.now() - started} ms`);
+    },
+    { profile: { downKbps: 0, upKbps: 0, rttMs: 3000 } },
+  );
 });
 
 test('a switch to offline during the upload delay stops the request before the server', async () => {

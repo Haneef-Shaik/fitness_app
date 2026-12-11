@@ -19,14 +19,16 @@ import { runFoodSuite } from './food-harness.mjs';
 import { addMember, createGym, grantRole, linkMember } from './gym-fixtures.mjs';
 import { brief } from './identity-harness.mjs';
 import { deletionApi, failureText } from '../../web/account-deletion/page.mjs';
-import { invokedDirectly } from './local-stack.mjs';
+import { invokedDirectly, LOCAL_API_URL } from './local-stack.mjs';
 import { activeMember } from './plans-harness.mjs';
 
 // MB-7, account erasure (PRD 22.3, 5.1; AC30; 003 3.3 deletion graph and tombstone register). One member with a row in
 // every entity, a progress photo object, a ready export, a gym card and a staff role is erased step by step; between the
 // steps the suite looks at what has and has not happened. A snapshot of the database taken before the request is then
 // restored into a scratch database in the same disposable container, and the tombstones from the external register (the
-// local file register, never erased_at) are replayed into it. Every account is synthetic.
+// local file register, never erased_at) are replayed into it. Every account is synthetic. Because it dumps the whole
+// database and creates a scratch database beside it, it runs only on a disposable replay (pnpm backend:test:replay:account),
+// never on the shared stack.
 
 const WORKER = 'mb7-erasure-worker';
 
@@ -65,6 +67,8 @@ const scratchSql = (db, sql) => {
 
 async function suite({ h, check, ids, gyms, options, target }) {
   const db = database(options, target);
+  if (db.apiUrl === LOCAL_API_URL)
+    throw new Error('verify-erasure dumps and restores the database, so it runs only on a disposable replay: pnpm backend:test:replay:account');
   const register = fileRegister(mkdtempSync(join(tmpdir(), 'fitlog-mb7-register-')));
   const storage = storageApi(h.call);
   const owner = await activeMember(h, 'erase-owner', ids);

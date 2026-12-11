@@ -39,7 +39,8 @@ const PORTS = {
 /** Any port setting in the shared stack's 553xx range, mapped or not. */
 const SHARED_PORT = /^\s*\w*port\s*=\s*553\d\d\b/m;
 /** Any port setting in another replay's range: 564xx to 579xx, 580xx, 582xx (MB-4), 584xx (MB-6) and 590xx. */
-const OTHER_REPLAY_PORT = /^\s*\w*port\s*=\s*(56[4-9]\d\d|57\d\d\d|580\d\d|582\d\d|584\d\d|590\d\d)\b/m;
+const OTHER_REPLAY_PORT =
+  /^\s*\w*port\s*=\s*(56[4-9]\d\d|57\d\d\d|580\d\d|582\d\d|584\d\d|590\d\d)\b/m;
 /** Storage and the Edge runtime stay on: erasure deletes objects through Storage, and the photo suite needs its function. */
 export const EXCLUDED = 'imgproxy,studio,logflare,vector,supavisor,realtime,postgres-meta';
 
@@ -103,6 +104,8 @@ export const stop = (dir, run = spawnRunner) => supabase(['stop', '--no-backup']
  */
 export const REPLAY_SUITES = [
   'verify-account',
+  'verify-erasure',
+  'verify-inbox',
   'verify-body',
   'verify-photos',
   'verify-history',
@@ -115,6 +118,18 @@ export const REPLAY_SUITES = [
   'verify-diary',
   'verify-food-guards',
   'verify-identity',
+  'verify-onboarding',
+  'verify-identity-guards',
+  // The gym suites: MB-7 re-points every gym actor reference from profiles to private.actors.
+  'verify-gym',
+  'verify-freezes',
+  'verify-gym-tenancy',
+  'verify-gym-roles',
+  'verify-gym-jobs',
+  'verify-gym-finance',
+  'verify-gym-register',
+  'verify-gym-import',
+  'verify-gym-lifecycle',
 ].map((name) => [`scripts/backend/${name}.mjs`, REPLAY_API_URL]);
 const runSuite = (script, args) =>
   spawnSync(process.execPath, [script, ...args], { cwd: REPO_ROOT, stdio: 'inherit' }).status;

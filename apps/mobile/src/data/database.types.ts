@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "assets": {
                   Row: {
-                    "bytes": number | null,"content_type": string,"created_at": string,"deleted_at": string | null,"expires_at": string,"finalized_at": string | null,"id": string,"object_path": string,"operation_id": string,"owner_id": string,"purpose": string,"request_hash": string,"reserved_bytes": number,"status": string,"variant": string
+                    "bytes": number | null,"checked_at": string | null,"checked_object": string | null,"content_ok": boolean | null,"content_type": string,"created_at": string,"deleted_at": string | null,"expires_at": string,"finalized_at": string | null,"id": string,"object_path": string,"operation_id": string,"owner_id": string,"purpose": string,"request_hash": string,"reserved_bytes": number,"status": string,"upload_signed_at": string | null,"variant": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "bytes"?: number | null,"content_type": string,"created_at"?: string,"deleted_at"?: string | null,"expires_at": string,"finalized_at"?: string | null,"id": string,"object_path": string,"operation_id": string,"owner_id": string,"purpose": string,"request_hash": string,"reserved_bytes": number,"status"?: string,"variant": string
+                    "bytes"?: number | null,"checked_at"?: string | null,"checked_object"?: string | null,"content_ok"?: boolean | null,"content_type": string,"created_at"?: string,"deleted_at"?: string | null,"expires_at": string,"finalized_at"?: string | null,"id": string,"object_path": string,"operation_id": string,"owner_id": string,"purpose": string,"request_hash": string,"reserved_bytes": number,"status"?: string,"upload_signed_at"?: string | null,"variant": string
                   }
                   Update: {
-                    "bytes"?: number | null,"content_type"?: string,"created_at"?: string,"deleted_at"?: string | null,"expires_at"?: string,"finalized_at"?: string | null,"id"?: string,"object_path"?: string,"operation_id"?: string,"owner_id"?: string,"purpose"?: string,"request_hash"?: string,"reserved_bytes"?: number,"status"?: string,"variant"?: string
+                    "bytes"?: number | null,"checked_at"?: string | null,"checked_object"?: string | null,"content_ok"?: boolean | null,"content_type"?: string,"created_at"?: string,"deleted_at"?: string | null,"expires_at"?: string,"finalized_at"?: string | null,"id"?: string,"object_path"?: string,"operation_id"?: string,"owner_id"?: string,"purpose"?: string,"request_hash"?: string,"reserved_bytes"?: number,"status"?: string,"upload_signed_at"?: string | null,"variant"?: string
                   }
                   Relationships: [
                     {
@@ -242,12 +242,6 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
-      foreignKeyName: "gym_allocations_actor_id_fkey"
-      columns: ["actor_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "gym_allocations_gym_id_member_id_charge_id_fkey"
       columns: ["gym_id","member_id","charge_id"]
 isOneToOne: false
@@ -274,12 +268,6 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
-      foreignKeyName: "gym_audit_actor_id_fkey"
-      columns: ["actor_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "gym_audit_gym_id_fkey"
       columns: ["gym_id"]
 isOneToOne: false
@@ -300,12 +288,6 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
-      foreignKeyName: "gym_charge_adjustments_actor_id_fkey"
-      columns: ["actor_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "gym_charge_adjustments_gym_id_member_id_charge_id_fkey"
       columns: ["gym_id","member_id","charge_id"]
 isOneToOne: false
@@ -326,12 +308,6 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
-      foreignKeyName: "gym_charges_actor_id_fkey"
-      columns: ["actor_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "gym_charges_gym_id_member_id_fkey"
       columns: ["gym_id","member_id"]
 isOneToOne: false
@@ -358,12 +334,6 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
-      foreignKeyName: "gym_commands_actor_id_fkey"
-      columns: ["actor_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "gym_commands_gym_id_fkey"
       columns: ["gym_id"]
 isOneToOne: false
@@ -384,12 +354,6 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
-      foreignKeyName: "gym_correction_groups_actor_id_fkey"
-      columns: ["actor_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "gym_correction_groups_gym_id_fkey"
       columns: ["gym_id"]
 isOneToOne: false
@@ -410,18 +374,6 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
-      foreignKeyName: "gym_freezes_actor_id_fkey"
-      columns: ["actor_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "gym_freezes_decided_by_fkey"
-      columns: ["decided_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "gym_freezes_gym_id_member_id_membership_id_fkey"
       columns: ["gym_id","member_id","membership_id"]
 isOneToOne: false
@@ -442,18 +394,6 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
-      foreignKeyName: "gym_import_batches_committed_by_fkey"
-      columns: ["committed_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "gym_import_batches_created_by_fkey"
-      columns: ["created_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "gym_import_batches_gym_id_fkey"
       columns: ["gym_id"]
 isOneToOne: false
@@ -500,12 +440,6 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
-      foreignKeyName: "gym_memberships_actor_id_fkey"
-      columns: ["actor_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "gym_memberships_gym_id_member_id_fkey"
       columns: ["gym_id","member_id"]
 isOneToOne: false
@@ -532,12 +466,6 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
-      foreignKeyName: "gym_payments_actor_id_fkey"
-      columns: ["actor_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "gym_payments_gym_id_member_id_fkey"
       columns: ["gym_id","member_id"]
 isOneToOne: false
@@ -578,12 +506,6 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
-      foreignKeyName: "gym_principal_events_actor_id_fkey"
-      columns: ["actor_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "gym_principal_events_gym_id_member_id_payment_id_fkey"
       columns: ["gym_id","member_id","payment_id"]
 isOneToOne: false
@@ -644,23 +566,11 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
-      foreignKeyName: "gym_requests_decided_by_fkey"
-      columns: ["decided_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "gym_requests_gym_id_member_id_fkey"
       columns: ["gym_id","member_id"]
 isOneToOne: false
       referencedRelation: "gym_members"
       referencedColumns: ["gym_id","id"]
-    },{
-      foreignKeyName: "gym_requests_requested_by_fkey"
-      columns: ["requested_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
     }
                   ]
                 },"gym_roles": {
@@ -676,28 +586,10 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
-      foreignKeyName: "gym_roles_granted_by_fkey"
-      columns: ["granted_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "gym_roles_gym_id_fkey"
       columns: ["gym_id"]
 isOneToOne: false
       referencedRelation: "gyms"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "gym_roles_revoked_by_fkey"
-      columns: ["revoked_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "gym_roles_user_id_fkey"
-      columns: ["user_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -714,22 +606,10 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
-      foreignKeyName: "gym_staff_invites_accepted_by_fkey"
-      columns: ["accepted_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "gym_staff_invites_gym_id_fkey"
       columns: ["gym_id"]
 isOneToOne: false
       referencedRelation: "gyms"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "gym_staff_invites_invited_by_fkey"
-      columns: ["invited_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -746,12 +626,6 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
-      foreignKeyName: "gym_visits_actor_id_fkey"
-      columns: ["actor_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "gym_visits_gym_id_member_id_fkey"
       columns: ["gym_id","member_id"]
 isOneToOne: false
@@ -844,6 +718,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"notifications": {
+                  Row: {
+                    "created_at": string,"dedupe_key": string,"destination": string,"id": string,"kind": string,"owner_id": string,"params": NonNullable<Json>,"read_at": string | null,"revision": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"dedupe_key": string,"destination": string,"id"?: string,"kind": string,"owner_id": string,"params"?: NonNullable<Json>,"read_at"?: string | null,"revision"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"dedupe_key"?: string,"destination"?: string,"id"?: string,"kind"?: string,"owner_id"?: string,"params"?: NonNullable<Json>,"read_at"?: string | null,"revision"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"nutrition_targets": {
                   Row: {
@@ -1133,7 +1027,61 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "account_status_v1":
+            "account_deletion_preview_v1":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"account_deletion_request_v1":
+{ Args: { "p_confirmed": boolean,"p_operation_id": string,"p_source"?: string }; Returns: Json
+                           },
+"account_deletion_status_v1":
+{ Args: { "p_request": string }; Returns: Json
+                           },
+"account_erasure_auth_v1":
+{ Args: { "p_job": string,"p_worker": string }; Returns: Json
+                           },
+"account_erasure_failed_v1":
+{ Args: { "p_error_code": string,"p_job": string,"p_retry_seconds"?: number,"p_worker": string }; Returns: Json
+                           },
+"account_erasure_next_v1":
+{ Args: { "p_job": string,"p_worker": string }; Returns: Json
+                           },
+"account_erasure_objects_cleared_v1":
+{ Args: { "p_job": string,"p_worker": string }; Returns: Json
+                           },
+"account_erasure_purge_v1":
+{ Args: { "p_job": string,"p_worker": string }; Returns: Json
+                           },
+"account_erasure_tombstoned_v1":
+{ Args: { "p_job": string,"p_receipt": string,"p_worker": string }; Returns: Json
+                           },
+"account_export_file_v1":
+{ Args: { "p_export": string,"p_file": string }; Returns: Json
+                           },
+"account_export_get_v1":
+{ Args: { "p_export": string }; Returns: Json
+                           },
+"account_export_request_v1":
+{ Args: { "p_operation_id": string }; Returns: Json
+                           },
+"account_export_run_v1":
+{ Args: { "p_job": string,"p_worker": string }; Returns: Json
+                           },
+"account_exports_v1":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"account_job_claim_v1":
+{ Args: { "p_kinds": (string)[],"p_lease_seconds"?: number,"p_limit"?: number,"p_worker": string }; Returns: Json
+                           },
+"account_job_defer_v1":
+{ Args: { "p_after": string,"p_job": string,"p_worker": string }; Returns: Json
+                           },
+"account_job_failed_v1":
+{ Args: { "p_error_code": string,"p_job": string,"p_retry_seconds"?: number,"p_worker": string }; Returns: Json
+                           },
+"account_lifecycle_overdue_v1":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"account_status_v1":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "apply_operation_v1":
@@ -1295,6 +1243,9 @@ isOneToOne: false
 "image_access_v1":
 { Args: { "p_asset_id": string,"p_purpose": string }; Returns: Json
                            },
+"image_content_checked_v1":
+{ Args: { "p_asset_id": string,"p_ok": boolean }; Returns: Json
+                           },
 "image_usage_v1":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1318,8 +1269,22 @@ isOneToOne: false
               "created_at": string,"current": boolean,"id": string,"refreshed_at": string,"user_agent": string
             }[]
                            },
+"notification_mark_v1":
+{ Args: { "p_id": string,"p_read": boolean }; Returns: Json
+                           },
+"notifications_mark_all_read_v1":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"notifications_v1":
+{ Args: { "p_before"?: string,"p_limit"?: number }; Returns: Json
+                           },
 "occurrence_options_v1":
 { Args: { "p_at"?: string }; Returns: Json
+                           },
+"personal_entity_gaps_v1":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "relation": string,"why": string
+            }[]
                            },
 "previous_session_v1":
 { Args: { "p_before": string,"p_day_id"?: string,"p_exclude_session"?: string,"p_exercise_id"?: string,"p_muscle"?: string }; Returns: Json

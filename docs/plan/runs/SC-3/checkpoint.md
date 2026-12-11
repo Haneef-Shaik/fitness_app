@@ -60,3 +60,10 @@ Copy in `lib/i18n/progress-copy.ts`; pure models in `features/*/…-model.ts`; t
 2. Replay with storage-api and edge-runtime (photos need them): edit replay.mjs EXCLUDED; build APK from the fixed commit; emulator on its own port (not 5580/5590/5600 if busy).
 3. Device journeys as real `expect` checks: AC42 extra cases, body delete recalculation, photos (adb push an Exif JPEG), B-04 inbox (seed notice), adherence if supported. Captures J-03/J-03a, I-05 states, B-04 in both themes.
 4. Reviews, gates, handoff.
+
+## Attempt 2 progress (12 Dec 2026, resumed after the 300-turn stop)
+- Done, committed: J-03 intents, the QuickActions sheet, the accent ink, the I-05 client/picker/screen, B-04 on MB-7 (main merged), and device checks on the 5af75f91 APK (run-a2.log: AC42 edge cases, AC05 delete, AC03 scheduled adherence 1 of 1, B-04, I-05 including offline).
+- Reviews ran (code, security with the override text, tdd). The fixes are in 420e4cfc, 6b22d451, 8520a246 and the following commits: duplicate PUT, expired reservation, frozen draft and date check, offline Edge, inbox unread total, unknown kinds, iOS temp copy, re-sign on resume. Mutations M8–M14 are in mutations-a2.txt.
+- Open HIGH: Exif orientation (CR-H4). It needs a re-encoder (a new native dependency) or an MB-6 change, so it is declared, not fixed.
+- Gates at 59ed789a: pnpm check exit 0 (3,594 tests). Backend: node --test scripts/backend (148 pass) and check-sql-sources. The full backend:test is pinned to the shared 55321 stack and is not run.
+- Next: the APK from 59ed789a; re-run I-05 and B-04 plus a Today/Goals smoke on it; stop the replay and emulator; write the handoff; fast-forward plan/sc-3-today-progress-body.

@@ -32,10 +32,7 @@ export interface ScheduledReminder {
   readonly kind: string;
 }
 
-type ReminderPreferences = Pick<Preferences, 'notifications'> & {
-  readonly reminderDays?: readonly number[];
-  readonly reminderTime?: string;
-};
+type ReminderPreferences = Pick<Preferences, 'notifications' | 'reminderDays' | 'reminderTime'>;
 
 /** Reminders are on once days are chosen, unless the member switched workout reminders off. */
 export function reminderSettings(prefs: ReminderPreferences, timeZone: string): ReminderSettings {

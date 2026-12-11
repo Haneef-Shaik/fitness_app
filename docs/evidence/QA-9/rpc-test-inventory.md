@@ -200,6 +200,26 @@ Test references are `file:line` in `scripts/backend/`. They run in `pnpm backend
 **Totals.** Of the 9 exposed RPCs, 7 have at least one integration test and 2 have none
 (`schedule_programme_v1`, `refresh_schedules_v1`).
 
+### 1.10 MB-4 additions (11 December 2026)
+
+Added by `20261213090000_mb4_training_history.sql`. Each public function is a `security invoker` SQL
+wrapper over a `private` definer that requires an active member and filters `owner_id = auth.uid()`.
+Grants: `authenticated` only; `public` and `anon` are revoked (:241–244). Tests are in
+`scripts/backend/verify-history.mjs` (`pnpm backend:test`, and `pnpm backend:test:replay:history` on a
+disposable replay).
+
+| RPC or kind | Defined | Tested (verify-history.mjs) |
+|---|---|---|
+| `training_records_v1(uuid)` | :228 | AC03 read and repeat read (:162); AC17 next-best record after a delete and an edit (:339); isolation and `anon` refusal (:668) |
+| `training_summary_v1(date,date)` | :231 | AC03 volume and frequency (:162); AC17 summaries recompute (:339); a missing, reversed or over-long range (:713); adherence through today (:730); isolation and `anon` refusal (:668) |
+| `previous_session_v1(timestamptz,uuid,uuid,uuid,text)` | :235 | AC02 last chest session, draft, discarded and deleted excluded, strictly before (:225); plan-day lineage (:308); input refusals (:319); isolation and `anon` refusal (:668) |
+| `apply_operation_v1` kind `session.correct` | :249, routed at :328 | Success, session-only history row, replay, reused id (:422); stale base, active or deleted workout, bad, reversed or future times, pauses outside, another member (:487); occurrence window (:618) |
+
+The pure formula functions the definers call (`private.training_fact_rows_v1`, `training_records_v1`,
+`training_summary_v1`, `training_adherence_v1`, `previous_session_v1`, `training_decimal_v1`) are
+closed to every API role and tested directly by `scripts/backend/sql/training-fixtures.sql` against the
+shared fixture `packages/domain/fixtures/ac03-training.v1.json`.
+
 **Gaps that cut across every RPC:**
 - no suite calls any RPC without a session, so none of the `anon` revocations is tested;
 - no suite uses the `manager` role.

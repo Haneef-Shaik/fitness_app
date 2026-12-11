@@ -1196,6 +1196,9 @@ isOneToOne: false
 "occurrence_options_v1":
 { Args: { "p_at"?: string }; Returns: Json
                            },
+"previous_session_v1":
+{ Args: { "p_before": string,"p_day_id"?: string,"p_exclude_session"?: string,"p_exercise_id"?: string,"p_muscle"?: string }; Returns: Json
+                           },
 "recent_items_v1":
 { Args: { "p_limit"?: number }; Returns: Json
                            },
@@ -1246,6 +1249,12 @@ isOneToOne: false
                            },
 "target_preview_v1":
 { Args: { "p_effective": string }; Returns: Json
+                           },
+"training_records_v1":
+{ Args: { "p_exercise_id"?: string }; Returns: Json
+                           },
+"training_summary_v1":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
                            },
 "update_preferences_v1":
 { Args: { "p": Json }; Returns: {

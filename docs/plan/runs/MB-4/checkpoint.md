@@ -10,10 +10,12 @@ The shared 55321 stack is not touched (it was stopped when the run began and was
    SQL runner v2, `verify-history.mjs`, `replay-history.mjs` (+ test), `package.json` wiring. Red on a replay of main
    (`red-verify-history.txt`, `red-verify-fixtures.txt`), green after `migration up` on that replay.
 
+3. Domain operation kind `session.correct` + store `correctWorkoutTimes` (test first; red evidence
+   `red-domain-correction.txt`, `red-store-corrections.txt`), `WorkoutScreen.tsx` null-safe volume label.
+4. Contract 0.7.0 (training module in contract.ts/index.ts), snapshot + manifest, `database.types.ts` regenerated
+   from the replay (+9 lines, three RPCs), RPC inventory §1.10.
+
 ## Next
-3. Domain operation kind `session.correct` + store `correctWorkoutTimes` (test first), `WorkoutScreen.tsx` one-line caller fix.
-4. Contract 0.7.0 (training module in contract.ts/index.ts), snapshot + manifest, regenerate `database.types.ts` from the replay,
-   RPC inventory rows.
 5. Mutation checks (domain, SQL fixture, server guards on the replay), full replay verify, gates, reviews, handoff.
 
 ## Surprises

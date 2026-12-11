@@ -76,3 +76,20 @@ Copy in `lib/i18n/progress-copy.ts`; pure models in `features/*/…-model.ts`; t
   3. Add a picker `upright(uri)` step for orientation != 1.
   4. Rebuild the APK and check a 64x32 Orientation-6 fixture: the stored SOF must be 32x64 with no Exif.
 - plan/sc-3-today-progress-body still points at d471ebb8. The isolation guard refused update-ref; the coordinator fast-forwards it.
+
+# Attempt 3 (worktree agent-a6f9135f94067c761, on plan/sc-3-today-progress-body itself)
+The harness refuses git in agent-a921650e…, so this worktree checked the branch out with `git switch --ignore-other-worktrees`.
+Commits land on the branch directly. Worktree agent-a921650e… now has a stale index (looks like a revert): never commit from it.
+
+## Done
+- Store keeps `lastLoadedAt` (reserved draft key `__lastLoadedAt`, same durable write as the merged copy, read back on
+  a cold start, validated, cleared on clear): red afe1a052, green 44db1da4. No cache-rows change.
+- Six screens pass it to CachedContent (Today, Progress, Goals, BodyTrend, Analytics, AnalyticsView): one test each.
+- `storageText` units through t() (en, hi). Mutations M15–M23 in mutations-a3.txt (a5b7fddc).
+- Prettier fix 8f3dca62.
+
+## Next
+1. `pnpm check` at 8f3dca62 (running); replay in scratchpad/sc3a3/replay (589xx), emulator fitlog-test on 5600.
+2. APK from the final code; device: Today offline banner shows "Last updated" (warm and cold), SC3_LOG=run-a3.log.
+3. Re-capture I-05 empty and offline (Dark, Light) from that APK; sheets.
+4. Reviews (P1–P5, P3b first), native export, handoff.

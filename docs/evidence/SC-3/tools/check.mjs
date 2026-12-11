@@ -8,7 +8,8 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 
-const LOG = new URL('../journeys/run-a2.log', import.meta.url).pathname;
+// SC3_LOG names another log under journeys/ (attempt 3 writes run-a3.log).
+const LOG = new URL(`../journeys/${process.env.SC3_LOG ?? 'run-a2.log'}`, import.meta.url).pathname;
 const adb = (...a) =>
   execFileSync('adb', ['-s', 'emulator-5600', ...a], { encoding: 'utf8', maxBuffer: 1 << 25 });
 function texts() {

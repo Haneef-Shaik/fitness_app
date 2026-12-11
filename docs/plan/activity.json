@@ -1565,5 +1565,17 @@
     "by": "session:S5",
     "at": "2026-12-06T13:35:49.606Z",
     "id": "a-1796564149606-2jcrua"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-4",
+    "from": "not started",
+    "to": "done",
+    "who": "integrator",
+    "ref": "a79cba4",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-11T18:29:21.187Z",
+    "id": "a-1797013761187-4ypze5"
   }
 ]

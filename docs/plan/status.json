@@ -240,6 +240,14 @@
       "note": "Verified at ea6c6b8: upload import (CSV and xlsx, date-style handling) passed attempt 5; merge of main passed a merge-delta verification; ready to integrate.",
       "by": "session:S5",
       "at": "2026-12-06T13:35:49.606Z"
+    },
+    "MB-4": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "a79cba4",
+      "note": "",
+      "by": "session:integrator",
+      "at": "2026-12-11T18:29:21.187Z"
     }
   }
 }

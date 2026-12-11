@@ -22,6 +22,7 @@ export type PhotoErrorCode =
   | 'busy'
   | 'rejected'
   | 'unreadable'
+  | 'heic'
   | 'changed'
   | 'offline'
   | 'failed';
@@ -170,7 +171,9 @@ export function photoClient(port: PhotoPort) {
   return {
     /** The member's live photos, newest first. */
     async load(): Promise<ProgressPhoto[]> {
-      const rows = await port.photos();
+      const rows = await port.photos().catch((error: unknown) => {
+        throw asPhotoError(error);
+      });
       return rows
         .map(toPhoto)
         .sort(

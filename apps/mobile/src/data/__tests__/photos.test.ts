@@ -99,6 +99,13 @@ describe('photo reads', () => {
     });
   });
 
+  it('calls a lost connection offline when listing', async () => {
+    const { port } = fakePort({
+      photos: jest.fn(async () => Promise.reject(new TypeError('Network request failed'))),
+    });
+    await expect(photoClient(port).load()).rejects.toMatchObject({ code: 'offline' });
+  });
+
   it('throws on a row that is not a photo, never shows it', async () => {
     const { port } = fakePort({ photos: jest.fn(async () => [{ id: 'x' }]) });
     await expect(photoClient(port).load()).rejects.toThrow();

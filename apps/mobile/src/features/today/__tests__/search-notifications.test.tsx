@@ -1,5 +1,5 @@
 /** B-05 global search, B-04 notifications and I-05 progress photos (SC-3): local data only, nothing invented. */
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import type { Food } from '@fitlog/domain';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { SearchScreen } from '../SearchScreen';
@@ -95,9 +95,27 @@ describe('SearchScreen (B-05)', () => {
   });
 });
 
+const emptyInbox = () => ({
+  load: jest.fn(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return { unread: 0, items: [] };
+  }),
+  mark: jest.fn(),
+  markAll: jest.fn(async () => 0),
+});
+const emptyPhotos = () => ({
+  load: jest.fn(async () => []),
+  usage: jest.fn(async () => ({ bytes: 0, assets: 0, limitBytes: 1073741824, limitAssets: 2000 })),
+  url: jest.fn(),
+  upload: jest.fn(),
+  remove: jest.fn(),
+  purgePending: jest.fn(async () => {}),
+});
+
 describe('NotificationsScreen (B-04)', () => {
   it('shows an empty inbox, with no made-up messages, and a way to reminder settings', async () => {
-    await renderKit(<NotificationsScreen />);
+    await renderKit(<NotificationsScreen inbox={emptyInbox()} />);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     expect(screen.getByText('No notifications yet')).toBeOnTheScreen();
     fireEvent.press(screen.getByText('Reminder settings'));
     expect(mockPush).toHaveBeenCalledWith('/settings');
@@ -105,14 +123,16 @@ describe('NotificationsScreen (B-04)', () => {
 
   it('says it is offline when offline', async () => {
     mockMember = memberFixture({ offline: true });
-    await renderKit(<NotificationsScreen />);
+    await renderKit(<NotificationsScreen inbox={emptyInbox()} />);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     expect(screen.getByText('You are offline')).toBeOnTheScreen();
   });
 });
 
 describe('PhotosScreen (I-05)', () => {
   it('says photos are private and shows an empty state, with no sample photos', async () => {
-    await renderKit(<PhotosScreen />);
+    await renderKit(<PhotosScreen client={emptyPhotos()} picker={{ pick: async () => null }} />);
+    await act(async () => {});
     expect(screen.getByText('Only you can see these')).toBeOnTheScreen();
     expect(screen.getByText('No progress photos yet')).toBeOnTheScreen();
     expect(screen.queryByText(/Compare/)).toBeNull();

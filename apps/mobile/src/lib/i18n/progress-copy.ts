@@ -310,7 +310,7 @@ export const progressEn = {
   notificationExportReadyBody: 'Open it to download your data. The download is kept for 48 hours.',
   notificationExportFailed: 'Your data export couldn’t be built',
   notificationExportFailedBody: 'Nothing was shared. Request a new export from your account settings.',
-  notificationsActionFailed: 'That didn’t save. Check your connection and try again.',
+  connectionActionFailed: 'That didn’t save. Check your connection and try again.',
 };
 
 export const progressHi: Record<keyof typeof progressEn, string> = {
@@ -614,5 +614,5 @@ export const progressHi: Record<keyof typeof progressEn, string> = {
   notificationExportReadyBody: 'अपना डेटा डाउनलोड करने के लिए खोलें। डाउनलोड 48 घंटे तक रहता है।',
   notificationExportFailed: 'आपका डेटा एक्सपोर्ट नहीं बन सका',
   notificationExportFailedBody: 'कुछ साझा नहीं हुआ। अकाउंट सेटिंग से नया एक्सपोर्ट माँगें।',
-  notificationsActionFailed: 'यह सेव नहीं हुआ। कनेक्शन जाँचकर फिर से कोशिश करें।',
+  connectionActionFailed: 'यह सेव नहीं हुआ। कनेक्शन जाँचकर फिर से कोशिश करें।',
 };

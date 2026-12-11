@@ -120,7 +120,7 @@ describe('PhotosScreen (I-05) states', () => {
     await open(client);
     expect(screen.getByText('Photos need a connection')).toBeOnTheScreen();
     expect(screen.queryByTestId(/^photo-tile/)).toBeNull();
-    await act(async () => fireEvent.press(screen.getByText('Try again')));
+    await act(async () => fireEvent.press(screen.getByText('Retry')));
     expect(screen.getByText('1 Dec 2026 · front')).toBeOnTheScreen();
   });
 
@@ -130,7 +130,7 @@ describe('PhotosScreen (I-05) states', () => {
     await open(client);
     expect(screen.getByText('Your photos couldn’t be loaded')).toBeOnTheScreen();
     expect(screen.queryByText('boom')).toBeNull();
-    await act(async () => fireEvent.press(screen.getByText('Try again')));
+    await act(async () => fireEvent.press(screen.getByText('Retry')));
     expect(screen.getByText('No progress photos yet')).toBeOnTheScreen();
   });
 

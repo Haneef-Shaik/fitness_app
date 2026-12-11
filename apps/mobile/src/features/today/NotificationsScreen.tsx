@@ -1,37 +1,210 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import type { AppNotification, NotificationInbox } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
-import { t } from '@/lib/i18n';
+import { inboxClient, InboxError, nativeInboxPort, type InboxClient } from '@/data/notifications';
+import { formatDateTime, t, tf, type CopyKey } from '@/lib/i18n';
 import { CachedContent } from '@/states/CachedContent';
-import { Header, Screen, StatePanel } from '@/ui';
+import { useTheme } from '@/theme';
+import { AppButton, AppText, Card, Header, Screen, StatePanel } from '@/ui';
+import { noticeCopy, noticeRoute } from './notification-text';
+
+type Loaded = { inbox: NotificationInbox; at: Date };
+type State =
+  | { status: 'loading' }
+  | { status: 'offline' }
+  | { status: 'error' }
+  | ({ status: 'ready' } & Loaded);
 
 /**
- * B-04 notifications. The inbox itself (records, reminders, gym messages) is not served to the app yet, so this screen
- * shows its honest empty and offline states and the way to reminder settings; it never shows sample messages.
+ * B-04 notifications (PRD 19.2 B; MB-7 inbox). Notices are listed newest first; unread ones say so in words. Opening one
+ * marks it read and goes to its destination; each can be marked read or unread, or all read at once. Nothing is invented:
+ * a new member sees an empty inbox. The list loaded stays on screen when the phone goes offline, with its load time.
  */
-export function NotificationsScreen() {
+export function NotificationsScreen({ inbox: given }: { inbox?: InboxClient }) {
+  const inbox = useMemo(() => given ?? inboxClient(nativeInboxPort()), [given]);
   const { profile, offline } = useMember();
   const router = useRouter();
+  const [state, setState] = useState<State>({ status: 'loading' });
+  const [problem, setProblem] = useState<CopyKey | null>(null);
+  const alive = useRef(true);
+  useEffect(
+    () => () => {
+      alive.current = false;
+    },
+    [],
+  );
+
+  const reload = useCallback(async () => {
+    setState((s) => (s.status === 'ready' ? s : { status: 'loading' }));
+    try {
+      const loaded = await inbox.load();
+      if (alive.current) setState({ status: 'ready', inbox: loaded, at: new Date() });
+    } catch (error) {
+      if (!alive.current) return;
+      const code = error instanceof InboxError ? error.code : 'failed';
+      setState((s) =>
+        s.status === 'ready' ? s : { status: code === 'offline' ? 'offline' : 'error' },
+      );
+    }
+  }, [inbox]);
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  /** Applies a changed notice to the list on screen and recounts unread. */
+  const replace = (changed: AppNotification) =>
+    setState((s) => {
+      if (s.status !== 'ready') return s;
+      const items = s.inbox.items.map((i) => (i.id === changed.id ? changed : i));
+      return { ...s, inbox: { items, unread: items.filter((i) => !i.read).length } };
+    });
+
+  async function mark(notice: AppNotification, read: boolean) {
+    setProblem(null);
+    try {
+      replace(await inbox.mark(notice.id, read));
+      return true;
+    } catch {
+      setProblem('connectionActionFailed');
+      return false;
+    }
+  }
+  async function open(notice: AppNotification) {
+    if (!notice.read && !(await mark(notice, true))) return;
+    const route = noticeRoute(notice.destination);
+    if (route) router.push(route);
+  }
+  async function markAll() {
+    setProblem(null);
+    try {
+      await inbox.markAll();
+      setState((s) =>
+        s.status === 'ready'
+          ? { ...s, inbox: { unread: 0, items: s.inbox.items.map((i) => ({ ...i, read: true })) } }
+          : s,
+      );
+    } catch {
+      setProblem('connectionActionFailed');
+    }
+  }
+
+  const unread = state.status === 'ready' ? state.inbox.unread : 0;
   return (
     <Screen>
       <Header
         title={t('notificationsTitle')}
         back
-        action={t('settings')}
-        onAction={() => router.push('/settings')}
+        {...(unread > 0
+          ? { action: t('notificationsMarkAll'), onAction: () => void markAll() }
+          : {})}
       />
-      <CachedContent
-        staleReason={offline ? 'offline' : null}
-        lastUpdated={null}
-        timeZone={profile.timezone}
-      >
+      {state.status === 'loading' && <StatePanel kind="loading" title={t('loadingData')} />}
+      {state.status === 'offline' && (
         <StatePanel
-          kind="empty"
-          icon="notifications"
-          title={t('notificationsEmpty')}
-          body={t('notificationsEmptyBody')}
-          action={{ label: t('notificationsSettings'), onPress: () => router.push('/settings') }}
+          kind="error"
+          icon="cloud_off"
+          announce={false}
+          title={t('notificationsOfflineTitle')}
+          body={t('notificationsOfflineBody')}
+          action={{ label: t('retry'), onPress: () => void reload() }}
         />
-      </CachedContent>
+      )}
+      {state.status === 'error' && (
+        <StatePanel
+          kind="error"
+          title={t('notificationsLoadFailed')}
+          action={{ label: t('retry'), onPress: () => void reload() }}
+        />
+      )}
+      {state.status === 'ready' && (
+        <CachedContent
+          staleReason={offline ? 'offline' : null}
+          lastUpdated={state.at}
+          timeZone={profile.timezone}
+        >
+          {problem && (
+            <AppText tone="error" accessibilityLiveRegion="polite">
+              {t(problem)}
+            </AppText>
+          )}
+          {state.inbox.items.length === 0 ? (
+            <StatePanel
+              kind="empty"
+              icon="notifications"
+              title={t('notificationsEmpty')}
+              body={t('notificationsEmptyBody')}
+              action={{
+                label: t('notificationsSettings'),
+                onPress: () => router.push('/settings'),
+              }}
+            />
+          ) : (
+            <>
+              {unread > 0 && (
+                <AppText tone="muted">{tf('notificationsUnreadCount', { count: unread })}</AppText>
+              )}
+              {state.inbox.items.map((notice) => (
+                <Notice
+                  key={notice.id}
+                  notice={notice}
+                  timeZone={profile.timezone}
+                  onOpen={() => void open(notice)}
+                  onToggle={() => void mark(notice, !notice.read)}
+                />
+              ))}
+              <AppButton
+                label={t('notificationsSettings')}
+                variant="outline"
+                onPress={() => router.push('/settings')}
+              />
+            </>
+          )}
+        </CachedContent>
+      )}
     </Screen>
+  );
+}
+
+function Notice({
+  notice,
+  timeZone,
+  onOpen,
+  onToggle,
+}: {
+  notice: AppNotification;
+  timeZone: string;
+  onOpen: () => void;
+  onToggle: () => void;
+}) {
+  const { theme } = useTheme();
+  const copy = noticeCopy[notice.kind];
+  return (
+    <Card tone={notice.read ? 'surface' : 'high'}>
+      <Pressable accessibilityRole="button" onPress={onOpen} style={{ gap: theme.spacing.xs }}>
+        {!notice.read && (
+          <AppText variant="label" tone="accent">
+            {t('notificationsUnread')}
+          </AppText>
+        )}
+        <AppText variant="titleMedium" testID={`notice-title-${notice.id}`}>
+          {t(copy.title)}
+        </AppText>
+        <AppText variant="bodyMedium" tone="muted">
+          {t(copy.body)}
+        </AppText>
+        <AppText variant="caption" tone="muted">
+          {formatDateTime(notice.createdAt, timeZone)}
+        </AppText>
+      </Pressable>
+      <View style={{ alignItems: 'flex-start' }}>
+        <AppButton
+          label={notice.read ? t('notificationsMarkUnread') : t('notificationsMarkRead')}
+          variant="outline"
+          onPress={onToggle}
+        />
+      </View>
+    </Card>
   );
 }

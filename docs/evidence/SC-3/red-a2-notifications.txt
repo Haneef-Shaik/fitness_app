@@ -1,0 +1,10 @@
+    ✓ shows a new member an empty inbox, with no made-up messages, and a way to reminder settings (68 ms)
+    ✕ lists notices newest first with unread state in words, not colour alone (4 ms)
+    ✕ opening an unread notice marks it read and goes to its destination (2 ms)
+    ✕ marks a notice unread again, and all read at once (3 ms)
+    ✕ a notice with a destination the app does not know opens nothing (3 ms)
+    ✕ says the inbox needs a connection when it cannot load offline, and loads on retry (3 ms)
+    ✕ shows an error with a retry, never the server text (3 ms)
+    ✕ keeps the loaded list when the phone goes offline and says when it was loaded (4 ms)
+    ✕ a failed mark keeps the notice as it was and says so (3 ms)
+Tests:       8 failed, 1 passed, 9 total

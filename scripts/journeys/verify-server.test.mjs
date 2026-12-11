@@ -24,6 +24,7 @@ const set = (mutation, load, reps = 8, patch = {}) => ({
 const ac01Sets = [set('m1', 60), set('m2', 60), set('m3', 20)];
 
 test('the start-local date is the calendar date where the session started', () => {
+  assert.throws(() => localDateOf('2026-12-12T04:00:00Z', undefined), /time zone/);
   assert.equal(localDateOf('2026-12-12T18:29:59Z', 'Asia/Kolkata'), '2026-12-12');
   assert.equal(localDateOf('2026-12-12T18:30:00Z', 'Asia/Kolkata'), '2026-12-13');
   assert.equal(localDateOf('2026-12-13T02:00:00Z', 'America/New_York'), '2026-12-12');
@@ -72,6 +73,21 @@ test('AC01 names every way the server copy can be wrong', () => {
   );
 });
 
+test("AC01 judges the date in the session's own zone, not in UTC or the host's", () => {
+  const late = { started_at: '2026-12-12T19:00:00Z', timezone: 'Asia/Kolkata' };
+  assert.deepEqual(
+    checkAc01({ sessions: [session({ ...late, local_date: '2026-12-13' })], sets: ac01Sets }),
+    [],
+  );
+  assert.match(
+    checkAc01({
+      sessions: [session({ ...late, local_date: '2026-12-12' })],
+      sets: ac01Sets,
+    }).join(),
+    /start-local date 2026-12-13/,
+  );
+});
+
 test('AC01 ignores deleted rows', () => {
   assert.deepEqual(
     checkAc01({
@@ -84,46 +100,79 @@ test('AC01 ignores deleted rows', () => {
 
 const live = session({ name: 'Empty workout', status: 'in_progress' });
 const ac14Sets = [set('m1', 60, 5), set('m2', 60, 5)];
-const entry = (outcome, id, kind = 'set.commit') => ({
+const entry = (outcome, id, status, kind = 'set.commit') => ({
   outcome,
+  ...(status ? { status } : {}),
   operation: { id, kind, entityId: 's1' },
 });
+const refused = (id) => entry('refused', id);
+// The shape of a real run: the double tap's one operation is committed twice with both replies lost, the app is
+// killed, the queued m1 is refused while offline (m2, logged offline, waits behind it), then both are delivered.
 const goodLog = [
-  entry('passed', 'create', 'session.create'),
-  entry('lost', 'm1'),
-  entry('refused', 'm2'),
-  entry('passed', 'm1'),
-  entry('passed', 'm2'),
+  entry('passed', 'create', 200, 'session.create'),
+  entry('lost', 'm1', 200),
+  entry('lost', 'm1', 200),
+  refused('m1'),
+  { outcome: 'refused', path: '/auth/v1/user' },
+  entry('passed', 'm1', 200),
+  entry('passed', 'm2', 200),
 ];
+const ac14 = (data = {}) =>
+  checkAc14({ sessions: [live], sets: ac14Sets, proxyLog: goodLog, ...data }).join('\n');
+const without = (...indexes) => goodLog.filter((e, i) => !indexes.includes(i));
+const replace = (index, value) => goodLog.map((e, i) => (i === index ? value : e));
 
 test('AC14 passes when a lost reply was replayed and each acknowledged set is on the server exactly once', () => {
-  assert.deepEqual(checkAc14({ sessions: [live], sets: ac14Sets, proxyLog: goodLog }), []);
+  assert.equal(ac14(), '');
 });
 
-test('AC14 refuses a vacuous run and every kind of duplicate or loss', () => {
-  const problems = (data) =>
-    checkAc14({ sessions: [live], sets: ac14Sets, proxyLog: goodLog, ...data }).join('\n');
+test('AC14 refuses a vacuous run: no committed lost reply, no offline period, no replay', () => {
+  assert.match(ac14({ proxyLog: without(1, 2) }), /no set\.commit reply was lost/);
+  // A "lost" reply the server answered with an error committed nothing.
   assert.match(
-    problems({ proxyLog: goodLog.filter((e) => e.outcome !== 'lost') }),
-    /no set\.commit reply was lost/,
+    ac14({ proxyLog: [goodLog[0], entry('lost', 'm1', 409), ...goodLog.slice(3)] }),
+    /no set\.commit reply was lost after the server committed it/,
   );
+  assert.match(ac14({ proxyLog: without(3, 4) }), /never offline/);
+  assert.match(ac14({ proxyLog: without(5) }), /operation m1 was never replayed/);
+  // A replay the server refused is not a replay.
+  assert.match(ac14({ proxyLog: replace(5, entry('passed', 'm1', 500)) }), /m1 was never replayed/);
+  // A delivery logged before the loss does not count as its replay.
   assert.match(
-    problems({ proxyLog: goodLog.filter((e) => e.outcome !== 'refused') }),
-    /never offline/,
+    ac14({ proxyLog: [entry('passed', 'm1', 200), ...without(5)] }),
+    /m1 was never replayed/,
   );
+});
+
+test('AC14 ties one set to the double tap and one to the offline kill', () => {
+  // The double tap sent two operations: a duplicate, even if the offline set was then lost.
   assert.match(
-    problems({ proxyLog: goodLog.filter((e, i) => i !== 3) }),
-    /lost operation m1 was never replayed/,
+    ac14({ proxyLog: [...goodLog.slice(0, 3), entry('lost', 'm3', 200), ...goodLog.slice(3)] }),
+    /double tap must send exactly one set operation, it sent 2/,
   );
-  assert.match(problems({ sets: [...ac14Sets, set('m3', 60, 5)] }), /exactly 2 sets, found 3/);
-  assert.match(problems({ sets: [set('m2', 60, 5)] }), /exactly 2 sets, found 1/);
-  assert.match(problems({ sets: [set('m1', 60, 5), set('m1', 60, 5)] }), /mutation id/);
-  assert.match(problems({ sets: [set('m1', 60, 5), set('m2', 65, 5)] }), /5 reps at 60 kg/);
+  // Nothing was logged offline: the kill-after-feedback set never existed.
+  assert.match(ac14({ proxyLog: without(6) }), /exactly one set must be logged offline, 0/);
   assert.match(
-    problems({ sets: [set('m1', 60, 5), set('m9', 60, 5)] }),
-    /lost operation m1|m2 is not on the server/,
+    ac14({
+      proxyLog: [...goodLog, entry('passed', 'm4', 200)],
+      sets: [...ac14Sets, set('m4', 60, 5)],
+    }),
+    /exactly one set must be logged offline, 2/,
   );
-  assert.match(problems({ sessions: [] }), /exactly one session/);
+  assert.match(ac14({ proxyLog: replace(6, entry('passed', 'm2', 500)) }), /m2 was never replayed/);
+});
+
+test('AC14 refuses every kind of duplicate or loss on the server', () => {
+  assert.match(ac14({ sets: [...ac14Sets, set('m3', 60, 5)] }), /exactly 2 sets, found 3/);
+  assert.match(ac14({ sets: [set('m2', 60, 5)] }), /exactly 2 sets, found 1/);
+  assert.match(ac14({ sets: [set('m1', 60, 5), set('m1', 60, 5)] }), /mutation id/);
+  assert.match(ac14({ sets: [set('m1', 60, 5), set('m2', 65, 5)] }), /5 reps at 60 kg/);
+  assert.match(
+    ac14({ sets: [set('m1', 60, 5), set('m9', 60, 5)] }),
+    /acknowledged set m2 has 0 rows on the server/,
+  );
+  assert.match(ac14({ sessions: [] }), /exactly one session/);
+  assert.match(ac14({ proxyLog: [] }), /never offline/);
   // The --break server self-test: the same good run fails when three sets are expected.
-  assert.match(problems({ expectedSets: 3 }), /exactly 3 sets, found 2/);
+  assert.match(ac14({ expectedSets: 3 }), /exactly 3 sets, found 2/);
 });

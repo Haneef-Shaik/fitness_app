@@ -73,6 +73,18 @@ test('a failed call stops the seed with its status, and setup that does not reac
 
 test('the server read takes a uuid owner id only and uses the secret key', async () => {
   await assert.rejects(readServer(keys, 'x&select=*'), /uuid/);
+  await assert.rejects(
+    readServer(
+      { ...keys, apiUrl: 'http://127.0.0.1:55321' },
+      '11111111-1111-4111-8111-111111111111',
+    ),
+    /refusing/,
+  );
+  const failing = async () => new Response('[]', { status: 503 });
+  await assert.rejects(
+    readServer(keys, '11111111-1111-4111-8111-111111111111', failing),
+    /failed with 503/,
+  );
   const seen = [];
   const send = async (url, init) => {
     seen.push({ url, key: init.headers.apikey });

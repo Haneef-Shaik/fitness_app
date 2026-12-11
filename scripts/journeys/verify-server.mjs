@@ -2,8 +2,11 @@
 // account's sessions and sets from the journey replay with the service key, and these pure checks return one line
 // per problem; an empty list is a pass. Deleted rows are ignored, as the app ignores them.
 
-/** The calendar date (YYYY-MM-DD) of an instant in a time zone. */
+import { JOURNEY_API_URL } from './config.mjs';
+
+/** The calendar date (YYYY-MM-DD) of an instant in a time zone. A missing zone throws, never the host's zone. */
 export function localDateOf(instant, timeZone) {
+  if (typeof timeZone !== 'string' || !timeZone) throw new Error('a time zone is required');
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
@@ -70,30 +73,63 @@ export function checkAc14({ sessions, sets, proxyLog, expectedSets = 2 }) {
       /^expected sets/.test(p) ? `every set should be 5 reps at 60 kg: ${p}` : p,
     ),
   );
-  const commits = proxyLog.filter((entry) => entry.operation?.kind === 'set.commit');
-  const lost = commits.filter((entry) => entry.outcome === 'lost');
-  if (!lost.length) problems.push('no set.commit reply was lost: the fault never happened');
-  if (!proxyLog.some((entry) => entry.outcome === 'refused'))
-    problems.push('the app was never offline: the kill-after-feedback part did not run offline');
-  for (const { operation } of lost) {
-    const at = proxyLog.indexOf(lost.find((entry) => entry.operation.id === operation.id));
-    const replayed = proxyLog
-      .slice(at + 1)
-      .some((entry) => entry.operation?.id === operation.id && entry.outcome === 'passed');
-    if (!replayed) problems.push(`the lost operation ${operation.id} was never replayed`);
-    const rows = live.filter((row) => row.mutation_id === operation.id).length;
-    if (rows !== 1)
-      problems.push(`the lost operation ${operation.id} has ${rows} sets on the server, not 1`);
-  }
-  const sent = new Set(commits.map((entry) => entry.operation.id));
-  for (const id of sent)
-    if (!live.some((row) => row.mutation_id === id))
-      problems.push(`the acknowledged set ${id} is not on the server`);
+  problems.push(...faultProblems(proxyLog, live));
   return [...new Set(problems)];
+}
+
+const succeeded = (entry) => entry.status >= 200 && entry.status < 300;
+const firstIndex = (log, id) => log.findIndex((entry) => entry.operation?.id === id);
+
+/**
+ * What the proxy log must show for AC14 to count: a set.commit the server committed (2xx) whose reply was lost, then
+ * replayed with a 2xx; an offline period; exactly one operation from the double tap before it; exactly one new
+ * operation (the set logged offline and killed) first seen after it and delivered later; and every operation sent
+ * on the server exactly once.
+ */
+export function faultProblems(proxyLog, live) {
+  const problems = [];
+  const commits = proxyLog.filter((entry) => entry.operation?.kind === 'set.commit');
+  const lost = commits.filter((entry) => entry.outcome === 'lost' && succeeded(entry));
+  if (!lost.length)
+    problems.push(
+      'no set.commit reply was lost after the server committed it: the fault never happened',
+    );
+  const offlineAt = proxyLog.findIndex((entry) => entry.outcome === 'refused');
+  if (offlineAt < 0)
+    problems.push('the app was never offline: the kill-after-feedback part did not run offline');
+  const ids = [...new Set(commits.map((entry) => entry.operation.id))];
+  const before = ids.filter((id) => offlineAt < 0 || firstIndex(proxyLog, id) < offlineAt);
+  if (before.length !== 1)
+    problems.push(`the double tap must send exactly one set operation, it sent ${before.length}`);
+  const after = offlineAt < 0 ? [] : ids.filter((id) => firstIndex(proxyLog, id) > offlineAt);
+  if (after.length !== 1)
+    problems.push(`exactly one set must be logged offline, ${after.length} were sent after it`);
+  const deliveredFrom = (id, from) =>
+    proxyLog
+      .slice(from)
+      .some(
+        (entry) => entry.operation?.id === id && entry.outcome === 'passed' && succeeded(entry),
+      );
+  // A lost operation must be delivered after its loss; the offline one at any point from its first send.
+  const checks = [
+    ...lost.map((entry) => [entry.operation.id, proxyLog.indexOf(entry) + 1]),
+    ...after.map((id) => [id, firstIndex(proxyLog, id)]),
+  ];
+  for (const id of new Set(
+    checks.filter(([id, from]) => !deliveredFrom(id, from)).map(([id]) => id),
+  ))
+    problems.push(`the operation ${id} was never replayed with a 2xx answer`);
+  for (const id of ids) {
+    const rows = live.filter((row) => row.mutation_id === id).length;
+    if (rows !== 1)
+      problems.push(`the acknowledged set ${id} has ${rows} rows on the server, not 1`);
+  }
+  return problems;
 }
 
 /** Reads the account's sessions and sets from the replay with the service key. */
 export async function readServer({ apiUrl, secretKey }, ownerId, send = globalThis.fetch) {
+  if (apiUrl !== JOURNEY_API_URL) throw new Error(`Reading only from ${JOURNEY_API_URL}; refusing`);
   if (!/^[0-9a-f-]{36}$/.test(ownerId)) throw new Error('owner id must be a uuid');
   const get = async (path) => {
     const response = await send(`${apiUrl}${path}`, {

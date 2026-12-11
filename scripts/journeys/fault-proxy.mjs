@@ -55,8 +55,19 @@ const withoutHopByHop = (headers) =>
     Object.entries(headers).filter(([name]) => !HOP_BY_HOP.includes(name.toLowerCase())),
   );
 
-function forward(upstream, req, body) {
-  const target = new URL(req.url, upstream);
+/**
+ * The upstream URL for an app request, or null. Only origin-form targets ("/path?query") are forwarded, so an
+ * absolute ("http://host/...") or scheme-relative ("//host/...") target can never turn the proxy into an open
+ * forward proxy to the host's loopback, its LAN or the internet.
+ */
+export function upstreamTarget(upstream, url) {
+  if (typeof url !== 'string' || !url.startsWith('/') || url.startsWith('//')) return null;
+  const origin = new URL(upstream).origin;
+  const target = new URL(origin + url);
+  return target.origin === origin ? target : null;
+}
+
+function forward(target, req, body) {
   return new Promise((resolve, reject) => {
     const out = httpRequest(
       target,
@@ -84,6 +95,32 @@ function validMode(input) {
   return { mode: input.mode, kinds: [...kinds] };
 }
 
+/**
+ * The control API on its own loopback port: GET /stats, GET /log, POST /mode. A mode change must be a JSON request
+ * with no Origin header, so a web page open on the host cannot switch faults with a simple cross-site POST.
+ */
+function controlServer({ stats, log, setMode }) {
+  return createServer(async (req, res) => {
+    const reply = (status, value) => {
+      res.writeHead(status, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(value));
+    };
+    if (req.method === 'GET' && req.url === '/stats') return reply(200, stats());
+    if (req.method === 'GET' && req.url === '/log') return reply(200, log());
+    if (req.method !== 'POST' || req.url !== '/mode') return reply(404, { error: 'not found' });
+    if (req.headers.origin || !/^application\/json\b/.test(req.headers['content-type'] ?? ''))
+      return reply(403, { error: 'mode changes take a JSON request from the host only' });
+    let input = null;
+    try {
+      input = JSON.parse((await readBody(req)).toString('utf8'));
+    } catch {
+      input = null;
+    }
+    if (!setMode(input)) return reply(400, { error: `mode must be one of ${MODES.join(', ')}` });
+    return reply(200, { mode: stats().mode });
+  });
+}
+
 /** A proxy to `upstream` (http://127.0.0.1:<port>) with the given network profile. Call listen(port, controlPort). */
 export function createFaultProxy({ upstream, profile = NETWORK_PROFILES.none }) {
   let state = { mode: 'pass', kinds: [] };
@@ -93,26 +130,43 @@ export function createFaultProxy({ upstream, profile = NETWORK_PROFILES.none }) 
     entries = [...entries, { at: new Date().toISOString(), ...entry }];
   };
 
+  const refuse = (req, base) => {
+    record({ ...base, outcome: 'refused' });
+    req.socket.destroy();
+  };
+
   async function handle(req, res) {
     const body = await readBody(req);
     const path = req.url ?? '/';
-    const operation = describeOperation(path, body.toString('utf8'));
-    const base = { method: req.method, path: path.split('?')[0], operation };
-    const current = state;
-    if (current.mode === 'offline') {
-      record({ ...base, outcome: 'refused' });
-      req.socket.destroy();
+    const base = { method: req.method, path: path.split('?')[0] };
+    const target = upstreamTarget(upstream, path);
+    if (!target) {
+      record({ ...base, outcome: 'rejected' });
+      res.writeHead(400).end();
       return;
     }
+    const operation = describeOperation(path, body.toString('utf8'));
+    const entry = { ...base, operation };
+    if (state.mode === 'offline') return refuse(req, entry);
     await wait(profile.rttMs / 2 + transferDelayMs(body.length, profile.upKbps));
-    const { res: reply, data } = await forward(upstream, req, body);
+    // Read the mode again after the upload delay: a switch to offline meanwhile means nothing reaches the server.
+    const current = state;
+    if (current.mode === 'offline') return refuse(req, entry);
+    const { res: reply, data } = await forward(target, req, body);
     if (current.mode === 'lose-response' && operation && current.kinds.includes(operation.kind)) {
-      record({ ...base, status: reply.statusCode, outcome: 'lost' });
+      record({ ...entry, status: reply.statusCode, outcome: 'lost' });
       req.socket.destroy();
       return;
     }
     await wait(profile.rttMs / 2 + transferDelayMs(data.length, profile.downKbps));
-    record({ ...base, status: reply.statusCode, outcome: 'passed' });
+    // "passed" means the app received the whole reply; a connection closed first is "dropped".
+    res.on('close', () =>
+      record({
+        ...entry,
+        status: reply.statusCode,
+        outcome: res.writableFinished ? 'passed' : 'dropped',
+      }),
+    );
     res.writeHead(reply.statusCode ?? 502, {
       ...withoutHopByHop(reply.headers),
       'content-length': data.length,
@@ -138,28 +192,19 @@ export function createFaultProxy({ upstream, profile = NETWORK_PROFILES.none }) 
     refused: entries.filter((e) => e.outcome === 'refused').length,
   });
 
-  const control = createServer(async (req, res) => {
-    const reply = (status, value) => {
-      res.writeHead(status, { 'content-type': 'application/json' });
-      res.end(JSON.stringify(value));
-    };
-    if (req.method === 'GET' && req.url === '/stats')
-      return reply(200, { mode: state.mode, ...stats() });
-    if (req.method === 'GET' && req.url === '/log') return reply(200, entries);
-    if (req.method === 'POST' && req.url === '/mode') {
-      let next = null;
-      try {
-        next = validMode(JSON.parse((await readBody(req)).toString('utf8')));
-      } catch {
-        next = null;
-      }
-      if (!next) return reply(400, { error: `mode must be one of ${MODES.join(', ')}` });
-      state = next;
-      if (next.mode === 'offline') for (const socket of sockets) socket.destroy();
-      return reply(200, { mode: state.mode });
-    }
-    return reply(404, { error: 'not found' });
+  const control = controlServer({
+    stats: () => ({ mode: state.mode, ...stats() }),
+    log: () => entries,
+    setMode: (input) => setMode(input),
   });
+
+  function setMode(input) {
+    const next = validMode(input);
+    if (!next) return false;
+    state = next;
+    if (next.mode === 'offline') for (const socket of sockets) socket.destroy();
+    return true;
+  }
 
   const listenOn = (server, port) =>
     new Promise((resolve, reject) => {
@@ -174,10 +219,7 @@ export function createFaultProxy({ upstream, profile = NETWORK_PROFILES.none }) 
     stats,
     log: () => entries,
     setMode(input) {
-      const next = validMode(input);
-      if (!next) throw new Error(`Unknown proxy mode ${JSON.stringify(input)}`);
-      state = next;
-      if (next.mode === 'offline') for (const socket of sockets) socket.destroy();
+      if (!setMode(input)) throw new Error(`Unknown proxy mode ${JSON.stringify(input)}`);
     },
     close() {
       for (const socket of sockets) socket.destroy();

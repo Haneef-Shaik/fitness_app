@@ -15,10 +15,12 @@ const bytes = (...parts) =>
 const u16 = (n) => [n >> 8, n & 0xff];
 const u32 = (n) => [(n >>> 24) & 0xff, (n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
 const segment = (marker, payload) => bytes([0xff, marker, ...u16(payload.length + 2)], payload);
+const SOF0 = segment(0xc0, bytes([8, 0, 1, 0, 1, 1, 1, 0x11, 0]));
 const jpeg = (...segments) =>
   bytes(
     [0xff, 0xd8],
     ...segments,
+    SOF0,
     segment(0xda, bytes([1, 1, 0, 0, 0x3f, 0])),
     Buffer.alloc(64, 0xab),
     [0xff, 0xd9],
@@ -175,7 +177,7 @@ test('the whole file is walked: metadata after the image data, between scans or 
     [0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56],
   );
   const progressive = (...between) =>
-    bytes([0xff, 0xd8], JFIF, scan, ...between, scan, [0xff, 0xd9]);
+    bytes([0xff, 0xd8], JFIF, SOF0, scan, ...between, scan, [0xff, 0xd9]);
   assert.deepEqual(checkImage(progressive(segment(0xc4, Buffer.alloc(20, 1))), 'image/jpeg'), {
     ok: true,
   });
@@ -272,4 +274,72 @@ test('only known image parts are allowed: text chunks, unknown chunks, comments 
     checkImage(jpeg(segment(0xe0, bytes('JFXX\0', Buffer.alloc(4)))), 'image/jpeg'),
     { ok: true },
   );
+});
+
+test('real container forms pass: 64-bit and to-the-end HEIF boxes', () => {
+  const ftyp = box('ftyp', bytes('heic', [0, 0, 0, 0], 'mif1heic'));
+  const meta = box('meta', bytes('iinf infe hvc1'));
+  const data = Buffer.alloc(40, 3);
+  const large = bytes(u32(1), 'mdat', u32(0), u32(16 + data.length), data); // as Apple's encoder writes mdat
+  assert.deepEqual(checkImage(bytes(ftyp, meta, large), 'image/heic'), { ok: true });
+  assert.deepEqual(checkImage(bytes(ftyp, meta, u32(0), 'mdat', data), 'image/heic'), { ok: true });
+  assert.deepEqual(
+    checkImage(bytes(ftyp, meta, u32(1), 'mdat', u32(0), u32(9999), data), 'image/heic'),
+    { ok: false, reason: 'unreadable' },
+  );
+  assert.deepEqual(checkImage(bytes(ftyp, meta, u32(1), 'mdat', u32(0)), 'image/heic'), {
+    ok: false,
+    reason: 'unreadable',
+  });
+});
+
+test('only picture structure is accepted: a frame and a scan are required, unknown markers and orphan Exif are refused', () => {
+  const scanOnly = bytes(
+    [0xff, 0xd8],
+    JFIF,
+    segment(0xda, bytes([1, 1, 0, 0, 0x3f, 0])),
+    Buffer.alloc(8, 0xab),
+    [0xff, 0xd9],
+  );
+  assert.deepEqual(checkImage(scanOnly, 'image/jpeg'), { ok: false, reason: 'unreadable' });
+  assert.deepEqual(checkImage(bytes([0xff, 0xd8], JFIF, [0xff, 0xd9]), 'image/jpeg'), {
+    ok: false,
+    reason: 'unreadable',
+  });
+  assert.deepEqual(checkImage(bytes([0xff, 0xd8], JFIF, SOF0, [0xff, 0xd9]), 'image/jpeg'), {
+    ok: false,
+    reason: 'unreadable',
+  });
+  const exif = bytes('Exif\0\0', 'MM\0*', Buffer.alloc(40, 0));
+  for (const marker of [0xf1, 0xfd, 0x02, 0xc8])
+    assert.deepEqual(checkImage(jpeg(JFIF, segment(marker, exif)), 'image/jpeg'), {
+      ok: false,
+      reason: 'metadata',
+    });
+  assert.deepEqual(
+    checkImage(
+      jpeg(JFIF, segment(0xdb, Buffer.alloc(65, 1)), segment(0xdd, bytes([0, 4]))),
+      'image/jpeg',
+    ),
+    { ok: true },
+  );
+  const noHeader = bytes(
+    [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+    chunk('IDAT', Buffer.alloc(20, 7)),
+    chunk('IHDR', Buffer.alloc(13, 1)),
+    chunk('IEND', Buffer.alloc(0)),
+  );
+  assert.deepEqual(checkImage(noHeader, 'image/png'), { ok: false, reason: 'unreadable' });
+  const ftyp = box('ftyp', bytes('heic', [0, 0, 0, 0], 'mif1heic'));
+  const meta = box('meta', bytes('iinf infe hvc1'));
+  for (const left of [
+    bytes('Exif\0\0MM\0*', Buffer.alloc(20)),
+    bytes('Exif\0\0II*\0', Buffer.alloc(20)),
+    bytes('<x:xmpmeta'),
+  ])
+    assert.deepEqual(
+      checkImage(bytes(ftyp, meta, box('mdat', bytes(Buffer.alloc(30, 3), left))), 'image/heic'),
+      { ok: false, reason: 'metadata' },
+      'Exif or XMP left in the image data after its item was stripped',
+    );
 });

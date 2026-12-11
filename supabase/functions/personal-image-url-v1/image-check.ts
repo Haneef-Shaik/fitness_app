@@ -49,17 +49,24 @@ const JPEG_ALLOWED_APP: Record<number, readonly string[]> = {
   0xe2: ['ICC_PROFILE\0'],
   0xee: ['Adobe'],
 };
+/** Frame headers SOF0 to SOF15 (C4 is DHT, C8 is reserved, CC is DAC). */
+const isFrame = (marker: number) =>
+  marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+/** The table and scan segments a decoder needs: DHT, DAC, SOS, DQT, DNL and DRI. */
+const JPEG_TABLES = new Set([0xc4, 0xcc, 0xda, 0xdb, 0xdc, 0xdd]);
+/** True for any segment that is not part of the picture: a disallowed application segment, a comment, or any other marker. */
 function jpegMetadata(bytes: Uint8Array, at: number, marker: number): boolean {
-  if (marker === 0xfe) return true;
-  if (marker < 0xe0 || marker > 0xef) return false;
-  const allowed = JPEG_ALLOWED_APP[marker] ?? [];
-  return !allowed.some((id) => ascii(bytes, at + 4, id.length) === id);
+  if (isFrame(marker) || JPEG_TABLES.has(marker)) return false;
+  const allowed = JPEG_ALLOWED_APP[marker];
+  return !allowed || !allowed.some((id) => ascii(bytes, at + 4, id.length) === id);
 }
 
-/** JPEG: SOI, then marker segments and scans up to an EOI that ends the file. */
+/** JPEG: SOI, then marker segments and scans up to an EOI that ends the file, with at least one frame and one scan. */
 function checkJpeg(bytes: Uint8Array): ImageCheck {
   if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return SIGNATURE;
   let at = 2;
+  let frame = false;
+  let scan = false;
   while (at + 2 <= bytes.length) {
     if (bytes[at] !== 0xff) return UNREADABLE;
     const marker = bytes[at + 1]!;
@@ -67,7 +74,7 @@ function checkJpeg(bytes: Uint8Array): ImageCheck {
       at += 1; // fill byte
       continue;
     }
-    if (marker === 0xd9) return at + 2 === bytes.length ? OK : UNREADABLE; // nothing may follow the image
+    if (marker === 0xd9) return at + 2 === bytes.length && frame && scan ? OK : UNREADABLE; // nothing may follow
     if (marker === 0x01 || isRestart(marker)) {
       at += 2;
       continue;
@@ -76,8 +83,11 @@ function checkJpeg(bytes: Uint8Array): ImageCheck {
     const length = u16(bytes, at + 2);
     if (length < 2 || at + 2 + length > bytes.length) return UNREADABLE;
     if (jpegMetadata(bytes, at, marker)) return METADATA;
+    frame ||= isFrame(marker);
     at += 2 + length;
     if (marker === 0xda) {
+      if (!frame) return UNREADABLE;
+      scan = true;
       at = scanEnd(bytes, at);
       if (at < 0) return UNREADABLE;
     }
@@ -112,6 +122,7 @@ function checkPng(bytes: Uint8Array): ImageCheck {
     const end = at + 12 + length;
     if (end > bytes.length) return UNREADABLE;
     const type = ascii(bytes, at + 4, 4);
+    if ((at === 8) !== (type === 'IHDR')) return UNREADABLE; // IHDR first, and only there
     if (!PNG_ALLOWED.has(type)) return METADATA;
     if (type === 'IEND') return end === bytes.length ? OK : UNREADABLE;
     at = end;
@@ -121,23 +132,37 @@ function checkPng(bytes: Uint8Array): ImageCheck {
 
 const HEIF_BRANDS = new Set(['heic', 'heix', 'heim', 'heis', 'hevc', 'hevx', 'mif1', 'msf1']);
 const HEIF_METADATA = ['Exif', 'application/rdf+xml', '<x:xmpmeta'];
+/** Exif (a TIFF header after it) or an XMP packet left in the image data after its item was stripped. */
+const MDAT_METADATA = ['Exif\0\0MM\0*', 'Exif\0\0II*\0', '<x:xmpmeta'];
+/** A top-level box's extent: a 32-bit size, a 64-bit size (size 1) or "to the end of the file" (size 0). Null when invalid. */
+function boxExtent(bytes: Uint8Array, at: number): { end: number; header: number } | null {
+  if (at + 8 > bytes.length) return null;
+  const size = u32(bytes, at);
+  if (size === 0) return { end: bytes.length, header: 8 };
+  if (size === 1) {
+    if (at + 16 > bytes.length) return null;
+    const high = u32(bytes, at + 8);
+    const low = u32(bytes, at + 12);
+    const end = at + high * 2 ** 32 + low;
+    return high === 0 && low >= 16 && end <= bytes.length ? { end, header: 16 } : null;
+  }
+  return size >= 8 && at + size <= bytes.length ? { end: at + size, header: 8 } : null;
+}
 /** HEIC: an ftyp box with a HEIF brand, then top-level boxes that end exactly at the end of the file, one of them meta.
- * An Exif or XMP item (or XMP in any other box outside the image data) is metadata. */
+ * An Exif or XMP item (or XMP in any other box), or Exif or XMP bytes left in the image data, is metadata. */
 function checkHeic(bytes: Uint8Array): ImageCheck {
   if (ascii(bytes, 4, 4) !== 'ftyp' || !HEIF_BRANDS.has(ascii(bytes, 8, 4))) return SIGNATURE;
   let at = 0;
   let meta = false;
   while (at < bytes.length) {
-    if (at + 8 > bytes.length) return UNREADABLE;
-    const size = u32(bytes, at);
+    const extent = boxExtent(bytes, at);
+    if (!extent) return UNREADABLE;
     const type = ascii(bytes, at + 4, 4);
-    if (size < 8 || at + size > bytes.length) return UNREADABLE;
-    if (type !== 'mdat') {
-      const text = ascii(bytes, at, size);
-      if (HEIF_METADATA.some((needle) => text.includes(needle))) return METADATA;
-    }
+    const text = ascii(bytes, at + extent.header, extent.end - at - extent.header);
+    const needles = type === 'mdat' ? MDAT_METADATA : HEIF_METADATA;
+    if (needles.some((needle) => text.includes(needle))) return METADATA;
     if (type === 'meta') meta = true;
-    at += size;
+    at = extent.end;
   }
   return meta ? OK : UNREADABLE;
 }

@@ -14,3 +14,13 @@ A3 JPEG: COM allowed: caught (not ok 7 - only known image parts are allowed: tex
 A4 JPEG: every APPn allowed: caught (not ok 1 - a plain JPEG, PNG and HEIC of the reserved type pass not ok 5 - the whole file is walked: metadata after the image data, between scans or past the first 256 KiB is refused )
 A5 JPEG: APP1 allowed in any form: caught (not ok 2 - Exif or XMP metadata, where GPS lives, is refused in every format not ok 5 - the whole file is walked: metadata after the image data, between scans or past the first 256 KiB is refused )
 A6 JPEG: APP0 of any kind allowed: caught (not ok 7 - only known image parts are allowed: text chunks, unknown chunks, comments and other application segments are refused )
+--- after the code review: structure rules (2026-12-12)
+S1 HEIF: 64-bit box size refused (the old walk): caught (not ok 8 - real container forms pass: 64-bit and to-the-end HEIF boxes )
+S2 HEIF: a 64-bit box may overrun the file: caught (not ok 8 - real container forms pass: 64-bit and to-the-end HEIF boxes )
+S3 HEIF: Exif left in mdat passes: caught (not ok 9 - only picture structure is accepted: a frame and a scan are required, unknown markers and orphan Exif are refused )
+S4 JPEG: no frame header needed: SURVIVED
+S5 JPEG: unknown markers pass: caught (not ok 2 - Exif or XMP metadata, where GPS lives, is refused in every format not ok 5 - the whole file is walked: metadata after the image data, between scans or past the first 256 KiB is refused )
+S6 PNG: IHDR need not come first: caught (not ok 9 - only picture structure is accepted: a frame and a scan are required, unknown markers and orphan Exif are refused )
+S7 JPEG: no scan needed: SURVIVED
+S7 rerun after adding the frame-without-scan case: caught (not ok 9 - only picture structure is accepted: a frame and a scan are required, unknown markers and orphan Exif are refused)
+S4 is equivalent: a scan header is refused before any frame header ("if (!frame) return UNREADABLE" at SOS), so scan implies frame; kept as defence in depth.

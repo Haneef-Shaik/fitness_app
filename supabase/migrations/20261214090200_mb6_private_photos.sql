@@ -30,7 +30,7 @@
 -- ---------------------------------------------------------------- limits
 create function private.image_limits() returns jsonb language sql immutable security invoker set search_path = '' as $$
   select jsonb_build_object('bytes', 1073741824, 'assets', 2000, 'openIntents', 10, 'intentSeconds', 600, 'maxObjectBytes', 5242880,
-    'uploadUrlSeconds', 7200)
+    'uploadUrlSeconds', 7500)
 $$;
 revoke all on function private.image_limits() from public, anon, authenticated;
 
@@ -58,7 +58,8 @@ create table public.assets (
   content_ok boolean,
   -- The storage object the verdict was given on; finalize activates only that object.
   checked_object uuid,
-  -- When the Edge Function last signed an upload URL for this key (image_access 'upload'); the URL lives uploadUrlSeconds.
+  -- When the Edge Function last signed an upload URL for this key (image_access 'upload'). The Storage API gives the URL
+  -- 7,200 s from its own clock; usage holds the key for uploadUrlSeconds (7,500 s: a 300 s margin for a slow sign or skew).
   upload_signed_at timestamptz,
   check (object_path = owner_id::text || '/' || id::text),
   check (status not in ('active', 'deleting') or bytes between 1 and 5242880)
@@ -241,7 +242,8 @@ begin
   elsif size is null then raise exception 'Upload not found; send the image first' using errcode = '22023';
   elsif a.checked_at is null or a.checked_object is distinct from stored then
     raise exception 'The image has not been checked; finalize it through the app' using errcode = '42501';
-  elsif size < 1 or size > (lim ->> 'maxObjectBytes')::bigint then reason := 'The image is over 5 MiB; compress or retake it';
+  elsif size < 1 then reason := 'The file is empty; send the image again';
+  elsif size > (lim ->> 'maxObjectBytes')::bigint then reason := 'The image is over 5 MiB; compress or retake it';
   elsif mime is distinct from a.content_type then reason := 'The image type does not match the upload';
   elsif a.content_ok is not true then reason := 'The file is not a supported image, or it still holds location metadata';
   else
@@ -253,7 +255,7 @@ begin
     end if;
   end if;
   if reason is not null then
-    update public.assets set status = 'rejected', bytes = size, finalized_at = now() where id = a.id;
+    update public.assets set status = 'rejected', bytes = nullif(size, 0), finalized_at = now() where id = a.id;
     return jsonb_build_object('assetId', a.id, 'status', 'rejected', 'reason', reason, 'cleanup', size is not null, 'usage', private.image_usage(uid));
   end if;
   update public.assets set status = 'active', bytes = size, finalized_at = now() where id = a.id;

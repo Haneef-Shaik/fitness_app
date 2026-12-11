@@ -76,19 +76,22 @@ const asServiceRpc = (name: string, args: Record<string, unknown>) =>
     },
     body: JSON.stringify(args),
   });
-/** A stored object, read whole up to MAX_CHECK_BYTES (a larger one comes back cut off, and the check refuses it), or null
- * when there is none yet. */
-async function readObject(path: string): Promise<Uint8Array | null> {
+/** A stored object, read whole up to MAX_CHECK_BYTES (a larger one comes back cut off, and the check refuses it); 'missing'
+ * when Storage says there is none yet; 'failed' for any other answer, so a passing fault is never taken for "not uploaded". */
+async function readObject(path: string): Promise<Uint8Array | 'missing' | 'failed'> {
   const response = await fetch(`${env('SUPABASE_URL')}/storage/v1/object/${BUCKET}/${path}`, {
     headers: {
       apikey: env('SUPABASE_SERVICE_ROLE_KEY'),
       Authorization: `Bearer ${env('SUPABASE_SERVICE_ROLE_KEY')}`,
     },
   });
-  if (!response.ok || !response.body) {
-    await response.body?.cancel();
-    return null;
+  if (!response.ok) {
+    const text = await response.text();
+    const missing =
+      response.status === 404 || (response.status === 400 && /not_?found/i.test(text));
+    return missing ? 'missing' : 'failed';
   }
+  if (!response.body) return new Uint8Array(0);
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let length = 0;
@@ -110,15 +113,17 @@ async function readObject(path: string): Promise<Uint8Array | null> {
   return bytes;
 }
 /** For an open reservation whose file has arrived: check the whole file and record the verdict before finalize may run.
- * Returns false only when a verdict was due but could not be recorded; finalize is then not attempted. */
+ * Returns false when the reservation or the file could not be read, or the verdict could not be recorded; finalize is then
+ * not attempted and the caller gets a 503 to retry. */
 async function checkUpload(authorization: string, assetId: string): Promise<boolean> {
   const access = await asMember(authorization, 'image_access_v1', {
     p_asset_id: assetId,
     p_purpose: 'finalize',
   });
-  if (!access.ok) return true; // not open any more: finalize answers for it
+  if (!access.ok) return access.status === 404; // not open any more: finalize answers for it; any other fault is a 503
   const bytes = await readObject(objectPath(access.data));
-  if (!bytes) return true; // nothing uploaded: finalize says so
+  if (bytes === 'missing') return true; // nothing uploaded: finalize says so
+  if (bytes === 'failed') return false;
   const contentType = typeof access.data?.contentType === 'string' ? access.data.contentType : '';
   const verdict = await asServiceRpc('image_content_checked_v1', {
     p_asset_id: assetId,

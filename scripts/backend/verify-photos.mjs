@@ -32,9 +32,11 @@ const JPEG_HEAD = Buffer.from([
     0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01,
     0x00, 0x00,
   ],
+  ...[0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x01, 0x00, 0x01, 0x01, 0x01, 0x11, 0x00],
   ...[0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00],
 ]);
-/** Synthetic JPEG bytes of exactly `n` bytes: SOI, a JFIF segment, a scan header, filler and EOI (the server walks it all). */
+/** Synthetic JPEG bytes of exactly `n` bytes: SOI, a JFIF segment, a frame header, a scan header, filler and EOI (the server
+ * walks it all). */
 const imageBytes = (n, head = JPEG_HEAD) => {
   const bytes = Buffer.alloc(n, 0xab);
   head.copy(bytes, 0);
@@ -156,12 +158,13 @@ export async function suite({ h, check, ids, gyms, target, options, send }) {
         `select count(*) from storage.objects where bucket_id = 'personal-images' and name = '${path.replace(/'/g, '')}'`,
       ])
     ).stdout.trim() === '1';
-  /** Ages the upload URLs signed for these assets past their 7,200 s life (the Storage API cannot revoke one). */
+  /** Ages the upload URLs signed for these assets past their 7,200 s life and the 300 s margin (the Storage API cannot
+   * revoke one). */
   async function endUploadUrls(...assetIds) {
     const out = await h.call(`/rest/v1/assets?id=in.(${assetIds.join(',')})`, {
       method: 'PATCH',
       admin: true,
-      body: { upload_signed_at: new Date(Date.now() - 7_201_000).toISOString() },
+      body: { upload_signed_at: new Date(Date.now() - 7_501_000).toISOString() },
     });
     assert.equal(out.ok, true, `ending upload URLs: ${brief(out)}`);
   }

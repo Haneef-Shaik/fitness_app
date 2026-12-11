@@ -1,0 +1,27 @@
+killed  stack.mjs: outside 586xx port guard  <-  a port the journey replay does not map, or a project id it cannot set, is refused
+killed  stack.mjs: replay directory guard  <-  every supabase command names the replay directory and refuses a directory that is not the replay
+killed  stack.mjs: status API URL guard  <-  keys are read only from the replay API URL, and a status for another stack is refused
+killed  seed.mjs: seed target guard  <-  seeding refuses any API but the journey replay
+killed  seed.mjs: setup reaches done  <-  a failed call stops the seed with its status, and setup that does not reach done is refused
+killed  device.mjs: other package refused  <-  every adb call names the serial, and only the journey app or the proxy port may be touched
+killed  device.mjs: reverse port guard  <-  every adb call names the serial, and only the journey app or the proxy port may be touched
+killed  device.mjs: unknown shell command refused  <-  every adb call names the serial, and only the journey app or the proxy port may be touched
+killed  build-apk.mjs: gradle line exactly once  <-  a generated gradle file without the expected lines is refused, not silently built as the real app
+killed  build-apk.mjs: publishable key only  <-  the bundle points at the proxy with the replay key, and no gallery, specimen or benchmark flag leaks in
+killed  build-apk.mjs: EXPO_PUBLIC_ flags dropped  <-  the bundle points at the proxy with the replay key, and no gallery, specimen or benchmark flag leaks in
+killed  build-apk.mjs: loopback-only cleartext  <-  cleartext is allowed for the loopback proxy only, through a network security config
+killed  fault-proxy.mjs: lost reply only for listed kinds  <-  lose-response lets the server commit a matching operation, then drops its reply
+killed  fault-proxy.mjs: offline refuses  <-  offline refuses every request before it reaches the server
+killed  fault-proxy.mjs: lose-response needs kinds  <-  the control port reports stats and refuses an unknown mode or kind
+killed  verify-server.mjs: AC14 needs a lost reply  <-  AC14 refuses a vacuous run and every kind of duplicate or loss
+killed  verify-server.mjs: AC14 needs offline  <-  AC14 refuses a vacuous run and every kind of duplicate or loss
+killed  verify-server.mjs: AC14 lost operation replayed  <-  AC14 refuses a vacuous run and every kind of duplicate or loss
+killed  verify-server.mjs: AC14 set count  <-  AC14 refuses a vacuous run and every kind of duplicate or loss
+killed  verify-server.mjs: duplicate mutation id  <-  AC01 names every way the server copy can be wrong | AC14 refuses a vacuous run and every kind of duplicate or loss
+killed  verify-server.mjs: start-local date  <-  AC01 names every way the server copy can be wrong
+killed  verify-server.mjs: owner id is a uuid  <-  the server read takes a uuid owner id only and uses the secret key
+killed  results.mjs: a requested journey must have run  <-  the exit code is 0 only when every requested journey ran and passed
+killed  results.mjs: a journey with no flow fails  <-  a journey passes only when every flow exits 0 and the server check finds nothing
+killed  results.mjs: an empty suite never passes  <-  the exit code is 0 only when every requested journey ran and passed
+killed  results.mjs: device label guard  <-  each run gets a folder under its UTC date, named by time and device label
+26 of 26 mutants killed; sources restored

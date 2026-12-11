@@ -24,8 +24,19 @@ Copy in `lib/i18n/progress-copy.ts`; pure models in `features/*/…-model.ts`; t
 - Step 5 analytics G-01…G-07 + I-01 strength/habits: red 30c23c91, green 360de388 (mutations 2, 3).
 - Step 6 B-05 search, B-04 notifications (states only), I-05 photos (privacy + empty only; no photo API in app): red a816dd37, green e4372a64.
 
-## Next
-- Step 7 journeys: copy SC-1 tools, replay fitlog_sc3_replay on 589xx, APK, emulator fitlog-test on 5600, AC03/05/19/42, captures both themes.
+- Reviews (code, security with override text, tdd) run; HIGH fixes in 04919d61 (pnpm check exit 0); tools committed 0635b687; expo export exit 0.
+
+## Next (attempt 2: boxes 2 and 4)
+1. `R=<empty scratch dir>; node docs/evidence/SC-3/tools/replay.mjs create $R && node docs/evidence/SC-3/tools/replay.mjs start $R` (ports 589xx, project fitlog_sc3_replay; never 55321).
+2. `zsh docs/evidence/SC-3/tools/build-journey-apk.sh <abs out dir outside the repo> $R` (rebuild: the 21fd4e99 APK predates the review fixes).
+3. `emulator -avd fitlog-test -port 5600` (never 5580); uninstall the old app; `adb -s emulator-5600 install -r <apk>`.
+4. `node docs/evidence/SC-3/tools/server.mjs member $R <creds outside repo>` then sign in through the app (find the sign-in path first; SC-1 run.log has no sign-in steps).
+5. AC03: `server.mjs ac03` (seeded, disclosed), then Progress › Analytics: 1,920 kg·reps, 1 session, record, e1RM 101.33 on G-03; force-stop and relaunch, same figures.
+6. AC19 via UI: Log body 79 then 78 today (and one earlier date), New goal loss 80→75 → Goals "40% · 78 kg"; weight trend shows the gap.
+7. AC42 via UI: New goal › Strength › Bench press · total load › Maximum load › baseline set 80 × 8 → "Baseline only"; `server.mjs later … 90 5` → 50 %; `server.mjs delete-baseline` → "Review your baseline".
+8. AC05 Today: Today shows latest weight, goal state and week count; edit the 78 entry to 77 → Today recalculates.
+9. Captures: `zsh docs/evidence/SC-3/tools/cap.sh <frame-id>` per screen; `sheet.py` beside docs/figma-archive/png/{02,07,09}; `light-token-check.py` for Light (only B-01 and I-01 have Light frames).
+10. Stop the replay (`replay.mjs stop $R`) and the emulator; update the handoff boxes 2 and 4.
 
 ## Notes
 - Copy-literals test anchors TodayScreen.tsx lines (`export function TodayScreen() {`, the error AppText, the catch line). Keep or update them (S4 owns lib/i18n).

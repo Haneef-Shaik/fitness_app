@@ -1,6 +1,7 @@
 // The server's check of an uploaded personal image (PRD 9.2 "the server validates media signature", 11.1 "metadata
 // stripping as for food"; MB-6). The phone strips metadata before upload; this refuses a file that is not the image type it
-// was reserved as, or that embeds Exif or XMP (where GPS location lives) anywhere, so no location is ever stored.
+// was reserved as, or that carries anything beyond the picture itself: only allow-listed JPEG segments, PNG chunks are
+// accepted, and HEIF files with Exif or XMP items are refused, so no location (Exif, XMP, IPTC, comments) is ever stored.
 // It walks the whole file: every JPEG segment (between scans too), every PNG chunk and every top-level HEIF box, up to an
 // end that must be the end of the file. Anything cut off, overrunning its own structure or carrying bytes after its end is
 // refused, never passed.
@@ -29,7 +30,6 @@ const u16 = (bytes: Uint8Array, at: number) => (bytes[at]! << 8) | bytes[at + 1]
 const u32 = (bytes: Uint8Array, at: number) =>
   ((bytes[at]! << 24) >>> 0) + (bytes[at + 1]! << 16) + (bytes[at + 2]! << 8) + bytes[at + 3]!;
 
-const ADOBE_XMP = 'http://ns.adobe.com/';
 const isRestart = (marker: number) => marker >= 0xd0 && marker <= 0xd7;
 /** Entropy-coded data after a scan header: 0xFF is followed by a stuffed 0x00, a restart marker or fill; any other marker
  * ends the scan. Returns where that marker starts, or -1 when the file ends first. */
@@ -41,12 +41,20 @@ function scanEnd(bytes: Uint8Array, from: number): number {
   }
   return -1;
 }
-/** APP1 carrying Exif or any Adobe XMP packet (standard or extended), or APP13 (Photoshop IRB, IPTC). */
-const jpegMetadata = (bytes: Uint8Array, at: number, marker: number) =>
-  marker === 0xed ||
-  (marker === 0xe1 &&
-    (ascii(bytes, at + 4, 6) === 'Exif\0\0' ||
-      ascii(bytes, at + 4, ADOBE_XMP.length) === ADOBE_XMP));
+/** Application segments and comments are allowed only in the forms an encoder writes for the picture itself: APP0 JFIF or
+ * JFXX, APP2 ICC_PROFILE and APP14 Adobe. Every other one (Exif or XMP in APP1, MPF, IPTC in APP13, vendor segments, COM)
+ * can carry location or other metadata and is refused. */
+const JPEG_ALLOWED_APP: Record<number, readonly string[]> = {
+  0xe0: ['JFIF\0', 'JFXX\0'],
+  0xe2: ['ICC_PROFILE\0'],
+  0xee: ['Adobe'],
+};
+function jpegMetadata(bytes: Uint8Array, at: number, marker: number): boolean {
+  if (marker === 0xfe) return true;
+  if (marker < 0xe0 || marker > 0xef) return false;
+  const allowed = JPEG_ALLOWED_APP[marker] ?? [];
+  return !allowed.some((id) => ascii(bytes, at + 4, id.length) === id);
+}
 
 /** JPEG: SOI, then marker segments and scans up to an EOI that ends the file. */
 function checkJpeg(bytes: Uint8Array): ImageCheck {
@@ -78,8 +86,24 @@ function checkJpeg(bytes: Uint8Array): ImageCheck {
 }
 
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-const PNG_TEXT = new Set(['tEXt', 'iTXt', 'zTXt']);
-/** PNG: signature, then every chunk up to an IEND that ends the file. eXIf, or a text chunk naming Exif or XMP, is metadata. */
+/** The chunks that describe the picture itself. Any other chunk (text, eXIf, private or unknown) can carry metadata and is
+ * refused. */
+const PNG_ALLOWED = new Set([
+  'IHDR',
+  'PLTE',
+  'IDAT',
+  'IEND',
+  'tRNS',
+  'cHRM',
+  'gAMA',
+  'iCCP',
+  'sBIT',
+  'sRGB',
+  'cICP',
+  'pHYs',
+  'bKGD',
+]);
+/** PNG: signature, then every chunk up to an IEND that ends the file. Only PNG_ALLOWED chunks may appear. */
 function checkPng(bytes: Uint8Array): ImageCheck {
   if (PNG.some((value, i) => bytes[i] !== value)) return SIGNATURE;
   let at = 8;
@@ -88,9 +112,7 @@ function checkPng(bytes: Uint8Array): ImageCheck {
     const end = at + 12 + length;
     if (end > bytes.length) return UNREADABLE;
     const type = ascii(bytes, at + 4, 4);
-    if (type === 'eXIf') return METADATA;
-    if (PNG_TEXT.has(type) && /exif|xmp/i.test(ascii(bytes, at + 8, Math.min(length, 80))))
-      return METADATA;
+    if (!PNG_ALLOWED.has(type)) return METADATA;
     if (type === 'IEND') return end === bytes.length ? OK : UNREADABLE;
     at = end;
   }

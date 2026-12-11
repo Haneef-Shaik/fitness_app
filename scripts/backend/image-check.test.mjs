@@ -47,9 +47,14 @@ test('a plain JPEG, PNG and HEIC of the reserved type pass', () => {
     checkImage(jpeg(JFIF, segment(0xe2, bytes('ICC_PROFILE\0', Buffer.alloc(100)))), 'image/jpeg'),
     { ok: true },
   );
-  assert.deepEqual(checkImage(png(chunk('tEXt', bytes('Software\0FitLog'))), 'image/png'), {
-    ok: true,
-  });
+  assert.deepEqual(
+    checkImage(png(chunk('pHYs', Buffer.alloc(9, 1)), chunk('sRGB', bytes([0]))), 'image/png'),
+    { ok: true },
+  );
+  assert.deepEqual(
+    checkImage(jpeg(JFIF, segment(0xee, bytes('Adobe\0', Buffer.alloc(6)))), 'image/jpeg'),
+    { ok: true },
+  );
   assert.deepEqual(checkImage(heic(bytes('hdlr pict iinf infe hvc1')), 'image/heic'), { ok: true });
   assert.deepEqual(checkImage(heic(bytes('iinf infe hvc1'), 'mif1'), 'image/heic'), { ok: true });
 });
@@ -113,10 +118,13 @@ test('a header that is cut off or malformed before the image data is refused, ne
     checkImage(bytes([0xff, 0xd8, 0xff, 0xe0], Buffer.alloc(100, 0xab)), 'image/jpeg'),
     { ok: false, reason: 'unreadable' },
   );
-  assert.deepEqual(checkImage(bytes([0xff, 0xd8], segment(0xe0, Buffer.alloc(10))), 'image/jpeg'), {
-    ok: false,
-    reason: 'unreadable',
-  });
+  assert.deepEqual(
+    checkImage(bytes([0xff, 0xd8], segment(0xe0, bytes('JFIF\0', Buffer.alloc(5)))), 'image/jpeg'),
+    {
+      ok: false,
+      reason: 'unreadable',
+    },
+  );
   assert.deepEqual(checkImage(bytes([0xff, 0xd8, 0xff, 0xe0, 0, 1]), 'image/jpeg'), {
     ok: false,
     reason: 'unreadable',
@@ -182,8 +190,10 @@ test('the whole file is walked: metadata after the image data, between scans or 
     ),
     { ok: false, reason: 'metadata' },
   );
-  // Five 60 KiB APP2 segments (300 KiB) before the Exif: past any fixed head window.
-  const padding = Array.from({ length: 5 }, () => segment(0xe2, Buffer.alloc(60_000, 0x20)));
+  // Five 60 KiB APP2 ICC segments (300 KiB) before the Exif: past any fixed head window.
+  const padding = Array.from({ length: 5 }, () =>
+    segment(0xe2, bytes('ICC_PROFILE\0', Buffer.alloc(60_000, 0x20))),
+  );
   assert.deepEqual(checkImage(jpeg(JFIF, ...padding), 'image/jpeg'), { ok: true });
   assert.deepEqual(checkImage(jpeg(JFIF, ...padding, segment(0xe1, exif)), 'image/jpeg'), {
     ok: false,
@@ -233,5 +243,33 @@ test('a file that is cut off, overruns its own structure, or carries bytes after
       'image/heic',
     ),
     { ok: false, reason: 'unreadable' },
+  );
+});
+
+test('only known image parts are allowed: text chunks, unknown chunks, comments and other application segments are refused', () => {
+  for (const extra of [
+    chunk('tEXt', bytes('Software\0FitLog')),
+    chunk('zTXt', bytes('Raw profile type APP1\0\0x')),
+    chunk('zTXt', bytes('Raw profile type iptc\0\0x')),
+    chunk('caBX', Buffer.alloc(10)),
+    chunk('zxIf', Buffer.alloc(10)),
+  ])
+    assert.deepEqual(checkImage(png(extra), 'image/png'), { ok: false, reason: 'metadata' });
+  for (const extra of [
+    segment(0xe1, bytes('Exif\0', Buffer.alloc(20))), // an Exif header in a lenient form
+    segment(0xe1, bytes('MM\0*', Buffer.alloc(20))),
+    segment(0xe2, bytes('MPF\0', Buffer.alloc(20))),
+    segment(0xe3, Buffer.alloc(20)),
+    segment(0xef, Buffer.alloc(20)),
+    segment(0xfe, bytes('GPS 51.5N 0.1W')),
+    segment(0xe0, bytes('AVI1', Buffer.alloc(10))),
+  ])
+    assert.deepEqual(checkImage(jpeg(JFIF, extra), 'image/jpeg'), {
+      ok: false,
+      reason: 'metadata',
+    });
+  assert.deepEqual(
+    checkImage(jpeg(segment(0xe0, bytes('JFXX\0', Buffer.alloc(4)))), 'image/jpeg'),
+    { ok: true },
   );
 });

@@ -109,20 +109,22 @@ async function readObject(path: string): Promise<Uint8Array | null> {
   }
   return bytes;
 }
-/** For an open reservation whose file has arrived: check the whole file and record the verdict before finalize may run. */
-async function checkUpload(authorization: string, assetId: string) {
+/** For an open reservation whose file has arrived: check the whole file and record the verdict before finalize may run.
+ * Returns false only when a verdict was due but could not be recorded; finalize is then not attempted. */
+async function checkUpload(authorization: string, assetId: string): Promise<boolean> {
   const access = await asMember(authorization, 'image_access_v1', {
     p_asset_id: assetId,
     p_purpose: 'finalize',
   });
-  if (!access.ok) return; // not open any more: finalize answers for it
+  if (!access.ok) return true; // not open any more: finalize answers for it
   const bytes = await readObject(objectPath(access.data));
-  if (!bytes) return; // nothing uploaded: finalize says so
+  if (!bytes) return true; // nothing uploaded: finalize says so
   const contentType = typeof access.data?.contentType === 'string' ? access.data.contentType : '';
-  await asServiceRpc('image_content_checked_v1', {
+  const verdict = await asServiceRpc('image_content_checked_v1', {
     p_asset_id: assetId,
     p_ok: checkImage(bytes, contentType).ok,
   });
+  return verdict.ok;
 }
 const objectPath = (data: Record<string, unknown> | null) => {
   const path = typeof data?.objectPath === 'string' ? data.objectPath : '';
@@ -179,8 +181,9 @@ export async function handle(request: Request): Promise<Response> {
       if (!signed.ok || typeof url !== 'string') return refuse(503, 'UNAVAILABLE', 'Try again');
       return json(200, { assetId, signedPath: `/storage/v1${url}`, expiresIn: DOWNLOAD_SECONDS });
     }
-    // The Storage API fixes an upload token at 7,200 s (it takes no lifetime); the reservation still closes after 600 s,
-    // because finalize refuses an expired reservation and deletes whatever reached its key.
+    // The Storage API fixes an upload token at 7,200 s (it takes no lifetime) and cannot revoke it; image_access recorded the
+    // signing time, so usage holds 5 MiB for this key until the token is dead once the reservation is no longer open. The
+    // reservation still closes after 600 s: finalize refuses an expired reservation and deletes whatever reached its key.
     const signed = await asService(`/object/upload/sign/${BUCKET}/${path}`, 'POST', {});
     const url = signed.data?.url;
     if (!signed.ok || typeof url !== 'string') return refuse(503, 'UNAVAILABLE', 'Try again');
@@ -193,7 +196,8 @@ export async function handle(request: Request): Promise<Response> {
   }
 
   if (action === 'finalize') {
-    await checkUpload(authorization, assetId);
+    if (!(await checkUpload(authorization, assetId)))
+      return refuse(503, 'UNAVAILABLE', 'Try again');
     const done = await asMember(authorization, 'finalize_upload_v1', { p_asset_id: assetId });
     if (!done.ok) return passOn(done);
     if (done.data?.cleanup !== true) return json(200, done.data);

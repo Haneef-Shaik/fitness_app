@@ -156,6 +156,15 @@ export async function suite({ h, check, ids, gyms, target, options, send }) {
         `select count(*) from storage.objects where bucket_id = 'personal-images' and name = '${path.replace(/'/g, '')}'`,
       ])
     ).stdout.trim() === '1';
+  /** Ages the upload URLs signed for these assets past their 7,200 s life (the Storage API cannot revoke one). */
+  async function endUploadUrls(...assetIds) {
+    const out = await h.call(`/rest/v1/assets?id=in.(${assetIds.join(',')})`, {
+      method: 'PATCH',
+      admin: true,
+      body: { upload_signed_at: new Date(Date.now() - 7_201_000).toISOString() },
+    });
+    assert.equal(out.ok, true, `ending upload URLs: ${brief(out)}`);
+  }
   /** Synthetic live assets (rows only) that hold `bytesEach` each, to bring a member close to a limit. */
   async function seed(member, count, bytesEach) {
     const rows = Array.from({ length: count }, () => {
@@ -559,16 +568,29 @@ export async function suite({ h, check, ids, gyms, target, options, send }) {
         assert.match(over.finalized.reason, /storage is full/i);
         assert.equal(await storedObject(over.objectPath), false, 'the rejected object is deleted');
         assert.equal((await adminRows(h, 'assets', `id=eq.${over.assetId}`))[0].status, 'deleted');
+        assert.equal(
+          (await usage(a)).bytes,
+          GIB - 2 * MIB + MAX_OBJECT,
+          'its upload URL is still alive, so its key holds 5 MiB',
+        );
+        await endUploadUrls(over.assetId);
         const wrongType = await uploadImage(a, 1000, { type: 'image/png', putType: 'image/jpeg' });
         assert.equal(wrongType.finalized.status, 'rejected');
         assert.equal(await storedObject(wrongType.objectPath), false);
-        // The bucket takes up to 10 MiB, so a signed URL can carry more than 5 MiB; finalize is the 5 MiB check that counts.
+        await endUploadUrls(wrongType.assetId);
+        // The bucket takes no object over 5 MiB, so no upload URL can store more than its key holds.
         const roomy = await fresh('finalize-big');
-        const big = await uploadImage(roomy, MAX_OBJECT + 1, { reserve: MIB });
-        assert.equal(big.finalized.status, 'rejected');
-        assert.match(big.finalized.reason, /over 5 MiB/);
-        assert.equal(await storedObject(big.objectPath), false, 'the oversize object is deleted');
-        assert.equal((await usage(roomy)).bytes, 0, 'an oversize upload holds no space');
+        const bigIntent = await intentOk(roomy, MIB);
+        const bigUrl = await edgeOk(roomy, 'upload', bigIntent.assetId);
+        const big = await put(bigUrl.signedPath, imageBytes(MAX_OBJECT + 1));
+        assert.equal(big.ok, false, `an object over 5 MiB is refused by the bucket: ${big.status}`);
+        assert.equal(await storedObject(bigIntent.objectPath), false);
+        assert.equal(
+          (await put(bigUrl.signedPath, imageBytes(MAX_OBJECT))).ok,
+          true,
+          'exactly 5 MiB',
+        );
+        assert.equal((await edgeOk(roomy, 'finalize', bigIntent.assetId)).status, 'active');
         const reserved = await intentOk(a, 1000);
         const url = await edgeOk(a, 'upload', reserved.assetId);
         assert.equal((await put(url.signedPath, imageBytes(1000))).ok, true);
@@ -580,6 +602,7 @@ export async function suite({ h, check, ids, gyms, target, options, send }) {
         const expired = await edgeOk(a, 'finalize', reserved.assetId);
         assert.equal(expired.status, 'rejected');
         assert.equal(await storedObject(reserved.objectPath), false);
+        await endUploadUrls(reserved.assetId);
         const missing = await intentOk(a, 1000);
         const nothing = await edge(a.token, 'finalize', missing.assetId);
         assert.equal(nothing.ok, false, 'finalize without an upload is refused');
@@ -638,7 +661,18 @@ export async function suite({ h, check, ids, gyms, target, options, send }) {
         const purged = await edgeOk(a, 'purge', kept.assetId);
         assert.equal(purged.status, 'deleted');
         assert.equal(await storedObject(kept.objectPath), false);
-        assert.equal((await usage(a)).assets, 1999, 'the space returns after confirmed deletion');
+        assert.equal(
+          (await usage(a)).assets,
+          2000,
+          'its upload URL is alive, so its key still holds a slot',
+        );
+        assert.equal((await intent(a, 1)).status, 409);
+        await endUploadUrls(kept.assetId);
+        assert.equal(
+          (await usage(a)).assets,
+          1999,
+          'the space returns after confirmed deletion and once no upload URL can fill the key',
+        );
         assert.equal((await intent(a, 1)).ok, true, 'and a new upload fits');
       },
     );
@@ -728,11 +762,66 @@ export async function suite({ h, check, ids, gyms, target, options, send }) {
           p_ok: true,
         });
         assert.equal(self.ok, false, 'a member cannot record the verdict');
+        assert.ok(
+          [401, 403].includes(self.status),
+          `refused for lack of privilege: ${self.status}`,
+        );
+        assert.equal(self.data?.code, '42501');
+        const service = await h.call('/rest/v1/rpc/image_content_checked_v1', {
+          method: 'POST',
+          admin: true,
+          body: { p_asset_id: randomUUID(), p_ok: true },
+        });
+        assert.equal(
+          service.status,
+          404,
+          'the service role reaches it (an unknown image is not found)',
+        );
         assert.equal(
           (await adminRows(h, 'assets', `id=eq.${reserved.assetId}`))[0].status,
           'reserved',
         );
         assert.equal((await edgeOk(a, 'finalize', reserved.assetId)).status, 'rejected');
+        // The verdict names the object it was given on: another object at the same key is not activated by it.
+        const verdictFor = (assetId) =>
+          h.call('/rest/v1/rpc/image_content_checked_v1', {
+            method: 'POST',
+            admin: true,
+            body: { p_asset_id: assetId, p_ok: true },
+          });
+        const swapped = await intentOk(a, 20_000);
+        const swapUrl = await edgeOk(a, 'upload', swapped.assetId);
+        assert.equal((await put(swapUrl.signedPath, imageBytes(20_000))).ok, true);
+        const verdict = await verdictFor(swapped.assetId);
+        assert.equal(verdict.ok, true, `the verdict on the clean file: ${brief(verdict)}`);
+        const removed = await h.call('/storage/v1/object/personal-images', {
+          method: 'DELETE',
+          admin: true,
+          body: { prefixes: [swapped.objectPath] },
+        });
+        assert.equal(removed.ok, true, `emptying the key: ${brief(removed)}`);
+        assert.equal(
+          (await put(swapUrl.signedPath, exifJpeg(20_000))).ok,
+          true,
+          'the live URL fills the emptied key',
+        );
+        const swappedFinalize = await rpc(a, 'finalize_upload_v1', { p_asset_id: swapped.assetId });
+        assert.equal(swappedFinalize.status, 403, 'the verdict was given on another object');
+        // A reservation the member purges is closed at once: it can never be checked or finalized again.
+        assert.equal(
+          (await rpc(a, 'asset_purge_target_v1', { p_asset_id: swapped.assetId })).ok,
+          true,
+        );
+        assert.equal(
+          (await adminRows(h, 'assets', `id=eq.${swapped.assetId}`))[0].status,
+          'rejected',
+        );
+        assert.equal(
+          (await verdictFor(swapped.assetId)).status,
+          404,
+          'no verdict for a closed reservation',
+        );
+        assert.equal((await edgeOk(a, 'purge', swapped.assetId)).status, 'deleted');
       },
     );
 
@@ -757,23 +846,67 @@ export async function suite({ h, check, ids, gyms, target, options, send }) {
         const cancelled = await intentOk(a, 1000);
         const kept = await edgeOk(a, 'upload', cancelled.assetId);
         assert.equal((await edgeOk(a, 'purge', cancelled.assetId)).status, 'deleted');
+        assert.deepEqual(
+          [(await usage(a)).bytes, (await usage(a)).assets],
+          [300_000 + MAX_OBJECT, 2],
+          'a cancelled reservation whose upload URL lives holds 5 MiB and a slot',
+        );
         const sent = await put(kept.signedPath, imageBytes(200_000));
-        if (sent.ok)
-          assert.equal((await usage(a)).bytes, 500_000, 'an object sent after the cancel counts');
+        assert.equal(sent.ok, true, 'the Storage API cannot revoke the URL');
+        assert.equal((await usage(a)).bytes, 500_000, 'an object sent after the cancel counts');
         const rejected = await uploadImage(a, 1000, { body: Buffer.alloc(1000, 0x41) });
         assert.equal(rejected.finalized.status, 'rejected');
         const resent = await put(rejected.uploadPath, imageBytes(100_000));
-        const expected = 300_000 + (sent.ok ? 200_000 : 0) + (resent.ok ? 100_000 : 0);
-        assert.equal((await usage(a)).bytes, expected, 'objects re-sent after a rejection count');
+        assert.equal(resent.ok, true);
+        assert.equal((await usage(a)).bytes, 600_000, 'objects re-sent after a rejection count');
         for (const id of [expired.assetId, cancelled.assetId, rejected.assetId])
           assert.equal((await edgeOk(a, 'purge', id)).status, 'deleted');
         assert.deepEqual(
           [(await usage(a)).bytes, (await usage(a)).assets],
+          [3 * MAX_OBJECT, 3],
+          'purged, but each live upload URL could store another 5 MiB',
+        );
+        await endUploadUrls(expired.assetId, cancelled.assetId, rejected.assetId);
+        assert.deepEqual(
+          [(await usage(a)).bytes, (await usage(a)).assets],
           [0, 0],
-          'purged: free again',
+          'purged and no live URL: free again',
         );
         for (const path of [expired.objectPath, cancelled.objectPath, rejected.objectPath])
           assert.equal(await storedObject(path), false);
+      },
+    );
+    await check(
+      'AC44: cancelling or letting reservations lapse frees no room an upload URL could still fill, so the cap holds',
+      async () => {
+        const a = await fresh('url-holds');
+        await seed(a, 203, MAX_OBJECT); // 9 MiB free
+        const urls = [];
+        for (;;) {
+          const reserved = await intent(a, 1);
+          if (!reserved.ok) {
+            assert.equal(reserved.status, 409, `then the cap refuses: ${brief(reserved)}`);
+            break;
+          }
+          const url = await edgeOk(a, 'upload', reserved.data.assetId);
+          assert.equal((await edgeOk(a, 'purge', reserved.data.assetId)).status, 'deleted');
+          urls.push(url.signedPath);
+          assert.ok(
+            urls.length <= 2,
+            'each cancelled URL holds 5 MiB, so at most two fit in 9 MiB',
+          );
+        }
+        assert.equal(urls.length, 2);
+        const held = (await usage(a)).bytes;
+        assert.equal(held, 205 * MAX_OBJECT);
+        for (const path of urls) assert.equal((await put(path, imageBytes(MAX_OBJECT))).ok, true);
+        assert.equal(
+          (await usage(a)).bytes,
+          held,
+          'filling every kept URL stores no more than was held',
+        );
+        const lapsed = await intent(a, 1);
+        assert.equal(lapsed.status, 409);
       },
     );
   } finally {

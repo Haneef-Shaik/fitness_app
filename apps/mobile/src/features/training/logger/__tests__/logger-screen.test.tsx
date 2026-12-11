@@ -139,7 +139,19 @@ const logSet = () => fireEvent.press(screen.getByRole('button', { name: t('logSe
 const chip = (n: number, value: string) =>
   screen.queryByRole('button', { name: tf('loggerSetDone', { n: String(n), value }) });
 
-afterEach(() => setCurrentLocale('en'));
+/** Moves the screen's wall clock on, past the guard that keeps a double tap on Log set from also ending the rest. */
+let clockSpy: jest.SpyInstance<number, []> | null = null;
+function later(ms: number) {
+  const real = Date.now.bind(Date);
+  clockSpy = jest.spyOn(Date, 'now').mockImplementation(() => real() + ms);
+}
+const endRest = () => fireEvent.press(screen.getByRole('button', { name: t('loggerEndRest') }));
+
+afterEach(() => {
+  setCurrentLocale('en');
+  clockSpy?.mockRestore();
+  clockSpy = null;
+});
 
 describe('live logger states', () => {
   it('data: shows the exercise, its prescription as the prefill, the set chips and what is next', async () => {
@@ -265,10 +277,28 @@ describe('live logger states', () => {
     const before = deadline();
     fireEvent.press(screen.getByRole('button', { name: t('loggerRestMore') }));
     await waitFor(() => expect(deadline()).toBe(before + 15_000));
-    fireEvent.press(screen.getByRole('button', { name: t('loggerEndRest') }));
+    later(1_000);
+    endRest();
     await waitFor(() => expect(screen.getByRole('button', { name: t('logSet') })).toBeTruthy());
     expect(store.getSnapshot().data.sessions[0]?.restDeadline).toBeNull();
     expect(screen.queryByTestId('rest-timer')).toBeNull();
+  });
+
+  it('a second tap of a double tap on Log set does not end the rest that just began', async () => {
+    const w = now();
+    const { store, sessionId } = await chestDay(w, offline);
+    await show(store, sessionId);
+    logSet();
+    expect(await screen.findByTestId('rest-timer')).toBeTruthy();
+    // The footer is End rest now, under the same finger: an immediate second tap is the double tap.
+    endRest();
+    await act(async () => {});
+    expect(screen.getByTestId('rest-timer')).toBeTruthy();
+    expect(store.getSnapshot().data.sessions[0]?.restDeadline).not.toBeNull();
+    later(1_000);
+    endRest();
+    await waitFor(() => expect(screen.queryByTestId('rest-timer')).toBeNull());
+    expect(store.getSnapshot().data.sessions[0]?.restDeadline).toBeNull();
   });
 
   it('steps the weight and reps with the dial buttons', async () => {
@@ -359,7 +389,8 @@ describe('records and the finished workout', () => {
     expect(screen.queryByTestId('record-celebration')).toBeNull();
     // Same load again: equal is not a record, so the next set is only logged.
     jest.mocked(AccessibilityInfo.announceForAccessibility).mockClear();
-    fireEvent.press(screen.getByRole('button', { name: t('loggerEndRest') }));
+    later(1_000);
+    endRest();
     await waitFor(() => expect(screen.getByRole('button', { name: t('logSet') })).toBeTruthy());
     // Past the store's one-second double-tap window, so the same values are a second set.
     w.clock.now += 2_000;

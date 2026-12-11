@@ -132,8 +132,15 @@ export function restState(
   return { remaining, total: Math.max(total, remaining) };
 }
 
+/** An instance's live sets in the order they were performed (a sync can return them in any order). */
 export const liveSetsOf = (workout: WorkoutSession, instanceId: string) =>
-  workout.sets.filter((s) => s.instanceId === instanceId && !s.deletedAt);
+  workout.sets
+    .filter((s) => s.instanceId === instanceId && !s.deletedAt)
+    .sort(
+      (a, b) =>
+        Date.parse(a.performedAt) - Date.parse(b.performedAt) ||
+        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    );
 
 /** Sets done against sets planned: each instance counts its plan or, beyond it, what was logged. */
 export function setProgress(workout: WorkoutSession): { done: number; total: number } {

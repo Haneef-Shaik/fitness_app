@@ -1,0 +1,3 @@
+  ● liveSetsOf › lists the live sets in the order they were performed, whatever order the sync left them in
+  ● live logger states › a second tap of a double tap on Log set does not end the rest that just began
+Tests:       2 failed, 47 passed, 49 total

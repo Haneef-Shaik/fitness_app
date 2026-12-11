@@ -1,6 +1,7 @@
 import { setCurrentLocale } from '@/lib/i18n';
 import {
   clockText,
+  liveSetsOf,
   prefillFor,
   restState,
   setProgress,
@@ -123,6 +124,17 @@ describe('restState', () => {
     expect(restState(workout, Date.parse(at(36)))).toEqual({ remaining: 84, total: 120 });
     expect(restState(workout, Date.parse(at(121)))).toBeNull();
     expect(restState({ ...workout, restDeadline: null }, Date.parse(at(1)))).toBeNull();
+  });
+});
+
+describe('liveSetsOf', () => {
+  it('lists the live sets in the order they were performed, whatever order the sync left them in', () => {
+    const a = instance(bench);
+    const second = set(a.id, 62.5, 8, at(30));
+    const first = set(a.id, 60, 8, at(0));
+    const removed = { ...set(a.id, 50, 8, at(10)), deletedAt: at(20) };
+    const workout = session([a], [second, removed, first], { status: 'in_progress' });
+    expect(liveSetsOf(workout, a.id).map((s) => s.loadKg)).toEqual([60, 62.5]);
   });
 });
 

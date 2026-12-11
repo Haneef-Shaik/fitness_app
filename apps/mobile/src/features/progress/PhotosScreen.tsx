@@ -98,6 +98,7 @@ export function PhotosScreen({
           )}
           {picked.length === 1 && (
             <DeletePhoto
+              key={picked[0]!.id}
               photo={picked[0]!}
               client={client}
               onDeleted={() => {
@@ -291,7 +292,7 @@ function DeletePhoto({
         onPress={() => setConfirm(true)}
       />
       {problem && (
-        <AppText tone="error" accessibilityLiveRegion="polite">
+        <AppText tone="error" testID="photo-delete-error" accessibilityLiveRegion="polite">
           {t(problem)}
         </AppText>
       )}

@@ -24,6 +24,7 @@ export type PhotoErrorCode =
   | 'unreadable'
   | 'heic'
   | 'changed'
+  | 'expired'
   | 'offline'
   | 'failed';
 
@@ -66,7 +67,11 @@ const usageSchema = z.object({
   limitAssets: z.number().int().positive(),
 });
 export type ImageUsage = z.infer<typeof usageSchema>;
-const reservationSchema = z.object({ assetId: z.uuid(), status: z.string() });
+const reservationSchema = z.object({
+  assetId: z.uuid(),
+  status: z.string(),
+  expiresAt: z.string().optional(),
+});
 const signedSchema = z.object({ signedPath: z.string() });
 const finalizedSchema = z.object({ status: z.string() });
 
@@ -97,7 +102,8 @@ export interface PhotoPort {
     args?: Record<string, unknown>,
   ): Promise<unknown>;
   edge(action: 'upload' | 'download' | 'finalize' | 'purge', assetId: string): Promise<unknown>;
-  put(url: string, bytes: Uint8Array, type: string): Promise<void>;
+  /** 'exists' when Storage already holds this key: a retry after a PUT whose reply was lost (the server checks it anyway). */
+  put(url: string, bytes: Uint8Array, type: string): Promise<'stored' | 'exists'>;
   send(operation: Operation): Promise<unknown>;
 }
 
@@ -115,7 +121,8 @@ function asPhotoError(error: unknown): PhotoError {
   if (code === 'PT409' || hint === 'STORAGE_LIMIT_REACHED') return new PhotoError('storage_full');
   if (code === 'PT429' || hint === 'QUOTA_EXCEEDED') return new PhotoError('busy');
   if (code === '40001') return new PhotoError('changed');
-  if (NETWORK.test(field(error, 'message'))) return new PhotoError('offline');
+  if (field(error, 'name') === 'FunctionsFetchError' || NETWORK.test(field(error, 'message')))
+    return new PhotoError('offline');
   return new PhotoError('failed');
 }
 
@@ -161,6 +168,21 @@ export function photoClient(port: PhotoPort) {
     const out = signedSchema.safeParse(await port.edge(action, assetId));
     if (!out.success || !IMAGE_PATH.test(out.data.signedPath)) throw new PhotoError('failed');
     return `${port.baseUrl}${out.data.signedPath}`;
+  }
+  /** Sends the file to the reserved key and has the server check it. A reservation past its 10 minutes is 'expired': the
+   * caller starts a new intent for the same draft (the photo was never saved, so its other ids stay). */
+  async function store(assetId: string, expiresAt: string | undefined, file: PhotoFile) {
+    const lapsed = () => expiresAt !== undefined && Date.parse(expiresAt) <= Date.now();
+    if (lapsed()) throw new PhotoError('expired');
+    const url = await signed('upload', assetId).catch((error: unknown) => {
+      // The server no longer signs this key: the reservation closed while the phone's clock still thought it open.
+      throw field(error, 'code') === 'PT404' || field(error, 'hint') === 'NOT_FOUND'
+        ? new PhotoError('expired')
+        : error;
+    });
+    await port.put(url, file.bytes, file.type);
+    const done = finalizedSchema.parse(await port.edge('finalize', assetId));
+    if (done.status !== 'active') throw new PhotoError(lapsed() ? 'expired' : 'rejected');
   }
   async function purgePending() {
     for (const assetId of await port.deletingAssets()) {
@@ -210,11 +232,8 @@ export function photoClient(port: PhotoPort) {
             p_variant: 'original',
           }),
         );
-        if (reserved.status === 'reserved') {
-          await port.put(await signed('upload', reserved.assetId), file.bytes, file.type);
-          const done = finalizedSchema.parse(await port.edge('finalize', reserved.assetId));
-          if (done.status !== 'active') throw new PhotoError('rejected');
-        } else if (reserved.status !== 'active') throw new PhotoError('rejected');
+        if (reserved.status === 'reserved') await store(reserved.assetId, reserved.expiresAt, file);
+        else if (reserved.status !== 'active') throw new PhotoError('rejected');
         await port.send(
           operation('photo.save', ownerId, draft.saveId, draft.photoId, 0, {
             assetId: reserved.assetId,
@@ -249,6 +268,15 @@ export function photoClient(port: PhotoPort) {
 export type PhotoClient = ReturnType<typeof photoClient>;
 
 const FUNCTION = 'personal-image-url-v1';
+
+/** Storage's answer to a second PUT on a signed upload key: HTTP 409, or 400 with statusCode "409" (storage-api answers
+ * {"statusCode":"409","error":"Duplicate"}, docs/evidence/SC-3/storage-duplicate-put.txt). */
+export async function isDuplicate(response: Pick<Response, 'status' | 'json'>) {
+  if (response.status === 409) return true;
+  if (response.status !== 400) return false;
+  const body: unknown = await response.json().catch(() => null);
+  return field(body, 'statusCode') === '409' || field(body, 'error') === 'Duplicate';
+}
 
 /** The app's backend: PostgREST for rows and RPCs, the Edge function for every image, the command router for writes. */
 export function nativePhotoPort(): PhotoPort {
@@ -290,9 +318,14 @@ export function nativePhotoPort(): PhotoPort {
         body: { action, assetId },
       });
       if (!error) return data;
+      // No answer at all (FunctionsFetchError, its context the fetch error): the connection is gone.
+      if (field(error, 'name') === 'FunctionsFetchError') throw new PhotoError('offline');
       // The function answers {code, message}; only the code is kept.
-      const response = (error as { context?: Response }).context;
-      const body = response ? await response.json().catch(() => null) : null;
+      const context = (error as { context?: { json?: unknown } }).context;
+      const body =
+        typeof context?.json === 'function'
+          ? await (context as Response).json().catch(() => null)
+          : null;
       throw Object.assign(new Error(field(error, 'message')), {
         code: field(body, 'code'),
         hint: field(body, 'code'),
@@ -305,7 +338,9 @@ export function nativePhotoPort(): PhotoPort {
         // React Native sends an ArrayBuffer body as the raw bytes.
         body: bytes.slice().buffer as ArrayBuffer,
       });
-      if (!response.ok) throw new PhotoError(response.status === 413 ? 'too_large' : 'failed');
+      if (response.ok) return 'stored';
+      if (await isDuplicate(response)) return 'exists';
+      throw new PhotoError(response.status === 413 ? 'too_large' : 'failed');
     },
     async send(op) {
       const { data, error } = await requireBackend().rpc('apply_operation_v1', {

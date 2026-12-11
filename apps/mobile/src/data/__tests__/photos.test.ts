@@ -2,7 +2,7 @@
  * SC-3 I-05: the progress photo client (MB-6 server: progress_photos, upload_intent_v1, personal-image-url-v1, photo.save and
  * photo.delete). A fake port plays the server, so each test pins what the phone sends and in which order.
  */
-import { photoClient, PhotoError, type PhotoPort } from '../photos';
+import { isDuplicate, photoClient, PhotoError, type PhotoPort } from '../photos';
 
 const OWNER = '10000000-0000-4000-8000-000000000001';
 const ASSET = '30000000-0000-4000-8000-000000000001';
@@ -70,6 +70,7 @@ function fakePort(over: Partial<PhotoPort> = {}) {
     }),
     put: jest.fn(async () => {
       calls.push('put');
+      return 'stored' as const;
     }),
     send: jest.fn(async (op: { kind: string }) => {
       calls.push(op.kind);
@@ -135,6 +136,29 @@ describe('photo reads', () => {
     });
     await expect(photoClient(port).url(ASSET)).rejects.toMatchObject({ code: 'failed' });
   });
+
+  it.each([
+    // Prefixed with the backend URL this would make evil.example the host (userinfo@host).
+    [`@evil.example/storage/v1/object/upload/sign/personal-images/${OWNER}/${ASSET}?token=x`],
+    // Another bucket on the right backend.
+    [`/storage/v1/object/upload/sign/public-images/${OWNER}/${ASSET}?token=x`],
+    // Anything after the token.
+    [`/storage/v1/object/upload/sign/personal-images/${OWNER}/${ASSET}?token=x y`],
+  ])(
+    'never sends photo bytes to a signed path that leaves the private bucket: %s',
+    async (path) => {
+      const { port } = fakePort({
+        edge: jest.fn(async (action: string) =>
+          action === 'upload' ? { signedPath: path } : { assetId: ASSET, status: 'active' },
+        ),
+      });
+      await expect(
+        photoClient(port).upload(draft, { bytes: jpeg, type: 'image/jpeg' }, OWNER),
+      ).rejects.toMatchObject({ code: 'failed' });
+      expect(port.put).not.toHaveBeenCalled();
+      expect(port.send).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('photo upload', () => {
@@ -214,6 +238,136 @@ describe('photo upload', () => {
     },
   );
 
+  it('a retry whose PUT already landed carries on to finalize and save (Storage says the key exists)', async () => {
+    const { port, calls } = fakePort({
+      put: jest.fn(async () => {
+        calls.push('put');
+        return 'exists' as const;
+      }),
+    });
+    await photoClient(port).upload(draft, { bytes: jpeg, type: 'image/jpeg' }, OWNER);
+    expect(calls).toEqual([
+      'upload_intent_v1',
+      'edge:upload',
+      'put',
+      'edge:finalize',
+      'photo.save',
+    ]);
+  });
+
+  it('a reservation past its time is expired: nothing is sent or saved', async () => {
+    const { port } = fakePort({
+      rpc: jest.fn(async () => ({
+        assetId: ASSET,
+        status: 'reserved',
+        expiresAt: new Date(Date.now() - 1000).toISOString(),
+      })),
+    });
+    await expect(
+      photoClient(port).upload(draft, { bytes: jpeg, type: 'image/jpeg' }, OWNER),
+    ).rejects.toMatchObject({ code: 'expired' });
+    expect(port.edge).not.toHaveBeenCalled();
+    expect(port.put).not.toHaveBeenCalled();
+    expect(port.send).not.toHaveBeenCalled();
+  });
+
+  it('a reservation the server no longer signs (PT404) is expired, not a failure', async () => {
+    const { port } = fakePort({
+      edge: jest.fn(async () => Promise.reject(failure('PT404', 'NOT_FOUND'))),
+    });
+    await expect(
+      photoClient(port).upload(draft, { bytes: jpeg, type: 'image/jpeg' }, OWNER),
+    ).rejects.toMatchObject({ code: 'expired' });
+    expect(port.put).not.toHaveBeenCalled();
+  });
+
+  it('a finalize refused because the reservation ran out is expired, not a rejected file', async () => {
+    const expiresAt = new Date(Date.now() + 60_000).toISOString();
+    const { port } = fakePort({
+      rpc: jest.fn(async () => ({ assetId: ASSET, status: 'reserved', expiresAt })),
+      edge: jest.fn(async (action: string) => {
+        if (action !== 'finalize')
+          return {
+            signedPath: `/storage/v1/object/upload/sign/personal-images/${OWNER}/${ASSET}?token=t`,
+          };
+        jest.spyOn(Date, 'now').mockReturnValue(Date.parse(expiresAt) + 1);
+        return { assetId: ASSET, status: 'rejected', cleanup: true };
+      }),
+    });
+    try {
+      await expect(
+        photoClient(port).upload(draft, { bytes: jpeg, type: 'image/jpeg' }, OWNER),
+      ).rejects.toMatchObject({ code: 'expired' });
+    } finally {
+      jest.restoreAllMocks();
+    }
+    expect(port.send).not.toHaveBeenCalled();
+  });
+
+  it.each(['reserved', 'deleting'])(
+    'never saves when finalize answers %s instead of active',
+    async (status) => {
+      const { port } = fakePort({
+        edge: jest.fn(async (action: string) =>
+          action === 'finalize'
+            ? { assetId: ASSET, status, cleanup: false }
+            : {
+                signedPath: `/storage/v1/object/upload/sign/personal-images/${OWNER}/${ASSET}?token=t`,
+              },
+        ),
+      });
+      await expect(
+        photoClient(port).upload(draft, { bytes: jpeg, type: 'image/jpeg' }, OWNER),
+      ).rejects.toMatchObject({ code: 'rejected' });
+      expect(port.send).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['rejected', 'deleting'])(
+    'a replayed reservation that is %s never uploads or saves',
+    async (status) => {
+      const { port } = fakePort({ rpc: jest.fn(async () => ({ assetId: ASSET, status })) });
+      await expect(
+        photoClient(port).upload(draft, { bytes: jpeg, type: 'image/jpeg' }, OWNER),
+      ).rejects.toMatchObject({ code: 'rejected' });
+      expect(port.put).not.toHaveBeenCalled();
+      expect(port.send).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['PT409', undefined, 'storage_full'],
+    ['', 'STORAGE_LIMIT_REACHED', 'storage_full'],
+    ['PT413', undefined, 'too_large'],
+    ['', 'QUOTA_EXCEEDED', 'busy'],
+  ])('maps code %p or hint %p on its own to %s', async (code, hint, expected) => {
+    const { port } = fakePort({ rpc: jest.fn(async () => Promise.reject(failure(code, hint))) });
+    await expect(
+      photoClient(port).upload(draft, { bytes: jpeg, type: 'image/jpeg' }, OWNER),
+    ).rejects.toMatchObject({ code: expected });
+  });
+
+  it('calls an Edge function that could not be reached offline', async () => {
+    const unreachable = Object.assign(new Error('Failed to send a request to the Edge Function'), {
+      name: 'FunctionsFetchError',
+    });
+    const { port } = fakePort({ edge: jest.fn(async () => Promise.reject(unreachable)) });
+    await expect(photoClient(port).url(ASSET)).rejects.toMatchObject({ code: 'offline' });
+  });
+
+  it('accepts a file of exactly 5 MiB and reserves its size', async () => {
+    const { port } = fakePort();
+    await photoClient(port).upload(
+      draft,
+      { bytes: new Uint8Array(5_242_880), type: 'image/jpeg' },
+      OWNER,
+    );
+    expect(port.rpc).toHaveBeenCalledWith(
+      'upload_intent_v1',
+      expect.objectContaining({ p_bytes: 5_242_880 }),
+    );
+  });
+
   it('refuses a file over 5 MiB before reserving anything', async () => {
     const { port } = fakePort();
     await expect(
@@ -281,5 +435,28 @@ describe('photo delete', () => {
     ).rejects.toMatchObject({
       code: 'changed',
     });
+  });
+});
+
+describe('Storage duplicate answer', () => {
+  const answer = (status: number, body: unknown) => ({
+    status,
+    json: async () => body,
+  });
+  it.each([
+    [answer(409, null), true],
+    [
+      answer(400, {
+        statusCode: '409',
+        error: 'Duplicate',
+        message: 'The resource already exists',
+      }),
+      true,
+    ],
+    [answer(400, { statusCode: '400', error: 'InvalidKey' }), false],
+    [answer(403, { statusCode: '409' }), false],
+    [answer(500, null), false],
+  ])('%# tells a key that already holds the upload from a refusal', async (response, expected) => {
+    await expect(isDuplicate(response)).resolves.toBe(expected);
   });
 });

@@ -1,4 +1,5 @@
 import type { ImageUsage, PhotoErrorCode, PhotoView, ProgressPhoto } from '@/data/photos';
+import { addDays } from '@fitlog/domain';
 import { formatDate, formatNumber, t, tf, type CopyKey } from '@/lib/i18n';
 
 const VIEW: Record<PhotoView, CopyKey> = {
@@ -15,6 +16,17 @@ export function photoTile(photo: Pick<ProgressPhoto, 'takenOn' | 'view' | 'label
     date: formatDate(photo.takenOn),
     view: photo.view === 'custom' && photo.label ? photo.label : viewName(photo.view),
   });
+}
+
+/** A photo's date must be a real calendar day no later than the member's tomorrow (the server's own rule, photo_save). */
+export function photoDateProblem(value: string, today: string): CopyKey | null {
+  const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!parts) return 'bodyErrDate';
+  const [y, m, d] = parts.slice(1).map(Number) as [number, number, number];
+  const day = new Date(Date.UTC(y, m - 1, d));
+  if (day.getUTCFullYear() !== y || day.getUTCMonth() !== m - 1 || day.getUTCDate() !== d)
+    return 'bodyErrDate';
+  return value > addDays(today, 1) ? 'photosErrDateAhead' : null;
 }
 
 const KB = 1_024;
@@ -43,6 +55,7 @@ const ERROR: Record<PhotoErrorCode, CopyKey> = {
   unreadable: 'photosErrUnreadable',
   heic: 'photosErrHeic',
   changed: 'photosErrChanged',
+  expired: 'photosErrExpired',
   offline: 'photosErrOffline',
   failed: 'photosErrFailed',
 };

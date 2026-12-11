@@ -34,7 +34,7 @@ PAIRS = {
     'I-05-photos': ('09/42-1073__i-05-progress-photos.png', 'I-05', 'two photos, newest first; usage from the server'),
     'I-05-photos-empty': ('09/42-1073__i-05-progress-photos.png', 'I-05', 'empty state'),
     'I-05-compare': ('09/42-1073__i-05-progress-photos.png', 'I-05', 'compare two dates'),
-    'I-05-photos-offline': ('09/42-1073__i-05-progress-photos.png', 'I-05', 'offline: no cached private images'),
+    'I-05-photos-offline': ('09/42-1073__i-05-progress-photos.png', 'I-05', 'offline: the list needs a connection (decoded images may sit in the platform image cache; see handoff)'),
     'I-06-fields': ('09/42-1097__i-06-measurement-fields-sheet.png', 'I-06', ''),
     'J-01-goals': ('09/42-1385__j-01-goals.png', 'J-01', 'no projected dates'),
     'J-02-strength-metric': ('09/42-1450__j-02-strength-goal-metric.png', 'J-02', ''),

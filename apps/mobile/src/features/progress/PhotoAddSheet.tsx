@@ -3,15 +3,21 @@ import { View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { localDateAt } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
-import type { PhotoClient, PhotoDraft, PhotoFile, PhotoView } from '@/data/photos';
+import {
+  PhotoError,
+  type PhotoClient,
+  type PhotoDraft,
+  type PhotoFile,
+  type PhotoView,
+} from '@/data/photos';
 import { t, tf, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Choice, Field, Sheet } from '@/ui';
 import type { PhotoPicker } from './photo-picker';
-import { photoErrorCopy, storageText, viewName } from './photo-text';
+import { photoDateProblem, photoErrorCopy, storageText, viewName } from './photo-text';
 
 const VIEWS: readonly PhotoView[] = ['front', 'side', 'back', 'custom'];
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const isExpired = (error: unknown) => error instanceof PhotoError && error.code === 'expired';
 type Ids = Pick<PhotoDraft, 'photoId' | 'intentId' | 'saveId'>;
 const newIds = (): Ids => ({
   photoId: Crypto.randomUUID(),
@@ -21,7 +27,9 @@ const newIds = (): Ids => ({
 
 /**
  * I-05 add: choose a photo (stripped of metadata on the phone), its date and view, then upload it privately. The draft's
- * ids are made when a file is chosen and kept for every retry of that file, so a lost reply never stores it twice.
+ * ids are made when a file is chosen. The first Save freezes the draft (ids and details) and every retry resends it as it
+ * was, so a lost reply never stores the photo twice or reuses an id with other details; the details unlock on a new pick.
+ * Only a reservation that ran out gets a new intent id, once (the photo was never saved, so its other ids stay).
  */
 export function PhotoAddSheet({
   visible,
@@ -46,6 +54,8 @@ export function PhotoAddSheet({
   const [problem, setProblem] = useState<CopyKey | null>(null);
   const [busy, setBusy] = useState(false);
   const ids = useRef<Ids | null>(null);
+  const [pending, setPending] = useState<PhotoDraft | null>(null);
+  const locked = pending !== null;
 
   async function choose() {
     setProblem(null);
@@ -53,6 +63,7 @@ export function PhotoAddSheet({
       const picked = await picker.pick();
       if (!picked) return;
       ids.current = newIds();
+      setPending(null);
       setFile(picked);
     } catch (error) {
       setFile(null);
@@ -62,25 +73,44 @@ export function PhotoAddSheet({
 
   function check(): CopyKey | null {
     if (!file || !ids.current) return 'photosErrNoFile';
-    if (!DATE.test(takenOn.trim())) return 'bodyErrDate';
+    const dated = photoDateProblem(takenOn.trim(), localDateAt(new Date(), profile.timezone));
+    if (dated) return dated;
     if (view === 'custom' && (label.trim() === '' || label.trim().length > 40))
       return 'photosErrLabel';
     if (caption.length > 500) return 'photosErrCaption';
     return null;
   }
 
+  async function send(draft: PhotoDraft, photo: PhotoFile) {
+    try {
+      await client.upload(draft, photo, profile.id);
+      return draft;
+    } catch (error) {
+      if (!isExpired(error)) throw error;
+      const renewed = { ...draft, intentId: Crypto.randomUUID() };
+      setPending(renewed);
+      await client.upload(renewed, photo, profile.id);
+      return renewed;
+    }
+  }
+
   async function save() {
-    const refused = check();
+    const refused = locked ? null : check();
     setProblem(refused);
     if (refused || !file || !ids.current || busy) return;
+    const draft = pending ?? {
+      ...ids.current,
+      takenOn: takenOn.trim(),
+      view,
+      label: label.trim(),
+      caption,
+    };
+    setPending(draft);
     setBusy(true);
     try {
-      await client.upload(
-        { ...ids.current, takenOn: takenOn.trim(), view, label: label.trim(), caption },
-        file,
-        profile.id,
-      );
+      await send(draft, file);
       ids.current = null;
+      setPending(null);
       setFile(null);
       setCaption('');
       setLabel('');
@@ -112,27 +142,42 @@ export function PhotoAddSheet({
           onPress={() => void choose()}
         />
         {file && <AppText>{tf('photosPicked', { size: storageText(file.bytes.length) })}</AppText>}
+        {locked && <AppText tone="muted">{t('photosLocked')}</AppText>}
         <Field
           label={t('photosDate')}
-          value={takenOn}
+          value={pending?.takenOn ?? takenOn}
           onChangeText={setTakenOn}
-          inputMode="numeric"
+          editable={!locked}
         />
         <AppText variant="label">{t('photosView')}</AppText>
         <View accessibilityRole="radiogroup" style={{ gap: theme.spacing.sm }}>
           {VIEWS.map((v) => (
-            <Choice key={v} label={viewName(v)} selected={view === v} onPress={() => setView(v)} />
+            <Choice
+              key={v}
+              label={viewName(v)}
+              selected={(pending?.view ?? view) === v}
+              onPress={() => {
+                if (!locked) setView(v);
+              }}
+            />
           ))}
         </View>
-        {view === 'custom' && (
-          <Field label={t('photosLabel')} value={label} onChangeText={setLabel} maxLength={40} />
+        {(pending?.view ?? view) === 'custom' && (
+          <Field
+            label={t('photosLabel')}
+            value={pending?.label ?? label}
+            onChangeText={setLabel}
+            maxLength={40}
+            editable={!locked}
+          />
         )}
         <Field
           label={t('photosCaption')}
-          value={caption}
+          value={pending?.caption ?? caption}
           onChangeText={setCaption}
           maxLength={500}
           multiline
+          editable={!locked}
         />
         {problem && (
           <AppText tone="error" testID="photo-add-error" accessibilityLiveRegion="polite">

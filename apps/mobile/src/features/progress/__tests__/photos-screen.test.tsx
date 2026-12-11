@@ -134,6 +134,40 @@ describe('PhotosScreen (I-05) states', () => {
     expect(screen.getByText('No progress photos yet')).toBeOnTheScreen();
   });
 
+  it('a re-signed URL replaces the old one at 240 s, not before; a failed re-sign keeps the last one', async () => {
+    const client = fakeClient([photo(1, '2026-12-01')]);
+    let token = 0;
+    client.url.mockImplementation(
+      async (assetId: string) => `http://backend/signed/${assetId}?token=t${++token}`,
+    );
+    await open(client);
+    const image = () => screen.getByLabelText('Progress photo, 1 Dec 2026 · front');
+    expect(image()).toHaveProp('source', { uri: expect.stringContaining('token=t1') });
+    await act(async () => {
+      jest.advanceTimersByTime(239_999);
+    });
+    expect(client.url).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(client.url).toHaveBeenCalledTimes(2);
+    expect(image()).toHaveProp('source', { uri: expect.stringContaining('token=t2') });
+    client.url.mockRejectedValueOnce(new PhotoError('offline'));
+    await act(async () => {
+      jest.advanceTimersByTime(240_000);
+    });
+    expect(image()).toHaveProp('source', { uri: expect.stringContaining('token=t2') });
+  });
+
+  it('a failing purge or quota read still shows the photos, without the usage line', async () => {
+    const client = fakeClient([photo(1, '2026-12-01')]);
+    client.purgePending.mockRejectedValueOnce(new Error('purge'));
+    client.usage.mockRejectedValueOnce(new Error('usage'));
+    await open(client);
+    expect(screen.getByText('1 Dec 2026 · front')).toBeOnTheScreen();
+    expect(screen.queryByText(/ used · /)).toBeNull();
+  });
+
   it('purges images left from an earlier delete when it loads', async () => {
     const client = fakeClient();
     await open(client);
@@ -153,6 +187,44 @@ describe('PhotosScreen (I-05) compare and delete', () => {
     expect(screen.getAllByLabelText(/^Progress photo, /)).toHaveLength(2);
     fireEvent.press(screen.getByText('Done'));
     expect(screen.getByText('Progress photos')).toBeOnTheScreen();
+  });
+
+  it('a third choice keeps the last two chosen; tapping a chosen photo unchooses it', async () => {
+    await open(
+      fakeClient([photo(3, '2026-12-01'), photo(2, '2026-11-01'), photo(1, '2026-10-01')]),
+    );
+    const tile = (n: number) =>
+      screen.getByTestId(`photo-tile-30000000-0000-4000-8000-00000000000${n}`);
+    fireEvent.press(tile(1));
+    fireEvent.press(tile(2));
+    fireEvent.press(tile(3));
+    expect(tile(1)).toHaveProp('accessibilityState', expect.objectContaining({ checked: false }));
+    expect(tile(2)).toHaveProp('accessibilityState', expect.objectContaining({ checked: true }));
+    expect(tile(3)).toHaveProp('accessibilityState', expect.objectContaining({ checked: true }));
+    fireEvent.press(screen.getByText('Compare 2 photos'));
+    expect(screen.getByText('1 Nov 2026 · front beside 1 Dec 2026 · front')).toBeOnTheScreen();
+    fireEvent.press(screen.getByText('Done'));
+    fireEvent.press(tile(3));
+    expect(tile(3)).toHaveProp('accessibilityState', expect.objectContaining({ checked: false }));
+    expect(screen.queryByText('Compare 2 photos')).toBeNull();
+  });
+
+  it('a failed delete keeps the photo and says why; a stale revision says it changed', async () => {
+    const client = fakeClient([photo(2, '2026-12-01')]);
+    client.remove
+      .mockRejectedValueOnce(new PhotoError('offline'))
+      .mockRejectedValueOnce(new PhotoError('changed'));
+    await open(client);
+    fireEvent.press(screen.getByTestId('photo-tile-30000000-0000-4000-8000-000000000002'));
+    fireEvent.press(screen.getByText('Delete photo'));
+    await act(async () => fireEvent.press(screen.getByText('Delete')));
+    expect(screen.getByTestId('photo-delete-error')).toHaveTextContent(/connection/i);
+    expect(screen.getByText('1 Dec 2026 · front')).toBeOnTheScreen();
+    fireEvent.press(screen.getByText('Delete photo'));
+    await act(async () => fireEvent.press(screen.getByText('Delete')));
+    expect(
+      screen.getByText('This photo was changed on another device. Go back to see the latest.'),
+    ).toBeOnTheScreen();
   });
 
   it('deletes one chosen photo only after a confirm, at its revision', async () => {
@@ -179,9 +251,7 @@ describe('PhotosScreen (I-05) compare and delete', () => {
       fireEvent.press(screen.getByText('Delete photo'));
       await act(async () => fireEvent.press(screen.getByText('Delete')));
     }
-    expect(
-      screen.queryByText('No connection. Nothing was uploaded; try again when you’re online.'),
-    ).toBeNull();
+    expect(screen.queryByText('No connection. Try again when you’re online.')).toBeNull();
     const [first, second] = client.remove.mock.calls as unknown as [unknown, unknown, string][];
     expect(second![2]).toBe(first![2]);
   });
@@ -225,9 +295,7 @@ describe('PhotosScreen (I-05) add', () => {
     fireEvent.press(screen.getAllByText('Add photo')[0]!);
     await act(async () => fireEvent.press(screen.getByText('Choose a photo')));
     await act(async () => fireEvent.press(screen.getByText('Save photo')));
-    expect(
-      screen.getByText('No connection. Nothing was uploaded; try again when you’re online.'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('No connection. Try again when you’re online.')).toBeOnTheScreen();
     await act(async () => fireEvent.press(screen.getByText('Save photo')));
     const [first, second] = client.upload.mock.calls as unknown as [
       { photoId: string; intentId: string; saveId: string },
@@ -267,6 +335,80 @@ describe('PhotosScreen (I-05) add', () => {
     await act(async () => fireEvent.press(screen.getByText('Save photo')));
     expect(screen.getByText('Choose a photo first.')).toBeOnTheScreen();
     expect(client.upload).not.toHaveBeenCalled();
+  });
+
+  it('a retry resends the first attempt’s details with the same ids; the details stay locked until a new pick', async () => {
+    const client = fakeClient();
+    client.upload.mockRejectedValueOnce(new PhotoError('offline'));
+    const pick = picker({ bytes: JPEG, type: 'image/jpeg' });
+    await open(client, pick);
+    fireEvent.press(screen.getAllByText('Add photo')[0]!);
+    await act(async () => fireEvent.press(screen.getByText('Choose a photo')));
+    fireEvent.changeText(screen.getByLabelText('Caption (optional)'), 'First');
+    await act(async () => fireEvent.press(screen.getByText('Save photo')));
+    expect(
+      screen.getByText(
+        'Trying again with the same details. To change them, choose the photo again.',
+      ),
+    ).toBeOnTheScreen();
+    fireEvent.changeText(screen.getByLabelText('Caption (optional)'), 'Edited');
+    fireEvent.press(screen.getByText('back'));
+    client.upload.mockRejectedValueOnce(new PhotoError('offline'));
+    await act(async () => fireEvent.press(screen.getByText('Save photo')));
+    const calls = client.upload.mock.calls as unknown as [Record<string, string>][];
+    expect(calls[1]![0]).toEqual(calls[0]![0]);
+    expect(calls[1]![0]).toMatchObject({ caption: 'First', view: 'front' });
+    await act(async () => fireEvent.press(screen.getByText('Choose a photo')));
+    fireEvent.changeText(screen.getByLabelText('Caption (optional)'), 'Edited');
+    await act(async () => fireEvent.press(screen.getByText('Save photo')));
+    expect(calls[2]![0]).toMatchObject({ caption: 'Edited' });
+    expect(calls[2]![0]!.photoId).not.toBe(calls[0]![0]!.photoId);
+  });
+
+  it('an expired reservation is retried once with a new intent id, keeping the photo and save ids', async () => {
+    const client = fakeClient();
+    client.upload.mockRejectedValueOnce(new PhotoError('expired'));
+    await open(client, picker({ bytes: JPEG, type: 'image/jpeg' }));
+    fireEvent.press(screen.getAllByText('Add photo')[0]!);
+    await act(async () => fireEvent.press(screen.getByText('Choose a photo')));
+    await act(async () => fireEvent.press(screen.getByText('Save photo')));
+    const calls = client.upload.mock.calls as unknown as [Record<string, string>][];
+    expect(calls).toHaveLength(2);
+    expect(calls[1]![0]!.intentId).not.toBe(calls[0]![0]!.intentId);
+    expect(calls[1]![0]).toMatchObject({
+      photoId: calls[0]![0]!.photoId,
+      saveId: calls[0]![0]!.saveId,
+    });
+    expect(screen.queryByTestId('photo-add-error')).toBeNull();
+  });
+
+  it.each([
+    ['2026-02-31', 'Enter a real date, like 2026-12-05.'],
+    ['2026-13-01', 'Enter a real date, like 2026-12-05.'],
+    ['2026-12-07', 'Choose a date no later than tomorrow.'],
+  ])('refuses the date %s before anything is uploaded', async (date, copy) => {
+    const client = fakeClient();
+    await open(client, picker({ bytes: JPEG, type: 'image/jpeg' }));
+    fireEvent.press(screen.getAllByText('Add photo')[0]!);
+    await act(async () => fireEvent.press(screen.getByText('Choose a photo')));
+    fireEvent.changeText(screen.getByLabelText('Date taken (YYYY-MM-DD)'), date);
+    await act(async () => fireEvent.press(screen.getByText('Save photo')));
+    expect(screen.getByTestId('photo-add-error')).toHaveTextContent(copy);
+    expect(client.upload).not.toHaveBeenCalled();
+  });
+
+  it('the date defaults to the member’s local day, not the UTC one', async () => {
+    jest.setSystemTime(new Date('2026-12-05T20:00:00Z'));
+    const client = fakeClient();
+    await open(client, picker({ bytes: JPEG, type: 'image/jpeg' }));
+    fireEvent.press(screen.getAllByText('Add photo')[0]!);
+    await act(async () => fireEvent.press(screen.getByText('Choose a photo')));
+    await act(async () => fireEvent.press(screen.getByText('Save photo')));
+    expect(client.upload).toHaveBeenCalledWith(
+      expect.objectContaining({ takenOn: '2026-12-06' }),
+      expect.anything(),
+      mockMember.profile.id,
+    );
   });
 
   it('a custom view needs a label', async () => {

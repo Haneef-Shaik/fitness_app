@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { PhotoError, type ImageUsage, type PhotoClient, type ProgressPhoto } from '@/data/photos';
 
 /** Signed download URLs live 300 s; they are signed again before that, and only ever kept in memory. */
@@ -13,8 +14,10 @@ export type PhotosState =
 const isOffline = (error: unknown) => error instanceof PhotoError && error.code === 'offline';
 
 /**
- * I-05's data: the member's photos, the quota and a URL per image. Photos are not kept on the phone, so with no
- * connection the screen says so instead of showing stale images. Loading first retries any purge an earlier delete left.
+ * I-05's data: the member's photos, the quota and a URL per image. The app keeps no copy of the list or the URLs, so with
+ * no connection the screen says so instead of showing stale images. Loading first retries any purge an earlier delete
+ * left. URLs are signed again every 240 s and when the app comes back to the foreground (a timer does not run in the
+ * background); a URL that fails to re-sign keeps its last one until the next round.
  */
 export function usePhotos(client: PhotoClient) {
   const [state, setState] = useState<PhotosState>({ status: 'loading' });
@@ -52,17 +55,23 @@ export function usePhotos(client: PhotoClient) {
         ),
       ).then((signed) => {
         if (!active) return;
-        setUrls(
+        setUrls((previous) =>
           Object.fromEntries(
-            signed.filter((entry): entry is readonly [string, string] => entry[1] !== null),
+            signed
+              .map(([assetId, url]) => [assetId, url ?? previous[assetId] ?? null] as const)
+              .filter((entry): entry is readonly [string, string] => entry[1] !== null),
           ),
         );
       });
     void sign();
     const timer = setInterval(() => void sign(), URL_REFRESH_MS);
+    const resumed = AppState.addEventListener('change', (next) => {
+      if (next === 'active') void sign();
+    });
     return () => {
       active = false;
       clearInterval(timer);
+      resumed.remove();
     };
   }, [photos, client]);
 

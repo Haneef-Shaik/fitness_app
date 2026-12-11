@@ -27,6 +27,8 @@
 //   node server.mjs photos <replay dir> <creds file>          JSON: the member's photo rows, and for each live one the stored
 //                                                             object's size, whether it starts as a JPEG and whether 'Exif',
 //                                                             'GPS' or 'Photoshop' bytes remain in it
+//   node server.mjs dup-put <replay dir> <creds file>         JSON: Storage's answers when one signed upload URL is PUT twice
+//                                                             (the reservation is purged afterwards)
 // Every account is synthetic (@example.invalid); nothing leaves the machine.
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -304,6 +306,36 @@ const commands = {
       { admin: true },
     );
     process.stdout.write(`${JSON.stringify(rows)}\n`);
+  },
+  // What Storage answers when the same signed upload URL is sent twice (a retry after a PUT whose reply was lost). The
+  // reservation is purged afterwards, so it holds no space.
+  async 'dup-put'(creds) {
+    const token = await signIn(creds);
+    const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+    const reserved = await call('/rest/v1/rpc/upload_intent_v1', {
+      token,
+      body: {
+        p_operation_id: randomUUID(),
+        p_bytes: bytes.length,
+        p_content_type: 'image/jpeg',
+        p_purpose: 'progress_photo',
+        p_variant: 'original',
+      },
+    });
+    const edge = (action) =>
+      call('/functions/v1/personal-image-url-v1', { token, body: { action, assetId: reserved.assetId } });
+    const { signedPath } = await edge('upload');
+    const answers = [];
+    for (const attempt of [1, 2]) {
+      const res = await fetch(`${API}${signedPath}`, {
+        method: 'PUT',
+        headers: { 'content-type': 'image/jpeg' },
+        body: bytes,
+      });
+      answers.push({ attempt, status: res.status, body: (await res.text()).slice(0, 200) });
+    }
+    await edge('purge');
+    process.stdout.write(`${JSON.stringify(answers, null, 2)}\n`);
   },
   async photos(creds) {
     const rows = await call(

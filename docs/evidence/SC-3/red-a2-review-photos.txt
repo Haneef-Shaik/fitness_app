@@ -1,0 +1,11 @@
+# SC-3 attempt 2 review fixes: the new photos.test.ts cases run against photos.ts at 2f1bd490 (before the fix)
+    ✕ a reservation past its time is expired: nothing is sent or saved
+    ✕ a reservation the server no longer signs (PT404) is expired, not a failure (1 ms)
+    ✕ a finalize refused because the reservation ran out is expired, not a rejected file (1 ms)
+    ✕ calls an Edge function that could not be reached offline
+    ✕ 0 tells a key that already holds the upload from a refusal
+    ✕ 1 tells a key that already holds the upload from a refusal
+    ✕ 2 tells a key that already holds the upload from a refusal
+    ✕ 3 tells a key that already holds the upload from a refusal
+    ✕ 4 tells a key that already holds the upload from a refusal
+Tests:       9 failed, 30 passed, 39 total

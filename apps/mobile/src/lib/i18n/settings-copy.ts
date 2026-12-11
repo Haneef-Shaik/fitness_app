@@ -213,6 +213,10 @@ export const settingsEn = {
   setLicenceText: 'Licence text',
   setShowLicence: 'Show licence text',
   setHideLicence: 'Hide licence text',
+  setShowLicenceLabel: 'Show licence text, {family}',
+  setHideLicenceLabel: 'Hide licence text, {family}',
+  setSourceFitlogOriginal: 'FitLog original exercise text',
+  setLicenceFitlogOriginal: 'FitLog’s own text, written for FitLog',
 } as const;
 
 export const settingsHi = {
@@ -415,4 +419,8 @@ export const settingsHi = {
   setLicenceText: 'लाइसेंस का पाठ',
   setShowLicence: 'लाइसेंस का पाठ दिखाएँ',
   setHideLicence: 'लाइसेंस का पाठ छिपाएँ',
+  setShowLicenceLabel: 'लाइसेंस का पाठ दिखाएँ, {family}',
+  setHideLicenceLabel: 'लाइसेंस का पाठ छिपाएँ, {family}',
+  setSourceFitlogOriginal: 'FitLog का मूल एक्सरसाइज़ पाठ',
+  setLicenceFitlogOriginal: 'FitLog का अपना पाठ, FitLog के लिए लिखा गया',
 } as const satisfies Record<keyof typeof settingsEn, string>;

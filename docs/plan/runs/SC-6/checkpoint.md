@@ -25,12 +25,12 @@ Base: `main` 68b9fbeb (fast-forwarded from the stale worktree base 9dcabc0e befo
 
 ## Steps
 
-1. [ ] Scope checks and checkpoint (this file)
-2. [ ] Copy file
-3. [ ] Settings API wrappers (parse with domain schemas)
-4. [ ] Screens test-first: K-01 hub, K-02, K-03, K-04, K-06, K-07 + exports, K-07b, K-08, K-10 + licences
-5. [ ] expo-notifications adapter, permission primer, reminder sync call sites
-6. [ ] Licences data + test against package.json fonts and CT-1 sources
+1. [x] Scope checks and checkpoint (this file)
+2. [x] Copy file
+3. [x] Settings API wrappers (parse with domain schemas)
+4. [x] Screens test-first: K-01 hub, K-02, K-03, K-04, K-06, K-07 + exports, K-07b, K-08, K-10 + licences
+5. [x] expo-notifications adapter, permission primer, reminder sync call sites
+6. [x] Licences data + test against package.json fonts and CT-1 sources
 7. [ ] pnpm check, expo export
 8. [ ] Replay (fitlog_sc6_replay, 593xx), APK, own AVD, journeys (export, deletion, a11y conditions)
 9. [ ] P1–P5/P3b, reviewers
@@ -38,4 +38,10 @@ Base: `main` 68b9fbeb (fast-forwarded from the stale worktree base 9dcabc0e befo
 
 ## Next step
 
-Step 2.
+Step 7: `pnpm check` and the native export, then the replay, APK and journeys.
+
+## Surprises
+
+- Adding expo-notifications (and its expo-application dependency) drifts architecture record 004's generated native table; regenerated with `node apps/mobile/scripts/native-versions.cjs` (no floor change).
+- The logger does not read `restSeconds`, `loggerFields`, `sound` or `haptics` yet: K-04 saves them for real, but their effect in the logger is SC-1/S4's (request).
+- No expo-notifications config plugin: its library manifest already declares POST_NOTIFICATIONS, and the plugin's iOS side adds a push entitlement, which local reminders do not need.

@@ -306,3 +306,29 @@ describe('currentIdentity', () => {
     expect(b.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
   });
 });
+
+describe('loadNotices', () => {
+  const { loadNotices } = jest.requireActual('../account-api') as typeof import('../account-api');
+  it('pairs the newest published versions with the ones this account accepted', async () => {
+    const rows = [
+      { notice: 'terms', version: 't2', published_at: '2026-12-01T00:00:00Z' },
+      { notice: 'privacy', version: 'p1', published_at: '2026-10-17T00:00:00Z' },
+      { notice: 'terms', version: 't1', published_at: '2026-10-17T00:00:00Z' },
+    ];
+    const notices: Record<string, jest.Mock> = {};
+    Object.assign(notices, {
+      select: jest.fn(() => notices),
+      order: jest.fn(async () => ({ data: rows, error: null })),
+    });
+    const profiles: Record<string, jest.Mock> = {};
+    Object.assign(profiles, {
+      select: jest.fn(() => profiles),
+      maybeSingle: jest.fn(async () => ({ data: { terms_version: 't1', privacy_version: 'p1' }, error: null })),
+    });
+    const b = { from: jest.fn((table: string) => (table === 'profiles' ? profiles : notices)) } as unknown as Backend;
+    await expect(loadNotices(b)).resolves.toEqual({
+      current: { terms: 't2', privacy: 'p1' },
+      accepted: { terms: 't1', privacy: 'p1' },
+    });
+  });
+});

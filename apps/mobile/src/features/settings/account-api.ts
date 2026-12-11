@@ -322,3 +322,27 @@ export async function changePassword(password: string, backend: Backend = requir
   if (!error) return;
   throw new SettingsFailure((error as Raw).code === 'weak_password' ? 'invalid' : failureKind(error), error);
 }
+
+export interface NoticePair {
+  readonly terms: string | null;
+  readonly privacy: string | null;
+}
+
+/** The newest published terms and privacy versions, beside the versions this account accepted (PRD 5.2, 22.2). */
+export async function loadNotices(
+  backend: Backend = requireBackend(),
+  now: Date = new Date(),
+): Promise<{ current: NoticePair; accepted: NoticePair }> {
+  const [notices, profile] = await Promise.all([
+    backend.from('notice_versions').select('notice, version, published_at').order('published_at', { ascending: false }),
+    backend.from('profiles').select('terms_version, privacy_version').maybeSingle(),
+  ]);
+  if (notices.error) fail(notices.error);
+  if (profile.error) fail(profile.error);
+  const published = (notices.data ?? []).filter((row) => Date.parse(row.published_at) <= now.getTime());
+  const newest = (notice: string) => published.find((row) => row.notice === notice)?.version ?? null;
+  return {
+    current: { terms: newest('terms'), privacy: newest('privacy') },
+    accepted: { terms: profile.data?.terms_version ?? null, privacy: profile.data?.privacy_version ?? null },
+  };
+}

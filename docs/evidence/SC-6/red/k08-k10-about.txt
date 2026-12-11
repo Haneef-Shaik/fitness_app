@@ -1,0 +1,2 @@
+    Cannot find module '../AboutScreen' from 'src/features/settings/__tests__/ai-about-screens.test.tsx'
+Tests:       1 failed, 33 passed, 34 total

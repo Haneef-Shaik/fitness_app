@@ -65,8 +65,8 @@ function AppLayout() {
   const tapBenchmark =
     process.env.EXPO_PUBLIC_TAP_BENCHMARK === '1'
       ? (() => {
-          // eslint-disable-next-line @typescript-eslint/no-require-imports -- required only inside the inline flag test, so normal builds drop the benchmark module
           const bench =
+            // eslint-disable-next-line @typescript-eslint/no-require-imports -- required only inside the inline flag test, so normal builds drop the benchmark module
             require('@/features/training/logger/TapBenchmarkScreen') as typeof TapBenchmarkModule;
           return <bench.TapBenchmarkScreen />;
         })()

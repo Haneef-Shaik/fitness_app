@@ -10,6 +10,7 @@ import {
   bodyMovingAverage,
   bodyWeekMean,
   numericGoalStatus,
+  strengthFacts,
   strengthGoalStatus,
   type BodyMetric,
   type BodyRecord,
@@ -40,7 +41,12 @@ const setCorrection = z.union([
   z.strictObject({ delete: vectorId }),
   z.strictObject({ edit: vectorId, reps: z.number().int().min(1), loadKg: decimal.nullable() }),
 ]);
-const span = z.strictObject({ value: decimal, count: z.number().int().min(1), from: date, to: date });
+const span = z.strictObject({
+  value: decimal,
+  count: z.number().int().min(1),
+  from: date,
+  to: date,
+});
 const goalExpect = z.discriminatedUnion('state', [
   z.strictObject({ state: z.literal('not_measured') }),
   z.strictObject({
@@ -112,9 +118,7 @@ const fixtureSchema = z.strictObject({
       expect: z.array(z.strictObject({ localDate: date, value: decimal, entry: vectorId })),
     }),
   ),
-  averageVectors: z.array(
-    z.strictObject({ ...common, metric, date, expect: span.nullable() }),
-  ),
+  averageVectors: z.array(z.strictObject({ ...common, metric, date, expect: span.nullable() })),
   weeklyVectors: z.array(z.strictObject({ ...common, metric, date, expect: span.nullable() })),
   goalVectors: z.array(
     z.strictObject({
@@ -233,7 +237,7 @@ function bodyRecords(history: string, corrections: z.infer<typeof bodyCorrection
   });
 }
 
-function strengthFacts(
+function fixtureFacts(
   history: string,
   corrections: z.infer<typeof setCorrection>[],
 ): StrengthFact[] {
@@ -374,9 +378,86 @@ test('body-goals.v1 strength vectors match strengthGoalStatus (AC42: window, loa
         deadline: g.deadline,
         target: Number(g.target),
       },
-      strengthFacts(v.history, v.corrections),
+      fixtureFacts(v.history, v.corrections),
       v.today,
     );
     assert.deepEqual(strengthAsFixture(got), v.expect, v.id);
   }
+});
+
+test('strengthFacts turns the sessions the app holds into facts, skipping a set whose instance is unknown', () => {
+  const exercise = {
+    id: '00000000-0000-4000-8000-000000000001',
+    version: 3,
+    name: 'Bench',
+    type: 'resistance' as const,
+    loadBasis: 'total' as const,
+    multiplier: 1 as const,
+    equipment: 'Barbell',
+    primaryMuscles: ['Chest'],
+    secondaryMuscles: [],
+    instructions: '',
+    aliases: [],
+    ownerId: null,
+    archived: false,
+  };
+  const set = (id: string, instanceId: string) => ({
+    id,
+    mutationId: id,
+    instanceId,
+    reps: 5,
+    loadKg: 90,
+    durationSeconds: null,
+    distanceMetres: null,
+    rpe: null,
+    rir: null,
+    type: 'working' as const,
+    notes: '',
+    performedAt: '2026-10-12T02:00:00Z',
+    revision: 1,
+    deletedAt: id === 'b' ? '2026-10-12T03:00:00Z' : null,
+  });
+  const facts = strengthFacts([
+    {
+      id: 's',
+      ownerId: 'o',
+      name: 'Push',
+      programmeId: null,
+      dayId: null,
+      occurrenceId: null,
+      startedAt: '2026-10-12T01:00:00Z',
+      endedAt: '2026-10-12T03:00:00Z',
+      timezone: 'Asia/Kolkata',
+      localDate: '2026-10-12',
+      status: 'completed',
+      revision: 1,
+      instances: [{ id: 'i1', exercise, prescription: null, skipped: false }],
+      sets: [set('a', 'i1'), set('b', 'i1'), set('c', 'missing')],
+      notes: '',
+      pauses: [],
+      restDeadline: null,
+      deletedAt: null,
+      syncState: 'synced',
+    },
+  ]);
+  assert.deepEqual(
+    facts.map((f) => [f.setId, f.setDeleted, f.exerciseVersion, f.timezone, f.loadKg]),
+    [
+      ['a', false, 3, 'Asia/Kolkata', 90],
+      ['b', true, 3, 'Asia/Kolkata', 90],
+    ],
+  );
+});
+
+test('a time that is not an instant is refused, not compared as text', () => {
+  const entry = {
+    id: 'x',
+    measuredAt: 'yesterday',
+    localDate: '2026-10-05',
+    weightKg: 80,
+    bodyFat: null,
+    measurements: {},
+    deletedAt: null,
+  };
+  assert.throws(() => bodyDailyValues([entry, { ...entry, id: 'y' }], 'weight'), /Invalid time/);
 });

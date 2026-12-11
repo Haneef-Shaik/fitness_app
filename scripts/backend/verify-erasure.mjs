@@ -18,6 +18,7 @@ import { fileRegister, runAccountJobs, storageApi, unavailableRegister } from '.
 import { runFoodSuite } from './food-harness.mjs';
 import { addMember, createGym, grantRole, linkMember } from './gym-fixtures.mjs';
 import { brief } from './identity-harness.mjs';
+import { deletionApi, failureText } from '../../web/account-deletion/page.mjs';
 import { invokedDirectly } from './local-stack.mjs';
 import { activeMember } from './plans-harness.mjs';
 
@@ -312,10 +313,61 @@ async function suite({ h, check, ids, gyms, options, target }) {
     },
   );
 
+  await check(
+    'the public web page: its origin passes the CORS preflight, and its own calls sign in, preview, request (source web) and read the status without signing in',
+    async () => {
+      const w = await untrackedMember(h, 'erase-web');
+      const origin = 'https://delete.fitlog.example';
+      for (const [path, headers] of [
+        ['/auth/v1/token?grant_type=password', 'apikey,content-type'],
+        ['/rest/v1/rpc/account_deletion_preview_v1', 'apikey,authorization,content-type'],
+        ['/rest/v1/rpc/account_deletion_request_v1', 'apikey,authorization,content-type'],
+        ['/rest/v1/rpc/account_deletion_status_v1', 'apikey,content-type'],
+      ]) {
+        const pre = await fetch(`${target.apiUrl}${path}`, {
+          method: 'OPTIONS',
+          headers: { Origin: origin, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': headers },
+        });
+        assert.ok(pre.status === 200 || pre.status === 204, `${path} preflight ${pre.status}`);
+        assert.ok(['*', origin].includes(pre.headers.get('access-control-allow-origin')), `${path} allows the page's origin`);
+        for (const header of headers.split(','))
+          assert.match(pre.headers.get('access-control-allow-headers') ?? '', new RegExp(header, 'i'), `${path} ${header}`);
+      }
+      // The page's own module, with fetch sending the page's Origin.
+      const withOrigin = (url, init) => fetch(url, { ...init, headers: { ...init.headers, Origin: origin } });
+      const api = deletionApi(withOrigin, target.apiUrl, target.publishableKey);
+      const bad = await api.signInWithPassword(w.email, `${w.password}x`);
+      assert.equal(bad.ok, false);
+      assert.equal(failureText(bad), 'Those sign-in details did not work.');
+      const login = await api.signInWithPassword(w.email, w.password);
+      assert.equal(login.ok, true, brief(login));
+      const preview = await api.preview(login.data.access_token);
+      assert.equal(preview.ok, true, brief(preview));
+      assert.deepEqual(preview.data.soleOwnerGyms, []);
+      const operationId = randomUUID();
+      const done = await api.request(login.data.access_token, operationId);
+      assert.equal(done.ok, true, brief(done));
+      assert.equal(scalar(db, `select source from private.account_erasures where id = '${done.data.requestId}'`), 'web');
+      assert.equal(scalar(db, `select status from public.profiles where id = '${w.id}'`), 'deletion_pending');
+      assert.equal((await api.signInWithPassword(w.email, w.password)).ok, false, 'signed out and banned at once');
+      const status = await api.status(done.data.requestId);
+      assert.equal(status.ok, true, brief(status));
+      assert.equal(status.data.status, 'in_progress');
+      assert.equal(failureText(await api.status(randomUUID())), 'No request has that ID.');
+      // Finish it, so nothing is left queued.
+      exec(
+        db,
+        `update private.account_erasures set revoked_at = revoked_at - interval '7600 seconds', objects_after = objects_after - interval '7600 seconds' where id = '${done.data.requestId}'`,
+      );
+      await runAccountJobs(h.call, { worker: WORKER, kinds: ['account.erase'], register, storage });
+      assert.equal((await api.status(done.data.requestId)).data.status, 'completed');
+    },
+  );
+
   await check('an erasure past its 30 days is signalled once, and the job is still completed afterwards', async () => {
     let f = await untrackedMember(h, 'erase-late');
     f = await fresh(h, f);
-    const late = okData(await h.rpc('account_deletion_request_v1', { p_operation_id: randomUUID(), p_confirmed: true, p_source: 'web' }, f.token), 'late request');
+    const late = okData(await h.rpc('account_deletion_request_v1', { p_operation_id: randomUUID(), p_confirmed: true }, f.token), 'late request');
     const lateJob = scalar(db, `select job_id from private.account_erasures where id = '${late.requestId}'`);
     exec(
       db,

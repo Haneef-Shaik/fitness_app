@@ -12,9 +12,12 @@ Base: main 3983d16 (fast-forwarded before any commit).
   `scripts/backend/verify-body.mjs` 9/9 green. DONE (red run against a pre-MB-6 replay still to record).
 - E. Assets, intents, finalize, purge, progress_photos (`20261214090200_mb6_private_photos.sql`); Edge Function
   `supabase/functions/personal-image-url-v1/index.ts`; `scripts/backend/verify-photos.mjs` 10/10 green. DONE.
-- F. Today summary in the domain + store test after edits and deletes (box 3). NEXT.
-- G. Contract 0.8.0, types regen, api.ts onto commands, operationSchema kinds, QA-9 inventory rows, package.json scripts,
-  replay-body.test.mjs, mutation checks, red runs, gates, reviews, handoff.
+- F. Today summary (`packages/domain/src/today.ts`) + store test (`apps/mobile/src/data/__tests__/today-sources.test.ts`),
+  mutation evidence `docs/evidence/MB-6/mutation-today.txt`. DONE (9c7d504). Also in 9c7d504: contract 0.8.0 (goal gains
+  baselineSetId, deletedAt; six operation kinds), migration 20261214090300 updates private.contracts goal, types regen,
+  api.ts saveBody/saveGoal/deleteBody/deleteGoal via commands, direct-writer guard extended.
+- G. NEXT: package.json scripts, replay-body.test.mjs, QA-9 inventory rows (or request), SQL/photo mutation checks,
+  red runs of verify-body/verify-photos on a pre-MB-6 replay, full replay verify, gates, reviews, handoff.
 
 ## Replay in use
 `/private/tmp/claude-502/s/966233228089/scratchpad/mb6-replay` (fitlog_mb6_replay, API 58421). After copying an Edge

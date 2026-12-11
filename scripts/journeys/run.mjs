@@ -266,12 +266,26 @@ function apkFor(options, keys, out) {
   return checkApk(built.apk);
 }
 
+/**
+ * Marks the app installed before `adb install` runs: an install held by a phone prompt (Play Protect) can time out
+ * here and still finish later, and the cleanup must then remove it.
+ */
+export function installApp(serial, apk, state, deps = realDeps) {
+  state.installed = true;
+  deps.adb(serial, ['install', '-r', apk]);
+}
+
+/** The journey app is removed from a phone at the end (an emulator keeps it), unless --keep-app. */
+export function uninstallAtEnd(state, options) {
+  return state.device?.kind === 'phone' && state.installed === true && !options['keep-app'];
+}
+
 /** Everything a run started, undone once: the proxy, the reverse, the app on a phone, the replay. */
 function cleanup(state, options) {
   if (state.cleaned) return Promise.resolve();
   state.cleaned = true;
   adb(options.serial, ['reverse', '--remove', `tcp:${PROXY_PORT}`], { allowFailure: true });
-  if (state.device?.kind === 'phone' && state.installed && !options['keep-app'])
+  if (uninstallAtEnd(state, options))
     adb(options.serial, ['uninstall', APP_ID], { allowFailure: true });
   const closing = state.proxy ? state.proxy.close() : Promise.resolve();
   stopStack(state.replay, options);
@@ -288,8 +302,7 @@ async function runAll(options, state, out) {
   });
   await state.proxy.listen(PROXY_PORT, CONTROL_PORT);
   adb(options.serial, ['reverse', `tcp:${PROXY_PORT}`, `tcp:${PROXY_PORT}`]);
-  adb(options.serial, ['install', '-r', state.apk.apk]);
-  state.installed = true;
+  installApp(options.serial, state.apk.apk, state);
   const results = [];
   for (const id of options.journeys)
     results.push(

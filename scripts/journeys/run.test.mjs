@@ -5,7 +5,14 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { APP_ID } from './config.mjs';
 import { JOURNEYS, selectJourneys } from './journeys.mjs';
-import { parseOptions, resetApp, runJourney, waitForLost } from './run.mjs';
+import {
+  installApp,
+  parseOptions,
+  resetApp,
+  runJourney,
+  uninstallAtEnd,
+  waitForLost,
+} from './run.mjs';
 
 // The runner's own logic, with the device, Maestro and the replay replaced by fakes.
 
@@ -158,6 +165,23 @@ test('the app is cleared before a journey, or reinstalled on a phone that refuse
   ]);
   calls.length = 0;
   assert.equal(resetApp('s', '/tmp/a.apk', clearing('')), 'reinstalled', 'no answer is no clear');
+});
+
+test('an install that times out still counts as installed, so a phone is cleaned up', () => {
+  // A Play Protect prompt can hold `adb install` past its timeout and let it finish later.
+  const state = {};
+  const hanging = {
+    adb: () => {
+      throw new Error('adb install -r a.apk failed (spawnSync adb ETIMEDOUT)');
+    },
+  };
+  assert.throws(() => installApp('s', '/tmp/a.apk', state, hanging), /ETIMEDOUT/);
+  assert.equal(state.installed, true);
+  const phone = { device: { kind: 'phone' }, installed: true };
+  assert.equal(uninstallAtEnd(phone, {}), true);
+  assert.equal(uninstallAtEnd(phone, { 'keep-app': true }), false);
+  assert.equal(uninstallAtEnd({ ...phone, installed: false }, {}), false);
+  assert.equal(uninstallAtEnd({ device: { kind: 'emulator' }, installed: true }, {}), false);
 });
 
 test('waiting for a lost reply counts only this journey, and times out with the count', async () => {

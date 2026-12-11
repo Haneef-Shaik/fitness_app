@@ -200,6 +200,18 @@ export const MUTANTS = [
   ],
   [
     'run.mjs',
+    'installed is marked before adb install',
+    "  state.installed = true;\n  deps.adb(serial, ['install', '-r', apk]);",
+    "  deps.adb(serial, ['install', '-r', apk]);\n  state.installed = true;",
+  ],
+  [
+    'run.mjs',
+    'a phone loses the app at the end',
+    "state.device?.kind === 'phone' && state.installed === true",
+    "state.device?.kind === 'phone'",
+  ],
+  [
+    'run.mjs',
     'each journey starts from a clean app',
     '    resetApp(options.serial, apk, deps);\n',
     '',

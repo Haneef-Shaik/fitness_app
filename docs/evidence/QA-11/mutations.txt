@@ -46,8 +46,10 @@ killed  results.mjs: device label guard  <-  each run gets a folder under its UT
 killed  run.mjs: --break needs AC14  <-  options: one of --build or --apk, a serial, a known network, and --break only with AC14
 killed  run.mjs: a failed flow stops the journey  <-  a failed flow stops the journey, the proxy goes back to pass, and the journey fails
 killed  run.mjs: a refused pm clear means a reinstall  <-  the app is cleared before a journey, or reinstalled on a phone that refuses pm clear
+killed  run.mjs: installed is marked before adb install  <-  an install that times out still counts as installed, so a phone is cleaned up
+killed  run.mjs: a phone loses the app at the end  <-  an install that times out still counts as installed, so a phone is cleaned up
 killed  run.mjs: each journey starts from a clean app  <-  a failed flow stops the journey, the proxy goes back to pass, and the journey fails | every AC14 step runs, with the force-stop between part 1 and part 2
 killed  run.mjs: lost replies counted from this journey  <-  waiting for a lost reply counts only this journey, and times out with the count
 killed  run.mjs: the proxy goes back to pass after a journey  <-  a failed flow stops the journey, the proxy goes back to pass, and the journey fails | every AC14 step runs, with the force-stop between part 1 and part 2
 killed  journeys.mjs: AC14 kills the app after part 1  <-  AC14 runs its faults in order: lose replies, double tap, wait, kill, offline, kill after feedback, relaunch, online, replay | every AC14 step runs, with the force-stop between part 1 and part 2
-52 of 52 mutants killed; sources restored
+54 of 54 mutants killed; sources restored

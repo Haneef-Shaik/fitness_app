@@ -69,7 +69,9 @@ export const LAST_LOADED_KEY = '__lastLoadedAt';
 /** A stored last-load time, or null when it is missing or not a real ISO time (a corrupted cache never shows a wrong time). */
 export function readLastLoaded(drafts: Record<string, unknown>): string | null {
   const value = drafts[LAST_LOADED_KEY];
-  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value) && !Number.isNaN(Date.parse(value))
+  return typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}T/.test(value) &&
+    !Number.isNaN(Date.parse(value))
     ? value
     : null;
 }

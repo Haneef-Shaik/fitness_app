@@ -257,7 +257,8 @@ export const progressEn = {
   photosAdd: 'Add photo',
   photosLoading: 'Loading your photos',
   photosOfflineTitle: 'Photos need a connection',
-  photosOfflineBody: 'Your photos are stored privately online, not on this phone. Connect to see or add them.',
+  photosOfflineBody:
+    'Your photos are stored privately online, not on this phone. Connect to see or add them.',
   photosLoadFailed: 'Your photos couldn’t be loaded',
   photosLoadFailedBody: 'Nothing was changed. Try again.',
   photosUsage: '{used} of {limit} used · {count} of {max} photos',
@@ -273,7 +274,8 @@ export const progressEn = {
   photosCompareDone: 'Done',
   photosDelete: 'Delete photo',
   photosDeleteTitle: 'Delete this photo?',
-  photosDeleteBody: 'It is removed from your progress photos and its storage is freed. This can’t be undone.',
+  photosDeleteBody:
+    'It is removed from your progress photos and its storage is freed. This can’t be undone.',
   photosDeleteConfirm: 'Delete',
   photosPick: 'Choose a photo',
   photosPicked: 'Photo chosen · {size}',
@@ -286,7 +288,8 @@ export const progressEn = {
   photosStripNote: 'Location and camera details are removed before upload.',
   photosLimitNote: 'Each photo can be up to 5 MB. You have 1 GB and 2,000 photos in all.',
   photosErrTooLarge: 'This photo is over 5 MB. Choose a smaller one or retake it at a lower size.',
-  photosErrStorageFull: 'Photo storage is full. Delete some photos to add more; logging works as usual.',
+  photosErrStorageFull:
+    'Photo storage is full. Delete some photos to add more; logging works as usual.',
   photosErrBusy: 'Too many uploads are waiting. Wait a few minutes, then try again.',
   photosErrRejected: 'This file couldn’t be stored as a photo. Choose another JPEG or PNG.',
   photosErrUnreadable: 'This file isn’t a JPEG or PNG photo we can read. Choose another.',
@@ -309,7 +312,8 @@ export const progressEn = {
   notificationExportReady: 'Your data export is ready',
   notificationExportReadyBody: 'Open it to download your data. The download is kept for 48 hours.',
   notificationExportFailed: 'Your data export couldn’t be built',
-  notificationExportFailedBody: 'Nothing was shared. Request a new export from your account settings.',
+  notificationExportFailedBody:
+    'Nothing was shared. Request a new export from your account settings.',
   connectionActionFailed: 'That didn’t save. Check your connection and try again.',
 };
 
@@ -561,7 +565,8 @@ export const progressHi: Record<keyof typeof progressEn, string> = {
   photosAdd: 'फ़ोटो जोड़ें',
   photosLoading: 'आपकी फ़ोटो लोड हो रही हैं',
   photosOfflineTitle: 'फ़ोटो के लिए कनेक्शन चाहिए',
-  photosOfflineBody: 'आपकी फ़ोटो इस फ़ोन पर नहीं, ऑनलाइन निजी रूप से रखी हैं। देखने या जोड़ने के लिए कनेक्ट करें।',
+  photosOfflineBody:
+    'आपकी फ़ोटो इस फ़ोन पर नहीं, ऑनलाइन निजी रूप से रखी हैं। देखने या जोड़ने के लिए कनेक्ट करें।',
   photosLoadFailed: 'आपकी फ़ोटो लोड नहीं हो सकीं',
   photosLoadFailedBody: 'कुछ नहीं बदला। फिर से कोशिश करें।',
   photosUsage: '{limit} में से {used} इस्तेमाल · {max} में से {count} फ़ोटो',
@@ -577,7 +582,8 @@ export const progressHi: Record<keyof typeof progressEn, string> = {
   photosCompareDone: 'हो गया',
   photosDelete: 'फ़ोटो हटाएँ',
   photosDeleteTitle: 'यह फ़ोटो हटाएँ?',
-  photosDeleteBody: 'यह आपकी प्रगति फ़ोटो से हट जाएगी और इसकी जगह खाली हो जाएगी। इसे वापस नहीं लाया जा सकता।',
+  photosDeleteBody:
+    'यह आपकी प्रगति फ़ोटो से हट जाएगी और इसकी जगह खाली हो जाएगी। इसे वापस नहीं लाया जा सकता।',
   photosDeleteConfirm: 'हटाएँ',
   photosPick: 'फ़ोटो चुनें',
   photosPicked: 'फ़ोटो चुनी गई · {size}',
@@ -590,7 +596,8 @@ export const progressHi: Record<keyof typeof progressEn, string> = {
   photosStripNote: 'अपलोड से पहले लोकेशन और कैमरे की जानकारी हटा दी जाती है।',
   photosLimitNote: 'हर फ़ोटो 5 MB तक हो सकती है। कुल 1 GB और 2,000 फ़ोटो।',
   photosErrTooLarge: 'यह फ़ोटो 5 MB से बड़ी है। छोटी फ़ोटो चुनें या कम साइज़ में फिर से खींचें।',
-  photosErrStorageFull: 'फ़ोटो की जगह भर गई है। और जोड़ने के लिए कुछ फ़ोटो हटाएँ; लॉगिंग पहले जैसी चलती है।',
+  photosErrStorageFull:
+    'फ़ोटो की जगह भर गई है। और जोड़ने के लिए कुछ फ़ोटो हटाएँ; लॉगिंग पहले जैसी चलती है।',
   photosErrBusy: 'बहुत सारे अपलोड रुके हैं। कुछ मिनट रुककर फिर से कोशिश करें।',
   photosErrRejected: 'यह फ़ाइल फ़ोटो के रूप में नहीं रखी जा सकी। कोई और JPEG या PNG चुनें।',
   photosErrUnreadable: 'यह फ़ाइल पढ़ने लायक JPEG या PNG फ़ोटो नहीं है। कोई और चुनें।',

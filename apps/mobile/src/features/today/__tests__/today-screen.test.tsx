@@ -237,4 +237,33 @@ describe('Quick actions (B-03)', () => {
     await act(async () => fireEvent.press(screen.getByTestId('quick-workout')));
     expect(mockMember.store.startWorkout).toHaveBeenCalled();
   });
+
+  it('keeps the sheet open and shows the error when a start fails, and clears it on reopen', async () => {
+    jest.mocked(mockMember.store.startWorkout).mockRejectedValueOnce(new Error('disk full'));
+    await renderKit(<TodayScreen />);
+    fireEvent.press(screen.getByLabelText('Quick actions'));
+    await act(async () => fireEvent.press(screen.getByTestId('quick-workout')));
+    expect(mockPush).not.toHaveBeenCalledWith(
+      expect.objectContaining({ pathname: '/workout/[id]' }),
+    );
+    expect(screen.getByTestId('quick-workout')).toBeOnTheScreen();
+    expect(screen.getByTestId('quick-error')).toHaveTextContent(
+      'The workout could not start. Try again.',
+    );
+    expect(screen.queryByText('disk full')).toBeNull();
+    fireEvent.press(screen.getByText('Close quick actions'));
+    fireEvent.press(screen.getByLabelText('Quick actions'));
+    expect(screen.queryByTestId('quick-error')).toBeNull();
+  });
+
+  it('closes the sheet once a start succeeds', async () => {
+    await renderKit(<TodayScreen />);
+    fireEvent.press(screen.getByLabelText('Quick actions'));
+    await act(async () => fireEvent.press(screen.getByTestId('quick-workout')));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/workout/[id]',
+      params: { id: 'started-session' },
+    });
+    expect(screen.queryByTestId('quick-workout')).toBeNull();
+  });
 });

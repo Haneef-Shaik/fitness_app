@@ -1,0 +1,5 @@
+    ✓ opens the menu and sends each action to its screen (124 ms)
+    ✕ keeps the sheet open and shows the error when a start fails, and clears it on reopen (15 ms)
+    ✓ closes the sheet once a start succeeds (14 ms)
+    Unable to find an element with testID: quick-workout
+Tests:       1 failed, 8 skipped, 2 passed, 11 total

@@ -1,0 +1,24 @@
+not ok - AC03: 3 x 80 x 8 and a 40 x 10 warm-up read back as 1,920 kg.reps, e1RM 101.333333, frequency one, the same on a second read
+  training_summary_v1: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.training_summary_v1(p_from, p_to) in the schema cache"} Could not find the function public.training_summary_v1(p_from, p_to) in the schema cache
+not ok - AC02: the previous chest session is found without its date; the draft, a discarded and a deleted session are never it
+  previous_session_v1: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.previous_session_v1(p_before, p_exclude_session, p_muscle) in the schema cache"} Could not find the function public.previous_session_v1(p_before, p_exclude_session, p_muscle) in the schema cache
+not ok - AC02: the plan-day lineage finds the last session of that day
+  previous_session_v1: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.previous_session_v1(p_before, p_day_id) in the schema cache"} Could not find the function public.previous_session_v1(p_before, p_day_id) in the schema cache
+not ok - previous_session_v1 needs a criterion and a start, and refuses an over-long muscle
+  no criterion: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.previous_session_v1(p_before) in the schema cache"} Could not find the function public.previous_session_v1(p_before) in the schema cache
+not ok - AC17: deleting, then editing, the strongest set of a session three days old recomputes the next-best record and the summaries; its times do not move
+  training_records_v1: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.training_records_v1(p_exercise_id) in the schema cache"} Could not find the function public.training_records_v1(p_exercise_id) in the schema cache
+not ok - AC17: session.correct is the explicit change of a past session's times; it recomputes the local date and keeps a session-only history row
+  session.correct failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - session.correct refuses a stale base, an active or deleted workout, bad or future times, pauses outside, and another member
+  a stale base revision: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - session.correct keeps a scheduled session inside its occurrence window
+  session.correct failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - the history reads see only the caller's own rows, and an anonymous caller none
+  training_records_v1: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.training_records_v1 without parameters in the schema cache"} Could not find the function public.training_records_v1 without parameters in the schema cache
+not ok - training_summary_v1 refuses a missing, reversed or over-long range
+  no start: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.training_summary_v1(p_from, p_to) in the schema cache"} Could not find the function public.training_summary_v1(p_from, p_to) in the schema cache
+not ok - adherence through today: ended days count, today's pending does not
+  training_summary_v1: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.training_summary_v1(p_from, p_to) in the schema cache"} Could not find the function public.training_summary_v1(p_from, p_to) in the schema cache
+
+11 of 11 history checks failed: AC03: 3 x 80 x 8 and a 40 x 10 warm-up read back as 1,920 kg.reps, e1RM 101.333333, frequency one, the same on a second read; AC02: the previous chest session is found without its date; the draft, a discarded and a deleted session are never it; AC02: the plan-day lineage finds the last session of that day; previous_session_v1 needs a criterion and a start, and refuses an over-long muscle; AC17: deleting, then editing, the strongest set of a session three days old recomputes the next-best record and the summaries; its times do not move; AC17: session.correct is the explicit change of a past session's times; it recomputes the local date and keeps a session-only history row; session.correct refuses a stale base, an active or deleted workout, bad or future times, pauses outside, and another member; session.correct keeps a scheduled session inside its occurrence window; the history reads see only the caller's own rows, and an anonymous caller none; training_summary_v1 refuses a missing, reversed or over-long range; adherence through today: ended days count, today's pending does not

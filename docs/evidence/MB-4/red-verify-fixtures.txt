@@ -1,0 +1,15 @@
+psql exited 3:
+psql:<stdin>:198: NOTICE:  training.v1 fixture text sha256 2d14346fbcbacefd1c6ca8ff2fcbb24cac6625f4a8e6e621ab33c6e3d106435a
+psql:<stdin>:198: ERROR:  function "private.training_decimal_v1(numeric)" does not exist
+LINE 4:    'private.training_decimal_v1(numeric)'::regprocedure,
+           ^
+QUERY:  array['private.training_set_eligible_v1(text,boolean)'::regprocedure,
+   'private.external_set_volume_v1(text,text,integer,text,integer,numeric,boolean)'::regprocedure,
+   'private.epley_e1rm_v1(text,text,text,integer,numeric,boolean)'::regprocedure,
+   'private.training_decimal_v1(numeric)'::regprocedure,
+   'private.training_fact_rows_v1(jsonb,boolean)'::regprocedure,
+   'private.training_records_v1(jsonb)'::regprocedure,
+   'private.training_summary_v1(jsonb,date,date)'::regprocedure,
+   'private.training_adherence_v1(jsonb,date,date,date)'::regprocedure,
+   'private.previous_session_v1(jsonb,timestamptz,text,text,text,text)'::regprocedure]
+CONTEXT:  PL/pgSQL function inline_code_block line 18 at FOREACH over array

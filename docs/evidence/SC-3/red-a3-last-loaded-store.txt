@@ -1,0 +1,40 @@
+      Object {
+        "note": "x",
+    -   "undefined": "2026-12-05T06:00:00.000Z",
+      }
+
+      168 |     await store.initialize();
+      169 |     await store.saveDraft('note', 'x');
+    > 170 |     expect(f.saved()?.drafts).toEqual({
+          |                               ^
+      171 |       [LAST_LOADED_KEY]: '2026-12-05T06:00:00.000Z',
+      172 |       note: 'x',
+      173 |     });
+
+      at Object.toEqual (src/data/__tests__/member-store-last-loaded.test.ts:170:31)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● last successful remote load (PRD §19.3 "Last updated") › forgets the time when the cache is cleared
+
+    expect(received).toBeNull()
+
+    Received: undefined
+
+      180 |     await store.initialize();
+      181 |     await store.clear();
+    > 182 |     expect(store.getSnapshot().lastLoadedAt).toBeNull();
+          |                                              ^
+      183 |   });
+      184 | });
+      185 |
+
+      at Object.toBeNull (src/data/__tests__/member-store-last-loaded.test.ts:182:46)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+Test Suites: 1 failed, 1 total
+Tests:       13 failed, 13 total
+Snapshots:   0 total
+Time:        1.155 s
+Ran all test suites matching /src\/data\/__tests__\/member-store-last-loaded.test.ts/i.

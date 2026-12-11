@@ -189,7 +189,11 @@ export interface FixtureOptions {
   offline?: boolean;
   drafts?: Record<string, unknown>;
   weeklyGoal?: number;
+  /** When the server's copy was last loaded (the store's `lastLoadedAt`); null by default. */
+  lastLoadedAt?: string | null;
 }
+/** A last successful load an hour and a half before the tests' fixed clock (11:00 in India). */
+export const LOADED_AT = '2026-12-05T05:30:00.000Z';
 
 /** The shape useMember() returns, with jest mocks for every store call a screen makes. */
 export function memberFixture(over: FixtureOptions = {}) {
@@ -205,6 +209,7 @@ export function memberFixture(over: FixtureOptions = {}) {
     },
     data: { ...emptyMemberData(), ...over.data },
     offline: over.offline ?? false,
+    lastLoadedAt: over.lastLoadedAt ?? null,
     syncing: false,
     authPaused: false,
     error: null,

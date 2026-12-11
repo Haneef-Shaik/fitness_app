@@ -6,12 +6,15 @@ import { AnalyticsViewScreen } from '../AnalyticsViewScreen';
 import { ProgressScreen } from '../ProgressScreen';
 import { GoalsScreen } from '../GoalsScreen';
 import { BodyTrendScreen } from '../BodyTrendScreen';
+import { formatDateTime } from '@/lib/i18n';
 import {
   body,
+  LOADED_AT,
   memberFixture,
   occurrence,
   session,
   TODAY,
+  ZONE,
   type MemberFixture,
 } from './member-fixtures';
 
@@ -224,6 +227,30 @@ describe('SC-3 review findings (empty and offline states)', () => {
       unmount();
     }
   });
+
+  // PRD §19.3: one test per screen, so putting `lastUpdated={null}` back on any one of them fails by name.
+  it.each([
+    ['G-01 Analytics', () => <AnalyticsScreen />, {}],
+    ['G-02…G-07 Analytics view', () => <AnalyticsViewScreen />, { view: 'volume' }],
+    ['I-01 Progress', () => <ProgressScreen />, {}],
+    ['J-01 Goals', () => <GoalsScreen />, {}],
+    ['I-03 Body trend', () => <BodyTrendScreen />, { metric: 'weight' }],
+  ] as const)(
+    '%s says when its saved data was last updated while offline',
+    async (_name, element, params) => {
+      mockMember = memberFixture({
+        offline: true,
+        lastLoadedAt: LOADED_AT,
+        data: { sessions: [ac03()], body: [body(TODAY, 78)] },
+      });
+      mockParams = { ...params };
+      await renderKit(element());
+      expect(screen.getByText('You are offline')).toBeOnTheScreen();
+      expect(
+        screen.getByText(`Showing saved data. Last updated ${formatDateTime(LOADED_AT, ZONE)}.`),
+      ).toBeOnTheScreen();
+    },
+  );
 
   it('refuses a custom range longer than a year instead of drawing every day', async () => {
     mockMember = memberFixture({ data: { sessions: [ac03()] } });

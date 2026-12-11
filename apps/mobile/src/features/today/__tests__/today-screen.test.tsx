@@ -9,13 +9,16 @@ import { TodayScreen } from '../TodayScreen';
 import {
   body,
   goal,
+  LOADED_AT,
   memberFixture,
   occurrence,
   programme,
   session,
   TODAY,
+  ZONE,
   type MemberFixture,
 } from '../../progress/__tests__/member-fixtures';
+import { formatDateTime } from '@/lib/i18n';
 import type { MealItem, NutritionTarget } from '@fitlog/domain';
 
 jest.mock('react-native-reanimated', () =>
@@ -182,6 +185,19 @@ describe('TodayScreen (B-01)', () => {
     mockMember = memberFixture({ offline: true, data: { body: [body(TODAY, 78)] } });
     await renderKit(<TodayScreen />);
     expect(screen.getByText('You are offline')).toBeOnTheScreen();
+    expect(screen.getByTestId('today-body-latest')).toHaveTextContent('78 kg');
+  });
+
+  it('says when the saved data was last updated while offline (PRD §19.3)', async () => {
+    mockMember = memberFixture({
+      offline: true,
+      lastLoadedAt: LOADED_AT,
+      data: { body: [body(TODAY, 78)] },
+    });
+    await renderKit(<TodayScreen />);
+    expect(
+      screen.getByText(`Showing saved data. Last updated ${formatDateTime(LOADED_AT, ZONE)}.`),
+    ).toBeOnTheScreen();
     expect(screen.getByTestId('today-body-latest')).toHaveTextContent('78 kg');
   });
 

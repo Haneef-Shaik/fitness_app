@@ -1,0 +1,6 @@
+    ✓ shows a small photo in KB, never as "0 MB" (1 ms)
+    ✓ switches to MB at 1 MiB and to GB at 1 GiB
+    ✕ names the units through the catalog, so Hindi shows its own (CR-L8) (1 ms)
+    Expected: "36.4 केबी"
+    Received: "36.4 KB"
+Tests:       1 failed, 2 passed, 3 total

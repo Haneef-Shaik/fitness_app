@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -71,10 +71,29 @@ function maestroEnv() {
   };
 }
 
-function runFlow({ serial, flow, account, broken, out }) {
+/** Runs a command without blocking the event loop: the fault proxy serves the app from this same process. */
+function runAsync(command, args, options) {
+  return new Promise((resolveRun) => {
+    const child = spawn(command, args, { ...options, stdio: ['ignore', 'pipe', 'pipe'] });
+    let output = '';
+    child.stdout.on('data', (chunk) => (output += chunk));
+    child.stderr.on('data', (chunk) => (output += chunk));
+    const timer = setTimeout(() => child.kill('SIGKILL'), options.timeout ?? 900_000);
+    child.on('error', (error) => {
+      clearTimeout(timer);
+      resolveRun({ status: null, output: `${output}${error.message}` });
+    });
+    child.on('close', (status) => {
+      clearTimeout(timer);
+      resolveRun({ status, output });
+    });
+  });
+}
+
+async function runFlow({ serial, flow, account, broken, out }) {
   const name = flow.replace(/\.yaml$/, '');
   const started = Date.now();
-  const run = spawnSync(
+  const run = await runAsync(
     maestroCommand(),
     [
       '--device',
@@ -96,10 +115,9 @@ function runFlow({ serial, flow, account, broken, out }) {
       join(out, name),
       join(FLOWS, flow),
     ],
-    { env: maestroEnv(), encoding: 'utf8', timeout: 900_000 },
+    { env: maestroEnv(), timeout: 900_000 },
   );
-  const log = `${run.stdout ?? ''}${run.stderr ?? ''}`.replaceAll(account.password, '<password>');
-  writeFileSync(join(out, `${name}.log`), log);
+  writeFileSync(join(out, `${name}.log`), run.output.replaceAll(account.password, '<password>'));
   process.stdout.write(
     `    ${flow}: ${run.status === 0 ? 'passed' : `FAILED (exit ${run.status})`}\n`,
   );
@@ -133,7 +151,7 @@ async function runJourney({ id, options, keys, proxy, out }) {
       else if (step.waitForLost) await waitForLost(proxy, step.waitForLost, step.timeoutMs);
       else if (step.forceStop) adb(options.serial, ['shell', 'am', 'force-stop', APP_ID]);
       else if (step.flow) {
-        const result = runFlow({
+        const result = await runFlow({
           serial: options.serial,
           flow: step.flow,
           account,

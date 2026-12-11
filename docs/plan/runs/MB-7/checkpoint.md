@@ -52,7 +52,8 @@ Base: main 7e524ff4. Replay: `fitlog_mb7_replay`, 588xx (`scripts/backend/replay
 - SQL mutations: A/X/E from scratchpad/mb7/sqlmut-run-3.txt, G3/R1-R3 from run-4, I/P/X4/X5/O1/S1/G1/G2 from run-5
   (run-4's inbox/account results were contaminated by a wrong I4 restore in run-3). Page W1-W5 caught.
 
+- 232aeafb deletion status service-role only (the plans/food guards forbid anon RPCs; found by the full replay run).
+- Final gates: replay verify exit 0 (26 suites; replay stopped), pnpm check exit 0, node --test 148/148, check-sql-sources ok.
+
 ## Next
-- Commit formatting + wire() test + evidence; full pnpm check; node --test scripts/backend/*.test.mjs; check-sql-sources.
-- Stop r3 (scratchpad/mb7/r3), then `node scripts/backend/replay-account.mjs verify` on a fresh dir.
-- Fill Gates + mutation summary in handoff.md; advisor; SubagentHandback.
+- Done: handoff written. Remaining open items are listed in the handoff.

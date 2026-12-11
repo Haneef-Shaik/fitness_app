@@ -1,0 +1,78 @@
+== M15 mergeRemote does not record the time in its write: src/data/member-store.ts
+   - [LAST_LOADED_KEY]: loadedAt,
+   + 
+       ✕ records the load time in the same durable write as the loaded data (3 ms)
+       ✕ reads the time back on a cold start that cannot reach the server
+       ✕ does not move the time when the loaded copy could not be written
+       ✕ shows the new time only after the write that holds it is acknowledged (2 ms)
+       ✕ keeps the time through other durable writes, such as a saved draft
+   Tests:       5 failed, 8 passed, 13 total
+== M16 mergeRemote does not expose the time: src/data/member-store.ts
+   - notify({ offline: false, authPaused: false, lastLoadedAt: loadedAt });
+   + notify({ offline: false, authPaused: false });
+       ✕ records the load time in the same durable write as the loaded data (4 ms)
+       ✕ keeps the time of the last good load when a refresh fails, and says offline
+       ✕ does not move the time when the loaded copy could not be written
+       ✕ shows the new time only after the write that holds it is acknowledged (2 ms)
+       ✕ keeps the time through other durable writes, such as a saved draft
+   Tests:       5 failed, 8 passed, 13 total
+== M17 initialize does not read the stored time back: src/data/member-store.ts
+   - lastLoadedAt: readLastLoaded(saved.drafts ?? {}) });
+   + });
+       ✕ reads the time back on a cold start that cannot reach the server (1 ms)
+   Tests:       1 failed, 12 passed, 13 total
+== M18 any stored string is trusted as a time: src/data/member-store.ts
+   - return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value) && !Number.isNaN(Date.parse(value))
+   + return typeof value === 'string'
+       ✕ reads a stored value that is text that is not a date as unknown
+       ✕ reads a stored value that is an empty string as unknown
+   Tests:       2 failed, 11 passed, 13 total
+== M19 the time is shown before its write is acknowledged: src/data/member-store.ts
+   -     const loadedAt = stamp();
+    await serialize(async () => {
+   +     const loadedAt = stamp();
+    notify({ lastLoadedAt: loadedAt });
+    await serialize(async () => {
+       ✕ does not move the time when the loaded copy could not be written (1 ms)
+       ✕ shows the new time only after the write that holds it is acknowledged (1 ms)
+   Tests:       2 failed, 11 passed, 13 total
+== M20 clear keeps the time: src/data/member-store.ts
+   - drafts: {}, lastLoadedAt: null });
+   + drafts: {} });
+       ✕ forgets the time when the cache is cleared
+   Tests:       1 failed, 12 passed, 13 total
+== M21 Today passes null again: src/features/today/TodayScreen.tsx
+   - lastUpdated={lastLoadedAt}
+   + lastUpdated={null}
+       ✕ says when the saved data was last updated while offline (PRD §19.3) (12 ms)
+   Tests:       1 failed, 12 passed, 13 total
+== M22 ProgressScreen passes null again: src/features/progress/ProgressScreen.tsx
+   - lastUpdated={lastLoadedAt}
+   + lastUpdated={null}
+       ✕ I-01 Progress says when its saved data was last updated while offline (4 ms)
+   Tests:       1 failed, 21 passed, 22 total
+== M22 GoalsScreen passes null again: src/features/progress/GoalsScreen.tsx
+   - lastUpdated={lastLoadedAt}
+   + lastUpdated={null}
+       ✕ J-01 Goals says when its saved data was last updated while offline (3 ms)
+   Tests:       1 failed, 21 passed, 22 total
+== M22 BodyTrendScreen passes null again: src/features/progress/BodyTrendScreen.tsx
+   - lastUpdated={lastLoadedAt}
+   + lastUpdated={null}
+       ✕ I-03 Body trend says when its saved data was last updated while offline (11 ms)
+   Tests:       1 failed, 21 passed, 22 total
+== M22 AnalyticsScreen passes null again: src/features/progress/AnalyticsScreen.tsx
+   - lastUpdated={lastLoadedAt}
+   + lastUpdated={null}
+       ✕ G-01 Analytics says when its saved data was last updated while offline (6 ms)
+   Tests:       1 failed, 21 passed, 22 total
+== M22 AnalyticsViewScreen passes null again: src/features/progress/AnalyticsViewScreen.tsx
+   - lastUpdated={lastLoadedAt}
+   + lastUpdated={null}
+       ✕ G-02…G-07 Analytics view says when its saved data was last updated while offline (5 ms)
+   Tests:       1 failed, 21 passed, 22 total
+== M23 storage unit hard-coded: src/features/progress/photo-text.ts
+   - unit: t(unit),
+   + unit: unit.slice(-2).toUpperCase(),
+       ✕ names the units through the catalog, so Hindi shows its own (CR-L8) (1 ms)
+   Tests:       1 failed, 2 passed, 3 total

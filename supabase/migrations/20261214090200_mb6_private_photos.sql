@@ -32,7 +32,9 @@ create table public.assets (
   variant text not null check (variant in ('original', 'thumbnail')),
   content_type text not null check (content_type in ('image/jpeg', 'image/png', 'image/heic')),
   reserved_bytes bigint not null check (reserved_bytes between 1 and 5242880),
-  bytes bigint check (bytes between 1 and 5242880),
+  -- The real size as stored. A rejected (and later deleted) upload keeps whatever size it had, even over 5 MiB, so finalize
+  -- can record and remove it; only an asset that holds space must be a valid image size.
+  bytes bigint check (bytes >= 1),
   status text not null default 'reserved' check (status in ('reserved', 'active', 'rejected', 'deleting', 'deleted')),
   operation_id uuid not null unique,
   request_hash text not null,
@@ -41,7 +43,7 @@ create table public.assets (
   finalized_at timestamptz,
   deleted_at timestamptz,
   check (object_path = owner_id::text || '/' || id::text),
-  check (status in ('reserved', 'rejected') or bytes is not null)
+  check (status not in ('active', 'deleting') or bytes between 1 and 5242880)
 );
 create index assets_owner_status_idx on public.assets(owner_id, status);
 alter table public.assets enable row level security;

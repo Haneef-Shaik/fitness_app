@@ -443,6 +443,13 @@ export async function suite({ h, check, ids, gyms, target, options, send }) {
       await intentOk(a, 1000);
       const late = await edge(a.token, 'upload', first.id);
       assert.equal(late.status, 404, 'no upload URL for an expired reservation');
+      // A reservation the member gives up is cancelled through purge: nothing was stored, and its slot frees at once.
+      assert.equal((await usage(a)).openIntents, 10);
+      const [second] = await adminRows(h, 'assets', `operation_id=eq.${ops[1]}`);
+      const cancelled = await edgeOk(a, 'purge', second.id);
+      assert.equal(cancelled.status, 'deleted');
+      assert.equal((await usage(a)).openIntents, 9, 'a cancelled reservation holds nothing');
+      assert.equal((await adminRows(h, 'assets', `id=eq.${second.id}`))[0].bytes, null);
       const tooBig = await intent(a, MAX_OBJECT + 1);
       assert.equal(tooBig.status, 413);
       for (const args of [
@@ -490,6 +497,13 @@ export async function suite({ h, check, ids, gyms, target, options, send }) {
       const wrongType = await uploadImage(a, 1000, { type: 'image/png', putType: 'image/jpeg' });
       assert.equal(wrongType.finalized.status, 'rejected');
       assert.equal(await storedObject(wrongType.objectPath), false);
+      // The bucket takes up to 10 MiB, so a signed URL can carry more than 5 MiB; finalize is the 5 MiB check that counts.
+      const roomy = await fresh('finalize-big');
+      const big = await uploadImage(roomy, MAX_OBJECT + 1, { reserve: MIB });
+      assert.equal(big.finalized.status, 'rejected');
+      assert.match(big.finalized.reason, /over 5 MiB/);
+      assert.equal(await storedObject(big.objectPath), false, 'the oversize object is deleted');
+      assert.equal((await usage(roomy)).bytes, 0, 'an oversize upload holds no space');
       const reserved = await intentOk(a, 1000);
       const url = await edgeOk(a, 'upload', reserved.assetId);
       assert.equal((await put(url.signedPath, imageBytes(1000))).ok, true);

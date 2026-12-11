@@ -20,8 +20,12 @@ Copy in `lib/i18n/progress-copy.ts`; pure models in `features/*/…-model.ts`; t
 
 - Step 4 goals (J-01, J-02/02a, J-03/03a/03b, J-04): red 8ced8418, green 1aeb1441. Route /goal/[id].
 
+- Review-save tests + mutation 1: 9dc51c35. `pnpm check` green at 9dc51c35.
+- Step 5 analytics G-01…G-07 + I-01 strength/habits: red 30c23c91, green 360de388 (mutations 2, 3).
+- Step 6 B-05 search, B-04 notifications (states only), I-05 photos (privacy + empty only; no photo API in app): red a816dd37, green e4372a64.
+
 ## Next
-- Step 5 analytics (G-01…G-07) and replace Progress strength/habits placeholders.
+- Step 7 journeys: copy SC-1 tools, replay fitlog_sc3_replay on 589xx, APK, emulator fitlog-test on 5600, AC03/05/19/42, captures both themes.
 
 ## Notes
 - Copy-literals test anchors TodayScreen.tsx lines (`export function TodayScreen() {`, the error AppText, the catch line). Keep or update them (S4 owns lib/i18n).

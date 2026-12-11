@@ -15,10 +15,11 @@ Fast-forwarded to main 7e524ff4 (MB-6 merged) before any work.
 Copy in `lib/i18n/progress-copy.ts`; pure models in `features/*/…-model.ts`; tests first with red runs in `docs/evidence/SC-3/red-*.txt`.
 
 ## Done
-- (nothing yet)
+- Step 1 Today (B-01, B-02, B-03): red 1891b298, green d986883f.
+- Step 2/3 body (I-01 body view, I-02, I-02a, I-03, I-04, I-06): red cfc5b7d4, green 8d4444be. Strength/habits views are placeholders until step 5.
 
 ## Next
-- Step 1.
+- Step 4 goals (J-01…J-04).
 
 ## Notes
 - Copy-literals test anchors TodayScreen.tsx lines (`export function TodayScreen() {`, the error AppText, the catch line). Keep or update them (S4 owns lib/i18n).

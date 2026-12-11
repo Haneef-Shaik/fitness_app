@@ -8,18 +8,6 @@
       "owner": "G17.app"
     },
     {
-      "file": "src/features/settings/ProfileScreen.tsx",
-      "kind": "prop:label",
-      "text": "English",
-      "owner": "SC-6"
-    },
-    {
-      "file": "src/features/settings/ProfileScreen.tsx",
-      "kind": "prop:label",
-      "text": "हिन्दी",
-      "owner": "SC-6"
-    },
-    {
       "file": "src/features/training/WorkoutScreen.tsx",
       "kind": "prop:label",
       "text": "{} (kg)",

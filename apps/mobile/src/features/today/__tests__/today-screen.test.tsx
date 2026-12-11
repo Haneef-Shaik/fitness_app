@@ -1,0 +1,214 @@
+/** B-01 Today and B-03 quick actions: every card from its source records, no invented progress (SC-3, AC05 Today part). */
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { renderKit } from '@/ui/__tests__/kit-harness';
+import { TodayScreen } from '../TodayScreen';
+import {
+  body,
+  goal,
+  memberFixture,
+  occurrence,
+  programme,
+  session,
+  TODAY,
+  type MemberFixture,
+} from '../../progress/__tests__/member-fixtures';
+import type { MealItem, NutritionTarget } from '@fitlog/domain';
+
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
+}));
+const mockStorage = new Map<string, string>();
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async (key: string) => mockStorage.get(key) ?? null),
+  setItem: jest.fn(async (key: string, value: string) => {
+    mockStorage.set(key, value);
+  }),
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaView: jest.requireActual('react-native').View,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ back: jest.fn(), push: mockPush, canGoBack: () => true, replace: jest.fn() }),
+}));
+let mockMember: MemberFixture = memberFixture();
+jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
+
+const meal = (protein: number | null, over: Partial<MealItem> = {}): MealItem => ({
+  id: `meal-${protein}-${Math.random()}`,
+  ownerId: mockMember.profile.id,
+  label: 'Dal',
+  foodId: null,
+  quantity: 1,
+  unit: 'serving',
+  nutrients: { kcal: 300, protein, carbs: null, fat: null, fibre: null },
+  category: 'lunch',
+  consumedAt: '2026-12-05T05:00:00Z',
+  localDate: TODAY,
+  timezone: 'Asia/Kolkata',
+  source: 'member-quick-add:v1',
+  confirmed: true,
+  estimate: false,
+  revision: 1,
+  deletedAt: null,
+  ...over,
+});
+const target: NutritionTarget = {
+  id: 'target-1',
+  effectiveDate: '2026-11-01',
+  kcal: 2300,
+  protein: 140,
+  carbs: null,
+  fat: null,
+  fibre: null,
+};
+
+beforeEach(() => {
+  jest.useFakeTimers().setSystemTime(new Date('2026-12-05T06:00:00Z'));
+  mockStorage.clear();
+  mockPush.mockClear();
+  mockMember = memberFixture();
+});
+afterEach(() => jest.useRealTimers());
+
+describe('TodayScreen (B-01)', () => {
+  it('shows a new member what to do next and no invented progress', async () => {
+    await renderKit(<TodayScreen />);
+    expect(screen.getByText('Choose a workout')).toBeOnTheScreen();
+    expect(screen.getByText('Nothing logged yet today')).toBeOnTheScreen();
+    expect(screen.getByText('Not measured yet')).toBeOnTheScreen();
+    expect(screen.getByText('No active goals')).toBeOnTheScreen();
+    expect(screen.getByText('This week · 0 of 4')).toBeOnTheScreen();
+    expect(screen.queryByText(/%/)).toBeNull();
+    expect(screen.queryByText(/\b0 kg\b|\b0 g\b/)).toBeNull();
+  });
+
+  it('shows the latest weight of the day, the seven-day mean with its days, protein and goal progress', async () => {
+    mockMember = memberFixture({
+      data: {
+        body: [
+          body('2026-12-03', 79),
+          body(TODAY, 78.4, { measuredAt: '2026-12-05T01:00:00Z' }),
+          body(TODAY, 78, { measuredAt: '2026-12-05T03:00:00Z' }),
+        ],
+        goals: [goal()],
+        meals: [meal(60), meal(36)],
+        targets: [target],
+        sessions: [session('2026-12-01', [[8, 80]]), session('2026-12-03', [[8, 80]])],
+      },
+    });
+    await renderKit(<TodayScreen />);
+    expect(screen.getByTestId('today-body-latest')).toHaveTextContent('78 kg');
+    expect(screen.getByText('7-day average 78.5 kg · 2 days measured')).toBeOnTheScreen();
+    expect(screen.getByTestId('today-protein')).toHaveTextContent('96 of 140 g');
+    expect(screen.getByText('44 g to go')).toBeOnTheScreen();
+    expect(screen.getByText('40% · 78 kg on 5 Dec 2026')).toBeOnTheScreen();
+    expect(screen.getByText('This week · 2 of 4')).toBeOnTheScreen();
+    expect(screen.getByText('2 sessions left to close the week')).toBeOnTheScreen();
+  });
+
+  it('recalculates every card after an edit and a delete in the source records', async () => {
+    const weight = body(TODAY, 78);
+    const lunch = meal(60);
+    mockMember = memberFixture({
+      data: { body: [weight], goals: [goal()], meals: [lunch], targets: [target] },
+    });
+    const view = await renderKit(<TodayScreen />);
+    expect(screen.getByText('40% · 78 kg on 5 Dec 2026')).toBeOnTheScreen();
+    mockMember = memberFixture({
+      data: {
+        body: [{ ...weight, weightKg: 77, revision: 2 }],
+        goals: [goal()],
+        meals: [{ ...lunch, deletedAt: '2026-12-05T05:30:00Z' }],
+        targets: [target],
+      },
+    });
+    view.rerender(<TodayScreen />);
+    expect(screen.getByTestId('today-body-latest')).toHaveTextContent('77 kg');
+    expect(screen.getByText('60% · 77 kg on 5 Dec 2026')).toBeOnTheScreen();
+    expect(screen.getByText('Nothing logged yet today')).toBeOnTheScreen();
+  });
+
+  it('offers Resume for an active workout, and Start for today’s scheduled day', async () => {
+    mockMember = memberFixture({
+      data: { sessions: [session(TODAY, [], { status: 'in_progress', endedAt: null, name: 'Legs' })] },
+    });
+    const view = await renderKit(<TodayScreen />);
+    expect(screen.getByText('Resume workout')).toBeOnTheScreen();
+    expect(screen.getByText('Legs')).toBeOnTheScreen();
+    const due = occurrence(TODAY);
+    mockMember = memberFixture({ data: { programmes: [programme()], occurrences: [due] } });
+    view.rerender(<TodayScreen />);
+    expect(screen.getByText('Push day')).toBeOnTheScreen();
+    await act(async () => fireEvent.press(screen.getByText('Start workout')));
+    expect(mockMember.store.startWorkout).toHaveBeenCalledWith(
+      'Push day',
+      expect.objectContaining({ name: 'Push day' }),
+      expect.objectContaining({ name: 'Push pull legs' }),
+      due,
+    );
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/workout/[id]',
+      params: { id: 'started-session' },
+    });
+  });
+
+  it('keeps every card and says it is saved data when offline', async () => {
+    mockMember = memberFixture({ offline: true, data: { body: [body(TODAY, 78)] } });
+    await renderKit(<TodayScreen />);
+    expect(screen.getByText('You are offline')).toBeOnTheScreen();
+    expect(screen.getByTestId('today-body-latest')).toHaveTextContent('78 kg');
+  });
+
+  it('a card that fails shows its own error and the other cards stay', async () => {
+    mockMember = memberFixture({
+      data: { body: [body(TODAY, 78, { measuredAt: 'not a time' })], meals: [meal(30)] },
+    });
+    await renderKit(<TodayScreen />);
+    expect(screen.getByTestId('today-card-error-body')).toBeOnTheScreen();
+    expect(screen.getByTestId('today-protein')).toHaveTextContent('30 g');
+    expect(screen.getByText('Choose a workout')).toBeOnTheScreen();
+  });
+
+  it('leaves out a card the member hid', async () => {
+    mockStorage.set(
+      `fitlog.today.layout.v1.${mockMember.profile.id}`,
+      JSON.stringify({ order: ['workout', 'nutrition', 'body', 'goals', 'week'], hidden: ['body'] }),
+    );
+    await renderKit(<TodayScreen />);
+    await act(async () => {});
+    expect(screen.queryByText('Not measured yet')).toBeNull();
+    expect(screen.getByText('No active goals')).toBeOnTheScreen();
+  });
+
+  it('moves to the new day at local midnight', async () => {
+    await renderKit(<TodayScreen />);
+    expect(screen.getByText('Saturday, 5 December')).toBeOnTheScreen();
+    // 18:30 UTC is midnight in India.
+    await act(async () => {
+      jest.setSystemTime(new Date('2026-12-05T18:31:00Z'));
+      jest.advanceTimersByTime(13 * 60 * 60 * 1000);
+    });
+    expect(screen.getByText('Sunday, 6 December')).toBeOnTheScreen();
+  });
+});
+
+describe('Quick actions (B-03)', () => {
+  it('opens the menu and sends each action to its screen', async () => {
+    await renderKit(<TodayScreen />);
+    fireEvent.press(screen.getByLabelText('Quick actions'));
+    fireEvent.press(screen.getByText('Log weight'));
+    expect(mockPush).toHaveBeenCalledWith('/body-add');
+    fireEvent.press(screen.getByLabelText('Quick actions'));
+    fireEvent.press(screen.getByText('Add food'));
+    expect(mockPush).toHaveBeenCalledWith('/food');
+    fireEvent.press(screen.getByLabelText('Quick actions'));
+    await act(async () => fireEvent.press(screen.getByTestId('quick-workout')));
+    expect(mockMember.store.startWorkout).toHaveBeenCalled();
+  });
+});

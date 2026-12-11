@@ -40,12 +40,22 @@ export function GoalsScreen() {
               {group.goals.map((goal) => {
                 // A completed goal is closed: it shows what it set out to do, not live progress.
                 const supporting =
-                  goal.status === 'completed'
-                    ? tf('goalBaselineLine', {
-                        baseline: goalValue(goal, goal.baseline),
-                        target: goalValue(goal, goal.target),
-                      })
-                    : goalStateLine(goal, goalProgressFor(goal, data, today), profile.timezone);
+                  goal.status !== 'completed'
+                    ? goalStateLine(
+                        goal,
+                        goalProgressFor(goal, data, today),
+                        profile.timezone,
+                        profile.weightUnit,
+                      )
+                    : goal.type === 'maintenance'
+                      ? tf('goalRangeLine', {
+                          low: goalValue(goal, goal.rangeMin ?? goal.target, profile.weightUnit),
+                          high: goalValue(goal, goal.rangeMax ?? goal.target, profile.weightUnit),
+                        })
+                      : tf('goalBaselineLine', {
+                          baseline: goalValue(goal, goal.baseline, profile.weightUnit),
+                          target: goalValue(goal, goal.target, profile.weightUnit),
+                        });
                 return (
                   <ListRow
                     key={goal.id}

@@ -162,7 +162,8 @@ export type GoalCheck =
 
 const num = (text: string) => {
   const t = text.trim().replace(',', '.');
-  return /^\d+(\.\d+)?$/.test(t) ? Number(t) : null;
+  const n = /^\d+(\.\d+)?$/.test(t) ? Number(t) : null;
+  return n !== null && Number.isFinite(n) ? n : null;
 };
 const isDate = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) &&
@@ -175,7 +176,7 @@ export function validateGoalDraft(
   d: GoalDraftFields,
   today: string,
 ): GoalCheck {
-  if (!d.name.trim()) return { ok: false, error: 'goalErrName' };
+  if (!d.name.trim() || d.name.trim().length > 100) return { ok: false, error: 'goalErrName' };
   const baseline = num(d.baseline);
   const target = num(d.target);
   if (type !== 'custom' && (baseline === null || baseline <= 0))

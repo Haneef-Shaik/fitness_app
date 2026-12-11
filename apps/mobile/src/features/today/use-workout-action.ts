@@ -10,6 +10,7 @@ export function useWorkoutAction(summary: TodaySummary['workout'] | null) {
   const router = useRouter();
   const [error, setError] = useState('');
   async function run() {
+    setError('');
     try {
       let id: string;
       if (summary?.action === 'resume') id = summary.sessionId;
@@ -20,8 +21,9 @@ export function useWorkoutAction(summary: TodaySummary['workout'] | null) {
         id = await store.startWorkout(day?.name ?? t('scratchWorkout'), day, programme, occurrence);
       } else id = await store.startWorkout(t('scratchWorkout'));
       router.push({ pathname: '/workout/[id]', params: { id } });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t('loadFailed'));
+    } catch {
+      // The store's or server's own words are never shown (they are not translated).
+      setError(t('todayStartFailed'));
     }
   }
   return { run, error };

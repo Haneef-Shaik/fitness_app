@@ -39,7 +39,7 @@ export function GoalDetailScreen() {
   const zone = profile.timezone;
   const today = localDateAt(new Date(), zone);
   const progress = goalProgressFor(goal, data, today);
-  const value = (n: number) => goalValue(goal, n);
+  const value = (n: number) => goalValue(goal, n, profile.weightUnit);
   const outside = outsideOf(progress);
   const current = 'current' in progress ? progress.current : null;
 
@@ -81,10 +81,12 @@ export function GoalDetailScreen() {
           <AppText variant="title">{t('goalNoMeasurement')}</AppText>
         ) : (
           progress.state !== 'baseline_needs_review' && (
-            <AppText variant="title">{goalStateLine(goal, progress, zone)}</AppText>
+            <AppText variant="title">
+              {goalStateLine(goal, progress, zone, profile.weightUnit)}
+            </AppText>
           )
         )}
-        {current ? (
+        {current && goal.type !== 'maintenance' ? (
           <AppText>
             {tf('goalNowLine', {
               current: value(current.value),

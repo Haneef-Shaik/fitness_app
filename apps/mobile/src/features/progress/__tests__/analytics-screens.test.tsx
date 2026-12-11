@@ -4,7 +4,16 @@ import { renderKit } from '@/ui/__tests__/kit-harness';
 import { AnalyticsScreen } from '../AnalyticsScreen';
 import { AnalyticsViewScreen } from '../AnalyticsViewScreen';
 import { ProgressScreen } from '../ProgressScreen';
-import { memberFixture, occurrence, session, TODAY, type MemberFixture } from './member-fixtures';
+import { GoalsScreen } from '../GoalsScreen';
+import { BodyTrendScreen } from '../BodyTrendScreen';
+import {
+  body,
+  memberFixture,
+  occurrence,
+  session,
+  TODAY,
+  type MemberFixture,
+} from './member-fixtures';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -178,5 +187,51 @@ describe('ProgressScreen strength and habits (I-01)', () => {
     fireEvent.press(screen.getByText('Habits'));
     expect(screen.getByTestId('habits-week')).toHaveTextContent('1');
     expect(screen.getByTestId('habits-adherence')).toHaveTextContent('Not scheduled');
+  });
+});
+
+describe('SC-3 review findings (empty and offline states)', () => {
+  it('Progress strength shows No records to a new member, and no e1RM (box 3)', async () => {
+    await renderKit(<ProgressScreen />);
+    expect(screen.queryByText(/e1RM/)).toBeNull();
+    expect(screen.queryByText(/\d kg/)).toBeNull();
+  });
+
+  it('Progress habits for a new member: 0 sessions this week and Not scheduled, no % (box 3)', async () => {
+    await renderKit(<ProgressScreen />);
+    fireEvent.press(screen.getByText('Habits'));
+    expect(screen.getByTestId('habits-week')).toHaveTextContent('0');
+    expect(screen.getByTestId('habits-adherence')).toHaveTextContent('Not scheduled');
+    expect(screen.queryByText(/%/)).toBeNull();
+  });
+
+  it('each analytics, progress, goals and body trend screen keeps its data and says it is offline', async () => {
+    const screens = [
+      [<AnalyticsScreen key="a" />, {}],
+      [<AnalyticsViewScreen key="v" />, { view: 'volume' }],
+      [<ProgressScreen key="p" />, {}],
+      [<GoalsScreen key="g" />, {}],
+      [<BodyTrendScreen key="b" />, { metric: 'weight' }],
+    ] as const;
+    for (const [element, params] of screens) {
+      mockMember = memberFixture({
+        offline: true,
+        data: { sessions: [ac03()], body: [body(TODAY, 78)] },
+      });
+      mockParams = { ...params };
+      const { unmount } = await renderKit(element);
+      expect(screen.getByText('You are offline')).toBeOnTheScreen();
+      unmount();
+    }
+  });
+
+  it('refuses a custom range longer than a year instead of drawing every day', async () => {
+    mockMember = memberFixture({ data: { sessions: [ac03()] } });
+    mockParams = { view: 'volume', range: 'custom', from: '0001-01-01', to: '9999-12-31' };
+    await renderKit(<AnalyticsViewScreen />);
+    expect(
+      screen.getByText('Enter two real dates up to a year apart, the first one earlier.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId('trend-chart')).toBeNull();
   });
 });

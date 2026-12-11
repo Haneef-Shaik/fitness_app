@@ -1,5 +1,13 @@
 import { localDateAt, type Goal, type TodayGoalProgress } from '@fitlog/domain';
-import { formatCount, formatDate, formatMeasure, formatNumber, tf, t } from '@/lib/i18n';
+import {
+  formatCount,
+  formatDate,
+  formatMeasure,
+  formatNumber,
+  formatWeight,
+  tf,
+  t,
+} from '@/lib/i18n';
 import type { BaselineCandidate, StrengthMetric } from './goal-model';
 
 // How a goal's state reads, on Today and in Goals (PRD 11.2). Every figure comes from the domain status: no data is
@@ -12,8 +20,14 @@ export function percentText(share: number): string {
 }
 
 /** A goal's value in its unit: kg for weight and load goals, reps for a reps goal. */
-export function goalValue(goal: Pick<Goal, 'metric'>, value: number): string {
-  return goal.metric === 'reps' ? formatCount('repCount', value) : formatMeasure(value, 'kg');
+export function goalValue(
+  goal: Pick<Goal, 'metric'>,
+  value: number,
+  weightUnit: 'kg' | 'lb' = 'kg',
+): string {
+  if (goal.metric === 'reps') return formatCount('repCount', value);
+  // A body-weight goal reads in the member's weight unit; training loads are kg everywhere in the app.
+  return goal.metric === 'weight' ? formatWeight(value, weightUnit) : formatMeasure(value, 'kg');
 }
 
 function measuredOn(progress: TodayGoalProgress, timezone: string): string | null {
@@ -26,10 +40,13 @@ export function goalStateLine(
   goal: Pick<Goal, 'metric'>,
   progress: TodayGoalProgress,
   timezone: string,
+  weightUnit: 'kg' | 'lb' = 'kg',
 ): string {
   const date = measuredOn(progress, timezone);
   const value =
-    'current' in progress && progress.current ? goalValue(goal, progress.current.value) : '';
+    'current' in progress && progress.current
+      ? goalValue(goal, progress.current.value, weightUnit)
+      : '';
   switch (progress.state) {
     case 'manual':
       return t('goalStateManual');
@@ -59,7 +76,7 @@ export function candidateLabel(c: BaselineCandidate, metric: StrengthMetric): st
   return tf('goalCandidate', {
     date: formatDate(c.localDate),
     set: tf('goalSetLoadReps', {
-      load: formatMeasure(c.loadKg ?? 0, 'kg'),
+      load: formatMeasure(c.loadKg, 'kg'),
       reps: formatNumber(c.reps),
     }),
     value: goalValue({ metric }, c.value),

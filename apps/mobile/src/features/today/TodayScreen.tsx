@@ -193,7 +193,12 @@ function GoalsCard({ summary, member }: { summary: TodaySummary; member: Member 
           <ListRow
             key={g.id}
             title={g.name}
-            supporting={goalStateLine(g, g.progress, member.profile.timezone)}
+            supporting={goalStateLine(
+              g,
+              g.progress,
+              member.profile.timezone,
+              member.profile.weightUnit,
+            )}
             onPress={() => router.push({ pathname: '/goal/[id]', params: { id: g.id } })}
           />
         ))

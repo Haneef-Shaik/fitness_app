@@ -10,7 +10,7 @@ import {
   rangeDates,
   validateBodyDraft,
 } from '../body-model';
-import { body } from './member-fixtures';
+import { body, TODAY } from './member-fixtures';
 
 const draft = (over: Partial<Record<string, string>> = {}) => ({
   weight: '',
@@ -141,5 +141,14 @@ describe('tracked fields (I-06)', () => {
     expect(DEFAULT_FIELDS).toEqual(['weight', 'bodyFat', 'waist']);
     expect(parseFields(['chest', 'nope', 'chest', 'weight'])).toEqual(['weight', 'chest']);
     expect(BODY_FIELDS).toEqual(['weight', 'bodyFat', 'waist', 'chest', 'arm', 'thigh']);
+  });
+});
+
+describe('AC19 latest daily value (SC-3 review)', () => {
+  it('takes the reading measured latest, not the list order or the lowest value', () => {
+    const later = body(TODAY, 79, { measuredAt: `${TODAY}T10:00:00Z` });
+    const earlier = body(TODAY, 78, { measuredAt: `${TODAY}T02:00:00Z` });
+    const [day] = bodySeries([later, earlier], 'weight', TODAY, TODAY);
+    expect(day!.value).toBe(79);
   });
 });

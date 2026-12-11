@@ -69,6 +69,9 @@ export function NewGoalScreen() {
     rangeMin: '',
     rangeMax: '',
     deadline: '',
+    // Fixed on the first send, so a retry after a lost reply sends the same command (same operation id, same input).
+    cutoff: '',
+    started: '',
   });
   const d = draft.value;
   const set = (patch: Partial<typeof d>) => draft.setValue((old) => ({ ...old, ...patch }));
@@ -86,6 +89,7 @@ export function NewGoalScreen() {
   const chosen = candidates.find((c) => c.setId === d.baselineSet);
 
   async function send(goal: Goal) {
+    set({ cutoff: goal.baselineCutoff, started: goal.startDate });
     setBusy(true);
     try {
       await store.onlineWrite(() =>
@@ -104,7 +108,7 @@ export function NewGoalScreen() {
     setProblem(null);
     const check = validateGoalDraft(type, d, today);
     if (!check.ok) return setProblem(check.error);
-    const goal = goalSchema.parse({
+    const parsed = goalSchema.safeParse({
       id: d.id,
       name: d.name.trim(),
       type,
@@ -115,8 +119,8 @@ export function NewGoalScreen() {
       fixedLoadKg: null,
       baseline: toKg(check.baseline),
       baselineSetId: null,
-      baselineCutoff: new Date().toISOString(),
-      startDate: today,
+      baselineCutoff: d.cutoff || new Date().toISOString(),
+      startDate: d.started || today,
       deadline: check.deadline,
       target: toKg(check.target),
       rangeMin: check.rangeMin === null ? null : toKg(check.rangeMin),
@@ -126,7 +130,8 @@ export function NewGoalScreen() {
       revision: 1,
       deletedAt: null,
     });
-    void send(goal);
+    if (!parsed.success) return setProblem('bodyErrInvalid');
+    void send(parsed.data);
   }
 
   function createStrength() {
@@ -137,7 +142,7 @@ export function NewGoalScreen() {
     if (baseline === null || baseline === undefined) return setProblem('goalErrBaselineSet');
     const check = validateGoalDraft('strength', { ...d, baseline: String(baseline) }, today);
     if (!check.ok) return setProblem(check.error);
-    const goal = goalSchema.parse({
+    const parsed = goalSchema.safeParse({
       id: d.id,
       name: d.name.trim(),
       type: 'strength',
@@ -148,8 +153,8 @@ export function NewGoalScreen() {
       fixedLoadKg: metric === 'reps' ? fixedLoad : null,
       baseline,
       baselineSetId: chosen?.setId ?? null,
-      baselineCutoff: chosen?.performedAt ?? new Date().toISOString(),
-      startDate: today,
+      baselineCutoff: chosen?.performedAt ?? (d.cutoff || new Date().toISOString()),
+      startDate: d.started || today,
       deadline: check.deadline,
       target: check.target,
       rangeMin: null,
@@ -159,7 +164,8 @@ export function NewGoalScreen() {
       revision: 1,
       deletedAt: null,
     });
-    void send(goal);
+    if (!parsed.success) return setProblem('bodyErrInvalid');
+    void send(parsed.data);
   }
 
   const nameField = (

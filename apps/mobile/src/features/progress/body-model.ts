@@ -31,6 +31,8 @@ export function metricFromParam(param: string | undefined): BodyMetric | null {
   return null;
 }
 
+/** The longest custom range, in days. */
+export const MAX_RANGE_DAYS = 366;
 export type RangeKey = '7' | '30' | '90' | 'custom';
 export const RANGE_KEYS: readonly RangeKey[] = ['7', '30', '90', 'custom'];
 const isDate = (value: string) =>
@@ -46,6 +48,8 @@ export function rangeDates(
   if (!custom) return null;
   try {
     if (!isDate(custom.from) || !isDate(custom.to) || custom.from > custom.to) return null;
+    // A custom range is at most a year: every day is drawn and tapped, so a longer one would freeze the screen.
+    if (custom.from < addDays(custom.to, -(MAX_RANGE_DAYS - 1))) return null;
   } catch {
     return null;
   }

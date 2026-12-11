@@ -4,7 +4,15 @@ import { renderKit } from '@/ui/__tests__/kit-harness';
 import { GoalsScreen } from '../GoalsScreen';
 import { NewGoalScreen } from '../NewGoalScreen';
 import { GoalDetailScreen } from '../GoalDetailScreen';
-import { body, goal, memberFixture, session, TODAY, type MemberFixture } from './member-fixtures';
+import {
+  body,
+  exercise,
+  goal,
+  memberFixture,
+  session,
+  TODAY,
+  type MemberFixture,
+} from './member-fixtures';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -280,5 +288,82 @@ describe('GoalDetailScreen (J-03, J-03a, J-03b, J-04)', () => {
     mockParams = { id: 'missing' };
     await renderKit(<GoalDetailScreen />);
     expect(screen.getByText('Page not found')).toBeOnTheScreen();
+  });
+});
+
+describe('SC-3 review findings (goals)', () => {
+  it('builds a per-hand strength goal with its own load basis (AC42)', async () => {
+    const db = exercise({
+      id: '20000000-0000-4000-8000-000000000009',
+      name: 'DB press',
+      loadBasis: 'per_hand',
+    });
+    mockMember = memberFixture({
+      data: {
+        sessions: [
+          session('2026-12-01', [[8, 80]]),
+          session('2026-12-02', [[10, 30]], { exercise: db }),
+        ],
+      },
+    });
+    await renderKit(<NewGoalScreen />);
+    fireEvent.press(screen.getByText('Strength'));
+    fireEvent.press(screen.getByText('DB press · per hand'));
+    fireEvent.press(screen.getByText('Maximum load'));
+    fireEvent.press(screen.getByText('Next: baseline and target'));
+    fireEvent.press(screen.getByText('2 Dec 2026 · 30 kg × 10 · 30 kg'));
+    fireEvent.changeText(screen.getByLabelText('Goal name'), 'DB 40');
+    fireEvent.changeText(screen.getByLabelText('Target (kg)'), '40');
+    await act(async () => fireEvent.press(screen.getByText('Create strength goal')));
+    expect(mockSaveGoal.mock.calls[0]![0]).toMatchObject({
+      exerciseId: db.id,
+      loadBasis: 'per_hand',
+      baseline: 30,
+    });
+  });
+
+  it('retries a lost save with the same cutoff and start date as the first send', async () => {
+    mockSaveGoal.mockRejectedValueOnce(new Error('Network request failed'));
+    await renderKit(<NewGoalScreen />);
+    fireEvent.changeText(screen.getByLabelText('Goal name'), 'Reach 75');
+    fireEvent.changeText(screen.getByLabelText('Baseline (kg)'), '80');
+    fireEvent.changeText(screen.getByLabelText('Target (kg)'), '75');
+    await act(async () => fireEvent.press(screen.getByText('Create goal')));
+    expect(mockBack).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(60_000));
+    await act(async () => fireEvent.press(screen.getByText('Create goal')));
+    const [first, second] = mockSaveGoal.mock.calls.map((c) => c[0] as Record<string, unknown>);
+    expect(second!.baselineCutoff).toBe(first!.baselineCutoff);
+    expect(second!.startDate).toBe(first!.startDate);
+    expect(mockSaveGoal.mock.calls[1]![2]).toEqual(mockSaveGoal.mock.calls[0]![2]);
+  });
+
+  it('shows a weight goal in the member’s unit (lb)', async () => {
+    const base = memberFixture({ data: { goals: [goal()], body: [body(TODAY, 78)] } });
+    mockMember = {
+      ...base,
+      profile: { ...base.profile, weightUnit: 'lb' } as unknown as MemberFixture['profile'],
+    };
+    await renderKit(<GoalsScreen />);
+    expect(screen.getByText(/171\.96 lb on 5 Dec 2026/)).toBeOnTheScreen();
+    expect(screen.queryByText(/\d kg on/)).toBeNull();
+  });
+
+  it('a loss goal with no weight says Not measured, with no percentage (box 3)', async () => {
+    const g = goal();
+    mockMember = memberFixture({ data: { goals: [g] } });
+    mockParams = { id: g.id };
+    await renderKit(<GoalDetailScreen />);
+    expect(screen.getByText('Log your weight to see progress.')).toBeOnTheScreen();
+    expect(screen.queryByText(/%/)).toBeNull();
+  });
+
+  it('a maintenance goal shows its range, never a midpoint target it was not given', async () => {
+    const g = goal({ type: 'maintenance', baseline: 75, target: 72, rangeMin: 70, rangeMax: 74 });
+    mockMember = memberFixture({ data: { goals: [g], body: [body(TODAY, 72)] } });
+    mockParams = { id: g.id };
+    await renderKit(<GoalDetailScreen />);
+    expect(screen.getByText('Range 70 kg – 74 kg')).toBeOnTheScreen();
+    expect(screen.queryByText(/target/)).toBeNull();
   });
 });

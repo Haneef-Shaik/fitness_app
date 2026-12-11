@@ -7,7 +7,18 @@ import { join } from 'node:path';
 import * as api from '../api';
 
 const SRC = join(__dirname, '..', '..');
-const TABLES = ['foods', 'meal_items', 'recipes', 'nutrition_targets', 'food_favourites'];
+// MB-6 adds the body, goal and photo tables: they too are written only by server commands and the image Edge Function.
+const TABLES = [
+  'foods',
+  'meal_items',
+  'recipes',
+  'nutrition_targets',
+  'food_favourites',
+  'body_entries',
+  'goals',
+  'progress_photos',
+  'assets',
+];
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

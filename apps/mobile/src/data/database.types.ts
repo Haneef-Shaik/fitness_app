@@ -5,20 +5,66 @@ export type Database = {
   
   "public": {
           Tables: {
-            "body_entries": {
+            "assets": {
                   Row: {
-                    "body_fat": number | null,"deleted_at": string | null,"id": string,"local_date": string,"measured_at": string,"measurements": NonNullable<Json>,"notes": string,"owner_id": string,"revision": number,"timezone": string,"weight_kg": number | null
+                    "bytes": number | null,"content_type": string,"created_at": string,"deleted_at": string | null,"expires_at": string,"finalized_at": string | null,"id": string,"object_path": string,"operation_id": string,"owner_id": string,"purpose": string,"request_hash": string,"reserved_bytes": number,"status": string,"variant": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body_fat"?: number | null,"deleted_at"?: string | null,"id": string,"local_date": string,"measured_at": string,"measurements"?: NonNullable<Json>,"notes"?: string,"owner_id": string,"revision"?: number,"timezone": string,"weight_kg"?: number | null
+                    "bytes"?: number | null,"content_type": string,"created_at"?: string,"deleted_at"?: string | null,"expires_at": string,"finalized_at"?: string | null,"id": string,"object_path": string,"operation_id": string,"owner_id": string,"purpose": string,"request_hash": string,"reserved_bytes": number,"status"?: string,"variant": string
                   }
                   Update: {
-                    "body_fat"?: number | null,"deleted_at"?: string | null,"id"?: string,"local_date"?: string,"measured_at"?: string,"measurements"?: NonNullable<Json>,"notes"?: string,"owner_id"?: string,"revision"?: number,"timezone"?: string,"weight_kg"?: number | null
+                    "bytes"?: number | null,"content_type"?: string,"created_at"?: string,"deleted_at"?: string | null,"expires_at"?: string,"finalized_at"?: string | null,"id"?: string,"object_path"?: string,"operation_id"?: string,"owner_id"?: string,"purpose"?: string,"request_hash"?: string,"reserved_bytes"?: number,"status"?: string,"variant"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "assets_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"body_entries": {
+                  Row: {
+                    "body_fat": number | null,"created_at": string,"deleted_at": string | null,"id": string,"local_date": string,"measured_at": string,"measurements": NonNullable<Json>,"notes": string,"owner_id": string,"revision": number,"timezone": string,"updated_at": string,"weight_kg": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body_fat"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"id": string,"local_date": string,"measured_at": string,"measurements"?: NonNullable<Json>,"notes"?: string,"owner_id": string,"revision"?: number,"timezone": string,"updated_at"?: string,"weight_kg"?: number | null
+                  }
+                  Update: {
+                    "body_fat"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"local_date"?: string,"measured_at"?: string,"measurements"?: NonNullable<Json>,"notes"?: string,"owner_id"?: string,"revision"?: number,"timezone"?: string,"updated_at"?: string,"weight_kg"?: number | null
                   }
                   Relationships: [
                     {
       foreignKeyName: "body_entries_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"body_entry_revisions": {
+                  Row: {
+                    "body_entry_id": string,"created_at": string,"operation_id": string,"owner_id": string,"revision": number,"snapshot": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body_entry_id": string,"created_at"?: string,"operation_id": string,"owner_id": string,"revision": number,"snapshot": NonNullable<Json>
+                  }
+                  Update: {
+                    "body_entry_id"?: string,"created_at"?: string,"operation_id"?: string,"owner_id"?: string,"revision"?: number,"snapshot"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "body_entry_revisions_body_entry_id_fkey"
+      columns: ["body_entry_id"]
+isOneToOne: false
+      referencedRelation: "body_entries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "body_entry_revisions_owner_id_fkey"
       columns: ["owner_id"]
 isOneToOne: false
       referencedRelation: "profiles"
@@ -131,16 +177,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"goals": {
+                },"goal_revisions": {
                   Row: {
-                    "baseline": number,"baseline_cutoff": string,"deadline": string | null,"exercise_id": string | null,"exercise_version": number | null,"fixed_load_kg": number | null,"goal_type": string,"id": string,"load_basis": string | null,"metric": string,"name": string,"notes": string,"owner_id": string,"range_max": number | null,"range_min": number | null,"revision": number,"start_date": string,"status": string,"target": number
+                    "created_at": string,"goal_id": string,"operation_id": string,"owner_id": string,"revision": number,"snapshot": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "baseline": number,"baseline_cutoff": string,"deadline"?: string | null,"exercise_id"?: string | null,"exercise_version"?: number | null,"fixed_load_kg"?: number | null,"goal_type": string,"id": string,"load_basis"?: string | null,"metric": string,"name": string,"notes"?: string,"owner_id": string,"range_max"?: number | null,"range_min"?: number | null,"revision"?: number,"start_date": string,"status"?: string,"target": number
+                    "created_at"?: string,"goal_id": string,"operation_id": string,"owner_id": string,"revision": number,"snapshot": NonNullable<Json>
                   }
                   Update: {
-                    "baseline"?: number,"baseline_cutoff"?: string,"deadline"?: string | null,"exercise_id"?: string | null,"exercise_version"?: number | null,"fixed_load_kg"?: number | null,"goal_type"?: string,"id"?: string,"load_basis"?: string | null,"metric"?: string,"name"?: string,"notes"?: string,"owner_id"?: string,"range_max"?: number | null,"range_min"?: number | null,"revision"?: number,"start_date"?: string,"status"?: string,"target"?: number
+                    "created_at"?: string,"goal_id"?: string,"operation_id"?: string,"owner_id"?: string,"revision"?: number,"snapshot"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "goal_revisions_goal_id_fkey"
+      columns: ["goal_id"]
+isOneToOne: false
+      referencedRelation: "goals"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "goal_revisions_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"goals": {
+                  Row: {
+                    "baseline": number,"baseline_cutoff": string,"baseline_set_id": string | null,"created_at": string,"deadline": string | null,"deleted_at": string | null,"exercise_id": string | null,"exercise_version": number | null,"fixed_load_kg": number | null,"goal_type": string,"id": string,"load_basis": string | null,"metric": string,"name": string,"notes": string,"owner_id": string,"range_max": number | null,"range_min": number | null,"revision": number,"start_date": string,"status": string,"target": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "baseline": number,"baseline_cutoff": string,"baseline_set_id"?: string | null,"created_at"?: string,"deadline"?: string | null,"deleted_at"?: string | null,"exercise_id"?: string | null,"exercise_version"?: number | null,"fixed_load_kg"?: number | null,"goal_type": string,"id": string,"load_basis"?: string | null,"metric": string,"name": string,"notes"?: string,"owner_id": string,"range_max"?: number | null,"range_min"?: number | null,"revision"?: number,"start_date": string,"status"?: string,"target": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "baseline"?: number,"baseline_cutoff"?: string,"baseline_set_id"?: string | null,"created_at"?: string,"deadline"?: string | null,"deleted_at"?: string | null,"exercise_id"?: string | null,"exercise_version"?: number | null,"fixed_load_kg"?: number | null,"goal_type"?: string,"id"?: string,"load_basis"?: string | null,"metric"?: string,"name"?: string,"notes"?: string,"owner_id"?: string,"range_max"?: number | null,"range_min"?: number | null,"revision"?: number,"start_date"?: string,"status"?: string,"target"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -893,6 +965,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"progress_photos": {
+                  Row: {
+                    "asset_id": string,"caption": string,"created_at": string,"deleted_at": string | null,"id": string,"label": string,"owner_id": string,"revision": number,"taken_on": string,"thumbnail_asset_id": string | null,"updated_at": string,"view": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_id": string,"caption"?: string,"created_at"?: string,"deleted_at"?: string | null,"id": string,"label"?: string,"owner_id": string,"revision"?: number,"taken_on": string,"thumbnail_asset_id"?: string | null,"updated_at"?: string,"view": string
+                  }
+                  Update: {
+                    "asset_id"?: string,"caption"?: string,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"label"?: string,"owner_id"?: string,"revision"?: number,"taken_on"?: string,"thumbnail_asset_id"?: string | null,"updated_at"?: string,"view"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "progress_photos_asset_id_fkey"
+      columns: ["asset_id"]
+isOneToOne: true
+      referencedRelation: "assets"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "progress_photos_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "progress_photos_thumbnail_asset_id_fkey"
+      columns: ["thumbnail_asset_id"]
+isOneToOne: true
+      referencedRelation: "assets"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"recipe_revisions": {
                   Row: {
                     "created_at": string,"owner_id": string,"recipe_id": string,"snapshot": NonNullable<Json>,"version": number
@@ -1035,8 +1139,17 @@ isOneToOne: false
 "apply_operation_v1":
 { Args: { "p_operation": Json }; Returns: Json
                            },
+"asset_purge_target_v1":
+{ Args: { "p_asset_id": string }; Returns: Json
+                           },
+"asset_purged_v1":
+{ Args: { "p_asset_id": string }; Returns: Json
+                           },
 "begin_identity_link_v1":
 { Args: { "p_provider": string,"p_subject": string }; Returns: string
+                           },
+"body_trend_v1":
+{ Args: { "p_date"?: string,"p_metric"?: string }; Returns: Json
                            },
 "complete_onboarding":
 { Args: { "p_dob": string,"p_locale": string,"p_name": string,"p_privacy": string,"p_terms": string,"p_timezone": string }; Returns: {
@@ -1098,11 +1211,17 @@ isOneToOne: false
 "diary_summary_v1":
 { Args: { "p_from": string,"p_to": string }; Returns: Json
                            },
+"finalize_upload_v1":
+{ Args: { "p_asset_id": string }; Returns: Json
+                           },
 "freeze_command_v1":
 { Args: { "p_command": Json }; Returns: Json
                            },
 "freeze_preview_v1":
 { Args: { "p_command": Json }; Returns: Json
+                           },
+"goal_progress_v1":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "gym_account_v1":
 { Args: { "p_gym": string,"p_member": string }; Returns: Json
@@ -1171,6 +1290,12 @@ isOneToOne: false
 { Args: { "p_gym": string }; Returns: Json
                            },
 "gym_workspaces_v1":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"image_access_v1":
+{ Args: { "p_asset_id": string,"p_purpose": string }; Returns: Json
+                           },
+"image_usage_v1":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "job_claim_v1":
@@ -1282,7 +1407,10 @@ isOneToOne: false
         to: "profiles"
         isOneToOne: true
         isSetofReturn: false
-      } }
+      } },
+"upload_intent_v1":
+{ Args: { "p_bytes": number,"p_content_type": string,"p_operation_id": string,"p_purpose"?: string,"p_variant"?: string }; Returns: Json
+                           }
           }
           Enums: {
             [_ in never]: never

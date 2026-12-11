@@ -3,7 +3,7 @@ import type { BodyEntry, Exercise, PerformedSet, WorkoutSession } from './models
 
 // Body trends and goal progress (PRD 11.1, 11.2; AC19, AC42; MB-6). Everything is derived on read from the member's records,
 // so an edited or deleted entry or set changes the result the next time it is read. The SQL twins in
-// supabase/migrations/20261214090000_mb6_body_goals_photos.sql follow the same rules, and the shared fixture
+// supabase/migrations/20261214090000_mb6_body_goals.sql follow the same rules, and the shared fixture
 // packages/domain/fixtures/body-goals.v1.json checks both (003 §4.13).
 
 /** Values compare exactly at the scale of every derived value (6 places), never as raw doubles. */

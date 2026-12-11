@@ -168,6 +168,7 @@ test('goal progress handles loss, equal targets and baseline-only strength', () 
     loadBasis: 'total',
     fixedLoadKg: null,
     baseline: 80,
+    baselineSetId: null,
     baselineCutoff: '2026-10-11T23:59:59Z',
     startDate: '2026-10-12',
     deadline: '2026-10-31',
@@ -177,6 +178,7 @@ test('goal progress handles loss, equal targets and baseline-only strength', () 
     status: 'active',
     notes: '',
     revision: 1,
+    deletedAt: null,
   };
   assert.equal(goalProgress({ ...goal, type: 'loss', baseline: 80, target: 75 }, 78)?.percent, 40);
   assert.equal(goalProgress({ ...goal, baseline: 80, target: 80 }, 80)?.reached, true);

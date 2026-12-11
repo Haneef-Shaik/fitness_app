@@ -1,0 +1,66 @@
+FAIL src/data/__tests__/body-goal-commands.test.ts
+  ● Test suite failed to run
+
+    Cannot find module '../body-goal-commands' from 'src/data/__tests__/body-goal-commands.test.ts'
+
+       5 | import type { BodyEntry, Goal, Operation } from '@fitlog/domain';
+       6 | import { deleteBody, deleteGoal, saveBody, saveGoal } from '../api';
+    >  7 | import {
+         | ^
+       8 |   bodyDeleteOperation,
+       9 |   bodySaveOperation,
+      10 |   goalDeleteOperation,
+
+      at Resolver._throwModNotFoundError (../../node_modules/jest-resolve/build/resolver.js:427:11)
+      at Object.require (src/data/__tests__/body-goal-commands.test.ts:7:1)
+
+FAIL src/data/__tests__/food-writes-via-commands.test.ts
+  ● food data is written through commands only › has no insert, upsert, update or delete on body_entries anywhere in the app
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "<worktree>/apps/mobile/src/data/api.ts",
+    + ]
+
+      41 |     );
+      42 |     const offenders = sources(SRC).filter((file) => direct.test(readFileSync(file, 'utf8')));
+    > 43 |     expect(offenders).toEqual([]);
+         |                       ^
+      44 |   });
+      45 | });
+      46 |
+
+      at toEqual (src/data/__tests__/food-writes-via-commands.test.ts:43:23)
+
+  ● food data is written through commands only › has no insert, upsert, update or delete on goals anywhere in the app
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "<worktree>/apps/mobile/src/data/api.ts",
+    + ]
+
+      41 |     );
+      42 |     const offenders = sources(SRC).filter((file) => direct.test(readFileSync(file, 'utf8')));
+    > 43 |     expect(offenders).toEqual([]);
+         |                       ^
+      44 |   });
+      45 | });
+      46 |
+
+      at toEqual (src/data/__tests__/food-writes-via-commands.test.ts:43:23)
+
+Test Suites: 2 failed, 2 total
+Tests:       2 failed, 8 passed, 10 total
+Snapshots:   0 total
+Time:        2.752 s
+Ran all test suites matching /src\/data\/__tests__\/body-goal-commands.test.ts|src\/data\/__tests__\/food-writes-via-commands.test.ts/i.

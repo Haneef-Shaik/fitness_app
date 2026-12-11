@@ -1,0 +1,39 @@
+# MB-6 mutation checks: Today aggregates (box 3). Each mutation was applied, both suites run, then the file restored.
+# Run on 2026-12-11T19:18Z. A mutation is caught when either suite fails.
+
+## deleted goals stay on Today
+mutation: in packages/domain/src/today.ts replace [g.status === 'active' && g.deletedAt === null] with [g.status === 'active']
+store test (jest): Tests:       1 failed, 1 passed, 2 total
+domain today.test.ts: pass 4
+domain today.test.ts: fail 1
+## deleted workouts still count in the week
+mutation: in packages/domain/src/today.ts replace [      s.deletedAt === null &&
+      s.localDate >= from] with [      s.localDate >= from]
+store test (jest): Tests:       1 failed, 1 passed, 2 total
+domain today.test.ts: pass 4
+domain today.test.ts: fail 1
+## deleted meals still count
+mutation: in packages/domain/src/today.ts replace [summariseDiary(input.meals, input.targets, date, date)] with [summariseDiary(input.meals.map((m) => ({ ...m, deletedAt: null })), input.targets, date, date)]
+store test (jest): Tests:       1 failed, 1 passed, 2 total
+domain today.test.ts: pass 4
+domain today.test.ts: fail 1
+## deleted weigh-ins still count
+mutation: in packages/domain/src/today.ts replace [const latestWeight = bodyLatest(input.body, 'weight');] with [const latestWeight = bodyLatest(input.body.map((b) => ({ ...b, deletedAt: null })), 'weight');]
+store test (jest): Tests:       1 failed, 1 passed, 2 total
+domain today.test.ts: pass 4
+domain today.test.ts: fail 1
+## deleted sets still count for a strength goal
+mutation: in packages/domain/src/today.ts replace [const facts = strengthFacts(input.sessions);] with [const facts = strengthFacts(input.sessions).map((f) => ({ ...f, setDeleted: false }));]
+store test (jest): Tests:       1 failed, 1 passed, 2 total
+domain today.test.ts: pass 4
+domain today.test.ts: fail 1
+## an active workout is not resumed first
+mutation: in packages/domain/src/today.ts replace [if (active) return { action: 'resume', sessionId: active.id };] with []
+store test (jest): Tests:       2 passed, 2 total
+domain today.test.ts: pass 4
+domain today.test.ts: fail 1
+## the store keeps its old body, meals and goals instead of the server's
+mutation: in apps/mobile/src/data/member-store.ts replace [    const remote = await transport.load();] with [    const remote = { ...(await transport.load()), body: snapshot.data.body, meals: snapshot.data.meals, goals: snapshot.data.goals };]
+store test (jest): Tests:       2 failed, 2 total
+domain today.test.ts: pass 5
+domain today.test.ts: fail 0

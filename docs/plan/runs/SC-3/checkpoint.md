@@ -26,7 +26,10 @@ Copy in `lib/i18n/progress-copy.ts`; pure models in `features/*/…-model.ts`; t
 
 - Reviews (code, security with override text, tdd) run; HIGH fixes in 04919d61 (pnpm check exit 0); tools committed 0635b687; expo export exit 0.
 
-## Next (attempt 2: boxes 2 and 4)
+## Done after the interruption
+- Journeys (box 2) on emulator-5600, APK from d604ec54, replay fitlog_sc3_replay: 21 PASS, 0 FAIL (journeys/run.log); captures and sheets for 27 screens, Light-token check (box 4). Replay and emulator stopped.
+
+## Resume steps used (kept for reference)
 1. `R=<empty scratch dir>; node docs/evidence/SC-3/tools/replay.mjs create $R && node docs/evidence/SC-3/tools/replay.mjs start $R` (ports 589xx, project fitlog_sc3_replay; never 55321).
 2. `zsh docs/evidence/SC-3/tools/build-journey-apk.sh <abs out dir outside the repo> $R` (rebuild: the 21fd4e99 APK predates the review fixes).
 3. `emulator -avd fitlog-test -port 5600` (never 5580); uninstall the old app; `adb -s emulator-5600 install -r <apk>`.

@@ -78,3 +78,23 @@
 04:12:07 PASS server: the side photo row is deleted (deleted_at set), its asset is deleted and its object is gone (storage answers {"status":400}); the front photo stays active and holds no Exif
 04:12:14 step: server image_usage_v1 for the member now: bytes 5,280,175 (5 MiB held for the deleted image's live upload URL + 37,295 for the front photo), assets 2
 04:12:17 PASS I-05 the usage line agrees with the server's image_usage_v1 (AC44): saw '5 MB of 1 GB used · 2 of 2,000 photos'
+04:12:23 step: network off on the emulator (svc wifi disable; svc data disable)
+04:12:27 step: open fitlog://photos
+04:12:43 PASS I-05 offline: says photos need a connection and shows no stale images: saw 'Photos need a connection'; absent 'Progress photo,'
+04:12:50 step: captured I-05 offline (Dark and Light)
+04:12:53 step: open fitlog://notifications
+04:12:56 PASS B-04 offline on open: says notifications need a connection: saw 'Notifications need a connection'
+04:13:00 step: network back on
+04:13:12 PASS B-04 Retry loads the inbox once online: saw 'Your data export is ready'
+04:13:15 step: open fitlog://photos
+04:13:18 PASS I-05 loads again once online: saw '12 Dec 2026 · front'
+04:13:28 step: open fitlog://analytics/adherence
+04:13:37 step: open fitlog://today
+04:17:10 step: AC03: start the planned Push day from Today (schedule effective today)
+04:17:41 step: AC03: logged 60 kg x 8 in the planned Push day
+04:18:42 step: AC03: finished the planned Push day
+04:18:45 step: open fitlog://analytics/adherence
+04:18:57 PASS AC03 scheduled-plan adherence after the planned Push day is done: saw '1 of 1 planned sessions done'; saw '100%'; absent 'Not scheduled'
+04:18:58 step: screenshot journeys/a2-ac03-adherence.png
+04:19:01 step: open fitlog://today
+04:19:20 server: schedule_occurrences (date|status|session status) after the planned day: 2026-12-12|completed|completed;2026-12-13|pending|;2026-12-14|pending|;2026-12-15|pending|;2026-12-16|pending|;

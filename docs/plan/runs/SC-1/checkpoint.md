@@ -28,6 +28,15 @@ Branch `plan/sc-1-logger-loop` (worktree `agent-a3d496f096f79fcf5`), lane S3 Des
   merge. Report to S8.
 - `docs/evidence/devices.md` does not exist (QA-11's file). Phone f24d6dbc is a CPH2381, Android 14, ~5.5 GB RAM.
 
+## Progress
+
+- Steps 2 to 5 done (commits cb78c6d, 8fc1f87, fc87582). `pnpm check` exit 0 at fc87582 (165 suites, 3409 tests).
+- Benchmark build mode (`EXPO_PUBLIC_TAP_BENCHMARK=1`, `TapBenchmarkScreen`) 04622ca, 3951952; driver, parser and
+  APK script in `docs/evidence/SC-1/tools/` (6c97720).
+- Replay `fitlog_sc1_replay` (585xx): `docs/evidence/SC-1/tools/replay.mjs`, project dir in the session scratchpad
+  (`sc1-replay`). Stop it with `node docs/evidence/SC-1/tools/replay.mjs stop <dir>` when done.
+- QA-11 runs emulator-5580 (AVD fitlog-qa11): never touch it. SC-1 uses AVD fitlog-test on port 5590.
+
 ## Next step
 
-Step 2.
+Step 7/8: build the tapbench APK, phone burst; release APK against the replay, emulator journeys.

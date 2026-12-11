@@ -51,6 +51,14 @@ export function useSetCommit({
     setProblem(null);
     const id = mutation.current;
     let durableMs = 0;
+    let resumedMs = 0;
+    // Benchmark builds only: the store tells its listeners right after the durable write; read the clock there.
+    const stopTiming = TAP_BENCHMARK
+      ? store.subscribe(() => {
+          if (!durableMs && store.getSnapshot().operations.some((o) => o.id === id))
+            durableMs = nowMs();
+        })
+      : null;
     try {
       // Resolves only after the encrypted local write: the set is durable before any feedback.
       await store.logSet(
@@ -59,15 +67,18 @@ export function useSetCommit({
         instance.prescription?.restSeconds ?? UNPLANNED_REST_SECONDS,
         id,
       );
-      durableMs = TAP_BENCHMARK ? nowMs() : 0;
+      resumedMs = TAP_BENCHMARK ? nowMs() : 0;
     } catch {
       setProblem('loggerSetNotSaved');
       return;
     } finally {
       committing.current = false;
+      stopTiming?.();
     }
-    if (TAP_BENCHMARK && typeof touchMs === 'number')
-      console.info(tapLine({ touchMs, handlerMs, durableMs }, workout.id, commits.current++));
+    if (TAP_BENCHMARK && typeof touchMs === 'number' && durableMs > 0)
+      console.info(
+        tapLine({ touchMs, handlerMs, durableMs, resumedMs }, workout.id, commits.current++),
+      );
     mutation.current = Crypto.randomUUID();
     const saved = store
       .getSnapshot()

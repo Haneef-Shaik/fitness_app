@@ -79,6 +79,9 @@ export function renderEvidence({ result, device, build, generatedAt, raw }) {
   const v = verdict(samples);
   const handler = stats(samples.map((s) => s.handlerToDurableMs));
   const dispatch = stats(samples.map((s) => s.touchToHandlerMs));
+  const resumed = samples.every((s) => Number.isFinite(s.touchToResumeMs))
+    ? stats(samples.map((s) => s.touchToResumeMs))
+    : null;
   const outcome = !v.enough
     ? `**Not enough samples** (${v.total.count} commits in ${v.sessions} sessions; the bar needs ${BAR.commits} in ${BAR.sessions}).`
     : v.under
@@ -100,8 +103,9 @@ export function renderEvidence({ result, device, build, generatedAt, raw }) {
     '',
     '- The real logger (`LoggerView`) over the real member store and the real SQLCipher cache, offline, seeded with the MB-3 heavy member (`REALISTIC_HISTORY`: 238 exercises, 500 foods, 120 completed workouts, 600 meals), so the figure lines up with MB-3’s data-layer one.',
     '- `adb shell input tap` presses the pinned 96 dp action. It is Log set on the pad and End rest on the rest screen, so the taps alternate commit and rest; ten commits make a workout, which the benchmark screen then finishes, and twenty workouts make the run.',
-    '- Measured per commit: from the touch event’s own time (`nativeEvent.timestamp`, the MotionEvent time on the monotonic clock) to the moment `store.logSet` resolves, which is after the encrypted local write (`performance.now()`, the same monotonic clock). The handler start is logged too, so the touch-to-handler part is visible and a clock mismatch is refused.',
-    '- Not included: the render of the logged chip after the acknowledgement, and anything before Android delivers the touch to the app.',
+    '- Measured per commit: from the touch event’s own time (`nativeEvent.timestamp`, the MotionEvent time on the monotonic clock) to the store’s durable acknowledgement (`performance.now()`, the same monotonic clock), read by a listener the store calls right after the encrypted local write has finished. The handler start is logged too, so the touch-to-handler part is visible and a clock mismatch is refused.',
+    '- Also shown: when the press handler’s `await store.logSet` resumes. React re-renders the logger for the new snapshot before that, so the difference is the render cost, not part of the durable path.',
+    '- Not included: the frame that shows the logged chip, and anything before Android delivers the touch to the app.',
     '- Percentiles are nearest rank over all samples, computed by the script.',
     '',
     '## Result',
@@ -111,6 +115,7 @@ export function renderEvidence({ result, device, build, generatedAt, raw }) {
     row('touch → durable', v.total),
     row('touch → handler', dispatch),
     row('handler → durable', handler),
+    ...(resumed ? [row('touch → handler resumes (after the re-render)', resumed)] : []),
     '',
     `Sessions: ${v.sessions}. Durable set commits found in the outbox: ${result.summary.durableCommits}.`,
     '',

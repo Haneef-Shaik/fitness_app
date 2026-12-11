@@ -1,8 +1,10 @@
 // SC-1 box 3: drives the tap benchmark build on one named device and writes the evidence file.
 // usage: node docs/evidence/SC-1/tools/tap-p95.mjs --serial <adb serial> --package com.fitlog.app.tapbench
-//          --apk <apk> --commit <git commit> --out <evidence .md> [--interval-ms 1300] [--timeout-min 25]
+//          --apk <apk> --commit <git commit> --out <evidence .md> [--interval-ms 1300] [--timeout-min 25] [--at x,y]
+// --at gives the Log set button's centre in screen pixels, for screens uiautomator cannot dump (a running clock keeps the
+// screen from going idle); without it the button is found by its accessibility label.
 // Every adb call names the device with -s. The app must be a release build made with EXPO_PUBLIC_TAP_BENCHMARK=1.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -57,7 +59,11 @@ function build() {
 
 /** The centre of the node whose content-desc is `label`, from a uiautomator dump. */
 function centreOf(label) {
-  adb('shell', 'uiautomator', 'dump', '/sdcard/sc1-tap.xml');
+  try {
+    adb('shell', 'uiautomator', 'dump', '/sdcard/sc1-tap.xml');
+  } catch {
+    return null;
+  }
   const xml = adb('shell', 'cat', '/sdcard/sc1-tap.xml');
   const node = new RegExp(
     `content-desc="${label}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`,
@@ -67,18 +73,46 @@ function centreOf(label) {
   return [Math.round((x1 + x2) / 2), Math.round((y1 + y2) / 2)];
 }
 
-const tagged = () =>
-  adb('logcat', '-d', '-v', 'raw', '-s', 'ReactNativeJS:I')
-    .split('\n')
-    .filter((l) => l.includes(TAG));
+// The log is read as a stream from before the launch: a phone's ring buffer can drop the early lines of a long run.
+const collected = [];
+let stream = null;
+function follow() {
+  stream = spawn(process.env.ADB ?? 'adb', [
+    '-s',
+    args.serial,
+    'logcat',
+    '-v',
+    'raw',
+    '-s',
+    'ReactNativeJS:I',
+  ]);
+  let rest = '';
+  stream.stdout.setEncoding('utf8').on('data', (chunk) => {
+    const lines = (rest + chunk).split('\n');
+    rest = lines.pop();
+    collected.push(...lines.map((l) => l.trimEnd()).filter((l) => l.includes(TAG)));
+  });
+}
+const tagged = () => [...collected];
 
 async function main() {
   const info = { device: device(), build: build() };
   adb('logcat', '-c');
   adb('shell', 'am', 'force-stop', args.package);
+  follow();
+  await sleep(1000);
   adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP');
   adb('shell', 'monkey', '-p', args.package, '-c', 'android.intent.category.LAUNCHER', '1');
-  let target = null;
+  let target = args.at ? args.at.split(',').map(Number) : null;
+  if (target && (target.length !== 2 || !target.every(Number.isInteger)))
+    throw new Error('--at must be x,y in screen pixels');
+  if (target) {
+    for (let i = 0; i < 30 && !tagged().some((l) => l.includes(`${TAG}_READY`)); i++)
+      await sleep(2000);
+    if (!tagged().some((l) => l.includes(`${TAG}_READY`)))
+      throw new Error('the benchmark never became ready');
+    await sleep(2000);
+  }
   for (let i = 0; i < 30 && !target; i++) {
     await sleep(2000);
     target = centreOf('Log set');
@@ -99,6 +133,8 @@ async function main() {
       if (lines.some((l) => l.includes(`${TAG}_DONE`) || l.includes(`${TAG}_ERROR`))) break;
     }
   }
+  await sleep(2000);
+  stream.kill();
   const raw = tagged();
   const result = parseLog(raw.join('\n'));
   const text = renderEvidence({ result, ...info, generatedAt: new Date().toISOString(), raw });
@@ -108,6 +144,7 @@ async function main() {
 }
 
 main().catch((error) => {
+  stream?.kill();
   process.stderr.write(`${error.message}\n`);
   process.exitCode = 1;
 });

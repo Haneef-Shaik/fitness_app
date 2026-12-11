@@ -7,6 +7,10 @@
  * (`SystemClock.uptimeMillis`, CLOCK_MONOTONIC) and Hermes' `performance.now()` reads the same monotonic
  * clock, so the two subtract. The report also carries the handler's own start, so a run whose clocks do
  * not agree (a negative or implausible dispatch time) is visible and refused by the parser.
+ *
+ * "Durable" is the store's acknowledgement: it notifies its listeners right after the encrypted local write has
+ * finished, and a benchmark listener reads the clock there. The handler's own `await` resumes later, after React
+ * has re-rendered for the new snapshot; that is reported too (`touchToResumeMs`) so the render cost is visible.
  */
 export const TAP_BENCHMARK = process.env.EXPO_PUBLIC_TAP_BENCHMARK === '1';
 
@@ -17,11 +21,13 @@ export interface TapTiming {
   touchMs: number;
   /** When the press handler started. */
   handlerMs: number;
-  /** When the store acknowledged the durable local write. */
+  /** When the store acknowledged the durable local write (its listeners are told right after the write). */
   durableMs: number;
+  /** When the press handler's `await` resumed, after the re-render for the new snapshot. */
+  resumedMs: number;
 }
 
-/** One log line per commit: `FITLOG_SC1_TAP {"tap":…}`; the script recomputes every figure from these. */
+/** One log line per commit: `FITLOG_SC1_TAP {…}`; the script recomputes every percentile from these. */
 export function tapLine(timing: TapTiming, session: string, index: number): string {
   return `${TAP_LINE} ${JSON.stringify({
     session,
@@ -29,6 +35,7 @@ export function tapLine(timing: TapTiming, session: string, index: number): stri
     touchToDurableMs: timing.durableMs - timing.touchMs,
     touchToHandlerMs: timing.handlerMs - timing.touchMs,
     handlerToDurableMs: timing.durableMs - timing.handlerMs,
+    touchToResumeMs: timing.resumedMs - timing.touchMs,
   })}`;
 }
 

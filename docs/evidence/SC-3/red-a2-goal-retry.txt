@@ -1,0 +1,21 @@
+    ✕ a retried Pause after a lost reply sends the same operation id (110 ms)
+    ✓ a new intent after a success gets a new operation id (8 ms)
+    ✕ a retried Complete after a lost reply sends the same operation id (16 ms)
+    ✕ a retried Delete after a lost reply sends the same operation id (12 ms)
+    ✓ Pause and Delete are different intents with different ids (10 ms)
+    ✕ a retried reference baseline resends the first cutoff with the same id (J-03a) (22 ms)
+    ✕ every text on the goal state card uses onPrimaryContainer in dark (5 ms)
+    ✕ every text on the goal state card uses onPrimaryContainer in light (3 ms)
+    Expected: "00000000-0000-4000-8000-000000000001"
+    Received: "00000000-0000-4000-8000-000000000002"
+    Expected: "00000000-0000-4000-8000-000000000001"
+    Received: "00000000-0000-4000-8000-000000000002"
+    Expected: "00000000-0000-4000-8000-000000000001"
+    Received: "00000000-0000-4000-8000-000000000002"
+    Expected: "00000000-0000-4000-8000-000000000001"
+    Received: "00000000-0000-4000-8000-000000000002"
+    Expected: "#495E00"
+    Received: "#FBF9F1"
+    Expected: "#495E00"
+    Received: "#383833"
+Tests:       6 failed, 2 passed, 8 total

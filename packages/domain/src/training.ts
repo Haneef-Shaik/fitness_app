@@ -265,6 +265,67 @@ export function previousOccurrence(
   return found;
 }
 
+// ---------------------------------------------------------------- explicit time correction (session.correct)
+export interface TimeCorrection {
+  startedAt: string;
+  endedAt: string;
+  /** Replaces the pauses when given; otherwise the session's pauses must fit the new times. */
+  pauses?: readonly { startedAt: string; endedAt: string | null }[];
+}
+/** Clock skew allowed on a corrected end, as on a start (MB-2's guard_session_start). */
+const FUTURE_SKEW_MS = 5 * 60_000;
+const OCCURRENCE_LATE_DAYS = 7;
+const dayInZone = (ms: number, zone: string) =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: zone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(ms);
+const plusDays = (date: string, days: number) =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * Why a completed session's times cannot be corrected this way, or null when they can (PRD 8.1: changing a past session's time
+ * is an explicit action). The same rules as the server's session.correct, with its messages; the server stays the authority.
+ * `occurrence` is the planned occurrence the session counts toward, whose window (its day to seven days late) the start keeps.
+ */
+export function timeCorrectionProblem(
+  session: Pick<WorkoutSession, 'status' | 'deletedAt' | 'pauses'>,
+  change: TimeCorrection,
+  now: string,
+  occurrence?: { date: string; timezone: string } | null,
+): string | null {
+  if (session.status !== 'completed' || session.deletedAt) return 'Completed workout required';
+  const pauses = change.pauses ?? session.pauses;
+  const start = Date.parse(change.startedAt);
+  const end = Date.parse(change.endedAt);
+  if (
+    [start, end].some(Number.isNaN) ||
+    pauses.some(
+      (p) =>
+        Number.isNaN(Date.parse(p.startedAt)) ||
+        (p.endedAt !== null && Number.isNaN(Date.parse(p.endedAt))),
+    )
+  )
+    return 'Invalid corrected time';
+  if (end <= start) return 'The end must be after the start';
+  if (end > instant(now) + FUTURE_SKEW_MS)
+    return 'The corrected time is in the future; check the date and time';
+  const outside = (p: { startedAt: string; endedAt: string | null }) =>
+    p.endedAt === null ||
+    Date.parse(p.endedAt) < Date.parse(p.startedAt) ||
+    Date.parse(p.startedAt) < start ||
+    Date.parse(p.endedAt) > end;
+  if (pauses.some(outside)) return 'Pauses must lie inside the corrected time';
+  if (occurrence) {
+    const day = dayInZone(start, occurrence.timezone);
+    if (day < occurrence.date || day > plusDays(occurrence.date, OCCURRENCE_LATE_DAYS))
+      return "The corrected start is outside the planned day's window";
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------- wire shapes of the history reads (contract)
 const wireDecimal = z.string().regex(CANONICAL_DECIMAL);
 const wireId = z.uuid();

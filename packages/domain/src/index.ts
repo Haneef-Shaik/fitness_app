@@ -13,3 +13,4 @@ export * from './plans.ts';
 export * from './units.ts';
 export * from './contract.ts';
 export * from './logging.ts';
+export * from './training.ts';

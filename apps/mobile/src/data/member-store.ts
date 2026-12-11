@@ -12,6 +12,7 @@ import {
   restSecondsForCommit,
   retryDelaySeconds,
   sessionSchema,
+  timeCorrectionProblem,
   validateSetForExercise,
   type Occurrence,
   type Operation,
@@ -20,6 +21,7 @@ import {
   type Programme,
   type SetInput,
   type SupersetInstance,
+  type TimeCorrection,
   type WorkoutSession,
 } from '@fitlog/domain';
 import { AccountChangedError } from './owner-guard';
@@ -595,6 +597,40 @@ export function createMemberStore(
             setId,
             setRevision: set.revision,
           }),
+        );
+      });
+    },
+    /**
+     * The explicit correction of a completed workout's start, end and pauses (PRD 8.1). Set edits and deletions never move a
+     * workout's times; this is the only way to. The sets and their times stay as they are.
+     */
+    correctWorkoutTimes(id: string, change: TimeCorrection) {
+      return serialize(async () => {
+        const current = snapshot.data.sessions.find((s) => s.id === id);
+        if (!current) throw new Error('Workout not found');
+        const occurrence = current.occurrenceId
+          ? (snapshot.data.occurrences.find((o) => o.id === current.occurrenceId) ?? null)
+          : null;
+        const problem = timeCorrectionProblem(current, change, stamp(), occurrence);
+        if (problem) throw new Error(problem);
+        const startedAt = new Date(change.startedAt).toISOString();
+        const endedAt = new Date(change.endedAt).toISOString();
+        const pauses = (change.pauses ?? current.pauses).map((p) => ({
+          startedAt: new Date(p.startedAt).toISOString(),
+          endedAt: p.endedAt === null ? null : new Date(p.endedAt).toISOString(),
+        }));
+        const next = sessionSchema.parse({
+          ...current,
+          startedAt,
+          endedAt,
+          localDate: localDateAt(startedAt, current.timezone),
+          pauses,
+          revision: current.revision + 1,
+          syncState: 'pending',
+        });
+        await saveSession(
+          next,
+          op('session.correct', id, current.revision, { startedAt, endedAt, pauses }),
         );
       });
     },

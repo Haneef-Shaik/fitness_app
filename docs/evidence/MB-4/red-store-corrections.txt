@@ -1,0 +1,146 @@
+FAIL src/data/__tests__/history-corrections.test.ts
+  AC17 on the phone: corrections to a past workout
+    ✕ deleting the strongest set reveals the next-best record and keeps the times and duration (17 ms)
+    ✓ editing a set keeps the times and duration and recomputes the summary (6 ms)
+  correctWorkoutTimes: the explicit correction
+    ✕ moves the start, end, local date and pauses, queues one session.correct and survives a relaunch (1 ms)
+    ✕ keeps the pauses when none are given, and writes times in UTC (2 ms)
+    ✕ refuses an end before the start and writes nothing (1 ms)
+    ✕ refuses an end in the future and writes nothing (1 ms)
+    ✕ refuses a time that is not a time and writes nothing (1 ms)
+    ✕ refuses a workout still in progress and an unknown one (1 ms)
+    ✕ keeps a scheduled workout's start inside its occurrence window (2 ms)
+
+  ● AC17 on the phone: corrections to a past workout › deleting the strongest set reveals the next-best record and keeps the times and duration
+
+    TypeError: (0 , _domain.trainingRecords) is not a function
+
+      46 |     const strongest = before.sets[1];
+      47 |     if (!strongest) throw new Error('no set');
+    > 48 |     expect(trainingRecords([before])[0]?.e1rm?.setId).toBe(strongest.id);
+         |                           ^
+      49 |     await store.deleteSet(sessionId, strongest.id);
+      50 |     const after = session();
+      51 |     expect(trainingRecords([after])[0]?.e1rm).toMatchObject({ setId: before.sets[0]?.id });
+
+      at Object.<anonymous> (src/data/__tests__/history-corrections.test.ts:48:27)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● correctWorkoutTimes: the explicit correction › moves the start, end, local date and pauses, queues one session.correct and survives a relaunch
+
+    TypeError: store.correctWorkoutTimes is not a function
+
+      75 |     const endedAt = '2026-12-04T19:15:00.000Z';
+      76 |     const pauses = [{ startedAt: '2026-12-04T18:30:00.000Z', endedAt: '2026-12-04T18:35:00.000Z' }];
+    > 77 |     await store.correctWorkoutTimes(sessionId, { startedAt, endedAt, pauses });
+         |                 ^
+      78 |     const after = session();
+      79 |     expect(times(after)).toEqual({ startedAt, endedAt, localDate: '2026-12-04', pauses });
+      80 |     expect(after.sets).toEqual(before.sets);
+
+      at Object.correctWorkoutTimes (src/data/__tests__/history-corrections.test.ts:77:17)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● correctWorkoutTimes: the explicit correction › keeps the pauses when none are given, and writes times in UTC
+
+    TypeError: store.correctWorkoutTimes is not a function
+
+       98 |   it('keeps the pauses when none are given, and writes times in UTC', async () => {
+       99 |     const { store, sessionId, session } = await pastWorkout();
+    > 100 |     await store.correctWorkoutTimes(sessionId, {
+          |                 ^
+      101 |       startedAt: '2026-12-05T15:00:00+05:30',
+      102 |       endedAt: '2026-12-05T16:00:00+05:30',
+      103 |     });
+
+      at Object.correctWorkoutTimes (src/data/__tests__/history-corrections.test.ts:100:17)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● correctWorkoutTimes: the explicit correction › refuses an end before the start and writes nothing
+
+    TypeError: store.correctWorkoutTimes is not a function
+
+      129 |     const before = session();
+      130 |     const writes = w.disk.writes;
+    > 131 |     await expect(store.correctWorkoutTimes(sessionId, change)).rejects.toThrow(message);
+          |                        ^
+      132 |     expect(session()).toEqual(before);
+      133 |     expect(w.disk.writes).toBe(writes);
+      134 |     expect(store.getSnapshot().operations.some((o) => o.kind === 'session.correct')).toBe(false);
+
+      at correctWorkoutTimes (src/data/__tests__/history-corrections.test.ts:131:24)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● correctWorkoutTimes: the explicit correction › refuses an end in the future and writes nothing
+
+    TypeError: store.correctWorkoutTimes is not a function
+
+      129 |     const before = session();
+      130 |     const writes = w.disk.writes;
+    > 131 |     await expect(store.correctWorkoutTimes(sessionId, change)).rejects.toThrow(message);
+          |                        ^
+      132 |     expect(session()).toEqual(before);
+      133 |     expect(w.disk.writes).toBe(writes);
+      134 |     expect(store.getSnapshot().operations.some((o) => o.kind === 'session.correct')).toBe(false);
+
+      at correctWorkoutTimes (src/data/__tests__/history-corrections.test.ts:131:24)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● correctWorkoutTimes: the explicit correction › refuses a time that is not a time and writes nothing
+
+    TypeError: store.correctWorkoutTimes is not a function
+
+      129 |     const before = session();
+      130 |     const writes = w.disk.writes;
+    > 131 |     await expect(store.correctWorkoutTimes(sessionId, change)).rejects.toThrow(message);
+          |                        ^
+      132 |     expect(session()).toEqual(before);
+      133 |     expect(w.disk.writes).toBe(writes);
+      134 |     expect(store.getSnapshot().operations.some((o) => o.kind === 'session.correct')).toBe(false);
+
+      at correctWorkoutTimes (src/data/__tests__/history-corrections.test.ts:131:24)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● correctWorkoutTimes: the explicit correction › refuses a workout still in progress and an unknown one
+
+    TypeError: store.correctWorkoutTimes is not a function
+
+      140 |     await store.logSet(sessionId, setInput(instanceId), 90, w.uuid());
+      141 |     const change = { startedAt: '2026-12-05T09:00:00Z', endedAt: '2026-12-05T09:30:00Z' };
+    > 142 |     await expect(store.correctWorkoutTimes(sessionId, change)).rejects.toThrow(
+          |                        ^
+      143 |       /Completed workout required/,
+      144 |     );
+      145 |     await expect(store.correctWorkoutTimes(w.uuid(), change)).rejects.toThrow(/Workout not found/);
+
+      at Object.correctWorkoutTimes (src/data/__tests__/history-corrections.test.ts:142:24)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● correctWorkoutTimes: the explicit correction › keeps a scheduled workout's start inside its occurrence window
+
+    TypeError: relaunched.correctWorkoutTimes is not a function
+
+      171 |     await relaunched.initialize({ awaitSync: false });
+      172 |     await expect(
+    > 173 |       relaunched.correctWorkoutTimes(sessionId, {
+          |                  ^
+      174 |         startedAt: '2026-12-03T10:00:00Z',
+      175 |         endedAt: '2026-12-03T11:00:00Z',
+      176 |       }),
+
+      at Object.correctWorkoutTimes (src/data/__tests__/history-corrections.test.ts:173:18)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+Test Suites: 1 failed, 1 total
+Tests:       8 failed, 1 passed, 9 total
+Snapshots:   0 total
+Time:        1.198 s
+Ran all test suites matching /src\/data\/__tests__\/history-corrections.test.ts/i.

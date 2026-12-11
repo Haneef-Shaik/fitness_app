@@ -10,10 +10,11 @@ import * as identity from './identity.ts';
 import * as models from './models.ts';
 import * as plans from './plans.ts';
 import * as targets from './targets.ts';
+import * as training from './training.ts';
 import * as units from './units.ts';
 
 /** Semver of the published contract (docs/architecture/003 §8). Changing any schema below needs a bump and a new snapshot. */
-export const CONTRACT_VERSION = '0.6.0';
+export const CONTRACT_VERSION = '0.7.0';
 
 export type ContractJson =
   | null
@@ -56,6 +57,7 @@ export const contractSchemas = exportedSchemas([
   identity,
   plans,
   targets,
+  training,
   units,
 ]);
 /** What Postgres validates in private.contracts: the eight schemas supabase/migrations/20261017164336_validated_contracts.sql:5-13 loads. */

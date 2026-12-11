@@ -1,0 +1,25 @@
+/Users/Adya/personals/fitness_app/.claude/worktrees/agent-ac00e69f443937d3f/packages/domain/src/training.test.ts:12
+  timeCorrectionProblem,
+  ^
+SyntaxError: The requested module './training.ts' does not provide an export named 'timeCorrectionProblem'
+    at ModuleJob._instantiate (node:internal/modules/esm/module_job:226:21)
+    at async ModuleJob.run (node:internal/modules/esm/module_job:335:5)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+
+Node.js v22.23.1
+✖ src/training.test.ts (149.625541ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 152.291791
+
+✖ failing tests:
+
+test at src/training.test.ts:1:1
+✖ src/training.test.ts (149.625541ms)
+  'test failed'

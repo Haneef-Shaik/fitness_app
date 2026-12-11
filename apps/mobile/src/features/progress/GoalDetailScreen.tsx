@@ -142,7 +142,8 @@ export function GoalDetailScreen() {
           <AppButton
             label={t('goalMarkComplete')}
             variant="secondary"
-            onPress={() => setConfirm('complete')} />
+            onPress={() => setConfirm('complete')}
+          />
         )}
       </Card>
       {outside && (

@@ -15,7 +15,7 @@ export function QuickActions({ workout }: { workout: TodaySummary['workout'] | n
   const { theme } = useTheme();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const { run, error } = useWorkoutAction(workout);
+  const { run, error, busy, clearError } = useWorkoutAction(workout);
   const go = (path: '/food' | '/body-add') => {
     setOpen(false);
     router.push(path);
@@ -25,7 +25,10 @@ export function QuickActions({ workout }: { workout: TodaySummary['workout'] | n
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('quickActions')}
-        onPress={() => setOpen(true)}
+        onPress={() => {
+          clearError();
+          setOpen(true);
+        }}
         style={{
           position: 'absolute',
           right: theme.spacing.xl,
@@ -51,9 +54,13 @@ export function QuickActions({ workout }: { workout: TodaySummary['workout'] | n
             testID="quick-workout"
             icon="play_arrow"
             label={t(workout?.action === 'resume' ? 'resumeWorkout' : 'startWorkout')}
+            loading={busy}
+            // The sheet stays open until the start settles, so a failure is shown where it was asked for.
             onPress={() => {
-              setOpen(false);
-              void run();
+              if (busy) return;
+              void run().then((started) => {
+                if (started) setOpen(false);
+              });
             }}
           />
           <AppButton
@@ -70,7 +77,11 @@ export function QuickActions({ workout }: { workout: TodaySummary['workout'] | n
             variant="secondary"
             onPress={() => go('/body-add')}
           />
-          {!!error && <AppText tone="error">{error}</AppText>}
+          {!!error && (
+            <AppText tone="error" testID="quick-error" accessibilityLiveRegion="polite">
+              {error}
+            </AppText>
+          )}
         </View>
       </Sheet>
     </>

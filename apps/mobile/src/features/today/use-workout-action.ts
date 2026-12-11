@@ -9,8 +9,11 @@ export function useWorkoutAction(summary: TodaySummary['workout'] | null) {
   const { data, store } = useMember();
   const router = useRouter();
   const [error, setError] = useState('');
-  async function run() {
+  const [busy, setBusy] = useState(false);
+  /** Starts or resumes; resolves true once the workout opened, false when it could not start (the error is set). */
+  async function run(): Promise<boolean> {
     setError('');
+    setBusy(true);
     try {
       let id: string;
       if (summary?.action === 'resume') id = summary.sessionId;
@@ -21,10 +24,14 @@ export function useWorkoutAction(summary: TodaySummary['workout'] | null) {
         id = await store.startWorkout(day?.name ?? t('scratchWorkout'), day, programme, occurrence);
       } else id = await store.startWorkout(t('scratchWorkout'));
       router.push({ pathname: '/workout/[id]', params: { id } });
+      return true;
     } catch {
       // The store's or server's own words are never shown (they are not translated).
       setError(t('todayStartFailed'));
+      return false;
+    } finally {
+      setBusy(false);
     }
   }
-  return { run, error };
+  return { run, error, busy, clearError: () => setError('') };
 }

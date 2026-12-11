@@ -248,6 +248,30 @@
       "note": "",
       "by": "session:integrator",
       "at": "2026-12-11T18:29:21.187Z"
+    },
+    "MB-6": {
+      "status": "claimed",
+      "who": "S8 Member backend",
+      "ref": "orchestrator",
+      "note": "attempt 1 (Claude coordinator session, 12 Dec 2026)",
+      "by": "session:S8 Member backend",
+      "at": "2026-12-11T18:35:54.457Z"
+    },
+    "SC-1": {
+      "status": "claimed",
+      "who": "S3 Design",
+      "ref": "orchestrator",
+      "note": "attempt 1 (Claude coordinator session, 12 Dec 2026)",
+      "by": "session:S3 Design",
+      "at": "2026-12-11T18:35:54.502Z"
+    },
+    "QA-11": {
+      "status": "claimed",
+      "who": "S7 Quality",
+      "ref": "orchestrator",
+      "note": "attempt 1 (Claude coordinator session, 12 Dec 2026)",
+      "by": "session:S7 Quality",
+      "at": "2026-12-11T18:35:54.545Z"
     }
   }
 }

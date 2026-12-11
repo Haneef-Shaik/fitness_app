@@ -1577,5 +1577,41 @@
     "by": "session:integrator",
     "at": "2026-12-11T18:29:21.187Z",
     "id": "a-1797013761187-4ypze5"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-6",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S8 Member backend",
+    "ref": "orchestrator",
+    "note": "attempt 1 (Claude coordinator session, 12 Dec 2026)",
+    "by": "session:S8 Member backend",
+    "at": "2026-12-11T18:35:54.457Z",
+    "id": "a-1797014154457-lumk0r"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-1",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S3 Design",
+    "ref": "orchestrator",
+    "note": "attempt 1 (Claude coordinator session, 12 Dec 2026)",
+    "by": "session:S3 Design",
+    "at": "2026-12-11T18:35:54.502Z",
+    "id": "a-1797014154502-aobagn"
+  },
+  {
+    "kind": "update",
+    "goal": "QA-11",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S7 Quality",
+    "ref": "orchestrator",
+    "note": "attempt 1 (Claude coordinator session, 12 Dec 2026)",
+    "by": "session:S7 Quality",
+    "at": "2026-12-11T18:35:54.545Z",
+    "id": "a-1797014154545-31ab79"
   }
 ]

@@ -7,6 +7,7 @@ import { APP_ID } from './config.mjs';
 import { JOURNEYS, selectJourneys } from './journeys.mjs';
 import {
   installApp,
+  journeyContext,
   parseOptions,
   resetApp,
   runJourney,
@@ -144,38 +145,102 @@ test('a thrown step is recorded as the journey error, never as a pass', async ()
     assert.deepEqual(proxy.modes, ['pass']);
   }));
 
+const record = { apk: '/tmp/a.apk', sha256: 'aa11' };
+const checked =
+  (sha256 = 'aa11') =>
+  (apk) => ({ apk, sha256, applicationId: APP_ID });
+
 test('the app is cleared before a journey, or reinstalled on a phone that refuses pm clear', () => {
   const calls = [];
-  const clearing = (answer) => ({
+  const clearing = (answer, { uninstallFails = false } = {}) => ({
+    checkApk: checked(),
     adb: (serial, args, opts) => {
       calls.push(`adb ${args.join(' ')}${opts?.allowFailure ? ' (may fail)' : ''}`);
+      if (args[0] === 'uninstall' && uninstallFails && !opts?.allowFailure)
+        throw new Error('adb uninstall failed (exit 1)');
       return args.includes('clear') ? answer : '';
     },
   });
-  assert.equal(resetApp('s', '/tmp/a.apk', clearing('Success\n')), 'cleared');
+  assert.equal(resetApp('s', record, clearing('Success\n')), 'cleared');
   assert.deepEqual(calls, [`adb shell pm clear ${APP_ID} (may fail)`]);
   calls.length = 0;
   // OxygenOS answers with a SecurityException (CLEAR_APP_USER_DATA) and no "Success" line.
   const refused = "Exception occurred while executing 'clear':\njava.lang.SecurityException: …\n";
-  assert.equal(resetApp('s', '/tmp/a.apk', clearing(refused)), 'reinstalled');
+  assert.equal(resetApp('s', record, clearing(refused)), 'reinstalled');
   assert.deepEqual(calls, [
     `adb shell pm clear ${APP_ID} (may fail)`,
-    `adb uninstall ${APP_ID}`,
+    `adb uninstall ${APP_ID} (may fail)`,
     'adb install -r /tmp/a.apk',
   ]);
   calls.length = 0;
-  assert.equal(resetApp('s', '/tmp/a.apk', clearing('')), 'reinstalled', 'no answer is no clear');
+  assert.equal(resetApp('s', record, clearing('')), 'reinstalled', 'no answer is no clear');
+  calls.length = 0;
+  // An earlier held install can leave the app missing: the uninstall fails, the install still runs.
+  assert.equal(resetApp('s', record, clearing(refused, { uninstallFails: true })), 'reinstalled');
+  assert.equal(calls.at(-1), 'adb install -r /tmp/a.apk');
+});
+
+test('every install checks the APK again, and refuses a file changed since the run began', () => {
+  const calls = [];
+  const adb = (serial, args) => calls.push(`adb ${args.join(' ')}`);
+  const swapped = { adb, checkApk: checked('bb22') };
+  assert.throws(() => resetApp('s', record, swapped), /changed since the run began/);
+  assert.throws(() => installApp('s', record, {}, swapped), /changed since the run began/);
+  const refusedByCheck = {
+    adb,
+    checkApk: () => {
+      throw new Error('/tmp/a.apk holds the package com.fitlog.app, not com.fitlog.app.journeys');
+    },
+  };
+  assert.throws(() => installApp('s', record, {}, refusedByCheck), /holds the package/);
+  assert.equal(calls.filter((c) => c.startsWith('adb install')).length, 0, 'nothing was installed');
+});
+
+test("a journey hands the run's checked APK to the reset", async () =>
+  inTemp(async (out) => {
+    const calls = [];
+    const refusing = {
+      ...deps(() => 1, calls),
+      checkApk: checked(),
+      adb: (serial, args) => {
+        calls.push(`adb ${args.join(' ')}`);
+        return '';
+      },
+    };
+    await runJourney(
+      {
+        id: 'AC01',
+        options: { serial: 's' },
+        device: {},
+        keys: {},
+        proxy: fakeProxy(),
+        out,
+        apk: record,
+      },
+      refusing,
+    );
+    assert.ok(calls.includes('adb install -r /tmp/a.apk'), calls.join('\n'));
+  }));
+
+test('the run gives each journey its device, proxy and the checked APK record', () => {
+  const state = { device: { kind: 'phone' }, proxy: fakeProxy(), apk: record };
+  const ctx = journeyContext(state, { id: 'AC01', options: { serial: 's' }, keys: {}, out: '/o' });
+  assert.equal(ctx.apk, record);
+  assert.equal(ctx.proxy, state.proxy);
+  assert.equal(ctx.device, state.device);
+  assert.equal(ctx.id, 'AC01');
 });
 
 test('an install that times out still counts as installed, so a phone is cleaned up', () => {
   // A Play Protect prompt can hold `adb install` past its timeout and let it finish later.
   const state = {};
   const hanging = {
+    checkApk: checked(),
     adb: () => {
       throw new Error('adb install -r a.apk failed (spawnSync adb ETIMEDOUT)');
     },
   };
-  assert.throws(() => installApp('s', '/tmp/a.apk', state, hanging), /ETIMEDOUT/);
+  assert.throws(() => installApp('s', record, state, hanging), /ETIMEDOUT/);
   assert.equal(state.installed, true);
   const phone = { device: { kind: 'phone' }, installed: true };
   assert.equal(uninstallAtEnd(phone, {}), true);

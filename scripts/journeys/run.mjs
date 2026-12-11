@@ -154,19 +154,32 @@ export async function waitForLost(proxy, from, count, timeoutMs, pollMs = 250) {
 const realDeps = {
   seed: (keys, id) => seeder(keys).adult(randomUUID().slice(0, 8), id.toLowerCase()),
   adb,
+  checkApk,
   runFlow,
   readServer,
 };
 
 /**
- * A clean app before each journey. `pm clear` where the device allows it; some phones (OxygenOS and ColorOS without
- * "Disable permission monitoring") refuse it to adb with a SecurityException, so there the app is reinstalled.
+ * Installs the run's APK after checking the file again (build record, sha256, package inside): between installs a
+ * file at the same path could have been replaced, and the adb allowlist cannot see which package an APK holds.
  */
-export function resetApp(serial, apk, deps = realDeps) {
+function installChecked(serial, record, deps) {
+  const again = deps.checkApk(record.apk);
+  if (again.sha256 !== record.sha256)
+    throw new Error(`${record.apk} changed since the run began; refusing to install it`);
+  deps.adb(serial, ['install', '-r', again.apk]);
+}
+
+/**
+ * A clean app before each journey. `pm clear` where the device allows it; some phones (OxygenOS and ColorOS without
+ * "Disable permission monitoring") refuse it to adb with a SecurityException, so there the app is reinstalled. The
+ * uninstall may fail (an earlier held install can leave the app missing); the install after it proves the app is there.
+ */
+export function resetApp(serial, record, deps = realDeps) {
   const answer = deps.adb(serial, ['shell', 'pm', 'clear', APP_ID], { allowFailure: true });
   if (/^Success\s*$/m.test(answer)) return 'cleared';
-  deps.adb(serial, ['uninstall', APP_ID]);
-  deps.adb(serial, ['install', '-r', apk]);
+  deps.adb(serial, ['uninstall', APP_ID], { allowFailure: true });
+  installChecked(serial, record, deps);
   return 'reinstalled';
 }
 
@@ -270,9 +283,9 @@ function apkFor(options, keys, out) {
  * Marks the app installed before `adb install` runs: an install held by a phone prompt (Play Protect) can time out
  * here and still finish later, and the cleanup must then remove it.
  */
-export function installApp(serial, apk, state, deps = realDeps) {
+export function installApp(serial, record, state, deps = realDeps) {
   state.installed = true;
-  deps.adb(serial, ['install', '-r', apk]);
+  installChecked(serial, record, deps);
 }
 
 /** The journey app is removed from a phone at the end (an emulator keeps it), unless --keep-app. */
@@ -292,6 +305,15 @@ function cleanup(state, options) {
   return closing;
 }
 
+/** What one journey needs from the run: its device, the proxy, and the APK record checked at the start. */
+export function journeyContext(state, { id, options, keys, out }) {
+  return {
+    ...{ id, options, keys, out },
+    ...{ device: state.device, proxy: state.proxy },
+    apk: state.apk,
+  };
+}
+
 async function runAll(options, state, out) {
   state.replay = startStack(options);
   const keys = stack.keys(state.replay.dir);
@@ -302,15 +324,10 @@ async function runAll(options, state, out) {
   });
   await state.proxy.listen(PROXY_PORT, CONTROL_PORT);
   adb(options.serial, ['reverse', `tcp:${PROXY_PORT}`, `tcp:${PROXY_PORT}`]);
-  installApp(options.serial, state.apk.apk, state);
+  installApp(options.serial, state.apk, state);
   const results = [];
   for (const id of options.journeys)
-    results.push(
-      await runJourney({
-        ...{ id, options, device: state.device, keys, proxy: state.proxy, out },
-        apk: state.apk.apk,
-      }),
-    );
+    results.push(await runJourney(journeyContext(state, { id, options, keys, out })));
   return summarize(results);
 }
 

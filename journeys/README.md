@@ -32,6 +32,20 @@ On a shared phone: the journey build has its own application id (`com.fitlog.app
 any adb call on another package, so the real app and its unsynced work are never touched. Check nobody else is
 installing to the phone before a run; a run takes about five minutes of device time.
 
+Some phones need a person nearby during a run:
+- OxygenOS and ColorOS refuse `pm clear` to adb unless "Disable permission monitoring" is on. The runner then
+  reinstalls the app before each journey, so a run makes one install plus one per journey. Before every install it
+  checks the APK again against the record taken at the start of the run.
+- Google Play Protect may hold an install with "Send app for a security check?". Choose **Don't send**, so the APK
+  is not uploaded to Google; the scan on the phone stays on. adb gives up on an install after three minutes:
+  - the first install failing stops the run with exit 2, and no summary is written;
+  - a reinstall before a journey failing fails that journey only, and the run goes on and exits 1.
+
+  The runner uninstalls the app at the end, but an install that finishes after the run has ended stays on the
+  phone. Remove it with `adb -s <serial> uninstall com.fitlog.app.journeys`.
+
+Changing either device setting is the phone owner's decision.
+
 ## What a run leaves behind
 
 - `artifacts/journeys/<date>/…` (gitignored). Maestro's output is scrubbed of the account's password and email and

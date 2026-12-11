@@ -201,9 +201,28 @@ export const MUTANTS = [
   [
     'run.mjs',
     'installed is marked before adb install',
-    "  state.installed = true;\n  deps.adb(serial, ['install', '-r', apk]);",
-    "  deps.adb(serial, ['install', '-r', apk]);\n  state.installed = true;",
+    '  state.installed = true;\n  installChecked(serial, record, deps);',
+    '  installChecked(serial, record, deps);\n  state.installed = true;',
   ],
+  [
+    'run.mjs',
+    'a reinstall refuses an APK changed since the check',
+    'if (again.sha256 !== record.sha256)',
+    'if (false)',
+  ],
+  [
+    'run.mjs',
+    'a reinstall checks the APK again',
+    '  const again = deps.checkApk(record.apk);',
+    '  const again = record;',
+  ],
+  [
+    'run.mjs',
+    'a missing app does not stop the reinstall',
+    "deps.adb(serial, ['uninstall', APP_ID], { allowFailure: true });",
+    "deps.adb(serial, ['uninstall', APP_ID]);",
+  ],
+  ['run.mjs', 'the run hands its checked APK to each journey', '    apk: state.apk,\n', ''],
   [
     'run.mjs',
     'a phone loses the app at the end',

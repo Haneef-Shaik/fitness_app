@@ -41,16 +41,32 @@ test('every adb call names the serial, and only the journey app or the proxy por
     ['shell', 'pm', 'clear', 'com.other.app'],
     ['shell', 'am', 'start', '-n', 'com.fitlog.app/.MainActivity'],
     ['shell', 'rm', '-rf', '/sdcard'],
+    // Bypasses the security review found in the first guard: another verb, shell metacharacters, settings.
+    ['exec-out', 'pm', 'clear', 'com.fitlog.app'],
+    ['shell', 'cat', '/proc/meminfo; pm clear com.fitlog.app'],
+    ['shell', 'pm', 'clear', 'com.fitlog.app;'],
+    ['shell', 'pm', 'clear', "'com.fitlog.app'"],
+    ['shell', 'pm', 'clear', `${APP_ID};pm clear com.fitlog.app`],
+    ['shell', 'getprop', 'ro.x;pm clear com.fitlog.app'],
+    ['shell', 'settings', 'put', 'global', 'airplane_mode_on', '1'],
+    ['shell', 'input', 'keyevent', 'KEYCODE_HOME'],
+    ['shell', 'pm', 'reset-permissions'],
+    ['shell', 'am', 'kill-all'],
+    ['shell', 'cmd', 'wifi', 'set-wifi-enabled', 'disabled'],
+    ['install-multiple', 'x.apk'],
+    ['push', 'a', '/sdcard/a'],
+    ['install', '-r', '/tmp/a b.apk'],
+    ['install', '-r', '/tmp/x.apk;rm'],
+    ['uninstall', 'com.fitlog.app'],
   ])
     assert.throws(() => adbArgs('abc123', forbidden), /refus/, forbidden.join(' '));
   assert.deepEqual(
     adbArgs('abc123', ['shell', 'getprop', 'ro.product.model']).at(-1),
     'ro.product.model',
   );
-  assert.deepEqual(
-    adbArgs('abc123', ['shell', 'am', 'start', '-n', `${APP_ID}/.MainActivity`]).at(-1),
-    `${APP_ID}/.MainActivity`,
-  );
+  assert.deepEqual(adbArgs('abc123', ['shell', 'pm', 'clear', APP_ID]).at(-1), APP_ID);
+  assert.equal(adbArgs('abc123', ['uninstall', APP_ID]).at(-1), APP_ID);
+  assert.equal(adbArgs('abc123', ['shell', 'cat', '/proc/meminfo']).length, 5);
   assert.deepEqual(adbArgs('abc123', ['reverse', '--remove', `tcp:${PROXY_PORT}`]).length, 5);
   assert.throws(() => adbArgs('', ['devices']), /serial/);
   assert.throws(() => adbArgs('a b', ['devices']), /serial/);

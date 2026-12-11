@@ -9,6 +9,9 @@ name: AC14 part 2, kill right after local feedback
     element: '1 · 5 × 60 kg'
 - scrollUntilVisible:
     element: 'Log set'
+# Still exactly one set before this part logs the second.
+- assertVisible: '1 · 5 × 60 kg'
+- assertNotVisible: '2 · 5 × 60 kg'
 - tapOn: 'Log set'
 - scrollUntilVisible:
     element: '2 · 5 × 60 kg'

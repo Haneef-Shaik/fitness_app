@@ -18,6 +18,7 @@ const set = (mutation, load, reps = 8, patch = {}) => ({
   mutation_id: mutation,
   reps,
   load_kg: load,
+  instance_id: load === 20 ? 'dumbbell' : 'barbell',
   deleted_at: null,
   ...patch,
 });
@@ -86,6 +87,11 @@ test("AC01 judges the date in the session's own zone, not in UTC or the host's",
     }).join(),
     /start-local date 2026-12-13/,
   );
+});
+
+test('AC01 holds each set on its own exercise', () => {
+  const moved = [set('m1', 60), set('m2', 60, 8, { instance_id: 'dumbbell' }), set('m3', 20)];
+  assert.match(checkAc01({ sessions: [session()], sets: moved }).join(), /on two exercises/);
 });
 
 test('AC01 ignores deleted rows', () => {

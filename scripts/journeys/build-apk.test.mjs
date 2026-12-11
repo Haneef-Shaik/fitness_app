@@ -67,6 +67,7 @@ test('the bundle points at the proxy with the replay key, and no gallery, specim
   assert.equal(env.EXPO_PUBLIC_SUPABASE_URL, APP_API_URL);
   assert.equal(env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY, 'sb_publishable_test');
   assert.equal(env.NODE_ENV, 'production');
+  assert.equal(env.EXPO_NO_DOTENV, '1', 'no .env file can bring a flag back');
   assert.equal(env.PATH, '/bin');
   for (const name of Object.keys(env).filter((k) => k.startsWith('EXPO_PUBLIC_')))
     assert.ok(

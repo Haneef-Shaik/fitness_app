@@ -30,5 +30,7 @@ name: AC14 part 1, double tap with a lost response
     element: '1 · 5 × 60 kg'
     direction: UP
     timeout: 10000
-# One set, never two, from the double tap.
+# One set, never two, from the double tap: let the screen settle first, so a late second chip would be on it.
+- waitForAnimationToEnd:
+    timeout: 3000
 - assertNotVisible: '2 · 5 × 60 kg'

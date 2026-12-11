@@ -56,7 +56,14 @@ function setProblems(sets, session, expected) {
 /** AC01: one completed "Chest day" on its start-local date with exactly the three logged sets, nothing invented. */
 export function checkAc01({ sessions, sets }) {
   const { session, problems } = oneSession(sessions, { name: 'Chest day', status: 'completed' });
-  return [...problems, ...setProblems(sets, session, ['8x60', '8x60', '8x20'])];
+  problems.push(...setProblems(sets, session, ['8x60', '8x60', '8x20']));
+  // Per exercise: two sets at 60 kg on the first, one at 20 kg on the second (none moved between exercises).
+  const byExercise = Object.values(
+    Object.groupBy(alive(sets), (row) => row.instance_id ?? 'none'),
+  ).map((rows) => rows.map(shape).sort().join('+'));
+  if (!sameMultiset(byExercise, ['8x60+8x60', '8x20']))
+    problems.push(`expected 8x60+8x60 and 8x20 on two exercises, found ${byExercise.join(' / ')}`);
+  return problems;
 }
 
 /**
@@ -143,7 +150,7 @@ export async function readServer({ apiUrl, secretKey }, ownerId, send = globalTh
       `/rest/v1/workout_sessions?owner_id=eq.${ownerId}&select=id,name,status,started_at,ended_at,local_date,timezone,deleted_at`,
     ),
     get(
-      `/rest/v1/performed_sets?owner_id=eq.${ownerId}&select=id,session_id,mutation_id,reps,load_kg,deleted_at`,
+      `/rest/v1/performed_sets?owner_id=eq.${ownerId}&select=id,session_id,instance_id,mutation_id,reps,load_kg,deleted_at`,
     ),
   ]);
   return { sessions, sets };

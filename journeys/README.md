@@ -32,6 +32,17 @@ On a shared phone: the journey build has its own application id (`com.fitlog.app
 any adb call on another package, so the real app and its unsynced work are never touched. Check nobody else is
 installing to the phone before a run; a run takes about five minutes of device time.
 
+## What a run leaves behind
+
+- `artifacts/journeys/<date>/…` (gitignored). Maestro's output is scrubbed of the account's password and email and
+  of the device id after every flow, and a phone run's logcat is deleted. Only `summary.json` and `junit.xml` may be
+  copied into `docs/evidence/`; never the Maestro folders.
+- `apps/mobile/android/` (gitignored, generated) stays patched as the journey build (its application id, the loopback
+  network security config, a cold Metro cache). Run `pnpm exec expo prebuild --clean` in `apps/mobile` before any
+  other native build from the same checkout.
+- On a phone the runner uninstalls `com.fitlog.app.journeys` at the end (`--keep-app` keeps it); on an emulator it
+  stays installed.
+
 ## When a screen changes
 
 The flows select by visible English text from the catalog. A goal that changes a screen a journey passes through

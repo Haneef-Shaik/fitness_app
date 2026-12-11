@@ -1,17 +1,33 @@
 import { spawnSync } from 'node:child_process';
 import { APP_ID, PROXY_PORT } from './config.mjs';
 
-// adb for the journeys. Every call names its serial, and the argument list is checked before it runs: the suite may
-// install, stop, clear or remove only its own application id, and reverse only the proxy port. A shared phone's real
+// adb for the journeys. Every call names its serial, and the argument list must match one allowed shape exactly: the
+// suite may install, stop, clear or remove only its own application id, and reverse only the proxy port. A shared phone's real
 // app (com.fitlog.app) and anything else on it are never touched. A phone's hardware serial is never written to
 // results: devices are labelled by model and Android version.
 
 const SERIAL = /^[A-Za-z0-9._:-]{1,64}$/;
-const PACKAGE = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/i;
-/** Shell commands that name an app: their package arguments must be the journey app. */
-const APP_COMMANDS = ['am', 'pm', 'monkey', 'run-as', 'cmd'];
-/** Shell commands that only read or press keys. */
-const READ_ONLY_SHELL = ['getprop', 'cat', 'input', 'settings', 'dumpsys'];
+const PORT = `tcp:${PROXY_PORT}`;
+/** An APK path: no shell metacharacters or spaces, ending .apk (install runs on the host, not in a device shell). */
+const APK_PATH = /^[A-Za-z0-9._/+-]+\.apk$/;
+const PROPERTY = /^ro\.[a-z0-9._]+$/;
+
+/**
+ * Every adb call the journeys make, as exact argument shapes. Anything else is refused, so no call can clear, stop,
+ * uninstall or change another app or a device setting, and no token can smuggle a second command into `adb shell`
+ * (which joins its arguments into one device shell line).
+ */
+const ALLOWED = [
+  (a) => a.length === 3 && a[0] === 'install' && a[1] === '-r' && APK_PATH.test(a[2]),
+  (a) => a.length === 2 && a[0] === 'uninstall' && a[1] === APP_ID,
+  (a) => a.length === 4 && a[0] === 'shell' && a[1] === 'pm' && a[2] === 'clear' && a[3] === APP_ID,
+  (a) =>
+    a.length === 4 && a[0] === 'shell' && a[1] === 'am' && a[2] === 'force-stop' && a[3] === APP_ID,
+  (a) => a.length === 3 && a[0] === 'shell' && a[1] === 'getprop' && PROPERTY.test(a[2]),
+  (a) => a.length === 3 && a[0] === 'shell' && a[1] === 'cat' && a[2] === '/proc/meminfo',
+  (a) => a.length === 3 && a[0] === 'reverse' && a[1] === PORT && a[2] === PORT,
+  (a) => a.length === 3 && a[0] === 'reverse' && a[1] === '--remove' && a[2] === PORT,
+];
 
 /** Serials of the attached devices adb may use (state `device`). */
 export function parseDevices(text) {
@@ -23,30 +39,11 @@ export function parseDevices(text) {
     .map(([serial]) => serial);
 }
 
-/** The full adb argument list for one call on `serial`, refused if it would touch another app or port. */
+/** The full adb argument list for one call on `serial`; refused unless it is one of the allowed shapes. */
 export function adbArgs(serial, args) {
   if (!SERIAL.test(serial ?? '')) throw new Error('A plain device serial is required');
-  const touchesApps =
-    ['uninstall', 'install'].includes(args[0]) ||
-    (args[0] === 'shell' && APP_COMMANDS.includes(args[1]));
-  const packages = touchesApps
-    ? args
-        .map((arg) => arg.split('/')[0])
-        .filter((arg) => PACKAGE.test(arg) && !arg.endsWith('.apk'))
-    : [];
-  if (args[0] === 'shell' && !touchesApps && !READ_ONLY_SHELL.includes(args[1]))
-    throw new Error(`refusing adb shell ${args[1]}: not a command the journeys use`);
-  if (packages.some((name) => name !== APP_ID))
-    throw new Error(
-      `refusing an adb call on ${packages.join(', ')}: only ${APP_ID} may be touched`,
-    );
-  if (args[0] === 'reverse') {
-    const allowed = [`tcp:${PROXY_PORT}`];
-    const add = args.length === 3 && allowed.includes(args[1]) && args[2] === args[1];
-    const remove = args.length === 3 && args[1] === '--remove' && allowed.includes(args[2]);
-    if (!add && !remove)
-      throw new Error(`refusing adb reverse ${args.slice(1).join(' ')}: only tcp:${PROXY_PORT}`);
-  }
+  if (!Array.isArray(args) || !ALLOWED.some((allowed) => allowed(args)))
+    throw new Error(`refusing adb ${JSON.stringify(args)}: not a call the journeys make`);
   return ['-s', serial, ...args];
 }
 

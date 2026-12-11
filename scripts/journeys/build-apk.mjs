@@ -1,8 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { invokedDirectly, REPO_ROOT } from '../backend/local-stack.mjs';
+import { sha256 } from './apk-check.mjs';
 import { APP_API_URL, APP_ID, PROTECTED_APP_ID } from './config.mjs';
 
 // Builds the Android release APK the journeys run on: `expo prebuild`, then `gradlew assembleRelease`, from the
@@ -69,6 +69,8 @@ export function buildEnv(base, publishableKey) {
     EXPO_PUBLIC_SUPABASE_URL: APP_API_URL,
     EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey,
     NODE_ENV: 'production',
+    // Expo would otherwise load apps/mobile/.env* files and bring EXPO_PUBLIC_ flags back into the bundle.
+    EXPO_NO_DOTENV: '1',
   };
 }
 
@@ -83,14 +85,13 @@ function step(command, args, options) {
     throw new Error(`${command} ${args[0]} failed (${run.error?.message ?? `exit ${run.status}`})`);
 }
 
-const sha256 = (path) => createHash('sha256').update(readFileSync(path)).digest('hex');
-
 /** Builds the release APK into `out` and returns its path, size, hash and the commit it was built from. */
 export function build({ out, publishableKey, abi = 'arm64-v8a', env = process.env }) {
   const buildEnvironment = buildEnv(env, publishableKey);
   // The commit and whether app files differ from it, read before anything is generated or compiled.
   const commit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: REPO_ROOT, encoding: 'utf8' });
-  const dirty = spawnSync('git', ['status', '--porcelain', '--untracked-files=no'], {
+  // Any change under the app or the shared packages, untracked files included, marks the build as not of `commit`.
+  const dirty = spawnSync('git', ['status', '--porcelain', '--', 'apps/mobile', 'packages'], {
     cwd: REPO_ROOT,
     encoding: 'utf8',
   });

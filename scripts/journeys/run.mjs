@@ -1,16 +1,25 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { invokedDirectly, REPO_ROOT } from '../backend/local-stack.mjs';
+import { checkApk } from './apk-check.mjs';
 import { build } from './build-apk.mjs';
-import { APP_ID, CONTROL_PORT, JOURNEY_API_URL, NETWORK_PROFILES, PROXY_PORT } from './config.mjs';
+import {
+  APP_ID,
+  CONTROL_PORT,
+  JOURNEY_API_URL,
+  JOURNEY_PROJECT_ID,
+  NETWORK_PROFILES,
+  PROXY_PORT,
+} from './config.mjs';
 import { adb, attachedDevices, deviceLabel, readDevice } from './device.mjs';
 import { createFaultProxy } from './fault-proxy.mjs';
 import { BREAKS, JOURNEYS, selectJourneys } from './journeys.mjs';
 import { exitCode, junitXml, runDirectory, summarize } from './results.mjs';
+import { scrubDirectory } from './scrub.mjs';
 import { seeder } from './seed.mjs';
 import * as stack from './stack.mjs';
 import { readServer } from './verify-server.mjs';
@@ -25,7 +34,7 @@ import { readServer } from './verify-server.mjs';
 
 const USAGE = `usage: pnpm journeys --serial <serial> (--build | --apk <path>) [--abi arm64-v8a|x86_64]
   [--only AC01,AC14] [--network reference|none] [--results <dir>] [--stack-dir <running replay dir>]
-  [--keep-stack] [--break ui|server]`;
+  [--keep-stack] [--keep-app] [--break ui|server]`;
 const FLOWS = join(REPO_ROOT, 'journeys/flows');
 
 export function parseOptions(argv) {
@@ -41,6 +50,7 @@ export function parseOptions(argv) {
       results: { type: 'string', default: join(REPO_ROOT, 'artifacts/journeys') },
       'stack-dir': { type: 'string' },
       'keep-stack': { type: 'boolean', default: false },
+      'keep-app': { type: 'boolean', default: false },
       break: { type: 'string' },
     },
     strict: true,
@@ -50,14 +60,22 @@ export function parseOptions(argv) {
   if (values.build === Boolean(values.apk)) throw new Error('give exactly one of --build or --apk');
   if (!NETWORK_PROFILES[values.network])
     throw new Error(`--network must be one of ${Object.keys(NETWORK_PROFILES).join(', ')}`);
+  const journeys = selectJourneys(values.only);
   if (values.break && !BREAKS.includes(values.break))
     throw new Error(`--break must be one of ${BREAKS.join(', ')}`);
-  return { ...values, journeys: selectJourneys(values.only) };
+  if (values.break && !journeys.includes('AC14'))
+    throw new Error('--break changes AC14, so AC14 must be selected');
+  return { ...values, journeys };
 }
 
+let maestro = null;
+/** The Maestro command, resolved once: a JVM start per flow would block the in-process proxy. */
 function maestroCommand() {
-  const local = join(homedir(), '.maestro/bin/maestro');
-  return spawnSync('maestro', ['--version'], { encoding: 'utf8' }).status === 0 ? 'maestro' : local;
+  maestro ??=
+    spawnSync('maestro', ['--version'], { encoding: 'utf8', env: maestroEnv() }).status === 0
+      ? 'maestro'
+      : join(homedir(), '.maestro/bin/maestro');
+  return maestro;
 }
 
 function maestroEnv() {
@@ -90,119 +108,203 @@ function runAsync(command, args, options) {
   });
 }
 
-async function runFlow({ serial, flow, account, broken, out }) {
+/** Runs one Maestro flow, then scrubs its output folder of the password, email and device id. */
+async function runFlow({ serial, device, flow, account, broken, out }) {
   const name = flow.replace(/\.yaml$/, '');
   const started = Date.now();
   const run = await runAsync(
     maestroCommand(),
     [
-      '--device',
-      serial,
-      'test',
-      '-e',
-      `APP_ID=${APP_ID}`,
-      '-e',
-      `EMAIL=${account.email}`,
-      '-e',
-      `PASSWORD=${account.password}`,
-      '-e',
-      `BREAK=${broken ?? 'none'}`,
-      '--format',
-      'junit',
-      '--output',
-      join(out, `${name}.xml`),
-      '--test-output-dir',
-      join(out, name),
-      join(FLOWS, flow),
+      ...['--device', serial, 'test', '-e', `APP_ID=${APP_ID}`, '-e', `EMAIL=${account.email}`],
+      ...['-e', `PASSWORD=${account.password}`, '-e', `BREAK=${broken ?? 'none'}`],
+      ...['--format', 'junit', '--output', join(out, `${name}.xml`)],
+      ...['--test-output-dir', join(out, name), join(FLOWS, flow)],
     ],
     { env: maestroEnv(), timeout: 900_000 },
   );
-  writeFileSync(join(out, `${name}.log`), run.output.replaceAll(account.password, '<password>'));
+  writeFileSync(join(out, `${name}.log`), run.output);
+  scrubDirectory(
+    out,
+    { [account.password]: '<password>', [account.email]: '<email>', [serial]: '<device>' },
+    { dropLogcat: device.kind === 'phone' },
+  );
   process.stdout.write(
     `    ${flow}: ${run.status === 0 ? 'passed' : `FAILED (exit ${run.status})`}\n`,
   );
   return { flow, status: run.status ?? -1, ms: Date.now() - started };
 }
 
-async function waitForLost(proxy, count, timeoutMs) {
+/** Waits until the proxy has dropped `count` set.commit replies since `from` (this journey's first log entry). */
+export async function waitForLost(proxy, from, count, timeoutMs, pollMs = 250) {
+  const lost = () =>
+    proxy
+      .log()
+      .slice(from)
+      .filter((entry) => entry.outcome === 'lost').length;
   const until = Date.now() + timeoutMs;
   while (Date.now() < until) {
-    if (proxy.stats().lost >= count) return;
-    await new Promise((done) => setTimeout(done, 250));
+    if (lost() >= count) return;
+    await new Promise((done) => setTimeout(done, pollMs));
   }
   throw new Error(
-    `the proxy dropped ${proxy.stats().lost} set.commit replies in ${timeoutMs} ms, expected ${count}`,
+    `the proxy dropped ${lost()} set.commit replies in ${timeoutMs} ms, expected ${count}`,
   );
 }
 
-async function runJourney({ id, options, keys, proxy, out }) {
+const realDeps = {
+  seed: (keys, id) => seeder(keys).adult(randomUUID().slice(0, 8), id.toLowerCase()),
+  adb,
+  runFlow,
+  readServer,
+};
+
+/** Seeds an account, runs the journey's steps in order (stopping at the first failed flow) and checks the server. */
+export async function runJourney({ id, options, device, keys, proxy, out }, deps = realDeps) {
   const journey = JOURNEYS[id];
   const started = Date.now();
   const flows = [];
   const dir = join(out, id);
   mkdirSync(dir, { recursive: true });
   const from = proxy.log().length;
+  const result = (extra) => ({
+    id,
+    title: journey.title,
+    flows,
+    ms: Date.now() - started,
+    ...extra,
+  });
   process.stdout.write(`  ${id}: ${journey.title}\n`);
   try {
-    const account = await seeder(keys).adult(randomUUID().slice(0, 8), id.toLowerCase());
-    adb(options.serial, ['shell', 'pm', 'clear', APP_ID]);
+    const account = await deps.seed(keys, id);
+    deps.adb(options.serial, ['shell', 'pm', 'clear', APP_ID]);
     for (const step of journey.steps) {
       if (step.proxy) proxy.setMode(step.proxy);
-      else if (step.waitForLost) await waitForLost(proxy, step.waitForLost, step.timeoutMs);
-      else if (step.forceStop) adb(options.serial, ['shell', 'am', 'force-stop', APP_ID]);
+      else if (step.waitForLost) await waitForLost(proxy, from, step.waitForLost, step.timeoutMs);
+      else if (step.forceStop) deps.adb(options.serial, ['shell', 'am', 'force-stop', APP_ID]);
       else if (step.flow) {
-        const result = await runFlow({
-          serial: options.serial,
-          flow: step.flow,
-          account,
-          broken: options.break,
-          out: dir,
+        const ran = await deps.runFlow({
+          ...{ serial: options.serial, device, flow: step.flow, account },
+          ...{ broken: options.break, out: dir },
         });
-        flows.push(result);
-        if (result.status !== 0) break;
+        flows.push(ran);
+        if (ran.status !== 0) break;
       }
     }
     proxy.setMode({ mode: 'pass' });
     const proxyLog = proxy.log().slice(from);
-    const server = await readServer(keys, account.id);
+    const server = await deps.readServer(keys, account.id);
     writeFileSync(join(dir, 'server.json'), `${JSON.stringify(server, null, 2)}\n`);
     writeFileSync(join(dir, 'proxy-log.json'), `${JSON.stringify(proxyLog, null, 2)}\n`);
     const problems = journey.check({ server, proxyLog, broken: options.break });
     for (const problem of problems) process.stdout.write(`    server: ${problem}\n`);
-    return { id, title: journey.title, flows, problems, ms: Date.now() - started };
+    return result({ problems });
   } catch (error) {
     proxy.setMode({ mode: 'pass' });
     const message = error instanceof Error ? error.message : String(error);
     process.stdout.write(`    error: ${message}\n`);
-    return {
-      id,
-      title: journey.title,
-      flows,
-      problems: [],
-      error: message,
-      ms: Date.now() - started,
-    };
+    return result({ problems: [], error: message });
   }
 }
 
-function ensureStack(options) {
+/** A fresh replay in a new temporary directory, refused if another run's replay is already up. */
+function startStack(options) {
   if (options['stack-dir']) return { dir: resolve(options['stack-dir']), owned: false };
   const dir = mkdtempSync(join(tmpdir(), 'fitlog-qa11-replay-'));
   stack.create(dir);
+  let running = false;
+  try {
+    stack.keys(dir);
+    running = true;
+  } catch {
+    running = false;
+  }
+  if (running) {
+    rmSync(dir, { recursive: true, force: true });
+    throw new Error(
+      `${JOURNEY_PROJECT_ID} is already running (another journey run?); pass --stack-dir or stop it`,
+    );
+  }
   process.stdout.write(`starting the journey replay (${JOURNEY_API_URL}) in ${dir}\n`);
-  stack.start(dir);
-  return { dir, owned: true };
+  const replay = { dir, owned: true };
+  try {
+    stack.start(dir);
+  } catch (error) {
+    stopStack(replay, options);
+    throw error;
+  }
+  return replay;
+}
+
+function stopStack(replay, options) {
+  if (!replay?.owned || options['keep-stack']) return;
+  try {
+    stack.stop(replay.dir);
+  } finally {
+    rmSync(replay.dir, { recursive: true, force: true });
+  }
 }
 
 function apkFor(options, keys, out) {
-  if (options.apk) {
-    const apk = resolve(options.apk);
-    if (!existsSync(apk)) throw new Error(`${apk} does not exist`);
-    const meta = existsSync(`${apk}.json`) ? JSON.parse(readFileSync(`${apk}.json`, 'utf8')) : null;
-    if (meta && meta.applicationId !== APP_ID) throw new Error(`${apk} is not the journey build`);
-    return { apk, ...meta };
-  }
-  return build({ out: join(out, 'apk'), publishableKey: keys.publishableKey, abi: options.abi });
+  if (options.apk) return checkApk(options.apk);
+  const built = build({
+    out: join(out, 'apk'),
+    publishableKey: keys.publishableKey,
+    abi: options.abi,
+  });
+  return checkApk(built.apk);
+}
+
+/** Everything a run started, undone once: the proxy, the reverse, the app on a phone, the replay. */
+function cleanup(state, options) {
+  if (state.cleaned) return Promise.resolve();
+  state.cleaned = true;
+  adb(options.serial, ['reverse', '--remove', `tcp:${PROXY_PORT}`], { allowFailure: true });
+  if (state.device?.kind === 'phone' && state.installed && !options['keep-app'])
+    adb(options.serial, ['uninstall', APP_ID], { allowFailure: true });
+  const closing = state.proxy ? state.proxy.close() : Promise.resolve();
+  stopStack(state.replay, options);
+  return closing;
+}
+
+async function runAll(options, state, out) {
+  state.replay = startStack(options);
+  const keys = stack.keys(state.replay.dir);
+  state.apk = apkFor(options, keys, out);
+  state.proxy = createFaultProxy({
+    upstream: JOURNEY_API_URL,
+    profile: NETWORK_PROFILES[options.network],
+  });
+  await state.proxy.listen(PROXY_PORT, CONTROL_PORT);
+  adb(options.serial, ['reverse', `tcp:${PROXY_PORT}`, `tcp:${PROXY_PORT}`]);
+  adb(options.serial, ['install', '-r', state.apk.apk]);
+  state.installed = true;
+  const results = [];
+  for (const id of options.journeys)
+    results.push(
+      await runJourney({ id, options, device: state.device, keys, proxy: state.proxy, out }),
+    );
+  return summarize(results);
+}
+
+function report({ options, state, summary, startedAt, out }) {
+  const code = exitCode(summary, options.journeys);
+  const record = {
+    startedAt: startedAt.toISOString(),
+    finishedAt: new Date().toISOString(),
+    device: state.device,
+    build: state.apk ? { ...state.apk, apk: undefined } : null,
+    network: { name: options.network, ...NETWORK_PROFILES[options.network] },
+    broken: options.break ?? null,
+    exitCode: code,
+    ...summary,
+  };
+  writeFileSync(join(out, 'summary.json'), `${JSON.stringify(record, null, 2)}\n`);
+  writeFileSync(join(out, 'junit.xml'), junitXml(summary));
+  const failed = summary.failed.length ? ` (${summary.failed.join(', ')})` : '';
+  process.stdout.write(
+    `${code === 0 ? 'PASS' : 'FAIL'}: ${summary.passed.length} passed, ${summary.failed.length} failed${failed}; ${out}\n`,
+  );
+  return code;
 }
 
 export async function main(argv = process.argv.slice(2)) {
@@ -217,52 +319,28 @@ export async function main(argv = process.argv.slice(2)) {
     process.stderr.write(`${options.serial} is not an attached, authorised device (adb devices)\n`);
     return 2;
   }
-  const device = readDevice(options.serial);
+  const state = { device: readDevice(options.serial) };
   const startedAt = new Date();
-  const out = runDirectory(resolve(options.results), startedAt, deviceLabel(device));
+  const out = runDirectory(resolve(options.results), startedAt, deviceLabel(state.device));
   mkdirSync(out, { recursive: true });
   process.stdout.write(
-    `journeys ${options.journeys.join(', ')} on ${deviceLabel(device)}; results in ${out}\n`,
+    `journeys ${options.journeys.join(', ')} on ${deviceLabel(state.device)}; results in ${out}\n`,
   );
-  const replay = ensureStack(options);
-  const proxy = createFaultProxy({
-    upstream: JOURNEY_API_URL,
-    profile: NETWORK_PROFILES[options.network],
-  });
-  let summary = summarize([]);
-  let apkInfo = null;
-  try {
-    const keys = stack.keys(replay.dir);
-    apkInfo = apkFor(options, keys, out);
-    await proxy.listen(PROXY_PORT, CONTROL_PORT);
-    adb(options.serial, ['reverse', `tcp:${PROXY_PORT}`, `tcp:${PROXY_PORT}`]);
-    adb(options.serial, ['install', '-r', apkInfo.apk]);
-    const results = [];
-    for (const id of options.journeys)
-      results.push(await runJourney({ id, options, keys, proxy, out }));
-    summary = summarize(results);
-  } finally {
-    await proxy.close();
-    adb(options.serial, ['reverse', '--remove', `tcp:${PROXY_PORT}`], { allowFailure: true });
-    if (replay.owned && !options['keep-stack']) stack.stop(replay.dir);
-  }
-  const code = exitCode(summary, options.journeys);
-  const record = {
-    startedAt: startedAt.toISOString(),
-    finishedAt: new Date().toISOString(),
-    device,
-    build: apkInfo && { ...apkInfo, apk: undefined },
-    network: { name: options.network, ...NETWORK_PROFILES[options.network] },
-    broken: options.break ?? null,
-    exitCode: code,
-    ...summary,
+  const onSignal = (signal) => {
+    process.stderr.write(`\n${signal}: cleaning up\n`);
+    cleanup(state, options).finally(() => process.exit(130));
   };
-  writeFileSync(join(out, 'summary.json'), `${JSON.stringify(record, null, 2)}\n`);
-  writeFileSync(join(out, 'junit.xml'), junitXml(summary));
-  process.stdout.write(
-    `${code === 0 ? 'PASS' : 'FAIL'}: ${summary.passed.length} passed, ${summary.failed.length} failed${summary.failed.length ? ` (${summary.failed.join(', ')})` : ''}; ${out}\n`,
-  );
-  return code;
+  process.once('SIGINT', onSignal);
+  process.once('SIGTERM', onSignal);
+  let summary = summarize([]);
+  try {
+    summary = await runAll(options, state, out);
+  } finally {
+    await cleanup(state, options);
+    process.removeListener('SIGINT', onSignal);
+    process.removeListener('SIGTERM', onSignal);
+  }
+  return report({ options, state, summary, startedAt, out });
 }
 
 if (invokedDirectly(import.meta.url))

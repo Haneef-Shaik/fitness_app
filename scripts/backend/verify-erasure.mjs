@@ -348,9 +348,20 @@ async function suite({ h, check, ids, gyms, options, target }) {
         ).requestId,
         requestId,
       );
+      // Status is for support tooling (service role); no anonymous or member call reaches it.
+      assert.equal(
+        (await h.rpc('account_deletion_status_v1', { p_request: requestId })).ok,
+        false,
+        'anon',
+      );
+      assert.equal(
+        (await h.rpc('account_deletion_status_v1', { p_request: requestId }, control.token)).ok,
+        false,
+        'member',
+      );
       const status = okData(
-        await h.rpc('account_deletion_status_v1', { p_request: requestId }),
-        'anon status',
+        await serviceRpc(h, 'account_deletion_status_v1', { p_request: requestId }),
+        'service status',
       );
       assert.deepEqual(Object.keys(status).sort(), [
         'completedAt',
@@ -361,7 +372,7 @@ async function suite({ h, check, ids, gyms, options, target }) {
       ]);
       assert.equal(status.status, 'in_progress');
       refused(
-        await h.rpc('account_deletion_status_v1', { p_request: randomUUID() }),
+        await serviceRpc(h, 'account_deletion_status_v1', { p_request: randomUUID() }),
         404,
         'PT404',
         'unknown request',
@@ -648,8 +659,10 @@ async function suite({ h, check, ids, gyms, options, target }) {
     async () => {
       assert.equal(scalar(db, `select count(*) from auth.users where id = '${e.id}'`), 0);
       assert.equal(
-        okData(await h.rpc('account_deletion_status_v1', { p_request: requestId }), 'status')
-          .status,
+        okData(
+          await serviceRpc(h, 'account_deletion_status_v1', { p_request: requestId }),
+          'status',
+        ).status,
         'completed',
       );
       assert.equal(
@@ -830,7 +843,7 @@ async function suite({ h, check, ids, gyms, options, target }) {
   );
 
   await check(
-    'the public web page: its origin passes the CORS preflight, and its own calls sign in, preview, request (source web) and read the status without signing in',
+    'the public web page: its origin passes the CORS preflight, and its own calls sign in, preview and request (source web); status is service-role only',
     async () => {
       const w = await untrackedMember(h, 'erase-web');
       const origin = 'https://delete.fitlog.example';
@@ -838,7 +851,6 @@ async function suite({ h, check, ids, gyms, options, target }) {
         ['/auth/v1/token?grant_type=password', 'apikey,content-type'],
         ['/rest/v1/rpc/account_deletion_preview_v1', 'apikey,authorization,content-type'],
         ['/rest/v1/rpc/account_deletion_request_v1', 'apikey,authorization,content-type'],
-        ['/rest/v1/rpc/account_deletion_status_v1', 'apikey,content-type'],
       ]) {
         const pre = await fetch(`${target.apiUrl}${path}`, {
           method: 'OPTIONS',
@@ -892,17 +904,25 @@ async function suite({ h, check, ids, gyms, options, target }) {
         false,
         'signed out and banned at once',
       );
-      const status = await api.status(done.data.requestId);
-      assert.equal(status.ok, true, brief(status));
-      assert.equal(status.data.status, 'in_progress');
-      assert.equal(failureText(await api.status(randomUUID())), 'No request has that ID.');
+      assert.equal(typeof api.status, 'undefined', 'the page has no anonymous status call');
+      const status = okData(
+        await serviceRpc(h, 'account_deletion_status_v1', { p_request: done.data.requestId }),
+        'status',
+      );
+      assert.equal(status.status, 'in_progress');
       // Finish it, so nothing is left queued.
       exec(
         db,
         `update private.account_erasures set revoked_at = revoked_at - interval '7600 seconds', objects_after = objects_after - interval '7600 seconds' where id = '${done.data.requestId}'`,
       );
       await runAccountJobs(h.call, { worker: WORKER, kinds: ['account.erase'], register, storage });
-      assert.equal((await api.status(done.data.requestId)).data.status, 'completed');
+      assert.equal(
+        okData(
+          await serviceRpc(h, 'account_deletion_status_v1', { p_request: done.data.requestId }),
+          'done',
+        ).status,
+        'completed',
+      );
     },
   );
 

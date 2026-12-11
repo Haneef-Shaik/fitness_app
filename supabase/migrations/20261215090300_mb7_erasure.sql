@@ -151,12 +151,12 @@ revoke all on function private.account_deletion_preview(),private.account_deleti
 grant execute on function private.account_deletion_preview(),private.account_deletion_request(uuid,boolean,text) to authenticated;
 create function public.account_deletion_preview_v1() returns jsonb language sql security invoker set search_path='' as $$select private.account_deletion_preview()$$;
 create function public.account_deletion_request_v1(p_operation_id uuid,p_confirmed boolean,p_source text default 'app') returns jsonb language sql security invoker set search_path='' as $$select private.account_deletion_request(p_operation_id,p_confirmed,p_source)$$;
--- The one wrapper that is a definer: anon has no usage on schema private, and the public web page asks without signing in.
--- It returns status and dates only, for a random request UUID (122 bits), so it cannot enumerate accounts.
-create function public.account_deletion_status_v1(p_request uuid) returns jsonb language sql stable security definer set search_path='' as $$select private.account_deletion_status(p_request)$$;
+-- Status by request ID, for support and operator tooling (service role). No RPC is executable by anon (the plans and food
+-- guards), and the account is banned from step 1, so a public status page goes through a server-side function (PL).
+create function public.account_deletion_status_v1(p_request uuid) returns jsonb language sql stable security invoker set search_path='' as $$select private.account_deletion_status(p_request)$$;
 revoke all on function public.account_deletion_preview_v1(),public.account_deletion_request_v1(uuid,boolean,text),public.account_deletion_status_v1(uuid) from public,anon,authenticated;
 grant execute on function public.account_deletion_preview_v1(),public.account_deletion_request_v1(uuid,boolean,text) to authenticated;
-grant execute on function public.account_deletion_status_v1(uuid) to anon,authenticated;
+grant execute on function private.account_deletion_status(uuid),public.account_deletion_status_v1(uuid) to service_role;
 
 -- Steps 4 and 5 for one account: every registry relation marked purge, in its order (relations sharing an order go in one
 -- statement, so the session and occurrence references between them resolve together), then the profile. Shared by the

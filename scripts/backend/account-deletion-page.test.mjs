@@ -42,13 +42,12 @@ test('the host sends the framing and content policy as headers, since a meta pol
   assert.match(headers, /^\s+X-Content-Type-Options: nosniff$/m);
 });
 
-test('the request is the app request with source web, signed with the fresh session, and status needs no session', async () => {
+test('the request is the app request with source web, signed with the fresh session', async () => {
   const { calls, send } = recorder();
   const api = deletionApi(send, 'https://api.example', 'pk');
   await api.signInWithPassword('a@example.invalid', 'secret');
   await api.preview('tok');
   await api.request('tok', 'op-1');
-  await api.status('req-1');
   assert.deepEqual(
     calls.map((c) => [c.url, c.headers.Authorization ?? null, c.body]),
     [
@@ -63,7 +62,6 @@ test('the request is the app request with source web, signed with the fresh sess
         'Bearer tok',
         { p_operation_id: 'op-1', p_confirmed: true, p_source: 'web' },
       ],
-      ['https://api.example/rest/v1/rpc/account_deletion_status_v1', null, { p_request: 'req-1' }],
     ],
   );
   assert.ok(calls.every((c) => c.headers.apikey === 'pk' && c.method === 'POST'));
@@ -100,7 +98,6 @@ test('failures are worded for people and never echo the server', () => {
     failureText({ status: 409, data: { message: 'internal detail' } }),
     /Transfer its ownership/,
   );
-  assert.equal(failureText({ status: 404, data: null }), 'No request has that ID.');
   assert.equal(
     failureText({ status: 429, data: null }),
     'Too many tries. Wait a minute and try again.',
@@ -181,7 +178,7 @@ test('the page sends no deletion until the box is ticked, and a retry after a lo
   assert.equal(requests.length, 2);
   assert.equal(requests[0].p_operation_id, requests[1].p_operation_id, 'the same operation ID');
   assert.ok(requests.every((b) => b.p_source === 'web' && b.p_confirmed === true));
-  assert.equal(element('request-id').value, 'r-1');
+  assert.equal(element('request-id').textContent, 'r-1');
   assert.equal(element('delete').disabled, false);
 });
 

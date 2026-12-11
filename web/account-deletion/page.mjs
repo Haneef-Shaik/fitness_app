@@ -1,7 +1,7 @@
 // The public account-deletion page (PRD 22.3: the web route for members without the app; QA-5 checks it on production).
 // It talks to the same endpoints as the app: Supabase Auth for a fresh sign-in (the reauthentication the request needs),
-// then account_deletion_preview_v1, account_deletion_request_v1 with source "web", and the anonymous
-// account_deletion_status_v1. It stores nothing: the session lives in memory for this page only. No secret is in it.
+// then account_deletion_preview_v1 and account_deletion_request_v1 with source "web". It shows the request ID as the
+// receipt (no RPC is open to anonymous callers, so checking status is a support step until PL adds one). It stores nothing: the session lives in memory for this page only. No secret is in it.
 
 /** The calls the page makes, given fetch, the project's API URL and its publishable key. */
 export function deletionApi(send, api, key) {
@@ -49,8 +49,6 @@ export function deletionApi(send, api, key) {
         { p_operation_id: operationId, p_confirmed: true, p_source: 'web' },
         token,
       ),
-    status: (requestId) =>
-      call('/rest/v1/rpc/account_deletion_status_v1', { p_request: requestId }),
   };
 }
 
@@ -65,7 +63,6 @@ export function failureText(result) {
     return 'Please sign in again, then confirm within ten minutes.';
   if (result.status === 409)
     return 'You own a gym. Transfer its ownership, or close it, in the app first.';
-  if (result.status === 404) return 'No request has that ID.';
   if (result.status === 429) return 'Too many tries. Wait a minute and try again.';
   return 'Something went wrong. Try again, or contact support.';
 }
@@ -128,20 +125,9 @@ export function wire(doc, send = globalThis.fetch.bind(globalThis)) {
     if (!done.ok) return say(failureText(done));
     token = null;
     $('confirm').hidden = true;
-    $('request-id').value = done.data.requestId;
+    $('request-id').textContent = done.data.requestId;
     say(
-      `Your account is being deleted. Keep this request ID to check progress: ${done.data.requestId}`,
-    );
-  });
-  $('status-form').addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const result = await api.status($('request-id').value.trim());
-    if (!result.ok) return say(failureText(result));
-    const finished = result.data.status === 'completed';
-    say(
-      finished
-        ? 'This deletion is complete.'
-        : `This deletion is in progress. It finishes by ${new Date(result.data.dueBy).toUTCString()}.`,
+      'Your account is being deleted. You are signed out everywhere, and your data is erased within 30 days. Quote the request ID below if you contact support.',
     );
   });
 }

@@ -1,0 +1,38 @@
+## M1 J-03 intent reuse
+mutant: src/features/progress/use-write-intents.ts: 'if (kept) return kept;' -> ''
+    ✕ a retried Pause after a lost reply sends the same operation id (135 ms)
+    ✕ a retried Complete after a lost reply sends the same operation id (15 ms)
+    ✕ a retried Delete after a lost reply sends the same operation id (12 ms)
+    ✕ a retried reference baseline resends the first cutoff with the same id (J-03a) (20 ms)
+Tests:       4 failed, 4 passed, 8 total
+
+## M4 quota refusal mapping
+mutant: src/data/photos.ts: 'if (code === 'PT409' || hint === 'STORAGE_LIMIT_REACHED') return new PhotoError('storage_full');' -> ''
+    ✕ maps a PT409 reservation refusal to STORAGE_LIMIT_REACHED copy, never the server text (1 ms)
+Tests:       1 failed, 16 passed, 17 total
+
+## M5 never save a rejected upload
+mutant: src/data/photos.ts: 'if (done.status !== 'active') throw new PhotoError('rejected');' -> ''
+    ✕ never saves a photo whose file the server rejected
+Tests:       1 failed, 16 passed, 17 total
+
+## M6 signed path must be a personal image on this backend
+mutant: src/data/photos.ts: 'if (!out.success || !IMAGE_PATH.test(out.data.signedPath)) throw' -> 'if (!out.success) throw'
+    ✕ refuses a signed path that is not a personal image on this backend
+Tests:       1 failed, 16 passed, 17 total
+
+## M7 B-04 open marks read
+mutant: src/features/today/NotificationsScreen.tsx: 'if (!notice.read && !(await mark(notice, true))) return;' -> ''
+    ✕ opening an unread notice marks it read and goes to its destination (5 ms)
+Tests:       1 failed, 8 passed, 9 total
+
+## M2 B-03 close only on success
+mutant: QuickActions.tsx: 'if (started) setOpen(false);' -> 'setOpen(false);'
+    ✕ keeps the sheet open and shows the error when a start fails, and clears it on reopen (13 ms)
+Tests:       1 failed, 8 skipped, 2 passed, 11 total
+
+## M3 strip allow-list (APP1 Exif let through)
+mutant: image-strip.ts JPEG_ALLOWED_APP gains 0xe1: ['Exif\0\0']
+    ✕ removes Exif, XMP, IPTC and comments from a JPEG, so the server check passes, and keeps the picture (2 ms)
+    ✕ strips metadata that sits between two scans (1 ms)
+Tests:       2 failed, 4 passed, 6 total

@@ -17,13 +17,13 @@ export function photoTile(photo: Pick<ProgressPhoto, 'takenOn' | 'view' | 'label
   });
 }
 
+const KB = 1_024;
 const MB = 1_048_576;
 const GB = 1_073_741_824;
-/** Storage in the binary units phones show: "3 MB", "1.2 GB". */
+/** Storage in the binary units phones show: "36.4 KB", "3 MB", "1.2 GB". */
 export function storageText(bytes: number) {
-  return bytes >= GB
-    ? `${formatNumber(bytes / GB, { maximumFractionDigits: 1 })} GB`
-    : `${formatNumber(bytes / MB, { maximumFractionDigits: 1 })} MB`;
+  const [size, unit] = bytes >= GB ? [GB, 'GB'] : bytes >= MB ? [MB, 'MB'] : [KB, 'KB'];
+  return `${formatNumber(bytes / size, { maximumFractionDigits: 1 })} ${unit}`;
 }
 
 export function usageText(usage: ImageUsage) {

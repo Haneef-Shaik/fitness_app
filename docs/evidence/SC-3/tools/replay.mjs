@@ -41,7 +41,11 @@ function guard(dir) {
   const config = readFileSync(join(resolve(dir), 'supabase', 'config.toml'), 'utf8');
   const ids = [...config.matchAll(/^project_id\s*=\s*"([^"]*)"\s*$/gm)].map((m) => m[1]);
   const ports = [...config.matchAll(/^\s*\w*port\s*=\s*(\d+)\s*$/gm)].map((m) => Number(m[1]));
-  if (ids.length !== 1 || ids[0] !== PROJECT || ports.some((p) => p >= 50000 && (p < 58900 || p > 58999)))
+  if (
+    ids.length !== 1 ||
+    ids[0] !== PROJECT ||
+    ports.some((p) => p >= 50000 && (p < 58900 || p > 58999))
+  )
     throw new Error('Not the SC-3 replay; refusing');
 }
 

@@ -170,7 +170,9 @@ const commands = {
       [8, 80, 'working'],
     ]),
   later: (creds) =>
-    finishedWorkout(creds, 'Bench top set', [[Number(process.argv[6]), Number(process.argv[5]), 'working']]),
+    finishedWorkout(creds, 'Bench top set', [
+      [Number(process.argv[6]), Number(process.argv[5]), 'working'],
+    ]),
   async goals(creds) {
     const rows = await call(`/rest/v1/goals?owner_id=eq.${creds.id}&select=*`, { admin: true });
     process.stdout.write(`${JSON.stringify(rows)}\n`);
@@ -184,10 +186,14 @@ const commands = {
     const setId = goals[0]?.baseline_set_id;
     if (!setId) throw new Error('no strength goal with a baseline set');
     const set = (
-      await call(`/rest/v1/performed_sets?id=eq.${setId}&select=id,revision,session_id`, { admin: true })
+      await call(`/rest/v1/performed_sets?id=eq.${setId}&select=id,revision,session_id`, {
+        admin: true,
+      })
     )[0];
     const session = (
-      await call(`/rest/v1/workout_sessions?id=eq.${set.session_id}&select=id,revision`, { admin: true })
+      await call(`/rest/v1/workout_sessions?id=eq.${set.session_id}&select=id,revision`, {
+        admin: true,
+      })
     )[0];
     const op = operation(creds.id, 'set.delete', session.id, session.revision, {
       setId,

@@ -1,0 +1,5 @@
+# SC-3 red run, 12 Dec 2026: npx jest src/features/progress/__tests__/body-*, before body-model.ts, BodyTrendScreen.tsx, BodyFieldsScreen.tsx and the new BodyEntryScreen/ProgressScreen exist
+    Cannot find module '../body-model' from 'src/features/progress/__tests__/body-model.test.ts'
+    Cannot find module '../BodyTrendScreen' from 'src/features/progress/__tests__/body-screens.test.tsx'
+Test Suites: 2 failed, 2 total
+Tests:       0 total

@@ -1,9 +1,4 @@
-import {
-  notificationInboxSchema,
-  notificationSchema,
-  type AppNotification,
-  type NotificationInbox,
-} from '@fitlog/domain';
+import { notificationSchema, type AppNotification, type NotificationInbox } from '@fitlog/domain';
 import { z } from 'zod';
 import { requireBackend } from '@/lib/supabase';
 
@@ -13,6 +8,11 @@ import { requireBackend } from '@/lib/supabase';
 
 const NETWORK = /network|fetch|timeout|timed out|offline|connection/i;
 export const INBOX_PAGE = 50;
+/** The inbox's shape, its notices checked one by one: a notice of a kind a later server adds is skipped, not fatal. */
+const inboxSchema = z.strictObject({
+  unread: z.number().int().min(0),
+  items: z.array(z.unknown()),
+});
 
 export class InboxError extends Error {
   constructor(readonly code: 'offline' | 'failed') {
@@ -48,10 +48,14 @@ export function inboxClient(port: InboxPort) {
       }
     };
   return {
-    load: guarded(
-      async (): Promise<NotificationInbox> =>
-        notificationInboxSchema.parse(await port.list(INBOX_PAGE)),
-    ),
+    load: guarded(async (): Promise<NotificationInbox> => {
+      const inbox = inboxSchema.parse(await port.list(INBOX_PAGE));
+      const items = inbox.items.flatMap((item) => {
+        const notice = notificationSchema.safeParse(item);
+        return notice.success ? [notice.data] : [];
+      });
+      return { unread: inbox.unread, items };
+    }),
     mark: guarded(
       async (id: string, read: boolean): Promise<AppNotification> =>
         notificationSchema.parse(await port.mark(id, read)),

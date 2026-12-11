@@ -91,6 +91,18 @@ describe('J-03 retries keep the operation id (PRD 19.3)', () => {
     expect(idOf(mockSaveGoal.mock.calls[1])).toBe(idOf(mockSaveGoal.mock.calls[0]));
   });
 
+  it('a failed Pause followed by Mark complete sends completed under a new operation id', async () => {
+    mockSaveGoal.mockRejectedValueOnce(lost());
+    await open(goal({ revision: 4 }), { body: [body(TODAY, 74.5)] });
+    await act(async () => fireEvent.press(screen.getByText('Pause goal')));
+    await act(async () => fireEvent.press(screen.getByText('Mark complete')));
+    await act(async () => fireEvent.press(screen.getByText('Complete goal')));
+    expect(mockSaveGoal).toHaveBeenCalledTimes(2);
+    expect(mockSaveGoal.mock.calls[0]![0]).toMatchObject({ status: 'paused' });
+    expect(mockSaveGoal.mock.calls[1]![0]).toMatchObject({ status: 'completed' });
+    expect(idOf(mockSaveGoal.mock.calls[1])).not.toBe(idOf(mockSaveGoal.mock.calls[0]));
+  });
+
   it('a retried Delete after a lost reply sends the same operation id', async () => {
     mockDeleteGoal.mockRejectedValueOnce(lost());
     await open();

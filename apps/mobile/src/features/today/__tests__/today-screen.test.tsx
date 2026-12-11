@@ -256,6 +256,23 @@ describe('Quick actions (B-03)', () => {
     expect(screen.queryByTestId('quick-error')).toBeNull();
   });
 
+  it('a second tap while the start is pending starts one workout', async () => {
+    let finish: (id: string) => void = () => undefined;
+    jest
+      .mocked(mockMember.store.startWorkout)
+      .mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)) as never);
+    await renderKit(<TodayScreen />);
+    fireEvent.press(screen.getByLabelText('Quick actions'));
+    fireEvent.press(screen.getByTestId('quick-workout'));
+    fireEvent.press(screen.getByTestId('quick-workout'));
+    expect(mockMember.store.startWorkout).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('quick-workout')).toHaveProp(
+      'accessibilityState',
+      expect.objectContaining({ busy: true }),
+    );
+    await act(async () => finish('started-session'));
+  });
+
   it('closes the sheet once a start succeeds', async () => {
     await renderKit(<TodayScreen />);
     fireEvent.press(screen.getByLabelText('Quick actions'));

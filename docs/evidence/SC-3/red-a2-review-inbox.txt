@@ -1,0 +1,5 @@
+# SC-3 attempt 2 review: new inbox client and B-04 cases against the code at 420e4cfc (before the fix)
+  ● NotificationsScreen (B-04) on the MB-7 inbox › counts unread from the server’s total, not only the notices loaded
+    Unable to find an element with text: 59 unread
+  ● inboxClient › skips a notice of a kind this app does not know, keeping the rest
+Tests:       2 failed, 16 passed, 18 total

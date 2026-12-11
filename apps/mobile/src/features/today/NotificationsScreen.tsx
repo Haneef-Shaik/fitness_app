@@ -52,12 +52,15 @@ export function NotificationsScreen({ inbox: given }: { inbox?: InboxClient }) {
     setAttempt((n) => n + 1);
   };
 
-  /** Applies a changed notice to the list on screen and recounts unread. */
+  /** Applies a changed notice to the list on screen. The unread count is the server's total (older notices may not be
+   * loaded), so it moves by one when this notice's read state changed. */
   const replace = (changed: AppNotification) =>
     setState((s) => {
       if (s.status !== 'ready') return s;
+      const before = s.inbox.items.find((i) => i.id === changed.id);
+      const step = !before || before.read === changed.read ? 0 : changed.read ? -1 : 1;
       const items = s.inbox.items.map((i) => (i.id === changed.id ? changed : i));
-      return { ...s, inbox: { items, unread: items.filter((i) => !i.read).length } };
+      return { ...s, inbox: { items, unread: Math.max(0, s.inbox.unread + step) } };
     });
 
   async function mark(notice: AppNotification, read: boolean) {

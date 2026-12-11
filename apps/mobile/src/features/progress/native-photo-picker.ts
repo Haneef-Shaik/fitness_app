@@ -1,10 +1,11 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { File, Paths } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { photoPicker } from './photo-picker';
 
 /**
- * The real photo picker: the system picker limited to photos, read in place (no copy is asked for; a copy the system makes
- * anyway sits in this app's cache and is deleted after reading).
+ * The real photo picker: the system picker limited to photos. Android hands back a content:// URI, read in place. iOS
+ * always copies the pick into this app's container (tmp/<bundle>-Inbox, a file:// URI) with its Exif and GPS intact, so
+ * any file:// pick is this app's own copy and is deleted after reading.
  */
 export const nativePhotoPicker = photoPicker({
   async choose() {
@@ -21,5 +22,5 @@ export const nativePhotoPicker = photoPicker({
   async remove(uri) {
     new File(uri).delete();
   },
-  isTemporary: (uri) => uri.startsWith(Paths.cache.uri),
+  isTemporary: (uri) => uri.startsWith('file://'),
 });

@@ -2,7 +2,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import type { AppNotification } from '@fitlog/domain';
 import { renderKit } from '@/ui/__tests__/kit-harness';
-import { InboxError, type InboxClient } from '@/data/notifications';
+import { InboxError, inboxClient, type InboxClient } from '@/data/notifications';
 import { NotificationsScreen } from '../NotificationsScreen';
 import { memberFixture, type MemberFixture } from '../../progress/__tests__/member-fixtures';
 
@@ -139,13 +139,62 @@ describe('NotificationsScreen (B-04) on the MB-7 inbox', () => {
   });
 
   it('shows an error with a retry, never the server text', async () => {
-    const inbox = fakeInbox();
-    inbox.load.mockImplementationOnce(async () => {
-      await tick();
-      throw new InboxError('failed');
-    });
+    const list = jest
+      .fn()
+      .mockImplementationOnce(async () => {
+        await tick();
+        throw Object.assign(new Error('server words'), { code: 'XX000' });
+      })
+      .mockImplementation(async () => {
+        await tick();
+        return { unread: 0, items: [] };
+      });
+    const inbox = inboxClient({ list, mark: jest.fn(), markAll: jest.fn() });
     await open(inbox);
     expect(screen.getByText('Notifications couldn’t be loaded')).toBeOnTheScreen();
+    expect(screen.queryByText(/server words/)).toBeNull();
+    await act(async () => fireEvent.press(screen.getByText('Retry')));
+    await settle();
+    expect(screen.getByText('No notifications yet')).toBeOnTheScreen();
+  });
+
+  it('counts unread from the server’s total, not only the notices loaded', async () => {
+    const inbox = fakeInbox([notice(4), notice(3)]);
+    inbox.load.mockImplementationOnce(async () => {
+      await tick();
+      return { unread: 60, items: [notice(4), notice(3)] };
+    });
+    await open(inbox);
+    expect(screen.getByText('60 unread')).toBeOnTheScreen();
+    await act(async () => fireEvent.press(screen.getAllByText('Mark read')[0]!));
+    expect(screen.getByText('59 unread')).toBeOnTheScreen();
+    await act(async () => fireEvent.press(screen.getByText('Mark read')));
+    expect(screen.getByText('58 unread')).toBeOnTheScreen();
+    expect(screen.getByText('Mark all read')).toBeOnTheScreen();
+    await act(async () => fireEvent.press(screen.getAllByText('Mark unread')[0]!));
+    expect(screen.getByText('59 unread')).toBeOnTheScreen();
+  });
+
+  it('opening an unread notice whose mark fails stays put and says so', async () => {
+    const inbox = fakeInbox([notice(4)]);
+    inbox.mark.mockRejectedValueOnce(new InboxError('offline'));
+    await open(inbox);
+    await act(async () => fireEvent.press(screen.getByText('Your data export is ready')));
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(
+      screen.getByText('That didn’t save. Check your connection and try again.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('a failed mark-all keeps every notice unread and says so', async () => {
+    const inbox = fakeInbox([notice(4), notice(3)]);
+    inbox.markAll.mockRejectedValueOnce(new InboxError('offline'));
+    await open(inbox);
+    await act(async () => fireEvent.press(screen.getByText('Mark all read')));
+    expect(
+      screen.getByText('That didn’t save. Check your connection and try again.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('2 unread')).toBeOnTheScreen();
   });
 
   it('keeps the loaded list when the phone goes offline and says when it was loaded', async () => {

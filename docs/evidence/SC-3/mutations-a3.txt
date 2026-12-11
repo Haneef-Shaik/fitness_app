@@ -76,3 +76,73 @@
    + unit: unit.slice(-2).toUpperCase(),
        ✕ names the units through the catalog, so Hindi shows its own (CR-L8) (1 ms)
    Tests:       1 failed, 2 passed, 3 total
+
+# After the review fixes (9a869f0d). Same method: one edit, the named suite, git checkout to revert.
+== M24 the stored time is rewritten on every sync: src/data/member-store.ts
+   - return age !== null && age >= 0 && age < LAST_LOADED_PERSIST_MS
+   + return false
+       ✕ shows every load time but rewrites the stored one at most once a minute, so an idle sync changes no stored row (1 ms)
+   Tests:       1 failed, 27 passed, 28 total
+== M25 a stored time later than the load is kept: src/data/member-store.ts
+   - return age !== null && age >= 0 && age < LAST_LOADED_PERSIST_MS
+   + return age !== null && age < LAST_LOADED_PERSIST_MS
+       ✕ rewrites the stored time when it is later than the load (the phone clock went back) (1 ms)
+   Tests:       1 failed, 27 passed, 28 total
+== M26 any parseable string is a time (no round trip): src/data/member-store.ts
+   - return !Number.isNaN(at.getTime()) && at.toISOString() === value ? value : null;
+   + return !Number.isNaN(at.getTime()) ? value : null;
+       ✕ reads a stored value that is a date with no time as unknown
+       ✕ reads a stored value that is a year as unknown
+       ✕ reads a stored value that is a day that does not exist as unknown
+       ✕ reads a stored value that is an ISO time in another form than the store writes as unknown
+   Tests:       4 failed, 24 passed, 28 total
+== M27 saveDraft takes a reserved key: src/data/member-store.ts
+   -     saveDraft(key: string, value: unknown) {
+      if (isReservedDraftKey(key)) return Promise.reject(new Error('Reserved draft key'));
+   +     saveDraft(key: string, value: unknown) {
+       ✕ saveDraft refuses a reserved key, so a route parameter cannot overwrite the time or the profile
+   Tests:       1 failed, 27 passed, 28 total
+== M27b mutateDraft takes a reserved key: src/data/member-store.ts
+   -     mutateDraft<T>(key: string, change: (current: unknown) => T) {
+      if (isReservedDraftKey(key)) return Promise.reject(new Error('Reserved draft key'));
+   +     mutateDraft<T>(key: string, change: (current: unknown) => T) {
+       ✕ mutateDraft refuses a reserved key, so a route parameter cannot overwrite the time or the profile
+   Tests:       1 failed, 27 passed, 28 total
+== M28 the time is taken before the server answers: src/data/member-store.ts
+   -     const remote = await transport.load();
+    const loadedAt = stamp();
+   +     const loadedAt = stamp();
+    const remote = await transport.load();
+       ✕ takes the time when the server answers, not when the sync began or when the write queue frees (4 ms)
+   Tests:       1 failed, 27 passed, 28 total
+== M29 a kept-copy failure shows no refresh-failed banner: src/features/progress/cached-state.ts
+   - member.offline ? 'offline' : member.error ? 'error' : null
+   + member.offline ? 'offline' : null
+       ✕ G-01 Analytics says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (7 ms)
+       ✕ G-02…G-07 Analytics view says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (3 ms)
+       ✕ I-01 Progress says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (2 ms)
+       ✕ J-01 Goals says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (2 ms)
+       ✕ I-03 Body trend says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (10 ms)
+       ✕ says the refresh failed, keeps the cards with Last updated, and retries (PRD §19.3) (10 ms)
+   Tests:       6 failed, 37 passed, 43 total
+== M30 Try again does nothing: src/features/progress/cached-state.ts
+   -       void member.store.sync();
+   + 
+       ✕ G-01 Analytics says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (7 ms)
+       ✕ G-02…G-07 Analytics view says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (4 ms)
+       ✕ I-01 Progress says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (4 ms)
+       ✕ J-01 Goals says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (2 ms)
+       ✕ I-03 Body trend says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (9 ms)
+       ✕ says the refresh failed, keeps the cards with Last updated, and retries (PRD §19.3) (11 ms)
+   Tests:       6 failed, 37 passed, 43 total
+== M31 the screens make up a time when none is known: src/features/progress/cached-state.ts
+   - lastUpdated: member.lastLoadedAt,
+   + lastUpdated: member.lastLoadedAt ?? new Date().toISOString(),
+       ✕ each analytics, progress, goals and body trend screen keeps its data and says it is offline (7 ms)
+       ✕ keeps every card and says it is saved data when offline (12 ms)
+   Tests:       2 failed, 41 passed, 43 total
+== M32 the screens show the phone's zone: src/features/progress/cached-state.ts
+   - timeZone: member.profile.timezone,
+   + timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+       ✕ shows the last-updated time in the account’s zone, not the phone’s (11 ms)
+   Tests:       1 failed, 14 passed, 15 total

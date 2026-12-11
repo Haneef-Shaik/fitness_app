@@ -1625,5 +1625,17 @@
     "by": "session:cli",
     "at": "2026-12-11T19:51:41.574Z",
     "id": "a-1797018701574-zu0esk"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-6",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S8 Member backend",
+    "ref": "plan/mb-6-body-photos-goals-today",
+    "note": "verified attempt 1 (goal-verifier pass)",
+    "by": "session:cli",
+    "at": "2026-12-11T20:25:03.950Z",
+    "id": "a-1797020703950-2n870c"
   }
 ]

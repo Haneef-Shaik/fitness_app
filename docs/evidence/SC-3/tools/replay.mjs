@@ -20,8 +20,8 @@ const PORTS = {
   55327: 58927,
   8183: 58928,
 };
-const EXCLUDED =
-  'imgproxy,edge-runtime,studio,logflare,vector,supavisor,realtime,storage-api,postgres-meta';
+// Storage and the Edge runtime run (attempt 2): I-05 photos go through personal-image-url-v1 and the private bucket.
+const EXCLUDED = 'imgproxy,studio,logflare,vector,supavisor,realtime,postgres-meta';
 
 export function replayConfig(text) {
   const out = text

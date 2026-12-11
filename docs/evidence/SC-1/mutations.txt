@@ -4,8 +4,12 @@ KILLED    feedback before the durable write (onDurable not awaited)
 KILLED    draft validation skipped (schema result ignored)
 KILLED    Keep mine offered for every review
 KILLED    review no longer first in the sync line
-SURVIVED  warm-ups counted for records
+KILLED    warm-ups counted for records
 KILLED    every record celebrated (rewards for non-events)
 KILLED    Finish blocked while a review is waiting
 KILLED    Finish allowed with no sets
-survived or not set up: 1
+KILLED    mutation id not renewed after a durable write (every later set reuses it)
+KILLED    footer double-tap window removed from Log set (superset partner logged)
+KILLED    footer double-tap window removed from End rest
+KILLED    live sets left in sync order
+survived or not set up: 0

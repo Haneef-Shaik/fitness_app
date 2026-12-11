@@ -20,7 +20,7 @@ mutate() {
   git -C $REPO checkout -- $target
 }
 mutate "double-tap ref guard removed (use-set-commit)" $L/use-set-commit.ts \
-  'if (committing.current || !instance) return;' 'if (!instance) return;' "$L/__tests__/logger-screen.test.tsx src/motion/__tests__/set-commit-feedback.test.tsx"
+  'if (committing.current || !instance || justCommitted()) return;' 'if (!instance || justCommitted()) return;' "$L/__tests__/logger-screen.test.tsx src/motion/__tests__/set-commit-feedback.test.tsx"
 mutate "mutation id renewed before the durable write (double tap becomes two sets)" $L/use-set-commit.ts \
   'const id = mutation.current;' 'const id = Crypto.randomUUID();' "$L/__tests__/logger-screen.test.tsx src/motion/__tests__/set-commit-feedback.test.tsx"
 mutate "feedback before the durable write (onDurable not awaited)" $L/use-set-commit.ts \

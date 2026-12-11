@@ -1,5 +1,6 @@
 import { localDateAt, type Goal, type TodayGoalProgress } from '@fitlog/domain';
 import { formatCount, formatDate, formatMeasure, formatNumber, tf, t } from '@/lib/i18n';
+import type { BaselineCandidate, StrengthMetric } from './goal-model';
 
 // How a goal's state reads, on Today and in Goals (PRD 11.2). Every figure comes from the domain status: no data is
 // "Not measured", a strength goal without a post-baseline set is "Baseline only", and a changed baseline is "needs
@@ -51,4 +52,16 @@ export function goalStateLine(
             date: formatDate(date ?? ''),
           });
   }
+}
+
+/** A baseline candidate as the member picks it: "1 Dec 2026 · 80 kg × 8 · 101.33 kg". */
+export function candidateLabel(c: BaselineCandidate, metric: StrengthMetric): string {
+  return tf('goalCandidate', {
+    date: formatDate(c.localDate),
+    set: tf('goalSetLoadReps', {
+      load: formatMeasure(c.loadKg ?? 0, 'kg'),
+      reps: formatNumber(c.reps),
+    }),
+    value: goalValue({ metric }, c.value),
+  });
 }

@@ -195,6 +195,50 @@ describe('GoalDetailScreen (J-03, J-03a, J-03b, J-04)', () => {
     expect(screen.queryByText(/%/)).toBeNull();
   });
 
+  it('saves a newly chosen baseline set at the goal revision (J-03a)', async () => {
+    const g = strength({
+      metric: 'max_load',
+      revision: 3,
+      baselineSetId: '00000000-0000-4000-8000-00000000dead',
+    });
+    const s = session('2026-11-12', [[5, 90]]);
+    mockMember = memberFixture({ data: { goals: [g], sessions: [s] } });
+    mockParams = { id: g.id };
+    await renderKit(<GoalDetailScreen />);
+    fireEvent.press(screen.getByText('12 Nov 2026 · 90 kg × 5 · 90 kg'));
+    await act(async () => fireEvent.press(screen.getByText('Use this baseline')));
+    expect(mockSaveGoal).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: g.id,
+        baseline: 90,
+        baselineSetId: s.sets[0]!.id,
+        baselineCutoff: s.sets[0]!.performedAt,
+      }),
+      mockMember.profile.id,
+      expect.objectContaining({ baseRevision: 3 }),
+    );
+  });
+
+  it('saves a reference value as a baseline with no source set (J-03a)', async () => {
+    const g = strength({
+      metric: 'max_load',
+      baselineSetId: '00000000-0000-4000-8000-00000000dead',
+    });
+    mockMember = memberFixture({ data: { goals: [g] } });
+    mockParams = { id: g.id };
+    await renderKit(<GoalDetailScreen />);
+    await act(async () => fireEvent.press(screen.getByText('Use this baseline')));
+    expect(screen.getByText('Choose a baseline set or enter a reference value.')).toBeOnTheScreen();
+    expect(mockSaveGoal).not.toHaveBeenCalled();
+    fireEvent.changeText(screen.getByLabelText('Reference value (kg)'), '85');
+    await act(async () => fireEvent.press(screen.getByText('Use this baseline')));
+    expect(mockSaveGoal).toHaveBeenCalledWith(
+      expect.objectContaining({ baseline: 85, baselineSetId: null }),
+      mockMember.profile.id,
+      expect.objectContaining({ baseRevision: g.revision }),
+    );
+  });
+
   it('suggests completion when the target is reached and completes only on confirm (J-04)', async () => {
     const g = goal({ revision: 4 });
     mockMember = memberFixture({ data: { goals: [g], body: [body(TODAY, 74.5)] } });

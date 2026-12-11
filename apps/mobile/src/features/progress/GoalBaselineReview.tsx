@@ -5,7 +5,7 @@ import { labelWithUnit, t, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Choice, Field } from '@/ui';
 import { baselineCandidates, strengthOptions, type StrengthMetric } from './goal-model';
-import { candidateLabel } from './NewGoalScreen';
+import { candidateLabel } from './goal-text';
 
 const num = (text: string) => {
   const v = text.trim().replace(',', '.');

@@ -6,26 +6,17 @@ import { goalSchema, localDateAt, type Goal } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { useDraft } from '@/data/useDraft';
 import { saveGoal } from '@/data/api';
-import {
-  KG_PER_LB,
-  formatCount,
-  formatDate,
-  formatMeasure,
-  labelWithUnit,
-  t,
-  tf,
-  type CopyKey,
-} from '@/lib/i18n';
+import { KG_PER_LB, labelWithUnit, t, tf, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Choice, Field, Header, Screen, StatePanel } from '@/ui';
 import {
   baselineCandidates,
   strengthOptions,
   validateGoalDraft,
-  type BaselineCandidate,
   type StrengthMetric,
   type StrengthOption,
 } from './goal-model';
+import { candidateLabel } from './goal-text';
 import { writeFailureCopy } from './write-errors';
 
 type GoalType = 'loss' | 'gain' | 'maintenance' | 'strength';
@@ -50,16 +41,6 @@ const num = (text: string) => {
   const v = text.trim().replace(',', '.');
   return /^\d+(\.\d+)?$/.test(v) ? Number(v) : null;
 };
-export const metricValueText = (metric: Goal['metric'], value: number) =>
-  metric === 'reps' ? formatCount('repCount', value) : formatMeasure(value, 'kg');
-export function candidateLabel(c: BaselineCandidate, metric: StrengthMetric) {
-  return tf('goalCandidate', {
-    date: formatDate(c.localDate),
-    set: tf('goalSetLoadReps', { load: formatMeasure(c.loadKg ?? 0, 'kg'), reps: String(c.reps) }),
-    value: metricValueText(metric, c.value),
-  });
-}
-
 /**
  * J-02 a new goal. A body goal follows weight (MB-6). A strength goal takes two steps (J-02, J-02a): an exercise version
  * and load basis the member has done with one metric, then a baseline set (or a reference value) and a target. The goal

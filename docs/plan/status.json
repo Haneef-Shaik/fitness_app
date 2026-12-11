@@ -250,12 +250,12 @@
       "at": "2026-12-11T18:29:21.187Z"
     },
     "MB-6": {
-      "status": "in review",
-      "who": "S8 Member backend",
-      "ref": "plan/mb-6-body-photos-goals-today",
+      "status": "done",
+      "who": "integrator",
+      "ref": "4fa9d3a8",
       "note": "verified attempt 1 (goal-verifier pass)",
-      "by": "session:cli",
-      "at": "2026-12-11T20:25:03.950Z"
+      "by": "session:integrator",
+      "at": "2026-12-11T20:30:06.064Z"
     },
     "SC-1": {
       "status": "on hold",

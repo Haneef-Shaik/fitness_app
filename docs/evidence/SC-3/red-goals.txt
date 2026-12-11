@@ -1,0 +1,5 @@
+# SC-3 red run, 12 Dec 2026: npx jest src/features/progress/__tests__/goal-, before goal-model.ts, GoalDetailScreen.tsx and the new GoalsScreen/NewGoalScreen exist
+    Cannot find module '../goal-model' from 'src/features/progress/__tests__/goal-model.test.ts'
+    Cannot find module '../GoalDetailScreen' from 'src/features/progress/__tests__/goal-screens.test.tsx'
+Test Suites: 2 failed, 2 total
+Tests:       0 total

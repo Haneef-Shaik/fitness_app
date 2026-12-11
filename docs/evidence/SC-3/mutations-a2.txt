@@ -69,3 +69,7 @@ Tests:       1 failed, 27 passed, 28 total
 M11 note: equivalent while the fields are locked (an edit cannot reach the draft), so the lock is the guard:
 M11b  apps/mobile/src/features/progress/PhotoAddSheet.tsx: editable={!locked} -> editable, and the view choice ignores the lock
 Tests:       28 passed, 28 total
+M11b note: equivalent while the draft is frozen; each of the two guards masks the other, so both are broken together:
+M11c  apps/mobile/src/features/progress/PhotoAddSheet.tsx: no lock and no freeze
+  ● PhotosScreen (I-05) add › a retry resends the first attempt’s details with the same ids; the details stay locked until a new pick
+Tests:       1 failed, 27 passed, 28 total

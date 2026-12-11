@@ -2,6 +2,7 @@ import type { CopyKey } from './en';
 import { appHi } from './app';
 import { formatCopyHi } from './format-copy';
 import { foodHi } from './food-copy';
+import { loggerHi } from './logger-copy';
 import { statesHi } from './states-copy';
 import { authHi } from './auth-copy';
 import { workspaceHi } from './workspace-copy';
@@ -15,6 +16,7 @@ export const hi = {
   ...workspaceHi,
   ...gymOwnerHi,
   ...foodHi,
+  ...loggerHi,
   appearance: 'दिखावट',
   appearanceIntro: 'अपना ध्यान बनाए रखें। चुनें कि आपके डिवाइस पर FitLog कैसा दिखे।',
   colorScheme: 'रंग थीम',

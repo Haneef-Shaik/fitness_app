@@ -37,12 +37,18 @@ Base: main 7e524ff4. Replay: `fitlog_mb7_replay`, 588xx (`scripts/backend/replay
 - 1e9ba40f account-worker.mjs (file register fake, Storage API port), seedMember, export checks: verify-account 12/12.
 - 91004c87 verify-erasure 9/9 (incl. pg_dump -> scratch DB -> restore_tombstones). Status wrapper is a definer (anon).
 - Revision guards are UPDATE-only, so no erasure mark was needed (dropped).
+- 32896f83 public deletion page (web/account-deletion) + endpoint tests; verify-erasure 10/10 with the page flow.
+- 6ff9c3c3 domain account.ts (reminder planner, read models), preferences reminderDays/reminderTime, contract 0.9.0.
+- 4bb4b480 mobile reminder sync behind a notifier port (apps/mobile/src/data/reminders.ts), memoryNotifier fake.
+- d73515fc replay suite list (+ gym suites), backend:test (verify-account, verify-inbox; verify-erasure is replay-only),
+  database types regenerated from the replay.
+- Mutation checks: reminders 10/10 caught (docs/evidence/MB-7/mutation-reminders.txt); SQL guards running
+  (scratchpad/mb7/sqlmut.py on r2).
 
 ## Next
-- Box 4: public web page (static) + endpoint test with CORS preflight (verify-erasure or new verify-deletion-web).
-- Box 3 client side: domain reminders planner + destination mapping (packages/domain/src/account.ts), mobile
-  reminder reconciler with notifier port (apps/mobile/src/lib/reminders). Contract bump 0.9.0 + snapshot.
-- Replay suite list, package.json backend:test + backend:test:replay:account, replay-account.test.mjs.
-- Regenerate database.types.ts, mutation checks, reviews, gates, handoff.
-- Replay currently running at scratchpad/r2 (fitlog_mb7_replay). Apply migration edits there with psql, not
-  `supabase migration up` (it hung once after applying).
+- Record SQL mutation evidence (docs/evidence/MB-7/mutation-sql-guards.txt).
+- Fresh replay verify (`node scripts/backend/replay-account.mjs verify`), pnpm check, node --test scripts/backend/*.test.mjs,
+  check-sql-sources, expo export (apps/mobile changed).
+- P1-P5/P3b checks, then code-reviewer, security-reviewer, tdd-guide on git diff main...HEAD; fix critical/high.
+- Handoff docs/plan/runs/MB-7/handoff.md; advisor; SubagentHandback.
+- Replay r2 (scratchpad/r2, fitlog_mb7_replay) is running; stop it before the fresh verify (same project id).

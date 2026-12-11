@@ -8,6 +8,7 @@
 --   goal.save    create (base 0) or revise a goal; a revision keeps the earlier goal, so a target edit never rewrites the
 --                baseline records (PRD 11.2), and a member confirms a revised baseline the same way
 --   goal.delete  soft-delete a goal; measurements and sessions are untouched
+--   photo.save, photo.delete  progress photo metadata (20261214090200_mb6_private_photos.sql)
 -- Gym staff reach none of this: every policy names the owner and the live-session check, with no gym, staff, consent or
 -- sharing branch (PRD 16.1). The reads derive everything with the pure functions of 20261214090000_mb6_body_goals.sql.
 
@@ -337,7 +338,7 @@ begin
   if oid is null or eid is null or base is null or base < 0 or kind is null or jsonb_typeof(payload) is distinct from 'object' then
     raise exception 'Invalid operation' using errcode = '22023';
   end if;
-  if kind in ('body.delete', 'goal.delete') and base < 1 then raise exception 'Invalid operation' using errcode = '22023'; end if;
+  if kind in ('body.delete', 'goal.delete', 'photo.delete') and base < 1 then raise exception 'Invalid operation' using errcode = '22023'; end if;
   fingerprint := md5(jsonb_build_object('entity', eid, 'kind', kind, 'base', base, 'payload', payload)::text);
   perform pg_advisory_xact_lock(hashtextextended(uid::text, 0));
   select * into previous from public.mutation_outcomes where id = oid;
@@ -352,6 +353,9 @@ begin
   elsif kind = 'body.delete' then result := private.body_delete(uid, oid, eid, base);
   elsif kind = 'goal.save' then result := private.goal_save(uid, oid, eid, base, payload);
   elsif kind = 'goal.delete' then result := private.goal_delete(uid, oid, eid, base);
+  -- Defined in 20261214090200_mb6_private_photos.sql (PL/pgSQL binds them when first called).
+  elsif kind = 'photo.save' then result := private.photo_save(uid, eid, base, payload);
+  elsif kind = 'photo.delete' then result := private.photo_delete(uid, eid, base);
   else raise exception 'Unsupported operation' using errcode = '22023';
   end if;
   insert into public.mutation_outcomes(id, owner_id, entity_id, kind, result, request_hash) values (oid, uid, eid, kind, result, fingerprint);
@@ -376,7 +380,7 @@ begin
     return private.apply_member_operation_sessions(p_operation);
   elsif kind = 'session.correct' then
     return private.apply_session_correction(p_operation);
-  elsif kind in ('body.save', 'body.delete', 'goal.save', 'goal.delete') then
+  elsif kind in ('body.save', 'body.delete', 'goal.save', 'goal.delete', 'photo.save', 'photo.delete') then
     return private.apply_body_goal_operation(p_operation);
   end if;
   raise exception 'Unsupported operation' using errcode = '22023';

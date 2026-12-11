@@ -1,0 +1,149 @@
+// personal-image-url-v1 (MB-6; 003 §3.4). The only path to a member's private images: clients never sign a URL and hold no
+// storage policy. Each request carries the member's own session. The database decides first, through RPCs called with that
+// session (member_active, ownership, reservation and state checks); only then does this function act with the service role:
+//   upload    a signed upload URL for the one key the member reserved with upload_intent_v1
+//   download  a signed URL for one live image, valid for 300 seconds
+//   finalize  finalize_upload_v1; a rejected or expired upload is deleted at once, then confirmed gone
+//   purge     deletes an image marked for deletion (or an unused live one), then asset_purged_v1 confirms it is gone,
+//             which is when its space is released
+// It answers with a JSON body; a refusal from the database keeps its status and code. It logs nothing about the request.
+// No import: plain fetch against the local API, so the function runs offline in the Edge runtime.
+
+const BUCKET = 'personal-images';
+const DOWNLOAD_SECONDS = 300;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const ACTIONS = new Set(['upload', 'download', 'finalize', 'purge']);
+
+const env = (name: string) => {
+  const value = Deno.env.get(name);
+  if (!value) throw new Error(`${name} is not set`);
+  return value;
+};
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const refuse = (status: number, code: string, message: string) => json(status, { code, message });
+
+interface Call {
+  ok: boolean;
+  status: number;
+  data: Record<string, unknown> | null;
+}
+async function call(path: string, init: RequestInit): Promise<Call> {
+  const response = await fetch(`${env('SUPABASE_URL')}${path}`, init);
+  const text = await response.text();
+  let data: Record<string, unknown> | null = null;
+  try {
+    data = text ? (JSON.parse(text) as Record<string, unknown>) : null;
+  } catch {
+    data = null;
+  }
+  return { ok: response.ok, status: response.status, data };
+}
+/** An RPC as the member: the database sees their own session. */
+const asMember = (authorization: string, name: string, args: Record<string, unknown>) =>
+  call(`/rest/v1/rpc/${name}`, {
+    method: 'POST',
+    headers: {
+      apikey: env('SUPABASE_ANON_KEY'),
+      Authorization: authorization,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify(args),
+  });
+/** A Storage API call with the service role, only after the database allowed it. */
+const asService = (path: string, method: string, body?: unknown) =>
+  call(`/storage/v1${path}`, {
+    method,
+    headers: {
+      apikey: env('SUPABASE_SERVICE_ROLE_KEY'),
+      Authorization: `Bearer ${env('SUPABASE_SERVICE_ROLE_KEY')}`,
+      'content-type': 'application/json',
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+const objectPath = (data: Record<string, unknown> | null) => {
+  const path = typeof data?.objectPath === 'string' ? data.objectPath : '';
+  if (!/^[0-9a-f-]{36}\/[0-9a-f-]{36}$/.test(path)) throw new Error('Unexpected object path');
+  return path;
+};
+const passOn = (out: Call) =>
+  json(out.status >= 400 ? out.status : 502, {
+    code: out.data?.hint ?? out.data?.code ?? 'UNAVAILABLE',
+    message: out.data?.message ?? 'The request could not be completed',
+  });
+
+/** Deletes the object, then asks the database to confirm it is gone (which releases its space). */
+async function purge(authorization: string, assetId: string, path: string) {
+  const removed = await asService(`/object/${BUCKET}`, 'DELETE', { prefixes: [path] });
+  if (!removed.ok)
+    return refuse(503, 'UNAVAILABLE', 'The image could not be deleted yet; try again');
+  const confirmed = await asMember(authorization, 'asset_purged_v1', { p_asset_id: assetId });
+  return confirmed.ok ? json(200, confirmed.data) : passOn(confirmed);
+}
+
+export async function handle(request: Request): Promise<Response> {
+  if (request.method !== 'POST') return refuse(405, 'INVALID_REQUEST', 'Use POST');
+  const authorization = request.headers.get('Authorization') ?? '';
+  if (!/^Bearer [A-Za-z0-9._-]+$/.test(authorization))
+    return refuse(401, 'UNAUTHENTICATED', 'Sign in again');
+  let body: { action?: unknown; assetId?: unknown };
+  try {
+    body = (await request.json()) as typeof body;
+  } catch {
+    return refuse(400, 'INVALID_REQUEST', 'Send a JSON body');
+  }
+  const { action, assetId } = body ?? {};
+  if (
+    typeof action !== 'string' ||
+    !ACTIONS.has(action) ||
+    typeof assetId !== 'string' ||
+    !UUID.test(assetId)
+  )
+    return refuse(400, 'INVALID_REQUEST', 'Send an action and an image id');
+
+  if (action === 'upload' || action === 'download') {
+    const access = await asMember(authorization, 'image_access_v1', {
+      p_asset_id: assetId,
+      p_purpose: action,
+    });
+    if (!access.ok) return passOn(access);
+    const path = objectPath(access.data);
+    if (action === 'download') {
+      const signed = await asService(`/object/sign/${BUCKET}/${path}`, 'POST', {
+        expiresIn: DOWNLOAD_SECONDS,
+      });
+      const url = signed.data?.signedURL;
+      if (!signed.ok || typeof url !== 'string') return refuse(503, 'UNAVAILABLE', 'Try again');
+      return json(200, { assetId, signedPath: `/storage/v1${url}`, expiresIn: DOWNLOAD_SECONDS });
+    }
+    // The Storage API fixes an upload token at 7,200 s (it takes no lifetime); the reservation still closes after 600 s,
+    // because finalize refuses an expired reservation and deletes whatever reached its key.
+    const signed = await asService(`/object/upload/sign/${BUCKET}/${path}`, 'POST', {});
+    const url = signed.data?.url;
+    if (!signed.ok || typeof url !== 'string') return refuse(503, 'UNAVAILABLE', 'Try again');
+    return json(200, {
+      assetId,
+      signedPath: `/storage/v1${url}`,
+      contentType: access.data?.contentType,
+      expiresAt: access.data?.expiresAt,
+    });
+  }
+
+  if (action === 'finalize') {
+    const done = await asMember(authorization, 'finalize_upload_v1', { p_asset_id: assetId });
+    if (!done.ok) return passOn(done);
+    if (done.data?.cleanup !== true) return json(200, done.data);
+    const target = await asMember(authorization, 'asset_purge_target_v1', { p_asset_id: assetId });
+    if (!target.ok) return passOn(target);
+    const purged = await purge(authorization, assetId, objectPath(target.data));
+    return purged.ok ? json(200, done.data) : purged;
+  }
+
+  const target = await asMember(authorization, 'asset_purge_target_v1', { p_asset_id: assetId });
+  if (!target.ok) return passOn(target);
+  return purge(authorization, assetId, objectPath(target.data));
+}
+
+Deno.serve((request) =>
+  handle(request).catch(() => refuse(500, 'INTERNAL', 'Something went wrong; try again')),
+);

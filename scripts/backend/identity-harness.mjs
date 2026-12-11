@@ -14,6 +14,8 @@ const OWNER_TABLES = [
   'workout_revisions',
   'performed_sets',
   'workout_sessions',
+  'progress_photos',
+  'assets',
   'body_entry_revisions',
   'body_entries',
   'goal_revisions',

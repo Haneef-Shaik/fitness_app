@@ -20,7 +20,7 @@
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| Repo gate | `pnpm check` | exit 0: all workspace tests, typecheck, lint, format, content and plan checks pass; mobile Jest coverage lines 85.17 %, branches 77.2 % ([pnpm-check.txt](../../../evidence/MB-6/pnpm-check.txt)) |
+| Repo gate | `pnpm check` | exit 0 on the final code: all workspace tests, typecheck, lint, format, content and plan checks pass; mobile Jest coverage lines 85.17 %, branches 77.2 % ([pnpm-check.txt](../../../evidence/MB-6/pnpm-check.txt)) |
 | MB-6 suites and regression, fresh replay | `node scripts/backend/replay-body.mjs verify` | exit 0 on the final code (after both review rounds): "MB-6 replay: all 12 suites, the contract check and both SQL fixture checks passed on a fresh fitlog_mb6_replay"; body 9, photos 14, history 11, logging 15, plans 36, schedule 26, snapshots 6, food 39, diary 11, identity 37, plus the plans and food SQL guards; the replay stopped itself, and no mb6 container or volume remains ([replay-verify.txt](../../../evidence/MB-6/replay-verify.txt)) |
 | `backend:test` pieces needing no stack | `node --test scripts/backend/*.test.mjs`; `node scripts/backend/check-sql-sources.mjs` | 136 of 136 pass; "SQL sources verified: 39 migrations (35 unchanged since main@3983d1624d26, 4 new)" |
 | Types | `supabase gen types typescript --local --schema public --workdir <replay>` | `database.types.ts` regenerated from the replay; additive only (new tables and RPCs). The mobile typecheck passes |

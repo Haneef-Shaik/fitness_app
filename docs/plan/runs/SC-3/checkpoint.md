@@ -18,8 +18,10 @@ Copy in `lib/i18n/progress-copy.ts`; pure models in `features/*/…-model.ts`; t
 - Step 1 Today (B-01, B-02, B-03): red 1891b298, green d986883f.
 - Step 2/3 body (I-01 body view, I-02, I-02a, I-03, I-04, I-06): red cfc5b7d4, green 8d4444be. Strength/habits views are placeholders until step 5.
 
+- Step 4 goals (J-01, J-02/02a, J-03/03a/03b, J-04): red 8ced8418, green 1aeb1441. Route /goal/[id].
+
 ## Next
-- Step 4 goals (J-01…J-04).
+- Step 5 analytics (G-01…G-07) and replace Progress strength/habits placeholders.
 
 ## Notes
 - Copy-literals test anchors TodayScreen.tsx lines (`export function TodayScreen() {`, the error AppText, the catch line). Keep or update them (S4 owns lib/i18n).

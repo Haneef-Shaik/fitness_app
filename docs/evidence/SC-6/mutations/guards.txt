@@ -1,0 +1,74 @@
+SC-6 guard mutations, 2026-12-11T23:01Z, commit 5fdfd6f9
+caught       L9: the device notifier lists every scheduled item, not only workout reminders: Tests:       1 failed, 12 passed, 13 total
+                   ✕ lists only workout reminders, so a rest timer or anything else is never cancelled by a sync (MB-7 L9) (2 ms)
+caught       L9: the device notifier accepts an item without a string time: Tests:       1 failed, 12 passed, 13 total
+                   ✕ lists only workout reminders, so a rest timer or anything else is never cancelled by a sync (MB-7 L9) (2 ms)
+caught       K-07b: deletion is ready without the typed word: Tests:       2 failed, 14 passed, 16 total
+                   ✕ stays disabled until the word is typed exactly, then requests once with its operation id (4 ms)
+                   ✕ near misses of the word do not enable deletion (4 ms)
+caught       K-07b: deletion is ready while reauthentication is required: Tests:       2 failed, 14 passed, 16 total
+                   ✕ a stale sign-in asks for the password first; a wrong password says so; a right one unlocks deletion (5 ms)
+                   ✕ an account without a password is told how to sign in again and cannot delete yet (4 ms)
+caught       K-07b: deletion is ready for a sole gym owner: Tests:       1 failed, 15 passed, 16 total
+                   ✕ a sole gym owner must transfer the gym first (5 ms)
+caught       K-07b: the phone keeps the account data after the request: Tests:       5 failed, 11 passed, 16 total
+                   ✕ after the request: this phone forgets the account, the receipt shows the request ID, Close signs out here (5 ms)
+                   ✕ dates the erasure in the member’s own zone (6 ms)
+                   ✕ if this phone cannot forget everything, the receipt still shows and says so (5 ms)
+caught       K-07b: a retry makes a new deletion operation id: Tests:       2 failed, 14 passed, 16 total
+                   ✕ stays disabled until the word is typed exactly, then requests once with its operation id (11 ms)
+                   ✕ a failed request keeps the typed word and retries with the same operation id (7 ms)
+caught       K-01: sign-out goes ahead with unsynced work: Tests:       3 failed, 17 passed, 20 total
+                   ✕ refuses to sign out while work waits to sync, and does not call the server (16 ms)
+                   ✕ refuses to sign out while a gym action is unconfirmed (13 ms)
+                   ✕ a refused sign-out leaves the reminders and files alone (13 ms)
+caught       Exports: a retry after a failure makes a new operation id: Tests:       1 failed, 11 passed, 12 total
+                   ✕ requests with one operation id, keeps it for a retry, and a new id after success (9 ms)
+caught       Exports: the operation id is not renewed after a success: Tests:       1 failed, 11 passed, 12 total
+                   ✕ requests with one operation id, keeps it for a retry, and a new id after success (12 ms)
+caught       Export bundle: any file name is accepted: Tests:       1 failed, 5 passed, 6 total
+                   ✕ refuses a file name that could leave the zip root
+caught       K-06: reminders save with no day chosen: Tests:       1 failed, 12 passed, 13 total
+                   ✕ reminders on with no day picked asks for a day before sending (11 ms)
+caught       K-06: a bad reminder time is saved: Tests:       3 failed, 10 passed, 13 total
+                   ✕ refuses the time "25:00" before anything is sent (16 ms)
+                   ✕ refuses the time "7pm" before anything is sent (14 ms)
+                   ✕ refuses the time "" before anything is sent (13 ms)
+caught       K-06: the permission primer shows with reminders off: Tests:       1 failed, 12 passed, 13 total
+                   ✕ asks for the permission only after the primer, once; Continue opens the system prompt (152 ms)
+caught       K-06: the denied fallback (open settings) is not shown: Tests:       1 failed, 12 passed, 13 total
+                   ✕ with notifications denied, choices still save, nothing re-prompts, and Open Settings is offered (8 ms)
+caught       K-03: an invalid time zone is saved: Tests:       1 failed, 6 passed, 7 total
+                   ✕ refuses an unknown time zone before anything is sent (10 ms)
+caught       K-02: a new password is sent without the strength check: Tests:       1 failed, 14 passed, 15 total
+                   ✕ changes the password after the length check and the current password; a short one is refused before sending (8 ms)
+caught       Errors: a reauthentication failure is not told apart: Tests:       2 failed, 32 passed, 34 total
+                   ✕ {"code":"42501","message":"Reauthentication required: sign in again to delete your account"} is reauth (1 ms)
+                   ✕ a stale sign-in is reauth and a sole owner is soleOwner
+caught       Errors: an expired export is not told apart: Tests:       2 failed, 32 passed, 34 total
+                   ✕ {"code":"PT410","message":"This export has expired"} is expired (1 ms)
+                   ✕ reads a bundle and a file; an expired file is expired (1 ms)
+caught       K-02: the password changes without the current password: Tests:       1 failed, 14 passed, 15 total
+                   ✕ refuses a password change without the current password, so a borrowed session cannot set one (7 ms)
+caught       K-02: a revoke the server no longer knows is a failure: Tests:       1 failed, 14 passed, 15 total
+                   ✕ a device already signed out elsewhere is removed from the list (610 ms)
+caught       K-07b: a failed device clean-up is not reported: Tests:       1 failed, 15 passed, 16 total
+                   ✕ if this phone cannot forget everything, the receipt still shows and says so (6 ms)
+caught       Export detail: a non-UUID id is fetched: Tests:       1 failed, 11 passed, 12 total
+                   ✕ an export that is not this account’s, or a bad id, is not found (14 ms)
+caught       Export bundle: the zip stays on the phone after sharing: Tests:       2 failed, 4 passed, 6 total
+                   ✕ deletes the plaintext zip from the phone once the share sheet is done (1 ms)
+                   ✕ deletes the zip even when sharing fails, and reports the failure
+caught       Device forget: reminders are not cancelled: Tests:       2 failed, 2 total
+                   ✕ clears the eligibility draft (it holds a date of birth), the first-run position, the reminders and any export zip (1 ms)
+                   ✕ tries every part when one fails, then reports the failure (1 ms)
+caught       Sign-out: reminders and export zips are left behind: Tests:       1 failed, 19 passed, 20 total
+                   ✕ signs out and forgets this account when everything is synced (7 ms)
+caught       Upkeep: a blocked plan is not retried: Tests:       1 failed, 4 passed, 5 total
+                   ✕ without notification permission, re-plans on the very next return (from the system settings)
+caught       K-06: a grant does not schedule the saved reminders: Tests:       1 failed, 12 passed, 13 total
+                   ✕ a grant after saving schedules the saved reminders straight away (10 ms)
+caught       Exports list: a ready job past its expiry still opens: Tests:       1 failed, 11 passed, 12 total
+                   ✕ shows each job state in words; only a ready, unexpired export opens (8 ms)
+caught 29, missed or not applied 0
+source after the run: unchanged

@@ -28,6 +28,16 @@ test('the page loads only its own module and stylesheet, under a strict content 
   assert.doesNotMatch(html, /<script(?![^>]*src=)/, 'no inline script');
 });
 
+test('the host sends the framing and content policy as headers, since a meta policy cannot forbid framing', () => {
+  const headers = readFileSync(`${REPO_ROOT}web/account-deletion/_headers`, 'utf8');
+  assert.match(headers, /^\/\*$/m);
+  assert.match(headers, /^\s+X-Frame-Options: DENY$/m);
+  assert.match(headers, /^\s+Content-Security-Policy: .*frame-ancestors 'none'/m);
+  assert.match(headers, /^\s+Content-Security-Policy: default-src 'none'; script-src 'self'/m);
+  assert.match(headers, /^\s+Referrer-Policy: no-referrer$/m);
+  assert.match(headers, /^\s+X-Content-Type-Options: nosniff$/m);
+});
+
 test('the request is the app request with source web, signed with the fresh session, and status needs no session', async () => {
   const { calls, send } = recorder();
   const api = deletionApi(send, 'https://api.example', 'pk');
@@ -61,7 +71,7 @@ test('a one-time code goes to a phone in E.164 or to an email, and never creates
   assert.deepEqual(
     calls.map((c) => c.body),
     [
-      { phone: '+919876543210' },
+      { phone: '+919876543210', create_user: false },
       { email: 'a@example.invalid', create_user: false },
       { type: 'sms', phone: '+919876543210', token: '123456' },
       { type: 'email', email: 'a@example.invalid', token: '654321' },

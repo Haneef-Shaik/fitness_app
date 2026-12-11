@@ -1,0 +1,31 @@
+  ...
+# Subtest: an inbox destination opens one screen (a ready export by its id, a failed one the export list); anything else opens nothing
+not ok 9 - an inbox destination opens one screen (a ready export by its id, a failed one the export list); anything else opens nothing
+  ---
+  duration_ms: 1.11075
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a15df5068717ddc5c/packages/domain/src/account.test.ts:1:4903'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + null
+    - {
+    -   screen: 'account-exports'
+--
+  ...
+# Subtest: the account read models parse what the server returns
+not ok 10 - the account read models parse what the server returns
+  ---
+  duration_ms: 0.979542
+  type: 'test'
+  location: '/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a15df5068717ddc5c/packages/domain/src/account.test.ts:1:5477'
+  failureType: 'testCodeFailure'
+  error: ''
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-a15df5068717ddc5c/packages/domain/src/account.test.ts:233:29)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)

@@ -29,7 +29,7 @@ export function deletionApi(send, api, key) {
     signInWithPassword: (email, password) =>
       call('/auth/v1/token?grant_type=password', { email, password }),
     sendCode: (address) =>
-      call('/auth/v1/otp', isPhone(address) ? { phone: address } : { email: address, create_user: false }),
+      call('/auth/v1/otp', isPhone(address) ? { phone: address, create_user: false } : { email: address, create_user: false }),
     verifyCode: (address, token) =>
       call(
         '/auth/v1/verify',
@@ -74,9 +74,12 @@ function wire(doc) {
     $('message').textContent = text;
   };
   let token = null;
+  let operationId = null;
   async function signedIn(result) {
     if (!result.ok || !result.data?.access_token) return say(failureText(result));
     token = result.data.access_token;
+    // One operation ID per confirmation: a retry after a lost reply returns the same request.
+    operationId = globalThis.crypto.randomUUID();
     const preview = await api.preview(token);
     if (!preview.ok) return say(failureText(preview));
     const list = $('consequences');
@@ -95,15 +98,18 @@ function wire(doc) {
   });
   $('send-code').addEventListener('click', async (event) => {
     event.preventDefault();
-    const sent = await api.sendCode($('address').value.trim());
-    say(sent.ok ? 'If that account exists, a code is on its way.' : failureText(sent));
+    // The same words whatever the outcome, so the page never tells whether an account exists.
+    await api.sendCode($('address').value.trim());
+    say('If that account exists, a code is on its way.');
   });
   $('verify-code').addEventListener('click', async () => {
     await signedIn(await api.verifyCode($('address').value.trim(), $('code').value.trim()));
   });
   $('delete').addEventListener('click', async () => {
     if (!$('understood').checked) return say('Tick the box to confirm.');
-    const done = await api.request(token, globalThis.crypto.randomUUID());
+    $('delete').disabled = true;
+    const done = await api.request(token, operationId);
+    $('delete').disabled = false;
     if (!done.ok) return say(failureText(done));
     token = null;
     $('confirm').hidden = true;

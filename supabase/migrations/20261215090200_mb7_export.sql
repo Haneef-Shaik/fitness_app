@@ -81,7 +81,8 @@ insert into private.personal_entities(entity,relation,owner_column,disposition,e
 
 -- Relations that refer to an account and are not in the registry: a foreign key to profiles, auth.users or actors; a
 -- column named owner_id, user_id, linked_user_id or actor_id or ending in _by; or a foreign key to a registered personal
--- relation. Tables only (views read their tables). Empty when the registry is complete.
+-- relation. Tables only (views read their tables). Also every registry row whose relation or owner column is gone. Empty
+-- when the registry is complete.
 create function private.personal_entity_gaps() returns table(relation text,why text) language sql stable security definer set search_path='' as $$
  with tables as (
   select c.oid,n.nspname||'.'||c.relname as rel from pg_class c join pg_namespace n on n.oid=c.relnamespace
@@ -98,9 +99,19 @@ create function private.personal_entity_gaps() returns table(relation text,why t
   select t.rel,'references personal '||k.confrelid::regclass::text from tables t join pg_constraint k on k.conrelid=t.oid and k.contype='f'
    where k.confrelid in (select oid from personal)
  )
- select f.rel,string_agg(distinct f.why,'; ') from found f
- where f.rel not in (select e.relation from private.personal_entities e) and f.rel<>'public.profiles'
- group by f.rel order by f.rel
+ select x.rel,x.why from (
+  select f.rel,string_agg(distinct f.why,'; ') as why from found f
+  where f.rel not in (select e.relation from private.personal_entities e) and f.rel<>'public.profiles'
+  group by f.rel
+  union all
+  -- A registered relation or owner column that no longer exists (a rename would otherwise break every export silently).
+  select e.relation,case when to_regclass(e.relation) is null then 'registered relation is missing'
+   else 'registered owner column '||e.owner_column||' is missing' end
+  from private.personal_entities e
+  where to_regclass(e.relation) is null
+   or (e.owner_column is not null and not exists(select 1 from pg_attribute a where a.attrelid=to_regclass(e.relation)
+    and a.attname=e.owner_column and a.attnum>0 and not a.attisdropped))
+ ) x order by x.rel
 $$;
 revoke all on function private.personal_entity_gaps() from public,anon,authenticated;
 grant execute on function private.personal_entity_gaps() to service_role;
@@ -174,6 +185,19 @@ end $$;
 revoke all on function private.account_export_build(uuid,timestamptz) from public,anon,authenticated;
 
 -- 4. Member side.
+-- Operation IDs that a request answered with an export already queued or running (the job keeps the ID that created it),
+-- so a replay of either ID returns the same job (003 4.6).
+create table private.account_job_operations (
+ operation_id uuid primary key,
+ job_id uuid not null references private.jobs(id),
+ user_id uuid not null references public.profiles(id) on delete cascade,
+ created_at timestamptz not null default now()
+);
+alter table private.account_job_operations enable row level security;
+revoke all on private.account_job_operations from public,anon,authenticated;
+insert into private.personal_entities(entity,relation,owner_column,disposition,erase,purge_order,columns,omit_columns,reason) values
+ ('account_job_operations','private.account_job_operations','user_id','exclude','purge',5,null,'{}','Operation keys of repeated export requests: ids and time only.');
+
 create function private.account_job_view(j private.jobs) returns jsonb language sql stable security definer set search_path='' as $$
  select jsonb_build_object('jobId',j.id,'kind',j.kind,'status',j.status,'requestedAt',j.created_at,'dueBy',j.deadline,'updatedAt',j.updated_at,
   'exportId',(select x.id from private.account_exports x where x.job_id=j.id),
@@ -192,9 +216,17 @@ begin
   if j.user_id is distinct from uid or j.kind<>'account.export' then raise exception 'Operation ID already used' using errcode='PT409'; end if;
   return private.account_job_view(j);
  end if;
- -- One active export per account: a second request while one is queued or running returns it.
+ select j2.* into j from private.account_job_operations o join private.jobs j2 on j2.id=o.job_id where o.operation_id=p_operation_id;
+ if found then
+  if j.user_id is distinct from uid or j.kind<>'account.export' then raise exception 'Operation ID already used' using errcode='PT409'; end if;
+  return private.account_job_view(j);
+ end if;
+ -- One active export per account: a second request while one is queued or running returns it, and keeps its ID.
  select * into j from private.jobs where kind='account.export' and user_id=uid and status in ('queued','running');
- if found then return private.account_job_view(j); end if;
+ if found then
+  insert into private.account_job_operations(operation_id,job_id,user_id) values(p_operation_id,j.id,uid);
+  return private.account_job_view(j);
+ end if;
  insert into private.jobs(kind,scope,user_id,requested_by,operation_id,dedupe_key,deadline,max_attempts)
   values('account.export','user',uid,uid,p_operation_id,'account.export:'||uid::text,now()+interval '24 hours',5) returning * into j;
  return private.account_job_view(j);
@@ -242,7 +274,7 @@ revoke all on function public.account_export_request_v1(uuid),public.account_exp
 grant execute on function public.account_export_request_v1(uuid),public.account_exports_v1(),public.account_export_get_v1(uuid),public.account_export_file_v1(uuid,text) to authenticated;
 
 -- 5. Worker side (service role). The account worker claims only account.* kinds, so it never leases a gym job, and the
--- gym claim (private.job_claim) is unchanged.
+-- gym claim (private.job_claim, recreated below) never leases, fails or expires an account job.
 create function private.account_job_claim(p_worker text,p_kinds text[],p_limit integer,p_lease_seconds integer) returns jsonb language plpgsql security definer set search_path='' as $$
 declare j private.jobs;claimed jsonb:='[]'::jsonb;
 begin
@@ -250,13 +282,43 @@ begin
    or p_kinds is null or cardinality(p_kinds)=0 or exists(select 1 from unnest(p_kinds) k where k not in ('account.export','account.erase')) then
   raise exception 'Invalid claim' using errcode='22023';
  end if;
+ -- An expired bundle keeps its manifest (counts, checksums) for the download audit; its files are dropped.
+ update private.account_exports set files='{}'::jsonb where expires_at<=now() and files<>'{}'::jsonb;
  for j in select * from private.jobs where status='running' and kind=any(p_kinds) and lease_expires_at<=now() order by lease_expires_at,id for update skip locked loop
   insert into private.job_attempts(job_id,attempt,lease_owner,started_at,outcome,error_code) values(j.id,j.attempts,j.lease_owner,j.attempt_started_at,'lease_expired','LEASE_EXPIRED') on conflict do nothing;
-  update private.jobs set status=case when attempts>=max_attempts then 'failed' else 'queued' end,lease_owner=null,lease_expires_at=null,last_error_code='LEASE_EXPIRED',run_after=now(),revision=revision+1,updated_at=now() where id=j.id;
+  -- An erasure never ends failed: it is retried until it completes (PRD 22.3); each failure alerts.
+  update private.jobs set status=case when attempts>=max_attempts and kind<>'account.erase' then 'failed' else 'queued' end,lease_owner=null,lease_expires_at=null,last_error_code='LEASE_EXPIRED',run_after=now(),revision=revision+1,updated_at=now() where id=j.id;
  end loop;
  for j in select * from private.jobs where status='queued' and kind=any(p_kinds) and run_after<=now() order by run_after,created_at,id for update skip locked limit p_limit loop
   update private.jobs set status='running',attempts=attempts+1,attempt_started_at=now(),lease_owner=p_worker,lease_expires_at=now()+make_interval(secs=>p_lease_seconds),last_error_code=null,revision=revision+1,updated_at=now() where id=j.id returning * into j;
   claimed:=claimed||jsonb_build_array(jsonb_build_object('id',j.id,'kind',j.kind,'userId',j.user_id,'attempt',j.attempts,'leaseExpiresAt',j.lease_expires_at));
+ end loop;
+ return claimed;
+end $$;
+
+-- The gym claim from G16 (supabase/migrations/20261210090100_g16_gym_jobs.sql), unchanged except that it never touches an
+-- account.* job: account jobs are leased, expired and failed only by account_job_claim and the account definers.
+create or replace function private.job_claim(p_worker text,p_limit integer default 1,p_lease_seconds integer default 60) returns jsonb language plpgsql security definer set search_path='' as $$
+declare j private.jobs;claimed jsonb:='[]'::jsonb;role text;
+begin
+ if p_worker is null or length(p_worker) not between 1 and 100 or p_limit is null or p_limit not between 1 and 50 or p_lease_seconds is null or p_lease_seconds not between 5 and 3600 then raise exception 'Invalid claim' using errcode='22023'; end if;
+ for j in select * from private.jobs where status='running' and lease_expires_at<=now() and kind not like 'account.%' order by lease_expires_at,id for update skip locked loop
+  insert into private.job_attempts(job_id,attempt,lease_owner,started_at,outcome,error_code) values(j.id,j.attempts,j.lease_owner,j.attempt_started_at,'lease_expired','LEASE_EXPIRED') on conflict do nothing;
+  update private.jobs set status=case when attempts>=max_attempts or (deadline is not null and deadline<=now()) then 'failed' else 'queued' end,lease_owner=null,lease_expires_at=null,last_error_code='LEASE_EXPIRED',run_after=now(),revision=revision+1,updated_at=now() where id=j.id;
+ end loop;
+ update private.jobs set status='failed',last_error_code='DEADLINE_PASSED',revision=revision+1,updated_at=now() where status='queued' and deadline is not null and deadline<=now() and kind not like 'account.%';
+ for j in select * from private.jobs where status='queued' and run_after<=now() and kind not like 'account.%' order by run_after,created_at,id for update skip locked limit p_limit loop
+  if j.scope='gym' then
+   role:=private.gym_role_of(j.gym_id,j.requested_by);
+   if role is null or not (role=any(private.gym_job_roles(j.kind))) then
+    insert into private.job_attempts(job_id,attempt,started_at,outcome,error_code) values(j.id,j.attempts+1,now(),'needs_attention','REQUESTER_ROLE_REVOKED');
+    update private.jobs set status='needs_attention',last_error_code='REQUESTER_ROLE_REVOKED',revision=revision+1,updated_at=now() where id=j.id;
+    insert into public.gym_audit(gym_id,actor_id,operation_id,kind,detail) values(j.gym_id,j.requested_by,j.id,'job.needs_attention',jsonb_build_object('jobId',j.id,'kind',j.kind,'reason','REQUESTER_ROLE_REVOKED'));
+    continue;
+   end if;
+  end if;
+  update private.jobs set status='running',attempts=attempts+1,attempt_started_at=now(),lease_owner=p_worker,lease_expires_at=now()+make_interval(secs=>p_lease_seconds),last_error_code=null,revision=revision+1,updated_at=now() where id=j.id returning * into j;
+  claimed:=claimed||jsonb_build_array(jsonb_build_object('id',j.id,'kind',j.kind,'scope',j.scope,'gymId',j.gym_id,'requestedBy',j.requested_by,'payload',j.payload,'attempt',j.attempts,'leaseExpiresAt',j.lease_expires_at));
  end loop;
  return claimed;
 end $$;
@@ -283,6 +345,7 @@ begin
   return jsonb_build_object('jobId',j.id,'status','cancelled');
  end if;
  built:=private.account_export_build(j.user_id,j.created_at);
+ update private.account_exports set files='{}'::jsonb where owner_id=j.user_id and files<>'{}'::jsonb;
  insert into private.account_exports(job_id,owner_id,manifest,files,created_at,expires_at) values(j.id,j.user_id,built->'manifest',built->'files',now(),now()+interval '48 hours') returning id into xid;
  perform private.notify(j.user_id,'export_ready','account/export/'||xid::text,jsonb_build_object('expiresAt',now()+interval '48 hours'),'export:'||xid::text);
  perform private.job_complete(j.id,p_worker,jsonb_build_object('exportId',xid));
@@ -298,7 +361,7 @@ begin
  perform private.job_fail(p_job,p_worker,p_error_code,p_retry_seconds,false);
  select * into j from private.jobs where id=p_job;
  if j.kind='account.export' and j.status='failed' then
-  perform private.notify(j.user_id,'export_failed','account/export/'||j.id::text,'{}'::jsonb,'export-failed:'||j.id::text);
+  perform private.notify(j.user_id,'export_failed','account/exports','{}'::jsonb,'export-failed:'||j.id::text);
  end if;
  return private.account_job_view(j);
 end $$;

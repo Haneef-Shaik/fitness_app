@@ -26,7 +26,7 @@ async function suite({ h, check, ids, options, target }) {
     async () => {
       notify(db, a.id, 'export_ready', `account/export/${exportId}`, `export:${exportId}`);
       exec(db, 'select pg_sleep(0.01)');
-      notify(db, a.id, 'export_failed', `account/export/${failedId}`, `failed:${failedId}`);
+      notify(db, a.id, 'export_failed', 'account/exports', `failed:${failedId}`);
       // The same logical notice twice is one notice.
       assert.equal(
         notify(db, a.id, 'export_ready', `account/export/${exportId}`, `export:${exportId}`),
@@ -37,7 +37,7 @@ async function suite({ h, check, ids, options, target }) {
       assert.deepEqual(
         inbox.items.map((item) => [item.kind, item.destination, item.read]),
         [
-          ['export_failed', `account/export/${failedId}`, false],
+          ['export_failed', 'account/exports', false],
           ['export_ready', `account/export/${exportId}`, false],
         ],
       );
@@ -82,6 +82,9 @@ async function suite({ h, check, ids, options, target }) {
       assert.equal(unread.read, false);
       assert.equal(unread.readAt, null);
       assert.equal(okData(await h.rpc('notifications_v1', {}, a.token), 'inbox').unread, 2);
+      // Another member's unread notice is neither counted nor marked by a's mark-all.
+      const theirs = randomUUID();
+      notify(db, b.id, 'export_ready', `account/export/${theirs}`, `export:${theirs}`);
       assert.equal(
         okData(await h.rpc('notifications_mark_all_read_v1', {}, a.token), 'mark all'),
         2,
@@ -89,6 +92,9 @@ async function suite({ h, check, ids, options, target }) {
       const after = okData(await h.rpc('notifications_v1', {}, a.token), 'inbox');
       assert.equal(after.unread, 0);
       assert.ok(after.items.every((item) => item.read));
+      const bInbox = okData(await h.rpc('notifications_v1', {}, b.token), 'b inbox');
+      assert.deepEqual([bInbox.unread, bInbox.items.map((n) => n.read)], [1, [false]]);
+      exec(db, `delete from public.notifications where owner_id = '${b.id}'`);
       refused(
         await h.rpc('notification_mark_v1', { p_id: first.id, p_read: null }, a.token),
         400,
@@ -147,6 +153,10 @@ async function suite({ h, check, ids, options, target }) {
           db,
           `select private.notify('${a.id}', 'export_ready', 'account/export/not-an-id', '{}', 'bad-id')`,
         ) ?? 'accepted',
+        /notifications_destination_check/,
+      );
+      assert.match(
+        execError(db, `select private.notify('${a.id}', 'export_failed', 'account/exports/x', '{}', 'bad-list')`) ?? 'accepted',
         /notifications_destination_check/,
       );
       for (const kind of ['missed_workout', 'workout_missed', 'reminder'])

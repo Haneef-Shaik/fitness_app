@@ -126,13 +126,14 @@ async function runErasure(call, job, { worker, register, storage, stopBefore }) 
  */
 export async function runAccountJobs(
   call,
-  { worker = 'mb7-account-worker', register, storage = storageApi(call), kinds = ['account.export', 'account.erase'], stopBefore, retrySeconds = 60 } = {},
+  { worker = 'mb7-account-worker', register, storage = storageApi(call), kinds = ['account.export', 'account.erase'], stopBefore, retrySeconds = 60, limit = 10 } = {},
 ) {
+  // One lease covers the whole batch, so the batch is small and the lease sized to it.
   const claimed = await rpcData(call, 'account_job_claim_v1', {
     p_worker: worker,
     p_kinds: kinds,
-    p_limit: 50,
-    p_lease_seconds: 300,
+    p_limit: limit,
+    p_lease_seconds: Math.min(3600, 120 * limit),
   });
   const results = [];
   for (const job of claimed) {
@@ -141,9 +142,16 @@ export async function runAccountJobs(
         results.push(await rpcData(call, 'account_export_run_v1', { p_job: job.id, p_worker: worker }));
       else results.push(await runErasure(call, job, { worker, register, storage, stopBefore }));
     } catch (error) {
-      const failure = { p_job: job.id, p_worker: worker, p_error_code: errorCode(error), p_retry_seconds: retrySeconds };
-      await rpcData(call, job.kind === 'account.erase' ? 'account_erasure_failed_v1' : 'account_job_failed_v1', failure);
-      results.push({ jobId: job.id, failed: failure.p_error_code });
+      // An erasure backs off (doubling, at most an hour), since it is retried until it completes.
+      const retry = job.kind === 'account.erase' ? Math.min(3600, retrySeconds * 2 ** Math.min(job.attempt - 1, 6)) : retrySeconds;
+      const failure = { p_job: job.id, p_worker: worker, p_error_code: errorCode(error), p_retry_seconds: retry };
+      try {
+        await rpcData(call, job.kind === 'account.erase' ? 'account_erasure_failed_v1' : 'account_job_failed_v1', failure);
+        results.push({ jobId: job.id, failed: failure.p_error_code });
+      } catch (report) {
+        // A lost lease: the next claim recovers the job. The other claimed jobs still run.
+        results.push({ jobId: job.id, failed: failure.p_error_code, unreported: errorCode(report) });
+      }
     }
   }
   return results;

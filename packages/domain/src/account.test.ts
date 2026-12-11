@@ -98,6 +98,19 @@ test('the local time holds across a daylight-saving change, and a time inside th
   );
 });
 
+test('on a fall-back night an ambiguous time rings once, at its first occurrence', () => {
+  // Sunday 1 November 2026: 01:30 happens twice in New York (EDT, then EST).
+  const plan = planWorkoutReminders(
+    { enabled: true, days: [7], time: '01:30', timeZone: 'America/New_York' },
+    new Date('2026-10-31T12:00:00Z'),
+    2,
+  );
+  assert.deepEqual(
+    plan.map((r) => r.at),
+    ['2026-11-01T05:30:00.000Z'],
+  );
+});
+
 test('reminder settings come from the stored preferences, with the opt-out on by default only when a schedule exists', () => {
   assert.deepEqual(reminderSettings({}, IST), {
     enabled: false,
@@ -180,13 +193,16 @@ test('there is no missed-workout reminder: the only kind is a plain workout remi
   assert.ok(all.every((r) => r.kind === 'workout_reminder'));
 });
 
-test('an inbox destination opens one screen with its id; anything else opens nothing', () => {
+test('an inbox destination opens one screen (a ready export by its id, a failed one the export list); anything else opens nothing', () => {
   const id = '3b2a1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
   assert.deepEqual(notificationDestination(`account/export/${id}`), {
     screen: 'account-export',
     id,
   });
+  assert.deepEqual(notificationDestination('account/exports'), { screen: 'account-exports' });
   for (const bad of [
+    'account/exports/',
+    'account/exportsx',
     'account/export/',
     `account/export/${id}/x`,
     `https://x.example/${id}`,
@@ -207,6 +223,23 @@ test('the account read models parse what the server returns', () => {
           id,
           kind: 'export_ready',
           destination: `account/export/${id}`,
+          params: {},
+          createdAt: at,
+          read: false,
+          readAt: null,
+          revision: 1,
+        },
+      ],
+    }),
+  );
+  assert.ok(
+    notificationInboxSchema.parse({
+      unread: 1,
+      items: [
+        {
+          id,
+          kind: 'export_failed',
+          destination: 'account/exports',
           params: {},
           createdAt: at,
           read: false,

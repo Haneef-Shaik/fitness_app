@@ -97,11 +97,16 @@ begin
   'consequences',jsonb_build_array('sign_out_everywhere','personal_data_erased','gym_records_kept_by_gym','store_subscription_not_cancelled','export_first'));
 end $$;
 
--- Step 1 for one account. Shared by the request and by the restore replay.
+-- Step 1 for one account. Shared by the request and by the restore replay. A role that is the last live owner of an open
+-- gym is left as it is (the gym guard refuses to revoke it): the request refuses sole owners first, so only a restored
+-- snapshot reaches this, and the erased actor's role is inert because the actor can never be active again.
 create function private.erasure_revoke(p_uid uuid) returns void language plpgsql security definer set search_path='' as $$
 begin
  update public.profiles set status='deletion_pending',updated_at=now() where id=p_uid and status<>'deletion_pending';
- update public.gym_roles set revoked_at=now(),revoked_by=p_uid where user_id=p_uid and revoked_at is null;
+ update public.gym_roles r set revoked_at=now(),revoked_by=p_uid where r.user_id=p_uid and r.revoked_at is null
+  and not (r.role='owner'
+   and not exists(select 1 from public.gym_roles o where o.gym_id=r.gym_id and o.user_id<>p_uid and o.role='owner' and o.revoked_at is null)
+   and exists(select 1 from public.gyms g where g.id=r.gym_id and g.closed_at is null));
  update private.jobs set status='cancelled',lease_owner=null,lease_expires_at=null,last_error_code='ACCOUNT_ERASURE',revision=revision+1,updated_at=now()
   where kind='account.export' and user_id=p_uid and status in ('queued','running');
  delete from private.account_exports where owner_id=p_uid;
@@ -253,10 +258,13 @@ begin
 end $$;
 
 -- A failed step: the attempt is recorded, an operator alert is raised, and the job retries (account_job_failed).
+-- An erasure never ends failed (PRD 22.3: "a failed purge alerts operators and retries"): its attempt cap is raised past
+-- every attempt, so it is retried until it completes, and every failure alerts.
 create function private.account_erasure_failed(p_job uuid,p_worker text,p_error_code text,p_retry_seconds integer) returns jsonb language plpgsql security definer set search_path='' as $$
 begin
  perform private.account_lease(p_job,p_worker,'account.erase');
  insert into private.ops_alerts(kind,job_id,error_code) values('erasure_step_failed',p_job,p_error_code);
+ update private.jobs set max_attempts=greatest(max_attempts,attempts+1) where id=p_job;
  return private.account_job_failed(p_job,p_worker,p_error_code,p_retry_seconds);
 end $$;
 
@@ -302,7 +310,10 @@ grant execute on function public.account_erasure_next_v1(uuid,text),public.accou
 create function private.restore_tombstones(p_entries jsonb,p_drop_object_rows boolean) returns jsonb language plpgsql security definer set search_path='' as $$
 declare entry jsonb;uid uuid;done jsonb:='[]'::jsonb;
 begin
- if jsonb_typeof(p_entries)<>'array' or p_drop_object_rows is null then raise exception 'Invalid register' using errcode='22023'; end if;
+ if jsonb_typeof(p_entries)<>'array' or p_drop_object_rows is null
+   or exists(select 1 from jsonb_array_elements(p_entries) e where jsonb_typeof(e)<>'object' or e->>'actorId' is null) then
+  raise exception 'Invalid register' using errcode='22023';
+ end if;
  for uid in
   select distinct x.id from (
    select (e->>'actorId')::uuid as id from jsonb_array_elements(p_entries) e
@@ -322,7 +333,10 @@ begin
   delete from auth.users where id=uid;
   done:=done||to_jsonb(uid);
  end loop;
- return jsonb_build_object('purged',done,'remaining',private.restore_check(p_entries));
+ -- A restored account that was a gym's last owner keeps an inert owner role: the gym needs a new owner (support).
+ return jsonb_build_object('purged',done,'remaining',private.restore_check(p_entries),
+  'gymsNeedingOwner',coalesce((select jsonb_agg(distinct r.gym_id) from public.gym_roles r
+   join private.actors a on a.id=r.user_id and a.erased_at is not null where r.role='owner' and r.revoked_at is null),'[]'::jsonb));
 end $$;
 
 -- What is left of tombstoned accounts: personal rows, profiles, auth users and object rows. Empty means clients may connect.

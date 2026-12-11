@@ -123,14 +123,20 @@ export function reconcileReminders(
   };
 }
 
-/** Inbox notices (public.notifications): only export outcomes exist, each opening one screen. */
+/**
+ * Inbox notices (public.notifications): only export outcomes exist, each opening one screen. A ready export opens that
+ * export; a failed one opens the export list, where a new export can be requested.
+ */
 export const NOTIFICATION_KINDS = ['export_ready', 'export_failed'] as const;
 const EXPORT_DESTINATION =
   /^account\/export\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+const EXPORT_LIST_DESTINATION = 'account/exports';
+export type NotificationDestination =
+  | { screen: 'account-export'; id: string }
+  | { screen: 'account-exports' };
 
-export function notificationDestination(
-  destination: string,
-): { screen: 'account-export'; id: string } | null {
+export function notificationDestination(destination: string): NotificationDestination | null {
+  if (destination === EXPORT_LIST_DESTINATION) return { screen: 'account-exports' };
   const match = EXPORT_DESTINATION.exec(destination);
   return match ? { screen: 'account-export', id: match[1]! } : null;
 }
@@ -138,7 +144,7 @@ export function notificationDestination(
 export const notificationSchema = z.strictObject({
   id,
   kind: z.enum(NOTIFICATION_KINDS),
-  destination: z.string().regex(EXPORT_DESTINATION),
+  destination: z.union([z.string().regex(EXPORT_DESTINATION), z.literal(EXPORT_LIST_DESTINATION)]),
   params: z.record(z.string(), z.unknown()),
   createdAt: timestamp,
   read: z.boolean(),

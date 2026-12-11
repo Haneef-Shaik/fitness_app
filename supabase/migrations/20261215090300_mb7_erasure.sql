@@ -10,9 +10,9 @@
 --   4. delete derived and source rows in the registry's order;
 --   5. delete the profile, which clears the gym link (SET NULL);
 --   6. delete the auth user.
--- A failed step records an operator alert and retries. Progress is readable by request ID, without signing in, so the
--- public web page and a member without the app can follow it. Restores replay the external register through
--- private.restore_tombstones (PL-5's runbook), so an erased account never comes back.
+-- A failed step records an operator alert and retries. Progress is readable by request ID with the service role only
+-- (support and operator tooling); a public status page goes through a server-side function. Restores replay the
+-- external register through private.restore_tombstones (PL-5's runbook), so an erased account never comes back.
 
 create table private.account_erasures (
  id uuid primary key default gen_random_uuid(),
@@ -139,7 +139,7 @@ begin
  return private.erasure_view(e);
 end $$;
 
--- Progress by request ID, for anyone holding it: status and dates only, no account or personal field.
+-- Progress by request ID, for the service role only: status and dates only, no account or personal field.
 create function private.account_deletion_status(p_request uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare e private.account_erasures;
 begin

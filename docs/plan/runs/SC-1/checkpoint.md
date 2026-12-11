@@ -43,7 +43,10 @@ Branch `plan/sc-1-logger-loop` (worktree `agent-a3d496f096f79fcf5`), lane S3 Des
   Two findings fixed test-first (ef4087c): chip order after sync, double tap ending the rest.
 - Box 5: captures, sheets (`docs/evidence/SC-1/sheets/`), `light-token-check.txt` exit 0.
 
+- Review fixes (eb07b71), mutations 14/14 killed (dcb8de0), `pnpm check` and the native export exit 0 at dcb8de0.
+- Replay stopped, emulator-5590 stopped, bench app removed from the phone.
+
 ## Next step
 
-Step 6 mutation run (`zsh docs/evidence/SC-1/tools/mutate.sh`), then reviews, gates, handoff. Stop the replay
-(`node docs/evidence/SC-1/tools/replay.mjs stop <scratchpad>/sc1-replay`) and emulator-5590 at the end.
+Done: handoff written (`docs/plan/runs/SC-1/handoff.md`). Open: box 3 (store write path, reference device) and box 4 Keep
+mine for a stale base (store rebase), both outside S3; medium review findings listed in the handoff.

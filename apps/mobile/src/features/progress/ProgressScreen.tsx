@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { useMember } from '@/data/MemberProvider';
 import { t } from '@/lib/i18n';
 import { CachedContent } from '@/states/CachedContent';
+import { cachedState } from './cached-state';
 import { useTheme } from '@/theme';
 import { Choice, Header, Screen } from '@/ui';
 import { ProgressBodyView } from './ProgressBodyView';
@@ -13,7 +14,7 @@ type Mode = 'strength' | 'body' | 'habits';
 
 /** I-01 Progress: strength, body and habits, each from the member's own records only. */
 export function ProgressScreen() {
-  const { profile, offline, lastLoadedAt } = useMember();
+  const member = useMember();
   const { theme } = useTheme();
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('strength');
@@ -25,11 +26,7 @@ export function ProgressScreen() {
           <Choice key={v} label={t(v)} selected={mode === v} onPress={() => setMode(v)} />
         ))}
       </View>
-      <CachedContent
-        staleReason={offline ? 'offline' : null}
-        lastUpdated={lastLoadedAt}
-        timeZone={profile.timezone}
-      >
+      <CachedContent {...cachedState(member)}>
         {mode === 'strength' && <ProgressStrengthView />}
         {mode === 'body' && <ProgressBodyView />}
         {mode === 'habits' && <ProgressHabitsView />}

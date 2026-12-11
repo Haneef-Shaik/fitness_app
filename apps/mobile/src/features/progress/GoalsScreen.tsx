@@ -4,6 +4,7 @@ import { localDateAt } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { t, tf } from '@/lib/i18n';
 import { CachedContent } from '@/states/CachedContent';
+import { cachedState } from './cached-state';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Header, ListRow, Screen, StatePanel } from '@/ui';
 import { goalGroups, goalProgressFor } from './goal-model';
@@ -11,7 +12,8 @@ import { goalStateLine, goalValue } from './goal-text';
 
 /** J-01: active, paused and completed goals, each with its state from the member's own records. */
 export function GoalsScreen() {
-  const { data, profile, offline, lastLoadedAt } = useMember();
+  const member = useMember();
+  const { data, profile } = member;
   const { theme } = useTheme();
   const router = useRouter();
   const today = localDateAt(new Date(), profile.timezone);
@@ -19,11 +21,7 @@ export function GoalsScreen() {
   return (
     <Screen>
       <Header title={t('goals')} back />
-      <CachedContent
-        staleReason={offline ? 'offline' : null}
-        lastUpdated={lastLoadedAt}
-        timeZone={profile.timezone}
-      >
+      <CachedContent {...cachedState(member)}>
         {!groups.length ? (
           <StatePanel
             kind="empty"

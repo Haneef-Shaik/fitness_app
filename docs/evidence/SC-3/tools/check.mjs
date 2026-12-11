@@ -7,9 +7,14 @@
 // Only ever reads emulator-5600.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-// SC3_LOG names another log under journeys/ (attempt 3 writes run-a3.log).
-const LOG = new URL(`../journeys/${process.env.SC3_LOG ?? 'run-a2.log'}`, import.meta.url).pathname;
+// SC3_LOG names another log in journeys/ (attempt 3 writes run-a3.log): a bare file name ending .log, nothing else.
+const LOG_NAME = process.env.SC3_LOG ?? 'run-a2.log';
+if (!/^[A-Za-z0-9._-]+\.log$/.test(LOG_NAME) || LOG_NAME.startsWith('.'))
+  throw new Error(`SC3_LOG must be a bare .log file name, not ${JSON.stringify(LOG_NAME)}`);
+const LOG = join(dirname(fileURLToPath(import.meta.url)), '..', 'journeys', LOG_NAME);
 const adb = (...a) =>
   execFileSync('adb', ['-s', 'emulator-5600', ...a], { encoding: 'utf8', maxBuffer: 1 << 25 });
 function texts() {

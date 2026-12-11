@@ -13,6 +13,7 @@ import {
   type CopyKey,
 } from '@/lib/i18n';
 import { CachedContent } from '@/states/CachedContent';
+import { cachedState } from './cached-state';
 import { useTheme } from '@/theme';
 import { AppText, Card, Header, ListRow, Screen, StatePanel } from '@/ui';
 import { analyticsOverview, weeklyVolumes, type AnalyticsView } from './analytics-model';
@@ -52,7 +53,8 @@ function Stat({ label, children, note }: { label: string; children: ReactNode; n
 
 /** G-01 analytics overview: the range's sessions, volume, records and adherence, a weekly volume chart and the views. */
 export function AnalyticsScreen() {
-  const { data, profile, offline, lastLoadedAt } = useMember();
+  const member = useMember();
+  const { data, profile } = member;
   const { theme } = useTheme();
   const router = useRouter();
   const today = localDateAt(new Date(), profile.timezone);
@@ -86,11 +88,7 @@ export function AnalyticsScreen() {
     <Screen>
       <Header title={t('analyticsTitle')} back />
       <RangePicker range={range} />
-      <CachedContent
-        staleReason={offline ? 'offline' : null}
-        lastUpdated={lastLoadedAt}
-        timeZone={profile.timezone}
-      >
+      <CachedContent {...cachedState(member)}>
         {o && o.sessions === 0 ? (
           <StatePanel kind="empty" title={t('analyticsEmpty')} body={t('analyticsEmptyBody')} />
         ) : o ? (

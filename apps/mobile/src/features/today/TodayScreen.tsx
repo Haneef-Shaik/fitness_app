@@ -15,6 +15,7 @@ import {
   weightFromKg,
 } from '@/lib/i18n';
 import { CachedContent } from '@/states/CachedContent';
+import { cachedState } from '@/features/progress/cached-state';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, ListRow, ProgressRing, Screen } from '@/ui';
 import { MomentumAsset } from '@/ui/MomentumAsset';
@@ -312,7 +313,7 @@ function CardBody({ card, input, member }: { card: TodayCard; input: TodayInput;
 
 export function TodayScreen() {
   const member = useMember();
-  const { data, profile, offline, operations, lastLoadedAt } = member;
+  const { data, profile, operations } = member;
   const { theme } = useTheme();
   const router = useRouter();
   const date = useLocalToday(profile.timezone);
@@ -364,11 +365,7 @@ export function TodayScreen() {
             onPress={() => router.push('/settings')}
           />
         </View>
-        <CachedContent
-          staleReason={offline ? 'offline' : null}
-          lastUpdated={lastLoadedAt}
-          timeZone={profile.timezone}
-        >
+        <CachedContent {...cachedState(member)}>
           <View style={{ gap: theme.spacing.lg }}>
             {visibleCards(layout, { resume: workout?.action === 'resume' }).map((card) => (
               <TodayCardView key={card} card={card} input={input} member={member} />

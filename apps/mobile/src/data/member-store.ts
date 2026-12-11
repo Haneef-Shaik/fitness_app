@@ -66,14 +66,31 @@ const UNPLANNED_REST_SECONDS = 90;
  * describes and every cache keeps it with no change to its rows. A cache written before it existed has no such key: unknown.
  */
 export const LAST_LOADED_KEY = '__lastLoadedAt';
-/** A stored last-load time, or null when it is missing or not a real ISO time (a corrupted cache never shows a wrong time). */
+/**
+ * The stored time is rewritten at most this often: each sync still shows its own time, but an idle 15-second sync that
+ * loads nothing new changes no row in the cache. After a relaunch the time shown can be up to this much older than the
+ * true last load, never newer.
+ */
+export const LAST_LOADED_PERSIST_MS = 60_000;
+/** Draft keys the store and the session own (`__profile`, the last-load time); `saveDraft` and `mutateDraft` refuse them. */
+const isReservedDraftKey = (key: string) => key.startsWith('__');
+/**
+ * A stored last-load time, or null unless it is exactly the ISO form the store writes (a corrupted or impossible value
+ * never shows a wrong time: '2026-02-30T…' does not survive the round trip).
+ */
 export function readLastLoaded(drafts: Record<string, unknown>): string | null {
   const value = drafts[LAST_LOADED_KEY];
-  return typeof value === 'string' &&
-    /^\d{4}-\d{2}-\d{2}T/.test(value) &&
-    !Number.isNaN(Date.parse(value))
-    ? value
-    : null;
+  if (typeof value !== 'string') return null;
+  const at = new Date(value);
+  return !Number.isNaN(at.getTime()) && at.toISOString() === value ? value : null;
+}
+/** The drafts to store with a load at `loadedAt`: the stored time moves when it is missing, a minute old, or later than the load. */
+function draftsWithLoadTime(drafts: Record<string, unknown>, loadedAt: string) {
+  const stored = readLastLoaded(drafts);
+  const age = stored === null ? null : Date.parse(loadedAt) - Date.parse(stored);
+  return age !== null && age >= 0 && age < LAST_LOADED_PERSIST_MS
+    ? drafts
+    : { ...drafts, [LAST_LOADED_KEY]: loadedAt };
 }
 const isUnsynced = (o: Operation) => o.status !== 'synced';
 const isReview = (o: Operation) => o.status === 'conflict' || o.status === 'rejected';
@@ -289,10 +306,11 @@ export function createMemberStore(
       };
       try {
         // The time goes in the same write as the copy it dates, and is shown only once that write is acknowledged.
-        await persist(reflectOperations(merged, snapshot.operations), snapshot.operations, {
-          ...snapshot.drafts,
-          [LAST_LOADED_KEY]: loadedAt,
-        });
+        await persist(
+          reflectOperations(merged, snapshot.operations),
+          snapshot.operations,
+          draftsWithLoadTime(snapshot.drafts, loadedAt),
+        );
       } catch (error) {
         // The server answered; the phone could not keep the copy. That is a storage problem, not an offline one.
         notify({
@@ -737,11 +755,13 @@ export function createMemberStore(
       });
     },
     saveDraft(key: string, value: unknown) {
+      if (isReservedDraftKey(key)) return Promise.reject(new Error('Reserved draft key'));
       return serialize(() =>
         persist(snapshot.data, snapshot.operations, { ...snapshot.drafts, [key]: value }),
       );
     },
     mutateDraft<T>(key: string, change: (current: unknown) => T) {
+      if (isReservedDraftKey(key)) return Promise.reject(new Error('Reserved draft key'));
       return serialize(async () => {
         const value = change(snapshot.drafts[key]);
         await persist(snapshot.data, snapshot.operations, { ...snapshot.drafts, [key]: value });

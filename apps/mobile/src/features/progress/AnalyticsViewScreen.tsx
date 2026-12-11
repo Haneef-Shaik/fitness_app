@@ -3,6 +3,7 @@ import { localDateAt, trainingRecords, trainingSummary } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { t } from '@/lib/i18n';
 import { CachedContent } from '@/states/CachedContent';
+import { cachedState } from './cached-state';
 import { NotFoundState } from '@/states/NotFoundState';
 import { Header, Screen, StatePanel } from '@/ui';
 import { viewFromParam } from './analytics-model';
@@ -25,7 +26,8 @@ export function AnalyticsViewScreen() {
     from?: string;
     to?: string;
   }>();
-  const { data, profile, offline, lastLoadedAt } = useMember();
+  const member = useMember();
+  const { data, profile } = member;
   const router = useRouter();
   const view = viewFromParam(params.view);
   const today = localDateAt(new Date(), profile.timezone);
@@ -52,11 +54,7 @@ export function AnalyticsViewScreen() {
     <Screen>
       <Header title={t(VIEW_COPY[view].title)} back />
       {ranged && <RangePicker range={range} />}
-      <CachedContent
-        staleReason={offline ? 'offline' : null}
-        lastUpdated={lastLoadedAt}
-        timeZone={profile.timezone}
-      >
+      <CachedContent {...cachedState(member)}>
         {empty ? (
           <StatePanel kind="empty" title={t('analyticsEmpty')} body={t('analyticsEmptyBody')} />
         ) : view === 'formula' ? (

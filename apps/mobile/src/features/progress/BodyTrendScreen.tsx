@@ -5,6 +5,7 @@ import { localDateAt } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { formatCount, formatDate, formatDateTime, t, tf } from '@/lib/i18n';
 import { CachedContent } from '@/states/CachedContent';
+import { cachedState } from './cached-state';
 import { NotFoundState } from '@/states/NotFoundState';
 import { useTheme } from '@/theme';
 import { AppText, Card, Choice, Field, Header, ListRow, Screen, StatePanel } from '@/ui';
@@ -30,7 +31,8 @@ const RANGE_LABEL = {
 
 /** I-03 weight trend and I-04 a measurement: raw days as dots, the seven-day mean as the line, gaps left blank. */
 export function BodyTrendScreen() {
-  const { data, profile, offline, lastLoadedAt } = useMember();
+  const member = useMember();
+  const { data, profile } = member;
   const { theme } = useTheme();
   const router = useRouter();
   const { metric: param } = useLocalSearchParams<{ metric?: string }>();
@@ -82,11 +84,7 @@ export function BodyTrendScreen() {
   return (
     <Screen>
       <Header title={name} back action={t('addBody')} onAction={() => router.push('/body-add')} />
-      <CachedContent
-        staleReason={offline ? 'offline' : null}
-        lastUpdated={lastLoadedAt}
-        timeZone={profile.timezone}
-      >
+      <CachedContent {...cachedState(member)}>
         {!entries.length ? (
           <StatePanel
             kind="empty"

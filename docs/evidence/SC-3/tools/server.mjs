@@ -11,6 +11,22 @@
 //   node server.mjs delete-baseline <replay dir> <creds file>  SC-3: delete the set the member's strength goal took its
 //                                                             baseline from (AC42 baseline review)
 //   node server.mjs goals <replay dir> <creds file>           JSON: the member's goals as stored
+// Attempt 2 (AC42 edge cases, AC03 adherence, I-05 photos, B-04 inbox):
+//   node server.mjs a42 <replay dir> <creds file>             SC-3 seed: finished Bench workouts on earlier days: 95 x 3 seven
+//                                                             days ago (heavier, before the baseline), 80 x 8 five days ago
+//                                                             (the baseline), Dumbbell bench 55 x 3 per hand three days ago
+//                                                             (another load basis), 100 x 3 yesterday (after the seeded goal's
+//                                                             deadline). Already seeded workouts are skipped.
+//   node server.mjs deadline-goal <replay dir> <creds file>   SC-3 seed: a strength goal (max load, baseline the 80 x 8 set,
+//                                                             start 10 days ago, deadline 2 days ago, target 100)
+//   node server.mjs schedule <replay dir> <creds file>        SC-3 seed: the member's programme day on every weekday, scheduled
+//                                                             from today (schedule_programme_v1 refuses a past date)
+//   node server.mjs notice <replay dir> <creds file>          SC-3 seed: one export_ready notice (written as MB-7's worker
+//                                                             does, through the replay database)
+//   node server.mjs notifications <replay dir> <creds file>   JSON: the member's notices as stored
+//   node server.mjs photos <replay dir> <creds file>          JSON: the member's photo rows, and for each live one the stored
+//                                                             object's size, whether it starts as a JPEG and whether 'Exif',
+//                                                             'GPS' or 'Photoshop' bytes remain in it
 // Every account is synthetic (@example.invalid); nothing leaves the machine.
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -20,6 +36,7 @@ import { resolve } from 'node:path';
 const REPO = resolve(new URL('../../../..', import.meta.url).pathname);
 const API = 'http://127.0.0.1:58921';
 const BENCH = '20000000-0000-4000-8000-000000000001';
+const DB_BENCH = '20000000-0000-4000-8000-000000000009';
 const ZONE = 'Asia/Kolkata';
 
 const [command, dir, credsFile] = process.argv.slice(2);
@@ -80,10 +97,11 @@ async function activeSession(creds) {
   return rows[0];
 }
 
-async function finishedWorkout(creds, name, sets) {
+async function finishedWorkout(creds, name, sets, { daysAgo = 0, exerciseId = BENCH } = {}) {
   const token = await signIn(creds);
-  const exercise = (await call(`/rest/v1/exercises?id=eq.${BENCH}&select=*`, { token }))[0];
-  const start = new Date(Date.now() - (sets.length + 1) * 120_000);
+  const exercise = (await call(`/rest/v1/exercises?id=eq.${exerciseId}&select=*`, { token }))[0];
+  const loadBasis = exercise.load_basis;
+  const start = new Date(Date.now() - daysAgo * 86_400_000 - (sets.length + 1) * 120_000);
   const id = randomUUID();
   const instanceId = randomUUID();
   await apply(
@@ -105,12 +123,12 @@ async function finishedWorkout(creds, name, sets) {
           {
             id: instanceId,
             exercise: {
-              id: BENCH,
+              id: exerciseId,
               version: exercise.version,
               name: exercise.name,
               type: 'resistance',
-              loadBasis: 'total',
-              multiplier: 1,
+              loadBasis,
+              multiplier: exercise.multiplier,
               equipment: exercise.equipment ?? 'Barbell',
               primaryMuscles: exercise.primary_muscles ?? ['Chest'],
               secondaryMuscles: [],
@@ -154,14 +172,168 @@ async function finishedWorkout(creds, name, sets) {
     token,
     operation(creds.id, 'session.finish', s.id, s.revision, {
       status: 'completed',
-      endedAt: new Date().toISOString(),
+      endedAt: new Date(start.getTime() + (sets.length + 1) * 120_000).toISOString(),
       notes: '',
     }),
   );
-  process.stdout.write(`${JSON.stringify({ sessionId: id, sets: sets.length })}\n`);
+  process.stdout.write(
+    `${JSON.stringify({ sessionId: id, sets: sets.length, daysAgo, loadBasis })}\n`,
+  );
 }
 
+const DB = 'supabase_db_fitlog_sc3_replay';
+const sql = (text) =>
+  execFileSync(
+    'docker',
+    ['exec', '-i', DB, 'psql', '-U', 'postgres', '-At', '-v', 'ON_ERROR_STOP=1'],
+    {
+      input: text,
+      encoding: 'utf8',
+    },
+  );
+const daysBack = (n) => localDate(new Date(Date.now() - n * 86_400_000));
+
 const commands = {
+  async a42(creds) {
+    const have = await call(`/rest/v1/workout_sessions?owner_id=eq.${creds.id}&select=name`, {
+      admin: true,
+    });
+    const once = (name, ...args) =>
+      have.some((h) => h.name === name) ? null : finishedWorkout(creds, name, ...args);
+    await once('Old heavy bench', [[3, 95, 'working']], { daysAgo: 7 });
+    await once('Baseline bench', [[8, 80, 'working']], { daysAgo: 5 });
+    // The server refuses a Bench set logged per hand (its snapshot must keep the exercise's basis), so the wrong-basis set
+    // is a per-hand exercise of the same movement: 55 kg per hand, which a total-basis goal must never count as 110.
+    await once('Per-hand bench', [[3, 55, 'working']], { daysAgo: 3, exerciseId: DB_BENCH });
+    await once('Late bench', [[3, 100, 'working']], { daysAgo: 1 });
+  },
+  async 'deadline-goal'(creds) {
+    const token = await signIn(creds);
+    const sessions = await call(
+      `/rest/v1/workout_sessions?owner_id=eq.${creds.id}&name=eq.Baseline%20bench&select=id`,
+      { admin: true },
+    );
+    const set = (
+      await call(
+        `/rest/v1/performed_sets?session_id=eq.${sessions[0].id}&select=id,performed_at,load_kg`,
+        { admin: true },
+      )
+    )[0];
+    const id = randomUUID();
+    const goal = {
+      name: 'Bench by deadline',
+      type: 'strength',
+      metric: 'max_load',
+      exerciseId: BENCH,
+      exerciseVersion: 1,
+      loadBasis: 'total',
+      fixedLoadKg: null,
+      baseline: Number(set.load_kg),
+      baselineSetId: set.id,
+      baselineCutoff: set.performed_at,
+      startDate: daysBack(10),
+      deadline: daysBack(2),
+      target: 100,
+      rangeMin: null,
+      rangeMax: null,
+      status: 'active',
+      notes: '',
+    };
+    process.stdout.write(
+      `${JSON.stringify(await apply(token, operation(creds.id, 'goal.save', id, 0, goal)))}\n`,
+    );
+  },
+  async schedule(creds) {
+    const token = await signIn(creds);
+    const programme = (
+      await call(
+        `/rest/v1/programmes?owner_id=eq.${creds.id}&select=id,version,days&order=version.desc&limit=1`,
+        {
+          admin: true,
+        },
+      )
+    )[0];
+    const day = programme.days[0];
+    const saved = programme.days[0].weekdays.length
+      ? 'weekdays already set'
+      : await apply(
+          token,
+          operation(creds.id, 'day.save', programme.id, programme.version, {
+            day: {
+              id: day.id,
+              name: day.name,
+              notes: day.notes ?? '',
+              weekdays: [0, 1, 2, 3, 4, 5, 6],
+            },
+          }),
+        );
+    const fresh = (
+      await call(
+        `/rest/v1/programmes?id=eq.${programme.id}&select=version&order=version.desc&limit=1`,
+        {
+          admin: true,
+        },
+      )
+    )[0];
+    await call('/rest/v1/rpc/schedule_programme_v1', {
+      token,
+      body: {
+        p_id: programme.id,
+        p_version: fresh.version,
+        p_effective: daysBack(0),
+        p_timezone: ZONE,
+      },
+    });
+    process.stdout.write(
+      `${JSON.stringify({ programme: programme.id, saved, from: daysBack(0) })}\n`,
+    );
+  },
+  async notice(creds) {
+    const id = randomUUID();
+    const exportId = randomUUID();
+    if (!/^[0-9a-f-]{36}$/.test(creds.id)) throw new Error('bad id');
+    process.stdout.write(
+      sql(
+        `insert into public.notifications(id, owner_id, kind, destination, params, dedupe_key) values ('${id}', '${creds.id}', 'export_ready', 'account/export/${exportId}', '{}', 'sc3-journey:${id}') returning id;`,
+      ),
+    );
+  },
+  async notifications(creds) {
+    const rows = await call(
+      `/rest/v1/notifications?owner_id=eq.${creds.id}&select=id,kind,read_at,revision`,
+      { admin: true },
+    );
+    process.stdout.write(`${JSON.stringify(rows)}\n`);
+  },
+  async photos(creds) {
+    const rows = await call(
+      `/rest/v1/progress_photos?owner_id=eq.${creds.id}&select=id,asset_id,taken_on,view,caption,deleted_at,assets!progress_photos_asset_id_fkey(object_path,status,bytes)`,
+      { admin: true },
+    );
+    const out = [];
+    for (const r of rows) {
+      const res = await fetch(`${API}/storage/v1/object/personal-images/${r.assets.object_path}`, {
+        headers: {
+          apikey: status.SERVICE_ROLE_KEY,
+          Authorization: `Bearer ${status.SERVICE_ROLE_KEY}`,
+        },
+      });
+      const bytes = res.ok ? Buffer.from(await res.arrayBuffer()) : null;
+      out.push({
+        ...r,
+        stored: bytes
+          ? {
+              size: bytes.length,
+              jpeg: bytes[0] === 0xff && bytes[1] === 0xd8,
+              exif: bytes.includes('Exif'),
+              gps: bytes.includes('GPS'),
+              photoshop: bytes.includes('Photoshop'),
+            }
+          : { status: res.status },
+      });
+    }
+    process.stdout.write(`${JSON.stringify(out)}\n`);
+  },
   ac03: (creds) =>
     finishedWorkout(creds, 'Push day', [
       [10, 40, 'warmup'],

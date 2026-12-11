@@ -1,0 +1,47 @@
+03:55:01 step: == attempt 2 run start: emulator-5600 (AVD fitlog-test, Android 14, Asia/Kolkata), APK fitlog-sc3-journey.apk sha256 48d6342fdecd583ee0d4c813164c552756a93f0572dea6f75d81a8f1825b0498 built from 5af75f91 (all app code of attempt 2), replay fitlog_sc3_replay http://10.0.2.2:58921 with storage and the Edge runtime, synthetic member sc3-79327f6f@example.invalid
+03:55:01 step: seeded on the server (tools/server.mjs, not through the UI): member onboarded with the 'Journey push' programme; a42: finished Bench workouts 95 x 3 (7 days ago), 80 x 8 (5 days ago), Dumbbell bench press 55 x 3 per hand (3 days ago), Bench 100 x 3 (yesterday); deadline-goal 'Bench by deadline' (max load, baseline the 80 x 8 set, start 10 days ago, deadline 2 days ago, target 100); schedule: Push day on every weekday from today; notice: one export_ready inbox notice
+03:56:12 step: signed in through the app (Log in with the synthetic member's email and password)
+03:57:48 step: first-run setup completed through the app (Metric, Some experience, 3 days, Barbell, Get stronger, body skipped, no food targets, plan later)
+03:58:12 step: open fitlog://goals
+03:58:34 step: J-A AC42 edge cases on J-03 for the seeded goal 'Bench by deadline' (window 2-10 Dec, baseline 80 kg set of 7 Dec): in the window are a heavier 95 x 3 on 5 Dec (before the baseline) and a Dumbbell bench 55 x 3 per hand on 9 Dec (another load basis); 100 x 3 on 11 Dec is after the deadline
+03:58:37 PASS AC42 pre-baseline heavier set, per-hand set and after-deadline set: none counts; the late set is named outside the window: saw 'No new measurement yet'; saw '80 kg baseline → 100 kg target'; saw '100 kg on 11 Dec 2026 is outside this goal’s window and does not count.'; absent '%'; absent '95 kg'; absent '110 kg'; absent '55 kg'
+03:58:37 step: screenshot journeys/a2-j03-deadline.png
+03:58:52 step: captured J-03b (Dark and Light) on the seeded deadline goal: the accent card now uses on-container ink
+03:59:04 step: open fitlog://goal-new
+03:59:20 PASS J-02 keeps load bases apart: the per-hand exercise is its own option: saw 'Barbell bench press · total load'; saw 'Dumbbell bench press · per hand'
+03:59:43 PASS J-02a offers only total-load Bench working sets as baselines (no per-hand set): saw '7 Dec 2026 · 80 kg × 8 · 80 kg'; absent '55 kg'
+04:00:19 step: created strength goal 'Bench 100' through J-02/J-02a (Barbell bench press, total load, Maximum load, baseline the 7 Dec 80 x 8 set, target 100, no target date)
+04:00:30 step: open fitlog://goals
+04:00:33 PASS J-01 lists both strength goals without a percentage (nothing new counts yet): saw 'Bench 100, Baseline only · no new measurement'; saw 'Bench by deadline, Baseline only · no new measurement'; absent '%'
+04:00:34 PASS server stores the UI-made goal: metric max_load, load_basis total, baseline 80, start_date 2026-12-12, deadline null, revision 1
+04:00:39 step: seeded on the server: a later finished Bench workout today, 90 x 5 (another device)
+04:00:50 PASS AC42 a set after the baseline inside the window counts: 50% (80 → 100 at 90): saw 'Bench 100, 50% · 90 kg on 12 Dec 2026'; saw 'Bench by deadline, Baseline only · no new measurement'
+04:01:09 FAIL J-03 progress state on the accent card: saw '50%'; MISSING 'Now 90 kg · baseline 80 kg · target 100 kg' | screen: ["Back","Back","Bench 100","50%","50% · 90 kg on 12 Dec 2026","90 kg now · 80 kg baseline → 100 kg target","Window · from 12 Dec 2026","Baseline locked · 7 Dec 2026","Earlier records do not count. Sets after the target date are outside this goal.","Best qualifying set: 12 Dec 2026","Start a workout","Start a workout","Pause goal","Pause goal","Delete goal","Delete goal"]
+04:01:17 step: the FAIL above is the checker's own mistake (the expected line was guessed as 'Now 90 kg · baseline…'; the screen says '90 kg now · 80 kg baseline → 100 kg target'); kept as the negative control showing check.mjs fails and quotes the screen
+04:01:20 PASS J-03 progress state on the accent card: saw '50%'; saw '90 kg now · 80 kg baseline → 100 kg target'; saw 'Best qualifying set: 12 Dec 2026'
+04:01:27 step: captured J-03 (Dark and Light) with on-container ink
+04:01:35 step: seeded on the server: the 7 Dec 80 x 8 baseline set deleted from another device (both strength goals took their baseline from it)
+04:01:50 PASS J-03a a deleted baseline set pauses progress until reviewed (no percentage): saw 'Review your baseline'; absent '50%'
+04:01:56 step: captured J-03a (Dark and Light)
+04:02:16 step: J-03a: chose the 5 Dec 95 x 3 set as the new baseline and tapped Use this baseline
+04:02:19 PASS J-03a review closes once a new baseline is saved: absent 'Review your baseline'
+04:02:20 PASS server stores the reviewed baseline as a new goal revision: baseline 95, revision 2, baseline_set_id set
+04:02:30 step: open fitlog://body-add
+04:02:52 step: logged 79 kg today through I-02
+04:02:55 step: open fitlog://body-add
+04:03:10 step: logged 78 kg today, later, through I-02
+04:03:13 step: open fitlog://goal-new
+04:04:02 step: created a 'Lose weight' goal 'Reach 75' 80 → 75 kg through J-02
+04:04:06 step: open fitlog://goals
+04:04:09 PASS AC19 goal at 78 kg is 40% (80 → 75): saw 'Reach 75, 40% · 78 kg on 12 Dec 2026'
+04:04:12 step: open fitlog://today
+04:04:25 PASS AC05 Today agrees with the sources before the delete: saw 'Body weight, 78,  kg, Latest on 12 Dec 2026, 7-day average 78 kg · 1 day measured'; saw 'Reach 75, 40% · 78 kg on 12 Dec 2026'; saw 'Reach 75, 40% · 78 kg on 12 Dec 2026'
+04:04:34 step: open fitlog://body/weight
+04:05:24 step: deleted the 12 Dec 78 kg body entry through I-03 › Edit body entry › Delete entry › Delete
+04:05:27 step: open fitlog://today
+04:05:43 FAIL AC05 after deleting a source entry Today recalculates: latest 79 kg, goal 20%: MISSING '79,  kg, Latest on 12 Dec 2026'; saw 'Reach 75, 20% · 79 kg on 12 Dec 2026'; absent '78 kg on 12 Dec' | screen: ["Log weight","","Log weight","Goals","Goals","Bench 100, 0% · 90 kg on 12 Dec 2026","Bench 100","0% · 90 kg on 12 Dec 2026","","Bench by deadline, Baseline needs review","Bench by deadline","Baseline needs review","","Reach 75, 20% · 79 kg on 12 Dec 2026","Reach 75","20% · 79 kg on 12 Dec 2026","","This week · 4 of 3","Week closed: every planned session done","Monday, 7 December 2026: session logged","M","Tuesday, 8 December 2026: no session","T","Wednesday, 9 December 2026: session logged","W","Thursday, 10 December 2026: no session","T","Friday, 11 December 2026: session logged","F","Saturday, 12 December 2026: session logged","S","Sunday, 13 December 2026: no session","S","Up to date","Up to date","Customise Today","Customise Today","Quick actions","","Today","Today","Train","Food","Progress"]
+04:05:51 step: the FAIL above: the body card was scrolled off screen when the dump was read (the goal half of the check passed); the body card is checked again unscrolled below
+04:05:55 PASS AC05 after deleting a source entry Today's body card recalculates: latest 79 kg: saw 'Body weight, 79,  kg, Latest on 12 Dec 2026, 7-day average 79 kg · 1 day measured'; absent '78,  kg'
+04:05:58 step: open fitlog://goals
+04:06:01 PASS AC05 Goals recalculates after the delete: saw 'Reach 75, 20% · 79 kg on 12 Dec 2026'
+04:06:01 PASS server: the 78 kg entry is deleted (kept for recovery, deleted_at set), 79 kg stays live: [[79,"live"],[78,"deleted"]]

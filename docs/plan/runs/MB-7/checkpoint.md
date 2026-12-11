@@ -29,8 +29,20 @@ Base: main 7e524ff4. Replay: `fitlog_mb7_replay`, 588xx (`scripts/backend/replay
    tombstone replay → no resurrection; failed append stops before step 3; sign-in between 5 and 6 cannot onboard;
    inbox), contract bump, types regen, gates, reviews, handoff.
 
-## Done
-- Branch renamed, worktree fast-forwarded to main 7e524ff4, deps installed, replay script written, replay started.
+## Done (commits on plan/mb-7-account-lifecycle)
+- 61a1d7a0 migration 0000 actors + FK re-point; verify-account graph checks (RED in docs/evidence/MB-7/red-account-graph.txt).
+  Gym suites + identity re-run on the replay after the re-point: all pass (cleanup noise is pre-existing, as in G17 evidence).
+- 5e2f35ad migration 0100 inbox + reminder prefs; verify-inbox (RED in red-inbox.txt). Deletion notice kind dropped later.
+- 19788366 migrations 0200 export (registry, gaps, job, bundle) and 0300 erasure (steps, alerts, overdue, restore).
+- 1e9ba40f account-worker.mjs (file register fake, Storage API port), seedMember, export checks: verify-account 12/12.
+- 91004c87 verify-erasure 9/9 (incl. pg_dump -> scratch DB -> restore_tombstones). Status wrapper is a definer (anon).
+- Revision guards are UPDATE-only, so no erasure mark was needed (dropped).
 
 ## Next
-- Step 1 (test first).
+- Box 4: public web page (static) + endpoint test with CORS preflight (verify-erasure or new verify-deletion-web).
+- Box 3 client side: domain reminders planner + destination mapping (packages/domain/src/account.ts), mobile
+  reminder reconciler with notifier port (apps/mobile/src/lib/reminders). Contract bump 0.9.0 + snapshot.
+- Replay suite list, package.json backend:test + backend:test:replay:account, replay-account.test.mjs.
+- Regenerate database.types.ts, mutation checks, reviews, gates, handoff.
+- Replay currently running at scratchpad/r2 (fitlog_mb7_replay). Apply migration edits there with psql, not
+  `supabase migration up` (it hung once after applying).

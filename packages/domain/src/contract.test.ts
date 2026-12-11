@@ -41,7 +41,12 @@ import {
 } from './contract.ts';
 import { paise } from './finance.ts';
 import { bodyEntrySchema, goalSchema, name, prescriptionSchema, timezone } from './models.ts';
-import { dashboardOrderSchema, equipmentListSchema, loggerFieldsSchema } from './identity.ts';
+import {
+  dashboardOrderSchema,
+  equipmentListSchema,
+  loggerFieldsSchema,
+  reminderDaysSchema,
+} from './identity.ts';
 import { prescriptionDraftSchema, programmeUpdatePayloadSchema, weekdaysSchema } from './plans.ts';
 
 const snapshotCommand = 'pnpm --filter @fitlog/domain contract:snapshot';
@@ -901,6 +906,8 @@ const refinementVectors: readonly (readonly [string, z.ZodType, unknown, readonl
   ],
   ['different weekdays', weekdaysSchema, [1, 4], []],
   ['the same weekday twice', weekdaysSchema, [1, 1], ['custom@']],
+  ['different reminder days', reminderDaysSchema, [1, 7], []],
+  ['the same reminder day twice', reminderDaysSchema, [3, 3], ['custom@']],
   ['a programme update that renames', programmeUpdatePayloadSchema, { name: 'N' }, []],
   [
     'a programme update that only moves the current flag',
@@ -929,6 +936,7 @@ test('the refines and transforms the snapshot drops are exactly the ones the vec
     'prescriptionDraftSchema: custom',
     'prescriptionSchema: custom',
     'programmeUpdatePayloadSchema: custom',
+    'reminderDaysSchema: custom',
     'timezone: custom',
     'weekdaysSchema: custom',
   ]);

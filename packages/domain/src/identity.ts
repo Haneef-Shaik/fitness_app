@@ -89,6 +89,14 @@ export const setupAnswersSchema = z.strictObject({
 });
 export type SetupAnswers = z.infer<typeof setupAnswersSchema>;
 
+/** ISO weekday, Monday 1 to Sunday 7, the same numbers update_preferences_v1 accepts (MB-7 reminders). */
+export const reminderDaySchema = z.number().int().min(1).max(7);
+export const reminderDaysSchema = z
+  .array(reminderDaySchema)
+  .max(7)
+  .refine((days) => new Set(days).size === days.length, { message: 'Each day once' })
+  .meta({ uniqueItems: true });
+export const reminderTimeSchema = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/, 'Use HH:MM');
 /** Preferences beyond the profile's language, units and time zone (update_preferences_v1). Every key is optional. */
 export const preferencesSchema = z.strictObject({
   theme: z.enum(['system', 'dark', 'light']).optional(),
@@ -104,6 +112,8 @@ export const preferencesSchema = z.strictObject({
       gymUpdates: z.boolean().optional(),
     })
     .optional(),
+  reminderDays: reminderDaysSchema.optional(),
+  reminderTime: reminderTimeSchema.optional(),
 });
 export type Preferences = z.infer<typeof preferencesSchema>;
 /** One update_preferences_v1 call: profile columns and preferences together. */

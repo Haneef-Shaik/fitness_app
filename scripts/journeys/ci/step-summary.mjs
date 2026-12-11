@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { basename, join, relative, resolve } from 'node:path';
 import { invokedDirectly } from '../../backend/local-stack.mjs';
 
 // QA-11 CI: prints a Markdown summary of every journey run under a results root (<date>/<time>Z-<device>/summary.json)
@@ -12,7 +12,8 @@ export function findSummaries(root) {
     .filter((path) => path.endsWith('summary.json'))
     .sort()
     .map((path) => ({
-      path: relative(root, join(root, path, '..'))
+      // A run folder given directly has no relative path, so it is named by its own folder.
+      path: (relative(root, join(root, path, '..')) || basename(resolve(root)))
         .split('\\')
         .join('/'),
       summary: JSON.parse(readFileSync(join(root, path), 'utf8')),

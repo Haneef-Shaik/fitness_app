@@ -43,6 +43,12 @@ test('summaries are found under the dated folders', () => {
     assert.equal(found.length, 1);
     assert.equal(found[0].path, '2026-12-12/203000Z-emulator');
     assert.deepEqual(findSummaries(join(root, 'missing')), []);
+    const single = findSummaries(join(root, '2026-12-12/203000Z-emulator'));
+    assert.equal(
+      single[0].path,
+      '203000Z-emulator',
+      'one run folder given directly keeps its name',
+    );
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -1685,5 +1685,17 @@
     "by": "session:cli",
     "at": "2026-12-11T20:50:45.974Z",
     "id": "a-1797022245974-dd5y1y"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-7",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S1 Platform",
+    "ref": "plan/mb-7-account-lifecycle",
+    "note": "verified attempt 1 (goal-verifier pass)",
+    "by": "session:cli",
+    "at": "2026-12-11T22:00:15.159Z",
+    "id": "a-1797026415159-ks4rdb"
   }
 ]

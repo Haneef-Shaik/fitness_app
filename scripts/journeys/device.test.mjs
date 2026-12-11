@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { APP_ID, PROXY_PORT } from './config.mjs';
+import { adbArgs, describeDevice, deviceLabel, parseDevices } from './device.mjs';
+
+const listing = `List of devices attached
+emulator-5580\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64
+R5CT00000\tunauthorized usb:1
+abc123\tdevice usb:17825792X product:OP535DL1 model:CPH2381
+
+`;
+
+test('only attached, authorised devices are listed', () => {
+  assert.deepEqual(parseDevices(listing), ['emulator-5580', 'abc123']);
+  assert.deepEqual(parseDevices('List of devices attached\n\n'), []);
+});
+
+test('every adb call names the serial, and only the journey app or the proxy port may be touched', () => {
+  assert.deepEqual(adbArgs('abc123', ['install', '-r', '/x.apk']), [
+    '-s',
+    'abc123',
+    'install',
+    '-r',
+    '/x.apk',
+  ]);
+  assert.deepEqual(adbArgs('abc123', ['shell', 'am', 'force-stop', APP_ID]).slice(0, 2), [
+    '-s',
+    'abc123',
+  ]);
+  assert.deepEqual(
+    adbArgs('abc123', ['reverse', `tcp:${PROXY_PORT}`, `tcp:${PROXY_PORT}`]).at(-1),
+    `tcp:${PROXY_PORT}`,
+  );
+  for (const forbidden of [
+    ['shell', 'pm', 'clear', 'com.fitlog.app'],
+    ['uninstall', 'com.fitlog.app'],
+    ['shell', 'am', 'force-stop', 'com.fitlog.app'],
+    ['reverse', '--remove-all'],
+    ['reverse', 'tcp:55321', 'tcp:55321'],
+    ['shell', 'pm', 'clear', 'com.other.app'],
+    ['shell', 'am', 'start', '-n', 'com.fitlog.app/.MainActivity'],
+    ['shell', 'rm', '-rf', '/sdcard'],
+  ])
+    assert.throws(() => adbArgs('abc123', forbidden), /refus/, forbidden.join(' '));
+  assert.deepEqual(
+    adbArgs('abc123', ['shell', 'getprop', 'ro.product.model']).at(-1),
+    'ro.product.model',
+  );
+  assert.deepEqual(
+    adbArgs('abc123', ['shell', 'am', 'start', '-n', `${APP_ID}/.MainActivity`]).at(-1),
+    `${APP_ID}/.MainActivity`,
+  );
+  assert.throws(() => adbArgs('', ['devices']), /serial/);
+  assert.throws(() => adbArgs('a b', ['devices']), /serial/);
+});
+
+test('a device is described from its properties, and a phone is labelled by model, never by serial', () => {
+  const props = {
+    'ro.product.model': 'CPH2381',
+    'ro.product.brand': 'OnePlus',
+    'ro.build.version.release': '14',
+    'ro.build.version.sdk': '34',
+    'ro.product.cpu.abi': 'arm64-v8a',
+    'ro.kernel.qemu': '',
+  };
+  const phone = describeDevice('abc123', props, 5_520_144);
+  assert.deepEqual(phone, {
+    kind: 'phone',
+    model: 'CPH2381',
+    brand: 'OnePlus',
+    android: '14',
+    sdk: 34,
+    abi: 'arm64-v8a',
+    ramGb: 5.3,
+  });
+  assert.equal(deviceLabel(phone), 'phone-CPH2381-android14');
+  const emulator = describeDevice(
+    'emulator-5580',
+    { ...props, 'ro.kernel.qemu': '1', 'ro.product.model': 'sdk_gphone64_arm64' },
+    4_000_000,
+  );
+  assert.equal(emulator.kind, 'emulator');
+  assert.equal(deviceLabel(emulator), 'emulator-sdk_gphone64_arm64-android14');
+  assert.ok(!JSON.stringify(phone).includes('abc123'));
+});

@@ -1,0 +1,14 @@
+# AC14, part 4 of 4: back online, relaunch so the queue replays at once. The status turns Up to date and the two sets
+# are still exactly two. The runner then checks the server: one row per set, and the lost reply's operation replayed.
+appId: ${APP_ID}
+name: AC14 part 4, replay the queue
+---
+- launchApp
+- runFlow: common/open-active-workout.yaml
+- extendedWaitUntil:
+    visible: '.* · Up to date'
+    timeout: 90000
+- scrollUntilVisible:
+    element: '2 · 5 × 60 kg'
+- assertVisible: '1 · 5 × 60 kg'
+- assertNotVisible: '3 · 5 × 60 kg'

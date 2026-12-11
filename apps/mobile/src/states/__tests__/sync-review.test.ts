@@ -41,6 +41,8 @@ describe('sync review policy', () => {
 
   it('never trusts the message alone: Another workout is active on a set is not a start', () => {
     expect(canKeepMine(item('set.commit', 'conflict', 'Another workout is active'))).toBe(false);
-    expect(canKeepMine(item('session.create', 'rejected', 'Another workout is active'))).toBe(false);
+    expect(canKeepMine(item('session.create', 'rejected', 'Another workout is active'))).toBe(
+      false,
+    );
   });
 });

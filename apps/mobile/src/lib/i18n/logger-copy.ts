@@ -15,6 +15,7 @@ export const loggerEn = {
   loggerProgress: 'Workout progress',
   loggerProgressValue: '{done} of {total} sets',
   loggerExercisePicker: 'Exercises in this workout',
+  loggerPair: '{first} · {second}',
   // The set pad (E-03)
   loggerSetN: 'Set {n}',
   loggerSetDone: 'Set {n}, {value}. Edit',
@@ -71,6 +72,7 @@ export const loggerEn = {
   recordNow: 'Now',
   recordNoBefore: 'No earlier set',
   recordKeepGoing: 'Keep going',
+  recordTimesReps: '× {reps}',
   recordE1rmUp: 'e1RM {value} · up {delta}',
   // Complete (E-08)
   completeTitle: '{name}, done.',
@@ -111,6 +113,7 @@ export const loggerHi = {
   loggerProgress: 'वर्कआउट की प्रगति',
   loggerProgressValue: '{total} में से {done} सेट',
   loggerExercisePicker: 'इस वर्कआउट के व्यायाम',
+  loggerPair: '{first} · {second}',
   loggerSetN: 'सेट {n}',
   loggerSetDone: 'सेट {n}, {value}. बदलें',
   loggerWeight: 'वज़न',
@@ -163,6 +166,7 @@ export const loggerHi = {
   recordNow: 'अब',
   recordNoBefore: 'पहले का कोई सेट नहीं',
   recordKeepGoing: 'जारी रखें',
+  recordTimesReps: '× {reps}',
   recordE1rmUp: 'e1RM {value} · {delta} ज़्यादा',
   completeTitle: '{name}, पूरा।',
   completeMeta: '{date} · {duration}',

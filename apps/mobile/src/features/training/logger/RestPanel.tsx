@@ -1,0 +1,114 @@
+import { View } from 'react-native';
+import { formatNumber, t, tf } from '@/lib/i18n';
+import { Pop } from '@/motion';
+import { useTheme } from '@/theme';
+import { AppText, ButtonGroup, Chip, ShapeBadge, WavyProgress } from '@/ui';
+import type { LiveRecord } from './live-record';
+import { clockText } from './logger-model';
+
+export interface LoggedSummary {
+  /** 1-based position of the set within its exercise. */
+  number: number;
+  /** The set in words, `80 kg × 8`. */
+  value: string;
+  /** e1RM of the set, when the formula applies. */
+  e1rmKg: number | null;
+  record: LiveRecord | null;
+}
+
+/** The tonal "Set 3 logged" banner (E-04). It appears only after the durable write. */
+export function LoggedBanner({ logged }: { logged: LoggedSummary }) {
+  const { theme } = useTheme();
+  const quiet =
+    logged.record && !logged.record.celebrate
+      ? t(logged.record.kind === 'first' ? 'loggerFirstRecord' : 'loggerRepRecord')
+      : null;
+  return (
+    <Pop
+      testID="logged-banner"
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.spacing.md,
+        padding: theme.spacing.md,
+        borderRadius: theme.radius.list,
+        backgroundColor: theme.colors.secondaryContainer,
+      }}
+    >
+      <ShapeBadge icon="check" tone="tonal" shape="cookie9" />
+      <View style={{ flex: 1, gap: theme.spacing.xs }}>
+        <AppText variant="titleMedium" style={{ color: theme.colors.onSecondaryContainer }}>
+          {tf('loggerSetLoggedTitle', { n: formatNumber(logged.number) })}
+        </AppText>
+        <AppText variant="bodyMedium" style={{ color: theme.colors.onSecondaryContainer }}>
+          {logged.value}
+        </AppText>
+        {quiet && <Chip label={quiet} tone="neutral" icon="star" />}
+      </View>
+      {logged.e1rmKg !== null && (
+        <AppText variant="labelLarge" style={{ color: theme.colors.onSecondaryContainer }}>
+          {tf('loggerE1rm', { value: formatNumber(logged.e1rmKg, { maximumFractionDigits: 1 }) })}
+        </AppText>
+      )}
+    </Pop>
+  );
+}
+
+/** E-04: the rest timer, from the durable deadline, with −15 s / +15 s; End rest is the footer action. */
+export function RestPanel({
+  remaining,
+  total,
+  nextSet,
+  nextValue,
+  onAdjust,
+}: {
+  remaining: number;
+  total: number;
+  nextSet: number;
+  nextValue: string | null;
+  onAdjust: (seconds: number) => void;
+}) {
+  const { theme } = useTheme();
+  const left = clockText(remaining);
+  return (
+    <View style={{ gap: theme.spacing.lg, alignItems: 'stretch' }}>
+      <View style={{ alignItems: 'center' }}>
+        <WavyProgress
+          testID="rest-timer"
+          variant="circular"
+          value={total > 0 ? remaining / total : null}
+          label={t('loggerRestControls')}
+          valueText={tf('loggerRestLeft', { time: left })}
+        >
+          <AppText variant="labelMedium" tone="muted">
+            {t('loggerRestLabel').toLocaleUpperCase()}
+          </AppText>
+          <AppText variant="numberXL">{left}</AppText>
+          <AppText variant="bodyMedium" tone="muted">
+            {tf('loggerRestOf', { total: clockText(total) })}
+          </AppText>
+        </WavyProgress>
+      </View>
+      <ButtonGroup
+        label={t('loggerRestControls')}
+        items={[
+          { key: 'less', label: t('loggerRestLess'), onPress: () => onAdjust(-15) },
+          { key: 'more', label: t('loggerRestMore'), onPress: () => onAdjust(15) },
+        ]}
+      />
+      <View
+        style={{
+          gap: theme.spacing.xs,
+          padding: theme.spacing.lg,
+          borderRadius: theme.radius.list,
+          backgroundColor: theme.colors.surfaceContainer,
+        }}
+      >
+        <AppText variant="bodyMedium" tone="muted">
+          {tf('loggerNextSet', { n: formatNumber(nextSet) })}
+        </AppText>
+        {nextValue && <AppText variant="numberMedium">{nextValue}</AppText>}
+      </View>
+    </View>
+  );
+}

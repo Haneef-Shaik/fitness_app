@@ -22,7 +22,11 @@ export function clockText(totalSeconds: number): string {
   const minutes = Math.floor((s % 3600) / 60);
   const seconds = s % 60;
   return hours > 0
-    ? tf('loggerClockHours', { hours: formatNumber(hours), minutes: pad(minutes), seconds: pad(seconds) })
+    ? tf('loggerClockHours', {
+        hours: formatNumber(hours),
+        minutes: pad(minutes),
+        seconds: pad(seconds),
+      })
     : tf('loggerClock', { minutes: formatNumber(minutes), seconds: pad(seconds) });
 }
 
@@ -120,7 +124,8 @@ export function restState(
   const last = workout.sets
     .filter((s) => !s.deletedAt)
     .reduce<PerformedSet | null>(
-      (latest, s) => (!latest || Date.parse(s.performedAt) > Date.parse(latest.performedAt) ? s : latest),
+      (latest, s) =>
+        !latest || Date.parse(s.performedAt) > Date.parse(latest.performedAt) ? s : latest,
       null,
     );
   const total = last ? Math.round((deadline - Date.parse(last.performedAt)) / 1000) : remaining;
@@ -137,7 +142,10 @@ export function setProgress(workout: WorkoutSession): { done: number; total: num
     .reduce(
       (sum, i) => {
         const done = liveSetsOf(workout, i.id).length;
-        return { done: sum.done + done, total: sum.total + Math.max(done, i.prescription?.sets ?? 0) };
+        return {
+          done: sum.done + done,
+          total: sum.total + Math.max(done, i.prescription?.sets ?? 0),
+        };
       },
       { done: 0, total: 0 },
     );
@@ -150,5 +158,7 @@ export function upNext(
 ): { index: number; name: string; sets: number | null } | null {
   const found = workout.instances.findIndex((i, n) => n > index && !i.skipped);
   const next = found >= 0 ? workout.instances[found] : undefined;
-  return next ? { index: found, name: next.exercise.name, sets: next.prescription?.sets ?? null } : null;
+  return next
+    ? { index: found, name: next.exercise.name, sets: next.prescription?.sets ?? null }
+    : null;
 }

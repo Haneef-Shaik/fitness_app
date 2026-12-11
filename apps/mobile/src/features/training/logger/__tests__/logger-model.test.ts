@@ -11,7 +11,12 @@ import {
 import { exercise, instance, prescription, session, set } from './logger-fixtures';
 
 const bench = exercise();
-const plank = exercise({ id: '00000000-0000-4000-8000-00000000e003', name: 'Plank', type: 'timed', loadBasis: 'none' });
+const plank = exercise({
+  id: '00000000-0000-4000-8000-00000000e003',
+  name: 'Plank',
+  type: 'timed',
+  loadBasis: 'none',
+});
 const at = (second: number) => new Date(Date.UTC(2026, 11, 10, 10, 0, second)).toISOString();
 
 afterEach(() => setCurrentLocale('en'));
@@ -31,8 +36,20 @@ describe('setValueText', () => {
     const inst = instance(bench);
     expect(setValueText(set(inst.id, 80, 8, at(0)), bench, 'kg')).toBe('80 kg × 8');
     expect(setValueText(set(inst.id, 45.36, 5, at(0)), bench, 'lb')).toBe('100 lb × 5');
-    expect(setValueText(set(inst.id, null, 12, at(0)), exercise({ type: 'bodyweight', loadBasis: 'none' }), 'kg')).toBe('12 reps');
-    expect(setValueText(set(inst.id, null, 1, at(0)), exercise({ type: 'bodyweight', loadBasis: 'none' }), 'kg')).toBe('1 rep');
+    expect(
+      setValueText(
+        set(inst.id, null, 12, at(0)),
+        exercise({ type: 'bodyweight', loadBasis: 'none' }),
+        'kg',
+      ),
+    ).toBe('12 reps');
+    expect(
+      setValueText(
+        set(inst.id, null, 1, at(0)),
+        exercise({ type: 'bodyweight', loadBasis: 'none' }),
+        'kg',
+      ),
+    ).toBe('1 rep');
     expect(
       setValueText(set(inst.id, null, null, at(0), { durationSeconds: 45 }), plank, 'kg'),
     ).toBe('45 s');
@@ -42,7 +59,10 @@ describe('setValueText', () => {
 describe('prefillFor (PRD 7.2 priority)', () => {
   it('takes the prescription first', () => {
     const inst = instance(bench, prescription(bench, { loadKg: 60, repsMin: 8 }));
-    expect(prefillFor(inst, [], { sets: [set(inst.id, 70, 5, at(0))] })).toMatchObject({ loadKg: 60, reps: 8 });
+    expect(prefillFor(inst, [], { sets: [set(inst.id, 70, 5, at(0))] })).toMatchObject({
+      loadKg: 60,
+      reps: 8,
+    });
   });
 
   it('then the matching set of the previous session, by position', () => {
@@ -55,8 +75,16 @@ describe('prefillFor (PRD 7.2 priority)', () => {
   it('then the preceding set of this workout, then nothing', () => {
     const inst = instance(bench);
     const local = [set(inst.id, 75, 6, at(2))];
-    expect(prefillFor(inst, local, { sets: [set(inst.id, 70, 10, at(0))] })).toMatchObject({ loadKg: 75, reps: 6 });
-    expect(prefillFor(inst, [], null)).toEqual({ loadKg: null, reps: null, durationSeconds: null, distanceMetres: null });
+    expect(prefillFor(inst, local, { sets: [set(inst.id, 70, 10, at(0))] })).toMatchObject({
+      loadKg: 75,
+      reps: 6,
+    });
+    expect(prefillFor(inst, [], null)).toEqual({
+      loadKg: null,
+      reps: null,
+      durationSeconds: null,
+      distanceMetres: null,
+    });
   });
 });
 
@@ -102,14 +130,25 @@ describe('setProgress and upNext', () => {
   it('counts planned sets, and logged sets beyond the plan', () => {
     const a = instance(bench, prescription(bench, { sets: 3 }));
     const b = instance(plank);
-    const workout = session([a, b], [set(a.id, 80, 8, at(0)), set(b.id, null, null, at(1), { durationSeconds: 30 }), set(b.id, null, null, at(2), { durationSeconds: 30 })], { status: 'in_progress' });
+    const workout = session(
+      [a, b],
+      [
+        set(a.id, 80, 8, at(0)),
+        set(b.id, null, null, at(1), { durationSeconds: 30 }),
+        set(b.id, null, null, at(2), { durationSeconds: 30 }),
+      ],
+      { status: 'in_progress' },
+    );
     expect(setProgress(workout)).toEqual({ done: 3, total: 5 });
   });
 
   it('names the next exercise that is not skipped, with its planned sets', () => {
     const a = instance(bench);
     const skipped = { ...instance(plank), skipped: true };
-    const c = instance(exercise({ id: '00000000-0000-4000-8000-00000000e004', name: 'Incline press' }), prescription(bench, { sets: 3 }));
+    const c = instance(
+      exercise({ id: '00000000-0000-4000-8000-00000000e004', name: 'Incline press' }),
+      prescription(bench, { sets: 3 }),
+    );
     const workout = session([a, skipped, c], [], { status: 'in_progress' });
     expect(upNext(workout, 0)).toEqual({ index: 2, name: 'Incline press', sets: 3 });
     expect(upNext(workout, 2)).toBeNull();

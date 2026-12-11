@@ -1,0 +1,362 @@
+import { useState } from 'react';
+import { Pressable, TextInput, View } from 'react-native';
+import type { PerformedSet, SessionInstance, WorkoutSession } from '@fitlog/domain';
+import {
+  formatDate,
+  formatNumber,
+  labelWithUnit,
+  t,
+  tf,
+  unitLabel,
+  type MeasureUnit,
+} from '@/lib/i18n';
+import { useTheme } from '@/theme';
+import { AppText, Chip, Choice, Field, ShapeBadge } from '@/ui';
+import { useTextStyle } from '@/ui/text-style';
+import { liveSetsOf, setValueText, type WeightUnit } from './logger-model';
+import { stepDraft, type SetDraft, type StepField } from './set-draft';
+
+const SET_TYPES = ['working', 'warmup', 'drop', 'failure'] as const;
+
+/** The exercise hero: badge, name, equipment and muscles (E-03). */
+export function ExerciseHero({ instance }: { instance: SessionInstance }) {
+  const { theme } = useTheme();
+  const { exercise } = instance;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+      <ShapeBadge icon="fitness_center" tone="accent" shape="cookie12" />
+      <View style={{ flex: 1 }}>
+        <AppText variant="headlineMedium" accessibilityRole="header">
+          {exercise.name}
+        </AppText>
+        <AppText tone="muted" variant="bodyMedium">
+          {tf('loggerPair', {
+            first: exercise.equipment,
+            second: exercise.primaryMuscles.join(', '),
+          })}
+        </AppText>
+      </View>
+    </View>
+  );
+}
+
+/** Logged sets as tonal chips (each opens its edit), then the set being entered, then the planned ones. */
+export function SetChips({
+  workout,
+  instance,
+  unit,
+  current,
+  onEdit,
+}: {
+  workout: WorkoutSession;
+  instance: SessionInstance;
+  unit: WeightUnit;
+  current: boolean;
+  onEdit: (set: PerformedSet) => void;
+}) {
+  const { theme } = useTheme();
+  const logged = liveSetsOf(workout, instance.id);
+  const planned = Math.max(instance.prescription?.sets ?? 0, logged.length + 1);
+  const upcoming = Array.from({ length: planned - logged.length }, (_, i) => logged.length + i + 1);
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+      {logged.map((s, i) => {
+        const value = setValueText(s, instance.exercise, unit);
+        return (
+          <Pressable
+            key={s.id}
+            accessibilityRole="button"
+            accessibilityLabel={tf('loggerSetDone', { n: formatNumber(i + 1), value })}
+            onPress={() => onEdit(s)}
+            style={{ minHeight: theme.dimensions.touchTarget, justifyContent: 'center' }}
+          >
+            <Chip label={value} tone="tonal" icon="check" />
+          </Pressable>
+        );
+      })}
+      {upcoming.map((n, i) => (
+        <View
+          key={n}
+          style={{
+            minHeight: theme.dimensions.touchTarget,
+            justifyContent: 'center',
+          }}
+        >
+          <View
+            style={{
+              minHeight: theme.dimensions.chipHeight,
+              justifyContent: 'center',
+              paddingHorizontal: theme.spacing.md,
+              borderRadius: theme.radius.full,
+              borderWidth: theme.dimensions.border,
+              borderColor: current && i === 0 ? theme.colors.primary : theme.colors.surfaceHighest,
+              backgroundColor: current && i === 0 ? undefined : theme.colors.surfaceHighest,
+            }}
+          >
+            <AppText variant="labelMedium" tone={current && i === 0 ? 'accent' : 'default'}>
+              {tf('loggerSetN', { n: formatNumber(n) })}
+            </AppText>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function RoundStep({
+  label,
+  icon,
+  onPress,
+}: {
+  label: string;
+  icon: '-' | '+';
+  onPress: () => void;
+}) {
+  const { theme } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        width: theme.dimensions.loggerSecondaryHeight,
+        height: theme.dimensions.loggerSecondaryHeight,
+        borderRadius: theme.radius.full,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: pressed ? theme.colors.surfaceHighest : theme.colors.surfaceHigh,
+      })}
+    >
+      <AppText variant="titleLarge" accessible={false}>
+        {icon === '-' ? '−' : '+'}
+      </AppText>
+    </Pressable>
+  );
+}
+
+/** One big figure the member can type into or step with − and +. */
+function Dial({
+  label,
+  unit,
+  value,
+  onChange,
+  onStep,
+  testID,
+}: {
+  label: string;
+  unit?: MeasureUnit;
+  value: string;
+  onChange: (value: string) => void;
+  onStep: (direction: 1 | -1) => void;
+  testID?: string;
+}) {
+  const { theme } = useTheme();
+  const figure = useTextStyle('numberXL');
+  const name = unit ? labelWithUnit(label, unit) : label;
+  return (
+    <View
+      style={{
+        flex: 1,
+        minWidth: theme.dimensions.summaryMinWidth,
+        alignItems: 'center',
+        gap: theme.spacing.sm,
+        padding: theme.spacing.md,
+        borderRadius: theme.radius.list,
+        backgroundColor: theme.colors.surfaceHigh,
+      }}
+    >
+      <AppText variant="labelMedium" tone="muted">
+        {label.toLocaleUpperCase()}
+      </AppText>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: theme.spacing.xs }}>
+        <TextInput
+          testID={testID}
+          accessibilityLabel={name}
+          value={value}
+          onChangeText={onChange}
+          inputMode="decimal"
+          allowFontScaling={false}
+          selectTextOnFocus
+          selectionColor={theme.colors.primary}
+          style={[
+            figure,
+            {
+              color: theme.colors.onSurface,
+              textAlign: 'center',
+              minWidth: theme.dimensions.touchTarget,
+            },
+          ]}
+        />
+        {unit && (
+          <AppText variant="titleMedium" tone="muted">
+            {unitLabel(unit)}
+          </AppText>
+        )}
+      </View>
+      <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
+        <RoundStep
+          icon="-"
+          label={tf('loggerDecrease', { field: label })}
+          onPress={() => onStep(-1)}
+        />
+        <RoundStep
+          icon="+"
+          label={tf('loggerIncrease', { field: label })}
+          onPress={() => onStep(1)}
+        />
+      </View>
+    </View>
+  );
+}
+
+export interface SetPadProps {
+  instance: SessionInstance;
+  draft: SetDraft;
+  onDraft: (draft: SetDraft) => void;
+  unit: WeightUnit;
+  prior: { sets: readonly PerformedSet[]; localDate: string } | null;
+  /** e1RM of the set being entered when it would beat the member's best; null otherwise. */
+  recordPace: number | null;
+}
+
+/** E-03: the set being entered, big enough to hit one-handed. */
+export function SetPad({ instance, draft, onDraft, unit, prior, recordPace }: SetPadProps) {
+  const { theme } = useTheme();
+  const [details, setDetails] = useState(false);
+  const { type } = instance.exercise;
+  const lifts = type === 'resistance' || type === 'bodyweight';
+  const step = (field: StepField) => (direction: 1 | -1) =>
+    onDraft(stepDraft(draft, field, direction, unit));
+  const set = (field: keyof SetDraft) => (value: string) => onDraft({ ...draft, [field]: value });
+  const first = prior?.sets[0];
+  return (
+    <View
+      style={{
+        gap: theme.spacing.md,
+        padding: theme.spacing.md,
+        borderRadius: theme.radius.card,
+        backgroundColor: theme.colors.surfaceContainer,
+      }}
+    >
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md }}>
+        {lifts && (
+          <Dial
+            label={t('loggerWeight')}
+            unit={unit}
+            value={draft.load}
+            onChange={set('load')}
+            onStep={step('load')}
+            testID="dial-load"
+          />
+        )}
+        {lifts && (
+          <Dial
+            label={t('loggerReps')}
+            value={draft.reps}
+            onChange={set('reps')}
+            onStep={step('reps')}
+            testID="dial-reps"
+          />
+        )}
+        {!lifts && (
+          <Dial
+            label={t('loggerTime')}
+            unit="s"
+            value={draft.duration}
+            onChange={set('duration')}
+            onStep={step('duration')}
+            testID="dial-duration"
+          />
+        )}
+        {type === 'distance' && (
+          <Dial
+            label={t('loggerDistance')}
+            unit="m"
+            value={draft.distance}
+            onChange={set('distance')}
+            onStep={step('distance')}
+            testID="dial-distance"
+          />
+        )}
+      </View>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: theme.spacing.sm,
+        }}
+      >
+        <AppText variant="bodyMedium" tone="muted" style={{ flexShrink: 1 }}>
+          {first
+            ? tf('loggerLastTimeOn', {
+                value: setValueText(first, instance.exercise, unit),
+                date: formatDate(prior.localDate, 'dayMonth'),
+              })
+            : t('noPrevious')}
+        </AppText>
+        {recordPace !== null && (
+          <Chip
+            tone="tonal"
+            icon="trophy"
+            label={tf('loggerRecordPace', {
+              value: formatNumber(recordPace, { maximumFractionDigits: 1 }),
+            })}
+          />
+        )}
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: details }}
+        accessibilityLabel={t(details ? 'loggerHideDetails' : 'loggerDetails')}
+        onPress={() => setDetails((d) => !d)}
+        style={{ minHeight: theme.dimensions.touchTarget, justifyContent: 'center' }}
+      >
+        <AppText variant="label" tone="accent">
+          {t(details ? 'loggerHideDetails' : 'loggerDetails')}
+        </AppText>
+      </Pressable>
+      {details && (
+        <View style={{ gap: theme.spacing.md }}>
+          <AppText variant="labelMedium" tone="muted">
+            {t('loggerSetType')}
+          </AppText>
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t('loggerSetType')}
+            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}
+          >
+            {SET_TYPES.map((v) => (
+              <Choice
+                key={v}
+                label={t(v)}
+                selected={draft.type === v}
+                onPress={() => onDraft({ ...draft, type: v })}
+              />
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
+            <View style={{ flex: 1 }}>
+              <Field
+                label={t('addRpe')}
+                value={draft.rpe}
+                onChangeText={set('rpe')}
+                inputMode="decimal"
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Field
+                label={t('addRir')}
+                value={draft.rir}
+                onChangeText={set('rir')}
+                inputMode="numeric"
+              />
+            </View>
+          </View>
+          <Field label={t('notes')} value={draft.notes} onChangeText={set('notes')} />
+        </View>
+      )}
+    </View>
+  );
+}

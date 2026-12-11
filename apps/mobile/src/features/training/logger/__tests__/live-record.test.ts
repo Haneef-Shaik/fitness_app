@@ -48,7 +48,11 @@ describe('liveRecord', () => {
   it('celebrates a better e1RM at a lower load', () => {
     const { workout, last } = live([{ loadKg: 75, reps: 12 }]);
     const record = liveRecord([history(80, 5)], workout, last);
-    expect(record).toMatchObject({ kind: 'e1rm', celebrate: true, before: { loadKg: 80, reps: 5 } });
+    expect(record).toMatchObject({
+      kind: 'e1rm',
+      celebrate: true,
+      before: { loadKg: 80, reps: 5 },
+    });
   });
 
   it('gives nothing for an equal load and equal e1RM: equality is not a new record', () => {
@@ -97,7 +101,11 @@ describe('liveRecord', () => {
   });
 
   it('never celebrates assisted work or a missing set', () => {
-    const assisted = exercise({ id: '00000000-0000-4000-8000-00000000e002', loadBasis: 'assistance', type: 'bodyweight' });
+    const assisted = exercise({
+      id: '00000000-0000-4000-8000-00000000e002',
+      loadBasis: 'assistance',
+      type: 'bodyweight',
+    });
     const inst = instance(assisted);
     const performed = set(inst.id, 30, 8, at(1));
     const workout = session([inst], [performed], { status: 'in_progress', endedAt: null });

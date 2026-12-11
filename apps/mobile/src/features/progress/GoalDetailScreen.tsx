@@ -1,18 +1,31 @@
 import { useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import * as Crypto from 'expo-crypto';
 import { localDateAt, type Goal, type TodayGoalProgress } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { deleteGoal, saveGoal } from '@/data/api';
 import { formatDate, t, tf, type CopyKey } from '@/lib/i18n';
 import { NotFoundState } from '@/states/NotFoundState';
+import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Dialog, Header, Screen } from '@/ui';
 import { GoalBaselineReview } from './GoalBaselineReview';
 import { goalProgressFor } from './goal-model';
 import { goalStateLine, goalValue, percentText } from './goal-text';
 import { writeFailureCopy } from './write-errors';
+import { useWriteIntents } from './use-write-intents';
 
 type Measure = { value: number; performedAt: string };
+type Patch = Partial<Goal>;
+
+/**
+ * What makes two taps the same intended change: the goal, the revision it was made from and the values asked for. A
+ * reference baseline's cutoff is the moment of its first attempt, so it is not part of the key (the retry resends it).
+ */
+function saveKey(goal: Goal, patch: Patch) {
+  const fields = Object.entries(patch)
+    .filter(([name]) => !(name === 'baselineCutoff' && patch.baselineSetId === null))
+    .sort(([a], [b]) => a.localeCompare(b));
+  return `save:${goal.id}:${goal.revision}:${JSON.stringify(fields)}`;
+}
 const outsideOf = (p: TodayGoalProgress): Measure | null =>
   'outsideWindow' in p ? p.outsideWindow : null;
 
@@ -24,10 +37,12 @@ const outsideOf = (p: TodayGoalProgress): Measure | null =>
 export function GoalDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { store, profile, data } = useMember();
+  const { theme } = useTheme();
   const router = useRouter();
   const [confirm, setConfirm] = useState<'complete' | 'delete' | null>(null);
   const [problem, setProblem] = useState<CopyKey | null>(null);
   const [busy, setBusy] = useState(false);
+  const { intentFor, settle } = useWriteIntents();
   const goal = data.goals.find((g) => g.id === id && g.deletedAt === null);
   if (!goal)
     return (
@@ -43,11 +58,12 @@ export function GoalDetailScreen() {
   const outside = outsideOf(progress);
   const current = 'current' in progress ? progress.current : null;
 
-  async function write(work: () => Promise<void>, after?: () => void) {
+  async function write(key: string, work: () => Promise<void>, after?: () => void) {
     setBusy(true);
     setProblem(null);
     try {
       await store.onlineWrite(work);
+      settle(key);
       after?.();
     } catch (e) {
       setProblem(writeFailureCopy(e));
@@ -56,18 +72,27 @@ export function GoalDetailScreen() {
       setConfirm(null);
     }
   }
-  const save = (g: Goal, patch: Partial<Goal>) =>
-    write(() =>
-      saveGoal({ ...g, ...patch }, profile.id, {
+  // Each write keeps one operation id per intended change, so a retry after a lost reply is replayed, not doubled.
+  const save = (g: Goal, patch: Patch) => {
+    const key = saveKey(g, patch);
+    const intent = intentFor(key, patch);
+    return write(key, () =>
+      saveGoal({ ...g, ...intent.input }, profile.id, {
         baseRevision: g.revision,
-        operationId: Crypto.randomUUID(),
+        operationId: intent.operationId,
       }),
     );
-  const remove = (g: Goal) =>
-    write(
-      () => deleteGoal(g, profile.id, { operationId: Crypto.randomUUID() }),
+  };
+  const remove = (g: Goal) => {
+    const key = `delete:${g.id}:${g.revision}`;
+    const intent = intentFor(key, null);
+    return write(
+      key,
+      () => deleteGoal(g, profile.id, { operationId: intent.operationId }),
       () => router.back(),
     );
+  };
+  const ink = { color: theme.colors.onPrimaryContainer };
 
   const reached = progress.state === 'progress' && progress.reached;
   return (
@@ -75,19 +100,23 @@ export function GoalDetailScreen() {
       <Header title={goal.name} back />
       <Card tone="accent" testID="goal-state">
         {progress.state === 'progress' && !reached && (
-          <AppText variant="numberLarge">{percentText(progress.progress)}</AppText>
+          <AppText variant="numberLarge" style={ink}>
+            {percentText(progress.progress)}
+          </AppText>
         )}
         {progress.state === 'baseline_only' ? (
-          <AppText variant="title">{t('goalNoMeasurement')}</AppText>
+          <AppText variant="title" style={ink}>
+            {t('goalNoMeasurement')}
+          </AppText>
         ) : (
           progress.state !== 'baseline_needs_review' && (
-            <AppText variant="title">
+            <AppText variant="title" style={ink}>
               {goalStateLine(goal, progress, zone, profile.weightUnit)}
             </AppText>
           )
         )}
         {current && goal.type !== 'maintenance' ? (
-          <AppText>
+          <AppText style={ink}>
             {tf('goalNowLine', {
               current: value(current.value),
               baseline: value(goal.baseline),
@@ -95,22 +124,25 @@ export function GoalDetailScreen() {
             })}
           </AppText>
         ) : goal.type === 'maintenance' ? (
-          <AppText>
+          <AppText style={ink}>
             {tf('goalRangeLine', {
               low: value(goal.rangeMin ?? goal.target),
               high: value(goal.rangeMax ?? goal.target),
             })}
           </AppText>
         ) : (
-          <AppText>
+          <AppText style={ink}>
             {tf('goalBaselineLine', { baseline: value(goal.baseline), target: value(goal.target) })}
           </AppText>
         )}
         {progress.state === 'not_measured' && (
-          <AppText tone="muted">{t('goalNotMeasuredBody')}</AppText>
+          <AppText style={ink}>{t('goalNotMeasuredBody')}</AppText>
         )}
         {reached && goal.status === 'active' && (
-          <AppButton label={t('goalMarkComplete')} onPress={() => setConfirm('complete')} />
+          <AppButton
+            label={t('goalMarkComplete')}
+            variant="secondary"
+            onPress={() => setConfirm('complete')} />
         )}
       </Card>
       {outside && (

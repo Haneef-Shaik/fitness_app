@@ -151,11 +151,37 @@ describe('J-03 retries keep the operation id (PRD 19.3)', () => {
   });
 });
 
+const strengthGoal = goal({
+  name: 'Bench 100 kg',
+  type: 'strength',
+  metric: 'max_load',
+  exerciseId: '20000000-0000-4000-8000-000000000001',
+  exerciseVersion: 1,
+  loadBasis: 'total',
+  baseline: 80,
+  baselineCutoff: '2026-11-11T12:00:00Z',
+  startDate: '2026-11-12',
+  deadline: '2026-11-30',
+  target: 100,
+});
+const STATES = {
+  progress: { goals: [goal()], body: [body(TODAY, 78)] },
+  'not measured (no weight yet)': { goals: [goal()], body: [] },
+  'no new measurement (J-03b), with a set outside the window': {
+    goals: [strengthGoal],
+    sessions: [session('2026-12-01', [[3, 100]])],
+  },
+} as const;
+
 describe('J-03 accent card ink (Momentum contrast)', () => {
-  it.each(['dark', 'light'] as const)(
-    'every text on the goal state card uses onPrimaryContainer in %s',
-    async (scheme) => {
-      mockMember = memberFixture({ data: { goals: [goal()], body: [body(TODAY, 78)] } });
+  it.each(
+    (['dark', 'light'] as const).flatMap((scheme) =>
+      Object.keys(STATES).map((state) => [scheme, state as keyof typeof STATES] as const),
+    ),
+  )(
+    'every text on the goal state card uses onPrimaryContainer in %s, state %s',
+    async (scheme, state) => {
+      mockMember = memberFixture({ data: STATES[state] as never });
       mockParams = { id: mockMember.data.goals[0]!.id };
       await renderKit(<GoalDetailScreen />, { scheme });
       const ink = themeFor(scheme).colors.onPrimaryContainer;

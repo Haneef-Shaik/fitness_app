@@ -56,6 +56,60 @@ describe('photoPicker', () => {
     ).rejects.toMatchObject({ code: 'unreadable' });
   });
 
+  it('a PNG is sniffed, stripped and returned as image/png', async () => {
+    const chunk = (type: string, data: number[]) => [
+      ...[0, 0, 0, data.length],
+      ...Array.from(type, (c) => c.charCodeAt(0)),
+      ...data,
+      ...[0, 0, 0, 0],
+    ];
+    const png = Uint8Array.from([
+      ...[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+      ...chunk('IHDR', [0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0]),
+      ...chunk(
+        'tEXt',
+        Array.from('GPS 12N', (c) => c.charCodeAt(0)),
+      ),
+      ...chunk('IDAT', [1, 2, 3]),
+      ...chunk('IEND', []),
+    ]);
+    const picked = await photoPicker(
+      deps({ uri: 'content://p', size: png.length }, png).deps,
+    ).pick();
+    expect(picked?.type).toBe('image/png');
+    expect(new TextDecoder().decode(picked!.bytes)).not.toContain('tEXt');
+    expect(picked!.bytes.length).toBe(png.length - (12 + 7));
+  });
+
+  it.each(['mif1', 'heix', 'hevc', 'hevx', 'msf1'])(
+    'gives the heic reason for the %s brand',
+    async (brand) => {
+      const file = Uint8Array.from([
+        0,
+        0,
+        0,
+        0x18,
+        0x66,
+        0x74,
+        0x79,
+        0x70,
+        ...Array.from(brand, (c) => c.charCodeAt(0)),
+      ]);
+      await expect(
+        photoPicker(deps({ uri: 'content://h', size: file.length }, file).deps).pick(),
+      ).rejects.toMatchObject({ code: 'heic' });
+    },
+  );
+
+  it('reads a file of exactly 32 MiB and refuses one byte more unread', async () => {
+    const at = deps({ uri: 'content://edge', size: 33_554_432 }, exifJpeg);
+    await photoPicker(at.deps).pick();
+    expect(at.deps.read).toHaveBeenCalled();
+    const over = deps({ uri: 'content://edge', size: 33_554_433 }, exifJpeg);
+    await expect(photoPicker(over.deps).pick()).rejects.toMatchObject({ code: 'too_large' });
+    expect(over.deps.read).not.toHaveBeenCalled();
+  });
+
   it('refuses a very large file before reading it', async () => {
     const { deps: d } = deps({ uri: 'content://big', size: 40_000_000 }, exifJpeg);
     await expect(photoPicker(d).pick()).rejects.toMatchObject({ code: 'too_large' });

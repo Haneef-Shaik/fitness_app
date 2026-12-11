@@ -251,7 +251,7 @@ describe('PhotosScreen (I-05) compare and delete', () => {
       fireEvent.press(screen.getByText('Delete photo'));
       await act(async () => fireEvent.press(screen.getByText('Delete')));
     }
-    expect(screen.queryByText('No connection. Try again when you’re online.')).toBeNull();
+    expect(screen.queryByTestId('photo-delete-error')).toBeNull();
     const [first, second] = client.remove.mock.calls as unknown as [unknown, unknown, string][];
     expect(second![2]).toBe(first![2]);
   });

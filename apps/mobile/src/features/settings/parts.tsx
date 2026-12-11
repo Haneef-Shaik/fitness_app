@@ -278,3 +278,38 @@ export function CheckChip({
     </Pressable>
   );
 }
+
+/** A text action (K-02's per-device "Sign out"): a touch-target button whose spoken name can say more than its words. */
+export function TextAction({
+  label,
+  accessibilityLabel,
+  onPress,
+  busy = false,
+}: {
+  label: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+  busy?: boolean;
+}) {
+  const { theme } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ busy, disabled: busy }}
+      disabled={busy}
+      onPress={onPress}
+      style={{
+        alignSelf: 'flex-end',
+        justifyContent: 'center',
+        minHeight: theme.dimensions.touchTarget,
+        minWidth: theme.dimensions.touchTarget,
+        paddingHorizontal: theme.spacing.md,
+      }}
+    >
+      <AppText variant="titleMedium" tone="accent">
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}

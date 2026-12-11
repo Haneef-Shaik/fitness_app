@@ -1,8 +1,21 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import {
+  database,
+  exec,
+  execError,
+  okData,
+  refused,
+  rows,
+  scalar,
+  seedMember,
+  serviceRpc,
+} from './account-harness.mjs';
+import { runAccountJobs, storageApi } from './account-worker.mjs';
+import { runFoodSuite } from './food-harness.mjs';
 import { createGym } from './gym-fixtures.mjs';
 import { invokedDirectly } from './local-stack.mjs';
-import { activeMember, runPlanSuite } from './plans-harness.mjs';
-import { database, exec, execError, rows, scalar } from './account-harness.mjs';
+import { activeMember } from './plans-harness.mjs';
 
 // MB-7, the deletion graph (003 3.3) and the personal export (PRD 22.3; AC30, AC05 export part). Runs on a disposable
 // replay. Every account is synthetic and removed afterwards.
@@ -40,7 +53,7 @@ async function graph({ h, check, ids, gyms, db }) {
             select unnest(array['exercises','programmes','workout_sessions','foods','meal_items','nutrition_targets','body_entries',
               'goals','mutation_outcomes','workout_revisions','consent_events','programme_revisions','food_revisions','recipes',
               'recipe_revisions','food_favourites','body_entry_revisions','goal_revisions','assets','progress_photos',
-              'notifications','private.account_exports','private.account_export_downloads','feedback'])) order by 1`,
+              'notifications','private.push_outbox','private.account_exports'])) order by 1`,
       );
       assert.deepEqual(
         kept.map((row) => row.ref),
@@ -52,9 +65,9 @@ async function graph({ h, check, ids, gyms, db }) {
         `select c.conrelid::regclass::text as tbl, c.confdeltype as action from pg_constraint c
           where c.contype = 'f' and c.confrelid = 'private.actors'::regclass`,
       );
-      assert.equal(actorRefs.length, 25, 'the 25 actor references of 003 3.3 and later goals');
+      assert.equal(actorRefs.length, 27, 'the 25 gym and job actor references, plus the export download audit and the erasure record');
       assert.ok(actorRefs.every((row) => row.action === 'r'), 'every actor reference is RESTRICT');
-      for (const table of ['gym_audit', 'gym_commands', 'gym_roles', 'gym_payments', 'private.jobs'])
+      for (const table of ['gym_audit', 'gym_commands', 'gym_roles', 'gym_payments', 'private.jobs', 'private.account_erasures', 'private.account_export_downloads'])
         assert.ok(
           actorRefs.some((row) => row.tbl === table),
           `${table} references private.actors`,
@@ -130,12 +143,227 @@ async function graph({ h, check, ids, gyms, db }) {
   );
 }
 
+/**
+ * PRD 22.3's export list and the personal entities of PRD 21.2, each mapped to the registry entities that hold it today.
+ * FoodAnalysis/Candidate/Correction (raw AI analysis) has no table until AI-3; the catalogue sweep (gaps) catches it then.
+ */
+const PRD_EXPORT_LIST = {
+  'User/Identity': ['account', 'identities'],
+  'Profile/Preferences': ['profile'],
+  'consent events': ['consent_events'],
+  'Exercise/ExerciseVersion (custom)': ['exercises'],
+  'plans: Programme/PlanDay/Prescription': ['programmes', 'programme_revisions', 'programme_schedules'],
+  ScheduleOccurrence: ['schedule_occurrences'],
+  'sets and history: Session/SessionExercise, Set/SetRevision': [
+    'workout_sessions',
+    'performed_sets',
+    'workout_revisions',
+  ],
+  'Food/FoodSource/Serving (custom)': ['foods', 'food_revisions', 'food_favourites'],
+  'Recipe/RecipeVersion/Ingredient': ['recipes', 'recipe_revisions'],
+  'confirmed meals: Meal/MealItem': ['meal_items'],
+  'NutritionTarget/Version': ['nutrition_targets'],
+  'body: BodyField/BodyEntry/Photo': ['body_entries', 'body_entry_revisions', 'progress_photos'],
+  'goals: Goal/GoalRevision': ['goals', 'goal_revisions'],
+  'Asset (private assets)': ['assets'],
+  'notification inbox': ['notifications'],
+};
+const WORKER = 'mb7-verify-worker';
+
+async function exportChecks({ h, check, ids, db, target }) {
+  const a = await activeMember(h, 'export-a', ids);
+  const b = await activeMember(h, 'export-b', ids);
+  const seeded = await seedMember(h, a, target);
+  const theirs = await seedMember(h, b, target);
+  const run = () => runAccountJobs(h.call, { worker: WORKER, kinds: ['account.export'] });
+  let exportId;
+  let job;
+
+  await check('the registry classifies every table that refers to an account (catalogue sweep)', async () => {
+    const gaps = okData(await serviceRpc(h, 'personal_entity_gaps_v1', {}), 'gaps');
+    assert.deepEqual(gaps, []);
+    const registry = rows(db, 'select entity, disposition, erase, owner_column from private.personal_entities');
+    const exported = registry.filter((e) => e.disposition === 'export').map((e) => e.entity);
+    for (const [what, entities] of Object.entries(PRD_EXPORT_LIST))
+      for (const entity of entities) assert.ok(exported.includes(entity), `${what}: ${entity} is exported`);
+    assert.deepEqual(
+      exported.filter((e) => !Object.values(PRD_EXPORT_LIST).flat().includes(e)),
+      [],
+      'every exported entity is on the list',
+    );
+    // Every relation a member's erasure must empty is either exported or excluded with a reason.
+    assert.ok(registry.every((e) => e.erase === 'keep' || e.erase === 'set_null' || e.owner_column), 'owner column');
+  });
+
+  await check(
+    'an export request queues one job due within 24 hours; a repeat or a second request returns it; another kind of operation ID is refused',
+    async () => {
+      const op = randomUUID();
+      job = okData(await h.rpc('account_export_request_v1', { p_operation_id: op }, a.token), 'request');
+      assert.equal(job.status, 'queued');
+      const due = Date.parse(job.dueBy) - Date.parse(job.requestedAt);
+      assert.equal(due, 24 * 3_600_000, 'due exactly 24 hours after the request');
+      assert.equal(
+        okData(await h.rpc('account_export_request_v1', { p_operation_id: op }, a.token), 'replay').jobId,
+        job.jobId,
+      );
+      assert.equal(
+        okData(await h.rpc('account_export_request_v1', { p_operation_id: randomUUID() }, a.token), 'second').jobId,
+        job.jobId,
+        'one active export per account',
+      );
+      refused(await h.rpc('account_export_request_v1', { p_operation_id: op }, b.token), 409, 'PT409', "b reuses a's operation id");
+      refused(await h.rpc('account_export_request_v1', { p_operation_id: randomUUID() }), 401, null, 'anon');
+    },
+  );
+
+  await check(
+    'the worker builds the bundle before the deadline; the manifest lists every exported registry entity with row counts that equal the database',
+    async () => {
+      const results = await run();
+      const mine = results.find((r) => r.jobId === job.jobId);
+      assert.equal(mine?.status, 'succeeded', JSON.stringify(results));
+      exportId = mine.exportId;
+      const list = okData(await h.rpc('account_exports_v1', {}, a.token), 'list');
+      const view = list.find((x) => x.jobId === job.jobId);
+      assert.equal(view.status, 'succeeded');
+      assert.equal(view.exportId, exportId);
+      assert.ok(Date.parse(view.updatedAt) <= Date.parse(view.dueBy), 'ready within 24 hours');
+      const got = okData(await h.rpc('account_export_get_v1', { p_export: exportId }, a.token), 'get');
+      const { manifest } = got;
+      const registry = rows(
+        db,
+        `select entity, relation, owner_column from private.personal_entities where disposition = 'export' order by entity`,
+      );
+      assert.deepEqual(manifest.entities.map((e) => e.entity), registry.map((e) => e.entity));
+      for (const e of registry) {
+        // The export-ready notice is written after the bundle, so the bundle holds the notices before it.
+        const before = e.entity === 'notifications' ? ` and created_at < '${got.createdAt}'` : '';
+        const count = scalar(db, `select count(*) from ${e.relation} where ${e.owner_column} = '${a.id}'${before}`);
+        const listed = manifest.entities.find((x) => x.entity === e.entity);
+        assert.equal(listed.rows, Number(count), `${e.entity} rows`);
+      }
+      for (const entity of Object.values(PRD_EXPORT_LIST).flat().filter((e) => !['schedule_occurrences', 'programme_schedules', 'workout_revisions', 'notifications'].includes(e)))
+        assert.ok(manifest.entities.find((x) => x.entity === entity).rows > 0, `${entity} was seeded and exported`);
+      assert.equal(manifest.schemaVersion, 1);
+      assert.equal(manifest.timezone, a.timezone);
+      assert.equal(manifest.units.stored.mass, 'kg');
+      assert.ok(manifest.excluded.every((x) => x.reason.length >= 10), 'every exclusion has a reason');
+      assert.deepEqual(manifest.assets.map((x) => x.assetId), [seeded.assetId]);
+      assert.equal(Date.parse(got.expiresAt) - Date.parse(got.createdAt), 48 * 3_600_000, 'link lasts 48 hours');
+    },
+  );
+
+  await check(
+    "every file downloads with its manifest checksum, carries only the member's own rows, and never another member's ids",
+    async () => {
+      const got = okData(await h.rpc('account_export_get_v1', { p_export: exportId }, a.token), 'get');
+      const theirIds = Object.values(theirs).concat([b.id]);
+      for (const listed of got.manifest.entities) {
+        const file = okData(
+          await h.rpc('account_export_file_v1', { p_export: exportId, p_file: listed.file }, a.token),
+          listed.file,
+        );
+        assert.equal(file.sha256, listed.sha256, `${listed.file} checksum`);
+        const text = JSON.stringify(file.content);
+        for (const id of theirIds) assert.ok(!text.includes(id), `${listed.file} holds none of b's ids`);
+        if (listed.file === 'assets.json')
+          for (const key of ['operation_id', 'request_hash', 'object_path']) assert.ok(!text.includes(`"${key}"`), key);
+      }
+      const manifest = okData(
+        await h.rpc('account_export_file_v1', { p_export: exportId, p_file: 'manifest.json' }, a.token),
+        'manifest',
+      );
+      assert.equal(manifest.content.accountId, a.id);
+      assert.ok(
+        scalar(db, `select count(*) from private.account_export_downloads where export_id = '${exportId}' and owner_id = '${a.id}'`) >=
+          got.manifest.entities.length + 1,
+        'every download is audited',
+      );
+      refused(await h.rpc('account_export_file_v1', { p_export: exportId, p_file: '../x' }, a.token), 404, 'PT404', 'unknown file');
+    },
+  );
+
+  await check('another member and anon get nothing; the member gets an export-ready notice that points at the export', async () => {
+    refused(await h.rpc('account_export_get_v1', { p_export: exportId }, b.token), 404, 'PT404', 'b get');
+    refused(await h.rpc('account_export_file_v1', { p_export: exportId, p_file: 'profile.json' }, b.token), 404, 'PT404', 'b file');
+    assert.equal((await h.rpc('account_export_get_v1', { p_export: exportId })).ok, false, 'anon');
+    const inbox = okData(await h.rpc('notifications_v1', {}, a.token), 'inbox');
+    assert.deepEqual(
+      inbox.items.map((n) => [n.kind, n.destination]),
+      [['export_ready', `account/export/${exportId}`]],
+    );
+    assert.equal(okData(await h.rpc('notifications_v1', {}, b.token), 'b inbox').items.length, 0);
+  });
+
+  await check('after 48 hours the link is gone (410) and a new export can be requested and built', async () => {
+    exec(
+      db,
+      `update private.account_exports set created_at = created_at - interval '49 hours', expires_at = expires_at - interval '49 hours' where id = '${exportId}'`,
+    );
+    refused(await h.rpc('account_export_file_v1', { p_export: exportId, p_file: 'profile.json' }, a.token), 410, 'PT410', 'expired');
+    assert.equal(okData(await h.rpc('account_export_get_v1', { p_export: exportId }, a.token), 'get').status, 'expired');
+    const again = okData(await h.rpc('account_export_request_v1', { p_operation_id: randomUUID() }, a.token), 'regenerate');
+    assert.notEqual(again.jobId, job.jobId);
+    const results = await run();
+    assert.equal(results.find((r) => r.jobId === again.jobId)?.status, 'succeeded');
+  });
+
+  await check(
+    'an export that keeps failing ends failed, tells the member, and a missed 24-hour deadline raises one operator alert',
+    async () => {
+      const c = await activeMember(h, 'export-fail', ids);
+      const queued = okData(await h.rpc('account_export_request_v1', { p_operation_id: randomUUID() }, c.token), 'request');
+      exec(db, `update private.jobs set max_attempts = 1 where id = '${queued.jobId}'`);
+      const [claimed] = okData(
+        await serviceRpc(h, 'account_job_claim_v1', { p_worker: WORKER, p_kinds: ['account.export'], p_limit: 1 }),
+        'claim',
+      );
+      assert.equal(claimed.id, queued.jobId);
+      okData(
+        await serviceRpc(h, 'account_job_failed_v1', { p_job: claimed.id, p_worker: WORKER, p_error_code: 'BUILD_FAILED' }),
+        'fail',
+      );
+      assert.equal(scalar(db, `select status from private.jobs where id = '${queued.jobId}'`), 'failed');
+      const inbox = okData(await h.rpc('notifications_v1', {}, c.token), 'inbox');
+      assert.deepEqual(inbox.items.map((n) => n.kind), ['export_failed']);
+      exec(db, `update private.jobs set deadline = now() - interval '1 minute' where id = '${queued.jobId}'`);
+      const late = okData(await serviceRpc(h, 'account_lifecycle_overdue_v1', {}), 'overdue');
+      assert.ok(late.some((x) => x.jobId === queued.jobId));
+      okData(await serviceRpc(h, 'account_lifecycle_overdue_v1', {}), 'overdue again');
+      assert.equal(
+        scalar(db, `select count(*) from private.ops_alerts where job_id = '${queued.jobId}' and kind = 'deadline_missed'`),
+        1,
+      );
+      for (const name of ['account_job_claim_v1', 'account_export_run_v1', 'account_lifecycle_overdue_v1', 'personal_entity_gaps_v1'])
+        assert.equal((await h.rpc(name, {}, c.token)).ok, false, `${name} is not a member's`);
+    },
+  );
+
+  // The claim is kind-filtered: no gym job is ever leased by the account worker, and none of ours is left behind.
+  await check('the account worker never claims a gym job and leaves no account job queued or running', async () => {
+    refused(
+      await serviceRpc(h, 'account_job_claim_v1', { p_worker: WORKER, p_kinds: ['gym.export'], p_limit: 1 }),
+      400,
+      '22023',
+      'gym kind',
+    );
+    assert.equal(
+      scalar(db, `select count(*) from private.jobs where kind like 'account.%' and status in ('queued', 'running') and user_id in ('${a.id}', '${b.id}')`),
+      0,
+    );
+  });
+  await storageApi(h.call).deletePrefix('personal-images', a.id);
+  await storageApi(h.call).deletePrefix('personal-images', b.id);
+}
+
 async function suite(context) {
   const db = database(context.options, context.target);
   await graph({ ...context, db });
+  await exportChecks({ ...context, db });
 }
 
-export const main = (options) => runPlanSuite('account', suite, options);
+export const main = (options) => runFoodSuite('account', suite, options);
 if (invokedDirectly(import.meta.url)) {
   const [projectDir, expectedApiUrl] = process.argv.slice(2);
   process.exitCode = await main(projectDir ? { projectDir, expectedApiUrl } : {});

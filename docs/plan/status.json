@@ -274,12 +274,12 @@
       "at": "2026-12-11T20:50:45.974Z"
     },
     "MB-7": {
-      "status": "in review",
-      "who": "S1 Platform",
-      "ref": "plan/mb-7-account-lifecycle",
+      "status": "done",
+      "who": "integrator",
+      "ref": "890bc235",
       "note": "verified attempt 1 (goal-verifier pass)",
-      "by": "session:cli",
-      "at": "2026-12-11T22:00:15.159Z"
+      "by": "session:integrator",
+      "at": "2026-12-11T22:06:59.575Z"
     },
     "SC-3": {
       "status": "claimed",

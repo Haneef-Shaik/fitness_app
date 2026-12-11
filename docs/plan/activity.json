@@ -1697,5 +1697,17 @@
     "by": "session:cli",
     "at": "2026-12-11T22:00:15.159Z",
     "id": "a-1797026415159-ks4rdb"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-7",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "890bc235",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-11T22:06:59.575Z",
+    "id": "a-1797026819575-7xa2rh"
   }
 ]

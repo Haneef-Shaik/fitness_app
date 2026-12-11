@@ -6,6 +6,7 @@ import type { IconName } from '@/ui/icon-glyphs';
 import { CachedContent } from './CachedContent';
 import { safeDateTime } from './safe-date-time';
 import { supportReference } from './support-reference';
+import { canKeepMine, reviewReason, type ReviewReason } from './sync-review';
 
 export type SyncStatus = 'pending' | 'syncing' | 'synced' | 'conflict' | 'rejected';
 
@@ -29,6 +30,56 @@ export interface SyncCentreProps {
   onSync: () => void;
   /** Opens the review for a conflict; without it a conflict row is not pressable. */
   onReview?: (id: string) => void;
+  /**
+   * Keep the server's version of a conflict or rejection (SC-1, MB-3 `discardLocal`). With it, each
+   * item under review shows Keep server; the caller confirms before acting, because it drops local work.
+   */
+  onKeepServer?: (id: string) => void;
+  /** Send the member's version again (MB-3 `retryOperation`); offered only where that can succeed (`canKeepMine`). */
+  onKeepMine?: (id: string) => void;
+}
+
+const reasonCopy: Record<ReviewReason, CopyKey> = {
+  anotherActive: 'syncReviewAnotherActive',
+  changed: 'syncReviewChanged',
+  rejected: 'syncReviewRejected',
+};
+
+type ReviewStatus = 'conflict' | 'rejected';
+
+/** The decision for one item under review: why, then Keep mine (only where it can work) and Keep server. */
+function ReviewActions({
+  item,
+  onKeepServer,
+  onKeepMine,
+}: {
+  item: SyncItem & { status: ReviewStatus };
+  onKeepServer: (id: string) => void;
+  onKeepMine: ((id: string) => void) | undefined;
+}) {
+  const { theme } = useTheme();
+  const mine = canKeepMine(item) && !!onKeepMine;
+  return (
+    <View
+      testID={`review-${item.id}`}
+      style={{ gap: theme.spacing.sm, paddingHorizontal: theme.spacing.lg }}
+    >
+      <AppText variant="bodyMedium">{t(reasonCopy[reviewReason(item)])}</AppText>
+      {!mine && (
+        <AppText variant="caption" tone="muted">
+          {t('syncReviewNoKeepMine')}
+        </AppText>
+      )}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+        {mine && <AppButton label={t('syncKeepMine')} onPress={() => onKeepMine?.(item.id)} />}
+        <AppButton
+          label={t('syncKeepServer')}
+          variant="secondary"
+          onPress={() => onKeepServer(item.id)}
+        />
+      </View>
+    </View>
+  );
 }
 
 const kindNames = {
@@ -65,10 +116,14 @@ function SyncRow({
   item,
   timeZone,
   onReview,
+  onKeepServer,
+  onKeepMine,
 }: {
   item: SyncItem & { status: Exclude<SyncStatus, 'synced'> };
   timeZone: string;
   onReview: ((id: string) => void) | undefined;
+  onKeepServer: ((id: string) => void) | undefined;
+  onKeepMine: ((id: string) => void) | undefined;
 }) {
   const { theme } = useTheme();
   const attention = item.status === 'conflict' || item.status === 'rejected';
@@ -100,6 +155,13 @@ function SyncRow({
           {tf('supportReference', { reference: supportReference(item.id) })}
         </AppText>
       )}
+      {attention && onKeepServer && (
+        <ReviewActions
+          item={item as SyncItem & { status: ReviewStatus }}
+          onKeepServer={onKeepServer}
+          onKeepMine={onKeepMine}
+        />
+      )}
     </View>
   );
 }
@@ -116,6 +178,8 @@ export function SyncCentre({
   timeZone,
   onSync,
   onReview,
+  onKeepServer,
+  onKeepMine,
 }: SyncCentreProps) {
   const { theme } = useTheme();
   const waiting = items.filter(
@@ -134,7 +198,14 @@ export function SyncCentre({
           <StatePanel kind="empty" icon="check_circle" title={t('emptySync')} />
         ) : (
           waiting.map((item) => (
-            <SyncRow key={item.id} item={item} timeZone={timeZone} onReview={onReview} />
+            <SyncRow
+              key={item.id}
+              item={item}
+              timeZone={timeZone}
+              onReview={onReview}
+              onKeepServer={onKeepServer}
+              onKeepMine={onKeepMine}
+            />
           ))
         )}
       </CachedContent>

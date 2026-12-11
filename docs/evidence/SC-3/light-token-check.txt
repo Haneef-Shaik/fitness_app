@@ -1,0 +1,153 @@
+PART 1  Light tokens: repo palette (momentum.json) against Figma Light variables (figma/light-tokens.md)
+  PASS  surface                repo #FEFCF4  figma #FEFCF4
+  PASS  surfaceLow             repo #FBF9F1  figma #FBF9F1
+  PASS  surfaceContainer       repo #F5F4EA  figma #F5F4EA
+  PASS  surfaceHigh            repo #EFEEE4  figma #EFEEE4
+  PASS  surfaceHighest         repo #E9E9DE  figma #E9E9DE
+  FIGMA ONLY  surfaceBright  figma #FEFCF4  (a Figma variable the app has no role for; not a mismatch)
+  PASS  onSurface              repo #383833  figma #383833
+  PASS  onSurfaceVariant       repo #65655E  figma #65655E
+  PASS  outline                repo #81817A  figma #81817A
+  PASS  outlineVariant         repo #BAB9B2  figma #BAB9B2
+  PASS  primary                repo #556D00  figma #556D00
+  PASS  onPrimary              repo #FFFFFF  figma #FFFFFF
+  PASS  primaryContainer       repo #CAFD00  figma #CAFD00
+  PASS  onPrimaryContainer     repo #495E00  figma #495E00
+  PASS  secondaryContainer     repo #DCE8B4  figma #DCE8B4
+  PASS  onSecondaryContainer   repo #4C562E  figma #4C562E
+  FIGMA ONLY  tertiary  figma #556D00  (a Figma variable the app has no role for; not a mismatch)
+  FIGMA ONLY  tertiaryContainer  figma #DCE8B4  (a Figma variable the app has no role for; not a mismatch)
+  FIGMA ONLY  onTertiaryContainer  figma #4C562E  (a Figma variable the app has no role for; not a mismatch)
+  PASS  error                  repo #B31B25  figma #B31B25
+  PASS  errorContainer         repo #FB5151  figma #FB5151
+  PASS  onErrorContainer       repo #570008  figma #570008
+  PASS  dataTrain              repo #556D00  figma #556D00
+  PASS  dataFuel               repo #556D00  figma #556D00
+  PASS  dataGold               repo #556D00  figma #556D00
+  PASS  dataStreak             repo #65655E  figma #65655E
+  PASS  dataStreakContainer    repo #E9E9DE  figma #E9E9DE
+  PASS  dataGoldContainer      repo #DCE8B4  figma #DCE8B4
+  PASS  onDataGoldContainer    repo #4C562E  figma #4C562E
+  PASS  coachInk               repo #6745C7  figma #6745C7
+  PASS  coachContainer         repo #EFEEE4  figma #EFEEE4
+  PASS  onCoachContainer       repo #383833  figma #383833
+  PASS  coachOutline           repo #9B7BFF  figma #9B7BFF
+  PASS  gymBrand               repo #C1121F  figma #C1121F
+  compared 30 Light tokens present in both, 0 differ; 4 Figma-only variables not in the repo palette
+
+PART 2  Light captures against the Light tokens (tolerance 2 per channel, at least 300 pixels)
+  columns: screen | surface | token | expected | sampled | delta | pixels | result
+  B-01-today | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 672654 | PASS
+  B-01-today | heading text | onSurface | #383833 | #383833 | 0 | 33931 | PASS
+  B-01-today | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 7159 | PASS
+  B-01-today | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 378963 | PASS
+  B-02-customize | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1684350 | PASS
+  B-02-customize | heading text | onSurface | #383833 | #383833 | 0 | 24186 | PASS
+  B-02-customize | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 16900 | PASS
+  B-03-quick-actions | page background (5 margin points) | surface | #FEFCF4 | #888781 | 118 | 0 | FAIL
+  B-03-quick-actions | heading text | onSurface | #383833 | #383833 | 0 | 24028 | PASS
+  B-03-quick-actions | secondary text | onSurfaceVariant | #65655E | #62625E | 3 | 2528 | FAIL
+  B-04-notifications | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2410003 | PASS
+  B-04-notifications | heading text | onSurface | #383833 | #383833 | 0 | 20680 | PASS
+  B-04-notifications | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 7686 | PASS
+  B-05-search | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1572453 | PASS
+  B-05-search | heading text | onSurface | #383833 | #383833 | 0 | 23934 | PASS
+  B-05-search | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 6168 | PASS
+  B-05-search | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 20335 | PASS
+  G-01-analytics | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 912306 | PASS
+  G-01-analytics | heading text | onSurface | #383833 | #383833 | 0 | 43342 | PASS
+  G-01-analytics | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 10310 | PASS
+  G-01-analytics | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 30616 | PASS
+  G-02-volume | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1417434 | PASS
+  G-02-volume | heading text | onSurface | #383833 | #383833 | 0 | 22475 | PASS
+  G-02-volume | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 5367 | PASS
+  G-03-progression | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1089622 | PASS
+  G-03-progression | heading text | onSurface | #383833 | #383833 | 0 | 45350 | PASS
+  G-03-progression | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 2006 | PASS
+  G-04-records | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2129206 | PASS
+  G-04-records | heading text | onSurface | #383833 | #383833 | 0 | 30704 | PASS
+  G-04-records | secondary text | onSurfaceVariant | #65655E | #666562 | 4 | 5007 | FAIL
+  G-05-balance | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2248553 | PASS
+  G-05-balance | heading text | onSurface | #383833 | #383833 | 0 | 31321 | PASS
+  G-05-balance | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 10339 | PASS
+  G-06-adherence | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2094691 | PASS
+  G-06-adherence | heading text | onSurface | #383833 | #383833 | 0 | 41993 | PASS
+  G-06-adherence | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 5434 | PASS
+  G-07-formula | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1775186 | PASS
+  G-07-formula | heading text | onSurface | #383833 | #383833 | 0 | 53089 | PASS
+  G-07-formula | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 6058 | PASS
+  I-01-strength | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1721359 | PASS
+  I-01-strength | heading text | onSurface | #383833 | #383833 | 0 | 14466 | PASS
+  I-01-strength | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 3789 | PASS
+  I-01-strength | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 181245 | PASS
+  I-01-body | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 939047 | PASS
+  I-01-body | heading text | onSurface | #383833 | #383833 | 0 | 29986 | PASS
+  I-01-body | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 6235 | PASS
+  I-02-log-body | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1665147 | PASS
+  I-02-log-body | heading text | onSurface | #383833 | #383833 | 0 | 26074 | PASS
+  I-02-log-body | secondary text | onSurfaceVariant | #65655E | #666562 | 4 | 4897 | FAIL
+  I-02-log-body | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 140394 | PASS
+  I-02a-offline | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1472140 | PASS
+  I-02a-offline | heading text | onSurface | #383833 | #383833 | 0 | 26541 | PASS
+  I-02a-offline | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 11812 | PASS
+  I-03-weight | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1091682 | PASS
+  I-03-weight | heading text | onSurface | #383833 | #383833 | 0 | 32971 | PASS
+  I-03-weight | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 3970 | PASS
+  I-04-measurement | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1200237 | PASS
+  I-04-measurement | heading text | onSurface | #383833 | #383833 | 0 | 20016 | PASS
+  I-04-measurement | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 4990 | PASS
+  I-05-photos | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2334633 | PASS
+  I-05-photos | heading text | onSurface | #383833 | #383833 | 0 | 28565 | PASS
+  I-05-photos | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 11195 | PASS
+  I-06-fields | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1549498 | PASS
+  I-06-fields | heading text | onSurface | #383833 | #383833 | 0 | 29980 | PASS
+  I-06-fields | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 7659 | PASS
+  J-01-goals | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2236749 | PASS
+  J-01-goals | heading text | onSurface | #383833 | #383833 | 0 | 7613 | PASS
+  J-01-goals | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 3061 | PASS
+  J-01-goals | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 149043 | PASS
+  J-02-strength-metric | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1442973 | PASS
+  J-02-strength-metric | heading text | onSurface | #383833 | #383833 | 0 | 30307 | PASS
+  J-02-strength-metric | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 8862 | PASS
+  J-02a-strength-target | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1378213 | PASS
+  J-02a-strength-target | heading text | onSurface | #383833 | #383833 | 0 | 30121 | PASS
+  J-02a-strength-target | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 10284 | PASS
+  J-02a-strength-target | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 115296 | PASS
+  J-03-goal-detail | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1663591 | PASS
+  J-03-goal-detail | heading text | onSurface | #383833 | #383833 | 0 | 40646 | PASS
+  J-03-goal-detail | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 10595 | PASS
+  J-03a-review | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 873913 | PASS
+  J-03a-review | heading text | onSurface | #383833 | #383833 | 0 | 38663 | PASS
+  J-03a-review | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 18206 | PASS
+  J-03a-review | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 260345 | PASS
+  J-03b-no-measurement | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1925540 | PASS
+  J-03b-no-measurement | heading text | onSurface | #383833 | #383833 | 0 | 31088 | PASS
+  J-03b-no-measurement | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 7048 | PASS
+  J-04-outcome | page background (5 margin points) | surface | #FEFCF4 | #888781 | 118 | 0 | FAIL
+  J-04-outcome | heading text | onSurface | #383833 | #383833 | 0 | 41023 | PASS
+  J-04-outcome | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
+  J-04-outcome | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 114161 | PASS
+
+Other colours covering 2,000 pixels or more that match no Light token (translucent tints, system bars, anti-aliasing); informational, not checked:
+  #3F481F: 1 captures, for example B-03-quick-actions (3260)
+  #4A4A45: 1 captures, for example B-03-quick-actions (4267)
+  #565650: 2 captures, for example B-03-quick-actions (9673)
+  #62625E: 4 captures, for example B-01-today (2528)
+  #666562: 25 captures, for example B-01-today (2331)
+  #6E821F: 1 captures, for example B-03-quick-actions (37744)
+  #73871F: 2 captures, for example B-03-quick-actions (359474)
+  #7A7F67: 1 captures, for example B-03-quick-actions (229710)
+  #84847D: 2 captures, for example B-03-quick-actions (444106)
+  #888781: 2 captures, for example B-03-quick-actions (569276)
+  #AAAAA2: 3 captures, for example I-02-log-body (9786)
+  #BFF000: 1 captures, for example B-01-today (37731)
+  #DFDDD6: 2 captures, for example J-03-goal-detail (3423)
+  #F6F5ED: 1 captures, for example B-01-today (11576)
+
+SUMMARY  token chain differences: 0; pixel checks failed: 6
+  FINDING B-03-quick-actions: page background ['#888781', '#888781', '#F5F4EA', '#888781', '#F5F4EA']
+  FINDING B-03-quick-actions: secondary text (onSurfaceVariant #65655E) sampled #62625E delta 3 pixels 2528
+  FINDING G-04-records: secondary text (onSurfaceVariant #65655E) sampled #666562 delta 4 pixels 5007
+  FINDING I-02-log-body: secondary text (onSurfaceVariant #65655E) sampled #666562 delta 4 pixels 4897
+  FINDING J-04-outcome: page background ['#888781', '#888781', '#888781', '#888781', '#888781']
+  FINDING J-04-outcome: secondary text (onSurfaceVariant #65655E) not drawn

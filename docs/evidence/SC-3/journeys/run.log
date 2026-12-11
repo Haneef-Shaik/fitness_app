@@ -79,3 +79,17 @@ server Reach 75 status: active, revision 1
 server Reach 75 status: completed, revision 2
 03:18:18 open fitlog://goals
 03:18:25 PASS J-04: the reached goal stays active (server status active, revision 1) until 'Complete goal' is tapped in the 'Goal reached' dialog; then completed, revision 2; Goals lists it under Completed
+03:18:32 open fitlog://today-customize
+03:18:42 open fitlog://notifications
+03:18:52 open fitlog://photos
+03:19:02 open fitlog://body-fields
+03:19:11 open fitlog://search
+03:19:39 open fitlog://today
+03:20:14 open fitlog://body-add
+03:20:34 open fitlog://body/waist
+03:20:53 airplane mode on (offline)
+03:20:56 open fitlog://body-add
+03:21:28 open fitlog://body-add
+03:21:36 PASS I-02a: offline, 'Draft kept on this phone', Save reads 'Save record · connect first'; after force-stop and relaunch the 74.2 kg draft is still there
+03:21:36 airplane mode off
+03:22:39 == run end; replay stopped with its volumes, emulator shut down

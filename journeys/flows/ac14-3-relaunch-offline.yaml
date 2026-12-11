@@ -10,3 +10,9 @@ name: AC14 part 3, relaunch offline
     element: '2 · 5 × 60 kg'
 - assertVisible: '1 · 5 × 60 kg'
 - assertNotVisible: '3 · 5 × 60 kg'
+# Self-test only (`pnpm journeys --break ui`): look for a third set that was never logged, so this part must fail.
+- runFlow:
+    when:
+      true: ${BREAK == 'ui'}
+    commands:
+      - assertVisible: '3 · 5 × 60 kg'

@@ -36,6 +36,7 @@ test('every adb call names the serial, and only the journey app or the proxy por
     ['uninstall', 'com.fitlog.app'],
     ['shell', 'am', 'force-stop', 'com.fitlog.app'],
     ['reverse', '--remove-all'],
+    ['reverse', '--remove', 'tcp:55321'],
     ['reverse', 'tcp:55321', 'tcp:55321'],
     ['shell', 'pm', 'clear', 'com.other.app'],
     ['shell', 'am', 'start', '-n', 'com.fitlog.app/.MainActivity'],
@@ -50,6 +51,7 @@ test('every adb call names the serial, and only the journey app or the proxy por
     adbArgs('abc123', ['shell', 'am', 'start', '-n', `${APP_ID}/.MainActivity`]).at(-1),
     `${APP_ID}/.MainActivity`,
   );
+  assert.deepEqual(adbArgs('abc123', ['reverse', '--remove', `tcp:${PROXY_PORT}`]).length, 5);
   assert.throws(() => adbArgs('', ['devices']), /serial/);
   assert.throws(() => adbArgs('a b', ['devices']), /serial/);
 });

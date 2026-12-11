@@ -118,9 +118,12 @@ test('AC14 refuses a vacuous run and every kind of duplicate or loss', () => {
   assert.match(problems({ sets: [...ac14Sets, set('m3', 60, 5)] }), /exactly 2 sets, found 3/);
   assert.match(problems({ sets: [set('m2', 60, 5)] }), /exactly 2 sets, found 1/);
   assert.match(problems({ sets: [set('m1', 60, 5), set('m1', 60, 5)] }), /mutation id/);
+  assert.match(problems({ sets: [set('m1', 60, 5), set('m2', 65, 5)] }), /5 reps at 60 kg/);
   assert.match(
     problems({ sets: [set('m1', 60, 5), set('m9', 60, 5)] }),
     /lost operation m1|m2 is not on the server/,
   );
   assert.match(problems({ sessions: [] }), /exactly one session/);
+  // The --break server self-test: the same good run fails when three sets are expected.
+  assert.match(problems({ expectedSets: 3 }), /exactly 3 sets, found 2/);
 });

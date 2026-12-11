@@ -1,0 +1,261 @@
+import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { invokedDirectly, REPO_ROOT } from '../backend/local-stack.mjs';
+import { build } from './build-apk.mjs';
+import { APP_ID, CONTROL_PORT, JOURNEY_API_URL, NETWORK_PROFILES, PROXY_PORT } from './config.mjs';
+import { adb, attachedDevices, deviceLabel, readDevice } from './device.mjs';
+import { createFaultProxy } from './fault-proxy.mjs';
+import { BREAKS, JOURNEYS, selectJourneys } from './journeys.mjs';
+import { exitCode, junitXml, runDirectory, summarize } from './results.mjs';
+import { seeder } from './seed.mjs';
+import * as stack from './stack.mjs';
+import { readServer } from './verify-server.mjs';
+
+// QA-11: the one command that runs the critical journeys on an Android release build.
+//   pnpm journeys --serial <adb serial> (--build | --apk <path>) [options]
+// It starts a fresh disposable replay (fitlog_qa11_replay, 586xx), builds or takes the journey release APK, starts the
+// fault proxy and reverses its port to the device, installs the APK, then for each journey seeds a clean adult
+// account, runs the Maestro flows and the fault steps, and checks the server copy. Results go to
+// artifacts/journeys/<UTC date>/<time>Z-<device>/ (summary.json, junit.xml, the proxy log, Maestro output).
+// Exit 0 only when every requested journey passed; 1 when any failed; 2 for a usage or setup error.
+
+const USAGE = `usage: pnpm journeys --serial <serial> (--build | --apk <path>) [--abi arm64-v8a|x86_64]
+  [--only AC01,AC14] [--network reference|none] [--results <dir>] [--stack-dir <running replay dir>]
+  [--keep-stack] [--break ui|server]`;
+const FLOWS = join(REPO_ROOT, 'journeys/flows');
+
+export function parseOptions(argv) {
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      serial: { type: 'string' },
+      build: { type: 'boolean', default: false },
+      apk: { type: 'string' },
+      abi: { type: 'string', default: 'arm64-v8a' },
+      only: { type: 'string' },
+      network: { type: 'string', default: 'reference' },
+      results: { type: 'string', default: join(REPO_ROOT, 'artifacts/journeys') },
+      'stack-dir': { type: 'string' },
+      'keep-stack': { type: 'boolean', default: false },
+      break: { type: 'string' },
+    },
+    strict: true,
+    allowPositionals: false,
+  });
+  if (!values.serial) throw new Error('--serial is required (see adb devices)');
+  if (values.build === Boolean(values.apk)) throw new Error('give exactly one of --build or --apk');
+  if (!NETWORK_PROFILES[values.network])
+    throw new Error(`--network must be one of ${Object.keys(NETWORK_PROFILES).join(', ')}`);
+  if (values.break && !BREAKS.includes(values.break))
+    throw new Error(`--break must be one of ${BREAKS.join(', ')}`);
+  return { ...values, journeys: selectJourneys(values.only) };
+}
+
+function maestroCommand() {
+  const local = join(homedir(), '.maestro/bin/maestro');
+  return spawnSync('maestro', ['--version'], { encoding: 'utf8' }).status === 0 ? 'maestro' : local;
+}
+
+function maestroEnv() {
+  const java = process.env.JAVA_HOME ?? '/opt/homebrew/opt/openjdk@17';
+  return {
+    ...process.env,
+    JAVA_HOME: java,
+    PATH: `${join(java, 'bin')}:${process.env.PATH}`,
+    MAESTRO_CLI_NO_ANALYTICS: '1',
+    MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true',
+  };
+}
+
+function runFlow({ serial, flow, account, broken, out }) {
+  const name = flow.replace(/\.yaml$/, '');
+  const started = Date.now();
+  const run = spawnSync(
+    maestroCommand(),
+    [
+      '--device',
+      serial,
+      'test',
+      '-e',
+      `APP_ID=${APP_ID}`,
+      '-e',
+      `EMAIL=${account.email}`,
+      '-e',
+      `PASSWORD=${account.password}`,
+      '-e',
+      `BREAK=${broken ?? 'none'}`,
+      '--format',
+      'junit',
+      '--output',
+      join(out, `${name}.xml`),
+      '--test-output-dir',
+      join(out, name),
+      join(FLOWS, flow),
+    ],
+    { env: maestroEnv(), encoding: 'utf8', timeout: 900_000 },
+  );
+  const log = `${run.stdout ?? ''}${run.stderr ?? ''}`.replaceAll(account.password, '<password>');
+  writeFileSync(join(out, `${name}.log`), log);
+  process.stdout.write(
+    `    ${flow}: ${run.status === 0 ? 'passed' : `FAILED (exit ${run.status})`}\n`,
+  );
+  return { flow, status: run.status ?? -1, ms: Date.now() - started };
+}
+
+async function waitForLost(proxy, count, timeoutMs) {
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    if (proxy.stats().lost >= count) return;
+    await new Promise((done) => setTimeout(done, 250));
+  }
+  throw new Error(
+    `the proxy dropped ${proxy.stats().lost} set.commit replies in ${timeoutMs} ms, expected ${count}`,
+  );
+}
+
+async function runJourney({ id, options, keys, proxy, out }) {
+  const journey = JOURNEYS[id];
+  const started = Date.now();
+  const flows = [];
+  const dir = join(out, id);
+  mkdirSync(dir, { recursive: true });
+  const from = proxy.log().length;
+  process.stdout.write(`  ${id}: ${journey.title}\n`);
+  try {
+    const account = await seeder(keys).adult(randomUUID().slice(0, 8), id.toLowerCase());
+    adb(options.serial, ['shell', 'pm', 'clear', APP_ID]);
+    for (const step of journey.steps) {
+      if (step.proxy) proxy.setMode(step.proxy);
+      else if (step.waitForLost) await waitForLost(proxy, step.waitForLost, step.timeoutMs);
+      else if (step.forceStop) adb(options.serial, ['shell', 'am', 'force-stop', APP_ID]);
+      else if (step.flow) {
+        const result = runFlow({
+          serial: options.serial,
+          flow: step.flow,
+          account,
+          broken: options.break,
+          out: dir,
+        });
+        flows.push(result);
+        if (result.status !== 0) break;
+      }
+    }
+    proxy.setMode({ mode: 'pass' });
+    const proxyLog = proxy.log().slice(from);
+    const server = await readServer(keys, account.id);
+    writeFileSync(join(dir, 'server.json'), `${JSON.stringify(server, null, 2)}\n`);
+    writeFileSync(join(dir, 'proxy-log.json'), `${JSON.stringify(proxyLog, null, 2)}\n`);
+    const problems = journey.check({ server, proxyLog, broken: options.break });
+    for (const problem of problems) process.stdout.write(`    server: ${problem}\n`);
+    return { id, title: journey.title, flows, problems, ms: Date.now() - started };
+  } catch (error) {
+    proxy.setMode({ mode: 'pass' });
+    const message = error instanceof Error ? error.message : String(error);
+    process.stdout.write(`    error: ${message}\n`);
+    return {
+      id,
+      title: journey.title,
+      flows,
+      problems: [],
+      error: message,
+      ms: Date.now() - started,
+    };
+  }
+}
+
+function ensureStack(options) {
+  if (options['stack-dir']) return { dir: resolve(options['stack-dir']), owned: false };
+  const dir = mkdtempSync(join(tmpdir(), 'fitlog-qa11-replay-'));
+  stack.create(dir);
+  process.stdout.write(`starting the journey replay (${JOURNEY_API_URL}) in ${dir}\n`);
+  stack.start(dir);
+  return { dir, owned: true };
+}
+
+function apkFor(options, keys, out) {
+  if (options.apk) {
+    const apk = resolve(options.apk);
+    if (!existsSync(apk)) throw new Error(`${apk} does not exist`);
+    const meta = existsSync(`${apk}.json`) ? JSON.parse(readFileSync(`${apk}.json`, 'utf8')) : null;
+    if (meta && meta.applicationId !== APP_ID) throw new Error(`${apk} is not the journey build`);
+    return { apk, ...meta };
+  }
+  return build({ out: join(out, 'apk'), publishableKey: keys.publishableKey, abi: options.abi });
+}
+
+export async function main(argv = process.argv.slice(2)) {
+  let options;
+  try {
+    options = parseOptions(argv);
+  } catch (error) {
+    process.stderr.write(`${error.message}\n${USAGE}\n`);
+    return 2;
+  }
+  if (!attachedDevices().includes(options.serial)) {
+    process.stderr.write(`${options.serial} is not an attached, authorised device (adb devices)\n`);
+    return 2;
+  }
+  const device = readDevice(options.serial);
+  const startedAt = new Date();
+  const out = runDirectory(resolve(options.results), startedAt, deviceLabel(device));
+  mkdirSync(out, { recursive: true });
+  process.stdout.write(
+    `journeys ${options.journeys.join(', ')} on ${deviceLabel(device)}; results in ${out}\n`,
+  );
+  const replay = ensureStack(options);
+  const proxy = createFaultProxy({
+    upstream: JOURNEY_API_URL,
+    profile: NETWORK_PROFILES[options.network],
+  });
+  let summary = summarize([]);
+  let apkInfo = null;
+  try {
+    const keys = stack.keys(replay.dir);
+    apkInfo = apkFor(options, keys, out);
+    await proxy.listen(PROXY_PORT, CONTROL_PORT);
+    adb(options.serial, ['reverse', `tcp:${PROXY_PORT}`, `tcp:${PROXY_PORT}`]);
+    adb(options.serial, ['install', '-r', apkInfo.apk]);
+    const results = [];
+    for (const id of options.journeys)
+      results.push(await runJourney({ id, options, keys, proxy, out }));
+    summary = summarize(results);
+  } finally {
+    await proxy.close();
+    adb(options.serial, ['reverse', '--remove', `tcp:${PROXY_PORT}`], { allowFailure: true });
+    if (replay.owned && !options['keep-stack']) stack.stop(replay.dir);
+  }
+  const code = exitCode(summary, options.journeys);
+  const record = {
+    startedAt: startedAt.toISOString(),
+    finishedAt: new Date().toISOString(),
+    device,
+    build: apkInfo && { ...apkInfo, apk: undefined },
+    network: { name: options.network, ...NETWORK_PROFILES[options.network] },
+    broken: options.break ?? null,
+    exitCode: code,
+    ...summary,
+  };
+  writeFileSync(join(out, 'summary.json'), `${JSON.stringify(record, null, 2)}\n`);
+  writeFileSync(join(out, 'junit.xml'), junitXml(summary));
+  process.stdout.write(
+    `${code === 0 ? 'PASS' : 'FAIL'}: ${summary.passed.length} passed, ${summary.failed.length} failed${summary.failed.length ? ` (${summary.failed.join(', ')})` : ''}; ${out}\n`,
+  );
+  return code;
+}
+
+if (invokedDirectly(import.meta.url))
+  main().then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (error) => {
+      process.stderr.write(
+        `journeys could not run: ${error instanceof Error ? error.message : error}\n`,
+      );
+      process.exitCode = 2;
+    },
+  );

@@ -60,12 +60,15 @@ export function checkAc01({ sessions, sets }) {
  * AC14: the double tap made one set, the lost reply's operation was replayed, the set logged offline and killed right
  * after its feedback arrived once, and nothing was duplicated: exactly two sets, each acknowledged operation once.
  */
-export function checkAc14({ sessions, sets, proxyLog }) {
+export function checkAc14({ sessions, sets, proxyLog, expectedSets = 2 }) {
   const { session, problems } = oneSession(sessions, { status: 'in_progress' });
   const live = alive(sets);
-  if (live.length !== 2) problems.push(`expected exactly 2 sets, found ${live.length}`);
+  if (live.length !== expectedSets)
+    problems.push(`expected exactly ${expectedSets} sets, found ${live.length}`);
   problems.push(
-    ...setProblems(sets, session, ['5x60', '5x60']).filter((p) => !/^expected sets/.test(p)),
+    ...setProblems(sets, session, Array(live.length).fill('5x60')).map((p) =>
+      /^expected sets/.test(p) ? `every set should be 5 reps at 60 kg: ${p}` : p,
+    ),
   );
   const commits = proxyLog.filter((entry) => entry.operation?.kind === 'set.commit');
   const lost = commits.filter((entry) => entry.outcome === 'lost');

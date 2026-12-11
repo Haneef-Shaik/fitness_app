@@ -42,7 +42,9 @@ export function adbArgs(serial, args) {
     );
   if (args[0] === 'reverse') {
     const allowed = [`tcp:${PROXY_PORT}`];
-    if (args.length !== 3 || !allowed.includes(args[1]) || args[2] !== args[1])
+    const add = args.length === 3 && allowed.includes(args[1]) && args[2] === args[1];
+    const remove = args.length === 3 && args[1] === '--remove' && allowed.includes(args[2]);
+    if (!add && !remove)
       throw new Error(`refusing adb reverse ${args.slice(1).join(' ')}: only tcp:${PROXY_PORT}`);
   }
   return ['-s', serial, ...args];

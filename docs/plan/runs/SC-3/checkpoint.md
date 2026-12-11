@@ -44,3 +44,19 @@ Copy in `lib/i18n/progress-copy.ts`; pure models in `features/*/…-model.ts`; t
 ## Notes
 - Copy-literals test anchors TodayScreen.tsx lines (`export function TodayScreen() {`, the error AppText, the catch line). Keep or update them (S4 owns lib/i18n).
 - `shell/routes.ts` (S3) needs a rule per new route: declared cross-lane edit (SC-4 precedent).
+
+# Attempt 2 (worktree agent-a5653aa1a1f5bf976, branch worktree-agent-a5653aa1a1f5bf976 fast-forwarded from plan/sc-3-today-progress-body d471ebb8; the harness blocks git in the attempt-1 worktree)
+
+## Done
+- J-03 operation ids per intent (`use-write-intents.ts`), accent card ink, Mark complete as secondary: red f5ca801e, green 7d9c827a.
+- B-03 sheet stays open until a start settles: red 6f5ff171, green 1df99847.
+- Metadata stripper `data/image-strip.ts` tested against the server's `checkImage`: red 965a508b, green next commit.
+- Merged main (MB-7) 5ef9dc0f.
+- Photo client `data/photos.ts` (red then green), picker, I-05 screen, B-04 inbox client and screen: 93ee6df3. Red runs in `docs/evidence/SC-3/red-a2-*.txt`.
+- "Last updated": declared (needs a persisted load time in member-store/cache-rows, data lane). B-04 shows its own load time.
+
+## Next
+1. `pnpm check`; mutation checks for the new guards (intent reuse, sheet close, strip allow-list, quota mapping).
+2. Replay with storage-api and edge-runtime (photos need them): edit replay.mjs EXCLUDED; build APK from the fixed commit; emulator on its own port (not 5580/5590/5600 if busy).
+3. Device journeys as real `expect` checks: AC42 extra cases, body delete recalculation, photos (adb push an Exif JPEG), B-04 inbox (seed notice), adherence if supported. Captures J-03/J-03a, I-05 states, B-04 in both themes.
+4. Reviews, gates, handoff.

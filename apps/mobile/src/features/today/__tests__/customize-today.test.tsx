@@ -24,7 +24,12 @@ jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: jest.requireActual('react-native').View,
 }));
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: jest.fn(), push: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
+  useRouter: () => ({
+    back: jest.fn(),
+    push: jest.fn(),
+    canGoBack: () => true,
+    replace: jest.fn(),
+  }),
 }));
 let mockMember: MemberFixture = memberFixture();
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
@@ -51,7 +56,9 @@ describe('CustomizeTodayScreen (B-02)', () => {
   it('hides a card, moves a card and saves both on this device', async () => {
     await renderKit(<CustomizeTodayScreen />);
     await act(async () => {});
-    await act(async () => fireEvent.press(screen.getByLabelText('Show Body weight')));
+    await act(async () =>
+      fireEvent(screen.getByLabelText('Show Body weight'), 'valueChange', false),
+    );
     expect(saved()).toEqual({
       order: ['workout', 'nutrition', 'body', 'goals', 'week'],
       hidden: ['body'],
@@ -81,8 +88,10 @@ describe('CustomizeTodayScreen (B-02)', () => {
     mockFailWrite = true;
     await renderKit(<CustomizeTodayScreen />);
     await act(async () => {});
-    await act(async () => fireEvent.press(screen.getByLabelText('Show Goals')));
-    expect(screen.getByText('Couldn’t save this layout on the phone. Try again.')).toBeOnTheScreen();
+    await act(async () => fireEvent(screen.getByLabelText('Show Goals'), 'valueChange', false));
+    expect(
+      screen.getByText('Couldn’t save this layout on the phone. Try again.'),
+    ).toBeOnTheScreen();
     expect(screen.getByLabelText('Show Goals')).not.toBeChecked();
   });
 });

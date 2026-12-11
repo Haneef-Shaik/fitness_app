@@ -86,7 +86,10 @@ export function session(
     revision: 1,
     instances: [{ id: instanceId, exercise: ex, prescription: null, skipped: false }],
     sets: sets.map(([reps, load, type]) =>
-      set(instanceId, reps, load, { type: type ?? 'working', performedAt: `${localDate}T04:30:00Z` }),
+      set(instanceId, reps, load, {
+        type: type ?? 'working',
+        performedAt: `${localDate}T04:30:00Z`,
+      }),
     ),
     notes: '',
     pauses: [],

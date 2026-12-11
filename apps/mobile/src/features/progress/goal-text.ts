@@ -1,0 +1,54 @@
+import { localDateAt, type Goal, type TodayGoalProgress } from '@fitlog/domain';
+import { formatCount, formatDate, formatMeasure, formatNumber, tf, t } from '@/lib/i18n';
+
+// How a goal's state reads, on Today and in Goals (PRD 11.2). Every figure comes from the domain status: no data is
+// "Not measured", a strength goal without a post-baseline set is "Baseline only", and a changed baseline is "needs
+// review". Reaching the target only suggests completion; the member confirms it.
+
+/** A progress share as a whole percent, never rounded up to a target not reached. */
+export function percentText(share: number): string {
+  return tf('percentValue', { value: formatNumber(Math.floor(share * 100 + 1e-9)) });
+}
+
+/** A goal's value in its unit: kg for weight and load goals, reps for a reps goal. */
+export function goalValue(goal: Pick<Goal, 'metric'>, value: number): string {
+  return goal.metric === 'reps' ? formatCount('repCount', value) : formatMeasure(value, 'kg');
+}
+
+function measuredOn(progress: TodayGoalProgress, timezone: string): string | null {
+  if (!('current' in progress) || !progress.current) return null;
+  const current = progress.current;
+  return 'localDate' in current ? current.localDate : localDateAt(current.performedAt, timezone);
+}
+
+export function goalStateLine(
+  goal: Pick<Goal, 'metric'>,
+  progress: TodayGoalProgress,
+  timezone: string,
+): string {
+  const date = measuredOn(progress, timezone);
+  const value =
+    'current' in progress && progress.current ? goalValue(goal, progress.current.value) : '';
+  switch (progress.state) {
+    case 'manual':
+      return t('goalStateManual');
+    case 'not_measured':
+      return t('goalStateNotMeasured');
+    case 'baseline_needs_review':
+      return t('goalStateNeedsReview');
+    case 'baseline_only':
+      return t('goalStateBaselineOnly');
+    case 'in_range':
+      return tf('goalStateInRange', { value, date: formatDate(date ?? '') });
+    case 'outside_range':
+      return tf('goalStateOutsideRange', { value, date: formatDate(date ?? '') });
+    case 'progress':
+      return progress.reached
+        ? t('goalStateReached')
+        : tf('goalStateProgress', {
+            percent: percentText(progress.progress),
+            value,
+            date: formatDate(date ?? ''),
+          });
+  }
+}

@@ -1,0 +1,78 @@
+import { useState } from 'react';
+import { useRouter } from 'expo-router';
+import { Pressable, View } from 'react-native';
+import type { TodaySummary } from '@fitlog/domain';
+import { t } from '@/lib/i18n';
+import { useTheme } from '@/theme';
+import { AppButton, AppText, Icon, Sheet } from '@/ui';
+import { useWorkoutAction } from './use-workout-action';
+
+/**
+ * B-03 quick actions (PRD 19.1): start or resume a workout, add food and log body. The AI photo action appears only
+ * with the AI entitlement, which arrives with the paywall goals, so it is not offered here.
+ */
+export function QuickActions({ workout }: { workout: TodaySummary['workout'] | null }) {
+  const { theme } = useTheme();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const { run, error } = useWorkoutAction(workout);
+  const go = (path: '/food' | '/body-add') => {
+    setOpen(false);
+    router.push(path);
+  };
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('quickActions')}
+        onPress={() => setOpen(true)}
+        style={{
+          position: 'absolute',
+          right: theme.spacing.xl,
+          bottom: theme.spacing.xl,
+          minWidth: theme.dimensions.buttonHeight,
+          minHeight: theme.dimensions.buttonHeight,
+          borderRadius: theme.radius.lg,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: theme.colors.primaryContainer,
+        }}
+      >
+        <Icon name="add" role="onPrimaryContainer" />
+      </Pressable>
+      <Sheet
+        visible={open}
+        title={t('quickActions')}
+        closeLabel={t('quickActionsClose')}
+        onDismiss={() => setOpen(false)}
+      >
+        <View style={{ gap: theme.spacing.md }}>
+          <AppButton
+            testID="quick-workout"
+            icon="play_arrow"
+            label={t(workout?.action === 'resume' ? 'resumeWorkout' : 'startWorkout')}
+            onPress={() => {
+              setOpen(false);
+              void run();
+            }}
+          />
+          <AppButton
+            testID="quick-food"
+            label={t('todayAddFood')}
+            icon="restaurant"
+            variant="secondary"
+            onPress={() => go('/food')}
+          />
+          <AppButton
+            testID="quick-body"
+            label={t('todayLogWeight')}
+            icon="add"
+            variant="secondary"
+            onPress={() => go('/body-add')}
+          />
+          {!!error && <AppText tone="error">{error}</AppText>}
+        </View>
+      </Sheet>
+    </>
+  );
+}

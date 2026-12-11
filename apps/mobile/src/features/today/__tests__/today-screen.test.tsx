@@ -1,5 +1,9 @@
 /** B-01 Today and B-03 quick actions: every card from its source records, no invented progress (SC-3, AC05 Today part). */
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import type { PropsWithChildren, ReactElement } from 'react';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { fixedReducedMotionStore, ReducedMotionProvider } from '@/motion';
+import { ThemeProvider } from '@/theme';
+import { createPreferenceStore } from '@/theme/preference-store';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { TodayScreen } from '../TodayScreen';
 import {
@@ -68,6 +72,20 @@ const target: NutritionTarget = {
   fibre: null,
 };
 
+/** Like renderKit, but the providers stay through a rerender, so a changed record re-renders the same screen. */
+async function renderLive(ui: ReactElement) {
+  const store = createPreferenceStore({ getItem: async () => 'dark', setItem: async () => {} });
+  await store.hydrate();
+  const Wrapper = ({ children }: PropsWithChildren) => (
+    <ThemeProvider store={store}>
+      <ReducedMotionProvider store={fixedReducedMotionStore(false)}>
+        {children}
+      </ReducedMotionProvider>
+    </ThemeProvider>
+  );
+  return render(ui, { wrapper: Wrapper });
+}
+
 beforeEach(() => {
   jest.useFakeTimers().setSystemTime(new Date('2026-12-05T06:00:00Z'));
   mockStorage.clear();
@@ -118,7 +136,7 @@ describe('TodayScreen (B-01)', () => {
     mockMember = memberFixture({
       data: { body: [weight], goals: [goal()], meals: [lunch], targets: [target] },
     });
-    const view = await renderKit(<TodayScreen />);
+    const view = await renderLive(<TodayScreen />);
     expect(screen.getByText('40% · 78 kg on 5 Dec 2026')).toBeOnTheScreen();
     mockMember = memberFixture({
       data: {
@@ -136,9 +154,11 @@ describe('TodayScreen (B-01)', () => {
 
   it('offers Resume for an active workout, and Start for today’s scheduled day', async () => {
     mockMember = memberFixture({
-      data: { sessions: [session(TODAY, [], { status: 'in_progress', endedAt: null, name: 'Legs' })] },
+      data: {
+        sessions: [session(TODAY, [], { status: 'in_progress', endedAt: null, name: 'Legs' })],
+      },
     });
-    const view = await renderKit(<TodayScreen />);
+    const view = await renderLive(<TodayScreen />);
     expect(screen.getByText('Resume workout')).toBeOnTheScreen();
     expect(screen.getByText('Legs')).toBeOnTheScreen();
     const due = occurrence(TODAY);
@@ -167,7 +187,10 @@ describe('TodayScreen (B-01)', () => {
 
   it('a card that fails shows its own error and the other cards stay', async () => {
     mockMember = memberFixture({
-      data: { body: [body(TODAY, 78, { measuredAt: 'not a time' })], meals: [meal(30)] },
+      data: {
+        body: [body(TODAY, 78), body(TODAY, 77, { measuredAt: 'not a time' })],
+        meals: [meal(30)],
+      },
     });
     await renderKit(<TodayScreen />);
     expect(screen.getByTestId('today-card-error-body')).toBeOnTheScreen();
@@ -178,7 +201,10 @@ describe('TodayScreen (B-01)', () => {
   it('leaves out a card the member hid', async () => {
     mockStorage.set(
       `fitlog.today.layout.v1.${mockMember.profile.id}`,
-      JSON.stringify({ order: ['workout', 'nutrition', 'body', 'goals', 'week'], hidden: ['body'] }),
+      JSON.stringify({
+        order: ['workout', 'nutrition', 'body', 'goals', 'week'],
+        hidden: ['body'],
+      }),
     );
     await renderKit(<TodayScreen />);
     await act(async () => {});
@@ -202,10 +228,10 @@ describe('Quick actions (B-03)', () => {
   it('opens the menu and sends each action to its screen', async () => {
     await renderKit(<TodayScreen />);
     fireEvent.press(screen.getByLabelText('Quick actions'));
-    fireEvent.press(screen.getByText('Log weight'));
+    fireEvent.press(screen.getByTestId('quick-body'));
     expect(mockPush).toHaveBeenCalledWith('/body-add');
     fireEvent.press(screen.getByLabelText('Quick actions'));
-    fireEvent.press(screen.getByText('Add food'));
+    fireEvent.press(screen.getByTestId('quick-food'));
     expect(mockPush).toHaveBeenCalledWith('/food');
     fireEvent.press(screen.getByLabelText('Quick actions'));
     await act(async () => fireEvent.press(screen.getByTestId('quick-workout')));

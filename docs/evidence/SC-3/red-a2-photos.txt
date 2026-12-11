@@ -1,0 +1,17 @@
+    ✕ lists live photos newest first, parsed
+    ✕ throws on a row that is not a photo, never shows it
+    ✕ reads the quota as stored bytes and photos against the limits (AC44)
+    ✕ signs a download through the Edge function and returns a full URL on the backend (1 ms)
+    ✕ refuses a signed path that is not a personal image on this backend
+    ✕ reserves, uploads to the one key, finalizes and only then saves the photo
+    ✕ a retry after the upload finished skips straight to saving, with the same ids
+    ✕ never saves a photo whose file the server rejected
+    ✕ maps a PT413 reservation refusal to PAYLOAD_TOO_LARGE copy, never the server text (1 ms)
+    ✕ maps a PT409 reservation refusal to STORAGE_LIMIT_REACHED copy, never the server text
+    ✕ maps a PT429 reservation refusal to QUOTA_EXCEEDED copy, never the server text
+    ✕ refuses a file over 5 MiB before reserving anything
+    ✕ calls a lost connection offline
+    ✕ deletes the photo at its revision, then purges its image so the space is released (1 ms)
+    ✕ a failed purge does not undo the delete; the next load purges again
+    ✕ says a photo changed elsewhere when the revision is stale
+Tests:       16 failed, 16 total

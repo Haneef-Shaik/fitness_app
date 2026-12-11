@@ -1,4 +1,4 @@
-# Handoff — SC-3 · Today, progress, body and goals        attempt 1 · plan/sc-3-today-progress-body · see the final commit of this file
+# Handoff — SC-3 · Today, progress, body and goals        attempt 1 (resumed after an interruption) · plan/sc-3-today-progress-body · code at 1d4dd3dd
 
 **Outcome claimed.** Every listed screen is built test-first from the MB-6 and MB-4 domain rules, with empty, offline
 and error states, chart read-outs and tables. AC03, AC05 (Today part), AC19 and AC42 pass through the UI on an Android
@@ -26,8 +26,8 @@ No ledger row is written, because SC-3 is not the last prover for AC03, AC05, AC
 ## Gates
 | Gate | Command | Result |
 |---|---|---|
-| check | `pnpm check` at 04919d61 | exit 0 ("plan.json and board.html match GOALS.md"; coverage ratchet verified) |
-| native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` at 0635b687 | "Exported: .expo/export-native", exit 0 |
+| check | `pnpm check` at 1d4dd3dd (the final code commit; only this handoff follows) | exit 0 ("plan.json and board.html match GOALS.md"; coverage ratchet verified). The first run at 67ccef8c failed touched-format on two journey tools; fixed in 1d4dd3dd |
+| native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` at 1d4dd3dd | "Exported: .expo/export-native", exit 0 |
 | backend | not run | supabase/, packages/domain/, scripts/backend/ and src/data/ are unchanged |
 | release APK | `zsh docs/evidence/SC-3/tools/build-journey-apk.sh <out> <replay>` from d604ec54 | built, 53,134,009 bytes, sha256 37b1b3098f64fb05458a4b2813385a593c11c48b3a92acba6e812e1393d95057 |
 | journeys | `source docs/evidence/SC-3/tools/j.sh` with drive.mjs, cap.sh and server.mjs on emulator-5600 | 21 PASS, 0 FAIL (`journeys/run.log`) |

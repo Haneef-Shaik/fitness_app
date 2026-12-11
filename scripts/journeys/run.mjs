@@ -158,8 +158,20 @@ const realDeps = {
   readServer,
 };
 
+/**
+ * A clean app before each journey. `pm clear` where the device allows it; some phones (OxygenOS and ColorOS without
+ * "Disable permission monitoring") refuse it to adb with a SecurityException, so there the app is reinstalled.
+ */
+export function resetApp(serial, apk, deps = realDeps) {
+  const answer = deps.adb(serial, ['shell', 'pm', 'clear', APP_ID], { allowFailure: true });
+  if (/^Success\s*$/m.test(answer)) return 'cleared';
+  deps.adb(serial, ['uninstall', APP_ID]);
+  deps.adb(serial, ['install', '-r', apk]);
+  return 'reinstalled';
+}
+
 /** Seeds an account, runs the journey's steps in order (stopping at the first failed flow) and checks the server. */
-export async function runJourney({ id, options, device, keys, proxy, out }, deps = realDeps) {
+export async function runJourney({ id, options, device, keys, proxy, out, apk }, deps = realDeps) {
   const journey = JOURNEYS[id];
   const started = Date.now();
   const flows = [];
@@ -176,7 +188,7 @@ export async function runJourney({ id, options, device, keys, proxy, out }, deps
   process.stdout.write(`  ${id}: ${journey.title}\n`);
   try {
     const account = await deps.seed(keys, id);
-    deps.adb(options.serial, ['shell', 'pm', 'clear', APP_ID]);
+    resetApp(options.serial, apk, deps);
     for (const step of journey.steps) {
       if (step.proxy) proxy.setMode(step.proxy);
       else if (step.waitForLost) await waitForLost(proxy, from, step.waitForLost, step.timeoutMs);
@@ -281,7 +293,10 @@ async function runAll(options, state, out) {
   const results = [];
   for (const id of options.journeys)
     results.push(
-      await runJourney({ id, options, device: state.device, keys, proxy: state.proxy, out }),
+      await runJourney({
+        ...{ id, options, device: state.device, keys, proxy: state.proxy, out },
+        apk: state.apk.apk,
+      }),
     );
   return summarize(results);
 }

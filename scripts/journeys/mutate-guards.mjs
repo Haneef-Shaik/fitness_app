@@ -194,6 +194,18 @@ export const MUTANTS = [
   ['run.mjs', 'a failed flow stops the journey', 'if (ran.status !== 0) break;', ''],
   [
     'run.mjs',
+    'a refused pm clear means a reinstall',
+    'if (/^Success\\s*$/m.test(answer))',
+    'if (true)',
+  ],
+  [
+    'run.mjs',
+    'each journey starts from a clean app',
+    '    resetApp(options.serial, apk, deps);\n',
+    '',
+  ],
+  [
+    'run.mjs',
     'lost replies counted from this journey',
     '.slice(from)\n      .filter',
     '\n      .filter',

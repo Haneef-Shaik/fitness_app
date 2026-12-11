@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { APP_ID } from './config.mjs';
 import { JOURNEYS, selectJourneys } from './journeys.mjs';
-import { parseOptions, runJourney, waitForLost } from './run.mjs';
+import { parseOptions, resetApp, runJourney, waitForLost } from './run.mjs';
 
 // The runner's own logic, with the device, Maestro and the replay replaced by fakes.
 
@@ -73,7 +73,10 @@ async function inTemp(run) {
 
 const deps = (flowStatus, calls) => ({
   seed: async () => ({ id: '11111111-1111-4111-8111-111111111111', email: 'e', password: 'p' }),
-  adb: (serial, args) => calls.push(`adb ${args.join(' ')}`),
+  adb: (serial, args) => {
+    calls.push(`adb ${args.join(' ')}`);
+    return args.includes('clear') ? 'Success\n' : '';
+  },
   runFlow: async ({ flow }) => {
     calls.push(`flow ${flow}`);
     return { flow, status: flowStatus(flow), ms: 1 };
@@ -133,6 +136,29 @@ test('a thrown step is recorded as the journey error, never as a pass', async ()
     assert.equal(result.error, 'no stack');
     assert.deepEqual(proxy.modes, ['pass']);
   }));
+
+test('the app is cleared before a journey, or reinstalled on a phone that refuses pm clear', () => {
+  const calls = [];
+  const clearing = (answer) => ({
+    adb: (serial, args, opts) => {
+      calls.push(`adb ${args.join(' ')}${opts?.allowFailure ? ' (may fail)' : ''}`);
+      return args.includes('clear') ? answer : '';
+    },
+  });
+  assert.equal(resetApp('s', '/tmp/a.apk', clearing('Success\n')), 'cleared');
+  assert.deepEqual(calls, [`adb shell pm clear ${APP_ID} (may fail)`]);
+  calls.length = 0;
+  // OxygenOS answers with a SecurityException (CLEAR_APP_USER_DATA) and no "Success" line.
+  const refused = "Exception occurred while executing 'clear':\njava.lang.SecurityException: …\n";
+  assert.equal(resetApp('s', '/tmp/a.apk', clearing(refused)), 'reinstalled');
+  assert.deepEqual(calls, [
+    `adb shell pm clear ${APP_ID} (may fail)`,
+    `adb uninstall ${APP_ID}`,
+    'adb install -r /tmp/a.apk',
+  ]);
+  calls.length = 0;
+  assert.equal(resetApp('s', '/tmp/a.apk', clearing('')), 'reinstalled', 'no answer is no clear');
+});
 
 test('waiting for a lost reply counts only this journey, and times out with the count', async () => {
   const proxy = fakeProxy([{ outcome: 'lost' }, { outcome: 'passed' }]);

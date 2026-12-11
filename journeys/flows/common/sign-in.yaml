@@ -1,8 +1,9 @@
-# Signs the seeded account in through the app's real log-in screen, from a cleared app, and waits for Today.
+# Signs the seeded account in through the app's real log-in screen and waits for Today. The runner clears (or, on a
+# phone that refuses `pm clear`, reinstalls) the app before each journey, so no clearState here: Maestro's clearState
+# is the same `pm clear` and fails on those phones.
 appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
+- launchApp
 - tapOn: 'I already have an account'
 - tapOn: 'Email'
 - inputText: ${EMAIL}

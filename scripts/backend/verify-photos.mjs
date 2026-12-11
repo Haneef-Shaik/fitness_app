@@ -34,7 +34,7 @@ const JPEG_HEAD = Buffer.from([
   ],
   ...[0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00],
 ]);
-/** Synthetic JPEG bytes of exactly `n` bytes: SOI, a JFIF segment, a scan header, filler and EOI (the server reads the head). */
+/** Synthetic JPEG bytes of exactly `n` bytes: SOI, a JFIF segment, a scan header, filler and EOI (the server walks it all). */
 const imageBytes = (n, head = JPEG_HEAD) => {
   const bytes = Buffer.alloc(n, 0xab);
   head.copy(bytes, 0);
@@ -47,13 +47,15 @@ const exifJpeg = (n) => {
   const app1 = Buffer.concat([Buffer.from([0xff, 0xe1, 0, exif.length + 2]), exif]);
   return imageBytes(n, Buffer.concat([JPEG_HEAD.subarray(0, 2), app1, JPEG_HEAD.subarray(2)]));
 };
-/** Synthetic PNG bytes: signature, IHDR, then IDAT filler. */
+/** Synthetic PNG bytes of exactly `n` bytes: signature, IHDR, IDAT filler, then IEND (the server walks every chunk). */
 const pngBytes = (n) => {
   const bytes = Buffer.alloc(n, 0x11);
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]).copy(bytes, 0);
   bytes.write('IHDR', 12, 'latin1');
-  bytes.writeUInt32BE(n - 45, 33);
+  bytes.writeUInt32BE(n - 57, 33);
   bytes.write('IDAT', 37, 'latin1');
+  bytes.writeUInt32BE(0, n - 12);
+  bytes.write('IEND', n - 8, 'latin1');
   return bytes;
 };
 const jwtPayload = (token) =>

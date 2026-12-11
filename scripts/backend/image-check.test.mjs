@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   checkImage,
-  HEAD_BYTES,
+  MAX_CHECK_BYTES,
 } from '../../supabase/functions/personal-image-url-v1/image-check.ts';
 
 // The Edge Function's media check (MB-6), run under Node: the signature must match the reserved type and no Exif or XMP
@@ -136,5 +136,102 @@ test('a header that is cut off or malformed before the image data is refused, ne
     ),
     { ok: false, reason: 'unreadable' },
   );
-  assert.equal(HEAD_BYTES, 262_144);
+  assert.equal(MAX_CHECK_BYTES, 5_242_881);
+});
+
+test('the whole file is walked: metadata after the image data, between scans or past the first 256 KiB is refused', () => {
+  const xmp = bytes('XML:com.adobe.xmp\0\0\0\0\0<x:xmpmeta/>');
+  const exif = bytes('Exif\0\0', 'MM\0*', Buffer.alloc(40, 0));
+  const pngAfter = (...late) =>
+    bytes(
+      [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+      chunk('IHDR', Buffer.alloc(13, 1)),
+      chunk('IDAT', Buffer.alloc(20, 7)),
+      ...late,
+      chunk('IEND', Buffer.alloc(0)),
+    );
+  assert.deepEqual(checkImage(pngAfter(chunk('iTXt', xmp)), 'image/png'), {
+    ok: false,
+    reason: 'metadata',
+  });
+  assert.deepEqual(checkImage(pngAfter(chunk('eXIf', exif)), 'image/png'), {
+    ok: false,
+    reason: 'metadata',
+  });
+  assert.deepEqual(checkImage(pngAfter(chunk('IDAT', Buffer.alloc(9, 2))), 'image/png'), {
+    ok: true,
+  });
+  // A progressive JPEG: Exif in a segment between two scans.
+  const scan = bytes(
+    segment(0xda, bytes([1, 1, 0, 0, 0x3f, 0])),
+    [0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56],
+  );
+  const progressive = (...between) =>
+    bytes([0xff, 0xd8], JFIF, scan, ...between, scan, [0xff, 0xd9]);
+  assert.deepEqual(checkImage(progressive(segment(0xc4, Buffer.alloc(20, 1))), 'image/jpeg'), {
+    ok: true,
+  });
+  assert.deepEqual(checkImage(progressive(segment(0xe1, exif)), 'image/jpeg'), {
+    ok: false,
+    reason: 'metadata',
+  });
+  assert.deepEqual(
+    checkImage(
+      jpeg(JFIF, segment(0xe1, bytes('http://ns.adobe.com/xmp/extension/\0', Buffer.alloc(40)))),
+      'image/jpeg',
+    ),
+    { ok: false, reason: 'metadata' },
+  );
+  // Five 60 KiB APP2 segments (300 KiB) before the Exif: past any fixed head window.
+  const padding = Array.from({ length: 5 }, () => segment(0xe2, Buffer.alloc(60_000, 0x20)));
+  assert.deepEqual(checkImage(jpeg(JFIF, ...padding), 'image/jpeg'), { ok: true });
+  assert.deepEqual(checkImage(jpeg(JFIF, ...padding, segment(0xe1, exif)), 'image/jpeg'), {
+    ok: false,
+    reason: 'metadata',
+  });
+  const uuidXmp = box('uuid', bytes(Buffer.alloc(16, 0xbe), '<x:xmpmeta>application/rdf+xml'));
+  assert.deepEqual(checkImage(bytes(heic(bytes('iinf infe hvc1')), uuidXmp), 'image/heic'), {
+    ok: false,
+    reason: 'metadata',
+  });
+});
+
+test('a file that is cut off, overruns its own structure, or carries bytes after its end is refused', () => {
+  const clean = jpeg(JFIF);
+  assert.deepEqual(checkImage(clean.subarray(0, clean.length - 2), 'image/jpeg'), {
+    ok: false,
+    reason: 'unreadable',
+  });
+  assert.deepEqual(checkImage(bytes(clean, 'Exif\0\0trailer'), 'image/jpeg'), {
+    ok: false,
+    reason: 'unreadable',
+  });
+  const image = png();
+  assert.deepEqual(checkImage(image.subarray(0, image.length - 12), 'image/png'), {
+    ok: false,
+    reason: 'unreadable',
+  });
+  assert.deepEqual(checkImage(bytes(image, 'tail'), 'image/png'), {
+    ok: false,
+    reason: 'unreadable',
+  });
+  assert.deepEqual(
+    checkImage(bytes(image.subarray(0, 33), u32(9999), 'IDAT', Buffer.alloc(8)), 'image/png'),
+    {
+      ok: false,
+      reason: 'unreadable',
+    },
+  );
+  const photo = heic(bytes('iinf infe hvc1'));
+  assert.deepEqual(checkImage(photo.subarray(0, photo.length - 4), 'image/heic'), {
+    ok: false,
+    reason: 'unreadable',
+  });
+  assert.deepEqual(
+    checkImage(
+      bytes(box('ftyp', bytes('heic', [0, 0, 0, 0])), box('mdat', Buffer.alloc(8))),
+      'image/heic',
+    ),
+    { ok: false, reason: 'unreadable' },
+  );
 });

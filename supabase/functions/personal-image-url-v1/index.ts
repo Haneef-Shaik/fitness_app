@@ -3,7 +3,7 @@
 // session (member_active, ownership, reservation and state checks); only then does this function act with the service role:
 //   upload    a signed upload URL for the one key the member reserved with upload_intent_v1
 //   download  a signed URL for one live image, valid for 300 seconds
-//   finalize  reads the head of the uploaded file with the service role and records the verdict (image_content_checked_v1:
+//   finalize  reads the whole uploaded file with the service role and records the verdict (image_content_checked_v1:
 //             the media signature matches the reserved type and no Exif or XMP metadata is embedded; image-check.ts), then
 //             finalize_upload_v1; a rejected or expired upload is deleted at once, then confirmed gone
 //   purge     deletes an image marked for deletion (or an unused live one), then asset_purged_v1 confirms it is gone,
@@ -11,7 +11,7 @@
 // It answers with a JSON body; a refusal from the database keeps its status and code. It logs nothing about the request.
 // Plain fetch against the local API and one local module, so the function runs offline in the Edge runtime.
 
-import { checkImage, HEAD_BYTES } from './image-check.ts';
+import { checkImage, MAX_CHECK_BYTES } from './image-check.ts';
 
 const BUCKET = 'personal-images';
 const DOWNLOAD_SECONDS = 300;
@@ -76,13 +76,13 @@ const asServiceRpc = (name: string, args: Record<string, unknown>) =>
     },
     body: JSON.stringify(args),
   });
-/** The first HEAD_BYTES of a stored object, or null when there is none yet. */
-async function head(path: string): Promise<Uint8Array | null> {
+/** A stored object, read whole up to MAX_CHECK_BYTES (a larger one comes back cut off, and the check refuses it), or null
+ * when there is none yet. */
+async function readObject(path: string): Promise<Uint8Array | null> {
   const response = await fetch(`${env('SUPABASE_URL')}/storage/v1/object/${BUCKET}/${path}`, {
     headers: {
       apikey: env('SUPABASE_SERVICE_ROLE_KEY'),
       Authorization: `Bearer ${env('SUPABASE_SERVICE_ROLE_KEY')}`,
-      Range: `bytes=0-${HEAD_BYTES - 1}`,
     },
   });
   if (!response.ok || !response.body) {
@@ -92,14 +92,14 @@ async function head(path: string): Promise<Uint8Array | null> {
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let length = 0;
-  while (length < HEAD_BYTES) {
+  while (length < MAX_CHECK_BYTES) {
     const { done, value } = await reader.read();
     if (done) break;
     chunks.push(value);
     length += value.length;
   }
   await reader.cancel();
-  const bytes = new Uint8Array(Math.min(length, HEAD_BYTES));
+  const bytes = new Uint8Array(Math.min(length, MAX_CHECK_BYTES));
   let at = 0;
   for (const chunk of chunks) {
     const part = chunk.subarray(0, bytes.length - at);
@@ -109,14 +109,14 @@ async function head(path: string): Promise<Uint8Array | null> {
   }
   return bytes;
 }
-/** For an open reservation whose file has arrived: check its head and record the verdict before finalize may run. */
+/** For an open reservation whose file has arrived: check the whole file and record the verdict before finalize may run. */
 async function checkUpload(authorization: string, assetId: string) {
   const access = await asMember(authorization, 'image_access_v1', {
     p_asset_id: assetId,
     p_purpose: 'finalize',
   });
   if (!access.ok) return; // not open any more: finalize answers for it
-  const bytes = await head(objectPath(access.data));
+  const bytes = await readObject(objectPath(access.data));
   if (!bytes) return; // nothing uploaded: finalize says so
   const contentType = typeof access.data?.contentType === 'string' ? access.data.contentType : '';
   await asServiceRpc('image_content_checked_v1', {

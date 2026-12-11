@@ -1709,5 +1709,17 @@
     "by": "session:integrator",
     "at": "2026-12-11T22:06:59.575Z",
     "id": "a-1797026819575-7xa2rh"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-6",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S5 Gym app",
+    "ref": "orchestrator",
+    "note": "attempt 1 (Claude coordinator session, 12 Dec 2026)",
+    "by": "session:S5 Gym app",
+    "at": "2026-12-11T22:07:37.145Z",
+    "id": "a-1797026857145-f8z3x9"
   }
 ]

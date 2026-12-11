@@ -39,3 +39,5 @@ Stop it with `node scripts/backend/replay-body.mjs stop <dir>` at the end.
 ## After the second security review (2026-12-12)
 - 80e2c98: the image check walks the whole file. 1945eca: live upload URLs hold room (high), the verdict is bound to its object and a cancel closes the reservation (medium), allow-lists (low).
 - A fresh full replay after 1945eca's SQL and Edge changes passed (photos 14). Pending: a green photos run plus SQL mutations H1, H2, B1 and C1 on `scratchpad/mb6-mut2` (sqlmut.py), then a final full replay and pnpm check, then the handoff gate lines.
+- 5e3571c4: code-review fixes (HEIF 64-bit boxes, JPEG and PNG structure, 503 on faults, empty files, URL hold margin). SQL mutations H1, H2, B1 and C1 are caught; image-check mutations S1–S7 are caught (S4 equivalent).
+- Final gates: a fresh full replay on 5e3571c4's code and `pnpm check`. Once both pass, copy the evidence, commit and hand back. Nothing left to resume after that.

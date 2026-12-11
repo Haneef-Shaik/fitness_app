@@ -22,8 +22,9 @@ ok - at the limit the member can still view and delete; space returns only once 
 ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
 ok - finalize reads the file itself: the media signature must match and Exif or XMP location metadata is refused; nothing unchecked is activated
 ok - AC44: a stored object counts whatever its row says (expired, cancelled, rejected) until its owner purges it
+ok - AC44: cancelling or letting reservations lapse frees no room an upload URL could still fill, so the cap holds
 
-photos passed, 13 checks on http://127.0.0.1:58421
+photos passed, 14 checks on http://127.0.0.1:58421
 ok - AC03: 3 x 80 x 8 and a 40 x 10 warm-up read back as 1,920 kg.reps, e1RM 101.333333, frequency one, the same on a second read
 ok - AC02: the previous chest session is found without its date; the draft, a discarded and a deleted session are never it
 ok - AC02: the plan-day lineage finds the last session of that day

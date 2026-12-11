@@ -239,3 +239,42 @@ export function RemoteView<T>({
     </CachedContent>
   );
 }
+
+/** One option of a multiple choice (the reminder days): a checkbox with a check mark as well as the fill. */
+export function CheckChip({
+  label,
+  checked,
+  onPress,
+}: {
+  label: string;
+  checked: boolean;
+  onPress: () => void;
+}) {
+  const { theme } = useTheme();
+  const { colors, spacing, radius, dimensions } = theme;
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      accessibilityState={{ checked }}
+      onPress={onPress}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.xs,
+        minHeight: dimensions.touchTarget,
+        minWidth: dimensions.touchTarget,
+        paddingHorizontal: spacing.md,
+        borderRadius: radius.full,
+        borderWidth: dimensions.border,
+        borderColor: checked ? colors.primaryContainer : colors.outline,
+        backgroundColor: checked ? colors.primaryContainer : colors.surfaceContainer,
+      }}
+    >
+      {checked && <Icon name="check" role="onPrimaryContainer" size={dimensions.icon} />}
+      <AppText variant="label" style={{ color: checked ? colors.onPrimaryContainer : colors.onSurface }}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}

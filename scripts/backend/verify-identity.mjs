@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { memberCommand, MEMBER_COMMAND_PATH } from './member-writes.mjs';
 import { randomUUID } from 'node:crypto';
 import { invokedDirectly, LOCAL_API_URL, REPO_ROOT, spawnRunner } from './local-stack.mjs';
 
@@ -274,17 +275,17 @@ async function identitySuite(
       body: { query: '{ profilesCollection { edges { node { id } } } }' },
     });
   const bodyEntry = (user, token) =>
-    call('/rest/v1/body_entries', {
+    call(MEMBER_COMMAND_PATH, {
       method: 'POST',
       token,
-      body: {
+      body: memberCommand('body_entries', {
         id: randomUUID(),
         owner_id: user.id,
         measured_at: new Date().toISOString(),
         local_date: today,
         timezone: 'Asia/Kolkata',
         weight_kg: 80,
-      },
+      }),
     });
   async function logout(token, scope) {
     const out = await call(`/auth/v1/logout?scope=${scope}`, { method: 'POST', token });

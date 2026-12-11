@@ -1673,5 +1673,17 @@
     "by": "session:S4 Member app",
     "at": "2026-12-11T20:31:25.763Z",
     "id": "a-1797021085763-hjg7wk"
+  },
+  {
+    "kind": "update",
+    "goal": "QA-11",
+    "from": "claimed",
+    "to": "on hold",
+    "who": "S7 Quality",
+    "ref": "orchestrator",
+    "note": "verifier fail 12 Dec 2026: box 2 needs a hosted CI run (PL-1, owner) and box 3 needs the owner to name the low-end Android; see docs/plan/runs/QA-11/verdict-attempt1.md",
+    "by": "session:cli",
+    "at": "2026-12-11T20:50:45.974Z",
+    "id": "a-1797022245974-dd5y1y"
   }
 ]

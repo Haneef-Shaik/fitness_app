@@ -37,6 +37,13 @@ Branch `plan/sc-1-logger-loop` (worktree `agent-a3d496f096f79fcf5`), lane S3 Des
   (`sc1-replay`). Stop it with `node docs/evidence/SC-1/tools/replay.mjs stop <dir>` when done.
 - QA-11 runs emulator-5580 (AVD fitlog-qa11): never touch it. SC-1 uses AVD fitlog-test on port 5590.
 
+- Phone run (box 3): `docs/evidence/SC-1/tap-p95-CPH2381.md`, p95 170.6 ms over 200 commits / 20 sessions: over the bar.
+  handler -> durable alone is p95 111.8 ms (store write path, S8/MB-3.perf). Bench app uninstalled from the phone.
+- Journeys (boxes 2, 4) done on emulator-5590 against the replay: `docs/evidence/SC-1/journeys/run.log` + PNGs.
+  Two findings fixed test-first (ef4087c): chip order after sync, double tap ending the rest.
+- Box 5: captures, sheets (`docs/evidence/SC-1/sheets/`), `light-token-check.txt` exit 0.
+
 ## Next step
 
-Step 7/8: build the tapbench APK, phone burst; release APK against the replay, emulator journeys.
+Step 6 mutation run (`zsh docs/evidence/SC-1/tools/mutate.sh`), then reviews, gates, handoff. Stop the replay
+(`node docs/evidence/SC-1/tools/replay.mjs stop <scratchpad>/sc1-replay`) and emulator-5590 at the end.

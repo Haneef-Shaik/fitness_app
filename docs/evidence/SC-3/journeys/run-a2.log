@@ -98,3 +98,38 @@
 04:18:58 step: screenshot journeys/a2-ac03-adherence.png
 04:19:01 step: open fitlog://today
 04:19:20 server: schedule_occurrences (date|status|session status) after the planned day: 2026-12-12|completed|completed;2026-12-13|pending|;2026-12-14|pending|;2026-12-15|pending|;2026-12-16|pending|;
+04:42:44 step: == attempt 2 re-run on the final code: APK fitlog-sc3-journey.apk sha256 d6801fc0f05754aae6e9aed58c32bb4718d208fb23bbb417900256d3680d4b6a built from 59ed789a, installed over the earlier build (same member, data kept), emulator-5600, replay fitlog_sc3_replay
+04:42:47 step: open fitlog://today
+04:42:56 PASS final APK: Today agrees with the sources (79 kg after the AC05 delete): saw 'Body weight, 79,  kg, Latest on 12 Dec 2026, 7-day average 79 kg · 1 day measured'; saw 'Body weight, 79,  kg, Latest on 12 Dec 2026, 7-day average 79 kg · 1 day measured'
+04:42:59 step: open fitlog://goals
+04:43:02 PASS final APK: Goals keeps its figures: saw 'Reach 75, 20% · 79 kg on 12 Dec 2026'
+04:43:05 step: open fitlog://analytics/adherence
+04:43:08 PASS final APK: AC03 adherence still 1 of 1: saw '1 of 1 planned sessions done'
+04:43:15 step: open fitlog://photos
+04:43:17 PASS final APK I-05: usage in KB, not 0 MB: saw 'Progress photo, 12 Dec 2026 · front, 12 Dec 2026 · front, Week 1'; saw '15 MB of 1 GB used · 4 of 2,000 photos'; absent '^0 MB'
+04:43:41 step: I-05 add: chose sc3-side.jpg in the system picker
+04:43:51 FAIL final APK I-05: the chosen size is in KB: MISSING 'Photo chosen'; MISSING 'KB' | screen: ["Large files","This week","Recent images","List view","Show roots","Recent","Search","More options","sc3-front.jpg, 37.48 kB, 4:07 AM","Preview the file sc3-front.jpg","sc3-side.jpg, 62.89 kB, 4:07 AM","Preview the file sc3-side.jpg"]
+04:44:13 FAIL final APK I-05: a date after tomorrow is refused before upload: MISSING 'Choose a date no later than tomorrow.' | screen: ["Add photo","Cancel","Cancel","Location and camera details are removed before upload.","Each photo can be up to 5 MB. You have 1 GB and 2,000 photos in all.","Choose a photo","","Choose a photo","Date taken (YYYY-MM-DD)","2026-12-12","Date taken (YYYY-MM-DD)","View","front","","front","side","side","back","back","custom","custom","Caption (optional)","Caption (optional)","Choose a photo first."]
+04:44:23 step: the two FAILs above: the picker tap missed (the row's time uses a narrow no-break space, so the exact label did not match) and the date fill then ran over the system picker; nothing was sent. Picked again by a partial match
+04:44:38 PASS final APK I-05: the chosen size is in KB: saw 'Photo chosen · 61.2 KB'; saw 'Photo chosen · 61.2 KB'
+04:44:57 PASS final APK I-05: a date after tomorrow is refused before upload: saw 'Choose a date no later than tomorrow.'
+04:45:26 step: I-05 add: date 2026-11-20, view side, Save photo
+04:45:29 PASS final APK I-05: the upload is listed with its date and view: saw 'Progress photo, 20 Nov 2026 · side, 20 Nov 2026 · side'; saw 'Progress photo, 20 Nov 2026 · side, 20 Nov 2026 · side'
+04:45:38 PASS server (final APK): the 20 Nov side photo is active, stored as a JPEG of 62700 bytes (picked 62,890), exif false, gps false; no photo dated 2026-12-20 exists (the refused date reached nothing)
+04:45:54 step: I-05 delete: chose the 20 Nov photo, Delete photo › Delete
+04:45:58 PASS final APK I-05: the deleted photo is gone; the other stays: absent '20 Nov 2026'; saw 'Progress photo, 12 Dec 2026 · front, 12 Dec 2026 · front, Week 1'
+04:46:06 step: seeded a second export_ready notice on the server (server.mjs notice; MB-7's worker is not run on the replay)
+04:46:09 step: open fitlog://notifications
+04:46:13 PASS final APK B-04: the new notice is unread; the count is the server's: saw '1 unread'; saw 'Unread, Your data export is ready, Open it to download your data. The download is kept for 48 hours., 12 Dec 2026, 4:46 am'; saw 'Mark all read'
+04:46:22 PASS final APK B-04: Mark read clears the unread count: absent '1 unread'; absent 'Unread'
+04:46:32 PASS final APK B-04: Mark unread brings it back: saw '1 unread'
+04:46:34 step: network off (svc wifi/data disable), app restarted
+04:46:37 step: open fitlog://photos
+04:46:58 PASS final APK I-05 offline: says photos need a connection, no stale images: saw 'Photos need a connection'; absent 'Progress photo,'
+04:46:59 step: network on
+04:47:12 PASS final APK I-05: loads again once online: saw 'Progress photo, 12 Dec 2026 · front, 12 Dec 2026 · front, Week 1'
+04:47:20 step: server after the two marks: the new notice ccf05b0b read (read_at set, rev 2); the older notice 119f3c72 marked unread by the last 'Mark unread' (read_at null, rev 5)
+04:47:23 step: open fitlog://notifications
+04:47:36 PASS final APK B-04: opening the unread notice goes to Settings: saw 'Sync centre'
+04:47:37 PASS server (final APK): opening the notice marked it read; every notice now has read_at (119f3c72 rev 6, ccf05b0b rev 2)
+04:47:42 step: == run end: replay stopped, emulator shut down

@@ -84,7 +84,7 @@ begin
  -- The AC claims need their own vectors, so a fixture without them fails even when every other vector passes.
  -- These are ids only; their expected values stay in the fixture.
  foreach label in array array['setVectors:ac03-working-80x8', 'sessionVectors:ac03-session', 'sessionVectors:no-eligible-session',
-   'recordVectors:records-bench-history', 'recordVectors:ac17-delete-strongest-e1rm', 'recordVectors:ac17-delete-two-strongest', 'recordVectors:ac17-edit-strongest',
+   'recordVectors:records-bench-history', 'recordVectors:ac17-delete-strongest-e1rm', 'recordVectors:ac17-delete-two-strongest', 'recordVectors:ac17-edit-strongest', 'recordVectors:records-edge-history',
    'summaryVectors:ac03-day-summary', 'summaryVectors:ac17-month-summary-after-delete', 'summaryVectors:ac17-month-summary-after-edit', 'summaryVectors:nothing-counted-summary',
    'previousVectors:ac02-previous-plan-day', 'previousVectors:ac02-last-chest-without-date', 'previousVectors:ac02-draft-excluded-by-status',
    'previousVectors:ac02-strictly-before-same-instant', 'previousVectors:ac02-no-match', 'previousVectors:ac02-identical-start-tie-break',

@@ -98,6 +98,16 @@
           { "id": "t2-1", "exercise": "bench", "setType": "working", "deleted": false, "reps": 8, "loadKg": "80" }
         ] }
       ]
+    },
+    "edge-history": {
+      "description": "Fractional loads a quarter-kilo apart, and an assisted set whose assistance is never a load",
+      "sessions": [
+        { "id": "e1", "status": "completed", "deleted": false, "startedAt": "2026-10-10T05:30:00Z", "endedAt": "2026-10-10T06:00:00Z", "localDate": "2026-10-10", "day": null, "sets": [
+          { "id": "e1-1", "exercise": "bench", "setType": "working", "deleted": false, "reps": 3, "loadKg": "102.25" },
+          { "id": "e1-2", "exercise": "bench", "setType": "working", "deleted": false, "reps": 1, "loadKg": "102.5" },
+          { "id": "e1-3", "exercise": "assistedPullUp", "setType": "working", "deleted": false, "reps": 8, "loadKg": "20" }
+        ] }
+      ]
     }
   },
   "recordVectors": [
@@ -171,6 +181,16 @@
           "repsAtLoad": [ { "loadKg": null, "reps": 12, "set": "s3-3" } ] },
         { "exercise": "weightedDip", "maxLoad": { "loadKg": "10", "set": "s3-4" }, "e1rm": null, "volume": { "volumeKgReps": "100", "session": "s3" },
           "repsAtLoad": [ { "loadKg": "10", "reps": 10, "set": "s3-4" } ] }
+      ]
+    },
+    {
+      "id": "records-edge-history",
+      "description": "Loads compare exactly (102.5 beats the earlier 102.25), and an assisted exercise has no record at all",
+      "history": "edge-history",
+      "corrections": { "delete": [], "edit": [] },
+      "expect": [
+        { "exercise": "bench", "maxLoad": { "loadKg": "102.5", "set": "e1-2" }, "e1rm": { "e1rmKg": "112.475", "set": "e1-1" }, "volume": { "volumeKgReps": "409.25", "session": "e1" },
+          "repsAtLoad": [ { "loadKg": "102.25", "reps": 3, "set": "e1-1" }, { "loadKg": "102.5", "reps": 1, "set": "e1-2" } ] }
       ]
     }
   ],

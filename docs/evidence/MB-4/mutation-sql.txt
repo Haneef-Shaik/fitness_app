@@ -1,0 +1,15 @@
+P1 pure: draft and discarded sessions counted: fixtures FAILED — ERROR: training.v1 fixture failed in SQL: re
+P2 pure: deleted sets counted: fixtures FAILED — ERROR: training.v1 fixture failed in SQL: re
+P3 pure: assistance gets an external load: fixtures FAILED — ERROR: training.v1 fixture failed in SQL: re
+P4 pure: an equal e1RM goes to the latest holder: fixtures FAILED — ERROR: training.v1 fixture failed in SQL: re
+P5 pure: max load compares whole kg (trunc): fixtures FAILED — ERROR: training.v1 fixture failed in SQL: re
+P6 pure: a summary over nothing is 0: fixtures FAILED — ERROR: training.v1 fixture failed in SQL: no
+P7 pure: muscle volume not split: fixtures FAILED — ERROR: training.v1 fixture failed in SQL: ac
+P8 pure: today's pending counts as due: fixtures FAILED — ERROR: training.v1 fixture failed in SQL: ad
+P9 pure: previous at-or-before: fixtures FAILED — ERROR: training.v1 fixture failed in SQL: ac
+P10 pure: previous ties go to the smaller id: fixtures FAILED — ERROR: training.v1 fixture failed in SQL: ac
+P11 pure: previous muscle match is case-sensitive: fixtures FAILED — ERROR: training.v1 fixture failed in SQL: ac
+B1 both layers: draft and discarded sessions read: fixtures FAILED — ERROR: training.v1 fixture failed in SQL: re; verify-history exit 1 — not ok - AC02: the previous chest session is found without its date; the draft, a discarded and a deleted session are never it
+B2 both layers: deleted sets read: fixtures FAILED — ERROR: training.v1 fixture failed in SQL: re; verify-history exit 1 — not ok - AC17: deleting, then editing, the strongest set of a session three days old recomputes the next-best record and the summaries; its times do not move
+B3 both layers: previous at-or-before: fixtures FAILED — ERROR: training.v1 fixture failed in SQL: ac; verify-history exit 1 — not ok - AC02: the previous chest session is found without its date; the draft, a discarded and a deleted session are never it
+after restore: fixtures training.v1 SQL check passed for packages/domain/fixtures/ac03-training.v1.json (sha256 3b2e98f8d48b22b6320cf94f72ccadc0d0cc3ac2045cbac26bfe8aa4c75ae8c8, received unchanged): training.v1: 16 set vectors and 3 session vectors passed in SQL; 5 record, 5 summary, 7 previous and 4 adherence vectors passed [scripts/backend/sql/training-fixtures.sql in supabase_db_fitlog_mb4_replay at http://127.0.0.1:58221]; verify-history exit 0

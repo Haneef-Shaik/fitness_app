@@ -563,6 +563,7 @@ test('training.v1 fixture covers the PRD 8.1 and 8.2 cases with explicit nulls',
       'ac17-delete-strongest-e1rm',
       'ac17-delete-two-strongest',
       'ac17-edit-strongest',
+      'records-edge-history',
     ].map((id): [string, boolean] => [
       `records ${id}`,
       fixture.recordVectors.some((s) => s.id === id),
@@ -650,6 +651,18 @@ test('training.v1 fixture covers the PRD 8.1 and 8.2 cases with explicit nulls',
     [
       'a deleted history session',
       Object.values(fixture.histories).some((h) => h.sessions.some((s) => s.deleted)),
+    ],
+    [
+      'an assisted set in a history',
+      Object.values(fixture.histories).some((h) =>
+        h.sessions.some((s) => s.sets.some((x) => exerciseFor(x.exercise).loadBasis === 'assistance')),
+      ),
+    ],
+    [
+      'a fractional record load',
+      fixture.recordVectors.some((r) =>
+        r.expect.some((e) => e.maxLoad !== null && !Number.isInteger(Number(e.maxLoad.loadKg))),
+      ),
     ],
     [
       'a record with no holder',

@@ -1,0 +1,5 @@
+S1 store: the correction guard is skipped: exit 1, Tests:       5 failed, 4 passed, 9 total — ✕ refuses an end before the start and writes nothing (2 ms)
+S2 store: the occurrence is not looked up: exit 1, Tests:       1 failed, 8 passed, 9 total — ✕ keeps a scheduled workout's start inside its occurrence window (2 ms)
+S3 store: localDate is not recomputed: exit 1, Tests:       1 failed, 8 passed, 9 total — ✕ moves the start, end, local date and pauses, queues one session.correct and survives a relaunch (3 ms)
+S4 store: the base revision sent is the new one: exit 1, Tests:       1 failed, 8 passed, 9 total — ✕ moves the start, end, local date and pauses, queues one session.correct and survives a relaunch (4 ms)
+S5 store: an unknown id is accepted silently: exit 1, Tests:       1 failed, 8 passed, 9 total — ✕ refuses a workout still in progress and an unknown one (1 ms)

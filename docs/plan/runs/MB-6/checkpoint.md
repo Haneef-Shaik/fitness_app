@@ -35,3 +35,7 @@ Stop it with `node scripts/backend/replay-body.mjs stop <dir>` at the end.
 - Fresh replay verify: exit 0 (12 suites, contract, both SQL fixture checks; the replay stopped itself; no mb6 container or volume remains).
 - `pnpm check`: exit 0. `node --test scripts/backend/*.test.mjs`: 131 of 131. Expo export: exit 0.
 - Handoff written: docs/plan/runs/MB-6/handoff.md. Nothing left to resume.
+
+## After the second security review (2026-12-12)
+- 80e2c98: the image check walks the whole file. 1945eca: live upload URLs hold room (high), the verdict is bound to its object and a cancel closes the reservation (medium), allow-lists (low).
+- A fresh full replay after 1945eca's SQL and Edge changes passed (photos 14). Pending: a green photos run plus SQL mutations H1, H2, B1 and C1 on `scratchpad/mb6-mut2` (sqlmut.py), then a final full replay and pnpm check, then the handoff gate lines.

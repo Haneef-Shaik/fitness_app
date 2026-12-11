@@ -127,8 +127,7 @@ if (cmd === 'texts') {
   const down = args[0] !== 'up';
   adb('shell', 'input', 'swipe', '540', down ? '1800' : '600', '540', down ? '600' : '1800', '300');
 } else if (cmd === 'nodes') {
-  for (const n of nodes())
-    if (n.text || n.desc) console.log(JSON.stringify(n));
+  for (const n of nodes()) if (n.text || n.desc) console.log(JSON.stringify(n));
 } else {
   console.error('usage: see the header of drive.mjs');
   process.exit(2);

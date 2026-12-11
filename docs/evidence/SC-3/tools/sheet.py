@@ -14,6 +14,7 @@ FIGMA = Path('docs/figma-archive/png')
 # capture name -> (figma frame file under docs/figma-archive/png, frame label, note)
 PAIRS = {
     'B-01-today': ('02/7-101__b-01-today.png', 'B-01', ''),
+    'B-01-today-offline': ('02/7-101__b-01-today.png', 'B-01', 'offline: saved cards stay, with Last updated (PRD §19.3, attempt 3)'),
     'B-02-customize': ('07/39-115__b-02-customize-today.png', 'B-02', ''),
     'B-03-quick-actions': ('07/39-139__b-03-quick-actions-fab-menu.png', 'B-03', 'no AI action: no entitlement in this build'),
     'B-04-notifications': ('07/39-359__b-04-notifications.png', 'B-04', 'MB-7 inbox: unread and read notices; export destinations open Settings until SC-6'),
@@ -45,7 +46,7 @@ PAIRS = {
     'J-04-outcome': ('09/42-1524__j-04-goal-outcome.png', 'J-04', 'completion only on confirm'),
 }
 # The only Light frames in the Figma file; every other Light panel is checked against the Light tokens instead.
-LIGHT_FRAMES = {'B-01-today': '02/11-420__b-01-light.png', 'I-01-strength': '02/11-641__i-01-light.png'}
+LIGHT_FRAMES = {'B-01-today': '02/11-420__b-01-light.png', 'B-01-today-offline': '02/11-420__b-01-light.png', 'I-01-strength': '02/11-641__i-01-light.png'}
 H = 1200
 LABEL = 60
 

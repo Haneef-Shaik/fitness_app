@@ -1,0 +1,152 @@
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { copyFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { invokedDirectly, REPO_ROOT } from '../backend/local-stack.mjs';
+import { APP_API_URL, APP_ID, PROTECTED_APP_ID } from './config.mjs';
+
+// Builds the Android release APK the journeys run on: `expo prebuild`, then `gradlew assembleRelease`, from the
+// current checkout. Three things differ from a store build, all in the generated (gitignored) android/ folder:
+//   1. its own application id (APP_ID), so it never replaces the real app or its unsynced work on a shared phone;
+//   2. a network security config that allows plain http to 127.0.0.1 only: the app talks to the fault proxy through
+//      `adb reverse`, and the local stack has no TLS;
+//   3. Metro starts cold (--reset-cache): its cache key does not include the EXPO_PUBLIC_ values (MS-2 finding).
+// The bundle gets the proxy URL and the replay's publishable key. prebuild rewrites apps/mobile/package.json; the
+// original bytes are put back afterwards.
+//   node scripts/journeys/build-apk.mjs --out <dir> --key <publishable key> [--abi arm64-v8a|x86_64]
+
+const MOBILE = join(REPO_ROOT, 'apps/mobile');
+const ABIS = ['arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'];
+const PROTECTED_ID_LINE = `applicationId '${PROTECTED_APP_ID}'`;
+const PACKAGER_LINE = '// extraPackagerArgs = []';
+
+export const NETWORK_SECURITY_XML = `<?xml version="1.0" encoding="utf-8"?>
+<!-- QA-11 journey build only: plain http to the loopback fault proxy, nothing else. -->
+<network-security-config>
+  <base-config cleartextTrafficPermitted="false" />
+  <domain-config cleartextTrafficPermitted="true">
+    <domain includeSubdomains="false">127.0.0.1</domain>
+  </domain-config>
+</network-security-config>
+`;
+
+const once = (text, needle, what) => {
+  const count = text.split(needle).length - 1;
+  if (count === 0) throw new Error(`The generated build.gradle has no ${what}; refusing to build`);
+  if (count > 1) throw new Error(`The generated build.gradle must hold ${what} exactly once`);
+};
+
+/** The generated app/build.gradle with the journey application id and a cold Metro cache. */
+export function patchGradle(text) {
+  once(text, PROTECTED_ID_LINE, `applicationId '${PROTECTED_APP_ID}'`);
+  once(text, PACKAGER_LINE, 'extraPackagerArgs line');
+  return text
+    .replace(PROTECTED_ID_LINE, `applicationId '${APP_ID}'`)
+    .replace(PACKAGER_LINE, 'extraPackagerArgs = ["--reset-cache"]');
+}
+
+/** The generated AndroidManifest.xml pointing at the loopback-only network security config. */
+export function patchManifest(text) {
+  if (text.includes('networkSecurityConfig'))
+    throw new Error('The manifest already has a network security config');
+  if (!text.includes('<application '))
+    throw new Error('The generated manifest has no <application element');
+  return text.replace(
+    '<application ',
+    '<application android:networkSecurityConfig="@xml/journey_network_security" ',
+  );
+}
+
+/** The build environment: the caller's, without any EXPO_PUBLIC_ flag, plus the proxy URL and the replay key. */
+export function buildEnv(base, publishableKey) {
+  if (!/^sb_publishable_/.test(publishableKey ?? ''))
+    throw new Error('The journey build takes a publishable key only');
+  const env = Object.fromEntries(
+    Object.entries(base).filter(([name]) => !name.startsWith('EXPO_PUBLIC_')),
+  );
+  return {
+    ...env,
+    EXPO_PUBLIC_SUPABASE_URL: APP_API_URL,
+    EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey,
+    NODE_ENV: 'production',
+  };
+}
+
+export function gradleArgs(abi) {
+  if (!ABIS.includes(abi)) throw new Error(`Unknown ABI ${abi}; use one of ${ABIS.join(', ')}`);
+  return ['assembleRelease', `-PreactNativeArchitectures=${abi}`];
+}
+
+function step(command, args, options) {
+  const run = spawnSync(command, args, { stdio: 'inherit', ...options });
+  if (run.status !== 0)
+    throw new Error(`${command} ${args[0]} failed (${run.error?.message ?? `exit ${run.status}`})`);
+}
+
+const sha256 = (path) => createHash('sha256').update(readFileSync(path)).digest('hex');
+
+/** Builds the release APK into `out` and returns its path, size, hash and the commit it was built from. */
+export function build({ out, publishableKey, abi = 'arm64-v8a', env = process.env }) {
+  const buildEnvironment = buildEnv(env, publishableKey);
+  const packageJson = join(MOBILE, 'package.json');
+  const original = readFileSync(packageJson);
+  try {
+    step('pnpm', ['exec', 'expo', 'prebuild', '--platform', 'android', '--no-install', '--clean'], {
+      cwd: MOBILE,
+      env: buildEnvironment,
+    });
+  } finally {
+    writeFileSync(packageJson, original);
+  }
+  const gradleFile = join(MOBILE, 'android/app/build.gradle');
+  writeFileSync(gradleFile, patchGradle(readFileSync(gradleFile, 'utf8')));
+  const manifest = join(MOBILE, 'android/app/src/main/AndroidManifest.xml');
+  writeFileSync(manifest, patchManifest(readFileSync(manifest, 'utf8')));
+  const xmlDir = join(MOBILE, 'android/app/src/main/res/xml');
+  mkdirSync(xmlDir, { recursive: true });
+  writeFileSync(join(xmlDir, 'journey_network_security.xml'), NETWORK_SECURITY_XML);
+  step('./gradlew', gradleArgs(abi), { cwd: join(MOBILE, 'android'), env: buildEnvironment });
+  const commit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: REPO_ROOT, encoding: 'utf8' });
+  const dirty = spawnSync('git', ['status', '--porcelain', '--untracked-files=no'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+  });
+  mkdirSync(resolve(out), { recursive: true });
+  const apk = join(resolve(out), `fitlog-journeys-${abi}.apk`);
+  copyFileSync(join(MOBILE, 'android/app/build/outputs/apk/release/app-release.apk'), apk);
+  const meta = {
+    apk,
+    bytes: statSync(apk).size,
+    sha256: sha256(apk),
+    commit: commit.stdout.trim(),
+    dirty: dirty.stdout.trim() !== '',
+    abi,
+    applicationId: APP_ID,
+    variant: 'release',
+    apiUrl: APP_API_URL,
+  };
+  writeFileSync(`${apk}.json`, `${JSON.stringify(meta, null, 2)}\n`);
+  return meta;
+}
+
+function option(argv, name) {
+  const at = argv.indexOf(name);
+  return at >= 0 ? argv[at + 1] : undefined;
+}
+
+if (invokedDirectly(import.meta.url)) {
+  const argv = process.argv.slice(2);
+  const out = option(argv, '--out');
+  const publishableKey = option(argv, '--key');
+  if (!out || !publishableKey) {
+    process.stderr.write(
+      'usage: node scripts/journeys/build-apk.mjs --out <dir> --key <publishable key> [--abi <abi>]\n',
+    );
+    process.exitCode = 2;
+  } else {
+    const meta = build({ out, publishableKey, abi: option(argv, '--abi') ?? 'arm64-v8a' });
+    process.stdout.write(
+      `built ${meta.apk} (${meta.bytes} bytes, ${meta.sha256}) from ${meta.commit}\n`,
+    );
+  }
+}

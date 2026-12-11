@@ -49,6 +49,7 @@ ON_LIME = ('text on lime', 'onPrimaryContainer')
 COMMON = [BG, HEAD]
 SCREENS = {
     'B-01-today': COMMON + [SUB, LIME],
+    'B-01-today-offline': COMMON + [SUB, LIME],
     'B-02-customize': COMMON + [SUB],
     'B-03-quick-actions': COMMON + [SUB],
     'B-04-notifications': COMMON + [SUB],
@@ -67,6 +68,8 @@ SCREENS = {
     'I-03-weight': COMMON + [SUB],
     'I-04-measurement': COMMON + [SUB],
     'I-05-photos': COMMON + [SUB],
+    'I-05-photos-empty': COMMON + [SUB, LIME],
+    'I-05-photos-offline': COMMON + [SUB],
     'I-06-fields': COMMON + [SUB],
     'J-01-goals': COMMON + [SUB, LIME],
     'J-02-strength-metric': COMMON + [SUB],

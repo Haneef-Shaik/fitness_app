@@ -41,6 +41,10 @@ PART 2  Light captures against the Light tokens (tolerance 2 per channel, at lea
   B-01-today | heading text | onSurface | #383833 | #383833 | 0 | 33931 | PASS
   B-01-today | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 7159 | PASS
   B-01-today | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 378963 | PASS
+  B-01-today-offline | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 710765 | PASS
+  B-01-today-offline | heading text | onSurface | #383833 | #383833 | 0 | 26180 | PASS
+  B-01-today-offline | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 15809 | PASS
+  B-01-today-offline | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 378962 | PASS
   B-02-customize | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1684350 | PASS
   B-02-customize | heading text | onSurface | #383833 | #383833 | 0 | 24186 | PASS
   B-02-customize | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 16900 | PASS
@@ -99,6 +103,13 @@ PART 2  Light captures against the Light tokens (tolerance 2 per channel, at lea
   I-05-photos | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1650098 | PASS
   I-05-photos | heading text | onSurface | #383833 | #383833 | 0 | 22784 | PASS
   I-05-photos | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 11803 | PASS
+  I-05-photos-empty | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2196305 | PASS
+  I-05-photos-empty | heading text | onSurface | #383833 | #383833 | 0 | 28565 | PASS
+  I-05-photos-empty | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 13743 | PASS
+  I-05-photos-empty | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 126708 | PASS
+  I-05-photos-offline | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2201744 | PASS
+  I-05-photos-offline | heading text | onSurface | #383833 | #383833 | 0 | 29257 | PASS
+  I-05-photos-offline | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 11008 | PASS
   I-06-fields | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1549498 | PASS
   I-06-fields | heading text | onSurface | #383833 | #383833 | 0 | 29980 | PASS
   I-06-fields | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 7659 | PASS
@@ -139,15 +150,15 @@ Other colours covering 2,000 pixels or more that match no Light token (transluce
   #414C24: 1 captures, for example I-05-photos (14536)
   #4A4A45: 1 captures, for example B-03-quick-actions (4267)
   #565650: 2 captures, for example B-03-quick-actions (9673)
-  #62625E: 4 captures, for example B-01-today (2528)
-  #666562: 25 captures, for example B-01-today (2331)
+  #62625E: 5 captures, for example B-01-today (2528)
+  #666562: 27 captures, for example B-01-today (2331)
   #6E821F: 1 captures, for example B-03-quick-actions (37744)
   #73871F: 2 captures, for example B-03-quick-actions (359474)
   #7A7F67: 1 captures, for example B-03-quick-actions (229710)
   #84847D: 2 captures, for example B-03-quick-actions (444106)
   #888781: 2 captures, for example B-03-quick-actions (569276)
   #AAAAA2: 3 captures, for example I-02-log-body (9786)
-  #BFF000: 1 captures, for example B-01-today (37731)
+  #BFF000: 2 captures, for example B-01-today (37731)
   #DFDDD6: 2 captures, for example J-03-goal-detail (3423)
   #F6F5ED: 1 captures, for example B-01-today (11576)
 

@@ -1,0 +1,30 @@
+05:25:36 step: == attempt 3 run start: emulator-5600 (AVD fitlog-test, Android 14, Asia/Kolkata), APK fitlog-sc3-journey.apk sha256 6482fe616dd4bac16af0626759d891652f077397c3f11ba4d17e834f1b00bbfb built from a510487c (app code = 8337d3f9, the final code of attempt 3), replay fitlog_sc3_replay http://10.0.2.2:58921, synthetic member sc3-100d21bf@example.invalid
+05:25:36 step: signed in through the app (I already have an account, email and password); first-run setup through the app (Metric, Some experience, 3 days, Barbell, Get stronger, body skipped, no food targets, choose later)
+05:25:36 step: Today › Log weight › 78 kg › Save
+05:25:41 PASS Today online: the weight shows and there is no stale banner: saw 'Body weight, 78,  kg, Latest on 12 Dec 2026, 7-day average 78 kg · 1 day measured'; absent 'You are offline'; absent 'Showing saved data'
+05:26:08 step: network off on the emulator at 05:26:09 IST (svc wifi disable; svc data disable); the app stays open on Today
+05:26:17 PASS Today offline (warm): the saved weight stays and the banner says when it was last updated: saw 'You are offline'; saw 'Showing saved data. Last updated 12 Dec 2026, 5:26 am.'; saw 'Body weight, 78,  kg, Latest on 12 Dec 2026, 7-day average 78 kg · 1 day measured'
+05:26:33 step: captured B-01-today-offline (Dark and Light)
+05:26:34 step: screenshot journeys/a3-today-offline-warm.png
+05:26:34 step: force-stop and relaunch with the network still off (a cold offline start: the time can come only from the cache)
+05:26:49 PASS Today offline (cold start): the saved weight and the stored last-updated time come back from the cache: saw 'You are offline'; saw 'Showing saved data. Last updated 12 Dec 2026, 5:26 am.'; saw 'Body weight, 78,  kg, Latest on 12 Dec 2026, 7-day average 78 kg · 1 day measured'
+05:26:50 step: screenshot journeys/a3-today-offline-cold.png
+05:27:05 step: open fitlog://progress
+05:27:09 PASS I-01 Progress offline: Last updated from the cache: saw 'You are offline'; saw 'Showing saved data. Last updated 12 Dec 2026, 5:26 am.'
+05:27:12 step: open fitlog://goals
+05:27:17 PASS J-01 Goals offline: Last updated from the cache: saw 'You are offline'; saw 'Showing saved data. Last updated 12 Dec 2026, 5:26 am.'
+05:27:20 step: open fitlog://body/weight
+05:27:24 PASS I-03 Body trend offline: the saved 78 kg and Last updated: saw 'You are offline'; saw 'Showing saved data. Last updated 12 Dec 2026, 5:26 am.'; saw '78 kg'
+05:27:27 step: open fitlog://analytics
+05:27:30 PASS G-01 Analytics offline: Last updated from the cache: saw 'You are offline'; saw 'Showing saved data. Last updated 12 Dec 2026, 5:26 am.'
+05:27:33 step: open fitlog://analytics/volume
+05:27:38 PASS G-02 Analytics view offline: Last updated from the cache: saw 'You are offline'; saw 'Showing saved data. Last updated 12 Dec 2026, 5:26 am.'
+05:27:46 step: open fitlog://photos
+05:28:02 PASS I-05 offline: current copy, no stale images: saw 'Photos need a connection'; saw 'Your photos are stored privately online. Connect to see or add them.'; absent 'Progress photo,'
+05:28:10 step: captured I-05-photos-offline (Dark and Light) from the final APK
+05:28:10 step: network back on (svc wifi enable; svc data enable)
+05:28:31 step: I-05 Retry once online
+05:28:36 PASS I-05 new member online: private note, empty state, usage in KB with the catalog unit, no sample photos: saw 'Only you can see these'; saw 'No progress photos yet'; saw '0 KB of 1 GB used · 0 of 2,000 photos'; absent 'Compare'
+05:28:45 step: captured I-05-photos-empty (Dark and Light) from the final APK
+05:28:49 step: open fitlog://
+05:28:56 PASS Today online again: the stale banner is gone: absent 'You are offline'; absent 'Showing saved data'; saw 'Body weight, 78,  kg, Latest on 12 Dec 2026, 7-day average 78 kg · 1 day measured'

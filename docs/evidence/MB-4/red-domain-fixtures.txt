@@ -1,0 +1,281 @@
+✔ training.v1 set vectors match setVolume and epley (1.477375ms)
+✖ training.v1 session vectors match sessionSummary (AC03, and null when nothing is eligible) (13.339292ms)
+✖ training.v1 record vectors match trainingRecords (PRs, versioned e1RM; AC17 next-best after delete and edit) (1.663375ms)
+✖ training.v1 summary vectors match trainingSummary (volume, frequency, muscle allocation; AC03; AC17 recompute) (0.567167ms)
+✖ training.v1 previous vectors match previousOccurrence (AC02) (0.399125ms)
+✖ training.v1 adherence vectors match adherence (0.090584ms)
+✔ training.v1 fixture covers the PRD 8.1 and 8.2 cases with explicit nulls (0.4675ms)
+ℹ fixture sha256 2d14346fbcbacefd1c6ca8ff2fcbb24cac6625f4a8e6e621ab33c6e3d106435a
+✔ formatDecimal trims zeros, keeps integers and never returns negative zero (0.119542ms)
+✔ formatDecimal refuses non-finite values and invalid scales (0.271625ms)
+✔ formatDecimal rounds the binary double, not the decimal (known limit, 003 §4.13) (0.316208ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 5
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 439.75075
+
+✖ failing tests:
+
+test at src/fixtures.test.ts:1:9542
+✖ training.v1 session vectors match sessionSummary (AC03, and null when nothing is eligible) (13.339292ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'no-eligible-session volumeKgReps: expected null, got 0'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-ac00e69f443937d3f/packages/domain/src/fixtures.test.ts:149:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'no-eligible-session volumeKgReps: expected null, got 0' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at src/fixtures.test.ts:1:10774
+✖ training.v1 record vectors match trainingRecords (PRs, versioned e1RM; AC17 next-best after delete and edit) (1.663375ms)
+  AssertionError [ERR_ASSERTION]: records-bench-history
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     e1rm: {
+  -       e1rmKg: '120',
+  -       set: 's2-2'
+  -     },
+  -     exercise: 'bench',
+  -     maxLoad: {
+  -       loadKg: '100',
+  -       set: 's2-1'
+  -     },
+  -     repsAtLoad: [
+  -       {
+  -         loadKg: '80',
+  -         reps: 8,
+  -         set: 's1-2'
+  -       },
+  -       {
+  -         loadKg: '90',
+  -         reps: 10,
+  -         set: 's2-2'
+  -       },
+  -       {
+  -         loadKg: '100',
+  -         reps: 6,
+  -         set: 's3-1'
+  -       }
+  -     ],
+  -     volume: {
+  -       session: 's2',
+  -       volumeKgReps: '2040'
+  -     }
+  -   },
+  -   {
+  -     e1rm: {
+  -       e1rmKg: '121',
+  -       set: 's3-2'
+  -     },
+  -     exercise: 'benchV2',
+  -     maxLoad: {
+  -       loadKg: '110',
+  -       set: 's3-2'
+  -     },
+  -     repsAtLoad: [
+  -       {
+  -         loadKg: '110',
+  -         reps: 3,
+  -         set: 's3-2'
+  -       }
+  -     ],
+  -     volume: {
+  -       session: 's3',
+  -       volumeKgReps: '330'
+  -     }
+  -   },
+  -   {
+  -     e1rm: {
+  -       e1rmKg: '38',
+  -       set: 's2-4'
+  -     },
+  -     exercise: 'dumbbellPress',
+  -     maxLoad: {
+  -       loadKg: '30',
+  -       set: 's2-4'
+  -     },
+  -     repsAtLoad: [
+  -       {
+  -         loadKg: '30',
+  -         reps: 8,
+  -         set: 's2-4'
+  -       }
+  -     ],
+  -     volume: {
+  -       session: 's2',
+  -       volumeKgReps: '480'
+  -     }
+  -   },
+  -   {
+  -     e1rm: null,
+  -     exercise: 'pullUp',
+  -     maxLoad: null,
+  -     repsAtLoad: [
+  -       {
+  -         loadKg: null,
+  -         reps: 12,
+  -         set: 's3-3'
+  -       }
+  -     ],
+  -     volume: null
+  -   },
+  -   {
+  -     e1rm: null,
+  -     exercise: 'weightedDip',
+  -     maxLoad: {
+  -       loadKg: '10',
+  -       set: 's3-4'
+  -     },
+  -     repsAtLoad: [
+  -       {
+  -         loadKg: '10',
+  -         reps: 10,
+  -         set: 's3-4'
+  -       }
+  -     ],
+  -     volume: {
+  -       session: 's3',
+  -       volumeKgReps: '100'
+  -     }
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-ac00e69f443937d3f/packages/domain/src/fixtures.test.ts:168:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { exercise: 'bench', maxLoad: [Object], e1rm: [Object], volume: [Object], repsAtLoad: [Array] }, { exercise: 'benchV2', maxLoad: [Object], e1rm: [Object], volume: [Object], repsAtLoad: [Array] }, { exercise: 'dumbbellPress', maxLoad: [Object], e1rm: [Object], volume: [Object], repsAtLoad: [Array] }, { exercise: 'pullUp', maxLoad: null, e1rm: null, volume: null, repsAtLoad: [Array] }, { exercise: 'weightedDip', maxLoad: [Object], e1rm: null, volume: [Object], repsAtLoad: [Array] } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at src/fixtures.test.ts:1:11693
+✖ training.v1 summary vectors match trainingSummary (volume, frequency, muscle allocation; AC03; AC17 recompute) (0.567167ms)
+  AssertionError [ERR_ASSERTION]: ac03-day-summary
+  + actual - expected
+  
+    {
+  +   exercises: [],
+  +   muscles: [],
+  +   sessions: 0,
+  +   volumeKgReps: null,
+  +   workingSets: 0
+  -   exercises: [
+  -     {
+  -       exercise: 'bench',
+  -       sessions: 1,
+  -       volumeKgReps: '1920',
+  -       workingSets: 3
+  -     }
+  -   ],
+  -   muscles: [
+  -     {
+  -       muscle: 'Chest',
+  -       sessions: 1,
+  -       volumeKgReps: '960',
+  -       workingSets: 3
+  -     },
+  -     {
+  -       muscle: 'Triceps',
+  -       sessions: 1,
+  -       volumeKgReps: '960',
+  -       workingSets: 3
+  -     }
+  -   ],
+  -   sessions: 1,
+  -   volumeKgReps: '1920',
+  -   workingSets: 3
+    }
+  
+      at TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-ac00e69f443937d3f/packages/domain/src/fixtures.test.ts:182:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { sessions: 0, workingSets: 0, volumeKgReps: null, exercises: [], muscles: [] },
+    expected: { sessions: 1, workingSets: 3, volumeKgReps: '1920', exercises: [ [Object] ], muscles: [ [Object], [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at src/fixtures.test.ts:1:12062
+✖ training.v1 previous vectors match previousOccurrence (AC02) (0.399125ms)
+  AssertionError [ERR_ASSERTION]: ac02-previous-plan-day
+  
+  null !== 's2'
+  
+      at TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-ac00e69f443937d3f/packages/domain/src/fixtures.test.ts:195:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 's2',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at src/fixtures.test.ts:1:12548
+✖ training.v1 adherence vectors match adherence (0.090584ms)
+  AssertionError [ERR_ASSERTION]: adherence-through-today
+  + actual - expected
+  
+    {
+  +   completed: 3,
+  +   due: 5,
+  +   percent: '60'
+  -   completed: 2,
+  -   due: 4,
+  -   percent: '50'
+    }
+  
+      at TestContext.<anonymous> (/Users/Adya/personals/fitness_app/.claude/worktrees/agent-ac00e69f443937d3f/packages/domain/src/fixtures.test.ts:201:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { completed: 3, due: 5, percent: '60' },
+    expected: { completed: 2, due: 4, percent: '50' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

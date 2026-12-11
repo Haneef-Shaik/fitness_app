@@ -1,18 +1,20 @@
 {
   "fixture": "ac03-training",
-  "fixtureVersion": 1,
+  "fixtureVersion": 2,
   "formula": "training.v1",
-  "source": "PRD 8.2 formula contract and acceptance scenario AC03; docs/architecture/003 sections 4.9 and 4.13",
+  "source": "PRD 8.1 and 8.2 formula contract and acceptance scenarios AC02, AC03 and AC17; docs/architecture/003 sections 4.9 and 4.13. AR-1 wrote the set and session vectors (version 1); MB-4 added the history, record, summary, previous-occurrence and adherence vectors (version 2)",
   "decimal": "Expected decimals are canonical decimal strings (003 section 4.9) rounded to 6 places. SQL round(numeric) rounds ties half away from zero and is authoritative. TypeScript formatDecimal uses toFixed on the binary double, so an exact tie at the seventh decimal could round differently; no vector has one",
-  "nullSemantics": "Every expectation is present and null is explicit. null means the formula does not apply, so no value exists: a warm-up or deleted set, an assisted set, a timed or distance set, or a missing reps or load; for e1RM also a non-resistance set, a load not above 0, or reps outside 1 to 30. The decimal 0 is a real result for an eligible set at 0 kg and never stands in for null. A session sum over no eligible set is null (003 section 4.9); TypeScript sessionSummary still reports 0 for it, so that session is pending for MB-4 and only its sets are asserted",
+  "nullSemantics": "Every expectation is present and null is explicit. null means the formula does not apply, so no value exists: a warm-up or deleted set, an assisted set, a timed or distance set, or a missing reps or load; for e1RM also a non-resistance set, a load not above 0, or reps outside 1 to 30. The decimal 0 is a real result for an eligible set at 0 kg and never stands in for null. A sum over no eligible set is null (003 section 4.9), for a session, an exercise, a muscle or a range. Adherence with no due occurrence is null (Not scheduled)",
+  "historyRules": "A history session's sets are performed one minute apart: the n-th set (from 1) at startedAt plus n minutes. Session, set, exercise lineage and day names stand for ids; ids compare in code-unit order of the names, so a runner that maps names to UUIDs must keep that order. Records, summaries and previous occurrences count only completed, non-deleted sessions. Corrections apply before the calculation: delete marks sets deleted, edit replaces a set's reps and load. Records compare loads, e1RMs (as load x (30 + reps)) and volumes exactly; an equal value is not a new record, so the earliest holder (performedAt, then set id; for volume startedAt, then session id) keeps it. Rep records key on the canonical load, with null for an unloaded set",
   "exercises": {
-    "bench": { "name": "Bench press", "type": "resistance", "loadBasis": "total", "multiplier": 1 },
-    "dumbbellPress": { "name": "Dumbbell press", "type": "resistance", "loadBasis": "per_hand", "multiplier": 2 },
-    "assistedPullUp": { "name": "Assisted pull-up", "type": "bodyweight", "loadBasis": "assistance", "multiplier": 1 },
-    "weightedDip": { "name": "Weighted dip", "type": "bodyweight", "loadBasis": "total", "multiplier": 1 },
-    "pullUp": { "name": "Pull-up", "type": "bodyweight", "loadBasis": "none", "multiplier": 1 },
-    "kettlebellSwing": { "name": "Kettlebell swing", "type": "timed", "loadBasis": "total", "multiplier": 1 },
-    "farmerCarry": { "name": "Farmer carry", "type": "distance", "loadBasis": "per_hand", "multiplier": 2 }
+    "bench": { "name": "Bench press", "lineage": "bench", "version": 1, "type": "resistance", "loadBasis": "total", "multiplier": 1, "primaryMuscles": ["Chest", "Triceps"] },
+    "benchV2": { "name": "Bench press", "lineage": "bench", "version": 2, "type": "resistance", "loadBasis": "total", "multiplier": 1, "primaryMuscles": ["Chest", "Triceps"] },
+    "dumbbellPress": { "name": "Dumbbell press", "lineage": "dumbbellPress", "version": 1, "type": "resistance", "loadBasis": "per_hand", "multiplier": 2, "primaryMuscles": ["Chest", "Shoulders"] },
+    "assistedPullUp": { "name": "Assisted pull-up", "lineage": "assistedPullUp", "version": 1, "type": "bodyweight", "loadBasis": "assistance", "multiplier": 1, "primaryMuscles": ["Back"] },
+    "weightedDip": { "name": "Weighted dip", "lineage": "weightedDip", "version": 1, "type": "bodyweight", "loadBasis": "total", "multiplier": 1, "primaryMuscles": ["Chest", "Shoulders", "Triceps"] },
+    "pullUp": { "name": "Pull-up", "lineage": "pullUp", "version": 1, "type": "bodyweight", "loadBasis": "none", "multiplier": 1, "primaryMuscles": ["Back"] },
+    "kettlebellSwing": { "name": "Kettlebell swing", "lineage": "kettlebellSwing", "version": 1, "type": "timed", "loadBasis": "total", "multiplier": 1, "primaryMuscles": ["Glutes"] },
+    "farmerCarry": { "name": "Farmer carry", "lineage": "farmerCarry", "version": 1, "type": "distance", "loadBasis": "per_hand", "multiplier": 2, "primaryMuscles": ["Forearms"] }
   },
   "setVectors": [
     { "id": "ac03-working-80x8", "exercise": "bench", "setType": "working", "deleted": false, "reps": 8, "loadKg": "80", "durationSeconds": null, "distanceMetres": null, "expect": { "volumeKgReps": "640", "e1rmKg": "101.333333" } },
@@ -44,15 +46,230 @@
       "description": "AC03 plus a deleted 100x5 working set, which must change nothing",
       "sets": ["ac03-working-80x8", "ac03-working-80x8", "ac03-working-80x8", "ac03-warmup-40x10", "deleted-working-100x5"],
       "expect": { "volumeKgReps": "1920", "workingSets": 3 }
-    }
-  ],
-  "pendingSessionVectors": [
+    },
     {
       "id": "no-eligible-session",
-      "owner": "MB-4",
-      "description": "Assisted, unloaded bodyweight and timed working sets only. PRD 8.2 and 003 section 4.9 expect session volume null; sessionSummary reports 0 today (checkpoint F-20). Each set is asserted as a set vector; the session total is not asserted until MB-4 changes sessionSummary",
+      "description": "Assisted, unloaded bodyweight and timed working sets only: three working sets and no kg volume, so the session volume is null, never 0 (PRD 8.2; AR-1 checkpoint F-20, closed by MB-4)",
       "sets": ["assistance-20x8", "bodyweight-no-load-12", "timed-20x16-60s"],
-      "prdExpect": { "volumeKgReps": null }
+      "expect": { "volumeKgReps": null, "workingSets": 3 }
     }
+  ],
+  "histories": {
+    "bench-history": {
+      "description": "Three completed sessions, a discarded one, a deleted one and the current draft. s1 is AC03; s2 and s3 hold an equal e1RM (90x10 and 100x6 are both 120) and an equal max load (100)",
+      "sessions": [
+        { "id": "s1", "status": "completed", "deleted": false, "startedAt": "2026-10-05T05:30:00Z", "endedAt": "2026-10-05T06:30:00Z", "localDate": "2026-10-05", "day": "push", "sets": [
+          { "id": "s1-1", "exercise": "bench", "setType": "warmup", "deleted": false, "reps": 10, "loadKg": "40" },
+          { "id": "s1-2", "exercise": "bench", "setType": "working", "deleted": false, "reps": 8, "loadKg": "80" },
+          { "id": "s1-3", "exercise": "bench", "setType": "working", "deleted": false, "reps": 8, "loadKg": "80" },
+          { "id": "s1-4", "exercise": "bench", "setType": "working", "deleted": false, "reps": 8, "loadKg": "80" }
+        ] },
+        { "id": "s2", "status": "completed", "deleted": false, "startedAt": "2026-10-08T05:30:00Z", "endedAt": "2026-10-08T06:40:00Z", "localDate": "2026-10-08", "day": "push", "sets": [
+          { "id": "s2-1", "exercise": "bench", "setType": "working", "deleted": false, "reps": 5, "loadKg": "100" },
+          { "id": "s2-2", "exercise": "bench", "setType": "working", "deleted": false, "reps": 10, "loadKg": "90" },
+          { "id": "s2-3", "exercise": "bench", "setType": "working", "deleted": false, "reps": 8, "loadKg": "80" },
+          { "id": "s2-4", "exercise": "dumbbellPress", "setType": "working", "deleted": false, "reps": 8, "loadKg": "30" },
+          { "id": "s2-5", "exercise": "bench", "setType": "working", "deleted": true, "reps": 3, "loadKg": "130" }
+        ] },
+        { "id": "s3", "status": "completed", "deleted": false, "startedAt": "2026-10-10T05:30:00Z", "endedAt": "2026-10-10T06:15:00Z", "localDate": "2026-10-10", "day": null, "sets": [
+          { "id": "s3-1", "exercise": "bench", "setType": "failure", "deleted": false, "reps": 6, "loadKg": "100" },
+          { "id": "s3-2", "exercise": "benchV2", "setType": "working", "deleted": false, "reps": 3, "loadKg": "110" },
+          { "id": "s3-3", "exercise": "pullUp", "setType": "working", "deleted": false, "reps": 12, "loadKg": null },
+          { "id": "s3-4", "exercise": "weightedDip", "setType": "working", "deleted": false, "reps": 10, "loadKg": "10" }
+        ] },
+        { "id": "s4", "status": "discarded", "deleted": false, "startedAt": "2026-10-11T05:30:00Z", "endedAt": "2026-10-11T06:00:00Z", "localDate": "2026-10-11", "day": "push", "sets": [
+          { "id": "s4-1", "exercise": "bench", "setType": "working", "deleted": false, "reps": 5, "loadKg": "150" }
+        ] },
+        { "id": "s5", "status": "completed", "deleted": true, "startedAt": "2026-10-12T05:30:00Z", "endedAt": "2026-10-12T06:00:00Z", "localDate": "2026-10-12", "day": "push", "sets": [
+          { "id": "s5-1", "exercise": "bench", "setType": "working", "deleted": false, "reps": 1, "loadKg": "140" }
+        ] },
+        { "id": "s6", "status": "in_progress", "deleted": false, "startedAt": "2026-10-13T05:30:00Z", "endedAt": null, "localDate": "2026-10-13", "day": "push", "sets": [
+          { "id": "s6-1", "exercise": "bench", "setType": "working", "deleted": false, "reps": 1, "loadKg": "200" }
+        ] }
+      ]
+    },
+    "tie-history": {
+      "description": "Two completed push sessions that start at the same instant: the stable-id tie-break picks the greater id",
+      "sessions": [
+        { "id": "t1", "status": "completed", "deleted": false, "startedAt": "2026-10-09T05:30:00Z", "endedAt": "2026-10-09T06:00:00Z", "localDate": "2026-10-09", "day": "push", "sets": [
+          { "id": "t1-1", "exercise": "bench", "setType": "working", "deleted": false, "reps": 8, "loadKg": "80" }
+        ] },
+        { "id": "t2", "status": "completed", "deleted": false, "startedAt": "2026-10-09T05:30:00Z", "endedAt": "2026-10-09T06:10:00Z", "localDate": "2026-10-09", "day": "push", "sets": [
+          { "id": "t2-1", "exercise": "bench", "setType": "working", "deleted": false, "reps": 8, "loadKg": "80" }
+        ] }
+      ]
+    }
+  },
+  "recordVectors": [
+    {
+      "id": "records-bench-history",
+      "description": "First records, versioned keys (bench v1 and v2 apart), equal values not new records, warm-up, deleted set, discarded, deleted and draft sessions ignored",
+      "history": "bench-history",
+      "corrections": { "delete": [], "edit": [] },
+      "expect": [
+        { "exercise": "bench", "maxLoad": { "loadKg": "100", "set": "s2-1" }, "e1rm": { "e1rmKg": "120", "set": "s2-2" }, "volume": { "volumeKgReps": "2040", "session": "s2" },
+          "repsAtLoad": [ { "loadKg": "80", "reps": 8, "set": "s1-2" }, { "loadKg": "90", "reps": 10, "set": "s2-2" }, { "loadKg": "100", "reps": 6, "set": "s3-1" } ] },
+        { "exercise": "benchV2", "maxLoad": { "loadKg": "110", "set": "s3-2" }, "e1rm": { "e1rmKg": "121", "set": "s3-2" }, "volume": { "volumeKgReps": "330", "session": "s3" },
+          "repsAtLoad": [ { "loadKg": "110", "reps": 3, "set": "s3-2" } ] },
+        { "exercise": "dumbbellPress", "maxLoad": { "loadKg": "30", "set": "s2-4" }, "e1rm": { "e1rmKg": "38", "set": "s2-4" }, "volume": { "volumeKgReps": "480", "session": "s2" },
+          "repsAtLoad": [ { "loadKg": "30", "reps": 8, "set": "s2-4" } ] },
+        { "exercise": "pullUp", "maxLoad": null, "e1rm": null, "volume": null,
+          "repsAtLoad": [ { "loadKg": null, "reps": 12, "set": "s3-3" } ] },
+        { "exercise": "weightedDip", "maxLoad": { "loadKg": "10", "set": "s3-4" }, "e1rm": null, "volume": { "volumeKgReps": "100", "session": "s3" },
+          "repsAtLoad": [ { "loadKg": "10", "reps": 10, "set": "s3-4" } ] }
+      ]
+    },
+    {
+      "id": "ac17-delete-strongest-e1rm",
+      "description": "AC17: deleting the 120 e1RM holder passes the record to the equal later set, and the volume record falls back to s1",
+      "history": "bench-history",
+      "corrections": { "delete": ["s2-2"], "edit": [] },
+      "expect": [
+        { "exercise": "bench", "maxLoad": { "loadKg": "100", "set": "s2-1" }, "e1rm": { "e1rmKg": "120", "set": "s3-1" }, "volume": { "volumeKgReps": "1920", "session": "s1" },
+          "repsAtLoad": [ { "loadKg": "80", "reps": 8, "set": "s1-2" }, { "loadKg": "100", "reps": 6, "set": "s3-1" } ] },
+        { "exercise": "benchV2", "maxLoad": { "loadKg": "110", "set": "s3-2" }, "e1rm": { "e1rmKg": "121", "set": "s3-2" }, "volume": { "volumeKgReps": "330", "session": "s3" },
+          "repsAtLoad": [ { "loadKg": "110", "reps": 3, "set": "s3-2" } ] },
+        { "exercise": "dumbbellPress", "maxLoad": { "loadKg": "30", "set": "s2-4" }, "e1rm": { "e1rmKg": "38", "set": "s2-4" }, "volume": { "volumeKgReps": "480", "session": "s2" },
+          "repsAtLoad": [ { "loadKg": "30", "reps": 8, "set": "s2-4" } ] },
+        { "exercise": "pullUp", "maxLoad": null, "e1rm": null, "volume": null,
+          "repsAtLoad": [ { "loadKg": null, "reps": 12, "set": "s3-3" } ] },
+        { "exercise": "weightedDip", "maxLoad": { "loadKg": "10", "set": "s3-4" }, "e1rm": null, "volume": { "volumeKgReps": "100", "session": "s3" },
+          "repsAtLoad": [ { "loadKg": "10", "reps": 10, "set": "s3-4" } ] }
+      ]
+    },
+    {
+      "id": "ac17-delete-two-strongest",
+      "description": "AC17: with both 120 e1RM sets deleted, the next-best record is 100x5 (116.666667) and the 100 kg rep record drops to 5",
+      "history": "bench-history",
+      "corrections": { "delete": ["s2-2", "s3-1"], "edit": [] },
+      "expect": [
+        { "exercise": "bench", "maxLoad": { "loadKg": "100", "set": "s2-1" }, "e1rm": { "e1rmKg": "116.666667", "set": "s2-1" }, "volume": { "volumeKgReps": "1920", "session": "s1" },
+          "repsAtLoad": [ { "loadKg": "80", "reps": 8, "set": "s1-2" }, { "loadKg": "100", "reps": 5, "set": "s2-1" } ] },
+        { "exercise": "benchV2", "maxLoad": { "loadKg": "110", "set": "s3-2" }, "e1rm": { "e1rmKg": "121", "set": "s3-2" }, "volume": { "volumeKgReps": "330", "session": "s3" },
+          "repsAtLoad": [ { "loadKg": "110", "reps": 3, "set": "s3-2" } ] },
+        { "exercise": "dumbbellPress", "maxLoad": { "loadKg": "30", "set": "s2-4" }, "e1rm": { "e1rmKg": "38", "set": "s2-4" }, "volume": { "volumeKgReps": "480", "session": "s2" },
+          "repsAtLoad": [ { "loadKg": "30", "reps": 8, "set": "s2-4" } ] },
+        { "exercise": "pullUp", "maxLoad": null, "e1rm": null, "volume": null,
+          "repsAtLoad": [ { "loadKg": null, "reps": 12, "set": "s3-3" } ] },
+        { "exercise": "weightedDip", "maxLoad": { "loadKg": "10", "set": "s3-4" }, "e1rm": null, "volume": { "volumeKgReps": "100", "session": "s3" },
+          "repsAtLoad": [ { "loadKg": "10", "reps": 10, "set": "s3-4" } ] }
+      ]
+    },
+    {
+      "id": "ac17-edit-strongest",
+      "description": "AC17: editing the 90x10 holder to 90x5 (e1RM 105) passes the e1RM record to s3-1 and the volume record back to s1",
+      "history": "bench-history",
+      "corrections": { "delete": [], "edit": [ { "set": "s2-2", "reps": 5, "loadKg": "90" } ] },
+      "expect": [
+        { "exercise": "bench", "maxLoad": { "loadKg": "100", "set": "s2-1" }, "e1rm": { "e1rmKg": "120", "set": "s3-1" }, "volume": { "volumeKgReps": "1920", "session": "s1" },
+          "repsAtLoad": [ { "loadKg": "80", "reps": 8, "set": "s1-2" }, { "loadKg": "90", "reps": 5, "set": "s2-2" }, { "loadKg": "100", "reps": 6, "set": "s3-1" } ] },
+        { "exercise": "benchV2", "maxLoad": { "loadKg": "110", "set": "s3-2" }, "e1rm": { "e1rmKg": "121", "set": "s3-2" }, "volume": { "volumeKgReps": "330", "session": "s3" },
+          "repsAtLoad": [ { "loadKg": "110", "reps": 3, "set": "s3-2" } ] },
+        { "exercise": "dumbbellPress", "maxLoad": { "loadKg": "30", "set": "s2-4" }, "e1rm": { "e1rmKg": "38", "set": "s2-4" }, "volume": { "volumeKgReps": "480", "session": "s2" },
+          "repsAtLoad": [ { "loadKg": "30", "reps": 8, "set": "s2-4" } ] },
+        { "exercise": "pullUp", "maxLoad": null, "e1rm": null, "volume": null,
+          "repsAtLoad": [ { "loadKg": null, "reps": 12, "set": "s3-3" } ] },
+        { "exercise": "weightedDip", "maxLoad": { "loadKg": "10", "set": "s3-4" }, "e1rm": null, "volume": { "volumeKgReps": "100", "session": "s3" },
+          "repsAtLoad": [ { "loadKg": "10", "reps": 10, "set": "s3-4" } ] }
+      ]
+    }
+  ],
+  "summaryVectors": [
+    {
+      "id": "ac03-day-summary",
+      "description": "AC03 and the PRD 8.2 example: 1,920 kg.reps, frequency one, and two primary muscles with 960 kg.reps and three working-set exposures each",
+      "history": "bench-history", "corrections": { "delete": [], "edit": [] }, "from": "2026-10-05", "to": "2026-10-05",
+      "expect": { "sessions": 1, "workingSets": 3, "volumeKgReps": "1920",
+        "exercises": [ { "exercise": "bench", "sessions": 1, "workingSets": 3, "volumeKgReps": "1920" } ],
+        "muscles": [ { "muscle": "Chest", "sessions": 1, "workingSets": 3, "volumeKgReps": "960" }, { "muscle": "Triceps", "sessions": 1, "workingSets": 3, "volumeKgReps": "960" } ] }
+    },
+    {
+      "id": "month-summary",
+      "description": "Three completed sessions; equal allocation over three primary muscles (weighted dip 100 / 3); an unloaded exercise and muscle with working sets and a null volume",
+      "history": "bench-history", "corrections": { "delete": [], "edit": [] }, "from": "2026-10-01", "to": "2026-10-31",
+      "expect": { "sessions": 3, "workingSets": 11, "volumeKgReps": "5470",
+        "exercises": [
+          { "exercise": "bench", "sessions": 3, "workingSets": 7, "volumeKgReps": "4560" },
+          { "exercise": "benchV2", "sessions": 1, "workingSets": 1, "volumeKgReps": "330" },
+          { "exercise": "dumbbellPress", "sessions": 1, "workingSets": 1, "volumeKgReps": "480" },
+          { "exercise": "pullUp", "sessions": 1, "workingSets": 1, "volumeKgReps": null },
+          { "exercise": "weightedDip", "sessions": 1, "workingSets": 1, "volumeKgReps": "100" } ],
+        "muscles": [
+          { "muscle": "Back", "sessions": 1, "workingSets": 1, "volumeKgReps": null },
+          { "muscle": "Chest", "sessions": 3, "workingSets": 10, "volumeKgReps": "2718.333333" },
+          { "muscle": "Shoulders", "sessions": 2, "workingSets": 2, "volumeKgReps": "273.333333" },
+          { "muscle": "Triceps", "sessions": 3, "workingSets": 9, "volumeKgReps": "2478.333333" } ] }
+    },
+    {
+      "id": "ac17-month-summary-after-delete",
+      "description": "AC17: deleting the strongest set (s2-2, 90x10) recomputes the range, exercise and muscle summaries",
+      "history": "bench-history", "corrections": { "delete": ["s2-2"], "edit": [] }, "from": "2026-10-01", "to": "2026-10-31",
+      "expect": { "sessions": 3, "workingSets": 10, "volumeKgReps": "4570",
+        "exercises": [
+          { "exercise": "bench", "sessions": 3, "workingSets": 6, "volumeKgReps": "3660" },
+          { "exercise": "benchV2", "sessions": 1, "workingSets": 1, "volumeKgReps": "330" },
+          { "exercise": "dumbbellPress", "sessions": 1, "workingSets": 1, "volumeKgReps": "480" },
+          { "exercise": "pullUp", "sessions": 1, "workingSets": 1, "volumeKgReps": null },
+          { "exercise": "weightedDip", "sessions": 1, "workingSets": 1, "volumeKgReps": "100" } ],
+        "muscles": [
+          { "muscle": "Back", "sessions": 1, "workingSets": 1, "volumeKgReps": null },
+          { "muscle": "Chest", "sessions": 3, "workingSets": 9, "volumeKgReps": "2268.333333" },
+          { "muscle": "Shoulders", "sessions": 2, "workingSets": 2, "volumeKgReps": "273.333333" },
+          { "muscle": "Triceps", "sessions": 3, "workingSets": 8, "volumeKgReps": "2028.333333" } ] }
+    },
+    {
+      "id": "ac17-month-summary-after-edit",
+      "description": "AC17: editing the strongest set to 90x5 recomputes the summaries",
+      "history": "bench-history", "corrections": { "delete": [], "edit": [ { "set": "s2-2", "reps": 5, "loadKg": "90" } ] }, "from": "2026-10-01", "to": "2026-10-31",
+      "expect": { "sessions": 3, "workingSets": 11, "volumeKgReps": "5020",
+        "exercises": [
+          { "exercise": "bench", "sessions": 3, "workingSets": 7, "volumeKgReps": "4110" },
+          { "exercise": "benchV2", "sessions": 1, "workingSets": 1, "volumeKgReps": "330" },
+          { "exercise": "dumbbellPress", "sessions": 1, "workingSets": 1, "volumeKgReps": "480" },
+          { "exercise": "pullUp", "sessions": 1, "workingSets": 1, "volumeKgReps": null },
+          { "exercise": "weightedDip", "sessions": 1, "workingSets": 1, "volumeKgReps": "100" } ],
+        "muscles": [
+          { "muscle": "Back", "sessions": 1, "workingSets": 1, "volumeKgReps": null },
+          { "muscle": "Chest", "sessions": 3, "workingSets": 10, "volumeKgReps": "2493.333333" },
+          { "muscle": "Shoulders", "sessions": 2, "workingSets": 2, "volumeKgReps": "273.333333" },
+          { "muscle": "Triceps", "sessions": 3, "workingSets": 9, "volumeKgReps": "2253.333333" } ] }
+    },
+    {
+      "id": "nothing-counted-summary",
+      "description": "Only the discarded, deleted and draft sessions fall in the range: no session, no working set and a null volume",
+      "history": "bench-history", "corrections": { "delete": [], "edit": [] }, "from": "2026-10-11", "to": "2026-10-13",
+      "expect": { "sessions": 0, "workingSets": 0, "volumeKgReps": null, "exercises": [], "muscles": [] }
+    }
+  ],
+  "previousVectors": [
+    { "id": "ac02-previous-plan-day", "description": "AC02: the latest earlier completed session of the same plan day; the draft, the discarded and the deleted sessions are skipped", "history": "bench-history",
+      "before": "2026-10-13T05:30:00Z", "excludeSession": "s6", "day": "push", "exercise": null, "muscle": null, "expect": { "session": "s2" } },
+    { "id": "ac02-last-chest-without-date", "description": "AC02: the last chest session is found without knowing its date, by primary muscle and ignoring case", "history": "bench-history",
+      "before": "2026-10-13T05:30:00Z", "excludeSession": "s6", "day": null, "exercise": null, "muscle": "chest", "expect": { "session": "s3" } },
+    { "id": "ac02-previous-exercise", "description": "The latest earlier completed session containing the requested exercise", "history": "bench-history",
+      "before": "2026-10-13T05:30:00Z", "excludeSession": "s6", "day": null, "exercise": "dumbbellPress", "muscle": null, "expect": { "session": "s2" } },
+    { "id": "ac02-draft-excluded-by-status", "description": "AC02: the current draft is never the previous occurrence, even when it is not named and starts before the query time", "history": "bench-history",
+      "before": "2026-10-20T00:00:00Z", "excludeSession": null, "day": "push", "exercise": null, "muscle": null, "expect": { "session": "s2" } },
+    { "id": "ac02-strictly-before-same-instant", "description": "Strictly before: s3 starts at exactly the query instant, written with another offset, so s2 is previous", "history": "bench-history",
+      "before": "2026-10-10T11:00:00.000+05:30", "excludeSession": null, "day": null, "exercise": "bench", "muscle": null, "expect": { "session": "s2" } },
+    { "id": "ac02-no-match", "description": "No matching earlier work says so: null", "history": "bench-history",
+      "before": "2026-10-13T05:30:00Z", "excludeSession": "s6", "day": null, "exercise": null, "muscle": "Calves", "expect": { "session": null } },
+    { "id": "ac02-identical-start-tie-break", "description": "Two sessions with the same start: the greater stable id is the latest", "history": "tie-history",
+      "before": "2026-10-10T00:00:00Z", "excludeSession": null, "day": "push", "exercise": null, "muscle": null, "expect": { "session": "t2" } }
+  ],
+  "adherenceVectors": [
+    { "id": "adherence-through-today", "description": "Ended days count as due; today's completed counts, today's pending does not; past pending is missed; cancelled and future never count; out-of-range ignored", "today": "2026-10-14", "from": "2026-10-01", "to": "2026-10-31",
+      "occurrences": [ { "date": "2026-09-28", "status": "completed" }, { "date": "2026-10-05", "status": "completed" }, { "date": "2026-10-07", "status": "missed" }, { "date": "2026-10-09", "status": "pending" },
+        { "date": "2026-10-12", "status": "cancelled" }, { "date": "2026-10-14", "status": "completed" }, { "date": "2026-10-14", "status": "pending" }, { "date": "2026-10-20", "status": "pending" } ],
+      "expect": { "completed": 2, "due": 4, "percent": "50" } },
+    { "id": "adherence-thirds", "description": "One of three due occurrences completed", "today": "2026-10-14", "from": "2026-10-01", "to": "2026-10-14",
+      "occurrences": [ { "date": "2026-10-02", "status": "completed" }, { "date": "2026-10-03", "status": "missed" }, { "date": "2026-10-04", "status": "missed" } ],
+      "expect": { "completed": 1, "due": 3, "percent": "33.333333" } },
+    { "id": "adherence-not-scheduled", "description": "Nothing due yet (today pending, future, cancelled): Not scheduled, null", "today": "2026-10-14", "from": "2026-10-01", "to": "2026-10-31",
+      "occurrences": [ { "date": "2026-10-10", "status": "cancelled" }, { "date": "2026-10-14", "status": "pending" }, { "date": "2026-10-15", "status": "pending" } ],
+      "expect": null },
+    { "id": "adherence-future-range", "description": "Future days never lower adherence: a range wholly after today has nothing due", "today": "2026-10-14", "from": "2026-10-20", "to": "2026-10-31",
+      "occurrences": [ { "date": "2026-10-21", "status": "pending" }, { "date": "2026-10-28", "status": "pending" } ],
+      "expect": null }
   ]
 }

@@ -58,7 +58,10 @@ test('lint takes an optional project directory and API URL, and runs the same LI
 });
 
 test('lint on a replay still fails on any finding, and a refused replay stops it before the CLI runs', () => {
-  const finding = { function: 'private.f', issues: [{ level: 'warning', message: 'unused variable' }] };
+  const finding = {
+    function: 'private.f',
+    issues: [{ level: 'warning', message: 'unused variable' }],
+  };
   const out = io();
   const found = main(['lint', '/tmp/replay', REPLAY.apiUrl], {
     io: out.io,
@@ -85,17 +88,54 @@ test('lint on a replay still fails on any finding, and a refused replay stops it
   assert.equal(ran, false);
 });
 
-test('only lint takes a target, and it takes both a directory and a URL or none', () => {
+test('only the database checks take a target, and they take both a directory and a URL or none', () => {
   for (const argv of [
     ['lint', '/tmp/replay'],
     ['lint', '/tmp/replay', REPLAY.apiUrl, 'extra'],
-    ['diff', '/tmp/replay', REPLAY.apiUrl],
+    ['diff', '/tmp/replay'],
     ['replay', '/tmp/replay'],
+    ['base', '/tmp/replay', REPLAY.apiUrl],
+    ['vendored', '/tmp/replay', REPLAY.apiUrl],
+    ['local-main', '/tmp/replay', REPLAY.apiUrl],
   ]) {
     const usage = io();
     assert.equal(main(argv, { io: usage.io }), 2, JSON.stringify(argv));
     assert.match(usage.err.join(''), /^usage: node scripts\/ci\/backend-ci\.mjs /);
   }
+});
+
+test('diff and replay on a replay confirm that project and run against it', () => {
+  const targets = [];
+  const database = (target) => {
+    targets.push(target);
+    return { ...REPLAY, psql: () => ({ status: 0, stdout: '20261213090100\n', stderr: '' }) };
+  };
+  const run = (program, argv) => {
+    assert.deepEqual(argv.slice(-2), ['--workdir', '/tmp/replay']);
+    return {
+      status: 0,
+      stdout: '{"diff":"","schemas":["public","private","storage"],"dropStatements":[]}\n',
+      stderr: '',
+    };
+  };
+  const diff = io();
+  assert.equal(
+    main(['diff', '/tmp/replay', REPLAY.apiUrl], { io: diff.io, run, database, root: repoRoot }),
+    0,
+    diff.err.join(''),
+  );
+  assert.match(diff.out.join(''), /at http:\/\/127\.0\.0\.1:59921/);
+  const replay = io();
+  main(['replay', '/tmp/replay', REPLAY.apiUrl], {
+    io: replay.io,
+    env: {},
+    database,
+    root: repoRoot,
+  });
+  assert.deepEqual(targets, [
+    { projectDir: '/tmp/replay', expectedApiUrl: REPLAY.apiUrl },
+    { projectDir: '/tmp/replay', expectedApiUrl: REPLAY.apiUrl },
+  ]);
 });
 
 test('a target that is not a loopback project is refused before any command runs', () => {

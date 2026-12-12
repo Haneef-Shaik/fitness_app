@@ -280,7 +280,8 @@ function cliError(output) {
     try {
       const value = JSON.parse(text);
       const { code, message } = value?._tag === 'Error' && isObject(value.error) ? value.error : {};
-      if (typeof message === 'string') return `: ${typeof code === 'string' ? `${code}: ` : ''}${message}`;
+      if (typeof message === 'string')
+        return `: ${typeof code === 'string' ? `${code}: ` : ''}${message}`;
     } catch {
       // Not JSON; the CLI prints other lines too.
     }
@@ -290,7 +291,9 @@ function cliError(output) {
 
 function summaryOf(label, run, key) {
   if (run.status !== 0) {
-    return { problems: [`${label} ${why(run)}${cliError(`${run.stdout ?? ''}\n${run.stderr ?? ''}`)}`] };
+    return {
+      problems: [`${label} ${why(run)}${cliError(`${run.stdout ?? ''}\n${run.stderr ?? ''}`)}`],
+    };
   }
   try {
     return { result: cliResult(`${run.stdout ?? ''}\n${run.stderr ?? ''}`, key) };
@@ -359,7 +362,9 @@ export function cliRunner(command, args, { cwd = REPO_ROOT } = {}) {
 /** Confirms the local stack, runs one Supabase CLI check, and shows the CLI's own output in the log. */
 function cliCheck(args, problemsOf, done, { io, root, run, database, target }) {
   const db = database(target);
-  const result = run('pnpm', target ? [...args, '--workdir', target.projectDir] : args, { cwd: root });
+  const result = run('pnpm', target ? [...args, '--workdir', target.projectDir] : args, {
+    cwd: root,
+  });
   for (const text of [result.stderr, result.stdout]) {
     if (text) io.stderr.write(logSafe(text.endsWith('\n') ? text : `${text}\n`));
   }
@@ -395,7 +400,7 @@ export const COMMANDS = {
         : `Left the existing refs/heads/main at ${commit} unchanged; ${BASE_ENV} still names the trusted base ${sha}`,
     };
   },
-  replay: ({ root, database }) => checkReplay({ root, database }),
+  replay: ({ root, database, target }) => checkReplay({ root, database: () => database(target) }),
   diff: (options) =>
     cliCheck(
       DIFF_ARGS,
@@ -403,7 +408,7 @@ export const COMMANDS = {
       `supabase db diff found no difference between the replayed schemas (${DIFF_SCHEMAS.join(', ')}) and a fresh shadow replay of every migration`,
       options,
     ),
-  // Run by hand or by `pnpm backend:test`, `lint <project directory> <API URL>` lints that disposable replay instead.
+  // `lint`, `diff` and `replay` also take `<project directory> <API URL>`, to run the same check on a disposable replay.
   lint: (options) =>
     cliCheck(
       LINT_ARGS,
@@ -413,8 +418,8 @@ export const COMMANDS = {
     ),
 };
 const USAGE = `usage: node scripts/ci/backend-ci.mjs <${Object.keys(COMMANDS).join('|')}>`;
-/** Only lint takes a target (a replay's project directory, then its loopback API URL), and then it takes both. */
-const TARGETED = new Set(['lint']);
+/** The three database checks take a target (a replay's project directory, then its loopback API URL), and then take both. */
+const TARGETED = new Set(['replay', 'diff', 'lint']);
 const targetOf = (command, extra) =>
   TARGETED.has(command) && extra.length === 2
     ? { projectDir: resolve(extra[0]), expectedApiUrl: extra[1] }
@@ -455,7 +460,10 @@ export function main(
       annotate(io, env, {
         title,
         problems,
-        context: { title: `${title}: supabase CLI output (last ${CLI_TAIL_LINES} lines)`, text: context },
+        context: {
+          title: `${title}: supabase CLI output (last ${CLI_TAIL_LINES} lines)`,
+          text: context,
+        },
       });
       return 1;
     }

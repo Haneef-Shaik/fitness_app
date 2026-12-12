@@ -36,11 +36,14 @@ new_workout() {
   tap 540 595 "Add exercise" 3
   D tap "Barbell bench press"; note "picked Barbell bench press"; sleep 3
 }
-# With sets logged, the chips row pushes Finish under the footer, so scroll to the end first; there Finish sits at a fixed
-# height (1906) when no hint is shown below it. The confirm dialog is read by text.
+# Finish moves with the content (the chips row can wrap, a hint can sit below it), so scroll to the end and find the button
+# in a screenshot (finish-y.py) rather than at a fixed height. The confirm dialog is read by text.
 finish_workout() {
+  local y
   for i in 1 2; do ax shell input swipe 540 1700 540 700 300; sleep 1; done
-  tap 540 1906 "Finish workout" 2; D tap Confirm --last; note "Confirm"; sleep 4
+  ax exec-out screencap -p > $J/.finish.png; y=$(python3 -I $HERE/finish-y.py $J/.finish.png); rm -f $J/.finish.png
+  [[ -n $y ]] || { note "FAIL: Finish workout not found on screen"; return 1; }
+  tap 540 $y "Finish workout" 2; D tap Confirm --last; note "Confirm"; sleep 4
 }
 # The first characters typed into a field whose keyboard is still opening are lost, so the value is typed twice.
 fill() { tap $1 1000 "$2 dial" 2.5; for r in 1 2; do for i in 1 2 3 4 5; do ax shell input keyevent KEYCODE_DEL; done; ax shell input text $3; sleep 1; done; note "typed $3"; }
@@ -99,7 +102,7 @@ j3a)
   offline; new_workout; tap 540 2168 "Log set" 2
   srv other-start; online; sleep 15; shot j3a-01-review-line; cap E-03-logger-review
   sleep 1; tap 540 2168 "End rest"; ax shell input swipe 540 1700 540 900 300; sleep 1; shot j3a-02-finish-not-blocked
-  tap 540 1779 "Finish workout (review waiting)"; tap 540 1263 "Confirm" 4
+  finish_workout
   check "J3a: Finish works while the review waits" 'D has "Saved on this device. Records are provisional until it syncs."'
   D tap Done; sleep 3; D tap Settings --last; sleep 3; D tap "Sync centre" --last; sleep 3
   shot j3a-03-sync-centre; cap L-07-sync-review

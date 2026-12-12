@@ -141,3 +141,34 @@
 18:47:03 tap 540,1812 Finish workout
 18:47:04 tap 540,1263 Confirm
 18:47:14 FAIL  J2: finished
+18:52:45 == J1 AC01: log, rest, record, finish
+18:52:55 Train: Empty workout
+18:53:02 tap 540,595 Add exercise
+18:53:07 picked Barbell bench press
+18:53:10 tap 270,1000 weight dial
+18:53:16 typed 60
+18:53:16 tap 780,1000 reps dial
+18:53:21 typed 8
+18:53:28 captured E-03-logger (dark and light)
+18:53:28 tap 540,2168 Log set (60 x 8)
+18:53:30 screenshot journeys/j1-01-rest.png
+18:53:36 captured E-04-rest (dark and light)
+18:53:41 server sets: [{"id":"6924d09d-01b4-4605-920e-5e5e6264a57f","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"d0a7090c-64b8-4bc3-a12d-e91734552d43","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 62.5x8"},{"id":"e786c162-7aaf-4a2e-b248-288b9e882671","name":"Empty workout","status":"in_progress","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"}]
+18:53:41 PASS  J1: the first set is on the server (in_progress 1 1)
+18:53:41 tap 540,2168 End rest
+18:53:43 tap 388,1230 weight +
+18:53:45 tap 540,2168 Log set (62.5 x 8)
+18:53:46 screenshot journeys/j1-02-record.png
+18:53:52 captured E-11-record (dark and light)
+18:53:52 tap 540,2168 Keep going
+18:53:54 tap 540,2168 End rest
+18:53:58 tap 540,1906 Finish workout
+18:54:54 Confirm
+18:55:35 FAIL  J1: the finished workout screen shows
+18:55:41 captured E-08-complete (dark and light)
+18:55:46 server sets: [{"id":"6924d09d-01b4-4605-920e-5e5e6264a57f","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"d0a7090c-64b8-4bc3-a12d-e91734552d43","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 62.5x8"},{"id":"e786c162-7aaf-4a2e-b248-288b9e882671","name":"Empty workout","status":"in_progress","revision":4,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 65x8"}]
+18:55:46 FAIL  J1 (AC01): server completed 2 2
+18:55:46 FAIL  J1 (AC01): the server holds the typed values, 60 kg x 8 and 62.5 kg x 8
+18:56:37 == J2 AC14: double tap offline, kill after feedback, relaunch; then lost response; then online double tap
+18:57:49 FAIL: Train did not open
+18:58:29 VOID the 18:52 rerun of J1 and J2 (load below 4, so no lost taps): the driver's fixed Finish height (1906) is right only when the chips row wraps, and J1 repeated on the same member starts from last time's 62.5 kg, so its 65 kg second set no longer matches the typed-values check. J1 and J2 must follow a fresh setup. Driver fixed: finish-y.py finds Finish in a screenshot. The 18:42 J1 PASS lines and 18:44 J2/J2b/J2c PASS lines stand as an earlier run at this APK; the full sequence is rerun below on a new member.

@@ -1,6 +1,6 @@
 == run record ==
-date 2026-12-12T09:15Z · commit d7dfb27c · APK sha256 731cc9b500f2e30eec9a2d7fdc1fee4a7803083aa4e3ca3114d482c7cc461d8e
-device emulator-5640 (AVD fitlog-sc6, 14, API 34) · replay fitlog_sc6_replay · member ff52c9d7-305b-4a86-83b0-d858b24267c2 (synthetic)
+date 2026-12-12T09:47Z · commit 98a41c13 · APK sha256 2bbf74add09adc3f891ae946cbeb4929137f1dd99edc8286ed5ca0e0f68a7dea
+device emulator-5640 (AVD fitlog-sc6, 14, API 34) · replay fitlog_sc6_replay · member dcb0b7d0-fe6c-4677-a715-6d93c4aeaaf1 (synthetic)
 PASS  the release APK installs
 == J1 sign in ==
 PASS  welcome screen
@@ -27,7 +27,7 @@ PASS  K-07 data and privacy
 PASS  exports: the empty state
 PASS  exports: the request is acknowledged with a due time
 PASS  server: one export job queued for this member
-      worker: [{"jobId":"93b1f954-c169-4127-b9e4-bb2a46cbad38","status":"succeeded","exportId":"c38769da-8c30-4b41-aebd-ca0945e444cd"}]
+      worker: [{"jobId":"5c1c2956-e790-4eda-a6cf-893b1c564efc","status":"succeeded","exportId":"bd8f52b6-6ca5-4573-8f02-ccbcf77e31bd"}]
 PASS  server: the export job succeeded
 PASS  exports: the job shows ready after a refresh
 PASS  export detail opens with its file count
@@ -122,16 +122,16 @@ PASS  near miss: tapping Delete account does not delete on screen
 PASS  near miss: nothing was requested on the server
 PASS  the deletion request is accepted
 PASS  the receipt shows the request ID
-      server: {"profile":{"status":"deletion_pending"},"authUser":{"banned":true},"sessions":{"n":0},"exports":["succeeded"],"downloads":["manifest.json","account.json","assets.json","body_entries.json","body_entry_revisions.json","consent_events.json","exercises.json","food_favourites.json","food_revisions.json","foods.json","goal_revisions.json","goals.json","identities.json","meal_items.json","notifications.json","nutrition_targets.json","performed_sets.json","profile.json","programme_revisions.json","programme_schedules.json","programmes.json","progress_photos.json","recipe_revisions.json","recipes.json","schedule_occurrences.json","workout_revisions.json","workout_sessions.json"],"erasure":{"id":"9791bbf7-2e46-46e1-b22c-7300c17415db","source":"app","tombstoned":false,"objects_cleared":false,"rows_purged":false,"auth_deleted":false,"completed":false},"actorErased":{"erased":false}}
+      server: {"profile":{"status":"deletion_pending"},"authUser":{"banned":true},"sessions":{"n":0},"exports":["succeeded"],"downloads":["manifest.json","account.json","assets.json","body_entries.json","body_entry_revisions.json","consent_events.json","exercises.json","food_favourites.json","food_revisions.json","foods.json","goal_revisions.json","goals.json","identities.json","meal_items.json","notifications.json","nutrition_targets.json","performed_sets.json","profile.json","programme_revisions.json","programme_schedules.json","programmes.json","progress_photos.json","recipe_revisions.json","recipes.json","schedule_occurrences.json","workout_revisions.json","workout_sessions.json"],"erasure":{"id":"dd17a93a-8ac9-4716-aee5-ad723ba09cd6","source":"app","tombstoned":false,"objects_cleared":false,"rows_purged":false,"auth_deleted":false,"completed":false},"actorErased":{"erased":false}}
 PASS  server: the profile is deletion_pending
 PASS  server: every session was revoked
 PASS  server: the account cannot sign in again
 PASS  server: the erasure was requested from the app
 PASS  the receipt stays on Android back (no way back into the workspace)
 PASS  Close signs this phone out
-      worker (before the wait): [{"jobId":"1f4fcc87-7665-43d8-8944-10b6061bc6d3","deferredUntil":"2026-12-12T11:44:46.589829+00:00"}]
-      worker (after the wait): [{"jobId":"1f4fcc87-7665-43d8-8944-10b6061bc6d3","done":true}]
-      server: {"profile":null,"authUser":null,"sessions":{"n":0},"exports":["succeeded"],"downloads":["manifest.json","account.json","assets.json","body_entries.json","body_entry_revisions.json","consent_events.json","exercises.json","food_favourites.json","food_revisions.json","foods.json","goal_revisions.json","goals.json","identities.json","meal_items.json","notifications.json","nutrition_targets.json","performed_sets.json","profile.json","programme_revisions.json","programme_schedules.json","programmes.json","progress_photos.json","recipe_revisions.json","recipes.json","schedule_occurrences.json","workout_revisions.json","workout_sessions.json"],"erasure":{"id":"9791bbf7-2e46-46e1-b22c-7300c17415db","source":"app","tombstoned":true,"objects_cleared":true,"rows_purged":true,"auth_deleted":true,"completed":true},"actorErased":{"erased":true}}
+      worker (before the wait): [{"jobId":"550c4d19-91c6-4457-a12e-cfe023a857c0","deferredUntil":"2026-12-12T12:16:31.958493+00:00"}]
+      worker (after the wait): [{"jobId":"550c4d19-91c6-4457-a12e-cfe023a857c0","done":true}]
+      server: {"profile":null,"authUser":null,"sessions":{"n":0},"exports":["succeeded"],"downloads":["manifest.json","account.json","assets.json","body_entries.json","body_entry_revisions.json","consent_events.json","exercises.json","food_favourites.json","food_revisions.json","foods.json","goal_revisions.json","goals.json","identities.json","meal_items.json","notifications.json","nutrition_targets.json","performed_sets.json","profile.json","programme_revisions.json","programme_schedules.json","programmes.json","progress_photos.json","recipe_revisions.json","recipes.json","schedule_occurrences.json","workout_revisions.json","workout_sessions.json"],"erasure":{"id":"dd17a93a-8ac9-4716-aee5-ad723ba09cd6","source":"app","tombstoned":true,"objects_cleared":true,"rows_purged":true,"auth_deleted":true,"completed":true},"actorErased":{"erased":true}}
 PASS  server: erasure completed, the profile and the auth user are gone
 PASS  tombstone: one entry for the actor in the local register
 PASS  log in opens

@@ -37,48 +37,48 @@ PART 1  Light tokens: repo palette (momentum.json) against Figma Light variables
 
 PART 2  Light captures against the Light tokens (tolerance 2 per channel, at least 300 pixels)
   columns: screen | surface | token | expected | sampled | delta | pixels | result
-  K-01-hub-200pct | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1294628 | PASS
+  K-01-hub-200pct | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1294606 | PASS
   K-01-hub-200pct | heading text | onSurface | #383833 | #383833 | 0 | 96409 | PASS
   K-01-hub-200pct | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 28249 | PASS
   K-01-hub-200pct | card fill (Card tone high) | surfaceHigh | #EFEEE4 | #EFEEE4 | 0 | 477499 | PASS
-  K-01-hub | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1132784 | PASS
+  K-01-hub | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1133028 | PASS
   K-01-hub | heading text | onSurface | #383833 | #383833 | 0 | 36220 | PASS
   K-01-hub | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 20273 | PASS
   K-01-hub | card fill (Card tone high) | surfaceHigh | #EFEEE4 | #EFEEE4 | 0 | 328459 | PASS
-  K-06-notifications-denied | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1766924 | PASS
+  K-06-notifications-denied | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1766939 | PASS
   K-06-notifications-denied | heading text | onSurface | #383833 | #383833 | 0 | 33843 | PASS
   K-06-notifications-denied | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 19815 | PASS
-  K-07-data-privacy | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1552929 | PASS
+  K-07-data-privacy | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1552930 | PASS
   K-07-data-privacy | heading text | onSurface | #383833 | #383833 | 0 | 22706 | PASS
   K-07-data-privacy | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 28833 | PASS
   K-07-data-privacy | card fill (Card tone surface) | surfaceContainer | #F5F4EA | #F5F4EA | 0 | 658049 | PASS
-  K-07-export-detail | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 554028 | PASS
+  K-07-export-detail | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 559447 | PASS
   K-07-export-detail | heading text | onSurface | #383833 | #383833 | 0 | 37138 | PASS
   K-07-export-detail | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 5662 | PASS
-  K-07-exports-empty | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2407306 | PASS
+  K-07-exports-empty | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2407307 | PASS
   K-07-exports-empty | heading text | onSurface | #383833 | #383833 | 0 | 16893 | PASS
   K-07-exports-empty | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 6127 | PASS
-  K-07-exports-preparing | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2227360 | PASS
+  K-07-exports-preparing | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2227640 | PASS
   K-07-exports-preparing | heading text | onSurface | #383833 | #383833 | 0 | 13544 | PASS
-  K-07-exports-preparing | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 3098 | PASS
-  K-07-exports-ready | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2227360 | PASS
+  K-07-exports-preparing | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 3053 | PASS
+  K-07-exports-ready | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2227667 | PASS
   K-07-exports-ready | heading text | onSurface | #383833 | #383833 | 0 | 15182 | PASS
-  K-07-exports-ready | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 3698 | PASS
-  K-07b-reauth | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 932321 | PASS
+  K-07-exports-ready | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 3620 | PASS
+  K-07b-reauth | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 932374 | PASS
   K-07b-reauth | heading text | onSurface | #383833 | #383833 | 0 | 32453 | PASS
   K-07b-reauth | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 42732 | PASS
   K-07b-reauth | card fill (Card tone high) | surfaceHigh | #EFEEE4 | #EFEEE4 | 0 | 589760 | PASS
-  K-07b-receipt | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2042263 | PASS
-  K-07b-receipt | heading text | onSurface | #383833 | #383833 | 0 | 37092 | PASS
+  K-07b-receipt | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2042486 | PASS
+  K-07b-receipt | heading text | onSurface | #383833 | #383833 | 0 | 37177 | PASS
   K-07b-receipt | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 4983 | PASS
-  K-07b-receipt | card fill (Card tone high) | surfaceHigh | #EFEEE4 | #EFEEE4 | 0 | 336175 | PASS
-  K-07b-typed | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1108630 | PASS
+  K-07b-receipt | card fill (Card tone high) | surfaceHigh | #EFEEE4 | #EFEEE4 | 0 | 335754 | PASS
+  K-07b-typed | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1108754 | PASS
   K-07b-typed | heading text | onSurface | #383833 | #383833 | 0 | 32677 | PASS
   K-07b-typed | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 35259 | PASS
   K-07b-typed | card fill (Card tone high) | surfaceHigh | #EFEEE4 | #EFEEE4 | 0 | 142764 | PASS
 
 Other colours covering 2,000 pixels or more that match no Light token (translucent tints, system bars, anti-aliasing); informational, not checked:
-  #666562: 11 captures, for example K-01-hub-200pct (5896)
+  #666562: 11 captures, for example K-01-hub-200pct (5884)
   #AAAAA2: 3 captures, for example K-06-notifications-denied (2114)
 
 SUMMARY  token chain differences: 0; pixel checks failed: 0

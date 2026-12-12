@@ -53,5 +53,5 @@ mutate "a discarded workout shown as finished" $L/LoggerView.tsx \
 mutate "negative e1RM gain shown" $L/live-record.ts \
   '&& e1rm > before.e1rmKg ?' '?' "$L/__tests__/live-record.test.ts"
 mutate "record bars always compare e1RM" $L/live-record.ts \
-  "kind === 'maxLoad' ? [before.loadKg, loadKg]" "kind === 'maxLoad' ? [before.e1rmKg, e1rm]" "$L/__tests__/live-record.test.ts"
+  "? [before.loadKg, loadKg]" "? [before.e1rmKg, e1rm]" "$L/__tests__/live-record.test.ts"
 echo "survived or not set up: $SURVIVED"

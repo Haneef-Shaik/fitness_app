@@ -45,6 +45,15 @@ finish_workout() {
   [[ -n $y ]] || { note "FAIL: Finish workout not found on screen"; return 1; }
   tap 540 $y "Finish workout" 2; D tap Confirm --last; note "Confirm"; sleep 4
 }
+# A rest survives a relaunch, and then the footer is End rest, not Log set. End it first (and wait out the footer's
+# one-second double-tap window) so that a scripted double tap lands on Log set.
+end_rest_if_showing() {
+  ax exec-out screencap -p > $J/.rest.png
+  if python3 -I $HERE/rest-showing.py $J/.rest.png; then tap 540 2168 "End rest (the rest survived the relaunch)" 2.5; fi
+  rm -f $J/.rest.png
+}
+# Waits up to 40 s for the newest workout on the server to read "<status> <sets> <mutations>".
+await_server() { for i in {1..8}; do srv sets; [[ $(newest) == "$1" ]] && return 0; sleep 5; done; return 1; }
 # The first characters typed into a field whose keyboard is still opening are lost, so the value is typed twice.
 fill() { tap $1 1000 "$2 dial" 2.5; for r in 1 2; do for i in 1 2 3 4 5; do ax shell input keyevent KEYCODE_DEL; done; ax shell input text $3; sleep 1; done; note "typed $3"; }
 
@@ -89,14 +98,15 @@ j2)
   ax shell am start -W -n $PKG/.MainActivity >/dev/null; note relaunched; sleep 8
   { D tap "Resume" --contains --last || D tap "Empty workout" --last; }; sleep 3; shot j2-02-relaunched; cap E-03-logger-offline
   online; sleep 14; srv sets; check "J2 (AC14 offline, kill): server in_progress 1 1" '[[ $(newest) == "in_progress 1 1" ]]'
-  ax shell "input tap 540 2168; input tap 540 2168; sleep 0.3; am force-stop $PKG"; note "online double tap, force-stop 0.3 s later (lost response)"
+  end_rest_if_showing; ax shell "input tap 540 2168; input tap 540 2168; sleep 0.3; am force-stop $PKG"; note "online double tap, force-stop 0.3 s later (lost response)"
   ax shell am start -W -n $PKG/.MainActivity >/dev/null; note relaunched; sleep 8
   { D tap "Resume" --contains --last || D tap "Empty workout" --last; }; sleep 12; shot j2-03-after-lost-response
   srv sets; check "J2b (AC14 lost response): server in_progress 2 2" '[[ $(newest) == "in_progress 2 2" ]]'
-  sleep 2; ax shell "input tap 540 2168; input tap 540 2168"; note "online double tap"; sleep 1.5; shot j2-04-double-tap-online
+  end_rest_if_showing; ax shell "input tap 540 2168; input tap 540 2168"; note "online double tap"; sleep 1.5; shot j2-04-double-tap-online
   sleep 6; srv sets; check "J2c (AC14 double tap): server in_progress 3 3" '[[ $(newest) == "in_progress 3 3" ]]'
   tap 540 2168 "End rest"; finish_workout
-  check "J2: finished" 'D has "Work put in."'; D tap Done; sleep 3 ;;
+  check "J2: finished" 'D has "Work put in."'
+  check "J2: the finished workout reached the server (completed 3 3)" 'await_server "completed 3 3"'; D tap Done; sleep 3 ;;
 j3a)
   note "== J3a box 3: workout started offline while another device has one active; Finish not blocked; Keep mine"
   offline; new_workout; tap 540 2168 "Log set" 2

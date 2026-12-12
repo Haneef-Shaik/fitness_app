@@ -15,4 +15,5 @@ KILLED    live sets left in sync order
 KILLED    a discarded workout shown as finished
 KILLED    negative e1RM gain shown
 KILLED    record bars always compare e1RM
+KILLED    End rest opens no double-tap window
 survived or not set up: 0

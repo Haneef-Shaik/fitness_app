@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { LINT_ARGS, main } from './backend-ci.mjs';
+
+// PL-1 (hosted lint failure). The hosted job's `supabase db lint` step was the only place the replayed schemas were ever
+// linted, so a finding added by any later goal reached CI unseen. These tests pin the local gate: the SAME command (LINT_ARGS),
+// runnable against the default stack or a disposable replay, and part of `pnpm backend:test`. Offline: the stack and the CLI
+// are injected fakes.
+const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
+const scripts = JSON.parse(readFileSync(resolve(repoRoot, 'package.json'), 'utf8')).scripts;
+const LINT_COMMAND = 'node scripts/ci/backend-ci.mjs lint';
+const CLEAN = '{"results":[],"message":"db lint"}\n';
+const REPLAY = {
+  container: 'supabase_db_fitlog_pl1ci_replay',
+  apiUrl: 'http://127.0.0.1:59921',
+  psql: () => assert.fail('psql is not used here'),
+};
+const io = () => {
+  const out = [];
+  const err = [];
+  const stream = (into) => ({ write: (text) => into.push(text) });
+  return { out, err, io: { stdout: stream(out), stderr: stream(err) } };
+};
+
+test('lint takes an optional project directory and API URL, and runs the same LINT_ARGS against that project', () => {
+  const calls = [];
+  const targets = [];
+  const run = (program, argv, options) => {
+    calls.push({ program, argv, options });
+    return { status: 0, stdout: CLEAN, stderr: '' };
+  };
+  const database = (target) => {
+    targets.push(target);
+    return REPLAY;
+  };
+  const out = io();
+  const status = main(['lint', '/tmp/replay', REPLAY.apiUrl], {
+    io: out.io,
+    run,
+    database,
+    root: repoRoot,
+  });
+  assert.equal(status, 0, out.err.join(''));
+  assert.deepEqual(targets, [{ projectDir: '/tmp/replay', expectedApiUrl: REPLAY.apiUrl }]);
+  assert.deepEqual(calls, [
+    {
+      program: 'pnpm',
+      argv: [...LINT_ARGS, '--workdir', '/tmp/replay'],
+      options: { cwd: repoRoot },
+    },
+  ]);
+  assert.deepEqual(out.out, [
+    'supabase db lint found no warning or error in public, private, in supabase_db_fitlog_pl1ci_replay at http://127.0.0.1:59921\n',
+  ]);
+});
+
+test('lint on a replay still fails on any finding, and a refused replay stops it before the CLI runs', () => {
+  const finding = { function: 'private.f', issues: [{ level: 'warning', message: 'unused variable' }] };
+  const out = io();
+  const found = main(['lint', '/tmp/replay', REPLAY.apiUrl], {
+    io: out.io,
+    env: {},
+    database: () => REPLAY,
+    run: () => ({ status: 0, stdout: `${JSON.stringify({ results: [finding] })}\n`, stderr: '' }),
+  });
+  assert.equal(found, 1);
+  assert.match(out.err.join(''), /lint finding: .*unused variable/);
+
+  let ran = false;
+  const refused = io();
+  const status = main(['lint', '/tmp/replay', 'http://127.0.0.1:55321'], {
+    io: refused.io,
+    env: {},
+    database: () => {
+      throw new Error('Refusing to run against http://127.0.0.1:59921');
+    },
+    run: () => {
+      ran = true;
+    },
+  });
+  assert.equal(status, 1);
+  assert.equal(ran, false);
+});
+
+test('only lint takes a target, and it takes both a directory and a URL or none', () => {
+  for (const argv of [
+    ['lint', '/tmp/replay'],
+    ['lint', '/tmp/replay', REPLAY.apiUrl, 'extra'],
+    ['diff', '/tmp/replay', REPLAY.apiUrl],
+    ['replay', '/tmp/replay'],
+  ]) {
+    const usage = io();
+    assert.equal(main(argv, { io: usage.io }), 2, JSON.stringify(argv));
+    assert.match(usage.err.join(''), /^usage: node scripts\/ci\/backend-ci\.mjs /);
+  }
+});
+
+test('a target that is not a loopback project is refused before any command runs', () => {
+  const out = io();
+  const status = main(['lint', '/tmp/replay', 'https://example.supabase.co'], {
+    io: out.io,
+    env: {},
+    run: () => assert.fail('the CLI must not run against a remote project'),
+  });
+  assert.equal(status, 1);
+  assert.match(out.err.join(''), /not a loopback/);
+});
+
+test('pnpm backend:test runs the lint, and pnpm backend:lint is that same command (local runs catch what CI catches)', () => {
+  assert.equal(scripts['backend:lint'], LINT_COMMAND);
+  const chain = scripts['backend:test'].split(' && ');
+  assert.ok(chain.includes(LINT_COMMAND), 'backend:test must run the hosted lint step');
+  // It runs after the SQL-source guard and before the suites that mutate the stack, so a finding fails fast and
+  // is the same verdict the hosted job gives.
+  assert.ok(chain.indexOf(LINT_COMMAND) < chain.indexOf('node scripts/backend/verify.mjs'));
+});

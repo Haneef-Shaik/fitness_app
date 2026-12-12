@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { gitRunner, MIGRATION_NAME } from '../backend/check-sql-sources.mjs';
 import { annotate, logSafe, tail } from './annotate.mjs';
@@ -357,9 +357,9 @@ export function cliRunner(command, args, { cwd = REPO_ROOT } = {}) {
 }
 
 /** Confirms the local stack, runs one Supabase CLI check, and shows the CLI's own output in the log. */
-function cliCheck(args, problemsOf, done, { io, root, run, database }) {
-  const db = database();
-  const result = run('pnpm', args, { cwd: root });
+function cliCheck(args, problemsOf, done, { io, root, run, database, target }) {
+  const db = database(target);
+  const result = run('pnpm', target ? [...args, '--workdir', target.projectDir] : args, { cwd: root });
   for (const text of [result.stderr, result.stdout]) {
     if (text) io.stderr.write(logSafe(text.endsWith('\n') ? text : `${text}\n`));
   }
@@ -403,6 +403,7 @@ export const COMMANDS = {
       `supabase db diff found no difference between the replayed schemas (${DIFF_SCHEMAS.join(', ')}) and a fresh shadow replay of every migration`,
       options,
     ),
+  // Run by hand or by `pnpm backend:test`, `lint <project directory> <API URL>` lints that disposable replay instead.
   lint: (options) =>
     cliCheck(
       LINT_ARGS,
@@ -412,6 +413,12 @@ export const COMMANDS = {
     ),
 };
 const USAGE = `usage: node scripts/ci/backend-ci.mjs <${Object.keys(COMMANDS).join('|')}>`;
+/** Only lint takes a target (a replay's project directory, then its loopback API URL), and then it takes both. */
+const TARGETED = new Set(['lint']);
+const targetOf = (command, extra) =>
+  TARGETED.has(command) && extra.length === 2
+    ? { projectDir: resolve(extra[0]), expectedApiUrl: extra[1] }
+    : undefined;
 
 export function main(
   argv = process.argv.slice(2),
@@ -421,12 +428,13 @@ export function main(
     root = REPO_ROOT,
     git = gitRunner(),
     run = cliRunner,
-    database = () => localDatabase(),
+    database = (target) => localDatabase(target),
     readEvent,
   } = {},
 ) {
   const [command, ...extra] = argv;
-  if (!Object.hasOwn(COMMANDS, command ?? '') || extra.length) {
+  const target = targetOf(command, extra);
+  if (!Object.hasOwn(COMMANDS, command ?? '') || (extra.length && !target)) {
     io.stderr.write(`${USAGE}\n`);
     return 2;
   }
@@ -440,6 +448,7 @@ export function main(
       run,
       database,
       readEvent,
+      target,
     });
     if (problems.length) {
       io.stderr.write(logSafe(`backend-ci ${command} failed:\n- ${problems.join('\n- ')}\n`));

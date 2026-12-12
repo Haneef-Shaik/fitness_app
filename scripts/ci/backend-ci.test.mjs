@@ -525,10 +525,7 @@ test('a refused stack stops diff and lint before the CLI runs, and a failing CLI
     );
     const failed = io();
     const boom = () => ({ status: 3, stdout: '', stderr: 'boom\n' });
-    assert.equal(
-      main([command], { io: failed.io, env: {}, database: () => LOCAL, run: boom }),
-      1,
-    );
+    assert.equal(main([command], { io: failed.io, env: {}, database: () => LOCAL, run: boom }), 1);
     assert.equal(
       failed.err.join(''),
       `boom\nbackend-ci ${command} failed:\n- supabase db ${command} exited 3\n`,
@@ -550,7 +547,7 @@ test('the command line takes exactly one known command; anything else is a usage
     const usage = io();
     assert.equal(main(argv, { io: usage.io }), 2, JSON.stringify(argv));
     assert.deepEqual(usage.err, [
-      'usage: node scripts/ci/backend-ci.mjs <base|vendored|local-main|replay|diff|lint>\n',
+      'usage: node scripts/ci/backend-ci.mjs <base|vendored|local-main|replay|diff|lint>\n  replay, diff and lint also take <replay project directory> <its loopback API URL>\n',
     ]);
   }
 });
@@ -727,7 +724,10 @@ test('a replay problem inside Actions is an error annotation only: no CLI ran, s
   write(root, 'supabase/migrations/20260101000000_one.sql', 'select 1;\n');
   const database = () => ({ ...LOCAL, psql: () => ({ status: 0, stdout: '', stderr: '' }) });
   const out = io();
-  assert.equal(main(['replay'], { io: out.io, env: { GITHUB_ACTIONS: 'true' }, root, database }), 1);
+  assert.equal(
+    main(['replay'], { io: out.io, env: { GITHUB_ACTIONS: 'true' }, root, database }),
+    1,
+  );
   assert.deepEqual(out.out, [
     '::error title=PL-1 backend-ci replay::migration 20260101000000 is in supabase/migrations, but the database does not record it as applied\n',
   ]);

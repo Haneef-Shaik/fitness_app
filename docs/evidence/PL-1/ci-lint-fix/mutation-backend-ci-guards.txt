@@ -1,0 +1,18 @@
+## resolve() dropped from the project directory
+not ok 7 - a relative project directory is made absolute before it reaches the CLI and the stack check
+# pass 7
+# fail 1
+## --workdir not passed to the CLI
+not ok 1 - lint takes an optional project directory and API URL, and runs the same LINT_ARGS against that project
+not ok 4 - diff and replay on a replay confirm that project and run against it
+not ok 7 - a relative project directory is made absolute before it reaches the CLI and the stack check
+# pass 5
+# fail 3
+## replay ignores its target
+not ok 4 - diff and replay on a replay confirm that project and run against it
+# pass 7
+# fail 1
+## diff no longer takes a target
+not ok 4 - diff and replay on a replay confirm that project and run against it
+# pass 7
+# fail 1

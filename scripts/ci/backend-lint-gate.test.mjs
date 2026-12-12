@@ -94,6 +94,8 @@ test('only the database checks take a target, and they take both a directory and
     ['lint', '/tmp/replay', REPLAY.apiUrl, 'extra'],
     ['diff', '/tmp/replay'],
     ['replay', '/tmp/replay'],
+    ['diff', '/tmp/replay', REPLAY.apiUrl, 'extra'],
+    ['replay', '/tmp/replay', REPLAY.apiUrl, 'extra'],
     ['base', '/tmp/replay', REPLAY.apiUrl],
     ['vendored', '/tmp/replay', REPLAY.apiUrl],
     ['local-main', '/tmp/replay', REPLAY.apiUrl],
@@ -155,5 +157,50 @@ test('pnpm backend:test runs the lint, and pnpm backend:lint is that same comman
   assert.ok(chain.includes(LINT_COMMAND), 'backend:test must run the hosted lint step');
   // It runs after the SQL-source guard and before the suites that mutate the stack, so a finding fails fast and
   // is the same verdict the hosted job gives.
+  assert.ok(
+    chain.indexOf('node scripts/backend/check-sql-sources.mjs') < chain.indexOf(LINT_COMMAND),
+  );
   assert.ok(chain.indexOf(LINT_COMMAND) < chain.indexOf('node scripts/backend/verify.mjs'));
+});
+
+test('a relative project directory is made absolute before it reaches the CLI and the stack check', () => {
+  const targets = [];
+  const calls = [];
+  const out = io();
+  const status = main(['lint', 'some/relative/replay', REPLAY.apiUrl], {
+    io: out.io,
+    root: repoRoot,
+    database: (target) => {
+      targets.push(target);
+      return REPLAY;
+    },
+    run: (program, argv) => {
+      calls.push(argv);
+      return { status: 0, stdout: CLEAN, stderr: '' };
+    },
+  });
+  assert.equal(status, 0, out.err.join(''));
+  const absolute = resolve('some/relative/replay');
+  assert.deepEqual(targets, [{ projectDir: absolute, expectedApiUrl: REPLAY.apiUrl }]);
+  assert.deepEqual(calls[0].slice(-2), ['--workdir', absolute]);
+});
+
+test('only an exact loopback http://127.0.0.1:<port> API URL is accepted as a replay target', () => {
+  for (const url of [
+    'http://localhost:59921',
+    'http://127.0.0.1:59921/',
+    'http://127.0.0.1.example.com:59921',
+    'http://127.0.0.1:59921@example.com',
+    'https://127.0.0.1:59921',
+    'http://127.0.0.1',
+  ]) {
+    const out = io();
+    const status = main(['lint', '/tmp/replay', url], {
+      io: out.io,
+      env: {},
+      run: () => assert.fail(`the CLI must not run for ${url}`),
+    });
+    assert.equal(status, 1, url);
+    assert.match(out.err.join(''), /not a loopback/, url);
+  }
 });

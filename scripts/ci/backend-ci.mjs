@@ -417,7 +417,7 @@ export const COMMANDS = {
       options,
     ),
 };
-const USAGE = `usage: node scripts/ci/backend-ci.mjs <${Object.keys(COMMANDS).join('|')}>`;
+const USAGE = `usage: node scripts/ci/backend-ci.mjs <${Object.keys(COMMANDS).join('|')}>\n  replay, diff and lint also take <replay project directory> <its loopback API URL>`;
 /** The three database checks take a target (a replay's project directory, then its loopback API URL), and then take both. */
 const TARGETED = new Set(['replay', 'diff', 'lint']);
 const targetOf = (command, extra) =>

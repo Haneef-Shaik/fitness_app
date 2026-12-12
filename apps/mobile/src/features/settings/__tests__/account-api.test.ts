@@ -138,6 +138,12 @@ describe('the RPC call', () => {
     };
     await expect(listExports(client as unknown as Backend)).resolves.toEqual([]);
   });
+
+  it('hands every answer on with Postgres microseconds already cut, ready for Hermes', async () => {
+    const b = backend({ data: [{ ...JOB, requestedAt: '2026-12-11T23:30:31.780933+00:00' }] });
+    const [job] = await listExports(b);
+    expect(job!.requestedAt).toBe('2026-12-11T23:30:31.780+00:00');
+  });
 });
 
 describe('hermesTimestamps', () => {

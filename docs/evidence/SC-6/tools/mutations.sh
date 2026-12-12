@@ -90,5 +90,9 @@ mutate 'K-06: a grant does not schedule the saved reminders' \
   $S/NotificationSettingsScreen.tsx 's/\.then\(\(\) => applyReminders\(prefs, timeZone\)\)//' $T/notification-settings-screen.test.tsx
 mutate 'Exports list: a ready job past its expiry still opens' \
   $S/ExportsScreen.tsx 's/Date\.parse\(([^)]*)\) > now/true/' $T/data-privacy-screens.test.tsx
+mutate 'RPC: rpc is called detached from the client (failed on the phone)' \
+  $S/account-api.ts 's/await call\.call\(backend, name, args\)/await call(name, args)/' $T/account-api.test.ts
+mutate 'RPC: Postgres microseconds reach Hermes uncut' \
+  $S/account-api.ts 's/return hermesTimestamps\(data\);/return data;/' $T/account-api.test.ts
 echo "caught $CAUGHT, missed or not applied $MISSED"
 echo "source after the run: $(git -C $REPO diff --quiet -- apps/mobile/src && echo unchanged || echo CHANGED)"

@@ -150,7 +150,7 @@ export function LoggerView({
     return () => clearTimeout(timer);
   }, [justSaved]);
 
-  const { commit, problem, justCommitted } = useSetCommit({
+  const { commit, problem, justCommitted, markFooterChange } = useSetCommit({
     store,
     workout: workout ?? ({ id: sessionId } as WorkoutSession),
     instance,
@@ -300,6 +300,7 @@ export function LoggerView({
       size="logger"
       onPress={() => {
         if (justCommitted()) return;
+        markFooterChange();
         run(() => store.adjustRest(workout.id, null));
       }}
     />

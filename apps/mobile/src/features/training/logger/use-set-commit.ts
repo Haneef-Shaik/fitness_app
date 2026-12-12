@@ -98,5 +98,16 @@ export function useSetCommit({
     onDurable(saved?.id ?? null);
   }
 
-  return { commit, problem, justCommitted, clearProblem: () => setProblem(null) };
+  // End rest also swaps the footer under the finger (to Log set), so it opens the same window.
+  const markFooterChange = () => {
+    committedAt.current = Date.now();
+  };
+
+  return {
+    commit,
+    problem,
+    justCommitted,
+    markFooterChange,
+    clearProblem: () => setProblem(null),
+  };
 }

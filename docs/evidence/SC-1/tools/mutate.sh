@@ -54,4 +54,6 @@ mutate "negative e1RM gain shown" $L/live-record.ts \
   '&& e1rm > before.e1rmKg ?' '?' "$L/__tests__/live-record.test.ts"
 mutate "record bars always compare e1RM" $L/live-record.ts \
   "? [before.loadKg, loadKg]" "? [before.e1rmKg, e1rm]" "$L/__tests__/live-record.test.ts"
+mutate "End rest opens no double-tap window" $L/LoggerView.tsx \
+  "        markFooterChange();" "" "$L/__tests__/logger-screen.test.tsx"
 echo "survived or not set up: $SURVIVED"

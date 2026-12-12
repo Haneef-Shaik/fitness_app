@@ -258,3 +258,105 @@ describe('applyAsCorrection is a reviewed decision, never automatic or open to a
     expect(store.getSnapshot().operations).toEqual(before);
   });
 });
+
+describe('applyAsCorrection only repairs a stale base', () => {
+  async function conflictedEdit(failure: { code: string; message: string }) {
+    const d = await twoDevices();
+    const mine = d.store.getSnapshot().data.sessions[0]!.sets[0]!;
+    d.w.server.failNext.push(failure);
+    await d.store.editSet(d.sessionId, { ...mine, reps: 10 });
+    await d.store.sync();
+    return d;
+  }
+  it.each([
+    ['a rejection', { code: '22023', message: 'Cannot remove performed exercise' }],
+    ['a reused operation id', { code: '22023', message: 'Operation ID reused' }],
+    ['a second active workout', { code: '40001', message: 'Another workout is active' }],
+  ])('%s is Keep server only, and nothing is rewritten', async (_name, failure) => {
+    const { w, store } = await conflictedEdit(failure);
+    const before = structuredClone(store.getSnapshot().operations);
+    const sent = w.server.sent.length;
+    await expect(store.applyAsCorrection(store.reviewItems()[0]!.id)).rejects.toMatchObject({
+      reason: 'not-stale',
+    });
+    expect(store.getSnapshot().operations).toEqual(before);
+    expect(w.server.sent.length).toBe(sent);
+  });
+  it('a second tap on the same item is refused: its old id is gone', async () => {
+    const d = await twoDevices();
+    d.w.server.addSet(d.sessionId, otherDeviceSet(OTHER, d.instanceId));
+    await d.store.finishWorkout(d.sessionId);
+    await d.store.sync();
+    const id = d.store.reviewItems()[0]!.id;
+    await d.store.applyAsCorrection(id);
+    await expect(d.store.applyAsCorrection(id)).rejects.toThrow('Nothing to review');
+  });
+  it('the server moving on again before the correction arrives is a new conflict, reviewed again, with the local values kept', async () => {
+    const d = await twoDevices();
+    d.w.server.addSet(d.sessionId, otherDeviceSet(OTHER, d.instanceId));
+    await d.store.finishWorkout(d.sessionId);
+    await d.store.sync();
+    const old = d.store.reviewItems()[0]!;
+    d.w.server.failNext.push({ code: '40001', message: 'Workout changed; review conflict' });
+    await d.store.applyAsCorrection(old.id);
+    const again = d.store.reviewItems();
+    expect(again).toHaveLength(1);
+    expect(again[0]!.id).not.toBe(old.id);
+    expect(d.store.getSnapshot().data.sessions[0]?.status).toBe('completed');
+    await d.store.applyAsCorrection(again[0]!.id);
+    expect(d.store.reviewItems()).toEqual([]);
+    expect(d.w.server.sessions.get(d.sessionId)?.status).toBe('completed');
+  });
+  it('the rewritten queue and the shifted revisions survive a relaunch', async () => {
+    const d = await twoDevices();
+    d.w.server.addSet(d.sessionId, otherDeviceSet(OTHER, d.instanceId));
+    await d.store.finishWorkout(d.sessionId);
+    await d.store.sync();
+    d.w.server.failNext.push({}); // the corrected finish cannot be sent yet: it stays pending
+    await d.store.applyAsCorrection(d.store.reviewItems()[0]!.id);
+    const serverRevision = d.w.server.sessions.get(d.sessionId)!.revision;
+    const relaunched = d.w.open();
+    await relaunched.initialize({ awaitSync: false });
+    const pending = relaunched.getSnapshot().operations.filter((o) => o.status === 'pending');
+    expect(pending.map((o) => [o.kind, o.baseRevision])).toEqual([
+      ['session.finish', serverRevision],
+    ]);
+    expect(relaunched.reviewItems()).toEqual([]);
+    expect(relaunched.getSnapshot().data.sessions[0]?.revision).toBe(serverRevision + 1);
+  });
+});
+
+describe('the device keeps working after a merge', () => {
+  it('sets that merged, then a finish once the copy is reloaded: no review, the workout is completed on the server', async () => {
+    const { w, store, sessionId, instanceId } = await twoDevices();
+    w.server.addSet(sessionId, otherDeviceSet(OTHER, instanceId));
+    await store.logSet(sessionId, setInput(instanceId, { reps: 12 }), 90, w.uuid());
+    await store.sync();
+    expect(store.reviewItems()).toEqual([]);
+    w.clock.now += 5000;
+    await store.finishWorkout(sessionId);
+    await store.sync();
+    expect(store.reviewItems()).toEqual([]);
+    expect(w.server.sessions.get(sessionId)?.status).toBe('completed');
+    expect(w.server.sessions.get(sessionId)?.sets).toHaveLength(3);
+  });
+  it('a set id the server already holds is a conflict, and the local set is neither dropped nor doubled', async () => {
+    const { w, store, sessionId, instanceId } = await twoDevices();
+    w.clock.now += 5000;
+    await store.logSet(sessionId, setInput(instanceId, { reps: 3 }), 90, w.uuid());
+    const queued = store.getSnapshot().operations.at(-1)!;
+    const setId = (queued.payload as { set: { id: string } }).set.id;
+    w.server.addSet(sessionId, otherDeviceSet(setId, instanceId));
+    await store.sync();
+    expect(store.reviewItems().map((r) => [r.kind, r.status])).toEqual([
+      ['set.commit', 'conflict'],
+    ]);
+    expect(store.getSnapshot().data.sessions[0]?.sets.filter((s) => s.id === setId)).toHaveLength(
+      1,
+    );
+    expect(w.server.sessions.get(sessionId)?.sets.filter((s) => s.id === setId)).toHaveLength(1);
+    await expect(store.applyAsCorrection(queued.id)).rejects.toMatchObject({
+      reason: 'unsupported',
+    });
+  });
+});

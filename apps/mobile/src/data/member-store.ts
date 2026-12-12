@@ -25,7 +25,7 @@ import {
   type TimeCorrection,
   type WorkoutSession,
 } from '@fitlog/domain';
-import { CorrectionRefusedError, shiftLocalWorkout } from './correction';
+import { CorrectionRefusedError, refusedForStaleBase, shiftLocalWorkout } from './correction';
 import { AccountChangedError } from './owner-guard';
 import type { LocalCache, MemberData, Profile } from './types';
 import { emptyMemberData } from './types';
@@ -478,6 +478,7 @@ export function createMemberStore(
         const server = remote.sessions.find((s) => s.id === target.entityId) ?? null;
         const result = rebaseReviewedOperation(snapshot.operations, operationId, server, uuid);
         if (!result.ok) throw new CorrectionRefusedError(result.reason);
+        if (!refusedForStaleBase(target)) throw new CorrectionRefusedError('not-stale');
         retryAt.delete(operationId);
         accepted.delete(operationId);
         await persist(

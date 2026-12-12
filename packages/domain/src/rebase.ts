@@ -16,7 +16,7 @@ export type RebaseRefusal =
   | 'workout-missing' // the server has no such workout (it is not loaded, or was removed)
   | 'workout-closed' // the server's workout is finished, discarded or deleted
   | 'set-missing' // the server has no such set
-  | 'set-state'; // the set is already deleted (to delete or edit) or not deleted (to restore)
+  | 'set-state'; // the server already has the set deleted
 
 export type RebaseResult =
   | {
@@ -32,12 +32,15 @@ export type RebaseResult =
     }
   | { ok: false; reason: RebaseRefusal };
 
-const SET_KINDS = new Set<Operation['kind']>(['set.edit', 'set.delete', 'set.restore']);
+// A restore is not rebased: the server accepts it only within 10 seconds of the delete, so by the time of a review it is Keep server.
+const SET_KINDS = new Set<Operation['kind']>(['set.edit', 'set.delete']);
+/** Set operations that follow a rebased one on the same set (they shift with it) include a queued restore. */
+const SET_FOLLOWERS = new Set<Operation['kind']>(['set.edit', 'set.delete', 'set.restore']);
 const WORKOUT_KINDS = new Set<Operation['kind']>(['session.finish', 'session.update']);
 
 /** The set an operation names, if it is a set operation. */
 function setOf(operation: Operation): { id: string; revision: number } | null {
-  if (!SET_KINDS.has(operation.kind)) return null;
+  if (!SET_FOLLOWERS.has(operation.kind)) return null;
   const payload = operation.payload as {
     set?: { id?: unknown };
     setId?: unknown;
@@ -69,7 +72,7 @@ function refusal(
   if (server.status === 'discarded') return 'workout-closed';
   const held = server.sets.find((s) => s.id === named.id);
   if (!held) return 'set-missing';
-  return (held.deletedAt !== null) === (target.kind === 'set.restore') ? null : 'set-state';
+  return held.deletedAt === null ? null : 'set-state';
 }
 
 function withSetRevision(operation: Operation, shift: number): Operation {

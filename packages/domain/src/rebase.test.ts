@@ -115,22 +115,79 @@ test('a stale set edit takes the server’s revision of the set, and a later edi
   assert.equal(second.baseRevision, 10);
 });
 
-test('a stale set delete and a restore are written on the server’s revision of that set', () => {
+test('a stale set delete is written on the server’s revision of that set', () => {
   const del = op(id(1), 'set.delete', 2, { setId: SET_A, setRevision: 1 });
   const deleted = rebaseReviewedOperation([del], id(1), server(), fresh);
   assert.equal(
     deleted.ok && (deleted.operations[0]?.payload as { setRevision: number }).setRevision,
     4,
   );
-  const restore = op(id(1), 'set.restore', 2, { setId: SET_A, setRevision: 2 });
-  const gone = server({
-    sets: [{ id: SET_A, revision: 5, deletedAt: '2026-12-12T10:00:00.000Z' }],
+});
+
+test('a restore is Keep server only (the server accepts one only within 10 seconds of the delete), but one queued behind a rebased edit of its set follows it', () => {
+  const restore = op(id(1), 'set.restore', 2, { setId: SET_A, setRevision: 1 });
+  assert.deepEqual(rebaseReviewedOperation([restore], id(1), server(), fresh), {
+    ok: false,
+    reason: 'unsupported',
   });
-  const restored = rebaseReviewedOperation([restore], id(1), gone, fresh);
-  assert.equal(
-    restored.ok && (restored.operations[0]?.payload as { setRevision: number }).setRevision,
-    5,
+  const queue = [
+    edit(id(1), 2, SET_A, 1, 6),
+    op(id(2), 'set.delete', 3, { setId: SET_A, setRevision: 2 }, [id(1)]),
+    op(id(3), 'set.restore', 4, { setId: SET_A, setRevision: 3 }, [id(2)]),
+  ];
+  const result = rebaseReviewedOperation(queue, id(1), server(), fresh);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.deepEqual(
+    result.operations.map((o) => [
+      o.baseRevision,
+      (o.payload as { setRevision: number }).setRevision,
+      o.dependencies,
+    ]),
+    [
+      [9, 4, []],
+      [10, 5, [id(900)]],
+      [11, 6, [id(2)]],
+    ],
+    'the chain keeps its order, through more than one step',
   );
+});
+
+test('only the operations that depend on the reviewed one move, and only the same set is renumbered', () => {
+  const queue = [
+    edit(id(1), 2, SET_A, 1, 6),
+    edit(id(2), 3, SET_B, 1, 7, [id(1)]),
+    op(id(3), 'set.commit', 4, { set: { id: id(77) } }, [id(2)]),
+    op(id(4), 'set.commit', 2, { set: { id: id(78) } }, []),
+  ];
+  const result = rebaseReviewedOperation(queue, id(1), server(), fresh);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  const [, other, commit, independent] = result.operations as [
+    Operation,
+    Operation,
+    Operation,
+    Operation,
+  ];
+  assert.equal(other.baseRevision, 10);
+  assert.deepEqual(other.payload, queue[1]?.payload, 'another set keeps its own revision');
+  assert.equal(commit.baseRevision, 11, 'a commit two steps behind follows');
+  assert.deepEqual(commit.dependencies, [id(2)]);
+  assert.deepEqual(independent, queue[3], 'an operation that does not depend on it stays');
+});
+
+test('a set conflict on the right workout revision moves the set only', () => {
+  const queue = [edit(id(1), 9, SET_A, 1, 6)];
+  const result = rebaseReviewedOperation(queue, id(1), server(), fresh);
+  assert.equal(result.ok && result.revisionShift, 0);
+  assert.equal(result.ok && result.operations[0]?.baseRevision, 9);
+  assert.equal(result.ok && result.set?.revisionShift, 3);
+  const bare = op(id(2), 'set.edit', 5, { set: { id: SET_A, reps: 4 }, setRevision: 1 });
+  const bareResult = rebaseReviewedOperation([bare], id(2), server(), fresh);
+  assert.deepEqual(bareResult.ok && bareResult.operations[0]?.payload, {
+    set: { id: SET_A, reps: 4 },
+    setRevision: 4,
+  });
 });
 
 test('operations of another workout, and ones before the reviewed one, are not touched', () => {
@@ -213,15 +270,6 @@ test('a set the server no longer holds, or already holds in the wanted state, is
       [op(id(1), 'set.delete', 3, { setId: SET_A, setRevision: 1 })],
       id(1),
       deletedSet,
-      fresh,
-    ),
-    { ok: false, reason: 'set-state' },
-  );
-  assert.deepEqual(
-    rebaseReviewedOperation(
-      [op(id(1), 'set.restore', 3, { setId: SET_A, setRevision: 1 })],
-      id(1),
-      server(),
       fresh,
     ),
     { ok: false, reason: 'set-state' },

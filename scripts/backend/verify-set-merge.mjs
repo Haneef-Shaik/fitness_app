@@ -149,6 +149,75 @@ export async function suite({ h, check, ids }) {
     assert.equal((await setRows(s.id)).length, 1);
   });
 
+  await test('AC29: a commit written one revision ahead of the workout is refused too', async () => {
+    const s = await startedWorkout(h, a);
+    const out = await applyRefused(
+      h,
+      a,
+      setOp(a, s.id, s.instanceId, 2),
+      '40001',
+      'base ahead by one',
+    );
+    assert.ok(message(out).includes('Workout changed'), message(out));
+    assert.equal((await setRows(s.id)).length, 0);
+  });
+
+  await test('a merged set must carry its own operation id, a live state and well-formed values', async () => {
+    const s = await startedWorkout(h, a);
+    await applyOk(h, a, setOp(a, s.id, s.instanceId, 1));
+    const other = setOp(a, s.id, s.instanceId, 1, { mutationId: randomUUID() });
+    await applyRefused(h, a, other, '22023', 'a set naming another operation id');
+    const deleted = setOp(a, s.id, s.instanceId, 1, { deletedAt: new Date().toISOString() });
+    await applyRefused(h, a, deleted, '22023', 'a set that arrives deleted');
+    const badTime = setOp(a, s.id, s.instanceId, 1, { performedAt: 'yesterday-ish' });
+    await applyRefused(h, a, badTime, '22023', 'a set with a malformed time');
+    const badNumber = setOp(a, s.id, s.instanceId, 1, { reps: 'many' });
+    await applyRefused(h, a, badNumber, '22023', 'a set with a malformed number');
+    const noLoad = setOp(a, s.id, s.instanceId, 1, { loadKg: null });
+    const out = await applyRefused(h, a, noLoad, '22023', 'a resistance set with no load');
+    assert.ok(message(out).includes('Required set values missing'), message(out));
+    assert.equal((await setRows(s.id)).length, 1);
+    for (const refused of [other, deleted, badTime, badNumber, noLoad])
+      assert.equal((await outcomes(refused.id)).length, 0);
+  });
+
+  await test('AC29: a commit for a workout that does not exist, or from an account that is not active, is refused', async () => {
+    const s = await startedWorkout(h, a);
+    const ghost = setOp(a, randomUUID(), s.instanceId, 1);
+    await applyRefused(h, a, ghost, '42501', 'a workout that does not exist');
+    const account = await h.confirmedAccount('merge-inactive');
+    ids.push(account.id);
+    const inactive = { ...account, token: await h.token(account) };
+    const out = await applyRefused(
+      h,
+      inactive,
+      setOp(inactive, s.id, s.instanceId, 1),
+      '42501',
+      'an account that has not finished onboarding',
+    );
+    assert.ok(message(out).includes('Active account required'), message(out));
+    assert.equal((await setRows(s.id)).length, 0);
+  });
+
+  await test('AC29: B replaying A’s applied merged commit gets neither A’s outcome nor a second set', async () => {
+    const s = await startedWorkout(h, a);
+    await applyOk(h, a, setOp(a, s.id, s.instanceId, 1));
+    const merged = setOp(a, s.id, s.instanceId, 1, { reps: 4 });
+    const first = await applyOk(h, a, merged);
+    for (const envelope of [merged, { ...merged, ownerId: b.id }]) {
+      const out = await applyRefused(
+        h,
+        b,
+        envelope,
+        envelope === merged ? '42501' : '22023',
+        'B replaying an applied commit',
+      );
+      assert.notDeepEqual(out.data, first);
+    }
+    assert.equal((await setRows(s.id)).length, 2);
+    assert.equal((await outcomes(merged.id))[0].owner_id, a.id);
+  });
+
   await test('AC29: after sets merge, the device’s queued finish is stale and conflicts; the reviewed correction on the current revision applies', async () => {
     const s = await startedWorkout(h, a);
     await applyOk(h, a, setOp(a, s.id, s.instanceId, 1, { reps: 5 }));

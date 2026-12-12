@@ -4,6 +4,8 @@ import {
   fixture,
   hasExif,
   hasText,
+  jpegWith,
+  orientation,
   storedSize,
   type Fixture,
 } from '../../../data/__tests__/jpeg-fixtures';
@@ -214,6 +216,87 @@ describe('photoPicker', () => {
     it('refuses a result of the wrong size for a half-turn Orientation (3 keeps the size)', async () => {
       const { deps: d } = withUpright('camera-o3', 'upright-o6');
       await expect(photoPicker(d).pick()).rejects.toMatchObject({ code: 'unreadable' });
+    });
+
+    describe.each([1, 2, 3, 4, 5, 6, 7, 8])('Orientation %i on a 64x32 file', (value) => {
+      const quarter = value >= 5;
+      const stored = { width: 64, height: 32 };
+      const shown = quarter ? { width: 32, height: 64 } : stored;
+      const pick = async (result: { width: number; height: number }) => {
+        const d = deps({ uri: 'content://cam', size: 900 }, jpegWith([orientation(value)], stored));
+        const upright = jest.fn(async () => jpegWith([], result));
+        return { upright, run: () => photoPicker({ ...d.deps, upright }).pick() };
+      };
+
+      it(
+        value === 1 ? 'is not turned' : 'is accepted when turned to the size it calls for',
+        async () => {
+          const { upright, run } = await pick(shown);
+          const picked = await run();
+          expect(upright).toHaveBeenCalledTimes(value === 1 ? 0 : 1);
+          expect(storedSize(picked!.bytes)).toEqual(value === 1 ? stored : shown);
+          expect(hasExif(picked!.bytes)).toBe(false);
+        },
+      );
+
+      if (value > 1)
+        it('is refused when the result has the other size (not turned, or turned twice)', async () => {
+          const wrong = quarter ? stored : { width: 32, height: 64 };
+          const { run } = await pick(wrong);
+          await expect(run()).rejects.toMatchObject({ code: 'unreadable' });
+        });
+    });
+
+    it('refuses a picture past 64 million pixels before decoding it', async () => {
+      const big = jpegWith([orientation(6)], { width: 8001, height: 8000 });
+      const d = deps({ uri: 'content://cam', size: 900 }, big);
+      const upright = jest.fn(async () => big);
+      await expect(photoPicker({ ...d.deps, upright }).pick()).rejects.toMatchObject({
+        code: 'too_large',
+      });
+      expect(upright).not.toHaveBeenCalled();
+      const ok = jpegWith([orientation(6)], { width: 8000, height: 8000 });
+      const e = deps({ uri: 'content://cam', size: 900 }, ok);
+      const turned = jest.fn(async () => jpegWith([], { width: 8000, height: 8000 }));
+      await expect(photoPicker({ ...e.deps, upright: turned }).pick()).resolves.toMatchObject({
+        type: 'image/jpeg',
+      });
+    });
+
+    it('reads the picked file for the step before it removes a temporary copy', async () => {
+      const events: string[] = [];
+      const d = deps({ uri: 'file:///inbox/p.jpg', size: 900 }, fixture('camera-o6'), true);
+      const upright = jest.fn(async () => {
+        events.push('upright');
+        return fixture('upright-o6');
+      });
+      await photoPicker({
+        ...d.deps,
+        upright,
+        remove: jest.fn(async () => {
+          events.push('remove');
+        }),
+      }).pick();
+      expect(events).toEqual(['upright', 'remove']);
+    });
+
+    it('a real PNG is returned as a PNG and never goes through the step', async () => {
+      const chunk = (type: string, data: number[]) => [
+        ...[0, 0, 0, data.length],
+        ...Array.from(type, (c) => c.charCodeAt(0)),
+        ...data,
+        ...[0, 0, 0, 0],
+      ];
+      const png = Uint8Array.from([
+        ...[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+        ...chunk('IHDR', [0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0]),
+        ...chunk('IDAT', [1, 2, 3]),
+        ...chunk('IEND', []),
+      ]);
+      const { deps: d, upright } = withUpright('camera-o6', null);
+      d.read.mockResolvedValue(png);
+      await expect(photoPicker(d).pick()).resolves.toMatchObject({ type: 'image/png' });
+      expect(upright).not.toHaveBeenCalled();
     });
 
     it('refuses a step result that is not a whole JPEG', async () => {

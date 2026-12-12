@@ -38,43 +38,63 @@ function orientationIn(bytes: Uint8Array, tiff: number, end: number): JpegOrient
   return UPRIGHT;
 }
 
-/** The Orientation of a JPEG (1 when it has none, or when its Exif block cannot be read); never throws. */
-export function readJpegOrientation(bytes: Uint8Array): JpegOrientation {
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return UPRIGHT;
-  let at = 2;
-  while (at + 4 <= bytes.length && bytes[at] === 0xff) {
-    const marker = bytes[at + 1]!;
-    if (marker === 0xda || marker === 0xd9) return UPRIGHT; // the Exif block always comes before the scan
-    const length = (bytes[at + 2]! << 8) | bytes[at + 3]!;
-    if (length < 2) return UPRIGHT;
-    const end = Math.min(at + 2 + length, bytes.length);
-    if (marker === 0xe1 && isExif(bytes, at + 4)) return orientationIn(bytes, at + 10, end);
-    at += 2 + length;
-  }
-  return UPRIGHT;
-}
-
 const FRAMES = new Set([
   0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf,
 ]);
 
-/** The stored size of a JPEG from its start-of-frame segment, or null when there is none before the scan. */
-export function readJpegSize(bytes: Uint8Array): { width: number; height: number } | null {
+/**
+ * Visits each segment before the scan, in order: its marker, where it starts and where it ends (clamped to the file). Fill
+ * bytes and the markers that carry no length (0x01, restarts) are skipped as image-strip.ts skips them. The visitor's first
+ * non-undefined answer (null stops the walk with nothing) is returned; null when the file ends, a length is impossible or the scan starts first.
+ */
+function walkSegments<T>(
+  bytes: Uint8Array,
+  visit: (marker: number, at: number, end: number) => T | null | undefined,
+): T | null {
   if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
   let at = 2;
-  while (at + 4 <= bytes.length && bytes[at] === 0xff) {
+  while (at + 2 <= bytes.length && bytes[at] === 0xff) {
     const marker = bytes[at + 1]!;
-    if (marker === 0xda || marker === 0xd9) return null;
-    if (FRAMES.has(marker)) {
-      if (at + 9 > bytes.length) return null;
-      return {
-        height: (bytes[at + 5]! << 8) | bytes[at + 6]!,
-        width: (bytes[at + 7]! << 8) | bytes[at + 8]!,
-      };
+    if (marker === 0xff) {
+      at += 1; // fill byte
+      continue;
     }
+    if (marker === 0xda || marker === 0xd9) return null; // the Exif block and frame always come before the scan
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+      at += 2;
+      continue;
+    }
+    if (at + 4 > bytes.length) return null;
     const length = (bytes[at + 2]! << 8) | bytes[at + 3]!;
     if (length < 2) return null;
+    const answer = visit(marker, at, Math.min(at + 2 + length, bytes.length));
+    if (answer !== undefined) return answer;
     at += 2 + length;
   }
   return null;
+}
+
+/**
+ * The Orientation of a JPEG (1 when it has none, or when its Exif block cannot be read); never throws. Only the first IFD,
+ * and only a SHORT with count 1, counts: a writer that stores it any other way reads as upright (the old behaviour, never
+ * a wrong turn).
+ */
+export function readJpegOrientation(bytes: Uint8Array): JpegOrientation {
+  return (
+    walkSegments(bytes, (marker, at, end) =>
+      marker === 0xe1 && isExif(bytes, at + 4) ? orientationIn(bytes, at + 10, end) : undefined,
+    ) ?? UPRIGHT
+  );
+}
+
+/** The stored size of a JPEG from its start-of-frame segment, or null when there is none before the scan. */
+export function readJpegSize(bytes: Uint8Array): { width: number; height: number } | null {
+  return walkSegments(bytes, (marker, at, end) => {
+    if (!FRAMES.has(marker)) return undefined;
+    if (at + 9 > end) return null;
+    return {
+      height: (bytes[at + 5]! << 8) | bytes[at + 6]!,
+      width: (bytes[at + 7]! << 8) | bytes[at + 8]!,
+    };
+  });
 }

@@ -44,17 +44,23 @@ function typeOf(bytes: Uint8Array): PhotoFile['type'] | 'heic' | null {
 /** Orientations 5 to 8 turn the picture a quarter turn, so the width and height swap; 2 to 4 keep them. */
 const turnsQuarter = (orientation: number) => orientation >= 5;
 
+/** Turning decodes the whole picture and then copies it, so a picture past this many pixels is refused before it is decoded. */
+const MAX_UPRIGHT_PIXELS = 64_000_000;
+
 /**
- * The picture turned upright, checked by its size: a result whose width and height are not what the Orientation calls for
- * was not turned (or was turned twice), so it is refused rather than stored sideways.
+ * The picture turned upright, checked by its size: for a quarter-turn Orientation (5 to 8) a result whose width and height
+ * were not swapped was not turned (or was turned twice), so it is refused rather than stored sideways. Orientations 2 to 4
+ * keep the size, so the size cannot show whether they were applied; that rests on the device check, not on this guard.
  */
 async function uprightBytes(deps: PickerDeps, uri: string, bytes: Uint8Array): Promise<Uint8Array> {
   const orientation = readJpegOrientation(bytes);
   if (orientation === 1) return bytes;
-  const result = await deps.upright(uri).catch(() => null);
   const before = readJpegSize(bytes);
+  if (!before) throw new PhotoError('unreadable');
+  if (before.width * before.height > MAX_UPRIGHT_PIXELS) throw new PhotoError('too_large');
+  const result = await deps.upright(uri).catch(() => null);
   const after = result ? readJpegSize(result) : null;
-  if (!result || !before || !after) throw new PhotoError('unreadable');
+  if (!result || !after) throw new PhotoError('unreadable');
   const expected = turnsQuarter(orientation)
     ? { width: before.height, height: before.width }
     : before;

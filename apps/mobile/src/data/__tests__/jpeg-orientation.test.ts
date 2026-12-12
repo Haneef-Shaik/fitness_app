@@ -1,73 +1,6 @@
 /** I-05 (SC-3.exif): reads the Exif Orientation (1 to 8) of a camera JPEG so the picker knows which files need turning. */
 import { readJpegOrientation, readJpegSize } from '../jpeg-orientation';
-import { fixture } from './jpeg-fixtures';
-
-const u16 = (n: number, little: boolean) => (little ? [n & 0xff, n >> 8] : [n >> 8, n & 0xff]);
-const u32 = (n: number, little: boolean) =>
-  little
-    ? [n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff, n >>> 24]
-    : [n >>> 24, (n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
-
-type Entry = readonly [tag: number, type: number, count: number, value: readonly number[]];
-
-/** A tiny JPEG whose Exif block holds the given IFD0 entries (tag, type, count, value as 4 raw bytes). */
-function jpegWith(
-  entries: readonly Entry[],
-  { little = false, header = true, ifdOffset = 8 } = {},
-) {
-  const tiff = [
-    ...(little ? [0x49, 0x49] : [0x4d, 0x4d]),
-    ...u16(header ? 42 : 43, little),
-    ...u32(ifdOffset, little),
-    ...u16(entries.length, little),
-    ...entries.flatMap(([tag, type, count, value]) => [
-      ...u16(tag, little),
-      ...u16(type, little),
-      ...u32(count, little),
-      ...value,
-    ]),
-    ...u32(0, little),
-  ];
-  const body = [0x45, 0x78, 0x69, 0x66, 0, 0, ...tiff];
-  const length = body.length + 2;
-  return Uint8Array.from([
-    0xff,
-    0xd8,
-    0xff,
-    0xe1,
-    length >> 8,
-    length & 0xff,
-    ...body,
-    0xff,
-    0xc0,
-    0,
-    11,
-    8,
-    0,
-    1,
-    0,
-    1,
-    1,
-    1,
-    0x11,
-    0,
-    0xff,
-    0xda,
-    0,
-    8,
-    1,
-    1,
-    0,
-    0,
-    0x3f,
-    0,
-    0x12,
-    0xff,
-    0xd9,
-  ]);
-}
-const orientation = (value: number, little: boolean) =>
-  [0x0112, 3, 1, [...u16(value, little), 0, 0]] satisfies Entry;
+import { fixture, jpegWith, orientation } from './jpeg-fixtures';
 
 describe('readJpegOrientation', () => {
   it.each([
@@ -124,6 +57,43 @@ describe('readJpegOrientation', () => {
       0xff, 0xd8, 0xff, 0xe1, 0, 8, 0x58, 0x4d, 0x50, 0, 0, 0, 0xff, 0xd9,
     ]);
     expect(readJpegOrientation(xmp)).toBe(1);
+  });
+});
+
+describe('readJpegOrientation: segment walking', () => {
+  const xmp = [0xff, 0xe1, 0, 8, 0x58, 0x4d, 0x50, 0, 0, 0]; // an XMP-like APP1 ahead of the Exif one, as cameras write
+  // an APP1 that is not Exif but whose bytes after the identifier position look like a big-endian TIFF block with Orientation 6
+  const lookalike = [
+    0xff, 0xe1, 0, 24, 0x4e, 0x6f, 0x74, 0x45, 0x78, 0x69, 0x66, 0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0,
+    1, 0x01, 0x12, 0, 3,
+  ];
+
+  it('finds the Exif block after another APP1 block', () => {
+    expect(readJpegOrientation(jpegWith([orientation(6)], { before: xmp }))).toBe(6);
+  });
+
+  it('does not take a block for Exif by its look: the identifier decides', () => {
+    expect(readJpegOrientation(jpegWith([], { before: lookalike }))).toBe(1);
+  });
+
+  it('skips fill bytes and length-less markers before the Exif block', () => {
+    expect(readJpegOrientation(jpegWith([orientation(8)], { before: [0xff, 0xff, 0xff] }))).toBe(8);
+    expect(readJpegOrientation(jpegWith([orientation(8)], { before: [0xff, 0x01] }))).toBe(8);
+    expect(readJpegOrientation(jpegWith([orientation(8)], { before: [0xff, 0xd3] }))).toBe(8);
+  });
+
+  it('reads the size past fill bytes too', () => {
+    expect(readJpegSize(jpegWith([], { before: [0xff, 0xff], width: 40, height: 30 }))).toEqual({
+      width: 40,
+      height: 30,
+    });
+  });
+
+  it('does not read past a Exif length that is shorter than its own IFD', () => {
+    const whole = jpegWith([orientation(6)]);
+    const cut = Uint8Array.from(whole);
+    cut[5] = 20; // the Exif segment now ends inside the IFD entry
+    expect(readJpegOrientation(cut)).toBe(1);
   });
 });
 

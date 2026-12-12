@@ -37,6 +37,17 @@ MUTATIONS = [
    "      image.release();\n", ""),
   ('M11 orientation reader trusts a wrong tag type', ORIENT,
    "if (u16(entry + 2) !== TYPE_SHORT || u32(entry + 4) !== 1) return UPRIGHT;", ""),
+  ('M12 quarter-turn boundary moved (only Orientation 6 swaps the size)', PICKER,
+   "orientation >= 5;", "orientation === 6;"),
+  ('M13 no pixel limit before the decode', PICKER,
+   "if (before.width * before.height > MAX_UPRIGHT_PIXELS) throw new PhotoError('too_large');", ""),
+  ('M14 reader does not skip fill bytes', ORIENT,
+   "if (marker === 0xff) {\n      at += 1; // fill byte\n      continue;\n    }", ""),
+  ('M15 reader takes any APP1 block for Exif', ORIENT,
+   "marker === 0xe1 && isExif(bytes, at + 4) ?", "marker === 0xe1 ?"),
+  ('M16 the original is removed before the step has read it', PICKER,
+   "const upright = type === 'image/jpeg' ? await uprightBytes(deps, file.uri, bytes) : bytes;",
+   "if (deps.isTemporary(file.uri)) await deps.remove(file.uri).catch(() => undefined);\n        const upright = type === 'image/jpeg' ? await uprightBytes(deps, file.uri, bytes) : bytes;"),
 ]
 
 def run():

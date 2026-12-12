@@ -53,3 +53,64 @@ export function storedSize(bytes: Uint8Array): { width: number; height: number }
 export const hasExif = (bytes: Uint8Array) => markers(bytes).includes(0xe1);
 export const hasText = (bytes: Uint8Array, text: string) =>
   Buffer.from(bytes).toString('latin1').includes(text);
+
+const u16 = (n: number, little: boolean) => (little ? [n & 0xff, n >> 8] : [n >> 8, n & 0xff]);
+const u32 = (n: number, little: boolean) =>
+  little
+    ? [n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff, n >>> 24]
+    : [n >>> 24, (n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
+
+export type Entry = readonly [tag: number, type: number, count: number, value: readonly number[]];
+export const orientation = (value: number, little = false): Entry => [
+  0x0112,
+  3,
+  1,
+  [...u16(value, little), 0, 0],
+];
+
+interface JpegOptions {
+  readonly little?: boolean;
+  readonly header?: boolean;
+  readonly ifdOffset?: number;
+  /** Picture size written in the start-of-frame segment (the scan itself is a stub). */
+  readonly width?: number;
+  readonly height?: number;
+  /** Bytes placed right after the start-of-image marker, before the Exif block (for example an XMP segment or fill bytes). */
+  readonly before?: readonly number[];
+}
+
+/** A tiny JPEG whose Exif block holds the given IFD0 entries (tag, type, count, value as 4 raw bytes). */
+export function jpegWith(
+  entries: readonly Entry[],
+  {
+    little = false,
+    header = true,
+    ifdOffset = 8,
+    width = 1,
+    height = 1,
+    before = [],
+  }: JpegOptions = {},
+): Uint8Array {
+  const tiff = [
+    ...(little ? [0x49, 0x49] : [0x4d, 0x4d]),
+    ...u16(header ? 42 : 43, little),
+    ...u32(ifdOffset, little),
+    ...u16(entries.length, little),
+    ...entries.flatMap(([tag, type, count, value]) => [
+      ...u16(tag, little),
+      ...u16(type, little),
+      ...u32(count, little),
+      ...value,
+    ]),
+    ...u32(0, little),
+  ];
+  const body = [0x45, 0x78, 0x69, 0x66, 0, 0, ...tiff];
+  const length = body.length + 2;
+  return Uint8Array.from([
+    ...[0xff, 0xd8],
+    ...before,
+    ...[0xff, 0xe1, length >> 8, length & 0xff, ...body],
+    ...[0xff, 0xc0, 0, 11, 8, ...u16(height, false), ...u16(width, false), 1, 1, 0x11, 0],
+    ...[0xff, 0xda, 0, 8, 1, 1, 0, 0, 0x3f, 0, 0x12, 0xff, 0xd9],
+  ]);
+}

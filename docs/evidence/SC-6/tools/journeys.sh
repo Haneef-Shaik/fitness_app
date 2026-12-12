@@ -127,6 +127,8 @@ for s in window_animation_scale transition_animation_scale animator_duration_sca
 
 echo "== J8 TalkBack =="
 settings_tab
+# TalkBack's own first-run notification prompt would cover the app: answer it for TalkBack before turning it on.
+adbx shell pm grant com.google.android.marvin.talkback android.permission.POST_NOTIFICATIONS 2>/dev/null
 adbx shell settings put secure enabled_accessibility_services com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService
 adbx shell settings put secure accessibility_enabled 1; sleep 6
 adbx shell settings get secure enabled_accessibility_services | grep -q talkback; check $? "TalkBack is on"

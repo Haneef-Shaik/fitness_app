@@ -2,6 +2,9 @@
 // state stays null, so it can never become 0, and a serving stated in millilitres is never read as grams (no unknown
 // density becomes 1 ml = 1 g). A value the source states as 0 stays 0.
 
+/** A value to two decimals: sources give long floating-point tails that are not measurements (428.57142857143). */
+export const round2 = (value) => (value === null ? null : Math.round(value * 100) / 100);
+
 /** A finite, non-negative number from a source field, or null when the field is blank, unreadable or negative. */
 export function amountOrNull(raw) {
   if (raw === undefined || raw === null) return null;
@@ -31,11 +34,11 @@ export function usdaNutrients(map, keyedBy) {
   };
   const energy = keyedBy === 'number' ? keys.kcal : [...keys.kcal, ...ATWATER_FALLBACK];
   return {
-    kcal: pick(energy),
-    protein: pick(keys.protein),
-    carbs: pick(keys.carbs),
-    fat: pick(keys.fat),
-    fibre: pick(keys.fibre),
+    kcal: round2(pick(energy)),
+    protein: round2(pick(keys.protein)),
+    carbs: round2(pick(keys.carbs)),
+    fat: round2(pick(keys.fat)),
+    fibre: round2(pick(keys.fibre)),
   };
 }
 
@@ -80,11 +83,11 @@ export function usdaPortions(rows, measureUnits) {
 /** The five nutrients per 100 g from an Open Food Facts row. Blank fields are null. */
 export function offNutrients(row) {
   return {
-    kcal: amountOrNull(row['energy-kcal_100g']),
-    protein: amountOrNull(row.proteins_100g),
-    carbs: amountOrNull(row.carbohydrates_100g),
-    fat: amountOrNull(row.fat_100g),
-    fibre: amountOrNull(row.fiber_100g),
+    kcal: round2(amountOrNull(row['energy-kcal_100g'])),
+    protein: round2(amountOrNull(row.proteins_100g)),
+    carbs: round2(amountOrNull(row.carbohydrates_100g)),
+    fat: round2(amountOrNull(row.fat_100g)),
+    fibre: round2(amountOrNull(row.fiber_100g)),
   };
 }
 

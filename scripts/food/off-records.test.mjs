@@ -46,6 +46,12 @@ test('a liquid product is refused: the dump states grams, so a millilitre pack w
   assert.equal(build({ quantity: '500 g' }).refusal, undefined);
 });
 
+test('a product with a non-Indian barcode (not GS1 890) is refused even when also sold in India', () => {
+  assert.equal(build({ code: '0070074692951' }).refusal, REFUSAL.foreign);
+  assert.equal(build({ code: '3017620422003' }).refusal, REFUSAL.foreign);
+  assert.equal(build({ code: '8901030895555' }).refusal, undefined);
+});
+
 test('a bad barcode or a missing name is refused', () => {
   assert.equal(build({ code: 'abc' }).refusal, REFUSAL.code);
   assert.equal(build({ product_name: '  ' }).refusal, REFUSAL.name);

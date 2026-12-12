@@ -8,6 +8,7 @@ import { offNutrients, offServing } from './values.mjs';
 export const REFUSAL = Object.freeze({
   code: 'barcode is not 8 to 14 digits',
   name: 'no product name',
+  foreign: 'barcode is not an Indian one (GS1 prefix 890): a product merely also sold in India is not India-focused',
   liquid: 'liquid product (millilitre pack or drink category): the dump gives no density',
 });
 const VOLUME_PACK = /(?:\b|\d)(?:ml|cl|dl|l|litres?|liters?|fl\.?\s*oz)\b/i;
@@ -17,6 +18,7 @@ const DRINK_CATEGORY = /(?:^|,)en:(?:beverages|drinks|juices|waters|sodas|milks|
 export function buildOffRecord(row, dumpVersion) {
   const code = (row.code ?? '').trim();
   if (!/^\d{8,14}$/.test(code)) return { refusal: REFUSAL.code };
+  if (!code.startsWith('890')) return { refusal: REFUSAL.foreign };
   const name = sentenceCase(row.product_name ?? '');
   if (name === '') return { refusal: REFUSAL.name };
   if (VOLUME_PACK.test(row.quantity ?? '') || DRINK_CATEGORY.test(row.categories_tags ?? '')) return { refusal: REFUSAL.liquid };

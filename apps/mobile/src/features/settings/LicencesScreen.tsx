@@ -5,7 +5,7 @@ import { t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppText, Card, Header, Icon, Screen } from '@/ui';
 import { licenceTexts } from './licence-texts';
-import { seedSources } from './seed-sources';
+import { seedSources, type SeedSource } from './seed-sources';
 
 /** One bundled font: family, licence and package, copyright line, and the full licence text on request. */
 function FontCard({ entry }: { entry: FontLicence }) {
@@ -53,6 +53,29 @@ function FontCard({ entry }: { entry: FontLicence }) {
   );
 }
 
+const sourcesOf = (section: SeedSource['section']) =>
+  seedSources.filter((source) => source.section === section);
+
+/** One content source: its title, licence and versions, and the credit its licence asks for. */
+function SourceCard({ source }: { source: SeedSource }) {
+  return (
+    <Card>
+      <AppText variant="titleMedium">{t(source.title)}</AppText>
+      <AppText tone="muted">
+        {tf('setContentLicence', {
+          licence: t(source.licenceName),
+          versions: source.versions.join(', '),
+        })}
+      </AppText>
+      {!!source.credit && (
+        <AppText variant="caption" selectable>
+          {t(source.credit)}
+        </AppText>
+      )}
+    </Card>
+  );
+}
+
 /** K-10 licences: every bundled font with its licence text, and every content seed source. */
 export function LicencesScreen() {
   const { theme } = useTheme();
@@ -70,16 +93,14 @@ export function LicencesScreen() {
       <AppText variant="title" accessibilityRole="header">
         {t('setContentSection')}
       </AppText>
-      {seedSources.map((source) => (
-        <Card key={source.id}>
-          <AppText variant="titleMedium">{t(source.title)}</AppText>
-          <AppText tone="muted">
-            {tf('setContentLicence', {
-              licence: t(source.licenceName),
-              versions: source.versions.join(', '),
-            })}
-          </AppText>
-        </Card>
+      {sourcesOf('exercise').map((source) => (
+        <SourceCard key={source.id} source={source} />
+      ))}
+      <AppText variant="title" accessibilityRole="header">
+        {t('setFoodDataSection')}
+      </AppText>
+      {sourcesOf('food').map((source) => (
+        <SourceCard key={source.id} source={source} />
       ))}
     </Screen>
   );

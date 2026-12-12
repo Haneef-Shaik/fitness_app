@@ -61,7 +61,7 @@ export const TERMS = Object.freeze([
   ['turnips?', 'shalgam,turnip', 'shalgam', 'शलजम'],
   ['beets?', 'chukandar,beetroot', 'chukandar', 'चुकंदर'],
   ['bitter melon|balsam-pear|karela', 'karela,bitter gourd,bitter melon', 'karela', 'करेला'],
-  ['gourd|bottle gourd|lauki|doodhi', 'lauki,doodhi,bottle gourd', 'lauki,doodhi', 'लौकी'],
+  ['bottle gourd|calabash|lauki|doodhi', 'lauki,doodhi,bottle gourd', 'lauki,doodhi', 'लौकी'],
   ['mustard greens|sarson', 'sarson ka saag,mustard greens', 'sarson', 'सरसों का साग'],
   ['green beans?|snap beans?', 'french beans,green beans', 'faras bean,beans', 'फलियाँ'],
   ['coriander|cilantro|dhaniya', 'dhaniya,coriander,cilantro', 'dhaniya', 'धनिया'],

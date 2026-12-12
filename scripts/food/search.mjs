@@ -1,0 +1,26 @@
+// A JavaScript mirror of public.search_catalogue_v1 (supabase/migrations/20261217090000_g14_food_sources.sql), so the search
+// fixtures can run without a database. The replay check (scripts/backend/verify-catalogue.mjs) runs the same fixtures against
+// the SQL function and compares both, so the two cannot drift apart unnoticed.
+
+/** Items are { name, brand, aliases }. Every word of the query must appear in the name, brand or an alias. */
+export function searchCatalogue(items, query, limit = 30) {
+  const q = String(query ?? '').trim().toLowerCase();
+  if (q === '') return [];
+  const words = q.split(' ').filter(Boolean);
+  const rankOf = (item) => {
+    const name = item.name.toLowerCase();
+    const aliases = item.aliases.map((a) => a.toLowerCase());
+    if (name === q || aliases.includes(q)) return 0;
+    if (name.startsWith(q) || aliases.some((a) => a.startsWith(q))) return 1;
+    return 2;
+  };
+  return items
+    .filter((item) => {
+      const haystack = [item.name, item.brand ?? '', ...item.aliases].map((text) => text.toLowerCase());
+      return words.every((word) => haystack.some((text) => text.includes(word)));
+    })
+    .map((item) => ({ item, rank: rankOf(item) }))
+    .sort((a, b) => a.rank - b.rank || a.item.name.length - b.item.name.length || (a.item.name.toLowerCase() < b.item.name.toLowerCase() ? -1 : a.item.name.toLowerCase() > b.item.name.toLowerCase() ? 1 : 0) || (a.item.id < b.item.id ? -1 : 1))
+    .slice(0, limit)
+    .map(({ item }) => item);
+}

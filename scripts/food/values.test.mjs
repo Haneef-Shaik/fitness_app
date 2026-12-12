@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { offServing, offNutrients, usdaNutrients, usdaPortions, amountOrNull } from './values.mjs';
+import { offServing, offNutrients, usdaNutrients, usdaPortions, amountOrNull, round2 } from './values.mjs';
 
 test('amountOrNull: a blank or unreadable value is null, a stated zero stays zero', () => {
   assert.equal(amountOrNull(''), null);
@@ -70,4 +70,11 @@ test('offServing: a gram serving is a portion; a millilitre serving is never tur
   assert.equal(offServing({ serving_size: '', serving_quantity: '' }), null);
   assert.equal(offServing({ serving_size: '2 pieces', serving_quantity: '' }), null);
   assert.equal(offServing({ serving_size: '0 g', serving_quantity: '0' }), null);
+});
+
+test('round2 trims floating tails, keeps null as null and a real zero as zero', () => {
+  assert.equal(round2(428.57142857143), 428.57);
+  assert.equal(round2(null), null);
+  assert.equal(round2(0), 0);
+  assert.deepEqual(offNutrients({ 'energy-kcal_100g': '428.57142857143', proteins_100g: '8.5714285714286', carbohydrates_100g: '', fat_100g: '0', fiber_100g: '' }), { kcal: 428.57, protein: 8.57, carbs: null, fat: 0, fibre: null });
 });

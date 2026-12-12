@@ -5,6 +5,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { fontLicences } from '@/theme/font-licences';
 import { appRoot, fs, path } from '@/theme/__tests__/node';
+import { t } from '@/lib/i18n';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { licenceTexts } from '../licence-texts';
 import { LicencesScreen } from '../LicencesScreen';
@@ -52,12 +53,28 @@ function loadedFamilies(): string[] {
     .filter(Boolean);
 }
 
-/** The content seed sources CT-1 registers. */
-function catalogueSources(): string[] {
-  const catalogue = JSON.parse(read('../../content/catalogue.json')) as {
-    sources: Record<string, unknown>;
+interface FoodSourceEntry {
+  title: string;
+  licence: string;
+  versions: string[];
+  creditRequired: boolean;
+  attribution: { name: string; url: string };
+  licenceName: string;
+  photos: string;
+}
+
+/** The registry: exercise text sources (CT-1) and licensed food data sources (G14.data, owner decision D9). */
+function catalogue() {
+  return JSON.parse(read('../../content/catalogue.json')) as {
+    sources: Record<string, { licence: string; versions: string[] }>;
+    foodSources: Record<string, FoodSourceEntry>;
   };
-  return Object.keys(catalogue.sources).sort();
+}
+
+/** Every content source the registry lists, exercise and food. */
+function catalogueSources(): string[] {
+  const { sources, foodSources } = catalogue();
+  return [...Object.keys(sources), ...Object.keys(foodSources ?? {})].sort();
 }
 
 describe('LicencesScreen (K-10)', () => {
@@ -86,15 +103,44 @@ describe('LicencesScreen (K-10)', () => {
 
   it('lists every content seed source CT-1 registers, and no other', async () => {
     expect(seedSources.map((source) => source.id).sort()).toEqual(catalogueSources());
-    const catalogue = JSON.parse(read('../../content/catalogue.json')) as {
-      sources: Record<string, { licence: string; versions: string[] }>;
-    };
+    const registry = catalogue();
     for (const source of seedSources) {
-      expect(source.licence).toBe(catalogue.sources[source.id]!.licence);
-      expect(source.versions).toEqual(catalogue.sources[source.id]!.versions);
+      const entry = registry.sources[source.id] ?? registry.foodSources[source.id]!;
+      expect(source.licence).toBe(entry.licence);
+      expect(source.versions).toEqual(entry.versions);
     }
     await renderKit(<LicencesScreen />);
     expect(screen.getByText('FitLog original exercise text')).toBeOnTheScreen();
+  });
+
+  it('credits every licensed food source the registry says needs a credit, with its licence, link and versions', async () => {
+    const { foodSources } = catalogue();
+    const required = Object.entries(foodSources).filter(([, entry]) => entry.creditRequired);
+    // Guards the derivation: Open Food Facts (ODbL) must be among the sources that need a credit.
+    expect(required.map(([id]) => id)).toContain('open-food-facts');
+    await renderKit(<LicencesScreen />);
+    for (const [id, entry] of required) {
+      const source = seedSources.find((candidate) => candidate.id === id)!;
+      expect(source.credit).toBeDefined();
+      const credit = t(source.credit!);
+      expect(credit).toContain(entry.attribution.name);
+      expect(credit).toContain(entry.attribution.url);
+      expect(credit).toContain(entry.licenceName);
+      expect(screen.getByText(credit)).toBeOnTheScreen();
+    }
+  });
+
+  it('lists every food source on screen with its licence name and versions, and bundles no product photos', async () => {
+    const { foodSources } = catalogue();
+    await renderKit(<LicencesScreen />);
+    for (const [id, entry] of Object.entries(foodSources)) {
+      const source = seedSources.find((candidate) => candidate.id === id)!;
+      expect(screen.getByText(t(source.title))).toBeOnTheScreen();
+      expect(
+        screen.getByText(`${entry.licenceName} · versions ${entry.versions.join(', ')}`),
+      ).toBeOnTheScreen();
+      expect(entry.photos).toBe('not bundled');
+    }
   });
 
   it('ships each font’s licence text byte for byte and shows it on request', async () => {

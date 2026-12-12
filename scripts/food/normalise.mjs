@@ -17,6 +17,6 @@ export function sentenceCase(name) {
 /** The key that makes two records the same food: lower case, letters and digits only (any script), single spaces. */
 export const distinctKey = (...parts) =>
   parts
-    .map((part) => tidy(part).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim())
+    .map((part) => tidy(part).toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ').trim())
     .filter(Boolean)
     .join('|');

@@ -26,6 +26,43 @@
       "statement": "Written new for FitLog in CT-1 attempt 1 on 27 October 2026 by the CT-1 implementer (Claude Opus 5.5, an AI model). Version 2026-12-02 revises the starter programmes and ten exercise instructions after an independent technical content review in CT-1 attempt 2. To the knowledge of its author, no external text, data file or media was copied, imported or adapted, and no external source was consulted while writing; an AI model cannot certify that its output reproduces nothing from its training data. Exercise names, muscles and equipment are common descriptive facts. Ownership and registrability of AI-written text is a DEC-16 question for the owner and counsel; see docs/evidence/CT-1/provenance-and-review.md."
     }
   },
+  "foodSources": {
+    "usda-fdc": {
+      "kind": "licensed-data",
+      "title": "USDA FoodData Central",
+      "url": "https://fdc.nal.usda.gov/",
+      "licence": "CC0-1.0",
+      "licenceName": "CC0 1.0 Universal",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "versions": ["2018-04", "2024-10-31", "2026-10-29"],
+      "retrievedOn": "2026-12-12",
+      "table": "food_source_usda",
+      "contentFile": "foods/usda-fdc.json",
+      "evidence": "docs/evidence/G14.data/licence-usda-fdc.md",
+      "decision": "D9",
+      "creditRequired": false,
+      "attribution": { "name": "USDA FoodData Central", "url": "https://fdc.nal.usda.gov" },
+      "photos": "not bundled"
+    },
+    "open-food-facts": {
+      "kind": "licensed-data",
+      "title": "Open Food Facts",
+      "url": "https://world.openfoodfacts.org/",
+      "licence": "ODbL-1.0",
+      "licenceName": "Open Database License (ODbL) 1.0",
+      "licenceUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "contentsLicence": "DbCL-1.0",
+      "versions": ["2026-12-12"],
+      "retrievedOn": "2026-12-12",
+      "table": "food_source_off",
+      "contentFile": "foods/open-food-facts.json",
+      "evidence": "docs/evidence/G14.data/licence-open-food-facts.md",
+      "decision": "D9",
+      "creditRequired": true,
+      "attribution": { "name": "Open Food Facts", "url": "https://openfoodfacts.org" },
+      "photos": "not bundled"
+    }
+  },
   "review": {
     "technical": [
       {

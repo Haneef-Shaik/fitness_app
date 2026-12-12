@@ -48,4 +48,10 @@ mutate "footer double-tap window removed from End rest" $L/LoggerView.tsx \
   'if (justCommitted()) return;' '' "$L/__tests__/logger-screen.test.tsx"
 mutate "live sets left in sync order" $L/logger-model.ts \
   '.sort(' '.filter(() => true, ' "$L/__tests__/logger-model.test.ts"
+mutate "a discarded workout shown as finished" $L/LoggerView.tsx \
+  "if (!workout || workout.status === 'discarded')" 'if (!workout)' "$L/__tests__/logger-screen.test.tsx"
+mutate "negative e1RM gain shown" $L/live-record.ts \
+  '&& e1rm > before.e1rmKg ?' '?' "$L/__tests__/live-record.test.ts"
+mutate "record bars always compare e1RM" $L/live-record.ts \
+  "kind === 'maxLoad' ? [before.loadKg, loadKg]" "kind === 'maxLoad' ? [before.e1rmKg, e1rm]" "$L/__tests__/live-record.test.ts"
 echo "survived or not set up: $SURVIVED"

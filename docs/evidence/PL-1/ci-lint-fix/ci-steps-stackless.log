@@ -1,0 +1,16 @@
+--- workflow-guard
+CI workflows as reviewed: backend-ci.yml (job backend), ci-guard.yml (job ci-guard) and mobile-ci.yml (job check), each judged from both the backend and the ci-guard job; no other workflow file
+exit 0
+--- base
+Trusted base 9ecd15535fd0341071c311763a724cb3f864818b from the push event, for FITLOG_BASE_REF and FITLOG_CONTRACT_BASELINE; it forks from HEAD at 9dcabc0eea0b79b32be5b256a51e42fb62a8c760
+exit 0
+--- vendored
+Git tracks no path inside a node_modules folder
+exit 0
+--- local-main
+Left the existing refs/heads/main at 9ecd15535fd0341071c311763a724cb3f864818b unchanged; FITLOG_BASE_REF still names the trusted base 9ecd15535fd0341071c311763a724cb3f864818b
+exit 0
+--- install strict
+
+Done in 1.3s using pnpm v10.27.0
+exit 0

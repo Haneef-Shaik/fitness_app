@@ -3,15 +3,15 @@
 -- Nothing here changes what any function returns, raises or writes. Each change only removes a finding the linter (plpgsql_check) made
 -- in CLI 2.121.0 against the schemas as the migrations left them:
 --
---  1. Volatility. private.food_date, private.food_amount, private.food_scaled and private.try_date were declared IMMUTABLE, but their
+--  1. Volatility. private.food_date, private.food_amount, private.food_scaled, private.try_date and private.member_date were declared IMMUTABLE, but their
 --     bodies are STABLE (a text-to-date cast reads DateStyle; jsonb_build_object is STABLE). A caller may cache an IMMUTABLE call or
 --     fold it into an index, so the declaration must not promise more than the body keeps. They become STABLE. Nothing depended on the
---     old label: no index expression, generated column, column default, check constraint, view or policy references any of the four
+--     old label: no index expression, generated column, column default, check constraint, view or policy references any of the five
 --     (pg_depend and a catalogue search found none; see docs/plan/runs/PL-1/ci-lint-fix.md). Their callers are plpgsql bodies that
 --     are STABLE or VOLATILE themselves, so no caller becomes a new finding.
 --  2. `'{}'` assigned to a uuid[] or text[] variable is an implicit text-to-array cast; it is now written `'{}'::uuid[]` or
 --     `'{}'::text[]` (gym_finance_command, recipe_save, meal_copy, gym_request_projection). The value is the same empty array.
---  3. Unused variables are dropped: `opening` (gym_import_command), `totals` (recipe_save), and in gym_finance_command `today` with
+--  3. Unused variables are dropped: `opening` (gym_import_command), `totals` (recipe_save), `e` (erasure_purge_rows), and in gym_finance_command `today` with
 --     its assignment (never read; gym.timezone is checked against pg_timezone_names where a gym is created, 20261210090000) and the
 --     outer `i`, which the `for i in` loop shadowed.
 --  4. private.gym_retention_run deleted each ledger table through `execute format('delete from public.%I ...', t)` in a
@@ -21,13 +21,15 @@
 --     `gym_id = p_gym`, so the linter can check every table and a reader can see the one gym each statement touches.
 --
 -- Each function is CREATE OR REPLACEd with its signature, owner, grants and attributes unchanged (the bodies below are the live
--- definitions with only the edits above). The old definitions are in 20261207090100 (food, recipe, meal), 20261212090200
+-- definitions with only the edits above). The old definitions are in 20261207090100 (food, recipe, meal), 20261214090100 (member_date),
+-- 20261215090300 (erasure_purge_rows), 20261212090200
 -- (gym_request_projection), 20261212090500 (gym_retention_run) and 20261212090600 (gym_import_command, gym_finance_command).
 
 alter function private.food_date(jsonb, text) stable;
 alter function private.food_amount(jsonb, jsonb) stable;
 alter function private.food_scaled(jsonb, jsonb) stable;
 alter function private.try_date(text) stable;
+alter function private.member_date(jsonb, text) stable;
 
 CREATE OR REPLACE FUNCTION private.gym_import_command(p_command jsonb)
  RETURNS jsonb
@@ -417,6 +419,25 @@ begin
  return jsonb_build_object('requestId',r.id,'type',r.type,'status',r.status,'requestRevision',r.revision,'reason',r.reason,
   'member',jsonb_build_object('id',m.id,'name',m.name,'number',m.number,'revision',m.revision),'conflicts',to_jsonb(conflicts),'receivedCreditPaise',credit,
   'previewHash',md5(jsonb_build_object('request',r.id,'revision',r.revision,'body',body,'member',m.revision,'conflicts',conflicts,'today',today,'credit',credit)::text))||body;
+end $function$;
+
+CREATE OR REPLACE FUNCTION private.erasure_purge_rows(p_uid uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare o integer;stmt text;counts jsonb:='{}'::jsonb;n integer;
+begin
+ for o in select distinct purge_order from private.personal_entities where erase='purge' order by purge_order loop
+  select 'with '||string_agg(format('%I as (delete from %s x where x.%I=$1 returning 1)',p.entity,p.relation::regclass,p.owner_column),',')
+    ||' select '||string_agg(format('(select count(*) from %I)',p.entity),'+')
+   into stmt from private.personal_entities p where p.erase='purge' and p.purge_order=o;
+  execute stmt using p_uid into n;
+  counts:=counts||jsonb_build_object(o::text,n);
+ end loop;
+ delete from public.profiles where id=p_uid;
+ return counts;
 end $function$;
 
 -- The retention run removes a closed gym's ledger once its schedule allows, and only that gym's: every delete below is `where gym_id = p_gym`.

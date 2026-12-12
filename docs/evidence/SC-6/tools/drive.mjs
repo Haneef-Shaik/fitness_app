@@ -11,7 +11,10 @@
 //   node drive.mjs back | hidekeys               press BACK (also hides the soft keyboard)
 //   node drive.mjs shot <file.png>               screenshot (1080 x 2400)
 //   node drive.mjs scroll [up|down]
-//   node drive.mjs nodes                        every node with text, content-desc, class and checked/clickable flags (JSON lines)
+//   node drive.mjs nodes                        every node with text, content-desc, class and checked/clickable/enabled flags (JSON lines)
+//   node drive.mjs action "<label>" [--last]    scroll down until a clickable control labelled <label> (its content-desc is the
+//                                                label, or starts with "<label>, ") is on screen; print it as JSON
+//   node drive.mjs tap ... --show                also print the node that was tapped (JSON)
 // Only ever drives emulator-5640.
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -54,6 +57,7 @@ function nodes() {
       checkable: attr('checkable'),
       clickable: attr('clickable'),
       focusable: attr('focusable'),
+      enabled: attr('enabled'),
       box: b ? b.slice(1).map(Number) : null,
     };
   });
@@ -109,6 +113,21 @@ if (cmd === 'texts') {
     process.exit(1);
   }
   tapAt(centre(hit));
+  if (flags.includes('--show')) console.log(JSON.stringify(hit));
+} else if (cmd === 'action') {
+  // A control a person (or TalkBack) can act on: a clickable node whose own label is the given one.
+  const control = (n) =>
+    n.box && n.clickable === 'true' && (n.desc === args[0] || n.desc.startsWith(`${args[0]}, `));
+  for (let i = 0; i < 13; i += 1) {
+    const hits = nodes().filter(control);
+    const hit = flags.includes('--last') ? hits.at(-1) : hits[0];
+    if (hit) {
+      console.log(JSON.stringify(hit));
+      process.exit(0);
+    }
+    swipe(true);
+  }
+  process.exit(1);
 } else if (cmd === 'fill') {
   sleep(2); // let a keyboard that just opened or closed finish moving the layout before the positions are read
   const list = nodes();

@@ -47,7 +47,7 @@ mutate 'K-07b: the phone keeps the account data after the request' \
 mutate 'K-07b: a retry makes a new deletion operation id' \
   $S/DeleteAccountScreen.tsx 's/requestDeletion\(operationId\)/requestDeletion(Crypto.randomUUID())/' $T/delete-account-screen.test.tsx
 mutate 'K-01: sign-out goes ahead with unsynced work' \
-  $S/SettingsScreen.tsx 's/    if \(pending\) \{\n      setError\(t\(.signOutPending.\)\);\n      return;\n    \}\n//' $T/settings-screen.test.tsx
+  $S/SettingsScreen.tsx 's/    if \(pending\) \{\n      setStatus\(\{ text: t\(.signOutPending.\), tone: .error. \}\);\n      return;\n    \}\n//' $T/settings-screen.test.tsx
 mutate 'Exports: a retry after a failure makes a new operation id' \
   $S/ExportsScreen.tsx 's/requestExport\(operationId\)/requestExport(Crypto.randomUUID())/' $T/data-privacy-screens.test.tsx
 mutate 'Exports: the operation id is not renewed after a success' \

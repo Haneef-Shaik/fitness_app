@@ -17,6 +17,8 @@ fail() { echo "FAIL  $1"; FAILS=$((FAILS + 1)); }
 must() { D wait "$1" ${2:-20} --contains >/dev/null 2>&1 && pass "$3" || fail "$3 (waited for: $1)"; }
 seek() { D seek "$1" >/dev/null 2>&1 && pass "$2" || fail "$2 (scrolled for: $1)"; }
 mustnot() { D has "$1" --contains >/dev/null 2>&1 && fail "$2 (still on screen: $1)" || pass "$2"; }
+# a control someone can act on: scrolled into view, clickable, and labelled with its own name
+reach() { D action "$1" >/dev/null 2>&1 && pass "$2" || fail "$2 (no clickable control: $1)"; }
 check() { [[ $1 == 0 ]] && pass "$2" || fail "$2"; }
 json() { node -e "const j=JSON.parse(require('fs').readFileSync(0,'utf8'));process.stdout.write(String($1))"; }
 state() { F state $REPLAY $ID; }
@@ -25,25 +27,29 @@ back() { D tap Back >/dev/null 2>&1 || D back; sleep 2; }
 launch() { adbx shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 8; }
 top() { for i in 1 2 3 4 5 6 7 8; do D scroll up >/dev/null 2>&1; done; }
 settings_tab() { D tap Settings --last >/dev/null; sleep 2; }
-# open a hub row, assert a text only that screen has, optionally capture, and come back
+# open a hub row, assert a text only that screen has, reach the screen's main action (if it has one), and come back
 visit() {
-  local row=$1 own=$2 label=$3 shot=${4:-}
+  local row=$1 own=$2 label=$3 act=${4:-}
   top
   D tap "$row" >/dev/null 2>&1; sleep 3
   seek "$own" "$label"
-  [[ -n $shot ]] && cap "$shot"
+  [[ -n $act ]] && reach "$act" "${label%% opens*}: its main action '$act' can be reached and pressed"
   back
 }
 walk() {
   local tag=$1
   settings_tab
   must "Account and security" 15 "$tag: K-01 hub shows its rows"
-  visit "Account and security" "Current password" "$tag: K-02 opens and its password form is there"
-  visit "Units and language" "Use this phone" "$tag: K-03 opens"
-  visit "Logging" "Sounds" "$tag: K-04 opens"
-  visit "Notifications" "Workout reminder" "$tag: K-06 opens"
+  visit "Account and security" "Current password" "$tag: K-02 opens and its password form is there" "Change password"
+  visit "Units and language" "Use this phone" "$tag: K-03 opens" "Save preferences"
+  visit "Logging" "Sounds" "$tag: K-04 opens" "Save preferences"
+  visit "Notifications" "Workout reminder" "$tag: K-06 opens" "Save preferences"
+  # K-08 is read-only (no consent write path exists), so it has no action to reach.
   visit "Food AI" "Not in this version yet" "$tag: K-08 opens and offers no switch it cannot honour"
-  visit "Data and privacy" "Export your data" "$tag: K-07 opens"
+  visit "Data and privacy" "Export your data" "$tag: K-07 opens" "Delete account"
+  top; D tap "Data and privacy" >/dev/null 2>&1; sleep 3; D tap "Request or download an export" >/dev/null 2>&1; sleep 4
+  reach "Request export" "$tag: exports: its main action 'Request export' can be reached and pressed"
+  back; back
   top; D tap "About" >/dev/null 2>&1; sleep 3; seek "Open-source licences" "$tag: K-10 opens"
   D tap "Open-source licences" --last >/dev/null 2>&1; sleep 3; seek "Noto Sans Devanagari" "$tag: the licences screen lists the bundled fonts"
   back; back
@@ -142,18 +148,44 @@ walk "reduce motion"
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do adbx shell settings put global $s 1; done
 
 echo "== J8 TalkBack =="
-settings_tab
+# TalkBack takes one-finger swipes for its own gestures, so each screen is scrolled into place with TalkBack off, then
+# TalkBack is turned on and the node tree it reads is dumped and checked: every control is a clickable node with its own
+# label (what TalkBack reads out and acts on with a double tap). Dumps: talkback/<screen>.jsonl.
+TB=$HERE/../talkback; mkdir -p $TB
 # TalkBack's own first-run notification prompt would cover the app: answer it for TalkBack before turning it on.
 adbx shell pm grant com.google.android.marvin.talkback android.permission.POST_NOTIFICATIONS 2>/dev/null
-adbx shell settings put secure enabled_accessibility_services com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService
-adbx shell settings put secure accessibility_enabled 1; sleep 6
-adbx shell settings get secure enabled_accessibility_services | grep -q talkback; check $? "TalkBack is on"
-D nodes > $HERE/../talkback-hub-nodes.jsonl 2>/dev/null
-for row in "Account and security" "Units and language" "Logging" "Notifications" "Food AI" "Data and privacy"; do
-  grep -F "\"text\":\"$row\"" $HERE/../talkback-hub-nodes.jsonl >/dev/null || grep -F "$row" $HERE/../talkback-hub-nodes.jsonl | grep -q '"clickable":"true"'
-  check $? "TalkBack: the hub row '$row' is exposed to the screen reader"
-done
-adbx shell settings put secure enabled_accessibility_services '""'; adbx shell settings put secure accessibility_enabled 0; sleep 3
+tb_on() {
+  adbx shell settings put secure enabled_accessibility_services com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService
+  adbx shell settings put secure accessibility_enabled 1; sleep 6
+}
+tb_off() { adbx shell settings put secure enabled_accessibility_services '""'; adbx shell settings put secure accessibility_enabled 0; sleep 3; }
+# under TalkBack: dump what it reads, then each label must be a clickable node of its own
+tb_check() {
+  local name=$1; shift
+  tb_on
+  adbx shell settings get secure enabled_accessibility_services | grep -q talkback; check $? "TalkBack ($name): TalkBack is on"
+  D nodes > $TB/$name.jsonl 2>/dev/null
+  for label in "$@"; do
+    node -e 'const [f,l]=process.argv.slice(1);const ok=require("fs").readFileSync(f,"utf8").split("\n").filter(Boolean).map(JSON.parse).some(n=>n.clickable==="true"&&(n.desc===l||n.desc.startsWith(l+", ")));process.exit(ok?0:1)' $TB/$name.jsonl "$label"
+    check $? "TalkBack ($name): '$label' is read out as its own control and can be activated"
+  done
+  tb_off
+}
+settings_tab; top
+tb_check hub "Account and security" "Units and language" "Logging" "Notifications" "Food AI" "Data and privacy"
+top; D tap "Account and security" >/dev/null 2>&1; sleep 3; D seek "Change password" >/dev/null 2>&1
+tb_check K-02 "Current password" "New password" "Change password"
+back
+top; D tap "Notifications" >/dev/null 2>&1; sleep 3
+tb_check K-06-top "Back" "Workout reminder"
+D seek "Save preferences" >/dev/null 2>&1
+tb_check K-06-bottom "Save preferences"
+back
+top; D tap "Data and privacy" >/dev/null 2>&1; sleep 3; D seek "Delete account" >/dev/null 2>&1
+tb_check K-07 "Request or download an export" "Delete account"
+D tap "Delete account" --last >/dev/null 2>&1; sleep 4; D seek "Type DELETE to confirm" >/dev/null 2>&1
+tb_check K-07b "Type DELETE to confirm" "Delete account"
+back; back
 
 echo "== J9 deletion end to end (AC05 deletion, AC30 member part) =="
 F age-session $REPLAY $ID >/dev/null
@@ -164,8 +196,14 @@ D fill Password "$PASSWORD"; D hidekeys; sleep 1; D tap Confirm --last; sleep 5
 mustnot "Confirm it’s you" "reauth: the password is accepted and the confirmation opens"
 D scroll; sleep 1
 D fill "Type DELETE to confirm" "DELET"; D hidekeys; sleep 1
-D tap "Delete account" --last; sleep 3
-mustnot "Deletion requested" "a near miss of the word does not delete"
+B=$(D action "Delete account" --last 2>/dev/null); echo "      the button with the near miss typed: $B"
+[[ $(echo $B | json 'j.enabled') == false ]]; check $? "near miss: the Delete account button is on screen and disabled"
+T=$(D tap "Delete account" --last --show 2>/dev/null); echo "      tapped: $T"
+[[ -n $T ]]; check $? "near miss: Delete account was tapped"
+sleep 4
+mustnot "Deletion requested" "near miss: tapping Delete account does not delete on screen"
+S=$(state)
+[[ $(echo $S | json 'j.profile && j.profile.status') != deletion_pending && $(echo $S | json 'j.erasure') == null ]]; check $? "near miss: nothing was requested on the server"
 D fill "Type DELETE to confirm" "DELETE"; D hidekeys; sleep 1; cap K-07b-typed
 D tap "Delete account" --last; must "Deletion requested" 30 "the deletion request is accepted"
 must "Request ID:" 5 "the receipt shows the request ID"; cap K-07b-receipt

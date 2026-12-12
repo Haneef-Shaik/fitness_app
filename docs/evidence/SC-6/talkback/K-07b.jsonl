@@ -1,0 +1,17 @@
+{"text":"Before you go","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,128,996,178]}
+{"text":"Photos to erase: 1.","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,209,996,272]}
+{"text":"Export first if you want a copy. You can’t export after deleting.","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,304,996,430]}
+{"text":"Your gym keeps its own operational records: membership, dues, receipts and visits.","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,461,996,587]}
+{"text":"A store subscription is cancelled separately, in the app store.","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,619,996,745]}
+{"text":"Confirm it’s you","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,871,996,934]}
+{"text":"Enter your password. You then have 10 minutes to delete your account.","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,965,996,1091]}
+{"text":"Password","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,1123,996,1176]}
+{"text":"","desc":"Password","cls":"android.widget.EditText","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[84,1197,996,1347]}
+{"text":"","desc":"Confirm","cls":"android.widget.Button","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"false","box":[84,1378,996,1525]}
+{"text":"Confirm","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[467,1425,612,1478]}
+{"text":"Type DELETE to confirm","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[42,1609,1038,1662]}
+{"text":"","desc":"Type DELETE to confirm","cls":"android.widget.EditText","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[42,1683,1038,1833]}
+{"text":"","desc":"Delete account · type DELETE first","cls":"android.widget.Button","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"false","box":[42,1874,1038,2021]}
+{"text":"Delete account · type DELETE first","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,1921,837,1974]}
+{"text":"","desc":"Export data first","cls":"android.widget.Button","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[42,2064,1038,2212]}
+{"text":"Export data first","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[396,2111,682,2164]}

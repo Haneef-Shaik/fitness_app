@@ -1,0 +1,41 @@
+{"text":"","desc":"Back","cls":"android.widget.Button","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[42,170,168,296]}
+{"text":"Back","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[42,201,168,264]}
+{"text":"Settings","desc":"","cls":"android.view.View","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[42,338,814,443]}
+{"text":"","desc":"Edit profile","cls":"android.widget.Button","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[845,328,1038,454]}
+{"text":"Edit profile","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[845,364,1038,417]}
+{"text":"AR","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[100,580,215,685]}
+{"text":"Asha Rao","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[315,580,696,685]}
+{"text":"1","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,853,488,990]}
+{"text":"workouts logged","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,1021,488,1063]}
+{"text":"3","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[593,853,997,990]}
+{"text":"days a week goal","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[593,1021,997,1063]}
+{"text":"","desc":"Account and security, Sign-in details, password, signed-in devices","cls":"android.widget.Button","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[42,1168,1038,1411]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[115,1257,178,1320]}
+{"text":"Account and security","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,1200,902,1263]}
+{"text":"Sign-in details, password, signed-in devices","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,1273,902,1379]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[933,1257,996,1320]}
+{"text":"","desc":"Units and language, Metric · English · Asia/Kolkata","cls":"android.widget.Button","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[42,1421,1038,1611]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[115,1484,178,1547]}
+{"text":"Units and language","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,1453,902,1516]}
+{"text":"Metric · English · Asia/Kolkata","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,1526,902,1579]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[933,1484,996,1547]}
+{"text":"","desc":"Logging, Effort fields, default rest, sounds, haptics","cls":"android.widget.Button","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[42,1621,1038,1864]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[115,1710,178,1773]}
+{"text":"Logging","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,1653,902,1716]}
+{"text":"Effort fields, default rest, sounds, haptics","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,1726,902,1832]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[933,1710,996,1773]}
+{"text":"","desc":"Notifications, Workout reminders and alerts","cls":"android.widget.Button","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[42,1874,1038,2064]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[115,1937,178,2000]}
+{"text":"Notifications","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,1906,902,1969]}
+{"text":"Workout reminders and alerts","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,1979,902,2032]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[933,1937,996,2000]}
+{"text":"","desc":"Food AI, Permission and how AI uses your data","cls":"android.widget.Button","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[42,2074,1038,2264]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[115,2137,178,2200]}
+{"text":"Food AI","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,2106,902,2169]}
+{"text":"Permission and how AI uses your data","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,2179,902,2232]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[933,2137,996,2200]}
+{"text":"","desc":"Data and privacy, Export, gym connection, delete account","cls":"android.widget.Button","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[42,2274,1038,2337]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[115,2363,178,2337]}
+{"text":"Data and privacy","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,2306,902,2337]}
+{"text":"Export, gym connection, delete account","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,2379,902,2337]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[933,2363,996,2337]}

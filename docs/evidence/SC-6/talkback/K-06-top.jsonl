@@ -1,0 +1,38 @@
+{"text":"","desc":"Back","cls":"android.widget.Button","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[42,170,168,296]}
+{"text":"Back","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[42,201,168,264]}
+{"text":"Notifications","desc":"","cls":"android.view.View","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[42,328,1038,433]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[498,559,582,643]}
+{"text":"Reminders are off","desc":"","cls":"android.view.View","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[295,674,784,748]}
+{"text":"Notifications are off for FitLog in your phone settings. Your choices are saved; reminders start once you allow notifications.","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,780,995,969]}
+{"text":"","desc":"Open Settings","cls":"android.widget.Button","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[84,1001,996,1149]}
+{"text":"Open Settings","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[414,1048,664,1101]}
+{"text":"","desc":"Workout reminder","cls":"android.widget.Switch","checked":"true","checkable":"true","clickable":"true","focusable":"true","enabled":"true","box":[42,1253,1038,1442]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[115,1316,178,1379]}
+{"text":"Workout reminder","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,1316,792,1379]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[845,1316,908,1379]}
+{"text":"On","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[919,1321,972,1374]}
+{"text":"Days","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[42,1484,1038,1537]}
+{"text":"","desc":"Mon","cls":"android.widget.CheckBox","checked":"true","checkable":"true","clickable":"true","focusable":"true","enabled":"true","box":[42,1569,264,1695]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[76,1600,139,1663]}
+{"text":"Mon","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[149,1605,229,1658]}
+{"text":"","desc":"Tue","cls":"android.widget.CheckBox","checked":"false","checkable":"true","clickable":"true","focusable":"true","enabled":"true","box":[285,1569,416,1695]}
+{"text":"Tue","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[319,1605,382,1658]}
+{"text":"","desc":"Wed","cls":"android.widget.CheckBox","checked":"false","checkable":"true","clickable":"true","focusable":"true","enabled":"true","box":[437,1569,585,1695]}
+{"text":"Wed","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[471,1605,551,1658]}
+{"text":"","desc":"Thu","cls":"android.widget.CheckBox","checked":"false","checkable":"true","clickable":"true","focusable":"true","enabled":"true","box":[606,1569,741,1695]}
+{"text":"Thu","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[640,1605,706,1658]}
+{"text":"","desc":"Fri","cls":"android.widget.CheckBox","checked":"false","checkable":"true","clickable":"true","focusable":"true","enabled":"true","box":[762,1569,888,1695]}
+{"text":"Fri","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[796,1605,842,1658]}
+{"text":"","desc":"Sat","cls":"android.widget.CheckBox","checked":"false","checkable":"true","clickable":"true","focusable":"true","enabled":"true","box":[909,1569,1035,1695]}
+{"text":"Sat","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[943,1605,1000,1658]}
+{"text":"","desc":"Sun","cls":"android.widget.CheckBox","checked":"false","checkable":"true","clickable":"true","focusable":"true","enabled":"true","box":[42,1716,176,1842]}
+{"text":"Sun","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[76,1752,142,1805]}
+{"text":"Time (24-hour, like 18:30)","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[42,1873,1038,1926]}
+{"text":"07:00","desc":"Time (24-hour, like 18:30)","cls":"android.widget.EditText","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[42,1947,1038,2100]}
+{"text":"","desc":"Rest timer alert, When a rest ends while FitLog is in the background","cls":"android.widget.Switch","checked":"true","checkable":"true","clickable":"true","focusable":"true","enabled":"true","box":[42,2141,1038,2337]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[115,2230,178,2293]}
+{"text":"Rest timer alert","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,2173,792,2236]}
+{"text":"When a rest ends while FitLog is in the background","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,2246,792,2337]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[845,2231,908,2294]}
+{"text":"On","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[919,2236,972,2289]}
+{"text":"","desc":"Messages from your gym, Receipts and renewals","cls":"android.widget.Switch","checked":"true","checkable":"true","clickable":"true","focusable":"true","enabled":"true","box":[42,2394,1038,2337]}

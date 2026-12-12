@@ -1,0 +1,24 @@
+{"text":"","desc":"Back","cls":"android.widget.Button","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[42,170,168,296]}
+{"text":"Back","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[42,201,168,264]}
+{"text":"Account and security","desc":"","cls":"android.view.View","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[42,328,1038,433]}
+{"text":"Email","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,538,724,601]}
+{"text":"sc6-02fee804@example.invalid","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,611,724,674]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[786,556,834,605]}
+{"text":"Verified","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[844,559,964,601]}
+{"text":"Phone","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,706,996,769]}
+{"text":"Not added","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,779,996,842]}
+{"text":"Password","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,969,996,1032]}
+{"text":"At least 12 characters","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,1063,996,1126]}
+{"text":"Current password","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,1158,996,1211]}
+{"text":"","desc":"Current password","cls":"android.widget.EditText","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[84,1232,996,1382]}
+{"text":"New password","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,1413,996,1466]}
+{"text":"","desc":"New password","cls":"android.widget.EditText","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[84,1487,996,1637]}
+{"text":"","desc":"Change password","cls":"android.widget.Button","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[84,1668,996,1815]}
+{"text":"Change password","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[381,1715,698,1768]}
+{"text":"Signed in on","desc":"","cls":"android.view.View","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[42,1898,1038,1961]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[115,2067,178,2130]}
+{"text":"FitLog app · this phone","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,2036,997,2099]}
+{"text":"Signed in 12 Dec 2026, 2:46 pm","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,2109,997,2162]}
+{"text":"","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[115,2267,178,2330]}
+{"text":"Unknown device","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,2236,997,2299]}
+{"text":"Signed in 12 Dec 2026, 2:45 pm","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[242,2309,997,2337]}

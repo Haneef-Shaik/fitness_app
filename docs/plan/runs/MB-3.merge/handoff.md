@@ -1,4 +1,4 @@
-# Handoff — MB-3.merge · Set conflicts per PRD §20.3        attempt 1 · plan/mb-3-merge · HEAD_PLACEHOLDER
+# Handoff — MB-3.merge · Set conflicts per PRD §20.3        attempt 1 · plan/mb-3-merge · b02bcd2e
 
 **Outcome claimed.** A `set.commit` with a new set id merges into a workout that moved on (no 40001), a same-set edit or delete and a finish still conflict, and the store has `applyAsCorrection(id)`: after review, the local version is written again on the server's current revision (new operation id, queue behind it rebased), never automatically; Keep server (`discardLocal`) is unchanged.
 

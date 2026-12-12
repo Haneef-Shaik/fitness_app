@@ -1,39 +1,59 @@
-baseline: exit 0; Tests:       54 passed, 54 total
-M1 remove the upright step (strip the picked bytes as they are): KILLED; Tests:       8 failed, 46 passed, 54 total
+baseline: exit 0; Tests:       77 passed, 77 total
+M1 remove the upright step (strip the picked bytes as they are): KILLED; Tests:       24 failed, 53 passed, 77 total
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 2 on a 64x32 file › is accepted when turned to the size it calls for
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 2 on a 64x32 file › is refused when the result has the other size (not turned, or turned twice)
     ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 3 (turned 180 degrees, same size) goes through the same step and keeps 64x32 with no Exif
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 6 (a 64x32 file the camera meant as 32x64) is stored as 32x64 with no Exif or GPS
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › refuses a result of the wrong size for a half-turn Orientation (3 keeps the size)
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › refuses a result that kept the stored size for a quarter-turn Orientation (it was not turned)
-M2 never see an Orientation (every file counts as upright): KILLED; Tests:       19 failed, 35 passed, 54 total
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 3 on a 64x32 file › is accepted when turned to the size it calls for
+M2 never see an Orientation (every file counts as upright): KILLED; Tests:       37 failed, 40 passed, 77 total
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 2 on a 64x32 file › is accepted when turned to the size it calls for
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 2 on a 64x32 file › is refused when the result has the other size (not turned, or turned twice)
     ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 3 (turned 180 degrees, same size) goes through the same step and keeps 64x32 with no Exif
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 6 (a 64x32 file the camera meant as 32x64) is stored as 32x64 with no Exif or GPS
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › refuses a result of the wrong size for a half-turn Orientation (3 keeps the size)
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › refuses a result that kept the stored size for a quarter-turn Orientation (it was not turned)
-M3 accept a result that was not turned (drop the size check): KILLED; Tests:       2 failed, 52 passed, 54 total
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › refuses a result of the wrong size for a half-turn Orientation (3 keeps the size)
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › refuses a result that kept the stored size for a quarter-turn Orientation (it was not turned)
-M4 store the picture sideways when the step fails (swallow the failure): KILLED; Tests:       1 failed, 53 passed, 54 total
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 3 on a 64x32 file › is accepted when turned to the size it calls for
+M3 accept a result that was not turned (drop the size check): KILLED; Tests:       9 failed, 68 passed, 77 total
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 2 on a 64x32 file › is refused when the result has the other size (not turned, or turned twice)
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 3 on a 64x32 file › is refused when the result has the other size (not turned, or turned twice)
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 4 on a 64x32 file › is refused when the result has the other size (not turned, or turned twice)
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 5 on a 64x32 file › is refused when the result has the other size (not turned, or turned twice)
+M4 store the picture sideways when the step fails (swallow the failure): KILLED; Tests:       1 failed, 76 passed, 77 total
     ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › stores nothing when the step fails on camera-o3: it is refused, never kept sideways
-M5 re-encode a file that is already upright (Orientation 1 goes through the step): KILLED; Tests:       5 failed, 49 passed, 54 total
+M5 re-encode a file that is already upright (Orientation 1 goes through the step): KILLED; Tests:       6 failed, 71 passed, 77 total
     ● photoPicker › deletes a temporary copy after reading it
     ● photoPicker › reads a file of exactly 32 MiB and refuses one byte more unread
     ● photoPicker › returns the picked JPEG without its Exif block
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › camera-noexif is already upright: the file is not re-encoded, only stripped, and stays 64x32
-M6 treat Orientation 3 as upright (only quarter turns are fixed): KILLED; Tests:       3 failed, 51 passed, 54 total
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 1 on a 64x32 file › is not turned
+M6 treat Orientation 3 as upright (only quarter turns are fixed): KILLED; Tests:       7 failed, 70 passed, 77 total
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 2 on a 64x32 file › is accepted when turned to the size it calls for
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 2 on a 64x32 file › is refused when the result has the other size (not turned, or turned twice)
     ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 3 (turned 180 degrees, same size) goes through the same step and keeps 64x32 with no Exif
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › refuses a result of the wrong size for a half-turn Orientation (3 keeps the size)
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › stores nothing when the step fails on camera-o3: it is refused, never kept sideways
-M7 keep the picked temporary copy when the step fails (remove only after success): KILLED; Tests:       2 failed, 52 passed, 54 total
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 3 on a 64x32 file › is accepted when turned to the size it calls for
+M7 keep the picked temporary copy when the step fails (remove only after success): KILLED; Tests:       3 failed, 74 passed, 77 total
     ● photoPicker › deletes a temporary copy after reading it
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › reads the picked file for the step before it removes a temporary copy
     ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › still removes a temporary copy when the step fails, and after it ran
-M8 native step: leave the cache copy behind: KILLED; Tests:       2 failed, 52 passed, 54 total
+M8 native step: leave the cache copy behind: KILLED; Tests:       2 failed, 75 passed, 77 total
     ● uprightJpeg › deletes the cache copy and releases both native objects, in order, after reading
     ● uprightJpeg › deletes the cache copy even when reading it fails
-M9 native step: save at full quality (could pass the 5 MiB cap): KILLED; Tests:       1 failed, 53 passed, 54 total
+M9 native step: save at full quality (could pass the 5 MiB cap): KILLED; Tests:       1 failed, 76 passed, 77 total
     ● uprightJpeg › saves a plain JPEG at the set quality with no resize, crop or rotate, and returns its bytes
-M10 native step: do not release the native image: KILLED; Tests:       2 failed, 52 passed, 54 total
+M10 native step: do not release the native image: KILLED; Tests:       2 failed, 75 passed, 77 total
     ● uprightJpeg › deletes the cache copy and releases both native objects, in order, after reading
     ● uprightJpeg › passes a save failure on and deletes nothing it never wrote
-M11 orientation reader trusts a wrong tag type: KILLED; Tests:       1 failed, 53 passed, 54 total
+M11 orientation reader trusts a wrong tag type: KILLED; Tests:       1 failed, 76 passed, 77 total
     ● readJpegOrientation › treats a wrong tag type or count as upright
-restored: exit 0; Tests:       54 passed, 54 total
+M12 quarter-turn boundary moved (only Orientation 6 swaps the size): KILLED; Tests:       6 failed, 71 passed, 77 total
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 5 on a 64x32 file › is accepted when turned to the size it calls for
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 5 on a 64x32 file › is refused when the result has the other size (not turned, or turned twice)
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 7 on a 64x32 file › is accepted when turned to the size it calls for
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 7 on a 64x32 file › is refused when the result has the other size (not turned, or turned twice)
+M13 no pixel limit before the decode: KILLED; Tests:       1 failed, 76 passed, 77 total
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › refuses a picture past 64 million pixels before decoding it
+M14 reader does not skip fill bytes: KILLED; Tests:       2 failed, 75 passed, 77 total
+    ● readJpegOrientation: segment walking › reads the size past fill bytes too
+    ● readJpegOrientation: segment walking › skips fill bytes and length-less markers before the Exif block
+M15 reader takes any APP1 block for Exif: KILLED; Tests:       1 failed, 76 passed, 77 total
+    ● readJpegOrientation: segment walking › finds the Exif block after another APP1 block
+M16 the original is removed before the step has read it: KILLED; Tests:       3 failed, 74 passed, 77 total
+    ● photoPicker › deletes a temporary copy after reading it
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › reads the picked file for the step before it removes a temporary copy
+    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › still removes a temporary copy when the step fails, and after it ran
+restored: exit 0; Tests:       77 passed, 77 total

@@ -87,9 +87,7 @@ export function RecordCelebration({
           unit,
         )
       : t('recordNoBefore');
-  const measure = (v: { e1rmKg: number | null; loadKg: number | null } | null) =>
-    v?.e1rmKg ?? v?.loadKg ?? 0;
-  const share = record.before ? measure(record.before) / Math.max(measure(record), 1e-9) : 0;
+  const share = record.beforeShare;
   return (
     <LoggerFrame
       header={null}

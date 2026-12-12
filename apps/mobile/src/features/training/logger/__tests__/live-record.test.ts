@@ -45,6 +45,19 @@ describe('liveRecord', () => {
     expect(record?.e1rmDeltaKg).toBeCloseTo(101.3333 - 98.1667, 3);
   });
 
+  it('a heavier load with fewer reps never shows a negative e1RM gain, and its bars compare loads', () => {
+    const { workout, last } = live([{ loadKg: 102.5, reps: 3 }]);
+    const record = liveRecord([history(100, 10)], workout, last);
+    expect(record).toMatchObject({ kind: 'maxLoad', celebrate: true, e1rmDeltaKg: null });
+    expect(record?.beforeShare).toBeCloseTo(100 / 102.5, 6);
+  });
+
+  it('an e1RM record compares e1RMs in its bars', () => {
+    const { workout, last } = live([{ loadKg: 75, reps: 12 }]);
+    const record = liveRecord([history(80, 5)], workout, last);
+    expect(record?.beforeShare).toBeCloseTo((80 * (1 + 5 / 30)) / (75 * (1 + 12 / 30)), 6);
+  });
+
   it('celebrates a better e1RM at a lower load', () => {
     const { workout, last } = live([{ loadKg: 75, reps: 12 }]);
     const record = liveRecord([history(80, 5)], workout, last);

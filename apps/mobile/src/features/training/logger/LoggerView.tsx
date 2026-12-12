@@ -182,7 +182,8 @@ export function LoggerView({
     },
   });
 
-  if (!workout)
+  // A discarded workout is gone for the member: it is never shown as a finished one.
+  if (!workout || workout.status === 'discarded')
     return (
       <Screen>
         <Header title={t('notFound')} back />

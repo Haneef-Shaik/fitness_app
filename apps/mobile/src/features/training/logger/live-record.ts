@@ -31,7 +31,10 @@ export interface LiveRecord {
   loadKg: number | null;
   reps: number | null;
   e1rmKg: number | null;
+  /** The e1RM gain over the record it beats; only ever positive, null when there is no gain to show. */
   e1rmDeltaKg: number | null;
+  /** Before as a share of now, in the measure the record is about (load for maxLoad, e1RM for e1rm), for the bars. */
+  beforeShare: number;
   before: RecordSetValue | null;
 }
 
@@ -114,9 +117,27 @@ export function liveRecord(
     loadKg: set.loadKg,
     reps: set.reps,
     e1rmKg: e1rm,
-    e1rmDeltaKg: e1rm !== null && before?.e1rmKg != null ? e1rm - before.e1rmKg : null,
+    e1rmDeltaKg:
+      e1rm !== null && before?.e1rmKg != null && e1rm > before.e1rmKg ? e1rm - before.e1rmKg : null,
+    beforeShare: shareOf(beat.kind, before, set.loadKg, e1rm),
     before,
   };
+}
+
+function shareOf(
+  kind: LiveRecord['kind'],
+  before: LiveRecord['before'],
+  loadKg: number | null,
+  e1rm: number | null,
+): number {
+  if (!before) return 0;
+  const [then, now] =
+    kind === 'maxLoad'
+      ? [before.loadKg, loadKg]
+      : kind === 'e1rm'
+        ? [before.e1rmKg, e1rm]
+        : [null, null];
+  return then != null && now != null && now > 0 ? then / now : 0;
 }
 
 /** Names of the exercises whose load, e1RM or volume record this completed workout holds (E-08 Records). */

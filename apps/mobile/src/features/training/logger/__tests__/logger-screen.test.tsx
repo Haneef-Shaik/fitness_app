@@ -496,6 +496,16 @@ describe('records and the finished workout', () => {
     await waitFor(() => expect(screen.getByTestId('complete-synced')).toBeTruthy());
   });
 
+  it('a discarded workout is not shown as a finished one', async () => {
+    const w = now();
+    const { store, sessionId } = await chestDay(w, offline);
+    await store.finishWorkout(sessionId, true);
+    expect(store.getSnapshot().data.sessions[0]?.status).toBe('discarded');
+    await show(store, sessionId);
+    expect(screen.queryByTestId('workout-complete')).toBeNull();
+    expect(screen.getByText(t('notFound'))).toBeTruthy();
+  });
+
   it('a workout that is not found says so', async () => {
     const w = now();
     const store = w.open(offline);

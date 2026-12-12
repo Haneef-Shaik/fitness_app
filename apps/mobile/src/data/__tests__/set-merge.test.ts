@@ -313,7 +313,7 @@ describe('applyAsCorrection only repairs a stale base', () => {
     await d.store.finishWorkout(d.sessionId);
     await d.store.sync();
     const id = d.store.reviewItems()[0]!.id;
-    const real = d.w.server.load.getMockImplementation()!;
+    const real = (d.w.server.load as jest.Mock).getMockImplementation()!;
     let release: () => void = () => {};
     (d.w.server.load as jest.Mock).mockImplementationOnce(
       () => new Promise((resolve) => (release = () => resolve(real()))),

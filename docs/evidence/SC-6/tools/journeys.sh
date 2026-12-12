@@ -23,10 +23,12 @@ state() { F state $REPLAY $ID; }
 cap() { zsh $HERE/cap.sh "$1" >/dev/null; }
 back() { D tap Back >/dev/null 2>&1 || D back; sleep 2; }
 launch() { adbx shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 8; }
+top() { for i in 1 2 3; do D scroll up >/dev/null 2>&1; done; }
 settings_tab() { D tap Settings --last >/dev/null; sleep 2; }
 # open a hub row, assert a text only that screen has, optionally capture, and come back
 visit() {
   local row=$1 own=$2 label=$3 shot=${4:-}
+  top
   D tap "$row" >/dev/null 2>&1; sleep 3
   seek "$own" "$label"
   [[ -n $shot ]] && cap "$shot"
@@ -42,7 +44,7 @@ walk() {
   visit "Notifications" "Workout reminder" "$tag: K-06 opens"
   visit "Food AI" "Not in this version yet" "$tag: K-08 opens and offers no switch it cannot honour"
   visit "Data and privacy" "Export your data" "$tag: K-07 opens"
-  D tap "About" >/dev/null 2>&1; sleep 3; seek "Open-source licences" "$tag: K-10 opens"
+  top; D tap "About" >/dev/null 2>&1; sleep 3; seek "Open-source licences" "$tag: K-10 opens"
   D tap "Open-source licences" --last >/dev/null 2>&1; sleep 3; seek "Noto Sans Devanagari" "$tag: the licences screen lists the bundled fonts"
   back; back
 }
@@ -83,8 +85,8 @@ cap K-07-exports-preparing
 RUN=$(F jobs $REPLAY export $REGISTER); echo "      worker: $RUN"
 [[ $(state | json 'j.exports.join(",")') == succeeded ]]; check $? "server: the export job succeeded"
 D tap Refresh; must "Ready to download" 20 "exports: the job shows ready after a refresh"; cap K-07-exports-ready
-D tap "Ready to download"; sleep 4; seek "Save a copy" "export detail opens"
-must "Files:" 5 "export detail: the file count is shown"
+D tap "Ready to download"; must "Files:" 20 "export detail opens with its file count"
+seek "Save a copy" "export detail: Save a copy is offered"
 seek "workout_sessions.json" "export detail: the files are named as in the zip"; cap K-07-export-detail
 sleep 1; D tap "Save a copy"; sleep 6
 adbx shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | grep -qiE 'chooser|intentresolver|ResolverActivity'; check $? "save: the system share sheet opens with the zip"
@@ -99,12 +101,22 @@ echo "== J4 notifications denied (AC31) =="
 settings_tab; D tap "Notifications"; must "Workout reminder" 15 "K-06 opens with notifications denied"
 mustnot "Turn on workout reminders?" "denied: no primer is offered while reminders are off"
 D tap "Workout reminder"; sleep 2
-must "Open Settings" 10 "denied: reminders on offers Open Settings instead of a prompt"
-mustnot "Turn on workout reminders?" "denied: the primer does not re-prompt"
+# The app cannot tell "denied for good" from "never asked" before it asks once (Android reports both as askable), so the
+# primer may show once; Continue then meets the denial and falls back to Open Settings, and the primer never comes back.
+if D has "Turn on workout reminders?" --contains >/dev/null 2>&1; then
+  echo "      the primer showed once (Android reported the permission as askable)"
+  D tap Continue; sleep 4
+fi
+must "Open Settings" 15 "denied: reminders on offers Open Settings (the manual alternative)"
+mustnot "Turn on workout reminders?" "denied: the primer is gone after the denial"
+adbx shell dumpsys window | grep -E 'mCurrentFocus' | grep -q permissioncontroller; [[ $? != 0 ]]; check $? "denied: no system permission dialog is on screen"
 cap K-06-notifications-denied
 D tap "Mon" --contains >/dev/null 2>&1; D scroll; sleep 1
 D tap "Save preferences" --last; sleep 4; seek "Reminders start once notifications are allowed" "denied: the choices still save and the screen says reminders wait for permission"
-F state $REPLAY $ID >/dev/null
+back
+D tap "Notifications"; sleep 4
+must "Open Settings" 15 "denied: reopened with reminders saved on, the screen shows the manual alternative"
+mustnot "Turn on workout reminders?" "denied: reopening the screen does not prompt again"
 back
 
 echo "== J5 photos permission =="

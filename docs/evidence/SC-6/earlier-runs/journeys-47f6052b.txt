@@ -1,0 +1,98 @@
+== run record ==
+date 2026-12-12T01:15Z · commit 47f6052b · APK sha256 301b205cc8ae7403696a806826692e14331c1b8c790c2b5992dbf08f0905ed75
+device emulator-5640 (AVD fitlog-sc6, 14, API 34) · replay fitlog_sc6_replay · member 2b586695-37de-41ff-b69d-71ff671b96ae (synthetic)
+PASS  the release APK installs
+== J1 sign in ==
+PASS  welcome screen
+PASS  log in opens
+PASS  signed in, the app opens
+== J2 every settings screen (100% text, animations on) ==
+PASS  default: K-01 hub shows its rows
+PASS  default: K-02 opens and its password form is there
+PASS  default: K-03 opens
+PASS  default: K-04 opens
+PASS  default: K-06 opens
+PASS  default: K-08 opens and offers no switch it cannot honour
+PASS  default: K-07 opens
+PASS  default: K-10 opens
+PASS  default: the licences screen lists the bundled fonts
+== J3 export end to end (AC05 export) ==
+PASS  K-07 data and privacy
+PASS  exports: the empty state
+PASS  exports: the request is acknowledged with a due time
+PASS  server: one export job queued for this member
+      worker: [{"jobId":"65962e3a-029e-4077-b433-5711eea30d73","status":"succeeded","exportId":"7552bd7b-cbd9-4fd0-9cdb-10e3ea70e71d"}]
+PASS  server: the export job succeeded
+PASS  exports: the job shows ready after a refresh
+PASS  export detail opens
+FAIL  export detail: the file count is shown (waited for: Files:)
+PASS  export detail: the files are named as in the zip
+PASS  save: the system share sheet opens with the zip
+      downloads audited: manifest.json,account.json,assets.json,body_entries.json,body_entry_revisions.json,consent_events.json,exercises.json,food_favourites.json,food_revisions.json,foods.json,goal_revisions.json,goals.json,identities.json,meal_items.json,notifications.json,nutrition_targets.json,performed_sets.json,profile.json,programme_revisions.json,programme_schedules.json,programmes.json,progress_photos.json,recipe_revisions.json,recipes.json,schedule_occurrences.json,workout_revisions.json,workout_sessions.json
+PASS  server: every file read was audited in private.account_export_downloads
+PASS  save: the screen says the zip went to the share sheet and the phone keeps no copy
+== J4 notifications denied (AC31) ==
+PASS  K-06 opens with notifications denied
+PASS  denied: no primer is offered while reminders are off
+FAIL  denied: reminders on offers Open Settings instead of a prompt (waited for: Open Settings)
+FAIL  denied: the primer does not re-prompt (still on screen: Turn on workout reminders?)
+PASS  denied: the choices still save and the screen says reminders wait for permission
+== J5 photos permission ==
+      the app declares no photo permission
+PASS  photos denied: no settings screen asks for photos (walks below run with it denied)
+== J6 200% text ==
+PASS  200%: the app opens
+PASS  200% text: K-01 hub shows its rows
+PASS  200% text: K-02 opens and its password form is there
+PASS  200% text: K-03 opens
+PASS  200% text: K-04 opens
+PASS  200% text: K-06 opens
+FAIL  200% text: K-08 opens and offers no switch it cannot honour (scrolled for: Not in this version yet)
+FAIL  200% text: K-07 opens (scrolled for: Export your data)
+FAIL  200% text: K-10 opens (scrolled for: Open-source licences)
+FAIL  200% text: the licences screen lists the bundled fonts (scrolled for: Noto Sans Devanagari)
+== J7 Reduce Motion (animations off) ==
+PASS  reduce motion: the app opens
+PASS  reduce motion: K-01 hub shows its rows
+PASS  reduce motion: K-02 opens and its password form is there
+PASS  reduce motion: K-03 opens
+PASS  reduce motion: K-04 opens
+PASS  reduce motion: K-06 opens
+PASS  reduce motion: K-08 opens and offers no switch it cannot honour
+PASS  reduce motion: K-07 opens
+PASS  reduce motion: K-10 opens
+PASS  reduce motion: the licences screen lists the bundled fonts
+== J8 TalkBack ==
+PASS  TalkBack is on
+PASS  TalkBack: the hub row 'Account and security' is exposed to the screen reader
+PASS  TalkBack: the hub row 'Units and language' is exposed to the screen reader
+PASS  TalkBack: the hub row 'Logging' is exposed to the screen reader
+PASS  TalkBack: the hub row 'Notifications' is exposed to the screen reader
+PASS  TalkBack: the hub row 'Food AI' is exposed to the screen reader
+PASS  TalkBack: the hub row 'Data and privacy' is exposed to the screen reader
+== J9 deletion end to end (AC05 deletion, AC30 member part) ==
+PASS  K-07 opens
+PASS  K-07b opens
+PASS  reauth: a sign-in older than 10 minutes asks for the password
+PASS  reauth: the password is accepted and the confirmation opens
+not on screen: Delete account
+PASS  a near miss of the word does not delete
+PASS  the deletion request is accepted
+PASS  the receipt shows the request ID
+      server: {"profile":{"status":"deletion_pending"},"authUser":{"banned":true},"sessions":{"n":0},"exports":["succeeded"],"downloads":["manifest.json","account.json","assets.json","body_entries.json","body_entry_revisions.json","consent_events.json","exercises.json","food_favourites.json","food_revisions.json","foods.json","goal_revisions.json","goals.json","identities.json","meal_items.json","notifications.json","nutrition_targets.json","performed_sets.json","profile.json","programme_revisions.json","programme_schedules.json","programmes.json","progress_photos.json","recipe_revisions.json","recipes.json","schedule_occurrences.json","workout_revisions.json","workout_sessions.json"],"erasure":{"id":"c7f0faa8-7806-4d34-a595-07ded2e3a3d2","source":"app","tombstoned":false,"objects_cleared":false,"rows_purged":false,"auth_deleted":false,"completed":false},"actorErased":{"erased":false}}
+PASS  server: the profile is deletion_pending
+PASS  server: every session was revoked
+PASS  server: the account cannot sign in again
+PASS  server: the erasure was requested from the app
+PASS  the receipt stays on Android back (no way back into the workspace)
+PASS  Close signs this phone out
+      worker (before the wait): [{"jobId":"72134096-2ec5-47d4-9b7d-5cc577bb6ed2","deferredUntil":"2026-12-12T03:49:55.578195+00:00"}]
+      worker (after the wait): [{"jobId":"72134096-2ec5-47d4-9b7d-5cc577bb6ed2","done":true}]
+      server: {"profile":null,"authUser":null,"sessions":{"n":0},"exports":["succeeded"],"downloads":["manifest.json","account.json","assets.json","body_entries.json","body_entry_revisions.json","consent_events.json","exercises.json","food_favourites.json","food_revisions.json","foods.json","goal_revisions.json","goals.json","identities.json","meal_items.json","notifications.json","nutrition_targets.json","performed_sets.json","profile.json","programme_revisions.json","programme_schedules.json","programmes.json","progress_photos.json","recipe_revisions.json","recipes.json","schedule_occurrences.json","workout_revisions.json","workout_sessions.json"],"erasure":{"id":"c7f0faa8-7806-4d34-a595-07ded2e3a3d2","source":"app","tombstoned":true,"objects_cleared":true,"rows_purged":true,"auth_deleted":true,"completed":true},"actorErased":{"erased":true}}
+PASS  server: erasure completed, the profile and the auth user are gone
+PASS  tombstone: one entry for the actor in the local register
+PASS  log in opens
+PASS  the erased account cannot sign in
+PASS  the erased account stays on the log-in screen
+== result: 69 PASS, 7 FAIL ==
+exit 7

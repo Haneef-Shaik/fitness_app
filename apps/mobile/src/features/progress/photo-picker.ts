@@ -1,11 +1,17 @@
 import { PhotoError, type PhotoFile } from '@/data/photos';
 import { stripImageMetadata } from '@/data/image-strip';
+import { readJpegOrientation, readJpegSize } from '@/data/jpeg-orientation';
 
 /**
  * I-05: picks one photo and gets it ready to upload. The file's own bytes decide its type (JPEG or PNG; HEIC is refused
  * with its own reason, since its metadata cannot be stripped on the phone). Metadata is stripped here, before the bytes
  * leave the phone (image-strip.ts); a temporary copy the system made is deleted after reading. The picked file itself is
  * never changed.
+ *
+ * CR-H4: stripping drops the Exif Orientation tag, so a portrait camera JPEG (stored landscape, Orientation 6 or 8) would be
+ * kept sideways. A JPEG whose Orientation is not 1 is therefore turned upright first (`upright`, a re-encode by the phone's
+ * image library, which applies the Orientation and writes none), and only then stripped. A file that cannot be turned is
+ * refused, never stored sideways.
  */
 export interface PickedFile {
   readonly uri: string;
@@ -14,6 +20,8 @@ export interface PickedFile {
 export interface PickerDeps {
   choose(): Promise<PickedFile | null>;
   read(uri: string): Promise<Uint8Array>;
+  /** The picked JPEG re-encoded the right way up (its Orientation applied); the Orientation is not 1 when this is called. */
+  upright(uri: string): Promise<Uint8Array>;
   remove(uri: string): Promise<void>;
   isTemporary(uri: string): boolean;
 }
@@ -33,6 +41,28 @@ function typeOf(bytes: Uint8Array): PhotoFile['type'] | 'heic' | null {
   return null;
 }
 
+/** Orientations 5 to 8 turn the picture a quarter turn, so the width and height swap; 2 to 4 keep them. */
+const turnsQuarter = (orientation: number) => orientation >= 5;
+
+/**
+ * The picture turned upright, checked by its size: a result whose width and height are not what the Orientation calls for
+ * was not turned (or was turned twice), so it is refused rather than stored sideways.
+ */
+async function uprightBytes(deps: PickerDeps, uri: string, bytes: Uint8Array): Promise<Uint8Array> {
+  const orientation = readJpegOrientation(bytes);
+  if (orientation === 1) return bytes;
+  const result = await deps.upright(uri).catch(() => null);
+  const before = readJpegSize(bytes);
+  const after = result ? readJpegSize(result) : null;
+  if (!result || !before || !after) throw new PhotoError('unreadable');
+  const expected = turnsQuarter(orientation)
+    ? { width: before.height, height: before.width }
+    : before;
+  if (after.width !== expected.width || after.height !== expected.height)
+    throw new PhotoError('unreadable');
+  return result;
+}
+
 export function photoPicker(deps: PickerDeps): PhotoPicker {
   return {
     async pick() {
@@ -44,7 +74,8 @@ export function photoPicker(deps: PickerDeps): PhotoPicker {
         const bytes = await deps.read(file.uri);
         const type = typeOf(bytes);
         if (type === 'heic') throw new PhotoError('heic');
-        const stripped = type ? stripImageMetadata(bytes, type) : null;
+        const upright = type === 'image/jpeg' ? await uprightBytes(deps, file.uri, bytes) : bytes;
+        const stripped = type ? stripImageMetadata(upright, type) : null;
         if (!type || !stripped) throw new PhotoError('unreadable');
         return { bytes: stripped, type };
       } finally {

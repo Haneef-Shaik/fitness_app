@@ -1,5 +1,6 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
+import { uprightJpeg } from './native-upright';
 import { photoPicker } from './photo-picker';
 
 /**
@@ -19,6 +20,7 @@ export const nativePhotoPicker = photoPicker({
     return { uri: asset.uri, ...(asset.size === undefined ? {} : { size: asset.size }) };
   },
   read: (uri) => new File(uri).bytes(),
+  upright: uprightJpeg,
   async remove(uri) {
     new File(uri).delete();
   },

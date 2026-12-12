@@ -1,4 +1,12 @@
 /** I-05: the photo picker reads a JPEG or PNG, strips its metadata on the phone and refuses anything else (SC-3). */
+import { checkImage } from '../../../../../../supabase/functions/personal-image-url-v1/image-check';
+import {
+  fixture,
+  hasExif,
+  hasText,
+  storedSize,
+  type Fixture,
+} from '../../../data/__tests__/jpeg-fixtures';
 import { photoPicker, type PickedFile } from '../photo-picker';
 
 const exifJpeg = Uint8Array.from([
@@ -24,6 +32,9 @@ function deps(file: PickedFile | null, bytes: Uint8Array, temporary = false) {
         removed.push(uri);
       }),
       isTemporary: () => temporary,
+      upright: jest.fn(async () => {
+        throw new Error('upright was not expected');
+      }),
     },
   };
 }
@@ -124,5 +135,88 @@ describe('photoPicker', () => {
     );
     await photoPicker(d).pick();
     expect(removed).toEqual(['file:///cache/x.jpg']);
+  });
+
+  describe('upright (I-05, CR-H4): a portrait camera photo is stored the right way up', () => {
+    /** The phone's re-encoder, as a double: it hands back the picture with the Orientation applied and no Exif. */
+    const withUpright = (camera: Fixture, result: Fixture | null, temporary = false) => {
+      const picked = deps({ uri: 'content://cam', size: 900 }, fixture(camera), temporary);
+      const upright = jest.fn(async (_uri: string) => fixture(result ?? 'upright-o6'));
+      return { ...picked, upright, deps: { ...picked.deps, upright } };
+    };
+
+    it('Orientation 6 (a 64x32 file the camera meant as 32x64) is stored as 32x64 with no Exif or GPS', async () => {
+      const { deps: d, upright } = withUpright('camera-o6', 'upright-o6');
+      const picked = await photoPicker(d).pick();
+      expect(upright).toHaveBeenCalledTimes(1);
+      expect(upright).toHaveBeenCalledWith('content://cam');
+      expect(storedSize(picked!.bytes)).toEqual({ width: 32, height: 64 });
+      expect(hasExif(picked!.bytes)).toBe(false);
+      expect(hasText(picked!.bytes, 'Exif')).toBe(false);
+      expect(picked!.type).toBe('image/jpeg');
+      expect(checkImage(picked!.bytes, 'image/jpeg')).toMatchObject({ ok: true });
+    });
+
+    it('Orientation 3 (turned 180 degrees, same size) goes through the same step and keeps 64x32 with no Exif', async () => {
+      const { deps: d, upright } = withUpright('camera-o3', 'upright-o3');
+      const picked = await photoPicker(d).pick();
+      expect(upright).toHaveBeenCalledTimes(1);
+      expect(storedSize(picked!.bytes)).toEqual({ width: 64, height: 32 });
+      expect(hasExif(picked!.bytes)).toBe(false);
+      expect(checkImage(picked!.bytes, 'image/jpeg')).toMatchObject({ ok: true });
+    });
+
+    it.each(['camera-o1', 'camera-noexif'] as const)(
+      '%s is already upright: the file is not re-encoded, only stripped, and stays 64x32',
+      async (name) => {
+        const { deps: d, upright } = withUpright(name, null);
+        const picked = await photoPicker(d).pick();
+        expect(upright).not.toHaveBeenCalled();
+        expect(storedSize(picked!.bytes)).toEqual({ width: 64, height: 32 });
+        expect(hasExif(picked!.bytes)).toBe(false);
+        expect(hasText(picked!.bytes, 'Exif')).toBe(false);
+        expect(checkImage(picked!.bytes, 'image/jpeg')).toMatchObject({ ok: true });
+      },
+    );
+
+    it('a PNG never goes through the step', async () => {
+      const { deps: d, upright } = withUpright('camera-o6', null);
+      const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+      d.read.mockResolvedValue(png);
+      await expect(photoPicker(d).pick()).rejects.toMatchObject({ code: 'unreadable' });
+      expect(upright).not.toHaveBeenCalled();
+    });
+
+    it('stores nothing when the step fails: it is refused, never kept sideways', async () => {
+      const { deps: d, upright } = withUpright('camera-o6', null);
+      upright.mockRejectedValue(new Error('decode failed'));
+      await expect(photoPicker(d).pick()).rejects.toMatchObject({ code: 'unreadable' });
+    });
+
+    it('still removes a temporary copy when the step fails, and after it ran', async () => {
+      const failing = withUpright('camera-o6', null, true);
+      failing.upright.mockRejectedValue(new Error('decode failed'));
+      await expect(photoPicker(failing.deps).pick()).rejects.toMatchObject({ code: 'unreadable' });
+      expect(failing.removed).toEqual(['content://cam']);
+      const fine = withUpright('camera-o6', 'upright-o6', true);
+      await photoPicker(fine.deps).pick();
+      expect(fine.removed).toEqual(['content://cam']);
+    });
+
+    it('refuses a result that kept the stored size for a quarter-turn Orientation (it was not turned)', async () => {
+      const { deps: d } = withUpright('camera-o6', 'camera-noexif');
+      await expect(photoPicker(d).pick()).rejects.toMatchObject({ code: 'unreadable' });
+    });
+
+    it('refuses a result of the wrong size for a half-turn Orientation (3 keeps the size)', async () => {
+      const { deps: d } = withUpright('camera-o3', 'upright-o6');
+      await expect(photoPicker(d).pick()).rejects.toMatchObject({ code: 'unreadable' });
+    });
+
+    it('refuses a step result that is not a whole JPEG', async () => {
+      const { deps: d, upright } = withUpright('camera-o6', null);
+      upright.mockResolvedValue(Uint8Array.from([1, 2, 3]));
+      await expect(photoPicker(d).pick()).rejects.toMatchObject({ code: 'unreadable' });
+    });
   });
 });

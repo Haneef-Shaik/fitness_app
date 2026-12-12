@@ -360,9 +360,13 @@ const commands = {
   // SC-3.exif: write one stored object to a file so its pixels can be read back: object <dir> <creds> <object_path> <out file>
   async object(creds) {
     const [path, out] = [process.argv[5], process.argv[6]];
-    if (!path?.startsWith(`${creds.id}/`) || !out) throw new Error('object: an own object path and an out file are required');
+    if (!path?.startsWith(`${creds.id}/`) || !out)
+      throw new Error('object: an own object path and an out file are required');
     const res = await fetch(`${API}/storage/v1/object/personal-images/${path}`, {
-      headers: { apikey: status.SERVICE_ROLE_KEY, Authorization: `Bearer ${status.SERVICE_ROLE_KEY}` },
+      headers: {
+        apikey: status.SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${status.SERVICE_ROLE_KEY}`,
+      },
     });
     if (!res.ok) throw new Error(`object: storage answered ${res.status}`);
     writeFileSync(out, Buffer.from(await res.arrayBuffer()));

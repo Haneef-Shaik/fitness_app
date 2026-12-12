@@ -39,7 +39,7 @@ fails if an image, photo or contributor column is added; `check.mjs` refuses an 
 ## How the data was fetched and read
 
 ```
-curl -L -A "<generic client name>" -o en.openfoodfacts.org.products.csv.gz https://openfoodfacts-ds.s3.eu-west-3.amazonaws.com/en.openfoodfacts.org.products.csv.gz
+curl -L -A "<generic client name>" -o en.openfoodfacts.org.products.csv.gz https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz
 node scripts/food/off-extract.mjs en.openfoodfacts.org.products.csv.gz india.jsonl      # prints the sha256 and counts above
 node scripts/food/build.mjs --usda-root <dir> --off-jsonl india.jsonl --off-meta meta.json   # rewrites content/foods/*.json
 node scripts/food/check.mjs                                                                    # the count and metadata test

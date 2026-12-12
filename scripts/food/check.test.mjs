@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkFoodContent, MIN_DISTINCT } from './check.mjs';
+import { checkFoodContent, MIN_DISTINCT, readFoodContent } from './check.mjs';
 import { uuidv5 } from '../content/ids.mjs';
 
 const nutrients = { kcal: 340, protein: 22, carbs: 57, fat: 1.5, fibre: null };
@@ -12,7 +12,7 @@ const usdaRecord = (i) => ({
   category: null,
   referenceQuantity: 100,
   referenceUnit: 'g',
-  nutrients,
+  nutrients: { ...nutrients },
   portions: [{ name: '1 cup', quantity: 150, unit: 'g' }],
   selectionRule: 'pulses',
   reviewSampled: false,
@@ -27,7 +27,7 @@ const offRecord = (i) => ({
   packQuantity: null,
   referenceQuantity: 100,
   referenceUnit: 'g',
-  nutrients,
+  nutrients: { ...nutrients },
   portions: [],
   reviewSampled: false,
 });
@@ -255,4 +255,101 @@ test('ids derive from the source and the record id, never from the name (a renam
     uuidv5('fitlog:catalogue:food-source:usda-fdc:1000'),
     uuidv5('fitlog:catalogue:food-source:open-food-facts:1000'),
   );
+});
+
+test('the 500 boundary: 499 distinct fails and names the count, exactly 500 passes', () => {
+  assert.match(
+    problemsOf((i) => (i.files['open-food-facts'].records.length = 199)).join('\n'),
+    /only 499 distinct/,
+  );
+  const at500 = checkFoodContent(
+    (() => {
+      const input = base();
+      input.files['open-food-facts'].records.length = 200;
+      return input;
+    })(),
+  );
+  assert.equal(at500.distinct, 500);
+  assert.deepEqual(at500.problems, []);
+});
+
+test('a stated zero and a nutrient at its ceiling pass; NaN, Infinity and values above the ceiling fail', () => {
+  const stated = (patch) =>
+    problemsOf((input) => {
+      const record = input.files['usda-fdc'].records[0];
+      record.nutrients = { ...record.nutrients, ...patch };
+    }).join('\n');
+  assert.equal(stated({ kcal: 0, protein: 0, carbs: 0, fat: 0, fibre: 0 }), '');
+  assert.equal(stated({ kcal: 900, protein: 100, carbs: 100, fat: 100, fibre: 100 }), '');
+  assert.match(stated({ fat: Number.NaN }), /nutrients\.fat/);
+  assert.match(stated({ fat: Number.POSITIVE_INFINITY }), /nutrients\.fat/);
+  assert.match(stated({ kcal: 901 }), /nutrients\.kcal/);
+  assert.match(stated({ protein: 100.01 }), /nutrients\.protein/);
+});
+
+test('a name and brand together make a food distinct: same name with another brand counts, the same pair does not', () => {
+  const different = checkFoodContent(
+    (() => {
+      const input = base();
+      input.files['open-food-facts'].records[1].name =
+        input.files['open-food-facts'].records[0].name;
+      return input;
+    })(),
+  );
+  assert.deepEqual(different.problems, []);
+  assert.equal(different.distinct, 600);
+  assert.match(
+    problemsOf((i) => {
+      const [first, second] = i.files['open-food-facts'].records;
+      second.name = first.name;
+      second.brand = first.brand;
+    }).join('\n'),
+    /same food as/,
+  );
+});
+
+test('a control character in a name fails', () => {
+  assert.match(
+    problemsOf((i) => (i.files['usda-fdc'].records[0].name = 'Dal\ntadka')).join('\n'),
+    /name must be/,
+  );
+});
+
+test('registry and file claims each fail on their own: sha256, photos, contents licence, attribution, reference quantity, sampled flag, unknown nutrient, source mismatch, alias language and length', () => {
+  const cases = [
+    ['sha256', (i) => delete i.files['usda-fdc'].datasets[0].sha256, /sha256/],
+    ['photos', (i) => (i.registry['open-food-facts'].photos = 'bundled'), /photos/],
+    [
+      'contents licence',
+      (i) => (i.registry['open-food-facts'].contentsLicence = 'CC0-1.0'),
+      /contentsLicence/,
+    ],
+    ['attribution', (i) => delete i.registry['open-food-facts'].attribution.url, /attribution/],
+    [
+      'reference quantity',
+      (i) => (i.files['usda-fdc'].records[0].referenceQuantity = 250),
+      /referenceQuantity/,
+    ],
+    [
+      'sampled flag',
+      (i) => (i.files['usda-fdc'].records[0].reviewSampled = 'yes'),
+      /reviewSampled/,
+    ],
+    [
+      'unknown nutrient',
+      (i) => (i.files['usda-fdc'].records[0].nutrients = { ...nutrients, sodium: 5 }),
+      /unknown nutrient sodium/,
+    ],
+    ['source mismatch', (i) => (i.files['usda-fdc'].source = 'open-food-facts'), /source/],
+    ['alias language', (i) => (i.aliases.aliases['usda-fdc:1000'].fr = ['x']), /fr/],
+    ['alias length', (i) => (i.aliases.aliases['usda-fdc:1000'].en = ['x'.repeat(101)]), /alias/],
+  ];
+  for (const [name, mutate, pattern] of cases)
+    assert.match(problemsOf(mutate).join('\n'), pattern, name);
+});
+
+test('the committed food content passes the check under node --test as well as the CLI, with at least 500 distinct records', () => {
+  const out = checkFoodContent(readFoodContent());
+  assert.deepEqual(out.problems, []);
+  assert.ok(out.distinct >= MIN_DISTINCT, `${out.distinct} distinct`);
 });

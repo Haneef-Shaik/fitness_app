@@ -68,3 +68,37 @@ test('a headword (the first comma part) counts as an exact match, so plain rice 
     ['Rice, white, cooked, no added fat', 'Rice pilaf'],
   );
 });
+
+test('at the same rank a generic food comes before a branded one, then the shorter name, then the name, then the id', () => {
+  const tie = [
+    item('usda-fdc', 'b', 'Zeta bar'),
+    item('usda-fdc', 'a', 'Zeta bar'),
+    item('usda-fdc', 'c', 'Alpha zeta bar'),
+    item('usda-fdc', 'd', 'Mu zeta'),
+    item('open-food-facts', '1', 'Z', [], 'Zeta'),
+  ];
+  assert.deepEqual(
+    searchCatalogue(tie, 'zeta').map((r) => r.id),
+    ['usda-fdc:a', 'usda-fdc:b', 'usda-fdc:d', 'usda-fdc:c', 'open-food-facts:1'],
+  );
+  const sameLength = [item('usda-fdc', '2', 'Bb zeta'), item('usda-fdc', '1', 'Aa zeta')];
+  assert.deepEqual(
+    searchCatalogue(sameLength, 'zeta').map((r) => r.name),
+    ['Aa zeta', 'Bb zeta'],
+  );
+});
+
+test('a prefix match outranks a substring match even when the substring match has the shorter name', () => {
+  const list = [item('usda-fdc', '1', 'Xyz'), item('usda-fdc', '2', 'Yxyzabc')];
+  assert.deepEqual(
+    searchCatalogue(list, 'xy').map((r) => r.id),
+    ['usda-fdc:1', 'usda-fdc:2'],
+  );
+  const reversed = [item('usda-fdc', '1', 'Qxyz'), item('usda-fdc', '2', 'Xyzabcdef')];
+  assert.equal(searchCatalogue(reversed, 'xy')[0].id, 'usda-fdc:2');
+});
+
+test('blank means space, tab, CR and LF only: a no-break space is part of the word, as in the SQL', () => {
+  assert.equal(searchCatalogue(items, ' \t dal \r\n')[0].name, 'Dal');
+  assert.deepEqual(searchCatalogue(items, ' '), []);
+});

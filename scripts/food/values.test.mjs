@@ -162,3 +162,40 @@ test('round2 trims floating tails, keeps null as null and a real zero as zero', 
     { kcal: 428.57, protein: 8.57, carbs: null, fat: 0, fibre: null },
   );
 });
+
+test('offServing: a serving in pieces, or in two units, or with a zero quantity, is not a gram portion', () => {
+  assert.equal(offServing({ serving_size: '2 pieces', serving_quantity: '40' }), null);
+  assert.equal(offServing({ serving_size: '100 g (3.5 fl oz)', serving_quantity: '100' }), null);
+  assert.equal(offServing({ serving_size: '0 g', serving_quantity: '0' }), null);
+  assert.equal(offServing({ serving_size: '30 g', serving_quantity: '' }), null);
+  assert.deepEqual(offServing({ serving_size: '30 g', serving_quantity: '30' }), {
+    name: '30 g',
+    quantity: 30,
+    unit: 'g',
+  });
+});
+
+test('usdaPortions: a portion built from an amount needs a positive amount; the cap is 12 and names are at most 100 characters', () => {
+  const units = new Map([['9999', 'undetermined']]);
+  const row = (amount, modifier = 'slice') => ({
+    gram_weight: '30',
+    portion_description: '',
+    measure_unit_id: '9999',
+    amount,
+    modifier,
+  });
+  assert.deepEqual(usdaPortions([row('0'), row('')], units), []);
+  assert.deepEqual(usdaPortions([row('2')], units), [{ name: '2 slice', quantity: 30, unit: 'g' }]);
+  const many = Array.from({ length: 20 }, (_, i) => ({
+    gram_weight: '10',
+    portion_description: `portion ${i}`,
+  }));
+  assert.equal(usdaPortions(many, units).length, 12);
+  const [long] = usdaPortions([{ gram_weight: '10', portion_description: 'x'.repeat(150) }], units);
+  assert.equal(long.name.length, 100);
+});
+
+test('amountOrNull: Infinity, NaN and exponent forms are not amounts', () => {
+  for (const raw of ['Infinity', '-Infinity', 'NaN', '1e999', '1e3'])
+    assert.equal(amountOrNull(raw), null, raw);
+});

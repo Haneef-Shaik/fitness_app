@@ -21,7 +21,9 @@ It does not mean every record was read by a person, and no dietitian or native H
   fig) are ordinary staples rather than uniquely Indian.
 - **Open Food Facts**: sold in India (`countries_tags` lists `en:india`) **and** an Indian GS1 barcode (prefix 890); a liquid
   product (a millilitre pack or a drink category) is refused because the dump states per 100 g even for a drink and gives no
-  density, so a litre would be read as a kilogram; a missing name or a malformed barcode is refused.
+  density, so a litre would be read as a kilogram; a missing name or a malformed barcode is refused. Limit: the liquid test
+  reads the pack quantity text and the category tags, so a liquid with neither (an untagged oil with no pack quantity) is not
+  caught; its values are per 100 g and no density is stored, so nothing is ever converted from millilitres.
 
 ## The scripted rules (every record)
 
@@ -37,7 +39,7 @@ It does not mean every record was read by a person, and no dietitian or native H
 | Open Food Facts subset | energy, protein, carbohydrate and fat must all be stated; at most 500 records: first those naming an Indian-cuisine food, then the most completely documented (a pack serving, fibre, a brand), then the most recently edited |
 
 A nutrient the source does not state is stored as `null` and shown as unknown; a value the source states as 0 stays 0. Fibre is
-the one nutrient often missing: 29 of the 401 USDA records have a null fibre value; no Open Food Facts record in the subset does
+the one nutrient often missing: 24 of the 401 USDA records have a null fibre value; no Open Food Facts record in the subset does
 (the subset rule favours records that state it).
 A portion is a weight in grams. A serving written in millilitres (even when Open Food Facts fills in a number for it) is dropped,
 never read as grams. No density value is stored anywhere.
@@ -49,9 +51,10 @@ never read as grams. No density value is stored anywhere.
 | Candidates before review | 454 (Survey 99, SR Legacy 303, Foundation 52) | 26,744 sold in India |
 | Refused before review | n/a | 5,669 not an Indian barcode; 2,457 liquid; 2,025 no name; 60 bad barcode |
 | Candidates entering review | 454 (416 distinct by name) | 16,533 |
-| Refused by the scripted rules (a record can break more than one) | R1 1, R2 2, R5 12 | R1 132, R2 8,670 (no kcal), R3 18, R4 58, R5 179 |
-| Passed review | 401 | 7,492 |
-| Not stating all of kcal, protein, carbs, fat | not applied | 121 |
+| Refused by the scripted rules (a record can break more than one) | R1 1, R2 2, R5 12 | R1 132, R2 8,670 (kcal not stated, or outside 0 to 900), R3 18, R4 58, R5 179 |
+| Passed the scripted rules | 401 | 7,613 |
+| Then removed for not stating all of kcal, protein, carbs, fat | not applied | 121 |
+| Remaining | 401 | 7,492 |
 | Duplicates of name and brand dropped | in the 416 above | 498 |
 | Distinct reviewed | 401 | 6,994 |
 | Left outside the cap of 500 | n/a | 6,494 |

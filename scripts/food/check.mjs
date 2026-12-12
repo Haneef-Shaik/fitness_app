@@ -48,7 +48,8 @@ function checkRecord(report, where, id, record, versions) {
     name.length < 2 ||
     name.length > 100 ||
     /https?:|www\./i.test(name) ||
-    !/\p{L}{2}/u.test(name)
+    !/\p{L}{2}/u.test(name) ||
+    /\p{Cc}/u.test(name)
   )
     report(where, 'name must be 2 to 100 characters with letters and no link');
   if (record.referenceQuantity !== 100) report(where, 'referenceQuantity must be 100');
@@ -61,9 +62,17 @@ function checkRecord(report, where, id, record, versions) {
         report(where, `nutrients.${key} is missing (an unknown value is null, not absent)`);
       else if (
         value !== null &&
-        !(typeof value === 'number' && Number.isFinite(value) && value >= 0)
+        !(
+          typeof value === 'number' &&
+          Number.isFinite(value) &&
+          value >= 0 &&
+          value <= (key === 'kcal' ? 900 : 100)
+        )
       )
-        report(where, `nutrients.${key} must be null or a number from 0`);
+        report(
+          where,
+          `nutrients.${key} must be null or a number from 0 to ${key === 'kcal' ? 900 : 100} per 100 g`,
+        );
     }
     for (const key of Object.keys(record.nutrients))
       if (!NUTRIENT_KEYS.includes(key)) report(where, `unknown nutrient ${key}`);

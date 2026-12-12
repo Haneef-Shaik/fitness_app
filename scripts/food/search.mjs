@@ -4,15 +4,17 @@
 
 /** Items are { name, brand, aliases }. Every word of the query must appear in the name, brand or an alias. */
 export function searchCatalogue(items, query, limit = 30) {
+  // Only space, tab, CR and LF count as blanks, as in the SQL (a no-break space is part of a word in both).
   const q = String(query ?? '')
-    .trim()
+    .replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '')
     .toLowerCase();
   if (q === '') return [];
-  const words = q.split(' ').filter(Boolean);
+  const words = q.split(/[ \t\r\n]+/).filter(Boolean);
   const rankOf = (item) => {
     const texts = [item.name, ...item.aliases].map((text) => text.toLowerCase());
     // the whole text or its first comma part (its headword: "rice" in "Rice, white, cooked") is the query
-    if (texts.some((text) => text === q || text.split(',')[0].trim() === q)) return 0;
+    if (texts.some((text) => text === q || text.split(',')[0].replace(/^ +| +$/g, '') === q))
+      return 0;
     if (texts.some((text) => text.startsWith(q))) return 1;
     return 2;
   };
@@ -28,7 +30,7 @@ export function searchCatalogue(items, query, limit = 30) {
       (a, b) =>
         a.rank - b.rank ||
         Number(Boolean(a.item.brand)) - Number(Boolean(b.item.brand)) ||
-        a.item.name.length - b.item.name.length ||
+        [...a.item.name].length - [...b.item.name].length ||
         (a.item.name.toLowerCase() < b.item.name.toLowerCase()
           ? -1
           : a.item.name.toLowerCase() > b.item.name.toLowerCase()

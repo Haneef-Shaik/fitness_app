@@ -23,7 +23,7 @@ Read on 12 December 2026. Sampled records carry `reviewSampled: true` in `conten
 - USDA portions are used as the source states them, including odd ones such as "1 pea = 2 g" and "Guideline amount in salad = 50 g".
 - Foundation Foods values had long decimal tails; all values are rounded to two decimals (nothing else is changed).
 - No record was found with a nutrient of 0 where the source gave none: the extractor never writes 0 for a blank (tests in
-  `scripts/food/values.test.mjs`), and the committed files hold 29 USDA records with a null fibre value and no null kcal.
+  `scripts/food/values.test.mjs`), and the committed files hold 24 USDA records with a null fibre value and no null kcal.
 
 ## What was not reviewed
 

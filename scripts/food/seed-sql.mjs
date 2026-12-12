@@ -16,6 +16,8 @@ export const foodId = (source, sourceRecordId) =>
   uuidv5(`fitlog:catalogue:food-source:${source}:${sourceRecordId}`);
 
 export function seedRows({ usda, off, aliases }) {
+  if (!usda.retrievedOn)
+    throw new Error('the USDA retrieval date (catalogue.json foodSources) is missing');
   const datasets = new Map(usda.datasets.map((d) => [d.dataset, d]));
   const usdaRows = usda.records.map((r) => ({
     id: foodId('usda-fdc', r.sourceRecordId),
@@ -30,7 +32,7 @@ export function seedRows({ usda, off, aliases }) {
     review_sampled: r.reviewSampled,
     source_version: r.sourceVersion,
     source_url: `https://fdc.nal.usda.gov/food-details/${r.sourceRecordId}/nutrients`,
-    retrieved_on: '2026-12-12',
+    retrieved_on: usda.retrievedOn,
     source_checksum: datasets.get(r.dataset).sha256,
   }));
   const offRows = off.records.map((r) => ({
@@ -94,8 +96,9 @@ commit;
 
 export function readContent() {
   const read = (name) => JSON.parse(readFileSync(fileURLToPath(new URL(name, ROOT)), 'utf8'));
+  const registry = read('../catalogue.json').foodSources;
   return {
-    usda: read('usda-fdc.json'),
+    usda: { ...read('usda-fdc.json'), retrievedOn: registry['usda-fdc'].retrievedOn },
     off: read('open-food-facts.json'),
     aliases: read('aliases.json'),
   };

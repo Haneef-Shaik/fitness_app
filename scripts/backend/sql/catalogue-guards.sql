@@ -21,7 +21,6 @@ declare
     'brand', '', 'reference_quantity', 100, 'reference_unit', 'g', 'review_sampled', false, 'created_at', '2026-12-12T00:00:00Z');
   probe jsonb;
   label text;
-  expected text;
 begin
   -- 1. Row-level security on, no anonymous access of any kind, members hold SELECT and nothing else (TRUNCATE bypasses RLS).
   foreach label in array tables loop
@@ -104,6 +103,12 @@ begin
       ('usda', 'missing fibre key', '{"nutrients":{"kcal":1,"protein":null,"carbs":0,"fat":null}}', '23514'),
       ('usda', 'negative protein', '{"nutrients":{"kcal":1,"protein":-1,"carbs":0,"fat":null,"fibre":null}}', '23514'),
       ('usda', 'a blank string for a nutrient', '{"nutrients":{"kcal":1,"protein":"","carbs":0,"fat":null,"fibre":null}}', '23514'),
+      ('usda', 'kcal above 900 per 100 g', '{"nutrients":{"kcal":901,"protein":null,"carbs":0,"fat":null,"fibre":null}}', '23514'),
+      ('usda', 'protein above 100 g per 100 g', '{"nutrients":{"kcal":1,"protein":100.5,"carbs":0,"fat":null,"fibre":null}}', '23514'),
+      ('usda', 'a stated zero and a nutrient at the ceiling', '{"nutrients":{"kcal":900,"protein":100,"carbs":0,"fat":0,"fibre":null}}', 'ok'),
+      ('usda', 'a nutrient list that is not an object', '{"nutrients":[]}', '23514'),
+      ('usda', 'a portion that is not an object', '{"portions":[1]}', '23514'),
+      ('usda', 'a control character in the name', '{"name":"Dal\ntadka"}', '23514'),
       ('usda', 'a density key', '{"nutrients":{"kcal":1,"protein":null,"carbs":0,"fat":null,"fibre":null,"density":1}}', '23514'),
       ('usda', 'a millilitre portion', '{"portions":[{"name":"1 cup","quantity":240,"unit":"ml"}]}', '23514'),
       ('usda', 'a zero-weight portion', '{"portions":[{"name":"1 cup","quantity":0,"unit":"g"}]}', '23514'),
@@ -116,6 +121,7 @@ begin
       ('off', 'control', '{}', 'ok'),
       ('off', 'CC0 on the OFF table', '{"licence":"CC0-1.0"}', '23514'),
       ('off', 'a different contents licence', '{"contents_licence":"CC-BY-4.0"}', '23514'),
+      ('off', 'a control character in the brand', '{"brand":"Acme\u0007"}', '23514'),
       ('off', 'a bad barcode', '{"barcode":"abc"}', '23514'),
       ('off', 'an image-host URL', '{"source_url":"https://images.openfoodfacts.org/x.jpg"}', '23514'),
       ('off', 'no retrieval date', '{"retrieved_on":null}', '23502')

@@ -4,6 +4,7 @@ import { foodId, seedRows, seedSql } from './seed-sql.mjs';
 
 const usda = {
   source: 'usda-fdc',
+  retrievedOn: '2026-11-30',
   datasets: [{ dataset: 'sr_legacy_food', version: '2018-04', sha256: 'a'.repeat(64), url: 'u' }],
   records: [
     {
@@ -61,7 +62,7 @@ test('every record carries its own source, licence-bearing version, url, retriev
     [
       '2018-04',
       'https://fdc.nal.usda.gov/food-details/172420/nutrients',
-      '2026-12-12',
+      '2026-11-30',
       'a'.repeat(64),
     ],
   );
@@ -109,4 +110,37 @@ test('the seed touches only the three catalogue tables', () => {
     'public.food_source_off',
     'public.food_source_usda',
   ]);
+});
+
+test('null stays null and a stated zero stays zero in every nutrient position; an empty source seeds nothing', () => {
+  const zero = {
+    ...usda.records[0],
+    nutrients: { kcal: 0, protein: null, carbs: 0, fat: null, fibre: 0 },
+  };
+  const out = seedRows({
+    usda: { ...usda, records: [zero] },
+    off: { ...off, records: [] },
+    aliases: { aliases: {} },
+  });
+  assert.deepEqual(out.usda[0].nutrients, {
+    kcal: 0,
+    protein: null,
+    carbs: 0,
+    fat: null,
+    fibre: 0,
+  });
+  assert.deepEqual([out.off.length, out.aliasRows.length], [0, 0]);
+  assert.match(
+    seedSql({
+      usda: { ...usda, records: [zero] },
+      off: { ...off, records: [] },
+      aliases: { aliases: {} },
+    }),
+    /"protein":null/,
+  );
+});
+
+test('a missing USDA retrieval date stops the seed rather than inventing one', () => {
+  const { retrievedOn, ...bare } = usda;
+  assert.throws(() => seedRows({ usda: bare, off, aliases }), /retrieval date/);
 });

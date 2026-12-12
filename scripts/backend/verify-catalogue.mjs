@@ -67,7 +67,7 @@ export async function suite({ h, check, ids }) {
             'CC0-1.0',
             record.sourceVersion,
             datasets.get(record.dataset).sha256,
-            '2026-12-12',
+            content.usda.retrievedOn,
           ],
         );
         assert.match(row.source_url, /^https:\/\/fdc\.nal\.usda\.gov\//);

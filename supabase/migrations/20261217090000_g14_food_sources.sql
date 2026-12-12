@@ -16,22 +16,28 @@
 -- writes). Gym staff reach no member data here: the tables hold public reference data only (PRD 16.1 is not engaged).
 
 create function private.catalogue_nutrients_valid(n jsonb) returns boolean language sql immutable set search_path = '' as $$
-  select jsonb_typeof(n) = 'object'
-    and not exists (select 1 from jsonb_object_keys(n) k where k not in ('kcal', 'protein', 'carbs', 'fat', 'fibre'))
+  select case when jsonb_typeof(n) <> 'object' then false else
+    not exists (select 1 from jsonb_object_keys(n) k where k not in ('kcal', 'protein', 'carbs', 'fat', 'fibre'))
     and (select count(*) from jsonb_object_keys(n)) = 5
+    -- a stated value is a number from 0 up to the per-100 g ceiling (900 kcal; 100 g of a macronutrient); an unstated one is null
     and not exists (
       select 1 from jsonb_each(n) e
-       where case jsonb_typeof(e.value) when 'null' then false when 'number' then (e.value #>> '{}')::numeric < 0 else true end)
+       where case jsonb_typeof(e.value) when 'null' then false
+                  when 'number' then (e.value #>> '{}')::numeric not between 0 and (case when e.key = 'kcal' then 900 else 100 end)
+                  else true end)
+  end
 $$;
 
 create function private.catalogue_portions_valid(p jsonb) returns boolean language sql immutable set search_path = '' as $$
-  select jsonb_typeof(p) = 'array' and jsonb_array_length(p) <= 12
+  select case when jsonb_typeof(p) <> 'array' then false else
+    jsonb_array_length(p) <= 12
     and not exists (
       select 1 from jsonb_array_elements(p) e
-       where jsonb_typeof(e) <> 'object'
-          or jsonb_typeof(e -> 'name') is distinct from 'string' or length(btrim(e ->> 'name')) not between 1 and 100
-          or jsonb_typeof(e -> 'quantity') is distinct from 'number' or (e ->> 'quantity')::numeric <= 0
-          or e ->> 'unit' is distinct from 'g')
+       where case when jsonb_typeof(e) <> 'object' then true
+                  when jsonb_typeof(e -> 'name') is distinct from 'string' or jsonb_typeof(e -> 'quantity') is distinct from 'number' then true
+                  else length(btrim(e ->> 'name')) not between 1 and 100 or (e ->> 'quantity')::numeric <= 0
+                       or e ->> 'unit' is distinct from 'g' end)
+  end
 $$;
 revoke all on function private.catalogue_nutrients_valid(jsonb), private.catalogue_portions_valid(jsonb) from public, anon, authenticated;
 
@@ -40,7 +46,7 @@ create table public.food_source_usda (
   id uuid primary key,
   fdc_id integer not null unique check (fdc_id > 0),
   dataset text not null check (dataset in ('survey_fndds_food', 'sr_legacy_food', 'foundation_food')),
-  name text not null check (length(btrim(name)) between 2 and 100),
+  name text not null check (length(btrim(name)) between 2 and 100 and name !~ '[[:cntrl:]]'),
   category text check (category is null or length(btrim(category)) between 1 and 100),
   reference_quantity numeric not null default 100 check (reference_quantity = 100),
   reference_unit text not null default 'g' check (reference_unit = 'g'),
@@ -62,8 +68,8 @@ create table public.food_source_usda (
 create table public.food_source_off (
   id uuid primary key,
   barcode text not null unique check (barcode ~ '^[0-9]{8,14}$'),
-  name text not null check (length(btrim(name)) between 2 and 100),
-  brand text not null default '' check (length(brand) <= 100),
+  name text not null check (length(btrim(name)) between 2 and 100 and name !~ '[[:cntrl:]]'),
+  brand text not null default '' check (length(brand) <= 100 and brand !~ '[[:cntrl:]]'),
   pack_quantity text check (pack_quantity is null or length(pack_quantity) <= 40),
   last_modified date,
   reference_quantity numeric not null default 100 check (reference_quantity = 100),
@@ -134,15 +140,15 @@ grant execute on function private.catalogue_item_json(private.food_catalogue) to
 -- comes before a branded product, then the shorter name. Blank gives nothing.
 create function public.search_catalogue_v1(p_query text default null, p_limit integer default 30) returns jsonb
   language plpgsql stable security invoker set search_path = '' as $$
-declare q text := lower(btrim(coalesce(p_query, ''))); patterns text[]; result jsonb;
+declare q text := lower(btrim(coalesce(p_query, ''), E' \t\r\n')); patterns text[]; result jsonb;
 begin
   if length(coalesce(p_query, '')) > 100 or p_limit is null or p_limit not between 1 and 100 then
     raise exception 'Invalid search' using errcode = '22023';
   end if;
   if q = '' then return '[]'::jsonb; end if;
   select array_agg('%' || replace(replace(replace(w, '\', '\\'), '%', '\%'), '_', '\_') || '%') into patterns
-    from unnest(string_to_array(q, ' ')) w where w <> '';
-  select coalesce(jsonb_agg(private.catalogue_item_json(s.i) order by s.rank, ((s.i).brand <> ''), length((s.i).name), lower((s.i).name), (s.i).id), '[]'::jsonb) into result from (
+    from unnest(regexp_split_to_array(q, '[ \t\r\n]+')) w where w <> '';
+  select coalesce(jsonb_agg(private.catalogue_item_json(s.i) order by s.rank, ((s.i).brand <> ''), char_length((s.i).name), lower((s.i).name) collate "C", (s.i).id), '[]'::jsonb) into result from (
     select c as i, case
         when lower(c.name) = q or btrim(split_part(lower(c.name), ',', 1)) = q
              or exists (select 1 from unnest(c.aliases) a where lower(a) = q or btrim(split_part(lower(a), ',', 1)) = q) then 0
@@ -153,7 +159,7 @@ begin
        select 1 from unnest(patterns) p
         where not (lower(c.name) like p escape '\' or lower(c.brand) like p escape '\'
                    or exists (select 1 from unnest(c.aliases) a where lower(a) like p escape '\')))
-     order by 2, (c.brand <> ''), length(c.name), lower(c.name), c.id limit p_limit
+     order by 2, (c.brand <> ''), char_length(c.name), lower(c.name) collate "C", c.id limit p_limit
   ) s;
   return result;
 end $$;

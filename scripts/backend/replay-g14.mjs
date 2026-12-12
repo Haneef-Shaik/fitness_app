@@ -16,8 +16,8 @@ import {
 // A disposable local Supabase project for G14.data's fresh-replay proof of the licensed food catalogue. It is a copy of supabase/
 // with its own project_id and 598xx ports, so it never shares a container, volume or port with the shared stack at 55321
 // or with the other goals' replays (564xx to 566xx, 585xx, 599xx, 600xx). Usage:
-//   node scripts/backend/replay-food.mjs create|start|stop <empty directory>
-//   node scripts/backend/replay-food.mjs verify [empty directory]
+//   node scripts/backend/replay-g14.mjs create|start|stop <empty directory>
+//   node scripts/backend/replay-g14.mjs verify [empty directory]
 // `verify` builds a fresh replay from the committed migrations, runs every G14.data suite on it, and always stops it and
 // removes its containers and volumes afterwards. Suites take `<project directory> <API URL>` and bind to the replay
 // through localDatabase / resolveTarget, which refuse any other target.
@@ -146,7 +146,7 @@ if (invokedDirectly(import.meta.url)) {
     process.exitCode = failed.length ? 1 : 0;
   } else if (!commands[command] || !dir) {
     process.stderr.write(
-      'usage: node scripts/backend/replay-food.mjs create|start|stop <directory> | verify [directory]\n',
+      'usage: node scripts/backend/replay-g14.mjs create|start|stop <directory> | verify [directory]\n',
     );
     process.exitCode = 1;
   } else {

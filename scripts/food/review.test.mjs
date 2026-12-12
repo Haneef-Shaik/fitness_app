@@ -85,3 +85,37 @@ test('dedupeByKey keeps the most complete of two records that are the same food 
   assert.deepEqual(out.kept.map((r) => r.id).sort(), ['a', 'c']);
   assert.equal(out.dropped, 1);
 });
+
+test('boundaries: kcal 900 and a macro of 100 pass, 901 and 100.01 fail; mass 100.5 passes and 100.51 fails; an Atwater gap of exactly 20 kcal passes and 21 fails', () => {
+  const n = (patch) => ({
+    kcal: 400,
+    protein: null,
+    carbs: null,
+    fat: null,
+    fibre: null,
+    ...patch,
+  });
+  assert.equal(verdict({ nutrients: n({ kcal: 900 }) }).accepted, true);
+  assert.ok(verdict({ nutrients: n({ kcal: 901 }) }).reasons.includes(RULES.energy));
+  assert.equal(verdict({ nutrients: n({ fibre: 100 }) }).accepted, true);
+  assert.ok(verdict({ nutrients: n({ fibre: 100.01 }) }).reasons.includes(RULES.range));
+  assert.equal(verdict({ nutrients: n({ protein: 100, carbs: 0.5 }) }).accepted, true);
+  assert.ok(verdict({ nutrients: n({ protein: 100, carbs: 0.51 }) }).reasons.includes(RULES.mass));
+  const full = (kcal) => ({ kcal, protein: 5, carbs: 0, fat: 0, fibre: null });
+  assert.equal(verdict({ nutrients: full(40) }).accepted, true);
+  assert.ok(verdict({ nutrients: full(41) }).reasons.includes(RULES.atwater));
+});
+
+test('dedupeByKey: the same name with another brand is two foods; for the same food the more complete record wins and a tie goes to the first', () => {
+  const rec = (name, brand, nutrients, id) => ({ id, name, brand, nutrients, portions: [] });
+  const full = { kcal: 1, protein: 1, carbs: 1, fat: 1, fibre: 1 };
+  const sparse = { kcal: 1, protein: null, carbs: null, fat: null, fibre: null };
+  assert.equal(dedupeByKey([rec('Dal', 'A', full, 1), rec('Dal', 'B', full, 2)]).kept.length, 2);
+  const better = dedupeByKey([rec('Dal', 'A', sparse, 1), rec('dal', 'a', full, 2)]);
+  assert.deepEqual([better.kept.map((r) => r.id), better.dropped], [[2], 1]);
+  const tie = dedupeByKey([rec('Dal', 'A', full, 1), rec('Dal', 'A', full, 2)]);
+  assert.deepEqual(
+    tie.kept.map((r) => r.id),
+    [1],
+  );
+});

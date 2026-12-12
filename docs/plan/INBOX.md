@@ -1,8 +1,21 @@
-# Owner inbox · 12 December 2026
+# Owner inbox · 12 December 2026, evening
 
-This is the plain-language list of what needs you. **Board state: Done 26 of 116.** Running 3: PL-1 (waits for your push), MB-6 and QA-11 (attempt 1 each, they report later). On hold 1: SC-1 (waits for your answer, D20 to D22). Ready and Blocked were not counted for this update. The counts come from `docs/plan/status.json`. `node scripts/plan/status.mjs summary` was not run, because this session had no terminal.
+This is the plain-language list of what needs you. **Board state: Done 29 of 116.** Running 2: PL-1 (claimed, waits for your push) and SC-6 (attempt 1). On hold 2: SC-1 (waits for D20 to D22) and QA-11 (waits for PL-1 and D20). Ready and Blocked were not counted. The counts come from `docs/plan/status.json`. `node scripts/plan/status.mjs summary` and `ready` were not run, because this session had no terminal. The branch check (`git branch --show-current`) was not run either. Please run `node scripts/plan/status.mjs summary` once if you want exact Ready and Blocked numbers.
 
 **Draft status.** This inbox and its packs are DRAFT, for you to review. They are not legal or financial advice.
+
+## 0 · Top summary: what unblocks the most, in order
+
+Done since the morning: **MB-6** (body, photos, goals), **MB-7** (export, erasure, inbox, reminders) and **SC-3** (Today, progress, body screens) are Done and merged.
+
+Do these in this order. Each one frees work that is waiting now.
+
+1. **PL-1 push (about 40 min).** Frees MS-0 and PL-2, and QA-11 box 2 (the hosted journeys run).
+2. **D20 to D23 (about 6 minutes, say "go").** D20 to D22 free SC-1, then SC-2 and the member core. D20 also names the low-end phone for QA-11 box 3. **D23 (new)** lets SC-3's photo fix land before any member release.
+3. **OW-3, OW-4, OW-5 and OW-9.** Separate sign-ups, one afternoon. They free PL-2, PL-7, PL-8, G13, OW-10, OW-11 and the gym pilot.
+4. **D9 and D10 (decisions, one line each).** Without them G14.data and DS-6 cannot start. No agent can start those two without your answers. Both have recommended defaults, so "go" works.
+
+**Idle only because they wait on you:** the SC-1 lane and what sits behind it (SC-2, QA-3 member core); the Platform lane (MS-0, PL-2) and QA-11 attempt 2 (PL-1); the store and release lane (PL-7, PL-8, OW-7 behind OW-4 and DS-6); G13 and OW-11 (OW-5); the gym pilot chain (OW-9 then OW-10); G14.data and DS-6 (D9, D10). Only PL-1 and SC-6 are running. This list is built from the "Needs" lines in `GOALS.md`, not from `ready`, so treat it as a close guess.
 
 ## 1 · Do these first (estimates in each card, plus waiting)
 
@@ -16,11 +29,13 @@ This is the plain-language list of what needs you. **Board state: Done 26 of 116
 
 **Changed this cycle: do not run MB-3.perf yet.** SC-1 measured the data store's save step at 111.8 ms (p95) on your OnePlus CPH2381. The bar is under 100 ms, so the phone run would very likely fail. If you approve D22, MB-3.perf waits for MB-3.fast (a store speed fix) first. Details: MB-3.perf card, section 2.
 
-**Open decisions, one line each.** D15 to D22 are in section 3. Each has a recommended default, so "go" works.
+8. **D23: approve the `expo-image-manipulator` install (new, about 1 minute).** Fixes sideways portrait photos (SC-3 finding CR-H4). Must land before any member release (MS-5). Details: D23 in section 3.
+
+**Open decisions, one line each.** D15 to D23 are in section 3. Each has a recommended default, so "go" works.
 
 **Parallel on one afternoon.** Items 3, 4, 5 and 6 are separate sign-ups with no dependency on each other. Do PL-1 first (one push and one pull request). Do the decisions in section 3 (about 15 minutes for D15 to D22, plus D1 to D12 as before) before item 3, because D1 sets the region.
 
-**Also waiting for you, smaller:** OW-8 (recruit 12 to 20 beta testers, about 2 to 3 hours, estimate), OW-13 (read the exercise texts, time not estimated), DS-6 (approve the icon direction and the name), G14.data (choose how the food records are made).
+**Also waiting for you, smaller:** OW-8 (recruit 12 to 20 beta testers, about 2 to 3 hours, estimate), OW-13 (read the exercise texts, time not estimated), DS-6 (approve the icon direction and the name: D10), G14.data (choose how the food records are made: D9). D9 and D10 are still open. No agent can start G14.data or DS-6 until you answer them. Recommended defaults exist (D9: write our own reviewed records; D10: "FitLog" if the trademark search is clear), so "go" works.
 
 ## 2 · Owner items, the cards
 
@@ -48,6 +63,15 @@ Direct downstream counts below come from the "Needs" lines in `GOALS.md`. Chain 
   3. Tell a session your answers, for example "D20 option A, approve D21, approve D22".
 - **Done when:** your answers are recorded. You do not tick anything. The orchestrator writes the cards and restarts SC-1 for one short attempt.
 - **Default if you say "go":** D20 option A (the CPH2381 now, plus a low-end phone before QA-3), approve D21, approve D22.
+
+### QA-11 · Journey and fault suite · On hold after a verifier fail (attempt 1) · needs PL-1 and D20
+Two of four boxes are met (the Maestro journeys on a release APK, and a deliberately broken journey fails the suite). Two wait on you. Detail: `docs/plan/runs/QA-11/verdict-attempt1.md`.
+- **Box 2, a hosted run of the journeys.** In plain words: the journeys workflow is only a draft file. It cannot run on GitHub until PL-1 is done (your push and branch protection). After that an agent moves it into place and admits it to the CI guard, then runs it once and links the result. You do nothing here except finish PL-1.
+- **Box 3, name the low-end reference phone.** In plain words: the device list names your OnePlus CPH2381 but not the low-end Android (4 GB, Android 12 class) that the PRD requires. That is part of D20. Answer D20 and the agent can write it down.
+- **What to do:** 1. Do PL-1 (card above). 2. Answer D20 (default option A: CPH2381 now, plus a low-end phone before QA-3). 3. Tell a session "resume QA-11 as attempt 2".
+- **Done when:** the board marks QA-11 Done after attempt 2. You do not tick it.
+- **Default if you say "go":** D20 option A, then QA-11 attempt 2 once PL-1 is merged.
+- **Also:** the phone has no completed run yet. Play Protect asks a person to confirm an install. When a session asks, you tap "Install" on the phone.
 
 ### OW-3 · Platform accounts · waits: 2 direct (PL-2, OW-6)
 - **What to do:** open a Supabase organisation with separate staging and production projects in one region; a domain with DNS; a sending domain for email (SMTP, D12); two error-monitoring projects (D11); an AI provider key with a low staging spend cap; Google sign-in clients for web, Android and iOS; an Expo account. Put a spend alert on every account that bills.
@@ -147,6 +171,7 @@ One sitting. The table holds the older decisions (D1 to D12, unchanged). D15 to 
 | D20 | Reference phone (SC-1, QA-11, QA-3) | Option A: CPH2381 now, plus a low-end phone before QA-3 |
 | D21 | Reword SC-1 boxes 3, 4 and 5 | Approve |
 | D22 | Approve the four new cards and two Needs edits | Approve |
+| D23 | Install `expo-image-manipulator` for photo orientation (SC-3, CR-H4) | Approve the install |
 
 Answer by telling a session, for example: "decisions: all defaults". The session records them in the tracker.
 
@@ -222,7 +247,22 @@ Answer by telling a session, for example: "decisions: all defaults". The session
 
 **How to answer:** "approve D22" or "decline D22".
 
+### D23 · Photo orientation: approve a new native dependency (new, SC-3 finding CR-H4)
+
+**Background.** Portrait photos from the camera can show sideways in the app. The app strips photo metadata for privacy, and that also removes the tag that says which way is up. The fix needs a small library, `expo-image-manipulator`, to turn the picture upright before it is stored. It is a new native dependency. The permission system refused the install in the implementer's session, so nothing was installed or worked around. SC-3 is Done, with this as its one open high finding. It must land before any member release (MS-5).
+
+- **Approve (recommended):** install `expo-image-manipulator` (Expo SDK 57 version) in `apps/mobile`. After you approve, a small S4 follow-up goal on the SC-3 code does the work: reads the orientation, turns the picture upright in the picker, and checks it on a device with a 64 by 32 test photo (the stored picture must come out 32 by 64, with no Exif). The plan is already written in the SC-3 handoff. Result: portrait photos show the right way up.
+- **Decline:** portrait photos can show sideways, and MS-5 should not ship. Another way to turn the picture would need a different design.
+
+**How to answer:** "approve D23" or "decline D23". Nothing else is needed from you. You do not run the install yourself.
+
 ## 4 · Escalations
+
+### QA-11 · Journey and fault suite · On hold (verifier fail, attempt 1)
+- **What is blocked:** QA-11 attempt 2, and the hosted journeys run that QA-3 and later gates can use.
+- **Why:** box 2 needs PL-1 done; box 3 needs the low-end reference phone named (D20). Not a code fault. Full card in section 2.
+- **Options:** wait for PL-1 and D20 (recommended), or drop the low-end phone with D20 option B (the CPH2381 only; the DEC-12 row records the change).
+- **Recommendation:** PL-1 first, then D20 option A.
 
 ### SC-1 · Live logger hero loop · On hold (goal-triage: split)
 - **What is blocked:** SC-1, then SC-2 and the member-core check (QA-3) behind it. Nothing from SC-1 is merged. Its work is on branch `plan/sc-1-logger-loop` (worktree `agent-a3d496f096f79fcf5`).
@@ -247,6 +287,13 @@ The holds from 6 December (SC-5, MB-3 and G17.app) are answered and merged. Noth
 | Gym pilot (five gyms) | OW-12 | 10 weeks | not started |
 
 ## 6 · Awareness (no decision needed now)
+
+- **New 12 December evening:**
+  - **MB-7 left support unbuilt.** The card's outcome says members can reach support, but no Done-when box covers it, so nothing was built. Routed to PL-9 or you: someone must decide the support channel and who staffs it. Default: leave for PL-9 and raise it when PL-9 starts.
+  - **MB-6 storage cap can be exceeded a little.** A member near the 1 GiB cap can go over it by up to 10 x 5 MiB (50 MiB) by opening upload reservations and never finishing them. It is bounded and counted, and finalize rejects the extra. Closing the gap would stop near-full members from uploading small photos. **Default: leave as is for now.** Say "close MB-6 overrun" if you want it tightened.
+  - **No Edge runtime on the shared stack.** The shared 55321 stack runs no Edge functions. `pnpm backend:test` needs `personal-image-url-v1` served temporarily; the integrators do this. Nothing for you.
+  - **MB-6, MB-7 and SC-3 are merged, but their migrations may not be on the shared 55321 stack yet.** MB-7's four migrations (`20261215090000` to `20261215090300`) are applied by the integrator. Nothing for you.
+  - **SC-3 minor open items:** a server error on load reads "You are offline" instead of "Couldn't refresh" (data lane); the Food, Recipes, food Analytics and Sync screens do not show "Last updated" yet (SC-4 and sync centre lanes). Nothing for you.
 
 - **SC-1 found for other goals.** Recorded in the SC-1 handoff. Nothing for you to do.
   - uiautomator cannot read the logger screen while its clock ticks. QA-11 journeys need coordinates or another driver there.
@@ -273,25 +320,26 @@ The holds from 6 December (SC-5, MB-3 and G17.app) are answered and merged. Noth
 - **Harness worktrees under `.claude/worktrees/` (clean up after the session).** Unlock first with `git worktree unlock <path>`, then `git worktree remove <path>`. Remove a worktree only once its branch is merged or you no longer need it.
   - **Keep** `agent-a2018a807750be514`. It holds the PL-1 branch. Do not delete it until you have pushed the branch.
   - **Keep** `agent-a3d496f096f79fcf5`. It holds the unmerged SC-1 branch `plan/sc-1-logger-loop`.
-  - **Keep** any worktree that MB-6 or QA-11 is running in.
+  - **Keep** QA-11's worktree `agent-ae25d2d1dd948f9e9` (branch `plan/qa-11-journey-suite`, unmerged, on hold), and any worktree SC-6 is running in.
+  - SC-3: do not commit from the old worktree `agent-a921650e59557d3bd`; its index looks like a revert. Remove it with `git worktree remove --force` once SC-3 is integrated (it is merged now; check first).
   - The MB-3, SC-5, SC-5-fix1 and SC-4 branches are merged. Their worktrees (`agent-a64b6f4743c63a535`, `agent-a0ccad99718412f39`, `agent-a5bd5d31f8122bcbe`, `agent-add1680f43462dc52`) can go once you have checked nothing is open in them (not checked).
   - Others listed by `git worktree list` can go once their branch is merged or not needed.
-- **Unmerged branches (keep):** `plan/pl-1-backend-diff` (waits for your push), `plan/sc-1-logger-loop` (on hold).
+- **Unmerged branches (keep):** `plan/pl-1-backend-diff` (waits for your push), `plan/sc-1-logger-loop` (on hold), `plan/qa-11-journey-suite` (on hold).
 - **Follow-up backend fix is merged (`0c72648`).** Imported members and other derived ids now get valid UUIDs. Migration `20261212090600` is applied on the shared local stack. Members imported before the fix keep their old ids. This is test data only.
 - **The sync-centre screen for the durable log is owned by SC-1** (box 4; see D21).
 - **NF-02** (speed on a hosted run) stays open for G23.
 
 ## 7 · Where the run stands and what happens next
 
-- **Done 26 of 116.** MB-4 (history, corrections and training analytics) is done since the last update (`a79cba4`).
-- **Running 3:** PL-1 (waits for your push), **MB-6** (body records, photos, goals and Today; attempt 1) and **QA-11** (journey and fault suite; attempt 1). MB-6 and QA-11 report later. Nothing for you to do until then, except D20, which QA-11 can use.
-- **On hold 1: SC-1**, waiting for D20 to D22.
+- **Done 29 of 116.** MB-6, MB-7 and SC-3 are done and merged since the last update.
+- **Running 2:** PL-1 (waits for your push) and **SC-6** (attempt 1; it reports later). Nothing for you to do for SC-6.
+- **On hold 2: SC-1** (waits for D20 to D22) and **QA-11** (waits for PL-1 and D20).
 - **Ready and waiting on you:** OW-3, OW-4, OW-5, OW-8, OW-9, OW-13, DS-6, G14.data, G17.app.timed (needs the procedure refresh first). MB-3.perf is on the list but should wait for MB-3.fast (see its card).
-- **If you say go,** the orchestrator records D15 to D22 at their defaults, writes the new cards (SC-1.perf, MB-3.fast, MB-3.merge, SC-1.review, plus any D15, D16 and D19 goals) and runs the short SC-1 attempt. The G17.app.timed procedure refresh is still a small docs task, not done.
-- **To resume:** say `continue the master plan; approvals: <list>`. For example: `continue the master plan; approvals: D15, D16, D17 option A, D18 option A, D19, D20 option A, D21, D22`.
-- **Quickest order:** D20 to D22 (5 minutes), PL-1 push (about 40 min, estimate), the other decisions (about 10 minutes), then OW-3, OW-4, OW-5 and OW-9 in one afternoon.
+- **If you say go,** the orchestrator records D15 to D23 at their defaults, writes the new cards (SC-1.perf, MB-3.fast, MB-3.merge, SC-1.review, plus any D15, D16 and D19 goals), runs the short SC-1 attempt, and (D23) adds a small S4 follow-up on the SC-3 code that installs `expo-image-manipulator` and fixes photo orientation. The G17.app.timed procedure refresh is still a small docs task, not done.
+- **To resume:** say `continue the master plan; approvals: <list>`. For example: `continue the master plan; approvals: D15, D16, D17 option A, D18 option A, D19, D20 option A, D21, D22, D23`. To also clear D9 and D10, add `D9 option A, D10 default`.
+- **Quickest order:** D20 to D23 (6 minutes), PL-1 push (about 40 min, estimate), the other decisions (about 10 minutes), then OW-3, OW-4, OW-5 and OW-9 in one afternoon.
 - The run pauses at the five-hour usage limit and resumes after the reset. It does not ask questions while paused.
 
 ---
 
-**Note on this update.** Written on 12 December 2026, after SC-1 attempt 1 and its triage (`docs/plan/runs/SC-1/triage-attempt1.md`). New pack: `docs/plan/owner-packs/SC-1.md`. Counts come from `docs/plan/status.json`; `status.mjs summary` was not run.
+**Note on this update.** Written on the evening of 12 December 2026, after MB-6, MB-7 and SC-3 were merged and QA-11 failed its verifier (`docs/plan/runs/QA-11/verdict-attempt1.md`). Counts come from `docs/plan/status.json` (29 Done); `status.mjs summary` and `ready` were not run (no terminal in this session), so Ready and Blocked are not counted. Earlier pack: `docs/plan/owner-packs/SC-1.md`. No pack was needed for D23 (a one-word approval).

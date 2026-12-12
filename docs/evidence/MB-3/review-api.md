@@ -34,7 +34,7 @@ store.nextInstance(sessionId: string, loggedInstanceId: string): string | null /
 `rejected` operation makes it `'conflict'`, otherwise any unsynced operation makes it `'pending'`, otherwise `'synced'`.
 Use it for the badge on a workout; use `reviewItems()` for the list.
 
-`applyAsCorrection` throws `CorrectionRefusedError` (exported from `apps/mobile/src/data/correction.ts`; `error.reason` is one of `'unsupported' | 'workout-missing' | 'workout-closed' | 'set-missing' | 'set-state'`) when the
+`applyAsCorrection` throws `CorrectionRefusedError` (exported from `apps/mobile/src/data/correction.ts`; `error.reason` is one of `'unsupported' | 'workout-missing' | 'workout-closed' | 'set-missing' | 'set-state' | 'not-stale'`) when the
 server's version cannot take the local one: the screen then offers Keep server only. It throws `Error('Nothing to review')` for an id that is not under review, and the load's own error (offline or expired sign-in) when the server cannot be reached; nothing is rewritten in any of these.
 
 Re-render: `useMember()` re-renders on every snapshot change, and `reviewItems()` reads the current snapshot, so call it in render.
@@ -103,23 +103,27 @@ sends it unchanged. It succeeds only when the cause has gone:
 - a stale base and a reused id with different input fail again with the same class. Do not offer this for them; use the next one.
   Throws `Error('Nothing to review')` for an id that is not under review.
 
-**Keep mine, as a reviewed new correction: `applyAsCorrection(id)`.** For a reviewed `set.edit`, `set.delete`, `set.restore`,
-`session.finish` or `session.update`. It loads the server's current copy (it does not touch the local copy yet), and if that copy can take
+**Keep mine, as a reviewed new correction: `applyAsCorrection(id)`.** For a reviewed `set.edit`, `set.delete`, `session.finish` or
+`session.update` whose conflict was a stale base (error "Workout changed…" or "Set changed…"). It loads the server's current copy (it does not touch the local copy yet), and if that copy can take
 the operation it writes the operation again: a new operation id, the server's workout revision as its base and, for a set, the
 server's revision of that set, status `pending`, attempts 0. Every operation queued behind it on the workout now depends on the new id
 and moves by the same distance (its base revision, and for the same set its set revision). The local workout's revision and the set's
 revision move by the same distance, so the next local command is not stale. The member's own values stay as they were. Then it runs
 `sync()`. The reviewed operation is gone from the queue (its id is replaced); nothing else is dropped. It is never automatic: the screen
-calls it after showing the member the server's version.
+calls it after showing the member the server's version. The promise resolves once the queue is rewritten and a `sync()` pass was
+requested: if a sync was already running, the rewritten operation may be sent on the next pass, so show it as pending, not applied.
+A set edit queued right behind its own merged `set.commit` is stale whenever another device moved the revision (the merge moved it
+under the queue): expect that one as a review item, and the reload after the chain clears the local revisions for new work.
 It refuses, rewrites nothing and leaves the item under review (`CorrectionRefusedError`, Keep server only) when:
 
 | `reason`          | the server's version                                                                             |
 | ----------------- | ------------------------------------------------------------------------------------------------ |
-| `unsupported`     | the operation is not one of the five kinds above (for example `session.create`, `set.commit`)   |
+| `unsupported`     | the operation is not one of the four kinds above (for example `session.create`, `set.commit`, `set.restore`: the server takes a restore only within 10 seconds of the delete) |
+| `not-stale`       | the item was refused for another reason (a rejection, a reused id, a second active workout): it would fail the same way again |
 | `workout-missing` | has no such workout                                                                              |
 | `workout-closed`  | is deleted, or finished or discarded (for a finish or update), or discarded (for a set change)   |
 | `set-missing`     | has no such set                                                                                  |
-| `set-state`       | already has the set deleted (to edit or delete it), or not deleted (to restore it)               |
+| `set-state`       | already has the set deleted                                                                      |
 
 Offline, or with an expired sign-in, the load fails: the error is thrown, `offline` or `authPaused` is set, and the queue is untouched.
 The new operation is sent under the same account as any other: another account's queue never crosses (the sender's owner guard).

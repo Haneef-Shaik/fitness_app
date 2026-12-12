@@ -52,7 +52,17 @@ Branch `plan/sc-1-logger-loop` (worktree `agent-a3d496f096f79fcf5`), lane S3 Des
 - Rebuilt journey APK (sha256 41752c4f…, app code as at bbb1c357); replay `sc1-replay2` in the scratchpad; scripted
   journeys `tools/journeys.sh setup|j1|j2|j3a|j3c` with member creds-d. Handoff rewritten for the four boxes.
 
+## Resumed on a quiet Mac (13 Dec)
+
+- Merged main again (6118e05c, clean); `pnpm check` exit 0 (3905 tests) at 13b2dd64.
+- Driver fixes: wait for Train before "Empty workout" (the programme-page tap), Finish found in a screenshot
+  (`finish-y.py`), rest detection (`rest-showing.py`), theme-checked captures (`cap.sh`), J1 checks the typed loads,
+  J2 waits for the server.
+- The 18:58 run found a real defect: a double tap on End rest logged a set. Fixed test-first (red-endrest-double-tap.txt,
+  then the fix commit); mutants 18/18.
+- Replay `sc1-replay4` and emulator-5590 are up; APK `apk7` built at 13b2dd64; journeys running on member creds-g.
+
 ## Next step
 
-Final-commit journeys and recaptures on an idle Mac (see the handoff, "Left undone", first bullet), then a full `pnpm check`.
-The replay and emulator-5590 are stopped.
+Read the 13b2dd64 run in `run.log`; then rerun `sheet.py` and `light-token-check.py`, update the handoff, run the reviews on
+the new diff, and stop the replay and emulator.

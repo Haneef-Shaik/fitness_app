@@ -114,7 +114,10 @@ j3a)
   sleep 1; tap 540 2168 "End rest"; ax shell input swipe 540 1700 540 900 300; sleep 1; shot j3a-02-finish-not-blocked
   finish_workout
   check "J3a: Finish works while the review waits" 'D has "Saved on this device. Records are provisional until it syncs."'
-  D tap Done; sleep 3; D tap Settings --last; sleep 3; D tap "Sync centre" --last; sleep 3
+  D tap Done; sleep 3; D tap Settings --last; sleep 3
+  # Settings (redesigned on main) lists Sync centre below the fold.
+  for i in 1 2 3 4 5; do D has "Sync centre" && break; D scroll down; sleep 1.5; done
+  D tap "Sync centre" --last; sleep 3
   shot j3a-03-sync-centre; cap L-07-sync-review
   check "J3a: the item offers Keep mine and Keep server" 'D has "Keep mine" && D has "Keep server"'
   srv other-set; srv other-finish

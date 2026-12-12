@@ -1,0 +1,39 @@
+ proname | provolatile | dep_class | objid | deptype | what 
+---------+-------------+-----------+-------+---------+------
+(0 rows)
+
+          k          | count 
+---------------------+-------
+ indexes using names |     1
+(1 row)
+
+    ?column?    | count 
+----------------+-------
+ views/matviews |     0
+(1 row)
+
+ ?column? | count 
+----------+-------
+ policies |     0
+(1 row)
+
+ ?column? | count 
+----------+-------
+ consrc   |     0
+(1 row)
+
+                ?column?                 |       proname       
+-----------------------------------------+---------------------
+ callers (functions whose body mentions) | food_scaled
+ callers (functions whose body mentions) | goal_save
+ callers (functions whose body mentions) | gym_finance_command
+ callers (functions whose body mentions) | gym_import_check
+ callers (functions whose body mentions) | gym_register
+ callers (functions whose body mentions) | meal_copy
+ callers (functions whose body mentions) | meal_resolve
+ callers (functions whose body mentions) | meal_save
+ callers (functions whose body mentions) | photo_save
+ callers (functions whose body mentions) | recipe_save
+ callers (functions whose body mentions) | target_save
+(11 rows)
+

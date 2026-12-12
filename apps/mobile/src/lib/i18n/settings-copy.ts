@@ -224,6 +224,15 @@ export const settingsEn = {
   setHideLicenceLabel: 'Hide licence text, {family}',
   setSourceFitlogOriginal: 'FitLog original exercise text',
   setLicenceFitlogOriginal: 'FitLog’s own text, written for FitLog',
+  setFoodDataSection: 'Food data',
+  setSourceUsdaFdc: 'USDA FoodData Central',
+  setLicenceCc0: 'CC0 1.0 Universal',
+  setCreditUsdaFdc:
+    'Nutrient data from USDA FoodData Central (https://fdc.nal.usda.gov), published under CC0 1.0 Universal.',
+  setSourceOpenFoodFacts: 'Open Food Facts',
+  setLicenceOdbl: 'Open Database License (ODbL) 1.0',
+  setCreditOpenFoodFacts:
+    'Contains information from Open Food Facts (https://openfoodfacts.org), which is made available here under the Open Database License (ODbL) 1.0. Individual contents of the database are under the Database Contents License (DbCL) 1.0. No product photos are included.',
 } as const;
 
 export const settingsHi = {
@@ -435,4 +444,13 @@ export const settingsHi = {
   setHideLicenceLabel: 'लाइसेंस का पाठ छिपाएँ, {family}',
   setSourceFitlogOriginal: 'FitLog का मूल एक्सरसाइज़ पाठ',
   setLicenceFitlogOriginal: 'FitLog का अपना पाठ, FitLog के लिए लिखा गया',
+  setFoodDataSection: 'खाद्य डेटा',
+  setSourceUsdaFdc: 'USDA FoodData Central',
+  setLicenceCc0: 'CC0 1.0 Universal',
+  setCreditUsdaFdc:
+    'पोषण डेटा USDA FoodData Central (https://fdc.nal.usda.gov) से है, जो CC0 1.0 Universal के अंतर्गत प्रकाशित है।',
+  setSourceOpenFoodFacts: 'Open Food Facts',
+  setLicenceOdbl: 'Open Database License (ODbL) 1.0',
+  setCreditOpenFoodFacts:
+    'इसमें Open Food Facts (https://openfoodfacts.org) की जानकारी शामिल है, जो यहाँ Open Database License (ODbL) 1.0 के अंतर्गत उपलब्ध कराई गई है। डेटाबेस की अलग-अलग सामग्री Database Contents License (DbCL) 1.0 के अंतर्गत है। इसमें उत्पादों की कोई तस्वीर शामिल नहीं है।',
 } as const satisfies Record<keyof typeof settingsEn, string>;

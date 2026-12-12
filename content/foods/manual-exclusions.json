@@ -1,0 +1,16 @@
+{
+  "schema": "fitlog.food-manual-exclusions.v1",
+  "note": "Records the sampled manual read refused after the scripted review had passed them. scripts/food/build.mjs drops these ids. The read was done by the G14.data implementer (an AI model) on 12 Dec 2026; see docs/evidence/G14.data/manual-sample.md.",
+  "excluded": [
+    {
+      "source": "open-food-facts",
+      "sourceRecordId": "8901030900334",
+      "reason": "Knorr Chicken Delite: 21 kcal per 100 g beside a 160 g serving and a 10 g pack suggests the figures are as prepared, not as sold; the dump does not say which, so the basis is unknown."
+    },
+    {
+      "source": "open-food-facts",
+      "sourceRecordId": "8901058025408",
+      "reason": "Maggie Masala: 166 kcal per 100 g beside a 2 g serving and no pack size; the basis (seasoning as sold or noodles as prepared) cannot be told from the record."
+    }
+  ]
+}

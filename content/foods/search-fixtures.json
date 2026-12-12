@@ -1,0 +1,131 @@
+{
+  "schema": "fitlog.food-search-fixtures.v1",
+  "note": "PRD 9.1 fixtures: dal/daal, roti/chapati, chawal/rice, paneer and biryani, each searched in English, Hindi and Hinglish. A query passes when one of the expected records is among the first topN results. Expected records are named by source and the source's own record id.",
+  "topN": 10,
+  "fixtures": [
+    {
+      "food": "dal / daal",
+      "expect": [
+        {
+          "source": "usda-fdc",
+          "sourceRecordId": "2707427"
+        }
+      ],
+      "queries": {
+        "en": [
+          "dal",
+          "daal",
+          "lentil"
+        ],
+        "hi": [
+          "दाल"
+        ],
+        "hinglish": [
+          "dal",
+          "daal",
+          "dhal"
+        ]
+      }
+    },
+    {
+      "food": "roti / chapati",
+      "expect": [
+        {
+          "source": "usda-fdc",
+          "sourceRecordId": "2707713"
+        }
+      ],
+      "queries": {
+        "en": [
+          "roti",
+          "chapati",
+          "chappatti"
+        ],
+        "hi": [
+          "रोटी",
+          "चपाती"
+        ],
+        "hinglish": [
+          "roti",
+          "chapati",
+          "rotee"
+        ]
+      }
+    },
+    {
+      "food": "chawal / rice",
+      "expect": [
+        {
+          "namePattern": "^Rice, (white|brown)"
+        }
+      ],
+      "queries": {
+        "en": [
+          "rice",
+          "white rice"
+        ],
+        "hi": [
+          "चावल"
+        ],
+        "hinglish": [
+          "chawal",
+          "chaawal"
+        ]
+      }
+    },
+    {
+      "food": "paneer",
+      "expect": [
+        {
+          "source": "usda-fdc",
+          "sourceRecordId": "2705740"
+        }
+      ],
+      "queries": {
+        "en": [
+          "paneer",
+          "cottage cheese",
+          "indian cheese"
+        ],
+        "hi": [
+          "पनीर"
+        ],
+        "hinglish": [
+          "paneer",
+          "panir"
+        ]
+      }
+    },
+    {
+      "food": "biryani",
+      "expect": [
+        {
+          "source": "usda-fdc",
+          "sourceRecordId": "2706490"
+        },
+        {
+          "source": "usda-fdc",
+          "sourceRecordId": "2706538"
+        },
+        {
+          "source": "usda-fdc",
+          "sourceRecordId": "2708985"
+        }
+      ],
+      "queries": {
+        "en": [
+          "biryani",
+          "chicken biryani"
+        ],
+        "hi": [
+          "बिरयानी"
+        ],
+        "hinglish": [
+          "biryani",
+          "biriyani",
+          "briyani"
+        ]
+      }
+    }
+  ]
+}

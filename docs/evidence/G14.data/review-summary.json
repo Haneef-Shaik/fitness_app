@@ -1,0 +1,50 @@
+{
+  "generatedBy": "scripts/food/build.mjs",
+  "reviewRules": "g14-scripted-review-v1",
+  "usda": {
+    "candidatesByDataset": {
+      "survey_fndds_food": 99,
+      "sr_legacy_food": 303,
+      "foundation_food": 52
+    },
+    "input": 454,
+    "distinctByName": 416,
+    "accepted": 401,
+    "refusedBy": {
+      "R5 stated kcal agrees with 4P+4C+9F (not over 20 kcal and 20 percent apart), checked only when all four are stated": 12,
+      "R1 name is 2 to 100 characters with letters and no link": 1,
+      "R2 kcal is stated and between 0 and 900 per 100 g": 2
+    },
+    "committed": 401,
+    "manuallyExcluded": 0
+  },
+  "off": {
+    "rowsSoldInIndia": 26744,
+    "refusedBeforeReview": {
+      "barcode is not an Indian one (GS1 prefix 890): a product merely also sold in India is not India-focused": 5669,
+      "no product name": 2025,
+      "liquid product (millilitre pack or drink category): the dump gives no density": 2457,
+      "barcode is not 8 to 14 digits": 60
+    },
+    "input": 16533,
+    "passedReview": 7492,
+    "notFullMacros": 121,
+    "duplicatesDropped": 498,
+    "distinct": 6994,
+    "beyondCap": 6494,
+    "accepted": 500,
+    "refusedBy": {
+      "R2 kcal is stated and between 0 and 900 per 100 g": 8670,
+      "R3 each stated protein, carbs, fat and fibre is between 0 and 100 g per 100 g": 18,
+      "R4 stated protein, carbs and fat add up to at most 100.5 g per 100 g": 58,
+      "R5 stated kcal agrees with 4P+4C+9F (not over 20 kcal and 20 percent apart), checked only when all four are stated": 179,
+      "R1 name is 2 to 100 characters with letters and no link": 132
+    },
+    "committed": 498,
+    "manuallyExcluded": 2
+  },
+  "sampled": {
+    "usda": 60,
+    "off": 58
+  }
+}

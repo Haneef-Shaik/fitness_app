@@ -1,0 +1,19 @@
+ok - only the owner exports: manager, front desk, a linked member, a stranger and another gym get nothing (AC21 export denial)
+ok - the export holds every gym table as CSV plus a receipt index and a manifest whose counts and hashes match
+ok - G17.api-fix1 the export ID derived from the operation ID is a valid RFC 4122 UUID, as is every other ID in the gym
+ok - spreadsheet formulas are neutralised, CSV quoting round-trips, and money stays a plain integer
+ok - the export carries no personal fitness record, no member account ID and no other gym
+ok - downloads are audited, listed without file bodies, scoped to the owner, and gone after 48 hours
+ok - a gym erasure request is logged for review and erases nothing; ledger rows stay under the schedule
+ok - the offboarding preview shows the impact, and the confirmation refuses without a current export or a matching preview
+ok - offboarding makes the gym read-only, cancels queued reminders and imports, keeps the export job, and leaves personal histories alone
+ok - an offboarded gym refuses every write with 423 and queues no new work, yet reads and exports still work
+ok - an offboarded gym still lets the owner revoke staff access, but grants, promotions and ownership transfers stay refused; a hand-set lifecycle setting bypasses nothing
+ok - the gym row does not show who offboarded it or any legal hold to front desk or a linked member
+ok - closing unlinks the register and ends staff access, while both members keep their accounts and personal histories and the ledger stays
+ok - the owner can still download the unexpired export after closure; a stranger and the closed gym staff cannot
+ok - expired export bodies are emptied by the retention run and the sweep, even with no retention period or under a legal hold
+not ok - ledger rows follow the retention schedule: kept while the period runs, under legal hold and when the schedule keeps all; removed only after
+  run removed failed: HTTP 403 {"code":"42501","message":"Settled finance rows are kept until the retention schedule allows their removal"} Settled finance rows are kept until the retention schedule allows their removal
+
+1 of 16 gym lifecycle checks failed: ledger rows follow the retention schedule: kept while the period runs, under legal hold and when the schedule keeps all; removed only after

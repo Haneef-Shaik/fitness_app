@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { gitRunner, MIGRATION_NAME } from '../backend/check-sql-sources.mjs';
 import { annotate, logSafe, tail } from './annotate.mjs';
@@ -280,7 +280,8 @@ function cliError(output) {
     try {
       const value = JSON.parse(text);
       const { code, message } = value?._tag === 'Error' && isObject(value.error) ? value.error : {};
-      if (typeof message === 'string') return `: ${typeof code === 'string' ? `${code}: ` : ''}${message}`;
+      if (typeof message === 'string')
+        return `: ${typeof code === 'string' ? `${code}: ` : ''}${message}`;
     } catch {
       // Not JSON; the CLI prints other lines too.
     }
@@ -290,7 +291,9 @@ function cliError(output) {
 
 function summaryOf(label, run, key) {
   if (run.status !== 0) {
-    return { problems: [`${label} ${why(run)}${cliError(`${run.stdout ?? ''}\n${run.stderr ?? ''}`)}`] };
+    return {
+      problems: [`${label} ${why(run)}${cliError(`${run.stdout ?? ''}\n${run.stderr ?? ''}`)}`],
+    };
   }
   try {
     return { result: cliResult(`${run.stdout ?? ''}\n${run.stderr ?? ''}`, key) };
@@ -357,9 +360,11 @@ export function cliRunner(command, args, { cwd = REPO_ROOT } = {}) {
 }
 
 /** Confirms the local stack, runs one Supabase CLI check, and shows the CLI's own output in the log. */
-function cliCheck(args, problemsOf, done, { io, root, run, database }) {
-  const db = database();
-  const result = run('pnpm', args, { cwd: root });
+function cliCheck(args, problemsOf, done, { io, root, run, database, target }) {
+  const db = database(target);
+  const result = run('pnpm', target ? [...args, '--workdir', target.projectDir] : args, {
+    cwd: root,
+  });
   for (const text of [result.stderr, result.stdout]) {
     if (text) io.stderr.write(logSafe(text.endsWith('\n') ? text : `${text}\n`));
   }
@@ -395,7 +400,7 @@ export const COMMANDS = {
         : `Left the existing refs/heads/main at ${commit} unchanged; ${BASE_ENV} still names the trusted base ${sha}`,
     };
   },
-  replay: ({ root, database }) => checkReplay({ root, database }),
+  replay: ({ root, database, target }) => checkReplay({ root, database: () => database(target) }),
   diff: (options) =>
     cliCheck(
       DIFF_ARGS,
@@ -403,6 +408,7 @@ export const COMMANDS = {
       `supabase db diff found no difference between the replayed schemas (${DIFF_SCHEMAS.join(', ')}) and a fresh shadow replay of every migration`,
       options,
     ),
+  // `lint`, `diff` and `replay` also take `<project directory> <API URL>`, to run the same check on a disposable replay.
   lint: (options) =>
     cliCheck(
       LINT_ARGS,
@@ -411,7 +417,13 @@ export const COMMANDS = {
       options,
     ),
 };
-const USAGE = `usage: node scripts/ci/backend-ci.mjs <${Object.keys(COMMANDS).join('|')}>`;
+const USAGE = `usage: node scripts/ci/backend-ci.mjs <${Object.keys(COMMANDS).join('|')}>\n  replay, diff and lint also take <replay project directory> <its loopback API URL>`;
+/** The three database checks take a target (a replay's project directory, then its loopback API URL), and then take both. */
+const TARGETED = new Set(['replay', 'diff', 'lint']);
+const targetOf = (command, extra) =>
+  TARGETED.has(command) && extra.length === 2
+    ? { projectDir: resolve(extra[0]), expectedApiUrl: extra[1] }
+    : undefined;
 
 export function main(
   argv = process.argv.slice(2),
@@ -421,12 +433,13 @@ export function main(
     root = REPO_ROOT,
     git = gitRunner(),
     run = cliRunner,
-    database = () => localDatabase(),
+    database = (target) => localDatabase(target),
     readEvent,
   } = {},
 ) {
   const [command, ...extra] = argv;
-  if (!Object.hasOwn(COMMANDS, command ?? '') || extra.length) {
+  const target = targetOf(command, extra);
+  if (!Object.hasOwn(COMMANDS, command ?? '') || (extra.length && !target)) {
     io.stderr.write(`${USAGE}\n`);
     return 2;
   }
@@ -440,13 +453,17 @@ export function main(
       run,
       database,
       readEvent,
+      target,
     });
     if (problems.length) {
       io.stderr.write(logSafe(`backend-ci ${command} failed:\n- ${problems.join('\n- ')}\n`));
       annotate(io, env, {
         title,
         problems,
-        context: { title: `${title}: supabase CLI output (last ${CLI_TAIL_LINES} lines)`, text: context },
+        context: {
+          title: `${title}: supabase CLI output (last ${CLI_TAIL_LINES} lines)`,
+          text: context,
+        },
       });
       return 1;
     }

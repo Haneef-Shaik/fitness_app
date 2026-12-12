@@ -1,0 +1,12 @@
+erasure_purge_rows|v|postgres|t|{"search_path=\"\""}|{postgres=X/postgres}
+food_amount|s|postgres|f|{"search_path=\"\""}|{postgres=X/postgres}
+food_date|s|postgres|f|{"search_path=\"\""}|{postgres=X/postgres}
+food_scaled|s|postgres|f|{"search_path=\"\""}|{postgres=X/postgres}
+gym_finance_command|v|postgres|t|{"search_path=\"\""}|{postgres=X/postgres}
+gym_import_command|v|postgres|t|{"search_path=\"\""}|{postgres=X/postgres,authenticated=X/postgres}
+gym_request_projection|s|postgres|t|{"search_path=\"\""}|{postgres=X/postgres}
+gym_retention_run|v|postgres|t|{"search_path=\"\""}|{postgres=X/postgres,service_role=X/postgres}
+meal_copy|v|postgres|t|{"search_path=\"\""}|{postgres=X/postgres}
+member_date|s|postgres|f|{"search_path=\"\""}|{postgres=X/postgres}
+recipe_save|v|postgres|t|{"search_path=\"\""}|{postgres=X/postgres}
+try_date|s|postgres|f|{"search_path=\"\""}|{postgres=X/postgres}

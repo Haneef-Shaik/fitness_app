@@ -157,15 +157,27 @@ export async function suite({ h, check, options }) {
     );
     await linkMember(h, ids[3], member);
     await linkMember(h, ids[4], member2);
+    const otherMemberId = randomUUID();
     ok(
       await gymCmd(h, ownerB, gymB, 'member.save', {
-        memberId: randomUUID(),
+        memberId: otherMemberId,
         name: 'Other gym member',
         ageStatus: 'adult',
         joinedOn: today(-3),
         noticeVersion: 'dev',
       }),
       'other gym member',
+    );
+    // PL-1: the other gym is open and holds a ledger of its own (a plan, membership, payment, receipt, allocation and a
+    // correction group). The retention run for this gym must leave every one of its rows where they are.
+    await seedLedger(h, gymB, ownerB, otherMemberId);
+    sql(
+      `insert into public.gym_correction_groups(id,gym_id,reason,links,actor_id) values(gen_random_uuid(),'${gymB}','fixture group','[]'::jsonb,'${ownerB.id}')`,
+    );
+    const otherLedger = Object.fromEntries(LEDGER.map((t) => [t, count(t, gymB)]));
+    assert.ok(
+      LEDGER.filter((t) => t !== 'gym_principal_events').every((t) => otherLedger[t] > 0),
+      `the other gym's ledger is seeded in every table the retention run removes: ${JSON.stringify(otherLedger)}`,
     );
 
     // Personal histories of the two linked members, made with their own tokens (the control the lifecycle must leave alone).
@@ -1267,6 +1279,11 @@ export async function suite({ h, check, options }) {
         for (const table of LEDGER)
           assert.equal(removed.removed[table], keep[table], `${table} removed count`);
         for (const table of LEDGER) assert.equal(count(table), 0, `${table} empty`);
+        assert.deepEqual(
+          Object.fromEntries(LEDGER.map((t) => [t, count(t, gymB)])),
+          otherLedger,
+          "the retention run removes only this gym's ledger: another gym's rows are all still there",
+        );
         assert.equal(
           count('gym_members'),
           before.members,

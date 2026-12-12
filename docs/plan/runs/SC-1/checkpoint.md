@@ -46,7 +46,13 @@ Branch `plan/sc-1-logger-loop` (worktree `agent-a3d496f096f79fcf5`), lane S3 Des
 - Review fixes (eb07b71), mutations 14/14 killed (dcb8de0), `pnpm check` and the native export exit 0 at dcb8de0.
 - Replay stopped, emulator-5590 stopped, bench app removed from the phone.
 
+## Narrowed attempt (amended four-box card, D20-D22)
+
+- Merged main (9c2b66e5), plurals taken from main (d65ac2b2); medium fixes test-first (bbb1c357); mutants 17/17.
+- Rebuilt journey APK (sha256 41752c4f…, app code as at bbb1c357); replay `sc1-replay2` in the scratchpad; scripted
+  journeys `tools/journeys.sh setup|j1|j2|j3a|j3c` with member creds-d. Handoff rewritten for the four boxes.
+
 ## Next step
 
-Done: handoff written (`docs/plan/runs/SC-1/handoff.md`). Open: box 3 (store write path, reference device) and box 4 Keep
-mine for a stale base (store rebase), both outside S3; medium review findings listed in the handoff.
+Check the journey PASS/FAIL lines in `journeys/run.log`, redo sheets and the Light check from the new captures, final
+`pnpm check`, commit, stop the replay and emulator-5590, final block.

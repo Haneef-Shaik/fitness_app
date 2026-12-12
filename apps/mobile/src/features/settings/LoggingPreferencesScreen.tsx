@@ -9,7 +9,10 @@ import { failureKind, loadPreferences, savePreferences } from './account-api';
 import {
   RemoteView,
   SettingsGroup,
+  NO_STATUS,
   StatusLine,
+  failedStatus,
+  type ActionStatus,
   SwitchRow,
   saveFailureText,
   useRemote,
@@ -72,13 +75,10 @@ function LoggingForm({
   // nothing is being edited.
   const [edited, setEdited] = useState<Draft | null>(null);
   const draft = edited ?? draftFrom(prefs);
-  const [status, setStatus] = useState<{ text: string; tone: 'default' | 'error' }>({
-    text: '',
-    tone: 'default',
-  });
+  const [status, setStatus] = useState<ActionStatus>(NO_STATUS);
   const [busy, setBusy] = useState(false);
   const edit = (next: Partial<Draft>) => {
-    setStatus({ text: '', tone: 'default' });
+    setStatus(NO_STATUS);
     setEdited({ ...draft, ...next });
   };
 
@@ -92,7 +92,7 @@ function LoggingForm({
       onSaved(saved);
       setStatus({ text: t('setSaved'), tone: 'default' });
     } catch (failure) {
-      setStatus({ text: saveFailureText(failureKind(failure)), tone: 'error' });
+      setStatus(failedStatus(saveFailureText(failureKind(failure))));
     } finally {
       setBusy(false);
     }
@@ -150,7 +150,7 @@ function LoggingForm({
           onChange={(haptics) => edit({ haptics })}
         />
       </SettingsGroup>
-      <StatusLine text={status.text} tone={status.tone} />
+      <StatusLine text={status.text} tone={status.tone} reference={status.reference} />
       <AppButton label={t('setSavePreferences')} loading={busy} onPress={() => void save()} />
     </View>
   );

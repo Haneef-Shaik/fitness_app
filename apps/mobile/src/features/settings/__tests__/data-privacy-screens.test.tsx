@@ -149,7 +149,8 @@ describe('ExportsScreen', () => {
     expect(screen.getByText('Preparing')).toBeOnTheScreen();
     mockRequest.mockResolvedValueOnce(job({ jobId: uuid(9) }));
     await request();
-    expect(mockRequest.mock.calls[2]![0]).toBe('op-2');
+    // op-2 went to the failure's support reference; the request after a success gets the next fresh id.
+    expect(mockRequest.mock.calls[2]![0]).toBe('op-3');
   });
 
   it('a failed refresh keeps the list it had and says it may be out of date', async () => {

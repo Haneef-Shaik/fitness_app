@@ -13,7 +13,10 @@ import {
   CheckChip,
   RemoteView,
   SettingsGroup,
+  NO_STATUS,
   StatusLine,
+  failedStatus,
+  type ActionStatus,
   SwitchRow,
   saveFailureText,
   useRemote,
@@ -87,13 +90,10 @@ function NotificationForm({
   // nothing is being edited.
   const [edited, setEdited] = useState<Draft | null>(null);
   const draft = edited ?? draftFrom(prefs);
-  const [status, setStatus] = useState<{ text: string; tone: 'default' | 'error' }>({
-    text: '',
-    tone: 'default',
-  });
+  const [status, setStatus] = useState<ActionStatus>(NO_STATUS);
   const [busy, setBusy] = useState(false);
   const edit = (next: Partial<Draft>) => {
-    setStatus({ text: '', tone: 'default' });
+    setStatus(NO_STATUS);
     setEdited({ ...draft, ...next });
   };
   const toggleDay = (day: number) =>
@@ -132,7 +132,7 @@ function NotificationForm({
       const outcome = await applyReminders(update, timeZone).catch(() => null);
       setStatus({ text: outcome ? t(OUTCOME_COPY[outcome]) : t('setSaved'), tone: 'default' });
     } catch (failure) {
-      setStatus({ text: saveFailureText(failureKind(failure)), tone: 'error' });
+      setStatus(failedStatus(saveFailureText(failureKind(failure))));
     } finally {
       setBusy(false);
     }
@@ -218,7 +218,7 @@ function NotificationForm({
         />
       </SettingsGroup>
       <AppText tone="muted">{t('setNotificationsNote')}</AppText>
-      <StatusLine text={status.text} tone={status.tone} />
+      <StatusLine text={status.text} tone={status.tone} reference={status.reference} />
       <AppButton label={t('setSavePreferences')} loading={busy} onPress={() => void save()} />
     </View>
   );

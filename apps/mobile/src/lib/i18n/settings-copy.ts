@@ -5,7 +5,10 @@ export const settingsEn = {
   setStatSessions: 'workouts logged',
   setStatWeeklyGoal: 'days a week goal',
   setRowAccount: 'Account and security',
-  setRowAccountSub: 'Email, phone, password, devices',
+  setRowAccountSub: 'Sign-in details, password, signed-in devices',
+  setDeniedTitle: 'You can’t open this',
+  setDeniedBody:
+    'This account isn’t allowed to see this right now. Try again, or quote the reference below to support.',
   setRowUnits: 'Units and language',
   setRowUnitsSub: '{units} · {language} · {zone}',
   setUnitsMetric: 'Metric',
@@ -228,7 +231,10 @@ export const settingsHi = {
   setStatSessions: 'वर्कआउट दर्ज',
   setStatWeeklyGoal: 'दिन प्रति सप्ताह लक्ष्य',
   setRowAccount: 'खाता और सुरक्षा',
-  setRowAccountSub: 'ईमेल, फ़ोन, पासवर्ड, डिवाइस',
+  setRowAccountSub: 'साइन-इन विवरण, पासवर्ड, साइन-इन डिवाइस',
+  setDeniedTitle: 'आप इसे नहीं खोल सकते',
+  setDeniedBody:
+    'यह खाता अभी इसे नहीं देख सकता। फिर कोशिश करें, या सपोर्ट को नीचे दिया संदर्भ बताएँ।',
   setRowUnits: 'इकाइयाँ और भाषा',
   setRowUnitsSub: '{units} · {language} · {zone}',
   setUnitsMetric: 'मीट्रिक',

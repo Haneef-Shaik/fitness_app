@@ -19,7 +19,15 @@ import {
   type Identity,
 } from './account-api';
 import { forgetAccountOnDevice } from './account-device';
-import { Eyebrow, RemoteView, StatusLine, useRemote } from './parts';
+import {
+  Eyebrow,
+  NO_STATUS,
+  RemoteView,
+  StatusLine,
+  failedStatus,
+  useRemote,
+  type ActionStatus,
+} from './parts';
 
 interface Loaded {
   readonly preview: DeletionPreview;
@@ -86,8 +94,8 @@ function Review({
   const [password, setPassword] = useState('');
   const [operationId] = useState(() => Crypto.randomUUID());
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('');
-  const [reauthStatus, setReauthStatus] = useState('');
+  const [status, setStatus] = useState<ActionStatus>(NO_STATUS);
+  const [reauthStatus, setReauthStatus] = useState<ActionStatus>(NO_STATUS);
   const pending =
     operations.filter((o) => o.status !== 'synced').length +
     gymOperations(store).filter((o) => o.status !== 'confirmed').length;
@@ -98,14 +106,16 @@ function Review({
   async function confirmIdentity() {
     if (!identity.email) return;
     setBusy(true);
-    setReauthStatus('');
+    setReauthStatus(NO_STATUS);
     try {
       await reauthenticate(identity.email, password);
       setPassword('');
       onReload();
     } catch (failure) {
       setReauthStatus(
-        failureKind(failure) === 'invalid' ? t('setReauthWrong') : t('setActionFailed'),
+        failedStatus(
+          failureKind(failure) === 'invalid' ? t('setReauthWrong') : t('setActionFailed'),
+        ),
       );
     } finally {
       setBusy(false);
@@ -115,7 +125,7 @@ function Review({
   async function confirmDeletion() {
     if (!ready) return;
     setBusy(true);
-    setStatus('');
+    setStatus(NO_STATUS);
     try {
       const receipt = await requestDeletion(operationId);
       // The server has ended every session; this phone now forgets the account's data before showing the receipt.
@@ -128,7 +138,7 @@ function Review({
     } catch (failure) {
       const kind = failureKind(failure);
       if (kind === 'reauth' || kind === 'soleOwner') onReload();
-      else setStatus(t('setActionFailed'));
+      else setStatus(failedStatus(t('setActionFailed')));
     } finally {
       setBusy(false);
     }
@@ -185,7 +195,11 @@ function Review({
                 autoCapitalize="none"
                 autoComplete="current-password"
               />
-              <StatusLine text={reauthStatus} tone="error" />
+              <StatusLine
+                text={reauthStatus.text}
+                tone="error"
+                reference={reauthStatus.reference}
+              />
               <AppButton
                 label={t('setReauthConfirm')}
                 variant="secondary"
@@ -206,7 +220,7 @@ function Review({
         autoCapitalize="characters"
         autoCorrect={false}
       />
-      <StatusLine text={status} tone="error" />
+      <StatusLine text={status.text} tone="error" reference={status.reference} />
       <AppButton
         label={ready ? t('setDeleteNow') : tf('setDeleteTypeFirst', { word })}
         disabled={!ready}
@@ -233,7 +247,11 @@ function Receipt({
 }) {
   const { theme } = useTheme();
   const [busy, setBusy] = useState(false);
-  const [closeFailed, setCloseFailed] = useState(false);
+  const [closeStatus, setCloseStatus] = useState<ActionStatus>(NO_STATUS);
+  // Made once: the note about what this phone could not clear keeps the same reference while it is shown.
+  const [forgetFailure] = useState(() =>
+    deviceCleared ? NO_STATUS : failedStatus(t('setDeviceForgetFailed')),
+  );
   // The account is gone: Android's back button must not return to a workspace that can no longer sync.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
@@ -253,17 +271,17 @@ function Receipt({
         </AppText>
         <AppText tone="muted">{t('setDeletedKeepId')}</AppText>
       </Card>
-      {!deviceCleared && <AppText tone="error">{t('setDeviceForgetFailed')}</AppText>}
-      <StatusLine text={closeFailed ? t('setCloseFailed') : ''} tone="error" />
+      <StatusLine text={forgetFailure.text} tone="error" reference={forgetFailure.reference} />
+      <StatusLine text={closeStatus.text} tone="error" reference={closeStatus.reference} />
       <AppButton
         label={t('setDeletedClose')}
         loading={busy}
         onPress={() => {
           setBusy(true);
-          setCloseFailed(false);
+          setCloseStatus(NO_STATUS);
           // The sessions are already gone on the server; signing out here removes this phone's copy of the session.
           void signOutThisDevice()
-            .catch(() => setCloseFailed(true))
+            .catch(() => setCloseStatus(failedStatus(t('setCloseFailed'))))
             .finally(() => setBusy(false));
         }}
       />

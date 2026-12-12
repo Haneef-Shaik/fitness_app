@@ -8,7 +8,15 @@ import { formatDateTime, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, Header, ListRow, Screen, StatePanel } from '@/ui';
 import { listExports, requestExport } from './account-api';
-import { RemoteView, RowIcon, StatusLine, useRemote } from './parts';
+import {
+  NO_STATUS,
+  RemoteView,
+  RowIcon,
+  StatusLine,
+  failedStatus,
+  useRemote,
+  type ActionStatus,
+} from './parts';
 
 type JobView = { title: string; supporting: string; opens: string | null };
 
@@ -79,15 +87,12 @@ function ExportList({
   const router = useRouter();
   // One operation ID per request: a retry after a failure reuses it, so the server never makes a second job.
   const [operationId, setOperationId] = useState(() => Crypto.randomUUID());
-  const [status, setStatus] = useState<{ text: string; tone: 'default' | 'error' }>({
-    text: '',
-    tone: 'default',
-  });
+  const [status, setStatus] = useState<ActionStatus>(NO_STATUS);
   const [busy, setBusy] = useState(false);
 
   async function request() {
     setBusy(true);
-    setStatus({ text: '', tone: 'default' });
+    setStatus(NO_STATUS);
     try {
       const job = await requestExport(operationId);
       setOperationId(Crypto.randomUUID());
@@ -99,7 +104,7 @@ function ExportList({
         tone: 'default',
       });
     } catch {
-      setStatus({ text: t('setActionFailed'), tone: 'error' });
+      setStatus(failedStatus(t('setActionFailed')));
     } finally {
       setBusy(false);
     }
@@ -112,7 +117,7 @@ function ExportList({
     return (
       <View style={{ gap: theme.spacing.lg }}>
         <StatePanel kind="empty" title={t('setExportsEmpty')} body={t('setExportsEmptyBody')} />
-        <StatusLine text={status.text} tone={status.tone} />
+        <StatusLine text={status.text} tone={status.tone} reference={status.reference} />
         {requestButton}
       </View>
     );
@@ -138,7 +143,7 @@ function ExportList({
           );
         })}
       </View>
-      <StatusLine text={status.text} tone={status.tone} />
+      <StatusLine text={status.text} tone={status.tone} reference={status.reference} />
       {requestButton}
     </View>
   );

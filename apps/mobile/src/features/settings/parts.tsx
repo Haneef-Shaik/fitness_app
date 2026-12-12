@@ -8,11 +8,12 @@ import {
 } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
-import { t } from '@/lib/i18n';
+import { t, tf } from '@/lib/i18n';
 import { CachedContent } from '@/states/CachedContent';
 import { ErrorState } from '@/states/ErrorState';
+import { supportReference } from '@/states/support-reference';
 import { useTheme } from '@/theme';
-import { AppText, Icon } from '@/ui';
+import { AppText, Icon, StatePanel } from '@/ui';
 import type { IconName } from '@/ui/icon-glyphs';
 import { failureKind, type FailureKind } from './account-api';
 
@@ -131,19 +132,45 @@ export function SwitchRow({
   );
 }
 
-/** Words that report what a save or an action did; read out when they change. */
+/** What a save or an action did. A failure carries an opaque id for its support reference (PRD 19.3). */
+export interface ActionStatus {
+  readonly text: string;
+  readonly tone: 'default' | 'error';
+  readonly reference?: string;
+}
+
+export const NO_STATUS: ActionStatus = { text: '', tone: 'default' };
+
+/**
+ * A failed action: fixed words plus a fresh support reference, never the error itself. A check made before anything
+ * is sent (an empty field, a short password) is not a failure and has no reference.
+ */
+export const failedStatus = (text: string): ActionStatus => ({
+  text,
+  tone: 'error',
+  reference: Crypto.randomUUID(),
+});
+
+/** Words that report what a save or an action did, with the support reference of a failure; read out when they change. */
 export function StatusLine({
   text,
   tone = 'default',
+  reference,
 }: {
   text: string;
   tone?: 'default' | 'error';
+  reference?: string | undefined;
 }) {
   if (!text) return null;
   return (
-    <AppText tone={tone === 'error' ? 'error' : 'accent'} accessibilityLiveRegion="polite">
-      {text}
-    </AppText>
+    <View accessibilityLiveRegion="polite">
+      <AppText tone={tone === 'error' ? 'error' : 'accent'}>{text}</AppText>
+      {!!reference && (
+        <AppText variant="caption" tone="muted" selectable>
+          {tf('supportReference', { reference: supportReference(reference) })}
+        </AppText>
+      )}
+    </View>
   );
 }
 
@@ -233,6 +260,20 @@ export function RemoteView<T>({
 }) {
   const { theme } = useTheme();
   if (remote.data === null) {
+    // The server refused this account (42501): not a fault to retry blindly, so it says so, with a reference.
+    if (remote.failure?.kind === 'denied')
+      return (
+        <StatePanel
+          kind="unauthorized"
+          testID="settings-unauthorized"
+          title={t('setDeniedTitle')}
+          body={t('setDeniedBody')}
+          action={{ label: t('tryAgain'), onPress: remote.reload }}
+          supportReference={tf('supportReference', {
+            reference: supportReference(remote.failure.reference),
+          })}
+        />
+      );
     if (remote.failure)
       return (
         <ErrorState

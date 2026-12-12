@@ -5,7 +5,7 @@ import { requireBackend } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { AppButton, Field, Header, Screen } from '@/ui';
 import { failureKind } from './account-api';
-import { StatusLine, saveFailureText } from './parts';
+import { NO_STATUS, StatusLine, failedStatus, saveFailureText, type ActionStatus } from './parts';
 
 const NAME_MAX = 100;
 
@@ -15,15 +15,15 @@ export function ProfileScreen() {
   const router = useRouter();
   const [name, setName] = useState(profile.displayName);
   const [weekly, setWeekly] = useState(String(profile.weeklyGoal));
-  const [error, setError] = useState('');
+  const [status, setStatus] = useState<ActionStatus>(NO_STATUS);
   const [busy, setBusy] = useState(false);
 
   async function save() {
-    setError('');
+    setStatus(NO_STATUS);
     const trimmed = name.trim();
     const goal = Number(weekly);
     if (!trimmed || trimmed.length > NAME_MAX || !Number.isInteger(goal) || goal < 1 || goal > 7) {
-      setError(t('invalidProfile'));
+      setStatus({ text: t('invalidProfile'), tone: 'error' });
       return;
     }
     setBusy(true);
@@ -36,7 +36,7 @@ export function ProfileScreen() {
       await store.updateProfile({ ...profile, displayName: trimmed, weeklyGoal: goal });
       router.back();
     } catch (failure) {
-      setError(saveFailureText(failureKind(failure)));
+      setStatus(failedStatus(saveFailureText(failureKind(failure))));
     } finally {
       setBusy(false);
     }
@@ -52,7 +52,7 @@ export function ProfileScreen() {
         maxLength={NAME_MAX + 20}
       />
       <Field label={t('weeklyGoal')} value={weekly} onChangeText={setWeekly} inputMode="numeric" />
-      <StatusLine text={error} tone="error" />
+      <StatusLine text={status.text} tone="error" reference={status.reference} />
       <AppButton label={t('save')} loading={busy} onPress={() => void save()} />
     </Screen>
   );

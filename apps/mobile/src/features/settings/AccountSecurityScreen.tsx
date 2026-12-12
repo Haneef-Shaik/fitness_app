@@ -16,7 +16,17 @@ import {
   signOutOtherDevices,
   type Identity,
 } from './account-api';
-import { RemoteView, RowIcon, SettingsGroup, StatusLine, TextAction, useRemote } from './parts';
+import {
+  NO_STATUS,
+  RemoteView,
+  RowIcon,
+  SettingsGroup,
+  StatusLine,
+  TextAction,
+  failedStatus,
+  useRemote,
+  type ActionStatus,
+} from './parts';
 
 /** A device's name from its user agent: the app, a browser, or unknown. The raw agent is never shown. */
 export function deviceName(agent: string | null): string {
@@ -111,13 +121,8 @@ function AccountBody({
   const { theme } = useTheme();
   const [current, setCurrent] = useState('');
   const [password, setPassword] = useState('');
-  const [passwordStatus, setPasswordStatus] = useState<{ text: string; tone: 'default' | 'error' }>(
-    { text: '', tone: 'default' },
-  );
-  const [deviceStatus, setDeviceStatus] = useState<{ text: string; tone: 'default' | 'error' }>({
-    text: '',
-    tone: 'default',
-  });
+  const [passwordStatus, setPasswordStatus] = useState<ActionStatus>(NO_STATUS);
+  const [deviceStatus, setDeviceStatus] = useState<ActionStatus>(NO_STATUS);
   const [busy, setBusy] = useState<string | null>(null);
   const others = sessions.filter((s) => !s.current);
 
@@ -137,10 +142,11 @@ function AccountBody({
       try {
         await reauthenticate(identity.email, current);
       } catch (failure) {
-        setPasswordStatus({
-          text: failureKind(failure) === 'invalid' ? t('setReauthWrong') : t('setActionFailed'),
-          tone: 'error',
-        });
+        setPasswordStatus(
+          failedStatus(
+            failureKind(failure) === 'invalid' ? t('setReauthWrong') : t('setActionFailed'),
+          ),
+        );
         return;
       }
       await changePassword(password);
@@ -148,10 +154,11 @@ function AccountBody({
       setPassword('');
       setPasswordStatus({ text: t('setPasswordChanged'), tone: 'default' });
     } catch (failure) {
-      setPasswordStatus({
-        text: failureKind(failure) === 'invalid' ? t('authErrPasswordShort') : t('setActionFailed'),
-        tone: 'error',
-      });
+      setPasswordStatus(
+        failedStatus(
+          failureKind(failure) === 'invalid' ? t('authErrPasswordShort') : t('setActionFailed'),
+        ),
+      );
     } finally {
       setBusy(null);
     }
@@ -159,7 +166,7 @@ function AccountBody({
 
   async function signOut(session: MemberSession | 'others') {
     setBusy(session === 'others' ? 'others' : session.id);
-    setDeviceStatus({ text: '', tone: 'default' });
+    setDeviceStatus(NO_STATUS);
     try {
       if (session === 'others') {
         await signOutOtherDevices();
@@ -174,7 +181,7 @@ function AccountBody({
         setDeviceStatus({ text: t('setDeviceSignedOut'), tone: 'default' });
       }
     } catch {
-      setDeviceStatus({ text: t('setActionFailed'), tone: 'error' });
+      setDeviceStatus(failedStatus(t('setActionFailed')));
     } finally {
       setBusy(null);
     }
@@ -215,7 +222,11 @@ function AccountBody({
               autoCapitalize="none"
               autoComplete="new-password"
             />
-            <StatusLine text={passwordStatus.text} tone={passwordStatus.tone} />
+            <StatusLine
+              text={passwordStatus.text}
+              tone={passwordStatus.tone}
+              reference={passwordStatus.reference}
+            />
             <AppButton
               label={t('setChangePassword')}
               variant="secondary"
@@ -261,7 +272,11 @@ function AccountBody({
           );
         })}
       </SettingsGroup>
-      <StatusLine text={deviceStatus.text} tone={deviceStatus.tone} />
+      <StatusLine
+        text={deviceStatus.text}
+        tone={deviceStatus.tone}
+        reference={deviceStatus.reference}
+      />
       {others.length > 0 && (
         <AppButton
           label={t('setSignOutOthers')}

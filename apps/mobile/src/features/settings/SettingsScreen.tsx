@@ -12,7 +12,14 @@ import { AppText, Card, Header, Icon, ListRow, Screen } from '@/ui';
 import type { IconName } from '@/ui/icon-glyphs';
 import { cancelWorkoutReminders } from './account-device';
 import { clearExportFiles } from './export-bundle';
-import { RowIcon, SettingsGroup, StatusLine } from './parts';
+import {
+  NO_STATUS,
+  RowIcon,
+  SettingsGroup,
+  StatusLine,
+  failedStatus,
+  type ActionStatus,
+} from './parts';
 
 /** The app version from the build's config, as About and the hub show it. */
 export function appVersion(): string {
@@ -46,19 +53,19 @@ export function SettingsScreen() {
   const { profile, operations, store, data } = useMember();
   const router = useRouter();
   const { theme } = useTheme();
-  const [error, setError] = useState('');
+  const [status, setStatus] = useState<ActionStatus>(NO_STATUS);
   const [busy, setBusy] = useState(false);
   const logged = (data.sessions ?? []).filter(
     (session) => session.status === 'completed' && session.deletedAt === null,
   ).length;
 
   async function signOut() {
-    setError('');
+    setStatus(NO_STATUS);
     const pending =
       operations.some((o) => o.status !== 'synced') ||
       gymOperations(store).some((o) => o.status !== 'confirmed');
     if (pending) {
-      setError(t('signOutPending'));
+      setStatus({ text: t('signOutPending'), tone: 'error' });
       return;
     }
     setBusy(true);
@@ -67,7 +74,7 @@ export function SettingsScreen() {
       await Promise.allSettled([cancelWorkoutReminders(), clearExportFiles()]);
       await signOutAndForget(profile.id);
     } catch {
-      setError(t('setSignOutFailed'));
+      setStatus(failedStatus(t('setSignOutFailed')));
     } finally {
       setBusy(false);
     }
@@ -221,7 +228,7 @@ export function SettingsScreen() {
           {t('signOut')}
         </AppText>
       </Pressable>
-      <StatusLine text={error} tone="error" />
+      <StatusLine text={status.text} tone="error" reference={status.reference} />
     </Screen>
   );
 }

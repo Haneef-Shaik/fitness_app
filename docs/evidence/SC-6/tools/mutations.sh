@@ -104,5 +104,39 @@ mutate 'RPC: a short offset (+00, +0530) is left as Postgres wrote it' \
   $S/account-api.ts 's/const offset = hours \? /const offset = false ? /' $T/account-api.test.ts
 mutate 'Sessions: an unreadable time escapes as a raw RangeError' \
   $S/account-api.ts 's/  if \(Number\.isNaN\(millis\)\) throw [^\n]*\n//' $T/account-api.test.ts
+mutate 'Failure status: no support reference is made' \
+  $S/parts.tsx 's/  reference: Crypto\.randomUUID\(\),\n//' $T/logging-preferences-screen.test.tsx
+mutate 'Status line: the support reference is not shown' \
+  $S/parts.tsx 's/\{!!reference && \(/{false \&\& (/' $T/profile-screen.test.tsx
+mutate 'Load refused (42501): the generic error instead of the unauthorized state' \
+  $S/parts.tsx "s/if \(remote\.failure\?\.kind === 'denied'\)/if (false)/" $T/logging-preferences-screen.test.tsx
+mutate 'Edit profile: a check before sending gets a reference' \
+  $S/ProfileScreen.tsx "s/setStatus\(\{ text: t\('invalidProfile'\), tone: 'error' \}\)/setStatus(failedStatus(t('invalidProfile')))/" $T/profile-screen.test.tsx
+mutate 'K-02 password: the failure reference is not passed on' \
+  $S/AccountSecurityScreen.tsx 's/\n\s*reference=\{passwordStatus\.reference\}//' $T/account-security-screen.test.tsx
+mutate 'K-02 devices: the failure reference is not passed on' \
+  $S/AccountSecurityScreen.tsx 's/\n\s*reference=\{deviceStatus\.reference\}//' $T/account-security-screen.test.tsx
+mutate 'K-03 save: the failure reference is not passed on' \
+  $S/UnitsLanguageScreen.tsx 's/ reference=\{status\.reference\}//g' $T/units-language-screen.test.tsx
+mutate 'K-04 save: the failure reference is not passed on' \
+  $S/LoggingPreferencesScreen.tsx 's/ reference=\{status\.reference\}//g' $T/logging-preferences-screen.test.tsx
+mutate 'K-06 save: the failure reference is not passed on' \
+  $S/NotificationSettingsScreen.tsx 's/ reference=\{status\.reference\}//g' $T/notification-settings-screen.test.tsx
+mutate 'Edit profile save: the failure reference is not passed on' \
+  $S/ProfileScreen.tsx 's/ reference=\{status\.reference\}//g' $T/profile-screen.test.tsx
+mutate 'K-01 sign-out: the failure reference is not passed on' \
+  $S/SettingsScreen.tsx 's/ reference=\{status\.reference\}//g' $T/settings-screen.test.tsx
+mutate 'Export request: the failure reference is not passed on' \
+  $S/ExportsScreen.tsx 's/ reference=\{status\.reference\}//g' $T/data-privacy-screens.test.tsx
+mutate 'Export save: the failure reference is not passed on' \
+  $S/ExportDetailScreen.tsx 's/ reference=\{status\.reference\}//g' $T/data-privacy-screens.test.tsx
+mutate 'K-07b request: the failure reference is not passed on' \
+  $S/DeleteAccountScreen.tsx 's/ reference=\{status\.reference\}//g' $T/delete-account-screen.test.tsx
+mutate 'K-07b reauth: the failure reference is not passed on' \
+  $S/DeleteAccountScreen.tsx 's/\n\s*reference=\{reauthStatus\.reference\}//' $T/delete-account-screen.test.tsx
+mutate 'K-07b receipt: the forget-failure reference is not passed on' \
+  $S/DeleteAccountScreen.tsx 's/ reference=\{forgetFailure\.reference\}//' $T/delete-account-screen.test.tsx
+mutate 'K-07b receipt: the Close-failure reference is not passed on' \
+  $S/DeleteAccountScreen.tsx 's/ reference=\{closeStatus\.reference\}//' $T/delete-account-screen.test.tsx
 echo "caught $CAUGHT, missed or not applied $MISSED"
 echo "source after the run: $(git -C $REPO diff --quiet -- apps/mobile/src && echo unchanged || echo CHANGED)"

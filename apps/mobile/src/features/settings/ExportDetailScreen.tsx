@@ -9,7 +9,14 @@ import { useTheme } from '@/theme';
 import { AppButton, AppText, Header, ListRow, Screen, StatePanel } from '@/ui';
 import { failureKind, getExport, type ExportBundle } from './account-api';
 import { saveExportBundle } from './export-bundle';
-import { RemoteView, StatusLine, useRemote } from './parts';
+import {
+  NO_STATUS,
+  RemoteView,
+  StatusLine,
+  failedStatus,
+  useRemote,
+  type ActionStatus,
+} from './parts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -70,10 +77,7 @@ function Ready({ bundle, timeZone }: { bundle: ExportBundle; timeZone: string })
   const { theme } = useTheme();
   const [busy, setBusy] = useState(false);
   const [expired, setExpired] = useState(false);
-  const [status, setStatus] = useState<{ text: string; tone: 'default' | 'error' }>({
-    text: '',
-    tone: 'default',
-  });
+  const [status, setStatus] = useState<ActionStatus>(NO_STATUS);
   const files = bundle.files ?? [];
   if (expired) return <Expired />;
 
@@ -89,7 +93,7 @@ function Ready({ bundle, timeZone }: { bundle: ExportBundle; timeZone: string })
       setStatus({ text: tf('setBundleSaved', { name }), tone: 'default' });
     } catch (failure) {
       if (failureKind(failure) === 'expired') setExpired(true);
-      else setStatus({ text: t('setBundleFailed'), tone: 'error' });
+      else setStatus(failedStatus(t('setBundleFailed')));
     } finally {
       setBusy(false);
     }
@@ -115,7 +119,7 @@ function Ready({ bundle, timeZone }: { bundle: ExportBundle; timeZone: string })
           />
         ))}
       </View>
-      <StatusLine text={status.text} tone={status.tone} />
+      <StatusLine text={status.text} tone={status.tone} reference={status.reference} />
       <AppButton label={t('setSaveBundle')} loading={busy} onPress={() => void save()} />
     </View>
   );

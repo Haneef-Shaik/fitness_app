@@ -187,10 +187,14 @@ describe('photoPicker', () => {
       expect(upright).not.toHaveBeenCalled();
     });
 
-    it('stores nothing when the step fails: it is refused, never kept sideways', async () => {
-      const { deps: d, upright } = withUpright('camera-o6', null);
-      upright.mockRejectedValue(new Error('decode failed'));
-      await expect(photoPicker(d).pick()).rejects.toMatchObject({ code: 'unreadable' });
+    it.each(['camera-o6', 'camera-o3'] as const)(
+      'stores nothing when the step fails on %s: it is refused, never kept sideways',
+      async (name) => {
+        const { deps: d, upright } = withUpright(name, null);
+        upright.mockRejectedValue(new Error('decode failed'));
+        await expect(photoPicker(d).pick()).rejects.toMatchObject({ code: 'unreadable' });
+      },
+    );
     });
 
     it('still removes a temporary copy when the step fails, and after it ran', async () => {

@@ -1,4 +1,6 @@
-# Handoff — G14.data · Licensed Indian foods and Hinglish search        attempt 1 · plan/g14-data-food-sources
+# Handoff — G14.data · Licensed Indian foods and Hinglish search        attempt 1 · plan/g14-data-food-sources · last code commit cd6aa82d (final HEAD in the closing block)
+
+**Types.** `apps/mobile/src/data/database.types.ts` is not regenerated: no CI or `backend:test` step compares it with the schema (only `touched-format.mjs` lists it as generated). The app goal that wires `search_catalogue_v1` should regenerate it.
 
 **Outcome claimed.** 899 distinct reviewed food records (USDA FoodData Central 401, Open Food Facts 498), each carrying its own source, licence and version, are held in two separate tables with a read-only `search_catalogue_v1`; missing nutrition stays null; the search fixtures pass in English, Hindi and Hinglish without IFCT. Owner decision D9 (12 Dec 2026) is followed; no IFCT data is used.
 
@@ -19,7 +21,7 @@ BOXES: 3/3. Caveat for the verifier: the Hindi and Hinglish aliases are FitLog-a
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| Full check | `pnpm check` (run at commit 6bba0137 plus the data and test work; exit 0) | exit 0; mobile jest 197 suites, 3838 tests passed; coverage ratchets met (lines 97.84, branches 93.67, functions 97.52) |
+| Full check | `pnpm check` at commit 00bd78de (the last code change is cd6aa82d; later commits are docs only) | exit 0; mobile jest 197 suites, 3838 tests passed; coverage ratchets met ("Exact lines coverage 4038/4124 (97.9146%) meets the threshold of 91.42%", branches 1007/1075 (93.6744%) meets 87.22%, functions 354/363 (97.5207%) meets 90.59%); touched format verified for 38 files |
 | Content and food tests | `pnpm content:test` (after the review fixes) | CT-1 76 pass, 0 fail; food 126 pass, 0 fail; "G14.data food content valid: 899 distinct reviewed records" |
 | Touched format | `node scripts/quality/touched-format.mjs` (after the review fixes) | "Formatting verified: the 38 touched JavaScript and TypeScript files match Prettier 3.6.2" |
 | Backend unit tests | `node --test scripts/backend/*.test.mjs` | 152 pass, 0 fail |
@@ -56,9 +58,16 @@ Not run: `pnpm backend:test` as a whole. It drives the shared 55321 stack, which
 | Registry licence | set open-food-facts licence to CC0-1.0 in `content/catalogue.json` | `G14.data food content check failed: - foodSources.open-food-facts: licence must be ODbL-1.0` |
 | DB licence constraint | dropped `food_source_off_licence_check` on a replay | `catalogue guards failed: public.food_source_off does not fix its licence to ODbL-1.0 by a check constraint; off: accepted (CC0 on the OFF table)` (restored; guards green again) |
 | No write path | `grant insert on public.food_source_usda to authenticated` on a replay | `catalogue guards failed: authenticated holds INSERT on public.food_source_usda` (revoked; green again) |
-| 499 vs 500 | tdd-guide mutated `MIN_DISTINCT` to 499 and `<` to `<=`: both survived the first tests; fixed by the boundary test | covered now by "the 500 boundary" test |
+| 499 vs 500 | `MIN_DISTINCT` 500 to 499; `distinct < MIN` to `<=` (survived the first tests, found by tdd-guide) | `not ok 25 - the 500 boundary: 499 distinct fails and names the count, exactly 500 passes` (both) |
+| Zero and ceilings in the check | `value >= 0` to `> 0`; ceiling 100 to 101 | `not ok 26 - a stated zero and a nutrient at its ceiling pass; NaN, Infinity and values above the ceiling fail` |
+| Distinctness counts brand | `check.mjs` key ignores brand; `dedupeByKey` ignores brand | `not ok 27 - a name and brand together make a food distinct ...`; `not ok 91 - dedupeByKey: the same name with another brand is two foods ...` |
+| offServing text | gram-text test removed | `not ok 124 - offServing: a serving in pieces, or in two units, or with a zero quantity, is not a gram portion` |
+| Portions | amount <= 0 allowed; cap 12 to 99; 100-character slice removed | `not ok 125 - usdaPortions: a portion built from an amount needs a positive amount; the cap is 12 and names are at most 100 characters` (all three) |
+| amountOrNull | Infinity/exponent forms accepted | `not ok 126 - amountOrNull: Infinity, NaN and exponent forms are not amounts` |
+| Review boundaries | energy 900 to 901; macro 100 to 101; mass 100.5 to 101; Atwater gap 20 to 21 | `not ok 90 - boundaries: kcal 900 and a macro of 100 pass, 901 and 100.01 fail; mass 100.5 passes and 100.51 fails; an Atwater gap of exactly 20 kcal passes and 21 fails` (all four) |
+| Search ranking | prefix rank removed; length tiebreak removed; id tiebreak removed | `not ok 99 - at the same rank a generic food comes before a branded one, then the shorter name, then the name, then the id` (all three; prefix also `not ok 100`) |
 
-The tdd-guide agent listed about 25 further surviving mutations on the first run; the high and medium ones (500 boundary, zero and ceiling values, offServing text, portion amount, brand in distinctness, review boundaries, registry claims, search tiebreaks, seed null/zero) now have tests. Not all were re-mutated after adding the tests.
+The re-mutation runs were made on a copy of `scripts/food`, `scripts/content`, `content` and `supabase` in the scratchpad, so the worktree was never changed. All 18 mutations above were killed.
 
 ## Review findings left open
 | Severity | Where | Finding | Why left |

@@ -1,0 +1,59 @@
+=== private.gym_import_command (pg_get_functiondef, replay before -> after the migration)
+10c10
+<  extid text;outcomes jsonb:='[]'::jsonb;plan public.gym_plans;mrow public.gym_members;membership_id uuid;opening jsonb;
+---
+>  extid text;outcomes jsonb:='[]'::jsonb;plan public.gym_plans;mrow public.gym_members;membership_id uuid;
+=== private.gym_finance_command (pg_get_functiondef, replay before -> after the migration)
+8c8
+<  scope text;previous public.gym_commands;fingerprint text:=md5(p_command::text);res jsonb;gym public.gyms;today date;
+---
+>  scope text;previous public.gym_commands;fingerprint text:=md5(p_command::text);res jsonb;gym public.gyms;
+10c10
+<  grp uuid;steps jsonb;links jsonb:='[]'::jsonb;member_ids uuid[]:='{}';mrow record;st jsonb;sk text;sid uuid;sp jsonb;rev integer;i integer;
+---
+>  grp uuid;steps jsonb;links jsonb:='[]'::jsonb;member_ids uuid[]:='{}'::uuid[];mrow record;st jsonb;sk text;sid uuid;sp jsonb;rev integer;
+26d25
+<  today:=(now() at time zone gym.timezone)::date;
+=== private.recipe_save (pg_get_functiondef, replay before -> after the migration)
+9c9
+<   items jsonb := '[]'::jsonb; ids uuid[] := '{}'; iid uuid; fid uuid; fver integer; k text; vals numeric; totals jsonb := '{}'::jsonb; per jsonb;
+---
+>   items jsonb := '[]'::jsonb; ids uuid[] := '{}'::uuid[]; iid uuid; fid uuid; fver integer; k text; vals numeric; per jsonb;
+=== private.meal_copy (pg_get_functiondef, replay before -> after the migration)
+8c8
+<   sd date; dd date; sc text; dc text; tz text; src public.meal_items; ids uuid[] := '{}'; moment timestamptz; has_dest boolean; new_id uuid;
+---
+>   sd date; dd date; sc text; dc text; tz text; src public.meal_items; ids uuid[] := '{}'::uuid[]; moment timestamptz; has_dest boolean; new_id uuid;
+=== private.gym_request_projection (pg_get_functiondef, replay before -> after the migration)
+7c7
+< declare r public.gym_requests;g public.gyms;m public.gym_members;today date;latest public.gym_plans;proposed public.gym_plans;ends date;conflicts text[]:='{}';
+---
+> declare r public.gym_requests;g public.gyms;m public.gym_members;today date;latest public.gym_plans;proposed public.gym_plans;ends date;conflicts text[]:='{}'::text[];
+=== private.gym_retention_run (pg_get_functiondef, replay before -> after the migration)
+7c7
+< declare g public.gyms;st private.gym_lifecycle_state;months integer;removed jsonb:='{}'::jsonb;n integer;t text;purged integer;
+---
+> declare g public.gyms;st private.gym_lifecycle_state;months integer;removed jsonb:='{}'::jsonb;n integer;purged integer;
+19,23c19,34
+<  foreach t in array array['gym_allocations','gym_principal_events','gym_receipts','gym_charge_adjustments','gym_payments','gym_receipt_counters','gym_charges','gym_correction_groups'] loop
+<   execute format('delete from public.%I where gym_id=$1',t) using p_gym;
+<   get diagnostics n=row_count;
+<   removed:=removed||jsonb_build_object(t,n);
+<  end loop;
+---
+>  delete from public.gym_allocations where gym_id=p_gym;
+>  get diagnostics n=row_count; removed:=removed||jsonb_build_object('gym_allocations',n);
+>  delete from public.gym_principal_events where gym_id=p_gym;
+>  get diagnostics n=row_count; removed:=removed||jsonb_build_object('gym_principal_events',n);
+>  delete from public.gym_receipts where gym_id=p_gym;
+>  get diagnostics n=row_count; removed:=removed||jsonb_build_object('gym_receipts',n);
+>  delete from public.gym_charge_adjustments where gym_id=p_gym;
+>  get diagnostics n=row_count; removed:=removed||jsonb_build_object('gym_charge_adjustments',n);
+>  delete from public.gym_payments where gym_id=p_gym;
+>  get diagnostics n=row_count; removed:=removed||jsonb_build_object('gym_payments',n);
+>  delete from public.gym_receipt_counters where gym_id=p_gym;
+>  get diagnostics n=row_count; removed:=removed||jsonb_build_object('gym_receipt_counters',n);
+>  delete from public.gym_charges where gym_id=p_gym;
+>  get diagnostics n=row_count; removed:=removed||jsonb_build_object('gym_charges',n);
+>  delete from public.gym_correction_groups where gym_id=p_gym;
+>  get diagnostics n=row_count; removed:=removed||jsonb_build_object('gym_correction_groups',n);

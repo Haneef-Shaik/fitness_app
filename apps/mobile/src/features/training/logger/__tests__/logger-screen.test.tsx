@@ -352,7 +352,9 @@ describe('live logger states', () => {
     later(1_000);
     endRest();
     await waitFor(() => expect(screen.getByRole('button', { name: t('logSet') })).toBeTruthy());
+    // A moment later, past the footer's double-tap window that End rest opened.
     w.clock.now += 2_000;
+    later(3_000);
     fireEvent.press(
       screen.getByRole('button', { name: tf('loggerIncrease', { field: t('loggerReps') }) }),
     );
@@ -379,6 +381,32 @@ describe('live logger states', () => {
     await act(async () => {});
     expect(screen.queryByTestId('rest-timer')).toBeNull();
     expect(store.getSnapshot().data.sessions[0]?.restDeadline).toBeNull();
+  });
+
+  it('a second tap of a double tap on End rest does not log a set', async () => {
+    const w = now();
+    const { store, sessionId } = await chestDay(w, offline);
+    await show(store, sessionId);
+    logSet();
+    expect(await screen.findByTestId('rest-timer')).toBeTruthy();
+    // Time passes for the store as well as the screen, so the store's own same-input guard does not mask the screen's.
+    w.clock.now += 1_500;
+    later(1_500);
+    endRest();
+    await act(async () => {});
+    expect(screen.queryByTestId('rest-timer')).toBeNull();
+    // The footer is Log set now, under the same finger: an immediate second tap is the double tap.
+    logSet();
+    await act(async () => {});
+    expect(store.getSnapshot().data.sessions[0]?.sets.filter((s) => !s.deletedAt)).toHaveLength(1);
+    expect(screen.queryByTestId('rest-timer')).toBeNull();
+    w.clock.now += 3_000;
+    later(4_500);
+    logSet();
+    // Settled with act rather than findBy: its polling reads the mocked Date.now.
+    await act(async () => {});
+    expect(store.getSnapshot().data.sessions[0]?.sets.filter((s) => !s.deletedAt)).toHaveLength(2);
+    expect(screen.getByTestId('rest-timer')).toBeTruthy();
   });
 
   it('steps the weight and reps with the dial buttons', async () => {
@@ -473,8 +501,9 @@ describe('records and the finished workout', () => {
     later(2_000);
     endRest();
     await waitFor(() => expect(screen.getByRole('button', { name: t('logSet') })).toBeTruthy());
-    // Past the store's one-second double-tap window, so the same values are a second set.
+    // Past the store's one-second double-tap window (and the footer's, opened by End rest), so the same values are a second set.
     w.clock.now += 2_000;
+    later(4_000);
     logSet();
     await waitFor(() =>
       expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith(t('setLogged')),

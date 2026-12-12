@@ -31,16 +31,16 @@ Base: `main` 68b9fbeb (fast-forwarded from the stale worktree base 9dcabc0e befo
 4. [x] Screens test-first: K-01 hub, K-02, K-03, K-04, K-06, K-07 + exports, K-07b, K-08, K-10 + licences
 5. [x] expo-notifications adapter, permission primer, reminder sync call sites
 6. [x] Licences data + test against package.json fonts and CT-1 sources
-7. [ ] pnpm check, expo export
-8. [ ] Replay (fitlog_sc6_replay, 593xx), APK, own AVD, journeys (export, deletion, a11y conditions)
-9. [ ] P1–P5/P3b, reviewers
-10. [ ] Handoff
+7. [x] pnpm check (exit 0), expo export (exit 0)
+8. [x] Replay, APK, own AVD, journeys: final run 73 PASS / 6 FAIL (J4 denied notifications, J6 K-10 at 200%)
+9. [x] P1–P5/P3b (all pass), reviewers; criticals/highs fixed
+10. [x] Handoff (status partial: box 3 not fully proven on device)
 
 ## Next step
 
-Step 7: `pnpm check` and the native export, then the replay, APK and journeys.
+Resume only for box 3: make J4 reach K-06 after J3 (start J4 from a relaunch) and make K-10 reachable at 200% in the driver, then rerun journeys.sh with a fresh member (fixture.mjs member).
 
-## Running resources (tear down before the handoff)
+## Resources (torn down: replay stopped, 0 containers and volumes; emulator killed; AVD fitlog-sc6 kept on disk)
 
 - Replay `fitlog_sc6_replay` on 593xx, project dir `/private/tmp/claude-502/s/966233228089/scratchpad/sc6-replay`
   (stop: `node docs/evidence/SC-6/tools/replay.mjs stop <dir>`).

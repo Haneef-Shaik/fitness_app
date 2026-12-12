@@ -1,0 +1,90 @@
+PART 1  Light tokens: repo palette (momentum.json) against Figma Light variables (figma/light-tokens.md)
+  PASS  surface                repo #FEFCF4  figma #FEFCF4
+  PASS  surfaceLow             repo #FBF9F1  figma #FBF9F1
+  PASS  surfaceContainer       repo #F5F4EA  figma #F5F4EA
+  PASS  surfaceHigh            repo #EFEEE4  figma #EFEEE4
+  PASS  surfaceHighest         repo #E9E9DE  figma #E9E9DE
+  FIGMA ONLY  surfaceBright  figma #FEFCF4  (a Figma variable the app has no role for; not a mismatch)
+  PASS  onSurface              repo #383833  figma #383833
+  PASS  onSurfaceVariant       repo #65655E  figma #65655E
+  PASS  outline                repo #81817A  figma #81817A
+  PASS  outlineVariant         repo #BAB9B2  figma #BAB9B2
+  PASS  primary                repo #556D00  figma #556D00
+  PASS  onPrimary              repo #FFFFFF  figma #FFFFFF
+  PASS  primaryContainer       repo #CAFD00  figma #CAFD00
+  PASS  onPrimaryContainer     repo #495E00  figma #495E00
+  PASS  secondaryContainer     repo #DCE8B4  figma #DCE8B4
+  PASS  onSecondaryContainer   repo #4C562E  figma #4C562E
+  FIGMA ONLY  tertiary  figma #556D00  (a Figma variable the app has no role for; not a mismatch)
+  FIGMA ONLY  tertiaryContainer  figma #DCE8B4  (a Figma variable the app has no role for; not a mismatch)
+  FIGMA ONLY  onTertiaryContainer  figma #4C562E  (a Figma variable the app has no role for; not a mismatch)
+  PASS  error                  repo #B31B25  figma #B31B25
+  PASS  errorContainer         repo #FB5151  figma #FB5151
+  PASS  onErrorContainer       repo #570008  figma #570008
+  PASS  dataTrain              repo #556D00  figma #556D00
+  PASS  dataFuel               repo #556D00  figma #556D00
+  PASS  dataGold               repo #556D00  figma #556D00
+  PASS  dataStreak             repo #65655E  figma #65655E
+  PASS  dataStreakContainer    repo #E9E9DE  figma #E9E9DE
+  PASS  dataGoldContainer      repo #DCE8B4  figma #DCE8B4
+  PASS  onDataGoldContainer    repo #4C562E  figma #4C562E
+  PASS  coachInk               repo #6745C7  figma #6745C7
+  PASS  coachContainer         repo #EFEEE4  figma #EFEEE4
+  PASS  onCoachContainer       repo #383833  figma #383833
+  PASS  coachOutline           repo #9B7BFF  figma #9B7BFF
+  PASS  gymBrand               repo #C1121F  figma #C1121F
+  compared 30 Light tokens present in both, 0 differ; 4 Figma-only variables not in the repo palette
+
+PART 2  Light captures against the Light tokens (tolerance 2 per channel, at least 300 pixels)
+  columns: screen | surface | token | expected | sampled | delta | pixels | result
+  K-01-hub-200pct | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1295009 | PASS
+  K-01-hub-200pct | heading text | onSurface | #383833 | #383833 | 0 | 104266 | PASS
+  K-01-hub-200pct | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 23545 | PASS
+  K-01-hub-200pct | input or card fill | surfaceHigh | #EFEEE4 | #EFEEE4 | 0 | 477502 | PASS
+  K-01-hub | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1132829 | PASS
+  K-01-hub | heading text | onSurface | #383833 | #383833 | 0 | 38158 | PASS
+  K-01-hub | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 19802 | PASS
+  K-01-hub | input or card fill | surfaceHigh | #EFEEE4 | #EFEEE4 | 0 | 333351 | PASS
+  K-06-notifications-denied | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1075927 | PASS
+  K-06-notifications-denied | heading text | onSurface | #383833 | #383833 | 0 | 33082 | PASS
+  K-06-notifications-denied | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 11030 | PASS
+  K-07-data-privacy | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1552962 | PASS
+  K-07-data-privacy | heading text | onSurface | #383833 | #383833 | 0 | 22706 | PASS
+  K-07-data-privacy | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 28833 | PASS
+  K-07-data-privacy | input or card fill | surfaceHigh | #EFEEE4 | #F2F1E7 | 3 | 420 | FAIL
+  K-07-export-detail | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 605353 | PASS
+  K-07-export-detail | heading text | onSurface | #383833 | #383833 | 0 | 37138 | PASS
+  K-07-export-detail | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 5662 | PASS
+  K-07-export-detail | input or card fill | surfaceHigh | #EFEEE4 | #EFEEE4 | 0 | 438 | PASS
+  K-07-exports-empty | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2407348 | PASS
+  K-07-exports-empty | heading text | onSurface | #383833 | #383833 | 0 | 16893 | PASS
+  K-07-exports-empty | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 6127 | PASS
+  K-07-exports-preparing | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2227632 | PASS
+  K-07-exports-preparing | heading text | onSurface | #383833 | #383833 | 0 | 13544 | PASS
+  K-07-exports-preparing | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 3042 | PASS
+  K-07-exports-ready | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2227537 | PASS
+  K-07-exports-ready | heading text | onSurface | #383833 | #383833 | 0 | 15182 | PASS
+  K-07-exports-ready | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 3607 | PASS
+  K-07b-reauth | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 932441 | PASS
+  K-07b-reauth | heading text | onSurface | #383833 | #383833 | 0 | 32453 | PASS
+  K-07b-reauth | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 42732 | PASS
+  K-07b-reauth | input or card fill | surfaceHigh | #EFEEE4 | #EFEEE4 | 0 | 589760 | PASS
+  K-07b-receipt | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2042281 | PASS
+  K-07b-receipt | heading text | onSurface | #383833 | #383833 | 0 | 37709 | PASS
+  K-07b-receipt | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 4983 | PASS
+  K-07b-receipt | input or card fill | surfaceHigh | #EFEEE4 | #EFEEE4 | 0 | 335128 | PASS
+  K-07b-typed | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1108648 | PASS
+  K-07b-typed | heading text | onSurface | #383833 | #383833 | 0 | 32677 | PASS
+  K-07b-typed | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 35259 | PASS
+  K-07b-typed | input or card fill | surfaceHigh | #EFEEE4 | #EFEEE4 | 0 | 142449 | PASS
+
+Other colours covering 2,000 pixels or more that match no Light token (translucent tints, system bars, anti-aliasing); informational, not checked:
+  #666562: 2 captures, for example K-07-exports-empty (2109)
+  #AAAAA2: 2 captures, for example K-07b-reauth (2138)
+  #C8C7C5: 1 captures, for example K-07-exports-empty (2528)
+  #CBCAC8: 1 captures, for example K-07-exports-ready (2528)
+  #E5E5E3: 1 captures, for example K-01-hub (2528)
+  #EDEDEC: 2 captures, for example K-07b-receipt (2528)
+
+SUMMARY  token chain differences: 0; pixel checks failed: 1
+  FINDING K-07-data-privacy: input or card fill (surfaceHigh #EFEEE4) sampled #F2F1E7 delta 3 pixels 420

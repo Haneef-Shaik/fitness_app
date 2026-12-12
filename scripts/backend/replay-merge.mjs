@@ -93,8 +93,11 @@ function supabase(args, dir, run) {
 export const start = (dir, run = spawnRunner) => supabase(['start', '-x', EXCLUDED], dir, run);
 export const stop = (dir, run = spawnRunner) => supabase(['stop', '--no-backup'], dir, run);
 
-/** Every MB-3 suite, with the arguments that bind it to the replay: [script, ...arguments after the directory]. */
-export const REPLAY_SUITES = [['scripts/backend/verify-logging.mjs', REPLAY_API_URL]];
+/** Every MB-3 and MB-3.merge suite, with the arguments that bind it to the replay: [script, ...arguments after the directory]. */
+export const REPLAY_SUITES = [
+  ['scripts/backend/verify-logging.mjs', REPLAY_API_URL],
+  ['scripts/backend/verify-set-merge.mjs', REPLAY_API_URL],
+];
 const runSuite = (script, args) =>
   spawnSync(process.execPath, [script, ...args], { cwd: REPO_ROOT, stdio: 'inherit' }).status;
 

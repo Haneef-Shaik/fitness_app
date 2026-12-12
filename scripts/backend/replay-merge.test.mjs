@@ -73,5 +73,8 @@ test('verify always stops the replay, even when a suite fails or the start fails
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
-  assert.equal(REPLAY_SUITES.length, 1);
+  assert.deepEqual(
+    REPLAY_SUITES.map(([script]) => script),
+    ['scripts/backend/verify-logging.mjs', 'scripts/backend/verify-set-merge.mjs'],
+  );
 });

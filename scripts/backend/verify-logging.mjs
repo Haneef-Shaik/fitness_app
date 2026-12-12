@@ -153,6 +153,17 @@ export async function suite({ h, check, ids }) {
     assert.equal(rows[0].reps, 8, 'the first input stands');
     const rebased = { ...op, baseRevision: 5 };
     await applyRefused(h, a, rebased, '22023', 'the same id with another base revision');
+    // The same holds for the workout's own state changes, which are checked in the older command layers.
+    const finish = operation(a, 'session.finish', s.id, 2, {
+      status: 'completed',
+      endedAt: new Date().toISOString(),
+      notes: '',
+    });
+    await applyOk(h, a, finish);
+    const discarded = { ...finish, payload: { ...finish.payload, status: 'discarded' } };
+    const finishOut = await applyRefused(h, a, discarded, '22023', 'changed finish input');
+    assertFixtureRefusal('changed input under a used operation id goes to conflict review', finishOut);
+    assert.equal((await session(s.id)).status, 'completed', 'the first input stands');
   });
   // PRD 20.3: a new set (a new id) merges into a workout that moved on (verify-set-merge.mjs); a same-set edit or delete, and the
   // workout's own state changes, still need the current revision, so a stale base is refused for each of them.
@@ -263,6 +274,15 @@ export async function suite({ h, check, ids }) {
     );
     assertFixtureRefusal('a finished workout takes no more sets: conflict review', out);
     assert.equal((await setRows(s.id)).length, 1);
+    // Nor does it take a second finish or an edit of its exercises.
+    const again = operation(a, 'session.finish', s.id, 3, {
+      status: 'discarded',
+      endedAt: new Date().toISOString(),
+      notes: '',
+    });
+    const againOut = await applyRefused(h, a, again, '40001', 'a second finish');
+    assertFixtureRefusal('a finished workout takes no more sets: conflict review', againOut);
+    assert.equal((await session(s.id)).status, 'completed');
   });
   await test('invalid set values are refused as a client error that is not retried', async () => {
     const s = await started(a);
@@ -287,6 +307,19 @@ export async function suite({ h, check, ids }) {
     await applyOk(h, a, s.op);
     await applyOk(h, a, set);
     assert.equal((await setRows(s.id)).length, 1);
+    // A workout state change waits for the operation it depends on, too.
+    const later = setOp(a, s.id, s.instanceId, 2);
+    const finish = operation(
+      a,
+      'session.finish',
+      s.id,
+      3,
+      { status: 'completed', endedAt: new Date().toISOString(), notes: '' },
+      [later.id],
+    );
+    const finishOut = await applyRefused(h, a, finish, '40001', 'a finish before its set');
+    assertFixtureRefusal('an earlier operation not yet applied is a retry, not a conflict', finishOut);
+    assert.equal((await session(s.id)).status, 'in_progress');
   });
   await test('an offline backlog of 30 sets applies in order and a second delivery of all of it changes nothing', async () => {
     const s = startOp(a);
@@ -354,6 +387,17 @@ export async function suite({ h, check, ids }) {
     assert.notDeepEqual(out.data, first, 'the stored outcome of A is not returned to B');
     assert.equal((await setRows(s.id)).length, 1);
     assert.equal((await outcomes(op.id))[0].owner_id, a.id);
+    // And for the workout's own state changes (the older command layers).
+    const finish = operation(a, 'session.finish', s.id, 2, {
+      status: 'completed',
+      endedAt: new Date().toISOString(),
+      notes: '',
+    });
+    const finished = await applyOk(h, a, finish);
+    const sneakyFinish = { ...finish, ownerId: b.id };
+    const finishOut = await applyRefused(h, b, sneakyFinish, '22023', 'B replaying A’s finish id');
+    assert.notDeepEqual(finishOut.data, finished, 'the stored outcome of A is not returned to B');
+    assert.equal((await session(s.id)).status, 'completed');
   });
   await test('AC29: another member reads none of the sets, sessions or outcomes', async () => {
     const s = await started(a);

@@ -1,12 +1,19 @@
 import { spawnSync } from 'node:child_process';
 import { REPO_ROOT, invokedDirectly } from './local-stack.mjs';
-import { REPLAY_API_URL, REPLAY_PROJECT_ID, REPLAY_SUITES } from './replay-logging.mjs';
+
+// The replay the checks run on: the MB-3.merge replay (600xx, both suites) by default, or the MB-3 replay (567xx, whose suite
+// list is the logging suite only) with FITLOG_MUTATE_REPLAY=logging. Either must have been built from the current migrations.
+const { REPLAY_API_URL, REPLAY_PROJECT_ID, REPLAY_SUITES } = await import(
+  process.env.FITLOG_MUTATE_REPLAY === 'logging' ? './replay-logging.mjs' : './replay-merge.mjs'
+);
 
 // MB-3 mutation checks for the guards the durable outbox depends on (replay, stored outcomes, base revisions, one active
 // workout, dependencies, account binding, row-level security). Each one breaks a guard on the disposable replay (never the
-// shared stack), runs verify-logging, requires a check whose title contains `expect` to fail (a failure elsewhere, a timeout or
+// shared stack), runs the replay's suites (verify-logging, verify-set-merge), requires a check whose title contains `expect` to fail (a failure elsewhere, a timeout or
 // a hiccup does not count), restores the original, proves the restore is identical and runs the suite again.
 // usage: node scripts/backend/mutate-logging.mjs <replay directory> [text in the mutation name, to run only those]
+// MB-3.merge moved set.commit into private.apply_set_commit, so its guards are broken there; the older layers (sessions, core) still
+// hold every other workout operation and keep their mutants, each now reached by a non-set operation in verify-logging.
 const DB = `supabase_db_${REPLAY_PROJECT_ID}`;
 
 function psql(sql) {
@@ -62,6 +69,7 @@ function together(name, expect, ...parts) {
 }
 
 const CORE = 'private.apply_member_operation_core(jsonb)';
+const SET_COMMIT = 'private.apply_set_commit(jsonb)';
 const SESSIONS = 'private.apply_member_operation_sessions(jsonb)';
 
 export const MUTATIONS = [
@@ -102,8 +110,120 @@ export const MUTATIONS = [
     fn('core: envelope owner', '', CORE, "or (p_operation->>'ownerId')::uuid<>uid then", 'then'),
   ),
   fn(
-    'an applied operation leaves no stored outcome, so a replay applies again',
+    'set.commit: the stored outcome is returned for any input under its operation id',
+    'changed input under a used operation id is refused',
+    SET_COMMIT,
+    'previous.request_hash <> fingerprint',
+    'false',
+  ),
+  fn(
+    "set.commit: another member may replay a member's operation id",
+    'B cannot replay A',
+    SET_COMMIT,
+    'previous.owner_id <> uid or',
+    'false and previous.owner_id <> uid or',
+  ),
+  fn(
+    'set.commit: an operation that names another owner is applied under the caller',
+    'queued operation sent under',
+    SET_COMMIT,
+    "if (p_operation ->> 'ownerId')::uuid is distinct from uid then",
+    'if false then',
+  ),
+  fn(
+    'set.commit: an applied commit leaves no stored outcome, so a replay applies again',
     'a set commit sent twice returns the original outcome',
+    SET_COMMIT,
+    "insert into public.mutation_outcomes(id, owner_id, entity_id, kind, result, request_hash) values (oid, uid, eid, 'set.commit', result, fingerprint);",
+    '',
+  ),
+  fn(
+    'set.commit: a finished workout takes more sets (also on a stale base)',
+    'a finished workout takes no more sets',
+    SET_COMMIT,
+    "if w.status <> 'in_progress' then",
+    "if false and w.status <> 'in_progress' then",
+  ),
+  fn(
+    'set.commit: a commit runs before the operation it depends on was applied',
+    'operations replay in order',
+    SET_COMMIT,
+    'if not exists (select 1 from public.mutation_outcomes where id = dep::uuid and owner_id = uid) then',
+    'if false and not exists (select 1 from public.mutation_outcomes where id = dep::uuid and owner_id = uid) then',
+  ),
+  fn(
+    'set.commit: a set with no reps is stored',
+    'invalid set values are refused',
+    SET_COMMIT,
+    "if (ex_type in ('resistance', 'bodyweight') and new_set ->> 'reps' is null) or",
+    "if false and (ex_type in ('resistance', 'bodyweight') and new_set ->> 'reps' is null) or",
+  ),
+  fn(
+    'set.commit: a set for an exercise the workout does not hold is stored',
+    'a merged set for an exercise the other device removed is refused',
+    SET_COMMIT,
+    'if instance is null then',
+    'if false and instance is null then',
+  ),
+  fn(
+    'set.commit: a base ahead of the workout is accepted',
+    'a commit written against a revision the workout never reached is refused',
+    SET_COMMIT,
+    'if base > w.revision then',
+    'if false and base > w.revision then',
+  ),
+  fn(
+    'set.commit: a base below 1 is accepted',
+    'a commit written against a revision the workout never reached is refused',
+    SET_COMMIT,
+    'or base < 1 or',
+    'or',
+  ),
+  fn(
+    'set.commit: a commit is refused on any stale base again (the merge is gone)',
+    'two devices log new sets from the same revision',
+    SET_COMMIT,
+    'if base > w.revision then',
+    'if base <> w.revision then',
+  ),
+  fn(
+    'set.commit: the outcome says base + 1, not where the commit landed',
+    'two devices log new sets from the same revision',
+    SET_COMMIT,
+    "jsonb_build_object('id', eid, 'revision', new_revision)",
+    "jsonb_build_object('id', eid, 'revision', base + 1)",
+  ),
+  fn(
+    'set.commit: a merged commit does not move the workout revision',
+    'two devices log new sets from the same revision',
+    SET_COMMIT,
+    'set revision = revision + 1 where id = eid returning revision into new_revision',
+    'set revision = revision where id = eid returning revision into new_revision',
+  ),
+  fn(
+    'set.commit: the history snapshot is kept on the wrong revision',
+    'the merged commit keeps the history snapshot',
+    SET_COMMIT,
+    'values (uid, eid, w.revision, oid, to_jsonb(w)',
+    'values (uid, eid, w.revision + 100, oid, to_jsonb(w)',
+  ),
+  fn(
+    'a stale same-workout edit or delete is accepted (the sessions layer)',
+    'a stale base revision is refused',
+    SESSIONS,
+    'w.revision<>base',
+    'false and w.revision<>base',
+  ),
+  fn(
+    "a same-set edit or delete does not need the set's own revision",
+    'a same-set edit and delete need both revisions',
+    SESSIONS,
+    "and revision=(payload->>'setRevision')::integer",
+    "and (payload->>'setRevision') is not null",
+  ),
+  fn(
+    'an applied operation leaves no stored outcome, so a replay applies again',
+    'the whole queue replayed after a kill',
     CORE,
     'insert into public.mutation_outcomes(id,owner_id,entity_id,kind,result,request_hash) values(oid,uid,eid,kind,result,fingerprint);',
     '',
@@ -116,7 +236,7 @@ export const MUTATIONS = [
     'if false and workout.revision<>base then',
   ),
   fn(
-    'a finished workout takes more sets',
+    'a finished workout takes a state change (the core layer)',
     'a finished workout takes no more sets',
     CORE,
     "if workout.status<>'in_progress' then",
@@ -146,13 +266,6 @@ export const MUTATIONS = [
     CORE,
     'if not exists(select 1 from public.mutation_outcomes where id=dep::uuid and owner_id=uid) then',
     'if false and not exists(select 1 from public.mutation_outcomes where id=dep::uuid and owner_id=uid) then',
-  ),
-  fn(
-    'a set with no reps is stored',
-    'invalid set values are refused',
-    CORE,
-    "if (ex_type in ('resistance','bodyweight') and set_data->>'reps' is null) or",
-    "if false and (ex_type in ('resistance','bodyweight') and set_data->>'reps' is null) or",
   ),
   sql(
     'any member reads every set',
@@ -184,12 +297,13 @@ const failingLines = (run) =>
     .filter((line) => line.trim() && !line.startsWith('ok - '));
 
 function runSuite(dir) {
-  const [script, ...rest] = REPLAY_SUITES[0];
-  const run = spawnSync(process.execPath, [script, dir, ...rest], {
-    cwd: REPO_ROOT,
-    encoding: 'utf8',
-  });
-  return { status: run.status, lines: failingLines(run) };
+  const runs = REPLAY_SUITES.map(([script, ...rest]) =>
+    spawnSync(process.execPath, [script, dir, ...rest], { cwd: REPO_ROOT, encoding: 'utf8' }),
+  );
+  return {
+    status: runs.every((run) => run.status === 0) ? 0 : 1,
+    lines: runs.flatMap(failingLines),
+  };
 }
 
 export function runMutation(mutation, dir, run = runSuite) {

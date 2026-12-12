@@ -130,7 +130,8 @@ revoke all on function private.catalogue_item_json(private.food_catalogue) from 
 grant execute on function private.catalogue_item_json(private.food_catalogue) to authenticated;
 
 -- Every word of the query must appear in the name, brand or an alias (case-insensitive; a wildcard is literal). Ranked: the
--- whole query is a name or alias, then a name or alias starts with it, then the rest; shorter names first. Blank gives nothing.
+-- whole query is a name or alias or its headword (the part before the first comma), then a name or alias starts with it, then the rest; at the same rank a generic food (no brand)
+-- comes before a branded product, then the shorter name. Blank gives nothing.
 create function public.search_catalogue_v1(p_query text default null, p_limit integer default 30) returns jsonb
   language plpgsql stable security invoker set search_path = '' as $$
 declare q text := lower(btrim(coalesce(p_query, ''))); patterns text[]; result jsonb;
@@ -141,9 +142,10 @@ begin
   if q = '' then return '[]'::jsonb; end if;
   select array_agg('%' || replace(replace(replace(w, '\', '\\'), '%', '\%'), '_', '\_') || '%') into patterns
     from unnest(string_to_array(q, ' ')) w where w <> '';
-  select coalesce(jsonb_agg(private.catalogue_item_json(s.i) order by s.rank, length((s.i).name), lower((s.i).name), (s.i).id), '[]'::jsonb) into result from (
+  select coalesce(jsonb_agg(private.catalogue_item_json(s.i) order by s.rank, ((s.i).brand <> ''), length((s.i).name), lower((s.i).name), (s.i).id), '[]'::jsonb) into result from (
     select c as i, case
-        when lower(c.name) = q or exists (select 1 from unnest(c.aliases) a where lower(a) = q) then 0
+        when lower(c.name) = q or btrim(split_part(lower(c.name), ',', 1)) = q
+             or exists (select 1 from unnest(c.aliases) a where lower(a) = q or btrim(split_part(lower(a), ',', 1)) = q) then 0
         when starts_with(lower(c.name), q) or exists (select 1 from unnest(c.aliases) a where starts_with(lower(a), q)) then 1
         else 2 end as rank
       from private.food_catalogue c
@@ -151,7 +153,7 @@ begin
        select 1 from unnest(patterns) p
         where not (lower(c.name) like p escape '\' or lower(c.brand) like p escape '\'
                    or exists (select 1 from unnest(c.aliases) a where lower(a) like p escape '\')))
-     order by 2, length(c.name), lower(c.name), c.id limit p_limit
+     order by 2, (c.brand <> ''), length(c.name), lower(c.name), c.id limit p_limit
   ) s;
   return result;
 end $$;

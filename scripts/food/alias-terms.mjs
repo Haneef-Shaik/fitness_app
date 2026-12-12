@@ -32,7 +32,7 @@ export const TERMS = Object.freeze([
   ['biryani|biriyani|briyani', 'biryani,biriyani,briyani', 'biryani,biriyani', 'बिरयानी'],
   ['pilaf|pulao|pulav', 'pulao,pulav,pilaf', 'pulao,pulav', 'पुलाव'],
   ['khichdi|khichri', 'khichdi,khichri', 'khichdi,khichri', 'खिचड़ी'],
-  ['paneer|cottage cheese', 'paneer,panir', 'paneer,panir', 'पनीर'],
+  ['paneer', 'paneer,panir,indian cottage cheese', 'paneer,panir', 'पनीर'],
   ['yogurt|yoghurt|curd|dahi', 'dahi,curd,yogurt', 'dahi,curd', 'दही'],
   ['buttermilk|chaas|chhaas|lassi', 'chaas,chhaas,buttermilk,lassi', 'chaas,chhaas,lassi', 'छाछ,लस्सी'],
   ['milk', 'doodh,milk', 'doodh,dudh', 'दूध'],

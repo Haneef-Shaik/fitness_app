@@ -8,10 +8,10 @@ export function searchCatalogue(items, query, limit = 30) {
   if (q === '') return [];
   const words = q.split(' ').filter(Boolean);
   const rankOf = (item) => {
-    const name = item.name.toLowerCase();
-    const aliases = item.aliases.map((a) => a.toLowerCase());
-    if (name === q || aliases.includes(q)) return 0;
-    if (name.startsWith(q) || aliases.some((a) => a.startsWith(q))) return 1;
+    const texts = [item.name, ...item.aliases].map((text) => text.toLowerCase());
+    // the whole text or its first comma part (its headword: "rice" in "Rice, white, cooked") is the query
+    if (texts.some((text) => text === q || text.split(',')[0].trim() === q)) return 0;
+    if (texts.some((text) => text.startsWith(q))) return 1;
     return 2;
   };
   return items
@@ -20,7 +20,7 @@ export function searchCatalogue(items, query, limit = 30) {
       return words.every((word) => haystack.some((text) => text.includes(word)));
     })
     .map((item) => ({ item, rank: rankOf(item) }))
-    .sort((a, b) => a.rank - b.rank || a.item.name.length - b.item.name.length || (a.item.name.toLowerCase() < b.item.name.toLowerCase() ? -1 : a.item.name.toLowerCase() > b.item.name.toLowerCase() ? 1 : 0) || (a.item.id < b.item.id ? -1 : 1))
+    .sort((a, b) => a.rank - b.rank || Number(Boolean(a.item.brand)) - Number(Boolean(b.item.brand)) || a.item.name.length - b.item.name.length || (a.item.name.toLowerCase() < b.item.name.toLowerCase() ? -1 : a.item.name.toLowerCase() > b.item.name.toLowerCase() ? 1 : 0) || (a.item.id < b.item.id ? -1 : 1))
     .slice(0, limit)
     .map(({ item }) => item);
 }

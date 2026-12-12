@@ -5,7 +5,7 @@ import { searchCatalogue } from './search.mjs';
 const item = (source, sourceRecordId, name, aliases = [], brand = '') => ({ source, sourceRecordId, id: `${source}:${sourceRecordId}`, name, brand, aliases });
 const items = [
   item('usda-fdc', '1', 'Dal', ['daal', 'दाल', 'dhal']),
-  item('usda-fdc', '2', 'Lentils, raw', ['dal, raw', 'दाल']),
+  item('usda-fdc', '2', 'Lentils, raw', ['dal, raw', 'दाल, raw']),
   item('open-food-facts', '8901', 'Dalia', [], 'Acme'),
   item('open-food-facts', '8902', 'Medal biscuit', [], 'Gold'),
   item('usda-fdc', '3', 'Chicken breast, rotisserie'),
@@ -14,7 +14,7 @@ const items = [
 const names = (q) => searchCatalogue(items, q).map((r) => r.name);
 
 test('an exact name or alias ranks first, then a prefix, then any other match', () => {
-  assert.deepEqual(names('dal'), ['Dal', 'Dalia', 'Lentils, raw', 'Medal biscuit']);
+  assert.deepEqual(names('dal'), ['Dal', 'Lentils, raw', 'Dalia', 'Medal biscuit']);
   assert.equal(names('daal')[0], 'Dal');
 });
 
@@ -37,4 +37,14 @@ test('a wildcard in the query is literal, a blank query finds nothing, and the l
 
 test('roti is a substring match, so a rotisserie dish is found too, but the exact roti record ranks first', () => {
   assert.equal(names('roti')[0], 'Bread, chappatti or roti');
+});
+
+test('at the same rank a generic food (no brand) comes before a branded product, then the shorter name', () => {
+  const list = [item('open-food-facts', '1', 'Parboiled rice', [], 'Acme'), item('usda-fdc', '2', 'White rice, cooked'), item('usda-fdc', '3', 'Brown rice')];
+  assert.deepEqual(searchCatalogue(list, 'rice').map((r) => r.name), ['Brown rice', 'White rice, cooked', 'Parboiled rice']);
+});
+
+test('a headword (the first comma part) counts as an exact match, so plain rice outranks a rice dish', () => {
+  const list = [item('usda-fdc', '1', 'Rice pilaf'), item('usda-fdc', '2', 'Rice, white, cooked, no added fat')];
+  assert.deepEqual(searchCatalogue(list, 'rice').map((r) => r.name), ['Rice, white, cooked, no added fat', 'Rice pilaf']);
 });

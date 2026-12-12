@@ -193,6 +193,8 @@ export interface FixtureOptions {
   lastLoadedAt?: string | null;
   /** The store's storage error (a refresh whose copy could not be kept); null by default. */
   error?: string | null;
+  /** Sync stopped on an expired sign-in (the store's `authPaused`); false by default. */
+  authPaused?: boolean;
   timezone?: string;
 }
 /** A last successful load an hour and a half before the tests' fixed clock (11:00 in India). */
@@ -214,7 +216,7 @@ export function memberFixture(over: FixtureOptions = {}) {
     offline: over.offline ?? false,
     lastLoadedAt: over.lastLoadedAt ?? null,
     syncing: false,
-    authPaused: false,
+    authPaused: over.authPaused ?? false,
     error: over.error ?? null,
     drafts: over.drafts ?? {},
     operations: [],

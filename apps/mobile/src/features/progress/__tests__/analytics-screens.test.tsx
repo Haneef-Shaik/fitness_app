@@ -6,6 +6,7 @@ import { AnalyticsViewScreen } from '../AnalyticsViewScreen';
 import { ProgressScreen } from '../ProgressScreen';
 import { GoalsScreen } from '../GoalsScreen';
 import { BodyTrendScreen } from '../BodyTrendScreen';
+import { TodayScreen } from '../../today/TodayScreen';
 import { formatDateTime } from '@/lib/i18n';
 import {
   body,
@@ -278,6 +279,31 @@ describe('SC-3 review findings (empty and offline states)', () => {
       ).toBeOnTheScreen();
       fireEvent.press(screen.getByText('Try again'));
       expect(mockMember.store.sync).toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['B-01 Today', () => <TodayScreen />, {}],
+    ['G-01 Analytics', () => <AnalyticsScreen />, {}],
+    ['G-02…G-07 Analytics view', () => <AnalyticsViewScreen />, { view: 'volume' }],
+    ['I-01 Progress', () => <ProgressScreen />, {}],
+    ['J-01 Goals', () => <GoalsScreen />, {}],
+    ['I-03 Body trend', () => <BodyTrendScreen />, { metric: 'weight' }],
+  ] as const)(
+    '%s keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again',
+    async (_name, element, params) => {
+      mockMember = memberFixture({
+        authPaused: true,
+        lastLoadedAt: LOADED_AT,
+        data: { sessions: [ac03()], body: [body(TODAY, 78)] },
+      });
+      mockParams = { ...params };
+      await renderKit(element());
+      expect(screen.getByText('Couldn’t refresh')).toBeOnTheScreen();
+      expect(
+        screen.getByText(`Showing saved data. Last updated ${formatDateTime(LOADED_AT, ZONE)}.`),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText('Try again')).toBeNull();
     },
   );
 

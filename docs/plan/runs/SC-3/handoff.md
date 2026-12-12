@@ -26,7 +26,7 @@ re-captured from the final APK. The storage units now go through `t()`.
 ## Done when
 | Box | Met | Evidence |
 |-----|-----|----------|
-| Each listed screen exists with the §19.3 states and tests, and charts have a touch read-out and a text equivalent (tests) | **yes** | **Attempts 1 and 2 stand.** Attempt 1's screens, states and chart tests are in `git show d471ebb8:docs/plan/runs/SC-3/handoff.md`. Attempt 2's I-05 and B-04 are in the attempt-2 handoff at `69ebad1b`. **Attempt 3 fixes the verifier's blocking point** ("Retain valid cached content during refresh failure with Last updated"). **The store:** `apps/mobile/src/data/member-store.ts` adds `MemberSnapshot.lastLoadedAt`. `mergeRemote` stamps it once `transport.load()` resolves and writes it in the **same** `persist` as the merged copy. It is shown only after that write is acknowledged. `initialize` reads it back from the cache, keeping it only if it is exactly the ISO form the store writes; anything else reads as null. `clear()` resets it. **The six screens** all render through `CachedContent {...cachedState(member)}` (`features/progress/cached-state.ts`). They show "offline" with Last updated. They show "Couldn’t refresh" with Last updated and Try again when the loaded copy could not be kept (the store's `error`). With no known time they show the plain "Showing saved data." and never invent one. **Tests:** `src/data/__tests__/member-store-last-loaded.test.ts` has 28 tests. `today-screen.test.tsx` adds offline with the time, the account's zone (America/New_York with a literal expected string), and refresh failed with Retry. `analytics-screens.test.tsx` adds an offline-with-time test and a refresh-failed test for each of the five screens, the no-invented-time asserts, and Goals keeping a saved goal under the banner. Command: `cd apps/mobile && npx jest src/data src/features src/states src/lib` → all pass (inside `pnpm check`: 182 suites, 3,648 tests). **Device:** `journeys/run-a3.log` (release APK 6482fe61, emulator-5600) shows the banner with the time on all six screens: "Showing saved data. Last updated 12 Dec 2026, 5:26 am." on Today while running, and on Today after a force-stop and relaunch with the network off. Today's banner is gone once the network is back. **The CR-L8 units:** `photo-text.ts storageText()` takes KB, MB and GB from the catalog (`photosUnitKb/Mb/Gb`, en and hi) through `tf('measureValue')`. `photo-text.test.ts` checks the Hindi: "36.4 केबी". |
+| Each listed screen exists with the §19.3 states and tests, and charts have a touch read-out and a text equivalent (tests) | **yes** | **Attempts 1 and 2 stand.** Attempt 1's screens, states and chart tests are in `git show d471ebb8:docs/plan/runs/SC-3/handoff.md`. Attempt 2's I-05 and B-04 are in the attempt-2 handoff at `69ebad1b`. **Attempt 3 fixes the verifier's blocking point** ("Retain valid cached content during refresh failure with Last updated"). **The store:** `apps/mobile/src/data/member-store.ts` adds `MemberSnapshot.lastLoadedAt`. `mergeRemote` stamps it once `transport.load()` resolves and writes it in the **same** `persist` as the merged copy. It is shown only after that write is acknowledged. `initialize` reads it back from the cache, keeping it only if it is exactly the ISO form the store writes; anything else reads as null. `clear()` resets it. **The six screens** all render through `CachedContent {...cachedState(member)}` (`features/progress/cached-state.ts`). They show "offline" with Last updated. They show "Couldn’t refresh" with Last updated and Try again when the loaded copy could not be kept (the store's `error`). They show "Couldn’t refresh" with Last updated and **no** Try again when the sign-in expired (`authPaused`), because a retry would only pause again. With no known time they show the plain "Showing saved data." and never invent one. **Tests:** `src/data/__tests__/member-store-last-loaded.test.ts` has 28 tests. `today-screen.test.tsx` adds offline with the time, the account's zone (America/New_York with a literal expected string), and refresh failed with Retry. `analytics-screens.test.tsx` adds an offline-with-time test and a refresh-failed test for each of the five screens, an expired-sign-in test for all six screens (Today included), the no-invented-time asserts, and Goals keeping a saved goal under the banner. Command: `cd apps/mobile && npx jest src/data src/features src/states src/lib` → all pass (inside `pnpm check`: 182 suites, 3,648 tests). **Device:** `journeys/run-a3.log` (release APK 6482fe61, emulator-5600) shows the banner with the time on all six screens: "Showing saved data. Last updated 12 Dec 2026, 5:26 am." on Today while running, and on Today after a force-stop and relaunch with the network off. Today's banner is gone once the network is back. **The CR-L8 units:** `photo-text.ts storageText()` takes KB, MB and GB from the catalog (`photosUnitKb/Mb/Gb`, en and hi) through `tf('measureValue')`. `photo-text.test.ts` checks the Hindi: "36.4 केबी". |
 | AC03, AC05 (Today part), AC19 and AC42 pass through the UI on an Android release build | yes | No change to attempt 2's evidence: `journeys/run.log` (attempt 1, 21 PASS) and `journeys/run-a2.log` (attempt 2's real assertions, on APKs 48d6342f and d6801fc0). Attempt 3 changes no goal, analytics, body or Today model code. Its app diff is the store time, the banner props, the reserved-key guard and the storage units (`git diff 69ebad1b..8337d3f9 --stat -- apps`). On the attempt-3 APK, Today shows the 78 kg entry logged through the UI, both online and offline (`run-a3.log`). |
 | No screen shows invented progress to a new user (an empty-state test per screen) | yes | The tests from attempts 1 and 2 stand. New: no screen invents a "Last updated" time. With no load time known, the offline banner on all six screens reads "Showing saved data." with no time (`today-screen.test.tsx` "keeps every card and says it is saved data when offline"; the `analytics-screens.test.tsx` loop). Mutation M31 (make a time up when none is known) is killed by both. On the device, the new member's I-05 shows "No progress photos yet" and "0 KB of 1 GB used · 0 of 2,000 photos". |
 | The screens in both themes sit beside their Figma frames in `docs/evidence/SC-3/` | yes (as in attempts 1 and 2, the verifier judges the Light method) | There are 31 Dark and Light pairs, with sheets in `sheets/`. **Re-captured from the final APK (6482fe61):** I-05 empty (`sheets/I-05-photos-empty.png`, now "0 KB of 1 GB used") and I-05 offline (`sheets/I-05-photos-offline.png`, now "Your photos are stored privately online…"). **New:** `sheets/B-01-today-offline.png` shows Today offline with "Last updated 12 Dec 2026, 5:26 am" beside the B-01 Dark and Light frames. I added the three captures to `light-token-check.txt` and re-ran it: every new line PASSes, and the 6 earlier findings are unchanged and explained there. |
@@ -62,15 +62,26 @@ The replay and the emulator are stopped.
 
 ## Mutation checks
 All are in `docs/evidence/SC-3/mutations-a3.txt`, with each failing test named. Each mutation was reverted with
-`git checkout`, and every one was killed.
-- **M15:** the merge write leaves the time out.
+`git checkout`, and every one was killed. **On the final code (the file's last section):**
+- **W1 to W6:** on each screen in turn, `lastUpdated={null}` is added after the `cachedState` spread, so it wins. Each is
+  killed by that screen's own "… last updated while offline" test: Today, I-01 Progress, J-01 Goals, I-03 Body trend,
+  G-01 Analytics, and G-02…G-07 Analytics view.
+- **M15b:** the merge stores no time (12 tests fail).
+- **M18b:** any stored string is trusted (7 fail).
+- **M33:** an expired sign-in shows no banner (6 fail).
+- **M34:** an expired sign-in offers Try again (6 fail).
+
+M15, M18, M21 and M22 below were run against 44db1da4. They no longer apply verbatim, because the wiring moved into
+`cached-state.ts`; W1 to W6, M15b and M18b replace them. The file header says so. The other mutations still apply as
+written:
+- **M15 (44db1da4):** the merge write leaves the time out.
 - **M16:** the time is not exposed after the merge.
 - **M17:** `initialize` does not read the time back. This is the cold-start test.
-- **M18:** any string is trusted as a time.
+- **M18 (44db1da4):** any string is trusted as a time.
 - **M19:** the time is shown before its write is acknowledged.
 - **M20:** `clear` keeps the time.
-- **M21:** Today passes null again.
-- **M22:** each of Progress, Goals, BodyTrend, Analytics and AnalyticsView in turn passes null again; each is killed by its own named test.
+- **M21 (44db1da4):** Today passes null again.
+- **M22 (44db1da4):** each of Progress, Goals, BodyTrend, Analytics and AnalyticsView in turn passes null again; each is killed by its own named test.
 - **M23:** the storage unit is hard-coded.
 - **M24:** the time is stored on every sync (the throttle is removed).
 - **M25:** a stored time later than the load is kept.
@@ -87,7 +98,8 @@ Red runs, recorded before each fix:
 - `red-a3-last-updated-screens.txt` (6);
 - `red-a3-storage-units.txt` (1);
 - `red-a3-review-store.txt` (5);
-- `red-a3-refresh-failed.txt` (6).
+- `red-a3-refresh-failed.txt` (6);
+- `red-a3-auth-paused.txt` (6).
 
 Review tests that passed against the existing code have no red run. They pin behaviour that was already right: the
 offline and auth outcomes, the cold start with no cache, when the time is taken, one write per sync, and the account's
@@ -125,10 +137,12 @@ both paths, and so did the worktree equivalents of P3, P3b and P5. None of the t
     approval, so it was not installed and not worked around.
   - The plan is ready: an Orientation reader, a picker `upright()` step, and a device check on a 64×32 Orientation-6
     fixture (the stored SOF must be 32×64, with no Exif).
-- **LOW · the §19.3 states that stay outside this goal:**
-  - The store maps a server 5xx on load to `offline: true`, so it reads "You are offline", not "Couldn’t refresh".
-    Splitting the two needs a change to the store's failure classification, which belongs to the data lane.
-  - `authPaused` (an expired sign-in) has no banner on these screens. The sign-in prompt belongs to the auth lane (SC-5).
+- **LOW · a server 5xx on load reads "You are offline", not "Couldn’t refresh".** The store maps it to `offline: true`.
+  The saved content and "Last updated" still show, which is what §19.3 asks for; only the banner's title is the offline
+  one. Splitting the two needs a change to the store's failure classification, which belongs to the data lane.
+- **Fixed after the advisor's final review:** an expired sign-in (`authPaused`) had no banner and no time on these
+  screens. It now shows "Couldn’t refresh" with Last updated and no Try again (red 0449eea5, green 07862f00, M33 and M34).
+  A sign-in prompt itself belongs to the auth lane (SC-5).
 - **LOW · a future stored time is accepted.** If the phone clock was ahead and is later corrected, the cold-start banner
   can show that future time until the next good load, which rewrites it (the stored time is rewritten when it is later
   than the load).
@@ -153,7 +167,7 @@ both paths, and so did the worktree equivalents of P3, P3b and P5. None of the t
   `member.lastLoadedAt`, to `CachedContent` in `FoodScreen.tsx`, `RecipesScreen.tsx`, food `AnalyticsScreen.tsx` and
   `SyncScreen.tsx`. The store side is done.
 - **Data lane:** distinguish a server error on load from offline in `sync()`, so "Couldn’t refresh" can show for a 5xx.
-- **SC-5 (auth):** surface `authPaused` on the stale screens.
+- **SC-5 (auth):** a "Sign in again" action on the expired-sign-in banner (the six screens already show the state).
 - **MB-6:** carried from attempt 2: the orphan sweep, JFXX refusal, and the download rate limit.
 - **SC-6:** export routes. Change B-04's `noticeRoute`.
 - **Auth sign-out:** clear the image caches.

@@ -22,6 +22,7 @@
     "backend:test:replay-g17": "node scripts/backend/replay-g17.mjs verify",
     "backend:test:replay:plans": "node scripts/backend/replay-plans.mjs verify",
     "backend:test:replay:food": "node scripts/backend/replay-food.mjs verify",
+    "backend:test:replay:g14": "node scripts/backend/replay-g14.mjs verify",
     "backend:test:replay:logging": "node scripts/backend/replay-logging.mjs verify",
     "backend:test:replay:history": "node scripts/backend/replay-history.mjs verify",
     "backend:test:replay:body": "node scripts/backend/replay-body.mjs verify",
@@ -30,7 +31,7 @@
     "plan:board": "node scripts/plan/serve.mjs",
     "plan:status": "node scripts/plan/status.mjs",
     "plan:test": "node --test scripts/plan/lib.test.mjs",
-    "content:test": "node --test scripts/content/*.test.mjs && node scripts/content/build-seed.mjs check",
+    "content:test": "node --test scripts/content/*.test.mjs && node scripts/content/build-seed.mjs check && node --test scripts/food/*.test.mjs && node scripts/food/check.mjs",
     "content:seed-check": "node scripts/content/seed-check-replay.mjs"
   },
   "devDependencies": {

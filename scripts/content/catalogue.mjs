@@ -402,7 +402,9 @@ function checkProgrammes(check, file, data, exercises, sources) {
 export function validateContent(content) {
   const check = reporter();
   const { manifest } = content;
-  if (check.keys('catalogue.json', manifest, ['schema', 'contentVersion', 'files', 'sources', 'review'])) {
+  if (check.keys('catalogue.json', manifest, ['schema', 'contentVersion', 'files', 'sources', 'review'], ['foodSources'])) {
+    // foodSources registers licensed food data (G14.data); scripts/food/check.mjs validates its content.
+    if (manifest.foodSources !== undefined && !isObject(manifest.foodSources)) check.report('catalogue.json', 'foodSources must be an object');
     if (manifest.schema !== SCHEMAS.manifest) check.report('catalogue.json', `schema must be ${SCHEMAS.manifest}`);
     if (manifest.contentVersion !== undefined && !(typeof manifest.contentVersion === 'string' && /^\d{4}-\d{2}-\d{2}\.\d+$/.test(manifest.contentVersion))) check.report('catalogue.json', 'contentVersion must look like YYYY-MM-DD.N');
     if (manifest.review !== undefined) checkReview(check, 'catalogue.json', manifest.review);

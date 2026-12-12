@@ -261,6 +261,18 @@ test('instructions have 2-4 sentences, carry no health or safety claim, and hold
   }
 });
 
+test('catalogue.json may carry a foodSources object (G14.data) but nothing else unknown, and it must be an object', () => {
+  const content = fresh();
+  assert.ok(content.manifest.foodSources, 'the repository manifest registers food sources');
+  assert.deepEqual(problemsOf(content), []);
+  const wrong = fresh();
+  wrong.manifest.foodSources = ['usda-fdc'];
+  expectProblem(wrong, /foodSources must be an object$/);
+  const stray = fresh();
+  stray.manifest.foodSource = {};
+  expectProblem(stray, /unknown field foodSource$/);
+});
+
 test('unknown or misspelt fields are rejected rather than ignored', () => {
   const content = fresh();
   record(content, 'barbell-back-squat').secundary = ['glutes'];

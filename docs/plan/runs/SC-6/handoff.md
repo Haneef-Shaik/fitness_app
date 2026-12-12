@@ -126,6 +126,15 @@ The `code-reviewer`, `security-reviewer` and `tdd-guide` reviews ran on `git dif
 - **Every settings RPC failed on the phone.** `account-api.ts` `rpc()` called `backend.rpc` detached, but supabase-js reads `this.rest`, and Jest fakes hid this. It is now called as a method (RED: `red/device-rpc-this.txt`).
 - **Hermes cannot parse Postgres microsecond timestamps.** Every RPC answer is now cut to milliseconds by `hermesTimestamps` (RED: `red/device-hermes-timestamps.txt`).
 
+## Late review of the two device fixes (after the main reviews)
+A `code-reviewer` pass on `38eb535a`, `da25ee71` and `ac73ec51` found the following. All are fixed test-first (RED in `red/review-late-device-fixes.txt`), with guard mutations:
+- **HIGH, fixed.** The Hermes timestamp cut also ran on `account_export_file_v1`, so the member's exported data was rewritten in the zip (microseconds cut, and a space turned into `T`). The export file now goes through `rpcRaw` untouched. Nothing parses its dates.
+- **MEDIUM, fixed.** A client that throws on the call itself escaped as a raw error. The call now starts inside `then`, so a throw becomes a failure kind.
+- **MEDIUM, fixed.** The timestamp pattern now reads every form a text cast gives: `+00` and `+0530` offsets, no fraction, and 1–2 digit fractions (padded to milliseconds). An unreadable session or consent time is now a `SettingsFailure`, not a raw `RangeError`.
+- **LOW, folded into the fix above:** the unchecked `as string` cast on `recorded_at`. Still open: `published_at` keeps its cast; a null there is treated as unpublished, as before.
+
+The APK in the final device run was rebuilt after these fixes (see the run record).
+
 ## Traps hit
 - **The journeys need a finished personal setup.** `fixture.mjs` sets `setup_step = 'done'` on the replay only.
 - **TalkBack's own first-run notification prompt covers the app.** The journey pre-grants it.

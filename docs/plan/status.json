@@ -314,12 +314,12 @@
       "at": "2026-12-12T17:02:27.057Z"
     },
     "SC-3.exif": {
-      "status": "claimed",
-      "who": "S4",
-      "ref": "plan/sc-3-exif",
-      "note": "attempt 1; D23 approved 12 Dec",
-      "by": "session:S4",
-      "at": "2026-12-12T17:02:27.125Z"
+      "status": "in review",
+      "who": "plan-orchestrator",
+      "ref": "plan/sc-3-exif@fd0d2e06",
+      "note": "attempt 1 verifier PASS (own release-APK device run, mutations)",
+      "by": "session:plan-orchestrator",
+      "at": "2026-12-12T18:30:21.343Z"
     }
   }
 }

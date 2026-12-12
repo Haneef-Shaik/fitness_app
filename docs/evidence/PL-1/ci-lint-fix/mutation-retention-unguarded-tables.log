@@ -1,0 +1,12 @@
+### predicate dropped on public.gym_receipt_counters (replay only)
+ok - only the owner exports: manager, front desk, a linked member, a stranger and another gym get nothing (AC21 export denial)
+not ok - ledger rows follow the retention schedule: kept while the period runs, under legal hold and when the schedule keeps all; removed only after
+  gym_receipt_counters removed count
+1 of 16 gym lifecycle checks failed: ledger rows follow the retention schedule: kept while the period runs, under legal hold and when the schedule keeps all; removed only after
+
+### predicate dropped on public.gym_correction_groups (replay only)
+ok - only the owner exports: manager, front desk, a linked member, a stranger and another gym get nothing (AC21 export denial)
+not ok - ledger rows follow the retention schedule: kept while the period runs, under legal hold and when the schedule keeps all; removed only after
+  run removed failed: HTTP 403 {"code":"42501","message":"Settled finance rows are kept until the retention schedule allows their removal"} Settled finance rows are kept until the retention schedule allows their removal
+1 of 16 gym lifecycle checks failed: ledger rows follow the retention schedule: kept while the period runs, under legal hold and when the schedule keeps all; removed only after
+

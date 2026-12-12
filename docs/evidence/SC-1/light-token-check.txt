@@ -37,11 +37,11 @@ PART 1  Light tokens: repo palette (momentum.json) against Figma Light variables
 
 PART 2  Light captures against the Light tokens (tolerance 2 per channel, at least 300 pixels)
   columns: screen | surface | token | expected | sampled | delta | pixels | result
-  E-03-logger | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1275225 | PASS
-  E-03-logger | heading text | onSurface | #383833 | #383833 | 0 | 39103 | PASS
-  E-03-logger | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 232502 | PASS
-  E-03-logger | input or card fill | surfaceHigh | #EFEEE4 | #EFEEE4 | 0 | 623132 | PASS
-  E-03-logger | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 11185 | PASS
+  E-03-logger | page background (5 margin points) | surface | #FEFCF4 | #0E0F0A | 240 | 0 | FAIL
+  E-03-logger | heading text | onSurface | #383833 | none within 12 | - | 0 | FAIL
+  E-03-logger | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 236062 | PASS
+  E-03-logger | input or card fill | surfaceHigh | #EFEEE4 | none within 12 | - | 0 | FAIL
+  E-03-logger | secondary text | onSurfaceVariant | #65655E | none within 12 | - | 0 | FAIL
   E-03-logger | text on lime | onPrimaryContainer | #495E00 | #495E00 | 0 | 3749 | PASS
   E-03-logger-offline | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1249924 | PASS
   E-03-logger-offline | heading text | onSurface | #383833 | #383833 | 0 | 44523 | PASS
@@ -54,22 +54,22 @@ PART 2  Light captures against the Light tokens (tolerance 2 per channel, at lea
   E-03-logger-review | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 228670 | PASS
   E-03-logger-review | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 2979 | PASS
   E-03-logger-review | progress meter or toggle | primary | #556D00 | #556D00 | 0 | 23390 | PASS
-  E-04-rest | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1571569 | PASS
-  E-04-rest | heading text | onSurface | #383833 | #383833 | 0 | 26809 | PASS
-  E-04-rest | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 228670 | PASS
-  E-04-rest | tonal button | secondaryContainer | #DCE8B4 | #DCE8B4 | 0 | 405234 | PASS
-  E-04-rest | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 3705 | PASS
-  E-04-rest | progress meter or toggle | primary | #556D00 | #556D00 | 0 | 26579 | PASS
-  E-11-record | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1921667 | PASS
-  E-11-record | heading text | onSurface | #383833 | #383833 | 0 | 18858 | PASS
+  E-04-rest | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1275291 | PASS
+  E-04-rest | heading text | onSurface | #383833 | #383833 | 0 | 38950 | PASS
+  E-04-rest | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 232502 | PASS
+  E-04-rest | tonal button | secondaryContainer | #DCE8B4 | none within 12 | - | 0 | FAIL
+  E-04-rest | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 11185 | PASS
+  E-04-rest | progress meter or toggle | primary | #556D00 | #556D00 | 0 | 3564 | PASS
+  E-11-record | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1949588 | PASS
+  E-11-record | heading text | onSurface | #383833 | #383833 | 0 | 18162 | PASS
   E-11-record | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 229620 | PASS
-  E-11-record | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 8765 | PASS
+  E-11-record | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 9278 | PASS
   E-11-record | text on lime | onPrimaryContainer | #495E00 | #495E00 | 0 | 197909 | PASS
-  E-08-complete | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1618036 | PASS
-  E-08-complete | heading text | onSurface | #383833 | #383833 | 0 | 58738 | PASS
+  E-08-complete | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1618394 | PASS
+  E-08-complete | heading text | onSurface | #383833 | #383833 | 0 | 52816 | PASS
   E-08-complete | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 233457 | PASS
-  E-08-complete | tile fill | surfaceContainer | #F5F4EA | #F5F4EA | 0 | 587353 | PASS
-  E-08-complete | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 11858 | PASS
+  E-08-complete | tile fill | surfaceContainer | #F5F4EA | #F5F4EA | 0 | 594219 | PASS
+  E-08-complete | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 11793 | PASS
   L-07-sync-review | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1424210 | PASS
   L-07-sync-review | heading text | onSurface | #383833 | #383833 | 0 | 22093 | PASS
   L-07-sync-review | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 179733 | PASS
@@ -77,7 +77,18 @@ PART 2  Light captures against the Light tokens (tolerance 2 per channel, at lea
   L-07-sync-review | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 17888 | PASS
 
 Other colours covering 2,000 pixels or more that match no Light token (translucent tints, system bars, anti-aliasing); informational, not checked:
-  #666562: 7 captures, for example E-03-logger (4970)
-  #FAFCE1: 2 captures, for example E-03-logger (10231)
+  #0E0F0A: 1 captures, for example E-03-logger (1278271)
+  #191A15: 1 captures, for example E-03-logger (349956)
+  #1D2209: 1 captures, for example E-03-logger (10231)
+  #1F201A: 1 captures, for example E-03-logger (621772)
+  #252620: 1 captures, for example E-03-logger (10034)
+  #666562: 6 captures, for example E-03-logger-offline (4074)
+  #ACABA4: 1 captures, for example E-03-logger (11202)
+  #FAFCE1: 2 captures, for example E-03-logger-offline (10231)
 
-SUMMARY  token chain differences: 0; pixel checks failed: 0
+SUMMARY  token chain differences: 0; pixel checks failed: 5
+  FINDING E-03-logger: page background ['#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A', '#0E0F0A']
+  FINDING E-03-logger: heading text (onSurface #383833) not drawn
+  FINDING E-03-logger: input or card fill (surfaceHigh #EFEEE4) not drawn
+  FINDING E-03-logger: secondary text (onSurfaceVariant #65655E) not drawn
+  FINDING E-04-rest: tonal button (secondaryContainer #DCE8B4) not drawn

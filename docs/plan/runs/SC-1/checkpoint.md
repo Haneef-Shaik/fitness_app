@@ -54,5 +54,5 @@ Branch `plan/sc-1-logger-loop` (worktree `agent-a3d496f096f79fcf5`), lane S3 Des
 
 ## Next step
 
-Check the journey PASS/FAIL lines in `journeys/run.log`, redo sheets and the Light check from the new captures, final
-`pnpm check`, commit, stop the replay and emulator-5590, final block.
+Final-commit journeys and recaptures on an idle Mac (see the handoff, "Left undone", first bullet), then a full `pnpm check`.
+The replay and emulator-5590 are stopped.

@@ -1721,5 +1721,17 @@
     "by": "session:S5 Gym app",
     "at": "2026-12-11T22:07:37.145Z",
     "id": "a-1797026857145-f8z3x9"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-3",
+    "from": "claimed",
+    "to": "in review",
+    "who": "S4 Member app",
+    "ref": "plan/sc-3-today-progress-body",
+    "note": "verified attempt 3 (goal-verifier pass)",
+    "by": "session:cli",
+    "at": "2026-12-12T00:20:38.051Z",
+    "id": "a-1797034838051-zeef1u"
   }
 ]

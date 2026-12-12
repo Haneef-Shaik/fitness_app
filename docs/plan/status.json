@@ -314,12 +314,12 @@
       "at": "2026-12-12T17:02:27.057Z"
     },
     "SC-3.exif": {
-      "status": "in review",
-      "who": "plan-orchestrator",
-      "ref": "plan/sc-3-exif@fd0d2e06",
+      "status": "done",
+      "who": "integrator",
+      "ref": "2ca4aaaf",
       "note": "attempt 1 verifier PASS (own release-APK device run, mutations)",
-      "by": "session:plan-orchestrator",
-      "at": "2026-12-12T18:30:21.343Z"
+      "by": "session:integrator",
+      "at": "2026-12-12T18:40:27.330Z"
     }
   }
 }

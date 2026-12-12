@@ -1877,5 +1877,17 @@
     "by": "session:plan-orchestrator",
     "at": "2026-12-12T18:30:21.343Z",
     "id": "a-1797100221343-qh0l5e"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-3.exif",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "2ca4aaaf",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-12T18:40:27.330Z",
+    "id": "a-1797100827330-dmddit"
   }
 ]

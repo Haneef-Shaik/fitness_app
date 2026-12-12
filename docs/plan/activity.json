@@ -1733,5 +1733,17 @@
     "by": "session:cli",
     "at": "2026-12-12T00:20:38.051Z",
     "id": "a-1797034838051-zeef1u"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-3",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "aca122e0",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-12T00:31:10.300Z",
+    "id": "a-1797035470300-iztgdp"
   }
 ]

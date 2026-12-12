@@ -106,10 +106,12 @@ export async function suite({ h, check, ids }) {
     const lower = (await first('paneer')).map((i) => i.id);
     assert.deepEqual((await first('PANEER')).map((i) => i.id), lower);
     assert.ok((await first('britannia', 50)).some((item) => item.brand.toLowerCase().includes('britannia')));
-    assert.deepEqual((await search({ p_query: '%' })).data, []);
+    const percent = (await search({ p_query: '%', p_limit: 100 })).data;
+    assert.ok(percent.length > 0 && percent.length < 100, 'a lone % is a literal character, not a match-everything wildcard');
+    for (const item of percent) assert.ok(`${item.name} ${item.brand} ${item.aliases.join(' ')}`.includes('%'), `${item.name} has no literal %`);
     assert.deepEqual((await search({ p_query: '_' })).data, []);
     assert.deepEqual((await search({ p_query: '   ' })).data, []);
-    assert.deepEqual((await search({})).data, []);
+    assert.deepEqual((await search({ p_query: null })).data, []);
     assert.deepEqual((await search({ p_query: 'zzzzqqqq' })).data, []);
   });
 
@@ -127,7 +129,7 @@ export async function suite({ h, check, ids }) {
     for (const table of ['food_source_usda', 'food_source_off', 'food_catalogue_aliases']) {
       const read = await h.call(`/rest/v1/${table}?select=*&limit=1`, { token: a.token });
       assert.equal(read.ok && read.data.length === 1, true, `${table} is readable`);
-      for (const [method, path, body] of [['POST', `/rest/v1/${table}`, {}], ['PATCH', `/rest/v1/${table}?name=neq.x`, { name: 'x' }], ['DELETE', `/rest/v1/${table}?name=neq.x`, undefined]]) {
+      for (const [method, path, body] of [['POST', `/rest/v1/${table}`, {}], ['PATCH', `/rest/v1/${table}?licence=neq.x`, { licence: 'x' }], ['DELETE', `/rest/v1/${table}?licence=neq.x`, undefined]]) {
         const out = await h.call(path, { method, token: a.token, body });
         assert.equal(out.ok, false, `${method} ${table}`);
         assert.equal(code(out), '42501', `${method} ${table}: ${JSON.stringify(out.data)}`);

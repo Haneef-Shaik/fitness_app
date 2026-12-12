@@ -1,6 +1,6 @@
 == run record ==
-date 2026-12-12T01:47Z · commit fdaf7f29 · APK sha256 301b205cc8ae7403696a806826692e14331c1b8c790c2b5992dbf08f0905ed75
-device emulator-5640 (AVD fitlog-sc6, 14, API 34) · replay fitlog_sc6_replay · member a35ad5c8-2d66-4e6f-b0c1-99e8582240d7 (synthetic)
+date 2026-12-12T02:29Z · commit 1b433664 · APK sha256 301b205cc8ae7403696a806826692e14331c1b8c790c2b5992dbf08f0905ed75
+device emulator-5640 (AVD fitlog-sc6, 14, API 34) · replay fitlog_sc6_replay · member 1a646d16-3bdb-4ac1-ba47-c845dd2d48d3 (synthetic)
 PASS  the release APK installs
 == J1 sign in ==
 PASS  welcome screen
@@ -21,7 +21,7 @@ PASS  K-07 data and privacy
 PASS  exports: the empty state
 PASS  exports: the request is acknowledged with a due time
 PASS  server: one export job queued for this member
-      worker: [{"jobId":"0a61812a-acf1-44f6-9301-a3dda98842a7","status":"succeeded","exportId":"1cada566-c6c2-4498-8195-2b798e8b1ebe"}]
+      worker: [{"jobId":"164d2001-d0d4-4e01-9175-4dfce7d8676b","status":"succeeded","exportId":"1d7d8ec3-ba5a-4220-a9e5-60d03c944d45"}]
 PASS  server: the export job succeeded
 PASS  exports: the job shows ready after a refresh
 PASS  export detail opens with its file count
@@ -32,18 +32,16 @@ PASS  save: the system share sheet opens with the zip
 PASS  server: every file read was audited in private.account_export_downloads
 PASS  save: the screen says the zip went to the share sheet and the phone keeps no copy
 == J4 notifications denied (AC31) ==
-not on screen: Settings
-not on screen: Notifications
-FAIL  K-06 opens with notifications denied (waited for: Workout reminder)
+PASS  denied: the app opens
+PASS  denied: K-01 hub
+PASS  K-06 opens with notifications denied
 PASS  denied: no primer is offered while reminders are off
-not on screen: Workout reminder
-FAIL  denied: reminders on offers Open Settings (the manual alternative) (waited for: Open Settings)
+      the primer showed once (Android reported the permission as askable)
+PASS  denied: reminders on offers Open Settings (the manual alternative)
 PASS  denied: the primer is gone after the denial
 PASS  denied: no system permission dialog is on screen
-not on screen: Save preferences
-FAIL  denied: the choices still save and the screen says reminders wait for permission (scrolled for: Reminders start once notifications are allowed)
-not on screen: Notifications
-FAIL  denied: reopened with reminders saved on, the screen shows the manual alternative (waited for: Open Settings)
+PASS  denied: the choices still save and the screen says reminders wait for permission
+PASS  denied: reopened with reminders saved on, the screen shows the manual alternative
 PASS  denied: reopening the screen does not prompt again
 == J5 photos permission ==
       the app declares no photo permission
@@ -57,8 +55,8 @@ PASS  200% text: K-04 opens
 PASS  200% text: K-06 opens
 PASS  200% text: K-08 opens and offers no switch it cannot honour
 PASS  200% text: K-07 opens
-FAIL  200% text: K-10 opens (scrolled for: Open-source licences)
-FAIL  200% text: the licences screen lists the bundled fonts (scrolled for: Noto Sans Devanagari)
+PASS  200% text: K-10 opens
+PASS  200% text: the licences screen lists the bundled fonts
 == J7 Reduce Motion (animations off) ==
 PASS  reduce motion: the app opens
 PASS  reduce motion: K-01 hub shows its rows
@@ -87,20 +85,20 @@ not on screen: Delete account
 PASS  a near miss of the word does not delete
 PASS  the deletion request is accepted
 PASS  the receipt shows the request ID
-      server: {"profile":{"status":"deletion_pending"},"authUser":{"banned":true},"sessions":{"n":0},"exports":["succeeded"],"downloads":["manifest.json","account.json","assets.json","body_entries.json","body_entry_revisions.json","consent_events.json","exercises.json","food_favourites.json","food_revisions.json","foods.json","goal_revisions.json","goals.json","identities.json","meal_items.json","notifications.json","nutrition_targets.json","performed_sets.json","profile.json","programme_revisions.json","programme_schedules.json","programmes.json","progress_photos.json","recipe_revisions.json","recipes.json","schedule_occurrences.json","workout_revisions.json","workout_sessions.json"],"erasure":{"id":"58ee07cd-a448-474a-b8a2-b24c650b2c3d","source":"app","tombstoned":false,"objects_cleared":false,"rows_purged":false,"auth_deleted":false,"completed":false},"actorErased":{"erased":false}}
+      server: {"profile":{"status":"deletion_pending"},"authUser":{"banned":true},"sessions":{"n":0},"exports":["succeeded"],"downloads":["manifest.json","account.json","assets.json","body_entries.json","body_entry_revisions.json","consent_events.json","exercises.json","food_favourites.json","food_revisions.json","foods.json","goal_revisions.json","goals.json","identities.json","meal_items.json","notifications.json","nutrition_targets.json","performed_sets.json","profile.json","programme_revisions.json","programme_schedules.json","programmes.json","progress_photos.json","recipe_revisions.json","recipes.json","schedule_occurrences.json","workout_revisions.json","workout_sessions.json"],"erasure":{"id":"b7cdf86c-53a8-48f7-9207-20a318d5d949","source":"app","tombstoned":false,"objects_cleared":false,"rows_purged":false,"auth_deleted":false,"completed":false},"actorErased":{"erased":false}}
 PASS  server: the profile is deletion_pending
 PASS  server: every session was revoked
 PASS  server: the account cannot sign in again
 PASS  server: the erasure was requested from the app
 PASS  the receipt stays on Android back (no way back into the workspace)
 PASS  Close signs this phone out
-      worker (before the wait): [{"jobId":"65d08d32-6e9c-4030-82cb-ccdfb97f7945","deferredUntil":"2026-12-12T04:25:36.549483+00:00"}]
-      worker (after the wait): [{"jobId":"65d08d32-6e9c-4030-82cb-ccdfb97f7945","done":true}]
-      server: {"profile":null,"authUser":null,"sessions":{"n":0},"exports":["succeeded"],"downloads":["manifest.json","account.json","assets.json","body_entries.json","body_entry_revisions.json","consent_events.json","exercises.json","food_favourites.json","food_revisions.json","foods.json","goal_revisions.json","goals.json","identities.json","meal_items.json","notifications.json","nutrition_targets.json","performed_sets.json","profile.json","programme_revisions.json","programme_schedules.json","programmes.json","progress_photos.json","recipe_revisions.json","recipes.json","schedule_occurrences.json","workout_revisions.json","workout_sessions.json"],"erasure":{"id":"58ee07cd-a448-474a-b8a2-b24c650b2c3d","source":"app","tombstoned":true,"objects_cleared":true,"rows_purged":true,"auth_deleted":true,"completed":true},"actorErased":{"erased":true}}
+      worker (before the wait): [{"jobId":"6f12eec0-2b18-4f49-ac08-b4cc6b4cf69d","deferredUntil":"2026-12-12T05:04:28.415868+00:00"}]
+      worker (after the wait): [{"jobId":"6f12eec0-2b18-4f49-ac08-b4cc6b4cf69d","done":true}]
+      server: {"profile":null,"authUser":null,"sessions":{"n":0},"exports":["succeeded"],"downloads":["manifest.json","account.json","assets.json","body_entries.json","body_entry_revisions.json","consent_events.json","exercises.json","food_favourites.json","food_revisions.json","foods.json","goal_revisions.json","goals.json","identities.json","meal_items.json","notifications.json","nutrition_targets.json","performed_sets.json","profile.json","programme_revisions.json","programme_schedules.json","programmes.json","progress_photos.json","recipe_revisions.json","recipes.json","schedule_occurrences.json","workout_revisions.json","workout_sessions.json"],"erasure":{"id":"b7cdf86c-53a8-48f7-9207-20a318d5d949","source":"app","tombstoned":true,"objects_cleared":true,"rows_purged":true,"auth_deleted":true,"completed":true},"actorErased":{"erased":true}}
 PASS  server: erasure completed, the profile and the auth user are gone
 PASS  tombstone: one entry for the actor in the local register
 PASS  log in opens
 PASS  the erased account cannot sign in
 PASS  the erased account stays on the log-in screen
-== result: 73 PASS, 6 FAIL ==
-exit 6
+== result: 81 PASS, 0 FAIL ==
+exit 0

@@ -32,13 +32,13 @@ Base: `main` 68b9fbeb (fast-forwarded from the stale worktree base 9dcabc0e befo
 5. [x] expo-notifications adapter, permission primer, reminder sync call sites
 6. [x] Licences data + test against package.json fonts and CT-1 sources
 7. [x] pnpm check (exit 0), expo export (exit 0)
-8. [x] Replay, APK, own AVD, journeys: final run 73 PASS / 6 FAIL (J4 denied notifications, J6 K-10 at 200%)
+8. [x] Replay, APK, own AVD, journeys: final run 81 PASS / 0 FAIL (earlier 73/6 run in earlier-runs/)
 9. [x] P1–P5/P3b (all pass), reviewers; criticals/highs fixed
-10. [x] Handoff (status partial: box 3 not fully proven on device)
+10. [x] Handoff (box 3 closed on the device in the resumed run; 4 of 4 boxes met)
 
 ## Next step
 
-Resume only for box 3: make J4 reach K-06 after J3 (start J4 from a relaunch) and make K-10 reachable at 200% in the driver, then rerun journeys.sh with a fresh member (fixture.mjs member).
+None. All boxes met; handed back for verification. Done in the resumed run: J4 starts from a fresh launch and asserts Open Settings on the device; the driver scrolls deeper for the 200% hub; the Light check takes the card role from each screen's Card tone; mutations 31/31; journeys 81/0 with a fresh member.
 
 ## Resources (torn down: replay stopped, 0 containers and volumes; emulator killed; AVD fitlog-sc6 kept on disk)
 

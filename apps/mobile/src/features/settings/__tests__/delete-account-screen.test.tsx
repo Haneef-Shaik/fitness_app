@@ -8,7 +8,7 @@ import { formatDate } from '@/lib/i18n';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { SettingsFailure } from '../account-api';
 import { DeleteAccountScreen } from '../DeleteAccountScreen';
-import { memberFixture, uuid } from './settings-fixtures';
+import { expectSupportReference, memberFixture, uuid } from './settings-fixtures';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -191,6 +191,7 @@ describe('DeleteAccountScreen (K-07b)', () => {
         'This phone couldn’t clear everything it kept for this account. Uninstall FitLog or clear its storage to remove the rest.',
       ),
     ).toBeOnTheScreen();
+    expectSupportReference(/storage$/);
   });
 
   it('a receipt Close that cannot sign this phone out says so and can be tried again', async () => {
@@ -207,6 +208,7 @@ describe('DeleteAccountScreen (K-07b)', () => {
     expect(
       screen.getByText('Couldn’t sign this phone out. Check your connection and try again.'),
     ).toBeOnTheScreen();
+    expectSupportReference();
     await press('Close');
     expect(mockSignOutLocal).toHaveBeenCalledTimes(2);
     expect(screen.queryByText(/Couldn’t sign this phone out/)).toBeNull();
@@ -248,6 +250,7 @@ describe('DeleteAccountScreen (K-07b)', () => {
     typeWord('DELETE');
     await press(/^Delete account/);
     expect(screen.getByText(/That didn’t work/)).toBeOnTheScreen();
+    expectSupportReference();
     expect(mockMember.store.clear).not.toHaveBeenCalled();
     await press(/^Delete account/);
     expect(mockRequest.mock.calls.map(([id]) => id)).toEqual(['op-1', 'op-1']);
@@ -268,6 +271,7 @@ describe('DeleteAccountScreen (K-07b)', () => {
     await press('Confirm');
     expect(mockReauth).toHaveBeenCalledWith('asha@example.test', 'wrong password!');
     expect(screen.getByText('That password doesn’t match. Try again.')).toBeOnTheScreen();
+    expectSupportReference();
     fireEvent.changeText(screen.getByLabelText('Password'), 'right password 123');
     await press('Confirm');
     await flush();

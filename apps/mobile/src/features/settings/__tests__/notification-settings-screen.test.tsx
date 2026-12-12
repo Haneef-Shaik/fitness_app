@@ -6,7 +6,11 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { SettingsFailure } from '../account-api';
 import { NotificationSettingsScreen } from '../NotificationSettingsScreen';
-import { memberFixture } from './settings-fixtures';
+import {
+  expectNoSupportReference,
+  expectSupportReference,
+  memberFixture,
+} from './settings-fixtures';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -197,11 +201,13 @@ describe('NotificationSettingsScreen (K-06)', () => {
     fireEvent.press(day('Tue'));
     await save();
     expect(screen.getByText(/You’re offline/)).toBeOnTheScreen();
+    expectSupportReference();
     expect(day('Tue')).toBeChecked();
     expect(mockApply).not.toHaveBeenCalled();
     mockApply.mockRejectedValueOnce(new Error('scheduler unavailable'));
     await save();
     expect(screen.getByText('Saved.')).toBeOnTheScreen();
+    expectNoSupportReference();
   });
 
   it('a failed load offers retry with a support reference', async () => {

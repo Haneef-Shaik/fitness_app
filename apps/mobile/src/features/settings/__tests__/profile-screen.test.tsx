@@ -2,7 +2,11 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { ProfileScreen } from '../ProfileScreen';
-import { memberFixture } from './settings-fixtures';
+import {
+  expectNoSupportReference,
+  expectSupportReference,
+  memberFixture,
+} from './settings-fixtures';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -69,6 +73,7 @@ describe('ProfileScreen (K-01 edit)', () => {
     await save();
     expect(mockUpdate).not.toHaveBeenCalled();
     expect(screen.getByText('Enter a name and a weekly target between 1 and 7.')).toBeOnTheScreen();
+    expectNoSupportReference();
   });
 
   it('a server refusal shows fixed copy and keeps the input', async () => {
@@ -82,6 +87,7 @@ describe('ProfileScreen (K-01 edit)', () => {
       screen.getByText('Couldn’t save. Your changes are still here; try again.'),
     ).toBeOnTheScreen();
     expect(screen.queryByText(/permission denied/)).toBeNull();
+    expectSupportReference(/permission denied/);
     expect(screen.getByLabelText('Your name').props.value).toBe('Asha New');
     expect(mockBack).not.toHaveBeenCalled();
   });

@@ -4,7 +4,7 @@ import { getCurrentLocale, setCurrentLocale } from '@/lib/i18n';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { SettingsFailure } from '../account-api';
 import { UnitsLanguageScreen } from '../UnitsLanguageScreen';
-import { memberFixture } from './settings-fixtures';
+import { expectSupportReference, memberFixture } from './settings-fixtures';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -117,6 +117,7 @@ describe('UnitsLanguageScreen (K-03)', () => {
     fireEvent.press(screen.getByRole('radio', { name: 'lb' }));
     await save();
     expect(screen.getByText(/You’re offline/)).toBeOnTheScreen();
+    expectSupportReference();
     expect(screen.getByRole('radio', { name: 'lb' })).toBeChecked();
     expect(mockMember.store.updateProfile).not.toHaveBeenCalled();
     expect(getCurrentLocale()).toBe('en');

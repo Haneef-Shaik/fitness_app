@@ -3,7 +3,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { setCurrentLocale } from '@/lib/i18n';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { SettingsScreen } from '../SettingsScreen';
-import { memberFixture } from './settings-fixtures';
+import { expectSupportReference, memberFixture } from './settings-fixtures';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -67,6 +67,13 @@ describe('SettingsScreen (K-01)', () => {
     expect(screen.getByText('3')).toBeOnTheScreen();
     expect(row(/Units and language, Metric · English · Asia\/Kolkata/)).toBeOnTheScreen();
     expect(row(/About, Version 0\.1\.0/)).toBeOnTheScreen();
+  });
+
+  it('describes Account and security by what it holds: sign-in details shown, password changed, devices signed out', async () => {
+    await renderKit(<SettingsScreen />);
+    expect(
+      row(/^Account and security, Sign-in details, password, signed-in devices$/),
+    ).toBeOnTheScreen();
   });
 
   it('summarises imperial and mixed units, and Hindi by its own name', async () => {
@@ -138,6 +145,7 @@ describe('SettingsScreen (K-01)', () => {
       screen.getByText('Couldn’t sign out. Check your connection and try again.'),
     ).toBeOnTheScreen();
     expect(screen.queryByText(/xyz/)).toBeNull();
+    expectSupportReference(/xyz/);
   });
 
   it('stays usable at 200% text: every section is still a named button', async () => {

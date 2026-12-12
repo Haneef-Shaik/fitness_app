@@ -3,7 +3,11 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { SettingsFailure } from '../account-api';
 import { LoggingPreferencesScreen } from '../LoggingPreferencesScreen';
-import { memberFixture } from './settings-fixtures';
+import {
+  expectNoSupportReference,
+  expectSupportReference,
+  memberFixture,
+} from './settings-fixtures';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -82,6 +86,7 @@ describe('LoggingPreferencesScreen (K-04)', () => {
       haptics: true,
     });
     expect(screen.getByText('Saved.')).toBeOnTheScreen();
+    expectNoSupportReference();
   });
 
   it('a failed save keeps the draft and says what to do', async () => {
@@ -94,6 +99,7 @@ describe('LoggingPreferencesScreen (K-04)', () => {
     expect(
       screen.getByText('Couldn’t save. Your changes are still here; try again.'),
     ).toBeOnTheScreen();
+    expectSupportReference();
     expect(screen.getByRole('switch', { name: /^Haptics/ })).not.toBeChecked();
   });
 
@@ -104,6 +110,21 @@ describe('LoggingPreferencesScreen (K-04)', () => {
     expect(screen.getByTestId('settings-error')).toBeOnTheScreen();
     expect(screen.getByText(/Support reference: FL-/)).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Save preferences' })).toBeNull();
+    mockLoad.mockResolvedValueOnce({ haptics: true });
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Try again' })));
+    expect(screen.getByRole('switch', { name: /^Haptics/ })).toBeChecked();
+  });
+
+  it('a load the server refuses shows the unauthorized state with a support reference, not the generic error', async () => {
+    mockLoad.mockRejectedValueOnce(
+      new SettingsFailure('denied', new Error('permission denied for table x')),
+    );
+    await renderKit(<LoggingPreferencesScreen />);
+    await flush();
+    expect(screen.getByTestId('settings-unauthorized')).toBeOnTheScreen();
+    expect(screen.queryByTestId('settings-error')).toBeNull();
+    expect(screen.getByText('You can’t open this')).toBeOnTheScreen();
+    expectSupportReference(/permission denied/);
     mockLoad.mockResolvedValueOnce({ haptics: true });
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Try again' })));
     expect(screen.getByRole('switch', { name: /^Haptics/ })).toBeChecked();

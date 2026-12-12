@@ -1,0 +1,18 @@
+Tests:       17 failed, 165 passed, 182 total
+  ● AccountSecurityScreen (K-02) › a failed sign-out keeps the device listed and says what to do
+  ● AccountSecurityScreen (K-02) › a failed sign-out of every other device names a support reference, never the error
+  ● AccountSecurityScreen (K-02) › a password change the server refuses names a support reference, never the error
+  ● AccountSecurityScreen (K-02) › a wrong current password changes nothing
+  ● DeleteAccountScreen (K-07b) › a failed request keeps the typed word and retries with the same operation id
+  ● DeleteAccountScreen (K-07b) › a receipt Close that cannot sign this phone out says so and can be tried again
+  ● DeleteAccountScreen (K-07b) › a stale sign-in asks for the password first; a wrong password says so; a right one unlocks deletion
+  ● DeleteAccountScreen (K-07b) › if this phone cannot forget everything, the receipt still shows and says so
+  ● ExportDetailScreen › another failure keeps the screen and offers to try again
+  ● ExportsScreen › requests with one operation id, keeps it for a retry, and a new id after success
+  ● LoggingPreferencesScreen (K-04) › a failed save keeps the draft and says what to do
+  ● LoggingPreferencesScreen (K-04) › a load the server refuses shows the unauthorized state with a support reference, not the generic error
+  ● NotificationSettingsScreen (K-06) › a failed save keeps the edits; a reminder failure after a good save still reports saved
+  ● ProfileScreen (K-01 edit) › a server refusal shows fixed copy and keeps the input
+  ● SettingsScreen (K-01) › a failed sign-out shows fixed copy, never the server text
+  ● SettingsScreen (K-01) › describes Account and security by what it holds: sign-in details shown, password changed, devices signed out
+  ● UnitsLanguageScreen (K-03) › a failed save keeps the choices and never shows the server words

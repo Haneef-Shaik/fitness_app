@@ -6,7 +6,7 @@ import { SettingsFailure } from '../account-api';
 import { DataPrivacyScreen } from '../DataPrivacyScreen';
 import { ExportDetailScreen } from '../ExportDetailScreen';
 import { ExportsScreen } from '../ExportsScreen';
-import { memberFixture, uuid } from './settings-fixtures';
+import { expectSupportReference, memberFixture, uuid } from './settings-fixtures';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -142,6 +142,7 @@ describe('ExportsScreen', () => {
       );
     await request();
     expect(screen.getByText(/That didn’t work/)).toBeOnTheScreen();
+    expectSupportReference();
     await request();
     expect(mockRequest.mock.calls.map(([id]) => id)).toEqual(['op-1', 'op-1']);
     expect(screen.getByText(/Export requested\. It will be ready by/)).toBeOnTheScreen();
@@ -250,6 +251,7 @@ describe('ExportDetailScreen', () => {
     await flush();
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Save a copy' })));
     expect(screen.getByText('Couldn’t save your export. Try again.')).toBeOnTheScreen();
+    expectSupportReference(/disk full/);
     expect(screen.getByRole('button', { name: 'Save a copy' })).toBeOnTheScreen();
   });
 

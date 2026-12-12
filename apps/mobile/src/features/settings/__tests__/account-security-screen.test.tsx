@@ -4,7 +4,12 @@ import type { MemberSession } from '@fitlog/domain';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { SettingsFailure } from '../account-api';
 import { AccountSecurityScreen, deviceName } from '../AccountSecurityScreen';
-import { memberFixture, uuid } from './settings-fixtures';
+import {
+  expectNoSupportReference,
+  expectSupportReference,
+  memberFixture,
+  uuid,
+} from './settings-fixtures';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -135,6 +140,32 @@ describe('AccountSecurityScreen (K-02)', () => {
     await press(/^Sign out FitLog app, signed in/);
     expect(screen.getByTestId(`device-${uuid(1)}`)).toBeOnTheScreen();
     expect(screen.getByText(/That didn’t work/)).toBeOnTheScreen();
+    expectSupportReference();
+  });
+
+  it('a failed sign-out of every other device names a support reference, never the error', async () => {
+    mockSessions.mockResolvedValueOnce([session(2, { current: true }), session(1)]);
+    mockOthers.mockRejectedValueOnce(new SettingsFailure('unknown', new Error('jwt secret abc')));
+    await renderKit(<AccountSecurityScreen />);
+    await flush();
+    await press('Sign out of other devices');
+    expect(screen.getByText(/That didn’t work/)).toBeOnTheScreen();
+    expectSupportReference(/jwt secret/);
+  });
+
+  it('a password change the server refuses names a support reference, never the error', async () => {
+    mockSessions.mockResolvedValueOnce([session(2, { current: true })]);
+    mockReauth.mockResolvedValueOnce(undefined);
+    mockPassword.mockRejectedValueOnce(
+      new SettingsFailure('unknown', new Error('stack at db.ts:12')),
+    );
+    await renderKit(<AccountSecurityScreen />);
+    await flush();
+    fireEvent.changeText(screen.getByLabelText('Current password'), 'the old passphrase');
+    fireEvent.changeText(screen.getByLabelText('New password'), 'a much longer passphrase');
+    await press('Change password');
+    expect(screen.getByText(/That didn’t work/)).toBeOnTheScreen();
+    expectSupportReference(/db\.ts/);
   });
 
   it('changes the password after the length check and the current password; a short one is refused before sending', async () => {
@@ -157,6 +188,7 @@ describe('AccountSecurityScreen (K-02)', () => {
       mockPassword.mock.invocationCallOrder[0]!,
     );
     expect(screen.getByText('Password changed.')).toBeOnTheScreen();
+    expectNoSupportReference();
     expect(screen.getByLabelText('New password').props.value).toBe('');
     expect(screen.getByLabelText('Current password').props.value).toBe('');
   });
@@ -170,6 +202,8 @@ describe('AccountSecurityScreen (K-02)', () => {
     expect(mockReauth).not.toHaveBeenCalled();
     expect(mockPassword).not.toHaveBeenCalled();
     expect(screen.getByText('Enter your current password.')).toBeOnTheScreen();
+    // A check made before anything is sent is not a failure: it has no reference to quote.
+    expectNoSupportReference();
   });
 
   it('a wrong current password changes nothing', async () => {
@@ -182,6 +216,7 @@ describe('AccountSecurityScreen (K-02)', () => {
     await press('Change password');
     expect(mockPassword).not.toHaveBeenCalled();
     expect(screen.getByText('That password doesn’t match. Try again.')).toBeOnTheScreen();
+    expectSupportReference();
   });
 
   it('a device already signed out elsewhere is removed from the list', async () => {

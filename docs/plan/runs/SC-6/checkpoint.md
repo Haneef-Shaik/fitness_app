@@ -36,6 +36,12 @@ Base: `main` 68b9fbeb (fast-forwarded from the stale worktree base 9dcabc0e befo
 9. [x] P1–P5/P3b (all pass), reviewers; criticals/highs fixed
 10. [x] Handoff (box 3 closed on the device in the resumed run; 4 of 4 boxes met)
 
+## Attempt 2 (verdict on main: docs/plan/runs/SC-6/verdict-attempt1.md)
+
+11. [x] Support references on every action failure, the unauthorized state (announced), and the K-01 row copy, all test-first (RED in red/attempt2-support-references.txt). Mutations: 54/54.
+12. [x] Journeys: main actions at 200%, the TalkBack walk of K-02, K-06, K-07 and K-07b, and the near miss tapping the disabled button. Final run 117/0 on the APK from 98a41c13.
+13. [x] pnpm check, expo export, handoff and audit notes updated. Replay and emulator stopped.
+
 ## Next step
 
 None. All boxes met; handed back for verification. Done in the resumed run: J4 starts from a fresh launch and asserts Open Settings on the device; the driver scrolls deeper for the 200% hub; the Light check takes the card role from each screen's Card tone; mutations 31/31; journeys 81/0 with a fresh member. A late code-review of the two device fixes found one HIGH (export data rewritten) and two MEDIUMs. All three are fixed test-first, and mutations are 36/36. The APK was rebuilt from b7fc8960 and the journeys rerun: 81/0.

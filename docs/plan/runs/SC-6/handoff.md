@@ -1,4 +1,4 @@
-# Handoff — SC-6 · Settings, privacy and account        attempt 1 · plan/sc-6-settings-privacy-account · HEAD_PLACEHOLDER
+# Handoff — SC-6 · Settings, privacy and account        attempt 1 · plan/sc-6-settings-privacy-account · 2a974519 (handoff commit; the app code is at da25ee71, the APK in the final run)
 
 **Outcome claimed.** The member settings area is built and tested. It covers the K-01 hub, edit profile, K-02 account and security, K-03 units and language, K-04 logging, K-06 notifications, K-07 data and privacy (with the export list and export detail), K-07b delete account, K-08 AI permission (read-only) and K-10 about and licences. Every string goes through `t()`. On an Android release build, export and deletion run end to end against a disposable replay. On the device, the accessibility conditions are proven only in part: the notifications-denied flow and reaching K-10 at 200% text did not pass. So the status is partial.
 

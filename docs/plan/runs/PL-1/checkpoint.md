@@ -1,3 +1,9 @@
+# Checkpoint — PL-1 hosted lint fix (12 December 2026)
+
+State: done and ready for verification. Branch `plan/pl-1-hosted-ci-lint`; steps: local lint guard and tests, forward migration `20261216090000`, merge of current `main`, member_date and erasure_purge_rows added, retention isolation test and mutations, reviews (code, security, tdd; findings fixed), reproduction of every CI step on replay `fitlog_pl1ci_replay` (stopped and removed). Nothing left to resume except the owner's push, the hosted green run and branch protection. See `ci-lint-fix.md`.
+
+---
+
 # Checkpoint — PL-1 · Hosted CI green and main protected
 
 | Field | Value |

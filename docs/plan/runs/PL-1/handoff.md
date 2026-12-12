@@ -1,3 +1,23 @@
+# Handoff — PL-1 · Hosted CI green and main protected        hosted lint fix, 12 December 2026 · `plan/pl-1-hosted-ci-lint` (merged with `main` `9ecd1553`)
+
+**This section is the hosted-lint follow-up.** Full write-up, findings table, evidence and reproduction: [ci-lint-fix.md](ci-lint-fix.md). Attempt 3's handoff follows unchanged below it.
+
+**Outcome claimed.** The hosted backend job's lint step is clean on a fresh replay of all 44 migrations; `pnpm backend:test` (now including that lint) passes on the replay except `verify-photos` (unprovable here: Docker 29.8.2 cannot start the Supabase Edge runtime on this Mac, `com.apple.provenance` xattr); the same lint now runs locally.
+
+| Box | Met | Evidence |
+|-----|-----|----------|
+| A green run of both CI jobs on `main`'s head is linked in the tracker | no | needs the owner's push of the merged branch; every step of both jobs reproduced on a replay, see ci-lint-fix.md |
+| A deliberately failing check on a branch is shown to block merging (run linked) | no | needs a hosted run and branch protection |
+| Branch protection with the required checks is on (owner) | no | the owner's |
+
+**For the integrator.**
+1. Apply `supabase/migrations/20261216090000_pl1_lint_clean.sql` to the shared 55321 stack (`supabase migration up --local`) and run `pnpm backend:test`, which now lints; without the migration its lint step fails there.
+2. The `gym_retention_run` lint ERROR was a linter false positive (the old loop worked at runtime; `verify-gym-lifecycle` passed on it); it is now eight static `where gym_id=p_gym` deletes, with a new second-gym isolation assertion.
+3. If you rebase this branch, `package.json` conflicts in `backend:test` at the first commit: keep `main`'s chain, insert `node scripts/ci/backend-ci.mjs lint` immediately after `node scripts/backend/check-sql-sources.mjs`, and keep the new `"backend:lint": "node scripts/ci/backend-ci.mjs lint"` script. `scripts/ci/backend-lint-gate.test.mjs` enforces the order.
+4. If the hosted `backend:test` fails at `verify-photos`, that is the one step not reproduced locally.
+
+---
+
 # Handoff — PL-1 · Hosted CI green and main protected        attempt 3 · `plan/pl-1-backend-diff` · from `main` `af4027a`
 
 ## Attempt 3 (3 December 2026): the hosted `backend` failure at `db diff`

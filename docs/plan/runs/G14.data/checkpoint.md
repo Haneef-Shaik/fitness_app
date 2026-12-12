@@ -1,14 +1,12 @@
 # G14.data checkpoint (attempt 1, branch plan/g14-data-food-sources)
 
-Done so far
-- Fast-forwarded the worktree to main (edd7d5e9) for SC-6's licences screen.
-- Data pipeline modules under scripts/food/ with node tests: csv, values (null/0 and ml/g rules), usda rules and extract, off extract and
-  records, scripted review rules, alias term list and generator.
-- Real sources downloaded to the scratchpad (not committed): USDA FDC Survey 2024-10-31, SR Legacy 2018-04, Foundation 2026-10-29; Open Food Facts
-  export (Last-Modified 2026-12-12, 1566842284 bytes).
+State: all three Done-when boxes implemented and proved; reviews done and fixed; handoff written.
 
-Next
-1. Run the OFF India extraction, review, count, write content/foods/*.json and evidence.
-2. Migration 20261217090000: two source tables, alias table, search_catalogue_v1; lint clean; replay fitlog_g14_replay on 598xx.
-3. Licences screen credit (catalogue.json food sources, seed-sources, test).
-4. Review agents, gates, handoff.
+Done
+- Pipeline scripts/food/ (extractors, rules, review, alias terms, search mirror, seed generator, check) with 126 node tests.
+- content/foods/ (USDA 401, Open Food Facts 498, aliases, fixtures), content/catalogue.json foodSources, evidence in docs/evidence/G14.data/.
+- Migration 20261217090000_g14_food_sources.sql, guard SQL and REST suites, replay-g14 (fitlog_g14_replay, ports 598xx): passes on a fresh replay.
+- Licences screen credit (K-10 screen) data-driven from catalogue.json, with tests.
+- Reviews: code-reviewer, security-reviewer, tdd-guide run; fixes committed; open items listed in the handoff.
+
+If resumed: run pnpm check, node scripts/backend/replay-g14.mjs verify, then re-read handoff.md.

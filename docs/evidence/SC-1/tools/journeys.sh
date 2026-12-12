@@ -25,11 +25,12 @@ check() { if eval "$2"; then note "PASS  $1"; else note "FAIL  $1"; fi; }
 # sets of the newest workout, from the last `srv sets` reply
 newest() { node -e 'const a=JSON.parse(process.argv[1]);const s=a.at(-1);console.log(`${s.status} ${s.sets} ${s.distinctMutations}`)' "$REPLY"; }
 new_workout() {
-  D tap "Start workout" --last; sleep 3
+  if [[ -z ${NO_START:-} ]]; then D tap "Choose a workout" --last; sleep 3; D tap "Empty workout" --last; note "Train: Empty workout"; sleep 4; fi
   tap 540 595 "Add exercise" 3
   D tap "Barbell bench press"; note "picked Barbell bench press"; sleep 3
 }
-fill() { tap $1 1000 "$2 dial" 1; for i in 1 2 3 4 5; do ax shell input keyevent KEYCODE_DEL; done; ax shell input text $3; note "typed $3"; sleep 0.5; }
+# The first characters typed into a field whose keyboard is still opening are lost, so the value is typed twice.
+fill() { tap $1 1000 "$2 dial" 2.5; for r in 1 2; do for i in 1 2 3 4 5; do ax shell input keyevent KEYCODE_DEL; done; ax shell input text $3; sleep 1; done; note "typed $3"; }
 
 [[ $(ax emu avd name 2>/dev/null | head -1 | tr -d '\r') == fitlog-test ]] || { echo "emulator-5590 is not fitlog-test"; exit 2; }
 case $STEP in
@@ -47,7 +48,7 @@ setup)
   D wait "What is the goal?" 20 && D tap "Get stronger"; D tap Next --last
   D wait "About your body" 20 && D tap Skip --last; D wait "Your starting targets" 25 && D tap "No food targets for now"; sleep 4
   D tap "I will choose later"; sleep 4; D tap "Open Today"; sleep 5
-  check "setup: Today opens with Start workout" 'D has "Start workout"' ;;
+  check "setup: Today opens with Choose a workout" 'D has "Choose a workout"' ;;
 j1)
   note "== J1 AC01: log, rest, record, finish"
   new_workout
@@ -69,11 +70,11 @@ j2)
   ax shell "input tap 540 2168; input tap 540 2168"; note "double tap Log set"; sleep 1; shot j2-01-double-tap-offline
   ax shell am force-stop $PKG; note "force-stop right after the feedback"
   ax shell am start -W -n $PKG/.MainActivity >/dev/null; note relaunched; sleep 8
-  D tap "Resume workout" --last; sleep 3; shot j2-02-relaunched; cap E-03-logger-offline
+  { D tap "Resume" --contains --last || D tap "Empty workout" --last; }; sleep 3; shot j2-02-relaunched; cap E-03-logger-offline
   online; sleep 14; srv sets; check "J2 (AC14 offline, kill): server in_progress 1 1" '[[ $(newest) == "in_progress 1 1" ]]'
   ax shell "input tap 540 2168; input tap 540 2168; sleep 0.3; am force-stop $PKG"; note "online double tap, force-stop 0.3 s later (lost response)"
   ax shell am start -W -n $PKG/.MainActivity >/dev/null; note relaunched; sleep 8
-  D tap "Resume workout" --last; sleep 12; shot j2-03-after-lost-response
+  { D tap "Resume" --contains --last || D tap "Empty workout" --last; }; sleep 12; shot j2-03-after-lost-response
   srv sets; check "J2b (AC14 lost response): server in_progress 2 2" '[[ $(newest) == "in_progress 2 2" ]]'
   sleep 2; ax shell "input tap 540 2168; input tap 540 2168"; note "online double tap"; sleep 1.5; shot j2-04-double-tap-online
   sleep 6; srv sets; check "J2c (AC14 double tap): server in_progress 3 3" '[[ $(newest) == "in_progress 3 3" ]]'

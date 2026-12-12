@@ -375,7 +375,9 @@ describe('live logger states', () => {
     expect(store.getSnapshot().data.sessions[0]?.restDeadline).not.toBeNull();
     later(1_000);
     endRest();
-    await waitFor(() => expect(screen.queryByTestId('rest-timer')).toBeNull());
+    // Settled with act rather than waitFor: waitFor's own polling reads the mocked Date.now.
+    await act(async () => {});
+    expect(screen.queryByTestId('rest-timer')).toBeNull();
     expect(store.getSnapshot().data.sessions[0]?.restDeadline).toBeNull();
   });
 

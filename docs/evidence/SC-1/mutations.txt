@@ -12,4 +12,7 @@ KILLED    mutation id not renewed after a durable write (every later set reuses 
 KILLED    footer double-tap window removed from Log set (superset partner logged)
 KILLED    footer double-tap window removed from End rest
 KILLED    live sets left in sync order
+KILLED    a discarded workout shown as finished
+KILLED    negative e1RM gain shown
+KILLED    record bars always compare e1RM
 survived or not set up: 0

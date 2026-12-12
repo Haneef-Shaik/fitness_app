@@ -1,0 +1,52 @@
+17:12:35 == run: 2026-12-12, emulator-5590 (fitlog-test, Android 14), fitlog-sc1-journey.apk sha256 41752c4f393d83f6e41b5336a8f65e2b803e00052e47e4001a417d43780b1014, commit 5a3a00b4, replay fitlog_sc1_replay
+17:13:20 signed in as sc1-76f7db33@example.invalid (synthetic)
+17:14:27 FAIL  setup: Today opens with Start workout
+17:15:05 setup check rerun: Today shows Choose a workout (Today was redesigned on main); the J1 workout was started by hand from Train > Empty workout
+17:15:05 == J1 AC01: log, rest, record, finish
+17:15:05 tap 540,595 Add exercise
+17:15:11 picked Barbell bench press
+17:15:15 tap 270,1000 weight dial
+17:15:16 typed 60
+17:15:17 tap 780,1000 reps dial
+17:15:18 typed 8
+17:15:26 captured E-03-logger (dark and light)
+17:15:26 tap 540,2168 Log set (60 x 8)
+17:15:28 screenshot journeys/j1-01-rest.png
+17:15:34 captured E-04-rest (dark and light)
+17:15:43 server sets: [{"id":"63502014-2339-4948-abae-1d8cd1de429d","name":"Empty workout","status":"in_progress","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1}]
+17:15:43 PASS  J1: the first set is on the server (in_progress 1 1)
+17:15:43 tap 540,2168 End rest
+17:15:45 tap 388,1230 weight +
+17:15:46 tap 540,2168 Log set (62.5 x 8)
+17:15:50 screenshot journeys/j1-02-record.png
+17:15:57 captured E-11-record (dark and light)
+17:15:57 tap 540,2168 Keep going
+17:15:59 tap 540,2168 End rest
+17:16:01 tap 540,1812 Finish workout
+17:16:02 tap 540,1263 Confirm
+17:16:09 PASS  J1: the finished workout screen shows
+17:16:17 captured E-08-complete (dark and light)
+17:16:23 server sets: [{"id":"63502014-2339-4948-abae-1d8cd1de429d","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2}]
+17:16:23 PASS  J1 (AC01): server completed 2 2
+17:16:53 VOID the J1 above: the first character typed into the weight dial was lost (0 kg logged instead of 60); the driver now types twice, and the run restarts with a new synthetic member
+17:17:09 == run: 2026-12-12, emulator-5590 (fitlog-test, Android 14), fitlog-sc1-journey.apk sha256 41752c4f393d83f6e41b5336a8f65e2b803e00052e47e4001a417d43780b1014, commit 5a3a00b4, replay fitlog_sc1_replay
+17:18:18 signed in as sc1-392d9bde@example.invalid (synthetic)
+17:20:16 PASS  setup: Today opens with Choose a workout
+17:20:16 == J1 AC01: log, rest, record, finish
+17:20:28 Train: Empty workout
+17:20:32 tap 540,595 Add exercise
+17:20:40 picked Barbell bench press
+17:20:43 tap 270,1000 weight dial
+17:20:52 typed 60
+17:20:52 tap 780,1000 reps dial
+17:21:02 typed 8
+17:21:18 captured E-03-logger (dark and light)
+17:21:18 tap 540,2168 Log set (60 x 8)
+17:21:23 screenshot journeys/j1-01-rest.png
+17:21:32 captured E-04-rest (dark and light)
+17:21:43 server sets: [{"id":"9d8584ee-902b-40b8-bb73-c40fe1db057d","name":"Empty workout","status":"in_progress","revision":2,"deleted_at":null,"sets":0,"distinctMutations":0}]
+17:21:43 FAIL  J1: the first set is on the server (in_progress 1 1)
+17:21:49 tap 540,2168 End rest
+17:21:54 tap 388,1230 weight +
+17:22:00 tap 540,2168 Log set (62.5 x 8)
+17:22:57 screenshot journeys/j1-02-record.png

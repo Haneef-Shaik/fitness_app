@@ -1,0 +1,35 @@
+verify exit 0 :: Local backend integration passed: adult eligibility, status protection, owner isolation, one active workout, idempotence, stale-revision conflicts, set commit a
+verify-gym exit 0 :: Fixture account cleanup needs attention
+verify-freeze-projection exit 0 :: freeze projection passed, 8 checks
+verify-freezes exit 0 :: Fixture cleanup needs attention: gyms
+verify-gym-tenancy exit 0 :: gym tenancy passed, 354 checks on http://127.0.0.1:60021
+verify-gym-roles exit 0 :: gym roles passed, 23 checks on http://127.0.0.1:60021
+verify-gym-jobs exit 0 :: gym jobs passed, 14 checks on http://127.0.0.1:60021
+verify-gym-finance exit 1 :: 1 of 19 gym finance checks failed: AC20 50 parallel payments give unique gap-free receipt numbers; a rolled-back attempt consumes none; replays return the same 
+verify-gym-register exit 0 :: gym register passed, 7 checks on http://127.0.0.1:60021
+verify-gym-import exit 0 :: gym import passed, 16 checks on http://127.0.0.1:60021
+verify-gym-lifecycle exit 0 :: gym lifecycle passed, 16 checks on http://127.0.0.1:60021
+verify-contracts exit 1 :: usage: node scripts/backend/verify-contracts.mjs [snapshot.json]
+verify-fixtures exit 1 :: usage: node scripts/backend/verify-fixtures.mjs [training-fixtures.sql]
+verify-identity exit 0 :: Local identity integration passed, 37 checks: profile ownership; no direct or private onboarding path; disabled, deletion-pending and banned accounts and revoke
+verify-auth-email exit 0 :: auth email passed, 10 checks on http://127.0.0.1:60021
+verify-onboarding exit 0 :: onboarding passed, 29 checks on http://127.0.0.1:60021
+verify-ac16 exit 0 :: AC16 SQL check passed for packages/domain/fixtures/ac16-dates-units.v1.json (sha256 297bf023fa6bafd97aeafdda0d6eb8683e8e679a2c37da75273e330cc76c8280, received u
+verify-identity-guards exit 0 :: identity guards: 47 checks passed in SQL; anon lists only published notice versions [scripts/backend/sql/identity-guards.sql in supabase_db_fitlog_mb3merge_repl
+verify-plans exit 0 :: plans passed, 36 checks on http://127.0.0.1:60021
+verify-schedule exit 0 :: schedule passed, 26 checks on http://127.0.0.1:60021
+verify-snapshots exit 0 :: snapshots passed, 6 checks on http://127.0.0.1:60021
+verify-plans-guards exit 0 :: plans guards: 9 groups of checks passed in SQL [scripts/backend/sql/plans-guards.sql in supabase_db_fitlog_mb3merge_replay at http://127.0.0.1:60021]
+verify-food exit 0 :: food passed, 39 checks on http://127.0.0.1:60021
+verify-diary exit 0 :: diary passed, 11 checks on http://127.0.0.1:60021
+verify-food-guards exit 0 :: food guards: 10 groups of checks passed in SQL [scripts/backend/sql/food-guards.sql in supabase_db_fitlog_mb3merge_replay at http://127.0.0.1:60021]
+verify-logging exit 0 :: logging passed, 15 checks on http://127.0.0.1:60021
+verify-set-merge exit 0 :: set-merge passed, 15 checks on http://127.0.0.1:60021
+verify-history exit 0 :: history passed, 11 checks on http://127.0.0.1:60021
+verify-body-fixtures exit 1 :: usage: node scripts/backend/verify-body-fixtures.mjs [body-goals-fixtures.sql]
+verify-body exit 0 :: body passed, 9 checks on http://127.0.0.1:60021
+verify-photos exit 1 :: 10 of 14 photos checks failed: a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed 
+verify-inbox exit 0 :: inbox passed, 6 checks on http://127.0.0.1:60021
+verify-account exit 1 :: account setup failed: upload: 503 {"message":"name resolution failed"}
+verify-erasure exit 1 :: erasure setup failed: upload: 503 {"message":"name resolution failed"}
+ALLDONE

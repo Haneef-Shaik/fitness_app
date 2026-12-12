@@ -99,8 +99,11 @@ if (cmd === 'texts') {
   process.exit(1);
 } else if (cmd === 'tap') {
   // Not on screen: scroll down (up to 10 times), then up (up to 14 times), looking for it (long screens at 200% text).
+  // Only a node clearly inside the screen counts: one clipped at the bottom edge sits under the navigation bar, where
+  // a tap opens nothing (seen at 200% text). The phone is 1080 x 2400; the bar starts near 2337.
+  const tappable = (n) => n.box[3] - n.box[1] > 8 && n.box[1] > 100 && n.box[3] < 2300;
   const pick = () => {
-    const hits = nodes().filter((n) => matches(n, args[0], contains));
+    const hits = nodes().filter((n) => matches(n, args[0], contains) && tappable(n));
     return flags.includes('--last') ? hits.at(-1) : hits[0];
   };
   let hit = pick();

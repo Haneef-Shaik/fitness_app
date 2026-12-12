@@ -1,0 +1,17 @@
+supabase db lint --schema public,private --level warning, run with --workdir on the disposable replay fitlog_mb3merge_replay (ports 600xx)
+baseline (main, before the migration): 12 functions with findings
+  private.try_date
+  private.food_date
+  private.food_amount
+  private.food_scaled
+  private.recipe_save
+  private.meal_copy
+  private.gym_import_command
+  private.gym_request_projection
+  private.gym_finance_command
+  private.gym_retention_run
+  private.member_date
+  private.erasure_purge_rows
+after (main + 20261216090000_mb3_set_merge.sql): 12 functions with findings
+new findings in functions that were clean: []
+private.apply_set_commit and private.apply_member_operation:  clean

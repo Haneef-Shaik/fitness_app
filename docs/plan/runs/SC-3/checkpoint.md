@@ -93,9 +93,9 @@ Commits land on the branch directly. Worktree agent-a921650e… now has a stale 
   (refresh-failed banner via features/progress/cached-state.ts, stored time throttled to once a minute, exact ISO round
   trip, reserved draft keys refused, SC3_LOG confined). Mutations M24–M32 (8337d3f9). pnpm check exit 0 at 8337d3f9 (3,648).
 
-## Next
-1. APK from the sheet commit (code = 8337d3f9) building into scratchpad/sc3a3/apk; replay scratchpad/sc3a3/replay running;
-   emulator-5600 (fitlog-test) running; member creds scratchpad/sc3a3/creds.json.
-2. Device: sign in, Today online, network off → banner with Last updated (warm), force-stop + relaunch offline (cold).
-   SC3_LOG=run-a3.log. Capture B-01-today-offline and I-05 empty/offline (Dark, Light); `python3 -I docs/evidence/SC-3/tools/sheet.py`.
-3. Native export, stop replay + emulator, handoff (handoff.md in the working tree is a stub: rewrite it fully).
+- Device run (run-a3.log, APK 6482fe61 from a510487c): 11 PASS, 0 FAIL; Last updated on all six screens, warm and cold.
+  Captures B-01-today-offline, I-05 empty/offline (Dark, Light); sheets and light-token-check re-run (5ac43796).
+- Native export exit 0 at 5ac43796. Replay and emulator stopped. Handoff written.
+
+## Resume here (end of attempt 3)
+- Everything is done except CR-H4 (Exif orientation; needs the owner to approve expo-image-manipulator). See handoff.

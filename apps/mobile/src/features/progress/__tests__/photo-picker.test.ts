@@ -195,7 +195,6 @@ describe('photoPicker', () => {
         await expect(photoPicker(d).pick()).rejects.toMatchObject({ code: 'unreadable' });
       },
     );
-    });
 
     it('still removes a temporary copy when the step fails, and after it ran', async () => {
       const failing = withUpright('camera-o6', null, true);

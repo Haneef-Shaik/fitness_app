@@ -1,37 +1,23 @@
-baseline: exit 0; Tests:       53 passed, 53 total
-M1 remove the upright step (strip the picked bytes as they are): KILLED; Tests:       7 failed, 46 passed, 53 total
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 3 (turned 180 degrees, same size) goes through the same step and keeps 64x32 with no Exif
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 6 (a 64x32 file the camera meant as 32x64) is stored as 32x64 with no Exif or GPS
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › refuses a result of the wrong size for a half-turn Orientation (3 keeps the size)
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › refuses a result that kept the stored size for a quarter-turn Orientation (it was not turned)
-M2 never see an Orientation (every file counts as upright): KILLED; Tests:       18 failed, 35 passed, 53 total
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 3 (turned 180 degrees, same size) goes through the same step and keeps 64x32 with no Exif
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 6 (a 64x32 file the camera meant as 32x64) is stored as 32x64 with no Exif or GPS
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › refuses a result of the wrong size for a half-turn Orientation (3 keeps the size)
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › refuses a result that kept the stored size for a quarter-turn Orientation (it was not turned)
-M3 accept a result that was not turned (drop the size check): KILLED; Tests:       2 failed, 51 passed, 53 total
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › refuses a result of the wrong size for a half-turn Orientation (3 keeps the size)
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › refuses a result that kept the stored size for a quarter-turn Orientation (it was not turned)
-M4 store the picture sideways when the step fails (swallow the failure): SURVIVED; Tests:       53 passed, 53 total
-M5 re-encode a file that is already upright (Orientation 1 goes through the step): KILLED; Tests:       5 failed, 48 passed, 53 total
-    ● photoPicker › deletes a temporary copy after reading it
-    ● photoPicker › reads a file of exactly 32 MiB and refuses one byte more unread
-    ● photoPicker › returns the picked JPEG without its Exif block
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › camera-noexif is already upright: the file is not re-encoded, only stripped, and stays 64x32
-M6 treat Orientation 3 as upright (only quarter turns are fixed): KILLED; Tests:       2 failed, 51 passed, 53 total
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 3 (turned 180 degrees, same size) goes through the same step and keeps 64x32 with no Exif
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › refuses a result of the wrong size for a half-turn Orientation (3 keeps the size)
-M7 keep the picked temporary copy when the step fails (remove only after success): KILLED; Tests:       2 failed, 51 passed, 53 total
-    ● photoPicker › deletes a temporary copy after reading it
-    ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › still removes a temporary copy when the step fails, and after it ran
-M8 native step: leave the cache copy behind: KILLED; Tests:       2 failed, 51 passed, 53 total
+baseline: exit 1; Tests:       31 passed, 31 total
+M1 remove the upright step (strip the picked bytes as they are): KILLED; Tests:       31 passed, 31 total
+M2 never see an Orientation (every file counts as upright): KILLED; Tests:       11 failed, 20 passed, 31 total
+    ● readJpegOrientation › finds the tag among other entries
+    ● readJpegOrientation › reads 2 in both byte orders
+    ● readJpegOrientation › reads 3 in both byte orders
+    ● readJpegOrientation › reads 4 in both byte orders
+M3 accept a result that was not turned (drop the size check): KILLED; Tests:       31 passed, 31 total
+M4 store the picture sideways when the step fails (swallow the failure): KILLED; Tests:       31 passed, 31 total
+M5 re-encode a file that is already upright (Orientation 1 goes through the step): KILLED; Tests:       31 passed, 31 total
+M6 treat Orientation 3 as upright (only quarter turns are fixed): KILLED; Tests:       31 passed, 31 total
+M7 keep the picked temporary copy when the step fails (remove only after success): KILLED; Tests:       31 passed, 31 total
+M8 native step: leave the cache copy behind: KILLED; Tests:       2 failed, 29 passed, 31 total
     ● uprightJpeg › deletes the cache copy and releases both native objects, in order, after reading
     ● uprightJpeg › deletes the cache copy even when reading it fails
-M9 native step: save at full quality (could pass the 5 MiB cap): KILLED; Tests:       1 failed, 52 passed, 53 total
+M9 native step: save at full quality (could pass the 5 MiB cap): KILLED; Tests:       1 failed, 30 passed, 31 total
     ● uprightJpeg › saves a plain JPEG at the set quality with no resize, crop or rotate, and returns its bytes
-M10 native step: do not release the native image: KILLED; Tests:       2 failed, 51 passed, 53 total
+M10 native step: do not release the native image: KILLED; Tests:       2 failed, 29 passed, 31 total
     ● uprightJpeg › deletes the cache copy and releases both native objects, in order, after reading
     ● uprightJpeg › passes a save failure on and deletes nothing it never wrote
-M11 orientation reader trusts a wrong tag type: KILLED; Tests:       1 failed, 52 passed, 53 total
+M11 orientation reader trusts a wrong tag type: KILLED; Tests:       1 failed, 30 passed, 31 total
     ● readJpegOrientation › treats a wrong tag type or count as upright
-restored: exit 0; Tests:       53 passed, 53 total
+restored: exit 1; Tests:       31 passed, 31 total

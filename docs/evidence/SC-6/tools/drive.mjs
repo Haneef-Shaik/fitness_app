@@ -13,7 +13,7 @@
 //   node drive.mjs scroll [up|down]
 //   node drive.mjs nodes                        every node with text, content-desc, class and checked/clickable/enabled flags (JSON lines)
 //   node drive.mjs action "<label>" [--last]    scroll down until a clickable control labelled <label> (its content-desc is the
-//                                                label, or starts with "<label>, ") is on screen; print it as JSON
+//                                                label, or starts with "<label>, " or "<label> · ") is on screen; print it as JSON
 //   node drive.mjs tap ... --show                also print the node that was tapped (JSON)
 // Only ever drives emulator-5640.
 import { execFileSync } from 'node:child_process';
@@ -117,7 +117,9 @@ if (cmd === 'texts') {
 } else if (cmd === 'action') {
   // A control a person (or TalkBack) can act on: a clickable node whose own label is the given one.
   const control = (n) =>
-    n.box && n.clickable === 'true' && (n.desc === args[0] || n.desc.startsWith(`${args[0]}, `));
+    n.box &&
+    n.clickable === 'true' &&
+    (n.desc === args[0] || n.desc.startsWith(`${args[0]}, `) || n.desc.startsWith(`${args[0]} · `));
   for (let i = 0; i < 13; i += 1) {
     const hits = nodes().filter(control);
     const hit = flags.includes('--last') ? hits.at(-1) : hits[0];

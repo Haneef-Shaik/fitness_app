@@ -34,7 +34,8 @@ visit() {
   D tap "$row" >/dev/null 2>&1; sleep 3
   seek "$own" "$label"
   [[ -n $act ]] && reach "$act" "${label%% opens*}: its main action '$act' can be reached and pressed"
-  back
+  # Android's back, not the header's: after scrolling to the main action the header is far above at 200% text.
+  D back; sleep 2
 }
 walk() {
   local tag=$1
@@ -184,7 +185,9 @@ back
 top; D tap "Data and privacy" >/dev/null 2>&1; sleep 3; D seek "Delete account" >/dev/null 2>&1
 tb_check K-07 "Request or download an export" "Delete account"
 D tap "Delete account" --last >/dev/null 2>&1; sleep 4; D seek "Type DELETE to confirm" >/dev/null 2>&1
-tb_check K-07b "Type DELETE to confirm" "Delete account"
+tb_check K-07b "Type DELETE to confirm"
+node -e 'const n=require("fs").readFileSync(process.argv[1],"utf8").split("\n").filter(Boolean).map(JSON.parse).find(n=>n.desc.startsWith("Delete account · "));process.exit(n&&n.enabled==="false"&&n.focusable==="true"?0:1)' $TB/K-07b.jsonl
+check $? "TalkBack (K-07b): 'Delete account' is read out as unavailable, with why ('type DELETE first'), until the word is typed"
 back; back
 
 echo "== J9 deletion end to end (AC05 deletion, AC30 member part) =="
@@ -198,7 +201,7 @@ D scroll; sleep 1
 D fill "Type DELETE to confirm" "DELET"; D hidekeys; sleep 1
 B=$(D action "Delete account" --last 2>/dev/null); echo "      the button with the near miss typed: $B"
 [[ $(echo $B | json 'j.enabled') == false ]]; check $? "near miss: the Delete account button is on screen and disabled"
-T=$(D tap "Delete account" --last --show 2>/dev/null); echo "      tapped: $T"
+T=$(D tap "Delete account · type DELETE first" --show 2>/dev/null); echo "      tapped: $T"
 [[ -n $T ]]; check $? "near miss: Delete account was tapped"
 sleep 4
 mustnot "Deletion requested" "near miss: tapping Delete account does not delete on screen"

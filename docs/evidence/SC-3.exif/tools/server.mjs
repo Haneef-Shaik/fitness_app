@@ -357,6 +357,16 @@ const commands = {
     await edge('purge');
     process.stdout.write(`${JSON.stringify(answers, null, 2)}\n`);
   },
+  // SC-3.exif: write one stored object to a file so its pixels can be read back: object <dir> <creds> <object_path> <out file>
+  async object(creds) {
+    const [path, out] = [process.argv[5], process.argv[6]];
+    if (!path?.startsWith(`${creds.id}/`) || !out) throw new Error('object: an own object path and an out file are required');
+    const res = await fetch(`${API}/storage/v1/object/personal-images/${path}`, {
+      headers: { apikey: status.SERVICE_ROLE_KEY, Authorization: `Bearer ${status.SERVICE_ROLE_KEY}` },
+    });
+    if (!res.ok) throw new Error(`object: storage answered ${res.status}`);
+    writeFileSync(out, Buffer.from(await res.arrayBuffer()));
+  },
   async photos(creds) {
     const rows = await call(
       `/rest/v1/progress_photos?owner_id=eq.${creds.id}&select=id,asset_id,taken_on,view,caption,deleted_at,assets!progress_photos_asset_id_fkey(object_path,status,bytes)`,

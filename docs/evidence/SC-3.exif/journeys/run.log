@@ -1,0 +1,7 @@
+12 Dec 2026 · SC-3.exif device run · emulator-5660 (AVD fitlog-sc6, Android 14) · release APK sha256 3618bcb9... from 8f9970ba · replay fitlog_sc3exif_replay (601xx)
+step: synthetic member created on the replay (tools/server.mjs member); fixtures pushed to /sdcard/Download and indexed
+step: signed in through the app, first-run setup completed (Metric, Some experience, 3 days, Barbell, Get stronger, body skipped, no food targets, plan later)
+step: fitlog://photos shows the new member's empty state
+step: Add photo > Choose a photo > system picker > Downloads > file > Save photo, six times (see device-check.md for each file)
+RESULT: all six stored objects read back from Storage: JPEG, no Exif/XMP segment (no 0xe1), no GPS bytes; Orientation 6, 8 and the 64x32 Orientation 6 stored upright (portrait 3024x4032 / 32x64); Orientation 3 turned (pixels), Orientation 1 control byte-identical minus its Exif
+step: replay stopped with its volumes, emulator stopped

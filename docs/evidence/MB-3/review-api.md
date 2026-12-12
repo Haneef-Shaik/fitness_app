@@ -24,7 +24,8 @@ interface ReviewItem {
 }
 store.reviewItems(): ReviewItem[]                       // synchronous, from the snapshot; oldest first
 store.discardLocal(operationId: string): Promise<void>  // Keep server
-store.retryOperation(operationId: string): Promise<void>// the only "Keep mine" the store has today (see 4)
+store.retryOperation(operationId: string): Promise<void>// Keep mine for a cause outside the operation (see 4)
+store.applyAsCorrection(operationId: string): Promise<void> // Keep mine as a reviewed new correction on the server's revision (MB-3.merge, see 4)
 store.sync(options?: { respectBackoff?: boolean }): Promise<void>  // never rejects; the timer passes respectBackoff
 store.nextInstance(sessionId: string, loggedInstanceId: string): string | null // superset suggestion, not review
 ```
@@ -32,6 +33,9 @@ store.nextInstance(sessionId: string, loggedInstanceId: string): string | null /
 `WorkoutSession.syncState` is `'pending' | 'synced' | 'conflict'`. It follows the operations of that workout: any `conflict` or
 `rejected` operation makes it `'conflict'`, otherwise any unsynced operation makes it `'pending'`, otherwise `'synced'`.
 Use it for the badge on a workout; use `reviewItems()` for the list.
+
+`applyAsCorrection` throws `CorrectionRefusedError` (exported from `apps/mobile/src/data/correction.ts`; `error.reason` is one of `'unsupported' | 'workout-missing' | 'workout-closed' | 'set-missing' | 'set-state'`) when the
+server's version cannot take the local one: the screen then offers Keep server only. It throws `Error('Nothing to review')` for an id that is not under review, and the load's own error (offline or expired sign-in) when the server cannot be reached; nothing is rewritten in any of these.
 
 Re-render: `useMember()` re-renders on every snapshot change, and `reviewItems()` reads the current snapshot, so call it in render.
 
@@ -82,20 +86,46 @@ revision the dropped command was written against").
 Caveat: dropped `set.edit`, `set.delete` and `session.finish` effects are not undone locally until the reload merges; show the
 workout as loading until `syncing` is false after a discard.
 
-**Keep mine: `retryOperation(id)`.** Marks the operation `pending` again (clears its error and backoff) and runs `sync()`, which
+**What conflicts, and what merges (PRD 20.3, MB-3.merge).** A `set.commit` with a new set id never conflicts for a stale base: the server
+lands it on whatever revision the workout has reached (`private.apply_set_commit`; check `verify-set-merge.mjs`, and the store tests in
+`apps/mobile/src/data/__tests__/set-merge.test.ts`), so two devices that logged new sets both keep them and no review item is made. A
+commit still conflicts for a set id the server already holds (23505), and for a finished workout ("Workout is no longer active"); it is
+rejected for an exercise the workout no longer has. These conflict on a stale base, as before: `set.edit`, `set.delete`, `set.restore`
+(the workout's revision and the set's own), `session.update`, `session.finish`. A queued `session.finish` after sets that merged is
+therefore stale: expect it as the one review item of a two-device workout, with the merged sets already on the server.
+
+**Keep mine, retried: `retryOperation(id)`.** Marks the operation `pending` again (clears its error and backoff) and runs `sync()`, which
 sends it unchanged. It succeeds only when the cause has gone:
 
 - `session.create` refused with "Another workout is active": works after the other workout is finished on the other device and
   the member taps Keep mine.
 - a `rejected` operation whose cause was outside the operation (for example an account that was not active): works after that is fixed.
-- **a stale base (`Workout changed; review conflict`) and a reused id with different input fail again with the same class.** The
-  operation carries its old `baseRevision` and its old id, and the store has no rebase. So for those two the screen can offer
-  **Keep server only**; offering Keep mine would send the member round in a circle. If the product needs Keep mine for a stale
-  base, the store needs a new `keepMine(id)` that reloads, then rewrites the operation chain onto the server's revision. That is
-  not built, and no test exists for it. Decide with the owner before the screen promises it.
+- a stale base and a reused id with different input fail again with the same class. Do not offer this for them; use the next one.
   Throws `Error('Nothing to review')` for an id that is not under review.
 
-Neither call is automatic: the store never discards or resends a reviewed operation by itself (tests in the group "conflicts go to
+**Keep mine, as a reviewed new correction: `applyAsCorrection(id)`.** For a reviewed `set.edit`, `set.delete`, `set.restore`,
+`session.finish` or `session.update`. It loads the server's current copy (it does not touch the local copy yet), and if that copy can take
+the operation it writes the operation again: a new operation id, the server's workout revision as its base and, for a set, the
+server's revision of that set, status `pending`, attempts 0. Every operation queued behind it on the workout now depends on the new id
+and moves by the same distance (its base revision, and for the same set its set revision). The local workout's revision and the set's
+revision move by the same distance, so the next local command is not stale. The member's own values stay as they were. Then it runs
+`sync()`. The reviewed operation is gone from the queue (its id is replaced); nothing else is dropped. It is never automatic: the screen
+calls it after showing the member the server's version.
+It refuses, rewrites nothing and leaves the item under review (`CorrectionRefusedError`, Keep server only) when:
+
+| `reason`          | the server's version                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------ |
+| `unsupported`     | the operation is not one of the five kinds above (for example `session.create`, `set.commit`)   |
+| `workout-missing` | has no such workout                                                                              |
+| `workout-closed`  | is deleted, or finished or discarded (for a finish or update), or discarded (for a set change)   |
+| `set-missing`     | has no such set                                                                                  |
+| `set-state`       | already has the set deleted (to edit or delete it), or not deleted (to restore it)               |
+
+Offline, or with an expired sign-in, the load fails: the error is thrown, `offline` or `authPaused` is set, and the queue is untouched.
+The new operation is sent under the same account as any other: another account's queue never crosses (the sender's owner guard).
+The server still checks every revision, so a correction written on a revision that moved again meanwhile is a new conflict, reviewed again.
+
+None of the three calls is automatic: the store never discards, resends or rewrites a reviewed operation by itself (tests in the group "conflicts go to
 review and are never dropped": "work behind a conflicted operation waits for its review", "keep server removes the conflicted operation
 and what depends on it, then the server copy wins", "retry puts a reviewed operation back in the queue and it is sent again").
 
@@ -114,19 +144,21 @@ store.reviewItems(); // []
 
 Show "waiting to sync". Nothing to decide.
 
-**conflict (another device moved the workout on).** Device B changed the workout; device A logged two sets offline, then synced.
+**conflict (another device moved the workout on).** Device B logged a set; device A logged two sets offline and finished, then synced. The sets
+merge (no item); the finish is stale.
 
 ```ts
 await store.sync();
 store.reviewItems();
-// [{ id: '<set 1 op>', entityId: sessionId, kind: 'set.commit', status: 'conflict',
+// [{ id: '<finish op>', entityId: sessionId, kind: 'session.finish', status: 'conflict',
 //    error: 'Workout changed; review conflict', createdAt: '...' }]
 store.getSnapshot().data.sessions[0]?.syncState; // 'conflict'
-// the second set's operation is still 'pending' behind it, and a later session.finish would wait too
 ```
 
-Show one row per item (group by `entityId`; the items behind the first are not listed, only the first is the decision).
-Offer Keep server: `await store.discardLocal(item.id)` removes both sets from the workout and reloads. Do not offer Keep mine for this one (4).
+Show one row per item (group by `entityId`; the items behind the first are not listed, only the first is the decision). Offer both:
+`await store.discardLocal(item.id)` (Keep server: drops the finish and what is queued behind it, then reloads) and
+`await store.applyAsCorrection(item.id)` (Keep mine: the finish is written again on the server's revision, which includes both
+devices' sets, and sent). If `applyAsCorrection` throws `CorrectionRefusedError`, offer Keep server only and say why from `error.reason`.
 
 **rejected (the server will never accept it).** A set with values the server refuses.
 
@@ -135,7 +167,7 @@ Offer Keep server: `await store.discardLocal(item.id)` removes both sets from th
 store.reviewItems(); // [{ ..., kind: 'set.commit', status: 'rejected', error: 'Required set values missing' }]
 ```
 
-Show "this set could not be saved". Keep server drops it; Keep mine would be refused the same way unless the cause was external.
+Show "this set could not be saved". Keep server drops it; Keep mine (`retryOperation`) would be refused the same way unless the cause was external.
 
 **conflict that Keep mine can fix (second active workout).** Device A and B each started a workout offline; B synced first.
 

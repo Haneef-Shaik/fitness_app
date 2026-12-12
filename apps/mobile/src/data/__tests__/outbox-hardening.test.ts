@@ -183,12 +183,16 @@ describe('keeping the server version', () => {
     const store = w.open();
     const { sessionId, instanceId } = await w.started(store);
     await store.sync();
-    w.server.bump(sessionId);
     await store.logSet(sessionId, setInput(instanceId), 90, w.uuid());
+    await store.sync();
+    w.server.bump(sessionId); // another device moved the workout on
+    const set = store.getSnapshot().data.sessions[0]?.sets[0];
+    await store.editSet(sessionId, { ...set!, reps: 9 });
     w.clock.now += 5000;
-    await store.logSet(sessionId, setInput(instanceId, { reps: 9 }), 90, w.uuid());
+    await store.logSet(sessionId, setInput(instanceId, { reps: 6 }), 90, w.uuid());
     await store.sync();
     const [item] = store.reviewItems();
+    expect(item?.kind).toBe('set.edit');
     expect(item?.status).toBe('conflict');
     const base = store.getSnapshot().operations.find((o) => o.id === item?.id)?.baseRevision;
     // Offline when the member decides: the reload after the discard cannot repair anything.
@@ -196,11 +200,11 @@ describe('keeping the server version', () => {
     await offline.initialize({ awaitSync: false });
     await offline.discardLocal(item?.id ?? '');
     const session = offline.getSnapshot().data.sessions[0];
-    expect(session?.sets).toHaveLength(0);
+    expect(session?.sets).toHaveLength(1);
     expect(session?.revision).toBe(base);
     w.clock.now += 5000;
     await offline.logSet(sessionId, setInput(instanceId), 90, w.uuid());
-    const queued = offline.getSnapshot().operations.filter((o) => o.kind === 'set.commit');
+    const queued = offline.getSnapshot().operations.filter((o) => o.status !== 'synced');
     expect(queued).toHaveLength(1);
     expect(queued[0]?.baseRevision).toBe(base);
   });

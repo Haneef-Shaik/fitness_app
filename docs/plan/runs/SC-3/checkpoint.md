@@ -97,5 +97,10 @@ Commits land on the branch directly. Worktree agent-a921650e… now has a stale 
   Captures B-01-today-offline, I-05 empty/offline (Dark, Light); sheets and light-token-check re-run (5ac43796).
 - Native export exit 0 at 5ac43796. Replay and emulator stopped. Handoff written.
 
+- After the advisor's final review: an expired sign-in now shows Couldn't refresh with Last updated, no retry (red 0449eea5,
+  green 07862f00); final-code mutations W1–W6, M15b, M18b, M33, M34 (2aa8af95); pnpm check exit 0 at 2aa8af95 and 55e1bf24
+  (3,654 tests); final APK 48f04e22 (from 695aee9b) device run 11 PASS; captures, sheets, Light check from it (55e1bf24);
+  native export exit 0 at 55e1bf24. Replays and emulator stopped.
+
 ## Resume here (end of attempt 3)
 - Everything is done except CR-H4 (Exif orientation; needs the owner to approve expo-image-manipulator). See handoff.

@@ -290,12 +290,12 @@
       "at": "2026-12-12T00:31:10.300Z"
     },
     "SC-6": {
-      "status": "in review",
-      "who": "plan-orchestrator",
-      "ref": "plan/sc-6-settings-privacy-account@ea441dee",
+      "status": "done",
+      "who": "integrator",
+      "ref": "5ea9ed01",
       "note": "attempt 2 verifier PASS (117/0 own device run, check 3557, mutations)",
-      "by": "session:plan-orchestrator",
-      "at": "2026-12-12T10:47:04.285Z"
+      "by": "session:integrator",
+      "at": "2026-12-12T10:50:09.915Z"
     }
   }
 }

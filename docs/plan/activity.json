@@ -1757,5 +1757,17 @@
     "by": "session:plan-orchestrator",
     "at": "2026-12-12T10:47:04.285Z",
     "id": "a-1797072424285-naeaxs"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-6",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "5ea9ed01",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-12T10:50:09.915Z",
+    "id": "a-1797072609915-jkzmqy"
   }
 ]

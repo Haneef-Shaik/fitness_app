@@ -125,6 +125,21 @@ describe('preferences', () => {
   });
 });
 
+describe('the RPC call', () => {
+  it('calls rpc as a method of the client, as supabase-js needs (it reads this.rest)', async () => {
+    const client = {
+      rest: { answer: [] as unknown[] },
+      rpc(this: { rest: { answer: unknown[] } }, name: string) {
+        return Promise.resolve({
+          data: name === 'account_exports_v1' ? this.rest.answer : null,
+          error: null,
+        });
+      },
+    };
+    await expect(listExports(client as unknown as Backend)).resolves.toEqual([]);
+  });
+});
+
 describe('hermesTimestamps', () => {
   it('cuts Postgres microseconds to milliseconds, which the phone’s JS engine (Hermes) cannot parse, everywhere in an answer', () => {
     expect(

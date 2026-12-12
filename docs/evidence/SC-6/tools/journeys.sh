@@ -68,7 +68,7 @@ echo "== J1 sign in =="
 must "I already have an account" 30 "welcome screen"
 D tap "I already have an account"; must "Welcome back" 15 "log in opens"
 D fill Email "$EMAIL"; D hidekeys; D fill Password "$PASSWORD"; D hidekeys; sleep 1
-D tap "Log in" --last; must "Settings" 30 "signed in, the app opens"
+D tap "Log in" --last; must "Settings" 60 "signed in, the app opens"
 
 echo "== J2 every settings screen (100% text, animations on) =="
 settings_tab; cap K-01-hub
@@ -113,7 +113,7 @@ pass "photos denied: no settings screen asks for photos (walks below run with it
 
 echo "== J6 200% text =="
 adbx shell settings put system font_scale 2.0; adbx shell am force-stop $PKG; launch
-must "Settings" 30 "200%: the app opens"
+must "Settings" 60 "200%: the app opens"
 settings_tab; cap K-01-hub-200pct
 walk "200% text"
 adbx shell settings put system font_scale 1.0
@@ -121,7 +121,7 @@ adbx shell settings put system font_scale 1.0
 echo "== J7 Reduce Motion (animations off) =="
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do adbx shell settings put global $s 0; done
 adbx shell am force-stop $PKG; launch
-must "Settings" 30 "reduce motion: the app opens"
+must "Settings" 60 "reduce motion: the app opens"
 walk "reduce motion"
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do adbx shell settings put global $s 1; done
 

@@ -95,10 +95,12 @@ async function rpc(
 ): Promise<unknown> {
   // The RPC names are fixed strings in this file; the generated types cannot narrow a name chosen at run time.
   const call = backend.rpc as unknown as (
+    this: Backend,
     fn: string,
     params?: Record<string, unknown>,
   ) => PromiseLike<{ data: unknown; error: unknown }>;
-  const { data, error } = await call(name, args).then(
+  // Called as a method: supabase-js reads `this.rest`, so a detached call throws on the phone.
+  const { data, error } = await call.call(backend, name, args).then(
     (result) => result,
     (thrown: unknown) => ({ data: null, error: thrown }),
   );

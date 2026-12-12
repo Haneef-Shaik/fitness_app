@@ -68,7 +68,21 @@ const fail = (error: unknown): never => {
 };
 
 const PG_TIMESTAMP =
-  /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})(\.\d{1,3})\d*(Z|[+-]\d{2}:\d{2})?$/;
+  /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|([+-]\d{2}):?(\d{2})?)?$/;
+
+function isoTimestamp(m: RegExpExecArray): string {
+  const [, date, time, fraction, zone, hours, minutes] = m;
+  const ms = fraction ? `.${fraction.slice(0, 3).padEnd(3, '0')}` : '';
+  const offset = hours ? `${hours}:${minutes ?? '00'}` : (zone ?? '');
+  return `${date}T${time}${ms}${offset}`;
+}
+
+/** A timestamp from the server as ISO, or a failure kind when it cannot be read (never a raw RangeError). */
+function isoOrFail(value: string): string {
+  const millis = Date.parse(hermesTimestamps(value) as string);
+  if (Number.isNaN(millis)) throw new SettingsFailure('unknown', new Error('unreadable timestamp'));
+  return new Date(millis).toISOString();
+}
 
 /**
  * Postgres sends microseconds (`…31.780933+00:00`), which the phone's JS engine (Hermes) cannot parse: `new Date` gives
@@ -78,7 +92,7 @@ const PG_TIMESTAMP =
 export function hermesTimestamps(value: unknown): unknown {
   if (typeof value === 'string') {
     const m = PG_TIMESTAMP.exec(value);
-    return m ? `${m[1]}T${m[2]}${m[3]}${m[4] ?? ''}` : value;
+    return m ? isoTimestamp(m) : value;
   }
   if (Array.isArray(value)) return value.map(hermesTimestamps);
   if (value && typeof value === 'object')
@@ -170,8 +184,8 @@ export async function listSessions(backend: Backend = requireBackend()): Promise
   return rows.map((row) =>
     parse(memberSessionSchema, {
       id: row.id,
-      createdAt: new Date(row.created_at).toISOString(),
-      refreshedAt: row.refreshed_at ? new Date(row.refreshed_at).toISOString() : null,
+      createdAt: isoOrFail(row.created_at),
+      refreshedAt: row.refreshed_at ? isoOrFail(row.refreshed_at) : null,
       userAgent: row.user_agent,
       current: row.current,
     }),
@@ -213,7 +227,7 @@ export async function latestConsent(
     version: row.version,
     decision: row.decision,
     source: row.source,
-    recordedAt: new Date(hermesTimestamps(row.recorded_at) as string).toISOString(),
+    recordedAt: isoOrFail(row.recorded_at),
   });
 }
 

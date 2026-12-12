@@ -98,5 +98,11 @@ mutate 'RPC: the export file is cut for Hermes too (the member data changes)' \
   $S/account-api.ts "s/await rpcRaw\(backend, 'account_export_file_v1'/await rpc(backend, 'account_export_file_v1'/" $T/account-api.test.ts
 mutate 'RPC: a client that throws on the call escapes as a raw error' \
   $S/account-api.ts 's/await Promise\.resolve\(\)\n\s*\.then\(\(\) => call\.call\(backend, name, args\)\)/await call.call(backend, name, args)/' $T/account-api.test.ts
+mutate 'RPC: a short fraction is not padded to milliseconds' \
+  $S/account-api.ts "s/\\.padEnd\\(3, '0'\\)//" $T/account-api.test.ts
+mutate 'RPC: a short offset (+00, +0530) is left as Postgres wrote it' \
+  $S/account-api.ts 's/const offset = hours \? /const offset = false ? /' $T/account-api.test.ts
+mutate 'Sessions: an unreadable time escapes as a raw RangeError' \
+  $S/account-api.ts 's/  if \(Number\.isNaN\(millis\)\) throw [^\n]*\n//' $T/account-api.test.ts
 echo "caught $CAUGHT, missed or not applied $MISSED"
 echo "source after the run: $(git -C $REPO diff --quiet -- apps/mobile/src && echo unchanged || echo CHANGED)"

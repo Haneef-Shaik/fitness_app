@@ -6,3 +6,7 @@
     Expected constructor: SettingsFailure
     Received constructor: TypeError
 Tests:       2 failed, 37 passed, 39 total
+    ✕ also writes the forms a text cast gives in full ISO form: short offsets, no fraction, short fractions (1 ms)
+    ✕ a device whose sign-in time cannot be read is a failure kind, not a raw RangeError
+    Received constructor: RangeError
+Tests:       2 failed, 39 passed, 41 total

@@ -182,6 +182,35 @@ describe('hermesTimestamps', () => {
       none: null,
     });
   });
+
+  it('also writes the forms a text cast gives in full ISO form: short offsets, no fraction, short fractions', () => {
+    expect(
+      hermesTimestamps([
+        '2026-12-12 02:29:01.123456+00',
+        '2026-12-12 02:29:01.123456+0530',
+        '2026-12-12 02:29:01+00:00',
+        '2026-12-12T02:29:01.5Z',
+        '2026-12-12T02:29:01.12-03:00',
+      ]),
+    ).toEqual([
+      '2026-12-12T02:29:01.123+00:00',
+      '2026-12-12T02:29:01.123+05:30',
+      '2026-12-12T02:29:01+00:00',
+      '2026-12-12T02:29:01.500Z',
+      '2026-12-12T02:29:01.120-03:00',
+    ]);
+  });
+
+  it('a device whose sign-in time cannot be read is a failure kind, not a raw RangeError', async () => {
+    const row = {
+      id: ID,
+      created_at: 'yesterday',
+      refreshed_at: null,
+      user_agent: null,
+      current: false,
+    };
+    await expect(kindOf(listSessions(backend({ data: [row] })))).resolves.toBe('unknown');
+  });
 });
 
 describe('sessions', () => {

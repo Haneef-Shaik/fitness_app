@@ -232,6 +232,12 @@ const commands = {
       distinctMutations: new Set(
         sets.filter((x) => x.session_id === s.id).map((x) => x.mutation_id),
       ).size,
+      // load x reps of every set, sorted, so a journey can check the values that were typed
+      loads: sets
+        .filter((x) => x.session_id === s.id)
+        .map((x) => `${Number(x.load_kg)}x${x.reps}`)
+        .sort()
+        .join(' '),
     }));
     process.stdout.write(`${JSON.stringify(out)}\n`);
   },

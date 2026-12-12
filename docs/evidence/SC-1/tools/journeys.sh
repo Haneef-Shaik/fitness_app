@@ -25,7 +25,14 @@ check() { if eval "$2"; then note "PASS  $1"; else note "FAIL  $1"; fi; }
 # sets of the newest workout, from the last `srv sets` reply
 newest() { node -e 'const a=JSON.parse(process.argv[1]);const s=a.at(-1);console.log(`${s.status} ${s.sets} ${s.distinctMutations}`)' "$REPLY"; }
 new_workout() {
-  if [[ -z ${NO_START:-} ]]; then D tap "Choose a workout" --last; sleep 3; D tap "Empty workout" --last; note "Train: Empty workout"; sleep 4; fi
+  # Today can itself show "Empty workout" (the title of an active workout). If the screen is read before Train has finished
+  # opening, the tap lands on a stale position; in the voided 17:40 run that position was the programme card. So wait for a
+  # Train-only label first, and stop if the programme page opened instead of the logger.
+  if [[ -z ${NO_START:-} ]]; then
+    D tap "Choose a workout" --last; D wait "New programme" 20 || { note "FAIL: Train did not open"; exit 1; }; sleep 2
+    D tap "Empty workout" --last; note "Train: Empty workout"; sleep 4
+    if D has "Start workout"; then note "FAIL: the programme page opened instead of an empty workout (lost tap)"; exit 1; fi
+  fi
   tap 540 595 "Add exercise" 3
   D tap "Barbell bench press"; note "picked Barbell bench press"; sleep 3
 }
@@ -63,6 +70,7 @@ j1)
   check "J1: the finished workout screen shows" 'D has "Work put in."'
   cap E-08-complete
   sleep 4; srv sets; check "J1 (AC01): server completed 2 2" '[[ $(newest) == "completed 2 2" ]]'
+  check "J1 (AC01): the server holds the typed values, 60 kg x 8 and 62.5 kg x 8" '[[ $(node -pe "JSON.parse(process.argv[1]).at(-1).loads" "$REPLY") == "60x8 62.5x8" ]]'
   D tap Done; sleep 3 ;;
 j2)
   note "== J2 AC14: double tap offline, kill after feedback, relaunch; then lost response; then online double tap"

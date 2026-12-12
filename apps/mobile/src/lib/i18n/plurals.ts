@@ -9,7 +9,6 @@ export interface PluralForms {
 
 export const pluralsEn = {
   setCount: { one: '{count} set', other: '{count} sets' },
-  repCount: { one: '{count} rep', other: '{count} reps' },
   workingSetCount: { one: '{count} working set', other: '{count} working sets' },
   exerciseCount: { one: '{count} exercise', other: '{count} exercises' },
   sessionCount: { one: '{count} session', other: '{count} sessions' },
@@ -29,7 +28,6 @@ export type PluralKey = keyof typeof pluralsEn;
 
 export const pluralsHi = {
   setCount: { one: '{count} सेट', other: '{count} सेट' },
-  repCount: { one: '{count} रेप', other: '{count} रेप्स' },
   workingSetCount: { one: '{count} वर्किंग सेट', other: '{count} वर्किंग सेट' },
   exerciseCount: { one: '{count} व्यायाम', other: '{count} व्यायाम' },
   sessionCount: { one: '{count} सेशन', other: '{count} सेशन' },

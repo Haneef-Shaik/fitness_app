@@ -23,7 +23,7 @@ state() { F state $REPLAY $ID; }
 cap() { zsh $HERE/cap.sh "$1" >/dev/null; }
 back() { D tap Back >/dev/null 2>&1 || D back; sleep 2; }
 launch() { adbx shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 8; }
-top() { for i in 1 2 3; do D scroll up >/dev/null 2>&1; done; }
+top() { for i in 1 2 3 4 5 6 7 8; do D scroll up >/dev/null 2>&1; done; }
 settings_tab() { D tap Settings --last >/dev/null; sleep 2; }
 # open a hub row, assert a text only that screen has, optionally capture, and come back
 visit() {
@@ -98,7 +98,11 @@ seek "handed to the share sheet" "save: the screen says the zip went to the shar
 back; back; back
 
 echo "== J4 notifications denied (AC31) =="
-settings_tab; D tap "Notifications"; must "Workout reminder" 15 "K-06 opens with notifications denied"
+# From a fresh launch, so nothing left over from the export journey decides where the walk starts.
+adbx shell am force-stop $PKG; launch
+must "Settings" 60 "denied: the app opens"
+settings_tab; must "Account and security" 15 "denied: K-01 hub"
+D tap "Notifications"; sleep 3; seek "Workout reminder" "K-06 opens with notifications denied"
 mustnot "Turn on workout reminders?" "denied: no primer is offered while reminders are off"
 D tap "Workout reminder"; sleep 2
 # The app cannot tell "denied for good" from "never asked" before it asks once (Android reports both as askable), so the

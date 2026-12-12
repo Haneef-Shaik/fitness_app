@@ -49,11 +49,19 @@ METER = ('progress meter or toggle', 'primary')
 ERROR = ('error text', 'error')
 ON_LIME = ('text on lime', 'onPrimaryContainer')
 COMMON = [BG, HEAD]
-# Every SC-6 Light capture draws at least the page background, heading text and secondary text; the hub and the cards
-# also draw the card fill. Captures are found on disk, so a missing one cannot slip by unnoticed: the Dark set must match.
-CARDS = ('K-01', 'K-07-data', 'K-07b', 'K-07-export-detail')
+# Every SC-6 Light capture draws at least the page background, heading text and secondary text. Cards add their fill,
+# and the role follows the Card tone in the code (src/ui/Card.tsx: tone 'surface' (the default) is surfaceContainer,
+# tone 'high' is surfaceHigh):
+#   K-01 hub stat cards: tone "high" (SettingsScreen.tsx); K-07 data and privacy: default cards (DataPrivacyScreen.tsx);
+#   K-07b review and receipt: tone "high" cards (DeleteAccountScreen.tsx).
+# Captures are found on disk, so a missing one cannot slip by unnoticed: the Dark set must match.
+CARD_DEFAULT = ('card fill (Card tone surface)', 'surfaceContainer')
+CARD_HIGH = ('card fill (Card tone high)', 'surfaceHigh')
+CARD_ROLE = {'K-01': CARD_HIGH, 'K-07-data': CARD_DEFAULT, 'K-07b': CARD_HIGH}
+def card(stem):
+    return [role for prefix, role in CARD_ROLE.items() if stem.startswith(prefix)]
 SCREENS = {
-    p.stem: COMMON + [SUB] + ([FIELD] if p.stem.startswith(CARDS) else [])
+    p.stem: COMMON + [SUB] + card(p.stem)
     for p in sorted((ROOT / 'captures' / 'light').glob('*.png'))
     if 'share-sheet' not in p.stem
 }

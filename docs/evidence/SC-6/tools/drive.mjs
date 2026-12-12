@@ -87,21 +87,21 @@ if (cmd === 'texts') {
   console.error(`timed out waiting for: ${args[0]}`);
   process.exit(1);
 } else if (cmd === 'seek') {
-  // Like has, but scrolls down (up to 6 times) to bring content below the fold into view.
-  for (let i = 0; i < 7; i += 1) {
+  // Like has, but scrolls down (up to 12 times) to bring content below the fold into view.
+  for (let i = 0; i < 13; i += 1) {
     if (nodes().some((n) => matches(n, args[0], true))) process.exit(0);
     swipe(true);
   }
   process.exit(1);
 } else if (cmd === 'tap') {
-  // Not on screen: scroll down (up to 4 times), then up (up to 8 times), looking for it.
+  // Not on screen: scroll down (up to 10 times), then up (up to 14 times), looking for it (long screens at 200% text).
   const pick = () => {
     const hits = nodes().filter((n) => matches(n, args[0], contains));
     return flags.includes('--last') ? hits.at(-1) : hits[0];
   };
   let hit = pick();
-  for (let i = 0; !hit && i < 12; i += 1) {
-    swipe(i < 4);
+  for (let i = 0; !hit && i < 24; i += 1) {
+    swipe(i < 10);
     hit = pick();
   }
   if (!hit) {

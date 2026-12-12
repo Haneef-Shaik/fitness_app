@@ -162,7 +162,10 @@ export async function suite({ h, check, ids }) {
     await applyOk(h, a, finish);
     const discarded = { ...finish, payload: { ...finish.payload, status: 'discarded' } };
     const finishOut = await applyRefused(h, a, discarded, '22023', 'changed finish input');
-    assertFixtureRefusal('changed input under a used operation id goes to conflict review', finishOut);
+    assertFixtureRefusal(
+      'changed input under a used operation id goes to conflict review',
+      finishOut,
+    );
     assert.equal((await session(s.id)).status, 'completed', 'the first input stands');
   });
   // PRD 20.3: a new set (a new id) merges into a workout that moved on (verify-set-merge.mjs); a same-set edit or delete, and the
@@ -171,13 +174,11 @@ export async function suite({ h, check, ids }) {
     const s = await started(a);
     const first = setOp(a, s.id, s.instanceId, 1);
     await applyOk(h, a, first);
-    const stale = operation(
-      a,
-      'session.finish',
-      s.id,
-      1,
-      { status: 'completed', endedAt: new Date().toISOString(), notes: '' },
-    );
+    const stale = operation(a, 'session.finish', s.id, 1, {
+      status: 'completed',
+      endedAt: new Date().toISOString(),
+      notes: '',
+    });
     const out = await applyRefused(h, a, stale, '40001', 'a stale finish');
     assertFixtureRefusal('a stale base revision goes to conflict review', out);
     const edit = operation(a, 'set.edit', s.id, 1, {
@@ -186,7 +187,10 @@ export async function suite({ h, check, ids }) {
     });
     const editOut = await applyRefused(h, a, edit, '40001', 'a stale set edit');
     assert.ok(message(editOut).includes('Workout changed'), message(editOut));
-    const del = operation(a, 'set.delete', s.id, 1, { setId: first.payload.set.id, setRevision: 1 });
+    const del = operation(a, 'set.delete', s.id, 1, {
+      setId: first.payload.set.id,
+      setRevision: 1,
+    });
     const delOut = await applyRefused(h, a, del, '40001', 'a stale set delete');
     assert.ok(message(delOut).includes('Workout changed'), message(delOut));
     const rows = await setRows(s.id);
@@ -318,7 +322,10 @@ export async function suite({ h, check, ids }) {
       [later.id],
     );
     const finishOut = await applyRefused(h, a, finish, '40001', 'a finish before its set');
-    assertFixtureRefusal('an earlier operation not yet applied is a retry, not a conflict', finishOut);
+    assertFixtureRefusal(
+      'an earlier operation not yet applied is a retry, not a conflict',
+      finishOut,
+    );
     assert.equal((await session(s.id)).status, 'in_progress');
   });
   await test('an offline backlog of 30 sets applies in order and a second delivery of all of it changes nothing', async () => {

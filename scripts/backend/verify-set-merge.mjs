@@ -32,10 +32,16 @@ export async function suite({ h, check, ids }) {
   const session = async (id) => (await adminRows(h, 'workout_sessions', `id=eq.${id}`))[0];
   const setRows = (id) => adminRows(h, 'performed_sets', `session_id=eq.${id}&order=performed_at`);
   const outcomes = (id) => adminRows(h, 'mutation_outcomes', `id=eq.${id}`);
-  const snapshots = (id) =>
-    adminRows(h, 'workout_revisions', `session_id=eq.${id}&order=revision`);
+  const snapshots = (id) => adminRows(h, 'workout_revisions', `session_id=eq.${id}&order=revision`);
   const finishOp = (member, id, base, dependencies = []) =>
-    operation(member, 'session.finish', id, base, { status: 'completed', endedAt: new Date().toISOString(), notes: '' }, dependencies);
+    operation(
+      member,
+      'session.finish',
+      id,
+      base,
+      { status: 'completed', endedAt: new Date().toISOString(), notes: '' },
+      dependencies,
+    );
 
   await test('AC29: two devices log new sets from the same revision; both sets merge with no conflict', async () => {
     const s = await startedWorkout(h, a);
@@ -45,7 +51,10 @@ export async function suite({ h, check, ids }) {
     // Device A's base is stale (the workout is at revision 2): the set still merges, and the outcome says where it landed.
     assert.deepEqual(await applyOk(h, a, fromA), { id: s.id, revision: 3 });
     const rows = await setRows(s.id);
-    assert.deepEqual(rows.map((r) => r.id).sort(), [fromA.payload.set.id, fromB.payload.set.id].sort());
+    assert.deepEqual(
+      rows.map((r) => r.id).sort(),
+      [fromA.payload.set.id, fromB.payload.set.id].sort(),
+    );
     assert.deepEqual(rows.map((r) => r.reps).sort(), [5, 9]);
     assert.equal((await session(s.id)).revision, 3);
     assert.equal((await session(s.id)).status, 'in_progress');
@@ -59,7 +68,11 @@ export async function suite({ h, check, ids }) {
     const first = await applyOk(h, a, merged);
     assert.deepEqual(first, { id: s.id, revision: 4 });
     await applyOk(h, a, setOp(a, s.id, s.instanceId, 4));
-    assert.deepEqual(await applyOk(h, a, merged), first, 'the stored outcome, though the workout moved on');
+    assert.deepEqual(
+      await applyOk(h, a, merged),
+      first,
+      'the stored outcome, though the workout moved on',
+    );
     assert.equal((await setRows(s.id)).length, 4);
     assert.equal((await session(s.id)).revision, 5);
     assert.equal((await outcomes(merged.id)).length, 1);
@@ -70,7 +83,8 @@ export async function suite({ h, check, ids }) {
 
   await test('AC29: a queue of new sets from a device that fell behind merges in order, one revision each', async () => {
     const s = await startedWorkout(h, a);
-    for (let n = 0; n < 3; n += 1) await applyOk(h, a, setOp(a, s.id, s.instanceId, 1 + n, { reps: 20 + n }));
+    for (let n = 0; n < 3; n += 1)
+      await applyOk(h, a, setOp(a, s.id, s.instanceId, 1 + n, { reps: 20 + n }));
     // Device A went offline at revision 1 and queued two sets, the second behind the first.
     const first = setOp(a, s.id, s.instanceId, 1, { reps: 1 });
     const second = setOp(a, s.id, s.instanceId, 2, { reps: 2 }, [first.id]);
@@ -163,7 +177,13 @@ export async function suite({ h, check, ids }) {
         setRevision,
       });
     await applyOk(h, a, edit(2, 1, 6));
-    const stale = await applyRefused(h, a, edit(3, 1, 4), '40001', 'a set edit on an old set revision');
+    const stale = await applyRefused(
+      h,
+      a,
+      edit(3, 1, 4),
+      '40001',
+      'a set edit on an old set revision',
+    );
     assert.ok(message(stale).includes('Set changed'), message(stale));
     const del = operation(a, 'set.delete', s.id, 3, { setId: set.payload.set.id, setRevision: 1 });
     await applyRefused(h, a, del, '40001', 'a set delete on an old set revision');

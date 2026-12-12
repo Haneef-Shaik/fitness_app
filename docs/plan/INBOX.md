@@ -1,12 +1,12 @@
 # Owner inbox · 12 December 2026, evening
 
-This is the plain-language list of what needs you. **Board state: Done 29 of 116.** Running 2: PL-1 (claimed, waits for your push) and SC-6 (attempt 1). On hold 2: SC-1 (waits for D20 to D22) and QA-11 (waits for PL-1 and D20). Ready and Blocked were not counted. The counts come from `docs/plan/status.json`. `node scripts/plan/status.mjs summary` and `ready` were not run, because this session had no terminal. The branch check (`git branch --show-current`) was not run either. Please run `node scripts/plan/status.mjs summary` once if you want exact Ready and Blocked numbers.
+This is the plain-language list of what needs you. **Board state: Done 30 of 116.** Running 1: PL-1 (claimed, waits for your push). On hold 2: SC-1 (waits for D20 to D22) and QA-11 (waits for PL-1 and D20). Ready 10. Blocked 73. These counts come from `node scripts/plan/status.mjs summary`, as given by the orchestrator. `pnpm check` on main is green (197 suites, 3,836 tests). **No agent can start anything right now.** Of the 10 Ready goals, only G14.data (needs D9) and DS-6 (needs D10) are agent goals, and both wait on your answer. The other eight are yours: OW-3, OW-4, OW-5, OW-8, OW-9, OW-13, MB-3.perf (wait, see its card) and G17.app.timed. This update did not run the CLI itself (no terminal); the Ready and Blocked split was not re-checked.
 
 **Draft status.** This inbox and its packs are DRAFT, for you to review. They are not legal or financial advice.
 
 ## 0 · Top summary: what unblocks the most, in order
 
-Done since the morning: **MB-6** (body, photos, goals), **MB-7** (export, erasure, inbox, reminders) and **SC-3** (Today, progress, body screens) are Done and merged.
+Done since the morning: **MB-6** (body, photos, goals), **MB-7** (export, erasure, inbox, reminders), **SC-3** (Today, progress, body screens) and **SC-6** (settings, privacy and account; merged at 5ea9ed01) are Done and merged. SC-6 moved one blocked goal closer: **QA-3** (member core check) lists SC-6 in its Needs and now has it. QA-3 still waits on SC-1, SC-2, SC-4, SC-7, AP-1, AP-2, QA-11 and MB-3.perf. No other goal lists SC-6 in its Needs line.
 
 Do these in this order. Each one frees work that is waiting now.
 
@@ -15,7 +15,7 @@ Do these in this order. Each one frees work that is waiting now.
 3. **OW-3, OW-4, OW-5 and OW-9.** Separate sign-ups, one afternoon. They free PL-2, PL-7, PL-8, G13, OW-10, OW-11 and the gym pilot.
 4. **D9 and D10 (decisions, one line each).** Without them G14.data and DS-6 cannot start. No agent can start those two without your answers. Both have recommended defaults, so "go" works.
 
-**Idle only because they wait on you:** the SC-1 lane and what sits behind it (SC-2, QA-3 member core); the Platform lane (MS-0, PL-2) and QA-11 attempt 2 (PL-1); the store and release lane (PL-7, PL-8, OW-7 behind OW-4 and DS-6); G13 and OW-11 (OW-5); the gym pilot chain (OW-9 then OW-10); G14.data and DS-6 (D9, D10). Only PL-1 and SC-6 are running. This list is built from the "Needs" lines in `GOALS.md`, not from `ready`, so treat it as a close guess.
+**Idle only because they wait on you:** the SC-1 lane and what sits behind it (SC-2, QA-3 member core); the Platform lane (MS-0, PL-2) and QA-11 attempt 2 (PL-1); the store and release lane (PL-7, PL-8, OW-7 behind OW-4 and DS-6); G13 and OW-11 (OW-5); the gym pilot chain (OW-9 then OW-10); G14.data and DS-6 (D9, D10). Only PL-1 is running, and it waits for your push. This list is built from the "Needs" lines in `GOALS.md`, not from `ready`, so treat it as a close guess.
 
 ## 1 · Do these first (estimates in each card, plus waiting)
 
@@ -288,6 +288,14 @@ The holds from 6 December (SC-5, MB-3 and G17.app) are answered and merged. Noth
 
 ## 6 · Awareness (no decision needed now)
 
+- **SC-6 left these open (12 December).** Plain words, no action needed now. Source: `docs/plan/runs/SC-6/handoff.md`, "Review findings left open" and "Found for other goals".
+  - **Export zip checksums do not verify.** The zip holds one text form of the data, but its manifest checksum covers another. A backend change is needed so the file call returns the exact text. Raise it as an **S8 request** (the handoff names S8).
+  - **Sign-out and delete leave the encrypted database and its key on the phone.** `store.clear()` does not wait for the 15 second sync timer, so the two can race. The encrypted file and its key stay on the phone. This is **S8's file** (`member-store.ts`). The handoff asks that `store.forget()` stop sync, delete the file and key, and run when the account is marked pending deletion. The screen does report a failed clean-up. Worth raising before any member release.
+  - **The AI-permission screen (K-08) is read-only.** No call exists to record or withdraw AI consent, so the screen cannot change it. The handoff says **S6 / S8** need to add one (plus an AI notice version). It is left undone because AI-3 and G15.api are Blocked. Nothing to do until then.
+  - **The appearance screen (QA-1's screen) shows a theme-storage failure with no support reference.** PRD 19.3 asks for one. The handoff files it under **QA-1 / DS**. It is a small fix.
+  - **Accessibility checks ran on an Android 14 emulator, not your phone.** Gesture-driven TalkBack (swipe navigation) is deferred to **QA-3**, which runs on a release build.
+  - **Smaller, also in the handoff:** support contact (K-10) does not exist because the channel is not decided (PL-9 or you, see the MB-7 note below); email and phone change and provider linking are not built; the logger does not yet read the new training preferences (SC-1 / S4); some SC-6 settings rows were dropped because no backend exists for them (meal reminders, week start, warm-ups and others).
+  - **Decision already taken by SC-6, for the log:** language and time zone moved from edit profile to the units and language screen, as in Figma.
 - **New 12 December evening:**
   - **MB-7 left support unbuilt.** The card's outcome says members can reach support, but no Done-when box covers it, so nothing was built. Routed to PL-9 or you: someone must decide the support channel and who staffs it. Default: leave for PL-9 and raise it when PL-9 starts.
   - **MB-6 storage cap can be exceeded a little.** A member near the 1 GiB cap can go over it by up to 10 x 5 MiB (50 MiB) by opening upload reservations and never finishing them. It is bounded and counted, and finalize rejects the extra. Closing the gap would stop near-full members from uploading small photos. **Default: leave as is for now.** Say "close MB-6 overrun" if you want it tightened.
@@ -320,7 +328,7 @@ The holds from 6 December (SC-5, MB-3 and G17.app) are answered and merged. Noth
 - **Harness worktrees under `.claude/worktrees/` (clean up after the session).** Unlock first with `git worktree unlock <path>`, then `git worktree remove <path>`. Remove a worktree only once its branch is merged or you no longer need it.
   - **Keep** `agent-a2018a807750be514`. It holds the PL-1 branch. Do not delete it until you have pushed the branch.
   - **Keep** `agent-a3d496f096f79fcf5`. It holds the unmerged SC-1 branch `plan/sc-1-logger-loop`.
-  - **Keep** QA-11's worktree `agent-ae25d2d1dd948f9e9` (branch `plan/qa-11-journey-suite`, unmerged, on hold), and any worktree SC-6 is running in.
+  - **Keep** QA-11's worktree `agent-ae25d2d1dd948f9e9` (branch `plan/qa-11-journey-suite`, unmerged, on hold). SC-6 is merged, so its worktree and the `fitlog-sc6` emulator image can go once you check nothing is open in them (not checked).
   - SC-3: do not commit from the old worktree `agent-a921650e59557d3bd`; its index looks like a revert. Remove it with `git worktree remove --force` once SC-3 is integrated (it is merged now; check first).
   - The MB-3, SC-5, SC-5-fix1 and SC-4 branches are merged. Their worktrees (`agent-a64b6f4743c63a535`, `agent-a0ccad99718412f39`, `agent-a5bd5d31f8122bcbe`, `agent-add1680f43462dc52`) can go once you have checked nothing is open in them (not checked).
   - Others listed by `git worktree list` can go once their branch is merged or not needed.
@@ -331,8 +339,9 @@ The holds from 6 December (SC-5, MB-3 and G17.app) are answered and merged. Noth
 
 ## 7 · Where the run stands and what happens next
 
-- **Done 29 of 116.** MB-6, MB-7 and SC-3 are done and merged since the last update.
-- **Running 2:** PL-1 (waits for your push) and **SC-6** (attempt 1; it reports later). Nothing for you to do for SC-6.
+- **Done 30 of 116.** MB-6, MB-7, SC-3 and SC-6 are done and merged since the last update. `pnpm check` on main is green.
+- **Running 1:** PL-1 (waits for your push). Nothing is running that you can help except by pushing. Nothing for you to do for SC-6.
+- **Ready 10, Blocked 73.**
 - **On hold 2: SC-1** (waits for D20 to D22) and **QA-11** (waits for PL-1 and D20).
 - **Ready and waiting on you:** OW-3, OW-4, OW-5, OW-8, OW-9, OW-13, DS-6, G14.data, G17.app.timed (needs the procedure refresh first). MB-3.perf is on the list but should wait for MB-3.fast (see its card).
 - **If you say go,** the orchestrator records D15 to D23 at their defaults, writes the new cards (SC-1.perf, MB-3.fast, MB-3.merge, SC-1.review, plus any D15, D16 and D19 goals), runs the short SC-1 attempt, and (D23) adds a small S4 follow-up on the SC-3 code that installs `expo-image-manipulator` and fixes photo orientation. The G17.app.timed procedure refresh is still a small docs task, not done.
@@ -342,4 +351,4 @@ The holds from 6 December (SC-5, MB-3 and G17.app) are answered and merged. Noth
 
 ---
 
-**Note on this update.** Written on the evening of 12 December 2026, after MB-6, MB-7 and SC-3 were merged and QA-11 failed its verifier (`docs/plan/runs/QA-11/verdict-attempt1.md`). Counts come from `docs/plan/status.json` (29 Done); `status.mjs summary` and `ready` were not run (no terminal in this session), so Ready and Blocked are not counted. Earlier pack: `docs/plan/owner-packs/SC-1.md`. No pack was needed for D23 (a one-word approval).
+**Note on this update.** Refreshed after SC-6 was merged (5ea9ed01, bookkeeping 93df2a98). Counts (Done 30, Running 1, On hold 2, Ready 10, Blocked 73) were given by the orchestrator from `status.mjs summary`; this session had no terminal. Earlier in the day MB-6, MB-7 and SC-3 were merged and QA-11 failed its verifier (`docs/plan/runs/QA-11/verdict-attempt1.md`). Earlier pack: `docs/plan/owner-packs/SC-1.md`. No pack was needed for D23 (a one-word approval).

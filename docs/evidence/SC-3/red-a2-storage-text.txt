@@ -1,0 +1,44 @@
+FAIL src/features/progress/__tests__/photo-text.test.ts
+  storageText
+    ✕ shows a small photo in KB, never as "0 MB" (9 ms)
+    ✕ switches to MB at 1 MiB and to GB at 1 GiB
+
+  ● storageText › shows a small photo in KB, never as "0 MB"
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "36.4 KB"
+    Received: "0 MB"
+
+      3 | describe('storageText', () => {
+      4 |   it('shows a small photo in KB, never as "0 MB"', () => {
+    > 5 |     expect(storageText(37_295)).toBe('36.4 KB');
+        |                                 ^
+      6 |     expect(storageText(0)).toBe('0 KB');
+      7 |   });
+      8 |
+
+      at Object.toBe (src/features/progress/__tests__/photo-text.test.ts:5:33)
+
+  ● storageText › switches to MB at 1 MiB and to GB at 1 GiB
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "1,024 KB"
+    Received: "1 MB"
+
+       8 |
+       9 |   it('switches to MB at 1 MiB and to GB at 1 GiB', () => {
+    > 10 |     expect(storageText(1_048_575)).toBe('1,024 KB');
+         |                                    ^
+      11 |     expect(storageText(1_048_576)).toBe('1 MB');
+      12 |     expect(storageText(5_280_175)).toBe('5 MB');
+      13 |     expect(storageText(1_073_741_824)).toBe('1 GB');
+
+      at Object.toBe (src/features/progress/__tests__/photo-text.test.ts:10:36)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 2 total
+Snapshots:   0 total
+Time:        0.191 s, estimated 1 s
+Ran all test suites matching /src\/features\/progress\/__tests__\/photo-text.test.ts/i.

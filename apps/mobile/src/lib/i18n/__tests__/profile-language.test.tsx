@@ -7,8 +7,10 @@
  *   - complete_onboarding(p_locale) validates the same set;
  *   - the generated Database type exposes profiles.Row.locale and profiles.Update.locale.
  * These tests read that contract and drive the shipping code over it: the real MemberProvider, the
- * real member store over an in-memory cache, and the real profile screen. Only the network and native
- * modules are faked; nothing touches a database.
+ * real member store over an in-memory cache, and the real screen where the member chooses the language.
+ * Since SC-6 that screen is K-03 (units and language), which saves through MB-1's update_preferences_v1;
+ * that RPC writes the same profiles.locale column server-side. Only the network and native modules are
+ * faked; nothing touches a database.
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Text } from 'react-native';
@@ -16,7 +18,7 @@ import type { Database } from '@/data/database.types';
 import { MemberProvider } from '@/data/MemberProvider';
 import { emptyMemberData, type LocalCache, type MemberData, type Profile } from '@/data/types';
 import type { Operation } from '@fitlog/domain';
-import { ProfileScreen } from '@/features/settings/ProfileScreen';
+import { UnitsLanguageScreen } from '@/features/settings/UnitsLanguageScreen';
 import {
   createLanguageStore,
   getCurrentLocale,
@@ -79,8 +81,13 @@ interface ProfileWrite {
   column: string;
   value: string;
 }
+interface PreferencesCall {
+  name: string;
+  args: { p?: Record<string, unknown> } | undefined;
+}
 const mockBackend = {
   writes: [] as ProfileWrite[],
+  preferenceCalls: [] as PreferencesCall[],
   failWrite: false,
   loadProfile: jest.fn<Promise<Profile | null>, []>(),
   cache: undefined as LocalCache | undefined,
@@ -107,7 +114,13 @@ jest.mock('@/lib/supabase', () => {
   const backend = {
     auth,
     // The onboarding gate (SC-5) asks the account status and the profile's setup step before the app mounts.
-    rpc: async () => ({ data: 'active', error: null }),
+    // K-03 saves the language through update_preferences_v1 (MB-1), which returns the updated profile row.
+    rpc: async (name: string, args?: { p?: Record<string, unknown> }) => {
+      if (name !== 'update_preferences_v1') return { data: 'active', error: null };
+      mockBackend.preferenceCalls.push({ name, args });
+      if (mockBackend.failWrite) return { data: null, error: new Error('Network request failed') };
+      return { data: { locale: args?.p?.locale, preferences: {} }, error: null };
+    },
     from: (table: string) => ({
       select: () => ({
         eq: () => ({
@@ -248,6 +261,7 @@ async function settle() {
 
 beforeEach(() => {
   mockBackend.writes = [];
+  mockBackend.preferenceCalls = [];
   mockBackend.failWrite = false;
   mockBackend.uuid = 100;
   mockBackend.loadProfile.mockReset();
@@ -300,12 +314,12 @@ describe('the profile contract for the language preference', () => {
 
 const savedCache = () => (mockBackend.cache as ReturnType<typeof memoryCache>).saved();
 
-/** Chooses Hindi on the real profile screen and saves. */
-async function chooseHindiOnProfileScreen() {
+/** Chooses Hindi on the real units-and-language screen (K-03) and saves. */
+async function chooseHindiOnLanguageScreen() {
   await screen.findByText(LANGUAGE_NAMES.hi);
   fireEvent.press(screen.getByText(LANGUAGE_NAMES.hi));
   await act(async () => {
-    fireEvent.press(screen.getByText(t('save', 'en')));
+    fireEvent.press(screen.getByText(t('setSavePreferences', 'en')));
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 }
@@ -313,17 +327,17 @@ async function chooseHindiOnProfileScreen() {
 describe('the language preference in the shipping app (profile contract and encrypted member cache)', () => {
   it('is written through the profile contract, applied, and kept in the member cache on the device', async () => {
     mockBackend.loadProfile.mockResolvedValue(accountProfile);
-    await launch(<ProfileScreen />);
+    await launch(<UnitsLanguageScreen />);
     expect(getCurrentLocale()).toBe('en');
-    await chooseHindiOnProfileScreen();
-    await waitFor(() => expect(mockBackend.writes).toHaveLength(1));
-    // One own-row update of profiles carrying the language column.
-    expect(mockBackend.writes[0]).toMatchObject({
-      table: 'profiles',
-      column: 'id',
-      value: owner,
-      patch: { locale: 'hi' },
+    await chooseHindiOnLanguageScreen();
+    await waitFor(() => expect(mockBackend.preferenceCalls).toHaveLength(1));
+    // One call of the member's own preferences RPC carrying the language (it updates profiles.locale for auth.uid()),
+    // and no direct table write beside it.
+    expect(mockBackend.preferenceCalls[0]).toMatchObject({
+      name: 'update_preferences_v1',
+      args: { p: { locale: 'hi' } },
     });
+    expect(mockBackend.writes).toEqual([]);
     await waitFor(() => expect(getCurrentLocale()).toBe('hi'));
     await waitFor(() =>
       expect(savedCache()?.drafts.__profile).toMatchObject({ id: owner, locale: 'hi' }),
@@ -354,9 +368,11 @@ describe('the language preference in the shipping app (profile contract and encr
   it('keeps the old language everywhere when the profile write fails', async () => {
     mockBackend.loadProfile.mockResolvedValue(accountProfile);
     mockBackend.failWrite = true;
-    await launch(<ProfileScreen />);
-    await chooseHindiOnProfileScreen();
-    expect(await screen.findByText('Network request failed')).toBeTruthy();
+    await launch(<UnitsLanguageScreen />);
+    await chooseHindiOnLanguageScreen();
+    expect(await screen.findByText(t('setSaveOffline', 'en'))).toBeTruthy();
+    // The write was tried once, and refused.
+    expect(mockBackend.preferenceCalls).toHaveLength(1);
     expect(getCurrentLocale()).toBe('en');
     expect(savedCache()?.drafts.__profile).toMatchObject({ locale: 'en' });
     await settle();
@@ -369,15 +385,15 @@ describe('the language preference in the shipping app (profile contract and encr
  * (handoff, requests). These tests start the store as the mounted provider would, around MemberProvider.
  */
 describe('the device language copy, once LanguageProvider is mounted (S3 request)', () => {
-  it('mirrors the language saved on the profile screen and restores it signed out', async () => {
+  it('mirrors the language saved on the language screen and restores it signed out', async () => {
     mockBackend.loadProfile.mockResolvedValue(accountProfile);
     const deviceStorage = memoryStorage();
     const deviceStore = createLanguageStore(deviceStorage);
     const stopDevice = deviceStore.start();
     try {
       await deviceStore.hydrate();
-      await launch(<ProfileScreen />);
-      await chooseHindiOnProfileScreen();
+      await launch(<UnitsLanguageScreen />);
+      await chooseHindiOnLanguageScreen();
       await waitFor(() => expect(getCurrentLocale()).toBe('hi'));
       await deviceStore.settled();
       expect(deviceStorage.setItem).toHaveBeenLastCalledWith(languageStorageKey, 'hi');

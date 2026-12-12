@@ -221,6 +221,7 @@ function seedGoal(exercise: Exercise): Goal {
     loadBasis: 'total',
     fixedLoadKg: null,
     baseline: 60,
+    baselineSetId: null,
     baselineCutoff: new Date(START).toISOString(),
     startDate: '2024-09-01',
     deadline: null,
@@ -230,6 +231,7 @@ function seedGoal(exercise: Exercise): Goal {
     status: 'active',
     notes: '',
     revision: 1,
+    deletedAt: null,
   };
 }
 

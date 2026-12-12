@@ -1,0 +1,14 @@
+not ok - the inbox lists notices newest first with their direct destination and the unread count
+  psql exited 1:
+not ok - read and unread state persists: mark read, mark unread, repeat reads keep the first read time, mark all read
+  inbox: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.notifications_v1 without parameters in the schema cache"}
+not ok - another member neither sees nor marks a member's notices; members cannot write the table; anon has no inbox
+  inbox: HTTP 404 {"code":"PGRST202","message":"Could not find the function public.notifications_v1 without parameters in the schema cache"}
+not ok - a destination must be a known screen with an id, and no notice kind can be a missed-workout push
+  The input did not match the regular expression /notifications_destination_check/. Input:
+not ok - each notice captures one push with generic copy and its destination only, and nothing is sent
+  psql exited 1:
+not ok - reminder days, time and opt-out are kept as preferences and validated
+  save reminders: HTTP 400 {"code":"22023","message":"Invalid preferences"}
+
+6 of 6 inbox checks failed: the inbox lists notices newest first with their direct destination and the unread count; read and unread state persists: mark read, mark unread, repeat reads keep the first read time, mark all read; another member neither sees nor marks a member's notices; members cannot write the table; anon has no inbox; a destination must be a known screen with an id, and no notice kind can be a missed-workout push; each notice captures one push with generic copy and its destination only, and nothing is sent; reminder days, time and opt-out are kept as preferences and validated

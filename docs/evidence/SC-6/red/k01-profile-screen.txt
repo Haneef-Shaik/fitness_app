@@ -1,0 +1,9 @@
+    ✕ saves the trimmed name and weekly goal, updates this phone, then goes back (482 ms)
+    ✕ refuses an empty name before anything is sent (80 ms)
+    ✕ refuses a name over 100 characters before anything is sent (7 ms)
+    ✕ refuses a goal of 0 days before anything is sent (5 ms)
+    ✕ refuses a goal of 8 days before anything is sent (5 ms)
+    ✕ refuses a fractional goal before anything is sent (56 ms)
+    ✕ a server refusal shows fixed copy and keeps the input (8 ms)
+    ✕ offline says so and keeps the input (225 ms)
+Tests:       8 failed, 8 total

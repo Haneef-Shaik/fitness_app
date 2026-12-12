@@ -1,0 +1,271 @@
+{
+  "fixture": "body-goals.v1",
+  "fixtureVersion": 1,
+  "source": "PRD 11.1 (daily value, seven-day mean, weekly comparison), 11.2 (numeric and strength goals, the strength fixture); AC19, AC42",
+  "decimal": "Canonical decimal strings (003 4.9): rounded half away from zero to 6 places, trailing zeros trimmed",
+  "rules": [
+    "Daily value: the latest non-deleted entry of the local day that has the metric, by measured instant, then the greater id in code-unit order. An entry without the metric (body fat only, note only) never displaces it.",
+    "Seven-day mean on day D: the mean of the daily values that exist from D-6 to D, with their count. Missing days are never interpolated; no value in the window is null.",
+    "Weekly mean: the mean of the daily values of the local Monday-to-Sunday week that holds the date, with their count.",
+    "Numeric goal: the latest daily value of the linked metric and its date; progress = clamp((current - baseline) / (target - baseline), 0, 1); equal target and baseline is already met; reached when the unclamped ratio is at least 1; no value is not_measured. Maintenance reports in_range or outside_range against explicit bounds, inclusive.",
+    "Strength goal: a set counts when its session is completed and not deleted, it is not deleted, it is a working, drop or failure set, its exercise id and version and load basis equal the goal's, it was performed strictly after the baseline cutoff, and its local date (in the session's time zone) lies from the start date to the deadline, or to today without one. max_load is the external load, e1rm is Epley v1, reps counts only at exactly the fixed load. Later qualifying sets after the deadline are outside_window and never reach the goal.",
+    "A baseline taken from a set needs review when that set is missing, deleted, in a session that is no longer completed, no longer qualifies for the goal's exercise and load basis, or now gives a different metric value: numeric progress is suspended, never recomputed against a new denominator."
+  ],
+  "exercises": {
+    "bench": { "id": "ex-bench", "version": 1, "type": "resistance", "loadBasis": "total", "multiplier": 1 },
+    "benchV2": { "id": "ex-bench", "version": 2, "type": "resistance", "loadBasis": "total", "multiplier": 1 },
+    "dumbbellPress": { "id": "ex-dumbbell", "version": 1, "type": "resistance", "loadBasis": "per_hand", "multiplier": 2 },
+    "pullUp": { "id": "ex-pullup", "version": 1, "type": "bodyweight", "loadBasis": "none", "multiplier": 1 }
+  },
+  "bodyHistories": {
+    "ac19": {
+      "description": "Two weights on 5 October (the later wins) with a later body-fat-only and a note-only entry; no entry on the 6th; a same-instant tie on the 7th (the greater id wins); a deleted later weight on the 9th; the week of 12 October has two days",
+      "entries": [
+        { "id": "w05a", "measuredAt": "2026-10-05T01:30:00Z", "localDate": "2026-10-05", "weightKg": "80", "bodyFat": null, "measurements": { "waist": "86" }, "notes": "", "deleted": false },
+        { "id": "w05b", "measuredAt": "2026-10-05T15:30:00Z", "localDate": "2026-10-05", "weightKg": "80.6", "bodyFat": null, "measurements": {}, "notes": "", "deleted": false },
+        { "id": "w05c", "measuredAt": "2026-10-05T16:30:00Z", "localDate": "2026-10-05", "weightKg": null, "bodyFat": "20", "measurements": {}, "notes": "", "deleted": false },
+        { "id": "w05d", "measuredAt": "2026-10-05T17:00:00Z", "localDate": "2026-10-05", "weightKg": null, "bodyFat": null, "measurements": {}, "notes": "After dinner", "deleted": false },
+        { "id": "w07a", "measuredAt": "2026-10-07T01:30:00Z", "localDate": "2026-10-07", "weightKg": "79.4", "bodyFat": null, "measurements": {}, "notes": "", "deleted": false },
+        { "id": "w07b", "measuredAt": "2026-10-07T07:00:00+05:30", "localDate": "2026-10-07", "weightKg": "79", "bodyFat": "19.5", "measurements": { "waist": "85" }, "notes": "", "deleted": false },
+        { "id": "w09a", "measuredAt": "2026-10-09T01:30:00Z", "localDate": "2026-10-09", "weightKg": "78.8", "bodyFat": null, "measurements": {}, "notes": "", "deleted": false },
+        { "id": "w09b", "measuredAt": "2026-10-09T14:00:00Z", "localDate": "2026-10-09", "weightKg": "70", "bodyFat": null, "measurements": {}, "notes": "", "deleted": true },
+        { "id": "w11a", "measuredAt": "2026-10-11T01:30:00Z", "localDate": "2026-10-11", "weightKg": "78", "bodyFat": null, "measurements": {}, "notes": "", "deleted": false },
+        { "id": "w12a", "measuredAt": "2026-10-12T01:30:00Z", "localDate": "2026-10-12", "weightKg": "78.2", "bodyFat": null, "measurements": {}, "notes": "", "deleted": false },
+        { "id": "w14a", "measuredAt": "2026-10-14T01:30:00Z", "localDate": "2026-10-14", "weightKg": "78", "bodyFat": null, "measurements": { "waist": "84.5" }, "notes": "", "deleted": false }
+      ]
+    },
+    "empty": { "description": "No entry at all", "entries": [] },
+    "notesOnly": {
+      "description": "A note-only entry generates no value",
+      "entries": [
+        { "id": "n01", "measuredAt": "2026-10-05T01:30:00Z", "localDate": "2026-10-05", "weightKg": null, "bodyFat": null, "measurements": {}, "notes": "Felt heavy", "deleted": false }
+      ]
+    }
+  },
+  "dailyVectors": [
+    {
+      "id": "ac19-latest-daily-weight",
+      "description": "The later of two weights on the 5th; the body-fat-only and note-only entries do not displace it; the same-instant tie on the 7th goes to the greater id; the deleted 70 kg on the 9th is not the value; the 6th, 8th, 10th and 13th have no value",
+      "history": "ac19",
+      "corrections": [],
+      "metric": "weight",
+      "expect": [
+        { "localDate": "2026-10-05", "value": "80.6", "entry": "w05b" },
+        { "localDate": "2026-10-07", "value": "79", "entry": "w07b" },
+        { "localDate": "2026-10-09", "value": "78.8", "entry": "w09a" },
+        { "localDate": "2026-10-11", "value": "78", "entry": "w11a" },
+        { "localDate": "2026-10-12", "value": "78.2", "entry": "w12a" },
+        { "localDate": "2026-10-14", "value": "78", "entry": "w14a" }
+      ]
+    },
+    {
+      "id": "body-fat-daily",
+      "description": "Body fat has its own daily values; weight-only entries do not displace them",
+      "history": "ac19",
+      "corrections": [],
+      "metric": "bodyFat",
+      "expect": [
+        { "localDate": "2026-10-05", "value": "20", "entry": "w05c" },
+        { "localDate": "2026-10-07", "value": "19.5", "entry": "w07b" }
+      ]
+    },
+    {
+      "id": "waist-daily",
+      "description": "A named measurement has its own daily values",
+      "history": "ac19",
+      "corrections": [],
+      "metric": "measurement:waist",
+      "expect": [
+        { "localDate": "2026-10-05", "value": "86", "entry": "w05a" },
+        { "localDate": "2026-10-07", "value": "85", "entry": "w07b" },
+        { "localDate": "2026-10-14", "value": "84.5", "entry": "w14a" }
+      ]
+    },
+    {
+      "id": "notes-only-no-value",
+      "description": "Note-only entries do not generate values",
+      "history": "notesOnly",
+      "corrections": [],
+      "metric": "weight",
+      "expect": []
+    },
+    {
+      "id": "edit-and-delete-recompute-daily",
+      "description": "Deleting the later weight of the 5th brings back the earlier one; editing the 14th changes its value",
+      "history": "ac19",
+      "corrections": [{ "delete": "w05b" }, { "edit": "w14a", "weightKg": "77.6" }],
+      "metric": "weight",
+      "expect": [
+        { "localDate": "2026-10-05", "value": "80", "entry": "w05a" },
+        { "localDate": "2026-10-07", "value": "79", "entry": "w07b" },
+        { "localDate": "2026-10-09", "value": "78.8", "entry": "w09a" },
+        { "localDate": "2026-10-11", "value": "78", "entry": "w11a" },
+        { "localDate": "2026-10-12", "value": "78.2", "entry": "w12a" },
+        { "localDate": "2026-10-14", "value": "77.6", "entry": "w14a" }
+      ]
+    }
+  ],
+  "averageVectors": [
+    { "id": "ac19-seven-day-mean-full-week", "description": "5 to 11 October: four measured days, never seven", "history": "ac19", "corrections": [], "metric": "weight", "date": "2026-10-11", "expect": { "value": "79.1", "count": 4, "from": "2026-10-05", "to": "2026-10-11" } },
+    { "id": "ac19-seven-day-mean-gaps", "description": "8 to 14 October: the 9th, 11th, 12th and 14th", "history": "ac19", "corrections": [], "metric": "weight", "date": "2026-10-14", "expect": { "value": "78.25", "count": 4, "from": "2026-10-08", "to": "2026-10-14" } },
+    { "id": "ac19-seven-day-mean-one-sample", "description": "30 September to 6 October: one measured day, its own value, no interpolation for the 6th", "history": "ac19", "corrections": [], "metric": "weight", "date": "2026-10-06", "expect": { "value": "80.6", "count": 1, "from": "2026-09-30", "to": "2026-10-06" } },
+    { "id": "ac19-seven-day-mean-none", "description": "19 to 25 October: nothing measured, no value carried forward", "history": "ac19", "corrections": [], "metric": "weight", "date": "2026-10-25", "expect": null },
+    { "id": "seven-day-mean-after-delete", "description": "Deleting the 14th leaves the 9th, 11th and 12th", "history": "ac19", "corrections": [{ "delete": "w14a" }], "metric": "weight", "date": "2026-10-14", "expect": { "value": "78.333333", "count": 3, "from": "2026-10-08", "to": "2026-10-14" } }
+  ],
+  "weeklyVectors": [
+    { "id": "ac19-week-of-5-october", "description": "Monday 5 to Sunday 11 October", "history": "ac19", "corrections": [], "metric": "weight", "date": "2026-10-08", "expect": { "value": "79.1", "count": 4, "from": "2026-10-05", "to": "2026-10-11" } },
+    { "id": "ac19-week-of-12-october", "description": "Monday 12 to Sunday 18 October: two days", "history": "ac19", "corrections": [], "metric": "weight", "date": "2026-10-18", "expect": { "value": "78.1", "count": 2, "from": "2026-10-12", "to": "2026-10-18" } },
+    { "id": "week-without-values", "description": "A week with no daily value has no mean", "history": "ac19", "corrections": [], "metric": "weight", "date": "2026-10-21", "expect": null }
+  ],
+  "goalVectors": [
+    { "id": "ac19-loss-80-to-75-at-78", "description": "Loss 80 to 75 with the latest daily value 78 (14 October) is 40%", "history": "ac19", "corrections": [], "metric": "weight", "goal": { "type": "loss", "baseline": "80", "target": "75", "rangeMin": null, "rangeMax": null }, "expect": { "state": "progress", "current": "78", "currentDate": "2026-10-14", "progress": "0.4", "reached": false } },
+    { "id": "loss-after-delete-uses-previous-latest", "description": "Deleting the 14th makes the 12th (78.2) the latest: 36%", "history": "ac19", "corrections": [{ "delete": "w14a" }], "metric": "weight", "goal": { "type": "loss", "baseline": "80", "target": "75", "rangeMin": null, "rangeMax": null }, "expect": { "state": "progress", "current": "78.2", "currentDate": "2026-10-12", "progress": "0.36", "reached": false } },
+    { "id": "loss-past-target-clamped-reached", "description": "Loss 80 to 79 at 78: clamped to 1 and reached", "history": "ac19", "corrections": [], "metric": "weight", "goal": { "type": "loss", "baseline": "80", "target": "79", "rangeMin": null, "rangeMax": null }, "expect": { "state": "progress", "current": "78", "currentDate": "2026-10-14", "progress": "1", "reached": true } },
+    { "id": "gain-moving-away-clamped-zero", "description": "Gain 80 to 85 at 78: clamped to 0, not negative", "history": "ac19", "corrections": [], "metric": "weight", "goal": { "type": "gain", "baseline": "80", "target": "85", "rangeMin": null, "rangeMax": null }, "expect": { "state": "progress", "current": "78", "currentDate": "2026-10-14", "progress": "0", "reached": false } },
+    { "id": "equal-target-and-baseline-met", "description": "Equal target and baseline is already met; no division by zero", "history": "ac19", "corrections": [], "metric": "weight", "goal": { "type": "gain", "baseline": "78", "target": "78", "rangeMin": null, "rangeMax": null }, "expect": { "state": "progress", "current": "78", "currentDate": "2026-10-14", "progress": "1", "reached": true } },
+    { "id": "maintenance-in-range", "description": "Maintenance 77.5 to 78.5 inclusive at 78", "history": "ac19", "corrections": [], "metric": "weight", "goal": { "type": "maintenance", "baseline": "78", "target": "78", "rangeMin": "77.5", "rangeMax": "78.5" }, "expect": { "state": "in_range", "current": "78", "currentDate": "2026-10-14" } },
+    { "id": "maintenance-bound-inclusive", "description": "A value on the upper bound is in range", "history": "ac19", "corrections": [], "metric": "weight", "goal": { "type": "maintenance", "baseline": "77", "target": "77", "rangeMin": "76", "rangeMax": "78" }, "expect": { "state": "in_range", "current": "78", "currentDate": "2026-10-14" } },
+    { "id": "maintenance-outside-range", "description": "Maintenance 75 to 77 at 78", "history": "ac19", "corrections": [], "metric": "weight", "goal": { "type": "maintenance", "baseline": "76", "target": "76", "rangeMin": "75", "rangeMax": "77" }, "expect": { "state": "outside_range", "current": "78", "currentDate": "2026-10-14" } },
+    { "id": "not-measured", "description": "No value of the linked metric is Not measured, never 0%", "history": "empty", "corrections": [], "metric": "weight", "goal": { "type": "loss", "baseline": "80", "target": "75", "rangeMin": null, "rangeMax": null }, "expect": { "state": "not_measured" } },
+    { "id": "not-measured-notes-only", "description": "Note-only entries leave the goal Not measured", "history": "notesOnly", "corrections": [], "metric": "weight", "goal": { "type": "loss", "baseline": "80", "target": "75", "rangeMin": null, "rangeMax": null }, "expect": { "state": "not_measured" } },
+    { "id": "waist-loss-goal", "description": "A measurement goal: waist 86 to 82 at 84.5 is 37.5%", "history": "ac19", "corrections": [], "metric": "measurement:waist", "goal": { "type": "loss", "baseline": "86", "target": "82", "rangeMin": null, "rangeMax": null }, "expect": { "state": "progress", "current": "84.5", "currentDate": "2026-10-14", "progress": "0.375", "reached": false } }
+  ],
+  "strengthHistories": {
+    "ac42": {
+      "description": "PRD 11.2: baseline bench 80 kg on 11 October (80 x 6), a 100 kg set on the 10th, 90 x 5 on the 12th, 80 x 8 on the 13th, 100 x 2 on 1 November; a per-hand 95 kg dumbbell set, a warm-up, a discarded session, a deleted session and a deleted set, all ignored",
+      "sessions": [
+        { "id": "s10", "status": "completed", "deleted": false, "timezone": "Asia/Kolkata", "sets": [
+          { "id": "s10-1", "exercise": "bench", "setType": "working", "deleted": false, "reps": 3, "loadKg": "100", "performedAt": "2026-10-10T02:00:00Z" } ] },
+        { "id": "s11", "status": "completed", "deleted": false, "timezone": "Asia/Kolkata", "sets": [
+          { "id": "s11-1", "exercise": "bench", "setType": "working", "deleted": false, "reps": 6, "loadKg": "80", "performedAt": "2026-10-11T02:00:00Z" } ] },
+        { "id": "s12", "status": "completed", "deleted": false, "timezone": "Asia/Kolkata", "sets": [
+          { "id": "s12-0", "exercise": "bench", "setType": "warmup", "deleted": false, "reps": 1, "loadKg": "95", "performedAt": "2026-10-12T01:50:00Z" },
+          { "id": "s12-1", "exercise": "bench", "setType": "working", "deleted": false, "reps": 5, "loadKg": "90", "performedAt": "2026-10-12T02:00:00Z" },
+          { "id": "s12-2", "exercise": "dumbbellPress", "setType": "working", "deleted": false, "reps": 5, "loadKg": "95", "performedAt": "2026-10-12T02:10:00Z" },
+          { "id": "s12-3", "exercise": "dumbbellPress", "setType": "working", "deleted": false, "reps": 8, "loadKg": "30", "performedAt": "2026-10-12T02:20:00Z" } ] },
+        { "id": "s12x", "status": "discarded", "deleted": false, "timezone": "Asia/Kolkata", "sets": [
+          { "id": "s12x-1", "exercise": "bench", "setType": "working", "deleted": false, "reps": 1, "loadKg": "100", "performedAt": "2026-10-12T12:00:00Z" } ] },
+        { "id": "s13", "status": "completed", "deleted": false, "timezone": "Asia/Kolkata", "sets": [
+          { "id": "s13-1", "exercise": "bench", "setType": "working", "deleted": false, "reps": 8, "loadKg": "80", "performedAt": "2026-10-13T02:00:00Z" },
+          { "id": "s13-2", "exercise": "bench", "setType": "working", "deleted": true, "reps": 1, "loadKg": "100", "performedAt": "2026-10-13T02:10:00Z" },
+          { "id": "s13-3", "exercise": "benchV2", "setType": "working", "deleted": false, "reps": 1, "loadKg": "100", "performedAt": "2026-10-13T02:20:00Z" } ] },
+        { "id": "s14", "status": "completed", "deleted": true, "timezone": "Asia/Kolkata", "sets": [
+          { "id": "s14-1", "exercise": "bench", "setType": "working", "deleted": false, "reps": 1, "loadKg": "100", "performedAt": "2026-10-14T02:00:00Z" } ] },
+        { "id": "s31", "status": "completed", "deleted": false, "timezone": "Asia/Kolkata", "sets": [
+          { "id": "s31-1", "exercise": "bench", "setType": "working", "deleted": false, "reps": 2, "loadKg": "100", "performedAt": "2026-10-31T19:00:00Z" } ] }
+      ]
+    },
+    "cutoff": {
+      "description": "Start on the baseline day: a 95 kg set at the cutoff instant itself, then 85 kg one second later",
+      "sessions": [
+        { "id": "c1", "status": "completed", "deleted": false, "timezone": "Asia/Kolkata", "sets": [
+          { "id": "c1-1", "exercise": "bench", "setType": "working", "deleted": false, "reps": 6, "loadKg": "80", "performedAt": "2026-10-11T02:00:00Z" },
+          { "id": "c1-2", "exercise": "bench", "setType": "working", "deleted": false, "reps": 3, "loadKg": "95", "performedAt": "2026-10-11T02:00:00Z" },
+          { "id": "c1-3", "exercise": "bench", "setType": "working", "deleted": false, "reps": 3, "loadKg": "85", "performedAt": "2026-10-11T02:00:01Z" } ] }
+      ]
+    },
+    "bodyweight": {
+      "description": "Unloaded pull-ups: reps at a zero fixed load",
+      "sessions": [
+        { "id": "p1", "status": "completed", "deleted": false, "timezone": "Asia/Kolkata", "sets": [
+          { "id": "p1-1", "exercise": "pullUp", "setType": "working", "deleted": false, "reps": 6, "loadKg": null, "performedAt": "2026-10-11T02:00:00Z" } ] },
+        { "id": "p2", "status": "completed", "deleted": false, "timezone": "Asia/Kolkata", "sets": [
+          { "id": "p2-1", "exercise": "pullUp", "setType": "working", "deleted": false, "reps": 9, "loadKg": null, "performedAt": "2026-10-13T02:00:00Z" },
+          { "id": "p2-2", "exercise": "pullUp", "setType": "working", "deleted": false, "reps": 12, "loadKg": "10", "performedAt": "2026-10-13T02:10:00Z" } ] }
+      ]
+    }
+  },
+  "strengthVectors": [
+    {
+      "id": "ac42-max-load-50-percent",
+      "description": "PRD 11.2 fixture: 90 kg on the 12th gives 50%; the 10 October 100 kg, the per-hand 95 kg of another exercise, the warm-up, the discarded and deleted sessions, the deleted set and bench v2 are ignored; 1 November is outside the goal window and does not reach the goal",
+      "history": "ac42", "corrections": [], "today": "2026-11-02",
+      "goal": { "metric": "max_load", "exercise": "bench", "loadBasis": "total", "fixedLoadKg": null, "baseline": "80", "baselineSet": "s11-1", "baselineCutoff": "2026-10-11T02:00:00Z", "startDate": "2026-10-12", "deadline": "2026-10-31", "target": "100" },
+      "expect": { "state": "progress", "current": { "value": "90", "set": "s12-1" }, "progress": "0.5", "reached": false, "outsideWindow": { "value": "100", "set": "s31-1" } }
+    },
+    {
+      "id": "ac42-no-new-measurement",
+      "description": "Before any post-baseline set (today is the start day, the 12th's sets not yet logged): Baseline only, no new measurement; the 10 October 100 kg is not progress",
+      "history": "ac42", "corrections": [{ "delete": "s12-1" }, { "delete": "s13-1" }, { "delete": "s31-1" }], "today": "2026-10-31",
+      "goal": { "metric": "max_load", "exercise": "bench", "loadBasis": "total", "fixedLoadKg": null, "baseline": "80", "baselineSet": "s11-1", "baselineCutoff": "2026-10-11T02:00:00Z", "startDate": "2026-10-12", "deadline": "2026-10-31", "target": "100" },
+      "expect": { "state": "baseline_only", "outsideWindow": null }
+    },
+    {
+      "id": "ac42-e1rm-differs-from-max-load",
+      "description": "The same history as an Epley v1 goal: baseline 96 (80 x 6), best 105 (90 x 5, above 80 x 8's 101.333333), target 120: 37.5%",
+      "history": "ac42", "corrections": [], "today": "2026-11-02",
+      "goal": { "metric": "e1rm", "exercise": "bench", "loadBasis": "total", "fixedLoadKg": null, "baseline": "96", "baselineSet": "s11-1", "baselineCutoff": "2026-10-11T02:00:00Z", "startDate": "2026-10-12", "deadline": "2026-10-31", "target": "120" },
+      "expect": { "state": "progress", "current": { "value": "105", "set": "s12-1" }, "progress": "0.375", "reached": false, "outsideWindow": { "value": "106.666667", "set": "s31-1" } }
+    },
+    {
+      "id": "ac42-reps-at-fixed-load",
+      "description": "Reps at exactly 80 kg: baseline 6, best 8 (the 90 kg set is another load), target 10: 50%",
+      "history": "ac42", "corrections": [], "today": "2026-11-02",
+      "goal": { "metric": "reps", "exercise": "bench", "loadBasis": "total", "fixedLoadKg": "80", "baseline": "6", "baselineSet": "s11-1", "baselineCutoff": "2026-10-11T02:00:00Z", "startDate": "2026-10-12", "deadline": "2026-10-31", "target": "10" },
+      "expect": { "state": "progress", "current": { "value": "8", "set": "s13-1" }, "progress": "0.5", "reached": false, "outsideWindow": null }
+    },
+    {
+      "id": "ac42-wrong-load-basis",
+      "description": "A per-hand goal on bench (a total-bar exercise) never counts its sets",
+      "history": "ac42", "corrections": [], "today": "2026-11-02",
+      "goal": { "metric": "max_load", "exercise": "bench", "loadBasis": "per_hand", "fixedLoadKg": null, "baseline": "40", "baselineSet": null, "baselineCutoff": "2026-10-11T02:00:00Z", "startDate": "2026-10-12", "deadline": "2026-10-31", "target": "50" },
+      "expect": { "state": "baseline_only", "outsideWindow": null }
+    },
+    {
+      "id": "ac42-per-hand-goal-uses-per-hand-load",
+      "description": "A per-hand dumbbell goal reads the per-hand load (95, not 190 or a volume): reference baseline 85, target 105: 50%",
+      "history": "ac42", "corrections": [], "today": "2026-11-02",
+      "goal": { "metric": "max_load", "exercise": "dumbbellPress", "loadBasis": "per_hand", "fixedLoadKg": null, "baseline": "85", "baselineSet": null, "baselineCutoff": "2026-10-11T02:00:00Z", "startDate": "2026-10-12", "deadline": "2026-10-31", "target": "105" },
+      "expect": { "state": "progress", "current": { "value": "95", "set": "s12-2" }, "progress": "0.5", "reached": false, "outsideWindow": null }
+    },
+    {
+      "id": "ac42-reached-inside-window",
+      "description": "A 90 kg target is reached by the 12th's 90 kg",
+      "history": "ac42", "corrections": [], "today": "2026-11-02",
+      "goal": { "metric": "max_load", "exercise": "bench", "loadBasis": "total", "fixedLoadKg": null, "baseline": "80", "baselineSet": "s11-1", "baselineCutoff": "2026-10-11T02:00:00Z", "startDate": "2026-10-12", "deadline": "2026-10-31", "target": "90" },
+      "expect": { "state": "progress", "current": { "value": "90", "set": "s12-1" }, "progress": "1", "reached": true, "outsideWindow": { "value": "100", "set": "s31-1" } }
+    },
+    {
+      "id": "ac42-no-deadline-runs-to-today",
+      "description": "Without a deadline the window runs to today (the 12th): the 13th and 1 November are not yet in it",
+      "history": "ac42", "corrections": [], "today": "2026-10-12",
+      "goal": { "metric": "reps", "exercise": "bench", "loadBasis": "total", "fixedLoadKg": "80", "baseline": "6", "baselineSet": "s11-1", "baselineCutoff": "2026-10-11T02:00:00Z", "startDate": "2026-10-12", "deadline": null, "target": "10" },
+      "expect": { "state": "baseline_only", "outsideWindow": null }
+    },
+    {
+      "id": "ac42-deleted-baseline-needs-review",
+      "description": "Deleting the baseline set suspends numeric progress: Baseline needs review",
+      "history": "ac42", "corrections": [{ "delete": "s11-1" }], "today": "2026-11-02",
+      "goal": { "metric": "max_load", "exercise": "bench", "loadBasis": "total", "fixedLoadKg": null, "baseline": "80", "baselineSet": "s11-1", "baselineCutoff": "2026-10-11T02:00:00Z", "startDate": "2026-10-12", "deadline": "2026-10-31", "target": "100" },
+      "expect": { "state": "baseline_needs_review" }
+    },
+    {
+      "id": "ac42-corrected-baseline-needs-review",
+      "description": "Correcting the baseline set to 82.5 kg never moves the denominator silently: Baseline needs review",
+      "history": "ac42", "corrections": [{ "edit": "s11-1", "reps": 6, "loadKg": "82.5" }], "today": "2026-11-02",
+      "goal": { "metric": "max_load", "exercise": "bench", "loadBasis": "total", "fixedLoadKg": null, "baseline": "80", "baselineSet": "s11-1", "baselineCutoff": "2026-10-11T02:00:00Z", "startDate": "2026-10-12", "deadline": "2026-10-31", "target": "100" },
+      "expect": { "state": "baseline_needs_review" }
+    },
+    {
+      "id": "ac42-reps-edit-of-baseline-for-max-load-is-fine",
+      "description": "Editing the baseline set's reps leaves a max-load baseline unchanged, so no review",
+      "history": "ac42", "corrections": [{ "edit": "s11-1", "reps": 5, "loadKg": "80" }], "today": "2026-11-02",
+      "goal": { "metric": "max_load", "exercise": "bench", "loadBasis": "total", "fixedLoadKg": null, "baseline": "80", "baselineSet": "s11-1", "baselineCutoff": "2026-10-11T02:00:00Z", "startDate": "2026-10-12", "deadline": "2026-10-31", "target": "100" },
+      "expect": { "state": "progress", "current": { "value": "90", "set": "s12-1" }, "progress": "0.5", "reached": false, "outsideWindow": { "value": "100", "set": "s31-1" } }
+    },
+    {
+      "id": "ac42-cutoff-is-strict",
+      "description": "A set at the cutoff instant does not count; one second later does: 85 kg, 25%",
+      "history": "cutoff", "corrections": [], "today": "2026-10-11",
+      "goal": { "metric": "max_load", "exercise": "bench", "loadBasis": "total", "fixedLoadKg": null, "baseline": "80", "baselineSet": "c1-1", "baselineCutoff": "2026-10-11T02:00:00Z", "startDate": "2026-10-11", "deadline": null, "target": "100" },
+      "expect": { "state": "progress", "current": { "value": "85", "set": "c1-3" }, "progress": "0.25", "reached": false, "outsideWindow": null }
+    },
+    {
+      "id": "ac42-bodyweight-reps-at-zero-load",
+      "description": "Unloaded pull-ups at a zero fixed load: baseline 6, best unloaded 9 (the +10 kg set is another load), target 12: 50%",
+      "history": "bodyweight", "corrections": [], "today": "2026-10-14",
+      "goal": { "metric": "reps", "exercise": "pullUp", "loadBasis": "none", "fixedLoadKg": "0", "baseline": "6", "baselineSet": "p1-1", "baselineCutoff": "2026-10-11T02:00:00Z", "startDate": "2026-10-12", "deadline": null, "target": "12" },
+      "expect": { "state": "progress", "current": { "value": "9", "set": "p2-1" }, "progress": "0.5", "reached": false, "outsideWindow": null }
+    }
+  ]
+}

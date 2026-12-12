@@ -1,0 +1,1418 @@
+# Red run of photos-screen.test.tsx and photo-picker.test.ts at cf24d607 (tests committed, code not yet), reproduced during the attempt 2 test audit
+FAIL src/features/progress/__tests__/photo-picker.test.ts
+  ● photoPicker › returns the picked JPEG without its Exif block
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "image/jpeg"
+    Received: undefined
+
+      33 |     const { deps: d } = deps({ uri: 'content://a', size: exifJpeg.length }, exifJpeg);
+      34 |     const picked = await photoPicker(d).pick();
+    > 35 |     expect(picked?.type).toBe('image/jpeg');
+         |                          ^
+      36 |     expect(picked!.bytes.length).toBe(exifJpeg.length - 16);
+      37 |     expect(Array.from(picked!.bytes.subarray(0, 4))).toEqual([0xff, 0xd8, 0xff, 0xc0]);
+      38 |   });
+
+      at Object.toBe (src/features/progress/__tests__/photo-picker.test.ts:35:26)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● photoPicker › gives nothing when the member cancels
+
+    expect(received).resolves.toBeNull()
+
+    Received: undefined
+
+      40 |   it('gives nothing when the member cancels', async () => {
+      41 |     const { deps: d } = deps(null, exifJpeg);
+    > 42 |     await expect(photoPicker(d).pick()).resolves.toBeNull();
+         |                                                  ^
+      43 |     expect(d.read).not.toHaveBeenCalled();
+      44 |   });
+      45 |
+
+      at Object.toBeNull (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/expect/build/index.js:174:22)
+      at Object.toBeNull (src/features/progress/__tests__/photo-picker.test.ts:42:50)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+  ● photoPicker › refuses HEIC with its own reason, and an unknown file as unreadable
+
+    expect(received).rejects.toMatchObject()
+
+    Received promise resolved instead of rejected
+    Resolved to value: undefined
+
+      45 |
+      46 |   it('refuses HEIC with its own reason, and an unknown file as unreadable', async () => {
+    > 47 |     await expect(
+         |           ^
+      48 |       photoPicker(deps({ uri: 'content://h', size: 12 }, heic).deps).pick(),
+      49 |     ).rejects.toMatchObject({
+      50 |       code: 'heic',
+
+      at expect (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/expect/build/index.js:113:15)
+      at Object.expect (src/features/progress/__tests__/photo-picker.test.ts:47:11)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+  ● photoPicker › refuses a very large file before reading it
+
+    expect(received).rejects.toMatchObject()
+
+    Received promise resolved instead of rejected
+    Resolved to value: undefined
+
+      59 |   it('refuses a very large file before reading it', async () => {
+      60 |     const { deps: d } = deps({ uri: 'content://big', size: 40_000_000 }, exifJpeg);
+    > 61 |     await expect(photoPicker(d).pick()).rejects.toMatchObject({ code: 'too_large' });
+         |           ^
+      62 |     expect(d.read).not.toHaveBeenCalled();
+      63 |   });
+      64 |
+
+      at expect (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/expect/build/index.js:113:15)
+      at Object.expect (src/features/progress/__tests__/photo-picker.test.ts:61:11)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+  ● photoPicker › deletes a temporary copy after reading it
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   "file:///cache/x.jpg",
+    - ]
+    + Array []
+
+      70 |     );
+      71 |     await photoPicker(d).pick();
+    > 72 |     expect(removed).toEqual(['file:///cache/x.jpg']);
+         |                     ^
+      73 |   });
+      74 | });
+      75 |
+
+      at Object.toEqual (src/features/progress/__tests__/photo-picker.test.ts:72:21)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+FAIL src/features/progress/__tests__/photos-screen.test.tsx
+  ● PhotosScreen (I-05) states › says photos are private and shows a new member an empty state, with no sample photos
+
+    Unable to find an element with text: Loading your photos
+
+    [36m<View>[39m
+      [36m<RCTScrollView>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Back"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mBack[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityRole[39m=[32m"header"[39m
+                [36m>[39m
+                  [0mProgress photos[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                  [33maccessible[39m=[32m{false}[39m
+                  [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+                [36m>[39m
+                  [0m[0m
+                [36m</Text>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0mOnly you can see these[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mStored privately. Never shared with your gym.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text[39m
+                [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                [33maccessible[39m=[32m{false}[39m
+                [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+              [36m>[39m
+                [0m[0m
+              [36m</Text>[39m
+              [36m<Text[39m
+                [33maccessibilityRole[39m=[32m"header"[39m
+              [36m>[39m
+                [0mNo progress photos yet[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mAdd a photo to see your progress side by side over time.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</RCTScrollView>[39m
+    [36m</View>[39m
+
+      81 |     const client = fakeClient();
+      82 |     await renderKit(<PhotosScreen client={client} picker={picker(null)} />);
+    > 83 |     expect(screen.getByText('Loading your photos')).toBeOnTheScreen();
+         |                   ^
+      84 |     await act(async () => {});
+      85 |     expect(screen.getByText('Only you can see these')).toBeOnTheScreen();
+      86 |     expect(screen.getByText('No progress photos yet')).toBeOnTheScreen();
+
+      at Object.getByText (src/features/progress/__tests__/photos-screen.test.tsx:83:19)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● PhotosScreen (I-05) states › lists the member’s photos newest first with their date and view, from 300-second URLs
+
+    Unable to find an element with text: 1 Dec 2026 · front
+
+    [36m<View>[39m
+      [36m<RCTScrollView>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Back"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mBack[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityRole[39m=[32m"header"[39m
+                [36m>[39m
+                  [0mProgress photos[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                  [33maccessible[39m=[32m{false}[39m
+                  [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+                [36m>[39m
+                  [0m[0m
+                [36m</Text>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0mOnly you can see these[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mStored privately. Never shared with your gym.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text[39m
+                [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                [33maccessible[39m=[32m{false}[39m
+                [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+              [36m>[39m
+                [0m[0m
+              [36m</Text>[39m
+              [36m<Text[39m
+                [33maccessibilityRole[39m=[32m"header"[39m
+              [36m>[39m
+                [0mNo progress photos yet[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mAdd a photo to see your progress side by side over time.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</RCTScrollView>[39m
+    [36m</View>[39m
+
+      92 |     const client = fakeClient([photo(2, '2026-12-01'), photo(1, '2026-11-01', { view: 'side' })]);
+      93 |     await open(client);
+    > 94 |     expect(screen.getByText('1 Dec 2026 · front')).toBeOnTheScreen();
+         |                   ^
+      95 |     expect(screen.getByText('1 Nov 2026 · side')).toBeOnTheScreen();
+      96 |     expect(screen.getByLabelText('Progress photo, 1 Dec 2026 · front')).toHaveProp('source', {
+      97 |       uri: expect.stringContaining('/signed/30000000-0000-4000-8000-000000000002'),
+
+      at Object.getByText (src/features/progress/__tests__/photos-screen.test.tsx:94:19)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● PhotosScreen (I-05) states › shows how much of the 1 GB and 2,000-photo allowance is used (AC44)
+
+    Unable to find an element with text: 3 MB of 1 GB used · 1 of 2,000 photos
+
+    [36m<View>[39m
+      [36m<RCTScrollView>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Back"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mBack[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityRole[39m=[32m"header"[39m
+                [36m>[39m
+                  [0mProgress photos[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                  [33maccessible[39m=[32m{false}[39m
+                  [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+                [36m>[39m
+                  [0m[0m
+                [36m</Text>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0mOnly you can see these[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mStored privately. Never shared with your gym.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text[39m
+                [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                [33maccessible[39m=[32m{false}[39m
+                [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+              [36m>[39m
+                [0m[0m
+              [36m</Text>[39m
+              [36m<Text[39m
+                [33maccessibilityRole[39m=[32m"header"[39m
+              [36m>[39m
+                [0mNo progress photos yet[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mAdd a photo to see your progress side by side over time.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</RCTScrollView>[39m
+    [36m</View>[39m
+
+      102 |   it('shows how much of the 1 GB and 2,000-photo allowance is used (AC44)', async () => {
+      103 |     await open(fakeClient([photo(1, '2026-12-01')]));
+    > 104 |     expect(screen.getByText('3 MB of 1 GB used · 1 of 2,000 photos')).toBeOnTheScreen();
+          |                   ^
+      105 |   });
+      106 |
+      107 |   it('signs the URLs again before they expire', async () => {
+
+      at Object.getByText (src/features/progress/__tests__/photos-screen.test.tsx:104:19)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● PhotosScreen (I-05) states › signs the URLs again before they expire
+
+    expect(jest.fn()).toHaveBeenCalledTimes(expected)
+
+    Expected number of calls: 1
+    Received number of calls: 0
+
+      108 |     const client = fakeClient([photo(1, '2026-12-01')]);
+      109 |     await open(client);
+    > 110 |     expect(client.url).toHaveBeenCalledTimes(1);
+          |                        ^
+      111 |     await act(async () => {
+      112 |       jest.advanceTimersByTime(240_000);
+      113 |     });
+
+      at Object.toHaveBeenCalledTimes (src/features/progress/__tests__/photos-screen.test.tsx:110:24)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● PhotosScreen (I-05) states › says photos need a connection when offline, and loads on retry
+
+    Unable to find an element with text: Photos need a connection
+
+    [36m<View>[39m
+      [36m<RCTScrollView>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Back"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mBack[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityRole[39m=[32m"header"[39m
+                [36m>[39m
+                  [0mProgress photos[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                  [33maccessible[39m=[32m{false}[39m
+                  [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+                [36m>[39m
+                  [0m[0m
+                [36m</Text>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0mOnly you can see these[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mStored privately. Never shared with your gym.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text[39m
+                [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                [33maccessible[39m=[32m{false}[39m
+                [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+              [36m>[39m
+                [0m[0m
+              [36m</Text>[39m
+              [36m<Text[39m
+                [33maccessibilityRole[39m=[32m"header"[39m
+              [36m>[39m
+                [0mNo progress photos yet[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mAdd a photo to see your progress side by side over time.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</RCTScrollView>[39m
+    [36m</View>[39m
+
+      119 |     client.load.mockRejectedValueOnce(new PhotoError('offline'));
+      120 |     await open(client);
+    > 121 |     expect(screen.getByText('Photos need a connection')).toBeOnTheScreen();
+          |                   ^
+      122 |     expect(screen.queryByTestId(/^photo-tile/)).toBeNull();
+      123 |     await act(async () => fireEvent.press(screen.getByText('Try again')));
+      124 |     expect(screen.getByText('1 Dec 2026 · front')).toBeOnTheScreen();
+
+      at Object.getByText (src/features/progress/__tests__/photos-screen.test.tsx:121:19)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● PhotosScreen (I-05) states › shows an error with a retry when the photos cannot be loaded
+
+    Unable to find an element with text: Your photos couldn’t be loaded
+
+    [36m<View>[39m
+      [36m<RCTScrollView>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Back"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mBack[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityRole[39m=[32m"header"[39m
+                [36m>[39m
+                  [0mProgress photos[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                  [33maccessible[39m=[32m{false}[39m
+                  [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+                [36m>[39m
+                  [0m[0m
+                [36m</Text>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0mOnly you can see these[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mStored privately. Never shared with your gym.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text[39m
+                [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                [33maccessible[39m=[32m{false}[39m
+                [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+              [36m>[39m
+                [0m[0m
+              [36m</Text>[39m
+              [36m<Text[39m
+                [33maccessibilityRole[39m=[32m"header"[39m
+              [36m>[39m
+                [0mNo progress photos yet[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mAdd a photo to see your progress side by side over time.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</RCTScrollView>[39m
+    [36m</View>[39m
+
+      129 |     client.load.mockRejectedValueOnce(new Error('boom'));
+      130 |     await open(client);
+    > 131 |     expect(screen.getByText('Your photos couldn’t be loaded')).toBeOnTheScreen();
+          |                   ^
+      132 |     expect(screen.queryByText('boom')).toBeNull();
+      133 |     await act(async () => fireEvent.press(screen.getByText('Try again')));
+      134 |     expect(screen.getByText('No progress photos yet')).toBeOnTheScreen();
+
+      at Object.getByText (src/features/progress/__tests__/photos-screen.test.tsx:131:19)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● PhotosScreen (I-05) states › purges images left from an earlier delete when it loads
+
+    expect(jest.fn()).toHaveBeenCalled()
+
+    Expected number of calls: >= 1
+    Received number of calls:    0
+
+      138 |     const client = fakeClient();
+      139 |     await open(client);
+    > 140 |     expect(client.purgePending).toHaveBeenCalled();
+          |                                 ^
+      141 |   });
+      142 | });
+      143 |
+
+      at Object.toHaveBeenCalled (src/features/progress/__tests__/photos-screen.test.tsx:140:33)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● PhotosScreen (I-05) compare and delete › compares two chosen photos side by side, with a text equivalent
+
+    Unable to find an element with testID: photo-tile-30000000-0000-4000-8000-000000000001
+
+    [36m<View>[39m
+      [36m<RCTScrollView>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Back"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mBack[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityRole[39m=[32m"header"[39m
+                [36m>[39m
+                  [0mProgress photos[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                  [33maccessible[39m=[32m{false}[39m
+                  [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+                [36m>[39m
+                  [0m[0m
+                [36m</Text>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0mOnly you can see these[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mStored privately. Never shared with your gym.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text[39m
+                [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                [33maccessible[39m=[32m{false}[39m
+                [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+              [36m>[39m
+                [0m[0m
+              [36m</Text>[39m
+              [36m<Text[39m
+                [33maccessibilityRole[39m=[32m"header"[39m
+              [36m>[39m
+                [0mNo progress photos yet[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mAdd a photo to see your progress side by side over time.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</RCTScrollView>[39m
+    [36m</View>[39m
+
+      146 |     await open(fakeClient([photo(2, '2026-12-01'), photo(1, '2026-11-01')]));
+      147 |     expect(screen.queryByText('Compare 2 photos')).toBeNull();
+    > 148 |     fireEvent.press(screen.getByTestId('photo-tile-30000000-0000-4000-8000-000000000001'));
+          |                            ^
+      149 |     fireEvent.press(screen.getByTestId('photo-tile-30000000-0000-4000-8000-000000000002'));
+      150 |     fireEvent.press(screen.getByText('Compare 2 photos'));
+      151 |     expect(screen.getByText('Compare photos')).toBeOnTheScreen();
+
+      at Object.getByTestId (src/features/progress/__tests__/photos-screen.test.tsx:148:28)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● PhotosScreen (I-05) compare and delete › deletes one chosen photo only after a confirm, at its revision
+
+    Unable to find an element with testID: photo-tile-30000000-0000-4000-8000-000000000002
+
+    [36m<View>[39m
+      [36m<RCTScrollView>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Back"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mBack[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityRole[39m=[32m"header"[39m
+                [36m>[39m
+                  [0mProgress photos[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                  [33maccessible[39m=[32m{false}[39m
+                  [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+                [36m>[39m
+                  [0m[0m
+                [36m</Text>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0mOnly you can see these[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mStored privately. Never shared with your gym.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text[39m
+                [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                [33maccessible[39m=[32m{false}[39m
+                [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+              [36m>[39m
+                [0m[0m
+              [36m</Text>[39m
+              [36m<Text[39m
+                [33maccessibilityRole[39m=[32m"header"[39m
+              [36m>[39m
+                [0mNo progress photos yet[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mAdd a photo to see your progress side by side over time.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</RCTScrollView>[39m
+    [36m</View>[39m
+
+      159 |     const client = fakeClient([photo(2, '2026-12-01')]);
+      160 |     await open(client);
+    > 161 |     fireEvent.press(screen.getByTestId('photo-tile-30000000-0000-4000-8000-000000000002'));
+          |                            ^
+      162 |     fireEvent.press(screen.getByText('Delete photo'));
+      163 |     expect(client.remove).not.toHaveBeenCalled();
+      164 |     await act(async () => fireEvent.press(screen.getByText('Delete')));
+
+      at Object.getByTestId (src/features/progress/__tests__/photos-screen.test.tsx:161:28)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● PhotosScreen (I-05) compare and delete › a retried delete after a lost reply sends the same operation id
+
+    Unable to find an element with testID: photo-tile-30000000-0000-4000-8000-000000000002
+
+    [36m<View>[39m
+      [36m<RCTScrollView>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Back"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mBack[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityRole[39m=[32m"header"[39m
+                [36m>[39m
+                  [0mProgress photos[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                  [33maccessible[39m=[32m{false}[39m
+                  [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+                [36m>[39m
+                  [0m[0m
+                [36m</Text>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0mOnly you can see these[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mStored privately. Never shared with your gym.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text[39m
+                [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                [33maccessible[39m=[32m{false}[39m
+                [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+              [36m>[39m
+                [0m[0m
+              [36m</Text>[39m
+              [36m<Text[39m
+                [33maccessibilityRole[39m=[32m"header"[39m
+              [36m>[39m
+                [0mNo progress photos yet[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mAdd a photo to see your progress side by side over time.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</RCTScrollView>[39m
+    [36m</View>[39m
+
+      175 |     client.remove.mockRejectedValueOnce(new PhotoError('offline'));
+      176 |     await open(client);
+    > 177 |     fireEvent.press(screen.getByTestId('photo-tile-30000000-0000-4000-8000-000000000002'));
+          |                            ^
+      178 |     for (let i = 0; i < 2; i += 1) {
+      179 |       fireEvent.press(screen.getByText('Delete photo'));
+      180 |       await act(async () => fireEvent.press(screen.getByText('Delete')));
+
+      at Object.getByTestId (src/features/progress/__tests__/photos-screen.test.tsx:177:28)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● PhotosScreen (I-05) add › uploads a chosen, stripped photo with its date and view, then shows it
+
+    Unable to find an element with text: Add photo
+
+    [36m<View>[39m
+      [36m<RCTScrollView>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Back"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mBack[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityRole[39m=[32m"header"[39m
+                [36m>[39m
+                  [0mProgress photos[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                  [33maccessible[39m=[32m{false}[39m
+                  [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+                [36m>[39m
+                  [0m[0m
+                [36m</Text>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0mOnly you can see these[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mStored privately. Never shared with your gym.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text[39m
+                [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                [33maccessible[39m=[32m{false}[39m
+                [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+              [36m>[39m
+                [0m[0m
+              [36m</Text>[39m
+              [36m<Text[39m
+                [33maccessibilityRole[39m=[32m"header"[39m
+              [36m>[39m
+                [0mNo progress photos yet[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mAdd a photo to see your progress side by side over time.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</RCTScrollView>[39m
+    [36m</View>[39m
+
+      194 |     await open(client, pick);
+      195 |     client.load.mockResolvedValue([photo(1, '2026-12-05')]);
+    > 196 |     fireEvent.press(screen.getAllByText('Add photo')[0]!);
+          |                            ^
+      197 |     expect(
+      198 |       screen.getByText('Location and camera details are removed before upload.'),
+      199 |     ).toBeOnTheScreen();
+
+      at Object.getAllByText (src/features/progress/__tests__/photos-screen.test.tsx:196:28)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● PhotosScreen (I-05) add › keeps the same draft ids when a failed upload is retried
+
+    Unable to find an element with text: Add photo
+
+    [36m<View>[39m
+      [36m<RCTScrollView>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Back"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mBack[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityRole[39m=[32m"header"[39m
+                [36m>[39m
+                  [0mProgress photos[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                  [33maccessible[39m=[32m{false}[39m
+                  [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+                [36m>[39m
+                  [0m[0m
+                [36m</Text>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0mOnly you can see these[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mStored privately. Never shared with your gym.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text[39m
+                [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                [33maccessible[39m=[32m{false}[39m
+                [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+              [36m>[39m
+                [0m[0m
+              [36m</Text>[39m
+              [36m<Text[39m
+                [33maccessibilityRole[39m=[32m"header"[39m
+              [36m>[39m
+                [0mNo progress photos yet[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mAdd a photo to see your progress side by side over time.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</RCTScrollView>[39m
+    [36m</View>[39m
+
+      223 |     client.upload.mockRejectedValueOnce(new PhotoError('offline'));
+      224 |     await open(client, picker({ bytes: JPEG, type: 'image/jpeg' }));
+    > 225 |     fireEvent.press(screen.getAllByText('Add photo')[0]!);
+          |                            ^
+      226 |     await act(async () => fireEvent.press(screen.getByText('Choose a photo')));
+      227 |     await act(async () => fireEvent.press(screen.getByText('Save photo')));
+      228 |     expect(
+
+      at Object.getAllByText (src/features/progress/__tests__/photos-screen.test.tsx:225:28)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● PhotosScreen (I-05) add › explains a storage_full refusal in fixed words
+
+    Unable to find an element with text: Add photo
+
+    [36m<View>[39m
+      [36m<RCTScrollView>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Back"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mBack[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityRole[39m=[32m"header"[39m
+                [36m>[39m
+                  [0mProgress photos[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                  [33maccessible[39m=[32m{false}[39m
+                  [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+                [36m>[39m
+                  [0m[0m
+                [36m</Text>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0mOnly you can see these[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mStored privately. Never shared with your gym.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text[39m
+                [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                [33maccessible[39m=[32m{false}[39m
+                [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+              [36m>[39m
+                [0m[0m
+              [36m</Text>[39m
+              [36m<Text[39m
+                [33maccessibilityRole[39m=[32m"header"[39m
+              [36m>[39m
+                [0mNo progress photos yet[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mAdd a photo to see your progress side by side over time.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</RCTScrollView>[39m
+    [36m</View>[39m
+
+      248 |     client.upload.mockRejectedValueOnce(new PhotoError(code));
+      249 |     await open(client, picker({ bytes: JPEG, type: 'image/jpeg' }));
+    > 250 |     fireEvent.press(screen.getAllByText('Add photo')[0]!);
+          |                            ^
+      251 |     await act(async () => fireEvent.press(screen.getByText('Choose a photo')));
+      252 |     await act(async () => fireEvent.press(screen.getByText('Save photo')));
+      253 |     expect(screen.getByText(copy)).toBeOnTheScreen();
+
+      at getAllByText (src/features/progress/__tests__/photos-screen.test.tsx:250:28)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● PhotosScreen (I-05) add › explains a too_large refusal in fixed words
+
+    Unable to find an element with text: Add photo
+
+    [36m<View>[39m
+      [36m<RCTScrollView>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Back"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mBack[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityRole[39m=[32m"header"[39m
+                [36m>[39m
+                  [0mProgress photos[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                  [33maccessible[39m=[32m{false}[39m
+                  [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+                [36m>[39m
+                  [0m[0m
+                [36m</Text>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0mOnly you can see these[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mStored privately. Never shared with your gym.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text[39m
+                [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                [33maccessible[39m=[32m{false}[39m
+                [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+              [36m>[39m
+                [0m[0m
+              [36m</Text>[39m
+              [36m<Text[39m
+                [33maccessibilityRole[39m=[32m"header"[39m
+              [36m>[39m
+                [0mNo progress photos yet[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mAdd a photo to see your progress side by side over time.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</RCTScrollView>[39m
+    [36m</View>[39m
+
+      248 |     client.upload.mockRejectedValueOnce(new PhotoError(code));
+      249 |     await open(client, picker({ bytes: JPEG, type: 'image/jpeg' }));
+    > 250 |     fireEvent.press(screen.getAllByText('Add photo')[0]!);
+          |                            ^
+      251 |     await act(async () => fireEvent.press(screen.getByText('Choose a photo')));
+      252 |     await act(async () => fireEvent.press(screen.getByText('Save photo')));
+      253 |     expect(screen.getByText(copy)).toBeOnTheScreen();
+
+      at getAllByText (src/features/progress/__tests__/photos-screen.test.tsx:250:28)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● PhotosScreen (I-05) add › explains a busy refusal in fixed words
+
+    Unable to find an element with text: Add photo
+
+    [36m<View>[39m
+      [36m<RCTScrollView>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Back"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mBack[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityRole[39m=[32m"header"[39m
+                [36m>[39m
+                  [0mProgress photos[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                  [33maccessible[39m=[32m{false}[39m
+                  [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+                [36m>[39m
+                  [0m[0m
+                [36m</Text>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0mOnly you can see these[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mStored privately. Never shared with your gym.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text[39m
+                [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                [33maccessible[39m=[32m{false}[39m
+                [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+              [36m>[39m
+                [0m[0m
+              [36m</Text>[39m
+              [36m<Text[39m
+                [33maccessibilityRole[39m=[32m"header"[39m
+              [36m>[39m
+                [0mNo progress photos yet[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mAdd a photo to see your progress side by side over time.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</RCTScrollView>[39m
+    [36m</View>[39m
+
+      248 |     client.upload.mockRejectedValueOnce(new PhotoError(code));
+      249 |     await open(client, picker({ bytes: JPEG, type: 'image/jpeg' }));
+    > 250 |     fireEvent.press(screen.getAllByText('Add photo')[0]!);
+          |                            ^
+      251 |     await act(async () => fireEvent.press(screen.getByText('Choose a photo')));
+      252 |     await act(async () => fireEvent.press(screen.getByText('Save photo')));
+      253 |     expect(screen.getByText(copy)).toBeOnTheScreen();
+
+      at getAllByText (src/features/progress/__tests__/photos-screen.test.tsx:250:28)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● PhotosScreen (I-05) add › explains a rejected refusal in fixed words
+
+    Unable to find an element with text: Add photo
+
+    [36m<View>[39m
+      [36m<RCTScrollView>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Back"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mBack[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityRole[39m=[32m"header"[39m
+                [36m>[39m
+                  [0mProgress photos[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                  [33maccessible[39m=[32m{false}[39m
+                  [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+                [36m>[39m
+                  [0m[0m
+                [36m</Text>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0mOnly you can see these[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mStored privately. Never shared with your gym.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text[39m
+                [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                [33maccessible[39m=[32m{false}[39m
+                [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+              [36m>[39m
+                [0m[0m
+              [36m</Text>[39m
+              [36m<Text[39m
+                [33maccessibilityRole[39m=[32m"header"[39m
+              [36m>[39m
+                [0mNo progress photos yet[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mAdd a photo to see your progress side by side over time.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</RCTScrollView>[39m
+    [36m</View>[39m
+
+      248 |     client.upload.mockRejectedValueOnce(new PhotoError(code));
+      249 |     await open(client, picker({ bytes: JPEG, type: 'image/jpeg' }));
+    > 250 |     fireEvent.press(screen.getAllByText('Add photo')[0]!);
+          |                            ^
+      251 |     await act(async () => fireEvent.press(screen.getByText('Choose a photo')));
+      252 |     await act(async () => fireEvent.press(screen.getByText('Save photo')));
+      253 |     expect(screen.getByText(copy)).toBeOnTheScreen();
+
+      at getAllByText (src/features/progress/__tests__/photos-screen.test.tsx:250:28)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● PhotosScreen (I-05) add › a picked file the phone cannot use is explained, and nothing is uploaded
+
+    Unable to find an element with text: Add photo
+
+    [36m<View>[39m
+      [36m<RCTScrollView>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Back"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mBack[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityRole[39m=[32m"header"[39m
+                [36m>[39m
+                  [0mProgress photos[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                  [33maccessible[39m=[32m{false}[39m
+                  [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+                [36m>[39m
+                  [0m[0m
+                [36m</Text>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0mOnly you can see these[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mStored privately. Never shared with your gym.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text[39m
+                [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                [33maccessible[39m=[32m{false}[39m
+                [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+              [36m>[39m
+                [0m[0m
+              [36m</Text>[39m
+              [36m<Text[39m
+                [33maccessibilityRole[39m=[32m"header"[39m
+              [36m>[39m
+                [0mNo progress photos yet[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mAdd a photo to see your progress side by side over time.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</RCTScrollView>[39m
+    [36m</View>[39m
+
+      260 |     };
+      261 |     await open(client, pick);
+    > 262 |     fireEvent.press(screen.getAllByText('Add photo')[0]!);
+          |                            ^
+      263 |     await act(async () => fireEvent.press(screen.getByText('Choose a photo')));
+      264 |     expect(
+      265 |       screen.getByText('HEIC photos aren’t supported yet. Save it as JPEG, then choose it again.'),
+
+      at Object.getAllByText (src/features/progress/__tests__/photos-screen.test.tsx:262:28)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● PhotosScreen (I-05) add › a custom view needs a label
+
+    Unable to find an element with text: Add photo
+
+    [36m<View>[39m
+      [36m<RCTScrollView>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Back"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mBack[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityRole[39m=[32m"header"[39m
+                [36m>[39m
+                  [0mProgress photos[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<Text[39m
+                  [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                  [33maccessible[39m=[32m{false}[39m
+                  [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+                [36m>[39m
+                  [0m[0m
+                [36m</Text>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0mOnly you can see these[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mStored privately. Never shared with your gym.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text[39m
+                [33maccessibilityElementsHidden[39m=[32m{true}[39m
+                [33maccessible[39m=[32m{false}[39m
+                [33mimportantForAccessibility[39m=[32m"no-hide-descendants"[39m
+              [36m>[39m
+                [0m[0m
+              [36m</Text>[39m
+              [36m<Text[39m
+                [33maccessibilityRole[39m=[32m"header"[39m
+              [36m>[39m
+                [0mNo progress photos yet[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mAdd a photo to see your progress side by side over time.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</RCTScrollView>[39m
+    [36m</View>[39m
+
+      273 |     const client = fakeClient();
+      274 |     await open(client, picker({ bytes: JPEG, type: 'image/jpeg' }));
+    > 275 |     fireEvent.press(screen.getAllByText('Add photo')[0]!);
+          |                            ^
+      276 |     await act(async () => fireEvent.press(screen.getByText('Choose a photo')));
+      277 |     fireEvent.press(screen.getByText('custom'));
+      278 |     await act(async () => fireEvent.press(screen.getByText('Save photo')));
+
+      at Object.getAllByText (src/features/progress/__tests__/photos-screen.test.tsx:275:28)
+      at asyncGeneratorStep (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../../Users/Adya/personals/fitness_app/.claude/worktrees/agent-a5653aa1a1f5bf976/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+Test Suites: 2 failed, 2 total
+Tests:       23 failed, 23 total
+Snapshots:   0 total
+Time:        3.402 s
+Ran all test suites matching /src\/features\/progress\/__tests__\/photos-screen.test.tsx|src\/features\/progress\/__tests__\/photo-picker.test.ts/i.

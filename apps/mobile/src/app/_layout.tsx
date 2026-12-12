@@ -11,6 +11,7 @@ import { ThemeProvider, useTheme } from '@/theme';
 import { MemberProvider } from '@/data/MemberProvider';
 import { shellScreenLayout } from '@/shell/ShellGate';
 import { ShellProvider } from '@/shell/ShellProvider';
+import { ReminderUpkeep } from '@/features/settings/ReminderUpkeep';
 import { WorkspaceReady } from '@/shell/WorkspaceReady';
 import type * as TypeSpecimenModule from '@/ui/TypeSpecimen';
 import type * as KitGalleryModule from '@/ui/KitGallery';
@@ -99,6 +100,8 @@ function AppLayout() {
           <MemberProvider>
             {/* The shell resolves each route (identity, tenant, consent, entitlement) before its screen mounts (DS-5). */}
             <ShellProvider>
+              {/* Keeps the 14-day workout-reminder plan renewed while signed in (SC-6, PRD 19.3). */}
+              <ReminderUpkeep />
               {/* The roles load before the navigator mounts, so a cold-start link keeps its nested route (G16.app). */}
               <WorkspaceReady>
                 <Stack

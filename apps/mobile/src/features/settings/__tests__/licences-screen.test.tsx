@@ -1,0 +1,118 @@
+/**
+ * K-10 open-source licences: every font the app bundles and every content seed source is listed, derived from the repo
+ * (package.json, the lockfile, the root layout's loaded fonts and content/catalogue.json), with its licence text.
+ */
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { fontLicences } from '@/theme/font-licences';
+import { appRoot, fs, path } from '@/theme/__tests__/node';
+import { renderKit } from '@/ui/__tests__/kit-harness';
+import { licenceTexts } from '../licence-texts';
+import { LicencesScreen } from '../LicencesScreen';
+import { seedSources } from '../seed-sources';
+
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
+}));
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaView: jest.requireActual('react-native').View,
+}));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ back: jest.fn(), push: jest.fn(), canGoBack: () => true }),
+}));
+
+const read = (file: string) => fs.readFileSync(path.join(appRoot, file), 'utf8');
+
+/** Font packages the app bundles: its direct @expo-google-fonts dependencies and every one in the lockfile. */
+function bundledFontPackages(): string[] {
+  const { dependencies } = JSON.parse(read('package.json')) as {
+    dependencies: Record<string, string>;
+  };
+  const direct = Object.keys(dependencies).filter((name) => name.startsWith('@expo-google-fonts/'));
+  const lockfile = read('../../pnpm-lock.yaml');
+  const locked = [...lockfile.matchAll(/^ {2}'(@expo-google-fonts\/[\w-]+)@[\w.-]+':$/gm)].map(
+    ([, id]) => id!,
+  );
+  return [...new Set([...direct, ...locked])].sort();
+}
+
+/** Every family the root layout loads. */
+function loadedFamilies(): string[] {
+  const layout = read('src/app/_layout.tsx');
+  return (layout.match(/useFonts\(\{([^}]*)\}\)/)?.[1] ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+}
+
+/** The content seed sources CT-1 registers. */
+function catalogueSources(): string[] {
+  const catalogue = JSON.parse(read('../../content/catalogue.json')) as {
+    sources: Record<string, unknown>;
+  };
+  return Object.keys(catalogue.sources).sort();
+}
+
+describe('LicencesScreen (K-10)', () => {
+  it('derives a non-empty font list from the repo (guards the derivation itself)', () => {
+    expect(bundledFontPackages().length).toBeGreaterThanOrEqual(4);
+    expect(loadedFamilies().length).toBeGreaterThanOrEqual(4);
+    expect(catalogueSources().length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('lists every bundled font package, by family, with its licence and version', async () => {
+    await renderKit(<LicencesScreen />);
+    const listed = fontLicences.map((entry) => entry.package).sort();
+    expect(listed).toEqual(bundledFontPackages());
+    for (const entry of fontLicences) {
+      expect(screen.getByText(entry.family)).toBeOnTheScreen();
+      expect(
+        screen.getByText(`${entry.licence.name} · ${entry.package} ${entry.version}`),
+      ).toBeOnTheScreen();
+    }
+  });
+
+  it('covers every font the root layout loads', () => {
+    const covered = new Set(fontLicences.flatMap((entry) => entry.files));
+    expect(loadedFamilies().filter((family) => !covered.has(family))).toEqual([]);
+  });
+
+  it('lists every content seed source CT-1 registers, and no other', async () => {
+    expect(seedSources.map((source) => source.id).sort()).toEqual(catalogueSources());
+    const catalogue = JSON.parse(read('../../content/catalogue.json')) as {
+      sources: Record<string, { licence: string; versions: string[] }>;
+    };
+    for (const source of seedSources) {
+      expect(source.licence).toBe(catalogue.sources[source.id]!.licence);
+      expect(source.versions).toEqual(catalogue.sources[source.id]!.versions);
+    }
+    await renderKit(<LicencesScreen />);
+    expect(screen.getByText('FitLog original exercise text')).toBeOnTheScreen();
+  });
+
+  it('ships each font’s licence text byte for byte and shows it on request', async () => {
+    for (const entry of fontLicences)
+      expect(licenceTexts[entry.noticeFile]).toBe(read(entry.noticeFile));
+    await renderKit(<LicencesScreen />);
+    const first = fontLicences[0]!;
+    const show = screen.getAllByRole('button', { name: `Show licence text, ${first.family}` })[0]!;
+    await act(async () => fireEvent.press(show));
+    expect(screen.getByText(licenceTexts[first.noticeFile]!)).toBeOnTheScreen();
+    expect(show.props.accessibilityState).toMatchObject({ expanded: true });
+  });
+
+  it('a font notice without a copyright line says so', async () => {
+    await renderKit(<LicencesScreen />);
+    const missing = fontLicences.filter((entry) => entry.copyright === null).length;
+    expect(screen.getAllByText('Its licence file has no copyright line.')).toHaveLength(missing);
+    for (const entry of fontLicences.filter((e) => e.copyright !== null))
+      expect(screen.getByText(entry.copyright!)).toBeOnTheScreen();
+  });
+});

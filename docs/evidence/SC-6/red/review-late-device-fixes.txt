@@ -1,0 +1,12 @@
+    ✕ hands an export file over exactly as the server sent it: the member’s own data keeps its microseconds (2 ms)
+    ✕ turns a client that throws on the call itself into a failure kind, not a raw error (1 ms)
+    - Expected  - 1
+    + Received  + 1
+    Received promise rejected instead of resolved
+    Expected constructor: SettingsFailure
+    Received constructor: TypeError
+Tests:       2 failed, 37 passed, 39 total
+    ✕ also writes the forms a text cast gives in full ISO form: short offsets, no fraction, short fractions (1 ms)
+    ✕ a device whose sign-in time cannot be read is a failure kind, not a raw RangeError
+    Received constructor: RangeError
+Tests:       2 failed, 39 passed, 41 total

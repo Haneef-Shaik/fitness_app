@@ -1,0 +1,2 @@
+    Cannot find module '../DataPrivacyScreen' from 'src/features/settings/__tests__/data-privacy-screens.test.tsx'
+Tests:       0 total

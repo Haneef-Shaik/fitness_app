@@ -1,0 +1,15 @@
+
+    > 1 | import { memoryNotifier, syncWorkoutReminders, type ReminderNotifier } from '../reminders';
+        | ^
+      2 |
+      3 | // MB-7 box 3: the phone keeps exactly the planned workout reminders. A preference change cancels and schedules only the
+      4 | // difference, an opt-out clears them, a failed cancel stops before anything is scheduled, and nothing else is kept.
+
+      at Resolver._throwModNotFoundError (../../node_modules/jest-resolve/build/resolver.js:427:11)
+      at Object.require (src/data/__tests__/reminders.test.ts:1:1)
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        0.836 s
+Ran all test suites matching /src\/data\/__tests__\/reminders.test.ts/i.

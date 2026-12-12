@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { memberCommand, MEMBER_COMMAND_PATH } from './member-writes.mjs';
 import { randomUUID } from 'node:crypto';
 import { gymTarget, purgeGym } from './gym-harness.mjs';
 // Optional arguments: <projectDir> <apiUrl> bind the suite to a disposable replay project (see replay-gym.mjs); with none it
@@ -252,10 +253,10 @@ try {
     [],
   );
   const body = success(
-    await call('/rest/v1/body_entries', {
+    await call(MEMBER_COMMAND_PATH, {
       method: 'POST',
       token: owner.token,
-      body: {
+      body: memberCommand('body_entries', {
         id: randomUUID(),
         owner_id: owner.id,
         measured_at: new Date().toISOString(),
@@ -267,7 +268,7 @@ try {
         }).format(new Date()),
         timezone: 'Asia/Kolkata',
         weight_kg: 80,
-      },
+      }),
     }),
   );
   assert.ok(body);

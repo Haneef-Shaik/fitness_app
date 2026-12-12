@@ -596,7 +596,8 @@ describe('the app source tree', () => {
     const source = scan.readSource(scan.appRoot, file);
     const screenStart = 'export function TodayScreen() {';
     const errorLine = '<AppText tone="error">{error}</AppText>';
-    const catchLine = "catch (e) { setError(e instanceof Error ? e.message : t('loadFailed')); }";
+    // SC-3 rewrote Today; the planted calls go in after a plain statement of the screen body.
+    const catchLine = "const pending = operations.some((o) => o.status !== 'synced');";
     for (const anchor of [screenStart, errorLine, catchLine])
       expect(source.split(anchor)).toHaveLength(2);
     const planted = source
@@ -608,17 +609,18 @@ describe('the app source tree', () => {
       .replace(
         catchLine,
         [
-          "catch (e) { setError(e instanceof Error ? e.message : t('loadFailed'));",
+          catchLine,
           "Alert.alert(t('loadFailed'), undefined, [{ text: 'Planted button' }]);",
-          "navigation.setOptions({ title: 'Planted title' }); }",
+          "navigation.setOptions({ title: 'Planted title' });",
         ].join(' '),
       );
     const dirty = scan.writeScratchTree({ [file]: planted });
     try {
       expect(kindsAndTexts(scan.checkTree(dirty, []).unexpected)).toEqual([
+        // In source order: the card's error line now comes before the screen body (SC-3).
+        ['jsx-expression', 'Planted const'],
         ['call:alert:text', 'Planted button'],
         ['call:setOptions:title', 'Planted title'],
-        ['jsx-expression', 'Planted const'],
       ]);
     } finally {
       scan.removeTree(dirty);

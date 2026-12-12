@@ -1,0 +1,101 @@
+MB-7 mutation checks: reminder planner (packages/domain/src/account.ts, identity.ts) and the mobile reminder sync.
+Each mutation is applied to the file, the named test runs, and the file is restored. Run on 2026-12-11T21:11Z at d73515fc.
+
+## D1: a reminder of another kind is kept
+file: packages/domain/src/account.ts
+replaced: "s.kind === 'workout_reminder' && "
+with:     ''
+exit 1
+not ok 6 - a preference change cancels what no longer fits and schedules only what is missing; an opt-out cancels everything
+CAUGHT
+restored: yes
+
+## D2: weekdays are numbered from Sunday
+file: packages/domain/src/account.ts
+replaced: 'getUTCDay() + 6) % 7) + 1'
+with:     'getUTCDay() + 0) % 7) + 1'
+exit 1
+not ok 1 - reminders fall on the selected weekdays at the selected local time, after now, within the horizon
+not ok 4 - the local time holds across a daylight-saving change, and a time inside the gap moves forward by the length of the gap
+not ok 6 - a preference change cancels what no longer fits and schedules only what is missing; an opt-out cancels everything
+CAUGHT
+restored: yes
+
+## D3: a reminder already past today is still planned
+file: packages/domain/src/account.ts
+replaced: '.filter((r) => Date.parse(r.at) > now.getTime())'
+with:     ''
+exit 1
+not ok 1 - reminders fall on the selected weekdays at the selected local time, after now, within the horizon
+not ok 3 - the horizon is 1 to 64 days, and settings outside the preference rules are refused
+not ok 7 - there is no missed-workout reminder: the only kind is a plain workout reminder
+CAUGHT
+restored: yes
+
+## D4: the workout-reminder opt-out is ignored
+file: packages/domain/src/account.ts
+replaced: 'prefs.notifications?.workoutReminders !== false'
+with:     'true'
+exit 1
+not ok 5 - reminder settings come from the stored preferences, with the opt-out on by default only when a schedule exists
+CAUGHT
+restored: yes
+
+## D5: a time in the gap uses the offset after the change
+file: packages/domain/src/account.ts
+replaced: 'zoneOffsetMs(wall - 86_400_000, zone)'
+with:     'zoneOffsetMs(wall + 86_400_000, zone)'
+exit 1
+not ok 4 - the local time holds across a daylight-saving change, and a time inside the gap moves forward by the length of the gap
+CAUGHT
+restored: yes
+
+## D6: the horizon loses its last day
+file: packages/domain/src/account.ts
+replaced: 'length: horizonDays + 1'
+with:     'length: horizonDays'
+exit 1
+not ok 1 - reminders fall on the selected weekdays at the selected local time, after now, within the horizon
+not ok 4 - the local time holds across a daylight-saving change, and a time inside the gap moves forward by the length of the gap
+not ok 7 - there is no missed-workout reminder: the only kind is a plain workout reminder
+CAUGHT
+restored: yes
+
+## D7: a destination with a trailing path still opens
+file: packages/domain/src/account.ts
+replaced: '[0-9a-f]{12})$/'
+with:     '[0-9a-f]{12})/'
+exit 1
+not ok 8 - an inbox destination opens one screen with its id; anything else opens nothing
+CAUGHT
+restored: yes
+
+## D8: a repeated reminder day is accepted
+file: packages/domain/src/identity.ts
+replaced: ".refine((days) => new Set(days).size === days.length, { message: 'Each day once' })"
+with:     ''
+exit 1
+not ok 5 - reminder settings come from the stored preferences, with the opt-out on by default only when a schedule exists
+CAUGHT
+restored: yes
+
+## M1: the sync never cancels
+file: apps/mobile/src/data/reminders.ts
+replaced: 'for (const id of change.cancel) await notifier.cancel(id);'
+with:     ''
+exit 1
+    ✕ changes only the difference when the days change, and is idempotent (5 ms)
+    ✕ an opt-out or no chosen day clears every reminder; a stray reminder of another kind is cancelled (2 ms)
+    ✕ a failed cancel stops before anything new is scheduled, so no duplicate fires (2 ms)
+CAUGHT
+restored: yes
+
+## M2: the sync schedules before it cancels
+file: apps/mobile/src/data/reminders.ts
+replaced: '  for (const id of change.cancel) await notifier.cancel(id);\n'
+with:     ''
+exit 1
+    ✕ a failed cancel stops before anything new is scheduled, so no duplicate fires (11 ms)
+CAUGHT
+restored: yes
+

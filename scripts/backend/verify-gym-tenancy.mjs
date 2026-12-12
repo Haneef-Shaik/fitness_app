@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { memberCommand, MEMBER_COMMAND_PATH } from './member-writes.mjs';
 import { randomUUID } from 'node:crypto';
 import {
   LOCAL_API_URL,
@@ -67,17 +68,17 @@ const identity = (table, row) => (table === 'gym_roles' ? row.user_id : row.id);
 /** Personal rows for the linked member, made with the member's own token: the control the staff reads are compared with. */
 async function seedPersonal(h, member) {
   const date = today();
-  const body = await h.call('/rest/v1/body_entries', {
+  const body = await h.call(MEMBER_COMMAND_PATH, {
     method: 'POST',
     token: member.token,
-    body: {
+    body: memberCommand('body_entries', {
       id: randomUUID(),
       owner_id: member.id,
       measured_at: new Date().toISOString(),
       local_date: date,
       timezone: 'Asia/Kolkata',
       weight_kg: 80,
-    },
+    }),
   });
   ok(body, 'body entry');
   // Targets are written through the member command (MB-5 closed direct writes), so the control row exists the supported way.
@@ -101,10 +102,10 @@ async function seedPersonal(h, member) {
     }),
   );
   ok(
-    await h.call('/rest/v1/goals', {
+    await h.call(MEMBER_COMMAND_PATH, {
       method: 'POST',
       token: member.token,
-      body: {
+      body: memberCommand('goals', {
         id: randomUUID(),
         owner_id: member.id,
         name: 'Fixture goal',
@@ -114,7 +115,7 @@ async function seedPersonal(h, member) {
         baseline_cutoff: new Date().toISOString(),
         start_date: date,
         target: 75,
-      },
+      }),
     }),
     'goal',
   );
@@ -762,17 +763,17 @@ export async function suite({ h, check, target, options }) {
       await check(
         `AC09 privacy: ${role}'s own personal rows stay invisible to the other staff of the gym`,
         async () => {
-          const mine = await h.call('/rest/v1/body_entries', {
+          const mine = await h.call(MEMBER_COMMAND_PATH, {
             method: 'POST',
             token: user.token,
-            body: {
+            body: memberCommand('body_entries', {
               id: randomUUID(),
               owner_id: user.id,
               measured_at: new Date().toISOString(),
               local_date: today(),
               timezone: 'Asia/Kolkata',
               weight_kg: 70,
-            },
+            }),
           });
           assert.equal(mine.ok, true, brief(mine));
           for (const other of Object.values(staff).filter((u) => u !== user)) {

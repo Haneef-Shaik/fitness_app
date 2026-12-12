@@ -55,7 +55,7 @@ lists what still stands between a gate and its declaration.
 | AC11 | G | Coverage reasons explicit; erroneous ₹400 receipt reversed restores ₹1,000 due | G17.api, G20.api, G20.app, G23 | MS-6 | open |
 | AC12 | M | Free user AI route gets PRO_REQUIRED with zero model calls; expiry keeps data and confirmation | G15.api, G15.app, QA-4 | MS-5 | open |
 | AC13 | G | Every owner, manager, front-desk and member-gym flow complete in Hindi on low-end Android | G14.hi, G16.app, G17.app, G18.app, G19.app, G23 | MS-6 | open |
-| AC14 | M | Double tap, lost response and kill after feedback leave exactly one durable set | MB-3, SC-1, QA-11, QA-3, QA-4 | MS-5 | open |
+| AC14 | M | Double tap, lost response and kill after feedback leave exactly one durable set | MB-3, MB-3.merge, SC-1, SC-1.review, QA-11, QA-3, QA-4 | MS-5 | open |
 | AC15 | M | Edits after use leave historical prescriptions, muscles, loads and nutrition unchanged | MB-2, MB-5, SC-2, SC-4, QA-3, QA-4 | MS-5 | open |
 | AC16 | M | Timezone and unit changes keep canonical values and historic local dates | MB-1, SC-5, QA-3, QA-4 | MS-5 | open |
 | AC17 | M | Deleting the strongest set and editing a past session recompute without moving timestamps | MB-4, AP-2, QA-3, QA-4 | MS-5 | open |
@@ -70,7 +70,7 @@ lists what still stands between a gate and its declaration.
 | AC26 | G | Template v1 offer stays v1 after v2; one owned copy; gym sees status only | G21.api, G21.app, G23 | MS-6 | open |
 | AC27 | M | Purchase, restore, webhook replay and refund keep entitlement equal to verified store state | G15.api, G15.app, QA-4 | MS-5 | open |
 | AC28 | M | Malformed AI output, timeout, cap, offline input and double confirmation handled safely | AI-3, G15.api, QA-4 | MS-5 | open |
-| AC29 | M | Two devices offline and user switch with queued work: explicit conflicts, queue never crosses accounts | MB-3, QA-11, QA-3, QA-4 | MS-5 | open |
+| AC29 | M | Two devices offline and user switch with queued work: explicit conflicts, queue never crosses accounts | MB-3, MB-3.merge, SC-1.review, QA-11, QA-3, QA-4 | MS-5 | open |
 | AC29 | G | Gym queues never cross tenants; conflicts explicit | G17.app, G19.app, G23 | MS-6 | open |
 | AC30 | M | Personal export ≤24 h, erasure lifecycle, restore without resurrection | MB-7, PL-5, SC-6, QA-3, QA-4 | MS-5 | open |
 | AC30 | G | Gym export and member erasure; ledger kept only by policy | G17.api, G23 | MS-6 | open |
@@ -95,7 +95,7 @@ lists what still stands between a gate and its declaration.
 
 | ID | Release | Requirement | Proved by | Gate | Result |
 |---|---|---|---|---|---|
-| NF-01 | M | Set commit p95 <100 ms tap→durable, release build, ≥200 commits in ≥20 sessions | MB-3, MB-3.perf, SC-1, QA-3, QA-4 | MS-5 | open |
+| NF-01 | M | Set commit p95 <100 ms tap→durable, release build, ≥200 commits in ≥20 sessions | MB-3, MB-3.fast, MB-3.perf, SC-1, SC-1.perf, QA-3, QA-4 | MS-5 | open |
 | NF-02 | G | Owner list p95 <300 ms, 1,000-member tenant, ≥500 requests, ≤20 concurrent | G17.api, G23 | MS-6 | open |
 | NF-03 | G | Self check-in p95 <3 s scan→durable on the reference device and 3G profile | G19.app, G23 | MS-6 | open |
 | NF-04 | G | Gym cold start p95 <3.5 s to a cached actionable gym card, ≥30 cold starts | G19.app, G23 | MS-6 | open |

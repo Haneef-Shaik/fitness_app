@@ -1,0 +1,13 @@
+    ✕ B-01 Today keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (43 ms)
+    ✕ G-01 Analytics keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (5 ms)
+    ✕ G-02…G-07 Analytics view keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (4 ms)
+    ✕ I-01 Progress keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (2 ms)
+    ✕ J-01 Goals keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (2 ms)
+    ✕ I-03 Body trend keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (10 ms)
+    Unable to find an element with text: Couldn’t refresh
+    Unable to find an element with text: Couldn’t refresh
+    Unable to find an element with text: Couldn’t refresh
+    Unable to find an element with text: Couldn’t refresh
+    Unable to find an element with text: Couldn’t refresh
+    Unable to find an element with text: Couldn’t refresh
+Tests:       6 failed, 28 passed, 34 total

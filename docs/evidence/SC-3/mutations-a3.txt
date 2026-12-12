@@ -1,0 +1,250 @@
+# SC-3 attempt 3 mutation record.
+# M15–M23 were run against 44db1da4. The screen wiring then moved into features/progress/cached-state.ts (9a869f0d) and
+# draftsWithLoadTime/readLastLoaded were rewritten, so M15, M18, M21 and M22 no longer apply verbatim to the final code:
+# they are re-run on the final code (07862f00) as M15b, M18b and W1–W6 in the last section. M16, M17, M19, M20 and M23
+# still apply as written.
+== M15 mergeRemote does not record the time in its write: src/data/member-store.ts
+   - [LAST_LOADED_KEY]: loadedAt,
+   + 
+       ✕ records the load time in the same durable write as the loaded data (3 ms)
+       ✕ reads the time back on a cold start that cannot reach the server
+       ✕ does not move the time when the loaded copy could not be written
+       ✕ shows the new time only after the write that holds it is acknowledged (2 ms)
+       ✕ keeps the time through other durable writes, such as a saved draft
+   Tests:       5 failed, 8 passed, 13 total
+== M16 mergeRemote does not expose the time: src/data/member-store.ts
+   - notify({ offline: false, authPaused: false, lastLoadedAt: loadedAt });
+   + notify({ offline: false, authPaused: false });
+       ✕ records the load time in the same durable write as the loaded data (4 ms)
+       ✕ keeps the time of the last good load when a refresh fails, and says offline
+       ✕ does not move the time when the loaded copy could not be written
+       ✕ shows the new time only after the write that holds it is acknowledged (2 ms)
+       ✕ keeps the time through other durable writes, such as a saved draft
+   Tests:       5 failed, 8 passed, 13 total
+== M17 initialize does not read the stored time back: src/data/member-store.ts
+   - lastLoadedAt: readLastLoaded(saved.drafts ?? {}) });
+   + });
+       ✕ reads the time back on a cold start that cannot reach the server (1 ms)
+   Tests:       1 failed, 12 passed, 13 total
+== M18 any stored string is trusted as a time: src/data/member-store.ts
+   - return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value) && !Number.isNaN(Date.parse(value))
+   + return typeof value === 'string'
+       ✕ reads a stored value that is text that is not a date as unknown
+       ✕ reads a stored value that is an empty string as unknown
+   Tests:       2 failed, 11 passed, 13 total
+== M19 the time is shown before its write is acknowledged: src/data/member-store.ts
+   -     const loadedAt = stamp();
+    await serialize(async () => {
+   +     const loadedAt = stamp();
+    notify({ lastLoadedAt: loadedAt });
+    await serialize(async () => {
+       ✕ does not move the time when the loaded copy could not be written (1 ms)
+       ✕ shows the new time only after the write that holds it is acknowledged (1 ms)
+   Tests:       2 failed, 11 passed, 13 total
+== M20 clear keeps the time: src/data/member-store.ts
+   - drafts: {}, lastLoadedAt: null });
+   + drafts: {} });
+       ✕ forgets the time when the cache is cleared
+   Tests:       1 failed, 12 passed, 13 total
+== M21 Today passes null again: src/features/today/TodayScreen.tsx
+   - lastUpdated={lastLoadedAt}
+   + lastUpdated={null}
+       ✕ says when the saved data was last updated while offline (PRD §19.3) (12 ms)
+   Tests:       1 failed, 12 passed, 13 total
+== M22 ProgressScreen passes null again: src/features/progress/ProgressScreen.tsx
+   - lastUpdated={lastLoadedAt}
+   + lastUpdated={null}
+       ✕ I-01 Progress says when its saved data was last updated while offline (4 ms)
+   Tests:       1 failed, 21 passed, 22 total
+== M22 GoalsScreen passes null again: src/features/progress/GoalsScreen.tsx
+   - lastUpdated={lastLoadedAt}
+   + lastUpdated={null}
+       ✕ J-01 Goals says when its saved data was last updated while offline (3 ms)
+   Tests:       1 failed, 21 passed, 22 total
+== M22 BodyTrendScreen passes null again: src/features/progress/BodyTrendScreen.tsx
+   - lastUpdated={lastLoadedAt}
+   + lastUpdated={null}
+       ✕ I-03 Body trend says when its saved data was last updated while offline (11 ms)
+   Tests:       1 failed, 21 passed, 22 total
+== M22 AnalyticsScreen passes null again: src/features/progress/AnalyticsScreen.tsx
+   - lastUpdated={lastLoadedAt}
+   + lastUpdated={null}
+       ✕ G-01 Analytics says when its saved data was last updated while offline (6 ms)
+   Tests:       1 failed, 21 passed, 22 total
+== M22 AnalyticsViewScreen passes null again: src/features/progress/AnalyticsViewScreen.tsx
+   - lastUpdated={lastLoadedAt}
+   + lastUpdated={null}
+       ✕ G-02…G-07 Analytics view says when its saved data was last updated while offline (5 ms)
+   Tests:       1 failed, 21 passed, 22 total
+== M23 storage unit hard-coded: src/features/progress/photo-text.ts
+   - unit: t(unit),
+   + unit: unit.slice(-2).toUpperCase(),
+       ✕ names the units through the catalog, so Hindi shows its own (CR-L8) (1 ms)
+   Tests:       1 failed, 2 passed, 3 total
+
+# After the review fixes (9a869f0d). Same method: one edit, the named suite, git checkout to revert.
+== M24 the stored time is rewritten on every sync: src/data/member-store.ts
+   - return age !== null && age >= 0 && age < LAST_LOADED_PERSIST_MS
+   + return false
+       ✕ shows every load time but rewrites the stored one at most once a minute, so an idle sync changes no stored row (1 ms)
+   Tests:       1 failed, 27 passed, 28 total
+== M25 a stored time later than the load is kept: src/data/member-store.ts
+   - return age !== null && age >= 0 && age < LAST_LOADED_PERSIST_MS
+   + return age !== null && age < LAST_LOADED_PERSIST_MS
+       ✕ rewrites the stored time when it is later than the load (the phone clock went back) (1 ms)
+   Tests:       1 failed, 27 passed, 28 total
+== M26 any parseable string is a time (no round trip): src/data/member-store.ts
+   - return !Number.isNaN(at.getTime()) && at.toISOString() === value ? value : null;
+   + return !Number.isNaN(at.getTime()) ? value : null;
+       ✕ reads a stored value that is a date with no time as unknown
+       ✕ reads a stored value that is a year as unknown
+       ✕ reads a stored value that is a day that does not exist as unknown
+       ✕ reads a stored value that is an ISO time in another form than the store writes as unknown
+   Tests:       4 failed, 24 passed, 28 total
+== M27 saveDraft takes a reserved key: src/data/member-store.ts
+   -     saveDraft(key: string, value: unknown) {
+      if (isReservedDraftKey(key)) return Promise.reject(new Error('Reserved draft key'));
+   +     saveDraft(key: string, value: unknown) {
+       ✕ saveDraft refuses a reserved key, so a route parameter cannot overwrite the time or the profile
+   Tests:       1 failed, 27 passed, 28 total
+== M27b mutateDraft takes a reserved key: src/data/member-store.ts
+   -     mutateDraft<T>(key: string, change: (current: unknown) => T) {
+      if (isReservedDraftKey(key)) return Promise.reject(new Error('Reserved draft key'));
+   +     mutateDraft<T>(key: string, change: (current: unknown) => T) {
+       ✕ mutateDraft refuses a reserved key, so a route parameter cannot overwrite the time or the profile
+   Tests:       1 failed, 27 passed, 28 total
+== M28 the time is taken before the server answers: src/data/member-store.ts
+   -     const remote = await transport.load();
+    const loadedAt = stamp();
+   +     const loadedAt = stamp();
+    const remote = await transport.load();
+       ✕ takes the time when the server answers, not when the sync began or when the write queue frees (4 ms)
+   Tests:       1 failed, 27 passed, 28 total
+== M29 a kept-copy failure shows no refresh-failed banner: src/features/progress/cached-state.ts
+   - member.offline ? 'offline' : member.error ? 'error' : null
+   + member.offline ? 'offline' : null
+       ✕ G-01 Analytics says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (7 ms)
+       ✕ G-02…G-07 Analytics view says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (3 ms)
+       ✕ I-01 Progress says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (2 ms)
+       ✕ J-01 Goals says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (2 ms)
+       ✕ I-03 Body trend says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (10 ms)
+       ✕ says the refresh failed, keeps the cards with Last updated, and retries (PRD §19.3) (10 ms)
+   Tests:       6 failed, 37 passed, 43 total
+== M30 Try again does nothing: src/features/progress/cached-state.ts
+   -       void member.store.sync();
+   + 
+       ✕ G-01 Analytics says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (7 ms)
+       ✕ G-02…G-07 Analytics view says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (4 ms)
+       ✕ I-01 Progress says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (4 ms)
+       ✕ J-01 Goals says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (2 ms)
+       ✕ I-03 Body trend says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (9 ms)
+       ✕ says the refresh failed, keeps the cards with Last updated, and retries (PRD §19.3) (11 ms)
+   Tests:       6 failed, 37 passed, 43 total
+== M31 the screens make up a time when none is known: src/features/progress/cached-state.ts
+   - lastUpdated: member.lastLoadedAt,
+   + lastUpdated: member.lastLoadedAt ?? new Date().toISOString(),
+       ✕ each analytics, progress, goals and body trend screen keeps its data and says it is offline (7 ms)
+       ✕ keeps every card and says it is saved data when offline (12 ms)
+   Tests:       2 failed, 41 passed, 43 total
+== M32 the screens show the phone's zone: src/features/progress/cached-state.ts
+   - timeZone: member.profile.timezone,
+   + timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+       ✕ shows the last-updated time in the account’s zone, not the phone’s (11 ms)
+   Tests:       1 failed, 14 passed, 15 total
+
+# On the final code (07862f00): the wiring check re-run on each screen, and the re-targeted store mutations.
+== W1 Today drops the time (lastUpdated={null} after the spread): src/features/today/TodayScreen.tsx
+   - <CachedContent {...cachedState(member)}>
+   + <CachedContent {...cachedState(member)} lastUpdated={null}>
+       ✕ shows the last-updated time in the account’s zone, not the phone’s (13 ms)
+       ✕ says the refresh failed, keeps the cards with Last updated, and retries (PRD §19.3) (15 ms)
+       ✕ says when the saved data was last updated while offline (PRD §19.3) (10 ms)
+       ✕ B-01 Today keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (48 ms)
+   Tests:       4 failed, 45 passed, 49 total
+== W ProgressScreen drops the time (lastUpdated={null} after the spread): src/features/progress/ProgressScreen.tsx
+   - <CachedContent {...cachedState(member)}>
+   + <CachedContent {...cachedState(member)} lastUpdated={null}>
+       ✕ I-01 Progress says when its saved data was last updated while offline (3 ms)
+       ✕ I-01 Progress says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (4 ms)
+       ✕ I-01 Progress keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (3 ms)
+   Tests:       3 failed, 31 passed, 34 total
+== W GoalsScreen drops the time (lastUpdated={null} after the spread): src/features/progress/GoalsScreen.tsx
+   - <CachedContent {...cachedState(member)}>
+   + <CachedContent {...cachedState(member)} lastUpdated={null}>
+       ✕ J-01 Goals says when its saved data was last updated while offline (2 ms)
+       ✕ J-01 Goals says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (2 ms)
+       ✕ J-01 Goals keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (1 ms)
+       ✕ J-01 Goals keeps a saved goal on screen under the offline banner (3 ms)
+   Tests:       4 failed, 30 passed, 34 total
+== W BodyTrendScreen drops the time (lastUpdated={null} after the spread): src/features/progress/BodyTrendScreen.tsx
+   - <CachedContent {...cachedState(member)}>
+   + <CachedContent {...cachedState(member)} lastUpdated={null}>
+       ✕ I-03 Body trend says when its saved data was last updated while offline (11 ms)
+       ✕ I-03 Body trend says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (11 ms)
+       ✕ I-03 Body trend keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (11 ms)
+   Tests:       3 failed, 31 passed, 34 total
+== W AnalyticsScreen drops the time (lastUpdated={null} after the spread): src/features/progress/AnalyticsScreen.tsx
+   - <CachedContent {...cachedState(member)}>
+   + <CachedContent {...cachedState(member)} lastUpdated={null}>
+       ✕ G-01 Analytics says when its saved data was last updated while offline (7 ms)
+       ✕ G-01 Analytics says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (8 ms)
+       ✕ G-01 Analytics keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (6 ms)
+   Tests:       3 failed, 31 passed, 34 total
+== W AnalyticsViewScreen drops the time (lastUpdated={null} after the spread): src/features/progress/AnalyticsViewScreen.tsx
+   - <CachedContent {...cachedState(member)}>
+   + <CachedContent {...cachedState(member)} lastUpdated={null}>
+       ✕ G-02…G-07 Analytics view says when its saved data was last updated while offline (5 ms)
+       ✕ G-02…G-07 Analytics view says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (4 ms)
+       ✕ G-02…G-07 Analytics view keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (3 ms)
+   Tests:       3 failed, 31 passed, 34 total
+== M15b the merge stores no time (draftsWithLoadTime returns the drafts unchanged): src/data/member-store.ts
+   -   return age !== null && age >= 0 && age < LAST_LOADED_PERSIST_MS
+    ? drafts
+    : { ...drafts, [LAST_LOADED_KEY]: loadedAt };
+   +   void age;
+  return drafts;
+       ✕ records the load time in the same durable write as the loaded data (3 ms)
+       ✕ reads the time back on a cold start that cannot reach the server
+       ✕ does not move the time when the loaded copy could not be written
+       ✕ shows the new time only after the write that holds it is acknowledged (1 ms)
+       ✕ keeps the time through other durable writes, such as a saved draft (1 ms)
+       ✕ keeps the time when the queue cannot be sent and the server is never asked (offline outcome) (9 ms)
+       ✕ takes the time when the server answers, not when the sync began or when the write queue frees (3 ms)
+       ✕ writes the loaded copy and its time in one write, and keeps the other drafts beside them
+       ✕ shows every load time but rewrites the stored one at most once a minute, so an idle sync changes no stored row (1 ms)
+       ✕ rewrites the stored time when it is later than the load (the phone clock went back)
+       ✕ saveDraft refuses a reserved key, so a route parameter cannot overwrite the time or the profile (4 ms)
+       ✕ mutateDraft refuses a reserved key, so a route parameter cannot overwrite the time or the profile (1 ms)
+   Tests:       12 failed, 16 passed, 28 total
+== M18b any stored string is trusted as a time: src/data/member-store.ts
+   -   const at = new Date(value);
+  return !Number.isNaN(at.getTime()) && at.toISOString() === value ? value : null;
+   +   return value;
+       ✕ reads a stored value that is text that is not a date as unknown (1 ms)
+       ✕ reads a stored value that is an empty string as unknown
+       ✕ reads a stored value that is a date with no time as unknown
+       ✕ reads a stored value that is a year as unknown
+       ✕ reads a stored value that is an impossible ISO time as unknown
+       ✕ reads a stored value that is a day that does not exist as unknown
+       ✕ reads a stored value that is an ISO time in another form than the store writes as unknown
+   Tests:       7 failed, 21 passed, 28 total
+== M33 an expired sign-in shows no banner: src/features/progress/cached-state.ts
+   - const failed = member.authPaused || Boolean(member.error);
+   + const failed = Boolean(member.error);
+       ✕ B-01 Today keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (44 ms)
+       ✕ G-01 Analytics keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (5 ms)
+       ✕ G-02…G-07 Analytics view keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (4 ms)
+       ✕ I-01 Progress keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (2 ms)
+       ✕ J-01 Goals keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (2 ms)
+       ✕ I-03 Body trend keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (10 ms)
+   Tests:       6 failed, 28 passed, 34 total
+== M34 an expired sign-in offers Try again: src/features/progress/cached-state.ts
+   -   if (member.authPaused) return state;
+   + 
+       ✕ B-01 Today keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (102 ms)
+       ✕ G-01 Analytics keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (57 ms)
+       ✕ G-02…G-07 Analytics view keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (50 ms)
+       ✕ I-01 Progress keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (48 ms)
+       ✕ J-01 Goals keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (47 ms)
+       ✕ I-03 Body trend keeps its saved data with Last updated when the sign-in expired, and offers no retry that would only pause again (57 ms)
+   Tests:       6 failed, 28 passed, 34 total

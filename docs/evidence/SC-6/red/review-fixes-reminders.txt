@@ -1,0 +1,4 @@
+    Cannot find module '../ReminderUpkeep' from 'src/features/settings/__tests__/reminder-upkeep.test.tsx'
+Tests:       1 failed, 12 passed, 13 total
+    ✕ signs out and forgets this account when everything is synced (6 ms)
+Tests:       1 failed, 19 passed, 20 total

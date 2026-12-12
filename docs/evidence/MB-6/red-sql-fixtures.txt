@@ -1,0 +1,5 @@
+{
+ "problems": [
+  "psql exited 3:\npsql:<stdin>:157: NOTICE:  body-goals.v1 fixture text sha256 884a91eba9b66d1ff9bb71c041ba65afe5acafa3a88f37979cf48ec8fb45e884\npsql:<stdin>:157: ERROR:  function \"private.body_metric_value_v1(jsonb,text)\" does not exist\nLINE 1: array['private.body_metric_value_v1(jsonb,text)'::regprocedu...\n              ^\nQUERY:  array['private.body_metric_value_v1(jsonb,text)'::regprocedure,\n   'private.body_daily_rows_v1(jsonb,text)'::regprocedure,\n   'private.body_daily_values_v1(jsonb,text)'::regprocedure,\n   'private.body_latest_v1(jsonb,text)'::regprocedure,\n   'private.body_span_v1(jsonb,text,date,date)'::regprocedure,\n   'private.body_moving_average_v1(jsonb,text,date)'::regprocedure,\n   'private.body_week_mean_v1(jsonb,text,date)'::regprocedure,\n   'private.goal_ratio_v1(numeric,numeric,numeric)'::regprocedure,\n   'private.numeric_goal_status_v1(jsonb,jsonb)'::regprocedure,\n   'private.strength_fact_value_v1(jsonb,jsonb)'::regprocedure,\n   'private.strength_goal_status_v1(jsonb,jsonb,date)'::regprocedure]\nCONTEXT:  PL/pgSQL function inline_code_block line 16 at FOREACH over array"
+ ]
+}

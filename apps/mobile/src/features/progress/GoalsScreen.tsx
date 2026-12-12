@@ -1,17 +1,75 @@
 import { useRouter } from 'expo-router';
-import { goalProgress, latestDailyWeights, strengthGoalValue, localDateAt } from '@fitlog/domain';
+import { View } from 'react-native';
+import { localDateAt } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
-import { t } from '@/lib/i18n';
-import { AppButton, AppText, Card, Header, Screen } from '@/ui';
+import { t, tf } from '@/lib/i18n';
+import { CachedContent } from '@/states/CachedContent';
+import { cachedState } from './cached-state';
+import { useTheme } from '@/theme';
+import { AppButton, AppText, Header, ListRow, Screen, StatePanel } from '@/ui';
+import { goalGroups, goalProgressFor } from './goal-model';
+import { goalStateLine, goalValue } from './goal-text';
 
+/** J-01: active, paused and completed goals, each with its state from the member's own records. */
 export function GoalsScreen() {
-  const { data, profile } = useMember(); const router = useRouter(); const weights = latestDailyWeights(data.body);
-  return <Screen><Header title={t('goals')} back /><AppButton label={t('newGoal')} onPress={() => router.push('/goal-new')} />
-    {data.goals.map((goal) => {
-      const current = goal.metric === 'weight' ? weights.filter((w) => w.localDate >= goal.startDate && (!goal.deadline || w.localDate <= goal.deadline)).at(-1)?.weightKg ?? null : goal.type === 'strength' ? strengthGoalValue(goal, data.sessions, localDateAt(new Date(), profile.timezone)) : null;
-      const result = goalProgress(goal, current);
-      return <Card key={goal.id}><AppText variant="title">{goal.name}</AppText><AppText tone="muted">{goal.baseline} → {goal.target} · {t(goal.status)}</AppText><AppText variant="number">{result?.percent === null || !result ? '—' : `${Math.round(result.percent)}%`}</AppText><AppText>{current === null ? t('notMeasured') : String(current)}</AppText></Card>;
-    })}
-    {!data.goals.length && <Card><AppText variant="title">{t('noGoals')}</AppText><AppText tone="muted">{t('noGoalsBody')}</AppText></Card>}
-  </Screen>;
+  const member = useMember();
+  const { data, profile } = member;
+  const { theme } = useTheme();
+  const router = useRouter();
+  const today = localDateAt(new Date(), profile.timezone);
+  const groups = goalGroups(data.goals);
+  return (
+    <Screen>
+      <Header title={t('goals')} back />
+      <CachedContent {...cachedState(member)}>
+        {!groups.length ? (
+          <StatePanel
+            kind="empty"
+            title={t('noGoals')}
+            body={t('noGoalsBody')}
+            action={{ label: t('newGoal'), onPress: () => router.push('/goal-new') }}
+          />
+        ) : (
+          groups.map((group) => (
+            <View key={group.status} style={{ gap: theme.spacing.sm }}>
+              <AppText variant="label" tone="muted">
+                {t(group.status === 'completed' ? 'completed' : group.status)}
+              </AppText>
+              {group.goals.map((goal) => {
+                // A completed goal is closed: it shows what it set out to do, not live progress.
+                const supporting =
+                  goal.status !== 'completed'
+                    ? goalStateLine(
+                        goal,
+                        goalProgressFor(goal, data, today),
+                        profile.timezone,
+                        profile.weightUnit,
+                      )
+                    : goal.type === 'maintenance'
+                      ? tf('goalRangeLine', {
+                          low: goalValue(goal, goal.rangeMin ?? goal.target, profile.weightUnit),
+                          high: goalValue(goal, goal.rangeMax ?? goal.target, profile.weightUnit),
+                        })
+                      : tf('goalBaselineLine', {
+                          baseline: goalValue(goal, goal.baseline, profile.weightUnit),
+                          target: goalValue(goal, goal.target, profile.weightUnit),
+                        });
+                return (
+                  <ListRow
+                    key={goal.id}
+                    title={goal.name}
+                    supporting={supporting}
+                    onPress={() => router.push({ pathname: '/goal/[id]', params: { id: goal.id } })}
+                  />
+                );
+              })}
+            </View>
+          ))
+        )}
+      </CachedContent>
+      {groups.length > 0 && (
+        <AppButton label={t('newGoal')} icon="add" onPress={() => router.push('/goal-new')} />
+      )}
+    </Screen>
+  );
 }

@@ -1,26 +1,59 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
 import { useMember } from '@/data/MemberProvider';
 import { requireBackend } from '@/lib/supabase';
-import { setCurrentLocale, t } from '@/lib/i18n';
-import { useTheme } from '@/theme';
-import { AppButton, AppText, Choice, Field, Header, Screen } from '@/ui';
+import { t } from '@/lib/i18n';
+import { AppButton, Field, Header, Screen } from '@/ui';
+import { failureKind } from './account-api';
+import { NO_STATUS, StatusLine, failedStatus, saveFailureText, type ActionStatus } from './parts';
 
+const NAME_MAX = 100;
+
+/** The edit-profile form K-01 opens: display name and weekly goal. Language, units and time zone are K-03. */
 export function ProfileScreen() {
-  const { profile, store } = useMember(); const { theme } = useTheme(); const router = useRouter();
-  const [name, setName] = useState(profile.displayName); const [zone, setZone] = useState(profile.timezone); const [weekly, setWeekly] = useState(String(profile.weeklyGoal));
-  const [locale, setLocale] = useState(profile.locale); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
-  async function save() { setBusy(true); setError(''); try {
-    if (!name.trim() || name.trim().length > 100 || !Number.isInteger(Number(weekly)) || Number(weekly) < 1 || Number(weekly) > 7) throw new Error(t('invalidProfile'));
-    new Intl.DateTimeFormat('en', { timeZone: zone });
-    const { error: failure } = await requireBackend().from('profiles').update({ display_name: name.trim(), timezone: zone, locale, weekly_goal: Number(weekly), updated_at: new Date().toISOString() }).eq('id', profile.id);
-    if (failure) throw failure;
-    setCurrentLocale(locale); await store.updateProfile({ ...profile, displayName: name.trim(), timezone: zone, locale, weeklyGoal: Number(weekly) }); router.back();
-  } catch (e) { setError(e instanceof Error ? e.message : t('loadFailed')); } finally { setBusy(false); } }
-  return <Screen><Header title={t('profile')} back /><Field label={t('displayName')} value={name} onChangeText={setName} />
-    <Field label={t('timezoneLabel')} value={zone} onChangeText={setZone} autoCapitalize="none" /><Field label={t('weeklyGoal')} value={weekly} onChangeText={setWeekly} inputMode="numeric" />
-    <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: theme.spacing.sm }}><Choice label="English" selected={locale === 'en'} onPress={() => setLocale('en')} /><Choice label="हिन्दी" selected={locale === 'hi'} onPress={() => setLocale('hi')} /></View>
-    {!!error && <AppText tone="error">{error}</AppText>}<AppButton label={t('save')} loading={busy} onPress={() => { void save(); }} />
-  </Screen>;
+  const { profile, store } = useMember();
+  const router = useRouter();
+  const [name, setName] = useState(profile.displayName);
+  const [weekly, setWeekly] = useState(String(profile.weeklyGoal));
+  const [status, setStatus] = useState<ActionStatus>(NO_STATUS);
+  const [busy, setBusy] = useState(false);
+
+  async function save() {
+    setStatus(NO_STATUS);
+    const trimmed = name.trim();
+    const goal = Number(weekly);
+    if (!trimmed || trimmed.length > NAME_MAX || !Number.isInteger(goal) || goal < 1 || goal > 7) {
+      setStatus({ text: t('invalidProfile'), tone: 'error' });
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error: failure } = await requireBackend()
+        .from('profiles')
+        .update({ display_name: trimmed, weekly_goal: goal, updated_at: new Date().toISOString() })
+        .eq('id', profile.id);
+      if (failure) throw failure;
+      await store.updateProfile({ ...profile, displayName: trimmed, weeklyGoal: goal });
+      router.back();
+    } catch (failure) {
+      setStatus(failedStatus(saveFailureText(failureKind(failure))));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Screen>
+      <Header title={t('setProfileTitle')} back />
+      <Field
+        label={t('displayName')}
+        value={name}
+        onChangeText={setName}
+        maxLength={NAME_MAX + 20}
+      />
+      <Field label={t('weeklyGoal')} value={weekly} onChangeText={setWeekly} inputMode="numeric" />
+      <StatusLine text={status.text} tone="error" reference={status.reference} />
+      <AppButton label={t('save')} loading={busy} onPress={() => void save()} />
+    </Screen>
+  );
 }

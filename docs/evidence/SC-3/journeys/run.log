@@ -1,0 +1,95 @@
+03:00:53 == run start: emulator-5600 (AVD fitlog-test), APK fitlog-sc3-journey.apk sha256 37b1b3098f64fb05458a4b2813385a593c11c48b3a92acba6e812e1393d95057 built from d604ec54, replay fitlog_sc3_replay http://10.0.2.2:58921, synthetic member sc3-2ac2d64d@example.invalid
+03:00:53 seeded on the server (not through the UI): member onboarded with a 'Journey push' programme; AC03 workout 'Push day' finished with a 40 x 10 warm-up and three 80 x 8 bench working sets
+03:01:56 signed in through the app (Log in, email and password of the synthetic member)
+03:04:19 first-run setup completed through the app (experience, 3 days, barbell, Get stronger, body skipped, no food targets, plan later)
+03:04:38 J1 AC03: the seeded AC03 workout read through Progress and Analytics
+03:04:49 screenshot journeys/j1-01-progress-strength.png
+03:04:54 PASS on screen: e1RM · 101.33 kg
+03:05:12 screenshot journeys/j1-02-analytics.png
+03:05:24 PASS on screen: 1,920
+03:05:27 PASS on screen: Not scheduled
+03:05:27 PASS G-01: Sessions 1, 3 working sets counted, Total volume 1,920 kg·reps (warm-up excluded), Records held 1, Plan adherence Not scheduled; touching the week bar gives the read-out
+03:05:37 open fitlog://analytics/volume
+03:05:45 open fitlog://analytics/progression
+03:05:53 open fitlog://analytics/records
+03:06:01 open fitlog://analytics/balance
+03:06:09 open fitlog://analytics/adherence
+03:06:17 open fitlog://analytics/formula
+03:06:28 PASS G-02: Push day 12 Dec 2026 · 3 working sets · 1,920 kg·reps; G-04: Max load 80 kg, e1RM 101.33 kg, Best session volume 1,920 kg·reps; G-05: Chest · 3 working sets, 1 session in this range (frequency one); G-06: Not scheduled; G-07: Epley v1, 80 kg × 8 → 101.33 kg
+03:06:32 open fitlog://analytics/volume
+03:06:41 open fitlog://analytics/records
+03:06:50 open fitlog://analytics/balance
+03:07:00 open fitlog://analytics/adherence
+03:07:10 open fitlog://analytics/formula
+03:07:19 open fitlog://analytics/progression
+03:07:33 PASS G-03: touching 12 Dec gives the read-out 'Saturday, 12 December 2026: 101.33 kg'; each set listed as '80 kg × 8 · e1RM 101.33 kg'
+03:07:41 force-stopped the app (reload check)
+03:07:53 open fitlog://analytics
+03:07:56 PASS on screen: 1,920
+03:08:02 open fitlog://analytics/records
+03:08:06 PASS on screen: e1RM · 101.33 kg
+03:08:06 PASS AC03 after reload: Analytics shows 1 session, 1,920 kg·reps, 1 record, Not scheduled; records e1RM 101.33 kg (same calculation after reload)
+03:08:11 J2 AC19 and AC05: body and goal entered through the UI
+03:08:14 open fitlog://body-add
+03:08:57 logged 79.5 kg dated 2026-12-08 through I-02
+03:09:00 open fitlog://body-add
+03:09:25 logged 79 kg today (12 Dec) through I-02
+03:09:28 open fitlog://body-add
+03:09:45 logged 78 kg today (12 Dec), later the same day, through I-02
+03:09:48 open fitlog://body/weight
+03:10:16 PASS AC19 trend (7 days): 12 Dec reads '78 kg · 7-day average 78.75 kg · 2 days measured' (latest of 79 at 3:08 and 78 at 3:09; mean of measured days only, (79.5+78)/2); 9, 10, 11 Dec read 'not measured' (no interpolation); table rows show 'Not measured' for gap days
+03:10:17 screenshot journeys/j2-01-weight-table.png
+03:10:36 open fitlog://goal-new
+03:11:19 created a 'Lose weight' goal 80 → 75 kg through J-02
+03:11:22 open fitlog://goals
+03:11:28 PASS on screen: 40% · 78 kg on 12 Dec 2026
+03:11:32 PASS AC19 goal: Goals reads 'Reach 75 · 40% · 78 kg on 12 Dec 2026'
+03:11:42 open fitlog://today
+03:11:55 PASS AC05 Today agrees with the sources: Body weight 78 kg, latest on 12 Dec 2026, 7-day average 78.75 kg · 2 days measured (as I-03); Goals 'Reach 75, 40% · 78 kg on 12 Dec 2026' (as J-01); This week · 1 of 3 with Saturday 12 December 'session logged' (the AC03 workout)
+03:12:06 open fitlog://body/weight
+03:12:36 edited the 12 Dec 3:09 entry 78 → 77 kg through I-02 (Edit body entry)
+03:12:39 open fitlog://today
+03:12:45 PASS on screen: 60% · 77 kg on 12 Dec 2026
+03:12:48 open fitlog://goals
+03:12:51 PASS on screen: 60% · 77 kg on 12 Dec 2026
+03:12:57 J3 AC42: strength goal built through J-02/J-02a from the AC03 set
+03:13:00 open fitlog://goal-new
+03:13:32 PASS J-02: the warm-up 40 × 10 is not offered; three 80 × 8 working sets are
+03:14:09 created strength goal 'Bench 100' (Maximum load, total load, baseline the newest 80 × 8 set, target 100 kg) through J-02a
+03:14:48 (the first fill typed the target into the name field; both fields were refilled before Create)
+03:15:05 open fitlog://goals
+03:15:15 open fitlog://goal-new
+03:15:36 Create strength goal tapped again after scrolling the button into view; the goal saved
+server goal: {"name":"Bench 100","metric":"max_load","load_basis":"total","baseline":80,"baseline_set_id":"c5f4d41f-3256-4c4f-af31-c26447eb5388","baseline_cutoff":"2026-12-11T21:27:57.616+00:00","target":100,"start_date":"2026-12-12"}
+03:15:37 PASS J-01/J-03b (AC42 no pre-baseline progress): 'Bench 100 · Baseline only · no new measurement' (the baseline session's own sets do not count)
+{"sessionId":"08a82159-8b28-48a8-a895-d911b6094373","sets":1}
+03:15:58 seeded on the server: a later finished workout 'Bench top set' with one 90 kg × 5 working set (after the baseline)
+03:16:11 open fitlog://goals
+03:16:29 PASS J-03 (AC42 50% from the eligible load): '50%', '90 kg now · 80 kg baseline → 100 kg target', 'Best qualifying set: 12 Dec 2026'
+{"id":"5fca778a-6aa3-40da-bebf-d5ace18a9913","revision":7}
+03:16:37 on the server: the goal's baseline set was deleted (set.delete, as from another device)
+03:16:49 open fitlog://goals
+03:17:03 PASS J-03a (AC42 missing baseline explicit): 'Review your baseline · The set your baseline came from was changed or deleted. Progress is paused…', no percentage; candidates offered, none chosen for the member
+03:17:10 J4 J-04: completion only on confirm
+03:17:13 open fitlog://body-add
+03:17:34 open fitlog://goals
+03:17:50 logged 74.5 kg through I-02; Goals reads 'Reach 75, Target reached · confirm to complete'
+server Reach 75 status: active, revision 1
+server Reach 75 status: active, revision 1
+server Reach 75 status: completed, revision 2
+03:18:18 open fitlog://goals
+03:18:25 PASS J-04: the reached goal stays active (server status active, revision 1) until 'Complete goal' is tapped in the 'Goal reached' dialog; then completed, revision 2; Goals lists it under Completed
+03:18:32 open fitlog://today-customize
+03:18:42 open fitlog://notifications
+03:18:52 open fitlog://photos
+03:19:02 open fitlog://body-fields
+03:19:11 open fitlog://search
+03:19:39 open fitlog://today
+03:20:14 open fitlog://body-add
+03:20:34 open fitlog://body/waist
+03:20:53 airplane mode on (offline)
+03:20:56 open fitlog://body-add
+03:21:28 open fitlog://body-add
+03:21:36 PASS I-02a: offline, 'Draft kept on this phone', Save reads 'Save record · connect first'; after force-stop and relaunch the 74.2 kg draft is still there
+03:21:36 airplane mode off
+03:22:39 == run end; replay stopped with its volumes, emulator shut down

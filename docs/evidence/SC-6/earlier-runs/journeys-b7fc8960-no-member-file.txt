@@ -1,0 +1,365 @@
+<anonymous_script>:1
+
+
+SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at [eval]:1:14
+    at runScriptInThisContext (node:internal/vm:209:10)
+    at node:internal/process/execution:446:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:444:60)
+    at evalFunction (node:internal/process/execution:279:30)
+    at evalTypeScript (node:internal/process/execution:291:3)
+    at node:internal/main/eval_string:74:3
+
+Node.js v22.23.1
+<anonymous_script>:1
+
+
+SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at [eval]:1:14
+    at runScriptInThisContext (node:internal/vm:209:10)
+    at node:internal/process/execution:446:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:444:60)
+    at evalFunction (node:internal/process/execution:279:30)
+    at evalTypeScript (node:internal/process/execution:291:3)
+    at node:internal/main/eval_string:74:3
+
+Node.js v22.23.1
+<anonymous_script>:1
+
+
+SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at [eval]:1:14
+    at runScriptInThisContext (node:internal/vm:209:10)
+    at node:internal/process/execution:446:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:444:60)
+    at evalFunction (node:internal/process/execution:279:30)
+    at evalTypeScript (node:internal/process/execution:291:3)
+    at node:internal/main/eval_string:74:3
+
+Node.js v22.23.1
+== run record ==
+date 2026-12-12T03:10Z · commit b7fc8960 · APK sha256 07b710f375fcfe702bd4bc2c882d811a1ef92f2f9a309ffb72a741c19b69cdef
+device emulator-5640 (AVD fitlog-sc6, 14, API 34) · replay fitlog_sc6_replay · member  (synthetic)
+PASS  the release APK installs
+== J1 sign in ==
+PASS  welcome screen
+PASS  log in opens
+FAIL  signed in, the app opens (waited for: Settings)
+== J2 every settings screen (100% text, animations on) ==
+not on screen: Settings
+not on screen: Settings
+FAIL  default: K-01 hub shows its rows (waited for: Account and security)
+FAIL  default: K-02 opens and its password form is there (scrolled for: Current password)
+FAIL  default: K-03 opens (scrolled for: Use this phone)
+FAIL  default: K-04 opens (scrolled for: Sounds)
+FAIL  default: K-06 opens (scrolled for: Workout reminder)
+FAIL  default: K-08 opens and offers no switch it cannot honour (scrolled for: Not in this version yet)
+FAIL  default: K-07 opens (scrolled for: Export your data)
+FAIL  default: K-10 opens (scrolled for: Open-source licences)
+FAIL  default: the licences screen lists the bundled fonts (scrolled for: Noto Sans Devanagari)
+== J3 export end to end (AC05 export) ==
+not on screen: Data and privacy
+FAIL  K-07 data and privacy (waited for: Export your data)
+not on screen: Request or download an export
+FAIL  exports: the empty state (waited for: No exports yet)
+not on screen: Request export
+FAIL  exports: the request is acknowledged with a due time (waited for: Export requested)
+file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:25
+  if (!UUID.test(value ?? '')) throw new Error('a user id (UUID) is required');
+                                     ^
+
+Error: a user id (UUID) is required
+    at userId (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:25:38)
+    at Object.state (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:94:16)
+    at file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:128:31
+
+Node.js v22.23.1
+<anonymous_script>:1
+
+
+SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at [eval]:1:14
+    at runScriptInThisContext (node:internal/vm:209:10)
+    at node:internal/process/execution:446:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:444:60)
+    at evalFunction (node:internal/process/execution:279:30)
+    at evalTypeScript (node:internal/process/execution:291:3)
+    at node:internal/main/eval_string:74:3
+
+Node.js v22.23.1
+FAIL  server: one export job queued for this member
+      worker: []
+file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:25
+  if (!UUID.test(value ?? '')) throw new Error('a user id (UUID) is required');
+                                     ^
+
+Error: a user id (UUID) is required
+    at userId (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:25:38)
+    at Object.state (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:94:16)
+    at file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:128:31
+
+Node.js v22.23.1
+<anonymous_script>:1
+
+
+SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at [eval]:1:14
+    at runScriptInThisContext (node:internal/vm:209:10)
+    at node:internal/process/execution:446:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:444:60)
+    at evalFunction (node:internal/process/execution:279:30)
+    at evalTypeScript (node:internal/process/execution:291:3)
+    at node:internal/main/eval_string:74:3
+
+Node.js v22.23.1
+FAIL  server: the export job succeeded
+not on screen: Refresh
+FAIL  exports: the job shows ready after a refresh (waited for: Ready to download)
+not on screen: Ready to download
+FAIL  export detail opens with its file count (waited for: Files:)
+FAIL  export detail: Save a copy is offered (scrolled for: Save a copy)
+FAIL  export detail: the files are named as in the zip (scrolled for: workout_sessions.json)
+not on screen: Save a copy
+FAIL  save: the system share sheet opens with the zip
+file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:25
+  if (!UUID.test(value ?? '')) throw new Error('a user id (UUID) is required');
+                                     ^
+
+Error: a user id (UUID) is required
+    at userId (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:25:38)
+    at Object.state (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:94:16)
+    at file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:128:31
+
+Node.js v22.23.1
+<anonymous_script>:1
+
+
+SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at [eval]:1:14
+    at runScriptInThisContext (node:internal/vm:209:10)
+    at node:internal/process/execution:446:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:444:60)
+    at evalFunction (node:internal/process/execution:279:30)
+    at evalTypeScript (node:internal/process/execution:291:3)
+    at node:internal/main/eval_string:74:3
+
+Node.js v22.23.1
+      downloads audited: 
+FAIL  server: every file read was audited in private.account_export_downloads
+FAIL  save: the screen says the zip went to the share sheet and the phone keeps no copy (scrolled for: handed to the share sheet)
+== J4 notifications denied (AC31) ==
+FAIL  denied: the app opens (waited for: Settings)
+not on screen: Settings
+FAIL  denied: K-01 hub (waited for: Account and security)
+not on screen: Notifications
+FAIL  K-06 opens with notifications denied (scrolled for: Workout reminder)
+PASS  denied: no primer is offered while reminders are off
+not on screen: Workout reminder
+FAIL  denied: reminders on offers Open Settings (the manual alternative) (waited for: Open Settings)
+PASS  denied: the primer is gone after the denial
+PASS  denied: no system permission dialog is on screen
+not on screen: Save preferences
+FAIL  denied: the choices still save and the screen says reminders wait for permission (scrolled for: Reminders start once notifications are allowed)
+not on screen: Notifications
+FAIL  denied: reopened with reminders saved on, the screen shows the manual alternative (waited for: Open Settings)
+PASS  denied: reopening the screen does not prompt again
+== J5 photos permission ==
+      the app declares no photo permission
+PASS  photos denied: no settings screen asks for photos (walks below run with it denied)
+== J6 200% text ==
+FAIL  200%: the app opens (waited for: Settings)
+not on screen: Settings
+not on screen: Settings
+FAIL  200% text: K-01 hub shows its rows (waited for: Account and security)
+FAIL  200% text: K-02 opens and its password form is there (scrolled for: Current password)
+FAIL  200% text: K-03 opens (scrolled for: Use this phone)
+FAIL  200% text: K-04 opens (scrolled for: Sounds)
+FAIL  200% text: K-06 opens (scrolled for: Workout reminder)
+FAIL  200% text: K-08 opens and offers no switch it cannot honour (scrolled for: Not in this version yet)
+FAIL  200% text: K-07 opens (scrolled for: Export your data)
+FAIL  200% text: K-10 opens (scrolled for: Open-source licences)
+FAIL  200% text: the licences screen lists the bundled fonts (scrolled for: Noto Sans Devanagari)
+== J7 Reduce Motion (animations off) ==
+FAIL  reduce motion: the app opens (waited for: Settings)
+not on screen: Settings
+FAIL  reduce motion: K-01 hub shows its rows (waited for: Account and security)
+FAIL  reduce motion: K-02 opens and its password form is there (scrolled for: Current password)
+FAIL  reduce motion: K-03 opens (scrolled for: Use this phone)
+FAIL  reduce motion: K-04 opens (scrolled for: Sounds)
+FAIL  reduce motion: K-06 opens (scrolled for: Workout reminder)
+FAIL  reduce motion: K-08 opens and offers no switch it cannot honour (scrolled for: Not in this version yet)
+FAIL  reduce motion: K-07 opens (scrolled for: Export your data)
+FAIL  reduce motion: K-10 opens (scrolled for: Open-source licences)
+FAIL  reduce motion: the licences screen lists the bundled fonts (scrolled for: Noto Sans Devanagari)
+== J8 TalkBack ==
+PASS  TalkBack is on
+FAIL  TalkBack: the hub row 'Account and security' is exposed to the screen reader
+FAIL  TalkBack: the hub row 'Units and language' is exposed to the screen reader
+FAIL  TalkBack: the hub row 'Logging' is exposed to the screen reader
+PASS  TalkBack: the hub row 'Notifications' is exposed to the screen reader
+FAIL  TalkBack: the hub row 'Food AI' is exposed to the screen reader
+FAIL  TalkBack: the hub row 'Data and privacy' is exposed to the screen reader
+== J9 deletion end to end (AC05 deletion, AC30 member part) ==
+file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:25
+  if (!UUID.test(value ?? '')) throw new Error('a user id (UUID) is required');
+                                     ^
+
+Error: a user id (UUID) is required
+    at userId (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:25:38)
+    at age-session (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:80:95)
+    at file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:128:31
+
+Node.js v22.23.1
+not on screen: Data and privacy
+FAIL  K-07 opens (waited for: Export your data)
+not on screen: Delete account
+FAIL  K-07b opens (waited for: Delete your account?)
+FAIL  reauth: a sign-in older than 10 minutes asks for the password (scrolled for: Confirm it’s you)
+no input labelled: Password
+not on screen: Confirm
+PASS  reauth: the password is accepted and the confirmation opens
+no input labelled: Type DELETE to confirm
+not on screen: Delete account
+PASS  a near miss of the word does not delete
+no input labelled: Type DELETE to confirm
+not on screen: Delete account
+FAIL  the deletion request is accepted (waited for: Deletion requested)
+FAIL  the receipt shows the request ID (waited for: Request ID:)
+file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:25
+  if (!UUID.test(value ?? '')) throw new Error('a user id (UUID) is required');
+                                     ^
+
+Error: a user id (UUID) is required
+    at userId (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:25:38)
+    at Object.state (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:94:16)
+    at file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:128:31
+
+Node.js v22.23.1
+      server: 
+<anonymous_script>:2
+
+
+SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at [eval]:1:14
+    at runScriptInThisContext (node:internal/vm:209:10)
+    at node:internal/process/execution:446:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:444:60)
+    at evalFunction (node:internal/process/execution:279:30)
+    at evalTypeScript (node:internal/process/execution:291:3)
+    at node:internal/main/eval_string:74:3
+
+Node.js v22.23.1
+FAIL  server: the profile is deletion_pending
+<anonymous_script>:2
+
+
+SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at [eval]:1:14
+    at runScriptInThisContext (node:internal/vm:209:10)
+    at node:internal/process/execution:446:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:444:60)
+    at evalFunction (node:internal/process/execution:279:30)
+    at evalTypeScript (node:internal/process/execution:291:3)
+    at node:internal/main/eval_string:74:3
+
+Node.js v22.23.1
+FAIL  server: every session was revoked
+<anonymous_script>:2
+
+
+SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at [eval]:1:14
+    at runScriptInThisContext (node:internal/vm:209:10)
+    at node:internal/process/execution:446:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:444:60)
+    at evalFunction (node:internal/process/execution:279:30)
+    at evalTypeScript (node:internal/process/execution:291:3)
+    at node:internal/main/eval_string:74:3
+
+Node.js v22.23.1
+FAIL  server: the account cannot sign in again
+<anonymous_script>:2
+
+
+SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at [eval]:1:14
+    at runScriptInThisContext (node:internal/vm:209:10)
+    at node:internal/process/execution:446:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:444:60)
+    at evalFunction (node:internal/process/execution:279:30)
+    at evalTypeScript (node:internal/process/execution:291:3)
+    at node:internal/main/eval_string:74:3
+
+Node.js v22.23.1
+FAIL  server: the erasure was requested from the app
+FAIL  the receipt stays on Android back (no way back into the workspace) (waited for: Request ID:)
+not on screen: Close
+FAIL  Close signs this phone out (waited for: I already have an account)
+      worker (before the wait): []
+file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:25
+  if (!UUID.test(value ?? '')) throw new Error('a user id (UUID) is required');
+                                     ^
+
+Error: a user id (UUID) is required
+    at userId (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:25:38)
+    at age-erasure (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:85:16)
+    at file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:128:31
+
+Node.js v22.23.1
+      worker (after the wait): []
+file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:25
+  if (!UUID.test(value ?? '')) throw new Error('a user id (UUID) is required');
+                                     ^
+
+Error: a user id (UUID) is required
+    at userId (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:25:38)
+    at Object.state (file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:94:16)
+    at file:///Users/Adya/personals/fitness_app/.claude/worktrees/agent-a3d84d858be4c47de/docs/evidence/SC-6/tools/fixture.mjs:128:31
+
+Node.js v22.23.1
+      server: 
+<anonymous_script>:2
+
+
+SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at [eval]:1:14
+    at runScriptInThisContext (node:internal/vm:209:10)
+    at node:internal/process/execution:446:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:444:60)
+    at evalFunction (node:internal/process/execution:279:30)
+    at evalTypeScript (node:internal/process/execution:291:3)
+    at node:internal/main/eval_string:74:3
+
+Node.js v22.23.1
+FAIL  server: erasure completed, the profile and the auth user are gone
+PASS  tombstone: one entry for the actor in the local register
+not on screen: I already have an account
+FAIL  log in opens (waited for: Welcome back)
+no input labelled: Email
+no input labelled: Password
+not on screen: Log in
+PASS  the erased account cannot sign in
+FAIL  the erased account stays on the log-in screen
+== result: 14 PASS, 67 FAIL ==

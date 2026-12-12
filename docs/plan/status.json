@@ -250,28 +250,76 @@
       "at": "2026-12-11T18:29:21.187Z"
     },
     "MB-6": {
-      "status": "claimed",
-      "who": "S8 Member backend",
-      "ref": "orchestrator",
-      "note": "attempt 1 (Claude coordinator session, 12 Dec 2026)",
-      "by": "session:S8 Member backend",
-      "at": "2026-12-11T18:35:54.457Z"
+      "status": "done",
+      "who": "integrator",
+      "ref": "4fa9d3a8",
+      "note": "verified attempt 1 (goal-verifier pass)",
+      "by": "session:integrator",
+      "at": "2026-12-11T20:30:06.064Z"
     },
     "SC-1": {
       "status": "claimed",
-      "who": "S3 Design",
-      "ref": "orchestrator",
-      "note": "attempt 1 (Claude coordinator session, 12 Dec 2026)",
-      "by": "session:S3 Design",
-      "at": "2026-12-11T18:35:54.502Z"
+      "who": "S3",
+      "ref": "plan/sc-1-logger-loop",
+      "note": "narrowed attempt 1 of the amended card (D20-D22 approved 12 Dec)",
+      "by": "session:S3",
+      "at": "2026-12-12T17:02:26.988Z"
     },
     "QA-11": {
-      "status": "claimed",
+      "status": "on hold",
       "who": "S7 Quality",
       "ref": "orchestrator",
-      "note": "attempt 1 (Claude coordinator session, 12 Dec 2026)",
+      "note": "On hold, verifier fail 12 Dec 2026. Box 3 unblocked: the owner named the reference phone, the OnePlus CPH2381, on 12 Dec (D20); docs/evidence/devices.md created with it (OS facts and network profile still to fill). Box 2 still needs a green hosted CI run (PL-1; a CI lint failure is being fixed under PL-1) and S1 moving scripts/journeys/ci/journeys.yml into .github/workflows/ and admitting it in scripts/ci/workflow-guard.mjs. See docs/plan/runs/QA-11/verdict-attempt1.md",
       "by": "session:S7 Quality",
-      "at": "2026-12-11T18:35:54.545Z"
+      "at": "2026-12-12T16:58:04.986Z"
+    },
+    "MB-7": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "890bc235",
+      "note": "verified attempt 1 (goal-verifier pass)",
+      "by": "session:integrator",
+      "at": "2026-12-11T22:06:59.575Z"
+    },
+    "SC-3": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "aca122e0",
+      "note": "verified attempt 3 (goal-verifier pass)",
+      "by": "session:integrator",
+      "at": "2026-12-12T00:31:10.300Z"
+    },
+    "SC-6": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "5ea9ed01",
+      "note": "attempt 2 verifier PASS (117/0 own device run, check 3557, mutations)",
+      "by": "session:integrator",
+      "at": "2026-12-12T10:50:09.915Z"
+    },
+    "G14.data": {
+      "status": "claimed",
+      "who": "S6",
+      "ref": "plan/g14-data-food-sources",
+      "note": "attempt 1; D9 approved 12 Dec (Open Food Facts ODbL + USDA FoodData Central; no IFCT, no paid provider)",
+      "by": "session:S6",
+      "at": "2026-12-12T16:55:48.598Z"
+    },
+    "MB-3.merge": {
+      "status": "claimed",
+      "who": "S8",
+      "ref": "plan/mb-3-merge",
+      "note": "attempt 1",
+      "by": "session:S8",
+      "at": "2026-12-12T17:02:27.057Z"
+    },
+    "SC-3.exif": {
+      "status": "claimed",
+      "who": "S4",
+      "ref": "plan/sc-3-exif",
+      "note": "attempt 1; D23 approved 12 Dec",
+      "by": "session:S4",
+      "at": "2026-12-12T17:02:27.125Z"
     }
   }
 }

@@ -1,0 +1,128 @@
+SC-6 guard mutations, 2026-12-12T09:43Z, commit 98a41c13
+caught       L9: the device notifier lists every scheduled item, not only workout reminders: Tests:       1 failed, 12 passed, 13 total
+                   ✕ lists only workout reminders, so a rest timer or anything else is never cancelled by a sync (MB-7 L9) (2 ms)
+caught       L9: the device notifier accepts an item without a string time: Tests:       1 failed, 12 passed, 13 total
+                   ✕ lists only workout reminders, so a rest timer or anything else is never cancelled by a sync (MB-7 L9) (2 ms)
+caught       K-07b: deletion is ready without the typed word: Tests:       2 failed, 14 passed, 16 total
+                   ✕ stays disabled until the word is typed exactly, then requests once with its operation id (4 ms)
+                   ✕ near misses of the word do not enable deletion (3 ms)
+caught       K-07b: deletion is ready while reauthentication is required: Tests:       2 failed, 14 passed, 16 total
+                   ✕ a stale sign-in asks for the password first; a wrong password says so; a right one unlocks deletion (5 ms)
+                   ✕ an account without a password is told how to sign in again and cannot delete yet (4 ms)
+caught       K-07b: deletion is ready for a sole gym owner: Tests:       1 failed, 15 passed, 16 total
+                   ✕ a sole gym owner must transfer the gym first (5 ms)
+caught       K-07b: the phone keeps the account data after the request: Tests:       5 failed, 11 passed, 16 total
+                   ✕ after the request: this phone forgets the account, the receipt shows the request ID, Close signs out here (6 ms)
+                   ✕ dates the erasure in the member’s own zone (5 ms)
+                   ✕ if this phone cannot forget everything, the receipt still shows and says so (5 ms)
+caught       K-07b: a retry makes a new deletion operation id: Tests:       2 failed, 14 passed, 16 total
+                   ✕ stays disabled until the word is typed exactly, then requests once with its operation id (11 ms)
+                   ✕ a failed request keeps the typed word and retries with the same operation id (8 ms)
+caught       K-01: sign-out goes ahead with unsynced work: Tests:       3 failed, 18 passed, 21 total
+                   ✕ refuses to sign out while work waits to sync, and does not call the server (15 ms)
+                   ✕ refuses to sign out while a gym action is unconfirmed (14 ms)
+                   ✕ a refused sign-out leaves the reminders and files alone (12 ms)
+caught       Exports: a retry after a failure makes a new operation id: Tests:       1 failed, 11 passed, 12 total
+                   ✕ requests with one operation id, keeps it for a retry, and a new id after success (10 ms)
+caught       Exports: the operation id is not renewed after a success: Tests:       1 failed, 11 passed, 12 total
+                   ✕ requests with one operation id, keeps it for a retry, and a new id after success (11 ms)
+caught       Export bundle: any file name is accepted: Tests:       1 failed, 5 passed, 6 total
+                   ✕ refuses a file name that could leave the zip root
+caught       K-06: reminders save with no day chosen: Tests:       1 failed, 12 passed, 13 total
+                   ✕ reminders on with no day picked asks for a day before sending (11 ms)
+caught       K-06: a bad reminder time is saved: Tests:       3 failed, 10 passed, 13 total
+                   ✕ refuses the time "25:00" before anything is sent (16 ms)
+                   ✕ refuses the time "7pm" before anything is sent (15 ms)
+                   ✕ refuses the time "" before anything is sent (14 ms)
+caught       K-06: the permission primer shows with reminders off: Tests:       1 failed, 12 passed, 13 total
+                   ✕ asks for the permission only after the primer, once; Continue opens the system prompt (144 ms)
+caught       K-06: the denied fallback (open settings) is not shown: Tests:       1 failed, 12 passed, 13 total
+                   ✕ with notifications denied, choices still save, nothing re-prompts, and Open Settings is offered (8 ms)
+caught       K-03: an invalid time zone is saved: Tests:       1 failed, 6 passed, 7 total
+                   ✕ refuses an unknown time zone before anything is sent (10 ms)
+caught       K-02: a new password is sent without the strength check: Tests:       1 failed, 16 passed, 17 total
+                   ✕ changes the password after the length check and the current password; a short one is refused before sending (7 ms)
+caught       Errors: a reauthentication failure is not told apart: Tests:       2 failed, 39 passed, 41 total
+                   ✕ {"code":"42501","message":"Reauthentication required: sign in again to delete your account"} is reauth (2 ms)
+                   ✕ a stale sign-in is reauth and a sole owner is soleOwner
+caught       Errors: an expired export is not told apart: Tests:       2 failed, 39 passed, 41 total
+                   ✕ {"code":"PT410","message":"This export has expired"} is expired (1 ms)
+                   ✕ reads a bundle and a file; an expired file is expired (1 ms)
+caught       K-02: the password changes without the current password: Tests:       1 failed, 16 passed, 17 total
+                   ✕ refuses a password change without the current password, so a borrowed session cannot set one (6 ms)
+caught       K-02: a revoke the server no longer knows is a failure: Tests:       1 failed, 16 passed, 17 total
+                   ✕ a device already signed out elsewhere is removed from the list (542 ms)
+caught       K-07b: a failed device clean-up is not reported: Tests:       1 failed, 15 passed, 16 total
+                   ✕ if this phone cannot forget everything, the receipt still shows and says so (6 ms)
+caught       Export detail: a non-UUID id is fetched: Tests:       1 failed, 11 passed, 12 total
+                   ✕ an export that is not this account’s, or a bad id, is not found (13 ms)
+caught       Export bundle: the zip stays on the phone after sharing: Tests:       2 failed, 4 passed, 6 total
+                   ✕ deletes the plaintext zip from the phone once the share sheet is done (1 ms)
+                   ✕ deletes the zip even when sharing fails, and reports the failure
+caught       Device forget: reminders are not cancelled: Tests:       2 failed, 2 total
+                   ✕ clears the eligibility draft (it holds a date of birth), the first-run position, the reminders and any export zip (1 ms)
+                   ✕ tries every part when one fails, then reports the failure
+caught       Sign-out: reminders and export zips are left behind: Tests:       1 failed, 20 passed, 21 total
+                   ✕ signs out and forgets this account when everything is synced (6 ms)
+caught       Upkeep: a blocked plan is not retried: Tests:       1 failed, 4 passed, 5 total
+                   ✕ without notification permission, re-plans on the very next return (from the system settings)
+caught       K-06: a grant does not schedule the saved reminders: Tests:       1 failed, 12 passed, 13 total
+                   ✕ a grant after saving schedules the saved reminders straight away (10 ms)
+caught       Exports list: a ready job past its expiry still opens: Tests:       1 failed, 11 passed, 12 total
+                   ✕ shows each job state in words; only a ready, unexpired export opens (7 ms)
+caught       RPC: rpc is called detached from the client (failed on the phone): Tests:       1 failed, 40 passed, 41 total
+                   ✕ calls rpc as a method of the client, as supabase-js needs (it reads this.rest) (1 ms)
+caught       RPC: Postgres microseconds reach Hermes uncut: Tests:       1 failed, 40 passed, 41 total
+                   ✕ hands every answer on with Postgres microseconds already cut, ready for Hermes (2 ms)
+caught       RPC: the export file is cut for Hermes too (the member data changes): Tests:       1 failed, 40 passed, 41 total
+                   ✕ hands an export file over exactly as the server sent it: the member’s own data keeps its microseconds (1 ms)
+caught       RPC: a client that throws on the call escapes as a raw error: Tests:       1 failed, 40 passed, 41 total
+                   ✕ turns a client that throws on the call itself into a failure kind, not a raw error
+caught       RPC: a short fraction is not padded to milliseconds: Tests:       1 failed, 40 passed, 41 total
+                   ✕ also writes the forms a text cast gives in full ISO form: short offsets, no fraction, short fractions (2 ms)
+caught       RPC: a short offset (+00, +0530) is left as Postgres wrote it: Tests:       1 failed, 40 passed, 41 total
+                   ✕ also writes the forms a text cast gives in full ISO form: short offsets, no fraction, short fractions (1 ms)
+caught       Sessions: an unreadable time escapes as a raw RangeError: Tests:       1 failed, 40 passed, 41 total
+                   ✕ a device whose sign-in time cannot be read is a failure kind, not a raw RangeError (1 ms)
+caught       Failure status: no support reference is made: Tests:       1 failed, 6 passed, 7 total
+                   ✕ a failed save keeps the draft and says what to do (12 ms)
+caught       Status line: the support reference is not shown: Tests:       1 failed, 7 passed, 8 total
+                   ✕ a server refusal shows fixed copy and keeps the input (4 ms)
+caught       Load refused (42501): the generic error instead of the unauthorized state: Tests:       1 failed, 6 passed, 7 total
+                   ✕ a load the server refuses shows the unauthorized state with a support reference, not the generic error (4 ms)
+caught       Edit profile: a check before sending gets a reference: Tests:       5 failed, 3 passed, 8 total
+                   ✕ refuses an empty name before anything is sent (98 ms)
+                   ✕ refuses a name over 100 characters before anything is sent (93 ms)
+                   ✕ refuses a goal of 0 days before anything is sent (99 ms)
+caught       K-02 password: the failure reference is not passed on: Tests:       2 failed, 15 passed, 17 total
+                   ✕ a password change the server refuses names a support reference, never the error (9 ms)
+                   ✕ a wrong current password changes nothing (7 ms)
+caught       K-02 devices: the failure reference is not passed on: Tests:       2 failed, 15 passed, 17 total
+                   ✕ a failed sign-out keeps the device listed and says what to do (8 ms)
+                   ✕ a failed sign-out of every other device names a support reference, never the error (6 ms)
+caught       K-03 save: the failure reference is not passed on: Tests:       1 failed, 6 passed, 7 total
+                   ✕ a failed save keeps the choices and never shows the server words (8 ms)
+caught       K-04 save: the failure reference is not passed on: Tests:       1 failed, 6 passed, 7 total
+                   ✕ a failed save keeps the draft and says what to do (13 ms)
+caught       K-06 save: the failure reference is not passed on: Tests:       1 failed, 12 passed, 13 total
+                   ✕ a failed save keeps the edits; a reminder failure after a good save still reports saved (13 ms)
+caught       Edit profile save: the failure reference is not passed on: Tests:       1 failed, 7 passed, 8 total
+                   ✕ a server refusal shows fixed copy and keeps the input (4 ms)
+caught       K-01 sign-out: the failure reference is not passed on: Tests:       1 failed, 20 passed, 21 total
+                   ✕ a failed sign-out shows fixed copy, never the server text (14 ms)
+caught       Export request: the failure reference is not passed on: Tests:       1 failed, 11 passed, 12 total
+                   ✕ requests with one operation id, keeps it for a retry, and a new id after success (7 ms)
+caught       Export save: the failure reference is not passed on: Tests:       1 failed, 11 passed, 12 total
+                   ✕ another failure keeps the screen and offers to try again (6 ms)
+caught       K-07b request: the failure reference is not passed on: Tests:       1 failed, 15 passed, 16 total
+                   ✕ a failed request keeps the typed word and retries with the same operation id (6 ms)
+caught       K-07b reauth: the failure reference is not passed on: Tests:       1 failed, 15 passed, 16 total
+                   ✕ a stale sign-in asks for the password first; a wrong password says so; a right one unlocks deletion (9 ms)
+caught       K-07b receipt: the forget-failure reference is not passed on: Tests:       1 failed, 15 passed, 16 total
+                   ✕ if this phone cannot forget everything, the receipt still shows and says so (6 ms)
+caught       K-07b receipt: the Close-failure reference is not passed on: Tests:       1 failed, 15 passed, 16 total
+                   ✕ a receipt Close that cannot sign this phone out says so and can be tried again (7 ms)
+caught       Load refused: the unauthorized state is not announced: Tests:       1 failed, 6 passed, 7 total
+                   ✕ a load the server refuses shows the unauthorized state with a support reference, not the generic error (3 ms)
+caught 54, missed or not applied 0
+source after the run: unchanged

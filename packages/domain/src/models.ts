@@ -219,6 +219,8 @@ export const goalSchema = z
     loadBasis: z.enum(['total', 'per_hand', 'none']).nullable(),
     fixedLoadKg: finite.min(0).nullable(),
     baseline: finite,
+    /** The performed set a strength baseline was taken from; null for a user-entered reference value (MB-6). */
+    baselineSetId: id.nullable().default(null),
     baselineCutoff: timestamp,
     startDate: localDate,
     deadline: localDate.nullable(),
@@ -228,6 +230,7 @@ export const goalSchema = z
     status: z.enum(['active', 'paused', 'completed']),
     notes: note,
     revision: z.number().int().positive(),
+    deletedAt: timestamp.nullable().default(null),
   })
   .refine(
     (g) => g.deadline === null || g.deadline >= g.startDate,
@@ -274,6 +277,12 @@ export const operationSchema = z.object({
     'meal.copy',
     'favourite.set',
     'target.save',
+    'body.save',
+    'body.delete',
+    'goal.save',
+    'goal.delete',
+    'photo.save',
+    'photo.delete',
   ]),
   baseRevision: z.number().int().min(0),
   payload: z.record(z.string(), z.unknown()),

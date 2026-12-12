@@ -1,0 +1,118 @@
+# MB-6 mutation checks, second round: the guards added after the security review of 9ef11f8..80e2c98, on a disposable replay
+# fitlog_mb6_replay (584xx), 2026-12-12. Same method as mutation-sql-guards.txt: pg_get_functiondef, replace one exact fragment,
+# run verify-photos.mjs, restore, and check that the restored definition is byte-identical. The green run comes first.
+
+create: <scratch> (fitlog_mb6_replay, http://127.0.0.1:58421)
+start: <scratch> (fitlog_mb6_replay, http://127.0.0.1:58421)
+== green photos
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+ok - AC44: two sessions racing for the last asset slot (1,999 held): the second waits for the first and is refused (deterministic)
+ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+ok - finalize reads the file itself: the media signature must match and Exif or XMP location metadata is refused; nothing unchecked is activated
+ok - AC44: a stored object counts whatever its row says (expired, cancelled, rejected) until its owner purges it
+ok - AC44: cancelling or letting reservations lapse frees no room an upload URL could still fill, so the cap holds
+
+photos passed, 14 checks on http://127.0.0.1:58421
+green exit 0
+## H1: a key with a live upload URL holds nothing [photos]
+function: private.image_usage(uuid)
+replaced: when a.upload_signed_at > now()
+with:     when false and a.upload_signed_at > now()
+suite exit 1
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+ok - AC44: two sessions racing for the last asset slot (1,999 held): the second waits for the first and is refused (deterministic)
+ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+not ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+not ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+ok - finalize reads the file itself: the media signature must match and Exif or XMP location metadata is refused; nothing unchecked is activated
+not ok - AC44: a stored object counts whatever its row says (expired, cancelled, rejected) until its owner purges it
+not ok - AC44: cancelling or letting reservations lapse frees no room an upload URL could still fill, so the cap holds
+4 of 14 photos checks failed: finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once; at the limit the member can still view and delete; space returns only once the object is confirmed gone; AC44: a stored object counts whatever its row says (expired, cancelled, rejected) until its owner purges it; AC44: cancelling or letting reservations lapse frees no room an upload URL could still fill, so the cap holds
+CAUGHT
+restored: yes
+
+## H2: signing an upload URL is not recorded [photos]
+function: private.image_access(uuid,text)
+replaced: if p_purpose = 'upload' then update public.assets set upload_signed_at = now() where id = a.id; end if;
+with:     (nothing)
+suite exit 1
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+ok - AC44: two sessions racing for the last asset slot (1,999 held): the second waits for the first and is refused (deterministic)
+ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+not ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+not ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+ok - finalize reads the file itself: the media signature must match and Exif or XMP location metadata is refused; nothing unchecked is activated
+not ok - AC44: a stored object counts whatever its row says (expired, cancelled, rejected) until its owner purges it
+not ok - AC44: cancelling or letting reservations lapse frees no room an upload URL could still fill, so the cap holds
+4 of 14 photos checks failed: finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once; at the limit the member can still view and delete; space returns only once the object is confirmed gone; AC44: a stored object counts whatever its row says (expired, cancelled, rejected) until its owner purges it; AC44: cancelling or letting reservations lapse frees no room an upload URL could still fill, so the cap holds
+CAUGHT
+restored: yes
+
+## B1: finalize ignores which object the verdict was given on [photos]
+function: private.finalize_upload(uuid)
+replaced:  or a.checked_object is distinct from stored
+with:     (nothing)
+suite exit 1
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+ok - AC44: two sessions racing for the last asset slot (1,999 held): the second waits for the first and is refused (deterministic)
+ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+not ok - finalize reads the file itself: the media signature must match and Exif or XMP location metadata is refused; nothing unchecked is activated
+ok - AC44: a stored object counts whatever its row says (expired, cancelled, rejected) until its owner purges it
+ok - AC44: cancelling or letting reservations lapse frees no room an upload URL could still fill, so the cap holds
+1 of 14 photos checks failed: finalize reads the file itself: the media signature must match and Exif or XMP location metadata is refused; nothing unchecked is activated
+CAUGHT
+restored: yes
+
+## C1: purging an open reservation leaves it open [photos]
+function: private.asset_purge_target(uuid)
+replaced: update public.assets set status = 'rejected', finalized_at = now() where id = a.id;
+with:     null;
+suite exit 1
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+ok - AC44: two sessions racing for the last asset slot (1,999 held): the second waits for the first and is refused (deterministic)
+ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+not ok - finalize reads the file itself: the media signature must match and Exif or XMP location metadata is refused; nothing unchecked is activated
+ok - AC44: a stored object counts whatever its row says (expired, cancelled, rejected) until its owner purges it
+ok - AC44: cancelling or letting reservations lapse frees no room an upload URL could still fill, so the cap holds
+1 of 14 photos checks failed: finalize reads the file itself: the media signature must match and Exif or XMP location metadata is refused; nothing unchecked is activated
+CAUGHT
+restored: yes
+
+stop: <scratch> (fitlog_mb6_replay, http://127.0.0.1:58421)
+stopped exit 0

@@ -1,0 +1,107 @@
+TAP version 13
+# (node:83253) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<worktree>/supabase/functions/personal-image-url-v1/image-check.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <worktree>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a plain JPEG, PNG and HEIC of the reserved type pass
+ok 1 - a plain JPEG, PNG and HEIC of the reserved type pass
+  ---
+  duration_ms: 0.914375
+  type: 'test'
+  ...
+# Subtest: Exif or XMP metadata, where GPS lives, is refused in every format
+ok 2 - Exif or XMP metadata, where GPS lives, is refused in every format
+  ---
+  duration_ms: 0.27425
+  type: 'test'
+  ...
+# Subtest: a file that is not the reserved type, or not an image, is refused by its signature
+ok 3 - a file that is not the reserved type, or not an image, is refused by its signature
+  ---
+  duration_ms: 0.112375
+  type: 'test'
+  ...
+# Subtest: a header that is cut off or malformed before the image data is refused, never passed
+ok 4 - a header that is cut off or malformed before the image data is refused, never passed
+  ---
+  duration_ms: 0.12625
+  type: 'test'
+  ...
+# Subtest: the whole file is walked: metadata after the image data, between scans or past the first 256 KiB is refused
+not ok 5 - the whole file is walked: metadata after the image data, between scans or past the first 256 KiB is refused
+  ---
+  duration_ms: 0.474875
+  type: 'test'
+  location: '<worktree>/scripts/backend/image-check.test.mjs:142:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   ok: true
+    -   ok: false,
+    -   reason: 'metadata'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    ok: false
+    reason: 'metadata'
+  actual:
+    ok: true
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<worktree>/scripts/backend/image-check.test.mjs:153:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a file that is cut off, overruns its own structure, or carries bytes after its end is refused
+not ok 6 - a file that is cut off, overruns its own structure, or carries bytes after its end is refused
+  ---
+  duration_ms: 0.213
+  type: 'test'
+  location: '<worktree>/scripts/backend/image-check.test.mjs:194:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   ok: true
+    -   ok: false,
+    -   reason: 'unreadable'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    ok: false
+    reason: 'unreadable'
+  actual:
+    ok: true
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<worktree>/scripts/backend/image-check.test.mjs:196:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 4
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 55.559167
+exit 1

@@ -507,12 +507,38 @@
       "title": "Durable commit p95 on the reference Android device",
       "owner": "You",
       "needs": [
-        "MB-3"
+        "MB-3",
+        "MB-3.fast",
+        "QA-11"
       ],
       "size": "S",
       "track": "M3",
       "label": "commit speed proof",
       "doc": "docs/plan/GOALS.md#mb-3perf--durable-commit-p95-on-the-reference-android-device"
+    },
+    {
+      "id": "MB-3.fast",
+      "title": "Durable set-commit path within budget on a phone *(new 12 Dec)*",
+      "owner": "S8 Member backend",
+      "needs": [
+        "MB-3"
+      ],
+      "size": "M",
+      "track": "M3",
+      "label": "commit write speed",
+      "doc": "docs/plan/GOALS.md#mb-3fast--durable-set-commit-path-within-budget-on-a-phone-new-12-dec"
+    },
+    {
+      "id": "MB-3.merge",
+      "title": "Set conflicts per PRD §20.3 *(new 12 Dec)*",
+      "owner": "S8 Member backend",
+      "needs": [
+        "MB-3"
+      ],
+      "size": "M",
+      "track": "M3",
+      "label": "set merge",
+      "doc": "docs/plan/GOALS.md#mb-3merge--set-conflicts-per-prd-203-new-12-dec"
     },
     {
       "id": "MB-4",
@@ -590,6 +616,33 @@
       "doc": "docs/plan/GOALS.md#sc-1--live-logger-hero-loop"
     },
     {
+      "id": "SC-1.perf",
+      "title": "Logger tap-to-durable p95 on the reference device *(new 12 Dec)*",
+      "owner": "S3 Design",
+      "needs": [
+        "SC-1",
+        "MB-3.perf",
+        "QA-11"
+      ],
+      "size": "S",
+      "track": "M3",
+      "label": "logger tap speed",
+      "doc": "docs/plan/GOALS.md#sc-1perf--logger-tap-to-durable-p95-on-the-reference-device-new-12-dec"
+    },
+    {
+      "id": "SC-1.review",
+      "title": "Correction-on-conflict in the sync centre *(new 12 Dec)*",
+      "owner": "S3 Design",
+      "needs": [
+        "SC-1",
+        "MB-3.merge"
+      ],
+      "size": "S",
+      "track": "M3",
+      "label": "logger review",
+      "doc": "docs/plan/GOALS.md#sc-1review--correction-on-conflict-in-the-sync-centre-new-12-dec"
+    },
+    {
       "id": "SC-2",
       "title": "Train, logger details and history",
       "owner": "S4 Member app",
@@ -613,6 +666,18 @@
       "track": "M3",
       "label": "today + progress",
       "doc": "docs/plan/GOALS.md#sc-3--today-progress-body-and-goals"
+    },
+    {
+      "id": "SC-3.exif",
+      "title": "Upright progress photos: orientation fix *(new 12 Dec)*",
+      "owner": "S4 Member app",
+      "needs": [
+        "SC-3"
+      ],
+      "size": "S",
+      "track": "M3",
+      "label": "photo orientation",
+      "doc": "docs/plan/GOALS.md#sc-3exif--upright-progress-photos-orientation-fix-new-12-dec"
     },
     {
       "id": "SC-4",
@@ -705,7 +770,9 @@
         "AP-1",
         "AP-2",
         "QA-11",
-        "MB-3.perf"
+        "MB-3.perf",
+        "SC-1.perf",
+        "SC-1.review"
       ],
       "size": "M",
       "track": "M3",
@@ -1037,7 +1104,8 @@
       "title": "Store launch (MVP-M)",
       "owner": "Milestones",
       "needs": [
-        "QA-7"
+        "QA-7",
+        "SC-3.exif"
       ],
       "size": "S",
       "track": "M5",

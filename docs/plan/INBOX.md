@@ -1,41 +1,37 @@
 # Owner inbox · 12 December 2026, evening
 
-This is the plain-language list of what needs you. **Board state: Done 30 of 116.** Running 1: PL-1 (claimed, waits for your push). On hold 2: SC-1 (waits for D20 to D22) and QA-11 (waits for PL-1 and D20). Ready 10. Blocked 73. These counts come from `node scripts/plan/status.mjs summary`, as given by the orchestrator. `pnpm check` on main is green (197 suites, 3,836 tests). **No agent can start anything right now.** Of the 10 Ready goals, only G14.data (needs D9) and DS-6 (needs D10) are agent goals, and both wait on your answer. The other eight are yours: OW-3, OW-4, OW-5, OW-8, OW-9, OW-13, MB-3.perf (wait, see its card) and G17.app.timed. This update did not run the CLI itself (no terminal); the Ready and Blocked split was not re-checked.
+This is the plain-language list of what needs you. **Board state: Done 30 of 121** (five cards were added today: SC-1.perf, MB-3.fast, MB-3.merge, SC-1.review and SC-3.exif). Running 2: PL-1 (claimed, waits for your push) and G14.data (an implementer is running). On hold 1: QA-11 (waits for PL-1). Ready 12. Blocked 76. These counts come from `node scripts/plan/status.mjs summary` run after the 12 December decisions were applied. `pnpm check` on main was green before today's edits (197 suites, 3,836 tests). **Agents can start now:** SC-1 (narrowed attempt), MB-3.fast, MB-3.merge and SC-3.exif. DS-6 still waits on D10. The other Ready goals are yours: OW-3, OW-4, OW-5, OW-8, OW-9, OW-13 and G17.app.timed (its procedure refresh comes first). MB-3.perf is Blocked until MB-3.fast and QA-11 are Done.
 
 **Draft status.** This inbox and its packs are DRAFT, for you to review. They are not legal or financial advice.
 
 ## 0 · Top summary: what unblocks the most, in order
 
-Done since the morning: **MB-6** (body, photos, goals), **MB-7** (export, erasure, inbox, reminders), **SC-3** (Today, progress, body screens) and **SC-6** (settings, privacy and account; merged at 5ea9ed01) are Done and merged. SC-6 moved one blocked goal closer: **QA-3** (member core check) lists SC-6 in its Needs and now has it. QA-3 still waits on SC-1, SC-2, SC-4, SC-7, AP-1, AP-2, QA-11 and MB-3.perf. No other goal lists SC-6 in its Needs line.
+Done since the morning: **MB-6** (body, photos, goals), **MB-7** (export, erasure, inbox, reminders), **SC-3** (Today, progress, body screens) and **SC-6** (settings, privacy and account; merged at 5ea9ed01) are Done and merged. SC-6 moved one blocked goal closer: **QA-3** (member core check) lists SC-6 in its Needs and now has it. QA-3 still waits on SC-1, SC-2, SC-4, SC-7, AP-1, AP-2, QA-11, MB-3.perf, SC-1.perf and SC-1.review. No other goal lists SC-6 in its Needs line.
 
 Do these in this order. Each one frees work that is waiting now.
 
 1. **PL-1 push (about 40 min).** Frees MS-0 and PL-2, and QA-11 box 2 (the hosted journeys run).
-2. **D20 to D23 (about 6 minutes, say "go").** D20 to D22 free SC-1, then SC-2 and the member core. D20 also names the low-end phone for QA-11 box 3. **D23 (new)** lets SC-3's photo fix land before any member release.
-3. **OW-3, OW-4, OW-5 and OW-9.** Separate sign-ups, one afternoon. They free PL-2, PL-7, PL-8, G13, OW-10, OW-11 and the gym pilot.
-4. **D9 and D10 (decisions, one line each).** Without them G14.data and DS-6 cannot start. No agent can start those two without your answers. Both have recommended defaults, so "go" works.
+2. **OW-3, OW-4, OW-5 and OW-9.** Separate sign-ups, one afternoon. They free PL-2, PL-7, PL-8, G13, OW-10, OW-11 and the gym pilot.
+3. **D10 (decision, one line).** Without it DS-6 cannot start. It has a recommended default, so "go" works. D15 to D19 are also still open (section 3).
 
-**Idle only because they wait on you:** the SC-1 lane and what sits behind it (SC-2, QA-3 member core); the Platform lane (MS-0, PL-2) and QA-11 attempt 2 (PL-1); the store and release lane (PL-7, PL-8, OW-7 behind OW-4 and DS-6); G13 and OW-11 (OW-5); the gym pilot chain (OW-9 then OW-10); G14.data and DS-6 (D9, D10). Only PL-1 is running, and it waits for your push. This list is built from the "Needs" lines in `GOALS.md`, not from `ready`, so treat it as a close guess.
+**Idle only because they wait on you:** the Platform lane (MS-0, PL-2) and QA-11 attempt 2 (PL-1); the store and release lane (PL-7, PL-8, OW-7 behind OW-4 and DS-6); G13 and OW-11 (OW-5); the gym pilot chain (OW-9 then OW-10); DS-6 (D10). Running now: PL-1 (waits for your push) and G14.data. This list is built from the "Needs" lines in `GOALS.md`, not from `ready`, so treat it as a close guess.
 
 ## 1 · Do these first (estimates in each card, plus waiting)
 
 1. **PL-1: push the CI branch and turn on branch protection.** About 40 min (estimate). Blocks MS-0 and PL-2 (the staging gate). Steps: PL-1 card, section 2.
-2. **SC-1 split: answer D20, D21 and D22.** About 5 minutes. SC-1 (the workout logger screens) is on hold until you answer. SC-2 and the member core wait behind it. The full text, including the new cards, is in `docs/plan/owner-packs/SC-1.md`. Answer D20 (which phone is the reference) early, because QA-11 is writing `docs/evidence/devices.md` now.
-3. **OW-3: open the platform accounts.** About 2 to 3 hours (estimate). Blocks PL-2 and OW-6. Decide the region first (D1). Steps: OW-3 card, section 2.
-4. **OW-4: store accounts and signing keys.** About 1 to 2 hours (estimate), plus store checks that can take days. Blocks OW-7, PL-7 and PL-8. Steps: OW-4 card, section 2.
-5. **OW-5: start the SMS and WhatsApp registrations.** About 1 to 2 hours to start (estimate). Then weeks of waiting: the archived plan gives 1 to 2 weeks for DLT and 1 to 3 weeks for Meta. Blocks G13 and OW-11. Steps: OW-5 card, section 2.
-6. **OW-9: book counsel and start field work.** About 1 hour to book (estimate). Counsel can take 2 to 4 weeks to start (archived plan). Blocks OW-10, then OW-11 and G23 (the gym pilot).
-7. **G17.app.timed: a person who did not build FitLog sets up 150 members from a file.** About 2 to 3 hours for a session (procedure estimate). Needs a physical phone. The procedure must be refreshed first (see the card). Blocks G23 (1 direct). Steps: G17.app.timed card, section 2.
+2. **OW-3: open the platform accounts.** About 2 to 3 hours (estimate). Blocks PL-2 and OW-6. Decide the region first (D1). Steps: OW-3 card, section 2.
+3. **OW-4: store accounts and signing keys.** About 1 to 2 hours (estimate), plus store checks that can take days. Blocks OW-7, PL-7 and PL-8. Steps: OW-4 card, section 2.
+4. **OW-5: start the SMS and WhatsApp registrations.** About 1 to 2 hours to start (estimate). Then weeks of waiting: the archived plan gives 1 to 2 weeks for DLT and 1 to 3 weeks for Meta. Blocks G13 and OW-11. Steps: OW-5 card, section 2.
+5. **OW-9: book counsel and start field work.** About 1 hour to book (estimate). Counsel can take 2 to 4 weeks to start (archived plan). Blocks OW-10, then OW-11 and G23 (the gym pilot).
+6. **G17.app.timed: a person who did not build FitLog sets up 150 members from a file.** About 2 to 3 hours for a session (procedure estimate). Needs a physical phone. The procedure must be refreshed first (see the card). Blocks G23 (1 direct). Steps: G17.app.timed card, section 2.
 
-**Changed this cycle: do not run MB-3.perf yet.** SC-1 measured the data store's save step at 111.8 ms (p95) on your OnePlus CPH2381. The bar is under 100 ms, so the phone run would very likely fail. If you approve D22, MB-3.perf waits for MB-3.fast (a store speed fix) first. Details: MB-3.perf card, section 2.
+**Changed this cycle: MB-3.perf is now Blocked.** You approved the SC-1 split (D22). MB-3.perf now needs MB-3.fast (a store speed fix, aim 50 ms or less) and QA-11 first. SC-1 measured the store's save step at 111.8 ms (p95) on your OnePlus CPH2381. Details: MB-3.perf card, section 2.
 
-8. **D23: approve the `expo-image-manipulator` install (new, about 1 minute).** Fixes sideways portrait photos (SC-3 finding CR-H4). Must land before any member release (MS-5). Details: D23 in section 3.
+**Open decisions, one line each.** D10 and D15 to D19 are in section 3. Each has a recommended default, so "go" works. D9, D20, D21, D22 and D23 were answered on 12 December (section 3, "Answered").
 
-**Open decisions, one line each.** D15 to D23 are in section 3. Each has a recommended default, so "go" works.
+**Parallel on one afternoon.** Items 3, 4, 5 and 6 are separate sign-ups with no dependency on each other. Do PL-1 first (one push and one pull request). Do the decisions in section 3 (about 10 minutes for D15 to D19, plus D1 to D12 as before) before item 3, because D1 sets the region.
 
-**Parallel on one afternoon.** Items 3, 4, 5 and 6 are separate sign-ups with no dependency on each other. Do PL-1 first (one push and one pull request). Do the decisions in section 3 (about 15 minutes for D15 to D22, plus D1 to D12 as before) before item 3, because D1 sets the region.
-
-**Also waiting for you, smaller:** OW-8 (recruit 12 to 20 beta testers, about 2 to 3 hours, estimate), OW-13 (read the exercise texts, time not estimated), DS-6 (approve the icon direction and the name: D10), G14.data (choose how the food records are made: D9). D9 and D10 are still open. No agent can start G14.data or DS-6 until you answer them. Recommended defaults exist (D9: write our own reviewed records; D10: "FitLog" if the trademark search is clear), so "go" works.
+**Also waiting for you, smaller:** OW-8 (recruit 12 to 20 beta testers, about 2 to 3 hours, estimate), OW-13 (read the exercise texts, time not estimated), DS-6 (approve the icon direction and the name: D10). D10 is still open, and no agent can start DS-6 until you answer it. The recommended default is "FitLog" if the trademark search is clear, so "go" works. G14.data is no longer waiting on you: D9 was answered and an implementer is running.
 
 ## 2 · Owner items, the cards
 
@@ -56,21 +52,13 @@ Direct downstream counts below come from the "Needs" lines in `GOALS.md`. Chain 
 - **Done when:** box 1 (three green push runs on one `main` commit) and box 3 (the ruleset with evidence) are met. Box 2 is agent work after that. The board marks PL-1 Done; you do not tick it.
 - **Default if you say "go":** history kept; protection on, pull requests only, 0 approvals, outside contributors approved by you.
 
-### SC-1 split · decisions D20, D21, D22 · waits: 2 direct (SC-2, QA-3), and the member core behind them
-- **What to do:**
-  1. Open `docs/plan/owner-packs/SC-1.md`. Read section 1 (what happened, half a page) and section 2 (the three decisions).
-  2. Skim section 3, the proposed cards: SC-1.perf, MB-3.fast, MB-3.merge, SC-1.review, plus the Needs edits to MB-3.perf and QA-3. The "Done when" boxes marked *(drafted)* are a draft. The orchestrator checks them against the triage report before it edits `GOALS.md`.
-  3. Tell a session your answers, for example "D20 option A, approve D21, approve D22".
-- **Done when:** your answers are recorded. You do not tick anything. The orchestrator writes the cards and restarts SC-1 for one short attempt.
-- **Default if you say "go":** D20 option A (the CPH2381 now, plus a low-end phone before QA-3), approve D21, approve D22.
-
-### QA-11 · Journey and fault suite · On hold after a verifier fail (attempt 1) · needs PL-1 and D20
-Two of four boxes are met (the Maestro journeys on a release APK, and a deliberately broken journey fails the suite). Two wait on you. Detail: `docs/plan/runs/QA-11/verdict-attempt1.md`.
-- **Box 2, a hosted run of the journeys.** In plain words: the journeys workflow is only a draft file. It cannot run on GitHub until PL-1 is done (your push and branch protection). After that an agent moves it into place and admits it to the CI guard, then runs it once and links the result. You do nothing here except finish PL-1.
-- **Box 3, name the low-end reference phone.** In plain words: the device list names your OnePlus CPH2381 but not the low-end Android (4 GB, Android 12 class) that the PRD requires. That is part of D20. Answer D20 and the agent can write it down.
-- **What to do:** 1. Do PL-1 (card above). 2. Answer D20 (default option A: CPH2381 now, plus a low-end phone before QA-3). 3. Tell a session "resume QA-11 as attempt 2".
+### QA-11 · Journey and fault suite · On hold after a verifier fail (attempt 1) · needs PL-1
+Three of four boxes are now settled (the Maestro journeys on a release APK, a deliberately broken journey fails the suite, and the reference phone is named). One waits on you. Detail: `docs/plan/runs/QA-11/verdict-attempt1.md`.
+- **Box 2, a hosted run of the journeys.** In plain words: the journeys workflow is only a draft file. It cannot run on GitHub until PL-1 is done (your push and branch protection, and a green hosted CI run: another agent is fixing a CI lint failure under PL-1). After that S1 moves `scripts/journeys/ci/journeys.yml` into `.github/workflows/` and admits it in `scripts/ci/workflow-guard.mjs`, then an agent runs it once and links the result. You do nothing here except finish PL-1.
+- **Box 3, name the reference phone. Answered 12 December (D20).** You named the OnePlus CPH2381. `docs/evidence/devices.md` now lists it (adb serial `f24d6dbc`). The phone was not connected when it was written, so the Android version and build facts say "to be read". QA-11 fills them in and adds the network profile.
+- **What to do:** 1. Do PL-1 (card above), and push again after the CI fix (section 6). 2. Tell a session "resume QA-11 as attempt 2".
 - **Done when:** the board marks QA-11 Done after attempt 2. You do not tick it.
-- **Default if you say "go":** D20 option A, then QA-11 attempt 2 once PL-1 is merged.
+- **Default if you say "go":** QA-11 attempt 2 once PL-1 is merged.
 - **Also:** the phone has no completed run yet. Play Protect asks a person to confirm an install. When a session asks, you tap "Install" on the phone.
 
 ### OW-3 · Platform accounts · waits: 2 direct (PL-2, OW-6)
@@ -94,9 +82,9 @@ Two of four boxes are met (the Maestro journeys on a release APK, and a delibera
 - **Done when:** notes, signed terms and baselines are in private research records, with an index in `docs/evidence/OW-9/` (no personal data). Then `status.mjs set OW-9 done --who You`.
 - **Default if you say "go":** there is no default for field work. Start with counsel.
 
-### MB-3.perf · Durable commit p95 on the reference Android phone · waits: 1 direct (QA-3) · **wait, do not run yet**
-- **Why wait (new, 12 December).** SC-1 measured the store's save step at p95 111.8 ms on your OnePlus CPH2381 (Android 14, release build). The bar is under 100 ms. A run now would very likely fail and cost you a phone session. If you approve D22, MB-3.perf also needs MB-3.fast (an agent speeds up the store first; its aim is 50 ms or less).
-- **Needs a physical phone.** The emulator run is only a rehearsal and does not count. Which phone is the reference is decided in D20.
+### MB-3.perf · Durable commit p95 on the reference Android phone · waits: 1 direct (QA-3) · **Blocked: wait for MB-3.fast and QA-11**
+- **Why wait (12 December).** SC-1 measured the store's save step at p95 111.8 ms on your OnePlus CPH2381 (Android 14, release build). The bar is under 100 ms. A run now would very likely fail and cost you a phone session. You approved D22, so MB-3.perf now needs MB-3.fast (an agent speeds up the store first; its aim is 50 ms or less) and QA-11. The board shows it Blocked until both are Done.
+- **Needs a physical phone.** The emulator run is only a rehearsal and does not count. The reference phone is the OnePlus CPH2381 (D20, 12 December), listed in `docs/evidence/devices.md`.
 - **The bar:** a logged set is durable in under 100 ms at p95, over at least 200 commits in 20 sessions, on a release build on the reference phone.
 - **What to do, once MB-3.fast is done** (full text: `docs/evidence/MB-3/commit-p95-procedure.md`, "Owner steps on the reference device"):
   1. Phone: turn on Developer options and USB debugging. Plug it in. In Terminal run `adb devices` and note the serial.
@@ -108,7 +96,7 @@ Two of four boxes are met (the Maestro journeys on a release APK, and a delibera
   7. Remove the test app: `adb -s <serial> uninstall com.fitlog.app.bench`. Never uninstall `com.fitlog.app` on a phone you use: its unsynced work is only on the phone.
 - **Done when:** `docs/evidence/MB-3/commit-p95-reference-device.md` says **Meets the bar on the reference device**. Then `node scripts/plan/status.mjs set MB-3.perf done --who You`.
 - **If the result is 100 ms or more:** do not change the bar or the sample. Tell a session. The fix is agent work.
-- **Default if you say "go":** wait for MB-3.fast. Then test on the phone chosen in D20.
+- **Default if you say "go":** wait for MB-3.fast. Then test on the CPH2381.
 
 ### G17.app.timed · Timed 150-member setup (AC06) · waits: 1 direct (G23)
 - **Needs a physical phone, and a tester who did not build FitLog or work on it.**
@@ -140,14 +128,13 @@ Two of four boxes are met (the Maestro journeys on a release APK, and a delibera
 - **Done when:** your approval of the assets is recorded, and the name's trademark clearance is recorded on the DEC-01 row. Then the agent records the result.
 - **Default if you say "go":** the name "FitLog" if the search is clear. The search takes one to two weeks (estimate).
 
-### G14.data · Indian foods and Hinglish search · waits: 1 direct (MS-4)
-- **What to do:** choose how the 500 food records are made (D9). The files name no licensed food dataset and no price, so no source is chosen.
-- **Done when:** at least 500 reviewed records carry a source and licence, and the acquisition record is in `docs/evidence/G14.data/`.
-- **Default if you say "go":** write our own reviewed records (option A in D9). Time depends on how many people review them (not estimated in the files).
+### G14.data · Indian foods and Hinglish search · waits: 1 direct (MS-4) · **no action for you: D9 answered, an implementer is running**
+- **What was decided (D9, 12 December):** Open Food Facts (ODbL) and USDA FoodData Central (public domain) are the sources, each in its own table with its own source, licence and version on every record. FitLog credits Open Food Facts on K-10 and bundles no OFF photos. Missing values stay missing. At least 500 reviewed records. One licence record per source in `docs/evidence/G14.data/`. IFCT 2017 is not used until you get ICMR's permission. No paid provider.
+- **Done when:** at least 500 reviewed records carry a source and licence, and the acquisition record is in `docs/evidence/G14.data/`. If the fixtures cannot pass without IFCT 2017, the implementer reports back before changing the goal.
 
 ## 3 · Decisions
 
-One sitting. The table holds the older decisions (D1 to D12, unchanged). D15 to D19 are still open from 6 December. D20 to D22 are new (SC-1). Each is below the table.
+One sitting. The table holds the older decisions (D1 to D12, unchanged). D10 and D15 to D19 are still open. D9, D20, D21, D22 and D23 were answered on 12 December and are listed under "Answered" at the end of this section. Each open one is below the table.
 
 | # | Decision | Default if you say "go" |
 |---|---|---|
@@ -159,7 +146,7 @@ One sitting. The table holds the older decisions (D1 to D12, unchanged). D15 to 
 | D6 | Suggested daily targets (DEC-14, SC-5) | Keep suggestions off until a qualified review |
 | D7 | Deleting a whole diary day (MB-2, MB-5) | Confirm: removal, with a record of what was removed |
 | D8 | PL-1 history and protection | Keep history; protection on, pull requests only, 0 approvals |
-| D9 | Food records: write our own, or buy a licence (G14.data) | Write our own reviewed records |
+| D9 | Answered 12 Dec: Open Food Facts and USDA FoodData Central (G14.data) | Answered |
 | D10 | Final name and icon approval (DEC-01, DS-6) | "FitLog" if the trademark search is clear |
 | D11 | Crash-report region (Sentry) | US |
 | D12 | Sign-up email sender | Resend |
@@ -168,10 +155,10 @@ One sitting. The table holds the older decisions (D1 to D12, unchanged). D15 to 
 | D17 | A taken-back admission outranks the cache | Option A |
 | D18 | "Paste CSV text instead" button | Option A, keep it |
 | D19 | Gym staff skip member onboarding | Approve (new goal) |
-| D20 | Reference phone (SC-1, QA-11, QA-3) | Option A: CPH2381 now, plus a low-end phone before QA-3 |
-| D21 | Reword SC-1 boxes 3, 4 and 5 | Approve |
-| D22 | Approve the four new cards and two Needs edits | Approve |
-| D23 | Install `expo-image-manipulator` for photo orientation (SC-3, CR-H4) | Approve the install |
+| D20 | Answered 12 Dec: Reference phone (SC-1, QA-11, QA-3) | Answered |
+| D21 | Answered 12 Dec: Reword SC-1 boxes 3, 4 and 5 | Answered |
+| D22 | Answered 12 Dec: Approve the four new cards and two Needs edits | Answered |
+| D23 | Answered 12 Dec: Install `expo-image-manipulator` for photo orientation (SC-3, CR-H4) | Answered |
 
 Answer by telling a session, for example: "decisions: all defaults". The session records them in the tracker.
 
@@ -220,56 +207,20 @@ Answer by telling a session, for example: "decisions: all defaults". The session
 
 **How to answer:** "approve D19" or "decline D19".
 
-### D20 · Which phone is the reference device (new, SC-1)
+### Answered
 
-**Background.** PRD §23.1 says the reference is a low-end Android phone: 4 GB RAM, Android 12 class, about ₹8 to 10k, exact model recorded. It also says to test current Android. The only phone used so far is your OnePlus CPH2381 (Android 14), which fits "current Android". QA-11 is running and must name the phone in `docs/evidence/devices.md`.
-
-- **Option A (recommended): both.** The CPH2381 is named now and used for MB-3.fast, MB-3.perf and SC-1.perf. You buy a low-end phone that matches the PRD line, and QA-3 checks the speed bar on it. Result: nothing waits today and the PRD stays as written. You pay for one phone, and the bar is harder to meet on it. `docs/evidence/devices.md` lists both phones with their roles: a CPH2381 pass on MB-3.perf and SC-1.perf counts as the "current Android" proof, and QA-3 checks the bar again on the low-end phone. If it misses there, the store speed work reopens.
-- **Option B: the CPH2381 only.** Result: no purchase, and the bar is easier to meet. It departs from the PRD default, so the DEC-12 row must record the change and why.
-
-**How to answer:** "D20 option A" or "D20 option B".
-
-### D21 · Reword SC-1 boxes 3, 4 and 5 (new, SC-1)
-
-**Background.** Box 3 (tap speed) failed because the data store is too slow, which the screen work cannot fix. Box 4 asks for "Keep mine" on every conflict, which the PRD (§20.3) does not ask for. Box 5 needs Light Figma frames that do not exist. The current and proposed wording sit side by side in `docs/plan/owner-packs/SC-1.md`, section 2.
-
-- **Approve (recommended):** box 3 moves to SC-1.perf. Box 4 becomes "Keep server always; Keep mine only where the store can honour it". Box 5 uses the Light-token check you accepted for SC-5. Result: SC-1 can finish after one short fix-up attempt.
-- **Decline:** SC-1 stays on hold until the store is faster, the merge work is done and Light frames exist in Figma. SC-2 and the member core wait too.
-
-**How to answer:** "approve D21" or "decline D21".
-
-### D22 · Approve the new cards (new, SC-1)
-
-**Background.** There are four new cards: SC-1.perf (tap speed through the screen), MB-3.fast (faster store save), MB-3.merge (set conflicts as the PRD says) and SC-1.review (the full conflict choices on screen). There are also two edits: MB-3.perf also needs MB-3.fast, and QA-3 also needs SC-1.perf and SC-1.review. The full text is in `docs/plan/owner-packs/SC-1.md`, section 3.
-
-- **Approve (recommended):** the speed and conflict work get their own cards. QA-3 still waits for all of it, so nothing is skipped.
-- **Decline:** same as declining D21.
-
-**How to answer:** "approve D22" or "decline D22".
-
-### D23 · Photo orientation: approve a new native dependency (new, SC-3 finding CR-H4)
-
-**Background.** Portrait photos from the camera can show sideways in the app. The app strips photo metadata for privacy, and that also removes the tag that says which way is up. The fix needs a small library, `expo-image-manipulator`, to turn the picture upright before it is stored. It is a new native dependency. The permission system refused the install in the implementer's session, so nothing was installed or worked around. SC-3 is Done, with this as its one open high finding. It must land before any member release (MS-5).
-
-- **Approve (recommended):** install `expo-image-manipulator` (Expo SDK 57 version) in `apps/mobile`. After you approve, a small S4 follow-up goal on the SC-3 code does the work: reads the orientation, turns the picture upright in the picker, and checks it on a device with a 64 by 32 test photo (the stored picture must come out 32 by 64, with no Exif). The plan is already written in the SC-3 handoff. Result: portrait photos show the right way up.
-- **Decline:** portrait photos can show sideways, and MS-5 should not ship. Another way to turn the picture would need a different design.
-
-**How to answer:** "approve D23" or "decline D23". Nothing else is needed from you. You do not run the install yourself.
+- **D9 · Food records (answered 12 December 2026).** Approved: Open Food Facts (ODbL) and USDA FoodData Central (public domain) as the G14.data sources, each in its own table with its own source, licence and version per record. Credit Open Food Facts on K-10. No bundled OFF photos. Missing values stay missing. At least 500 reviewed records. A licence record per source in `docs/evidence/G14.data/`. IFCT 2017 is not used until you get ICMR's permission (if the fixtures cannot pass without it, the implementer reports back before changing the goal). No paid provider. G14.data is claimed and an implementer is running.
+- **D20 · Reference phone (answered 12 December 2026).** You named the OnePlus CPH2381. It is recorded in `docs/evidence/devices.md` (adb serial `f24d6dbc`; OS facts "to be read" because the phone was not connected). MB-3.fast, MB-3.perf and SC-1.perf measure on it. Your answer did not say whether a separate low-end phone (PRD §23.1: 4 GB RAM, Android 12 class) is still wanted before QA-3, so none is required for now. Say so if you want one (option A), or confirm the CPH2381 alone (option B, which needs the DEC-12 row in the PRD to record the change).
+- **D21 · SC-1 boxes (answered 12 December 2026).** Approved. Box 3 (tap speed) moved to SC-1.perf. Box 4 now says Keep server, and Keep mine wherever the MB-3 review API can honour it. Box 5 uses the Light-token check you accepted for SC-5, so that acceptance now covers SC-1 too.
+- **D22 · New cards (answered 12 December 2026).** Approved: SC-1.perf (S3, S), MB-3.fast (S8, M), MB-3.merge (S8, M) and SC-1.review (S3, S). MB-3.perf now needs MB-3, MB-3.fast and QA-11. QA-3 now also needs SC-1.perf and SC-1.review. SC-1 was released from On hold for one narrowed attempt.
+- **D23 · `expo-image-manipulator` (answered 12 December 2026).** Approved. A new small S4 card, SC-3.exif, installs it at the Expo SDK 57 version and fixes photo orientation (SC-3 finding CR-H4). MS-5 now needs SC-3.exif.
 
 ## 4 · Escalations
 
 ### QA-11 · Journey and fault suite · On hold (verifier fail, attempt 1)
 - **What is blocked:** QA-11 attempt 2, and the hosted journeys run that QA-3 and later gates can use.
-- **Why:** box 2 needs PL-1 done; box 3 needs the low-end reference phone named (D20). Not a code fault. Full card in section 2.
-- **Options:** wait for PL-1 and D20 (recommended), or drop the low-end phone with D20 option B (the CPH2381 only; the DEC-12 row records the change).
-- **Recommendation:** PL-1 first, then D20 option A.
-
-### SC-1 · Live logger hero loop · On hold (goal-triage: split)
-- **What is blocked:** SC-1, then SC-2 and the member-core check (QA-3) behind it. Nothing from SC-1 is merged. Its work is on branch `plan/sc-1-logger-loop` (worktree `agent-a3d496f096f79fcf5`).
-- **Why:** attempt 1 met 3 of 5 boxes. The tap speed was 170.6 ms at p95 on the CPH2381 (bar: under 100 ms). The store's save step alone took 111.8 ms, so the fix is in the data store, not the screens. "Keep mine" cannot work for a stale set until the store can merge, and the server wrongly refuses new sets on an older workout revision. Figma has no Light frames for these screens.
-- **Options:** split as proposed (D20 to D22), or keep SC-1 whole and wait for the store work and Light frames.
-- **Recommendation:** split. Say "D20 option A, approve D21, approve D22". After that, one short SC-1 attempt fixes two medium bugs, re-runs the journeys on the emulator and asks four other lanes for small file changes before it merges.
-- **Pack:** `docs/plan/owner-packs/SC-1.md`.
+- **Why:** box 2 needs PL-1 done (a green hosted CI run, then S1 moves the journeys workflow into `.github/workflows/` and admits it in `scripts/ci/workflow-guard.mjs`). Box 3 is unblocked: you named the CPH2381 (D20). Not a code fault. Full card in section 2.
+- **Recommendation:** PL-1 first (push again after the CI fix, section 6), then resume QA-11.
 
 The holds from 6 December (SC-5, MB-3 and G17.app) are answered and merged. Nothing has run on a physical phone except SC-1's speed run on the CPH2381. iOS is untested.
 
@@ -281,7 +232,6 @@ The holds from 6 December (SC-5, MB-3 and G17.app) are answered and merged. Noth
 | DLT registration (entity, sender, OTP template) | OW-5 | 1 to 2 weeks | not started |
 | Meta Business verification, WhatsApp number | OW-5, OW-11 | 1 to 3 weeks, then a review per template | not started |
 | Name and trademark search | DS-6, DEC-01 | 1 to 2 weeks | not started |
-| Low-end reference phone (if D20 option A) | QA-3 | buying time only | not started |
 | Play closed test: 12+ testers for 14 days | QA-6 | 14 days | not started |
 | First iOS App Review | QA-6 | days to weeks | not started |
 | Gym pilot (five gyms) | OW-12 | 10 weeks | not started |
@@ -296,6 +246,7 @@ The holds from 6 December (SC-5, MB-3 and G17.app) are answered and merged. Noth
   - **Accessibility checks ran on an Android 14 emulator, not your phone.** Gesture-driven TalkBack (swipe navigation) is deferred to **QA-3**, which runs on a release build.
   - **Smaller, also in the handoff:** support contact (K-10) does not exist because the channel is not decided (PL-9 or you, see the MB-7 note below); email and phone change and provider linking are not built; the logger does not yet read the new training preferences (SC-1 / S4); some SC-6 settings rows were dropped because no backend exists for them (meal reminders, week start, warm-ups and others).
   - **Decision already taken by SC-6, for the log:** language and time zone moved from edit profile to the units and language screen, as in Figma.
+- **Hosted CI failed on your first push (12 December).** You pushed to GitHub and the hosted backend CI failed at the SQL lint step: a real bug in `private.gym_retention_run`, plus some warnings. An agent is fixing it under PL-1. **You must push again afterwards.** `origin/main` is 165 commits behind your local `main`. Nothing to decide now.
 - **New 12 December evening:**
   - **MB-7 left support unbuilt.** The card's outcome says members can reach support, but no Done-when box covers it, so nothing was built. Routed to PL-9 or you: someone must decide the support channel and who staffs it. Default: leave for PL-9 and raise it when PL-9 starts.
   - **MB-6 storage cap can be exceeded a little.** A member near the 1 GiB cap can go over it by up to 10 x 5 MiB (50 MiB) by opening upload reservations and never finishing them. It is bounded and counted, and finalize rejects the extra. Closing the gap would stop near-full members from uploading small photos. **Default: leave as is for now.** Say "close MB-6 overrun" if you want it tightened.
@@ -321,7 +272,7 @@ The holds from 6 December (SC-5, MB-3 and G17.app) are answered and merged. Noth
 - **Cold-start deep links to a deeper gym screen** (for example `/gym/<id>/members`) land on the gym's Today screen on a device. G17.app has been asked to fix it or decide on it. Nothing for you to do now.
 - **The gym app has only run on an Android emulator so far, never on a physical phone.** MS-6's release-build capture must still include a cold-start staff link. Nothing for you to do now.
 - **Food catalogue follow-ups from SC-4** are recorded in the SC-4 handoff for a later member-app goal. Nothing for you to do.
-- **Food catalogue is empty** on the test stack until G14.data (D9).
+- **Food catalogue is empty** on the test stack until G14.data is Done (D9 answered 12 December, an implementer is running).
 - **Android build script** (`docs/evidence/MS-2/build-apks.sh`) rewrites `apps/mobile/package.json`. If you ever see `apps/mobile/package.json` modified in `git status`, run `git checkout -- apps/mobile/package.json`.
 - **Shared test data is clean** as of 6 December (read-back showed 0 disposable accounts left).
 - **Possible stray test user on the shared local stack.** An earlier test session may have created one auth user (port 55321). Not verified. If you want to check: in the local Supabase dashboard, look for an email starting `probe-` and ending `@example.invalid`, and delete it if found. Nothing depends on this.
@@ -334,21 +285,22 @@ The holds from 6 December (SC-5, MB-3 and G17.app) are answered and merged. Noth
   - Others listed by `git worktree list` can go once their branch is merged or not needed.
 - **Unmerged branches (keep):** `plan/pl-1-backend-diff` (waits for your push), `plan/sc-1-logger-loop` (on hold), `plan/qa-11-journey-suite` (on hold).
 - **Follow-up backend fix is merged (`0c72648`).** Imported members and other derived ids now get valid UUIDs. Migration `20261212090600` is applied on the shared local stack. Members imported before the fix keep their old ids. This is test data only.
-- **The sync-centre screen for the durable log is owned by SC-1** (box 4; see D21).
+- **The sync-centre screen for the durable log is owned by SC-1** (box 3; full conflict choices in SC-1.review).
 - **NF-02** (speed on a hosted run) stays open for G23.
 
 ## 7 · Where the run stands and what happens next
 
-- **Done 30 of 116.** MB-6, MB-7, SC-3 and SC-6 are done and merged since the last update. `pnpm check` on main is green.
-- **Running 1:** PL-1 (waits for your push). Nothing is running that you can help except by pushing. Nothing for you to do for SC-6.
-- **Ready 10, Blocked 73.**
-- **On hold 2: SC-1** (waits for D20 to D22) and **QA-11** (waits for PL-1 and D20).
-- **Ready and waiting on you:** OW-3, OW-4, OW-5, OW-8, OW-9, OW-13, DS-6, G14.data, G17.app.timed (needs the procedure refresh first). MB-3.perf is on the list but should wait for MB-3.fast (see its card).
-- **If you say go,** the orchestrator records D15 to D23 at their defaults, writes the new cards (SC-1.perf, MB-3.fast, MB-3.merge, SC-1.review, plus any D15, D16 and D19 goals), runs the short SC-1 attempt, and (D23) adds a small S4 follow-up on the SC-3 code that installs `expo-image-manipulator` and fixes photo orientation. The G17.app.timed procedure refresh is still a small docs task, not done.
-- **To resume:** say `continue the master plan; approvals: <list>`. For example: `continue the master plan; approvals: D15, D16, D17 option A, D18 option A, D19, D20 option A, D21, D22, D23`. To also clear D9 and D10, add `D9 option A, D10 default`.
-- **Quickest order:** D20 to D23 (6 minutes), PL-1 push (about 40 min, estimate), the other decisions (about 10 minutes), then OW-3, OW-4, OW-5 and OW-9 in one afternoon.
+- **Done 30 of 121.** Five cards were added on 12 December: SC-1.perf, MB-3.fast, MB-3.merge, SC-1.review and SC-3.exif.
+- **Running 2:** PL-1 (waits for your push, and a push again after the CI fix) and G14.data (implementer running).
+- **Ready 12, Blocked 76.**
+- **On hold 1: QA-11** (waits for PL-1).
+- **Ready for agents now:** SC-1 (narrowed attempt: two medium fixes test-first, merge main, release APK, re-run J1/J2/J2b/J2c/J3a/J3c, new handoff), MB-3.fast, MB-3.merge, SC-3.exif. DS-6 waits on D10.
+- **Ready and waiting on you:** OW-3, OW-4, OW-5, OW-8, OW-9, OW-13 and G17.app.timed (needs the procedure refresh first). MB-3.perf is Blocked until MB-3.fast and QA-11 are Done.
+- **If you say go,** the orchestrator records D10 and D15 to D19 at their defaults and writes the cards for D15, D16 and D19.
+- **To resume:** say `continue the master plan; approvals: <list>`. For example: `continue the master plan; approvals: D15, D16, D17 option A, D18 option A, D19, D10 default`.
+- **Quickest order:** the PL-1 push (about 40 min, estimate), the open decisions (about 10 minutes), then OW-3, OW-4, OW-5 and OW-9 in one afternoon.
 - The run pauses at the five-hour usage limit and resumes after the reset. It does not ask questions while paused.
 
 ---
 
-**Note on this update.** Refreshed after SC-6 was merged (5ea9ed01, bookkeeping 93df2a98). Counts (Done 30, Running 1, On hold 2, Ready 10, Blocked 73) were given by the orchestrator from `status.mjs summary`; this session had no terminal. Earlier in the day MB-6, MB-7 and SC-3 were merged and QA-11 failed its verifier (`docs/plan/runs/QA-11/verdict-attempt1.md`). Earlier pack: `docs/plan/owner-packs/SC-1.md`. No pack was needed for D23 (a one-word approval).
+**Note on this update.** Refreshed on 12 December 2026 after the owner answered D9, D20, D21, D22 and D23. Counts (Done 30, Running 2, On hold 1, Ready 12, Blocked 76, 121 goals) come from `node scripts/plan/status.mjs summary`. The SC-1 owner pack (`docs/plan/owner-packs/SC-1.md`) is now historical; the cards are in `docs/plan/GOALS.md`. D10 and D15 to D19 are still open. No pack was needed for D23 (a one-word approval).

@@ -4934,3 +4934,31 @@ The APK in the final device run was rebuilt after these fixes, from b7fc8960 (se
 - **`git -C <main checkout>` is refused from an isolated worktree.** P3 and P3b ran with `git grep … main` from the worktree (same object store), and P5 for the main path compared the file content with `git show main:` (all passed).
 
 </details>
+
+<!-- handoff:PL-1-lint:f1d885e1 -->
+<details>
+<summary>PL-1 hosted-lint fix handoff (backend:lint) — 12 December 2026 (merged f1d885e1)</summary>
+
+_12 December 2026: copied from the top section of `docs/plan/runs/PL-1/handoff.md` (the hosted lint follow-up only; attempts 2 and 3 below it are not repeated). Links re-based to `docs/`; "this handoff's" integrator list is replaced by the integration record below. Fast-forward merge of `plan/pl-1-hosted-ci-lint` (it already contained `main` 9ecd1553, so no rebase was needed)._
+
+**PL-1 remains Running. This merge does not complete it.** Still open: the owner's push of `main`, a green hosted run of both CI jobs linked here, the deliberately failing check shown blocking a merge, and branch protection with the required checks (owner).
+
+**Integration record.** `20261216090000_pl1_lint_clean.sql` applied to the shared 55321 stack with `supabase migration up --local` (local and remote lists match). `pnpm backend:test` passed on 55321, including the new `backend-ci.mjs lint` step ("supabase db lint found no warning or error in public, private") and `verify-photos` (Edge function served temporarily, then stopped). `pnpm check` and the native export passed. Queued migrations must sort after `20261216090000`: G14.data's `20261217090000` does.
+
+**This section is the hosted-lint follow-up.** Full write-up, findings table, evidence and reproduction: [ci-lint-fix.md](plan/runs/PL-1/ci-lint-fix.md). Attempt 3's handoff follows unchanged below it.
+
+**Outcome claimed.** The hosted backend job's lint step is clean on a fresh replay of all 44 migrations; `pnpm backend:test` (now including that lint) passes on the replay except `verify-photos` (unprovable here: Docker 29.8.2 cannot start the Supabase Edge runtime on this Mac, `com.apple.provenance` xattr); the same lint now runs locally.
+
+| Box | Met | Evidence |
+|-----|-----|----------|
+| A green run of both CI jobs on `main`'s head is linked in the tracker | no | needs the owner's push of the merged branch; every step of both jobs reproduced on a replay, see plan/runs/PL-1/ci-lint-fix.md |
+| A deliberately failing check on a branch is shown to block merging (run linked) | no | needs a hosted run and branch protection |
+| Branch protection with the required checks is on (owner) | no | the owner's |
+
+**For the integrator.**
+1. Apply `supabase/migrations/20261216090000_pl1_lint_clean.sql` to the shared 55321 stack (`supabase migration up --local`) and run `pnpm backend:test`, which now lints; without the migration its lint step fails there.
+2. The `gym_retention_run` lint ERROR was a linter false positive (the old loop worked at runtime; `verify-gym-lifecycle` passed on it); it is now eight static `where gym_id=p_gym` deletes, with a new second-gym isolation assertion.
+3. If you rebase this branch, `package.json` conflicts in `backend:test` at the first commit: keep `main`'s chain, insert `node scripts/ci/backend-ci.mjs lint` immediately after `node scripts/backend/check-sql-sources.mjs`, and keep the new `"backend:lint": "node scripts/ci/backend-ci.mjs lint"` script. `scripts/ci/backend-lint-gate.test.mjs` enforces the order.
+4. If the hosted `backend:test` fails at `verify-photos`, that is the one step not reproduced locally.
+
+</details>

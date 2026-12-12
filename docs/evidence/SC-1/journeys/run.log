@@ -83,3 +83,61 @@
 17:53:33 FAIL  J1 (AC01): server completed 2 2
 17:53:41 == J2 AC14: double tap offline, kill after feedback, relaunch; then lost response; then online double tap
 17:54:59 VOID the 17:40 run: under a load average of about 41 the Train tap opened the programme page and the logger taps went to the wrong screen; the run was stopped
+18:41:05 == run: 2026-12-12, emulator-5590 (fitlog-test, Android 14), fitlog-sc1-journey.apk sha256 c301f98375a38195f845cf99e3d149b97be8b986c63f08c601abe94c8a32d0b1, commit d65197ec, replay fitlog_sc1_replay
+18:41:48 signed in as sc1-cda1f5fe@example.invalid (synthetic)
+18:42:44 PASS  setup: Today opens with Choose a workout
+18:42:48 == J1 AC01: log, rest, record, finish
+18:42:57 Train: Empty workout
+18:43:03 tap 540,595 Add exercise
+18:43:08 picked Barbell bench press
+18:43:11 tap 270,1000 weight dial
+18:43:16 typed 60
+18:43:16 tap 780,1000 reps dial
+18:43:21 typed 8
+18:43:28 captured E-03-logger (dark and light)
+18:43:28 tap 540,2168 Log set (60 x 8)
+18:43:30 screenshot journeys/j1-01-rest.png
+18:43:36 captured E-04-rest (dark and light)
+18:43:41 server sets: [{"id":"6924d09d-01b4-4605-920e-5e5e6264a57f","name":"Empty workout","status":"in_progress","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"}]
+18:43:41 PASS  J1: the first set is on the server (in_progress 1 1)
+18:43:41 tap 540,2168 End rest
+18:43:43 tap 388,1230 weight +
+18:43:45 tap 540,2168 Log set (62.5 x 8)
+18:43:46 screenshot journeys/j1-02-record.png
+18:43:52 captured E-11-record (dark and light)
+18:43:52 tap 540,2168 Keep going
+18:43:54 tap 540,2168 End rest
+18:43:55 tap 540,1812 Finish workout
+18:43:57 tap 540,1263 Confirm
+18:44:03 PASS  J1: the finished workout screen shows
+18:44:09 captured E-08-complete (dark and light)
+18:44:15 server sets: [{"id":"6924d09d-01b4-4605-920e-5e5e6264a57f","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"}]
+18:44:15 PASS  J1 (AC01): server completed 2 2
+18:44:15 PASS  J1 (AC01): the server holds the typed values, 60 kg x 8 and 62.5 kg x 8
+18:44:27 == J2 AC14: double tap offline, kill after feedback, relaunch; then lost response; then online double tap
+18:44:36 Train: Empty workout
+18:45:33 tap 540,595 Add exercise
+18:45:39 picked Barbell bench press
+18:45:42 airplane mode on
+18:45:44 double tap Log set
+18:45:45 screenshot journeys/j2-01-double-tap-offline.png
+18:45:45 force-stop right after the feedback
+18:45:46 relaunched
+18:46:00 screenshot journeys/j2-02-relaunched.png
+18:46:07 captured E-03-logger-offline (dark and light)
+18:46:07 airplane mode off
+18:46:23 server sets: [{"id":"6924d09d-01b4-4605-920e-5e5e6264a57f","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"d0a7090c-64b8-4bc3-a12d-e91734552d43","name":"Empty workout","status":"in_progress","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"62.5x8"}]
+18:46:23 PASS  J2 (AC14 offline, kill): server in_progress 1 1
+18:46:23 online double tap, force-stop 0.3 s later (lost response)
+18:46:24 relaunched
+18:46:48 screenshot journeys/j2-03-after-lost-response.png
+18:46:49 server sets: [{"id":"6924d09d-01b4-4605-920e-5e5e6264a57f","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"d0a7090c-64b8-4bc3-a12d-e91734552d43","name":"Empty workout","status":"in_progress","revision":4,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"}]
+18:46:49 PASS  J2b (AC14 lost response): server in_progress 2 2
+18:46:52 online double tap
+18:46:53 screenshot journeys/j2-04-double-tap-online.png
+18:47:01 server sets: [{"id":"6924d09d-01b4-4605-920e-5e5e6264a57f","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"d0a7090c-64b8-4bc3-a12d-e91734552d43","name":"Empty workout","status":"in_progress","revision":5,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 62.5x8"}]
+18:47:01 PASS  J2c (AC14 double tap): server in_progress 3 3
+18:47:01 tap 540,2168 End rest
+18:47:03 tap 540,1812 Finish workout
+18:47:04 tap 540,1263 Confirm
+18:47:14 FAIL  J2: finished

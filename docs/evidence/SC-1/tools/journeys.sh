@@ -36,6 +36,12 @@ new_workout() {
   tap 540 595 "Add exercise" 3
   D tap "Barbell bench press"; note "picked Barbell bench press"; sleep 3
 }
+# With sets logged, the chips row pushes Finish under the footer, so scroll to the end first; there Finish sits at a fixed
+# height (1906) when no hint is shown below it. The confirm dialog is read by text.
+finish_workout() {
+  for i in 1 2; do ax shell input swipe 540 1700 540 700 300; sleep 1; done
+  tap 540 1906 "Finish workout" 2; D tap Confirm --last; note "Confirm"; sleep 4
+}
 # The first characters typed into a field whose keyboard is still opening are lost, so the value is typed twice.
 fill() { tap $1 1000 "$2 dial" 2.5; for r in 1 2; do for i in 1 2 3 4 5; do ax shell input keyevent KEYCODE_DEL; done; ax shell input text $3; sleep 1; done; note "typed $3"; }
 
@@ -66,7 +72,7 @@ j1)
   tap 540 2168 "End rest"; tap 388 1230 "weight +"; tap 540 2168 "Log set (62.5 x 8)"
   shot j1-02-record; cap E-11-record
   tap 540 2168 "Keep going"; tap 540 2168 "End rest"
-  tap 540 1812 "Finish workout"; tap 540 1263 "Confirm" 4
+  finish_workout
   check "J1: the finished workout screen shows" 'D has "Work put in."'
   cap E-08-complete
   sleep 4; srv sets; check "J1 (AC01): server completed 2 2" '[[ $(newest) == "completed 2 2" ]]'
@@ -86,7 +92,7 @@ j2)
   srv sets; check "J2b (AC14 lost response): server in_progress 2 2" '[[ $(newest) == "in_progress 2 2" ]]'
   sleep 2; ax shell "input tap 540 2168; input tap 540 2168"; note "online double tap"; sleep 1.5; shot j2-04-double-tap-online
   sleep 6; srv sets; check "J2c (AC14 double tap): server in_progress 3 3" '[[ $(newest) == "in_progress 3 3" ]]'
-  tap 540 2168 "End rest"; tap 540 1812 "Finish workout"; tap 540 1263 "Confirm" 4
+  tap 540 2168 "End rest"; finish_workout
   check "J2: finished" 'D has "Work put in."'; D tap Done; sleep 3 ;;
 j3a)
   note "== J3a box 3: workout started offline while another device has one active; Finish not blocked; Keep mine"

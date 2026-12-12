@@ -7,12 +7,20 @@ NAME=$1
 HERE=$(cd "$(dirname "$0")" && pwd)
 OUT=$HERE/../captures
 mkdir -p $OUT/dark $OUT/light
+# Under load the theme flip can land after the shot, so a shot is retaken until the page background (sampled at a
+# margin point) has the wanted theme: dark below luma 64, light above 192.
+shoot() {
+  local file=$1 want=$2
+  for i in 1 2 3 4 5; do
+    sleep 2; node $HERE/drive.mjs shot $file
+    python3 -I -c "import sys; from PIL import Image; r,g,b=Image.open(sys.argv[1]).convert('RGB').getpixel((60,2330)); l=(r*299+g*587+b*114)/1000; sys.exit(0 if (l<64 if sys.argv[2]=='dark' else l>192) else 1)" $file $want && return 0
+  done
+  echo "the $want theme never showed for $NAME" >&2; return 1
+}
 adb -s emulator-5590 shell cmd uimode night yes >/dev/null
-sleep 2
-node $HERE/drive.mjs shot $OUT/dark/$NAME.png
+shoot $OUT/dark/$NAME.png dark
 adb -s emulator-5590 shell cmd uimode night no >/dev/null
-sleep 2
-node $HERE/drive.mjs shot $OUT/light/$NAME.png
+shoot $OUT/light/$NAME.png light
 adb -s emulator-5590 shell cmd uimode night yes >/dev/null
 sleep 1
 echo "captured $NAME"

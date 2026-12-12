@@ -22,3 +22,9 @@ test('the exclude rule wins over an include rule', () => {
   assert.equal(selectionRule('Baby food, lentil soup', 'sr_legacy_food'), null);
   assert.equal(selectionRule('Restaurant, Chinese, fried rice', 'sr_legacy_food'), null);
 });
+
+test('an excluded word keeps out a name that an include rule would otherwise take (rotisserie, frozen, soup)', () => {
+  assert.notEqual(selectionRule('Chicken tikka masala', 'survey_fndds_food'), null, 'the plain name is taken');
+  for (const name of ['Chicken tikka masala, rotisserie style', 'Chicken tikka masala, frozen meal', 'Chicken tikka masala soup'])
+    assert.equal(selectionRule(name, 'survey_fndds_food'), null, name);
+});

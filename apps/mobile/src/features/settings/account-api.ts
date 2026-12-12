@@ -88,7 +88,8 @@ export function hermesTimestamps(value: unknown): unknown {
   return value;
 }
 
-async function rpc(
+/** Calls an RPC and hands its answer on untouched. Only the export file uses this directly: it is the member's own data. */
+async function rpcRaw(
   backend: Backend,
   name: string,
   args?: Record<string, unknown>,
@@ -100,12 +101,23 @@ async function rpc(
     params?: Record<string, unknown>,
   ) => PromiseLike<{ data: unknown; error: unknown }>;
   // Called as a method: supabase-js reads `this.rest`, so a detached call throws on the phone.
-  const { data, error } = await call.call(backend, name, args).then(
-    (result) => result,
-    (thrown: unknown) => ({ data: null, error: thrown }),
-  );
+  // Started inside `then`, so a client that throws on the call itself is a failure kind too, not a raw error.
+  const { data, error } = await Promise.resolve()
+    .then(() => call.call(backend, name, args))
+    .then(
+      (result) => result,
+      (thrown: unknown) => ({ data: null, error: thrown }),
+    );
   if (error) fail(error);
-  return hermesTimestamps(data);
+  return data;
+}
+
+async function rpc(
+  backend: Backend,
+  name: string,
+  args?: Record<string, unknown>,
+): Promise<unknown> {
+  return hermesTimestamps(await rpcRaw(backend, name, args));
 }
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
@@ -260,7 +272,8 @@ export async function getExportFile(
 ): Promise<ExportFile> {
   return parse(
     exportFileSchema,
-    await rpc(backend, 'account_export_file_v1', { p_export: id, p_file: file }),
+    // Not cut for Hermes: the file is written into the zip as sent, and nothing here parses its dates.
+    await rpcRaw(backend, 'account_export_file_v1', { p_export: id, p_file: file }),
   );
 }
 

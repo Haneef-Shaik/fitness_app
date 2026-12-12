@@ -144,6 +144,22 @@ describe('the RPC call', () => {
     const [job] = await listExports(b);
     expect(job!.requestedAt).toBe('2026-12-11T23:30:31.780+00:00');
   });
+
+  it('hands an export file over exactly as the server sent it: the member’s own data keeps its microseconds', async () => {
+    const content = [{ created_at: '2026-12-11 23:30:31.780933+05:30', note: 'leg day' }];
+    const b = backend({ data: { name: 'meals.json', content, sha256: 'ab' } });
+    const file = await getExportFile(ID, 'meals.json', b);
+    expect(file.content).toEqual(content);
+  });
+
+  it('turns a client that throws on the call itself into a failure kind, not a raw error', async () => {
+    const client = {
+      rpc() {
+        throw new TypeError("Cannot read property 'rest' of undefined");
+      },
+    };
+    await expect(kindOf(listExports(client as unknown as Backend))).resolves.toBe('unknown');
+  });
 });
 
 describe('hermesTimestamps', () => {

@@ -1,0 +1,13 @@
+# 2026-12-12 04:32 node docs/evidence/SC-3/tools/server.mjs dup-put (SC-3 replay, synthetic member): the same signed upload URL PUT twice
+[
+  {
+    "attempt": 1,
+    "status": 200,
+    "body": "{\"Key\":\"personal-images/ea06c4c1-e5cb-428e-b9a9-061460aae980/463468fb-5ba3-47ea-9605-3cb9d32ed311\"}"
+  },
+  {
+    "attempt": 2,
+    "status": 400,
+    "body": "{\"statusCode\":\"409\",\"error\":\"Duplicate\",\"message\":\"The resource already exists\",\"code\":\"KeyAlreadyExists\"}"
+  }
+]

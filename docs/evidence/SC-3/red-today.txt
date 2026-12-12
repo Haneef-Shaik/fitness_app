@@ -1,0 +1,13 @@
+# SC-3 red run, 12 Dec 2026: npx jest src/features/today, before today-model.ts, CustomizeTodayScreen.tsx and the new TodayScreen exist
+    Unable to find an element with text: Choose a workout
+    Unable to find an element with testID: today-body-latest
+    Unable to find an element with text: 40% · 78 kg on 5 Dec 2026
+    Unable to find an element with text: You are offline
+    Unable to find an element with testID: today-card-error-body
+    Unable to find an element with text: No active goals
+    Unable to find an element with text: Sunday, 6 December
+    Unable to find an element with accessibility label: Quick actions
+    Cannot find module '../today-model' from 'src/features/today/__tests__/today-model.test.ts'
+    Cannot find module '../CustomizeTodayScreen' from 'src/features/today/__tests__/customize-today.test.tsx'
+Test Suites: 3 failed, 3 total
+Tests:       9 failed, 9 total

@@ -1,0 +1,394 @@
+MB-7 SQL guard mutation checks, on the disposable replay fitlog_mb7_replay (scratch r3, 588xx), 2026-12-12.
+Method: each mutant replaces one fragment of a live function body (pg_get_functiondef) or drops one constraint, runs the
+named suite against the replay, and restores the original (restored: yes compares the definition byte for byte). Each is
+graded by the check that fails, not by the exit code; every mutant below fails the check written for its guard.
+Script: docs/evidence/MB-7/mutation-sql-guards.py (its MUTS list; run with mutant ids as arguments against a running replay).
+
+Runs: A/X/E from run 3 (all on a replay whose constraints matched the migrations). G3 and R1-R3 from run 4 (erasure suite
+only). I/P/X4/X5/O1/S1/G1/G2 from run 5, after a clean run of all three suites passed: run 4's inbox and account results were
+discarded because run 3's I4 restore had re-added the pre-review destination check (fixed: restores now use the captured
+definition).
+
+32 SQL mutants, all caught; 5 page mutants, all caught.
+
+## A1: an erased actor can become a profile again
+function: private.profile_actor()
+replaced: a.erased_at is not null or 
+with:     (nothing)
+verify-account: exit 1
+not ok - an erased actor is never active and can never onboard again, whatever a stale profile says
+ok - an export that keeps failing ends failed, tells the member, and a missed 24-hour deadline raises one operator alert
+1 of 13 account checks failed: an erased actor is never active and can never onboard again, whatever a stale profile says
+restored: yes
+CAUGHT
+
+## A2: member_active ignores erased_at
+function: private.member_active()
+replaced: and not exists(select 1 from private.actors a where a.id=u.id and a.erased_at is not null)
+with:     and true
+verify-account: exit 1
+not ok - an erased actor is never active and can never onboard again, whatever a stale profile says
+ok - an export that keeps failing ends failed, tells the member, and a missed 24-hour deadline raises one operator alert
+1 of 13 account checks failed: an erased actor is never active and can never onboard again, whatever a stale profile says
+restored: yes
+CAUGHT
+
+## A3: the registry stops exporting and purging meal items
+applied:  update private.personal_entities set disposition='exclude',erase='keep',purge_order=null where entity='meal_items'
+restore:  update private.personal_entities set disposition='export',erase='purge',purge_order=10 where entity='meal_items'
+verify-account: exit 1
+not ok - the registry classifies every table that refers to an account (catalogue sweep)
+not ok - the worker builds the bundle before the deadline; the manifest lists every exported registry entity with row counts that equal the database
+ok - an export that keeps failing ends failed, tells the member, and a missed 24-hour deadline raises one operator alert
+2 of 13 account checks failed: the registry classifies every table that refers to an account (catalogue sweep); the worker builds the bundle before the deadline; the manifest lists every exported registry entity with row counts that equal the database
+verify-erasure: exit 1
+ok - a failed tombstone append stops erasure before any object or row is deleted, alerts, and retries
+not ok - steps 3 to 5 empty the prefix, the personal rows and the profile; between steps 5 and 6 the account can neither sign in nor onboard
+not ok - after step 6 nothing in the database refers to the account except actor-keyed gym and job records; status reads completed
+not ok - restoring the pre-erasure snapshot into a scratch database and replaying the register does not resurrect the account
+not ok - an erasure past its 30 days is signalled once, and the job is still completed afterwards
+restored: yes
+CAUGHT
+
+## X1: the account claim accepts any job kind
+function: private.account_job_claim(text,text[],integer,integer)
+replaced:  or exists(select 1 from unnest(p_kinds) k where k not in ('account.export','account.erase'))
+with:     (nothing)
+verify-account: exit 1
+ok - an export that keeps failing ends failed, tells the member, and a missed 24-hour deadline raises one operator alert
+not ok - the gym claim never takes an account job, and the account claim never takes a gym job
+1 of 13 account checks failed: the gym claim never takes an account job, and the account claim never takes a gym job
+restored: yes
+CAUGHT
+
+## X2: export rows are not filtered by owner
+function: private.entity_rows(private.personal_entities,uuid)
+replaced: x.%I=$1',
+with:     x.%I=$1 or true',
+verify-account: exit 1
+not ok - the worker builds the bundle before the deadline; the manifest lists every exported registry entity with row counts that equal the database
+not ok - every file downloads with its manifest checksum, carries only the member's own rows, and never another member's ids
+not ok - after 48 hours the link is gone (410) and a new export can be requested and built
+ok - an export that keeps failing ends failed, tells the member, and a missed 24-hour deadline raises one operator alert
+restored: yes
+CAUGHT
+
+## X3: an expired export file can still be read
+function: private.account_export_file(uuid,text)
+replaced: if x.expires_at<=now() then raise exception
+with:     if false then raise exception
+verify-account: exit 1
+not ok - after 48 hours the link is gone (410) and a new export can be requested and built
+ok - an export that keeps failing ends failed, tells the member, and a missed 24-hour deadline raises one operator alert
+1 of 13 account checks failed: after 48 hours the link is gone (410) and a new export can be requested and built
+restored: yes
+CAUGHT
+
+## E1: a sole gym owner can delete the account
+function: private.account_deletion_request(uuid,boolean,text)
+replaced: if jsonb_array_length(owned)>0 then
+with:     if false then
+verify-erasure: exit 1
+not ok - a request is refused without confirmation, from a sole gym owner, without a recent sign-in, and without a session
+ok - a failed tombstone append stops erasure before any object or row is deleted, alerts, and retries
+1 of 11 erasure checks failed: a request is refused without confirmation, from a sole gym owner, without a recent sign-in, and without a session
+restored: yes
+CAUGHT
+
+## E2: deletion does not need a recent sign-in
+function: private.account_deletion_request(uuid,boolean,text)
+replaced: if not private.recent_sign_in() then
+with:     if false then
+verify-erasure: exit 1
+not ok - a request is refused without confirmation, from a sole gym owner, without a recent sign-in, and without a session
+ok - a failed tombstone append stops erasure before any object or row is deleted, alerts, and retries
+not ok - an erasure past its 30 days is signalled once, and the job is still completed afterwards
+2 of 11 erasure checks failed: a request is refused without confirmation, from a sole gym owner, without a recent sign-in, and without a session; an erasure past its 30 days is signalled once, and the job is still completed afterwards
+restored: yes
+CAUGHT
+
+## E3: a sign-in an hour old counts as recent
+function: private.recent_sign_in()
+replaced: interval '10 minutes'
+with:     interval '1 hour'
+verify-erasure: exit 1
+not ok - a request is refused without confirmation, from a sole gym owner, without a recent sign-in, and without a session
+ok - a failed tombstone append stops erasure before any object or row is deleted, alerts, and retries
+not ok - an erasure past its 30 days is signalled once, and the job is still completed afterwards
+2 of 11 erasure checks failed: a request is refused without confirmation, from a sole gym owner, without a recent sign-in, and without a session; an erasure past its 30 days is signalled once, and the job is still completed afterwards
+restored: yes
+CAUGHT
+
+## E4: objects can be cleared before the tombstone is confirmed
+function: private.account_erasure_objects_cleared(uuid,text)
+replaced: if e.tombstoned_at is null then raise exception 'The tombstone is not confirmed' using errcode='PT409'; end if;
+with:     (nothing)
+verify-erasure: exit 1
+not ok - steps called out of order are refused: no object step before the tombstone, no tombstone without a receipt
+ok - a failed tombstone append stops erasure before any object or row is deleted, alerts, and retries
+1 of 11 erasure checks failed: steps called out of order are refused: no object step before the tombstone, no tombstone without a receipt
+restored: yes
+CAUGHT
+
+## E5: objects can be cleared while upload URLs may be live
+function: private.account_erasure_objects_cleared(uuid,text)
+replaced: if now()<e.objects_after then raise exception 'Upload URLs issued before the request may still be live' using errcode='PT409'; end if;
+with:     (nothing)
+verify-erasure: exit 1
+ok - a failed tombstone append stops erasure before any object or row is deleted, alerts, and retries
+not ok - the tombstone is appended and confirmed before erased_at is set; objects wait for upload URLs to die
+not ok - steps 3 to 5 empty the prefix, the personal rows and the profile; between steps 5 and 6 the account can neither sign in nor onboard
+not ok - after step 6 nothing in the database refers to the account except actor-keyed gym and job records; status reads completed
+not ok - an erasure past its 30 days is signalled once, and the job is still completed afterwards
+restored: yes
+CAUGHT
+
+## E6: objects left under the prefix do not stop step 3
+function: private.account_erasure_objects_cleared(uuid,text)
+replaced: if left_over>0 then
+with:     if false then
+verify-erasure: exit 1
+ok - a failed tombstone append stops erasure before any object or row is deleted, alerts, and retries
+not ok - steps 3 to 5 empty the prefix, the personal rows and the profile; between steps 5 and 6 the account can neither sign in nor onboard
+not ok - after step 6 nothing in the database refers to the account except actor-keyed gym and job records; status reads completed
+2 of 11 erasure checks failed: steps 3 to 5 empty the prefix, the personal rows and the profile; between steps 5 and 6 the account can neither sign in nor onboard; after step 6 nothing in the database refers to the account except actor-keyed gym and job records; status reads completed
+restored: yes
+CAUGHT
+
+## E7: step 1 does not ban sign-in
+function: private.erasure_revoke(uuid)
+replaced: update auth.users set banned_until=now()+interval '100 years' where id=p_uid;
+with:     (nothing)
+verify-erasure: exit 1
+not ok - step 1 happens with the request: sessions end, sign-in is refused, roles are revoked, exports cancelled and bundles purged
+ok - a failed tombstone append stops erasure before any object or row is deleted, alerts, and retries
+not ok - steps 3 to 5 empty the prefix, the personal rows and the profile; between steps 5 and 6 the account can neither sign in nor onboard
+not ok - after step 6 nothing in the database refers to the account except actor-keyed gym and job records; status reads completed
+not ok - the public web page: its origin passes the CORS preflight, and its own calls sign in, preview, request (source web) and read the status without signing in
+not ok - an erasure past its 30 days is signalled once, and the job is still completed afterwards
+restored: yes
+CAUGHT
+
+## E8: erased_at is set without the register receipt
+function: private.account_erasure_tombstoned(uuid,text,text)
+replaced: if p_receipt is null or length(p_receipt) not between 1 and 200 then raise exception
+with:     if false then raise exception
+verify-erasure: exit 1
+not ok - steps called out of order are refused: no object step before the tombstone, no tombstone without a receipt
+not ok - a failed tombstone append stops erasure before any object or row is deleted, alerts, and retries
+not ok - the tombstone is appended and confirmed before erased_at is set; objects wait for upload URLs to die
+not ok - steps 3 to 5 empty the prefix, the personal rows and the profile; between steps 5 and 6 the account can neither sign in nor onboard
+not ok - after step 6 nothing in the database refers to the account except actor-keyed gym and job records; status reads completed
+not ok - restoring the pre-erasure snapshot into a scratch database and replaying the register does not resurrect the account
+not ok - an erasure past its 30 days is signalled once, and the job is still completed afterwards
+restored: yes
+CAUGHT
+
+## G3: an erasure at its attempt cap ends failed
+function: private.account_erasure_failed(uuid,text,text,integer)
+replaced: update private.jobs set max_attempts=greatest(max_attempts,attempts+1) where id=p_job;
+with:     (nothing)
+verify-erasure: exit 1
+not ok - a failed tombstone append stops erasure before any object or row is deleted, alerts, and retries
+not ok - the tombstone is appended and confirmed before erased_at is set; objects wait for upload URLs to die
+not ok - steps 3 to 5 empty the prefix, the personal rows and the profile; between steps 5 and 6 the account can neither sign in nor onboard
+not ok - after step 6 nothing in the database refers to the account except actor-keyed gym and job records; status reads completed
+not ok - restoring the pre-erasure snapshot into a scratch database and replaying the register does not resurrect the account
+restored: yes
+CAUGHT
+
+## R1: the restore tries to revoke a last owner role
+function: private.erasure_revoke(uuid)
+replaced: and not (r.role='owner'
+with:     and not (false
+verify-erasure: exit 1
+not ok - restoring the pre-erasure snapshot into a scratch database and replaying the register does not resurrect the account
+restored: yes
+CAUGHT
+
+## R2: the restore ignores the register
+function: private.restore_tombstones(jsonb,boolean)
+replaced: select (e->>'actorId')::uuid as id from jsonb_array_elements(p_entries) e
+with:     select (e->>'actorId')::uuid as id from jsonb_array_elements(p_entries) e where false
+verify-erasure: exit 1
+not ok - restoring the pre-erasure snapshot into a scratch database and replaying the register does not resurrect the account
+restored: yes
+CAUGHT
+
+## R3: the restore does not purge personal rows
+function: private.restore_tombstones(jsonb,boolean)
+replaced: perform private.erasure_purge_rows(uid);
+with:     (nothing)
+verify-erasure: exit 1
+not ok - restoring the pre-erasure snapshot into a scratch database and replaying the register does not resurrect the account
+restored: yes
+CAUGHT
+
+## I1: a member can mark another member's notice
+function: private.notification_mark(uuid,boolean)
+replaced: where id=p_id and owner_id=uid
+with:     where id=p_id
+verify-inbox: exit 1
+not ok - another member neither sees nor marks a member's notices; members cannot write the table; anon has no inbox
+restored: yes
+CAUGHT
+
+## I2: the inbox lists every member's notices
+function: private.notifications_list(integer,timestamp with time zone)
+replaced: where owner_id=uid and (p_before
+with:     where (p_before
+verify-inbox: exit 1
+not ok - the inbox lists notices newest first with their direct destination and the unread count
+not ok - read and unread state persists: mark read, mark unread, repeat reads keep the first read time, mark all read
+not ok - another member neither sees nor marks a member's notices; members cannot write the table; anon has no inbox
+restored: yes
+CAUGHT
+
+## I3: any notice kind is accepted (a missed-workout notice could exist)
+applied:  alter table public.notifications drop constraint notifications_kind_check
+restore:  alter table public.notifications add constraint notifications_kind_check CHECK ((kind = ANY (ARRAY['export_ready'::text, 'export_failed'::text])))
+verify-inbox: exit 1
+not ok - a destination must be a known screen with an id, and no notice kind can be a missed-workout push
+not ok - each notice captures one push with generic copy and its destination only, and nothing is sent
+restored: yes
+CAUGHT
+
+## I4: any destination is accepted
+applied:  alter table public.notifications drop constraint notifications_destination_check
+restore:  alter table public.notifications add constraint notifications_destination_check CHECK (((destination ~ '^account/export/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) OR (destination = 'account/exports'::text)))
+verify-inbox: exit 1
+not ok - a destination must be a known screen with an id, and no notice kind can be a missed-workout push
+not ok - each notice captures one push with generic copy and its destination only, and nothing is sent
+restored: yes
+CAUGHT
+
+## P1: reminder days outside 1 to 7 are stored
+function: private.update_preferences(jsonb)
+replaced: in ('1', '2', '3', '4', '5', '6', '7')
+with:     in ('0', '1', '2', '3', '4', '5', '6', '7', '8')
+verify-inbox: exit 1
+not ok - reminder days, time and opt-out are kept as preferences and validated
+restored: yes
+CAUGHT
+
+## P2: a reminder day may repeat
+function: private.update_preferences(jsonb)
+replaced:  and count(distinct e) = count(*) from jsonb_array_elements(p->'reminderDays')
+with:      from jsonb_array_elements(p->'reminderDays')
+verify-inbox: exit 1
+not ok - reminder days, time and opt-out are kept as preferences and validated
+restored: yes
+CAUGHT
+
+## P3: any reminder time text is stored
+function: private.update_preferences(jsonb)
+replaced: ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+with:     ~ '^[0-9]+:[0-9]+$'
+verify-inbox: exit 1
+not ok - reminder days, time and opt-out are kept as preferences and validated
+restored: yes
+CAUGHT
+
+## X4: an expired bundle keeps its files
+function: private.account_job_claim(text,text[],integer,integer)
+replaced: update private.account_exports set files='{}'::jsonb where expires_at<=now() and files<>'{}'::jsonb;
+with:     (nothing)
+verify-account: exit 1
+not ok - after 48 hours the link is gone (410) and a new export can be requested and built
+restored: yes
+CAUGHT
+
+## X5: a newer bundle leaves the older one's files
+function: private.account_export_run(uuid,text)
+replaced: update private.account_exports set files='{}'::jsonb where owner_id=j.user_id and files<>'{}'::jsonb;
+with:     (nothing)
+verify-account: exit 1
+not ok - the gym claim never takes an account job, and the account claim never takes a gym job
+restored: yes
+CAUGHT
+
+## O1: an operation ID answered by the active export is not kept
+function: private.account_export_request(uuid)
+replaced: insert into private.account_job_operations(operation_id,job_id,user_id) values(p_operation_id,j.id,uid);
+with:     (nothing)
+verify-account: exit 1
+not ok - an export request queues one job due within 24 hours; a repeat or a second request returns it; another kind of operation ID is refused
+restored: yes
+CAUGHT
+
+## S1: the sweep ignores a registered owner column that is gone
+function: private.personal_entity_gaps()
+replaced: or (e.owner_column is not null and not exists
+with:     or (false and not exists
+verify-account: exit 1
+not ok - the registry classifies every table that refers to an account (catalogue sweep)
+restored: yes
+CAUGHT
+
+## G1: the gym claim leases account jobs
+function: private.job_claim(text,integer,integer)
+replaced: where status='queued' and run_after<=now() and kind not like 'account.%'
+with:     where status='queued' and run_after<=now()
+verify-account: exit 1
+not ok - the gym claim never takes an account job, and the account claim never takes a gym job
+restored: yes
+CAUGHT
+
+## G2: the gym deadline sweep fails account jobs
+function: private.job_claim(text,integer,integer)
+replaced: deadline<=now() and kind not like 'account.%';
+with:     deadline<=now();
+verify-account: exit 1
+not ok - the gym claim never takes an account job, and the account claim never takes a gym job
+restored: yes
+CAUGHT
+
+## I5: mark-all-read marks every member's notices
+function: private.notifications_mark_all_read()
+replaced: where owner_id=uid and read_at is null
+with:     where read_at is null
+verify-inbox: exit 1
+not ok - read and unread state persists: mark read, mark unread, repeat reads keep the first read time, mark all read
+not ok - another member neither sees nor marks a member's notices; members cannot write the table; anon has no inbox
+restored: yes
+CAUGHT
+
+
+# Appendix: the public page (web/account-deletion/page.mjs, final version after 232aeafb), node --test scripts/backend/account-deletion-page.test.mjs
+
+## W1: a phone code may create an account
+replaced: '{ phone: address, create_user: false }'
+with:     '{ phone: address }'
+not ok 4 - a one-time code goes to a phone in E.164 or to an email, and never creates an account
+CAUGHT
+restored: yes
+
+## W2: the tick-box guard is gone
+replaced: "if (!$('understood').checked) return say('Tick the box to confirm.');"
+with:     ''
+not ok 6 - the page sends no deletion until the box is ticked, and a retry after a lost reply reuses the operation ID
+CAUGHT
+restored: yes
+
+## W3: each click makes a new operation ID
+replaced: 'await api.request(token, operationId)'
+with:     'await api.request(token, globalThis.crypto.randomUUID())'
+not ok 6 - the page sends no deletion until the box is ticked, and a retry after a lost reply reuses the operation ID
+CAUGHT
+restored: yes
+
+## W4: the page sends source app
+replaced: "p_source: 'web'"
+with:     "p_source: 'app'"
+not ok 3 - the request is the app request with source web, signed with the fresh session
+not ok 6 - the page sends no deletion until the box is ticked, and a retry after a lost reply reuses the operation ID
+CAUGHT
+restored: yes
+
+## W5: the send-code result reveals failures
+replaced: "    await api.sendCode($('address').value.trim());\n    say('If that account exists, a code is on its way.');"
+with:     "    const sent = await api.sendCode($('address').value.trim());\n    say(sent.ok ? 'If that account exists, a code is on its way.' : failureText(sent));"
+not ok 7 - sending a code says the same thing whether or not the account exists
+CAUGHT
+restored: yes
+

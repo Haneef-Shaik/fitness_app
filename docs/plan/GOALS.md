@@ -604,11 +604,14 @@ web). Serialized mutations, and an outbox with stable identity, base revisions a
 
 ### MB-3.perf · Durable commit p95 on the reference Android device
 - **Lane:** You · **Size:** S · **Milestone:** M3 · **Label:** commit speed proof
-- **Needs:** MB-3
+- **Needs:** MB-3, MB-3.fast, QA-11
 
 **Outcome.** Measured proof that a logged set is durable in under 100 ms on the reference Android
 phone. Split out of MB-3 on 6 Dec 2026, at the owner's approval, so the logging and outbox work can
-merge before the phone test. It still gates the member core: QA-3 needs it.
+merge before the phone test. It still gates the member core: QA-3 needs it. On 12 Dec 2026 the owner
+approved the SC-1 split (D21, D22): the phone run now waits for MB-3.fast, because SC-1 measured the
+store's own write at p95 111.8 ms on the CPH2381, and for QA-11, which writes `docs/evidence/devices.md`.
+The owner named the OnePlus CPH2381 as the reference Android device (D20, 12 Dec 2026).
 
 **PRD.** NF-01.
 
@@ -616,7 +619,43 @@ merge before the phone test. It still gates the member core: QA-3 needs it.
 (`docs/evidence/MB-3/commit-p95-procedure.md`, `scripts/perf/commit-p95.mjs`).
 
 **Done when.**
-- [ ] Durable commit p95 is under 100 ms over at least 200 commits in 20 sessions, on a release build on the reference Android device, recorded in `docs/evidence/MB-3/commit-p95-reference-device.md`, which must say "Meets the bar on the reference device" (an emulator figure never counts)
+- [ ] Durable commit p95 is under 100 ms over at least 200 commits in 20 sessions, on a release build on the reference Android device (the OnePlus CPH2381 named in `docs/evidence/devices.md`), recorded in `docs/evidence/MB-3/commit-p95-reference-device.md`, which must say "Meets the bar on the reference device" (an emulator figure never counts)
+
+### MB-3.fast · Durable set-commit path within budget on a phone *(new 12 Dec)*
+- **Lane:** S8 Member backend · **Size:** M · **Milestone:** M3 · **Label:** commit write speed
+- **Needs:** MB-3
+
+**Outcome.** The store's `logSet` leaves the UI room inside NF-01 on a real phone (MB-3 emulator p95
+20.6 ms; SC-1 measured the store path at p95 111.8 ms on a CPH2381). Split out of SC-1 on 12 Dec 2026,
+at the owner's approval (D21, D22).
+
+**PRD.** §§20.1, 23.1; NF-01.
+
+**Existing work.** The store-only harness and procedure are on MB-3 (`scripts/perf/commit-p95.mjs`,
+`docs/evidence/MB-3/commit-p95-procedure.md`). SC-1's finding is in `docs/plan/runs/SC-1/triage-attempt1.md`.
+
+**Done when.**
+- [ ] The store-only harness (`scripts/perf/commit-p95.mjs`) is run on a physical Android phone (the reference device in `docs/evidence/devices.md`) with the heavy member and recorded in `docs/evidence/MB-3.fast/` before any change
+- [ ] Store durable-commit p95 is 50 ms or less on that phone over 200 commits in 20 sessions on a release build, with the same harness
+- [ ] Durable-before-acknowledge and the AC14 fault tests still pass, and listeners are notified in an order that is tested
+
+### MB-3.merge · Set conflicts per PRD §20.3 *(new 12 Dec)*
+- **Lane:** S8 Member backend · **Size:** M · **Milestone:** M3 · **Label:** set merge
+- **Needs:** MB-3
+
+**Outcome.** New sets from two devices merge, and a same-set conflict offers Keep server or a reviewed
+new correction, never a retry loop. Split out of SC-1 on 12 Dec 2026, at the owner's approval (D21, D22).
+
+**PRD.** §20.3; AC14, AC29 (M).
+
+**Existing work.** The MB-3 outbox review API (`docs/evidence/MB-3/review-api.md`). Today the server
+raises 40001 on any workout-revision mismatch, even for a `set.commit` with a new set id, and
+`retryOperation` resends the same base revision and fails again.
+
+**Done when.**
+- [ ] `set.commit` with a new set id succeeds against a changed workout revision, with no 40001 (integration test with two devices on a disposable replay)
+- [ ] Same-set edits and deletes with a stale revision still conflict, and the store has an operation that applies the local version as a new correction on the current server revision after review (tests); `docs/evidence/MB-3/review-api.md` is updated
+- [ ] `pnpm backend:test` passes and the contract is published if it changed
 
 ### MB-4 · History, corrections and training analytics *(new 25 Oct)*
 - **Lane:** S8 Member backend · **Size:** M · **Milestone:** M3 · **Label:** history + analytics
@@ -692,7 +731,7 @@ fault injection, so every result in the ledger can be reproduced.
 **Done when.**
 - [ ] The journey tool is chosen and recorded, and AC01 and AC14 (including a process kill after local feedback) run on an Android release build from one command
 - [ ] CI runs the journeys on an emulator, nightly or on demand, and keeps the results by date (run linked)
-- [ ] `docs/evidence/devices.md` names the reference Android device(s), their OS versions and the fixed network profile
+- [ ] `docs/evidence/devices.md` names the reference Android device(s) (the owner named the OnePlus CPH2381 on 12 Dec 2026), their OS versions and the fixed network profile
 - [ ] A deliberately broken journey fails the suite (seen once)
 
 ### SC-1 · Live logger hero loop
@@ -700,19 +739,52 @@ fault injection, so every result in the ledger can be reproduced.
 - **Needs:** MS-2, MB-4
 
 **Outcome.** The screens a member uses every session are built in Momentum with real data: logging,
-rest, finish and records. Rewards appear only for real events.
+rest, finish and records. Rewards appear only for real events. Narrowed on 12 Dec 2026, at the
+owner's approval (D21, D22): the tap-speed proof moved to SC-1.perf, the full conflict choices to
+SC-1.review, and the Light check follows SC-5's accepted Light-token method.
 
 **PRD.** §§7, 8.2 (provisional and final PR), 19.2 (E); AC01, AC14; NF-01. Screens E-03 logger, E-04
 rest, E-08 complete, E-11 PR (docs/22 page 02).
 
-**Existing work.** `features/training/WorkoutScreen.tsx`, `app/workout/[id].tsx`.
+**Existing work.** `features/training/WorkoutScreen.tsx`, `app/workout/[id].tsx`. Attempt 1 is on
+branch `plan/sc-1-logger-loop` (`docs/plan/runs/SC-1/triage-attempt1.md`).
 
 **Done when.**
 - [ ] Screen tests cover data, empty, offline, pending, durable, synced and rejected states, and every string goes through `t()`
 - [ ] AC01 and AC14 pass through the UI on an Android release build (journey runs linked in the handoff)
-- [ ] Tap-to-durable p95 through the UI is under 100 ms on the reference device (at least 200 commits in 20 sessions), recorded in `docs/evidence/SC-1/`
-- [ ] A set the server rejects, or a conflict from another device, is listed in the sync centre with Keep mine and Keep server, never silently blocks Finish, and clears once decided (uses the MB-3 outbox review API; journey on an Android release build)
-- [ ] Each screen in both themes sits beside its Figma frame in `docs/evidence/SC-1/`
+- [ ] A set the server rejects, or a conflict from another device, is listed in the sync centre with Keep server, and with Keep mine wherever the MB-3 review API can honour it (otherwise a hint); it never silently blocks Finish and clears once decided (journey on an Android release build)
+- [ ] Each screen sits beside its Figma Dark frame in `docs/evidence/SC-1/` with Build Dark and Build Light, and the Light build is checked against the Momentum Light tokens (owner-accepted method, as SC-5)
+
+### SC-1.perf · Logger tap-to-durable p95 on the reference device *(new 12 Dec)*
+- **Lane:** S3 Design · **Size:** S · **Milestone:** M3 · **Label:** logger tap speed
+- **Needs:** SC-1, MB-3.perf, QA-11
+
+**Outcome.** A set logged through the real logger is durable in under 100 ms (NF-01), measured on the
+reference phone. Split out of SC-1 on 12 Dec 2026, at the owner's approval (D21, D22). QA-3 needs it.
+
+**PRD.** §23.1; NF-01.
+
+**Existing work.** `docs/evidence/SC-1/tools/` and `docs/evidence/SC-1/tap-p95-CPH2381.md` on branch
+`plan/sc-1-logger-loop` (attempt 1: tap-to-durable p95 170.6 ms; touch to handler p95 59.9 ms; store
+write alone p95 111.8 ms, which MB-3.fast fixes first).
+
+**Done when.**
+- [ ] Tap-to-durable p95 through the UI is under 100 ms on the reference device named in `docs/evidence/devices.md` (the OnePlus CPH2381), at least 200 commits in 20 sessions, release build, recorded in `docs/evidence/SC-1.perf/`
+- [ ] Touch to handler p95 is reported separately, and the logger's JS-thread work during a commit (the 1 s clock, the wavy progress) has a test or trace showing it does not delay the press handler
+
+### SC-1.review · Correction-on-conflict in the sync centre *(new 12 Dec)*
+- **Lane:** S3 Design · **Size:** S · **Milestone:** M3 · **Label:** logger review
+- **Needs:** SC-1, MB-3.merge
+
+**Outcome.** The sync centre offers every choice MB-3.merge supports, so a member can settle any set
+conflict from the screen. Split out of SC-1 on 12 Dec 2026, at the owner's approval (D21, D22). QA-3
+needs it.
+
+**PRD.** §20.3; AC14, AC29 (M).
+
+**Done when.**
+- [ ] A set made stale only by another device's new set syncs with no review item (journey on an Android release build)
+- [ ] A same-set conflict offers Keep server and Apply as correction through the MB-3.merge API, clears once decided, and never silently blocks Finish (journey and screen tests, strings through `t()`)
 
 ### SC-2 · Train, logger details and history
 - **Lane:** S4 Member app · **Size:** L · **Milestone:** M3 · **Label:** train + history
@@ -750,6 +822,29 @@ I-01…I-06 and J-01…J-04.
 - [ ] AC03, AC05 (Today part), AC19 and AC42 pass through the UI on an Android release build
 - [ ] No screen shows invented progress to a new user (an empty-state test per screen)
 - [ ] The screens in both themes sit beside their Figma frames in `docs/evidence/SC-3/`
+
+### SC-3.exif · Upright progress photos: orientation fix *(new 12 Dec)*
+- **Lane:** S4 Member app · **Size:** S · **Milestone:** M3 · **Label:** photo orientation
+- **Needs:** SC-3
+
+**Outcome.** A portrait camera photo is stored upright. The picker reads the Exif Orientation tag, turns
+the picture upright, and only then strips the metadata, so progress photos no longer show sideways.
+Follow-up to SC-3's open HIGH finding CR-H4. The owner approved the new native dependency
+`expo-image-manipulator` (D23, 12 Dec 2026). It must land before MS-5.
+
+**PRD.** §§11, 18.1 (private progress photos); PG01–PG04.
+
+**Existing work.** `apps/mobile/src/data/image-strip.ts` drops Exif Orientation along with APP1; the
+plan (an Orientation reader, a picker `upright()` step, and a device check on a 64×32 Orientation-6
+fixture whose stored SOF must be 32×64 with no Exif) is in `docs/plan/runs/SC-3/handoff.md` ("Open",
+CR-H4, and the shared-file request). The permission system refused the install in SC-3's session, so
+nothing was installed or worked around.
+
+**Done when.**
+- [ ] `expo-image-manipulator` is installed in `apps/mobile` at the Expo SDK 57 compatible version, pinned, with the lockfile updated and `docs/architecture/004-minimum-os-and-native-versions.md` regenerated (`node apps/mobile/scripts/native-versions.cjs`); the native-floors test passes
+- [ ] Orientation is fixed test-first: the red test fails on the current code, and the tests include a rotated-Exif fixture (a 64×32 JPEG with Orientation 6 is stored as 32×64 with no Exif; Orientations 1 and 3 and a file with no Exif are unchanged or correct), with a mutation check that removing the upright step fails a test
+- [ ] A device check on a portrait photo on an Android release build: the stored picture shows upright and carries no Exif or location data (capture in `docs/evidence/SC-3.exif/`)
+- [ ] The licences list (`apps/mobile/src/features/settings/licence-texts.ts`, `assets/licenses/`) includes the new dependency if its licence requires it, and `pnpm check` passes
 
 ### SC-4 · Food screens
 - **Lane:** S6 Food, AI & Pro · **Size:** M · **Milestone:** M3 · **Label:** food screens
@@ -850,7 +945,7 @@ maintenance.
 
 ### QA-3 · Member core verified on Android release builds
 - **Lane:** S7 Quality · **Size:** M · **Milestone:** M3 · **Label:** verify member core
-- **Needs:** SC-1, SC-2, SC-3, SC-4, SC-5, SC-6, SC-7, AP-1, AP-2, QA-11, MB-3.perf
+- **Needs:** SC-1, SC-2, SC-3, SC-4, SC-5, SC-6, SC-7, AP-1, AP-2, QA-11, MB-3.perf, SC-1.perf, SC-1.review
 
 **Outcome.** The member core is proven on the reference Android device: acceptance journeys, both
 themes, large text, the screen reader and the performance budgets.
@@ -1202,7 +1297,7 @@ beta have run, and their findings are fixed.
 
 ### MS-5 · Store launch (MVP-M)
 - **Lane:** Milestones · **Size:** S · **Milestone:** M5 · **Label:** M5 STORE LAUNCH
-- **Needs:** QA-7
+- **Needs:** QA-7, SC-3.exif
 
 **Exit.** FitLog is live in India on Google Play and the App Store with the complete MVP-M: Momentum,
 four sign-in methods, complete English and Hindi, food AI behind Pro, production infrastructure, and

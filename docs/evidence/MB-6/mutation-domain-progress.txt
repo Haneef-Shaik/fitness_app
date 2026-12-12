@@ -1,0 +1,51 @@
+# MB-6 mutation checks: TypeScript body and goal rules (box 1). Each mutation was applied to packages/domain/src/progress.ts,
+# the body-goals.v1 fixture test run, then the file restored (git status clean afterwards). Every mutation is caught.
+
+## T1: the earliest weight of a day is the day's value
+replaced [instant(entry.measuredAt) > instant(old.measuredAt) ||] with [instant(entry.measuredAt) < instant(old.measuredAt) ||] in packages/domain/src/progress.ts
+progress.test.ts (body-goals.v1 vectors): pass 5
+progress.test.ts (body-goals.v1 vectors): fail 3
+## T2: deleted entries still count
+replaced [if (entry.deletedAt !== null || value === null) continue;] with [if (value === null) continue;] in packages/domain/src/progress.ts
+progress.test.ts (body-goals.v1 vectors): pass 4
+progress.test.ts (body-goals.v1 vectors): fail 4
+## T3: the seven-day mean spans eight days
+replaced [return spanMean(entries, metric, addDays(date, -6), date);] with [return spanMean(entries, metric, addDays(date, -7), date);] in packages/domain/src/progress.ts
+progress.test.ts (body-goals.v1 vectors): pass 7
+progress.test.ts (body-goals.v1 vectors): fail 1
+## T4: equal target and baseline is not met
+replaced [const raw = micro(target) === micro(baseline) ? 1 : (current - baseline) / (target - baseline);] with [const raw = (current - baseline) / (target - baseline || 1);] in packages/domain/src/progress.ts
+progress.test.ts (body-goals.v1 vectors): pass 7
+progress.test.ts (body-goals.v1 vectors): fail 1
+## T5: progress not clamped
+replaced [return { progress: Math.max(0, Math.min(1, raw)), reached: raw >= 1 };] with [return { progress: raw, reached: raw >= 1 };] in packages/domain/src/progress.ts
+progress.test.ts (body-goals.v1 vectors): pass 7
+progress.test.ts (body-goals.v1 vectors): fail 1
+## T6: a set at the cutoff counts
+replaced [if (value === null || instant(f.performedAt) <= cutoff) continue;] with [if (value === null || instant(f.performedAt) < cutoff) continue;] in packages/domain/src/progress.ts
+progress.test.ts (body-goals.v1 vectors): pass 7
+progress.test.ts (body-goals.v1 vectors): fail 1
+## T7: sets after the deadline count
+replaced [if (day >= goal.startDate && day <= end) inside.push(measure);] with [if (day >= goal.startDate) inside.push(measure);] in packages/domain/src/progress.ts
+progress.test.ts (body-goals.v1 vectors): pass 7
+progress.test.ts (body-goals.v1 vectors): fail 1
+## T8: another load basis counts
+replaced [f.loadBasis !== goal.loadBasis ||] with [] in packages/domain/src/progress.ts
+progress.test.ts (body-goals.v1 vectors): pass 7
+progress.test.ts (body-goals.v1 vectors): fail 1
+## T9: a corrected baseline set is not flagged
+replaced [if (value === null || micro(value) !== micro(goal.baseline))] with [if (value === null)] in packages/domain/src/progress.ts
+progress.test.ts (body-goals.v1 vectors): pass 7
+progress.test.ts (body-goals.v1 vectors): fail 1
+## T10: the window uses the UTC date, not the session's local date
+replaced [const day = localDateAt(f.performedAt, f.timezone);] with [const day = f.performedAt.slice(0, 10);] in packages/domain/src/progress.ts
+progress.test.ts (body-goals.v1 vectors): pass 7
+progress.test.ts (body-goals.v1 vectors): fail 1
+## T11: another exercise version counts
+replaced [f.exerciseVersion !== goal.exerciseVersion ||] with [] in packages/domain/src/progress.ts
+progress.test.ts (body-goals.v1 vectors): pass 7
+progress.test.ts (body-goals.v1 vectors): fail 1
+## T12: wrong e1RM formula
+replaced [      ? (f.loadKg * (30 + f.reps)) / 30] with [      ? (f.loadKg * (36 + f.reps)) / 36] in packages/domain/src/progress.ts
+progress.test.ts (body-goals.v1 vectors): pass 7
+progress.test.ts (body-goals.v1 vectors): fail 1

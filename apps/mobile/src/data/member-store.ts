@@ -38,6 +38,8 @@ export interface MemberSnapshot {
   offline: boolean;
   /** Sync stopped on an expired or changed sign-in. Nothing was dropped; the next sign-in resumes it. */
   authPaused: boolean;
+  /** When the server's copy was last loaded and durably kept (ISO time), for "Last updated" (PRD §19.3); null when unknown. */
+  lastLoadedAt: string | null;
 }
 export interface MemberTransport {
   load(): Promise<MemberData>;
@@ -59,6 +61,37 @@ export interface ReviewItem {
 }
 
 const UNPLANNED_REST_SECONDS = 90;
+/**
+ * The last-load time is kept among the drafts (beside `__profile`), so it is written in the same durable write as the data it
+ * describes and every cache keeps it with no change to its rows. A cache written before it existed has no such key: unknown.
+ */
+export const LAST_LOADED_KEY = '__lastLoadedAt';
+/**
+ * The stored time is rewritten at most this often: each sync still shows its own time, but an idle 15-second sync that
+ * loads nothing new changes no row in the cache. After a relaunch the time shown can be up to this much older than the
+ * true last load, never newer.
+ */
+export const LAST_LOADED_PERSIST_MS = 60_000;
+/** Draft keys the store and the session own (`__profile`, the last-load time); `saveDraft` and `mutateDraft` refuse them. */
+const isReservedDraftKey = (key: string) => key.startsWith('__');
+/**
+ * A stored last-load time, or null unless it is exactly the ISO form the store writes (a corrupted or impossible value
+ * never shows a wrong time: '2026-02-30T…' does not survive the round trip).
+ */
+export function readLastLoaded(drafts: Record<string, unknown>): string | null {
+  const value = drafts[LAST_LOADED_KEY];
+  if (typeof value !== 'string') return null;
+  const at = new Date(value);
+  return !Number.isNaN(at.getTime()) && at.toISOString() === value ? value : null;
+}
+/** The drafts to store with a load at `loadedAt`: the stored time moves when it is missing, a minute old, or later than the load. */
+function draftsWithLoadTime(drafts: Record<string, unknown>, loadedAt: string) {
+  const stored = readLastLoaded(drafts);
+  const age = stored === null ? null : Date.parse(loadedAt) - Date.parse(stored);
+  return age !== null && age >= 0 && age < LAST_LOADED_PERSIST_MS
+    ? drafts
+    : { ...drafts, [LAST_LOADED_KEY]: loadedAt };
+}
 const isUnsynced = (o: Operation) => o.status !== 'synced';
 const isReview = (o: Operation) => o.status === 'conflict' || o.status === 'rejected';
 
@@ -116,6 +149,7 @@ export function createMemberStore(
     error: null,
     offline: false,
     authPaused: false,
+    lastLoadedAt: null,
   };
   const listeners = new Set<() => void>();
   let serial: Promise<unknown> = Promise.resolve();
@@ -250,6 +284,7 @@ export function createMemberStore(
   }
   async function mergeRemote() {
     const remote = await transport.load();
+    const loadedAt = stamp();
     await serialize(async () => {
       const unsynced = new Set(snapshot.operations.filter(isUnsynced).map((o) => o.entityId));
       const merged = {
@@ -270,7 +305,12 @@ export function createMemberStore(
         ],
       };
       try {
-        await persist(reflectOperations(merged, snapshot.operations));
+        // The time goes in the same write as the copy it dates, and is shown only once that write is acknowledged.
+        await persist(
+          reflectOperations(merged, snapshot.operations),
+          snapshot.operations,
+          draftsWithLoadTime(snapshot.drafts, loadedAt),
+        );
       } catch (error) {
         // The server answered; the phone could not keep the copy. That is a storage problem, not an offline one.
         notify({
@@ -280,7 +320,7 @@ export function createMemberStore(
         });
         return;
       }
-      notify({ offline: false, authPaused: false });
+      notify({ offline: false, authPaused: false, lastLoadedAt: loadedAt });
     });
   }
 
@@ -315,7 +355,7 @@ export function createMemberStore(
         const operations = saved.operations.map((o) =>
           operationSchema.parse({ ...o, status: o.status === 'syncing' ? 'pending' : o.status }),
         );
-        notify({ ...saved, operations });
+        notify({ ...saved, operations, lastLoadedAt: readLastLoaded(saved.drafts ?? {}) });
       }
       notify({ ready: true });
       const first = store.sync();
@@ -715,11 +755,13 @@ export function createMemberStore(
       });
     },
     saveDraft(key: string, value: unknown) {
+      if (isReservedDraftKey(key)) return Promise.reject(new Error('Reserved draft key'));
       return serialize(() =>
         persist(snapshot.data, snapshot.operations, { ...snapshot.drafts, [key]: value }),
       );
     },
     mutateDraft<T>(key: string, change: (current: unknown) => T) {
+      if (isReservedDraftKey(key)) return Promise.reject(new Error('Reserved draft key'));
       return serialize(async () => {
         const value = change(snapshot.drafts[key]);
         await persist(snapshot.data, snapshot.operations, { ...snapshot.drafts, [key]: value });
@@ -750,7 +792,7 @@ export function createMemberStore(
     },
     async clear() {
       await cache.clear();
-      notify({ data: emptyMemberData(), operations: [], drafts: {} });
+      notify({ data: emptyMemberData(), operations: [], drafts: {}, lastLoadedAt: null });
     },
   };
   return store;

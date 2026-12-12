@@ -1,0 +1,13 @@
+    ✕ says when the saved data was last updated while offline (PRD §19.3) (12 ms)
+    Unable to find an element with text: Showing saved data. Last updated 5 Dec 2026, 11:00 am.
+    ✕ G-01 Analytics says when its saved data was last updated while offline (7 ms)
+    ✕ G-02…G-07 Analytics view says when its saved data was last updated while offline (3 ms)
+    ✕ I-01 Progress says when its saved data was last updated while offline (3 ms)
+    ✕ J-01 Goals says when its saved data was last updated while offline (2 ms)
+    ✕ I-03 Body trend says when its saved data was last updated while offline (11 ms)
+    Unable to find an element with text: Showing saved data. Last updated 5 Dec 2026, 11:00 am.
+    Unable to find an element with text: Showing saved data. Last updated 5 Dec 2026, 11:00 am.
+    Unable to find an element with text: Showing saved data. Last updated 5 Dec 2026, 11:00 am.
+    Unable to find an element with text: Showing saved data. Last updated 5 Dec 2026, 11:00 am.
+    Unable to find an element with text: Showing saved data. Last updated 5 Dec 2026, 11:00 am.
+Tests:       6 failed, 29 passed, 35 total

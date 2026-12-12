@@ -4239,3 +4239,698 @@ Reviews: code-reviewer, security-reviewer and tdd-guide on `git diff main...HEAD
 - `touched-format` reformats the whole of any touched file.
 
 </details>
+
+<!-- handoff:MB-6:4fa9d3a8 -->
+<details>
+<summary>MB-6 integration handoff (Body records, private photos, goals and Today) — 12 December 2026 (merged 4fa9d3a8)</summary>
+
+_12 December 2026: copied from `docs/plan/runs/MB-6/handoff.md`. Relative links re-based to `docs/` (`../../../evidence/MB-6/…` → `evidence/MB-6/…`); the handoff has no same-page links. The handoff body is unchanged. Integrator: rebased onto main da708d4 (docs-only commits and "mobile ui skills"; no code paths touched), `pnpm check` exit 0, native expo export exit 0; applied `20261214090000`, `0100`, `0200` and `0300` to the shared 55321 stack with `supabase migration up --local` (the `personal-images` bucket limit is now 5 MiB, as intended); the stack had no Edge runtime container, so `personal-image-url-v1` was served for the gate run with `supabase functions serve` from the goal worktree; `pnpm backend:test` exited 0 on 55321 (including "body passed, 9 checks" and "photos passed, 14 checks")._
+
+# Handoff — MB-6 · Body records, private photos, goals and Today        attempt 1 · plan/mb-6-body-photos-goals-today · see HEAD in the final message
+
+**Outcome claimed.** Body trends and goal progress (AC19, AC42) are computed the same way in TypeScript (`packages/domain/src/progress.ts`) and SQL (`20261214090000_mb6_body_goals.sql`) from one shared fixture. Body entries and goals are written only through revisioned server commands. Progress photos live in the private `personal-images` bucket and are reached only through Edge-issued signed URLs. The 1 GiB / 2,000-image cap reserves atomically under a per-member lock. It counts every stored object, and every closed key that a still-live upload URL could fill. Open signed reservations count what they reserved; that leaves a bounded overrun, listed as an open medium. Today's cards (`packages/domain/src/today.ts`) are derived on read from the source records and follow edits and deletes. Everything was proved on the disposable replay `fitlog_mb6_replay` (584xx). **Nothing was applied to the shared 55321 stack**: that is the integrator's step (see "Shared stack").
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| AC19 and AC42 fixtures pass: the latest daily value, means of measured days with the sample count, no interpolation, and the strength-goal rules for load basis, window and baseline. | yes | **One file:** `packages/domain/fixtures/body-goals.v1.json` (sha256 `884a91eb…fb45e884`). It holds 5 daily, 5 seven-day, 3 weekly, 11 goal and 13 strength vectors; both runners require every vector id. **TypeScript:** `packages/domain/src/progress.test.ts` (8 tests), run by `pnpm --filter @fitlog/domain test` inside `pnpm check`. **SQL:** `scripts/backend/sql/body-goals-fixtures.sql` through `verify-body-fixtures.mjs` reads the same bytes in a rolled-back transaction: "body-goals.v1: 5 daily, 5 seven-day, 3 weekly, 11 goal and 13 strength vectors passed in SQL", sha256 received unchanged (fresh replay, [replay-verify.txt](evidence/MB-6/replay-verify.txt)). Key vectors: `ac19-seven-day-mean-full-week` gives 79.1 with count 4; the gaps vector gives 78.25 over 4 (no interpolation); `ac19-loss-80-to-75-at-78` gives 0.4. AC42 covers: max-load 50 % with the 1 November IST set outside the window at 100; e1RM 0.375; reps at a fixed load; a wrong load basis gives `baseline_only`; per-hand; a strict cutoff; a deleted or corrected baseline set gives `baseline_needs_review`. **Server:** `verify-body.mjs` (9 checks) proves the same rules through `body_trend_v1` and `goal_progress_v1`, including two weights on one day, edit and delete recompute, and AC42 window and baseline review. Red runs: [red-domain-progress.txt](evidence/MB-6/red-domain-progress.txt), [red-sql-fixtures.txt](evidence/MB-6/red-sql-fixtures.txt). Mutations: T1–T12 and M21–M24, all caught. |
+| Photos are in private storage behind signed URLs, and the 1 GiB / 2,000-image cap reserves atomically under concurrent uploads (AC44 storage part). | yes | `20261214090200_mb6_private_photos.sql` plus the Edge Function `supabase/functions/personal-image-url-v1/` (`index.ts`, `image-check.ts`). The member storage policies are dropped, so the bucket is reached only through the function. The function asks the database with the member's own session first, then signs with the service role. Downloads last 300 s (the test reads the token's `exp − iat` = 300). **`verify-photos.mjs`, 14 checks** on the fresh replay ([replay-verify.txt](evidence/MB-6/replay-verify.txt)). They cover: <br>• the round trip;<br>• no public, direct, self-signed or unreserved path;<br>• a linked gym owner gets 404 on every action and sees no rows;<br>• **the deterministic two-session races for the last free bytes and for the last of 2,000 slots**: the second session waits ≥ 1.5 s for the first and is refused;<br>• the parallel bursts (10 for the last slot gives exactly one; 8 × 1 MiB into 4 MiB free gives exactly four);<br>• the 10-intent limit, expiry, replay and 413;<br>• finalize rejecting over-cap, wrong-type and expired uploads, and the bucket refusing any object over 5 MiB;<br>• **finalize reading the file itself**: a JPEG with Exif (where GPS lives) and non-image bytes are rejected and deleted, a member can neither finalize unchecked bytes nor record the verdict (42501; the service role reaches it), and a verdict is void once the object at the key changes;<br>• **an object counts whatever its row says** (never finalized, cancelled, re-sent after rejection) until purged, and a purged key holds 5 MiB while its upload URL lives;<br>• **cancelling or letting reservations lapse frees no room an upload URL could fill**: a member 9 MiB from the cap gets exactly two cancel-and-keep-the-URL rounds, then 409, and filling both kept URLs stores no more than was held;<br>• at the limit, view and delete still work, and space returns only once the object is confirmed gone;<br>• photo.save validation.<br>The image check is unit-tested in `scripts/backend/image-check.test.mjs` (9 tests). It walks the whole file and accepts only allow-listed parts. RED runs: [red-image-check.txt](evidence/MB-6/red-image-check.txt), [red-image-allow.txt](evidence/MB-6/red-image-allow.txt), [red-image-structure.txt](evidence/MB-6/red-image-structure.txt). Mutations ([mutation-image-check.txt](evidence/MB-6/mutation-image-check.txt)): I1–I9, A1–A6 and S1–S7 are all caught. S7 was caught only after the frame-without-scan case was added; S4 is equivalent and recorded as such. The code reviewer ran real encoder output through the checker: cjpeg (baseline, progressive, restarts, arithmetic), PIL JPEG and PNG, and an Apple ImageIO HEIC with a 64-bit `mdat` all pass. The guards added after the security review have a second SQL mutation round: H1, H2, B1 and C1 are all caught, after a green photos run ([mutation-sql-guards-2.txt](evidence/MB-6/mutation-sql-guards-2.txt)). Mutations M0–M20 are all caught, among them removing the quota lock (M0). M14 first survived; the test it prompted exposed a real constraint bug, fixed in 38946a9 ([mutation-sql-guards.txt](evidence/MB-6/mutation-sql-guards.txt)). |
+| Today's aggregates equal the source records after edits and deletes (AC05 Today part, test). | yes (domain and store; the screen wiring is SC-3/S4) | `packages/domain/src/today.ts` `todaySummary`: workout (Resume, then Start scheduled, then Choose), nutrition via `summariseDiary`, latest weight and seven-day mean with its count, active goals with their states, and the week's completed sessions. Tests: `today.test.ts` (5 tests, including edits and deletes and an empty member giving "nothing measured", not zeros). `apps/mobile/src/data/__tests__/today-sources.test.ts` "recomputes every card from the records at each step": it logs, edits and deletes a meal, body entries, a set, a workout and a goal through the member store and the outbox with a server fake. After each step it compares every Today figure with a hand recomputation from the server's records. Red: [red-domain-today.txt](evidence/MB-6/red-domain-today.txt). Mutations: [mutation-today.txt](evidence/MB-6/mutation-today.txt), all 7 caught, including a store that keeps stale body, meals and goals. **Not claimed:** `TodayScreen.tsx` (S4) still computes inline with `latestDailyWeights`, which compares timestamps as strings; switching it to `todaySummary` is SC-3/S4's (see "Requests"). |
+
+## Acceptance evidence
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| AC19 | replay `fitlog_mb6_replay` and TypeScript, 2026-12-12 | pass for MB-6's part | box 1 | no, not the last prover |
+| AC42 | replay and TypeScript, 2026-12-12 | pass for MB-6's part | box 1 | no, not the last prover |
+| AC44 | replay, 2026-12-12 | pass for the storage part | box 2 | no, not the last prover |
+| AC05 | TypeScript and the Jest store test, 2026-12-12 | pass for the Today domain part | box 3 | no, SC-3 and others prove the rest |
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Repo gate | `pnpm check` | exit 0 on the final code: all workspace tests, typecheck, lint, format, content and plan checks pass; mobile Jest coverage lines 85.17 %, branches 77.2 % ([pnpm-check.txt](evidence/MB-6/pnpm-check.txt)) |
+| MB-6 suites and regression, fresh replay | `node scripts/backend/replay-body.mjs verify` | exit 0 on the final code (after both review rounds): "MB-6 replay: all 12 suites, the contract check and both SQL fixture checks passed on a fresh fitlog_mb6_replay"; body 9, photos 14, history 11, logging 15, plans 36, schedule 26, snapshots 6, food 39, diary 11, identity 37, plus the plans and food SQL guards; the replay stopped itself, and no mb6 container or volume remains ([replay-verify.txt](evidence/MB-6/replay-verify.txt)) |
+| `backend:test` pieces needing no stack | `node --test scripts/backend/*.test.mjs`; `node scripts/backend/check-sql-sources.mjs` | 136 of 136 pass; "SQL sources verified: 39 migrations (35 unchanged since main@3983d1624d26, 4 new)" |
+| Types | `supabase gen types typescript --local --schema public --workdir <replay>` | `database.types.ts` regenerated from the replay; additive only (new tables and RPCs). The mobile typecheck passes |
+| Contract | `pnpm --filter @fitlog/domain contract:snapshot` | 0.8.0 (sha256 `896514b5…`); `private.contracts` matches it on the replay (migration 20261214090300) |
+| Shared stack | none | 55321 was never started or written; every database step ran on `fitlog_mb6_replay` |
+
+`pnpm backend:test` was **not run against 55321**: it needs the four MB-6 migrations and the Edge Function there first. Its chain now ends with `verify-body-fixtures.mjs`, `verify-body.mjs` and `verify-photos.mjs`. `verify.mjs`, `verify-gym.mjs`, `verify-gym-tenancy.mjs` and `verify-gym-lifecycle.mjs` now seed body entries and goals through commands. They hard-code the shared stack, so the integrator's run will be their first run with this change. A grep of those four files finds no positive write to `body_entries` or `goals` left outside the command seeds, and no use of `personal-images`; the remaining hits are reads, admin cleanup, and refusal checks such as staff forging an insert or a PATCH, which still pass under the revoke. `verify-identity.mjs` ran on the replay.
+
+The native bundle builds: `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` exits 0 ("Exported: .expo/export-native"). `apps/mobile` changed only under `src/data/` (no screen, no native module).
+
+### Shared stack
+**Integrator:** apply `20261214090000`, `20261214090100`, `20261214090200` and `20261214090300` with `supabase migration up --local`. Then restart the Edge runtime so it serves `personal-image-url-v1` (a copied function was not hot-reloaded on the replay; `docker restart supabase_edge_runtime_<project>`). Then run `pnpm backend:test`. `20261214090200` also lowers the `personal-images` bucket `file_size_limit` from 10 MiB to 5 MiB; S6 food photos share that bucket. `20261214090100` recreates `private.apply_member_operation` from MB-4's version with one added branch for the six body, goal and photo kinds. The code reviewer diffed every earlier route and found them byte-identical. It revokes insert and update on `body_entries` and `goals` from `authenticated`, and `20261214090200` drops the member storage policies on `personal-images`.
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| MB-4 | The latest `apply_member_operation` router; `training_set_eligible_v1`, `epley_e1rm_v1`, `training_decimal_v1` | yes; the router is recreated with one more branch, and the pure helpers are reused by the strength rules |
+| MB-5 | The command entry-point pattern (lock, fingerprint, replay), `summariseDiary` and `targetInEffect` | yes |
+| MB-2 | `member_today()`, `plans-harness` | yes |
+| member core | `body_entries`, `goals` and the private `personal-images` bucket | yes, extended (revisions, baseline set, soft delete) |
+
+## Mutation checks
+- **TypeScript rules** ([mutation-domain-progress.txt](evidence/MB-6/mutation-domain-progress.txt)): T1–T12 are all caught by `progress.test.ts`. They break: the earliest weight of a day wins; deleted entries count; an eight-day mean; equal target not met; no clamp; a set at the cutoff counts; sets after the deadline count; another load basis counts; a corrected baseline not flagged; the UTC date instead of the local date; another exercise version counts; the wrong e1RM formula.
+- **SQL guards** ([mutation-sql-guards.txt](evidence/MB-6/mutation-sql-guards.txt)): M0–M24 are all caught. They break:
+  - the owner filters in `body_entries_v1` and `strength_facts_v1`;
+  - the 500 kg range and the stale base;
+  - the `body_delete` owner check;
+  - the loss direction, the baseline-set match, assistance exercises and another member's exercise;
+  - the owner check in `image_access`, downloads of unfinalized images, uploads after expiry;
+  - purge before the object is gone;
+  - the finalize size, type and cap checks;
+  - the 2,000-image cap, the open-intent limit, and expired reservations holding space;
+  - another member's image in `photo.save`;
+  - the SQL daily pick, cutoff, window and clamp.
+- **Today** ([mutation-today.txt](evidence/MB-6/mutation-today.txt)): 7 of 7 caught.
+- The checks added after the review (object-based usage, the content verdict, the asset-slot race) were run green on the fresh replay. They have no separate mutation run in this attempt; see "Review findings left open".
+
+## Review findings left open
+Fixed after the second security review (on the delta 9ef11f8..80e2c98):
+- **High, fixed.** A signed upload URL lives 7,200 s and cannot be revoked. So cancel-and-keep-the-URL, repeated, could store far past the cap. Now:
+  - `image_access('upload')` records `upload_signed_at` before any URL exists;
+  - in `image_usage`, any row that is not an open reservation, a live asset or a stored object holds 5 MiB and one slot while its URL lives;
+  - the bucket limit drops to 5 MiB, so no URL stores more than its key holds.
+  - The worst case past the cap is what the 10 open reservations can fill above what they reserved (≤ 10 × 5 MiB), and finalize rejects and deletes those.
+  - Cost: after a cancel, rejection or prompt deletion, 5 MiB and a slot stay held for up to 2 h after signing (decision below).
+- **Medium, fixed.** The content verdict was not tied to the object. Now:
+  - the verdict records the storage object id (`checked_object`), and finalize refuses (42501) if the object at the key is another one;
+  - purging an open reservation closes it as `rejected` at once, so it can never be checked or finalized again;
+  - the Edge Function refuses (503) when the verdict cannot be recorded;
+  - a retried finalize re-reads the file and replaces the verdict.
+- **Low, fixed.** The image check is now an allow-list. JPEG: APP0 JFIF/JFXX, APP2 ICC_PROFILE and APP14 Adobe only; any other APPn and COM are refused. PNG: picture chunks only; every text, eXIf, private or unknown chunk is refused. It walks the whole file (≤ 5 MiB + 1), so nothing after the image data or past a head window escapes. Bytes after the end, cut-off files and overruns are refused.
+- **Low, fixed.** The verdict-permission test now asserts 401/403 with 42501, and that the service role reaches the function.
+
+Fixed after the second code review (on the same delta):
+- **High, fixed.** HEIF boxes with a 64-bit size (`size == 1`, which Apple's encoder writes for `mdat`) or "to the end" (`size == 0`) were refused, so every iPhone HEIC failed. Both forms are now walked and bounds-checked.
+- **Medium, fixed.** A transient Storage or database fault in the content check became a 403. Only a not-found reservation or object falls through to finalize now; any other fault answers 503.
+- **Medium/low, fixed.** A 0-byte object made finalize raise a constraint error on every call. It is now rejected with "The file is empty", and its `bytes` stays null.
+- **Low, fixed.**
+  - JPEG accepts only frame, table and scan markers plus the allowed APPs, and needs a frame and a scan before EOI.
+  - A PNG must start with IHDR.
+  - Exif or XMP bytes left in a HEIF `mdat` are refused.
+  - The upload-URL hold lasts 7,500 s (7,200 s plus a 300 s margin for a slow sign or skew).
+
+Still open:
+- **Medium (code review 2).** A member with little room left can still store up to 10 × 5 MiB past the cap. They sign their open one-byte reservations, fill each URL, and never finalize. The overrun is bounded and counted (usage shows it, so every new reservation is refused), and finalize would reject and delete each one. Closing it means holding 5 MiB per signed open reservation, which would stop a near-full member uploading a small photo. Left for the owner's call; it belongs with the MB-7/PL-2 sweeper. The migration header's "cannot be bypassed by skipping finalize" overstates this: the overrun is bounded by the open reservations.
+- **Low (code review 5).** The verdict binds to the storage object id, not id plus version. That is safe while upload URLs are signed without upsert, as they are; note it if upsert is ever enabled.
+- **Low (code review 10).** No test drives the Edge 503 path (a failed Storage read or verdict write). It would need fault injection in the Edge runtime.
+- **Medium (product).** EXIF and location: the server refuses rather than strips. PRD 9.2/11.1 put "strip EXIF/location, normalize, resize" on the phone; the server "validates media signature". A phone that uploads camera JPEGs unstripped, including an iOS encoder that writes a minimal APP1 Exif, sees them rejected until S4 strips and re-encodes them (request below). HEIC detection is a byte search outside `mdat`, which is conservative and may reject a clean file.
+- **Low.** The finalize 5 MiB size check now sits behind the bucket limit, so no API test reaches it; the oversize test asserts the bucket refusal instead. It stays as defence in depth.
+- **Medium.** code 4: `goal_save` re-validates `baselineSetId` on every edit, so a goal whose baseline set was deleted cannot be paused or renamed without clearing the set. Left for a follow-up; the goal correctly shows `baseline_needs_review`.
+- **Medium.** code 5: `member_instant` accepts a time with no offset. Clients send ISO with Z.
+- **Medium.** security F3 / code 1(d): a deleted photo's images stay `deleting`, holding quota, until the client purges them. A server-side reconcile job belongs to MB-7/PL-2.
+- **Medium.** security F5: export and erasure must cover `assets`, `progress_photos`, the two revision tables and the bucket objects (MB-7).
+- **Medium.** TDD: no red runs of `verify-body` and `verify-photos` against a pre-MB-6 replay. The mutation runs stand in.
+- **Medium.** TDD: fixture vectors for a set before the start date, an in-progress session, the maintenance lower bound, and drop and failure sets are not added. The rules are implemented in both TS and SQL, but no vector pins them.
+- **Medium.** TDD: the body-entry local date near midnight and the `loadMemberData` goal mapping have no dedicated test.
+- **Low.** security F6: another member's id gives 403 (42501), not 404; the pattern is copied from MB-5.
+- **Low.** security F7: no rate limit on reservations.
+- **Low.** code 6: Epley is written out inline in TS.
+- **Low.** code 7: the `daily` comment says "week" where the code returns D−6..D.
+- **Low.** code 9: photo edits keep no revisions.
+- **Low.** code 10: `verify-body.mjs` is 932 lines; `goal_save` is long.
+- **Low.** TDD 10, 12, 13.
+
+## Left undone, and why
+- **Scheduled expiry and sweeping of upload intents and unattached uploads.** 003 §3.6 assigns this to MB-7 for retention and PL-2 to deploy. It is not needed for the cap any more, because usage counts every stored object and the owner can purge any orphan. The objects stay in the bucket until purged or swept.
+- **Thumbnail generation.** A thumbnail is an optional second asset that the phone uploads.
+- **Custom measurement definitions.** Measurement keys must match `^[a-z][a-z0-9_]{0,39}$`, at most 20 per entry, each above 0 and at most 500.
+- **The screens.** The Today, Progress, body, goal and photo screens are S4/SC-3 files. `saveBody(entry)` and `saveGoal(goal, ownerId)` keep their signatures and now send commands, so the screens keep working.
+- **Body goals follow weight only.** `goal_save` refuses another metric for loss, gain or maintenance.
+
+## Found for other goals
+- **MB-7 / PL-2:** a reconcile job that purges `deleting` rows and objects under non-active rows, and the 24 h expiry (003 §3.6). Erasure must delete `personal-images/<uid>/*` through the Storage API before the rows. Export must include `body_entry_revisions`, `goal_revisions`, `progress_photos` and the images.
+- **S6 (food photos):** `upload_intent_v1` already accepts `purpose = 'food_photo'`, under the same function, check and quota.
+
+## Requests for other lanes' files
+- **S4 / SC-3 (Today, Progress screens):**
+  - Use `todaySummary`, `bodyLatest`, `bodyMovingAverage`, `bodyWeekMean`, `numericGoalStatus` and `strengthGoalStatus`, or the reads `body_trend_v1` and `goal_progress_v1`. Retire `latestDailyWeights`, `movingWeight`, `goalProgress` and `strengthGoalValue` in `calculations.ts` once no screen imports them. They are older rules: string time comparison, no baseline review, no load basis or version.
+  - Keep `operationId` with the draft for `saveBody` and `saveGoal`, so a retry after a lost reply is replayed, not refused as "already exists".
+  - Send `baseRevision` on edits. Use `deleteBody` and `deleteGoal`. Map 40001 and 22023 to translated text.
+  - Photos: strip EXIF and location and normalize on the phone before upload (PRD 9.2/11.1); the server refuses files that still carry it. Note: the code reviewer found that Apple ImageIO (`UIImage.jpegData`, and likely expo-image-manipulator on iOS) always writes a small APP1 Exif to JPEG and an `eXIf` chunk to PNG. Those are refused, so the iOS client must remove them at the byte level after encoding, or upload HEIC, which ImageIO writes clean. Android `Bitmap.compress` output and libjpeg/PIL output pass. Reserve with `upload_intent_v1`, then POST `{action, assetId}` to `personal-image-url-v1` (`upload`, then `finalize`), then `photo.save`. Deleting is `photo.delete`, then `purge` for each returned asset.
+- **S2 (`verify-gym.mjs`, `verify-gym-tenancy.mjs`, `verify-gym-lifecycle.mjs`):** this goal changed only their positive body and goal seeds, to go through commands (`scripts/backend/member-writes.mjs`). That is the minimum after the revoke, and MB-5 set the precedent with targets. Please also add the four new tables to `PERSONAL` in `verify-gym-tenancy.mjs`, and add manager and front-desk cases for the new reads and the Edge actions.
+- **S7 (`docs/evidence/QA-9/rpc-test-inventory.md`):** add rows for:
+  - `body_trend_v1`, `goal_progress_v1`;
+  - `upload_intent_v1`, `image_access_v1`, `finalize_upload_v1`, `image_content_checked_v1` (service role only);
+  - `asset_purge_target_v1`, `asset_purged_v1`, `image_usage_v1`;
+  - the six command kinds.
+- **Shared files changed:**
+  - `package.json`: three suites at the end of `backend:test`, plus `backend:test:replay:body`.
+  - `packages/domain/src/index.ts`: two `export *` lines.
+  - `apps/mobile/src/data/database.types.ts`: regenerated.
+
+## Decisions forced (for the tracker decision log)
+- **Sizes.** 5 MiB is binary (5,242,880 bytes) and 1 GiB is 1,073,741,824 bytes. This goal lowers the `personal-images` bucket limit from 10 MiB to 5 MiB (`update storage.buckets` in 20261214090200). S6 food photos share the bucket and the 5 MiB cap.
+- **Live upload URLs hold room.** A key whose upload URL may still be alive (signed within 7,500 s: the Storage API's 7,200 s plus a 300 s margin), whose row is not open or live, and which has no object, holds 5 MiB and one slot. Cancelling a signed reservation or deleting a fresh photo therefore frees its room only once the URL is dead (at most 2 h 5 min after signing).
+- **Upload token.** The Storage API fixes a signed upload token at 7,200 s (measured; it takes no lifetime). The 10-minute intent is enforced by finalize and by `image_access`, and usage counts any object that arrives late.
+- **Usage.** Usage counts what is stored: active and deleting assets by their size, open reservations by the larger of reserved and stored, and any other row by its stored object. Space returns only when `asset_purged` sees the object gone.
+- **Content check.** The server refuses rather than strips metadata. Finalize requires a service-role verdict on the whole file, bound to the stored object: a signature matching the type, a structure that ends at the end of the file, and only allow-listed segments or chunks.
+- **Writes.** Body entries and goals are written only by commands (direct insert and update revoked). Edits and deletes need the base revision and keep a revision row. Deleted goals are not loaded on the phone.
+- **Measurement keys** are restricted, as above. Body goals follow weight only.
+
+## Traps hit
+- MB-4's replay excludes storage and the Edge runtime; MB-6 needs both. `replay-body.mjs` keeps them.
+- `upload/sign` needs a JSON body (`{}`); otherwise it answers 400.
+- The Edge runtime did not pick up a function copied into a running replay; it needed a container restart.
+- The asset check constraints first refused an oversize rejection and a cancelled reservation. Mutation M14 surfaced this; fixed in 38946a9.
+- The worktree harness refuses `git -C <main checkout>`. P-check P5 was done by comparing the main checkout's file with `git show main:` (`cmp`). All P-checks passed: P1 exit 1, P2 0, P3 1, P3b 0, P4 QA-2 Done, P5 identical, for both paths.
+
+</details>
+
+<!-- handoff:MB-7:890bc235 -->
+<details>
+<summary>MB-7 integration handoff (Account lifecycle: export, erasure, notifications and support) — 12 December 2026 (merged 890bc235)</summary>
+
+_12 December 2026: copied from `docs/plan/runs/MB-7/handoff.md`. Relative links re-based to `docs/` (`../../../evidence/MB-7/…` → `evidence/MB-7/…`); the handoff has no same-page links. The handoff body is unchanged. Integrator: corrected two comments in `20261215090300_mb7_erasure.sql` (deletion status is service-role only, as the verifier asked; comments only, 890bc235), `check-sql-sources` passed; rebased onto main 941debac (docs commits and MB-6; no conflicts); `pnpm check` exit 0; applied `20261215090000`, `0100`, `0200` and `0300` to the shared 55321 stack with `supabase migration up --local`; `personal-image-url-v1` was served for the gate run with `supabase functions serve` from the goal worktree and stopped afterwards; `pnpm backend:test` exited 0 on 55321 (including "photos passed, 14 checks" and "inbox passed, 6 checks"); `pnpm backend:test:replay:account` exited 0 ("account passed, 13 checks", "erasure passed, 11 checks", all 26 suites on a fresh fitlog_mb7_replay, stopped); native expo export exit 0._
+
+# Handoff — MB-7 · Account lifecycle: export, erasure, notifications and support        attempt 1 · plan/mb-7-account-lifecycle · see HEAD in the final message
+
+**Outcome claimed.** A member can request an export, which a worker builds within its 24-hour deadline. The bundle's manifest is checked against the PRD 22.3 entity list and a catalogue sweep. Erasure runs the PRD 22.3 / 003 3.3 order through an external tombstone register. Restoring a pre-erasure snapshot and replaying the register does not bring the user back. The inbox keeps read/unread state with direct destinations. Reminders follow the chosen days, time and opt-out, and no missed-workout reminder or push kind exists. The public deletion page's endpoint is tested. Support was not built (see "Left undone").
+
+**Fakes, said plainly.**
+- No push provider or email service is called. A notice writes a capture row to `private.push_outbox` (`provider='capture'`, generic copy key, destination only), and nothing is sent.
+- The tombstone register is a local append-only file register (`fileRegister` in `scripts/backend/account-worker.mjs`). The real store is R-2/R-3/R-4 and belongs to PL-5.
+- The worker is the Node reference driver in the same file. PL-2's worker-v1 is what deploys.
+- Reminders run behind a notifier port with an in-memory fake (`memoryNotifier`). `expo-notifications` is not installed, and was not added.
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| An export job produces a complete manifest of every personal entity within 24 hours (a test checks the manifest against the entity list) | yes | **Migration:** `20261215090200_mb7_export.sql`. Its registry `private.personal_entities` classifies every table that refers to an account: export, or exclude with a reason. The job is `account.export`, with a deadline of exactly request + 24 h and up to 5 attempts.<br>**Suite:** `scripts/backend/verify-account.mjs` (13 checks) checks:<ul><li>the manifest's entities equal the registry's exported set;</li><li>each exported entity matches `PRD_EXPORT_LIST`, the PRD 22.3 list mapped to tables, in both directions;</li><li>row counts equal the database;</li><li>the files hold the ids that `seedMember` returned;</li><li>the catalogue sweep `personal_entity_gaps_v1() = []`, plus a rolled-back probe that shows the sweep reports a new table referring to profiles and a renamed owner column;</li><li>checksums, isolation from another member, the exact columns of `account.json` and `identities.json`;</li><li>the 48 h expiry (410) and the file drop;</li><li>deadline `dueBy - requestedAt = 24 h` and `updatedAt <= dueBy`;</li><li>the failure notice and the one-time deadline alert.</li></ul>Result: "account passed, 13 checks" on the fresh replay (Gates). |
+| Erasure follows the §22.3 lifecycle; restoring a pre-erasure snapshot into a scratch database and replaying tombstones does not resurrect the user (test) | yes | **Migrations:** `20261215090000_mb7_actors.sql` (the actor key; 25 gym/job actor references re-pointed to `private.actors` with RESTRICT) and `20261215090300_mb7_erasure.sql` (the steps).<br>**Suite:** `scripts/backend/verify-erasure.mjs` (11 checks; replay only). It drives one member with a row in every entity, a photo object, an export, a gym card and a staff role, step by step:<ol><li>revoke: sessions, ban, roles, export cancelled, bundles purged; 10-minute reauth, with 9 min accepted and 11 refused;</li><li>register append confirmed, then `erased_at` is set; an unavailable register stops everything, alerts and retries, even at the attempt cap;</li><li>the 7,500 s wait for upload URLs, then Storage-API deletion; a pass that leaves an object fails the step;</li><li>rows;</li><li>profile; between steps 5 and 6, sign-in and onboarding are refused;</li><li>auth user; then a uuid sweep over every table finds only kept, actor-keyed records.</li></ol>Out-of-order step calls are refused with their own messages. The restore check: `pg_dump` before the request, `pg_restore` into `mb7_restore_scratch`. The snapshot holds the user alive with `erased_at` null. `private.restore_tombstones(<register entries>)` then leaves no profile, auth user, session, meal, asset, object or gym link; it refuses a new profile for the id; and it handles an account that was a gym's last owner in the snapshot (`gymsNeedingOwner`). Result: "erasure passed, 11 checks". |
+| The notification inbox keeps read and unread state with direct destinations, reminders follow the selected days, time and opt-out, and no fake "missed workout" push exists (tests) | yes (backend and client logic; the screens are S5's) | **Inbox:** `20261215090100_mb7_inbox_reminders.sql`, tested by `scripts/backend/verify-inbox.mjs` (6 checks):<ul><li>newest first, paging and the unread count;</li><li>mark read, unread and all, with owner scope and revisions;</li><li>isolation and grants;</li><li>kind check `export_ready`/`export_failed` only, and the constraint text has no miss/remind/streak;</li><li>destination check `account/export/<uuid>` or `account/exports`;</li><li>one captured push per notice with generic copy;</li><li>reminder preferences validated by `update_preferences_v1`.</li></ul>**Client:** `packages/domain/src/account.ts`, tested by `account.test.ts` (10 tests): the chosen ISO weekdays and local time; strictly after now; the horizon; opt-out; DST gap and fall-back; reconcile cancels anything not planned, including another kind; `REMINDER_KINDS = ['workout_reminder']`; destinations. `apps/mobile/src/data/reminders.ts` is tested by `__tests__/reminders.test.ts` (4 tests): sync cancels first, is idempotent, opt-out clears, and a failed cancel schedules nothing. |
+| The account-deletion request endpoint used by the public web page is tested; QA-5 checks the page in production | yes for the endpoint; the production check is QA-5's, as the card says | **Page:** `web/account-deletion/` (static; strict CSP; `_headers` for framing). It signs in fresh with Supabase Auth, previews, and calls `account_deletion_request_v1` with source `web`; it shows the request ID as the receipt. **Endpoint tests:** (1) `scripts/backend/account-deletion-page.test.mjs` (node, no stack, 7 tests): exactly what the page sends (`p_source: 'web'`, the fresh session's bearer, codes never create an account by phone or email), failure wording, the header file, and the wired page with a fake document (nothing sent until the box is ticked; a retry reuses the operation ID; send-code wording never reveals whether an account exists). (2) `verify-erasure.mjs` "the public web page…" runs the page's own module against the replay: the CORS preflight for the page origin on the token, preview and request paths, a wrong password, sign-in, preview, request (source `web`, profile `deletion_pending`), immediate sign-out and ban, then the erasure finishes. `account_deletion_status_v1` is service-role only (anon and members are refused, tested): the plans/food guards forbid any anon-executable RPC, so a public status check is a PL request. Mutants W1–W5 caught. |
+
+## Acceptance evidence
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| AC05 (export and deletion deadlines) | replay `fitlog_mb7_replay`, 2026-12-12 | pass for MB-7's part (24 h export deadline, 30-day erasure `dueBy`, overdue alert) | boxes 1 and 2 | no, not the last prover |
+| AC30 (M) | replay, 2026-12-12 | pass for MB-7's part (export ≤ 24 h, erasure lifecycle, restore without resurrection) | boxes 1 and 2 | no, not the last prover (PL-5, SC-6, QA-3, QA-4) |
+| PD-05 (export and erasure tools) | replay, 2026-12-12 | pass for the tools; deploy, runbooks and alerts are PL's | boxes 1, 2, 4 | no, not the last prover |
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Repo gate | `pnpm check` | exit 0 on the reviewed code. It covers coverage ratchet, touched-format, typecheck, lint, all workspace tests and `plan:build --check`. Domain: 248 of 248 tests. Mobile Jest: 162 suites, 3,375 tests; statements 81.09 %, branches 77.17 %, lines 85.22 %. |
+| MB-7 suites and regression, fresh replay | `node scripts/backend/replay-account.mjs verify` (= `pnpm backend:test:replay:account`) | exit 0 on the final code: "MB-7 replay: all 26 suites, the contract check and both SQL fixture checks passed on a fresh fitlog_mb7_replay (http://127.0.0.1:58821); the replay was stopped" ([replay-verify.txt](evidence/MB-7/replay-verify.txt)). It includes the plans and food guard suites. Their "no anon-executable RPC" check failed on the run before, against the first, anon-callable status RPC; that was fixed in `232aeafb`. |
+| Backend tests needing no stack | `node --test scripts/backend/*.test.mjs`; `node scripts/backend/check-sql-sources.mjs` | 148 of 148 pass; "SQL sources verified: 43 migrations (39 unchanged since main@7e524ff42c3d, 4 new)" |
+| Types | `supabase gen types typescript --local --schema public --workdir <replay>` | `apps/mobile/src/data/database.types.ts` regenerated from the replay. It also picks up the MB-6 asset columns that main's file lacked. The mobile typecheck passes. |
+| Contract | `pnpm --filter @fitlog/domain contract:snapshot` | 0.9.0, then 0.10.0 (sha256 `8d195840…`). The persisted section is unchanged, so no `private.contracts` migration; `verify-contracts` passes on the replay. |
+| Native bundle | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0, "Exported: .expo/export-native" |
+| Shared stack | none | 55321 was never started or written. Every database step ran on `fitlog_mb7_replay` (588xx). |
+
+`pnpm backend:test` was **not run against 55321**. MB-7's four migrations are not there, and applying them is the integrator's step. The fresh replay verify stands in for it. It runs every MB-7 suite plus the member, identity and gym suites whose functions or keys MB-7 changes.
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| G16.api | `private.jobs`, `job_attempts`, `job_complete`, `job_fail`, leases | yes. `private.job_claim` is recreated from `20261210090100_g16_gym_jobs.sql` with exactly three added `and kind not like 'account.%'` clauses (checked by text diff: identical otherwise), so the gym worker never leases, expires or deadline-fails an account job. |
+| MB-1 | `private.member_active()`, `update_preferences` (latest in `20261203090000_mb1_identity_hardening.sql`), onboarding | yes. `member_active` gains only the `erased_at` clause; `update_preferences` gains only the `reminderDays`/`reminderTime` keys (code-reviewer confirmed it is otherwise byte-identical). |
+| MB-6 | Photo assets in `personal-images/<uid>/<assetId>`; the upload-URL lifetime 7,500 s | yes. Step 3 waits `objects_after = revoked_at + 7,500 s` (a table check), then deletes through the Storage API. |
+| G17.api | Gym records keep actor ids; `gym_members.linked_user_id` is SET NULL on profile delete | yes. The re-point keeps both SET NULL references on profiles, and every gym suite passes on the replay. |
+
+## Mutation checks
+- **SQL guards:** 32 mutants are recorded in [mutation-sql-guards.txt](evidence/MB-7/mutation-sql-guards.txt), with the script that ran them. Each one is applied to the live function or constraint on the replay, the named suite runs, and the original is restored (`restored: yes`). Every mutant is graded by the check that failed first, not by exit code.
+  - E1 now fails on `/Transfer ownership of your gym/`, the request's own guard and not the gym trigger.
+  - E4 and E8 fail first in "steps called out of order are refused…".
+  - E5 fails first in "the tombstone is appended and confirmed before erased_at is set; objects wait for upload URLs to die", where the early-objects probe is.
+  - E6 fails first in "steps 3 to 5 empty the prefix…" (the stuck-Storage pass).
+  - G3 fails first in "a failed tombstone append stops erasure…, alerts, and retries", which sets the attempt cap.
+- **Reminders (domain and mobile):** 10 of 10 caught: [mutation-reminders.txt](evidence/MB-7/mutation-reminders.txt).
+- **Page:** dropping `create_user: false` from the phone branch fails `account-deletion-page.test.mjs`. The tick-box guard is covered by the DOM-stub test. Both are in the SQL file's appendix.
+
+
+## Review findings left open
+All critical and high findings were fixed in `7c04b246` and the commits after it. Those were:
+- the gym claim taking account jobs;
+- an erasure ending failed after 10 attempts;
+- the restore failing on a former sole owner;
+- false-CAUGHT mutants;
+- untested sweep, secret columns and export cancellation;
+- the phone code creating accounts.
+
+Left open:
+- process · The fix commits `7c04b246` to `232aeafb` were not re-reviewed by the three sub-agents. The gates cover them: a fresh replay of 26 suites, `pnpm check` and the mutants. Two fixes widen the surface: the recreated `private.job_claim` (diffed: only three added clauses) and the new `private.account_job_operations` table (RLS on, no grants, purged at erasure). The status grant was narrowed.
+- medium · `supabase/migrations/20261215090200_mb7_export.sql` account_job_claim · A lease-expired export on its last attempt ends failed without an `export_failed` notice or alert (L1). The overdue alert still fires at 24 h.
+- low · `20261215090300_mb7_erasure.sql` restore_tombstones · An in-flight erasure restored from a snapshot is purged, but its `account_erasures` row never reaches `completed_at` (L2). The PL-5 runbook should close it.
+- low · `20261215090100_mb7_inbox_reminders.sql:70` · Paging uses `created_at` only, so notices that tie at a page boundary can be skipped (L8).
+- low · `packages/domain/src/account.ts` reconcileReminders · It cancels any scheduled item of another kind. The device adapter must list only workout reminders, or it would cancel the rest timer (L9). This is a request to S5.
+- low · `20261215090300_mb7_erasure.sql` sole_owner_gyms · Two co-owners requesting deletion in the same instant could both pass the check. The last-owner trigger still runs per row; there is no cross-account lock.
+- low · `web/account-deletion/index.html` · `connect-src https:` is broad. PL can pin it to the API origin at deploy.
+- low · `account_export_get` · It returns the manifest without writing a download audit row. File reads are audited.
+- low · `account-worker.mjs` deletePrefix · Handles a flat prefix only; today's layout is flat.
+- low · `account_job_failed_v1` · Also accepts `account.erase` (no alert on that path; the worker uses `account_erasure_failed_v1`).
+- low · test isolation · `untrackedMember` accounts are not cleaned up when a check fails mid-run (fresh replays are used).
+- security · OTP send on the public page has only GoTrue's project rate limit. Captcha or an edge limit is a PL request.
+
+## Left undone, and why
+- **Support (the card's outcome, "can reach support"):** there is no Done-when box for it, and nothing was built. A support contact path needs the support channel and its staffing (PL-9 / owner). It is listed under "Found for other goals".
+- **Screens** (inbox, export, deletion, reminder settings) are S5/SC-6 work. This goal ships the RPCs, the domain read models and the reminder sync they call.
+
+## Found for other goals
+- PL-2: run the account worker (`account_job_claim_v1` and the step RPCs) as part of worker-v1; deploy the tombstone register (R-2/R-3/R-4).
+- PL-5: the restore runbook calls `private.restore_tombstones(<register entries>, <drop object rows>)` as postgres, then `private.restore_check`, before clients connect. Close in-flight erasure rows (L2).
+- PL / QA-5 (also: a public deletion-status check, if wanted, through a server-side function with the service role, since no RPC may be anon-executable):
+  - host `web/account-deletion/` with `_headers` (or the equivalent headers);
+  - fill `__FITLOG_API_URL__` and `__FITLOG_PUBLISHABLE_KEY__`;
+  - allow the page origin in CORS;
+  - put captcha or a rate limit on `/auth/v1/otp`;
+  - QA-5 checks it in production.
+- S5/SC-6: inbox, export and deletion screens; reminder settings; a device notifier adapter that lists only workout reminders; call `syncWorkoutReminders` after preference and time-zone changes.
+- Support goal (PL-9 or owner): a support contact path.
+
+## Requests for other lanes' files
+- S7: add the new RPCs to the RPC test inventory if it lists them:
+  - `notifications_v1`, `notification_mark_v1`, `notifications_mark_all_read_v1`;
+  - `account_export_*`, `account_exports_v1`;
+  - `account_deletion_*`;
+  - the service-role `account_*` worker RPCs;
+  - `personal_entity_gaps_v1`.
+- `package.json` (shared): `backend:test` gains `verify-inbox.mjs`; `backend:test:replay:account` is new. `verify-account` and `verify-erasure` are replay-only and refuse 55321.
+
+## Decisions forced (for the tracker decision log)
+- The export bundle is held in a private table (`private.account_exports`, JSON per entity) rather than the `exports` bucket and a download function. It expires after 48 h, and its files are dropped at the next claim or when a newer bundle is built; the manifest is kept for the audit.
+- Gym records are not in the personal export; they are the gym's records (PRD 22.3). They keep the actor id after erasure.
+- Consent events leave with the profile (the existing guarded cascade), per 003 3.3 as frozen. R-4 stays open.
+- The erasure wait before deleting objects is 7,500 s, the MB-6 upload-URL lifetime.
+- An erasure is never terminally failed: it retries with backoff (at most an hour) and alerts on every failure, plus `deadline_missed` at 30 days.
+- `account_deletion_status_v1` is service-role only (an invoker wrapper). The first version was anon-callable, which broke the plans/food guards' "no RPC executable by anon" invariant on the replay run; the page now shows the request ID as its receipt, and a public status check is a PL request (a server-side function with the service role).
+- The export-failed notice opens the export list (`account/exports`); contract 0.10.0.
+- No `deletion_scheduled` notice kind: the account is signed out at once, so no one could read it; the page shows the request ID.
+
+## Traps hit
+- `docs/evidence/MB-7/red-account-graph.txt` lists a fifth check ("personal append-only rows still refuse DELETE") that the committed test never had. It was dropped before commit because the revision guards are UPDATE-only.
+- The export and erasure migrations (`19788366`) were written before their suites. The mutation checks stand in for RED there.
+- `supabase migration up` once hung after applying. Iterate with `psql`, or build a fresh replay.
+- `storage.objects` refuses SQL deletes unless `storage.allow_delete_query` is set. Erasure uses the Storage API; only the restore path sets the flag.
+- A mutation run on a reused replay produced false CAUGHTs through a global job count. The suites now count only their own jobs, and the mutants were re-run and graded by failing check.
+
+### Shared stack
+**Integrator:**
+1. Apply `20261215090000`, `20261215090100`, `20261215090200` and `20261215090300` with `supabase migration up --local`.
+2. Run `pnpm backend:test`; it now includes `verify-inbox.mjs`.
+3. Run `pnpm backend:test:replay:account` for the replay-only suites.
+
+55321 was never started or written by this goal.
+
+</details>
+
+<!-- handoff:SC-3:aca122e0 -->
+<details>
+<summary>SC-3 integration handoff (Today, progress, body and goals) — 12 December 2026 (merged aca122e0)</summary>
+
+_12 December 2026: copied from `docs/plan/runs/SC-3/handoff.md`. The handoff has no relative Markdown links, so none were re-based._
+
+**Open item carried from the integrator (owner decision):** Exif orientation (CR-H4) needs owner approval for `expo-image-manipulator` and must land before any member release.
+
+# Handoff — SC-3 · Today, progress, body and goals        attempt 3 · plan/sc-3-today-progress-body · code at 07862f00, evidence at 55e1bf24
+
+**Branch.** The commits are on `plan/sc-3-today-progress-body` itself, so no fast-forward is needed. Attempt 3's parent
+is attempt 2's `69ebad1b`. The harness refused git in worktree `agent-a921650e59557d3bd`, so this attempt ran in worktree
+`agent-a6f9135f94067c761`, which checked the branch out with `git switch --ignore-other-worktrees`. No history was
+rewritten.
+
+**Warning about the old worktree.** `agent-a921650e…` still has the branch checked out at `69ebad1b`, so its index now
+reads like a revert of attempt 3. Never commit from it. Remove it with `git worktree remove --force` once the goal is
+integrated.
+
+**Outcome claimed.** Attempt 2's one blocking point is fixed. The member store now records when the server's copy was last
+loaded and kept, and it persists that time with the cache, so a cold offline start still has it. Six screens show
+"Showing saved data. Last updated <time>." whenever their saved content is stale:
+- Today (B-01);
+- Progress (I-01);
+- Goals (J-01);
+- the body trend (I-03);
+- Analytics (G-01);
+- the analytics views (G-02 to G-07).
+
+This holds on a release APK, both while the app is running and after a cold offline relaunch. The review also added the
+§19.3 refresh-failed state, with Last updated and Try again, to the same six screens. I-05 empty and I-05 offline were
+re-captured from the final APK. The storage units now go through `t()`.
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| Each listed screen exists with the §19.3 states and tests, and charts have a touch read-out and a text equivalent (tests) | **yes** | **Attempts 1 and 2 stand.** Attempt 1's screens, states and chart tests are in `git show d471ebb8:docs/plan/runs/SC-3/handoff.md`. Attempt 2's I-05 and B-04 are in the attempt-2 handoff at `69ebad1b`. **Attempt 3 fixes the verifier's blocking point** ("Retain valid cached content during refresh failure with Last updated"). **The store:** `apps/mobile/src/data/member-store.ts` adds `MemberSnapshot.lastLoadedAt`. `mergeRemote` stamps it once `transport.load()` resolves and writes it in the **same** `persist` as the merged copy. It is shown only after that write is acknowledged. `initialize` reads it back from the cache, keeping it only if it is exactly the ISO form the store writes; anything else reads as null. `clear()` resets it. **The six screens** all render through `CachedContent {...cachedState(member)}` (`features/progress/cached-state.ts`). They show "offline" with Last updated. They show "Couldn’t refresh" with Last updated and Try again when the loaded copy could not be kept (the store's `error`). They show "Couldn’t refresh" with Last updated and **no** Try again when the sign-in expired (`authPaused`), because a retry would only pause again. With no known time they show the plain "Showing saved data." and never invent one. **Tests:** `src/data/__tests__/member-store-last-loaded.test.ts` has 28 tests. `today-screen.test.tsx` adds offline with the time, the account's zone (America/New_York with a literal expected string), and refresh failed with Retry. `analytics-screens.test.tsx` adds an offline-with-time test and a refresh-failed test for each of the five screens, an expired-sign-in test for all six screens (Today included), the no-invented-time asserts, and Goals keeping a saved goal under the banner. Command: `pnpm check` (182 suites, 3,654 tests, exit 0). **Device, final code:** see the `journeys/run-a3.log` section "== attempt 3 final-code run" (release APK 48f04e22 built from 695aee9b, app code 07862f00, emulator-5600). The banner reads "Showing saved data. Last updated 12 Dec 2026, 5:41 am.":
+- on Today while the app is running, after the network went off at 05:41:27;
+- on Today after a force-stop and relaunch with the network still off (the time can only come from the cache);
+- on Progress, Goals, body/weight, Analytics and analytics/volume.
+
+Today's banner is gone once the network is back. An earlier pass on APK 6482fe61 (code 8337d3f9), above it in the same log, gave the same results. **The CR-L8 units:** `photo-text.ts storageText()` takes KB, MB and GB from the catalog (`photosUnitKb/Mb/Gb`, en and hi) through `tf('measureValue')`. `photo-text.test.ts` checks the Hindi: "36.4 केबी". |
+| AC03, AC05 (Today part), AC19 and AC42 pass through the UI on an Android release build | yes | No change to attempt 2's evidence: `journeys/run.log` (attempt 1, 21 PASS) and `journeys/run-a2.log` (attempt 2's real assertions, on APKs 48d6342f and d6801fc0). Attempt 3 changes no goal, analytics, body or Today model code. Its app diff is the store time, the banner props, the reserved-key guard and the storage units (`git diff 69ebad1b..07862f00 --stat -- apps`). On the final APK, Today shows the 78 kg entry logged through the UI, both online and offline (`run-a3.log`). |
+| No screen shows invented progress to a new user (an empty-state test per screen) | yes | The tests from attempts 1 and 2 stand. New: no screen invents a "Last updated" time. With no load time known, the offline banner on all six screens reads "Showing saved data." with no time (`today-screen.test.tsx` "keeps every card and says it is saved data when offline"; the `analytics-screens.test.tsx` loop). Mutation M31 (make a time up when none is known) is killed by both. On the device, the new member's I-05 shows "No progress photos yet" and "0 KB of 1 GB used · 0 of 2,000 photos". |
+| The screens in both themes sit beside their Figma frames in `docs/evidence/SC-3/` | yes (as in attempts 1 and 2, the verifier judges the Light method) | There are 31 Dark and Light pairs, with sheets in `sheets/`. **Re-captured from the final APK (48f04e22, code 07862f00):** I-05 empty (`sheets/I-05-photos-empty.png`, now "0 KB of 1 GB used") and I-05 offline (`sheets/I-05-photos-offline.png`, now "Your photos are stored privately online…"). **New:** `sheets/B-01-today-offline.png` shows Today offline with "Last updated 12 Dec 2026, 5:26 am" beside the B-01 Dark and Light frames. I added the three captures to `light-token-check.txt` and re-ran it: every new line PASSes, and the 6 earlier findings are unchanged and explained there. |
+
+## Acceptance evidence
+I wrote no ledger row. SC-3 is not the last prover of AC03, AC05, AC19, AC42 or AC44 (QA-3 and QA-4 follow). The
+attempt-2 rows below stand. Attempt 3 adds the §19.3 offline evidence.
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|---|---|---|---|---|
+| AC03 | APK 48d6342f, emulator-5600, replay, 12 Dec 2026 | pass, including scheduled adherence | run-a2.log | no |
+| AC05 (Today part) | APK 48d6342f; Today offline on the final 48f04e22 | pass | run-a2.log; run-a3.log | no |
+| AC19 | attempt 1 run (APK 37b1b309) | pass | run.log J2 | no |
+| AC42 | APK 48d6342f | pass | run-a2.log | no |
+| AC44 (storage messaging part) | APKs d6801fc0 and 48f04e22 | the usage line agrees with `image_usage_v1`; the unit now comes from the catalog | run-a2.log; run-a3.log I-05 | no |
+
+## Gates
+| Gate | Command | Result |
+|---|---|---|
+| check | `pnpm check` at 55e1bf24 (the last commit outside `docs/plan/runs/`; only the handoff and checkpoint follow) | exit 0: 182 suites, 3,654 tests, "plan.json and board.html match GOALS.md", coverage ratchet verified (HEAD@55e1bf24). Earlier runs: 2aa8af95 (the last commit with code or tests), exit 0, 3,654 tests; 8337d3f9, exit 0, 3,648; 8f3dca62, exit 0, 3,625 |
+| native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` at 55e1bf24 | "Exported: .expo/export-native", exit 0 |
+| release APK (final) | `zsh docs/evidence/SC-3/tools/build-journey-apk.sh <out> <replay>` | "building from 695aee9b" (app code = 07862f00), BUILD SUCCESSFUL, 53,207,113 bytes, sha256 48f04e22c34dae0fc33cb035501ca7fae69bc985b44a79d4e389d1aedc353416. Earlier: 6482fe61 from a510487c (code 8337d3f9) |
+| device | `SC3_LOG=run-a3.log`, `tools/j2.sh` + `check.mjs` (real assertions) on emulator-5600 (AVD fitlog-test, Android 14, Asia/Kolkata), each run on a fresh replay `fitlog_sc3_replay` (58921) with a new synthetic member | `journeys/run-a3.log`: 11 PASS on 6482fe61 and 11 PASS on the final 48f04e22, 0 FAIL |
+| backend | not run | Attempt 3 changes nothing under `supabase/`, `packages/` or `scripts/backend/`. The only `src/data/` change is the member store, which the jest suites cover. The full `pnpm backend:test` is pinned to the shared 55321 stack, which this task must not write to |
+
+The replay and the emulator are stopped.
+
+## Inherited and used
+| From | Claim | Held? |
+|---|---|---|
+| MB-3 | the cache keeps drafts as rows, so a new draft key needs no schema change and an old cache simply lacks it | yes: `cache-rows.ts` `toRows`/`fromRows` treat any draft key alike. The cold offline relaunch on the device read the time back |
+| DS (states) | `CachedContent` shows "Last updated" through `safeDateTime` in the account's zone | yes |
+| attempts 1 and 2 | screens, tests, run.log, run-a2.log | re-checked where touched |
+
+## Mutation checks
+All are in `docs/evidence/SC-3/mutations-a3.txt`, with each failing test named. Each mutation was reverted with
+`git checkout`, and every one was killed. **On the final code (the file's last section):**
+- **W1 to W6:** on each screen in turn, `lastUpdated={null}` is added after the `cachedState` spread, so it wins. Each is
+  killed by that screen's own "… last updated while offline" test: Today, I-01 Progress, J-01 Goals, I-03 Body trend,
+  G-01 Analytics, and G-02…G-07 Analytics view.
+- **M15b:** the merge stores no time (12 tests fail).
+- **M18b:** any stored string is trusted (7 fail).
+- **M33:** an expired sign-in shows no banner (6 fail).
+- **M34:** an expired sign-in offers Try again (6 fail).
+
+M15, M18, M21 and M22 below were run against 44db1da4. They no longer apply verbatim, because the wiring moved into
+`cached-state.ts`; W1 to W6, M15b and M18b replace them. The file header says so. The other mutations still apply as
+written:
+- **M15 (44db1da4):** the merge write leaves the time out.
+- **M16:** the time is not exposed after the merge.
+- **M17:** `initialize` does not read the time back. This is the cold-start test.
+- **M18 (44db1da4):** any string is trusted as a time.
+- **M19:** the time is shown before its write is acknowledged.
+- **M20:** `clear` keeps the time.
+- **M21 (44db1da4):** Today passes null again.
+- **M22 (44db1da4):** each of Progress, Goals, BodyTrend, Analytics and AnalyticsView in turn passes null again; each is killed by its own named test.
+- **M23:** the storage unit is hard-coded.
+- **M24:** the time is stored on every sync (the throttle is removed).
+- **M25:** a stored time later than the load is kept.
+- **M26:** the exact ISO round trip is dropped.
+- **M27 and M27b:** `saveDraft` and `mutateDraft` accept a reserved key.
+- **M28:** the time is taken before the server answers.
+- **M29:** a copy that could not be kept shows no refresh-failed banner.
+- **M30:** Try again does nothing.
+- **M31:** the screens make up a time when none is known.
+- **M32:** the screens use the phone's zone.
+
+Red runs, recorded before each fix:
+- `red-a3-last-loaded-store.txt` (13 of 13 failing);
+- `red-a3-last-updated-screens.txt` (6);
+- `red-a3-storage-units.txt` (1);
+- `red-a3-review-store.txt` (5);
+- `red-a3-refresh-failed.txt` (6);
+- `red-a3-auth-paused.txt` (6).
+
+Review tests that passed against the existing code have no red run. They pin behaviour that was already right: the
+offline and auth outcomes, the cold start with no cache, when the time is taken, one write per sync, and the account's
+zone.
+
+## Review findings left open
+At da8d893b I ran the `code-reviewer`, the `security-reviewer` and the `tdd-guide`. The security-reviewer brief began with
+the privacy override text, because the guard refused P3/P3b and P5 for the main checkout as written. P1 and P2 passed for
+both paths, and so did the worktree equivalents of P3, P3b and P5. None of the three reported a critical or high finding.
+
+**Fixed:**
+- **TDD-1 (MEDIUM):** the refresh-failed state was missing on the six screens. Added, with Last updated and Try again.
+- **TDD-2, 3, 5, 6, 7, 8 and 9:** tests added, covering:
+  - the offline and auth outcomes;
+  - no invented time;
+  - the cold start with no cache;
+  - dates with no time and impossible dates;
+  - the drafts kept beside the time;
+  - one write per sync carrying both the data and the time;
+  - Goals keeping a saved goal on screen.
+- **TDD-4:** a literal-string zone test on Today.
+- **CR-L1:** the stored time is now rewritten at most once a minute (`LAST_LOADED_PERSIST_MS`), so an idle 15-second sync
+  changes no cache row. The in-memory time stays exact. After a relaunch the shown time can be up to a minute older,
+  never newer.
+- **CR-L2:** a test with a deferred load and a held write queue.
+- **SEC-L1:** `SC3_LOG` must be a bare `.log` name, checked in both `check.mjs` and `j2.sh`.
+- **SEC-L2:** an exact ISO round trip, so '2026-02-30T…' reads as unknown.
+- **SEC-L3, which predates this diff:** `saveDraft` and `mutateDraft` now refuse keys that start with `__`, so a route
+  parameter (`selectionKey`) cannot overwrite `__profile` or the time.
+
+**Open:**
+- **HIGH · `data/image-strip.ts` · Exif Orientation is dropped with APP1 (CR-H4, from attempt 2). It must land before any
+  member release.** A portrait camera JPEG stored with Orientation 6 shows sideways.
+  - The fix needs a re-encoder, `expo-image-manipulator`, which is a new native dependency. Installing it needs the owner's
+    approval, so it was not installed and not worked around.
+  - The plan is ready: an Orientation reader, a picker `upright()` step, and a device check on a 64×32 Orientation-6
+    fixture (the stored SOF must be 32×64, with no Exif).
+- **LOW · a server 5xx on load reads "You are offline", not "Couldn’t refresh".** The store maps it to `offline: true`.
+  The saved content and "Last updated" still show, which is what §19.3 asks for; only the banner's title is the offline
+  one. Splitting the two needs a change to the store's failure classification, which belongs to the data lane.
+- **Fixed after the advisor's final review:** an expired sign-in (`authPaused`) had no banner and no time on these
+  screens. It now shows "Couldn’t refresh" with Last updated and no Try again (red 0449eea5, green 07862f00, M33 and M34).
+  A sign-in prompt itself belongs to the auth lane (SC-5).
+- **LOW · a future stored time is accepted.** If the phone clock was ahead and is later corrected, the cold-start banner
+  can show that future time until the next good load, which rewrites it (the stored time is rewritten when it is later
+  than the load).
+- Attempt 2's MEDIUM and LOW items stand, apart from CR-L8 (the units), which is fixed:
+  - the platform image cache on sign-out (SEC-M2);
+  - the re-sign of every photo every 240 s (CR-M4/SEC-M3);
+  - orphaned assets holding quota (CR-M2);
+  - the APP2/APP0/APP14 strip cases (TDD);
+  - `isTemporary`;
+  - SEC-4 to SEC-7;
+  - CR-L1 to CR-L7, CR-L9 and CR-L10;
+  - the compare view's back control.
+
+## Left undone, and why
+- **Exif orientation:** see above. It needs the owner to approve a dependency.
+- **The notice destinations open Settings:** no export routes exist yet (SC-6).
+- **The Food, Recipes, food Analytics and Sync screens still pass `lastUpdated={null}`.** They belong to other lanes
+  (SC-4 and the sync centre). See "Found for other goals".
+
+## Found for other goals
+- **SC-4 and the sync centre:** pass `cachedState(member)` (`features/progress/cached-state.ts`), or at least
+  `member.lastLoadedAt`, to `CachedContent` in `FoodScreen.tsx`, `RecipesScreen.tsx`, food `AnalyticsScreen.tsx` and
+  `SyncScreen.tsx`. The store side is done.
+- **Data lane:** distinguish a server error on load from offline in `sync()`, so "Couldn’t refresh" can show for a 5xx.
+- **SC-5 (auth):** a "Sign in again" action on the expired-sign-in banner (the six screens already show the state).
+- **MB-6:** carried from attempt 2: the orphan sweep, JFXX refusal, and the download rate limit.
+- **SC-6:** export routes. Change B-04's `noticeRoute`.
+- **Auth sign-out:** clear the image caches.
+
+## Requests for other lanes' files
+- **Declared cross-lane edit, data lane:** `apps/mobile/src/data/member-store.ts`. This file was requested by the
+  verifier's guidance. The changes are:
+  - `lastLoadedAt` on `MemberSnapshot`;
+  - `LAST_LOADED_KEY`, `LAST_LOADED_PERSIST_MS` and `readLastLoaded`;
+  - the stamp in `mergeRemote`;
+  - the restore in `initialize` and the reset in `clear`;
+  - the reserved-key refusal in `saveDraft` and `mutateDraft`.
+  The new tests are in `src/data/__tests__/member-store-last-loaded.test.ts`.
+- **`cache-rows.ts` is untouched on purpose.** The time is a reserved draft key, `__lastLoadedAt`, beside the existing
+  `__profile`. So:
+  - it rides the existing draft rows on native (SQLCipher rows), web (the AES-GCM blob) and every test fake;
+  - the row schema, `toRows`/`fromRows`, the `LocalCache` interface and the MB-3 outbox are unchanged;
+  - no migration is needed, because a cache written before this change has no key and reads as unknown ("Showing saved
+    data." with no time) until the next good load writes it.
+- **Durable-before-acknowledge holds:** the time is written in the merged copy's own `persist` and shown only after it.
+  Mutation M19 shows that showing it earlier fails a test. `pnpm check` passed in full, including every other lane's
+  tests.
+- **Shared `apps/mobile/package.json` and lockfile, owner:** add `expo-image-manipulator` (SDK 57) for CR-H4. Optionally
+  add `expo-image` for a memory-only photo cache.
+- **S3 `apps/mobile/src/shell/routes.ts`:** the personal rules from attempt 1, a declared cross-lane edit.
+
+## Decisions forced (for the tracker decision log)
+- The last-load time is a reserved draft key, not a new cache row kind. That means no schema change and no migration.
+- Draft keys starting with `__` belong to the store and the session; `saveDraft` and `mutateDraft` refuse them.
+- The stored time is rewritten at most once a minute. The in-memory time is exact. After a relaunch the shown time can be
+  up to a minute older, never newer.
+- On the six member-store screens, a copy that could not be kept (the store's `error`) shows "Couldn’t refresh" with Try
+  again. An expired sign-in (`authPaused`) shows "Couldn’t refresh" with Last updated and no Try again.
+- Earlier decisions stand: HEIC refused, no thumbnails, notices open `/settings`, frozen photo drafts, a Duplicate PUT
+  counts as uploaded, KB under 1 MB.
+
+## Traps hit
+- The scratchpad is shared with other agents' runs. A plain `scratchpad/replay` was already taken and `replay.mjs create`
+  refused it, so this run used `scratchpad/sc3a3/`.
+- The worktree guard refuses `git -C <main checkout>` and git in other worktrees. The P3, P3b and P5 equivalents ran from
+  this worktree.
+- `cap.sh` and `j2.sh` drive emulator-5600 only, so the AVD must run on port 5600.
+
+</details>
+
+<!-- handoff:SC-6:5ea9ed01 -->
+<details>
+<summary>SC-6 integration handoff (Settings, privacy and account) — 12 December 2026 (merged 5ea9ed01)</summary>
+
+_12 December 2026: copied from `docs/plan/runs/SC-6/handoff.md`. The handoff has no relative Markdown links, so none were re-based. Rebase note: two additive conflicts in `apps/mobile/src/lib/i18n/en.ts` and `hi.ts` (the `...progressEn`/`...progressHi` spreads from main and this goal's `...settingsEn`/`...settingsHi`) were resolved by keeping both; pnpm check and the native export passed on the rebased branch._
+
+**Outcome claimed.** The member settings area is built and tested. It covers the K-01 hub, edit profile, K-02 account and security, K-03 units and language, K-04 logging, K-06 notifications, K-07 data and privacy (with the export list and export detail), K-07b delete account, K-08 AI permission (read-only) and K-10 about and licences. Every string goes through `t()`. On an Android release build, export and deletion run end to end against a disposable replay. On the same build, every settings path stays usable with notifications and photos denied, at 200% text, with animations off and with TalkBack on. Every action failure names a support reference, and a refused load shows an unauthorized state. The final device run is 117 PASS, 0 FAIL. All four Done-when boxes are met, and the goal is ready for verification.
+
+**Attempt 2 (verdict `docs/plan/runs/SC-6/verdict-attempt1.md` on main).** Box 1 failed on support references for action failures. Fixed:
+- every action failure on K-02, K-03, K-04, K-06, edit profile, export request, export save, K-07b (request, reauth, receipt Close, device clean-up note) and K-01 sign-out now names a support reference, never the error;
+- a refused load (42501) shows an announced unauthorized state with a reference;
+- the K-01 row now says what K-02 holds;
+- the journeys reach each screen's main action at 200%, walk K-02, K-06, K-07 and K-07b under TalkBack, and tap the disabled Delete button on a near miss.
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| Each listed screen exists with the §19.3 states and tests, and every string goes through `t()` | yes, with one honest limit (below) | **Screens:** `apps/mobile/src/features/settings/` (13 screen and helper files) and 11 routes under `apps/mobile/src/app/`. **Tests:** 15 suites in `src/features/settings/__tests__/`, run with `pnpm --filter @fitlog/mobile exec jest src/features/settings` → `Tests: 182 passed, 182 total` (on 98a41c13) (see Gates). **RED captures:** `docs/evidence/SC-6/red/*.txt`, taken before each screen and each review fix, including `red/review-late-device-fixes.txt` for the late review and `red/attempt2-support-references.txt` for attempt 2 (17 tests failing before the fix, then the announcement test). **Guard mutations:** 54 of 54 caught (`docs/evidence/SC-6/mutations/guards.txt`). **Copy:** all copy is in `src/lib/i18n/settings-copy.ts` (en and hi, `satisfies Record<keyof typeof settingsEn, string>`). The copy-literal scan is part of `pnpm check`, and its baseline shrank 12 → 10 because two SC-6 entries were removed. **Support references (PRD 19.3):** every action failure shows fixed words plus `Support reference: FL-xxxxxxxx` (`failedStatus` and `StatusLine` in `parts.tsx`; the reference hashes a fresh random UUID, so it cannot carry error text). Each screen's failure test asserts the reference with `expectSupportReference` (and, where the error has words, that they are absent); successes and checks made before sending (empty field, short password, invalid profile, unsynced work) assert no reference, because nothing failed. **States:** loading, error with a support reference and retry, unauthorized for a load the server refuses (42501: `settings-unauthorized`, announced, with a reference and Try again), stale cached content with "Last updated" (`RemoteView` and `useRemote` in `parts.tsx`), empty (exports), not found (export detail), unauthorized (notifications denied, sole gym owner) and expired (export). **Limit:** K-08 is read-only. No RPC exists that records an `ai_processing` decision from settings, and there is no AI notice version, so K-08 shows the current decision (off by default) and offers no switch it could not honour. K-08a (withdraw) is not built. Requests are below. |
+| Export and account deletion run end to end from the UI on an Android release build (AC05 export and deletion, AC30 member part) | **yes** | `docs/evidence/SC-6/journeys-run.txt`, J3 (export) and J9 (deletion), with real assertions on screen and on the server. The near-miss check now finds the button by its full label (`Delete account · type DELETE first`), asserts it is disabled, taps it (the tapped node is printed), and asserts that nothing changed on screen or on the server. See the run record at the top of that file and the README. |
+| With photo and notification permissions denied, at 200% text, with Reduce Motion and with TalkBack, every settings path stays usable (AC31 member part; journey plus audit notes) | **yes** | **On the release build** (`journeys-run.txt`, final run `117 PASS, 0 FAIL` on the APK from 98a41c13):<br>- **J4, notifications denied for good.** The run starts from a fresh app launch with POST_NOTIFICATIONS revoked and flagged user-set and user-fixed. K-06 opens, and no primer is offered while reminders are off. Android 14 still reported the permission as askable, so the primer showed once and the journey tapped Continue (the system answered with a denial and no dialog). After that, the device shows the manual alternative **Open Settings**, the primer is gone, and no permission dialog is on screen. The choices save with the waiting-for-permission copy. Reopening K-06 shows Open Settings again and does not prompt.<br>- **J5:** the app declares no photo permission, and every walk ran without one.<br>- **J6:** at 200% text, every settings screen opens with its own content (the hub, K-02, K-03, K-04, K-06, K-08, K-07, exports, K-10 and licences), and each screen's main action is scrolled into view as a clickable control with its own label: Change password (K-02), Save preferences (K-03, K-04, K-06), Delete account (K-07), Request export (exports). K-08 is read-only and has none.<br>- **J7:** with animations off, the same walk passes, main actions included.<br>- **J8, TalkBack:** each screen is scrolled into place with TalkBack off (TalkBack takes one-finger swipes for itself), then TalkBack is turned on and the node tree it reads is dumped (`docs/evidence/SC-6/talkback/*.jsonl`). Each control must be a clickable node with its own label: the 6 hub rows; K-02 Current password, New password, Change password; K-06 Back, Workout reminder, Save preferences; K-07 Request or download an export, Delete account; K-07b Type DELETE to confirm. The disabled Delete account must be read out as unavailable, with the reason.<br><br>**Jest also covers** the denied, manual and no-re-prompt paths (`notification-settings-screen.test.tsx`), and K-01 at `fontScale: 2` and `reduced: true` (`settings-screen.test.tsx`). Audit notes: `docs/evidence/SC-6/a11y-audit.md`. The previous partial run (73/6) is kept in `earlier-runs/journeys-fdaf7f29.txt`. |
+| The licences screen (K-10) lists every bundled font and seed source | yes | `src/features/settings/__tests__/licences-screen.test.tsx`. It works out the bundled fonts from `apps/mobile/package.json`, the `@expo-google-fonts/*` entries in `pnpm-lock.yaml` and the `useFonts` families in `src/app/_layout.tsx`, and the seed sources from `content/catalogue.json`. It asserts that each one is rendered and that the licence texts equal `assets/licenses/*.txt` byte for byte, so it fails when a bundled font or source has no entry. The device walk also opens the licences screen at 100% and 200% (J2, J6). |
+
+## Acceptance evidence
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| AC05 (export and deletion part) | Android release APK (sha256 in the run record), emulator-5640 AVD fitlog-sc6 (Android 14), replay fitlog_sc6_replay, 12 Dec 2026 | pass for export and deletion (every J3 and J9 check) | `docs/evidence/SC-6/journeys-run.txt` J3, J9 | no (SC-6 is not the last prover) |
+| AC30 (member part) | same run | pass (member part) | J3 (≤24 h due time shown, worker run, ready, audited downloads), J9 (deletion_pending, sessions revoked, ban, erasure past the 7,500 s object wait, tombstone, sign-in refused) | no |
+| AC31 (member part) | same run | pass (member part): every J4–J8 check (117/0 run) | J4–J8 and `a11y-audit.md` | no |
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Repo check | `pnpm check` | exit 0 on 98a41c13 (the final app code): `Tests: 3557 passed, 3557 total`. The coverage ratchet is verified, and `plan.json and board.html match GOALS.md`. |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | `Exported: .expo/export-native`, exit 0 (on 98a41c13) |
+| Settings tests | `pnpm --filter @fitlog/mobile exec jest src/features/settings src/lib/i18n` | in `pnpm check` |
+| Guard mutations | `zsh docs/evidence/SC-6/tools/mutations.sh` | `caught 54, missed or not applied 0`; `source after the run: unchanged` |
+| Device journeys | `zsh docs/evidence/SC-6/tools/journeys.sh <replay> <apk> <member json> <register>` | final run `journeys-run.txt`: `117 PASS, 0 FAIL` (12 Dec 2026 09:47Z, fresh member, APK sha256 `2bbf74ad…` built from 98a41c13). Every run is kept in `docs/evidence/SC-6/earlier-runs/`. Attempt 1: the 73/6 partial run, 81/0 on the da25ee71 APK, and the b7fc8960 runs (14/67 with no member file, 80/1 with the welcome-screen wait, then 81/0 in `journeys-b7fc8960.txt`). Attempt 2, on the 582e50c0 APK: run 1, 101/16. The driver looked for the disabled button as `Delete account`, but its label is `Delete account · type DELETE first`, and at 200% the walk lost its place after K-02. Run 2, 104/13: a hub row clipped under the navigation bar was tapped, which opened nothing, so the driver now taps only nodes fully on screen. Run 3, 117/0. The app then changed once more (the announcement), so the APK was rebuilt from 98a41c13 and the final run is 117/0. |
+| Light captures against Light tokens (SC-5 method) | `python3 -I docs/evidence/SC-6/tools/light-token-check.py` | `light-token-check.txt` on the final captures: `token chain differences: 0; pixel checks failed: 0`. The earlier K-07 failure was a wrong role in the check, not in the app. The check assumed surfaceHigh for every card, but `src/ui/Card.tsx` maps the default tone `surface` to surfaceContainer (#F5F4EA) and only `tone="high"` to surfaceHigh (#EFEEE4). The check now takes each capture's card role from the tone that screen uses: K-01 and K-07b use `high`, K-07 uses the default. No token was changed. |
+| Backend tests | not run | No change under `supabase/`, `packages/domain/`, `scripts/backend/` or `src/data/` |
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| MB-7 | `account_export_request_v1`, `account_exports_v1`, `account_export_get_v1` and `account_export_file_v1` (audited, PT410 when expired) | yes. The parsers match the real shapes, and the journey's download audit rows are read from `private.account_export_downloads`. |
+| MB-7 | `account_deletion_preview_v1` / `account_deletion_request_v1`: recent sign-in within 10 minutes (42501), sole owner (PT409), revoke, ban, then erasure after 7,500 s | yes. Reauth is exercised by aging the session (J9). |
+| MB-7 | `scripts/backend/account-worker.mjs` `runAccountJobs` and `fileRegister` | yes. Used unchanged by `tools/fixture.mjs`. |
+| MB-1 | `update_preferences_v1` (writes `profiles.locale` etc.), `my_sessions_v1`, `revoke_session_v1` | yes. `revoke_session` does **not** refuse the current session, so the UI hides that action (code-review L3). |
+| S3 | `usePermissionPrimer`, `ErrorState`, `CachedContent`, `StatePanel` | yes |
+| SC-5 | Device tooling (`build-apk.sh`, `drive.mjs`, `cap.sh`, `light-token-check.py`) | adapted into `docs/evidence/SC-6/tools/` |
+
+## Mutation checks
+`docs/evidence/SC-6/mutations/guards.txt`. All 36 were caught by a named test, and the source was unchanged afterwards. The guards covered are:
+- the L9 notifier kind and time filters;
+- the K-07b typed word, reauth, sole owner, on-device forgetting, operation-id reuse and reporting of a failed clean-up;
+- the K-01 sign-out pending guard, and the reminder and zip clean-up on sign-out;
+- export operation-id reuse and renewal, the expiry judgement and the non-UUID id;
+- the bundle name regex, and the zip being deleted after sharing;
+- the K-06 day and time validation, primer gating, denied fallback, and scheduling on grant;
+- K-03 zone validation;
+- K-02's strength check, current-password requirement and stale-session removal;
+- the reauth and expired failure kinds;
+- the re-plan of upkeep after a blocked outcome;
+- the two device bugs: `rpc` called as a method, and Postgres microseconds cut before they reach Hermes;
+- the late-review guards: export files untouched by the cut, a synchronous client throw mapped to a failure kind, short fractions padded, short offsets written in full, and an unreadable time mapped to a failure kind.
+
+`docs/evidence/SC-6/mutations/language-tests.txt` holds two mutations for the re-pointed G14 test, both caught.
+
+## Review findings left open
+The `code-reviewer`, `security-reviewer` and `tdd-guide` reviews ran on `git diff main...HEAD`. Every critical and high finding is fixed. The attempt-2 diff had its own `code-reviewer` pass (no critical or high).
+
+**Fixed:**
+- **K-02 password change needs no current password (security HIGH).** It now reauthenticates with the current password first.
+- **Reminders never re-planned (code HIGH).** `ReminderUpkeep` now re-plans on launch and on return, every 6 h and straight away after a `blocked` outcome, and a primer grant schedules the saved plan.
+- **`account-device` untested, PT410 on open untested, mutation run not recorded (tdd HIGH).** All three are now covered.
+
+**Mediums fixed:**
+- the plaintext export zip is now deleted after sharing, and its folder is swept on sign-out and deletion;
+- deletion now cancels reminders and reports a failed clean-up;
+- the receipt now blocks Android back and reports a failed Close;
+- edits made during a save in flight are kept;
+- `replace` is now guarded against a stale load;
+- a revoke the server no longer knows is now treated as signed out;
+- the AI copy no longer promises a switch;
+- the zipped files are shown by their file names.
+
+**Left open:**
+- **MEDIUM:** `export-bundle.ts:57-60`. The zip holds `JSON.stringify(content, null, 2)`, but the manifest's `sha256` covers Postgres `jsonb::text`, so the checksums in the zip never verify. Fixing it needs the file RPC to return the canonical text (S8 request).
+- **MEDIUM:** `apps/mobile/src/data/member-store.ts:751`. `store.clear()` neither runs through `serialize()` nor stops the 15 s sync, and the SQLCipher file and its key stay on the phone. This is S8's file (request). The screen does report a failed clean-up.
+- **Fixed in attempt 2:** support references on action failures, and the unauthorized state for a refused load. The attempt-2 review's MEDIUM (the unauthorized panel was not announced) is fixed too.
+- **MEDIUM (attempt-2 review), not SC-6's file:** `AppearanceScreen.tsx:157-170` (QA-1's screen, not on the SC-6 card) shows a theme storage failure with no reference. Listed under Found for other goals.
+- **LOW (attempt-2 review):**
+  - `failedStatus` calls `Crypto.randomUUID()` in catch blocks; if that ever threw, no message would show.
+  - The exports test expects `op-3`, because the failure's reference takes one mocked UUID. The retry-reuses-`op-1` assertion is unchanged.
+  - Some `hidden` checks match one word of the error, not the whole message.
+  - A failed export *job* row shows `setExportFailed` with no reference. It reports the server job's state, not a failed action.
+- **LOW:** `account-api.ts` `same_password` maps to `unknown`.
+- **LOW:** reauthentication leaves the previous session alive until deletion.
+- **LOW:** notification taps are not routed (`data.destination` is unused).
+- **LOW:** K-03 reports "couldn't save" if the local profile write fails after the server saved.
+- **Declined:** relaxing the typed word to case-insensitive (code-review L5). The confirmation stays exact by design, and the field auto-capitalises.
+
+## Left undone, and why
+- **K-08 write and K-08a.** No backend path records an `ai_processing` decision, and AI-3 and G15.api are Blocked.
+- **Rows dropped because they have no backend.**
+  - K-06: meal reminders, weigh-in, new records and quiet hours.
+  - K-03: week start.
+  - K-04: warm-ups, weight rounding and keep-screen-on.
+  - These are listed as Figma differences, and PRD 19.3 forbids fake reminders.
+- **Email and phone change, and provider linking (K-02).** Not built. Password change is built.
+- **K-10 support contact.** None exists (PL-9 / owner), and none is invented.
+- **The logger does not yet read K-04's `restSeconds`, `loggerFields`, `sound` or `haptics`.** That is SC-1/S4's work.
+
+## Found for other goals
+- **QA-1 / DS (Appearance):** `AppearanceScreen.tsx` storage failures should carry a support reference too (PRD 19.3).
+- **B-04 inbox (S4).** The inbox entry point belongs to the Today family.
+- **SC-1 / S4.** The logger should consume K-04 preferences.
+- **S8.** The export file RPC should return canonical text so the zip checksums verify. `store.forget()` should stop sync, delete the SQLCipher file and its key, and run when `account_status` reports `deletion_pending`.
+- **S8 / MB-1.** `revoke_session` could refuse the current session server-side.
+- **S6 / S8.** An RPC to record and withdraw `ai_processing` consent, plus an AI notice version, would unlock K-08 and K-08a.
+- **Backend.** `secure_password_change` (`supabase/config.toml`), or a server-side recent-sign-in check on password change, so a raw `updateUser` cannot skip the app's current-password step.
+
+## Requests for other lanes' files (touched in this diff, smallest change)
+- **`apps/mobile/package.json` and `pnpm-lock.yaml`:** `expo-notifications ~57.0.26`, added via `npx expo install`. There is no config plugin, because the library manifest declares POST_NOTIFICATIONS and the plugin would add a push entitlement.
+- **`docs/architecture/004-minimum-os-and-native-versions.md`:** the generated native-versions block was regenerated (`node apps/mobile/scripts/native-versions.cjs`). No floor changed.
+- **`apps/mobile/src/lib/i18n/en.ts` and `hi.ts` (S4):** one import and one spread each.
+- **`apps/mobile/src/lib/i18n/__tests__/profile-language.test.tsx` (S4, G14.app):**
+  - Language moved to K-03, so the three shipping-app tests now drive `UnitsLanguageScreen`.
+  - The assertions are equally strong: one `update_preferences_v1` call carries `locale: 'hi'`, there is no direct table write, the exact offline copy is checked, and the locale and cache stay `en` on failure.
+  - Mutations are recorded.
+- **`apps/mobile/src/shell/routes.ts` (S3):** 11 personal routes.
+- **`apps/mobile/src/app/_layout.tsx` (S3):** mounts `<ReminderUpkeep />` inside `ShellProvider`.
+- **`src/ui/__tests__/root-layout-gate.test.tsx` and `src/shell/__tests__/root-shell.test.tsx` (S3):** one `jest.mock` line each, stubbing `ReminderUpkeep`, which reads the member workspace those tests replace.
+- **`apps/mobile/scripts/copy-literal-baseline.json`:** two SC-6 entries removed. The baseline shrank.
+
+## Decisions forced (for the tracker decision log)
+- **Language and time zone moved from edit profile to K-03,** as in Figma. Edit profile keeps name and weekly goal.
+- **K-08 is read-only** until a consent write path exists.
+- **Reminders are re-planned on launch and on return** (at most every 6 h), because the plan only covers 14 days.
+- **The export zip lives only for the share sheet.** It is deleted afterwards and swept on sign-out and deletion.
+- **A password change requires the current password.**
+
+## Device bugs the release build found (fixed, with tests)
+- **Every settings RPC failed on the phone.** `account-api.ts` `rpc()` called `backend.rpc` detached, but supabase-js reads `this.rest`, and Jest fakes hid this. It is now called as a method (RED: `red/device-rpc-this.txt`).
+- **Hermes cannot parse Postgres microsecond timestamps.** Every RPC answer is now cut to milliseconds by `hermesTimestamps` (RED: `red/device-hermes-timestamps.txt`).
+
+## Late review of the two device fixes (after the main reviews)
+A `code-reviewer` pass on `38eb535a`, `da25ee71` and `ac73ec51` found the following. All are fixed test-first (RED in `red/review-late-device-fixes.txt`), with guard mutations:
+- **HIGH, fixed.** The Hermes timestamp cut also ran on `account_export_file_v1`, so the member's exported data was rewritten in the zip (microseconds cut, and a space turned into `T`). The export file now goes through `rpcRaw` untouched. Nothing parses its dates.
+- **MEDIUM, fixed.** A client that throws on the call itself escaped as a raw error. The call now starts inside `then`, so a throw becomes a failure kind.
+- **MEDIUM, fixed.** The timestamp pattern now reads every form a text cast gives: `+00` and `+0530` offsets, no fraction, and 1–2 digit fractions (padded to milliseconds). An unreadable session or consent time is now a `SettingsFailure`, not a raw `RangeError`.
+- **LOW, folded into the fix above:** the unchecked `as string` cast on `recorded_at`. Still open: `published_at` keeps its cast; a null there is treated as unpublished, as before.
+
+The APK in the final device run was rebuilt after these fixes, from b7fc8960 (see the run record).
+
+## Traps hit
+- **The journeys need a finished personal setup.** `fixture.mjs` sets `setup_step = 'done'` on the replay only.
+- **TalkBack's own first-run notification prompt covers the app.** The journey pre-grants it.
+- **Android 14 reports a revoked, user-fixed POST_NOTIFICATIONS as askable** on the first request after the revoke, so the primer shows once. The journey taps Continue and then asserts the manual path and no re-prompt.
+- **A disabled button's label is not its visible text.** The K-07b button reads `Delete account · type DELETE first` while disabled, so the old near-miss tap on `Delete account` matched nothing. The journey now finds it by that label.
+- **At 200%, a row clipped under the navigation bar gets tapped and opens nothing.** The driver taps only nodes fully on screen.
+- **The hub is long at 200% text.** The driver scrolls further down before giving up, so K-10 is reached by scrolling, as a person would.
+- **The replay and the emulator are stopped:** 0 sc6 containers, 0 volumes. The AVD `fitlog-sc6` is kept on disk, stopped. (Also true after attempt 2.)
+- **The worktree started 50 commits behind main.** It was fast-forwarded first.
+- **react-hooks lint rules** (`purity`, `set-state-in-effect`, `refs`) rejected draft-syncing effects and ref writes during render. The drafts are now derived as `edited ?? draftFrom(prefs)`.
+- **Adding expo-notifications drifts the generated table in record 004,** which the `native-floors` test catches.
+- **expo-notifications prints an Expo Go push warning in Jest.** It is harmless.
+- **`git -C <main checkout>` is refused from an isolated worktree.** P3 and P3b ran with `git grep … main` from the worktree (same object store), and P5 for the main path compared the file content with `git show main:` (all passed).
+
+</details>

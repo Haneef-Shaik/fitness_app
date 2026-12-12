@@ -1,0 +1,12 @@
+not ok - every profile has a member actor row, and onboarding creates one
+  psql exited 1:
+not ok - actor references on gym and job records point at private.actors with RESTRICT; only the gym link and the offboarding marker still reference profiles
+  Expected values to be strictly deep-equal:
+not ok - an erased actor is never active and can never onboard again, whatever a stale profile says
+  psql exited 1:
+not ok - outside the erasure purge, personal append-only rows still refuse DELETE, even as postgres
+  programme_revisions
+not ok - a gym owner with audit, command and role rows can lose their profile; the gym records keep the actor id
+  ERROR:  update or delete on table "profiles" violates foreign key constraint "gym_roles_user_id_fkey" on table "gym_roles"
+
+5 of 5 account checks failed: every profile has a member actor row, and onboarding creates one; actor references on gym and job records point at private.actors with RESTRICT; only the gym link and the offboarding marker still reference profiles; an erased actor is never active and can never onboard again, whatever a stale profile says; outside the erasure purge, personal append-only rows still refuse DELETE, even as postgres; a gym owner with audit, command and role rows can lose their profile; the gym records keep the actor id

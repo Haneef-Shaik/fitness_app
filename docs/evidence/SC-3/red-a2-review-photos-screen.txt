@@ -1,0 +1,19 @@
+# SC-3 attempt 2 review fixes: new photos-screen.test.tsx cases against the screen at 2f1bd490 (before the fix)
+    ✕ a re-signed URL replaces the old one at 240 s, not before; a failed re-sign keeps the last one (8 ms)
+    ✕ a failed delete keeps the photo and says why; a stale revision says it changed (8 ms)
+    ✕ a retry resends the first attempt’s details with the same ids; the details stay locked until a new pick (6 ms)
+    ✕ an expired reservation is retried once with a new intent id, keeping the photo and save ids (6 ms)
+    ✕ refuses the date 2026-02-31 before anything is uploaded (8 ms)
+    ✕ refuses the date 2026-13-01 before anything is uploaded (7 ms)
+    ✕ refuses the date 2026-12-07 before anything is uploaded (5 ms)
+    Expected element to have prop:
+    Received:
+    Unable to find an element with testID: photo-delete-error
+    Unable to find an element with text: Trying again with the same details. To change them, choose the photo again.
+    Expected length: 2
+    Received length: 1
+    Received array:  [[{"caption": "", "intentId": "00000000-0000-4000-8000-000000000002", "label": "", "photoId": "00000000-0000-4000-8000-000000000001", "saveId": "00000000-0000-4000-8000-000000000003", "takenOn": "2026-12-05", "view": "front"}, {"bytes": [255, 216, 255, 217], "type": "image/jpeg"}, "00000000-0000-4000-8000-0000000000aa"]]
+    Unable to find an element with testID: photo-add-error
+    Unable to find an element with testID: photo-add-error
+    Unable to find an element with testID: photo-add-error
+Tests:       7 failed, 21 passed, 28 total

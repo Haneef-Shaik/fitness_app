@@ -1,0 +1,5 @@
+    ✕ changes the password after the length check and the current password; a short one is refused before sending (3 ms)
+    ✕ refuses a password change without the current password, so a borrowed session cannot set one (5 ms)
+    ✕ a wrong current password changes nothing (2 ms)
+    ✕ a device already signed out elsewhere is removed from the list (699 ms)
+Tests:       4 failed, 11 passed, 15 total

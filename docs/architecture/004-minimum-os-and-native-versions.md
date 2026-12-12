@@ -39,6 +39,7 @@ Expo SDK package `expo` 57.0.34; React Native 0.86.3.
 | `@react-native-async-storage/async-storage` | 2.2.0 | 9.0 | app |
 | `@react-native-masked-view/masked-view` | 0.3.2 | 9.0 | 16 |
 | `expo` | 57.0.34 | 16.4 | app |
+| `expo-application` | 57.0.3 | 16.4 | app |
 | `expo-asset` | 57.0.22 | 16.4 | app |
 | `expo-constants` | 57.0.25 | 16.4 | app |
 | `expo-crypto` | 57.0.4 | 16.4 | app |
@@ -51,6 +52,7 @@ Expo SDK package `expo` 57.0.34; React Native 0.86.3.
 | `expo-linking` | 57.0.14 | 16.4 | app |
 | `expo-modules-core` | 57.0.26 | 16.4 | app |
 | `expo-modules-jsi` | 57.1.3 | 16.4 | app |
+| `expo-notifications` | 57.0.26 | 16.4 | app |
 | `expo-print` | 57.0.2 | 16.4 | app |
 | `expo-router` | 57.0.32 | 16.4 | app |
 | `expo-secure-store` | 57.0.4 | 16.4 | app |

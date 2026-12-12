@@ -30,6 +30,8 @@ jest.mock('expo-router', () => {
 jest.mock('expo/metro-config', () => ({
   getDefaultConfig: () => ({ cacheVersion: '1.0', transformer: {} }),
 }));
+// SC-6's reminder upkeep reads the member workspace, which this test replaces; it is tested on its own.
+jest.mock('@/features/settings/ReminderUpkeep', () => ({ ReminderUpkeep: () => null }));
 jest.mock('@/data/MemberProvider', () => ({
   MemberProvider: ({ children }: { children: React.ReactNode }) => children,
 }));

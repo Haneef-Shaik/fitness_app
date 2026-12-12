@@ -1,0 +1,13 @@
+    ✕ G-01 Analytics says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (7 ms)
+    ✕ G-02…G-07 Analytics view says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (4 ms)
+    ✕ I-01 Progress says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (3 ms)
+    ✕ J-01 Goals says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (2 ms)
+    ✕ I-03 Body trend says the refresh failed, with Last updated and Try again, when the loaded copy was not kept (13 ms)
+    Unable to find an element with text: Couldn’t refresh
+    Unable to find an element with text: Couldn’t refresh
+    Unable to find an element with text: Couldn’t refresh
+    Unable to find an element with text: Couldn’t refresh
+    Unable to find an element with text: Couldn’t refresh
+    ✕ says the refresh failed, keeps the cards with Last updated, and retries (PRD §19.3) (12 ms)
+    Unable to find an element with text: Couldn’t refresh
+Tests:       6 failed, 37 passed, 43 total

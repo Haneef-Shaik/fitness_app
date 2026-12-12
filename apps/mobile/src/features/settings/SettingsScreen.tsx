@@ -1,25 +1,234 @@
 import { useState } from 'react';
-import { useRouter } from 'expo-router';
+import { Pressable, View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
+import Constants from 'expo-constants';
 import { useMember } from '@/data/MemberProvider';
-import { requireBackend } from '@/lib/supabase';
 import { gymOperations } from '@/data/gym-outbox';
-import { t } from '@/lib/i18n';
-import { AppButton, AppText, Card, Header, Screen } from '@/ui';
+import type { Profile } from '@/data/types';
+import { signOutAndForget } from '@/features/auth/session-actions';
+import { LANGUAGE_NAMES, formatNumber, t, tf } from '@/lib/i18n';
+import { useTheme } from '@/theme';
+import { AppText, Card, Header, Icon, ListRow, Screen } from '@/ui';
+import type { IconName } from '@/ui/icon-glyphs';
+import { cancelWorkoutReminders } from './account-device';
+import { clearExportFiles } from './export-bundle';
+import {
+  NO_STATUS,
+  RowIcon,
+  SettingsGroup,
+  StatusLine,
+  failedStatus,
+  type ActionStatus,
+} from './parts';
 
+/** The app version from the build's config, as About and the hub show it. */
+export function appVersion(): string {
+  return Constants.expoConfig?.version ?? '';
+}
+
+export function unitsSummary(profile: Pick<Profile, 'weightUnit' | 'lengthUnit'>): string {
+  if (profile.weightUnit === 'kg' && profile.lengthUnit === 'cm') return t('setUnitsMetric');
+  if (profile.weightUnit === 'lb' && profile.lengthUnit === 'in') return t('setUnitsImperial');
+  return t('setUnitsMixed');
+}
+
+function initials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+}
+
+interface Section {
+  readonly title: string;
+  readonly supporting: string;
+  readonly icon: IconName;
+  readonly route: Href;
+}
+
+/** K-01: the profile at the top, then one row per settings screen, then sign out. */
 export function SettingsScreen() {
-  const { profile, operations, store } = useMember(); const router = useRouter(); const [error, setError] = useState('');
+  const { profile, operations, store, data } = useMember();
+  const router = useRouter();
+  const { theme } = useTheme();
+  const [status, setStatus] = useState<ActionStatus>(NO_STATUS);
+  const [busy, setBusy] = useState(false);
+  const logged = (data.sessions ?? []).filter(
+    (session) => session.status === 'completed' && session.deletedAt === null,
+  ).length;
+
   async function signOut() {
-    if (operations.some((o) => o.status !== 'synced') || gymOperations(store).some((o) => o.status !== 'confirmed')) { setError(t('signOutPending')); return; }
-    const { error: failure } = await requireBackend().auth.signOut(); if (failure) setError(failure.message);
+    setStatus(NO_STATUS);
+    const pending =
+      operations.some((o) => o.status !== 'synced') ||
+      gymOperations(store).some((o) => o.status !== 'confirmed');
+    if (pending) {
+      setStatus({ text: t('signOutPending'), tone: 'error' });
+      return;
+    }
+    setBusy(true);
+    try {
+      // The next person on this phone gets no reminders for this account and finds no export zip.
+      await Promise.allSettled([cancelWorkoutReminders(), clearExportFiles()]);
+      await signOutAndForget(profile.id);
+    } catch {
+      setStatus(failedStatus(t('setSignOutFailed')));
+    } finally {
+      setBusy(false);
+    }
   }
-  return <Screen><Header title={t('settings')} back />
-    <Card><AppText variant="title">{profile.displayName}</AppText><AppText tone="muted">{profile.timezone}</AppText></Card>
-    <AppButton label={t('appearance')} variant="secondary" onPress={() => router.push('/appearance')} />
-    <AppButton label={t('profile')} variant="secondary" onPress={() => router.push('/profile')} />
-    <AppButton label={t('syncCentre')} variant="secondary" onPress={() => router.push('/sync')} />
-    <AppButton label={t('nutritionTargets')} variant="secondary" onPress={() => router.push('/nutrition-targets')} />
-    <AppButton label={t('workspaces')} variant="secondary" onPress={() => router.push('/gyms')} />
-    <AppButton label={t('signOut')} variant="secondary" onPress={() => { void signOut(); }} />
-    {!!error && <AppText tone="error">{error}</AppText>}
-  </Screen>;
+
+  const sections: readonly Section[] = [
+    {
+      title: t('setRowAccount'),
+      supporting: t('setRowAccountSub'),
+      icon: 'person',
+      route: '/account-security',
+    },
+    {
+      title: t('setRowUnits'),
+      supporting: tf('setRowUnitsSub', {
+        units: unitsSummary(profile),
+        language: LANGUAGE_NAMES[profile.locale],
+        zone: profile.timezone,
+      }),
+      icon: 'settings',
+      route: '/units-language',
+    },
+    {
+      title: t('setRowLogging'),
+      supporting: t('setRowLoggingSub'),
+      icon: 'timer',
+      route: '/logging-preferences',
+    },
+    {
+      title: t('setRowNotifications'),
+      supporting: t('setRowNotificationsSub'),
+      icon: 'notifications',
+      route: '/notification-settings',
+    },
+    {
+      title: t('setRowAi'),
+      supporting: t('setRowAiSub'),
+      icon: 'psychology',
+      route: '/ai-permission',
+    },
+    {
+      title: t('setRowPrivacy'),
+      supporting: t('setRowPrivacySub'),
+      icon: 'lock',
+      route: '/data-privacy',
+    },
+    {
+      title: t('appearance'),
+      supporting: t('setRowAppearanceSub'),
+      icon: 'star',
+      route: '/appearance',
+    },
+    { title: t('syncCentre'), supporting: t('setRowSyncSub'), icon: 'sync', route: '/sync' },
+    {
+      title: t('nutritionTargets'),
+      supporting: t('setRowTargetsSub'),
+      icon: 'restaurant',
+      route: '/nutrition-targets',
+    },
+    {
+      title: t('workspaces'),
+      supporting: t('setRowWorkspacesSub'),
+      icon: 'fitness_center',
+      route: '/gyms',
+    },
+    {
+      title: t('setRowAbout'),
+      supporting: tf('setRowAboutSub', { version: appVersion() }),
+      icon: 'info',
+      route: '/about',
+    },
+  ];
+
+  const stats = [
+    { value: formatNumber(logged), label: t('setStatSessions') },
+    { value: formatNumber(profile.weeklyGoal), label: t('setStatWeeklyGoal') },
+  ];
+
+  return (
+    <Screen>
+      <Header
+        title={t('settings')}
+        back
+        action={t('setEditProfile')}
+        onAction={() => router.push('/profile')}
+      />
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing.lg,
+          flexWrap: 'wrap',
+        }}
+      >
+        <View
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            width: theme.dimensions.heroArt,
+            height: theme.dimensions.heroArt,
+            borderRadius: theme.radius.full,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: theme.colors.primaryContainer,
+          }}
+        >
+          <AppText variant="headline" style={{ color: theme.colors.onPrimaryContainer }}>
+            {initials(profile.displayName)}
+          </AppText>
+        </View>
+        <AppText variant="headline" style={{ flexShrink: 1 }}>
+          {profile.displayName}
+        </AppText>
+      </View>
+      <View style={{ flexDirection: 'row', gap: theme.spacing.sm, flexWrap: 'wrap' }}>
+        {stats.map((stat) => (
+          <Card key={stat.label} tone="high" radius="list" style={{ flexGrow: 1, flexBasis: 140 }}>
+            <AppText variant="number">{stat.value}</AppText>
+            <AppText variant="caption" tone="muted">
+              {stat.label}
+            </AppText>
+          </Card>
+        ))}
+      </View>
+      <SettingsGroup>
+        {sections.map((section) => (
+          <ListRow
+            key={section.title}
+            title={section.title}
+            supporting={section.supporting}
+            leading={<RowIcon name={section.icon} />}
+            onPress={() => router.push(section.route)}
+          />
+        ))}
+      </SettingsGroup>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('signOut')}
+        accessibilityState={{ busy, disabled: busy }}
+        disabled={busy}
+        onPress={() => void signOut()}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing.sm,
+          minHeight: theme.dimensions.touchTarget,
+        }}
+      >
+        <Icon name="arrow_forward" role="error" size={theme.dimensions.icon} />
+        <AppText tone="error" variant="titleMedium">
+          {t('signOut')}
+        </AppText>
+      </Pressable>
+      <StatusLine text={status.text} tone="error" reference={status.reference} />
+    </Screen>
+  );
 }

@@ -1,0 +1,14 @@
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+not ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+  purge: 400 {"code":"23514","message":"new row for relation \"assets\" violates check constraint \"assets_check1\""}
+not ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+  finalize: 400 {"code":"23514","message":"new row for relation \"assets\" violates check constraint \"assets_bytes_check\""}
+ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+
+2 of 10 photos checks failed: at most ten open reservations; an expired one holds nothing; a replay returns the same reservation; finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once

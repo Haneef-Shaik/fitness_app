@@ -1,0 +1,15 @@
+    ✕ removes Exif, XMP, IPTC and comments from a JPEG, so the server check passes, and keeps the picture (1 ms)
+    ✕ leaves a clean JPEG byte for byte and drops anything after its end
+    ✕ strips metadata that sits between two scans
+    ✕ removes text, eXIf and private chunks from a PNG and keeps the picture chunks (1 ms)
+    ✓ refuses what it cannot read rather than pass it on
+    ✓ never changes the bytes it was given (1 ms)
+    Expected: [255, 216, 255, 224, 0, 16, 74, 70, 73, 70, …]
+    Received: null
+    Expected: [255, 216, 255, 224, 0, 16, 74, 70, 73, 70, …]
+    Received: null
+    Expected: [255, 216, 255, 224, 0, 16, 74, 70, 73, 70, …]
+    Received: null
+    Expected: [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, …]
+    Received: null
+Tests:       4 failed, 2 passed, 6 total

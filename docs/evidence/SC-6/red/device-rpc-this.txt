@@ -1,0 +1,2 @@
+    ✕ calls rpc as a method of the client, as supabase-js needs (it reads this.rest) (1 ms)
+Tests:       1 failed, 35 passed, 36 total

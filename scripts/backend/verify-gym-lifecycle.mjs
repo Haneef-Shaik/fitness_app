@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { memberCommand, MEMBER_COMMAND_PATH } from './member-writes.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import { LOCAL_API_URL, REPO_ROOT, invokedDirectly, localDatabase } from './local-stack.mjs';
 import { brief, runSuite } from './identity-harness.mjs';
@@ -175,25 +176,25 @@ export async function suite({ h, check, options }) {
     };
     for (const user of [member, member2]) {
       ok(
-        await h.call('/rest/v1/body_entries', {
+        await h.call(MEMBER_COMMAND_PATH, {
           method: 'POST',
           token: user.token,
-          body: {
+          body: memberCommand('body_entries', {
             id: randomUUID(),
             owner_id: user.id,
             measured_at: new Date().toISOString(),
             local_date: today(),
             timezone: 'Asia/Kolkata',
             weight_kg: weight[user.id],
-          },
+          }),
         }),
         'body entry',
       );
       ok(
-        await h.call('/rest/v1/goals', {
+        await h.call(MEMBER_COMMAND_PATH, {
           method: 'POST',
           token: user.token,
-          body: {
+          body: memberCommand('goals', {
             id: randomUUID(),
             owner_id: user.id,
             name: goalName[user.id],
@@ -203,7 +204,7 @@ export async function suite({ h, check, options }) {
             baseline_cutoff: new Date().toISOString(),
             start_date: today(),
             target: 75,
-          },
+          }),
         }),
         'goal',
       );
@@ -1070,17 +1071,17 @@ export async function suite({ h, check, options }) {
         });
         assert.equal(stillHere.data.length, 1);
         ok(
-          await h.call('/rest/v1/body_entries', {
+          await h.call(MEMBER_COMMAND_PATH, {
             method: 'POST',
             token: member2.token,
-            body: {
+            body: memberCommand('body_entries', {
               id: randomUUID(),
               owner_id: member2.id,
               measured_at: new Date().toISOString(),
               local_date: today(),
               timezone: 'Asia/Kolkata',
               weight_kg: 64.5,
-            },
+            }),
           }),
           'the member can still write their own record',
         );

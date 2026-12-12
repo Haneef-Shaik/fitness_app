@@ -12,6 +12,13 @@ import {
   type Goal,
   type Operation,
 } from '@fitlog/domain';
+import * as Crypto from 'expo-crypto';
+import {
+  bodyDeleteOperation,
+  bodySaveOperation,
+  goalDeleteOperation,
+  goalSaveOperation,
+} from './body-goal-commands';
 import { loadFavourites, loadRecipes } from './food-reads';
 import { requireBackend } from '@/lib/supabase';
 import type { Database, Json } from './database.types';
@@ -181,20 +188,25 @@ export async function loadMemberData(): Promise<MemberData> {
         deletedAt: b.deleted_at,
       }),
     ),
-    goals: goals.map((g) =>
-      goalSchema.parse({
-        ...g,
-        type: g.goal_type,
-        exerciseId: g.exercise_id,
-        exerciseVersion: g.exercise_version,
-        loadBasis: g.load_basis,
-        fixedLoadKg: g.fixed_load_kg,
-        baselineCutoff: g.baseline_cutoff,
-        startDate: g.start_date,
-        rangeMin: g.range_min,
-        rangeMax: g.range_max,
-      }),
-    ),
+    // A deleted goal is kept on the server for its history but is not one of the member's goals (MB-6).
+    goals: goals
+      .filter((g) => g.deleted_at === null)
+      .map((g) =>
+        goalSchema.parse({
+          ...g,
+          type: g.goal_type,
+          baselineSetId: g.baseline_set_id,
+          deletedAt: g.deleted_at,
+          exerciseId: g.exercise_id,
+          exerciseVersion: g.exercise_version,
+          loadBasis: g.load_basis,
+          fixedLoadKg: g.fixed_load_kg,
+          baselineCutoff: g.baseline_cutoff,
+          startDate: g.start_date,
+          rangeMin: g.range_min,
+          rangeMax: g.range_max,
+        }),
+      ),
     occurrences: occurrences.map((o) =>
       occurrenceSchema.parse({
         ...o,
@@ -229,44 +241,43 @@ export async function sendOperation(operation: Operation) {
   if (error) throw error;
   return data;
 }
-export async function saveBody(entry: BodyEntry) {
-  const b = bodyEntrySchema.parse(entry);
-  const { error } = await requireBackend().from('body_entries').insert({
-    id: b.id,
-    owner_id: b.ownerId,
-    measured_at: b.measuredAt,
-    local_date: b.localDate,
-    timezone: b.timezone,
-    weight_kg: b.weightKg,
-    body_fat: b.bodyFat,
-    measurements: b.measurements,
-    notes: b.notes,
-    revision: b.revision,
-  });
-  if (error) throw error;
+interface CommandOptions {
+  /** Keep the id with the draft so a retry after a lost reply is replayed, not applied twice. */
+  operationId?: string;
 }
-export async function saveGoal(goal: Goal, ownerId: string) {
-  const g = goalSchema.parse(goal);
-  const { error } = await requireBackend().from('goals').insert({
-    id: g.id,
-    owner_id: ownerId,
-    name: g.name,
-    goal_type: g.type,
-    metric: g.metric,
-    exercise_id: g.exerciseId,
-    exercise_version: g.exerciseVersion,
-    load_basis: g.loadBasis,
-    fixed_load_kg: g.fixedLoadKg,
-    baseline: g.baseline,
-    baseline_cutoff: g.baselineCutoff,
-    start_date: g.startDate,
-    deadline: g.deadline,
-    target: g.target,
-    range_min: g.rangeMin,
-    range_max: g.rangeMax,
-    status: g.status,
-    notes: g.notes,
-    revision: g.revision,
-  });
-  if (error) throw error;
+/** Creates a body entry (base 0) or edits the revision it was made from, as the body.save command (MB-6). */
+export async function saveBody(
+  entry: BodyEntry,
+  {
+    baseRevision = 0,
+    operationId = Crypto.randomUUID(),
+  }: CommandOptions & { baseRevision?: number } = {},
+) {
+  await sendOperation(bodySaveOperation(entry, operationId, baseRevision));
+}
+/** Deletes the body entry at the revision the member saw; the entry and its history stay for recovery. */
+export async function deleteBody(
+  entry: Pick<BodyEntry, 'id' | 'ownerId' | 'revision'>,
+  { operationId = Crypto.randomUUID() }: CommandOptions = {},
+) {
+  await sendOperation(bodyDeleteOperation(entry.ownerId, entry.id, entry.revision, operationId));
+}
+/** Creates a goal (base 0) or edits the revision it was made from, as the goal.save command (MB-6). */
+export async function saveGoal(
+  goal: Goal,
+  ownerId: string,
+  {
+    baseRevision = 0,
+    operationId = Crypto.randomUUID(),
+  }: CommandOptions & { baseRevision?: number } = {},
+) {
+  await sendOperation(goalSaveOperation(goal, ownerId, operationId, baseRevision));
+}
+/** Deletes the goal at the revision the member saw; its measurements are untouched. */
+export async function deleteGoal(
+  goal: Pick<Goal, 'id' | 'revision'>,
+  ownerId: string,
+  { operationId = Crypto.randomUUID() }: CommandOptions = {},
+) {
+  await sendOperation(goalDeleteOperation(ownerId, goal.id, goal.revision, operationId));
 }

@@ -1,0 +1,135 @@
+03:55:01 step: == attempt 2 run start: emulator-5600 (AVD fitlog-test, Android 14, Asia/Kolkata), APK fitlog-sc3-journey.apk sha256 48d6342fdecd583ee0d4c813164c552756a93f0572dea6f75d81a8f1825b0498 built from 5af75f91 (all app code of attempt 2), replay fitlog_sc3_replay http://10.0.2.2:58921 with storage and the Edge runtime, synthetic member sc3-79327f6f@example.invalid
+03:55:01 step: seeded on the server (tools/server.mjs, not through the UI): member onboarded with the 'Journey push' programme; a42: finished Bench workouts 95 x 3 (7 days ago), 80 x 8 (5 days ago), Dumbbell bench press 55 x 3 per hand (3 days ago), Bench 100 x 3 (yesterday); deadline-goal 'Bench by deadline' (max load, baseline the 80 x 8 set, start 10 days ago, deadline 2 days ago, target 100); schedule: Push day on every weekday from today; notice: one export_ready inbox notice
+03:56:12 step: signed in through the app (Log in with the synthetic member's email and password)
+03:57:48 step: first-run setup completed through the app (Metric, Some experience, 3 days, Barbell, Get stronger, body skipped, no food targets, plan later)
+03:58:12 step: open fitlog://goals
+03:58:34 step: J-A AC42 edge cases on J-03 for the seeded goal 'Bench by deadline' (window 2-10 Dec, baseline 80 kg set of 7 Dec): in the window are a heavier 95 x 3 on 5 Dec (before the baseline) and a Dumbbell bench 55 x 3 per hand on 9 Dec (another load basis); 100 x 3 on 11 Dec is after the deadline
+03:58:37 PASS AC42 pre-baseline heavier set, per-hand set and after-deadline set: none counts; the late set is named outside the window: saw 'No new measurement yet'; saw '80 kg baseline → 100 kg target'; saw '100 kg on 11 Dec 2026 is outside this goal’s window and does not count.'; absent '%'; absent '95 kg'; absent '110 kg'; absent '55 kg'
+03:58:37 step: screenshot journeys/a2-j03-deadline.png
+03:58:52 step: captured J-03b (Dark and Light) on the seeded deadline goal: the accent card now uses on-container ink
+03:59:04 step: open fitlog://goal-new
+03:59:20 PASS J-02 keeps load bases apart: the per-hand exercise is its own option: saw 'Barbell bench press · total load'; saw 'Dumbbell bench press · per hand'
+03:59:43 PASS J-02a offers only total-load Bench working sets as baselines (no per-hand set): saw '7 Dec 2026 · 80 kg × 8 · 80 kg'; absent '55 kg'
+04:00:19 step: created strength goal 'Bench 100' through J-02/J-02a (Barbell bench press, total load, Maximum load, baseline the 7 Dec 80 x 8 set, target 100, no target date)
+04:00:30 step: open fitlog://goals
+04:00:33 PASS J-01 lists both strength goals without a percentage (nothing new counts yet): saw 'Bench 100, Baseline only · no new measurement'; saw 'Bench by deadline, Baseline only · no new measurement'; absent '%'
+04:00:34 PASS server stores the UI-made goal: metric max_load, load_basis total, baseline 80, start_date 2026-12-12, deadline null, revision 1
+04:00:39 step: seeded on the server: a later finished Bench workout today, 90 x 5 (another device)
+04:00:50 PASS AC42 a set after the baseline inside the window counts: 50% (80 → 100 at 90): saw 'Bench 100, 50% · 90 kg on 12 Dec 2026'; saw 'Bench by deadline, Baseline only · no new measurement'
+04:01:09 FAIL J-03 progress state on the accent card: saw '50%'; MISSING 'Now 90 kg · baseline 80 kg · target 100 kg' | screen: ["Back","Back","Bench 100","50%","50% · 90 kg on 12 Dec 2026","90 kg now · 80 kg baseline → 100 kg target","Window · from 12 Dec 2026","Baseline locked · 7 Dec 2026","Earlier records do not count. Sets after the target date are outside this goal.","Best qualifying set: 12 Dec 2026","Start a workout","Start a workout","Pause goal","Pause goal","Delete goal","Delete goal"]
+04:01:17 step: the FAIL above is the checker's own mistake (the expected line was guessed as 'Now 90 kg · baseline…'; the screen says '90 kg now · 80 kg baseline → 100 kg target'); kept as the negative control showing check.mjs fails and quotes the screen
+04:01:20 PASS J-03 progress state on the accent card: saw '50%'; saw '90 kg now · 80 kg baseline → 100 kg target'; saw 'Best qualifying set: 12 Dec 2026'
+04:01:27 step: captured J-03 (Dark and Light) with on-container ink
+04:01:35 step: seeded on the server: the 7 Dec 80 x 8 baseline set deleted from another device (both strength goals took their baseline from it)
+04:01:50 PASS J-03a a deleted baseline set pauses progress until reviewed (no percentage): saw 'Review your baseline'; absent '50%'
+04:01:56 step: captured J-03a (Dark and Light)
+04:02:16 step: J-03a: chose the 5 Dec 95 x 3 set as the new baseline and tapped Use this baseline
+04:02:19 PASS J-03a review closes once a new baseline is saved: absent 'Review your baseline'
+04:02:20 PASS server stores the reviewed baseline as a new goal revision: baseline 95, revision 2, baseline_set_id set
+04:02:30 step: open fitlog://body-add
+04:02:52 step: logged 79 kg today through I-02
+04:02:55 step: open fitlog://body-add
+04:03:10 step: logged 78 kg today, later, through I-02
+04:03:13 step: open fitlog://goal-new
+04:04:02 step: created a 'Lose weight' goal 'Reach 75' 80 → 75 kg through J-02
+04:04:06 step: open fitlog://goals
+04:04:09 PASS AC19 goal at 78 kg is 40% (80 → 75): saw 'Reach 75, 40% · 78 kg on 12 Dec 2026'
+04:04:12 step: open fitlog://today
+04:04:25 PASS AC05 Today agrees with the sources before the delete: saw 'Body weight, 78,  kg, Latest on 12 Dec 2026, 7-day average 78 kg · 1 day measured'; saw 'Reach 75, 40% · 78 kg on 12 Dec 2026'; saw 'Reach 75, 40% · 78 kg on 12 Dec 2026'
+04:04:34 step: open fitlog://body/weight
+04:05:24 step: deleted the 12 Dec 78 kg body entry through I-03 › Edit body entry › Delete entry › Delete
+04:05:27 step: open fitlog://today
+04:05:43 FAIL AC05 after deleting a source entry Today recalculates: latest 79 kg, goal 20%: MISSING '79,  kg, Latest on 12 Dec 2026'; saw 'Reach 75, 20% · 79 kg on 12 Dec 2026'; absent '78 kg on 12 Dec' | screen: ["Log weight","","Log weight","Goals","Goals","Bench 100, 0% · 90 kg on 12 Dec 2026","Bench 100","0% · 90 kg on 12 Dec 2026","","Bench by deadline, Baseline needs review","Bench by deadline","Baseline needs review","","Reach 75, 20% · 79 kg on 12 Dec 2026","Reach 75","20% · 79 kg on 12 Dec 2026","","This week · 4 of 3","Week closed: every planned session done","Monday, 7 December 2026: session logged","M","Tuesday, 8 December 2026: no session","T","Wednesday, 9 December 2026: session logged","W","Thursday, 10 December 2026: no session","T","Friday, 11 December 2026: session logged","F","Saturday, 12 December 2026: session logged","S","Sunday, 13 December 2026: no session","S","Up to date","Up to date","Customise Today","Customise Today","Quick actions","","Today","Today","Train","Food","Progress"]
+04:05:51 step: the FAIL above: the body card was scrolled off screen when the dump was read (the goal half of the check passed); the body card is checked again unscrolled below
+04:05:55 PASS AC05 after deleting a source entry Today's body card recalculates: latest 79 kg: saw 'Body weight, 79,  kg, Latest on 12 Dec 2026, 7-day average 79 kg · 1 day measured'; absent '78,  kg'
+04:05:58 step: open fitlog://goals
+04:06:01 PASS AC05 Goals recalculates after the delete: saw 'Reach 75, 20% · 79 kg on 12 Dec 2026'
+04:06:01 PASS server: the 78 kg entry is deleted (kept for recovery, deleted_at set), 79 kg stays live: [[79,"live"],[78,"deleted"]]
+04:06:08 step: open fitlog://notifications
+04:06:18 PASS B-04 lists the MB-7 inbox notice as unread, in words: saw '1 unread'; saw 'Unread'; saw 'Your data export is ready'; saw 'Mark all read'
+04:06:25 step: captured B-04 (Dark and Light) with one unread notice
+04:06:33 PASS B-04 opening the notice goes to its destination (Settings, where exports live until SC-6 adds export routes): saw 'Settings'
+04:06:34 PASS server: opening the notice marked it read: read_at set, revision 2
+04:06:46 PASS B-04 destination screen is Settings itself (its own rows are on screen): saw 'Settings'; saw 'Sync centre'; saw 'Appearance'
+04:06:51 PASS B-04 the opened notice now reads as read: saw 'Your data export is ready'; saw 'Mark unread'; absent 'Unread'; absent '1 unread'
+04:06:59 PASS B-04 Mark unread brings the unread state back: saw '1 unread'; saw 'Unread'
+04:07:07 PASS B-04 Mark all read: absent '1 unread'; absent 'Unread'; saw 'Mark unread'
+04:07:20 step: pushed two synthetic JPEGs to /sdcard/Download (sc3-front.jpg 37,481 bytes and sc3-side.jpg 62,886 bytes, each with an Exif block holding a GPS IFD at 12°58'N 77°35'E, made from SC-3 screenshots)
+04:07:23 step: open fitlog://photos
+04:07:28 PASS I-05 new member: private note and empty state, no sample photos: saw 'Only you can see these'; saw 'No progress photos yet'; saw '0 MB of 1 GB used · 0 of 2,000 photos'; absent 'Compare 2 photos'
+04:07:35 step: captured I-05 empty (Dark and Light)
+04:08:33 step: I-05 add: chose sc3-front.jpg in the system picker, view front, caption 'Week 1', Save photo
+04:08:54 FAIL I-05 the uploaded photo is listed with its date and view: MISSING '12 Dec 2026 · front'; MISSING 'Progress photo, 12 Dec 2026 · front'; MISSING 'of 1 GB used · 1 of 2,000 photos' | screen: ["Add photo","Cancel","Cancel","Location and camera details are removed before upload.","Each photo can be up to 5 MB. You have 1 GB and 2,000 photos in all.","Choose a photo","","Choose a photo","Photo chosen · 0 MB","Date taken (YYYY-MM-DD)","2026-12-12","Date taken (YYYY-MM-DD)","View","front","","front","side","side","back","back","custom","custom","Caption (optional)","Week 1","Caption (optional)","Save photo"]
+04:09:01 step: the FAIL above: the tap on Save photo did not land (the button sat at the bottom edge of the sheet; nothing was sent and no error shown); scrolled the sheet and tapped again
+04:09:21 PASS I-05 the uploaded photo is listed with its date, view, caption and image: saw '12 Dec 2026 · front'; saw 'Progress photo, 12 Dec 2026 · front'; saw 'Week 1'; saw '0 MB of 1 GB used · 1 of 2,000 photos'
+04:09:23 PASS server: one progress photo (front, Week 1); its stored object is a JPEG of 37295 bytes (picked file 37,481), exif false, gps false, asset active
+04:09:27 step: screenshot journeys/a2-i05-one-photo.png
+04:10:14 step: I-05 add: chose sc3-side.jpg, date 2026-11-12, view side, Save photo
+04:10:17 PASS I-05 two photos listed newest first: saw '12 Dec 2026 · front'; saw '12 Nov 2026 · side'; saw '0.1 MB of 1 GB used · 2 of 2,000 photos'
+04:10:30 step: captured I-05 with two photos (Dark and Light)
+04:10:40 PASS I-05 two chosen photos offer Compare: saw 'Compare 2 photos'
+04:10:49 PASS I-05 compare shows both photos side by side with a text equivalent, oldest first: saw 'Compare photos'; saw '12 Nov 2026 · side beside 12 Dec 2026 · front'; saw 'Progress photo, 12 Nov 2026 · side'; saw 'Progress photo, 12 Dec 2026 · front'
+04:10:58 step: captured I-05 compare (Dark and Light)
+04:11:20 PASS I-05 one chosen photo (of the two still chosen, one tapped off) offers Delete: saw 'Delete photo'
+04:11:29 PASS I-05 delete asks first: saw 'Delete this photo?'
+04:11:40 step: I-05 delete: tapped the 12 Dec photo off the selection, leaving 12 Nov side; Delete photo › Delete
+04:11:56 FAIL I-05 the deleted photo is gone from the list: saw '12 Dec 2026 · front'; absent '12 Nov 2026 · side'; MISSING '1 of 2,000 photos' | screen: ["Back","Back","Progress photos","Add photo","Add photo","","Only you can see these","Stored privately. Never shared with your gym.","5 MB of 1 GB used · 2 of 2,000 photos","Tap two photos to compare them, or one to delete it.","Progress photo, 12 Dec 2026 · front, 12 Dec 2026 · front, Week 1","Progress photo, 12 Dec 2026 · front","12 Dec 2026 · front","Week 1"]
+04:12:06 step: the FAIL above is the checker's expectation, not the app: MB-6 keeps holding 5 MiB and one photo slot for a deleted image while its signed upload URL could still be used (7,500 s; migration 20261214090200 'deleting never frees room an outstanding URL could still fill'), so the screen rightly shows '5 MB … 2 of 2,000 photos' until then. The list check passed.
+04:12:07 PASS server: the side photo row is deleted (deleted_at set), its asset is deleted and its object is gone (storage answers {"status":400}); the front photo stays active and holds no Exif
+04:12:14 step: server image_usage_v1 for the member now: bytes 5,280,175 (5 MiB held for the deleted image's live upload URL + 37,295 for the front photo), assets 2
+04:12:17 PASS I-05 the usage line agrees with the server's image_usage_v1 (AC44): saw '5 MB of 1 GB used · 2 of 2,000 photos'
+04:12:23 step: network off on the emulator (svc wifi disable; svc data disable)
+04:12:27 step: open fitlog://photos
+04:12:43 PASS I-05 offline: says photos need a connection and shows no stale images: saw 'Photos need a connection'; absent 'Progress photo,'
+04:12:50 step: captured I-05 offline (Dark and Light)
+04:12:53 step: open fitlog://notifications
+04:12:56 PASS B-04 offline on open: says notifications need a connection: saw 'Notifications need a connection'
+04:13:00 step: network back on
+04:13:12 PASS B-04 Retry loads the inbox once online: saw 'Your data export is ready'
+04:13:15 step: open fitlog://photos
+04:13:18 PASS I-05 loads again once online: saw '12 Dec 2026 · front'
+04:13:28 step: open fitlog://analytics/adherence
+04:13:37 step: open fitlog://today
+04:17:10 step: AC03: start the planned Push day from Today (schedule effective today)
+04:17:41 step: AC03: logged 60 kg x 8 in the planned Push day
+04:18:42 step: AC03: finished the planned Push day
+04:18:45 step: open fitlog://analytics/adherence
+04:18:57 PASS AC03 scheduled-plan adherence after the planned Push day is done: saw '1 of 1 planned sessions done'; saw '100%'; absent 'Not scheduled'
+04:18:58 step: screenshot journeys/a2-ac03-adherence.png
+04:19:01 step: open fitlog://today
+04:19:20 server: schedule_occurrences (date|status|session status) after the planned day: 2026-12-12|completed|completed;2026-12-13|pending|;2026-12-14|pending|;2026-12-15|pending|;2026-12-16|pending|;
+04:42:44 step: == attempt 2 re-run on the final code: APK fitlog-sc3-journey.apk sha256 d6801fc0f05754aae6e9aed58c32bb4718d208fb23bbb417900256d3680d4b6a built from 59ed789a, installed over the earlier build (same member, data kept), emulator-5600, replay fitlog_sc3_replay
+04:42:47 step: open fitlog://today
+04:42:56 PASS final APK: Today agrees with the sources (79 kg after the AC05 delete): saw 'Body weight, 79,  kg, Latest on 12 Dec 2026, 7-day average 79 kg · 1 day measured'; saw 'Body weight, 79,  kg, Latest on 12 Dec 2026, 7-day average 79 kg · 1 day measured'
+04:42:59 step: open fitlog://goals
+04:43:02 PASS final APK: Goals keeps its figures: saw 'Reach 75, 20% · 79 kg on 12 Dec 2026'
+04:43:05 step: open fitlog://analytics/adherence
+04:43:08 PASS final APK: AC03 adherence still 1 of 1: saw '1 of 1 planned sessions done'
+04:43:15 step: open fitlog://photos
+04:43:17 PASS final APK I-05: usage in KB, not 0 MB: saw 'Progress photo, 12 Dec 2026 · front, 12 Dec 2026 · front, Week 1'; saw '15 MB of 1 GB used · 4 of 2,000 photos'; absent '^0 MB'
+04:43:41 step: I-05 add: chose sc3-side.jpg in the system picker
+04:43:51 FAIL final APK I-05: the chosen size is in KB: MISSING 'Photo chosen'; MISSING 'KB' | screen: ["Large files","This week","Recent images","List view","Show roots","Recent","Search","More options","sc3-front.jpg, 37.48 kB, 4:07 AM","Preview the file sc3-front.jpg","sc3-side.jpg, 62.89 kB, 4:07 AM","Preview the file sc3-side.jpg"]
+04:44:13 FAIL final APK I-05: a date after tomorrow is refused before upload: MISSING 'Choose a date no later than tomorrow.' | screen: ["Add photo","Cancel","Cancel","Location and camera details are removed before upload.","Each photo can be up to 5 MB. You have 1 GB and 2,000 photos in all.","Choose a photo","","Choose a photo","Date taken (YYYY-MM-DD)","2026-12-12","Date taken (YYYY-MM-DD)","View","front","","front","side","side","back","back","custom","custom","Caption (optional)","Caption (optional)","Choose a photo first."]
+04:44:23 step: the two FAILs above: the picker tap missed (the row's time uses a narrow no-break space, so the exact label did not match) and the date fill then ran over the system picker; nothing was sent. Picked again by a partial match
+04:44:38 PASS final APK I-05: the chosen size is in KB: saw 'Photo chosen · 61.2 KB'; saw 'Photo chosen · 61.2 KB'
+04:44:57 PASS final APK I-05: a date after tomorrow is refused before upload: saw 'Choose a date no later than tomorrow.'
+04:45:26 step: I-05 add: date 2026-11-20, view side, Save photo
+04:45:29 PASS final APK I-05: the upload is listed with its date and view: saw 'Progress photo, 20 Nov 2026 · side, 20 Nov 2026 · side'; saw 'Progress photo, 20 Nov 2026 · side, 20 Nov 2026 · side'
+04:45:38 PASS server (final APK): the 20 Nov side photo is active, stored as a JPEG of 62700 bytes (picked 62,890), exif false, gps false; no photo dated 2026-12-20 exists (the refused date reached nothing)
+04:45:54 step: I-05 delete: chose the 20 Nov photo, Delete photo › Delete
+04:45:58 PASS final APK I-05: the deleted photo is gone; the other stays: absent '20 Nov 2026'; saw 'Progress photo, 12 Dec 2026 · front, 12 Dec 2026 · front, Week 1'
+04:46:06 step: seeded a second export_ready notice on the server (server.mjs notice; MB-7's worker is not run on the replay)
+04:46:09 step: open fitlog://notifications
+04:46:13 PASS final APK B-04: the new notice is unread; the count is the server's: saw '1 unread'; saw 'Unread, Your data export is ready, Open it to download your data. The download is kept for 48 hours., 12 Dec 2026, 4:46 am'; saw 'Mark all read'
+04:46:22 PASS final APK B-04: Mark read clears the unread count: absent '1 unread'; absent 'Unread'
+04:46:32 PASS final APK B-04: Mark unread brings it back: saw '1 unread'
+04:46:34 step: network off (svc wifi/data disable), app restarted
+04:46:37 step: open fitlog://photos
+04:46:58 PASS final APK I-05 offline: says photos need a connection, no stale images: saw 'Photos need a connection'; absent 'Progress photo,'
+04:46:59 step: network on
+04:47:12 PASS final APK I-05: loads again once online: saw 'Progress photo, 12 Dec 2026 · front, 12 Dec 2026 · front, Week 1'
+04:47:20 step: server after the two marks: the new notice ccf05b0b read (read_at set, rev 2); the older notice 119f3c72 marked unread by the last 'Mark unread' (read_at null, rev 5)
+04:47:23 step: open fitlog://notifications
+04:47:36 PASS final APK B-04: opening the unread notice goes to Settings: saw 'Sync centre'
+04:47:37 PASS server (final APK): opening the notice marked it read; every notice now has read_at (119f3c72 rev 6, ccf05b0b rev 2)
+04:47:42 step: == run end: replay stopped, emulator shut down

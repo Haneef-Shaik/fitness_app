@@ -1,0 +1,85 @@
+TAP version 13
+# (node:89716) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<worktree>/supabase/functions/personal-image-url-v1/image-check.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <worktree>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a plain JPEG, PNG and HEIC of the reserved type pass
+ok 1 - a plain JPEG, PNG and HEIC of the reserved type pass
+  ---
+  duration_ms: 0.848333
+  type: 'test'
+  ...
+# Subtest: Exif or XMP metadata, where GPS lives, is refused in every format
+ok 2 - Exif or XMP metadata, where GPS lives, is refused in every format
+  ---
+  duration_ms: 0.28925
+  type: 'test'
+  ...
+# Subtest: a file that is not the reserved type, or not an image, is refused by its signature
+ok 3 - a file that is not the reserved type, or not an image, is refused by its signature
+  ---
+  duration_ms: 0.074541
+  type: 'test'
+  ...
+# Subtest: a header that is cut off or malformed before the image data is refused, never passed
+ok 4 - a header that is cut off or malformed before the image data is refused, never passed
+  ---
+  duration_ms: 0.081542
+  type: 'test'
+  ...
+# Subtest: the whole file is walked: metadata after the image data, between scans or past the first 256 KiB is refused
+ok 5 - the whole file is walked: metadata after the image data, between scans or past the first 256 KiB is refused
+  ---
+  duration_ms: 0.304875
+  type: 'test'
+  ...
+# Subtest: a file that is cut off, overruns its own structure, or carries bytes after its end is refused
+ok 6 - a file that is cut off, overruns its own structure, or carries bytes after its end is refused
+  ---
+  duration_ms: 0.154792
+  type: 'test'
+  ...
+# Subtest: only known image parts are allowed: text chunks, unknown chunks, comments and other application segments are refused
+not ok 7 - only known image parts are allowed: text chunks, unknown chunks, comments and other application segments are refused
+  ---
+  duration_ms: 0.648959
+  type: 'test'
+  location: '<worktree>/scripts/backend/image-check.test.mjs:244:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   ok: true
+    -   ok: false,
+    -   reason: 'metadata'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    ok: false
+    reason: 'metadata'
+  actual:
+    ok: true
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<worktree>/scripts/backend/image-check.test.mjs:252:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 6
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 49.269083
+exit 1

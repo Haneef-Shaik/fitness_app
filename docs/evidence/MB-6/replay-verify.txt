@@ -1,0 +1,233 @@
+ok - AC19: two weights on one day give the later one, gaps are not filled, and the seven-day and weekly means count measured days only
+ok - AC19 and AC05: editing and deleting entries recompute the trend and the goal; history keeps the old versions
+ok - body.save replays its first result, refuses a changed replay, a stale base and an edit of a deleted entry
+ok - body.save enforces the PRD 11.1 ranges, a metric or note, ISO times and known fields
+ok - direct writes to body_entries and goals are refused; another member can neither read nor change them
+ok - goal.save: a target edit keeps a revision and never rewrites the baseline; delete leaves the measurements
+ok - goal.save: maintenance and custom goals, and the type, range, date and metric checks
+ok - AC42: only post-baseline sets inside the window count, the 1 November set is outside the window, and a deleted or corrected baseline needs review
+ok - AC42: a corrected baseline set needs review; a strength goal refuses assistance, another member's set and a zero load on a loaded exercise
+
+body passed, 9 checks on http://127.0.0.1:58421
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+ok - AC44: two sessions racing for the last asset slot (1,999 held): the second waits for the first and is refused (deterministic)
+ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+ok - finalize reads the file itself: the media signature must match and Exif or XMP location metadata is refused; nothing unchecked is activated
+ok - AC44: a stored object counts whatever its row says (expired, cancelled, rejected) until its owner purges it
+ok - AC44: cancelling or letting reservations lapse frees no room an upload URL could still fill, so the cap holds
+
+photos passed, 14 checks on http://127.0.0.1:58421
+ok - AC03: 3 x 80 x 8 and a 40 x 10 warm-up read back as 1,920 kg.reps, e1RM 101.333333, frequency one, the same on a second read
+ok - AC02: the previous chest session is found without its date; the draft, a discarded and a deleted session are never it
+ok - AC02: the plan-day lineage finds the last session of that day
+ok - previous_session_v1 needs a criterion and a start, and refuses an over-long muscle
+ok - AC17: deleting, then editing, the strongest set of a session three days old recomputes the next-best record and the summaries; its times do not move
+ok - AC17: session.correct is the explicit change of a past session's times; it recomputes the local date and keeps a session-only history row
+ok - session.correct refuses a stale base, an active or deleted workout, bad or future times, pauses outside, and another member
+ok - session.correct keeps a scheduled session inside its occurrence window: the planned day to seven days late
+ok - the history reads see only the caller's own rows, and an anonymous caller none
+ok - training_summary_v1 refuses a missing, reversed or over-long range
+ok - adherence through today: ended days count, today's pending does not
+
+history passed, 11 checks on http://127.0.0.1:58421
+ok - AC14: a set commit sent twice returns the original outcome and makes one set
+ok - AC14: a response lost, other work applied since: the replay still returns the original outcome, not a conflict
+ok - AC14: one operation delivered five times at once makes one set
+ok - AC14: the whole queue replayed after a kill (create, update, sets, finish) changes nothing and returns every original outcome
+ok - AC14: the set keeps the time the phone recorded, not the time it was synced
+ok - AC14: changed input under a used operation id is refused and writes nothing
+ok - AC29: a stale base revision is refused, writes nothing and leaves the session as it was
+ok - AC29: two devices start offline workouts: the first accepted is active, the second is refused and can be sent once the first is finished
+ok - AC29: a finished workout takes no more sets
+ok - invalid set values are refused as a client error that is not retried
+ok - operations replay in order: a set waits for its session, and the retry then succeeds
+ok - an offline backlog of 30 sets applies in order and a second delivery of all of it changes nothing
+ok - AC29: A’s queued operation sent under B’s session is refused and changes nothing for either member
+ok - AC29: B cannot replay A’s operation id to read A’s outcome or to change it
+ok - AC29: another member reads none of the sets, sessions or outcomes
+
+logging passed, 15 checks on http://127.0.0.1:58421
+ok - a custom exercise is created as version 1, private to its owner
+ok - replaying a create returns the original outcome and a changed replay is refused
+ok - an edit creates the next version and leaves the older version untouched
+ok - a stale base revision on an exercise edit conflicts and creates nothing
+ok - changing the logging basis is a new version too, and earlier versions keep theirs
+ok - invalid exercise data is refused and writes nothing
+ok - a new exercise cannot reuse a catalogue id or another member exercise id
+ok - catalogue exercises are read-only and a foreign exercise looks missing
+ok - the direct insert path cannot add a version to an exercise id that is not the caller own
+ok - archived exercises are not offered by default but stay findable and readable
+ok - an archived exercise cannot be edited until restored, and a stale archive conflicts
+ok - direct archive writes are closed: archiving goes through the command with its base revision
+ok - search matches names and aliases case-insensitively and combines filters with AND
+ok - a programme is created as a draft at revision 1 and replays to the same outcome
+ok - a day is added, edited and ordered, and each change advances the revision
+ok - invalid days are refused and change nothing
+ok - a prescription snapshots the exercise on the server and can repeat an exercise in one day
+ok - a prescription must name an exercise the member can use, and cannot add an archived one
+ok - prescription ranges are enforced
+ok - a prescription is edited in place, ordered, and removed
+ok - every programme command refuses a stale base revision and leaves the programme as it was
+ok - a base revision ahead of the programme is refused as well, and so is a create with a base
+ok - replaying an applied edit returns its outcome, another member cannot replay it, and a prescription id is used once
+ok - a prescription whose exercise was archived later can still be edited in place
+ok - another member cannot read or change a programme, whatever the base revision
+ok - days can be removed, and the removed day stays in the programme history
+ok - programme details and the current programme are set with the base revision
+ok - archiving keeps the programme findable, blocks edits, and restoring makes it editable, not current
+ok - programme.save still saves a whole programme but cannot archive or restore one
+ok - unknown operation kinds and malformed envelopes are refused
+ok - the list RPC returns the programme with its days for its owner only
+ok - another member and an anonymous caller read none of the plan tables
+ok - direct writes to programmes, revisions, schedules and outcomes are closed to members
+ok - a stored exercise version and a programme revision cannot be changed, even by the service role
+ok - re-running the catalogue seed (insert ... on conflict do nothing) still skips an existing exercise
+ok - gym staff, even of a gym the member is linked to, read none of the plan tables or exercises
+
+plans passed, 36 checks on http://127.0.0.1:58421
+ok - AC38 fixture: prd-monday-selected-then-delete
+ok - AC38 fixture: prd-tuesday-selected
+ok - AC38 fixture: prd-unscheduled
+ok - AC38 fixture: window-seven-days
+ok - AC38 fixture: zone-west-of-utc
+ok - AC38 fixture: zone-east-of-utc
+ok - AC38 fixture: cancelled-stays-cancelled
+ok - AC38 fixture: future-occurrence-and-future-start
+ok - AC38 fixture: discard-releases-the-reservation
+ok - AC38 fixture: delete-resets-to-pending-or-missed
+ok - AC38 fixture: restore-relinks-only-while-free
+ok - one session per occurrence under concurrency: exactly one of two simultaneous starts wins
+ok - simultaneous finishes of one session: one wins, the other conflicts, the occurrence completes once
+ok - a second completed session cannot link to a completed occurrence even if written directly
+ok - a cancelled occurrence cannot be revived or completed, even by a service-role write
+ok - another member cannot start against, read or schedule the first member occurrences
+ok - a start in the future is refused whatever the occurrence
+ok - the options for a start are today and missed occurrences up to seven days overdue, never future, cancelled or taken
+ok - a pending occurrence in the past reads as missed, and the missed day keeps its place
+ok - scheduling covers a rolling year, is idempotent, and archiving cancels the future but not history or a reservation
+ok - recurrence edits change only future pending occurrences, and a removed day still resolves in the schedule
+ok - the legacy whole-programme save also reconciles future occurrences with the changed days
+ok - an archived programme offers no occurrence to start, and restoring it offers its recent missed days again
+ok - a day emptied of exercises stops being scheduled, and its first exercise schedules it again
+ok - a late completion is judged on the start date in the occurrence zone, not the zone the session recorded
+ok - the schedule read returns the member own range only and is bounded
+
+schedule passed, 26 checks on http://127.0.0.1:58421
+ok - AC01 planned: a Chest day with two exercises is saved in order and started from its prescriptions
+ok - AC01 logged, finished and reloaded: every set persists and the session sits on its start-local date
+ok - AC15 training part: editing and archiving exercises, prescriptions, days and programmes leaves the completed session unchanged
+ok - delete and restore of the old session still work after its exercise and programme changed
+ok - AC15: a running session keeps the prescription it started with when the plan changes underneath it
+ok - new records after the edits use the new version, and history still names the old one
+
+snapshots passed, 6 checks on http://127.0.0.1:58421
+plans guards: 9 groups of checks passed in SQL [scripts/backend/sql/plans-guards.sql in supabase_db_fitlog_mb6_replay at http://127.0.0.1:58421]
+ok - a custom food is created as version 1, private to its owner, with its revision kept
+ok - replaying a create returns the original outcome and a changed replay is refused
+ok - an edit creates the next version, keeps the older one readable and refuses a stale or future base
+ok - a save that changes nothing keeps the version and adds no revision
+ok - a food needs kcal or a macro, valid portions and a sane reference
+ok - a macro-energy mismatch warns and never changes the stated kcal
+ok - archiving a food hides it from the default search, keeps it findable, and blocks new logs until restored
+ok - a food logged by quantity is scaled on the server, unknown values stay unknown, and the version is recorded
+ok - a household portion converts through the food own entry and the conversion is snapshotted
+ok - no unknown density turns millilitres into grams, in either direction
+ok - a bad quantity, an unknown portion or an oversized amount stores nothing
+ok - a catalogue food can be logged by anyone, another member private food cannot
+ok - a quick add keeps blank macros unknown, is an estimate, and needs at least one value
+ok - replaying a meal log returns the original outcome and logs once
+ok - an item edit needs the current revision, recomputes from the logged food version and keeps it
+ok - a quick item is edited with its own values and the source cannot change
+ok - delete and restore take a base revision, a deleted item cannot be edited, and rows are never removed
+ok - a recipe stores ingredient snapshots and per-serving totals computed on the server
+ok - a complete recipe is not flagged incomplete and an edit makes the next version
+ok - a recipe refuses a bad yield, no ingredients, a foreign food, an archived food and an unsupported unit
+ok - a recipe logged by servings or by cooked weight counts the snapshot and records its version
+ok - archiving a recipe blocks new logs but leaves its snapshots readable
+ok - search ranks private foods first, then exact names and aliases, then global matches
+ok - favourites are set and cleared idempotently and need a food or recipe the member can see
+ok - recents list the latest distinct items and are private
+ok - copy previews the source and the destination, and writes nothing
+ok - copy appends new confirmed items with new ids, provenance, category and time of day kept, and never copies a deleted item
+ok - retrying one copy creates no duplicates, a changed retry is refused, and a second copy appends with a warning
+ok - a whole day copies with a destination category, and food items copy their snapshot not a live link
+ok - copy keeps the time of day in the destination time zone and refuses an empty or invalid copy
+ok - another member and an anonymous caller read none of the food tables or food reads
+ok - another member cannot edit, delete, restore, copy from or favourite the data of a member
+ok - a member cannot write the food tables directly, or take a version of another id
+ok - gym staff, even of a gym the member is linked to, read none of the food data and write none of it
+ok - a copy keeps the logged snapshot after the food changes, never repricing from the live food
+ok - a day holds at most 500 meal items, so a copy cannot multiply a day
+ok - a recipe stores only the validated fields of an ingredient amount
+ok - an oversized command or an endless dependency list is refused
+ok - a search limit of 200 is allowed and 201 is refused
+
+food passed, 39 checks on http://127.0.0.1:58421
+ok - AC18 fixture: unknown is not zero, an unlogged day is not logged, remaining may be negative
+ok - a null-macro quick add is unknown in the diary, never zero, and an over-target item is allowed
+ok - an empty member has nothing logged, nothing known and no percentages
+ok - the summary refuses a missing, reversed or oversized range
+ok - AC15 food part: editing or archiving a food or recipe leaves logged meals unchanged
+ok - a target is effective-dated, defaults to today, and replaying it returns the original outcome
+ok - a second target on the same date needs an explicit replace, which keeps the id and counts a revision
+ok - a backdated target needs confirmation, and a future target does not
+ok - the preview compares what is in effect, what replaces it, and how many logged days it would change
+ok - a target refuses a zero kcal, a negative macro, nothing at all and a bad method or date
+ok - a target never changes logged intake, and another member cannot touch it
+
+diary passed, 11 checks on http://127.0.0.1:58421
+food guards: 10 groups of checks passed in SQL [scripts/backend/sql/food-guards.sql in supabase_db_fitlog_mb6_replay at http://127.0.0.1:58421]
+ok - a live session reads its own profile
+ok - a guessed ID of another member's profile returns no row
+ok - an unfiltered profile read returns only the caller
+ok - another member's profile cannot be updated
+ok - the anonymous role cannot read profiles
+ok - a member cannot insert their own profile directly
+ok - the private onboarding definer is not reachable over the API
+ok - a session revoked before onboarding cannot complete it
+ok - a new session of the same account can complete onboarding
+ok - a disabled account reads no profile
+ok - a disabled account cannot update its profile
+ok - a disabled account cannot re-run onboarding
+ok - a disabled account is told its status rather than sent back to onboarding
+ok - a deletion-pending account reads no profile
+ok - a deletion-pending account is told its status
+ok - an active account reads its own profile before it is banned
+# after the ban, GoTrue answers member C's session with HTTP 403 {"code":"user_banned","message":"User is banned"}
+ok - a banned account reads no profile
+ok - a banned account is told it is unavailable
+ok - the auth server rejects a revoked session
+ok - a signed-out session cannot be renewed with its refresh token
+ok - a revoked session cannot read its account status
+ok - a revoked session reads no profile
+ok - a revoked session cannot update its profile
+ok - a revoked session cannot complete onboarding
+ok - a revoked session cannot start a sync
+ok - a revoked session reads no personal rows
+ok - a revoked session cannot write personal rows
+ok - revoking one session leaves the account's other sessions live
+ok - the auth server rejects a session revoked from another device
+ok - a session revoked from another device reads no profile
+ok - a session revoked from another device cannot be renewed with its refresh token
+ok - the revoking session stays live
+ok - the session list shows only the caller's live sessions and marks the current one
+ok - a member cannot revoke another member's session
+ok - a session revoked from the session list fails its next request
+ok - a revoked session cannot list or revoke sessions
+ok - tripwire: GraphQL is closed (pg_graphql is not enabled)
+
+Local identity integration passed, 37 checks: profile ownership; no direct or private onboarding path; disabled, deletion-pending and banned accounts and revoked sessions refused on GoTrue and PostgREST; GraphQL closed (tripwire).
+private.contracts matches the persisted section of contract 0.8.0 (packages/domain/contracts/0.8.0.json, sha256 896514b50a8e3598c3dd27e61974cb8009bc2cb1b80f7bc6e2d7a51f0474baec, as manifest.json records): 8 schemas (days, exercise, food, goal, instances, measurements, nutrients, set) in supabase_db_fitlog_mb6_replay at http://127.0.0.1:58421
+training.v1 SQL check passed for packages/domain/fixtures/ac03-training.v1.json (sha256 9a8e952f2ebd28e97dc41e3d151c05eea5b6ff5a5a882118787522541890d4e3, received unchanged): training.v1: 16 set vectors and 3 session vectors passed in SQL; 5 record, 5 summary, 8 previous and 4 adherence vectors passed [scripts/backend/sql/training-fixtures.sql in supabase_db_fitlog_mb6_replay at http://127.0.0.1:58421]
+body-goals.v1 SQL check passed for packages/domain/fixtures/body-goals.v1.json (sha256 884a91eba9b66d1ff9bb71c041ba65afe5acafa3a88f37979cf48ec8fb45e884, received unchanged): body-goals.v1: 5 daily, 5 seven-day, 3 weekly, 11 goal and 13 strength vectors passed in SQL [scripts/backend/sql/body-goals-fixtures.sql in supabase_db_fitlog_mb6_replay at http://127.0.0.1:58421]
+
+MB-6 replay: all 12 suites, the contract check and both SQL fixture checks passed on a fresh fitlog_mb6_replay (http://127.0.0.1:58421); the replay was stopped
+exit 0

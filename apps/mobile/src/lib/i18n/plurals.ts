@@ -18,6 +18,11 @@ export const pluralsEn = {
   memberCount: { one: '{count} member', other: '{count} members' },
   receiptCount: { one: '{count} receipt', other: '{count} receipts' },
   goalCount: { one: '{count} goal', other: '{count} goals' },
+  repCount: { one: '{count} rep', other: '{count} reps' },
+  sessionsLeft: {
+    one: '{count} session left to close the week',
+    other: '{count} sessions left to close the week',
+  },
 } as const satisfies Record<string, PluralForms>;
 
 export type PluralKey = keyof typeof pluralsEn;
@@ -33,4 +38,9 @@ export const pluralsHi = {
   memberCount: { one: '{count} सदस्य', other: '{count} सदस्य' },
   receiptCount: { one: '{count} रसीद', other: '{count} रसीदें' },
   goalCount: { one: '{count} लक्ष्य', other: '{count} लक्ष्य' },
+  repCount: { one: '{count} रेप', other: '{count} रेप' },
+  sessionsLeft: {
+    one: 'हफ़्ता पूरा करने को {count} सेशन बाकी',
+    other: 'हफ़्ता पूरा करने को {count} सेशन बाकी',
+  },
 } as const satisfies Record<PluralKey, PluralForms>;

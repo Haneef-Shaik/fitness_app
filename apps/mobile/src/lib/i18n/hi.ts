@@ -3,10 +3,12 @@ import { appHi } from './app';
 import { formatCopyHi } from './format-copy';
 import { foodHi } from './food-copy';
 import { loggerHi } from './logger-copy';
+import { progressHi } from './progress-copy';
 import { statesHi } from './states-copy';
 import { authHi } from './auth-copy';
 import { workspaceHi } from './workspace-copy';
 import { gymOwnerHi } from './gym-owner-copy';
+import { settingsHi } from './settings-copy';
 
 export const hi = {
   ...appHi,
@@ -17,6 +19,8 @@ export const hi = {
   ...gymOwnerHi,
   ...foodHi,
   ...loggerHi,
+  ...progressHi,
+  ...settingsHi,
   appearance: 'दिखावट',
   appearanceIntro: 'अपना ध्यान बनाए रखें। चुनें कि आपके डिवाइस पर FitLog कैसा दिखे।',
   colorScheme: 'रंग थीम',

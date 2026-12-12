@@ -1,0 +1,12 @@
+{"text":"","desc":"Back","cls":"android.widget.Button","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[42,170,168,296]}
+{"text":"Back","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[42,201,168,264]}
+{"text":"Data and privacy","desc":"","cls":"android.view.View","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[42,328,1038,433]}
+{"text":"Settings · Privacy","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[42,495,1038,548]}
+{"text":"Export your data","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,654,996,717]}
+{"text":"A JSON copy of what you logged: workouts, food, body, goals, preferences and consents. Ready within 24 hours; downloads last 48 hours.","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,748,996,937]}
+{"text":"Your gym connection","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,1084,996,1147]}
+{"text":"Your gym sees operational records only: membership, dues, receipts and visits. It never sees your workouts, food or body data.","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[84,1178,996,1367]}
+{"text":"","desc":"Request or download an export","cls":"android.widget.Button","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[42,1473,1038,1620]}
+{"text":"Request or download an export","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[264,1520,814,1573]}
+{"text":"","desc":"Delete account","cls":"android.widget.Button","checked":"false","checkable":"false","clickable":"true","focusable":"true","enabled":"true","box":[42,1683,1038,1831]}
+{"text":"Delete account","desc":"","cls":"android.widget.TextView","checked":"false","checkable":"false","clickable":"false","focusable":"false","enabled":"true","box":[405,1730,673,1783]}

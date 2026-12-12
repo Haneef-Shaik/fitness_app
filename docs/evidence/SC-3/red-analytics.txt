@@ -1,0 +1,4 @@
+    Cannot find module '../analytics-model' from 'src/features/progress/__tests__/analytics-model.test.ts'
+    Cannot find module '../AnalyticsScreen' from 'src/features/progress/__tests__/analytics-screens.test.tsx'
+Test Suites: 2 failed, 2 total
+Tests:       0 total

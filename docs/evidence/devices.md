@@ -1,0 +1,32 @@
+# Reference devices
+
+Owner decision D20, 12 December 2026: the OnePlus CPH2381 is named as the reference Android device.
+QA-11 box 3 completes this file with the network profile, and MB-3.fast, MB-3.perf, SC-1.perf and QA-3
+measure on the device named here. An emulator figure never counts as a reference-device result.
+
+## Reference Android device
+
+| Field | Value |
+|---|---|
+| Role | Reference Android device (owner-named, 12 Dec 2026) |
+| Model | OnePlus CPH2381 |
+| adb serial | `f24d6dbc` |
+| Android version, API level | to be read: `adb -s f24d6dbc shell getprop ro.build.version.release` and `ro.build.version.sdk` (SC-1 attempt 1 recorded Android 14 on this phone) |
+| Build, chipset, RAM | to be read: `ro.build.display.id`, `ro.hardware`, `adb -s f24d6dbc shell cat /proc/meminfo` |
+| Connection | USB, adb |
+| Measurements on it so far | SC-1 attempt 1, release build: tap-to-durable p95 170.6 ms over 200 commits in 20 sessions; touch to handler p95 59.9 ms; store write alone p95 111.8 ms (`docs/evidence/SC-1/tap-p95-CPH2381.md` on branch `plan/sc-1-logger-loop`) |
+
+The phone was not connected when this file was written, so the "to be read" fields are not yet filled.
+The next session that has the phone on USB reads them with the commands above and replaces these cells.
+
+## Fixed network profile
+
+To be set by QA-11 (box 3).
+
+## Open point
+
+PRD §23.1 names a low-end reference (4 GB RAM, Android 12 class, about 8 to 10 thousand rupees, exact
+model recorded). The owner's answer to D20 named only the CPH2381. Whether a separate low-end phone is
+still wanted before QA-3 (D20 option A) or the CPH2381 alone is the reference (option B, which needs the
+DEC-12 row in the PRD to record the departure and why) has not been stated. Until the owner says so, the
+CPH2381 is the reference device and no other phone is required.

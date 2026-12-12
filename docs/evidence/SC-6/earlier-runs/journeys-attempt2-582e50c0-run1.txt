@@ -1,0 +1,155 @@
+== run record ==
+date 2026-12-12T07:24Z · commit 582e50c0 · APK sha256 731cc9b500f2e30eec9a2d7fdc1fee4a7803083aa4e3ca3114d482c7cc461d8e
+device emulator-5640 (AVD fitlog-sc6, 14, API 34) · replay fitlog_sc6_replay · member ce6dd006-c84c-4d34-b4da-022dca80b336 (synthetic)
+PASS  the release APK installs
+== J1 sign in ==
+PASS  welcome screen
+PASS  log in opens
+PASS  signed in, the app opens
+== J2 every settings screen (100% text, animations on) ==
+PASS  default: K-01 hub shows its rows
+PASS  default: K-02 opens and its password form is there
+PASS  default: K-02: its main action 'Change password' can be reached and pressed
+PASS  default: K-03 opens
+PASS  default: K-03: its main action 'Save preferences' can be reached and pressed
+PASS  default: K-04 opens
+PASS  default: K-04: its main action 'Save preferences' can be reached and pressed
+PASS  default: K-06 opens
+PASS  default: K-06: its main action 'Save preferences' can be reached and pressed
+PASS  default: K-08 opens and offers no switch it cannot honour
+PASS  default: K-07 opens
+PASS  default: K-07: its main action 'Delete account' can be reached and pressed
+PASS  default: exports: its main action 'Request export' can be reached and pressed
+PASS  default: K-10 opens
+PASS  default: the licences screen lists the bundled fonts
+== J3 export end to end (AC05 export) ==
+PASS  K-07 data and privacy
+PASS  exports: the empty state
+PASS  exports: the request is acknowledged with a due time
+PASS  server: one export job queued for this member
+      worker: [{"jobId":"dc7a7465-8dd3-4789-b61c-8370df060c44","status":"succeeded","exportId":"8dde9cb4-8eb0-4aa5-a612-2080fdf973df"}]
+PASS  server: the export job succeeded
+PASS  exports: the job shows ready after a refresh
+PASS  export detail opens with its file count
+PASS  export detail: Save a copy is offered
+PASS  export detail: the files are named as in the zip
+PASS  save: the system share sheet opens with the zip
+      downloads audited: manifest.json,account.json,assets.json,body_entries.json,body_entry_revisions.json,consent_events.json,exercises.json,food_favourites.json,food_revisions.json,foods.json,goal_revisions.json,goals.json,identities.json,meal_items.json,notifications.json,nutrition_targets.json,performed_sets.json,profile.json,programme_revisions.json,programme_schedules.json,programmes.json,progress_photos.json,recipe_revisions.json,recipes.json,schedule_occurrences.json,workout_revisions.json,workout_sessions.json
+PASS  server: every file read was audited in private.account_export_downloads
+PASS  save: the screen says the zip went to the share sheet and the phone keeps no copy
+== J4 notifications denied (AC31) ==
+PASS  denied: the app opens
+PASS  denied: K-01 hub
+PASS  K-06 opens with notifications denied
+PASS  denied: no primer is offered while reminders are off
+      the primer showed once (Android reported the permission as askable)
+PASS  denied: reminders on offers Open Settings (the manual alternative)
+PASS  denied: the primer is gone after the denial
+PASS  denied: no system permission dialog is on screen
+PASS  denied: the choices still save and the screen says reminders wait for permission
+PASS  denied: reopened with reminders saved on, the screen shows the manual alternative
+PASS  denied: reopening the screen does not prompt again
+== J5 photos permission ==
+      the app declares no photo permission
+PASS  photos denied: no settings screen asks for photos (walks below run with it denied)
+== J6 200% text ==
+PASS  200%: the app opens
+PASS  200% text: K-01 hub shows its rows
+PASS  200% text: K-02 opens and its password form is there
+PASS  200% text: K-02: its main action 'Change password' can be reached and pressed
+FAIL  200% text: K-03 opens (scrolled for: Use this phone)
+FAIL  200% text: K-03: its main action 'Save preferences' can be reached and pressed (no clickable control: Save preferences)
+FAIL  200% text: K-04 opens (scrolled for: Sounds)
+FAIL  200% text: K-04: its main action 'Save preferences' can be reached and pressed (no clickable control: Save preferences)
+FAIL  200% text: K-06 opens (scrolled for: Workout reminder)
+FAIL  200% text: K-06: its main action 'Save preferences' can be reached and pressed (no clickable control: Save preferences)
+FAIL  200% text: K-08 opens and offers no switch it cannot honour (scrolled for: Not in this version yet)
+FAIL  200% text: K-07 opens (scrolled for: Export your data)
+FAIL  200% text: K-07: its main action 'Delete account' can be reached and pressed (no clickable control: Delete account)
+FAIL  200% text: exports: its main action 'Request export' can be reached and pressed (no clickable control: Request export)
+FAIL  200% text: K-10 opens (scrolled for: Open-source licences)
+FAIL  200% text: the licences screen lists the bundled fonts (scrolled for: Noto Sans Devanagari)
+== J7 Reduce Motion (animations off) ==
+FAIL  reduce motion: the app opens (waited for: Settings)
+PASS  reduce motion: K-01 hub shows its rows
+PASS  reduce motion: K-02 opens and its password form is there
+PASS  reduce motion: K-02: its main action 'Change password' can be reached and pressed
+PASS  reduce motion: K-03 opens
+PASS  reduce motion: K-03: its main action 'Save preferences' can be reached and pressed
+PASS  reduce motion: K-04 opens
+PASS  reduce motion: K-04: its main action 'Save preferences' can be reached and pressed
+PASS  reduce motion: K-06 opens
+PASS  reduce motion: K-06: its main action 'Save preferences' can be reached and pressed
+PASS  reduce motion: K-08 opens and offers no switch it cannot honour
+PASS  reduce motion: K-07 opens
+PASS  reduce motion: K-07: its main action 'Delete account' can be reached and pressed
+PASS  reduce motion: exports: its main action 'Request export' can be reached and pressed
+PASS  reduce motion: K-10 opens
+PASS  reduce motion: the licences screen lists the bundled fonts
+== J8 TalkBack ==
+PASS  TalkBack (hub): TalkBack is on
+PASS  TalkBack (hub): 'Account and security' is read out as its own control and can be activated
+PASS  TalkBack (hub): 'Units and language' is read out as its own control and can be activated
+PASS  TalkBack (hub): 'Logging' is read out as its own control and can be activated
+PASS  TalkBack (hub): 'Notifications' is read out as its own control and can be activated
+PASS  TalkBack (hub): 'Food AI' is read out as its own control and can be activated
+PASS  TalkBack (hub): 'Data and privacy' is read out as its own control and can be activated
+PASS  TalkBack (K-02): TalkBack is on
+PASS  TalkBack (K-02): 'Current password' is read out as its own control and can be activated
+PASS  TalkBack (K-02): 'New password' is read out as its own control and can be activated
+PASS  TalkBack (K-02): 'Change password' is read out as its own control and can be activated
+PASS  TalkBack (K-06-top): TalkBack is on
+PASS  TalkBack (K-06-top): 'Back' is read out as its own control and can be activated
+PASS  TalkBack (K-06-top): 'Workout reminder' is read out as its own control and can be activated
+PASS  TalkBack (K-06-bottom): TalkBack is on
+PASS  TalkBack (K-06-bottom): 'Save preferences' is read out as its own control and can be activated
+PASS  TalkBack (K-07): TalkBack is on
+PASS  TalkBack (K-07): 'Request or download an export' is read out as its own control and can be activated
+PASS  TalkBack (K-07): 'Delete account' is read out as its own control and can be activated
+PASS  TalkBack (K-07b): TalkBack is on
+PASS  TalkBack (K-07b): 'Type DELETE to confirm' is read out as its own control and can be activated
+FAIL  TalkBack (K-07b): 'Delete account' is read out as its own control and can be activated
+== J9 deletion end to end (AC05 deletion, AC30 member part) ==
+PASS  K-07 opens
+PASS  K-07b opens
+PASS  reauth: a sign-in older than 10 minutes asks for the password
+PASS  reauth: the password is accepted and the confirmation opens
+      the button with the near miss typed: 
+<anonymous_script>:2
+
+
+SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at [eval]:1:14
+    at runScriptInThisContext (node:internal/vm:209:10)
+    at node:internal/process/execution:446:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:444:60)
+    at evalFunction (node:internal/process/execution:279:30)
+    at evalTypeScript (node:internal/process/execution:291:3)
+    at node:internal/main/eval_string:74:3
+
+Node.js v22.23.1
+FAIL  near miss: the Delete account button is on screen and disabled
+      tapped: 
+FAIL  near miss: Delete account was tapped
+PASS  near miss: tapping Delete account does not delete on screen
+PASS  near miss: nothing was requested on the server
+PASS  the deletion request is accepted
+PASS  the receipt shows the request ID
+      server: {"profile":{"status":"deletion_pending"},"authUser":{"banned":true},"sessions":{"n":0},"exports":["succeeded"],"downloads":["manifest.json","account.json","assets.json","body_entries.json","body_entry_revisions.json","consent_events.json","exercises.json","food_favourites.json","food_revisions.json","foods.json","goal_revisions.json","goals.json","identities.json","meal_items.json","notifications.json","nutrition_targets.json","performed_sets.json","profile.json","programme_revisions.json","programme_schedules.json","programmes.json","progress_photos.json","recipe_revisions.json","recipes.json","schedule_occurrences.json","workout_revisions.json","workout_sessions.json"],"erasure":{"id":"ed3f71b6-7223-442e-a455-e860791e5cd1","source":"app","tombstoned":false,"objects_cleared":false,"rows_purged":false,"auth_deleted":false,"completed":false},"actorErased":{"erased":false}}
+PASS  server: the profile is deletion_pending
+PASS  server: every session was revoked
+PASS  server: the account cannot sign in again
+PASS  server: the erasure was requested from the app
+PASS  the receipt stays on Android back (no way back into the workspace)
+PASS  Close signs this phone out
+      worker (before the wait): [{"jobId":"5b094a7a-5d3a-417f-8f03-384d192c7123","deferredUntil":"2026-12-12T10:25:15.44927+00:00"}]
+      worker (after the wait): [{"jobId":"5b094a7a-5d3a-417f-8f03-384d192c7123","done":true}]
+      server: {"profile":null,"authUser":null,"sessions":{"n":0},"exports":["succeeded"],"downloads":["manifest.json","account.json","assets.json","body_entries.json","body_entry_revisions.json","consent_events.json","exercises.json","food_favourites.json","food_revisions.json","foods.json","goal_revisions.json","goals.json","identities.json","meal_items.json","notifications.json","nutrition_targets.json","performed_sets.json","profile.json","programme_revisions.json","programme_schedules.json","programmes.json","progress_photos.json","recipe_revisions.json","recipes.json","schedule_occurrences.json","workout_revisions.json","workout_sessions.json"],"erasure":{"id":"ed3f71b6-7223-442e-a455-e860791e5cd1","source":"app","tombstoned":true,"objects_cleared":true,"rows_purged":true,"auth_deleted":true,"completed":true},"actorErased":{"erased":true}}
+PASS  server: erasure completed, the profile and the auth user are gone
+PASS  tombstone: one entry for the actor in the local register
+PASS  log in opens
+PASS  the erased account cannot sign in
+PASS  the erased account stays on the log-in screen
+== result: 101 PASS, 16 FAIL ==

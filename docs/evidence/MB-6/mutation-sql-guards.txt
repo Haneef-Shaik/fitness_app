@@ -1,0 +1,456 @@
+# MB-6 mutation checks: SQL guards on the disposable replay fitlog_mb6_replay (584xx), 2026-12-11.
+# Method: scratch script reads pg_get_functiondef, replaces one exact fragment, runs the named suite, restores the function
+# and asserts the restored definition is byte-identical. Suites: [body] verify-body.mjs, [photos] verify-photos.mjs,
+# [fixtures] verify-body-fixtures (body-goals.v1 in SQL). M0 is the quota-lock removal run first on its own.
+# Result: all 25 mutations are caught. M14 first SURVIVED (no test uploaded over 5 MiB through a valid reservation);
+# adding that case exposed a real bug (the assets check constraints refused an oversize rejection and a cancelled
+# reservation), fixed in 20261214090200; the M14 rerun below is caught.
+
+## M0: no per-member quota lock [photos]
+function: private.lock_image_quota(uuid)
+replaced: select pg_advisory_xact_lock(hashtextextended('fitlog.image-quota:' || p_uid::text, 0))
+with:     select null::void
+suite exit 1
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+not ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+not ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+2 of 10 photos checks failed: AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic); AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+restored: yes
+
+
+## M1: body facts read every member's entries (no owner filter) [body]
+function: private.body_entries_v1()
+replaced: where b.owner_id = (select auth.uid())
+with:     where true
+suite exit 1
+ok - AC19: two weights on one day give the later one, gaps are not filled, and the seven-day and weekly means count measured days only
+not ok - AC19 and AC05: editing and deleting entries recompute the trend and the goal; history keeps the old versions
+ok - body.save replays its first result, refuses a changed replay, a stale base and an edit of a deleted entry
+ok - body.save enforces the PRD 11.1 ranges, a metric or note, ISO times and known fields
+not ok - direct writes to body_entries and goals are refused; another member can neither read nor change them
+not ok - goal.save: a target edit keeps a revision and never rewrites the baseline; delete leaves the measurements
+ok - goal.save: maintenance and custom goals, and the type, range, date and metric checks
+ok - AC42: only post-baseline sets inside the window count, the 1 November set is outside the window, and a deleted or corrected baseline needs review
+ok - AC42: a corrected baseline set needs review; a strength goal refuses assistance, another member's set and a zero load on a loaded exercise
+3 of 9 body checks failed: AC19 and AC05: editing and deleting entries recompute the trend and the goal; history keeps the old versions; direct writes to body_entries and goals are refused; another member can neither read nor change them; goal.save: a target edit keeps a revision and never rewrites the baseline; delete leaves the measurements
+restored: yes
+
+
+## M2: strength facts read every member's sets (no owner filter) [body]
+function: private.strength_facts_v1(uuid)
+replaced: where w.owner_id = (select auth.uid()) and w.status
+with:     where w.status
+suite exit 1
+ok - AC19: two weights on one day give the later one, gaps are not filled, and the seven-day and weekly means count measured days only
+ok - AC19 and AC05: editing and deleting entries recompute the trend and the goal; history keeps the old versions
+ok - body.save replays its first result, refuses a changed replay, a stale base and an edit of a deleted entry
+ok - body.save enforces the PRD 11.1 ranges, a metric or note, ISO times and known fields
+ok - direct writes to body_entries and goals are refused; another member can neither read nor change them
+ok - goal.save: a target edit keeps a revision and never rewrites the baseline; delete leaves the measurements
+ok - goal.save: maintenance and custom goals, and the type, range, date and metric checks
+ok - AC42: only post-baseline sets inside the window count, the 1 November set is outside the window, and a deleted or corrected baseline needs review
+not ok - AC42: a corrected baseline set needs review; a strength goal refuses assistance, another member's set and a zero load on a loaded exercise
+1 of 9 body checks failed: AC42: a corrected baseline set needs review; a strength goal refuses assistance, another member's set and a zero load on a loaded exercise
+restored: yes
+
+
+## M3: weight range 500 kg not enforced [body]
+function: private.body_save(uuid,uuid,uuid,integer,jsonb)
+replaced: (weight <= 0 or weight > 500)
+with:     (weight <= 0 or weight > 5000)
+suite exit 1
+ok - AC19: two weights on one day give the later one, gaps are not filled, and the seven-day and weekly means count measured days only
+ok - AC19 and AC05: editing and deleting entries recompute the trend and the goal; history keeps the old versions
+ok - body.save replays its first result, refuses a changed replay, a stale base and an edit of a deleted entry
+not ok - body.save enforces the PRD 11.1 ranges, a metric or note, ISO times and known fields
+ok - direct writes to body_entries and goals are refused; another member can neither read nor change them
+ok - goal.save: a target edit keeps a revision and never rewrites the baseline; delete leaves the measurements
+ok - goal.save: maintenance and custom goals, and the type, range, date and metric checks
+ok - AC42: only post-baseline sets inside the window count, the 1 November set is outside the window, and a deleted or corrected baseline needs review
+ok - AC42: a corrected baseline set needs review; a strength goal refuses assistance, another member's set and a zero load on a loaded exercise
+1 of 9 body checks failed: body.save enforces the PRD 11.1 ranges, a metric or note, ISO times and known fields
+restored: yes
+
+
+## M4: stale body edit accepted [body]
+function: private.body_save(uuid,uuid,uuid,integer,jsonb)
+replaced: if stored.revision <> p_base then raise exception 'Body entry changed; review the current version' using errcode = '40001'; end if;
+with:     
+suite exit 1
+ok - AC19: two weights on one day give the later one, gaps are not filled, and the seven-day and weekly means count measured days only
+ok - AC19 and AC05: editing and deleting entries recompute the trend and the goal; history keeps the old versions
+not ok - body.save replays its first result, refuses a changed replay, a stale base and an edit of a deleted entry
+ok - body.save enforces the PRD 11.1 ranges, a metric or note, ISO times and known fields
+ok - direct writes to body_entries and goals are refused; another member can neither read nor change them
+ok - goal.save: a target edit keeps a revision and never rewrites the baseline; delete leaves the measurements
+ok - goal.save: maintenance and custom goals, and the type, range, date and metric checks
+ok - AC42: only post-baseline sets inside the window count, the 1 November set is outside the window, and a deleted or corrected baseline needs review
+ok - AC42: a corrected baseline set needs review; a strength goal refuses assistance, another member's set and a zero load on a loaded exercise
+1 of 9 body checks failed: body.save replays its first result, refuses a changed replay, a stale base and an edit of a deleted entry
+restored: yes
+
+
+## M5: body.delete without the owner check [body]
+function: private.body_delete(uuid,uuid,uuid,integer)
+replaced: where id = p_eid and owner_id = p_uid for update
+with:     where id = p_eid for update
+suite exit 1
+ok - AC19: two weights on one day give the later one, gaps are not filled, and the seven-day and weekly means count measured days only
+ok - AC19 and AC05: editing and deleting entries recompute the trend and the goal; history keeps the old versions
+ok - body.save replays its first result, refuses a changed replay, a stale base and an edit of a deleted entry
+ok - body.save enforces the PRD 11.1 ranges, a metric or note, ISO times and known fields
+not ok - direct writes to body_entries and goals are refused; another member can neither read nor change them
+ok - goal.save: a target edit keeps a revision and never rewrites the baseline; delete leaves the measurements
+ok - goal.save: maintenance and custom goals, and the type, range, date and metric checks
+ok - AC42: only post-baseline sets inside the window count, the 1 November set is outside the window, and a deleted or corrected baseline needs review
+ok - AC42: a corrected baseline set needs review; a strength goal refuses assistance, another member's set and a zero load on a loaded exercise
+1 of 9 body checks failed: direct writes to body_entries and goals are refused; another member can neither read nor change them
+restored: yes
+
+
+## M6: loss goal target above baseline accepted [body]
+function: private.goal_save(uuid,uuid,uuid,integer,jsonb)
+replaced: if g.goal_type = 'loss' and g.target > g.baseline then
+with:     if false then
+suite exit 1
+ok - AC19: two weights on one day give the later one, gaps are not filled, and the seven-day and weekly means count measured days only
+ok - AC19 and AC05: editing and deleting entries recompute the trend and the goal; history keeps the old versions
+ok - body.save replays its first result, refuses a changed replay, a stale base and an edit of a deleted entry
+ok - body.save enforces the PRD 11.1 ranges, a metric or note, ISO times and known fields
+ok - direct writes to body_entries and goals are refused; another member can neither read nor change them
+ok - goal.save: a target edit keeps a revision and never rewrites the baseline; delete leaves the measurements
+not ok - goal.save: maintenance and custom goals, and the type, range, date and metric checks
+ok - AC42: only post-baseline sets inside the window count, the 1 November set is outside the window, and a deleted or corrected baseline needs review
+ok - AC42: a corrected baseline set needs review; a strength goal refuses assistance, another member's set and a zero load on a loaded exercise
+1 of 9 body checks failed: goal.save: maintenance and custom goals, and the type, range, date and metric checks
+restored: yes
+
+
+## M7: baseline that does not match its set accepted [body]
+function: private.goal_save(uuid,uuid,uuid,integer,jsonb)
+replaced: if round(source_value, 6) <> round(g.baseline, 6) then
+with:     if false then
+suite exit 1
+ok - AC19: two weights on one day give the later one, gaps are not filled, and the seven-day and weekly means count measured days only
+ok - AC19 and AC05: editing and deleting entries recompute the trend and the goal; history keeps the old versions
+ok - body.save replays its first result, refuses a changed replay, a stale base and an edit of a deleted entry
+ok - body.save enforces the PRD 11.1 ranges, a metric or note, ISO times and known fields
+ok - direct writes to body_entries and goals are refused; another member can neither read nor change them
+ok - goal.save: a target edit keeps a revision and never rewrites the baseline; delete leaves the measurements
+ok - goal.save: maintenance and custom goals, and the type, range, date and metric checks
+not ok - AC42: only post-baseline sets inside the window count, the 1 November set is outside the window, and a deleted or corrected baseline needs review
+ok - AC42: a corrected baseline set needs review; a strength goal refuses assistance, another member's set and a zero load on a loaded exercise
+1 of 9 body checks failed: AC42: only post-baseline sets inside the window count, the 1 November set is outside the window, and a deleted or corrected baseline needs review
+restored: yes
+
+
+## M8: assistance exercise accepted for a strength goal [body]
+function: private.goal_save(uuid,uuid,uuid,integer,jsonb)
+replaced: or ex.load_basis = 'assistance' or
+with:     or
+suite exit 1
+ok - AC19: two weights on one day give the later one, gaps are not filled, and the seven-day and weekly means count measured days only
+ok - AC19 and AC05: editing and deleting entries recompute the trend and the goal; history keeps the old versions
+ok - body.save replays its first result, refuses a changed replay, a stale base and an edit of a deleted entry
+ok - body.save enforces the PRD 11.1 ranges, a metric or note, ISO times and known fields
+ok - direct writes to body_entries and goals are refused; another member can neither read nor change them
+ok - goal.save: a target edit keeps a revision and never rewrites the baseline; delete leaves the measurements
+ok - goal.save: maintenance and custom goals, and the type, range, date and metric checks
+ok - AC42: only post-baseline sets inside the window count, the 1 November set is outside the window, and a deleted or corrected baseline needs review
+not ok - AC42: a corrected baseline set needs review; a strength goal refuses assistance, another member's set and a zero load on a loaded exercise
+1 of 9 body checks failed: AC42: a corrected baseline set needs review; a strength goal refuses assistance, another member's set and a zero load on a loaded exercise
+restored: yes
+
+
+## M9: another member's exercise accepted for a goal [body]
+function: private.goal_save(uuid,uuid,uuid,integer,jsonb)
+replaced: and (e.owner_id is null or e.owner_id = p_uid)
+with:     
+suite exit 1
+ok - AC19: two weights on one day give the later one, gaps are not filled, and the seven-day and weekly means count measured days only
+ok - AC19 and AC05: editing and deleting entries recompute the trend and the goal; history keeps the old versions
+ok - body.save replays its first result, refuses a changed replay, a stale base and an edit of a deleted entry
+ok - body.save enforces the PRD 11.1 ranges, a metric or note, ISO times and known fields
+ok - direct writes to body_entries and goals are refused; another member can neither read nor change them
+ok - goal.save: a target edit keeps a revision and never rewrites the baseline; delete leaves the measurements
+ok - goal.save: maintenance and custom goals, and the type, range, date and metric checks
+ok - AC42: only post-baseline sets inside the window count, the 1 November set is outside the window, and a deleted or corrected baseline needs review
+not ok - AC42: a corrected baseline set needs review; a strength goal refuses assistance, another member's set and a zero load on a loaded exercise
+1 of 9 body checks failed: AC42: a corrected baseline set needs review; a strength goal refuses assistance, another member's set and a zero load on a loaded exercise
+restored: yes
+
+
+## M10: image access without the owner check [photos]
+function: private.image_access(uuid,text)
+replaced: where id = p_asset_id and owner_id = uid;
+with:     where id = p_asset_id;
+suite exit 1
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+not ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+1 of 10 photos checks failed: another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+restored: yes
+
+
+## M11: download URL for an unfinalized or deleting image [photos]
+function: private.image_access(uuid,text)
+replaced: (p_purpose = 'download' and a.status <> 'active')
+with:     (p_purpose = 'download' and a.status not in ('active', 'reserved', 'deleting'))
+suite exit 1
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+not ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+1 of 10 photos checks failed: at the limit the member can still view and delete; space returns only once the object is confirmed gone
+restored: yes
+
+
+## M12: upload URL after the reservation expired [photos]
+function: private.image_access(uuid,text)
+replaced: (a.status <> 'reserved' or a.expires_at <= now())
+with:     (a.status <> 'reserved')
+suite exit 1
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+not ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+1 of 10 photos checks failed: at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+restored: yes
+
+
+## M13: space returned before the object is confirmed gone [photos]
+function: private.asset_purged(uuid)
+replaced: if exists (select 1 from storage.objects o where o.bucket_id = 'personal-images' and o.name = a.object_path) then
+with:     if false then
+suite exit 1
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+not ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+1 of 10 photos checks failed: at the limit the member can still view and delete; space returns only once the object is confirmed gone
+restored: yes
+
+
+## M14: finalize accepts an object over 5 MiB [photos]
+function: private.finalize_upload(uuid)
+replaced: elsif size < 1 or size > (lim ->> 'maxObjectBytes')::bigint then
+with:     elsif size < 1 then
+suite exit 0
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+restored: yes
+
+
+## M15: finalize accepts the wrong content type [photos]
+function: private.finalize_upload(uuid)
+replaced: elsif mime is distinct from a.content_type then
+with:     elsif false then
+suite exit 1
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+not ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+1 of 10 photos checks failed: finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+restored: yes
+
+
+## M16: finalize ignores the byte cap at the real size [photos]
+function: private.finalize_upload(uuid)
+replaced: if (usage ->> 'bytes')::bigint - a.reserved_bytes + size > (lim ->> 'bytes')::bigint then
+with:     if false then
+suite exit 1
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+not ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+1 of 10 photos checks failed: finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+restored: yes
+
+
+## M17: 2,000-image cap not enforced [photos]
+function: private.upload_intent(uuid,bigint,text,text,text)
+replaced: (usage ->> 'assets')::integer + 1 > (lim ->> 'assets')::integer or
+with:     
+suite exit 1
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+not ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+not ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+2 of 10 photos checks failed: AC44: a burst of ten parallel reservations for the last asset slot gives exactly one; at the limit the member can still view and delete; space returns only once the object is confirmed gone
+restored: yes
+
+
+## M18: open-reservation limit not enforced [photos]
+function: private.upload_intent(uuid,bigint,text,text,text)
+replaced: if (usage ->> 'openIntents')::integer >= (lim ->> 'openIntents')::integer then
+with:     if false then
+suite exit 1
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+not ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+1 of 10 photos checks failed: at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+restored: yes
+
+
+## M19: expired reservations keep holding space [photos]
+function: private.image_usage(uuid)
+replaced: (a.status = 'reserved' and a.expires_at > now())
+with:     a.status = 'reserved'
+suite exit 1
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+not ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+1 of 10 photos checks failed: at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+restored: yes
+
+
+## M20: photo.save accepts another member's image [photos]
+function: private.photo_save(uuid,uuid,integer,jsonb)
+replaced: where id = original_id and owner_id = p_uid for update
+with:     where id = original_id for update
+suite exit 1
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+not ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+1 of 10 photos checks failed: photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+restored: yes
+
+
+## M21: the earliest weight of a day is the day's value [fixtures]
+function: private.body_daily_rows_v1(jsonb,text)
+replaced: (e ->> 'measuredAt')::timestamptz desc
+with:     (e ->> 'measuredAt')::timestamptz asc
+suite exit 1
+not ok - psql exited 3:
+psql:<stdin>:157: ERROR:  body-goals.v1 fixture failed in SQL: ac19-latest-daily-weight daily: expected [{"entry": "w05b", "value": "80.6", "localDate": "2026-10-05"}, {"entry": "w07b", "value": "79", "localDate": "2026-10-07"}, {"entry": "w09a", "value": "78
+restored: yes
+
+
+## M22: a set at the baseline cutoff counts [fixtures]
+function: private.strength_goal_status_v1(jsonb,jsonb,date)
+replaced: v.performed_at > g.cutoff
+with:     v.performed_at >= g.cutoff
+suite exit 1
+not ok - psql exited 3:
+psql:<stdin>:157: ERROR:  body-goals.v1 fixture failed in SQL: ac42-cutoff-is-strict strength: expected {"state": "progress", "current": {"set": "c1-3", "value": "85"}, "reached": false, "progress": "0.25", "outsideWindow": null}, got {"state": "progress", "c
+restored: yes
+
+
+## M23: sets after the deadline count toward the goal [fixtures]
+function: private.strength_goal_status_v1(jsonb,jsonb,date)
+replaced: when v.day between g.start_date and coalesce(g.deadline, p_today) then 'inside'
+with:     when v.day >= g.start_date then 'inside'
+suite exit 1
+not ok - psql exited 3:
+psql:<stdin>:157: ERROR:  body-goals.v1 fixture failed in SQL: ac42-max-load-50-percent strength: expected {"state": "progress", "current": {"set": "s12-1", "value": "90"}, "reached": false, "progress": "0.5", "outsideWindow": {"set": "s31-1", "value": "100"}
+restored: yes
+
+
+## M24: progress is not clamped to 0..1 [fixtures]
+function: private.goal_ratio_v1(numeric,numeric,numeric)
+replaced: greatest(0, least(1, r.raw))
+with:     r.raw
+suite exit 1
+not ok - psql exited 3:
+psql:<stdin>:157: ERROR:  body-goals.v1 fixture failed in SQL: loss-past-target-clamped-reached goal: expected {"state": "progress", "current": "78", "reached": true, "progress": "1", "currentDate": "2026-10-14"}, got {"state": "progress", "current": "78", "r
+restored: yes
+
+
+## Rerun
+## M14: finalize accepts an object over 5 MiB [photos] (rerun after adding the oversize case and fixing the asset constraints)
+function: private.finalize_upload(uuid)
+replaced: elsif size < 1 or size > (lim ->> 'maxObjectBytes')::bigint then
+with:     elsif size < 1 then
+suite exit 1
+ok - a progress photo is reserved, uploaded to its one key, finalized at its real size and read back only through a 300-second signed URL
+ok - there is no public URL and no member storage path: public reads, direct reads, self-signing and direct uploads all fail
+ok - another member, a gym owner the photo's owner is linked to, and anonymous callers get no URL and cannot touch the image
+ok - AC44: two sessions racing for the last free bytes: the second waits for the first and is refused (deterministic)
+ok - AC44: a burst of ten parallel reservations for the last asset slot gives exactly one
+ok - AC44: a burst of eight parallel 1 MiB reservations with 4 MiB free gives exactly four
+ok - at most ten open reservations; an expired one holds nothing; a replay returns the same reservation
+not ok - finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+ok - at the limit the member can still view and delete; space returns only once the object is confirmed gone
+ok - photo.save needs the member's own finalized original; custom views need a label; edits change only the details
+1 of 10 photos checks failed: finalize rejects what no longer fits, the wrong type or an expired upload, and deletes the object at once
+restored: yes
+

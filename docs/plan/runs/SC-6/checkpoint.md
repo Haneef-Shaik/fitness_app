@@ -38,7 +38,7 @@ Base: `main` 68b9fbeb (fast-forwarded from the stale worktree base 9dcabc0e befo
 
 ## Next step
 
-None. All boxes met; handed back for verification. Done in the resumed run: J4 starts from a fresh launch and asserts Open Settings on the device; the driver scrolls deeper for the 200% hub; the Light check takes the card role from each screen's Card tone; mutations 31/31; journeys 81/0 with a fresh member.
+None. All boxes met; handed back for verification. Done in the resumed run: J4 starts from a fresh launch and asserts Open Settings on the device; the driver scrolls deeper for the 200% hub; the Light check takes the card role from each screen's Card tone; mutations 31/31; journeys 81/0 with a fresh member. A late code-review of the two device fixes found one HIGH (export data rewritten) and two MEDIUMs. All three are fixed test-first, and mutations are 36/36. The APK was rebuilt from b7fc8960 and the journeys rerun: 81/0.
 
 ## Resources (torn down: replay stopped, 0 containers and volumes; emulator killed; AVD fitlog-sc6 kept on disk)
 

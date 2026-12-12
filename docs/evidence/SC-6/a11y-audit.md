@@ -4,7 +4,7 @@
 - Build: the Android release APK from `tools/build-apk.sh`. Its sha256 is in the run record at the top of `journeys-run.txt`.
 - Device: emulator-5640, AVD `fitlog-sc6` (Android 14, API 34, Google APIs image), created for SC-6.
 - Backend: the disposable replay `fitlog_sc6_replay`.
-- Method: the scripted journey `tools/journeys.sh`. Each line in `journeys-run.txt` is an assertion on screen text or on server state. Final run: `81 PASS, 0 FAIL`.
+- Method: the scripted journey `tools/journeys.sh`. Each line in `journeys-run.txt` is an assertion on screen text or on server state. Final run: `81 PASS, 0 FAIL`, on the APK built from b7fc8960.
 - Not used: no physical phone and no iOS.
 
 | Condition | How it was set | What was asserted | Result |

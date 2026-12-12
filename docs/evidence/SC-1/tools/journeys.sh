@@ -1,0 +1,107 @@
+#!/bin/zsh
+# SC-1 evidence: the box 2 and box 3 journeys on the release APK, on emulator-5590 (AVD fitlog-test) only, against the
+# disposable SC-1 replay (http://10.0.2.2:58521). uiautomator cannot dump the logger while its clock ticks, so the logger
+# is driven by screen coordinates (1080 x 2400, font scale 1.0, animations off) and every outcome is checked on the server
+# (server.mjs) and in screenshots; other screens are driven by text (drive.mjs).
+# usage: zsh journeys.sh <replay dir> <creds file> <apk> setup|j1|j2|j3a|j3c
+# Appends to docs/evidence/SC-1/journeys/run.log; writes journeys/*.png and captures through cap.sh.
+set -u
+HERE=$(cd "$(dirname "$0")" && pwd)
+REPLAY=$1 CREDS=$2 APK=$3 STEP=$4
+J=$HERE/../journeys
+LOG=$J/run.log
+PKG=com.fitlog.app
+mkdir -p $J
+ax() { adb -s emulator-5590 "$@"; }
+D() { node $HERE/drive.mjs "$@"; }
+note() { echo "$(date -u +%H:%M:%S) $*" | tee -a $LOG; }
+tap() { ax shell input tap $1 $2; note "tap $1,$2 ${3:-}"; sleep ${4:-1.5}; }
+shot() { ax exec-out screencap -p > $J/$1.png; note "screenshot journeys/$1.png"; }
+cap() { zsh $HERE/cap.sh $1 >/dev/null; note "captured $1 (dark and light)"; }
+srv() { local out; out=$(node $HERE/server.mjs $1 $REPLAY $CREDS); note "server $1: $out"; REPLY=$out; }
+offline() { ax shell cmd connectivity airplane-mode enable; note "airplane mode on"; sleep 2; }
+online() { ax shell cmd connectivity airplane-mode disable; note "airplane mode off"; }
+check() { if eval "$2"; then note "PASS  $1"; else note "FAIL  $1"; fi; }
+# sets of the newest workout, from the last `srv sets` reply
+newest() { node -e 'const a=JSON.parse(process.argv[1]);const s=a.at(-1);console.log(`${s.status} ${s.sets} ${s.distinctMutations}`)' "$REPLY"; }
+new_workout() {
+  D tap "Start workout" --last; sleep 3
+  tap 540 595 "Add exercise" 3
+  D tap "Barbell bench press"; note "picked Barbell bench press"; sleep 3
+}
+fill() { tap $1 1000 "$2 dial" 1; for i in 1 2 3 4 5; do ax shell input keyevent KEYCODE_DEL; done; ax shell input text $3; note "typed $3"; sleep 0.5; }
+
+[[ $(ax emu avd name 2>/dev/null | head -1 | tr -d '\r') == fitlog-test ]] || { echo "emulator-5590 is not fitlog-test"; exit 2; }
+case $STEP in
+setup)
+  for s in window_animation_scale transition_animation_scale animator_duration_scale; do ax shell settings put global $s 0; done
+  ax shell settings put system font_scale 1.0; ax shell settings put global hide_error_dialogs 1; ax shell cmd uimode night yes >/dev/null
+  ax install -r $APK >/dev/null; ax shell pm clear $PKG >/dev/null
+  note "== run: $(date -u +%Y-%m-%d), emulator-5590 (fitlog-test, Android $(ax shell getprop ro.build.version.release | tr -d '\r')), $(basename $APK) sha256 $(shasum -a 256 $APK | cut -d' ' -f1), commit $(git -C $HERE rev-parse --short HEAD), replay fitlog_sc1_replay"
+  ax shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 8
+  E=$(node -pe "require('$CREDS').email"); P=$(node -pe "require('$CREDS').password")
+  D tap "I already have an account"; sleep 3; D fill Email "$E"; D hidekeys; D fill Password "$P"; D hidekeys; sleep 1
+  D tap "Log in" --last; sleep 10; note "signed in as $E (synthetic)"
+  D tap Next --last; D wait "How much have you trained?" 20 && D tap "New to training" --contains; D tap Next --last
+  D wait "Which days do you train?" 20 && D tap 4; D tap "Full gym"; D tap Next --last
+  D wait "What is the goal?" 20 && D tap "Get stronger"; D tap Next --last
+  D wait "About your body" 20 && D tap Skip --last; D wait "Your starting targets" 25 && D tap "No food targets for now"; sleep 4
+  D tap "I will choose later"; sleep 4; D tap "Open Today"; sleep 5
+  check "setup: Today opens with Start workout" 'D has "Start workout"' ;;
+j1)
+  note "== J1 AC01: log, rest, record, finish"
+  new_workout
+  fill 270 weight 60; fill 780 reps 8; ax shell input keyevent KEYCODE_BACK; sleep 1
+  cap E-03-logger
+  tap 540 2168 "Log set (60 x 8)"; shot j1-01-rest; cap E-04-rest
+  sleep 4; srv sets; check "J1: the first set is on the server (in_progress 1 1)" '[[ $(newest) == "in_progress 1 1" ]]'
+  tap 540 2168 "End rest"; tap 388 1230 "weight +"; tap 540 2168 "Log set (62.5 x 8)"
+  shot j1-02-record; cap E-11-record
+  tap 540 2168 "Keep going"; tap 540 2168 "End rest"
+  tap 540 1812 "Finish workout"; tap 540 1263 "Confirm" 4
+  check "J1: the finished workout screen shows" 'D has "Work put in."'
+  cap E-08-complete
+  sleep 4; srv sets; check "J1 (AC01): server completed 2 2" '[[ $(newest) == "completed 2 2" ]]'
+  D tap Done; sleep 3 ;;
+j2)
+  note "== J2 AC14: double tap offline, kill after feedback, relaunch; then lost response; then online double tap"
+  new_workout; offline
+  ax shell "input tap 540 2168; input tap 540 2168"; note "double tap Log set"; sleep 1; shot j2-01-double-tap-offline
+  ax shell am force-stop $PKG; note "force-stop right after the feedback"
+  ax shell am start -W -n $PKG/.MainActivity >/dev/null; note relaunched; sleep 8
+  D tap "Resume workout" --last; sleep 3; shot j2-02-relaunched; cap E-03-logger-offline
+  online; sleep 14; srv sets; check "J2 (AC14 offline, kill): server in_progress 1 1" '[[ $(newest) == "in_progress 1 1" ]]'
+  ax shell "input tap 540 2168; input tap 540 2168; sleep 0.3; am force-stop $PKG"; note "online double tap, force-stop 0.3 s later (lost response)"
+  ax shell am start -W -n $PKG/.MainActivity >/dev/null; note relaunched; sleep 8
+  D tap "Resume workout" --last; sleep 12; shot j2-03-after-lost-response
+  srv sets; check "J2b (AC14 lost response): server in_progress 2 2" '[[ $(newest) == "in_progress 2 2" ]]'
+  sleep 2; ax shell "input tap 540 2168; input tap 540 2168"; note "online double tap"; sleep 1.5; shot j2-04-double-tap-online
+  sleep 6; srv sets; check "J2c (AC14 double tap): server in_progress 3 3" '[[ $(newest) == "in_progress 3 3" ]]'
+  tap 540 2168 "End rest"; tap 540 1812 "Finish workout"; tap 540 1263 "Confirm" 4
+  check "J2: finished" 'D has "Work put in."'; D tap Done; sleep 3 ;;
+j3a)
+  note "== J3a box 3: workout started offline while another device has one active; Finish not blocked; Keep mine"
+  offline; new_workout; tap 540 2168 "Log set" 2
+  srv other-start; online; sleep 15; shot j3a-01-review-line; cap E-03-logger-review
+  sleep 1; tap 540 2168 "End rest"; ax shell input swipe 540 1700 540 900 300; sleep 1; shot j3a-02-finish-not-blocked
+  tap 540 1779 "Finish workout (review waiting)"; tap 540 1263 "Confirm" 4
+  check "J3a: Finish works while the review waits" 'D has "Saved on this device. Records are provisional until it syncs."'
+  D tap Done; sleep 3; D tap Settings --last; sleep 3; D tap "Sync centre" --last; sleep 3
+  shot j3a-03-sync-centre; cap L-07-sync-review
+  check "J3a: the item offers Keep mine and Keep server" 'D has "Keep mine" && D has "Keep server"'
+  srv other-set; srv other-finish
+  D tap "Keep mine"; note "tap Keep mine"; sleep 12; shot j3a-04-after-keep-mine
+  check "J3a: the item cleared" 'D has "All caught up."'
+  srv sets; check "J3a (Keep mine): the phone's workout is on the server, completed 1 1" '[[ $(node -e "const a=JSON.parse(process.argv[1]);console.log(a.filter(s=>s.name===\"Empty workout\").at(-1).status+\" \"+a.filter(s=>s.name===\"Empty workout\").at(-1).sets)" "$REPLY") == "completed 1" ]]'
+  D back; sleep 2; D back; sleep 2; D tap Today --last; sleep 3 ;;
+j3c)
+  note "== J3c box 3: a set logged offline while another device changed the same workout; Keep server only, with a hint"
+  new_workout; tap 540 2168 "Log set" 3; tap 540 2168 "End rest"
+  offline; tap 540 2168 "Log set (offline)"; srv other-set; online; sleep 15; shot j3c-01-review-line
+  tap 921 1980 "Review" 3; shot j3c-02-sync-centre
+  check "J3c: Keep server only, with the hint" 'D has "Keep server" && ! D has "Keep mine" && D has "Your version can’t be sent as it is, so only the server’s version can be kept for now."'
+  D tap "Keep server"; sleep 2; shot j3c-03-confirm; D tap "Keep server" --last; note "confirmed Keep server"; sleep 8
+  check "J3c: the item cleared" 'D has "All caught up."'
+  srv sets; check "J3c (Keep server): server in_progress 2 2 (the phone's first set and the other device's)" '[[ $(newest) == "in_progress 2 2" ]]'
+  D back; sleep 3; shot j3c-04-logger-server-version ;;
+esac

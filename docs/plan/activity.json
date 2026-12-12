@@ -1853,5 +1853,17 @@
     "by": "session:plan-orchestrator",
     "at": "2026-12-12T18:22:50.489Z",
     "id": "a-1797099770489-h4205c"
+  },
+  {
+    "kind": "update",
+    "goal": "G14.data",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "0acff467",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-12T18:29:49.909Z",
+    "id": "a-1797100189909-b334fv"
   }
 ]

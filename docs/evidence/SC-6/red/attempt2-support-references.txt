@@ -16,3 +16,5 @@ Tests:       17 failed, 165 passed, 182 total
   ● SettingsScreen (K-01) › a failed sign-out shows fixed copy, never the server text
   ● SettingsScreen (K-01) › describes Account and security by what it holds: sign-in details shown, password changed, devices signed out
   ● UnitsLanguageScreen (K-03) › a failed save keeps the choices and never shows the server words
+  ● LoggingPreferencesScreen (K-04) › a load the server refuses shows the unauthorized state with a support reference, not the generic error
+Tests:       1 failed, 6 passed, 7 total

@@ -1,4 +1,5 @@
 /** K-04 logging preferences: loaded from the server with the 19.3 states, edited as a draft, saved once. */
+import { AccessibilityInfo } from 'react-native';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { SettingsFailure } from '../account-api';
@@ -26,6 +27,9 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn(), push: jest.fn(), canGoBack: () => true }),
 }));
+const announce = jest
+  .spyOn(AccessibilityInfo, 'announceForAccessibility')
+  .mockImplementation(() => {});
 jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000000000042' }));
 const mockLoad = jest.fn();
 const mockSave = jest.fn();
@@ -124,6 +128,9 @@ describe('LoggingPreferencesScreen (K-04)', () => {
     expect(screen.getByTestId('settings-unauthorized')).toBeOnTheScreen();
     expect(screen.queryByTestId('settings-error')).toBeNull();
     expect(screen.getByText('You can’t open this')).toBeOnTheScreen();
+    // It replaces the whole screen, so a screen reader is told, as with the error it stands in for.
+    expect(screen.getByRole('alert')).toHaveTextContent(/isn’t allowed to see this/);
+    expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^You can’t open this\. /));
     expectSupportReference(/permission denied/);
     mockLoad.mockResolvedValueOnce({ haptics: true });
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Try again' })));

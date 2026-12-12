@@ -266,6 +266,7 @@ export function RemoteView<T>({
         <StatePanel
           kind="unauthorized"
           testID="settings-unauthorized"
+          announce
           title={t('setDeniedTitle')}
           body={t('setDeniedBody')}
           action={{ label: t('tryAgain'), onPress: remote.reload }}

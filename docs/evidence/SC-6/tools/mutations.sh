@@ -138,5 +138,7 @@ mutate 'K-07b receipt: the forget-failure reference is not passed on' \
   $S/DeleteAccountScreen.tsx 's/ reference=\{forgetFailure\.reference\}//' $T/delete-account-screen.test.tsx
 mutate 'K-07b receipt: the Close-failure reference is not passed on' \
   $S/DeleteAccountScreen.tsx 's/ reference=\{closeStatus\.reference\}//' $T/delete-account-screen.test.tsx
+mutate 'Load refused: the unauthorized state is not announced' \
+  $S/parts.tsx 's/          announce\n//' $T/logging-preferences-screen.test.tsx
 echo "caught $CAUGHT, missed or not applied $MISSED"
 echo "source after the run: $(git -C $REPO diff --quiet -- apps/mobile/src && echo unchanged || echo CHANGED)"

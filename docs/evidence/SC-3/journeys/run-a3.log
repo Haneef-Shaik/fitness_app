@@ -28,3 +28,32 @@
 05:28:45 step: captured I-05-photos-empty (Dark and Light) from the final APK
 05:28:49 step: open fitlog://
 05:28:56 PASS Today online again: the stale banner is gone: absent 'You are offline'; absent 'Showing saved data'; saw 'Body weight, 78,  kg, Latest on 12 Dec 2026, 7-day average 78 kg · 1 day measured'
+05:41:02 step: == attempt 3 final-code run: APK fitlog-sc3-journey.apk sha256 48f04e22c34dae0fc33cb035501ca7fae69bc985b44a79d4e389d1aedc353416 built from 695aee9b (app code = 07862f00, the final code; only docs follow), fresh replay fitlog_sc3_replay (58921), synthetic member sc3-c24a8a77@example.invalid; the lines above are from the earlier APK 6482fe61 (code 8337d3f9)
+05:41:02 step: signed in through the app; first-run setup through the app (Metric, Some experience, 3 days, Barbell, Get stronger, body skipped, no food targets, choose later); Today › Log weight › 78 kg › Save
+05:41:06 PASS final APK: Today online: the weight shows and there is no stale banner: saw 'Body weight, 78,  kg, Latest on 12 Dec 2026, 7-day average 78 kg · 1 day measured'; absent 'You are offline'; absent 'Showing saved data'
+05:41:26 step: network off at 05:41:27 IST (svc wifi disable; svc data disable); the app stays open on Today
+05:41:44 PASS final APK: Today offline (warm): saved weight stays, banner says when it was last updated: saw 'You are offline'; saw 'Showing saved data. Last updated 12 Dec 2026, 5:41 am.'; saw 'Body weight, 78,  kg, Latest on 12 Dec 2026, 7-day average 78 kg · 1 day measured'
+05:41:52 step: captured B-01-today-offline (Dark and Light) from the final APK
+05:41:53 step: screenshot journeys/a3-today-offline-warm.png
+05:41:53 step: force-stop and relaunch with the network still off (a cold offline start: the time can come only from the cache)
+05:42:11 PASS final APK: Today offline (cold start): the saved weight and the stored last-updated time come back from the cache: saw 'You are offline'; saw 'Showing saved data. Last updated 12 Dec 2026, 5:41 am.'; saw 'Body weight, 78,  kg, Latest on 12 Dec 2026, 7-day average 78 kg · 1 day measured'
+05:42:12 step: screenshot journeys/a3-today-offline-cold.png
+05:42:15 step: open fitlog://progress
+05:42:19 PASS final APK: fitlog://progress offline shows Last updated from the cache: saw 'You are offline'; saw 'Showing saved data. Last updated 12 Dec 2026, 5:41 am.'
+05:42:22 step: open fitlog://goals
+05:42:25 PASS final APK: fitlog://goals offline shows Last updated from the cache: saw 'You are offline'; saw 'Showing saved data. Last updated 12 Dec 2026, 5:41 am.'
+05:42:28 step: open fitlog://body/weight
+05:42:33 PASS final APK: fitlog://body/weight offline shows Last updated from the cache: saw 'You are offline'; saw 'Showing saved data. Last updated 12 Dec 2026, 5:41 am.'
+05:42:36 step: open fitlog://analytics
+05:42:39 PASS final APK: fitlog://analytics offline shows Last updated from the cache: saw 'You are offline'; saw 'Showing saved data. Last updated 12 Dec 2026, 5:41 am.'
+05:42:42 step: open fitlog://analytics/volume
+05:42:46 PASS final APK: fitlog://analytics/volume offline shows Last updated from the cache: saw 'You are offline'; saw 'Showing saved data. Last updated 12 Dec 2026, 5:41 am.'
+05:42:49 step: open fitlog://photos
+05:43:06 PASS final APK: I-05 offline: current copy, no stale images: saw 'Photos need a connection'; saw 'Your photos are stored privately online. Connect to see or add them.'; absent 'Progress photo,'
+05:43:18 step: captured I-05-photos-offline (Dark and Light) from the final APK
+05:43:18 step: network back on (svc wifi enable; svc data enable)
+05:43:31 step: I-05 Retry once online
+05:43:36 PASS final APK: I-05 new member online: private note, empty state, usage in KB with the catalog unit, no sample photos: saw 'Only you can see these'; saw 'No progress photos yet'; saw '0 KB of 1 GB used · 0 of 2,000 photos'; absent 'Compare'
+05:43:45 step: captured I-05-photos-empty (Dark and Light) from the final APK
+05:43:48 step: open fitlog://
+05:43:52 PASS final APK: Today online again: the stale banner is gone: absent 'You are offline'; absent 'Showing saved data'; saw 'Body weight, 78,  kg, Latest on 12 Dec 2026, 7-day average 78 kg · 1 day measured'

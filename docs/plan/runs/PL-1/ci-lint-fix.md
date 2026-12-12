@@ -63,7 +63,8 @@ Yes. Each delete is `where gym_id=p_gym`; the eight tables are exactly the old a
 The `exit` lines in `ci-steps-replay.log` are blank (the shell used `$PIPESTATUS`); each result line there is printed only on exit 0, so it is the proof.
 
 | backend: `pnpm backend:test` | every item of the chain bound to the replay (`backend-test-chain-on-replay.log`; unit tests and the SQL-source guard in the first pass, the lint step run separately above, then every `verify-*` suite) | all pass except `verify-photos` (below) |
-| mobile check: `pnpm check`, `expo install --check`, `export:web`, native export | see the handoff table | see below |
+| mobile check: `pnpm check` | `CI=1 FITLOG_CONTRACT_BASELINE=<main> pnpm check` | exit 0: `Test Suites: 197 passed`, `Tests: 3836 passed`, coverage ratchet verified, touched-format verified (4 files), plan board matches |
+| mobile check: `expo install --check`, `export:web`, native export | `EXPO_OFFLINE=1 ... expo install --check`; `export:web`; `expo export --platform ios --platform android --output-dir .expo/export-native` | all exit 0 |
 
 ### Out of scope or not reproducible here
 
@@ -81,7 +82,14 @@ The `exit` lines in `ci-steps-replay.log` are blank (the shell used `$PIPESTATUS
 
 ## Gates
 
-See the handoff table at the foot (filled in once the last gate finished).
+| Gate | Command | Result |
+|------|---------|--------|
+| Repo check | `pnpm check` (after `pnpm install --frozen-lockfile` on the merged tree) | exit 0, 3836 tests |
+| CI helper and workflow guard tests | `node --test scripts/ci/*.test.mjs` | 68 pass, 0 fail |
+| Backend | `pnpm backend:test` chain bound to the replay | all pass except `verify-photos` (Docker xattr issue above) |
+| SQL sources | `node scripts/backend/check-sql-sources.mjs` | 44 migrations, 1 new |
+| Hosted lint step | `backend-ci.mjs lint` on a fresh replay | `{"results":[]}` |
+| Mobile export | `export:web`, native `expo export` | exit 0 |
 
 ## Review findings
 
@@ -103,6 +111,7 @@ Left open, low: `localDatabase` would accept `projectDir=<replay>` with the shar
 ## Traps hit
 
 - `main` had moved 467 files since the worktree's base; the lint found two more functions there. Always lint on current `main`'s chain.
+- A first `pnpm check` failed (stale native packages, `native-floors`, `expo-notifications` tests) because I installed before merging `main`; re-running `pnpm install --frozen-lockfile` fixed it. Install again after any merge.
 - Docker 29.8.2 breaks the Supabase Edge runtime start on this Mac (above).
 - `rtk` rewrites `grep`/`diff` output; use `/usr/bin/grep` and `/usr/bin/diff` (and `rtk proxy`) for evidence.
 - plpgsql_check lint fails the CLI nowhere: exit 0 with findings, so only the JSON summary decides (already handled by `lintProblems`).

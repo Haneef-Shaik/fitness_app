@@ -307,6 +307,24 @@ describe('applyAsCorrection only repairs a stale base', () => {
     expect(d.store.reviewItems()).toEqual([]);
     expect(d.w.server.sessions.get(d.sessionId)?.status).toBe('completed');
   });
+  it('an item that was decided while the server copy was loading is not rewritten', async () => {
+    const d = await twoDevices();
+    d.w.server.addSet(d.sessionId, otherDeviceSet(OTHER, d.instanceId));
+    await d.store.finishWorkout(d.sessionId);
+    await d.store.sync();
+    const id = d.store.reviewItems()[0]!.id;
+    const real = d.w.server.load.getMockImplementation()!;
+    let release: () => void = () => {};
+    (d.w.server.load as jest.Mock).mockImplementationOnce(
+      () => new Promise((resolve) => (release = () => resolve(real()))),
+    );
+    const applying = d.store.applyAsCorrection(id);
+    await d.store.discardLocal(id); // Keep server wins the race
+    release();
+    await expect(applying).rejects.toThrow('Nothing to review');
+    expect(d.store.reviewItems()).toEqual([]);
+    expect(d.w.server.sessions.get(d.sessionId)?.status).toBe('in_progress');
+  });
   it('the rewritten queue and the shifted revisions survive a relaunch', async () => {
     const d = await twoDevices();
     d.w.server.addSet(d.sessionId, otherDeviceSet(OTHER, d.instanceId));

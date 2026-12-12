@@ -230,7 +230,7 @@ export const MUTATIONS = [
   ),
   fn(
     'set.commit: an account that is not active may commit',
-    'from an account that is not active is refused',
+    'from an account that is not active',
     SET_COMMIT,
     'if uid is null or not private.member_active() then',
     'if false then',

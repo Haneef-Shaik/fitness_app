@@ -12,11 +12,45 @@ import { usdaNutrients, usdaPortions } from './values.mjs';
 // Survey file by nutrient number, the other two by nutrient id.
 
 export const DATASETS = Object.freeze([
-  { dataType: 'survey_fndds_food', keyedBy: 'number', version: '2024-10-31', dir: 'FoodData_Central_survey_food_csv_2024-10-31', zip: 'FoodData_Central_survey_food_csv_2024-10-31.zip', rank: 0 },
-  { dataType: 'sr_legacy_food', keyedBy: 'id', version: '2018-04', dir: 'FoodData_Central_sr_legacy_food_csv_2018-04', zip: 'FoodData_Central_sr_legacy_food_csv_2018-04.zip', rank: 1 },
-  { dataType: 'foundation_food', keyedBy: 'id', version: '2026-10-29', dir: 'FoodData_Central_foundation_food_csv_2026-10-29', zip: 'FoodData_Central_foundation_food_csv_2026-10-29.zip', rank: 2 },
+  {
+    dataType: 'survey_fndds_food',
+    keyedBy: 'number',
+    version: '2024-10-31',
+    dir: 'FoodData_Central_survey_food_csv_2024-10-31',
+    zip: 'FoodData_Central_survey_food_csv_2024-10-31.zip',
+    rank: 0,
+  },
+  {
+    dataType: 'sr_legacy_food',
+    keyedBy: 'id',
+    version: '2018-04',
+    dir: 'FoodData_Central_sr_legacy_food_csv_2018-04',
+    zip: 'FoodData_Central_sr_legacy_food_csv_2018-04.zip',
+    rank: 1,
+  },
+  {
+    dataType: 'foundation_food',
+    keyedBy: 'id',
+    version: '2026-10-29',
+    dir: 'FoodData_Central_foundation_food_csv_2026-10-29',
+    zip: 'FoodData_Central_foundation_food_csv_2026-10-29.zip',
+    rank: 2,
+  },
 ]);
-const NUTRIENT_KEYS = new Set(['208', '203', '204', '205', '291', '1008', '1003', '1004', '1005', '1079', '2047', '2048']);
+const NUTRIENT_KEYS = new Set([
+  '208',
+  '203',
+  '204',
+  '205',
+  '291',
+  '1008',
+  '1003',
+  '1004',
+  '1005',
+  '1079',
+  '2047',
+  '2048',
+]);
 
 const readTable = (dir, name) => parseCsv(readFileSync(join(dir, `${name}.csv`), 'utf8'));
 const tryTable = (dir, name) => {
@@ -48,12 +82,18 @@ export function loadDataset(root, dataset) {
   const measureUnits = new Map(readTable(dir, 'measure_unit').map((row) => [row.id, row.name]));
   const categories = new Map(
     dataset.dataType === 'survey_fndds_food'
-      ? tryTable(dir, 'wweia_food_category').map((row) => [row.wweia_food_category, row.wweia_food_category_description])
+      ? tryTable(dir, 'wweia_food_category').map((row) => [
+          row.wweia_food_category,
+          row.wweia_food_category_description,
+        ])
       : tryTable(dir, 'food_category').map((row) => [row.id, row.description]),
   );
   const surveyCategory = new Map(
     dataset.dataType === 'survey_fndds_food'
-      ? tryTable(dir, 'survey_fndds_food').map((row) => [row.fdc_id, row.wweia_food_category_number])
+      ? tryTable(dir, 'survey_fndds_food').map((row) => [
+          row.fdc_id,
+          row.wweia_food_category_number,
+        ])
       : [],
   );
   return { dataset, foods, nutrients, portions, measureUnits, categories, surveyCategory };
@@ -67,7 +107,10 @@ export function buildUsdaRecords(loaded) {
     const name = sentenceCase(food.description);
     const rule = selectionRule(name, dataset.dataType);
     if (rule === null) continue;
-    const categoryKey = dataset.dataType === 'survey_fndds_food' ? surveyCategory.get(food.fdc_id) : food.food_category_id;
+    const categoryKey =
+      dataset.dataType === 'survey_fndds_food'
+        ? surveyCategory.get(food.fdc_id)
+        : food.food_category_id;
     out.push({
       sourceRecordId: food.fdc_id,
       dataset: dataset.dataType,
@@ -88,7 +131,9 @@ export function buildUsdaRecords(loaded) {
 /** One record per distinct food: when two datasets name the same food, the lower-ranked dataset (Survey, then SR) wins. */
 export function dedupeUsda(records) {
   const best = new Map();
-  for (const record of [...records].sort((a, b) => a.rank - b.rank || Number(a.sourceRecordId) - Number(b.sourceRecordId))) {
+  for (const record of [...records].sort(
+    (a, b) => a.rank - b.rank || Number(a.sourceRecordId) - Number(b.sourceRecordId),
+  )) {
     const key = distinctKey(record.name);
     if (!best.has(key)) best.set(key, record);
   }

@@ -101,7 +101,13 @@ export const REPLAY_SUITES = [
   ['scripts/backend/verify-catalogue.mjs', REPLAY_API_URL],
 ];
 /** Loads the committed catalogue seed (scripts/food/seed-sql.mjs) into the replay's own database, and into no other. */
-export function loadSeed(dir, { sql = seedSql(readContent()), db = localDatabase({ projectDir: dir, expectedApiUrl: REPLAY_API_URL }) } = {}) {
+export function loadSeed(
+  dir,
+  {
+    sql = seedSql(readContent()),
+    db = localDatabase({ projectDir: dir, expectedApiUrl: REPLAY_API_URL }),
+  } = {},
+) {
   const out = db.psql(['-q', '-f', '-'], sql);
   if (out.status !== 0) throw new Error(`loading the catalogue seed failed: ${psqlFailure(out)}`);
   return sql.length;

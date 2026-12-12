@@ -12,13 +12,21 @@ test('Dal answers to its other English spellings, its Hinglish forms and its Hin
 
 test('roti and chapati name each other, and a word that is a later comma part is also put first', () => {
   const a = aliasesFor('Bread, chappatti or roti');
-  assert.ok(a.en.includes('Bread, chapati') && a.en.includes('chapati, Bread') && a.en.includes('roti, Bread'));
+  assert.ok(
+    a.en.includes('Bread, chapati') &&
+      a.en.includes('chapati, Bread') &&
+      a.en.includes('roti, Bread'),
+  );
   assert.ok(a.hinglish.includes('rotee, Bread'));
   assert.ok(a.hi.includes('रोटी, Bread') && a.hi.includes('चपाती, Bread'));
 });
 
 test('rice, paneer and biryani have Hindi and Hinglish forms that keep the rest of the name', () => {
-  assert.ok(aliasesFor('Rice, white, cooked, no added fat').hi.includes('चावल, white, cooked, no added fat'));
+  assert.ok(
+    aliasesFor('Rice, white, cooked, no added fat').hi.includes(
+      'चावल, white, cooked, no added fat',
+    ),
+  );
   assert.ok(aliasesFor('Rice, white, cooked').hinglish.includes('chawal, white, cooked'));
   assert.ok(aliasesFor('Cheese, paneer').hi.includes('पनीर, Cheese'));
   assert.ok(aliasesFor('Cheese, paneer').en.includes('indian cottage cheese, Cheese'));
@@ -33,9 +41,18 @@ test('a word inside a longer part is swapped in place, never put first', () => {
 });
 
 test('words match whole words only: roti is not rotisserie, oats is not goats, tea is not steak', () => {
-  assert.equal(aliasesFor('Chicken, rotisserie').hi.some((a) => a.includes('रोटी')), false);
-  assert.equal(aliasesFor('Goats cheese').hi.some((a) => a.includes('ओट्स')), false);
-  assert.equal(aliasesFor('Steak').hi.some((a) => a.includes('चाय')), false);
+  assert.equal(
+    aliasesFor('Chicken, rotisserie').hi.some((a) => a.includes('रोटी')),
+    false,
+  );
+  assert.equal(
+    aliasesFor('Goats cheese').hi.some((a) => a.includes('ओट्स')),
+    false,
+  );
+  assert.equal(
+    aliasesFor('Steak').hi.some((a) => a.includes('चाय')),
+    false,
+  );
 });
 
 test('a name with no known word gets no aliases at all (nothing is invented)', () => {
@@ -43,7 +60,12 @@ test('a name with no known word gets no aliases at all (nothing is invented)', (
 });
 
 test('an alias never repeats the name, is at most 100 characters and no list is longer than 12', () => {
-  for (const name of ['Dal', 'Rice, white', 'Bread, chappatti or roti', 'Chicken biryani with rice and dal and paneer and roti']) {
+  for (const name of [
+    'Dal',
+    'Rice, white',
+    'Bread, chappatti or roti',
+    'Chicken biryani with rice and dal and paneer and roti',
+  ]) {
     const a = aliasesFor(name);
     for (const list of Object.values(a)) {
       assert.ok(list.length <= 12);
@@ -59,6 +81,7 @@ test('the term table has no empty cell and every Hindi form is Devanagari', () =
   for (const [pattern, en, hinglish, hi] of TERMS) {
     assert.ok(pattern && en && hinglish && hi, pattern);
     for (const form of hi.split(',')) assert.match(form, /[ऀ-ॿ]/, `${pattern}: ${form}`);
-    for (const form of [...en.split(','), ...hinglish.split(',')]) assert.doesNotMatch(form, /[ऀ-ॿ]/, `${pattern}: ${form}`);
+    for (const form of [...en.split(','), ...hinglish.split(',')])
+      assert.doesNotMatch(form, /[ऀ-ॿ]/, `${pattern}: ${form}`);
   }
 });

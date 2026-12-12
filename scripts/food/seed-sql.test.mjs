@@ -6,17 +6,47 @@ const usda = {
   source: 'usda-fdc',
   datasets: [{ dataset: 'sr_legacy_food', version: '2018-04', sha256: 'a'.repeat(64), url: 'u' }],
   records: [
-    { sourceRecordId: '172420', dataset: 'sr_legacy_food', sourceVersion: '2018-04', name: 'Lentils, raw', category: 'Legumes', referenceQuantity: 100, referenceUnit: 'g', nutrients: { kcal: 352, protein: 24.63, carbs: 63.35, fat: 1.06, fibre: null }, portions: [{ name: '1 cup', quantity: 192, unit: 'g' }], selectionRule: 'pulses', reviewSampled: true },
+    {
+      sourceRecordId: '172420',
+      dataset: 'sr_legacy_food',
+      sourceVersion: '2018-04',
+      name: 'Lentils, raw',
+      category: 'Legumes',
+      referenceQuantity: 100,
+      referenceUnit: 'g',
+      nutrients: { kcal: 352, protein: 24.63, carbs: 63.35, fat: 1.06, fibre: null },
+      portions: [{ name: '1 cup', quantity: 192, unit: 'g' }],
+      selectionRule: 'pulses',
+      reviewSampled: true,
+    },
   ],
 };
 const off = {
   source: 'open-food-facts',
   dump: { version: '2026-12-12', retrievedOn: '2026-12-12', sha256: 'b'.repeat(64) },
   records: [
-    { sourceRecordId: '8906115983097', sourceVersion: '2026-12-12', sourceUrl: 'https://world.openfoodfacts.org/product/8906115983097', lastModified: '2025-03-01', name: "Moong dal 'special'", brand: 'Himalayan Natives', packQuantity: '1 kg', referenceQuantity: 100, referenceUnit: 'g', nutrients: { kcal: 345, protein: 24, carbs: 61, fat: 2.23, fibre: 19 }, portions: [], reviewSampled: false },
+    {
+      sourceRecordId: '8906115983097',
+      sourceVersion: '2026-12-12',
+      sourceUrl: 'https://world.openfoodfacts.org/product/8906115983097',
+      lastModified: '2025-03-01',
+      name: "Moong dal 'special'",
+      brand: 'Himalayan Natives',
+      packQuantity: '1 kg',
+      referenceQuantity: 100,
+      referenceUnit: 'g',
+      nutrients: { kcal: 345, protein: 24, carbs: 61, fat: 2.23, fibre: 19 },
+      portions: [],
+      reviewSampled: false,
+    },
   ],
 };
-const aliases = { aliases: { 'usda-fdc:172420': { en: ['dal, raw'], hinglish: ['dal, raw'], hi: ['दाल, raw'] }, 'open-food-facts:8906115983097': { en: [], hinglish: ['moong dal'], hi: [] } } };
+const aliases = {
+  aliases: {
+    'usda-fdc:172420': { en: ['dal, raw'], hinglish: ['dal, raw'], hi: ['दाल, raw'] },
+    'open-food-facts:8906115983097': { en: [], hinglish: ['moong dal'], hi: [] },
+  },
+};
 const rows = () => seedRows({ usda, off, aliases });
 
 test('ids come from the source and the source record id', () => {
@@ -26,9 +56,25 @@ test('ids come from the source and the source record id', () => {
 
 test('every record carries its own source, licence-bearing version, url, retrieval date and checksum', () => {
   const [u] = rows().usda;
-  assert.deepEqual([u.source_version, u.source_url, u.retrieved_on, u.source_checksum], ['2018-04', 'https://fdc.nal.usda.gov/food-details/172420/nutrients', '2026-12-12', 'a'.repeat(64)]);
+  assert.deepEqual(
+    [u.source_version, u.source_url, u.retrieved_on, u.source_checksum],
+    [
+      '2018-04',
+      'https://fdc.nal.usda.gov/food-details/172420/nutrients',
+      '2026-12-12',
+      'a'.repeat(64),
+    ],
+  );
   const [o] = rows().off;
-  assert.deepEqual([o.source_version, o.source_url, o.retrieved_on, o.source_checksum], ['2026-12-12', 'https://world.openfoodfacts.org/product/8906115983097', '2026-12-12', 'b'.repeat(64)]);
+  assert.deepEqual(
+    [o.source_version, o.source_url, o.retrieved_on, o.source_checksum],
+    [
+      '2026-12-12',
+      'https://world.openfoodfacts.org/product/8906115983097',
+      '2026-12-12',
+      'b'.repeat(64),
+    ],
+  );
 });
 
 test('a null nutrient stays a JSON null in the seed; nothing becomes 0', () => {
@@ -55,6 +101,12 @@ test('the SQL is one transaction, idempotent, quotes safely and cannot be escape
 });
 
 test('the seed touches only the three catalogue tables', () => {
-  const targets = [...seedSql({ usda, off, aliases }).matchAll(/insert into (public\.\w+)/g)].map((m) => m[1]);
-  assert.deepEqual(targets.sort(), ['public.food_catalogue_aliases', 'public.food_source_off', 'public.food_source_usda']);
+  const targets = [...seedSql({ usda, off, aliases }).matchAll(/insert into (public\.\w+)/g)].map(
+    (m) => m[1],
+  );
+  assert.deepEqual(targets.sort(), [
+    'public.food_catalogue_aliases',
+    'public.food_source_off',
+    'public.food_source_usda',
+  ]);
 });

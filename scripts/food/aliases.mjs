@@ -40,10 +40,16 @@ export function aliasesFor(name) {
       if (at >= 0) return parts.map((part, index) => (index === at ? form : part)).join(', ');
       return name.replace(term.regex, form);
     };
-    const fronted = (form) => (at > 0 ? [form, ...parts.filter((_, index) => index !== at)].join(', ') : null);
+    const fronted = (form) =>
+      at > 0 ? [form, ...parts.filter((_, index) => index !== at)].join(', ') : null;
     if (at < 0 && !term.regex.test(name)) continue;
     for (const language of ['en', 'hinglish', 'hi'])
-      for (const form of term[language]) out[language].push(swapped(form), ...(fronted(form) ? [fronted(form)] : []));
+      for (const form of term[language])
+        out[language].push(swapped(form), ...(fronted(form) ? [fronted(form)] : []));
   }
-  return { en: unique(out.en, name), hinglish: unique(out.hinglish, name), hi: unique(out.hi, name) };
+  return {
+    en: unique(out.en, name),
+    hinglish: unique(out.hinglish, name),
+    hi: unique(out.hi, name),
+  };
 }

@@ -23,7 +23,10 @@ async function offCandidates(jsonlPath, version) {
   const refusals = {};
   const candidates = [];
   let rows = 0;
-  for await (const line of createInterface({ input: createReadStream(jsonlPath), crlfDelay: Infinity })) {
+  for await (const line of createInterface({
+    input: createReadStream(jsonlPath),
+    crlfDelay: Infinity,
+  })) {
     if (!line) continue;
     rows += 1;
     const built = buildOffRecord(JSON.parse(line), version);
@@ -41,7 +44,9 @@ export async function build(options) {
   const sampleSize = Number(options.sample ?? 60);
   const meta = JSON.parse(readFileSync(options['off-meta'], 'utf8'));
   const excluded = existsSync(options.exclusions ?? 'content/foods/manual-exclusions.json')
-    ? JSON.parse(readFileSync(options.exclusions ?? 'content/foods/manual-exclusions.json', 'utf8')).excluded ?? []
+    ? (JSON.parse(
+        readFileSync(options.exclusions ?? 'content/foods/manual-exclusions.json', 'utf8'),
+      ).excluded ?? [])
     : [];
   const dropped = new Set(excluded.map((entry) => `${entry.source}:${entry.sourceRecordId}`));
 
@@ -67,8 +72,20 @@ export async function build(options) {
   const offAssembled = assembleOff(off.candidates);
 
   const sampled = {
-    'usda-fdc': new Set(sampleIds(usda.records.map((r) => r.sourceRecordId), sampleSize, `${SAMPLE_SALT}:usda`)),
-    'open-food-facts': new Set(sampleIds(offAssembled.records.map((r) => r.sourceRecordId), sampleSize, `${SAMPLE_SALT}:off`)),
+    'usda-fdc': new Set(
+      sampleIds(
+        usda.records.map((r) => r.sourceRecordId),
+        sampleSize,
+        `${SAMPLE_SALT}:usda`,
+      ),
+    ),
+    'open-food-facts': new Set(
+      sampleIds(
+        offAssembled.records.map((r) => r.sourceRecordId),
+        sampleSize,
+        `${SAMPLE_SALT}:off`,
+      ),
+    ),
   };
   const finish = (source, records) =>
     records
@@ -79,29 +96,65 @@ export async function build(options) {
 
   mkdirSync(out, { recursive: true });
   mkdirSync(evidence, { recursive: true });
-  write(join(out, 'usda-fdc.json'), { schema: 'fitlog.food-source.v1', source: 'usda-fdc', reviewRules: REVIEW_RULES_ID, datasets: datasetMeta, records: usdaRecords });
+  write(join(out, 'usda-fdc.json'), {
+    schema: 'fitlog.food-source.v1',
+    source: 'usda-fdc',
+    reviewRules: REVIEW_RULES_ID,
+    datasets: datasetMeta,
+    records: usdaRecords,
+  });
   write(join(out, 'open-food-facts.json'), {
     schema: 'fitlog.food-source.v1',
     source: 'open-food-facts',
     reviewRules: REVIEW_RULES_ID,
-    dump: { version: meta.version, retrievedOn: meta.retrievedOn, url: meta.url, bytes: meta.bytes, sha256: meta.sha256, etag: meta.etag, lastModifiedHeader: meta.lastModifiedHeader },
+    dump: {
+      version: meta.version,
+      retrievedOn: meta.retrievedOn,
+      url: meta.url,
+      bytes: meta.bytes,
+      sha256: meta.sha256,
+      etag: meta.etag,
+      lastModifiedHeader: meta.lastModifiedHeader,
+    },
     records: offRecords,
   });
   write(join(out, 'aliases.json'), {
     schema: 'fitlog.food-aliases.v1',
     licence: 'LicenseRef-FitLog-Original',
     note: 'FitLog-authored search aliases from scripts/food/alias-terms.mjs. Not source data; not reviewed by a qualified Hindi reader (G14.hi, OW-13).',
-    aliases: { ...aliasTable('usda-fdc', usdaRecords), ...aliasTable('open-food-facts', offRecords) },
+    aliases: {
+      ...aliasTable('usda-fdc', usdaRecords),
+      ...aliasTable('open-food-facts', offRecords),
+    },
   });
   const summary = {
     generatedBy: 'scripts/food/build.mjs',
     reviewRules: REVIEW_RULES_ID,
-    usda: { candidatesByDataset: byDataset, ...usda.counts, committed: usdaRecords.length, manuallyExcluded: usda.records.length - usdaRecords.length },
-    off: { rowsSoldInIndia: off.rows, refusedBeforeReview: off.refusals, ...offAssembled.counts, committed: offRecords.length, manuallyExcluded: offAssembled.records.length - offRecords.length },
-    sampled: { usda: [...sampled['usda-fdc']].filter((id) => usdaRecords.some((r) => r.sourceRecordId === id)).length, off: [...sampled['open-food-facts']].filter((id) => offRecords.some((r) => r.sourceRecordId === id)).length },
+    usda: {
+      candidatesByDataset: byDataset,
+      ...usda.counts,
+      committed: usdaRecords.length,
+      manuallyExcluded: usda.records.length - usdaRecords.length,
+    },
+    off: {
+      rowsSoldInIndia: off.rows,
+      refusedBeforeReview: off.refusals,
+      ...offAssembled.counts,
+      committed: offRecords.length,
+      manuallyExcluded: offAssembled.records.length - offRecords.length,
+    },
+    sampled: {
+      usda: [...sampled['usda-fdc']].filter((id) =>
+        usdaRecords.some((r) => r.sourceRecordId === id),
+      ).length,
+      off: [...sampled['open-food-facts']].filter((id) =>
+        offRecords.some((r) => r.sourceRecordId === id),
+      ).length,
+    },
   };
   write(join(evidence, 'review-summary.json'), summary);
   return summary;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) console.log(JSON.stringify(await build(args(process.argv.slice(2))), null, 2));
+if (import.meta.url === `file://${process.argv[1]}`)
+  console.log(JSON.stringify(await build(args(process.argv.slice(2))), null, 2));

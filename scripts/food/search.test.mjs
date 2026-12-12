@@ -2,7 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { searchCatalogue } from './search.mjs';
 
-const item = (source, sourceRecordId, name, aliases = [], brand = '') => ({ source, sourceRecordId, id: `${source}:${sourceRecordId}`, name, brand, aliases });
+const item = (source, sourceRecordId, name, aliases = [], brand = '') => ({
+  source,
+  sourceRecordId,
+  id: `${source}:${sourceRecordId}`,
+  name,
+  brand,
+  aliases,
+});
 const items = [
   item('usda-fdc', '1', 'Dal', ['daal', 'दाल', 'dhal']),
   item('usda-fdc', '2', 'Lentils, raw', ['dal, raw', 'दाल, raw']),
@@ -40,11 +47,24 @@ test('roti is a substring match, so a rotisserie dish is found too, but the exac
 });
 
 test('at the same rank a generic food (no brand) comes before a branded product, then the shorter name', () => {
-  const list = [item('open-food-facts', '1', 'Parboiled rice', [], 'Acme'), item('usda-fdc', '2', 'White rice, cooked'), item('usda-fdc', '3', 'Brown rice')];
-  assert.deepEqual(searchCatalogue(list, 'rice').map((r) => r.name), ['Brown rice', 'White rice, cooked', 'Parboiled rice']);
+  const list = [
+    item('open-food-facts', '1', 'Parboiled rice', [], 'Acme'),
+    item('usda-fdc', '2', 'White rice, cooked'),
+    item('usda-fdc', '3', 'Brown rice'),
+  ];
+  assert.deepEqual(
+    searchCatalogue(list, 'rice').map((r) => r.name),
+    ['Brown rice', 'White rice, cooked', 'Parboiled rice'],
+  );
 });
 
 test('a headword (the first comma part) counts as an exact match, so plain rice outranks a rice dish', () => {
-  const list = [item('usda-fdc', '1', 'Rice pilaf'), item('usda-fdc', '2', 'Rice, white, cooked, no added fat')];
-  assert.deepEqual(searchCatalogue(list, 'rice').map((r) => r.name), ['Rice, white, cooked, no added fat', 'Rice pilaf']);
+  const list = [
+    item('usda-fdc', '1', 'Rice pilaf'),
+    item('usda-fdc', '2', 'Rice, white, cooked, no added fat'),
+  ];
+  assert.deepEqual(
+    searchCatalogue(list, 'rice').map((r) => r.name),
+    ['Rice, white, cooked, no added fat', 'Rice pilaf'],
+  );
 });

@@ -8,11 +8,13 @@ import { offNutrients, offServing } from './values.mjs';
 export const REFUSAL = Object.freeze({
   code: 'barcode is not 8 to 14 digits',
   name: 'no product name',
-  foreign: 'barcode is not an Indian one (GS1 prefix 890): a product merely also sold in India is not India-focused',
+  foreign:
+    'barcode is not an Indian one (GS1 prefix 890): a product merely also sold in India is not India-focused',
   liquid: 'liquid product (millilitre pack or drink category): the dump gives no density',
 });
 const VOLUME_PACK = /(?:\b|\d)(?:ml|cl|dl|l|litres?|liters?|fl\.?\s*oz)\b/i;
-const DRINK_CATEGORY = /(?:^|,)en:(?:beverages|drinks|juices|waters|sodas|milks|plant-based-milk|fruit-juices|non-alcoholic-beverages|energy-drinks|teas|coffees)(?:,|$)/;
+const DRINK_CATEGORY =
+  /(?:^|,)en:(?:beverages|drinks|juices|waters|sodas|milks|plant-based-milk|fruit-juices|non-alcoholic-beverages|energy-drinks|teas|coffees)(?:,|$)/;
 
 /** { record } for a usable row, { refusal } for one that cannot be a record. dumpVersion is the export's date. */
 export function buildOffRecord(row, dumpVersion) {
@@ -21,7 +23,8 @@ export function buildOffRecord(row, dumpVersion) {
   if (!code.startsWith('890')) return { refusal: REFUSAL.foreign };
   const name = sentenceCase(row.product_name ?? '');
   if (name === '') return { refusal: REFUSAL.name };
-  if (VOLUME_PACK.test(row.quantity ?? '') || DRINK_CATEGORY.test(row.categories_tags ?? '')) return { refusal: REFUSAL.liquid };
+  if (VOLUME_PACK.test(row.quantity ?? '') || DRINK_CATEGORY.test(row.categories_tags ?? ''))
+    return { refusal: REFUSAL.liquid };
   const serving = offServing(row);
   const modified = Number(row.last_modified_t);
   return {
@@ -29,7 +32,10 @@ export function buildOffRecord(row, dumpVersion) {
       sourceRecordId: code,
       sourceVersion: dumpVersion,
       sourceUrl: `https://world.openfoodfacts.org/product/${code}`,
-      lastModified: Number.isFinite(modified) && modified > 0 ? new Date(modified * 1000).toISOString().slice(0, 10) : null,
+      lastModified:
+        Number.isFinite(modified) && modified > 0
+          ? new Date(modified * 1000).toISOString().slice(0, 10)
+          : null,
       name,
       brand: tidy((row.brands ?? '').split(',')[0]).slice(0, 100),
       packQuantity: tidy(row.quantity ?? '').slice(0, 40) || null,

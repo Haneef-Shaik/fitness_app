@@ -42,7 +42,10 @@ test('no image, photo or contributor value is carried into a record', () => {
 test('a liquid product is refused: the dump states grams, so a millilitre pack would turn 1 ml into 1 g', () => {
   assert.equal(build({ quantity: '1 l' }).refusal, REFUSAL.liquid);
   assert.equal(build({ quantity: '200 ml' }).refusal, REFUSAL.liquid);
-  assert.equal(build({ quantity: '', categories_tags: 'en:beverages,en:juices' }).refusal, REFUSAL.liquid);
+  assert.equal(
+    build({ quantity: '', categories_tags: 'en:beverages,en:juices' }).refusal,
+    REFUSAL.liquid,
+  );
   assert.equal(build({ quantity: '500 g' }).refusal, undefined);
 });
 

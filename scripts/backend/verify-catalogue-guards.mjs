@@ -9,13 +9,19 @@ export const DEFAULT_SQL = join(REPO_ROOT, 'scripts/backend/sql/catalogue-guards
 const PASS = /NOTICE:\s+(catalogue guards: \d+ groups of checks passed in SQL)/;
 
 /** Throws when the target is refused; otherwise returns every problem found, or the result line. */
-export function verifyCatalogueGuards({ sqlPath = DEFAULT_SQL, projectDir, expectedApiUrl, run } = {}) {
+export function verifyCatalogueGuards({
+  sqlPath = DEFAULT_SQL,
+  projectDir,
+  expectedApiUrl,
+  run,
+} = {}) {
   const db = localDatabase({ projectDir, expectedApiUrl, run });
   const result = db.psql(['-q', '-f', '-'], readFileSync(sqlPath));
   if (result.status !== 0) return { problems: [psqlFailure(result)] };
   const passed = PASS.exec(result.stderr)?.[1];
   return {
-    problems: passed === undefined ? ['the SQL check did not report that the catalogue guards passed'] : [],
+    problems:
+      passed === undefined ? ['the SQL check did not report that the catalogue guards passed'] : [],
     line: `${passed} [${display(sqlPath)} in ${db.container} at ${db.apiUrl}]`,
   };
 }

@@ -50,10 +50,24 @@ test('verify loads the catalogue seed after the start and before any suite, and 
   };
   const scratch = mkdtempSync(join(tmpdir(), 'fitlog-g14-test-'));
   try {
-    verify(join(scratch, 'a'), { run, seed: () => order.push('seed'), suite: () => (order.push('suite'), 0) });
+    verify(join(scratch, 'a'), {
+      run,
+      seed: () => order.push('seed'),
+      suite: () => (order.push('suite'), 0),
+    });
     assert.deepEqual(order, ['start', 'seed', 'suite', 'suite', 'stop']);
     order.length = 0;
-    assert.throws(() => verify(join(scratch, 'b'), { run, seed: () => { throw new Error('seed failed'); }, suite: () => 0 }), /seed failed/);
+    assert.throws(
+      () =>
+        verify(join(scratch, 'b'), {
+          run,
+          seed: () => {
+            throw new Error('seed failed');
+          },
+          suite: () => 0,
+        }),
+      /seed failed/,
+    );
     assert.deepEqual(order, ['start', 'stop']);
   } finally {
     rmSync(scratch, { recursive: true, force: true });

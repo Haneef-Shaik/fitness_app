@@ -12,7 +12,8 @@ const TAG = '$g14$';
 const LANGUAGE = { en: 'en', hinglish: 'hi-Latn', hi: 'hi' };
 const ROOT = new URL('../../content/foods/', import.meta.url);
 
-export const foodId = (source, sourceRecordId) => uuidv5(`fitlog:catalogue:food-source:${source}:${sourceRecordId}`);
+export const foodId = (source, sourceRecordId) =>
+  uuidv5(`fitlog:catalogue:food-source:${source}:${sourceRecordId}`);
 
 export function seedRows({ usda, off, aliases }) {
   const datasets = new Map(usda.datasets.map((d) => [d.dataset, d]));
@@ -52,7 +53,12 @@ export function seedRows({ usda, off, aliases }) {
     const [source, recordId] = key.split(':');
     const id = foodId(source, recordId);
     return Object.entries(forms).flatMap(([language, list]) =>
-      list.map((alias) => ({ usda_id: source === 'usda-fdc' ? id : null, off_id: source === 'open-food-facts' ? id : null, language: LANGUAGE[language], alias })),
+      list.map((alias) => ({
+        usda_id: source === 'usda-fdc' ? id : null,
+        off_id: source === 'open-food-facts' ? id : null,
+        language: LANGUAGE[language],
+        alias,
+      })),
     );
   });
   return { usda: usdaRows, off: offRows, aliasRows };
@@ -60,7 +66,8 @@ export function seedRows({ usda, off, aliases }) {
 
 const literal = (rows) => {
   const json = JSON.stringify(rows);
-  if (json.includes(TAG)) throw new Error(`a record contains the dollar-quote tag ${TAG}; refusing to build the seed`);
+  if (json.includes(TAG))
+    throw new Error(`a record contains the dollar-quote tag ${TAG}; refusing to build the seed`);
   return `${TAG}${json}${TAG}::jsonb`;
 };
 
@@ -87,12 +94,17 @@ commit;
 
 export function readContent() {
   const read = (name) => JSON.parse(readFileSync(fileURLToPath(new URL(name, ROOT)), 'utf8'));
-  return { usda: read('usda-fdc.json'), off: read('open-food-facts.json'), aliases: read('aliases.json') };
+  return {
+    usda: read('usda-fdc.json'),
+    off: read('open-food-facts.json'),
+    aliases: read('aliases.json'),
+  };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const at = process.argv.indexOf('--out');
-  if (at < 0 || !process.argv[at + 1]) throw new Error('usage: node scripts/food/seed-sql.mjs --out <file.sql>');
+  if (at < 0 || !process.argv[at + 1])
+    throw new Error('usage: node scripts/food/seed-sql.mjs --out <file.sql>');
   const sql = seedSql(readContent());
   writeFileSync(process.argv[at + 1], sql);
   console.log(`wrote ${process.argv[at + 1]} (${sql.length} bytes)`);

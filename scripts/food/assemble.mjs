@@ -25,7 +25,12 @@ export function assembleUsda(candidates) {
   records.sort((a, b) => Number(a.sourceRecordId) - Number(b.sourceRecordId));
   return {
     records,
-    counts: { input: candidates.length, distinctByName: distinct.length, accepted: records.length, refusedBy },
+    counts: {
+      input: candidates.length,
+      distinctByName: distinct.length,
+      accepted: records.length,
+      refusedBy,
+    },
   };
 }
 
@@ -37,7 +42,10 @@ const relevance = (r) => {
   return a.hi.length > 0 ? 8 : 0;
 };
 const rank = (r) =>
-  relevance(r) + (r.portions.length ? 4 : 0) + (r.nutrients.fibre !== null ? 2 : 0) + (r.brand ? 1 : 0);
+  relevance(r) +
+  (r.portions.length ? 4 : 0) +
+  (r.nutrients.fibre !== null ? 2 : 0) +
+  (r.brand ? 1 : 0);
 
 /** Open Food Facts: scripted review, the full-macro rule, dedupe on name and brand, then the cap by completeness. */
 export function assembleOff(candidates) {
@@ -60,7 +68,9 @@ export function assembleOff(candidates) {
       String(b.lastModified).localeCompare(String(a.lastModified)) ||
       a.sourceRecordId.localeCompare(b.sourceRecordId),
   );
-  const records = ordered.slice(0, OFF_CAP).sort((a, b) => a.sourceRecordId.localeCompare(b.sourceRecordId));
+  const records = ordered
+    .slice(0, OFF_CAP)
+    .sort((a, b) => a.sourceRecordId.localeCompare(b.sourceRecordId));
   return {
     records,
     counts: {
@@ -79,7 +89,10 @@ export function assembleOff(candidates) {
 /** A reproducible sample of ids for the manual read: ids ordered by a salted hash, the first `count`. */
 export function sampleIds(ids, count, salt) {
   const hashed = ids.map((id) => [createHash('sha256').update(`${salt}:${id}`).digest('hex'), id]);
-  return hashed.sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(0, count).map(([, id]) => id);
+  return hashed
+    .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+    .slice(0, count)
+    .map(([, id]) => id);
 }
 
 /** The aliases of every record, keyed `source:recordId`, in FitLog's own term list. Empty lists are left out. */
@@ -87,7 +100,8 @@ export function aliasTable(source, records) {
   const out = {};
   for (const record of records) {
     const aliases = aliasesFor(record.name);
-    if (aliases.en.length + aliases.hinglish.length + aliases.hi.length > 0) out[`${source}:${record.sourceRecordId}`] = aliases;
+    if (aliases.en.length + aliases.hinglish.length + aliases.hi.length > 0)
+      out[`${source}:${record.sourceRecordId}`] = aliases;
   }
   return out;
 }

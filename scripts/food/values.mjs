@@ -14,8 +14,20 @@ export function amountOrNull(raw) {
   return Number.isFinite(value) ? value : null;
 }
 
-const USDA_BY_ID = { kcal: ['1008'], protein: ['1003'], carbs: ['1005'], fat: ['1004'], fibre: ['1079'] };
-const USDA_BY_NUMBER = { kcal: ['208'], protein: ['203'], carbs: ['205'], fat: ['204'], fibre: ['291'] };
+const USDA_BY_ID = {
+  kcal: ['1008'],
+  protein: ['1003'],
+  carbs: ['1005'],
+  fat: ['1004'],
+  fibre: ['1079'],
+};
+const USDA_BY_NUMBER = {
+  kcal: ['208'],
+  protein: ['203'],
+  carbs: ['205'],
+  fat: ['204'],
+  fibre: ['291'],
+};
 // Foundation Foods often state energy only through the Atwater factors (specific, then general).
 const ATWATER_FALLBACK = ['2048', '2047'];
 

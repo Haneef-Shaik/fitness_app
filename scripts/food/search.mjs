@@ -4,7 +4,9 @@
 
 /** Items are { name, brand, aliases }. Every word of the query must appear in the name, brand or an alias. */
 export function searchCatalogue(items, query, limit = 30) {
-  const q = String(query ?? '').trim().toLowerCase();
+  const q = String(query ?? '')
+    .trim()
+    .toLowerCase();
   if (q === '') return [];
   const words = q.split(' ').filter(Boolean);
   const rankOf = (item) => {
@@ -16,11 +18,24 @@ export function searchCatalogue(items, query, limit = 30) {
   };
   return items
     .filter((item) => {
-      const haystack = [item.name, item.brand ?? '', ...item.aliases].map((text) => text.toLowerCase());
+      const haystack = [item.name, item.brand ?? '', ...item.aliases].map((text) =>
+        text.toLowerCase(),
+      );
       return words.every((word) => haystack.some((text) => text.includes(word)));
     })
     .map((item) => ({ item, rank: rankOf(item) }))
-    .sort((a, b) => a.rank - b.rank || Number(Boolean(a.item.brand)) - Number(Boolean(b.item.brand)) || a.item.name.length - b.item.name.length || (a.item.name.toLowerCase() < b.item.name.toLowerCase() ? -1 : a.item.name.toLowerCase() > b.item.name.toLowerCase() ? 1 : 0) || (a.item.id < b.item.id ? -1 : 1))
+    .sort(
+      (a, b) =>
+        a.rank - b.rank ||
+        Number(Boolean(a.item.brand)) - Number(Boolean(b.item.brand)) ||
+        a.item.name.length - b.item.name.length ||
+        (a.item.name.toLowerCase() < b.item.name.toLowerCase()
+          ? -1
+          : a.item.name.toLowerCase() > b.item.name.toLowerCase()
+            ? 1
+            : 0) ||
+        (a.item.id < b.item.id ? -1 : 1),
+    )
     .slice(0, limit)
     .map(({ item }) => item);
 }

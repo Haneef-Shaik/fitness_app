@@ -20,30 +20,61 @@ test('name: too short, no letters, a link or too long are refused', () => {
 });
 
 test('energy: a record that does not state kcal is refused, not given 0; zero kcal is allowed when stated', () => {
-  assert.ok(verdict({ nutrients: { ...good.nutrients, kcal: null } }).reasons.includes(RULES.energy));
-  assert.equal(verdict({ nutrients: { kcal: 0, protein: 0, carbs: 0, fat: 0, fibre: null } }).accepted, true);
-  assert.ok(verdict({ nutrients: { ...good.nutrients, kcal: 950 } }).reasons.includes(RULES.energy));
+  assert.ok(
+    verdict({ nutrients: { ...good.nutrients, kcal: null } }).reasons.includes(RULES.energy),
+  );
+  assert.equal(
+    verdict({ nutrients: { kcal: 0, protein: 0, carbs: 0, fat: 0, fibre: null } }).accepted,
+    true,
+  );
+  assert.ok(
+    verdict({ nutrients: { ...good.nutrients, kcal: 950 } }).reasons.includes(RULES.energy),
+  );
 });
 
 test('range: a negative or over-100 g macro is refused; unknown macros are allowed', () => {
-  assert.ok(verdict({ nutrients: { ...good.nutrients, protein: 120 } }).reasons.includes(RULES.range));
+  assert.ok(
+    verdict({ nutrients: { ...good.nutrients, protein: 120 } }).reasons.includes(RULES.range),
+  );
   assert.ok(verdict({ nutrients: { ...good.nutrients, fibre: -1 } }).reasons.includes(RULES.range));
-  assert.equal(verdict({ nutrients: { kcal: 340, protein: null, carbs: null, fat: null, fibre: null } }).accepted, true);
+  assert.equal(
+    verdict({ nutrients: { kcal: 340, protein: null, carbs: null, fat: null, fibre: null } })
+      .accepted,
+    true,
+  );
 });
 
 test('mass: macros that add up to more than 100 g in 100 g are refused', () => {
-  assert.ok(verdict({ nutrients: { kcal: 600, protein: 40, carbs: 50, fat: 30, fibre: 1 } }).reasons.includes(RULES.mass));
+  assert.ok(
+    verdict({
+      nutrients: { kcal: 600, protein: 40, carbs: 50, fat: 30, fibre: 1 },
+    }).reasons.includes(RULES.mass),
+  );
 });
 
 test('energy check: the PRD gap rule (over 20 kcal and over 20 percent against 4P+4C+9F) refuses a mismatch', () => {
-  assert.ok(verdict({ nutrients: { kcal: 700, protein: 22, carbs: 57, fat: 1.5, fibre: 15 } }).reasons.includes(RULES.atwater));
-  assert.equal(verdict({ nutrients: { kcal: 350, protein: 22, carbs: 57, fat: 1.5, fibre: 15 } }).accepted, true);
+  assert.ok(
+    verdict({
+      nutrients: { kcal: 700, protein: 22, carbs: 57, fat: 1.5, fibre: 15 },
+    }).reasons.includes(RULES.atwater),
+  );
+  assert.equal(
+    verdict({ nutrients: { kcal: 350, protein: 22, carbs: 57, fat: 1.5, fibre: 15 } }).accepted,
+    true,
+  );
   // not checked when a macro is unknown: nothing is assumed to be zero
-  assert.equal(verdict({ nutrients: { kcal: 700, protein: 22, carbs: null, fat: 1.5, fibre: null } }).accepted, true);
+  assert.equal(
+    verdict({ nutrients: { kcal: 700, protein: 22, carbs: null, fat: 1.5, fibre: null } }).accepted,
+    true,
+  );
 });
 
 test('portions: a malformed portion is refused', () => {
-  for (const portions of [[{ name: '', quantity: 5, unit: 'g' }], [{ name: 'cup', quantity: 0, unit: 'g' }], [{ name: 'cup', quantity: 200, unit: 'ml' }]])
+  for (const portions of [
+    [{ name: '', quantity: 5, unit: 'g' }],
+    [{ name: 'cup', quantity: 0, unit: 'g' }],
+    [{ name: 'cup', quantity: 200, unit: 'ml' }],
+  ])
     assert.ok(verdict({ portions }).reasons.includes(RULES.portions));
 });
 

@@ -8,9 +8,11 @@ const u32 = (n: number, little: boolean) =>
     ? [n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff, n >>> 24]
     : [n >>> 24, (n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
 
+type Entry = readonly [tag: number, type: number, count: number, value: readonly number[]];
+
 /** A tiny JPEG whose Exif block holds the given IFD0 entries (tag, type, count, value as 4 raw bytes). */
 function jpegWith(
-  entries: readonly (readonly [number, number, number, number[]])[],
+  entries: readonly Entry[],
   { little = false, header = true, ifdOffset = 8 } = {},
 ) {
   const tiff = [
@@ -65,7 +67,7 @@ function jpegWith(
   ]);
 }
 const orientation = (value: number, little: boolean) =>
-  [0x0112, 3, 1, [...u16(value, little), 0, 0]] as const;
+  [0x0112, 3, 1, [...u16(value, little), 0, 0]] satisfies Entry;
 
 describe('readJpegOrientation', () => {
   it.each([

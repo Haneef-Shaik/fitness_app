@@ -1805,5 +1805,41 @@
     "by": "session:S7 Quality",
     "at": "2026-12-12T16:58:04.986Z",
     "id": "a-1797094684986-is4t7t"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-1",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S3",
+    "ref": "plan/sc-1-logger-loop",
+    "note": "narrowed attempt 1 of the amended card (D20-D22 approved 12 Dec)",
+    "by": "session:S3",
+    "at": "2026-12-12T17:02:26.988Z",
+    "id": "a-1797094946988-glrjsm"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3.merge",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S8",
+    "ref": "plan/mb-3-merge",
+    "note": "attempt 1",
+    "by": "session:S8",
+    "at": "2026-12-12T17:02:27.057Z",
+    "id": "a-1797094947057-pyi81m"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-3.exif",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S4",
+    "ref": "plan/sc-3-exif",
+    "note": "attempt 1; D23 approved 12 Dec",
+    "by": "session:S4",
+    "at": "2026-12-12T17:02:27.125Z",
+    "id": "a-1797094947125-n64fe3"
   }
 ]

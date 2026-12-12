@@ -12,6 +12,6 @@ baseline (main, before the migration): 12 functions with findings
   private.gym_retention_run
   private.member_date
   private.erasure_purge_rows
-after (main + 20261216100000_mb3_set_merge.sql): 12 functions with findings
+after (main + 20261218090000_mb3_set_merge.sql): 12 functions with findings
 new findings in functions that were clean: []
 private.apply_set_commit and private.apply_member_operation:  clean

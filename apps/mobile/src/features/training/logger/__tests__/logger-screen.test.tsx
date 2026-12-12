@@ -12,6 +12,7 @@ import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
 import { exercise as bench, world } from '@/data/__tests__/outbox-world';
 import { LoggerView, type LoggerNav } from '../LoggerView';
+import { DOUBLE_TAP_WINDOW_MS } from '../use-set-commit';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -145,6 +146,11 @@ function later(ms: number) {
   clockSpy?.mockRestore();
   const real = Date.now.bind(Date);
   clockSpy = jest.spyOn(Date, 'now').mockImplementation(() => real() + ms);
+}
+/** Freezes the screen's wall clock at `ms`, to test the edges of the footer's double-tap window. */
+function at(ms: number) {
+  clockSpy?.mockRestore();
+  clockSpy = jest.spyOn(Date, 'now').mockImplementation(() => ms);
 }
 const endRest = () => fireEvent.press(screen.getByRole('button', { name: t('loggerEndRest') }));
 
@@ -395,6 +401,7 @@ describe('live logger states', () => {
     endRest();
     await act(async () => {});
     expect(screen.queryByTestId('rest-timer')).toBeNull();
+    expect(store.getSnapshot().data.sessions[0]?.restDeadline).toBeNull();
     // The footer is Log set now, under the same finger: an immediate second tap is the double tap.
     logSet();
     await act(async () => {});
@@ -407,6 +414,29 @@ describe('live logger states', () => {
     await act(async () => {});
     expect(store.getSnapshot().data.sessions[0]?.sets.filter((s) => !s.deletedAt)).toHaveLength(2);
     expect(screen.getByTestId('rest-timer')).toBeTruthy();
+  });
+
+  it('the footer ignores Log set for 999 ms after End rest and acts at 1000 ms', async () => {
+    const w = now();
+    const { store, sessionId } = await chestDay(w, offline);
+    await show(store, sessionId);
+    logSet();
+    expect(await screen.findByTestId('rest-timer')).toBeTruthy();
+    const t0 = Date.now() + 5_000;
+    at(t0);
+    endRest();
+    await act(async () => {});
+    expect(screen.queryByTestId('rest-timer')).toBeNull();
+    w.clock.now += 5_000;
+    const live = () => store.getSnapshot().data.sessions[0]?.sets.filter((s) => !s.deletedAt);
+    at(t0 + DOUBLE_TAP_WINDOW_MS - 1);
+    logSet();
+    await act(async () => {});
+    expect(live()).toHaveLength(1);
+    at(t0 + DOUBLE_TAP_WINDOW_MS);
+    logSet();
+    await act(async () => {});
+    expect(live()).toHaveLength(2);
   });
 
   it('steps the weight and reps with the dial buttons', async () => {
@@ -481,6 +511,19 @@ describe('records and the finished workout', () => {
     await act(async () => store.sync());
     return { w, store, sessionId };
   }
+
+  it('a second tap of a double tap on Log set does not dismiss the record celebration', async () => {
+    const { store, sessionId } = await withHistory();
+    await show(store, sessionId);
+    logSet();
+    const keepGoing = await screen.findByRole('button', { name: t('recordKeepGoing') });
+    // Keep going sits where Log set was: an immediate second tap is the double tap.
+    fireEvent.press(keepGoing);
+    expect(screen.getByTestId('record-celebration')).toBeTruthy();
+    later(1_000);
+    fireEvent.press(screen.getByRole('button', { name: t('recordKeepGoing') }));
+    expect(screen.queryByTestId('record-celebration')).toBeNull();
+  });
 
   it('celebrates a real record once, provisionally, and never for the same set again', async () => {
     const { w, store, sessionId } = await withHistory();

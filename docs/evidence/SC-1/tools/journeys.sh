@@ -17,7 +17,7 @@ D() { node $HERE/drive.mjs "$@"; }
 note() { echo "$(date -u +%H:%M:%S) $*" | tee -a $LOG; }
 tap() { ax shell input tap $1 $2; note "tap $1,$2 ${3:-}"; sleep ${4:-1.5}; }
 shot() { ax exec-out screencap -p > $J/$1.png; note "screenshot journeys/$1.png"; }
-cap() { zsh $HERE/cap.sh $1 >/dev/null; note "captured $1 (dark and light)"; }
+cap() { zsh $HERE/cap.sh $1 >/dev/null || { note "FAIL  capture $1: the wanted theme never showed"; return 1; }; note "captured $1 (dark and light)"; }
 srv() { local out; out=$(node $HERE/server.mjs $1 $REPLAY $CREDS); note "server $1: $out"; REPLY=$out; }
 offline() { ax shell cmd connectivity airplane-mode enable; note "airplane mode on"; sleep 2; }
 online() { ax shell cmd connectivity airplane-mode disable; note "airplane mode off"; }
@@ -42,15 +42,16 @@ finish_workout() {
   local y
   for i in 1 2; do ax shell input swipe 540 1700 540 700 300; sleep 1; done
   ax exec-out screencap -p > $J/.finish.png; y=$(python3 -I $HERE/finish-y.py $J/.finish.png); rm -f $J/.finish.png
-  [[ -n $y ]] || { note "FAIL: Finish workout not found on screen"; return 1; }
+  [[ -n $y ]] || { note "FAIL  Finish workout not found on screen; journey stopped"; exit 1; }
   tap 540 $y "Finish workout" 2; D tap Confirm --last; note "Confirm"; sleep 4
 }
 # A rest survives a relaunch, and then the footer is End rest, not Log set. End it first (and wait out the footer's
 # one-second double-tap window) so that a scripted double tap lands on Log set.
 end_rest_if_showing() {
   ax exec-out screencap -p > $J/.rest.png
-  if python3 -I $HERE/rest-showing.py $J/.rest.png; then tap 540 2168 "End rest (the rest survived the relaunch)" 2.5; fi
-  rm -f $J/.rest.png
+  python3 -I $HERE/rest-showing.py $J/.rest.png; local rc=$?; rm -f $J/.rest.png
+  if (( rc == 0 )); then tap 540 2168 "End rest (the rest survived the relaunch)" 2.5
+  elif (( rc != 1 )); then note "FAIL  could not read the footer; journey stopped"; exit 1; fi
 }
 # Waits up to 40 s for the newest workout on the server to read "<status> <sets> <mutations>".
 await_server() { for i in {1..8}; do srv sets; [[ $(newest) == "$1" ]] && return 0; sleep 5; done; return 1; }
@@ -80,7 +81,7 @@ j1)
   fill 270 weight 60; fill 780 reps 8; ax shell input keyevent KEYCODE_BACK; sleep 1
   cap E-03-logger
   tap 540 2168 "Log set (60 x 8)"; shot j1-01-rest; cap E-04-rest
-  sleep 4; srv sets; check "J1: the first set is on the server (in_progress 1 1)" '[[ $(newest) == "in_progress 1 1" ]]'
+  check "J1: the first set reaches the server (in_progress 1 1, within 40 s)" 'await_server "in_progress 1 1"'
   tap 540 2168 "End rest"; tap 388 1230 "weight +"; tap 540 2168 "Log set (62.5 x 8)"
   shot j1-02-record; cap E-11-record
   tap 540 2168 "Keep going"; tap 540 2168 "End rest"

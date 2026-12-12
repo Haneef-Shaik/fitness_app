@@ -56,4 +56,10 @@ mutate "record bars always compare e1RM" $L/live-record.ts \
   "? [before.loadKg, loadKg]" "? [before.e1rmKg, e1rm]" "$L/__tests__/live-record.test.ts"
 mutate "End rest opens no double-tap window" $L/LoggerView.tsx \
   "        markFooterChange();" "" "$L/__tests__/logger-screen.test.tsx"
+mutate "Keep going dismissed by the second tap of a double tap" $L/LoggerView.tsx \
+  "if (!justCommitted()) setCelebration(null);" "setCelebration(null);" "$L/__tests__/logger-screen.test.tsx"
+mutate "footer window boundary moved (1000 ms ignored)" $L/use-set-commit.ts \
+  "< DOUBLE_TAP_WINDOW_MS" "<= DOUBLE_TAP_WINDOW_MS" "$L/__tests__/logger-screen.test.tsx"
+mutate "footer window shrunk to 300 ms" $L/use-set-commit.ts \
+  "DOUBLE_TAP_WINDOW_MS = 1000;" "DOUBLE_TAP_WINDOW_MS = 300;" "$L/__tests__/logger-screen.test.tsx"
 echo "survived or not set up: $SURVIVED"

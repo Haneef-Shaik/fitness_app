@@ -4,6 +4,10 @@
 import sys
 from PIL import Image
 
-im = Image.open(sys.argv[1]).convert('RGB')
-dark = sum(1 for x in range(290, 390) for y in range(2140, 2196) if sum(im.getpixel((x, y))) < 300)
+try:
+    im = Image.open(sys.argv[1]).convert('RGB')
+    dark = sum(1 for x in range(290, 390) for y in range(2140, 2196) if sum(im.getpixel((x, y))) < 300)
+except Exception as error:  # an empty or broken screenshot is neither answer: exit 2
+    print(f'rest-showing: {error}', file=sys.stderr)
+    sys.exit(2)
 sys.exit(0 if dark > 200 else 1)

@@ -9,7 +9,8 @@
 # Prints one PASS or FAIL line per check, and NEVER a test number, a code or a password: the driver types them from the replay's
 # own config.toml and the database is asked only for counts. Captures are taken only on screens that show none of them.
 # Settings, each an environment variable with the G13 replay's value as its default, so another session can point this at its own
-# emulator and replay: G13_SERIAL (emulator-5690), G13_API_PORT (60721), G13_MAIL_PORT (60724), G13_PROJECT (fitlog_g13_replay).
+# emulator and replay: G13_SERIAL (emulator-5690), G13_PROJECT (fitlog_g13_replay), G13_MAX_LOAD (8); drive.mjs also reads G13_MAIL_PORT
+# (60724) and build-apk.sh G13_API_PORT (60721).
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPLAY=$1
@@ -46,6 +47,8 @@ confirmed() { [[ $(sql "select count(*) from auth.users where phone='$(phone_of 
 age() { sql "update auth.users set confirmation_sent_at=confirmation_sent_at-interval '120 seconds', recovery_sent_at=recovery_sent_at-interval '120 seconds' where phone='$(phone_of $1)'" >/dev/null; }
 wipe() { sql "delete from auth.users where phone in ($(for n in 1 2 3 4 5 6 7 8 9; do printf "'%s'," $(phone_of $n); done | sed 's/,$//')) or email like 'g13.%@example.invalid'" >/dev/null; }
 
+LOAD=$(uptime | sed "s/.*load averages*: *//" | awk "{print \$1}" | tr , .)
+(( LOAD < ${G13_MAX_LOAD:-8} )) || { echo "host load $LOAD is above ${G13_MAX_LOAD:-8}: not starting"; exit 3; }
 [[ $(adbx emu avd name 2>/dev/null | head -1 | tr -d '\r') != "" ]] || { echo "$SERIAL is not running"; exit 2; }
 adbx shell settings put system font_scale 1.0
 adbx shell settings put global hide_error_dialogs 1
@@ -53,8 +56,6 @@ adbx shell cmd uimode night yes >/dev/null
 wipe
 RUN=$(date +%H%M%S)
 EMAIL="g13.$RUN@example.invalid"
-LOAD=$(uptime | sed "s/.*load averages*: *//" | awk "{print \$1}" | tr -d ,)
-(( LOAD < ${G13_MAX_LOAD:-8} )) || { echo "host load $LOAD is above ${G13_MAX_LOAD:-8}: not starting"; exit 3; }
 hi_on() { D tap "Change language" --contains >/dev/null 2>&1 || D tap "English · हिन्दी"; }
 echo "== run record =="
 echo "date:   $(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -190,7 +191,7 @@ must "शुरू करें" 10 "the welcome screen is in Hindi"
 D tap "शुरू करें"; D tap "फ़ोन से"; D tap "वन-टाइम कोड से"
 D fill-phone "फ़ोन नंबर" 6; D hidekeys; sleep 1; D tap "मुझे कोड भेजें" --last
 must "अपना कोड डालें" 75 "Hindi: a code is sent to the sixth number"
-sleep 4; D tapxy 540 1487; must "मुझे कोड भेजें" 20 "Hindi: change number goes back to the form (blind tap, A-12 is counting down)"
+sleep 4; D tapxy 130 232; must "मुझे कोड भेजें" 20 "Hindi: back to the form (blind tap on Back, A-12 is counting down)"
 D tap "मुझे कोड भेजें" --last
 must "बहुत ज़्यादा कोशिशें हुईं" 15 "Hindi: a second request inside the 60 seconds shows the rate-limited line"
 zsh $HERE/cap.sh J7-hi-rate-limited >/dev/null

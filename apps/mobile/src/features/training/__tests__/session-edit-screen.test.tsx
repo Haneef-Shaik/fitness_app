@@ -233,6 +233,63 @@ describe('F-04 edit a workout from three days ago', () => {
     expect(screen.getByText(/Volume 2,040 kg·reps to 1,240 kg·reps/)).toBeOnTheScreen();
   });
 
+  it('sends the draft as it is now on Try again, not as it was when Save was pressed', async () => {
+    const { store, session } = await pastWorkout();
+    const realEdit = store.editSet;
+    let failOnce = true;
+    jest.spyOn(store, 'editSet').mockImplementation(async (...args) => {
+      if (failOnce) {
+        failOnce = false;
+        throw new Error('disk full');
+      }
+      return realEdit(...args);
+    });
+    await renderKit(<SessionEditScreen />);
+    fireEvent.changeText(screen.getByLabelText('Reps, set 1'), '6');
+    await save();
+    expect(screen.getByTestId('action-failure')).toBeOnTheScreen();
+    fireEvent.changeText(screen.getByLabelText('Reps, set 3'), '7');
+    await act(async () => {
+      fireEvent.press(screen.getByText('Try again'));
+    });
+    expect(session().sets.map((x) => x.reps)).toEqual([6, 10, 7]);
+  });
+
+  it('a second press on Save while it is saving sends the work once', async () => {
+    const { store, session } = await pastWorkout();
+    const del = jest.spyOn(store, 'deleteSet');
+    await renderKit(<SessionEditScreen />);
+    await press('Remove set 2');
+    await act(async () => {
+      fireEvent.press(screen.getByText('Save'));
+      fireEvent.press(screen.getByText('Save'));
+    });
+    expect(del).toHaveBeenCalledTimes(1);
+    expect(session().sets.filter((x) => x.deletedAt)).toHaveLength(1);
+  });
+
+  it('shows the saved best e1RM in the member’s unit', async () => {
+    await pastWorkout('lb');
+    await renderKit(<SessionEditScreen />);
+    await press('Remove set 2');
+    await save();
+    expect(screen.getByText(/Bench best e1RM 264\.55 lb to 257\.21 lb/)).toBeOnTheScreen();
+  });
+
+  it('a set that changes while the editor is open follows the sync until it is touched', async () => {
+    const { store, sessionId, session } = await pastWorkout();
+    await renderKit(<SessionEditScreen />);
+    fireEvent.changeText(screen.getByLabelText('Reps, set 1'), '6');
+    // Another device edits set 3 meanwhile; the member never touched it here.
+    await act(async () => {
+      await store.editSet(sessionId, { ...session().sets[2]!, reps: 12 });
+    });
+    // The provider re-renders the screen on a sync; here a keystroke does.
+    fireEvent.changeText(screen.getByLabelText('Reps, set 2'), '10');
+    await save();
+    expect(session().sets.map((x) => x.reps)).toEqual([6, 10, 12]);
+  });
+
   it('deletes the whole workout only after a confirmation, then goes to its page where Undo is offered', async () => {
     const { store, sessionId, session } = await pastWorkout();
     await renderKit(<SessionEditScreen />);

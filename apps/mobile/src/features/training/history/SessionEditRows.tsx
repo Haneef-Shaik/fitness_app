@@ -32,6 +32,7 @@ function NumberBox({
     <View
       style={{
         flex: 1,
+        minWidth: 120,
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.sm,
@@ -101,7 +102,13 @@ export function SetEditRow({
       </AppText>
     </View>
   );
-  const frame = { flexDirection: 'row', alignItems: 'center', gap: spacing.sm } as const;
+  // A row wraps instead of squeezing its boxes when the text is large.
+  const frame = {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.sm,
+  } as const;
   if (row.removed)
     return (
       <View style={frame} testID={`set-row-${set.id}`}>

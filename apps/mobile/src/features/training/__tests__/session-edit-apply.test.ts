@@ -30,6 +30,39 @@ const kinds = (s: Awaited<ReturnType<typeof pastWorkout>>['store']) =>
   s.getSnapshot().operations.map((o) => o.kind);
 
 describe('saveDraft', () => {
+  it('keeps the pauses and the duration of a workout that had a pause, whatever it saves', async () => {
+    const w = world();
+    const store = w.open();
+    const { sessionId, instanceId } = await w.started(store);
+    await store.logSet(sessionId, setInput(instanceId, { reps: 5, loadKg: 100 }), 90, w.uuid());
+    await store.logSet(sessionId, setInput(instanceId, { reps: 10, loadKg: 90 }), 90, w.uuid());
+    const from = new Date(w.clock.now + 60_000).toISOString();
+    const to = new Date(w.clock.now + 360_000).toISOString();
+    await store.updateWorkout(sessionId, (s) => ({
+      ...s,
+      pauses: [{ startedAt: from, endedAt: to }],
+    }));
+    w.clock.now += 40 * 60_000;
+    await store.finishWorkout(sessionId);
+    const read = () => store.getSnapshot().data.sessions.find((s) => s.id === sessionId)!;
+    const before = read();
+    expect(before.pauses).toHaveLength(1);
+    const draft = setRow(startDraft(before, 'kg'), before.sets[0]!.id, { removed: true });
+    await saveDraft(store, sessionId, setRow(draft, before.sets[1]!.id, { reps: '12' }), 'kg');
+    expect(read().pauses).toEqual(before.pauses);
+    expect(sessionSummary(read()).durationSeconds).toBe(sessionSummary(before).durationSeconds);
+    expect(sessionSummary(before).durationSeconds).toBeGreaterThan(0);
+  });
+
+  it('a set removed meanwhile (another device, a sync) is skipped, not edited back', async () => {
+    const { store, sessionId, session } = await pastWorkout();
+    const draft = setRow(startDraft(session(), 'kg'), session().sets[0]!.id, { reps: '9' });
+    await store.deleteSet(sessionId, session().sets[0]!.id);
+    const sent = kinds(store).length;
+    expect(await saveDraft(store, sessionId, draft, 'kg')).toEqual({ edited: 0, removed: 0 });
+    expect(kinds(store)).toHaveLength(sent);
+  });
+
   it('sends one set.delete per removed set and one set.edit per changed set, in that order, and nothing for the rest', async () => {
     const { store, sessionId, session } = await pastWorkout();
     const [a, b] = session().sets;

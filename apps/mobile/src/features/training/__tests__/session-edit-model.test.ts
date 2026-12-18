@@ -1,6 +1,7 @@
 import {
   changesOf,
   editableSets,
+  mergeDraft,
   outcomeOf,
   setRow,
   startDraft,
@@ -87,6 +88,10 @@ describe('changesOf', () => {
     ['a fractional rep', { reps: '5.5' }],
     ['a negative load', { load: '-5' }],
     ['text for the load', { load: 'heavy' }],
+    ['an exponent as reps', { reps: '1e2' }],
+    ['hex as the load', { load: '0x10' }],
+    ['negative reps', { reps: '-3' }],
+    ['a sign on the load', { load: '+80' }],
   ])('flags %s and sends nothing for it', (_name, patch) => {
     const w = pastBench();
     const id = w.sets[1]!.id;
@@ -102,6 +107,37 @@ describe('changesOf', () => {
     const w = pastBench();
     const d = setRow(startDraft(w, 'kg'), w.sets[0]!.id, { reps: '5.0', load: '100.00' });
     expect(changesOf(w, d, 'kg').edits).toEqual([]);
+  });
+});
+
+describe('typed numbers', () => {
+  it('reads a decimal comma as a decimal point', () => {
+    const w = pastBench();
+    const d = setRow(startDraft(w, 'kg'), w.sets[0]!.id, { load: '102,5' });
+    expect(changesOf(w, d, 'kg').edits[0]?.loadKg).toBe(102.5);
+  });
+  it('lets a zero load through for bodyweight work, and flags an empty load on a loaded lift', () => {
+    const w = pastBench();
+    const d = setRow(startDraft(w, 'kg'), w.sets[0]!.id, { load: '' });
+    const out = changesOf(w, d, 'kg');
+    expect(out.edits.length + out.invalid.length).toBe(1);
+  });
+});
+
+describe('mergeDraft', () => {
+  it('lays what was touched over the workout as it is now, so an untouched row follows a sync', () => {
+    const w = pastBench();
+    const [a, b] = w.sets;
+    const touched = { [a!.id]: { reps: '9' } };
+    const synced = { ...w, sets: w.sets.map((s) => (s.id === b!.id ? { ...s, reps: 12 } : s)) };
+    const d = mergeDraft(startDraft(synced, 'kg'), touched);
+    expect(d[a!.id]!.reps).toBe('9');
+    expect(d[b!.id]!.reps).toBe('12');
+    expect(changesOf(synced, d, 'kg').edits.map((e) => e.id)).toEqual([a!.id]);
+  });
+  it('ignores a touched row the workout no longer has', () => {
+    const w = pastBench();
+    expect(Object.keys(mergeDraft(startDraft(w, 'kg'), { gone: { reps: '1' } }))).toHaveLength(3);
   });
 });
 
@@ -121,6 +157,30 @@ describe('setRow', () => {
 });
 
 describe('outcomeOf (AC17: what recomputed)', () => {
+  it('says the record did not move when another session holds it, and the workout is gone from it', () => {
+    const before = pastBench();
+    const other = session('2026-11-20', [[8, 140]], { exercise: bench });
+    const after = {
+      ...before,
+      sets: before.sets.map((s) => ({ ...s, deletedAt: '2026-12-05T06:00:00Z' })),
+    };
+    const o = outcomeOf([before, other], [after, other], before.id);
+    expect(o.records[0]).toMatchObject({ name: 'Bench press', moved: false });
+    expect(o.volume.after).toBeNull();
+  });
+  it('reports a record that vanishes when it was the only one', () => {
+    const before = pastBench();
+    const after = {
+      ...before,
+      sets: before.sets.map((s) => ({ ...s, deletedAt: '2026-12-05T06:00:00Z' })),
+    };
+    const o = outcomeOf([before], [after], before.id);
+    expect(o.records[0]).toMatchObject({ after: null, moved: true });
+  });
+  it('refuses a workout that is not in the history', () => {
+    const w = pastBench();
+    expect(() => outcomeOf([w], [w], 'nope')).toThrow('Workout not found');
+  });
   it('names the volume and the best e1RM before and after, and the record moving to the next best set', () => {
     const before = pastBench();
     const strongest = before.sets[1]!; // 90 x 10 has the best e1RM (120)

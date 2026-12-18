@@ -31,7 +31,14 @@ export interface Changes {
 }
 
 const round = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits;
-const typed = (value: string) => (value.trim() === '' ? null : Number(value.replace(',', '.')));
+const WHOLE = /^\d+$/;
+const DECIMAL = /^\d+([.,]\d+)?$/;
+/** A typed number, or null when empty. Anything that is not plain digits (an exponent, hex, a sign) is NaN, so it is flagged, never read as a number. */
+const typed = (value: string, pattern: RegExp) => {
+  const text = value.trim();
+  if (text === '') return null;
+  return pattern.test(text) ? Number(text.replace(',', '.')) : Number.NaN;
+};
 
 /** Reps and load can be typed here for resistance and bodyweight work; timed and distance work is edited on its own screen. */
 export const isLifting = (exercise: Exercise) =>
@@ -59,6 +66,16 @@ export function startDraft(workout: WorkoutSession, unit: Unit): Draft {
   );
 }
 
+/** The draft as the member sees it: what they touched laid over the workout as it is now, so an untouched row follows a sync. */
+export function mergeDraft(
+  base: Draft,
+  touched: Readonly<Record<string, Partial<DraftRow>>>,
+): Draft {
+  return Object.fromEntries(
+    Object.entries(base).map(([id, row]) => [id, touched[id] ? { ...row, ...touched[id] } : row]),
+  );
+}
+
 export function setRow(draft: Draft, setId: string, patch: Partial<DraftRow>): Draft {
   const row = draft[setId];
   return row ? { ...draft, [setId]: { ...row, ...patch } } : draft;
@@ -76,8 +93,8 @@ export function changesOf(workout: WorkoutSession, draft: Draft, unit: Unit): Ch
       continue;
     }
     if (!isLifting(instance.exercise)) continue;
-    const reps = typed(row.reps);
-    const load = typed(row.load);
+    const reps = typed(row.reps, WHOLE);
+    const load = typed(row.load, DECIMAL);
     const stored = shownLoad(set, unit);
     const sameLoad = load === (stored === '' ? null : Number(stored));
     const next: PerformedSet = {

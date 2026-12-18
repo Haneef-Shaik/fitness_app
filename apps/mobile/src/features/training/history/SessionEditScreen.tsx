@@ -11,7 +11,7 @@ import {
   tf,
   formatCount,
   formatNumber,
-  type MeasureUnit,
+  formatWeight,
 } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Card, Chip, Dialog, ShapeBadge } from '@/ui';
@@ -24,22 +24,23 @@ import {
   changesOf,
   editableSets,
   outcomeOf,
-  setRow,
+  mergeDraft,
   startDraft,
+  type Draft,
+  type DraftRow,
   type Outcome,
 } from './session-edit-model';
-
-const kg = (value: number | null, unit: MeasureUnit) =>
-  value === null ? formatMeasure(null, unit) : formatMeasure(value, unit);
 
 /** What the save recomputed, in words (AC17): the volume, the set count, each exercise's best e1RM, and the times that stayed. */
 function Saved({
   workout,
   outcome,
+  unit,
   onDone,
 }: {
   workout: WorkoutSession;
   outcome: Outcome;
+  unit: 'kg' | 'lb';
   onDone: () => void;
 }) {
   const { theme } = useTheme();
@@ -61,8 +62,8 @@ function Saved({
         <Ink on="accent">
           {line(
             'sessionEditVolumeLine',
-            kg(outcome.volume.before, 'kgReps'),
-            kg(outcome.volume.after, 'kgReps'),
+            formatMeasure(outcome.volume.before, 'kgReps'),
+            formatMeasure(outcome.volume.after, 'kgReps'),
           )}
         </Ink>
         <Ink on="accent">
@@ -77,10 +78,10 @@ function Saved({
             {r.moved
               ? tf('sessionEditRecordMoved', {
                   name: r.name,
-                  before: kg(r.before, 'kg'),
-                  after: kg(r.after, 'kg'),
+                  before: formatWeight(r.before, unit),
+                  after: formatWeight(r.after, unit),
                 })
-              : tf('sessionEditRecordSame', { name: r.name, value: kg(r.after, 'kg') })}
+              : tf('sessionEditRecordSame', { name: r.name, value: formatWeight(r.after, unit) })}
           </Ink>
         ))}
       </Card>
@@ -107,21 +108,24 @@ export function SessionEditScreen() {
   const { run, busy, failure } = useAction();
   const unit = profile.weightUnit;
   const workout = data.sessions.find((s) => s.id === id);
-  const [edited, setEdited] = useState<ReturnType<typeof startDraft> | null>(null);
+  const [touched, setTouched] = useState<Readonly<Record<string, Partial<DraftRow>>>>({});
   const [saved, setSaved] = useState<Outcome | null>(null);
   const [tried, setTried] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const before = useRef<readonly WorkoutSession[] | null>(null);
+  const latest = useRef<Draft>({});
   if (!workout || workout.status !== 'completed' || workout.deletedAt !== null)
     return <NotAvailable />;
-  const draft = edited ?? startDraft(workout, unit);
+  const draft = mergeDraft(startDraft(workout, unit), touched);
+  // Try again re-runs the work it was given; it must send the draft as it is now, not as it was when Save was pressed.
+  latest.current = draft;
   const changes = changesOf(workout, draft, unit);
   const dirty = changes.edits.length + changes.removals.length > 0;
   const title = tf('sessionEditTitle', { name: workout.name });
   if (saved)
     return (
       <TrainFrame title={title}>
-        <Saved workout={workout} outcome={saved} onDone={() => router.back()} />
+        <Saved workout={workout} outcome={saved} unit={unit} onDone={() => router.back()} />
       </TrainFrame>
     );
   const save = () => {
@@ -129,7 +133,7 @@ export function SessionEditScreen() {
     if (!dirty) return;
     void run(async () => {
       before.current ??= store.getSnapshot().data.sessions;
-      await saveDraft(store, workout.id, draft, unit);
+      await saveDraft(store, workout.id, latest.current, unit);
       void store.sync();
       setSaved(outcomeOf(before.current, store.getSnapshot().data.sessions, workout.id));
     });
@@ -175,7 +179,9 @@ export function SessionEditScreen() {
                   row={row}
                   unit={unit}
                   bad={tried && changes.invalid.includes(set.id)}
-                  onChange={(patch) => setEdited(setRow(draft, set.id, patch))}
+                  onChange={(patch) =>
+                    setTouched((prev) => ({ ...prev, [set.id]: { ...prev[set.id], ...patch } }))
+                  }
                   onDetails={() =>
                     router.push({
                       pathname: '/set-edit',

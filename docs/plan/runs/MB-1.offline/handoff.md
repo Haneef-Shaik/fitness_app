@@ -1,15 +1,15 @@
-# Handoff — MB-1.offline · Open offline beyond one hour, and refuse a removed account        attempt 1 · plan/mb-1-offline · HEAD_PLACEHOLDER
+# Handoff — MB-1.offline · Open offline beyond one hour, and refuse a removed account        attempt 1 · plan/mb-1-offline · 0ce192d2 + handoff commit
 
 **Outcome claimed.** An admitted account opens its cached screens on a cold start with no network however long ago the token was last
 refreshed, a session the server has refused is refused and its cache cleared, and an account never admitted on the device is never
-opened from a cache. Boxes 1 and 2 are met by tests and mutation checks; box 3 (the phone journey) is JOURNEY_STATE.
+opened from a cache. Boxes 1 and 2 are met by tests and mutation checks; box 3 (the phone journey) is NOT met: it never ran to the end, because the shared phone's lock was held by another agent for more than an hour (see below).
 
 ## Done when
 | Box | Met | Evidence |
 |-----|-----|----------|
 | 1. A cold start with no network, more than one hour after the last refresh, opens the admitted account's cached screens and keeps the stored session. A refresh that fails because of the network never discards it. Tests cover the refresh failing by network, by server refusal and by timeout. | yes | `apps/mobile/src/data/__tests__/auth-refresh-mechanism.test.ts` pins the real auth-js 2.118.0 behaviour (about 25 s of retries, session kept, 4xx removes it). `cold-start.test.ts`, `renewal.test.ts`, `member-provider-offline.test.tsx` (network, refusal and timeout cases, the 1.2 s wait `COLD_START_WAIT_MS`). `pnpm exec jest src/data src/lib src/features/auth src/shell`: 92 suites, all pass. |
 | 2. D17: a session the server has refused is refused on the next start and clears the cache. The cache never outranks a server refusal. An account never admitted on this device is not opened from a cache. Tests, mutation-checked. | yes | `session-outcome.test.ts`, `profile-resolution.test.ts`, `session-actions.test.ts`, `offline-cold-start.test.tsx`, `onboarding-gate.test.tsx`, `member-provider-offline.test.tsx`, `refusal-evidence.test.ts`, `store-closing.test.ts`. Mutation runs in `docs/evidence/MB-1.offline/mutations-run1.txt`, `-run2.txt`, `-run3.txt` (every mutant killed except one recorded as equivalent). |
-| 3. On the reference phone with a release build: sign in, go offline, wait out the token life and cold-start. Today opens in under 3 s with the offline notice, and a disabled test account is refused after the network returns. Journey recorded in `docs/evidence/MB-1.offline/`. | JOURNEY_MET | JOURNEY_EVIDENCE |
+| 3. On the reference phone with a release build: sign in, go offline, wait out the token life and cold-start. Today opens in under 3 s with the offline notice, and a disabled test account is refused after the network returns. Journey recorded in `docs/evidence/MB-1.offline/`. | NO | Not run to completion. The journey script (`docs/evidence/MB-1.offline/tools/journey.sh`) reached the sign-in screen of the release build on the reference phone (OnePlus CPH2381, Android 14, serial f24d6dbc, application id com.fitlog.app.mb1o, APK sha256 1fe699bf1477b4021a6d4dbb5e161b1b50d8fbbe61e4bf143a48855c97a8bbb1, built from 7995ec3d) in several runs, and each run exposed a harness problem that is now fixed (own owner-file lock, no `pm clear`, soft keyboard, two Google Password Manager sheets). The last run with the final script waited for the phone lock from 00:18 to 01:36 (held by `sc1perf-implementer-50665`, which was actively using the phone) and was stopped without touching the lock. No timing and no refusal-after-network-return result exists; the captures of the earlier, overlapped runs were removed because they are not evidence. |
 
 ## Acceptance evidence
 None written here; this goal is not the last prover of a ledger row it was asked to write.
@@ -18,8 +18,8 @@ None written here; this goal is not the last prover of a ledger row it was asked
 | Gate | Command | Result |
 |------|---------|--------|
 | Unit and component tests | `pnpm exec jest src/data src/lib src/features/auth src/shell` (apps/mobile) | 92 suites, 1615 tests pass at 7995ec3d; the later commit adds tests, all pass |
-| Full check | `pnpm check` | GATES_CHECK |
-| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | GATES_EXPORT |
+| Full check | `pnpm check` | 244 suites, 4591 tests pass, exit 0 (at 0ce192d2) |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | exit 0 |
 
 ## Inherited and used
 | From | Claim | Held? |
@@ -38,6 +38,7 @@ See `docs/evidence/MB-1.offline/mutations-run1.txt`, `mutations-run2.txt`, `muta
 - test-first order is not recorded in git for every file (core and tests landed in the same commit).
 
 ## Left undone, and why
+- **Box 3, the device journey.** Resume with the phone free: `node docs/evidence/MB-1.offline/tools/replay.mjs start <dir>` is already running (project fitlog_mb1o_replay, ports 62121/62122, dir `/private/tmp/claude-502/s/966233228089/scratchpad/replay`, `status.json` beside `supabase/`), the APK is `/private/tmp/claude-502/s/966233228089/scratchpad/apk2/fitlog-mb1o-journey.apk` (rebuild with `zsh docs/evidence/MB-1.offline/tools/build-journey-apk.sh <out> <replay dir>`, about 2 minutes), then `zsh docs/evidence/MB-1.offline/tools/journey.sh <replay dir> <apk>` (sections A to E, about 10 minutes holding the phone). It records PASS/FAIL lines, five timings and captures; copy its log to `docs/evidence/MB-1.offline/run-log.md`. The APK matches the final source: later commits changed only tests, a comment in `session-outcome.ts` and tools. When done, stop the replay: `node docs/evidence/MB-1.offline/tools/replay.mjs stop <replay dir>`. The replay was left running for this reason.
 - The cache is emptied, not destroyed: the SQLCipher file and keychain key remain.
 
 ## Found for other goals

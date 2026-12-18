@@ -108,7 +108,7 @@ test('chainPlan refuses to bind a suite that cannot take a target, whatever its 
     mkdirSync(join(root, 'scripts/backend'), { recursive: true });
     writeFileSync(
       join(root, 'scripts/backend/verify-x.mjs'),
-      "assert.equal(url, 'http://127.0.0.1:55321')",
+      "const t = process.argv; assert.equal(url, 'http://127.0.0.1:55321')",
     );
     writeFileSync(join(root, 'scripts/backend/verify-y.mjs'), 'console.log(1)');
     writeFileSync(join(root, 'scripts/backend/verify-z.mjs'), 'const t = process.argv.slice(2)');

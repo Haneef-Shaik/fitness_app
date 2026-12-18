@@ -10,11 +10,22 @@ const flush = async () => {
   for (let i = 0; i < 5; i++) await Promise.resolve();
 };
 
-function make(first: Promise<RenewalOutcome>, retry: () => Promise<RenewalOutcome> = async () => ({ kind: 'unreachable' })) {
+function make(
+  first: Promise<RenewalOutcome>,
+  retry: () => Promise<RenewalOutcome> = async () => ({ kind: 'unreachable' }),
+) {
   const onRefused = jest.fn();
+  const onOnline = jest.fn();
   const retryFn = jest.fn(retry);
-  const renewal = createRenewal({ settled: first, retry: retryFn, onRefused, now: () => clock, retryAfterMs: 15_000 });
-  return { renewal, onRefused, retry: retryFn };
+  const renewal = createRenewal({
+    settled: first,
+    retry: retryFn,
+    onRefused,
+    onOnline,
+    now: () => clock,
+    retryAfterMs: 15_000,
+  });
+  return { renewal, onRefused, onOnline, retry: retryFn };
 }
 
 beforeEach(() => {
@@ -31,6 +42,15 @@ describe('the renewal of an account opened offline', () => {
     expect(renewal.isOnline()).toBe(true);
     renewal.poke();
     expect(retry).not.toHaveBeenCalled();
+  });
+
+  it('reports coming online once, and never after a refusal', async () => {
+    const good = make(Promise.resolve({ kind: 'session', session }));
+    await flush();
+    expect(good.onOnline).toHaveBeenCalledTimes(1);
+    const bad = make(Promise.resolve({ kind: 'refused' }));
+    await flush();
+    expect(bad.onOnline).not.toHaveBeenCalled();
   });
 
   it('a late refusal closes the account once', async () => {
@@ -66,7 +86,10 @@ describe('the renewal of an account opened offline', () => {
   });
 
   it('a retry that succeeds puts it online, one that is refused closes the account', async () => {
-    const good = make(Promise.resolve({ kind: 'unreachable' }), async () => ({ kind: 'session', session }));
+    const good = make(Promise.resolve({ kind: 'unreachable' }), async () => ({
+      kind: 'session',
+      session,
+    }));
     await flush();
     clock = 20_000;
     good.renewal.poke();

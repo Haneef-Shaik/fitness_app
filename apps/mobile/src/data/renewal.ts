@@ -14,6 +14,8 @@ export interface RenewalOptions {
   retry(): Promise<RenewalOutcome>;
   /** The server took the sign-in back, or it is gone (D17). Called once. */
   onRefused(): void;
+  /** The sign-in was renewed after the account had opened offline. Called once. */
+  onOnline?(): void;
   now(): number;
   retryAfterMs?: number;
 }
@@ -29,7 +31,10 @@ export function createRenewal(options: RenewalOptions): Renewal {
     running = false;
     lastAttempt = options.now();
     if (state !== 'offline') return;
-    if (outcome.kind === 'session') state = 'online';
+    if (outcome.kind === 'session') {
+      state = 'online';
+      options.onOnline?.();
+    }
     // `signed_out`: the stored sign-in is gone, which no start of this account can recover from.
     else if (outcome.kind === 'refused' || outcome.kind === 'signed_out') {
       state = 'refused';
@@ -49,7 +54,10 @@ export function createRenewal(options: RenewalOptions): Renewal {
 
 /** What the layers above read as "no network": no HTTP status, so queued work is retried and the screens say offline. */
 export function unreachableError(): Error & { status: 0 } {
-  return Object.assign(new Error('Network request failed'), { name: 'TimeoutError', status: 0 as const });
+  return Object.assign(new Error('Network request failed'), {
+    name: 'TimeoutError',
+    status: 0 as const,
+  });
 }
 
 /**

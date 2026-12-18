@@ -58,12 +58,16 @@ describe('a stored sign-in more than one hour old and no network', () => {
   });
 
   it('a gateway error (5xx) is "could not ask" too: offline, not refused', async () => {
-    const d = deps({ getSession: async () => answer({ name: 'AuthRetryableFetchError', status: 503 }) });
+    const d = deps({
+      getSession: async () => answer({ name: 'AuthRetryableFetchError', status: 503 }),
+    });
     expect((await resolveColdStart(d)).kind).toBe('offline');
   });
 
   it('a server refusal is refused, with the stored account named so its cache can be cleared (D17)', async () => {
-    const d = deps({ getSession: async () => answer({ status: 400, code: 'refresh_token_not_found' }) });
+    const d = deps({
+      getSession: async () => answer({ status: 400, code: 'refresh_token_not_found' }),
+    });
     expect(await resolveColdStart(d)).toEqual({ kind: 'refused', userId: USER });
     expect(d.admits).not.toHaveBeenCalled();
   });
@@ -106,7 +110,8 @@ describe('other starts', () => {
   it('a stored sign-in that has not expired is read from the client without a time limit', async () => {
     const d = deps({
       readStored: async () => stored(HOUR_S / 2),
-      getSession: () => new Promise((resolve) => setTimeout(() => resolve(answer(null, session)), 5000)),
+      getSession: () =>
+        new Promise((resolve) => setTimeout(() => resolve(answer(null, session)), 5000)),
     });
     const pending = resolveColdStart(d);
     await jest.advanceTimersByTimeAsync(5001);
@@ -142,7 +147,12 @@ describe('stored session', () => {
     readStoredSession({ getItem: async () => value }, 'sb-x-auth-token');
   it('reads the account and expiry without keeping any token', async () => {
     const got = await read(
-      JSON.stringify({ access_token: 'a', refresh_token: 'r', expires_at: 123, user: { id: USER } }),
+      JSON.stringify({
+        access_token: 'a',
+        refresh_token: 'r',
+        expires_at: 123,
+        user: { id: USER },
+      }),
     );
     expect(got).toEqual({ userId: USER, expiresAt: 123 });
     expect(JSON.stringify(got)).not.toMatch(/"a"|"r"/);
@@ -151,9 +161,15 @@ describe('stored session', () => {
     ['nothing stored', null],
     ['not JSON', '{oops'],
     ['no user', JSON.stringify({ access_token: 'a', refresh_token: 'r', expires_at: 1 })],
-    ['a user id that is not a uuid', JSON.stringify({ refresh_token: 'r', expires_at: 1, user: { id: '../x' } })],
+    [
+      'a user id that is not a uuid',
+      JSON.stringify({ refresh_token: 'r', expires_at: 1, user: { id: '../x' } }),
+    ],
     ['no refresh token', JSON.stringify({ expires_at: 1, user: { id: USER } })],
-    ['an expiry that is not a number', JSON.stringify({ refresh_token: 'r', expires_at: 'soon', user: { id: USER } })],
+    [
+      'an expiry that is not a number',
+      JSON.stringify({ refresh_token: 'r', expires_at: 'soon', user: { id: USER } }),
+    ],
   ])('%s is no stored session', async (_, value) => expect(await read(value)).toBeNull());
 
   it('expired means within the margin of the end, as the client counts it', () => {

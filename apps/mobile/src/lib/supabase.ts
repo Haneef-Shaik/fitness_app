@@ -8,9 +8,19 @@ const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const backendConfigured = Boolean(url && key);
 export const authStorageKey = url && key ? authStorageKeyFor(url) : null;
-const client = url && key ? createClient<Database>(url, key, {
-  auth: { storage: authStorage, storageKey: authStorageKeyFor(url), autoRefreshToken: true, persistSession: true, detectSessionInUrl: false, flowType: 'pkce' },
-}) : null;
+const client =
+  url && key
+    ? createClient<Database>(url, key, {
+        auth: {
+          storage: authStorage,
+          storageKey: authStorageKeyFor(url),
+          autoRefreshToken: true,
+          persistSession: true,
+          detectSessionInUrl: false,
+          flowType: 'pkce',
+        },
+      })
+    : null;
 if (client) markSignOutsDeliberate(client.auth);
 export const supabase = client;
 

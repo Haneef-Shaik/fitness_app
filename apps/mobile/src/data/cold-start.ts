@@ -50,7 +50,9 @@ export async function resolveColdStart(deps: ColdStartDeps): Promise<ColdStart> 
   const stored = await deps.readStored().catch(() => null);
   const renewal = outcomeOf(deps.getSession());
   const first =
-    stored && isExpired(stored, deps.now()) ? await waitFor(renewal, COLD_START_WAIT_MS) : await renewal;
+    stored && isExpired(stored, deps.now())
+      ? await waitFor(renewal, COLD_START_WAIT_MS)
+      : await renewal;
   const outcome = first === WAITED ? undefined : first;
   if (outcome?.kind === 'session') return { kind: 'online', session: outcome.session };
   if (outcome?.kind === 'refused') {

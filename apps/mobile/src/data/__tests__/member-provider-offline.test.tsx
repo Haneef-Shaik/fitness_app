@@ -35,6 +35,8 @@ const mock = {
   loadProfile: jest.fn(),
   loadMemberData: jest.fn(),
   currentUserId: jest.fn(),
+  /** The account status the server gives once it can be asked. */
+  account: jest.fn(),
 };
 
 jest.mock('react-native-reanimated', () =>
@@ -82,7 +84,11 @@ jest.mock('@/data/cache', () => ({
     state.opened += 1;
     const cache: LocalCache = {
       read: async () =>
-        state.saved as { data: MemberData; operations: Operation[]; drafts: Record<string, unknown> },
+        state.saved as {
+          data: MemberData;
+          operations: Operation[];
+          drafts: Record<string, unknown>;
+        },
       write: async (data, operations, drafts) => {
         state.saved = { data, operations, drafts };
       },
@@ -96,6 +102,9 @@ jest.mock('@/data/cache', () => ({
   },
 }));
 jest.mock('@/data/gym-outbox', () => ({ syncGymOutbox: async () => {} }));
+jest.mock('@/features/auth/onboarding-api', () => ({
+  loadAccountSnapshot: (...a: unknown[]) => mock.account(...a),
+}));
 jest.mock('@/features/auth/OnboardingGate', () => ({
   OnboardingGate: ({ children }: { children: unknown }) => children,
 }));
@@ -134,7 +143,8 @@ const stored = (expiresInS: number) =>
     expires_at: Math.floor(NOW / 1000) + expiresInS,
     user: { id: OWNER },
   });
-const noNetwork = () => Object.assign(new Error('fetch failed'), { name: 'AuthRetryableFetchError', status: 0 });
+const noNetwork = () =>
+  Object.assign(new Error('fetch failed'), { name: 'AuthRetryableFetchError', status: 0 });
 const refusal = (code: string, status = 400) => ({ name: 'AuthApiError', status, code });
 
 /** The auth client answering after its own retries: nothing for a long time, then this. */
@@ -160,7 +170,11 @@ const pass = (ms: number) =>
     await jest.advanceTimersByTimeAsync(ms);
   });
 const admittedCache = () => {
-  mock.cache = { saved: { data: emptyMemberData(), operations: [], drafts: { __profile: PROFILE } }, cleared: 0, opened: 0 };
+  mock.cache = {
+    saved: { data: emptyMemberData(), operations: [], drafts: { __profile: PROFILE } },
+    cleared: 0,
+    opened: 0,
+  };
 };
 
 beforeEach(async () => {
@@ -171,6 +185,14 @@ beforeEach(async () => {
   mock.loadProfile.mockReset().mockRejectedValue(new Error('must not be asked while offline'));
   mock.loadMemberData.mockReset().mockResolvedValue(emptyMemberData());
   mock.currentUserId.mockReset().mockResolvedValue(OWNER);
+  mock.account.mockReset().mockImplementation(async () => ({
+    state: {
+      session: { userId: OWNER, emailVerified: true },
+      accountStatus: 'active',
+      profile: { setupStep: 'done' },
+    },
+    answers: {},
+  }));
   admittedCache();
   await firstRun.clear(OWNER);
   await firstRun.markAdmitted(OWNER);
@@ -201,7 +223,11 @@ describe('box 1: more than an hour after the last renewal, with no network', () 
         data: { session: null },
         error: { name: 'AuthRetryableFetchError', status },
       });
-      const view = await renderThemed(<MemberProvider><Probe /></MemberProvider>);
+      const view = await renderThemed(
+        <MemberProvider>
+          <Probe />
+        </MemberProvider>,
+      );
       await pass(100);
       expect(screen.getByText('APP offline')).toBeTruthy();
       view.unmount();
@@ -210,7 +236,9 @@ describe('box 1: more than an hour after the last renewal, with no network', () 
 
   it('keeps the stored sign-in: it asks again, and when the network is back the account works as before', async () => {
     mock.getSession
-      .mockImplementationOnce(() => new Promise<Answer>((resolve) => (mock.answerSession = resolve)))
+      .mockImplementationOnce(
+        () => new Promise<Answer>((resolve) => (mock.answerSession = resolve)),
+      )
       .mockResolvedValue({ data: { session: { user: { id: OWNER } } }, error: null });
     await open();
     await pass(1_300);
@@ -259,7 +287,10 @@ describe('box 1: more than an hour after the last renewal, with no network', () 
 
 describe('box 2 (D17): a session the server refused', () => {
   it('is refused at the start, says so, and clears the cache, the admission and the draft', async () => {
-    mock.getSession.mockResolvedValue({ data: { session: null }, error: refusal('user_banned', 403) });
+    mock.getSession.mockResolvedValue({
+      data: { session: null },
+      error: refusal('user_banned', 403),
+    });
     await open();
     await pass(100);
     expect(screen.queryByText(/APP/)).toBeNull();
@@ -272,14 +303,25 @@ describe('box 2 (D17): a session the server refused', () => {
   });
 
   it('after the refusal, no later offline start opens the account again', async () => {
-    mock.getSession.mockResolvedValue({ data: { session: null }, error: refusal('refresh_token_not_found') });
-    const view = await renderThemed(<MemberProvider><Probe /></MemberProvider>);
+    mock.getSession.mockResolvedValue({
+      data: { session: null },
+      error: refusal('refresh_token_not_found'),
+    });
+    const view = await renderThemed(
+      <MemberProvider>
+        <Probe />
+      </MemberProvider>,
+    );
     await pass(100);
     view.unmount();
     admittedCache(); // even a cache that survived somehow
     mock.stored = stored(-2 * 3600);
     mock.getSession.mockResolvedValue({ data: { session: null }, error: noNetwork() });
-    await renderThemed(<MemberProvider><Probe /></MemberProvider>);
+    await renderThemed(
+      <MemberProvider>
+        <Probe />
+      </MemberProvider>,
+    );
     await pass(100);
     expect(screen.queryByText(/APP/)).toBeNull();
   });
@@ -296,9 +338,55 @@ describe('box 2 (D17): a session the server refused', () => {
     expect(mock.cache?.cleared).toBe(1);
   });
 
+  it.each(['disabled', 'deletion_pending'] as const)(
+    'an account that renews its token but is %s is refused as soon as the network is back (the gate was skipped offline)',
+    async (accountStatus) => {
+      clientStillRetrying();
+      await open();
+      await pass(1_300);
+      mock.account.mockImplementation(async () => ({
+        state: {
+          session: { userId: OWNER, emailVerified: true },
+          accountStatus,
+          profile: { setupStep: 'done' },
+        },
+        answers: {},
+      }));
+      mock.answerSession({ data: { session: { user: { id: OWNER } } }, error: null });
+      await pass(100);
+      expect(screen.queryByText(/APP/)).toBeNull();
+      expect(screen.getByText(t('authRefusedTitle'))).toBeTruthy();
+      expect(mock.cache?.cleared).toBe(1);
+      expect(await firstRun.wasAdmitted(OWNER)).toBe(false);
+    },
+  );
+
+  it('an active account that renews its token stays open, and its status was asked once', async () => {
+    clientStillRetrying();
+    await open();
+    await pass(1_300);
+    mock.answerSession({ data: { session: { user: { id: OWNER } } }, error: null });
+    await pass(100);
+    expect(mock.account).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/APP/)).toBeTruthy();
+    expect(mock.cache?.cleared).toBe(0);
+  });
+
+  it('a status check the server refuses with 401 closes the account too', async () => {
+    clientStillRetrying();
+    await open();
+    await pass(1_300);
+    mock.account.mockRejectedValue({ status: 401, message: 'JWT expired' });
+    mock.answerSession({ data: { session: { user: { id: OWNER } } }, error: null });
+    await pass(100);
+    expect(screen.getByText(t('authRefusedTitle'))).toBeTruthy();
+  });
+
   it('a refusal found by a later retry closes it too', async () => {
     mock.getSession
-      .mockImplementationOnce(() => new Promise<Answer>((resolve) => (mock.answerSession = resolve)))
+      .mockImplementationOnce(
+        () => new Promise<Answer>((resolve) => (mock.answerSession = resolve)),
+      )
       .mockResolvedValue({ data: { session: null }, error: refusal('session_not_found') });
     await open();
     await pass(1_300);
@@ -319,7 +407,7 @@ describe('box 2 (D17): a session the server refused', () => {
     expect(mock.cache?.cleared).toBe(1);
   });
 
-  it('a sign-out nobody asked for while the app is open is a refusal; the member\'s own sign-out keeps the cache', async () => {
+  it("a sign-out nobody asked for while the app is open is a refusal; the member's own sign-out keeps the cache", async () => {
     mock.stored = stored(1800);
     mock.getSession.mockResolvedValue({ data: { session: { user: { id: OWNER } } }, error: null });
     mock.loadProfile.mockReset().mockResolvedValue(PROFILE);

@@ -270,14 +270,21 @@ describe('when the server cannot be reached', () => {
     ['a banned account (403, user_banned)', { status: 403, code: 'user_banned' }, true],
     ['a gateway error (502)', { status: 502, code: '' }, false],
     ['no answer at all', { status: 0, code: '' }, false],
-    ['a reply the app cannot parse', Object.assign(new Error('Invalid enum value'), { status: 200 }), false],
-  ])('%s: the account is forgotten only when the server refused it (D17)', async (_, failure, forgotten) => {
-    await createFirstRun(mockDevice).markAdmitted(OWNER);
-    mockApi.loadAccountSnapshot.mockRejectedValue(failure);
-    await open();
-    if (forgotten) expect(mockForget).toHaveBeenCalledWith(OWNER);
-    else expect(mockForget).not.toHaveBeenCalled();
-  });
+    [
+      'a reply the app cannot parse',
+      Object.assign(new Error('Invalid enum value'), { status: 200 }),
+      false,
+    ],
+  ])(
+    '%s: the account is forgotten only when the server refused it (D17)',
+    async (_, failure, forgotten) => {
+      await createFirstRun(mockDevice).markAdmitted(OWNER);
+      mockApi.loadAccountSnapshot.mockRejectedValue(failure);
+      await open();
+      if (forgotten) expect(mockForget).toHaveBeenCalledWith(OWNER);
+      else expect(mockForget).not.toHaveBeenCalled();
+    },
+  );
 
   it('the device admission is written only at home, and any other server answer takes it back', async () => {
     const first = createFirstRun(mockDevice);

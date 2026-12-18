@@ -6,12 +6,18 @@ import { isServerRefusal, outcomeOf } from '../session-outcome';
 
 describe('isServerRefusal', () => {
   it.each([
-    ['refresh token not found (400)', { name: 'AuthApiError', status: 400, code: 'refresh_token_not_found' }],
+    [
+      'refresh token not found (400)',
+      { name: 'AuthApiError', status: 400, code: 'refresh_token_not_found' },
+    ],
     ['session not found (400)', { status: 400, code: 'session_not_found' }],
     ['banned user (403)', { status: 403, code: 'user_banned' }],
     ['user not found (403)', { status: 403, code: 'user_not_found' }],
     ['unauthorised (401)', { status: 401 }],
-    ['the missing-session error of the auth client', { name: 'AuthSessionMissingError', status: 400 }],
+    [
+      'the missing-session error of the auth client',
+      { name: 'AuthSessionMissingError', status: 400 },
+    ],
     ['an expired or rejected token on PostgREST', { code: 'PGRST301' }],
     ['permission denied on a banned or disabled account', { code: '42501', status: 403 }],
   ])('%s is a refusal', (_, error) => expect(isServerRefusal(error)).toBe(true));
@@ -46,14 +52,20 @@ describe('outcomeOf', () => {
   it('a refusal is a refusal', async () => {
     expect(
       await outcomeOf(
-        Promise.resolve({ data: { session: null }, error: { status: 400, code: 'refresh_token_not_found' } }),
+        Promise.resolve({
+          data: { session: null },
+          error: { status: 400, code: 'refresh_token_not_found' },
+        }),
       ),
     ).toEqual({ kind: 'refused' });
   });
   it('a network error is unreachable, never a refusal', async () => {
     expect(
       await outcomeOf(
-        Promise.resolve({ data: { session: null }, error: { name: 'AuthRetryableFetchError', status: 0 } }),
+        Promise.resolve({
+          data: { session: null },
+          error: { name: 'AuthRetryableFetchError', status: 0 },
+        }),
       ),
     ).toEqual({ kind: 'unreachable' });
   });

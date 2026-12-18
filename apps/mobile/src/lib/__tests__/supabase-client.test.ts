@@ -21,7 +21,10 @@ function load() {
     // the same module registry as the client under test, or the mark it reads is another copy's
     intent = require('../sign-out-intent');
   });
-  return { ...(loaded as typeof import('../supabase')), intent: intent as typeof import('../sign-out-intent') };
+  return {
+    ...(loaded as typeof import('../supabase')),
+    intent: intent as typeof import('../sign-out-intent'),
+  };
 }
 
 afterEach(() => {

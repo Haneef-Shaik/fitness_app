@@ -3,9 +3,12 @@ import type { Session } from '@supabase/supabase-js';
 import { authStorage } from '@/lib/auth-storage';
 import { authStorageKey, supabase } from '@/lib/supabase';
 import { signOutIsDeliberate } from '@/lib/sign-out-intent';
+import { loadAccountSnapshot } from '@/features/auth/onboarding-api';
 import { deviceAdmits, forgetAccount } from '@/features/auth/session-actions';
+import { resumeStep } from './onboarding';
 import { resolveColdStart } from './cold-start';
 import { createRenewal, type Renewal } from './renewal';
+import { recheckAdmission } from './recheck-admission';
 import { outcomeOf } from './session-outcome';
 import { readStoredSession } from './stored-session';
 
@@ -37,7 +40,9 @@ export interface AccountSessionControls {
  * A session that ends for any reason but the member's own sign-out is the server's refusal, and takes the account's cache with it.
  */
 export function useAccountSession(onRecovery: (on: boolean) => void): AccountSessionControls {
-  const [state, setState] = useState<AccountSession>({ phase: supabase ? 'starting' : 'signed_out' });
+  const [state, setState] = useState<AccountSession>({
+    phase: supabase ? 'starting' : 'signed_out',
+  });
   const [attempt, setAttempt] = useState(0);
   const known = useRef<string | null>(null);
   const refusing = useRef<((userId: string | null) => void) | null>(null);
@@ -81,7 +86,8 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       // Any other event without a session (the initial one, after a retry that found nothing) decides nothing: the start does.
     });
     void resolveColdStart({
-      readStored: async () => (authStorageKey ? readStoredSession(authStorage, authStorageKey) : null),
+      readStored: async () =>
+        authStorageKey ? readStoredSession(authStorage, authStorageKey) : null,
       getSession: () => auth.getSession(),
       admits: deviceAdmits,
       now: Date.now,
@@ -108,6 +114,14 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
             settled: result.settled,
             retry: () => outcomeOf(auth.getSession()),
             onRefused: () => refuse(result.userId),
+            // The gate was skipped, and a disabled account still renews its token: ask the status now (D17).
+            onOnline: () =>
+              void recheckAdmission({
+                check: () => accountCheck(result.userId),
+                onRefused: () => refuse(result.userId),
+                sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+                isWanted: () => active && !handled,
+              }),
             now: Date.now,
           });
           setState({ phase: 'offline', userId: result.userId, renewal });
@@ -130,4 +144,10 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
     }, []),
     refuse: useCallback((userId: string) => refusing.current?.(userId), []),
   };
+}
+
+/** The account's status from the server, read the way the gate reads it. */
+async function accountCheck(userId: string): Promise<'ok' | 'refused'> {
+  const snapshot = await loadAccountSnapshot({ userId, emailVerified: true });
+  return resumeStep(snapshot.state) === 'unavailable' ? 'refused' : 'ok';
 }

@@ -6,14 +6,15 @@ name: AC14 part 1, double tap with a lost response
 ---
 - runFlow: common/sign-in.yaml
 - tapOn: 'Train'
-- tapOn: 'Empty workout'
+# The new account has no programme and no workout, so the Train hub offers "Start a workout"; with no programme the
+# start screen offers "Start from scratch".
+- tapOn: 'Start a workout'
+- tapOn: 'Start from scratch'
 - extendedWaitUntil:
     visible: 'Add exercise'
     timeout: 15000
 - tapOn: 'Add exercise'
-# The picker's search field has no placeholder text; it sits just under the "Exercises" label.
-- tapOn:
-    point: 50%,27%
+- tapOn: 'Search exercises'
 - waitForAnimationToEnd:
     timeout: 1500
 - eraseText

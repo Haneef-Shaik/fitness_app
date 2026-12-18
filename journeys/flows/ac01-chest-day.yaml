@@ -8,8 +8,17 @@ name: AC01 Chest day planned, logged, finished and reloaded
 - tapOn: 'Train'
 - tapOn: 'New programme'
 - tapOn: 'Programme name'
+- waitForAnimationToEnd:
+    timeout: 1500
+- eraseText
 - inputText: 'QA11 Push'
+- hideKeyboard
+# The programme starts with one untitled day; its row opens the day editor.
+- tapOn: 'Untitled day'
 - tapOn: 'Day name'
+- waitForAnimationToEnd:
+    timeout: 1500
+- eraseText
 - inputText: 'Chest day'
 - hideKeyboard
 - runFlow:
@@ -23,12 +32,18 @@ name: AC01 Chest day planned, logged, finished and reloaded
       SEARCH: 'Dumbbell bench'
       EXERCISE: 'Dumbbell bench press'
 - scrollUntilVisible:
+    element: 'Done'
+- tapOn: 'Done'
+- scrollUntilVisible:
     element: 'Save'
 - tapOn: 'Save'
+# The saved programme's page offers each day's Start; the start screen then confirms with "Start workout".
+- scrollUntilVisible:
+    element: 'Start Chest day'
+- tapOn: 'Start Chest day'
 - extendedWaitUntil:
     visible: 'Start workout'
     timeout: 15000
-- assertVisible: 'Chest day'
 - tapOn: 'Start workout'
 # Barbell bench press is selected first: log two of its three prescribed sets.
 - extendedWaitUntil:
@@ -72,17 +87,18 @@ name: AC01 Chest day planned, logged, finished and reloaded
     timeout: 60000
 - tapOn: 'Train'
 - tapOn: 'History'
-- assertVisible: '3 working sets.*'
+- assertVisible: '.*3 working sets.*'
 - tapOn: 'Chest day'
+# The session's page: its sets, and no "Saved on this device" chip once the server has it.
 - extendedWaitUntil:
-    visible: 'Work put in.'
+    visible: 'Set 1 · 60 kg × 8.*'
     timeout: 15000
-# The session is synced: the server copy is what the runner checks next.
-- assertVisible: 'Saved and synced'
-- scrollUntilVisible:
-    element: 'Set 1 · 20 kg × 8.*'
+- assertNotVisible:
+    id: 'sync-pending'
 - assertVisible: 'Set 1 · 60 kg × 8.*'
 - assertVisible: 'Set 2 · 60 kg × 8.*'
+- scrollUntilVisible:
+    element: 'Set 1 · 20 kg × 8.*'
 - assertVisible: 'Set 1 · 20 kg × 8.*'
 - assertNotVisible: 'Set 3 · .*'
 - assertNotVisible: 'Set 2 · 20 kg × 8.*'

@@ -1,1 +1,1 @@
-export { ProgrammeScreen as default } from '@/features/training/ProgrammeScreen';
+export { ProgrammeDetailScreen as default } from '@/features/training/programmes/ProgrammeDetailScreen';

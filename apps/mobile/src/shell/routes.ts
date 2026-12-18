@@ -106,6 +106,8 @@ export const ROUTES: readonly RouteRule[] = [
   personal('/repeat'),
   personal('/compare'),
   personal('/workout-start'),
+  personal('/programmes'),
+  personal('/programme-edit'),
   personal('/schedule'),
   personal('/plates'),
   personal('/food-quick'),

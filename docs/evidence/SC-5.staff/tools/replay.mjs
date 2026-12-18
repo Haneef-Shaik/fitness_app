@@ -1,8 +1,8 @@
 // SC-5.staff evidence: a disposable local Supabase project of its own for the device run (AC37 journey and the screen captures).
 // It is a copy of supabase/ with project_id fitlog_sc5s_replay and ports 621xx, so it never shares a container, volume or
 // port with the shared stack (553xx), the G17.api replay (570xx) or any other replay (564xx to 569xx).
-//   node docs/evidence/SC-5.staff/replay-app.mjs create <empty directory>
-//   node docs/evidence/SC-5.staff/replay-app.mjs start|stop|status <directory>   (stop removes containers and volumes)
+//   node docs/evidence/SC-5.staff/replay.mjs create <empty directory>
+//   node docs/evidence/SC-5.staff/replay.mjs start|stop|status <directory>   (stop removes containers and volumes)
 import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -55,7 +55,7 @@ function supabase(args, dir) {
 
 const [cmd, dir] = process.argv.slice(2);
 if (import.meta.url === `file://${process.argv[1]}`) {
-  if (!dir) throw new Error('usage: replay-app.mjs create|start|stop|status <directory>');
+  if (!dir) throw new Error('usage: replay.mjs create|start|stop|status <directory>');
   if (cmd === 'create') create(dir);
   else if (cmd === 'start') supabase(['start', '-x', EXCLUDED], dir);
   else if (cmd === 'stop') supabase(['stop', '--no-backup'], dir);

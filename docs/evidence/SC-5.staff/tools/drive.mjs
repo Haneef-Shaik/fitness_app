@@ -8,14 +8,11 @@
 //   node drive.mjs back | hidekeys               press BACK (also hides the soft keyboard)
 //   node drive.mjs shot <file.png>               screenshot (1080 x 2400)
 //   node drive.mjs scroll [up|down]
-//   node drive.mjs inbox <full email address> [subject-substring]    print the newest local-inbox link (no mail leaves the machine)
-//   node drive.mjs open-mail-link "<link from inbox>"   follow the mail link on the replay and open its app deep link on the phone
-// Only ever drives emulator-5820. The local inbox is the SC-5.staff replay's Mailpit (http://127.0.0.1:62024).
+// Only ever drives emulator-5820.
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
 const ADB = ['-s', 'emulator-5820'];
-const INBOX = 'http://127.0.0.1:62024';
 const adb = (...args) =>
   execFileSync('adb', [...ADB, ...args], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
 
@@ -122,50 +119,6 @@ if (cmd === 'texts') {
 } else if (cmd === 'scroll') {
   const down = args[0] !== 'up';
   adb('shell', 'input', 'swipe', '540', down ? '1800' : '600', '540', down ? '600' : '1800', '300');
-} else if (cmd === 'inbox') {
-  // Mailpit (the replay's local mail catcher): the newest message to the address, and the link or code inside it.
-  const [address, subject = ''] = args;
-  const found = await (
-    await fetch(`${INBOX}/api/v1/search?query=${encodeURIComponent(`to:${address}`)}`)
-  ).json();
-  const wanted = (found.messages ?? []).filter((m) => (m.Subject ?? '').includes(subject))[0];
-  if (!wanted) {
-    console.error('no such mail');
-    process.exit(1);
-  }
-  const mail = await (await fetch(`${INBOX}/api/v1/message/${wanted.ID}`)).json();
-  const body = `${mail.Text ?? ''}\n${mail.HTML ?? ''}`;
-  const link = /https?:\/\/[^\s"'<>]+\/auth\/v1\/verify[^\s"'<>]*/.exec(body)?.[0];
-  const code = /\b(\d{6})\b/.exec(mail.Text ?? '')?.[1];
-  console.log(
-    JSON.stringify({
-      subject: wanted.Subject,
-      link: link?.replaceAll('&amp;', '&') ?? null,
-      code: code ?? null,
-    }),
-  );
-} else if (cmd === 'open-mail-link') {
-  // What tapping the link in the mail does on the phone: the local auth server answers 303 to fitlog:///auth/callback?code=...,
-  // and the phone opens that deep link in the app. Only the replay's own URL (127.0.0.1:56921) is accepted.
-  const reply = await fetch(args[0], { redirect: 'manual' });
-  const target = reply.headers.get('location') ?? '';
-  if (
-    !args[0].startsWith('http://127.0.0.1:56921/auth/v1/verify') ||
-    !target.startsWith('fitlog://')
-  ) {
-    console.error(`unexpected link or redirect: ${reply.status}`);
-    process.exit(1);
-  }
-  adb(
-    'shell',
-    'am',
-    'start',
-    '-a',
-    'android.intent.action.VIEW',
-    '-d',
-    `'${target}'`,
-    'com.fitlog.app',
-  );
 } else {
   console.error('usage: see the header of drive.mjs');
   process.exit(2);

@@ -1,0 +1,21 @@
+# Mutation checks after review (second round)
+## M12 unreadable roles read takes the admission back
+    ✕ an admitted staff start stays admitted through a failed roles read, which shows the member setup for now (9 ms)
+Tests:       1 failed, 25 passed, 26 total
+## M13 roles wait 3000000 ms
+Tests:       26 passed, 26 total
+## M14 staff marker read not guarded
+    ✕ an unreadable staff marker on an admitted device still opens the app, with no staff start (8 ms)
+Tests:       1 failed, 25 passed, 26 total
+## M15 retired role counts for the skip
+    ✕ a retired or unknown role value never counts as staff (2 ms)
+Tests:       1 failed, 57 passed, 58 total
+## M16 gym id not lower-cased
+Tests:       7 passed, 7 total
+# Re-run of M13 and M16 with the tests tightened (M13 now advances a literal 3.5 s; M16 uses ids with letters)
+## M13 roles wait 3000000 ms
+    ✕ shows "Checking your account" while the roles are read, then the member setup if they never arrive (7 ms)
+Tests:       1 failed, 25 passed, 26 total
+## M16 gym id not lower-cased
+    ✕ answers with the lower-case id the route gate compares, even from an upper-case role key (1 ms)
+Tests:       1 failed, 6 passed, 7 total

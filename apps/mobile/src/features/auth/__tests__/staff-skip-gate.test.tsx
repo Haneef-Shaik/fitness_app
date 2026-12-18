@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import type { SetupStep } from '@fitlog/domain';
 import type { AccountStatus } from '@/data/onboarding';
@@ -112,7 +112,10 @@ beforeEach(() => {
   mockAccess.read.mockResolvedValue(access({}));
   mockApi.loadCurrentNotices.mockResolvedValue({ terms: 'terms-v2', privacy: 'privacy-v3' });
 });
-afterEach(() => setCurrentLocale(undefined));
+afterEach(() => {
+  jest.useRealTimers();
+  setCurrentLocale(undefined);
+});
 
 describe('gym staff skip the member setup (box 1)', () => {
   it.each(['units', 'experience', 'schedule', 'goal', 'body'] as const)(
@@ -136,7 +139,8 @@ describe('gym staff skip the member setup (box 1)', () => {
     expect(mockApi.activateMember).not.toHaveBeenCalled();
   });
 
-  it('shows "Checking your account" while the roles are read, never a setup step', async () => {
+  it('shows "Checking your account" while the roles are read, then the member setup if they never arrive', async () => {
+    jest.useFakeTimers();
     mockAccess.read.mockReturnValue(new Promise(() => {}));
     mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ setupStep: 'units' }));
     await renderThemed(
@@ -144,9 +148,14 @@ describe('gym staff skip the member setup (box 1)', () => {
         <App />
       </OnboardingGate>,
     );
-    await settle();
+    await act(async () => {});
     expect(screen.getByText(t('authCheckingAccount'))).toBeTruthy();
     expect(screen.queryByText(t('authUnitsTitle'))).toBeNull();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(3500);
+    });
+    expect(screen.getByText(t('authUnitsTitle'))).toBeTruthy();
+    expect(screen.queryByText(/The app/)).toBeNull();
   });
 });
 
@@ -164,6 +173,13 @@ describe('everyone else still meets the member setup (box 2)', () => {
     await open();
     expect(screen.getByText(t('authExpTitle'))).toBeTruthy();
     expect(screen.queryByText(/The app/)).toBeNull();
+  });
+
+  it('a linked member with no staff role gets setup', async () => {
+    mockAccess.read.mockResolvedValue(access({}, { [GYM]: 'row-1' }));
+    mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ setupStep: 'schedule' }));
+    await open();
+    expect(screen.getByText(t('authDaysTitle'))).toBeTruthy();
   });
 
   it('resume after a kill is the server step, for a member, unchanged', async () => {
@@ -214,6 +230,21 @@ describe('when the roles cannot be read, the member setup shows as before', () =
   });
 });
 
+describe('roles that cannot be read change nothing the device remembers', () => {
+  const first = () => createFirstRun(mockDevice);
+
+  it('an admitted staff start stays admitted through a failed roles read, which shows the member setup for now', async () => {
+    await first().markAdmitted(OWNER);
+    await first().markStaffSkip(OWNER);
+    mockAccess.read.mockRejectedValue(new Error('Network request failed'));
+    mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ setupStep: 'units' }));
+    await open();
+    expect(screen.getByText(t('authUnitsTitle'))).toBeTruthy();
+    expect(await first().wasAdmitted(OWNER)).toBe(true);
+    expect(await first().wasStaffSkip(OWNER)).toBe(true);
+  });
+});
+
 describe('what the device remembers', () => {
   const first = () => createFirstRun(mockDevice);
 
@@ -261,6 +292,37 @@ describe('what the device remembers', () => {
     await open();
     expect(await first().wasStaffSkip(OWNER)).toBe(false);
     expect(await first().wasAdmitted(OWNER)).toBe(false);
+  });
+
+  it('an unreadable staff marker on an admitted device still opens the app, with no staff start', async () => {
+    await first().markAdmitted(OWNER);
+    const read = mockDevice.getItem;
+    mockDevice.getItem = async (key: string) => {
+      if (key.endsWith('.staffskip')) throw new Error('keychain locked');
+      return read(key);
+    };
+    try {
+      mockApi.loadAccountSnapshot.mockRejectedValue(new Error('Network request failed'));
+      await open();
+      expect(screen.getByText('The app')).toBeTruthy();
+    } finally {
+      mockDevice.getItem = read;
+    }
+  });
+
+  it('a device store that refuses the marker writes still opens the staff start', async () => {
+    mockAccess.read.mockResolvedValue(STAFF);
+    const write = mockDevice.setItem;
+    mockDevice.setItem = async () => {
+      throw new Error('disk full');
+    };
+    try {
+      mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ setupStep: 'units' }));
+      await open();
+      expect(screen.getByText('The app, staff start')).toBeTruthy();
+    } finally {
+      mockDevice.setItem = write;
+    }
   });
 
   it('a signed-out account leaves no staff start behind', async () => {

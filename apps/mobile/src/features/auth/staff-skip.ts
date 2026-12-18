@@ -32,16 +32,18 @@ export function staffSkipsSetup(step: OnboardingStep, access: GymAccess | null):
 }
 
 /**
- * Whether the account at `step` skips the personal setup. It never throws and never waits long: a roles read that fails
- * or hangs answers false, which is today's behaviour (the member setup), so a gym lookup can never hold a new member back
- * or let anyone past setup by failing.
+ * Whether the account at `step` skips the personal setup: true, or false for an answer the server gave (not staff-only, or
+ * not a setup step). `null` is "could not tell": a roles read that failed or hung. The gate then shows the member setup,
+ * which is today's behaviour, but must not take back what the device remembers about the account, because the server
+ * did not say it is no longer staff-only. It never throws and never waits long, so a gym lookup can never hold a new
+ * member back or let anyone past setup by failing.
  */
 export async function loadStaffSkip(
   userId: string,
   step: OnboardingStep,
   read: (userId: string) => Promise<GymAccess> = loadGymAccess,
   waitMs: number = STAFF_ACCESS_WAIT_MS,
-): Promise<boolean> {
+): Promise<boolean | null> {
   if (!isPersonalSetupStep(step)) return false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -49,9 +51,9 @@ export async function loadStaffSkip(
       timer = setTimeout(() => resolve(null), waitMs);
     });
     const access = await Promise.race([Promise.resolve().then(() => read(userId)), gaveUp]);
-    return staffSkipsSetup(step, access);
+    return access === null ? null : staffSkipsSetup(step, access);
   } catch {
-    return false;
+    return null;
   } finally {
     clearTimeout(timer);
   }

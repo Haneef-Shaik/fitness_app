@@ -56,6 +56,20 @@ describe('staffSkipsSetup', () => {
     );
   });
 
+  it('a mixed account (a retired role in one gym, staff in another) skips; linked anywhere it does not', () => {
+    expect(staffSkipsSetup('units', access({ [GYM_A]: 'trainer', [GYM_B]: 'owner' }))).toBe(true);
+    expect(
+      staffSkipsSetup(
+        'units',
+        access({ [GYM_A]: 'trainer', [GYM_B]: 'owner' }, { [GYM_A]: 'row' }),
+      ),
+    ).toBe(false);
+  });
+
+  it('a linked member with no staff role does not skip', () => {
+    expect(staffSkipsSetup('units', access({}, { [GYM_A]: 'row-1' }))).toBe(false);
+  });
+
   it('a new member (no role, no link) does not skip', () => {
     expect(staffSkipsSetup('units', access({}))).toBe(false);
   });
@@ -71,6 +85,10 @@ describe('staffSkipsSetup', () => {
 });
 
 describe('loadStaffSkip', () => {
+  it('answers false (a server answer) for a staff-only roles answer that is not staff-only', async () => {
+    expect(await loadStaffSkip('user', 'units', async () => access({}))).toBe(false);
+  });
+
   it('reads the account roles only for a setup step', async () => {
     const read = jest.fn(async () => access({ [GYM_A]: 'front_desk' }));
     expect(await loadStaffSkip('user', 'home', read)).toBe(false);
@@ -81,18 +99,18 @@ describe('loadStaffSkip', () => {
     expect(read).toHaveBeenCalledWith('user');
   });
 
-  it('a failed read falls back to member setup (never to skipping)', async () => {
+  it('a failed read cannot tell (null): member setup, never skipping', async () => {
     const read = jest.fn(async () => {
       throw new Error('Network request failed');
     });
-    expect(await loadStaffSkip('user', 'units', read)).toBe(false);
+    expect(await loadStaffSkip('user', 'units', read)).toBeNull();
   });
 
   it('a read that throws before it returns a promise falls back too', async () => {
     const read = jest.fn(() => {
       throw new TypeError('chain.is is not a function');
     });
-    expect(await loadStaffSkip('user', 'goal', read)).toBe(false);
+    expect(await loadStaffSkip('user', 'goal', read)).toBeNull();
   });
 
   it('a read that never answers falls back after the wait, so a hung network cannot hold setup back', async () => {
@@ -101,7 +119,7 @@ describe('loadStaffSkip', () => {
       const read = jest.fn(() => new Promise<GymAccess>(() => {}));
       const result = loadStaffSkip('user', 'units', read, 50);
       await jest.advanceTimersByTimeAsync(60);
-      expect(await result).toBe(false);
+      expect(await result).toBeNull();
     } finally {
       jest.useRealTimers();
     }

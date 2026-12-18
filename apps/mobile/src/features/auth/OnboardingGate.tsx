@@ -45,9 +45,12 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
       async (snapshot) => {
         const step = resumeStep(snapshot.state);
         // Only for a personal setup step; a failed or slow roles read answers false (the member setup, as before).
-        const skippedSetup = await loadStaffSkip(userId, step);
+        const skip = await loadStaffSkip(userId, step);
         if (!active) return;
+        const skippedSetup = skip === true;
         setLoad({ status: 'ready', snapshot, skippedSetup });
+        // Roles that could not be read (`null`) show the member setup, but change nothing the device remembers.
+        if (skip === null) return;
         // Admitted only while the server says `home` or the account skips setup as staff; any other answer takes the
         // device's admission back. The staff start is remembered only with an admission.
         const admitted = step === 'home' || skippedSetup;

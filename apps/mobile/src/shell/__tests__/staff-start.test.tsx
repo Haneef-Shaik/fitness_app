@@ -101,7 +101,10 @@ beforeEach(() => {
   setCurrentLocale('en');
   mockShell = shell([[GYM, 'front_desk']]);
 });
-afterEach(() => setCurrentLocale(undefined));
+afterEach(() => {
+  jest.useRealTimers();
+  setCurrentLocale(undefined);
+});
 
 describe('a normal start (no link)', () => {
   it('opens the gym Today for staff that skipped the member setup', async () => {

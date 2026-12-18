@@ -1985,5 +1985,29 @@
     "by": "session:integrator",
     "at": "2026-12-18T09:06:08.005Z",
     "id": "a-1797584768005-ymrgfl"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-2",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S4",
+    "ref": "plan/sc-2-train-history",
+    "note": "attempt 1",
+    "by": "session:S4",
+    "at": "2026-12-18T09:06:51.662Z",
+    "id": "a-1797584811662-0km8c5"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-1.review",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S3",
+    "ref": "plan/sc-1-review",
+    "note": "attempt 1",
+    "by": "session:S3",
+    "at": "2026-12-18T09:06:51.713Z",
+    "id": "a-1797584811713-p44q7w"
   }
 ]

@@ -184,5 +184,6 @@ keystroke lost on the weight field, then the finish screen's new wording). They 
 the figure on the pad is a retry for the lost keystroke; the logged figures are proved by the chip text
 (`Set N, W kg × R. Edit`) and the server check, so a wrong weight cannot pass.
 
-Hosted CI: `gh` is logged in and the branch is pushed, but GitHub answers `HTTP 404: workflow journeys.yml not found
-on the default branch`: a workflow can only be dispatched once its file is on `main`. No hosted run exists yet.
+Hosted CI: green on 18 Dec 2026, run https://github.com/Haneef-Shaik/fitness_app/actions/runs/50341788053
+(x86_64 emulator on `ubuntu-latest`, `PASS: 2 passed, 0 failed`), see `ci-workflow.md`; copy in
+`runs/2026-12-18/164835Z-hosted-ci-x86_64/`.

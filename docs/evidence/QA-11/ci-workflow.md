@@ -50,3 +50,26 @@ Also proved locally on 18 Dec 2026: `node scripts/journeys/build-apk.mjs --abi x
 Not provable locally: the hosted runner itself, KVM on it, running the x86_64 build, the emulator runner action, the Maestro
 download and the artifact upload. `act` cannot boot a KVM Android emulator on a Mac, so a local `act` run would prove
 nothing more than actionlint does; it was not used.
+
+## Hosted run: green (18 Dec 2026)
+
+| Field | Value |
+|---|---|
+| Workflow | `.github/workflows/journeys.yml` ("Journeys"), started with `gh workflow run journeys.yml --ref plan/qa-11-journey-suite-2` (`workflow_dispatch`) |
+| Run | https://github.com/Haneef-Shaik/fitness_app/actions/runs/50341788053 (id `50341788053`) |
+| Started, finished | 18 Dec 2026, 16:46Z to 17:10Z (about 24 min) |
+| Branch commit | `6d9a9922` (the flow fixes below on top of main `230880be`) |
+| Conclusion | **success**, job `journeys` |
+| Runner and device | `ubuntu-latest`, x86_64 Android emulator, API 34 (`google_apis`, `pixel_6`, 4 GB), release APK built on the runner (about 13 min, x86_64, package `com.fitlog.app.journeys`) |
+| Result line | `PASS: 2 passed, 0 failed`: AC01 (5 min) and AC14 parts 1 to 4, server check clean |
+| Artifact | `journeys-2026-12-18-run50341788053` (530,890 bytes, kept until 18 Mar 2027); no APK inside; `summary.json` and `junit.xml` copied to `runs/2026-12-18/164835Z-hosted-ci-x86_64/` |
+
+Two earlier dispatches on the way failed, and what they found (all in the flows, none in the workflow):
+- Run 50329038688 (on `main`, 15:40Z): the first keystrokes after a tap were lost on the slow hosted emulator, so the
+  password field stayed empty and the app answered "That email and password do not match". `common/sign-in.yaml` now
+  types each field with pauses and an erase, and retypes the password once on that refusal.
+- Run 50333438566: that fixed sign-in, then stopped on screens SC-2 had changed on `main` (the Train hub, the start
+  screen, the programme editor, the session page). The flows were rewritten for them.
+- Run 50338483578: an Android "Pixel Launcher isn't responding" dialog covered the app at start. `common/dismiss-system-dialog.yaml`
+  taps Wait on a launcher, System UI or Google not-responding dialog; the app's own dialog is deliberately not matched.
+- Run 50341788053: green.

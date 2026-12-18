@@ -62,7 +62,14 @@ Branch `plan/sc-1-logger-loop` (worktree `agent-a3d496f096f79fcf5`), lane S3 Des
   then the fix commit); mutants 18/18.
 - Replay `sc1-replay4` and emulator-5590 are up; APK `apk7` built at 13b2dd64; journeys running on member creds-g.
 
+## Resumed 18 Dec
+
+- A leftover mutant (Log set guard removed in use-set-commit.ts, from the interrupted mutation run) was discarded.
+- Main merged (6fea6c6e, clean). Boundary test pinned as a literal one second; mutants 21/21.
+- `pnpm check` exit 0 (3972 tests) at f66dfe8f. Release APK built at f66dfe8f (clean tree).
+- The 07:50 run (18 Dec) on a fresh replay and member passed all journeys; recaptures, sheets, Light check exit 0.
+- Native export exit 0. Emulator-5590 killed; replay stopped by project id.
+
 ## Next step
 
-Read the 13b2dd64 run in `run.log`; then rerun `sheet.py` and `light-token-check.py`, update the handoff, run the reviews on
-the new diff, and stop the replay and emulator.
+None. Ready for verification.

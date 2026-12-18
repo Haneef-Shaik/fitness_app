@@ -1,0 +1,36 @@
+# AC14, part 1 of 4 (PRD 25): double tap Log set while the server's reply to the set commit is lost.
+# Before this part the runner sets the fault proxy to lose every set.commit reply (the server still commits it).
+# After it the runner waits until the proxy has dropped at least one such reply, then force-stops the app.
+appId: ${APP_ID}
+name: AC14 part 1, double tap with a lost response
+---
+- runFlow: common/sign-in.yaml
+- tapOn: 'Train'
+- tapOn: 'Empty workout'
+- extendedWaitUntil:
+    visible: 'Add exercise'
+    timeout: 15000
+- tapOn: 'Add exercise'
+- tapOn: 'Search exercises'
+- inputText: 'Barbell bench'
+- hideKeyboard
+- tapOn: 'Barbell bench press'
+- extendedWaitUntil:
+    visible: 'Weight \(kg\)'
+    timeout: 15000
+- tapOn: 'Weight \(kg\)'
+- inputText: '60'
+- tapOn: 'Reps'
+- inputText: '5'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Log set'
+- doubleTapOn: 'Log set'
+- scrollUntilVisible:
+    element: '1 · 5 × 60 kg'
+    direction: UP
+    timeout: 10000
+# One set, never two, from the double tap: let the screen settle first, so a late second chip would be on it.
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible: '2 · 5 × 60 kg'

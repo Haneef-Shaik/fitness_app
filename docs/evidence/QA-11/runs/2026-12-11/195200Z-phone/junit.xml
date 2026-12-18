@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="2" failures="2">
+  <testcase name="AC01 Chest day planned, logged, finished and reloaded" classname="journeys" time="0.4">
+    <failure message="AC01 failed">error: adb shell pm clear failed (exit 255)
+no flow ran</failure>
+  </testcase>
+  <testcase name="AC14 Double tap, lost response and kill after feedback leave exactly one durable set" classname="journeys" time="0.5">
+    <failure message="AC14 failed">error: adb shell pm clear failed (exit 255)
+no flow ran</failure>
+  </testcase>
+</testsuite>

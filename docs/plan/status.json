@@ -338,12 +338,12 @@
       "at": "2026-12-16T17:04:34.972Z"
     },
     "MB-3.fast": {
-      "status": "claimed",
-      "who": "S8",
-      "ref": "plan/mb-3-fast",
-      "note": "attempt 1; reference phone CPH2381 attached (adb f24d6dbc)",
-      "by": "session:S8",
-      "at": "2026-12-18T07:14:16.119Z"
+      "status": "done",
+      "who": "integrator",
+      "ref": "40a33ef7",
+      "note": "attempt 1 verifier PASS (own phone measurement 32-34 ms); write-guard and freeze test added after review, re-measured 34.6 ms worst",
+      "by": "session:integrator",
+      "at": "2026-12-18T09:35:00.576Z"
     },
     "G13.test": {
       "status": "claimed",
@@ -362,12 +362,12 @@
       "at": "2026-12-18T09:06:51.662Z"
     },
     "SC-1.review": {
-      "status": "claimed",
-      "who": "S3",
-      "ref": "plan/sc-1-review",
-      "note": "attempt 1",
-      "by": "session:S3",
-      "at": "2026-12-18T09:06:51.713Z"
+      "status": "in review",
+      "who": "orchestrator",
+      "ref": "b7557531",
+      "note": "verifier pass attempt 1; 2/2 boxes; journeys J1-J4d on release APK",
+      "by": "session:orchestrator",
+      "at": "2026-12-18T11:25:46.232Z"
     }
   }
 }

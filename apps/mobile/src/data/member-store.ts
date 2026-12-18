@@ -12,7 +12,6 @@ import {
   restAfterCommit,
   restSecondsForCommit,
   retryDelaySeconds,
-  sessionSchema,
   timeCorrectionProblem,
   validateSetForExercise,
   type Occurrence,
@@ -27,6 +26,7 @@ import {
 } from '@fitlog/domain';
 import { CorrectionRefusedError, refusedForStaleBase, shiftLocalWorkout } from './correction';
 import { AccountChangedError } from './owner-guard';
+import { parseSession } from './session-parse';
 import type { LocalCache, MemberData, Profile } from './types';
 import { emptyMemberData } from './types';
 
@@ -209,7 +209,7 @@ export function createMemberStore(
     });
   }
   async function saveSession(session: WorkoutSession, operation: Operation) {
-    const parsed = sessionSchema.parse(session);
+    const parsed = parseSession(session);
     await persist(
       {
         ...snapshot.data,
@@ -347,7 +347,7 @@ export function createMemberStore(
       if (saved) {
         // A cache written before recipes and favourites existed has neither: start them empty.
         saved.data = { ...emptyMemberData(), ...saved.data };
-        saved.data.sessions = saved.data.sessions.map((s) => sessionSchema.parse(s));
+        saved.data.sessions = saved.data.sessions.map((s) => parseSession(s));
         if (
           saved.data.sessions.some((s) => s.ownerId !== profile.id) ||
           saved.operations.some((o) => o.ownerId !== profile.id)
@@ -519,7 +519,7 @@ export function createMemberStore(
             occurrence.dayId !== day?.id)
         )
           throw new Error('Occurrence unavailable');
-        const session = sessionSchema.parse({
+        const session = parseSession({
           id,
           ownerId: profile.id,
           name,
@@ -560,7 +560,7 @@ export function createMemberStore(
       return serialize(async () => {
         const current = snapshot.data.sessions.find((s) => s.id === id);
         if (!current || current.status !== 'in_progress') throw new Error('Workout is not active');
-        const next = sessionSchema.parse({
+        const next = parseSession({
           ...change(current),
           revision: current.revision + 1,
           syncState: 'pending',
@@ -699,7 +699,7 @@ export function createMemberStore(
           startedAt: new Date(p.startedAt).toISOString(),
           endedAt: p.endedAt === null ? null : new Date(p.endedAt).toISOString(),
         }));
-        const next = sessionSchema.parse({
+        const next = parseSession({
           ...current,
           startedAt,
           endedAt,

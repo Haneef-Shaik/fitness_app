@@ -2009,5 +2009,41 @@
     "by": "session:S3",
     "at": "2026-12-18T09:06:51.713Z",
     "id": "a-1797584811713-p44q7w"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3.fast",
+    "from": "claimed",
+    "to": "in review",
+    "who": "plan-orchestrator",
+    "ref": "plan/mb-3-fast@c37fb51d",
+    "note": "attempt 1 verifier PASS (own phone measurement 32-34 ms); write-guard and freeze test added after review, re-measured 34.6 ms worst",
+    "by": "session:plan-orchestrator",
+    "at": "2026-12-18T09:21:27.286Z",
+    "id": "a-1797585687286-ew1b23"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3.fast",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "40a33ef7",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-18T09:35:00.576Z",
+    "id": "a-1797586500576-bq6icj"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-1.review",
+    "from": "claimed",
+    "to": "in review",
+    "who": "orchestrator",
+    "ref": "b7557531",
+    "note": "verifier pass attempt 1; 2/2 boxes; journeys J1-J4d on release APK",
+    "by": "session:orchestrator",
+    "at": "2026-12-18T11:25:46.232Z",
+    "id": "a-1797593146232-nvxqjt"
   }
 ]

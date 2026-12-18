@@ -48,10 +48,25 @@ hidekb() { D hidekeys >/dev/null; sleep 3; }
 play_protect() { D has "Don't send" --contains >/dev/null 2>&1 && D tap "Don't send" --contains >/dev/null 2>&1; true; }
 launch() { adbx shell am start -W -n $PKG/$ACT >/dev/null; sleep 6; play_protect; }
 kill_and_launch() { adbx shell am force-stop $PKG; launch; }
+# Tapping the Email input makes Google Password Manager offer a saved sign-in (earlier runs saved one): a sheet that takes the
+# typing away. It is answered with "Later" (the conservative choice; no phone setting changes) and the field is filled again.
+# `$3` is a text that must be on screen once the field holds its value.
+fill_field() {
+  for _ in 1 2 3 4; do
+    D fill "$1" "$2" >/dev/null 2>&1; sleep 2
+    if D has "Google Password Manager" --contains >/dev/null 2>&1; then D tap "Later" >/dev/null 2>&1; sleep 2; continue; fi
+    D has "$3" --contains >/dev/null 2>&1 && return 0
+  done
+  return 1
+}
 sign_in() {
   D wait "I already have an account" 40 >/dev/null 2>&1 || true
   D tap "I already have an account" >/dev/null; must "Welcome back" 20 "log in opens"
-  sleep 2; D fill Email "$1"; hidekb; D fill Password "$PW"; hidekb; sleep 1; D tap "Log in" --last
+  sleep 2
+  fill_field Email "$1" "$1" && pass "the email is typed" || fail "the email is typed"
+  hidekb
+  fill_field Password "$PW" "•••" && pass "the password is typed" || fail "the password is typed"
+  hidekb; sleep 1; D tap "Log in" --last
 }
 # Milliseconds from `am start` to the first read of the screen that shows $1 (an upper bound: a read takes about a second).
 timed_start() {

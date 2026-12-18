@@ -239,10 +239,11 @@ export function SessionEditScreen() {
         visible={guard.pending}
         title={t('sessionEditLeaveTitle')}
         message={t('sessionEditLeaveBody')}
-        confirmLabel={t('sessionEditLeaveDiscard')}
-        cancelLabel={t('sessionEditLeaveKeep')}
-        onCancel={guard.stay}
-        onConfirm={guard.leave}
+        confirmLabel={t('sessionEditLeaveKeep')}
+        cancelLabel={t('sessionEditLeaveDiscard')}
+        onConfirm={guard.stay}
+        onCancel={guard.leave}
+        onDismiss={guard.stay}
         testID="leave-dialog"
       />
     </TrainFrame>

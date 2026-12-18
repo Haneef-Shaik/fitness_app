@@ -151,6 +151,14 @@ describe('Dialog', () => {
     expect(cancel).toHaveBeenCalledTimes(2);
   });
 
+  it('sends the back gesture to onDismiss when one is given, never to onCancel', async () => {
+    const [cancel, dismiss] = [jest.fn(), jest.fn()];
+    await renderKit(dialog({ onCancel: cancel, onDismiss: dismiss }));
+    screen.UNSAFE_getByType(Modal).props.onRequestClose();
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(cancel).not.toHaveBeenCalled();
+  });
+
   it('makes both answers 56 dp tall, stacked so neither is squeezed at 200% text', async () => {
     await renderKit(dialog(), { fontScale: 2 });
     for (const name of ['Discard', 'Keep training']) {

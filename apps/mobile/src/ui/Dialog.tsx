@@ -14,6 +14,8 @@ export interface DialogProps {
   cancelLabel: string;
   onConfirm: () => void;
   onCancel: () => void;
+  /** What the back gesture does when it is not `onCancel`: a dialog whose cancel button is the destructive answer (discard) keeps the safe one on back. */
+  onDismiss?: () => void;
   testID?: string;
 }
 
@@ -30,6 +32,7 @@ export function Dialog({
   cancelLabel,
   onConfirm,
   onCancel,
+  onDismiss,
   testID = 'dialog',
 }: DialogProps) {
   const { theme } = useTheme();
@@ -40,7 +43,7 @@ export function Dialog({
       visible={visible}
       transparent
       animationType={reduced ? 'none' : 'fade'}
-      onRequestClose={onCancel}
+      onRequestClose={onDismiss ?? onCancel}
       statusBarTranslucent
       navigationBarTranslucent
     >

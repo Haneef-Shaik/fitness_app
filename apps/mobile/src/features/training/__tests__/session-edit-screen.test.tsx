@@ -2,8 +2,8 @@
  * F-04 (AP-2, AC17) on the real member store: a workout from three days ago is edited through the screen, and its start, end and
  * duration stay as they were unless the member uses Change times. The records and totals recompute from what is left.
  */
-import { StyleSheet } from 'react-native';
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { Modal, StyleSheet } from 'react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { sessionSummary } from '@fitlog/domain';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import { profile as worldProfile, setInput, world } from '@/data/__tests__/outbox-world';
@@ -450,6 +450,28 @@ describe('leaving F-04 with unsaved edits', () => {
     expect(leave().preventDefault).toHaveBeenCalled();
     expect(screen.getByText('Leave without saving?')).toBeOnTheScreen();
     fireEvent.press(screen.getByText('Keep editing'));
+    expect(mockNavigation.dispatch).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue('7')).toBeOnTheScreen();
+  });
+  it('makes the safe answer the primary button: Keep editing first, Discard changes second', async () => {
+    await pastWorkout();
+    await renderKit(<SessionEditScreen />);
+    fireEvent.changeText(screen.getByLabelText('Reps, set 1'), '7');
+    leave();
+    const actions = screen.getByTestId('leave-dialog-actions');
+    expect(
+      within(actions)
+        .getAllByRole('button')
+        .map((b) => within(b).getByText(/./).props.children),
+    ).toEqual(['Keep editing', 'Discard changes']);
+  });
+  it('the back gesture on the dialog keeps editing; it never discards', async () => {
+    await pastWorkout();
+    await renderKit(<SessionEditScreen />);
+    fireEvent.changeText(screen.getByLabelText('Reps, set 1'), '7');
+    leave();
+    const open = screen.UNSAFE_getAllByType(Modal).find((m) => m.props.visible);
+    act(() => open?.props.onRequestClose());
     expect(mockNavigation.dispatch).not.toHaveBeenCalled();
     expect(screen.getByDisplayValue('7')).toBeOnTheScreen();
   });

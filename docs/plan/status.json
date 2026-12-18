@@ -378,12 +378,12 @@
       "at": "2026-12-18T13:59:46.130Z"
     },
     "AP-1": {
-      "status": "claimed",
-      "who": "S5",
-      "ref": "plan/ap-1",
-      "note": "attempt 1",
-      "by": "session:S5",
-      "at": "2026-12-18T14:03:08.835Z"
+      "status": "in review",
+      "who": "orchestrator",
+      "ref": "4e8ba3b7",
+      "note": "verifier pass attempt 1; 2/2 test boxes; device journeys deferred to QA-3",
+      "by": "session:orchestrator",
+      "at": "2026-12-18T17:01:15.162Z"
     },
     "MS-0": {
       "status": "done",
@@ -400,6 +400,14 @@
       "note": "attempt 1, D15 and D17",
       "by": "session:S8",
       "at": "2026-12-18T15:09:32.286Z"
+    },
+    "SC-5.staff": {
+      "status": "claimed",
+      "who": "S3",
+      "ref": "plan/sc-5-staff",
+      "note": "attempt 1, D19",
+      "by": "session:S3",
+      "at": "2026-12-18T15:10:29.652Z"
     }
   }
 }

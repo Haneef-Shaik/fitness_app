@@ -1,0 +1,258 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { APP_ID } from './config.mjs';
+import { JOURNEYS, selectJourneys } from './journeys.mjs';
+import {
+  installApp,
+  journeyContext,
+  parseOptions,
+  resetApp,
+  runJourney,
+  uninstallAtEnd,
+  waitForLost,
+} from './run.mjs';
+
+// The runner's own logic, with the device, Maestro and the replay replaced by fakes.
+
+test('options: one of --build or --apk, a serial, a known network, and --break only with AC14', () => {
+  assert.throws(() => parseOptions(['--build']), /--serial/);
+  assert.throws(() => parseOptions(['--serial', 's']), /exactly one of --build or --apk/);
+  assert.throws(() => parseOptions(['--serial', 's', '--build', '--apk', 'x.apk']), /exactly one/);
+  assert.throws(() => parseOptions(['--serial', 's', '--build', '--network', 'wifi']), /--network/);
+  assert.throws(() => parseOptions(['--serial', 's', '--build', '--break', 'all']), /--break/);
+  assert.throws(
+    () => parseOptions(['--serial', 's', '--build', '--break', 'ui', '--only', 'AC01']),
+    /AC14 must be selected/,
+  );
+  assert.throws(() => parseOptions(['--serial', 's', '--build', '--bogus']), /bogus/);
+  const options = parseOptions(['--serial', 's', '--build']);
+  assert.deepEqual(options.journeys, ['AC01', 'AC14']);
+  assert.equal(options.network, 'reference', 'the fixed profile is the default');
+});
+
+test('journeys are selected in suite order, case-insensitively, and an unknown one is refused', () => {
+  assert.deepEqual(selectJourneys('ac14, AC01'), ['AC01', 'AC14']);
+  assert.deepEqual(selectJourneys(undefined), ['AC01', 'AC14']);
+  assert.throws(() => selectJourneys('AC01,AC99'), /Unknown journey AC99/);
+});
+
+test('AC14 runs its faults in order: lose replies, double tap, wait, kill, offline, kill after feedback, relaunch, online, replay', () => {
+  const kinds = JOURNEYS.AC14.steps.map((step) =>
+    step.proxy
+      ? `proxy:${step.proxy.mode}`
+      : step.flow
+        ? `flow:${step.flow.slice(0, 6)}`
+        : Object.keys(step)[0],
+  );
+  assert.deepEqual(kinds, [
+    'proxy:lose-response',
+    'flow:ac14-1',
+    'waitForLost',
+    'forceStop',
+    'proxy:offline',
+    'flow:ac14-2',
+    'flow:ac14-3',
+    'proxy:pass',
+    'flow:ac14-4',
+  ]);
+});
+
+function fakeProxy(entries = []) {
+  const modes = [];
+  return {
+    modes,
+    entries,
+    log: () => entries,
+    setMode: (mode) => modes.push(mode.mode),
+  };
+}
+
+async function inTemp(run) {
+  const out = mkdtempSync(join(tmpdir(), 'qa11-run-'));
+  try {
+    return await run(out);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+}
+
+const deps = (flowStatus, calls) => ({
+  seed: async () => ({ id: '11111111-1111-4111-8111-111111111111', email: 'e', password: 'p' }),
+  adb: (serial, args) => {
+    calls.push(`adb ${args.join(' ')}`);
+    return args.includes('clear') ? 'Success\n' : '';
+  },
+  runFlow: async ({ flow }) => {
+    calls.push(`flow ${flow}`);
+    return { flow, status: flowStatus(flow), ms: 1 };
+  },
+  readServer: async () => ({ sessions: [], sets: [] }),
+});
+
+test('a failed flow stops the journey, the proxy goes back to pass, and the journey fails', async () =>
+  inTemp(async (out) => {
+    const calls = [];
+    const proxy = fakeProxy([{ outcome: 'lost' }]);
+    const options = { serial: 's', break: undefined };
+    const failFirst = deps((flow) => (flow.startsWith('ac14-1') ? 1 : 0), calls);
+    const result = await runJourney(
+      { id: 'AC14', options, device: {}, keys: {}, proxy, out },
+      failFirst,
+    );
+    assert.deepEqual(calls, [`adb shell pm clear ${APP_ID}`, 'flow ac14-1-lost-response.yaml']);
+    assert.deepEqual(proxy.modes, ['lose-response', 'pass']);
+    assert.equal(result.flows.length, 1);
+    assert.ok(result.problems.length > 0, 'the server check still runs and fails');
+  }));
+
+test('every AC14 step runs, with the force-stop between part 1 and part 2', async () =>
+  inTemp(async (out) => {
+    const calls = [];
+    const proxy = fakeProxy([{ outcome: 'lost' }]); // an earlier journey's loss must not count
+    const real = deps(() => 0, calls);
+    const losing = {
+      ...real,
+      runFlow: async (args) => {
+        if (args.flow.startsWith('ac14-1')) proxy.entries.push({ outcome: 'lost' });
+        return real.runFlow(args);
+      },
+    };
+    const result = await runJourney(
+      { id: 'AC14', options: { serial: 's' }, device: {}, keys: {}, proxy, out },
+      losing,
+    );
+    assert.equal(calls[2], `adb shell am force-stop ${APP_ID}`);
+    assert.equal(calls.filter((c) => c.startsWith('flow')).length, 4);
+    assert.deepEqual(proxy.modes, ['lose-response', 'offline', 'pass', 'pass']);
+    assert.equal(result.error, undefined);
+  }));
+
+test('a thrown step is recorded as the journey error, never as a pass', async () =>
+  inTemp(async (out) => {
+    const proxy = fakeProxy();
+    const broken = {
+      ...deps(() => 0, []),
+      seed: async () => Promise.reject(new Error('no stack')),
+    };
+    const result = await runJourney(
+      { id: 'AC01', options: { serial: 's' }, device: {}, keys: {}, proxy, out },
+      broken,
+    );
+    assert.equal(result.error, 'no stack');
+    assert.deepEqual(proxy.modes, ['pass']);
+  }));
+
+const record = { apk: '/tmp/a.apk', sha256: 'aa11' };
+const checked =
+  (sha256 = 'aa11') =>
+  (apk) => ({ apk, sha256, applicationId: APP_ID });
+
+test('the app is cleared before a journey, or reinstalled on a phone that refuses pm clear', () => {
+  const calls = [];
+  const clearing = (answer, { uninstallFails = false } = {}) => ({
+    checkApk: checked(),
+    adb: (serial, args, opts) => {
+      calls.push(`adb ${args.join(' ')}${opts?.allowFailure ? ' (may fail)' : ''}`);
+      if (args[0] === 'uninstall' && uninstallFails && !opts?.allowFailure)
+        throw new Error('adb uninstall failed (exit 1)');
+      return args.includes('clear') ? answer : '';
+    },
+  });
+  assert.equal(resetApp('s', record, clearing('Success\n')), 'cleared');
+  assert.deepEqual(calls, [`adb shell pm clear ${APP_ID} (may fail)`]);
+  calls.length = 0;
+  // OxygenOS answers with a SecurityException (CLEAR_APP_USER_DATA) and no "Success" line.
+  const refused = "Exception occurred while executing 'clear':\njava.lang.SecurityException: …\n";
+  assert.equal(resetApp('s', record, clearing(refused)), 'reinstalled');
+  assert.deepEqual(calls, [
+    `adb shell pm clear ${APP_ID} (may fail)`,
+    `adb uninstall ${APP_ID} (may fail)`,
+    'adb install -r /tmp/a.apk',
+  ]);
+  calls.length = 0;
+  assert.equal(resetApp('s', record, clearing('')), 'reinstalled', 'no answer is no clear');
+  calls.length = 0;
+  // An earlier held install can leave the app missing: the uninstall fails, the install still runs.
+  assert.equal(resetApp('s', record, clearing(refused, { uninstallFails: true })), 'reinstalled');
+  assert.equal(calls.at(-1), 'adb install -r /tmp/a.apk');
+});
+
+test('every install checks the APK again, and refuses a file changed since the run began', () => {
+  const calls = [];
+  const adb = (serial, args) => calls.push(`adb ${args.join(' ')}`);
+  const swapped = { adb, checkApk: checked('bb22') };
+  assert.throws(() => resetApp('s', record, swapped), /changed since the run began/);
+  assert.throws(() => installApp('s', record, {}, swapped), /changed since the run began/);
+  const refusedByCheck = {
+    adb,
+    checkApk: () => {
+      throw new Error('/tmp/a.apk holds the package com.fitlog.app, not com.fitlog.app.journeys');
+    },
+  };
+  assert.throws(() => installApp('s', record, {}, refusedByCheck), /holds the package/);
+  assert.equal(calls.filter((c) => c.startsWith('adb install')).length, 0, 'nothing was installed');
+});
+
+test("a journey hands the run's checked APK to the reset", async () =>
+  inTemp(async (out) => {
+    const calls = [];
+    const refusing = {
+      ...deps(() => 1, calls),
+      checkApk: checked(),
+      adb: (serial, args) => {
+        calls.push(`adb ${args.join(' ')}`);
+        return '';
+      },
+    };
+    await runJourney(
+      {
+        id: 'AC01',
+        options: { serial: 's' },
+        device: {},
+        keys: {},
+        proxy: fakeProxy(),
+        out,
+        apk: record,
+      },
+      refusing,
+    );
+    assert.ok(calls.includes('adb install -r /tmp/a.apk'), calls.join('\n'));
+  }));
+
+test('the run gives each journey its device, proxy and the checked APK record', () => {
+  const state = { device: { kind: 'phone' }, proxy: fakeProxy(), apk: record };
+  const ctx = journeyContext(state, { id: 'AC01', options: { serial: 's' }, keys: {}, out: '/o' });
+  assert.equal(ctx.apk, record);
+  assert.equal(ctx.proxy, state.proxy);
+  assert.equal(ctx.device, state.device);
+  assert.equal(ctx.id, 'AC01');
+});
+
+test('an install that times out still counts as installed, so a phone is cleaned up', () => {
+  // A Play Protect prompt can hold `adb install` past its timeout and let it finish later.
+  const state = {};
+  const hanging = {
+    checkApk: checked(),
+    adb: () => {
+      throw new Error('adb install -r a.apk failed (spawnSync adb ETIMEDOUT)');
+    },
+  };
+  assert.throws(() => installApp('s', record, state, hanging), /ETIMEDOUT/);
+  assert.equal(state.installed, true);
+  const phone = { device: { kind: 'phone' }, installed: true };
+  assert.equal(uninstallAtEnd(phone, {}), true);
+  assert.equal(uninstallAtEnd(phone, { 'keep-app': true }), false);
+  assert.equal(uninstallAtEnd({ ...phone, installed: false }, {}), false);
+  assert.equal(uninstallAtEnd({ device: { kind: 'emulator' }, installed: true }, {}), false);
+});
+
+test('waiting for a lost reply counts only this journey, and times out with the count', async () => {
+  const proxy = fakeProxy([{ outcome: 'lost' }, { outcome: 'passed' }]);
+  await waitForLost(proxy, 0, 1, 100, 5);
+  await assert.rejects(waitForLost(proxy, 1, 1, 30, 5), /dropped 0 set\.commit replies in 30 ms/);
+  setTimeout(() => proxy.entries.push({ outcome: 'lost' }), 20);
+  await waitForLost(proxy, 1, 1, 500, 5);
+});

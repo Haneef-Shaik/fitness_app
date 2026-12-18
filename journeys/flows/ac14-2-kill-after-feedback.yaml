@@ -1,0 +1,20 @@
+# AC14, part 2 of 4: offline, log the second set and force-stop the app the moment its local feedback shows.
+# Before this part the runner switches the fault proxy to offline, so nothing can reach the server.
+appId: ${APP_ID}
+name: AC14 part 2, kill right after local feedback
+---
+- launchApp
+- runFlow: common/open-active-workout.yaml
+- scrollUntilVisible:
+    element: 'Set 1, 60 kg × 5\. Edit'
+    direction: UP
+# Still exactly one set before this part logs the second.
+- assertNotVisible: 'Set 2, .*'
+- runFlow:
+    file: common/log-set.yaml
+    env:
+      WEIGHT: '60'
+      REPS: '5'
+      CHIP: 'Set 2, 60 kg × 5\. Edit'
+# Immediately after the local feedback: force-stop (am force-stop), no grace period.
+- stopApp

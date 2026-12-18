@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="2" failures="2">
+  <testcase name="AC01 Chest day planned, logged, finished and reloaded" classname="journeys" time="19.6">
+    <failure message="AC01 failed">flow ac01-chest-day.yaml exited 1
+server: expected exactly one session, found 0
+server: expected sets 8x60, 8x60, 8x20, found none
+server: expected 8x60+8x60 and 8x20 on two exercises, found </failure>
+  </testcase>
+  <testcase name="AC14 Double tap, lost response and kill after feedback leave exactly one durable set" classname="journeys" time="16.4">
+    <failure message="AC14 failed">flow ac14-1-lost-response.yaml exited 1
+server: expected exactly one session, found 0
+server: expected exactly 2 sets, found 0
+server: no set.commit reply was lost after the server committed it: the fault never happened
+server: the app was never offline: the kill-after-feedback part did not run offline
+server: the double tap must send exactly one set operation, it sent 0
+server: exactly one set must be logged offline, 0 were sent after it</failure>
+  </testcase>
+</testsuite>

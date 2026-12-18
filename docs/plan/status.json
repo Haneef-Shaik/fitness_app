@@ -400,6 +400,14 @@
       "note": "attempt 1, D15 and D17",
       "by": "session:S8",
       "at": "2026-12-18T15:09:32.286Z"
+    },
+    "SC-5.staff": {
+      "status": "claimed",
+      "who": "S3",
+      "ref": "plan/sc-5-staff",
+      "note": "attempt 1, D19",
+      "by": "session:S3",
+      "at": "2026-12-18T15:10:29.652Z"
     }
   }
 }

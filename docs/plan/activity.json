@@ -2201,5 +2201,17 @@
     "by": "session:S8",
     "at": "2026-12-18T15:09:32.286Z",
     "id": "a-1797606572286-jubq1r"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-5.staff",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S3",
+    "ref": "plan/sc-5-staff",
+    "note": "attempt 1, D19",
+    "by": "session:S3",
+    "at": "2026-12-18T15:10:29.652Z",
+    "id": "a-1797606629652-i40xe0"
   }
 ]

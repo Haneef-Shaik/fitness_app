@@ -1180,6 +1180,7 @@ export async function suite({ h, check, ids, gyms }) {
           p_command: {
             id: randomUUID(),
             gymId: gid,
+            ownerId: owner.id,
             kind: 'gym.create',
             payload: {
               code: `M${randomUUID().replaceAll('-', '').slice(0, 10).toUpperCase()}`,
@@ -1209,6 +1210,7 @@ export async function suite({ h, check, ids, gyms }) {
           p_command: {
             id: randomUUID(),
             gymId: gid,
+            ownerId: owner.id,
             kind: 'member.save',
             payload: {
               memberId,

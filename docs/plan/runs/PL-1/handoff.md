@@ -1,3 +1,19 @@
+# Handoff — PL-1 · Hosted CI green and main protected        Completed 18 December 2026
+
+## Completed 18 December 2026
+
+PL-1 was set Done on 18 Dec 2026 (status ref `220ba249`). All three boxes are met; the sections below are the earlier attempts and are historical (they say the boxes were open when written). Evidence: [docs/evidence/PL-1/hosted-2026-12-18.md](../../../evidence/PL-1/hosted-2026-12-18.md) and [branch-protection-ruleset.json](../../../evidence/PL-1/branch-protection-ruleset.json).
+
+| Box | Met | Evidence |
+|-----|-----|----------|
+| A green run of both CI jobs on `main`'s head is linked in the tracker | yes | Runs 50310475927 (Mobile foundation), 50310475860 (Backend replay), 50310475829 (CI guard) on `b3e0956d`; also green on `3d618ce0`: 50317266147, 50317266199, 50317266049. An earlier red Backend replay on `e15d2fc7` was a hosted-runner Docker networking flake. |
+| A deliberately failing check on a branch is shown to block merging (run linked) | yes | Pull request #1 with a failing test: job `check` failed (run 50316115188), `mergeStateStatus: BLOCKED`; closed unmerged. |
+| Branch protection with the required checks is on (owner) | yes | Ruleset "main protection" id 29911855, active, requires `check`, `backend`, `ci-guard`. One admin bypass actor, a documented deviation from the 12 Dec pack. |
+
+The tracker's closing block is `handoff:PL-1:220ba249` in `docs/09-PROJECT-TRACKER.md`.
+
+---
+
 # Handoff — PL-1 · Hosted CI green and main protected        hosted lint fix, 12 December 2026 · `plan/pl-1-hosted-ci-lint` (merged with `main` `9ecd1553`)
 
 **This section is the hosted-lint follow-up.** Full write-up, findings table, evidence and reproduction: [ci-lint-fix.md](ci-lint-fix.md). Attempt 3's handoff follows unchanged below it.

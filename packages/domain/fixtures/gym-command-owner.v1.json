@@ -1,0 +1,185 @@
+{
+  "fixture": "gym-command-owner",
+  "fixtureVersion": 1,
+  "source": "Decision D16 (tracker OD18-D16), goal G17.owner. One file drives packages/domain/src/gym.test.ts (the envelope schema) and scripts/backend/verify-gym-owner.mjs (the server): gym_command_v1 carries the id of the account that queued the command, and the server refuses a command whose owner id is not the signed-in account. The server is the authority; the schema refuses before a round trip what the server would refuse.",
+  "errors": {
+    "mismatch": {
+      "httpStatus": 412,
+      "code": "PT412",
+      "hint": "owner_mismatch"
+    },
+    "missing": {
+      "httpStatus": 412,
+      "code": "PT412",
+      "hint": "owner_missing"
+    },
+    "invalid": {
+      "httpStatus": 422,
+      "code": "PT422",
+      "hint": "owner_invalid"
+    }
+  },
+  "ownerValues": {
+    "signedIn": "The id of the account the request is made as.",
+    "otherAccount": "The id of a different, real account (it holds a role in the same gym in the backend suite).",
+    "signedInUpper": "The signed-in id with upper-case letters.",
+    "absent": "The key `ownerId` is not in the command.",
+    "null": "ownerId is JSON null.",
+    "number": "ownerId is the number 7.",
+    "notAnId": "ownerId is the text `not-an-id`.",
+    "empty": "ownerId is the empty text.",
+    "nilId": "ownerId is the nil id 00000000-0000-0000-0000-000000000000, which no account has.",
+    "object": "ownerId is an object holding the signed-in id.",
+    "braced": "The signed-in id in braces, {id}, which a database cast to uuid would accept.",
+    "noDashes": "The signed-in id as 32 hex digits with no dashes, which a database cast to uuid would accept.",
+    "trailingSpace": "The signed-in id followed by a space.",
+    "trailingNewline": "The signed-in id followed by a newline.",
+    "array": "ownerId is an array holding the signed-in id.",
+    "boolean": "ownerId is true."
+  },
+  "vectors": [
+    {
+      "name": "match: the owner id is the signed-in account",
+      "owner": "signedIn",
+      "schemaValid": true,
+      "expect": "applied"
+    },
+    {
+      "name": "match with an upper-case id (the same account)",
+      "owner": "signedInUpper",
+      "schemaValid": true,
+      "expect": "applied"
+    },
+    {
+      "name": "mismatch: another real account's id",
+      "owner": "otherAccount",
+      "schemaValid": true,
+      "expect": "mismatch"
+    },
+    {
+      "name": "mismatch: an id no account has",
+      "owner": "nilId",
+      "schemaValid": true,
+      "expect": "mismatch"
+    },
+    {
+      "name": "missing: the command has no owner id",
+      "owner": "absent",
+      "schemaValid": false,
+      "expect": "missing"
+    },
+    {
+      "name": "invalid: null",
+      "owner": "null",
+      "schemaValid": false,
+      "expect": "invalid"
+    },
+    {
+      "name": "invalid: a number",
+      "owner": "number",
+      "schemaValid": false,
+      "expect": "invalid"
+    },
+    {
+      "name": "invalid: text that is not an id",
+      "owner": "notAnId",
+      "schemaValid": false,
+      "expect": "invalid"
+    },
+    {
+      "name": "invalid: the empty text",
+      "owner": "empty",
+      "schemaValid": false,
+      "expect": "invalid"
+    },
+    {
+      "name": "invalid: an object",
+      "owner": "object",
+      "schemaValid": false,
+      "expect": "invalid"
+    },
+    {
+      "name": "invalid: braced: the id in braces",
+      "owner": "braced",
+      "schemaValid": false,
+      "expect": "invalid"
+    },
+    {
+      "name": "invalid: no dashes: 32 hex digits",
+      "owner": "noDashes",
+      "schemaValid": false,
+      "expect": "invalid"
+    },
+    {
+      "name": "invalid: a trailing space",
+      "owner": "trailingSpace",
+      "schemaValid": false,
+      "expect": "invalid"
+    },
+    {
+      "name": "invalid: a trailing newline",
+      "owner": "trailingNewline",
+      "schemaValid": false,
+      "expect": "invalid"
+    },
+    {
+      "name": "invalid: an array holding the id",
+      "owner": "array",
+      "schemaValid": false,
+      "expect": "invalid"
+    },
+    {
+      "name": "invalid: true",
+      "owner": "boolean",
+      "schemaValid": false,
+      "expect": "invalid"
+    }
+  ],
+  "replay": {
+    "note": "A command id the server has already answered. The owner id is checked first, so a replay never returns a stored result to another account, and it is not part of the replay fingerprint, so a command first sent before this change (no owner id) replays as the same command once the app adds the id of the account that queued it.",
+    "cases": [
+      {
+        "name": "sent before this change, resent with the owner id: the stored result, no second payment",
+        "firstSentWith": "absent",
+        "resentWith": "signedIn",
+        "expect": "replayed"
+      },
+      {
+        "name": "sent with the owner id, resent with the same owner id: the stored result",
+        "firstSentWith": "signedIn",
+        "resentWith": "signedIn",
+        "expect": "replayed"
+      },
+      {
+        "name": "resent as another account's owner id: refused as a mismatch, nothing returned",
+        "firstSentWith": "signedIn",
+        "resentWith": "otherAccount",
+        "expect": "mismatch"
+      },
+      {
+        "name": "resent with no owner id: refused as missing",
+        "firstSentWith": "signedIn",
+        "resentWith": "absent",
+        "expect": "missing"
+      },
+      {
+        "name": "an old command resent under another account's owner id: refused as a mismatch",
+        "firstSentWith": "absent",
+        "resentWith": "otherAccount",
+        "expect": "mismatch"
+      },
+      {
+        "name": "another account's own session resends a command id the first account applied, naming the first account: refused as a mismatch, the stored result never returned",
+        "firstSentWith": "signedIn",
+        "resentWith": "signedIn",
+        "resentAs": "otherAccount",
+        "expect": "mismatch"
+      }
+    ]
+  },
+  "nonObjectCommands": {
+    "note": "A command that is not a JSON object has no owner id to read: refused as missing, whatever it contains.",
+    "values": [null, [], ["ownerId"], "ownerId", 7, true],
+    "expect": "missing"
+  }
+}

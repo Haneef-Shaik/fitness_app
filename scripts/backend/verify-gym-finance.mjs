@@ -829,6 +829,7 @@ export async function suite({ h, check, options }) {
         const attempt = {
           id: randomUUID(),
           gymId: gym,
+          ownerId: owner.id,
           kind: 'payment.record',
           payload: {
             memberId: ids[0],

@@ -1,0 +1,47 @@
+KILLED send-without-owner-id-in-envelope 4
+     gymCommand › a direct call with no owner id names the account signed in when it is made
+     gymCommand › sends the owner id it was given, even when another account is signed in now
+     gymCommand › the payload is sent as plain data: undefined fields are dropped, nothing else changes
+KILLED session-overrides-given-owner 2
+     gymCommand › a kind the server does not serve, or an owner id that is not an id, is refused before a request is made
+     gymCommand › sends the owner id it was given, even when another account is signed in now
+KILLED outbox-does-not-pass-owner 17
+     AC37 offline payment on the merged outbox › a payment that cannot reach the server yet does not hold up the next operation in the queue
+     AC37 offline payment on the merged outbox › a refused payment lands in Needs attention with its payload kept, and does not disturb the member queue
+     AC37 offline payment on the merged outbox › provisional acknowledgement only; on reconnect the same operation id is sent and exactly one receipt exists
+KILLED queue-does-not-stamp-owner 4
+     the owner id on every queued gym command (decision D16) › B queues too: B's operations carry B, and A's store never carries B's
+     the owner id on every queued gym command (decision D16) › a refused payment resubmitted after review keeps the account that queued it
+     the owner id on every queued gym command (decision D16) › every operation is stamped with the account that queued it, and every send carries it
+KILLED mismatch-not-recognised 1
+     the seam under failure (found by the review of the merge) › the refusal is read from its code and hint, never from its words, and is never recorded against the payment
+KILLED mismatch-recognised-without-hint 2
+     the seam under failure (found by the review of the merge) › a command that reaches the server without an owner id is a final refusal that goes to Needs attention, not a q
+     the seam under failure (found by the review of the merge) › the refusal is read from its code and hint, never from its words, and is never recorded against the payment
+KILLED mismatch-recorded-against-operation 1
+     the seam under failure (found by the review of the merge) › the refusal is read from its code and hint, never from its words, and is never recorded against the payment
+KILLED foreign-owner-operation-sent 2
+     the seam under failure (found by the review of the merge) › a stored operation whose owner id is not the store's account is refused on the phone, never sent, and goes to 
+     the seam under failure (found by the review of the merge) › an operation that is not this account's does not hold up the next one; a same-account refusal keeps the order
+KILLED foreign-owner-operation-blocks-queue 1
+     the seam under failure (found by the review of the merge) › an operation that is not this account's does not hold up the next one; a same-account refusal keeps the order
+SURVIVED mismatch-does-not-stop-pass 0
+KILLED empty-owner-replaced-by-session 1
+     gymCommand › a kind the server does not serve, or an owner id that is not an id, is refused before a request is made
+KILLED owner-field-required-in-stored-schema 2
+     the owner id on every queued gym command (decision D16) › an old operation is not sent under B when B signed in; it goes out once as A
+     the owner id on every queued gym command (decision D16) › an operation queued before this change (no owner id on disk) is still read, and goes out under the account whose
+KILLED old-operation-has-no-fallback-owner 2
+     the owner id on every queued gym command (decision D16) › an old operation is not sent under B when B signed in; it goes out once as A
+     the owner id on every queued gym command (decision D16) › an operation queued before this change (no owner id on disk) is still read, and goes out under the account whose
+KILLED envelope-not-validated 1
+     gymCommand › a kind the server does not serve, or an owner id that is not an id, is refused before a request is made
+KILLED signed-out-direct-call-sends-anyway 1
+     gymCommand › a direct call with nobody signed in sends nothing and says the account changed
+KILLED missing-owner-refusal-retried-not-rejected 2
+     the seam under failure (found by the review of the merge) › a command that reaches the server without an owner id is a final refusal that goes to Needs attention, not a q
+     the seam under failure (found by the review of the merge) › the refusal is read from its code and hint, never from its words, and is never recorded against the payment
+SUMMARY 15 of 16 killed
+
+After the SURVIVED line above the test 'an operation that is not this account's does not hold up the next one' was changed so that A is signed in again when the next operation is checked; the mutant was then re-run alone:
+KILLED mismatch-does-not-stop-pass 1

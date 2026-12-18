@@ -20,6 +20,7 @@ import {
   prescriptionDraft,
   runPlanSuite,
 } from './plans-harness.mjs';
+import { assertRefusal, relinkNow, weekHolding } from './relink-harness.mjs';
 
 // MB-2 box 2 and the schedule half of box 1 (PRD 6.2, 6.3, AC38): the shared fixture packages/domain/fixtures/
 // ac38-occurrences.v1.json run against the real commands (missed Monday vs Tuesday vs unscheduled, completion up to seven
@@ -150,12 +151,14 @@ export async function suite({ h, check, ids }) {
   for (const scenario of fixture.scenarios) {
     await check(`AC38 fixture: ${scenario.id}`, async () => {
       const zone = scenario.zone;
-      const plan = await planFor(a);
+      // Adherence counts every occurrence of the member, so a relink scenario (which asserts week counts) gets a member of its own.
+      const m = scenario.id.startsWith('relink-') ? await activeMember(h, `relink-${scenario.id}`.slice(0, 40), ids) : a;
+      const plan = await planFor(m);
       const occurrences = new Map();
       for (const o of scenario.occurrences)
         occurrences.set(
           o.key,
-          await seedOccurrence(a, plan, {
+          await seedOccurrence(m, plan, {
             date: resolveDate(o.date, zone),
             zone,
             status: o.status,
@@ -172,27 +175,43 @@ export async function suite({ h, check, ids }) {
         let out;
         if (step.do === 'start') {
           const occurrenceId = step.occurrence === null ? null : occurrences.get(step.occurrence);
-          out = await startSession(a, plan, {
+          out = await startSession(m, plan, {
             sessionId: sessionId(step.session),
             startedAt: instantOf(step.at, zone),
             zone,
             occurrenceId,
           });
         } else if (step.do === 'finish')
-          out = await finishSession(a, plan, sessionId(step.session));
+          out = await finishSession(m, plan, sessionId(step.session));
         else if (step.do === 'discard')
-          out = await finishSession(a, plan, sessionId(step.session), 'discarded');
+          out = await finishSession(m, plan, sessionId(step.session), 'discarded');
         else if (step.do === 'delete')
-          out = await simpleOp(a, 'session.delete', sessionId(step.session));
+          out = await simpleOp(m, 'session.delete', sessionId(step.session));
         else if (step.do === 'restore')
-          out = await simpleOp(a, 'session.restore', sessionId(step.session));
+          out = await simpleOp(m, 'session.restore', sessionId(step.session));
+        else if (step.do === 'relink')
+          out = await relinkNow(h, m, sessionId(step.session), occurrences.get(step.to));
         else assert.fail(`unknown step ${step.do}`);
         assert.equal(
           out.ok,
           step.expect === 'ok',
           `${where}: expected ${step.expect}, got ${brief(out)} ${message(out)}`,
         );
-        if (!out.ok) {
+        if (step.do === 'relink') {
+          // AP-2.relink: a conflict is 40001 (HTTP 409), a refusal 22023 or 42501; the weeks are the server's own recomputation.
+          if (step.expect === 'conflict') assertRefusal(out, '40001', 'occurrence-occupied', where);
+          if (step.expect === 'refused') assert.ok(['22023', '42501'].includes(code(out)), `${where}: ${code(out)}`);
+          for (const want of step.weeks ?? []) {
+            const day = resolveDate(scenario.occurrences.find((o) => o.key === want.of).date, zone);
+            const week = weekHolding(out.data, day);
+            assert.deepEqual(
+              { completed: week.adherence?.completed ?? 0, due: week.adherence?.due ?? 0 },
+              { completed: want.completed, due: want.due },
+              `${where}: week of ${want.of} (${JSON.stringify(week)})`,
+            );
+          }
+        }
+        if (!out.ok && step.do !== 'relink') {
           assert.ok(['40001', '22023', '42501'].includes(code(out)), `${where}: ${code(out)}`);
           if (step.do === 'restore')
             assert.match(message(out), /no longer available|window/i, where);
@@ -200,7 +219,7 @@ export async function suite({ h, check, ids }) {
         if (step.after) {
           const from = addDays(dates[0], -1);
           const to = addDays(dates.at(-1), 1);
-          const rows = await schedule(a, from, to);
+          const rows = await schedule(m, from, to);
           for (const [key, want] of Object.entries(step.after)) {
             const row =
               rows.find((r) => r.id === occurrences.get(key)) ??

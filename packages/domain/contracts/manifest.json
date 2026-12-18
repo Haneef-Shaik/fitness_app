@@ -47,6 +47,10 @@
     {
       "version": "0.12.0",
       "sha256": "3d8cc4c0a34c72ffb762b2cf1b1f6287e6d6f2a5eebe49a6325a72ad931204b4"
+    },
+    {
+      "version": "0.13.0",
+      "sha256": "7aab547935306d323e8552af43fc3d29d28f6076e277337af84aafe3e0f90d31"
     }
   ]
 }

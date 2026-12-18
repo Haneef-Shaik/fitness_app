@@ -1,0 +1,3 @@
+20a21,22
+>   elsif kind = 'session.relink' then
+>     return private.apply_session_relink(p_operation);

@@ -1,6 +1,7 @@
 // Mutation check for the member store, the owner binding and the gym outbox guard (MB-3 boxes 1 to 3).
 // Breaks one guard at a time, runs the three data test files and requires a named test to fail; restores every file
-// byte for byte. Usage: node scripts/quality/mutate-logging-store.mjs
+// byte for byte. Usage: node scripts/quality/mutate-logging-store.mjs [--files <text>]
+// (--files runs only the mutants whose file path contains the text, for example member-store).
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +9,9 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const data = 'apps/mobile/src/data/';
 const store = `${data}member-store.ts`;
+// The pure parts of the store moved out in AP-2.relink's behaviour-neutral split; their mutants follow them.
+const storeMerge = `${data}member-store-merge.ts`;
+const storeSupport = `${data}member-store-support.ts`;
 const guard = `${data}owner-guard.ts`;
 const gym = `${data}gym-outbox.ts`;
 const profileResolution = `${data}profile-resolution.ts`;
@@ -76,19 +80,19 @@ export const mutants = [
   ],
   [store, 'an expired session marks the operation failed', "return 'paused';", 'continue;'],
   [
-    store,
+    storeMerge,
     'the server copy overwrites unsynced local work',
-    '...snapshot.data.sessions.filter((s) => unsynced.has(s.id)),',
+    '...local.sessions.filter((s) => unsynced.has(s.id)),',
     '',
   ],
   [
-    store,
+    storeSupport,
     'a conflict is not shown on the session',
     "? ('conflict' as const)",
     "? ('pending' as const)",
   ],
   [
-    store,
+    storeMerge,
     'keep server leaves the operations queued behind the conflict',
     'o.dependencies.some((d) => dropped.has(d))',
     'false',
@@ -166,7 +170,7 @@ export const mutants = [
     'retryAt.clear();',
   ],
   [
-    store,
+    storeMerge,
     'discarding leaves the workout at its inflated revision',
     '...gone.filter((o) => o.entityId === s.id).map((o) => o.baseRevision),',
     '',
@@ -358,11 +362,13 @@ function run() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const files = [...new Set(mutants.map(([file]) => file))];
+  const only = process.argv[2] === '--files' ? (process.argv[3] ?? '') : '';
+  const chosen = mutants.filter(([file]) => file.includes(only));
+  const files = [...new Set(chosen.map(([file]) => file))];
   const originals = new Map(files.map((file) => [file, readFileSync(`${root}${file}`, 'utf8')]));
   let survived = 0;
   try {
-    for (const [file, name, from, to] of mutants) {
+    for (const [file, name, from, to] of chosen) {
       const original = originals.get(file);
       const pairs = Array.isArray(from) ? from.map((f, i) => [f, to[i]]) : [[from, to]];
       let mutated = original;
@@ -389,6 +395,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(
     `restored: ${same ? 'byte for byte' : 'DIFFERS'}; suites ${after.status === 0 ? 'green' : 'RED'}`,
   );
-  console.log(`${mutants.length - survived} of ${mutants.length} mutants killed`);
+  console.log(`${chosen.length - survived} of ${chosen.length} mutants killed`);
   process.exit(survived === 0 && after.status === 0 && same ? 0 : 1);
 }

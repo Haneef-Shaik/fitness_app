@@ -1,0 +1,63 @@
+killed    a double tap makes a second set
+            -> ✕ the window runs from the acknowledgement, so a slow write does not let the second half of a tap through (2 ms) (4 failing)
+killed    a retried mutation id makes a second set
+            -> ✕ a retried command with the same mutation id is acknowledged once, even long after (1 ms) (1 failing)
+killed    a closed store still starts a sync and sends (both closed checks removed)
+            -> ✕ closing the store stops it sending: nothing goes out after close() resolves (2 ms) (1 failing)
+killed    a closing store keeps sending its in-flight queue
+            -> ✕ closing the store stops it sending: nothing goes out after close() resolves (2 ms) (1 failing)
+killed    a conflict is recorded as pending and retried forever
+            -> ✕ changed input under a used operation id is a conflict that keeps the local set (3 ms) (7 failing)
+killed    a rejection is recorded as a conflict
+            -> ✕ a permanently invalid operation needs attention and is not retried (2 ms) (1 failing)
+killed    a failed send does not count an attempt
+            -> ✕ a transient failure waits 2 s, then longer, before the same operation is sent again (1 ms) (3 failing)
+killed    no backoff between tries
+            -> ✕ a transient failure waits 2 s, then longer, before the same operation is sent again (1 ms) (2 failing)
+killed    an operation is sent before the one it depends on is synced
+            -> ✕ work behind a conflicted operation waits for its review (1 ms) (2 failing)
+killed    an expired session marks the operation failed
+            -> ✕ an expired session pauses sync, keeps every operation pending and does not count an attempt (1 ms) (1 failing)
+killed    the server copy overwrites unsynced local work
+            -> ✕ changed input under a used operation id is a conflict that keeps the local set (2 ms) (5 failing)
+killed    a conflict is not shown on the session
+            -> ✕ changed input under a used operation id is a conflict that keeps the local set (3 ms) (2 failing)
+killed    keep server leaves the operations queued behind the conflict
+            -> ✕ keep server removes the conflicted operation and what depends on it, then the server copy wins (2 ms) (2 failing)
+killed    a superset rests after every exercise
+            -> ✕ suggests the next exercise and rests only after the round (1 ms) (1 failing)
+killed    a member asking for a sync is held back by the backoff
+            -> ✕ a member asking for a sync (Sync now, back in the app) is not held back by the backoff (1 ms) (2 failing)
+killed    the timer ignores the backoff and hammers a server that is down
+            -> ✕ a transient failure waits 2 s, then longer, before the same operation is sent again (1 ms) (2 failing)
+killed    discarding leaves the workout at its inflated revision
+            -> ✕ puts the workout back to the revision the dropped command was written against, so the next set is not stale (2 ms) (1 failing)
+killed    a deleted set leaves the double-tap memory
+            -> ✕ editing a set and logging the first values again inside the window is a real set (1 ms) (1 failing)
+killed    a slow write widens the double-tap window (timed from the tap, not the acknowledgement)
+            -> ✕ the window runs from the acknowledgement, so a slow write does not let the second half of a tap through (1 ms) (1 failing)
+killed    closing twice closes the cache twice
+            -> ✕ twice closes the cache once and the second call waits for the first (1 ms) (1 failing)
+killed    opening waits for the first sync, so a hung network holds the workspace
+            -> ✕ opens without waiting for a sync that never finishes, so logging is never held behind the network (5002 ms) (1 failing)
+killed    a workout moves to the end of the list on every command
+            -> ✕ A logs offline, A signs out and B signs in: B sync sends only B work, A keeps its queue, A sync later sends it as A (12 ms) (29 failing)
+killed    an edited set leaves the double-tap window open
+            -> ✕ editing a set and logging the first values again inside the window is a real set (1 ms) (1 failing)
+killed    a failure to record a failed send shows as offline
+            -> ✕ while recording that a send failed: a storage error, nothing counted, and the next sync sends it again (1 failing)
+killed    a failure to save the server copy shows as offline
+            -> ✕ while saving the server copy after a good load: a storage error, not offline (1 ms) (1 failing)
+killed    an operation the server accepted is sent again because its record failed
+            -> ✕ does not send the operation again: the next sync only records what the server already accepted (1 ms) (2 failing)
+killed    a storage failure after a send is shown as offline
+            -> ✕ while recording that a send failed: a storage error, nothing counted, and the next sync sends it again (1 failing)
+killed    the reload runs over a cache that just failed
+            -> ✕ is not a send failure: no attempt is counted, the member is not shown offline, and the error is a storage error (3 failing)
+killed    a storage failure is not shown to the member
+            -> ✕ is not a send failure: no attempt is counted, the member is not shown offline, and the error is a storage error (1 failing)
+killed    a queue is let through when the transport cannot say who is signed in
+            -> ✕ is refused when the transport cannot say: it fails closed, with the code that pauses a queue (1 failing)
+restored: byte for byte; suites green
+30 of 30 mutants killed
+exit 0

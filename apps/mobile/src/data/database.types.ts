@@ -280,6 +280,49 @@ export type Database = {
           },
         ];
       };
+      food_catalogue_aliases: {
+        Row: {
+          alias: string;
+          id: number;
+          language: string;
+          licence: string;
+          off_id: string | null;
+          usda_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          alias: string;
+          id?: never;
+          language: string;
+          licence?: string;
+          off_id?: string | null;
+          usda_id?: string | null;
+        };
+        Update: {
+          alias?: string;
+          id?: never;
+          language?: string;
+          licence?: string;
+          off_id?: string | null;
+          usda_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'food_catalogue_aliases_off_id_fkey';
+            columns: ['off_id'];
+            isOneToOne: false;
+            referencedRelation: 'food_source_off';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'food_catalogue_aliases_usda_id_fkey';
+            columns: ['usda_id'];
+            isOneToOne: false;
+            referencedRelation: 'food_source_usda';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       food_favourites: {
         Row: {
           created_at: string;
@@ -349,6 +392,143 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      food_source_off: {
+        Row: {
+          barcode: string;
+          brand: string;
+          contents_licence: string;
+          created_at: string;
+          id: string;
+          last_modified: string | null;
+          licence: string;
+          name: string;
+          nutrients: NonNullable<Json>;
+          pack_quantity: string | null;
+          portions: NonNullable<Json>;
+          reference_quantity: number;
+          reference_unit: string;
+          retrieved_on: string;
+          review_rules: string;
+          review_sampled: boolean;
+          source: string;
+          source_checksum: string;
+          source_url: string;
+          source_version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          barcode: string;
+          brand?: string;
+          contents_licence?: string;
+          created_at?: string;
+          id: string;
+          last_modified?: string | null;
+          licence?: string;
+          name: string;
+          nutrients: NonNullable<Json>;
+          pack_quantity?: string | null;
+          portions?: NonNullable<Json>;
+          reference_quantity?: number;
+          reference_unit?: string;
+          retrieved_on: string;
+          review_rules: string;
+          review_sampled?: boolean;
+          source?: string;
+          source_checksum: string;
+          source_url: string;
+          source_version: string;
+        };
+        Update: {
+          barcode?: string;
+          brand?: string;
+          contents_licence?: string;
+          created_at?: string;
+          id?: string;
+          last_modified?: string | null;
+          licence?: string;
+          name?: string;
+          nutrients?: NonNullable<Json>;
+          pack_quantity?: string | null;
+          portions?: NonNullable<Json>;
+          reference_quantity?: number;
+          reference_unit?: string;
+          retrieved_on?: string;
+          review_rules?: string;
+          review_sampled?: boolean;
+          source?: string;
+          source_checksum?: string;
+          source_url?: string;
+          source_version?: string;
+        };
+        Relationships: [];
+      };
+      food_source_usda: {
+        Row: {
+          category: string | null;
+          created_at: string;
+          dataset: string;
+          fdc_id: number;
+          id: string;
+          licence: string;
+          name: string;
+          nutrients: NonNullable<Json>;
+          portions: NonNullable<Json>;
+          reference_quantity: number;
+          reference_unit: string;
+          retrieved_on: string;
+          review_rules: string;
+          review_sampled: boolean;
+          selection_rule: string;
+          source: string;
+          source_checksum: string;
+          source_url: string;
+          source_version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category?: string | null;
+          created_at?: string;
+          dataset: string;
+          fdc_id: number;
+          id: string;
+          licence?: string;
+          name: string;
+          nutrients: NonNullable<Json>;
+          portions?: NonNullable<Json>;
+          reference_quantity?: number;
+          reference_unit?: string;
+          retrieved_on: string;
+          review_rules: string;
+          review_sampled?: boolean;
+          selection_rule: string;
+          source?: string;
+          source_checksum: string;
+          source_url: string;
+          source_version: string;
+        };
+        Update: {
+          category?: string | null;
+          created_at?: string;
+          dataset?: string;
+          fdc_id?: number;
+          id?: string;
+          licence?: string;
+          name?: string;
+          nutrients?: NonNullable<Json>;
+          portions?: NonNullable<Json>;
+          reference_quantity?: number;
+          reference_unit?: string;
+          retrieved_on?: string;
+          review_rules?: string;
+          review_sampled?: boolean;
+          selection_rule?: string;
+          source?: string;
+          source_checksum?: string;
+          source_url?: string;
+          source_version?: string;
+        };
+        Relationships: [];
       };
       foods: {
         Row: {
@@ -2736,6 +2916,7 @@ export type Database = {
         Returns: undefined;
       };
       schedule_v1: { Args: { p_from: string; p_to: string }; Returns: Json };
+      search_catalogue_v1: { Args: { p_limit?: number; p_query?: string }; Returns: Json };
       search_exercises_v1: {
         Args: {
           p_archived?: string;

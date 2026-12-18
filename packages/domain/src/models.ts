@@ -251,6 +251,7 @@ export const operationSchema = z.object({
     'session.delete',
     'session.restore',
     'session.correct',
+    'session.relink',
     'set.commit',
     'set.edit',
     'set.delete',

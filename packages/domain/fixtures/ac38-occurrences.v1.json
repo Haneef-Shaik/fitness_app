@@ -11,9 +11,11 @@
     "Deleting the linked completed session resets a non-cancelled occurrence to pending if its date is today or later, otherwise missed; cancelled stays cancelled.",
     "Discarding an active session releases its reservation without completing anything.",
     "Restoring a deleted session re-links it only while the occurrence is still free and not cancelled.",
-    "A session may not start in the future."
+    "A session may not start in the future.",
+    "AP-2.relink: a finished, non-deleted session may be moved to another occurrence the same way a new session may take one (not cancelled, start date within the occurrence date to seven days after, in the occurrence's zone), only while that occurrence is free. The old occurrence is reset as deleting the session resets it; both affected Monday-to-Sunday weeks are recomputed.",
+    "An occurrence held by another workout is a conflict (409 with review choices), never overwritten; a cancelled, out-of-window or same occurrence, an active or a deleted session is refused."
   ],
-  "expect": "'ok' or 'refused' for each step. 'after' is checked after the step: each key names an occurrence, 'completed' says whether it is completed, 'late' whether it is completed on a later date than planned, 'status' its effective status (pending, completed, missed, cancelled), 'session' the session that holds it (or null).",
+  "expect": "'ok' or 'refused' for each step ('conflict' too for a relink to an occurrence another workout holds). 'after' is checked after the step: each key names an occurrence, 'completed' says whether it is completed, 'late' whether it is completed on a later date than planned, 'status' its effective status (pending, completed, missed, cancelled), 'session' the session that holds it (or null). A relink step may also give 'weeks': each entry names an occurrence ('of') and the completed and due counts of the Monday-to-Sunday week holding its date after the move (adherence through today).",
   "scenarios": [
     {
       "id": "prd-monday-selected-then-delete",
@@ -196,6 +198,134 @@
           "after": { "y": { "completed": true, "session": "s2" } } },
         { "do": "restore", "session": "s1", "expect": "refused",
           "after": { "y": { "completed": true, "session": "s2" } } }
+      ]
+    }    ,
+    {
+      "id": "relink-within-a-week",
+      "source": "PRD 6.3 explicit relink: Monday's late completion moved to Tuesday, same week",
+      "zone": "Asia/Kolkata",
+      "occurrences": [
+        { "key": "mon", "date": "2026-10-12", "status": "missed" },
+        { "key": "tue", "date": "2026-10-13", "status": "missed" }
+      ],
+      "steps": [
+        { "do": "start", "session": "s1", "at": { "date": "2026-10-13", "time": "07:30", "offset": "+05:30" }, "occurrence": "mon", "expect": "ok" },
+        { "do": "finish", "session": "s1", "expect": "ok",
+          "after": { "mon": { "completed": true, "late": true, "session": "s1" } } },
+        { "do": "relink", "session": "s1", "to": "tue", "expect": "ok",
+          "after": {
+            "mon": { "completed": false, "status": "missed", "session": null },
+            "tue": { "completed": true, "late": false, "session": "s1" }
+          },
+          "weeks": [ { "of": "tue", "completed": 1, "due": 2 } ] },
+        { "do": "start", "session": "s2", "at": { "date": "2026-10-13", "time": "18:00", "offset": "+05:30" }, "occurrence": "mon", "expect": "ok" },
+        { "do": "finish", "session": "s2", "expect": "ok",
+          "after": { "mon": { "completed": true, "late": true, "session": "s2" }, "tue": { "session": "s1" } } }
+      ]
+    },
+    {
+      "id": "relink-across-weeks",
+      "source": "PRD 6.3: the move recomputes both weeks' adherence",
+      "zone": "Asia/Kolkata",
+      "occurrences": [
+        { "key": "pmon", "date": "2026-10-05", "status": "missed" },
+        { "key": "ptue", "date": "2026-10-06", "status": "missed" },
+        { "key": "mon", "date": "2026-10-12", "status": "missed" },
+        { "key": "tue", "date": "2026-10-13", "status": "missed" }
+      ],
+      "steps": [
+        { "do": "start", "session": "s1", "at": { "date": "2026-10-13", "time": "07:30", "offset": "+05:30" }, "occurrence": "ptue", "expect": "ok" },
+        { "do": "finish", "session": "s1", "expect": "ok",
+          "after": { "ptue": { "completed": true, "late": true, "session": "s1" } } },
+        { "do": "relink", "session": "s1", "to": "tue", "expect": "ok",
+          "after": {
+            "ptue": { "completed": false, "status": "missed", "session": null },
+            "tue": { "completed": true, "late": false, "session": "s1" },
+            "mon": { "completed": false, "session": null }
+          },
+          "weeks": [ { "of": "ptue", "completed": 0, "due": 2 }, { "of": "tue", "completed": 1, "due": 2 } ] },
+        { "do": "relink", "session": "s1", "to": "ptue", "expect": "ok",
+          "after": { "ptue": { "completed": true, "late": true, "session": "s1" }, "tue": { "completed": false, "status": "missed", "session": null } },
+          "weeks": [ { "of": "tue", "completed": 0, "due": 2 }, { "of": "ptue", "completed": 1, "due": 2 } ] }
+      ]
+    },
+    {
+      "id": "relink-an-unscheduled-workout",
+      "source": "PRD 6.3: Unscheduled completes nothing until the member moves it to a day",
+      "zone": "Asia/Kolkata",
+      "occurrences": [
+        { "key": "mon", "date": "2026-10-12", "status": "missed" },
+        { "key": "tue", "date": "2026-10-13", "status": "missed" }
+      ],
+      "steps": [
+        { "do": "start", "session": "s1", "at": { "date": "2026-10-13", "time": "07:30", "offset": "+05:30" }, "occurrence": null, "expect": "ok" },
+        { "do": "finish", "session": "s1", "expect": "ok",
+          "after": { "mon": { "completed": false, "session": null }, "tue": { "completed": false, "session": null } } },
+        { "do": "relink", "session": "s1", "to": "mon", "expect": "ok",
+          "after": { "mon": { "completed": true, "late": true, "session": "s1" }, "tue": { "completed": false, "session": null } },
+          "weeks": [ { "of": "mon", "completed": 1, "due": 2 } ] }
+      ]
+    },
+    {
+      "id": "relink-an-occupied-day-is-a-conflict",
+      "source": "PRD 6.3: simultaneous finish or relink fails 409 with review choices; one session per occurrence",
+      "zone": "Asia/Kolkata",
+      "occurrences": [
+        { "key": "mon", "date": "2026-10-12", "status": "missed" },
+        { "key": "tue", "date": "2026-10-13", "status": "missed" }
+      ],
+      "steps": [
+        { "do": "start", "session": "s1", "at": { "date": "2026-10-13", "time": "07:30", "offset": "+05:30" }, "occurrence": "mon", "expect": "ok" },
+        { "do": "finish", "session": "s1", "expect": "ok" },
+        { "do": "start", "session": "s2", "at": { "date": "2026-10-13", "time": "18:00", "offset": "+05:30" }, "occurrence": "tue", "expect": "ok" },
+        { "do": "finish", "session": "s2", "expect": "ok" },
+        { "do": "relink", "session": "s2", "to": "mon", "expect": "conflict",
+          "after": { "mon": { "completed": true, "session": "s1" }, "tue": { "completed": true, "session": "s2" } } }
+      ]
+    },
+    {
+      "id": "relink-refuses-an-ineligible-day",
+      "source": "PRD 6.3: cancelled, outside the seven-day window, a day after the workout, or the day it is already on",
+      "zone": "Asia/Kolkata",
+      "occurrences": [
+        { "key": "old", "date": "2026-10-05", "status": "missed" },
+        { "key": "mon", "date": "2026-10-12", "status": "missed" },
+        { "key": "tue", "date": "2026-10-13", "status": "missed" },
+        { "key": "wed", "date": "2026-10-14", "status": "missed" },
+        { "key": "gone", "date": "2026-10-13", "status": "cancelled" }
+      ],
+      "steps": [
+        { "do": "start", "session": "s1", "at": { "date": "2026-10-13", "time": "07:30", "offset": "+05:30" }, "occurrence": "tue", "expect": "ok" },
+        { "do": "relink", "session": "s1", "to": "mon", "expect": "refused" },
+        { "do": "finish", "session": "s1", "expect": "ok" },
+        { "do": "relink", "session": "s1", "to": "gone", "expect": "refused" },
+        { "do": "relink", "session": "s1", "to": "old", "expect": "refused" },
+        { "do": "relink", "session": "s1", "to": "wed", "expect": "refused" },
+        { "do": "relink", "session": "s1", "to": "tue", "expect": "refused",
+          "after": {
+            "tue": { "completed": true, "session": "s1" },
+            "mon": { "session": null }, "old": { "session": null }, "wed": { "session": null }, "gone": { "status": "cancelled", "session": null }
+          } },
+        { "do": "delete", "session": "s1", "expect": "ok" },
+        { "do": "relink", "session": "s1", "to": "mon", "expect": "refused",
+          "after": { "mon": { "completed": false, "session": null } } }
+      ]
+    },
+    {
+      "id": "relink-then-delete-resets-the-new-day",
+      "source": "PRD 6.3: deleting the linked session resets the day it was moved to",
+      "zone": "Asia/Kolkata",
+      "occurrences": [
+        { "key": "mon", "date": "2026-10-12", "status": "missed" },
+        { "key": "tue", "date": "2026-10-13", "status": "missed" }
+      ],
+      "steps": [
+        { "do": "start", "session": "s1", "at": { "date": "2026-10-13", "time": "07:30", "offset": "+05:30" }, "occurrence": "mon", "expect": "ok" },
+        { "do": "finish", "session": "s1", "expect": "ok" },
+        { "do": "relink", "session": "s1", "to": "tue", "expect": "ok" },
+        { "do": "delete", "session": "s1", "expect": "ok",
+          "after": { "mon": { "completed": false, "status": "missed", "session": null }, "tue": { "completed": false, "status": "missed", "session": null } } },
+        { "do": "relink", "session": "s1", "to": "tue", "expect": "refused" }
       ]
     }
   ]

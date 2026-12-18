@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { addDays, localDateAt } from './calculations.ts';
+import { addDays, adherence, localDateAt } from './calculations.ts';
 import {
   completedLate,
   effectiveStatus,
@@ -11,6 +11,7 @@ import {
   statusAfterRelease,
   type OccurrenceState,
 } from './plans.ts';
+import { relinkProblem, weekBounds } from './relink.ts';
 
 // One fixture file drives this test and scripts/backend/verify-schedule.mjs (AC38, PRD 6.3). The expectations live only in
 // the fixture; this file is the TypeScript model of the rules (packages/domain/src/plans.ts) running it.
@@ -22,7 +23,7 @@ const after = z.strictObject({
   status: z.enum(['pending', 'completed', 'missed', 'cancelled']).optional(),
   session: key.nullable().optional(),
 });
-const expectation = z.enum(['ok', 'refused']);
+const expectation = z.enum(['ok', 'refused', 'conflict']);
 const afterMap = z.record(key, after).optional();
 const step = z.discriminatedUnion('do', [
   z.strictObject({
@@ -37,6 +38,18 @@ const step = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('discard'), session: key, expect: expectation, after: afterMap }),
   z.strictObject({ do: z.literal('delete'), session: key, expect: expectation, after: afterMap }),
   z.strictObject({ do: z.literal('restore'), session: key, expect: expectation, after: afterMap }),
+  z.strictObject({
+    do: z.literal('relink'),
+    session: key,
+    to: key,
+    expect: expectation,
+    after: afterMap,
+    weeks: z
+      .array(
+        z.strictObject({ of: key, completed: z.number().int(), due: z.number().int() }),
+      )
+      .optional(),
+  }),
 ]);
 const fixtureSchema = z.strictObject({
   fixture: z.literal('ac38-occurrences'),
@@ -95,6 +108,7 @@ function run(scenario: Scenario, now: string) {
   for (const [index, s] of scenario.steps.entries()) {
     const where = `${scenario.id} step ${index + 1} (${s.do} ${s.session})`;
     let ok: boolean;
+    let outcome: 'ok' | 'refused' | 'conflict' | null = null;
     if (s.do === 'start') {
       const at = new Date(
         `${resolveDate(s.at.date, zone, now)}T${s.at.time}:00${s.at.offset}`,
@@ -135,6 +149,20 @@ function run(scenario: Scenario, now: string) {
           if (o)
             occurrences.set(link!, { ...o, status: statusAfterRelease(o, today), sessionId: null });
         }
+      } else if (s.do === 'relink') {
+        const target = occurrenceOf(s.to);
+        const problem =
+          !session || session.status !== 'completed' || session.deleted || !target
+            ? 'refused'
+            : relinkProblem(target, session.startedAt, s.session);
+        ok = problem === null;
+        outcome = ok ? 'ok' : problem === 'occupied' ? 'conflict' : 'refused';
+        if (ok && session && target) {
+          if (o)
+            occurrences.set(link!, { ...o, status: statusAfterRelease(o, today), sessionId: null });
+          occurrences.set(s.to, { ...target, status: 'completed', sessionId: s.session });
+          sessions.set(s.session, { ...session, occurrence: s.to });
+        }
       } else {
         ok =
           session?.deleted === true &&
@@ -145,7 +173,18 @@ function run(scenario: Scenario, now: string) {
         }
       }
     }
-    assert.equal(ok, s.expect === 'ok', `${where}: expected ${s.expect}`);
+    assert.equal(outcome ?? (ok ? 'ok' : 'refused'), s.expect, `${where}: expected ${s.expect}`);
+    if (s.do === 'relink')
+      for (const want of s.weeks ?? []) {
+        const day = (occurrences.get(want.of) ?? assert.fail(`${where}: no occurrence ${want.of}`))
+          .date;
+        const got = adherence([...occurrences.values()], today, weekBounds(day));
+        assert.deepEqual(
+          { completed: got?.completed ?? 0, due: got?.due ?? 0 },
+          { completed: want.completed, due: want.due },
+          `${where}: week of ${want.of}`,
+        );
+      }
     for (const [name, want] of Object.entries(s.after ?? {})) {
       const o = occurrences.get(name) ?? assert.fail(`${where}: no occurrence ${name}`);
       const status = effectiveStatus(o, today);
@@ -177,6 +216,12 @@ test('the fixture is well formed and covers each AC38 branch', () => {
     'discard-releases-the-reservation',
     'delete-resets-to-pending-or-missed',
     'restore-relinks-only-while-free',
+    'relink-within-a-week',
+    'relink-across-weeks',
+    'relink-an-unscheduled-workout',
+    'relink-an-occupied-day-is-a-conflict',
+    'relink-refuses-an-ineligible-day',
+    'relink-then-delete-resets-the-new-day',
   ])
     assert.ok(ids.includes(id), id);
 });

@@ -2069,5 +2069,17 @@
     "by": "session:orchestrator",
     "at": "2026-12-18T12:53:32.805Z",
     "id": "a-1797598412805-iykm9s"
+  },
+  {
+    "kind": "update",
+    "goal": "G17.owner",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S2",
+    "ref": "plan/g17-owner",
+    "note": "attempt 1, D16 (owner id on gym commands)",
+    "by": "session:S2",
+    "at": "2026-12-18T13:02:34.529Z",
+    "id": "a-1797598954529-vdqa0e"
   }
 ]

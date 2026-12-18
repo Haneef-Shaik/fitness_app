@@ -368,6 +368,14 @@
       "note": "verifier pass attempt 1; 2/2 boxes; journeys J1-J4d on release APK",
       "by": "session:integrator",
       "at": "2026-12-18T11:31:48.286Z"
+    },
+    "G17.owner": {
+      "status": "claimed",
+      "who": "S2",
+      "ref": "plan/g17-owner",
+      "note": "attempt 1, D16 (owner id on gym commands)",
+      "by": "session:S2",
+      "at": "2026-12-18T13:02:34.529Z"
     }
   }
 }

@@ -29,7 +29,7 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-00000000900d' }));
 const mockBack = jest.fn();
 const mockPush = jest.fn();
-const mockReplace = jest.fn();
+const mockReplace = jest.fn(() => mockRemove());
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => ({
@@ -48,6 +48,13 @@ const mockNavigation = {
     return () => {};
   },
   dispatch: jest.fn(),
+};
+/** Like the real navigator: any navigation that removes the screen first asks the beforeRemove listener; true = it was held. */
+const mockBlocked: boolean[] = [];
+const mockRemove = () => {
+  const event = { preventDefault: jest.fn(), data: { action: 'BACK' } };
+  mockListeners.beforeRemove?.(event);
+  mockBlocked.push(event.preventDefault.mock.calls.length > 0);
 };
 let mockMember: ReturnType<typeof memberOf>;
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
@@ -424,7 +431,11 @@ describe('leaving F-04 with unsaved edits', () => {
     act(() => mockListeners.beforeRemove?.(event));
     return event;
   };
-  beforeEach(() => mockNavigation.dispatch.mockClear());
+  beforeEach(() => {
+    mockNavigation.dispatch.mockReset();
+    mockNavigation.dispatch.mockImplementation(() => mockRemove());
+    mockBlocked.length = 0;
+  });
 
   it('lets a clean editor go without asking', async () => {
     await pastWorkout();
@@ -450,6 +461,7 @@ describe('leaving F-04 with unsaved edits', () => {
     fireEvent.press(screen.getByText('Discard changes'));
     expect(mockNavigation.dispatch).toHaveBeenCalledWith('BACK');
     expect(mockNavigation.dispatch).toHaveBeenCalledTimes(1);
+    expect(mockBlocked).toEqual([false]); // the re-dispatched action is not held a second time
   });
   it('does not ask after the changes are saved', async () => {
     await pastWorkout();
@@ -472,6 +484,7 @@ describe('leaving F-04 with unsaved edits', () => {
       pathname: '/session/[id]',
       params: { id: sessionId },
     });
+    expect(mockBlocked).toEqual([false]); // router.replace itself was let through by the guard
     expect(leave().preventDefault).not.toHaveBeenCalled();
   });
 });

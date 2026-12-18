@@ -8,11 +8,12 @@ import { useTheme } from '@/theme';
 import { AppButton, AppText, Field, Icon, ShapeBadge } from '@/ui';
 import { AuthFrame, ErrorLine, NoteCard, PasswordField } from './AuthParts';
 import { authFailureKey, emailProblem, passwordProblem } from './auth-rules';
+import { RESEND_SECONDS } from './code-rules';
 import { providerConfiguration, providerOutcomeKey, signInWithProvider } from './provider-sign-in';
 import type { SocialProvider } from '@/data/identity-providers';
 
 type Mode = 'welcome' | 'signup' | 'login' | 'reset' | 'reset_sent' | 'verify';
-export const RESEND_SECONDS = 60;
+export { RESEND_SECONDS };
 
 /** The signed-out screens: welcome (A-02), sign up (A-03), log in (A-04), reset request (A-05a) and verify email (A-06). */
 export function AuthFlow() {

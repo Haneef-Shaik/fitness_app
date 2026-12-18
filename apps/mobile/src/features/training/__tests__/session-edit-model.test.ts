@@ -102,6 +102,8 @@ describe('changesOf', () => {
   it('leaves timed work to the set screen: no row of it is editable here', () => {
     const w = session('2026-12-02', [[1, null]], { exercise: timed });
     expect(changesOf(w, startDraft(w, 'kg'), 'kg').edits).toEqual([]);
+    const typedOver = setRow(startDraft(w, 'kg'), w.sets[0]!.id, { reps: '5', load: '20' });
+    expect(changesOf(w, typedOver, 'kg')).toEqual({ edits: [], removals: [], invalid: [] });
   });
   it('is not an edit to type the same numbers again', () => {
     const w = pastBench();

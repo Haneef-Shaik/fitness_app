@@ -2,6 +2,7 @@
  * F-04 (AP-2, AC17) on the real member store: a workout from three days ago is edited through the screen, and its start, end and
  * duration stay as they were unless the member uses Change times. The records and totals recompute from what is left.
  */
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { sessionSummary } from '@fitlog/domain';
 import { renderKit } from '@/ui/__tests__/kit-harness';
@@ -159,6 +160,18 @@ describe('F-04 edit a workout from three days ago', () => {
     await save();
     expect(kinds(store)).toHaveLength(sent);
     expect(screen.queryByTestId('session-edit-saved')).toBeNull();
+    expect(screen.getByLabelText('Save')).toBeDisabled();
+    // Even called directly, past the disabled button, an untouched draft sends nothing and shows no Saved.
+    await act(async () => {
+      let node = screen.getByLabelText('Save') as {
+        props: { onPress?: () => void };
+        parent: unknown;
+      };
+      while (typeof node.props.onPress !== 'function') node = node.parent as typeof node;
+      node.props.onPress();
+    });
+    expect(kinds(store)).toHaveLength(sent);
+    expect(screen.queryByTestId('session-edit-saved')).toBeNull();
     fireEvent.changeText(screen.getByLabelText('Reps, set 1'), '7');
     expect(screen.getByText('Changes not saved yet')).toBeOnTheScreen();
   });
@@ -179,8 +192,22 @@ describe('F-04 edit a workout from three days ago', () => {
     const { store } = await pastWorkout();
     const sent = kinds(store).length;
     await renderKit(<SessionEditScreen />);
+    // The box around a field: the nearest parent that draws a border.
+    const border = (label: string) => {
+      let node = screen.getByLabelText(label) as { props: { style?: unknown }; parent: unknown };
+      for (;;) {
+        const colour = (
+          StyleSheet.flatten(node.props.style as never) as { borderColor?: string } | undefined
+        )?.borderColor;
+        if (colour) return colour;
+        node = node.parent as typeof node;
+      }
+    };
+    const calm = border('Reps, set 1');
     fireEvent.changeText(screen.getByLabelText('Reps, set 1'), '0');
     await save();
+    expect(border('Reps, set 1')).not.toBe(calm);
+    expect(border('Reps, set 2')).toBe(calm);
     expect(screen.getByText(/Check the marked sets/)).toBeOnTheScreen();
     expect(kinds(store)).toHaveLength(sent);
   });

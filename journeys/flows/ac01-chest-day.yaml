@@ -41,9 +41,9 @@ name: AC01 Chest day planned, logged, finished and reloaded
 - scrollUntilVisible:
     element: 'Start Chest day'
 - tapOn: 'Start Chest day'
-- extendedWaitUntil:
-    visible: 'Start workout'
-    timeout: 15000
+- scrollUntilVisible:
+    element: 'Start workout'
+    timeout: 20000
 - tapOn: 'Start workout'
 # Barbell bench press is selected first: log two of its three prescribed sets.
 - extendedWaitUntil:

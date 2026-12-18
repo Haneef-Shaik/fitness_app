@@ -2,6 +2,7 @@
 # (the set pad, or the rest panel when the workout was left resting).
 appId: ${APP_ID}
 ---
+- runFlow: dismiss-system-dialog.yaml
 - extendedWaitUntil:
     visible: 'Resume workout'
     timeout: 60000

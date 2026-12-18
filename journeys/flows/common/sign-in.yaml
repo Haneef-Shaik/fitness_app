@@ -4,6 +4,12 @@
 appId: ${APP_ID}
 ---
 - launchApp
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow: dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'I already have an account'
+    timeout: 60000
 - tapOn: 'I already have an account'
 # Each field is typed with pauses and an erase first: on the slow hosted emulator the first keystrokes after a tap were
 # lost (hosted run 50329038688: the email arrived, the password stayed empty and the app answered "do not match").

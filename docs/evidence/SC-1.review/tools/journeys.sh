@@ -200,4 +200,21 @@ j4c)
   check "J4c: the item cleared" 'D has "All caught up."'
   srv sets; check "J4c (Keep server): the server's copy stands, completed 2 2" '[[ $(newest) == "completed 2 2" ]]'
   D back; sleep 2; D back; sleep 2; D tap Today --last; sleep 3 ;;
+j4d)
+  # Box 2, a true same-set conflict: another device edits a set of the newest (finished, synced) workout; the phone, offline and
+  # on its old copy, edits the same set from History (Edit set); then Apply as correction. Needs a finished workout from J1/J2.
+  note "== J4d box 2: the same set edited on two devices; Apply as correction"
+  offline; srv other-edit
+  D wait "Choose a workout" 20; D tap "Choose a workout" --last; D wait "New programme" 20; sleep 2; D tap History --last; sleep 3
+  D tap "Empty workout, " --contains; sleep 3; D tap "Set 1," --contains; sleep 3
+  D fill Reps 10; sleep 1; D hidekeys; sleep 1; D scroll down; sleep 1; D tap Save; note "typed reps 10 and Save (offline)"; sleep 4; shot j4d-01-saved-offline
+  for i in 1 2 3 4; do D has "Choose a workout" && break; D tap Done; sleep 2; D back; sleep 2; done
+  online; sleep 15
+  D tap Today --last; sleep 3; open_sync_centre; shot j4d-02-sync-centre
+  check "J4d: Keep server and Apply as correction offered for the set" 'D has "Set" && D has "Apply as correction" && D has "Keep server" && ! D has "Keep mine"'
+  srv sets; check "J4d: before the choice the server holds the other device's reps (9), not the phone's" '[[ $(node -pe "JSON.parse(process.argv[1]).find(s=>s.loads.includes(\"60x9\"))?1:0" "$REPLY") == 1 ]]'
+  D tap "Apply as correction"; sleep 2; D tap "Apply as correction" --last; note "confirmed Apply as correction"; sleep 12; shot j4d-03-after-apply
+  check "J4d: the item cleared" 'D has "All caught up."'
+  srv sets; check "J4d (Apply as correction): the phone's reps (10) are on the server" '[[ $(node -pe "JSON.parse(process.argv[1]).find(s=>s.loads.includes(\"60x10\"))?1:0" "$REPLY") == 1 ]]'
+  D back; sleep 2; D back; sleep 2; D tap Today --last; sleep 3 ;;
 esac

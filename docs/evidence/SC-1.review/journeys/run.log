@@ -1,0 +1,301 @@
+09:30:09 == starting setup at load 7.91. first run
+09:30:12 == run: 2026-12-18, emulator-5700 (fitlog-sc1r, Android 14), fitlog-sc1-journey.apk sha256 804683bfc0f9b76fa2dc961743829cc5e6a2fc05d946a3778be0717d9152622f, commit 00b2121c, replay fitlog_sc1r_replay
+09:30:56 signed in as sc1-293f294f@example.invalid (synthetic)
+09:31:54 PASS  setup: Today opens with Choose a workout
+09:33:27 == starting j1 at load 9.01. first run
+09:33:27 == J1 AC01: log, rest, record, finish
+09:33:42 Train: Empty workout
+09:34:41 tap 540,595 Add exercise
+09:34:46 picked Barbell bench press
+09:34:49 tap 270,1000 weight dial
+09:34:54 typed 60
+09:34:54 tap 780,1000 reps dial
+09:34:59 typed 8
+09:35:06 captured E-03-logger (dark and light)
+09:35:06 tap 540,2168 Log set (60 x 8)
+09:35:08 screenshot journeys/j1-01-rest.png
+09:35:14 captured E-04-rest (dark and light)
+09:35:17 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"in_progress","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"}]
+09:35:17 PASS  J1: the first set reaches the server (in_progress 1 1, within 40 s)
+09:35:17 tap 540,2168 End rest
+09:35:19 tap 388,1230 weight +
+09:35:20 tap 540,2168 Log set (62.5 x 8)
+09:35:22 screenshot journeys/j1-02-record.png
+09:35:29 captured E-11-record (dark and light)
+09:35:29 tap 540,2168 Keep going
+09:35:31 tap 540,2168 End rest
+09:35:36 tap 540,1812 Finish workout
+09:35:42 Confirm
+09:35:48 PASS  J1: the finished workout screen shows
+09:35:54 captured E-08-complete (dark and light)
+09:36:00 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"}]
+09:36:00 PASS  J1 (AC01): server completed 2 2
+09:36:00 PASS  J1 (AC01): the server holds the typed values, 60 kg x 8 and 62.5 kg x 8
+09:39:11 == starting j4a at load 10.74. first run
+09:39:11 == J4a box 1: the phone logs a set offline on a copy another device has since moved on; it merges, no review item
+09:39:26 Train: Empty workout
+09:40:25 tap 540,595 Add exercise
+09:40:30 picked Barbell bench press
+09:40:33 tap 270,1000 weight dial
+09:40:39 typed 60
+09:40:39 tap 780,1000 reps dial
+09:40:44 typed 8
+09:40:45 tap 540,2168 Log set (60 x 8)
+09:40:48 tap 540,2168 End rest
+09:40:53 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"in_progress","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"}]
+09:40:53 PASS  J4a: the first set reaches the server (in_progress 1 1)
+09:40:53 airplane mode on
+09:40:57 server other-set: {"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","revision":4}
+09:40:57 tap 540,2168 Log set 2, offline, on the stale copy
+09:41:00 screenshot journeys/j4a-01-offline-second-set.png
+09:41:00 airplane mode off
+09:41:02 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"in_progress","revision":4,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"}]
+09:41:08 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"in_progress","revision":4,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"}]
+09:41:15 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"in_progress","revision":4,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"}]
+09:41:21 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"in_progress","revision":5,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"}]
+09:41:21 PASS  J4a: the phone's set merged: in_progress 3 3 (its two sets and the other device's)
+09:41:27 screenshot journeys/j4a-02-after-merge.png
+09:41:27 tap 540,2168 End rest
+09:41:33 tap 540,1812 Finish workout
+09:41:38 Confirm
+09:41:44 PASS  J4a: the finished workout screen shows
+09:41:46 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"}]
+09:41:46 PASS  J4a: the finish reaches the server too (completed 3 3)
+09:42:10 screenshot journeys/j4a-03-sync-centre.png
+09:42:12 PASS  J4a: no review item: All caught up.
+09:42:17 PASS  J4a: no review choices on screen
+09:43:40 == starting j4b at load 7.26. first run
+09:43:40 == J4b box 2: stale finish; Apply as correction; Finish not blocked
+09:43:54 Train: Empty workout
+09:44:53 tap 540,595 Add exercise
+09:44:59 picked Barbell bench press
+09:45:02 tap 270,1000 weight dial
+09:45:08 typed 60
+09:45:08 tap 780,1000 reps dial
+09:45:14 typed 8
+09:45:16 tap 540,2168 Log set
+09:45:19 tap 540,2168 End rest
+09:45:24 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"},{"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","name":"Empty workout","status":"in_progress","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"}]
+09:45:24 PASS  J4b: the first set reaches the server (in_progress 1 1)
+09:45:24 airplane mode on
+09:45:32 server other-set: {"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","revision":4}
+09:46:01 tap 540,1812 Finish workout
+09:46:30 Confirm
+09:46:50 PASS  J4b: Finish works offline (not blocked)
+09:46:51 airplane mode off
+09:47:28 screenshot journeys/j4b-01-complete-after-sync.png
+09:52:39 screenshot journeys/j4b-02-sync-centre.png
+09:52:46 captured L-07-sync-review-correction (dark and light)
+09:52:55 PASS  J4b: Keep server and Apply as correction offered, no Keep mine
+09:52:59 PASS  J4b: the sentence offers the correction
+09:53:04 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"},{"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","name":"Empty workout","status":"in_progress","revision":4,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"}]
+09:53:04 PASS  J4b: before the choice the server's workout is still in_progress 2 2
+09:53:18 screenshot journeys/j4b-03-confirm.png
+09:53:23 PASS  J4b: the confirmation says what it does
+09:53:44 confirmed Apply as correction
+09:53:56 screenshot journeys/j4b-04-after-apply.png
+09:54:00 PASS  J4b: the item cleared
+09:54:02 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"},{"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"}]
+09:54:02 PASS  J4b (Apply as correction): the phone's finish reached the server, completed 2 2
+09:56:35 == starting j4c at load 8.44. first run
+09:56:35 == J4c box 2: stale finish while the other device finished the workout; refusal falls back to Keep server only
+09:56:53 Train: Empty workout
+09:57:52 tap 540,595 Add exercise
+09:57:57 picked Barbell bench press
+09:58:01 tap 270,1000 weight dial
+09:58:06 typed 60
+09:58:06 tap 780,1000 reps dial
+09:58:11 typed 8
+09:58:13 tap 540,2168 Log set
+09:58:16 tap 540,2168 End rest
+09:58:19 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"},{"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"35a16f62-b9c7-450f-b11f-4612cc86ff9d","name":"Empty workout","status":"in_progress","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"}]
+09:58:19 PASS  J4c: the first set reaches the server (in_progress 1 1)
+09:58:19 airplane mode on
+09:58:23 server other-set: {"id":"35a16f62-b9c7-450f-b11f-4612cc86ff9d","revision":4}
+09:58:25 server other-finish: {"id":"35a16f62-b9c7-450f-b11f-4612cc86ff9d","revision":5}
+09:58:28 tap 540,1812 Finish workout
+09:58:33 Confirm
+09:58:39 PASS  J4c: Finish works offline (not blocked)
+09:58:39 airplane mode off
+09:59:20 screenshot journeys/j4c-01-sync-centre.png
+09:59:26 PASS  J4c: Apply as correction and Keep server offered first
+09:59:33 confirmed Apply as correction
+09:59:39 screenshot journeys/j4c-02-refused.png
+09:59:45 captured L-07-sync-review-refused (dark and light)
+09:59:48 PASS  J4c: the reason is shown
+09:59:53 PASS  J4c: Keep server only: no Apply as correction, no crash
+10:00:01 confirmed Keep server
+10:00:12 PASS  J4c: the item cleared
+10:00:14 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"},{"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"35a16f62-b9c7-450f-b11f-4612cc86ff9d","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"}]
+10:00:14 PASS  J4c (Keep server): the server's copy stands, completed 2 2
+10:02:20 == starting j3a at load 6.73. first run
+10:02:20 == J3a box 3: workout started offline while another device has one active; Finish not blocked; Keep mine
+10:02:20 airplane mode on
+10:02:37 Train: Empty workout
+10:03:07 tap 540,595 Add exercise
+10:03:13 picked Barbell bench press
+10:03:16 tap 270,1000 weight dial
+10:03:21 typed 60
+10:03:21 tap 780,1000 reps dial
+10:03:27 typed 8
+10:03:28 tap 540,2168 Log set
+10:03:32 server other-start: {"id":"7ad9f6fb-6ece-42df-b993-c60bfa7ca774","revision":1}
+10:03:32 airplane mode off
+10:03:48 screenshot journeys/j3a-01-review-line.png
+10:03:54 captured E-03-logger-review (dark and light)
+10:03:55 tap 540,2168 End rest
+10:03:58 screenshot journeys/j3a-02-finish-not-blocked.png
+10:04:01 tap 540,1779 Finish workout
+10:04:06 Confirm
+10:04:12 PASS  J3a: Finish works while the review waits
+10:04:37 screenshot journeys/j3a-03-sync-centre.png
+10:04:48 captured L-07-sync-review (dark and light)
+10:04:54 PASS  J3a: the item offers Keep mine and Keep server
+10:04:57 server other-set: {"id":"7ad9f6fb-6ece-42df-b993-c60bfa7ca774","revision":2}
+10:04:59 server other-finish: {"id":"7ad9f6fb-6ece-42df-b993-c60bfa7ca774","revision":3}
+10:05:01 tap Keep mine
+10:05:14 screenshot journeys/j3a-04-after-keep-mine.png
+10:05:16 PASS  J3a: the item cleared
+10:05:18 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"},{"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"35a16f62-b9c7-450f-b11f-4612cc86ff9d","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"39bc0e8c-81a2-45e4-b813-6e34dfbb68a2","name":"Empty workout","status":"completed","revision":4,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"},{"id":"7ad9f6fb-6ece-42df-b993-c60bfa7ca774","name":"Other device workout","status":"completed","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"70x5"}]
+10:05:18 PASS  J3a (Keep mine): the phone's workout is on the server, completed 1 1
+10:08:31 == starting j3c at load 7.11. first run
+10:08:31 == J3c box 3: a workout finished offline while another device changed it; Apply as correction and Keep server offered; Keep server taken
+10:08:47 Train: Empty workout
+10:09:48 tap 540,595 Add exercise
+10:09:54 picked Barbell bench press
+10:09:57 tap 270,1000 weight dial
+10:10:02 typed 60
+10:10:03 tap 780,1000 reps dial
+10:10:08 typed 8
+10:10:09 tap 540,2168 Log set
+10:10:12 tap 540,2168 End rest
+10:10:16 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"},{"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"35a16f62-b9c7-450f-b11f-4612cc86ff9d","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"39bc0e8c-81a2-45e4-b813-6e34dfbb68a2","name":"Empty workout","status":"completed","revision":4,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"},{"id":"7ad9f6fb-6ece-42df-b993-c60bfa7ca774","name":"Other device workout","status":"completed","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"70x5"},{"id":"3e460128-44d7-43dc-b043-17e139c1b79c","name":"Empty workout","status":"in_progress","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"}]
+10:10:16 PASS  J3c: the first set reaches the server (in_progress 1 1)
+10:10:16 airplane mode on
+10:10:20 server other-set: {"id":"3e460128-44d7-43dc-b043-17e139c1b79c","revision":4}
+10:10:25 tap 540,1812 Finish workout
+10:10:50 Confirm
+10:11:41 FAIL  J3c: Finish works offline
+10:11:42 airplane mode off
+10:12:06 screenshot journeys/j3c-01-complete-after-sync.png
+10:13:35 screenshot journeys/j3c-02-sync-centre.png
+10:13:45 PASS  J3c: Apply as correction and Keep server offered, no Keep mine
+10:13:52 screenshot journeys/j3c-03-confirm.png
+10:14:06 confirmed Keep server
+10:14:18 PASS  J3c: the item cleared
+10:14:22 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"},{"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"35a16f62-b9c7-450f-b11f-4612cc86ff9d","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"39bc0e8c-81a2-45e4-b813-6e34dfbb68a2","name":"Empty workout","status":"completed","revision":4,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"},{"id":"7ad9f6fb-6ece-42df-b993-c60bfa7ca774","name":"Other device workout","status":"completed","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"70x5"},{"id":"3e460128-44d7-43dc-b043-17e139c1b79c","name":"Empty workout","status":"in_progress","revision":4,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"}]
+10:14:22 PASS  J3c (Keep server): the server's copy stands, in_progress 2 2 (the phone's set and the other device's)
+10:14:46 screenshot journeys/j3c-04-today-server-version.png
+10:19:17 == starting j3c at load 7.46. rerun: the 10:11 run's check 'Finish works offline' failed while load rose to 25 (screen read lagged); not accepted
+10:19:17 == J3c box 3: a workout finished offline while another device changed it; Apply as correction and Keep server offered; Keep server taken
+10:20:07 screenshot journeys/fail-train-not-open.png
+10:20:07 FAIL: Train did not open
+10:20:23 housekeeping: other-finish of the workout left active by the previous J3c (Keep server restores the server's in-progress copy), so Today shows Choose a workout again
+10:22:15 == starting j3c at load 7.03. rerun: the 10:11 run's check 'Finish works offline' failed while load rose to 25 (screen read lagged); the 10:19 attempt stopped at Train because the previous J3c left a workout active (housekeeping line above)
+10:22:15 == J3c box 3: a workout finished offline while another device changed it; Apply as correction and Keep server offered; Keep server taken
+10:22:30 Train: Empty workout
+10:23:29 tap 540,595 Add exercise
+10:23:34 picked Barbell bench press
+10:23:37 tap 270,1000 weight dial
+10:23:43 typed 60
+10:23:43 tap 780,1000 reps dial
+10:23:53 typed 8
+10:23:56 tap 540,2168 Log set
+10:24:02 tap 540,2168 End rest
+10:24:13 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"},{"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"35a16f62-b9c7-450f-b11f-4612cc86ff9d","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"39bc0e8c-81a2-45e4-b813-6e34dfbb68a2","name":"Empty workout","status":"completed","revision":4,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"},{"id":"7ad9f6fb-6ece-42df-b993-c60bfa7ca774","name":"Other device workout","status":"completed","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"70x5"},{"id":"3e460128-44d7-43dc-b043-17e139c1b79c","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"46c43362-2ef2-4285-9a81-d6eaa7b9c29b","name":"Empty workout","status":"in_progress","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"}]
+10:24:13 PASS  J3c: the first set reaches the server (in_progress 1 1)
+10:24:24 airplane mode on
+10:24:40 server other-set: {"id":"46c43362-2ef2-4285-9a81-d6eaa7b9c29b","revision":4}
+10:25:55 tap 540,1812 Finish workout
+10:26:39 Confirm
+10:27:05 FAIL  J3c: Finish works offline
+10:27:05 airplane mode off
+10:27:25 screenshot journeys/j3c-01-complete-after-sync.png
+10:31:14 screenshot journeys/j3c-02-sync-centre.png
+10:32:07 FAIL  J3c: Apply as correction and Keep server offered, no Keep mine
+10:33:04 screenshot journeys/j3c-03-confirm.png
+10:33:57 confirmed Keep server
+10:34:40 FAIL  J3c: the item cleared
+10:34:42 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"},{"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"35a16f62-b9c7-450f-b11f-4612cc86ff9d","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"39bc0e8c-81a2-45e4-b813-6e34dfbb68a2","name":"Empty workout","status":"completed","revision":4,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"},{"id":"7ad9f6fb-6ece-42df-b993-c60bfa7ca774","name":"Other device workout","status":"completed","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"70x5"},{"id":"3e460128-44d7-43dc-b043-17e139c1b79c","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"46c43362-2ef2-4285-9a81-d6eaa7b9c29b","name":"Empty workout","status":"in_progress","revision":4,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"}]
+10:34:42 PASS  J3c (Keep server): the server's copy stands, in_progress 2 2 (the phone's set and the other device's)
+10:34:51 screenshot journeys/j3c-04-today-server-version.png
+10:35:48 NOT ACCEPTED: the 10:23 J3c run: load 31 to 13 during it; the Confirm tap of Finish was lost (j3c-01 screenshot shows the logger still open), so the later checks ran on a different state
+10:35:49 housekeeping: other-finish of the workout left active, app relaunched
+10:36:08 == starting j3c at load 7.65. rerun after the not-accepted 10:23 run
+10:36:09 == J3c box 3: a workout finished offline while another device changed it; Apply as correction and Keep server offered; Keep server taken
+10:36:22 Train: Empty workout
+10:37:19 tap 540,595 Add exercise
+10:37:24 picked Barbell bench press
+10:37:27 tap 270,1000 weight dial
+10:37:33 typed 60
+10:37:33 tap 780,1000 reps dial
+10:37:38 typed 8
+10:37:39 tap 540,2168 Log set
+10:37:42 tap 540,2168 End rest
+10:37:45 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"},{"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"35a16f62-b9c7-450f-b11f-4612cc86ff9d","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"39bc0e8c-81a2-45e4-b813-6e34dfbb68a2","name":"Empty workout","status":"completed","revision":4,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"},{"id":"7ad9f6fb-6ece-42df-b993-c60bfa7ca774","name":"Other device workout","status":"completed","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"70x5"},{"id":"3e460128-44d7-43dc-b043-17e139c1b79c","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"46c43362-2ef2-4285-9a81-d6eaa7b9c29b","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"ca9b4774-d705-458d-8950-3afe2851042a","name":"Empty workout","status":"in_progress","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"}]
+10:37:45 PASS  J3c: the first set reaches the server (in_progress 1 1)
+10:37:45 airplane mode on
+10:37:48 server other-set: {"id":"ca9b4774-d705-458d-8950-3afe2851042a","revision":4}
+10:37:51 tap 540,1812 Finish workout
+10:37:56 Confirm
+10:38:02 PASS  J3c: Finish works offline
+10:38:03 airplane mode off
+10:38:18 screenshot journeys/j3c-01-complete-after-sync.png
+10:38:40 screenshot journeys/j3c-02-sync-centre.png
+10:38:46 PASS  J3c: Apply as correction and Keep server offered, no Keep mine
+10:38:51 screenshot journeys/j3c-03-confirm.png
+10:38:53 confirmed Keep server
+10:39:03 PASS  J3c: the item cleared
+10:39:05 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"},{"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"35a16f62-b9c7-450f-b11f-4612cc86ff9d","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"39bc0e8c-81a2-45e4-b813-6e34dfbb68a2","name":"Empty workout","status":"completed","revision":4,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"},{"id":"7ad9f6fb-6ece-42df-b993-c60bfa7ca774","name":"Other device workout","status":"completed","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"70x5"},{"id":"3e460128-44d7-43dc-b043-17e139c1b79c","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"46c43362-2ef2-4285-9a81-d6eaa7b9c29b","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"ca9b4774-d705-458d-8950-3afe2851042a","name":"Empty workout","status":"in_progress","revision":4,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"}]
+10:39:05 PASS  J3c (Keep server): the server's copy stands, in_progress 2 2 (the phone's set and the other device's)
+10:39:15 screenshot journeys/j3c-04-today-server-version.png
+10:41:52 NOT ACCEPTED: the 10:09 J3c run (check 'Finish works offline' failed while load rose to 25). ACCEPTED: the 10:36 J3c run above (all PASS, load 5.7 to 7)
+10:41:53 housekeeping: other-finish of the workout J3c's Keep server restored as active, app relaunched, before J2
+10:42:08 == starting j2 at load 6.21. regression run
+10:42:08 == J2 AC14: double tap offline, kill after feedback, relaunch; then lost response; then online double tap
+10:42:22 Train: Empty workout
+10:43:08 tap 540,595 Add exercise
+10:43:13 picked Barbell bench press
+10:43:16 airplane mode on
+10:43:18 double tap Log set
+10:43:19 screenshot journeys/j2-01-double-tap-offline.png
+10:43:19 force-stop right after the feedback
+10:43:20 relaunched
+10:43:33 screenshot journeys/j2-02-relaunched.png
+10:43:39 captured E-03-logger-offline (dark and light)
+10:43:39 airplane mode off
+10:43:54 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"},{"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"35a16f62-b9c7-450f-b11f-4612cc86ff9d","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"39bc0e8c-81a2-45e4-b813-6e34dfbb68a2","name":"Empty workout","status":"completed","revision":4,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"},{"id":"7ad9f6fb-6ece-42df-b993-c60bfa7ca774","name":"Other device workout","status":"completed","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"70x5"},{"id":"3e460128-44d7-43dc-b043-17e139c1b79c","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"46c43362-2ef2-4285-9a81-d6eaa7b9c29b","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"ca9b4774-d705-458d-8950-3afe2851042a","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"4432c355-3fca-4d6b-b971-cb4b90f9386c","name":"Empty workout","status":"in_progress","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"}]
+10:43:54 PASS  J2 (AC14 offline, kill): server in_progress 1 1
+10:43:55 tap 540,2168 End rest (the rest survived the relaunch)
+10:43:58 online double tap, force-stop 0.3 s later (lost response)
+10:43:58 relaunched
+10:44:21 screenshot journeys/j2-03-after-lost-response.png
+10:44:22 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"},{"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"35a16f62-b9c7-450f-b11f-4612cc86ff9d","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"39bc0e8c-81a2-45e4-b813-6e34dfbb68a2","name":"Empty workout","status":"completed","revision":4,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"},{"id":"7ad9f6fb-6ece-42df-b993-c60bfa7ca774","name":"Other device workout","status":"completed","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"70x5"},{"id":"3e460128-44d7-43dc-b043-17e139c1b79c","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"46c43362-2ef2-4285-9a81-d6eaa7b9c29b","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"ca9b4774-d705-458d-8950-3afe2851042a","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"4432c355-3fca-4d6b-b971-cb4b90f9386c","name":"Empty workout","status":"in_progress","revision":4,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"}]
+10:44:22 PASS  J2b (AC14 lost response): server in_progress 2 2
+10:44:23 tap 540,2168 End rest (the rest survived the relaunch)
+10:44:25 online double tap
+10:44:27 screenshot journeys/j2-04-double-tap-online.png
+10:44:35 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"},{"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"35a16f62-b9c7-450f-b11f-4612cc86ff9d","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"39bc0e8c-81a2-45e4-b813-6e34dfbb68a2","name":"Empty workout","status":"completed","revision":4,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"},{"id":"7ad9f6fb-6ece-42df-b993-c60bfa7ca774","name":"Other device workout","status":"completed","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"70x5"},{"id":"3e460128-44d7-43dc-b043-17e139c1b79c","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"46c43362-2ef2-4285-9a81-d6eaa7b9c29b","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"ca9b4774-d705-458d-8950-3afe2851042a","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"4432c355-3fca-4d6b-b971-cb4b90f9386c","name":"Empty workout","status":"in_progress","revision":5,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 70x5 70x5"}]
+10:44:35 PASS  J2c (AC14 double tap): server in_progress 3 3
+10:44:35 tap 540,2168 End rest
+10:44:39 tap 540,1812 Finish workout
+10:44:43 Confirm
+10:44:50 PASS  J2: finished
+10:44:51 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"},{"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"35a16f62-b9c7-450f-b11f-4612cc86ff9d","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"39bc0e8c-81a2-45e4-b813-6e34dfbb68a2","name":"Empty workout","status":"completed","revision":4,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"},{"id":"7ad9f6fb-6ece-42df-b993-c60bfa7ca774","name":"Other device workout","status":"completed","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"70x5"},{"id":"3e460128-44d7-43dc-b043-17e139c1b79c","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"46c43362-2ef2-4285-9a81-d6eaa7b9c29b","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"ca9b4774-d705-458d-8950-3afe2851042a","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"4432c355-3fca-4d6b-b971-cb4b90f9386c","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 70x5 70x5"}]
+10:44:51 PASS  J2: the finished workout reached the server (completed 3 3)
+10:49:31 == starting j4d at load 3.98. first run (new journey, written after the other journeys)
+10:49:31 == J4d box 2: the same set edited on two devices; Apply as correction
+10:49:31 airplane mode on
+10:49:35 server other-edit: {"id":"4432c355-3fca-4d6b-b971-cb4b90f9386c","revision":7}
+10:50:30 typed reps 10 and Save (offline)
+10:50:34 screenshot journeys/j4d-01-saved-offline.png
+10:51:02 airplane mode off
+10:51:39 screenshot journeys/j4d-02-sync-centre.png
+10:51:47 PASS  J4d: Keep server and Apply as correction offered for the set
+10:51:48 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"},{"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"35a16f62-b9c7-450f-b11f-4612cc86ff9d","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"39bc0e8c-81a2-45e4-b813-6e34dfbb68a2","name":"Empty workout","status":"completed","revision":4,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"},{"id":"7ad9f6fb-6ece-42df-b993-c60bfa7ca774","name":"Other device workout","status":"completed","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"70x5"},{"id":"3e460128-44d7-43dc-b043-17e139c1b79c","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"46c43362-2ef2-4285-9a81-d6eaa7b9c29b","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"ca9b4774-d705-458d-8950-3afe2851042a","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"4432c355-3fca-4d6b-b971-cb4b90f9386c","name":"Empty workout","status":"completed","revision":7,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x9 70x5 70x5"}]
+10:51:48 PASS  J4d: before the choice the server holds the other device's reps (9), not the phone's
+10:51:55 confirmed Apply as correction
+10:52:07 screenshot journeys/j4d-03-after-apply.png
+10:52:09 PASS  J4d: the item cleared
+10:52:11 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"},{"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"35a16f62-b9c7-450f-b11f-4612cc86ff9d","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"39bc0e8c-81a2-45e4-b813-6e34dfbb68a2","name":"Empty workout","status":"completed","revision":4,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"},{"id":"7ad9f6fb-6ece-42df-b993-c60bfa7ca774","name":"Other device workout","status":"completed","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"70x5"},{"id":"3e460128-44d7-43dc-b043-17e139c1b79c","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"46c43362-2ef2-4285-9a81-d6eaa7b9c29b","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"ca9b4774-d705-458d-8950-3afe2851042a","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"4432c355-3fca-4d6b-b971-cb4b90f9386c","name":"Empty workout","status":"completed","revision":8,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x10 70x5 70x5"}]
+10:52:11 PASS  J4d (Apply as correction): the phone's reps (10) are on the server

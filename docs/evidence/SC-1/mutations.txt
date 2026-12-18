@@ -1,0 +1,24 @@
+KILLED    double-tap ref guard removed (use-set-commit)
+KILLED    mutation id renewed before the durable write (double tap becomes two sets)
+KILLED    feedback before the durable write (onDurable not awaited)
+KILLED    draft validation skipped (schema result ignored)
+KILLED    Keep mine offered for every review
+KILLED    review no longer first in the sync line
+KILLED    warm-ups counted for records
+KILLED    every record celebrated (rewards for non-events)
+KILLED    Finish blocked while a review is waiting
+KILLED    Finish allowed with no sets
+KILLED    mutation id not renewed after a durable write (every later set reuses it)
+KILLED    footer double-tap window removed from Log set (superset partner logged)
+KILLED    footer double-tap window removed from End rest
+KILLED    live sets left in sync order
+KILLED    a discarded workout shown as finished
+KILLED    negative e1RM gain shown
+KILLED    record bars always compare e1RM
+KILLED    End rest opens no double-tap window
+KILLED    Keep going dismissed by the second tap of a double tap
+KILLED    footer window boundary moved (1000 ms ignored)
+KILLED    footer window shrunk to 300 ms
+KILLED    a backwards clock step holds the footer
+KILLED    benchmark flags left out of the Metro cache key
+survived or not set up: 0

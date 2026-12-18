@@ -5269,3 +5269,250 @@ _18 December 2026: copied from `docs/plan/runs/MB-3.merge/handoff.md`; it contai
 - Phone not used. The replay is stopped.
 
 </details>
+
+<!-- handoff:SC-1:fa288cb4 -->
+<details>
+<summary>SC-1 handoff (Live logger hero loop) — 18 December 2026 (merged fa288cb4)</summary>
+
+_18 December 2026: copied from `docs/plan/runs/SC-1/handoff.md`; it contained no relative links, so none were re-based. Integration: the branch already contained main (`ee1f55ae`, merged by the implementer with the additive `en.ts`/`hi.ts` spread kept), so it was fast-forwarded without a rebase. `pnpm check` exit 0 and native export exit 0 on the final tree; `backend:test` not run (nothing under `supabase/`, `scripts/backend`, `packages/domain` or `apps/mobile/src/data/`). Cross-lane requests: all four landed in this merge (S4 en/hi spread, S5 SyncScreen wiring, DS-3 selectors, Platform `metro.config.js` cacheVersion); none remain open. Left for SC-1.review: Keep mine for stale set.edit, set.delete and session.finish via `store.applyAsCorrection`._
+
+**Outcome claimed.** The Momentum logger loop (E-03 set pad, E-04 rest, E-11 record, E-08 complete) runs over the real member
+store, with a durable write before any feedback and one set per double tap. The sync centre lists review items with Keep server
+everywhere, and with Keep mine only where the MB-3 review API can honour it (otherwise a hint). Finish is never blocked.
+The tap-to-durable p95 (now SC-1.perf) and full conflict choices (SC-1.review) are out of scope by D20 to D22.
+
+**Final build.** After the verifier's pass, main brought MB-3.merge: on the server, a new set now merges onto a workout that
+changed elsewhere instead of raising a review. That change, the Metro cache key and the backwards-clock guard changed the
+build, so the release APK was rebuilt from a clean tree at 0d91a44e and J3a and the retargeted J3c were run again on it.
+Later commits touch only docs: `git diff 0d91a44e HEAD -- apps` is empty.
+- J3a and J3c are the 08:49 run on 18 Dec, `run.log` from line 788, against a fresh replay with all 46 migrations including
+  20261218090000_mb3_set_merge. Each journey started below load 8, and no tap was lost.
+- J1, J2, J2b and J2c are the 07:50 run, from line 613, on the f66dfe8f APK. The app code they drive has not changed since
+  then, apart from the backwards-clock guard (a gap below 0 no longer holds the footer) and the Metro cache key; neither
+  touches their path.
+- The 08:39 run was not accepted: other agents pushed the load to 28 and a tap was lost. Its reason is in the log.
+
+**Merge prerequisites (other lanes' files in this diff, see the requests below):** S4 i18n spread (`en.ts`, `hi.ts`), S5
+`SyncScreen.tsx` wiring, DS-3 test selectors, and the Platform `metro.config.js` cacheVersion (now in the diff).
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| Screen tests cover data, empty, offline, pending, durable, synced and rejected states, and every string goes through `t()` | yes | `apps/mobile/src/features/training/logger/__tests__/logger-screen.test.tsx` has 24 tests. They cover the seven states plus rest, a double tap in flight, a superset double tap, retry with the same mutation id, a second set with a new id, a double tap on End rest, the footer window edges (999 ms ignored, 1000 ms acts), Keep going's double tap, records, finish, discarded, Hindi and not found. Also the `logger-model`, `live-record`, `set-draft` and `tap-timing` tests, and `apps/mobile/src/states/__tests__/sync-review*.ts(x)`. All copy is in `lib/i18n/logger-copy.ts`; the copy-literal scan in `pnpm check` passes. The Hindi is unreviewed (OW-13). |
+| AC01 and AC14 pass through the UI on an Android release build (journey runs linked in the handoff) | yes | `docs/evidence/SC-1/journeys/run.log`, the 07:50 run (18 Dec) from line 613. Release APK `fitlog-sc1-journey.apk` sha256 `24d1a689…f439`, built at f66dfe8f with `tools/build-journey-apk.sh`, on emulator-5590 (AVD fitlog-test, Android 14), against a fresh disposable replay `fitlog_sc1_replay` (58521) and a new synthetic member. J3a and J3c were rerun on the 0d91a44e APK; see "Final build". **J1 (AC01):** the first set reaches the server; the finished screen shows; the server holds `completed 2 2` with the typed `60x8 62.5x8`. **J2, J2b, J2c (AC14):** an offline double tap then a kill and relaunch gives `in_progress 1 1`. A lost response (force-stop 0.3 s after an online double tap) gives `2 2`. An online double tap gives `3 3`, and the finish reaches the server as `completed 3 3`. Every PASS line is a server check; the screenshots are beside the log. The first attempt's runs are kept in `journeys-earlier-build/`. |
+| A set the server rejects, or a conflict from another device, is listed in the sync centre with Keep server, and with Keep mine wherever the MB-3 review API can honour it (otherwise a hint); it never silently blocks Finish and clears once decided (journey on an Android release build) | yes | The 08:49 run (18 Dec, `run.log` from line 788), on the 0d91a44e APK against a replay with all 46 migrations. **J3a:** a workout is started offline while another device has one active. Finish works while the item waits ("Saved on this device…"). The sync centre offers Keep mine and Keep server; Keep mine clears the item ("All caught up.") and the server holds the phone's workout as `completed 1`. **J3c**, retargeted for MB-3.merge: on main's server an offline new set now merges, so J3c finishes the workout offline after another device has added a set. Finish works offline. The sync centre lists the item with Keep server and the hint, not Keep mine. Confirming clears it, and the server's copy stands (`in_progress 2 2`). The screen test does the same with a stale set edit (`sync-review-screen.test.tsx`). Rejected items are covered by `sync-review-screen.test.tsx`. |
+| Each screen sits beside its Figma Dark frame in `docs/evidence/SC-1/` with Build Dark and Build Light, and the Light build is checked against the Momentum Light tokens (owner-accepted method, as SC-5) | yes | `docs/evidence/SC-1/sheets/*.png` (E-03, E-03 offline, E-03 review, E-04, E-11, E-08, L-07) show the Figma Dark archive frame, Build Dark and Build Light. All were recaptured in the 07:50 run, with every capture checked to be in its theme. `docs/evidence/SC-1/light-token-check.txt` comes from `python3 -I docs/evidence/SC-1/tools/light-token-check.py`: 0 token-chain differences, 0 pixel failures, exit 0. The Dark captures used as a negative control exit 1, as they should. The earlier E-03 finding (surfaceHigh delta 5, 12 Dec) was not a screen deviation: that "light" capture was a Dark frame taken before the theme flip landed on a loaded machine. `cap.sh` now retakes a shot until the wanted theme shows. The method was not loosened. |
+
+## Acceptance evidence
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| AC01 | release APK (f66dfe8f) on emulator-5590, fresh replay, 18 Dec 2026 | pass (J1) | `docs/evidence/SC-1/journeys/run.log` | no (MS-5 is the last prover) |
+| AC14 | same | pass (J2, J2b, J2c) | same | no |
+| NF-01 | moved to SC-1.perf | earlier figure on CPH2381: p95 170.6 ms (`tap-p95-CPH2381.md`), over the bar | | no |
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| check | `pnpm check` | exit 0 at 0d91a44e (after main's MB-3.merge): 4011 tests passed (one earlier run on a loaded Mac timed out a gym owner-screen test, which passes alone; see Found for other goals) |
+| native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | "Exported: .expo/export-native", exit 0, after the Metro change (app code as 0d91a44e) |
+| SQL lint | `supabase db lint` | not applicable: no SQL in this diff |
+| backend:test | not run | no change in `supabase/`, `packages/domain/`, `scripts/backend/` or `src/data/` |
+| tool tests | `node --test docs/evidence/SC-1/tools/tap-p95-lib.test.mjs` | 6 pass (evidence-only) |
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| MB-3 | `logSet` resolves only after the durable write; double-tap guard; review API (`reviewItems`, `retryOperation`, `discardLocal`) | yes |
+| MB-3 | `retryOperation` works only for an external cause, not for a stale base | yes, as documented. Keep mine is offered only there. |
+| MB-4 | history and records | yes |
+
+## Mutation checks
+`docs/evidence/SC-1/mutations.txt` (`tools/mutate.sh`): 23 of 23 killed. They cover:
+- the ref double-tap guard;
+- the mutation id reused on a retry and renewed after a write;
+- durable-before-feedback;
+- draft validation;
+- Keep mine only for another-active;
+- review first in the sync line;
+- warm-ups;
+- every record celebrated;
+- Finish blocked by a review, and Finish with no sets;
+- the footer double-tap window (Log set and End rest);
+- sync order;
+- the discarded view;
+- a negative e1RM gain;
+- the record bar measure;
+- End rest opening the footer window;
+- Keep going's double tap;
+- the window boundary (`<` to `<=`) and its length (1000 to 300 ms);
+- a backwards clock step;
+- the benchmark flag taken out of the Metro cache key.
+
+Red runs: `red-journey-findings.txt`, `red-superset-double-tap.txt`, `red-medium-findings.txt`, `red-endrest-double-tap.txt`, `red-metro-cache-key.txt`, `red-clock-backwards.txt`.
+
+## Review findings left open
+- tdd-guide, high (process): the screens (8fc1f87) came before their screen tests (fc87582). Only cb78c6d, ef4087c, eb07b71, bbb1c357 and 528a9924 (then b81a5761) are test-first. This is stated here, not claimed otherwise.
+- tdd-guide, medium (18 Dec round): a rest that runs out on its own swaps the footer to Log set without opening the double-tap window. A tap meant for End rest at that moment can log a set. This is an inherent race, accepted for now and not tested.
+- tdd-guide, medium: some error and destructive paths have no screen test (action failure, delete or undo, pause, offline→synced, a failed End rest retried after the window).
+- Low:
+  - A Log set within 1 s of End rest is dropped without feedback; this is the accepted double-tap trade-off.
+  - lb prefill drifts by about 0.0002 kg.
+  - A double tap on Keep mine shows a failure.
+  - The exercise index is not clamped after Keep server.
+  - A problem text stays after the draft is fixed.
+  - The Keep server copy says "workout" for every item kind.
+  - `LoggerView` is long.
+- Evidence tools (code-reviewer, 18 Dec): the medium (a failed capture was still logged as captured) and the lows (an unchecked Finish step, an unreadable footer treated as Log set) were fixed in 5c1ba726 before the final run.
+
+Fixed in this round, test-first:
+- A discarded workout no longer shows as finished.
+- A max-load record never shows a negative e1RM gain; its bars compare loads.
+- A double tap on End rest no longer logs a set. The journey J2c found this one.
+- A wall clock stepped backwards no longer holds the footer: a negative gap is outside the window (`use-set-commit.ts`).
+- The Metro transform cache is keyed on `EXPO_PUBLIC_TAP_BENCHMARK` and `EXPO_PUBLIC_COMMIT_BENCHMARK` (`apps/mobile/metro.config.js`, test `metro-cache-key.test.ts`). The verifier flagged it, and the coordinator folded it into this goal.
+
+## Left undone, and why
+- Tap-to-durable p95: moved to SC-1.perf (D20). The first-attempt figure and tools stay in `docs/evidence/SC-1/`.
+- Keep mine for a stale-base conflict: moved to SC-1.review after MB-3.merge (D21, D22).
+- The 13 Dec and 18 Dec runs that failed or were voided are kept in `run.log`, each with its reason: lost taps under load, driver faults, and the End rest defect. The accepted run is the 07:50 run on 18 Dec.
+
+## Found for other goals
+- PL or S6 (gym): `src/features/gym/screens/__tests__/owner-screens.test.tsx`, "O-03 register list", hit jest's 5 s timeout once during a full `pnpm check` on a loaded Mac (18 Dec). It passed alone and in the next full run. It may need a longer timeout or fewer awaits.
+- Owner or QA-11: on main, Settings lists Sync centre below the fold. Journeys must scroll to reach it.
+- MB-3.fast / MB-3.perf: on CPH2381 the store write path alone was p95 111.8 ms. The store also notifies before it resolves, so React renders before the caller resumes.
+- MB-3.merge: the server raises 40001 on any workout revision mismatch, including `set.commit` with a new set id (PRD §20.3).
+- QA-11: uiautomator cannot dump the logger, because its clock ticks every second. Journeys use coordinates (`tools/journeys.sh`). After a field gains focus, the first characters typed while the keyboard is still opening are lost, so the driver types twice.
+- Owner or DS-4: `docs/evidence/devices.md` does not exist yet (reference device).
+
+## Requests for other lanes' files (merge prerequisites)
+1. **S4** (`apps/mobile/src/lib/i18n/en.ts`, `hi.ts`): spread `loggerEn` and `loggerHi` from `logger-copy.ts`. Both are additive, and the merge with main kept both sides. `plurals.ts` now equals main (main already has `repCount`).
+2. **S5** (`apps/mobile/src/features/settings/SyncScreen.tsx`): Keep mine and Keep server wiring, with the Keep server confirm dialog.
+3. **DS-3** (`apps/mobile/src/motion/__tests__/set-commit-feedback.test.tsx`): selectors moved to the new chip label and the catalog error. The assertions are stricter.
+4. **Platform** (`apps/mobile/metro.config.js`): `EXPO_PUBLIC_TAP_BENCHMARK` and `EXPO_PUBLIC_COMMIT_BENCHMARK` added to `cacheVersion`. This is now in the diff, with the coordinator's approval (18 Dec); Platform should see it at merge.
+
+This change also reads S8's `data/commit-benchmark-seed.ts` and the `data/__tests__/outbox-world` helper, read-only.
+
+## Decisions forced
+- Keep mine is offered only where `retryOperation` can succeed. Faking it with discard and relog would lose `performedAt`.
+- No Share on E-11, and no coach suggestion or invented streak on E-08.
+- Footer presses within 1 s of a commit, or of End rest, are ignored (the store's double-tap window). This covers End rest, Keep going, a superset partner's Log set, and Log set after End rest.
+
+## Traps hit
+- The phone's logcat ring buffer drops lines in a long run; the driver streams logcat.
+- In zsh, `local path=` overwrites `$PATH`.
+- `prettier --write <dir>` reformats other lanes' files.
+- Gate runs on the same Mac slow the emulator enough to lose taps, so run the journeys on an idle machine.
+- After the merge with main, RNTL `waitFor` with a mocked `Date.now` never settled, so that test settles with `act`.
+- On a member with no history the pad starts empty. A journey that relies on an earlier journey's prefill fails on a fresh member, so every journey types its own set.
+- A rest survives a relaunch, so the footer is End rest after one. A scripted double tap must end the rest first (`rest-showing.py`).
+- The logger's Finish button moves with the content, so it is found in a screenshot (`finish-y.py`), not at a fixed height.
+- The scratchpad was cleared by a reboot between sessions. The replay had to be stopped by project id (`supabase stop --project-id fitlog_sc1_replay --no-backup`).
+
+</details>
+
+<!-- handoff:MB-3.fast:40a33ef7 -->
+<details>
+<summary>MB-3.fast handoff (Durable set-commit path within budget on a phone) — 18 December 2026 (merged 40a33ef7)</summary>
+
+_18 December 2026: copied from `docs/plan/runs/MB-3.fast/handoff.md`; it contained no relative links, so none were re-based. Integration: the branch already contained main (`830d6933`), so it fast-forwarded; the integrator ran the full gates at 40a33ef7 (pnpm check, native export, full backend:test on the 55321 stack with 46 migrations already applied, backend:lint zero findings)._
+
+**Outcome claimed.** On the reference phone (OnePlus CPH2381, release build, the existing store-only harness, heavy member, 200 commits in 20 sessions) the store's durable-commit p95 fell from 107.0 ms to 34.0 ms (worst of three runs each), with durable-before-acknowledge unchanged and every fault test green.
+
+## Done when
+
+| Box                                                                                                                                                                                                                               | Met | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The store-only harness (`scripts/perf/commit-p95.mjs`) is run on a physical Android phone (the reference device in `docs/evidence/devices.md`) with the heavy member and recorded in `docs/evidence/MB-3.fast/` before any change | yes | `docs/evidence/MB-3.fast/baseline-run1.md`, `-run2.md`, `-run3.md`, summary `baseline.md` (p95 102.9 / 104.5 / 107.0 ms; the unchanged store at def95a7f, APK SHA-256 in each file). Committed first, as 9035ebf6, before any source change (`git log --oneline`: the baseline commit precedes every `apps/mobile/src` commit). `devices.md` "to be read" fields filled in the same commit.                                                                                                                                                                                                     |
+| Store durable-commit p95 is 50 ms or less on that phone over 200 commits in 20 sessions on a release build, with the same harness                                                                                                 | yes | `docs/evidence/MB-3.fast/after-run1.md`..`-run3.md` and, after the write guard, `after-run4.md`..`-run6.md` (p95 32.3 / 34.6 / 33.8 ms, worst 34.6 ms), side by side in `after.md`: first set p95 34.0 / 33.9 / 33.6 ms, p50 29 ms, p99 38 to 42 ms, max 46 ms; each run 200 commits, 20 sessions, 200 set commits found in the durable outbox. Release build (the script refuses a debuggable one), built from source commit 92a64009 (the last commit that changed `apps/mobile/src`; HEAD differs only in docs). Each file states the APK SHA-256.                                           |
+| Durable-before-acknowledge and the AC14 fault tests still pass, and listeners are notified in an order that is tested                                                                                                             | yes | `pnpm check` exit 0: 202 suites, 3946 tests, which include `outbox-faults.test.ts`, `outbox-hardening.test.ts`, `cache-native.test.ts` (fault cases kept, fake extended to a prepared multi-row statement and kept atomic). New `member-store-notify.test.ts` (5 tests): cache write, then listeners, then `logSet` resolves; a listener sees the commit already on disk; subscription order and unsubscribe; commits made together are told and resolved in order with their own counts; a failed write tells nobody and rejects. Notify-before-write and reversed-order mutations are killed. |
+
+## Attempt 1, verifier follow-up (folded into this goal)
+
+The verifier passed the goal (p95 32.1 / 34.1 / 32.8 ms on the phone) and found two things, both fixed here:
+
+1. **Durability hazard.** `row-writer.ts` `transaction()` swallowed a failed ROLLBACK. If COMMIT and ROLLBACK both failed, a later write of 4 rows or fewer was an autocommit statement inside the still-open transaction and reported success uncommitted. Now a failed ROLLBACK marks the writer unusable: the original error is still what the failing write reports, and every later write, `clear()` and transaction on that connection rejects with "Local storage is in an uncertain state; restart the app" until the cache is opened again (a new connection and writer). Reads still work. Red test first (`cache-native.test.ts`, "a transaction that cannot be closed"): COMMIT fails, ROLLBACK fails, the next one-row commit, a removal write and `clear()` must reject; plus "the refusal ends when the cache is opened again" and "when ROLLBACK works the writer is not refused". Mutations killed: unusable flag not set, check removed from `commit`, check removed from `transaction`.
+2. **Pinned the no-in-place-edit contract.** `member-store-frozen.test.ts` deep-freezes everything the store hands to `cache.write` and runs a whole workout (start, update, three sets, edit, delete, restore, rest, drafts, finish, sync, delete and restore workout). Mutation (in-place write to a handed-over array) throws a TypeError and fails the test.
+   Re-measured on the CPH2381 from a rebuilt release benchmark APK at 9ee55827: `after-run4.md` to `after-run6.md`, p95 32.3 / 34.6 / 33.8 ms (worst 34.6 ms), 200 commits in 20 sessions each; earlier runs kept. `pnpm check` exit 0 (203 suites, 3950 tests) and the native export pass again. The phone was cleaned up afterwards (app uninstalled, stay-awake reset).
+
+## Acceptance evidence
+
+| Ledger row                                                                               | Run (build or environment, date)              | Result                                                                                   | Evidence                           | Row written here?                                                |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------- |
+| NF-01 (set commit p95 <100 ms tap to durable, release build, 200 commits in 20 sessions) | CPH2381, release benchmark build, 18 Dec 2026 | store share p95 34.0 ms; tap to durable still to be measured through the UI by SC-1.perf | `docs/evidence/MB-3.fast/after.md` | no, not the last prover (MB-3.perf, SC-1.perf and others follow) |
+
+## Gates
+
+| Gate                                           | Command                                                                                                                                 | Result                                                                                                                                                                                                                                        |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Standard                                       | `pnpm check`                                                                                                                            | exit 0; 202 suites, 3946 tests pass; coverage ratchet verified, thresholds untouched                                                                                                                                                          |
+| Coverage of touched files                      | `pnpm exec jest --ci --coverage` (apps/mobile)                                                                                          | row-writer 100/100, row-index 100/93.5, cache-rows 100/95, session-parse 96.6/100, cache.native 94.4/95.2 (statements/branches)                                                                                                               |
+| Native export                                  | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` (run in apps/mobile) | exported, exit 0                                                                                                                                                                                                                              |
+| Backend, database-free parts                   | `node --test scripts/backend/*.test.mjs`; `node scripts/backend/check-sql-sources.mjs`; `pnpm backend:lint`                             | 152/152 pass; 45 migrations, 0 new; `db lint found no warning or error` (zero findings). No SQL changed.                                                                                                                                      |
+| Backend, database steps of `pnpm backend:test` | not run                                                                                                                                 | The brief says not to touch the shared 55321 stack; no `supabase/`, `packages/domain/`, `scripts/backend/` file changed and no verify script exercises the changed files. The verifier or integrator should run it where the stack is theirs. |
+| Reviewer checks before the security reviewer   | P1 (exit 1), P2 (exit 0), P3 (exit 1), P3b (exit 0), P4 (QA-2 Done), P5 (exit 0)                                                        | all as required. P3 and P3b ran as `git grep ... main -- ...` inside the worktree, because the isolation guard refuses `git -C` on the main checkout; same ref, same result.                                                                  |
+
+## Inherited and used
+
+| From                            | Claim                                                                                                                                               | Held?                                                                                                                                 |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| MB-3 handoff                    | the store write path is one SQLCipher upsert per changed row inside a transaction on the keyed connection; harness in `scripts/perf/commit-p95.mjs` | Held: the harness ran unchanged. The write path was per-row `runAsync` (3 native hops each) in a BEGIN/COMMIT, as described.          |
+| SC-1 triage                     | store write alone p95 111.8 ms on the CPH2381                                                                                                       | Held, remeasured: 102.9 to 107.0 ms.                                                                                                  |
+| MB-3 comment in `cache-rows.ts` | "the cost of logging a set no longer grows with the size of the history"                                                                            | Not true on a phone: each commit walked all ~1700 rows in JS (28 ms) and re-parsed the whole session in zod (29 ms). Both fixed here. |
+
+## What was slow, and what changed
+
+Profile of the baseline on the phone (`profile.md`, mean 86 ms): 29 ms re-parsing the whole session with zod on every commit, 28 ms walking the whole member to find the two changed rows, 25 ms native (BEGIN, two `runAsync` of 3 hops each, COMMIT), about 10 ms of that the sync. Nothing pointed at key derivation, JSON serialisation or listeners.
+
+1. `row-index.ts` (new) plans a write without walking lists whose array is the same one last written (the store replaces arrays, never edits them); a changed list is compared row by row. Property test against the full comparison.
+2. `row-writer.ts` (new): up to 4 changed rows and no removals are one multi-row upsert run through a statement prepared once per row count (one native hop, autocommit, so atomic and durable when it returns). Larger writes and removals keep BEGIN/COMMIT, chunked at 100 rows. All content bound as parameters. `cache.native.ts` shrinks around it.
+3. `session-parse.ts` (new): exercises and sets of a session are validated once and recognised by identity; the session's own fields are checked every call; the time zone name is tested once (the domain schema builds an `Intl.DateTimeFormat` per parse, about 25 ms here). Output is the full schema's, key order included.
+4. `PRAGMA synchronous = FULL` made explicit (it was the default).
+5. `member-store.ts`: five `sessionSchema.parse` calls became `parseSession` (net 0 lines; the file stays 800 lines).
+   Durability: unchanged. No async or batched acknowledge, no relaxed sync.
+
+## Mutation checks
+
+Each guard broken on purpose, a named test failed (jest output `✕` line):
+
+- row-index: identity skip removed → "does not walk a list whose array is the same one it saw last time"; seq compare dropped → "gives the same rows as the full comparison..."; unknown-kind removal off → "removes rows of a kind this version does not write".
+- cache.native: index adoption after write removed → six cache tests ("writes only the rows that changed", "...one native statement", ...); index reset on a failed write removed → "a write whose answer was lost may have landed..."; `PRAGMA synchronous = FULL` removed → "asks for full synchronous commits..."; warm failure tolerated → "opens even when warming the statements fails...".
+- row-writer: single-statement condition disabled (two variants) → "writes a set commit ... with a single statement run"; `KEPT_UP_TO` 4 to 8 → "writes up to four changed rows as one statement and five as one transaction"; `CHUNK` 100 to 1000 → "keeps every statement within 100 rows"; failed prepare kept → "a prepare that fails is not kept"; ROLLBACK error not swallowed → "when the rollback itself fails..."; `kept.clear()` removed → "finalizes its prepared statements when the cache closes".
+- session-parse: identity check removed, `known.add(value)`, envelope parse removed, zone cache removed, failed zone cached, key order not restored, damaged-session fallback removed → each a named test in `session-parse.test.ts`.
+- member-store: `notify` before `cache.write` → three notify tests; listeners reversed → "tells listeners in the order they subscribed".
+
+## Review findings left open
+
+- (closed by the follow-up) the in-place-edit contract is now pinned by `member-store-frozen.test.ts`; UI code that mutates store snapshots is still not covered.
+- low · `cache-native.test.ts` · the SQL text (multi-row upsert, `(kind,id) IN (VALUES ...)`) runs only against a hand-written fake. The code-reviewer ran the same statements on a real SQLite 3.50.4 and they work (including a repeated key in one statement). A test on a real SQLite would need a dependency; the on-phone runs exercise the upsert on SQLCipher. Left.
+- low · the first commit after an app launch with a mid-workout session loaded from disk validates its exercises once (a few tens of ms cold). `initialize()` now uses `parseSession`, so those objects are already checked at load; a session that arrives from the server is checked on its first save.
+- low · `read()` seeds the index outside the write queue; unreachable in practice per connection ordering. Left.
+- security-reviewer: no critical, high or medium. tdd-guide: boundary gaps (4/5 rows, chunk, failed prepare, warm, rollback, drafts undefined, operation reorder) filled in; a throwing listener after a durable write is not tested (not changed by this goal).
+
+## Left undone, and why
+
+- Tap-to-durable through the UI (SC-1.perf) and the final NF-01 figure (MB-3.perf): other goals.
+- A 3-run cold-phone repeat with a reinstall between runs (procedure step 4): the three runs ran back to back on one install; the seed rewrites the cache at the start of each run.
+
+## Found for other goals
+
+- **MB-3.perf / SC-1.perf**: the store share is now 34 ms p95; SC-1's touch-to-handler was 59.9 ms p95, so tap to durable should land near 95 ms: close to the 100 ms bar, SC-1.perf must measure it.
+- The phone clocks its cores down between commits 1.1 s apart: the first commit of a run costs 3 to 8 ms, later ones about 28 ms. Real gym use looks like the harness. Any extra JS work on the commit path (a render, the 1 s clock) is cold-core time.
+- `initialize()` used to parse every saved session with the full schema, including a time zone test each: with 120 sessions that was seconds at launch on this phone. It is now milliseconds. Worth a launch-time measurement in QA-3 (not measured here).
+
+## Requests for other lanes' files
+
+- `packages/domain/src/models.ts` (domain contract lane): the `timezone` refine builds an `Intl.DateTimeFormat` on every parse (about 25 ms on the CPH2381). `session-parse.ts` remembers passed names so this goal does not depend on it, but other parsers (profile, programmes, operations) pay it. Memoising passed names inside the refine is a behaviour-neutral fix.
+
+## Decisions forced (for the tracker decision log)
+
+- A durable commit of up to four changed rows is one autocommit statement, not BEGIN/COMMIT; larger writes keep the transaction. Atomicity and the sync are the same (SQLite WAL, `synchronous = FULL`).
+- Validated session children are recognised by object identity (immutability contract of the store), the same assumption the row-text cache already made.
+
+## Traps hit
+
+- RTK rewrote `git diff` output into a summary when redirected to a file; the first instrumentation patches were truncated and were regenerated with plain `diff -u` and checked with `patch --dry-run`.
+- The harness filters logcat by its own tag, so profile lines had to be read from `adb logcat -d` right after the run; the next run clears the log.
+- `jest` from the repo root runs no tests (no config there); run it from `apps/mobile`.
+- A background `&` inside a backgrounded Bash call returns at once, so "task completed" did not mean the Gradle build had finished.
+
+</details>

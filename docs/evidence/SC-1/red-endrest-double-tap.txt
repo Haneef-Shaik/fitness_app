@@ -1,0 +1,51 @@
+FAIL src/features/training/logger/__tests__/logger-screen.test.tsx
+  live logger states
+    ✕ a second tap of a double tap on End rest does not log a set (234 ms)
+    ○ skipped data: shows the exercise, its prescription as the prefill, the set chips and what is next
+    ○ skipped empty: a workout with no exercises offers Add exercise, no Log set, and Finish waits for a set
+    ○ skipped pending: work saved on the device and not yet sent says so, never "synced"
+    ○ skipped durable: right after Log set the set is on the device and the logged banner shows
+    ○ skipped offline: a set logged with no network is kept and the line says it syncs on reconnect
+    ○ skipped synced: once the server accepts the set, the line says synced
+    ○ skipped rejected: a set the server refuses is flagged for review, links to the sync centre, and Finish still works
+    ○ skipped refuses an incomplete set in words, keeps the values and saves nothing
+    ○ skipped a double tap on Log set saves exactly one set
+    ○ skipped rest: after a set the durable rest timer runs, moves by 15 s, and End rest returns to the pad
+    ○ skipped a second tap while the first set is still being written does not call the store again
+    ○ skipped a retry after a failed write is the same command: it reuses the mutation id
+    ○ skipped a double tap on a superset logs one set: the second tap does not log the partner exercise
+    ○ skipped the next set after the rest is a new command: a second set with its own mutation id
+    ○ skipped a second tap of a double tap on Log set does not end the rest that just began
+    ○ skipped steps the weight and reps with the dial buttons
+    ○ skipped shows every visible word in Hindi when the language is Hindi
+  records and the finished workout
+    ○ skipped celebrates a real record once, provisionally, and never for the same set again
+    ○ skipped the finished workout shows its own four numbers, with the record it holds
+    ○ skipped a discarded workout is not shown as a finished one
+    ○ skipped a workout that is not found says so
+
+  ● live logger states › a second tap of a double tap on End rest does not log a set
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 2
+    Received array:  [{"deletedAt": null, "distanceMetres": null, "durationSeconds": null, "id": "00000000-0000-4000-8000-000000000106", "instanceId": "00000000-0000-4000-8000-000000000102", "loadKg": 60, "mutationId": "00000000-0000-4000-8000-000000005000", "notes": "", "performedAt": "2026-12-12T19:10:47.452Z", "reps": 8, "revision": 1, "rir": null, "rpe": null, "type": "working"}, {"deletedAt": null, "distanceMetres": null, "durationSeconds": null, "id": "00000000-0000-4000-8000-000000000107", "instanceId": "00000000-0000-4000-8000-000000000102", "loadKg": 60, "mutationId": "00000000-0000-4000-8000-000000005001", "notes": "", "performedAt": "2026-12-12T19:10:48.952Z", "reps": 8, "revision": 1, "rir": null, "rpe": null, "type": "working"}]
+
+      397 |     logSet();
+      398 |     await act(async () => {});
+    > 399 |     expect(store.getSnapshot().data.sessions[0]?.sets.filter((s) => !s.deletedAt)).toHaveLength(1);
+          |                                                                                    ^
+      400 |     expect(screen.queryByTestId('rest-timer')).toBeNull();
+      401 |     w.clock.now += 3_000;
+      402 |     later(4_500);
+
+      at Object.toHaveLength (src/features/training/logger/__tests__/logger-screen.test.tsx:399:84)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 21 skipped, 22 total
+Snapshots:   0 total
+Time:        2.651 s, estimated 3 s
+Ran all test suites matching /src\/features\/training\/logger\/__tests__\/logger-screen.test.tsx/i with tests matching "double tap on End rest".

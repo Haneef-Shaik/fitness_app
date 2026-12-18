@@ -9,7 +9,7 @@ import * as Haptics from 'expo-haptics';
 import { createMemberStore, type MemberStore } from '@/data/member-store';
 import { type LocalCache, type Profile } from '@/data/types';
 import { WorkoutScreen } from '@/features/training/WorkoutScreen';
-import { t } from '@/lib/i18n';
+import { t, tf } from '@/lib/i18n';
 import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
 
@@ -149,7 +149,9 @@ async function renderLogger() {
   fireEvent.changeText(screen.getByLabelText(t('reps')), '8');
 }
 
-const loggedChip = () => screen.queryByRole('button', { name: `${t('edit')} 1` });
+// SC-1: the logged set's chip names its position and value, and opens its edit.
+const loggedChip = () =>
+  screen.queryByRole('button', { name: tf('loggerSetDone', { n: '1', value: '80 kg × 8' }) });
 
 describe('set commit feedback', () => {
   it('confirms a logged set only after the durable local write, with no spinner while it is written', async () => {
@@ -191,7 +193,9 @@ describe('set commit feedback', () => {
 
     fireEvent.press(screen.getByRole('button', { name: t('logSet') }));
 
-    expect(await screen.findByText('Storage full')).toBeTruthy();
+    // SC-1: fixed copy that says the set is not saved; the storage error's own text is never shown.
+    expect(await screen.findByText(t('loggerSetNotSaved'))).toBeTruthy();
+    expect(screen.queryByText('Storage full')).toBeNull();
     expect(hapticCalls()).toEqual([]);
     expect(AccessibilityInfo.announceForAccessibility).not.toHaveBeenCalled();
     expect(loggedChip()).toBeNull();

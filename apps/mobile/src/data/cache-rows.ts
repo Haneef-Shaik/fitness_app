@@ -29,8 +29,6 @@ const DRAFT = 'draft';
 /** Written with every cache, so a cache that holds an empty member still reads back as written and not as missing. */
 const MARKER: Row = { kind: 'meta', id: 'member', seq: 0, value: '1' };
 
-export const keyOf = (row: RowKey) => `${row.kind}\u0000${row.id}`;
-
 /**
  * An entity is serialised once for as long as it is the same object. The store never changes an entity in place (it
  * replaces it with a copy), so an unchanged session keeps its object and its text, and only the entity that changed is
@@ -59,30 +57,47 @@ export function rowIdOf(
   return entity.id;
 }
 
-export function toRows({ data, operations, drafts }: Persisted): Row[] {
-  const rows: Row[] = [MARKER];
+/** The rows of one list of entities, in order. */
+export function collectionRows(kind: string, entities: readonly unknown[]): Row[] {
   const taken = new Set<string>();
   // A cache written before a list existed has no such list: it reads as empty, as it did before.
-  for (const kind of COLLECTIONS)
-    ((data[kind] ?? []) as { id: string; version?: number; kind?: string }[]).forEach(
-      (entity, seq) => {
-        const id = rowIdOf(kind, entity);
-        // Two entities on one row would silently lose one of them: fail loudly instead.
-        if (taken.has(keyOf({ kind, id })))
-          throw new Error(`Two ${kind} would be stored in the same row (${id})`);
-        taken.add(keyOf({ kind, id }));
-        rows.push({ kind, id, seq, value: encode(entity) });
-      },
-    );
-  operations.forEach((operation, seq) =>
-    rows.push({ kind: OPERATION, id: operation.id, seq, value: encode(operation) }),
-  );
+  return (entities as { id: string; version?: number; kind?: string }[]).map((entity, seq) => {
+    const id = rowIdOf(kind, entity);
+    // Two entities on one row would silently lose one of them: fail loudly instead.
+    if (taken.has(id)) throw new Error(`Two ${kind} would be stored in the same row (${id})`);
+    taken.add(id);
+    return { kind, id, seq, value: encode(entity) };
+  });
+}
+export const operationRows = (operations: readonly Operation[]): Row[] =>
+  operations.map((operation, seq) => ({
+    kind: OPERATION,
+    id: operation.id,
+    seq,
+    value: encode(operation),
+  }));
+export function draftRows(drafts: Record<string, unknown>): Row[] {
+  const rows: Row[] = [];
   Object.entries(drafts).forEach(([id, draft], seq) => {
     const value = JSON.stringify(draft);
     // JSON drops an undefined value, and so did the single value this replaces.
     if (value !== undefined) rows.push({ kind: DRAFT, id, seq, value });
   });
   return rows;
+}
+/** The marker row on its own, for the index that plans writes. */
+export const markerRows = (): Row[] => [MARKER];
+export const MARKER_KIND = MARKER.kind;
+export const OPERATION_KIND = OPERATION;
+export const DRAFT_KIND = DRAFT;
+
+export function toRows({ data, operations, drafts }: Persisted): Row[] {
+  return [
+    MARKER,
+    ...COLLECTIONS.flatMap((kind) => collectionRows(kind, data[kind] ?? [])),
+    ...operationRows(operations),
+    ...draftRows(drafts),
+  ];
 }
 
 export function fromRows(rows: Row[]): Persisted | null {
@@ -99,20 +114,4 @@ export function fromRows(rows: Row[]): Persisted | null {
     else (data[row.kind] ??= []).push(value);
   }
   return { data: data as unknown as MemberData, operations, drafts };
-}
-
-/** The rows to write and the rows to remove so that `previous` becomes `next`. A row whose text and place are the same is left alone. */
-export function changesBetween(previous: Map<string, Row>, next: Row[]) {
-  const upserts: Row[] = [];
-  const seen = new Set<string>();
-  for (const row of next) {
-    const key = keyOf(row);
-    seen.add(key);
-    const old = previous.get(key);
-    if (!old || old.seq !== row.seq || old.value !== row.value) upserts.push(row);
-  }
-  const deletes: RowKey[] = [];
-  for (const [key, row] of previous)
-    if (!seen.has(key)) deletes.push({ kind: row.kind, id: row.id });
-  return { upserts, deletes };
 }

@@ -1,0 +1,43 @@
+FAIL src/features/training/logger/__tests__/metro-cache-key.test.ts
+  the Metro cache key and EXPO_PUBLIC_TAP_BENCHMARK
+    ✕ differs between a benchmark build and a normal one (2 ms)
+  the Metro cache key and EXPO_PUBLIC_COMMIT_BENCHMARK
+    ✕ differs between a benchmark build and a normal one
+
+  ● the Metro cache key and EXPO_PUBLIC_TAP_BENCHMARK › differs between a benchmark build and a normal one
+
+    expect(received).not.toBe(expected) // Object.is equality
+
+    Expected: not "1.0|type-specimen:|kit-gallery:"
+
+      28 |       const normal = cacheVersionWith(flag, undefined);
+      29 |       expect(typeof normal).toBe('string');
+    > 30 |       expect(cacheVersionWith(flag, '1')).not.toBe(normal);
+         |                                               ^
+      31 |       expect(cacheVersionWith(flag, '')).toBe(normal);
+      32 |     });
+      33 |   },
+
+      at Object.toBe (src/features/training/logger/__tests__/metro-cache-key.test.ts:30:47)
+
+  ● the Metro cache key and EXPO_PUBLIC_COMMIT_BENCHMARK › differs between a benchmark build and a normal one
+
+    expect(received).not.toBe(expected) // Object.is equality
+
+    Expected: not "1.0|type-specimen:|kit-gallery:"
+
+      28 |       const normal = cacheVersionWith(flag, undefined);
+      29 |       expect(typeof normal).toBe('string');
+    > 30 |       expect(cacheVersionWith(flag, '1')).not.toBe(normal);
+         |                                               ^
+      31 |       expect(cacheVersionWith(flag, '')).toBe(normal);
+      32 |     });
+      33 |   },
+
+      at Object.toBe (src/features/training/logger/__tests__/metro-cache-key.test.ts:30:47)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 2 total
+Snapshots:   0 total
+Time:        0.451 s
+Ran all test suites matching /src\/features\/training\/logger\/__tests__\/metro-cache-key.test.ts/i.

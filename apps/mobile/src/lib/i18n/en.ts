@@ -1,6 +1,7 @@
 import { appEn } from './app';
 import { formatCopyEn } from './format-copy';
 import { foodEn } from './food-copy';
+import { loggerEn } from './logger-copy';
 import { progressEn } from './progress-copy';
 import { statesEn } from './states-copy';
 import { authEn } from './auth-copy';
@@ -17,6 +18,7 @@ export const en = {
   ...workspaceEn,
   ...gymOwnerEn,
   ...foodEn,
+  ...loggerEn,
   ...progressEn,
   ...settingsEn,
   appearance: 'Appearance',

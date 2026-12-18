@@ -1,0 +1,4 @@
+  ● liveRecord › a heavier load with fewer reps never shows a negative e1RM gain, and its bars compare loads
+  ● liveRecord › an e1RM record compares e1RMs in its bars
+  ● records and the finished workout › a discarded workout is not shown as a finished one
+Tests:       3 failed, 55 passed, 58 total

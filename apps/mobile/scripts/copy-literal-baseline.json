@@ -8,48 +8,6 @@
       "owner": "G17.app"
     },
     {
-      "file": "src/features/training/WorkoutScreen.tsx",
-      "kind": "prop:label",
-      "text": "{} (kg)",
-      "owner": "SC-1"
-    },
-    {
-      "file": "src/features/training/WorkoutScreen.tsx",
-      "kind": "jsx-expression",
-      "text": "{}: {} kg × {} · {}",
-      "owner": "SC-1"
-    },
-    {
-      "file": "src/features/training/WorkoutScreen.tsx",
-      "kind": "jsx-expression",
-      "text": "× {} kg",
-      "owner": "SC-1"
-    },
-    {
-      "file": "src/features/training/WorkoutScreen.tsx",
-      "kind": "jsx-expression",
-      "text": "s",
-      "owner": "SC-1"
-    },
-    {
-      "file": "src/features/training/WorkoutScreen.tsx",
-      "kind": "jsx-text",
-      "text": "kg·reps",
-      "owner": "SC-1"
-    },
-    {
-      "file": "src/features/training/WorkoutScreen.tsx",
-      "kind": "jsx-expression",
-      "text": "× {} kg",
-      "owner": "SC-1"
-    },
-    {
-      "file": "src/features/training/WorkoutScreen.tsx",
-      "kind": "jsx-expression",
-      "text": "s",
-      "owner": "SC-1"
-    },
-    {
       "file": "src/ui/TypeSpecimen.tsx",
       "kind": "jsx-expression",
       "text": "{} en {} · hi {}",

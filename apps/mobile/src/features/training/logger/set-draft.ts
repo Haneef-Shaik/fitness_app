@@ -1,0 +1,136 @@
+import {
+  performedSetSchema,
+  validateSetForExercise,
+  type PerformedSet,
+  type SessionInstance,
+} from '@fitlog/domain';
+import { KG_PER_LB, weightFromKg } from '@/lib/i18n';
+import type { Prefill, WeightUnit } from './logger-model';
+
+/**
+ * The set being entered, as the member typed it (strings in their unit). It becomes a commit only
+ * through `draftToInput`, which applies the PRD 7.2 rules with the domain's own schema, so the store
+ * never sees a value it would refuse and a refusal never reaches the screen as raw text.
+ */
+export interface SetDraft {
+  load: string;
+  reps: string;
+  duration: string;
+  distance: string;
+  rpe: string;
+  rir: string;
+  notes: string;
+  type: PerformedSet['type'];
+}
+
+export type SetInput = Omit<
+  PerformedSet,
+  'id' | 'mutationId' | 'performedAt' | 'revision' | 'deletedAt'
+>;
+
+export type StepField = 'load' | 'reps' | 'duration' | 'distance';
+
+const STEP: Record<StepField, Record<WeightUnit, number>> = {
+  load: { kg: 2.5, lb: 5 },
+  reps: { kg: 1, lb: 1 },
+  duration: { kg: 5, lb: 5 },
+  distance: { kg: 50, lb: 50 },
+};
+const FLOOR: Record<StepField, number> = { load: 0, reps: 1, duration: 1, distance: 1 };
+
+/** Plain digits for an input field (no grouping), trimmed to two decimals. */
+const plain = (value: number) => String(Math.round(value * 100) / 100);
+const text = (value: number | null) => (value === null ? '' : plain(value));
+
+export function draftFrom(prefill: Prefill, unit: WeightUnit): SetDraft {
+  return {
+    load: prefill.loadKg === null ? '' : plain(weightFromKg(prefill.loadKg, unit)),
+    reps: text(prefill.reps),
+    duration: text(prefill.durationSeconds),
+    distance: text(prefill.distanceMetres),
+    rpe: '',
+    rir: '',
+    notes: '',
+    type: 'working',
+  };
+}
+
+const parse = (value: string): number | null => {
+  const trimmed = value.trim().replace(',', '.');
+  if (!trimmed) return null;
+  const n = Number(trimmed);
+  return Number.isFinite(n) ? n : Number.NaN;
+};
+
+export function stepDraft(
+  draft: SetDraft,
+  field: StepField,
+  direction: 1 | -1,
+  unit: WeightUnit,
+): SetDraft {
+  const current = parse(draft[field]);
+  const start =
+    current === null || Number.isNaN(current)
+      ? FLOOR[field] - direction * STEP[field][unit]
+      : current;
+  const next = Math.max(FLOOR[field], start + direction * STEP[field][unit]);
+  return { ...draft, [field]: plain(next) };
+}
+
+const PLACEHOLDER_ID = '00000000-0000-4000-8000-000000000000';
+
+export function draftToInput(
+  draft: SetDraft,
+  instance: SessionInstance,
+  unit: WeightUnit,
+): { ok: true; input: SetInput } | { ok: false } {
+  const { type } = instance.exercise;
+  const lifts = type === 'resistance' || type === 'bodyweight';
+  const timed = type === 'timed' || type === 'distance';
+  const load = lifts ? parse(draft.load) : null;
+  const input: SetInput = {
+    instanceId: instance.id,
+    loadKg: load === null || Number.isNaN(load) ? load : unit === 'lb' ? load * KG_PER_LB : load,
+    reps: lifts ? parse(draft.reps) : null,
+    durationSeconds: timed ? parse(draft.duration) : null,
+    distanceMetres: type === 'distance' ? parse(draft.distance) : null,
+    rpe: parse(draft.rpe),
+    rir: parse(draft.rir),
+    type: draft.type,
+    notes: draft.notes,
+  };
+  const candidate = performedSetSchema.safeParse({
+    ...input,
+    id: PLACEHOLDER_ID,
+    mutationId: PLACEHOLDER_ID,
+    performedAt: new Date(0).toISOString(),
+    revision: 1,
+    deletedAt: null,
+  });
+  if (!candidate.success) return { ok: false };
+  try {
+    validateSetForExercise(candidate.data, instance.exercise);
+  } catch {
+    return { ok: false };
+  }
+  return { ok: true, input };
+}
+
+/** The draft as a set, for previews (the next set on the rest screen, the record pace), or null when it is not valid. */
+export function draftPreview(
+  draft: SetDraft,
+  instance: SessionInstance,
+  unit: WeightUnit,
+): PerformedSet | null {
+  const parsed = draftToInput(draft, instance, unit);
+  return parsed.ok
+    ? {
+        ...parsed.input,
+        id: PLACEHOLDER_ID,
+        mutationId: PLACEHOLDER_ID,
+        performedAt: new Date(0).toISOString(),
+        revision: 1,
+        deletedAt: null,
+      }
+    : null;
+}

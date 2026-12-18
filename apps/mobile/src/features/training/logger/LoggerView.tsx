@@ -1,0 +1,514 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { View } from 'react-native';
+import {
+  epley,
+  previousPerformance,
+  type Exercise,
+  trainingRecords,
+  type Operation,
+  type PerformedSet,
+  type SessionInstance,
+  type WorkoutSession,
+} from '@fitlog/domain';
+import type { MemberStore } from '@/data/member-store';
+import type { MemberData, Profile } from '@/data/types';
+import { formatNumber, t, tf } from '@/lib/i18n';
+import { signalMoment } from '@/motion/moments';
+import { useTheme } from '@/theme';
+import {
+  AppButton,
+  AppText,
+  Card,
+  Choice,
+  Dialog,
+  Header,
+  ListRow,
+  Screen,
+  Sheet,
+  WavyProgress,
+} from '@/ui';
+import { liveRecord, type LiveRecord } from './live-record';
+import { IconButton, LoggerFrame, SyncLineView } from './LoggerFrame';
+import {
+  clockText,
+  liveSetsOf,
+  prefillFor,
+  restState,
+  setProgress,
+  setValueText,
+  syncLine,
+  upNext,
+} from './logger-model';
+import { RecordCelebration } from './RecordCelebration';
+import { LoggedBanner, RestPanel, type LoggedSummary } from './RestPanel';
+import { draftFrom, draftPreview, type SetDraft } from './set-draft';
+import { ExerciseHero, SetChips, SetPad } from './SetPad';
+import { useSetCommit } from './use-set-commit';
+import { WorkoutComplete } from './WorkoutComplete';
+
+/** What the logger reads from the member workspace (`useMember()` gives all of it). */
+export interface LoggerMember {
+  store: MemberStore;
+  profile: Profile;
+  data: MemberData;
+  operations: Operation[];
+  offline: boolean;
+  syncing: boolean;
+}
+
+export interface LoggerNav {
+  back: () => void;
+  toSync: () => void;
+  toEditSet: (setId: string) => void;
+  toAddExercise: () => void;
+  toPlates: () => void;
+  toToday: () => void;
+  toHistory: () => void;
+}
+
+type Confirm = 'finish' | 'discard' | 'delete';
+const DURABLE_NOTE_MS = 3000;
+const UNDO_DELETE_MS = 10_000;
+
+function useNow() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}
+
+/** The e1RM of the set being entered when it would beat the member's best, so the pad can show "Record pace". */
+function usePace(
+  sessions: readonly WorkoutSession[],
+  workout: WorkoutSession | undefined,
+  instance: SessionInstance | undefined,
+  draft: SetDraft,
+  unit: 'kg' | 'lb',
+) {
+  const best = useMemo(() => {
+    if (!workout || !instance) return null;
+    const history = [
+      ...sessions.filter((s) => s.id !== workout.id),
+      { ...workout, status: 'completed' as const },
+    ];
+    return (
+      trainingRecords(history).find(
+        (r) =>
+          r.exerciseId === instance.exercise.id && r.exerciseVersion === instance.exercise.version,
+      )?.e1rm?.e1rmKg ?? null
+    );
+  }, [sessions, workout, instance]);
+  const preview = instance ? draftPreview(draft, instance, unit) : null;
+  const e1rm = preview && instance ? epley(preview, instance.exercise) : null;
+  return best !== null && e1rm !== null && e1rm > best ? e1rm : null;
+}
+
+export function LoggerView({
+  member,
+  sessionId,
+  nav,
+}: {
+  member: LoggerMember;
+  sessionId: string;
+  nav: LoggerNav;
+}) {
+  const { store, profile, data, offline, syncing } = member;
+  const { theme } = useTheme();
+  const now = useNow();
+  const unit = profile.weightUnit;
+  const workout = data.sessions.find((s) => s.id === sessionId);
+  const [index, setIndex] = useState(0);
+  const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [actions, setActions] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
+  const [logged, setLogged] = useState<LoggedSummary | null>(null);
+  const [celebration, setCelebration] = useState<{ record: LiveRecord; exercise: Exercise } | null>(
+    null,
+  );
+  const celebrated = useRef(new Set<string>());
+  const instance = workout?.instances[index];
+  const liveSets = workout && instance ? liveSetsOf(workout, instance.id) : [];
+  const draftKey = `${instance?.id ?? ''}:${liveSets.length}`;
+  const prior =
+    workout && instance
+      ? previousPerformance(data.sessions, instance.exercise, workout.startedAt)
+      : null;
+  const fresh = () =>
+    instance
+      ? draftFrom(prefillFor(instance, liveSets, prior), unit)
+      : draftFrom({ loadKg: null, reps: null, durationSeconds: null, distanceMetres: null }, unit);
+  const [edited, setEdited] = useState<{ key: string; draft: SetDraft } | null>(null);
+  const draft = edited?.key === draftKey ? edited.draft : fresh();
+  const pace = usePace(data.sessions, workout, instance, draft, unit);
+
+  useEffect(() => {
+    if (!justSaved) return undefined;
+    const timer = setTimeout(() => setJustSaved(false), DURABLE_NOTE_MS);
+    return () => clearTimeout(timer);
+  }, [justSaved]);
+
+  const { commit, problem, justCommitted, markFooterChange } = useSetCommit({
+    store,
+    workout: workout ?? ({ id: sessionId } as WorkoutSession),
+    instance,
+    draft,
+    unit,
+    onDurable: (setId) => {
+      const latest = store.getSnapshot().data;
+      const current = latest.sessions.find((s) => s.id === sessionId);
+      const saved = current?.sets.find((s) => s.id === setId);
+      if (!current || !saved || !instance) return;
+      const record = liveRecord(latest.sessions, current, saved.id);
+      const loggedAt = liveSetsOf(current, instance.id).findIndex((s) => s.id === saved.id) + 1;
+      setLogged({
+        number: loggedAt,
+        value: setValueText(saved, instance.exercise, unit),
+        e1rmKg: epley(saved, instance.exercise),
+        record,
+      });
+      setJustSaved(true);
+      if (record?.celebrate && !celebrated.current.has(saved.id)) {
+        celebrated.current.add(saved.id);
+        setCelebration({ record, exercise: instance.exercise });
+        signalMoment('personalRecord', t('recordNew'));
+      } else signalMoment('setLogged', t('setLogged'));
+      const next = store.nextInstance(sessionId, instance.id);
+      const nextIndex = next ? current.instances.findIndex((i) => i.id === next) : -1;
+      if (nextIndex >= 0) setIndex(nextIndex);
+      void store.sync();
+    },
+  });
+
+  // A discarded workout is gone for the member: it is never shown as a finished one.
+  if (!workout || workout.status === 'discarded')
+    return (
+      <Screen>
+        <Header title={t('notFound')} back />
+      </Screen>
+    );
+
+  const run = (action: () => Promise<unknown>) => {
+    setFailed(false);
+    void action()
+      .then(() => {
+        void store.sync();
+      })
+      .catch(() => setFailed(true));
+  };
+  const review = store.reviewItems().some((item) => item.entityId === workout.id);
+
+  if (workout.deletedAt)
+    return (
+      <Screen>
+        <Header title={t('workoutDeleted')} />
+        {now - Date.parse(workout.deletedAt) <= UNDO_DELETE_MS && (
+          <AppButton
+            label={t('undo')}
+            onPress={() => run(() => store.deleteWorkout(workout.id, true))}
+          />
+        )}
+        <AppButton label={t('done')} onPress={nav.toHistory} />
+        {failed && <AppText tone="error">{t('loggerActionFailed')}</AppText>}
+      </Screen>
+    );
+
+  if (workout.status !== 'in_progress')
+    return (
+      <>
+        <WorkoutComplete
+          workout={workout}
+          sessions={data.sessions}
+          unit={unit}
+          onDone={nav.toToday}
+          onEditSet={(s: PerformedSet) => nav.toEditSet(s.id)}
+          onDelete={() => setConfirm('delete')}
+        />
+        <ConfirmDialog
+          confirm={confirm}
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => {
+            setConfirm(null);
+            run(() => store.deleteWorkout(workout.id));
+          }}
+        />
+      </>
+    );
+
+  if (celebration)
+    return (
+      <RecordCelebration
+        record={celebration.record}
+        exercise={celebration.exercise}
+        unit={unit}
+        onContinue={() => {
+          if (!justCommitted()) setCelebration(null);
+        }}
+      />
+    );
+
+  const rest = restState(workout, now);
+  const progress = setProgress(workout);
+  const next = upNext(workout, index);
+  const line = syncLine(workout, { offline, syncing, justSaved, review });
+  const elapsed = clockText(
+    Math.floor((now - Date.parse(workout.startedAt)) / 1000) - pausedSeconds(workout, now),
+  );
+  const header = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+      <IconButton icon="expand_more" label={t('back')} onPress={nav.back} />
+      <View style={{ flex: 1 }}>
+        <AppText variant="titleMedium" accessibilityRole="header" numberOfLines={1}>
+          {workout.name}
+        </AppText>
+        <AppText variant="bodySmall" tone="muted">
+          {workout.instances.length
+            ? tf(rest ? 'loggerExerciseOfResting' : 'loggerExerciseOf', {
+                current: formatNumber(index + 1),
+                total: formatNumber(workout.instances.length),
+              })
+            : t('loggerNoExercises')}
+        </AppText>
+      </View>
+      <View
+        accessible
+        accessibilityLabel={tf('loggerElapsed', { time: elapsed })}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing.xs,
+          paddingHorizontal: theme.spacing.md,
+          minHeight: theme.dimensions.touchTarget,
+          borderRadius: theme.radius.full,
+          backgroundColor: theme.colors.surfaceHigh,
+        }}
+      >
+        <AppText variant="numberXS">{elapsed}</AppText>
+      </View>
+      <IconButton
+        icon="more_vert"
+        label={t('loggerMoreActions')}
+        onPress={() => setActions(true)}
+      />
+    </View>
+  );
+  const footer = rest ? (
+    <AppButton
+      label={t('loggerEndRest')}
+      size="logger"
+      onPress={() => {
+        if (justCommitted()) return;
+        markFooterChange();
+        run(() => store.adjustRest(workout.id, null));
+      }}
+    />
+  ) : instance ? (
+    <AppButton label={t('logSet')} icon="check" size="logger" onPress={commit as () => void} />
+  ) : undefined;
+  const hasSets = workout.sets.some((s) => !s.deletedAt);
+  const nextPreview = instance ? draftPreview(draft, instance, unit) : null;
+
+  return (
+    <LoggerFrame header={header} footer={footer}>
+      <WavyProgress
+        variant="linear"
+        value={progress.total ? progress.done / progress.total : 0}
+        label={t('loggerProgress')}
+        valueText={tf('loggerProgressValue', {
+          done: formatNumber(progress.done),
+          total: formatNumber(progress.total),
+        })}
+      />
+      {workout.instances.length > 1 && (
+        <View
+          accessibilityLabel={t('loggerExercisePicker')}
+          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}
+        >
+          {workout.instances.map((item, i) => (
+            <Choice
+              key={item.id}
+              label={item.exercise.name}
+              selected={index === i}
+              onPress={() => setIndex(i)}
+            />
+          ))}
+        </View>
+      )}
+      {rest && logged && <LoggedBanner logged={logged} />}
+      {instance ? (
+        <>
+          {!rest && <ExerciseHero instance={instance} />}
+          <SetChips
+            workout={workout}
+            instance={instance}
+            unit={unit}
+            current={!rest}
+            onEdit={(s) => nav.toEditSet(s.id)}
+          />
+          {rest ? (
+            <RestPanel
+              remaining={rest.remaining}
+              total={rest.total}
+              nextSet={liveSets.length + 1}
+              nextValue={nextPreview ? setValueText(nextPreview, instance.exercise, unit) : null}
+              onAdjust={(s) => run(() => store.adjustRest(workout.id, s))}
+            />
+          ) : (
+            <SetPad
+              instance={instance}
+              draft={draft}
+              onDraft={(d) => setEdited({ key: draftKey, draft: d })}
+              unit={unit}
+              prior={prior ? { sets: prior.sets, localDate: prior.session.localDate } : null}
+              recordPace={pace}
+            />
+          )}
+        </>
+      ) : (
+        <Card>
+          <AppText>{t('loggerChooseExercise')}</AppText>
+          <AppButton label={t('addExercise')} variant="secondary" onPress={nav.toAddExercise} />
+        </Card>
+      )}
+      {problem && (
+        <AppText tone="error" accessibilityLiveRegion="polite">
+          {t(problem)}
+        </AppText>
+      )}
+      {failed && <AppText tone="error">{t('loggerActionFailed')}</AppText>}
+      {next && (
+        <ListRow
+          title={t('loggerUpNext')}
+          supporting={
+            next.sets
+              ? tf('loggerUpNextValue', {
+                  name: next.name,
+                  sets: tf('loggerSetN', { n: formatNumber(next.sets) }),
+                })
+              : next.name
+          }
+          onPress={() => setIndex(next.index)}
+        />
+      )}
+      <SyncLineView line={line} onReview={nav.toSync} />
+      <AppButton
+        label={t('finishWorkout')}
+        variant="secondary"
+        disabled={!hasSets}
+        onPress={() => setConfirm('finish')}
+      />
+      {!hasSets && (
+        <AppText variant="caption" tone="muted">
+          {t('loggerFinishNeedsSet')}
+        </AppText>
+      )}
+      {review && hasSets && (
+        <AppText testID="finish-review-note" variant="caption" tone="muted">
+          {t('loggerFinishReviewNote')}
+        </AppText>
+      )}
+      <Sheet
+        visible={actions}
+        title={t('loggerMoreActions')}
+        closeLabel={t('close')}
+        onDismiss={() => setActions(false)}
+      >
+        <ListRow
+          title={t('addExercise')}
+          onPress={() => {
+            setActions(false);
+            nav.toAddExercise();
+          }}
+        />
+        <ListRow
+          title={t(workout.pauses.at(-1)?.endedAt === null ? 'resume' : 'pause')}
+          onPress={() => {
+            setActions(false);
+            run(() => togglePause(store, workout));
+          }}
+        />
+        <ListRow
+          title={t('plateCalculator')}
+          onPress={() => {
+            setActions(false);
+            nav.toPlates();
+          }}
+        />
+        <ListRow
+          title={t('discardWorkout')}
+          onPress={() => {
+            setActions(false);
+            setConfirm('discard');
+          }}
+        />
+      </Sheet>
+      <ConfirmDialog
+        confirm={confirm}
+        onCancel={() => setConfirm(null)}
+        onConfirm={() => {
+          const discard = confirm === 'discard';
+          setConfirm(null);
+          run(async () => {
+            await store.finishWorkout(workout.id, discard);
+            if (discard) nav.toToday();
+          });
+        }}
+      />
+    </LoggerFrame>
+  );
+}
+
+function pausedSeconds(workout: WorkoutSession, now: number) {
+  return Math.floor(
+    workout.pauses.reduce(
+      (sum, p) =>
+        sum + Math.max(0, (p.endedAt ? Date.parse(p.endedAt) : now) - Date.parse(p.startedAt)),
+      0,
+    ) / 1000,
+  );
+}
+
+function togglePause(store: MemberStore, workout: WorkoutSession) {
+  return store.updateWorkout(workout.id, (s) => {
+    const last = s.pauses.at(-1);
+    const time = new Date().toISOString();
+    return {
+      ...s,
+      pauses:
+        last && !last.endedAt
+          ? s.pauses.map((p, i) => (i === s.pauses.length - 1 ? { ...p, endedAt: time } : p))
+          : [...s.pauses, { startedAt: time, endedAt: null }],
+    };
+  });
+}
+
+const confirmCopy = {
+  finish: ['finishWorkout', 'confirmFinish'],
+  discard: ['discardWorkout', 'confirmDiscard'],
+  delete: ['deleteWorkout', 'confirmDeleteWorkout'],
+} as const;
+
+function ConfirmDialog({
+  confirm,
+  onConfirm,
+  onCancel,
+}: {
+  confirm: Confirm | null;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const [title, message] = confirmCopy[confirm ?? 'finish'];
+  return (
+    <Dialog
+      visible={confirm !== null}
+      title={t(title)}
+      message={t(message)}
+      confirmLabel={t('confirm')}
+      cancelLabel={t('cancel')}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
+  );
+}

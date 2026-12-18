@@ -1,0 +1,83 @@
+PART 1  Light tokens: repo palette (momentum.json) against Figma Light variables (figma/light-tokens.md)
+  PASS  surface                repo #FEFCF4  figma #FEFCF4
+  PASS  surfaceLow             repo #FBF9F1  figma #FBF9F1
+  PASS  surfaceContainer       repo #F5F4EA  figma #F5F4EA
+  PASS  surfaceHigh            repo #EFEEE4  figma #EFEEE4
+  PASS  surfaceHighest         repo #E9E9DE  figma #E9E9DE
+  FIGMA ONLY  surfaceBright  figma #FEFCF4  (a Figma variable the app has no role for; not a mismatch)
+  PASS  onSurface              repo #383833  figma #383833
+  PASS  onSurfaceVariant       repo #65655E  figma #65655E
+  PASS  outline                repo #81817A  figma #81817A
+  PASS  outlineVariant         repo #BAB9B2  figma #BAB9B2
+  PASS  primary                repo #556D00  figma #556D00
+  PASS  onPrimary              repo #FFFFFF  figma #FFFFFF
+  PASS  primaryContainer       repo #CAFD00  figma #CAFD00
+  PASS  onPrimaryContainer     repo #495E00  figma #495E00
+  PASS  secondaryContainer     repo #DCE8B4  figma #DCE8B4
+  PASS  onSecondaryContainer   repo #4C562E  figma #4C562E
+  FIGMA ONLY  tertiary  figma #556D00  (a Figma variable the app has no role for; not a mismatch)
+  FIGMA ONLY  tertiaryContainer  figma #DCE8B4  (a Figma variable the app has no role for; not a mismatch)
+  FIGMA ONLY  onTertiaryContainer  figma #4C562E  (a Figma variable the app has no role for; not a mismatch)
+  PASS  error                  repo #B31B25  figma #B31B25
+  PASS  errorContainer         repo #FB5151  figma #FB5151
+  PASS  onErrorContainer       repo #570008  figma #570008
+  PASS  dataTrain              repo #556D00  figma #556D00
+  PASS  dataFuel               repo #556D00  figma #556D00
+  PASS  dataGold               repo #556D00  figma #556D00
+  PASS  dataStreak             repo #65655E  figma #65655E
+  PASS  dataStreakContainer    repo #E9E9DE  figma #E9E9DE
+  PASS  dataGoldContainer      repo #DCE8B4  figma #DCE8B4
+  PASS  onDataGoldContainer    repo #4C562E  figma #4C562E
+  PASS  coachInk               repo #6745C7  figma #6745C7
+  PASS  coachContainer         repo #EFEEE4  figma #EFEEE4
+  PASS  onCoachContainer       repo #383833  figma #383833
+  PASS  coachOutline           repo #9B7BFF  figma #9B7BFF
+  PASS  gymBrand               repo #C1121F  figma #C1121F
+  compared 30 Light tokens present in both, 0 differ; 4 Figma-only variables not in the repo palette
+
+PART 2  Light captures against the Light tokens (tolerance 2 per channel, at least 300 pixels)
+  columns: screen | surface | token | expected | sampled | delta | pixels | result
+  E-03-logger | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1275444 | PASS
+  E-03-logger | heading text | onSurface | #383833 | #383833 | 0 | 39022 | PASS
+  E-03-logger | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 232502 | PASS
+  E-03-logger | input or card fill | surfaceHigh | #EFEEE4 | #EFEEE4 | 0 | 623276 | PASS
+  E-03-logger | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 11185 | PASS
+  E-03-logger | text on lime | onPrimaryContainer | #495E00 | #495E00 | 0 | 3749 | PASS
+  E-03-logger-offline | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1702999 | PASS
+  E-03-logger-offline | heading text | onSurface | #383833 | #383833 | 0 | 27269 | PASS
+  E-03-logger-offline | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 228670 | PASS
+  E-03-logger-offline | input or card fill | surfaceHigh | #EFEEE4 | #EFEEE4 | 0 | 12693 | PASS
+  E-03-logger-offline | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 6981 | PASS
+  E-03-logger-offline | progress meter or toggle | primary | #556D00 | #556D00 | 0 | 25503 | PASS
+  E-03-logger-review | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1534556 | PASS
+  E-03-logger-review | heading text | onSurface | #383833 | #383833 | 0 | 28157 | PASS
+  E-03-logger-review | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 228670 | PASS
+  E-03-logger-review | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 2979 | PASS
+  E-03-logger-review | progress meter or toggle | primary | #556D00 | #556D00 | 0 | 24878 | PASS
+  E-04-rest | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1568498 | PASS
+  E-04-rest | heading text | onSurface | #383833 | #383833 | 0 | 28672 | PASS
+  E-04-rest | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 228670 | PASS
+  E-04-rest | tonal button | secondaryContainer | #DCE8B4 | #DCE8B4 | 0 | 405234 | PASS
+  E-04-rest | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 3705 | PASS
+  E-04-rest | progress meter or toggle | primary | #556D00 | #556D00 | 0 | 28681 | PASS
+  E-11-record | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1921788 | PASS
+  E-11-record | heading text | onSurface | #383833 | #383833 | 0 | 18858 | PASS
+  E-11-record | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 229620 | PASS
+  E-11-record | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 8765 | PASS
+  E-11-record | text on lime | onPrimaryContainer | #495E00 | #495E00 | 0 | 197909 | PASS
+  E-08-complete | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1618246 | PASS
+  E-08-complete | heading text | onSurface | #383833 | #383833 | 0 | 58226 | PASS
+  E-08-complete | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 233457 | PASS
+  E-08-complete | tile fill | surfaceContainer | #F5F4EA | #F5F4EA | 0 | 588153 | PASS
+  E-08-complete | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 11809 | PASS
+  L-07-sync-review | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1424168 | PASS
+  L-07-sync-review | heading text | onSurface | #383833 | #383833 | 0 | 22093 | PASS
+  L-07-sync-review | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 179733 | PASS
+  L-07-sync-review | tonal button | secondaryContainer | #DCE8B4 | #DCE8B4 | 0 | 43326 | PASS
+  L-07-sync-review | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 18141 | PASS
+
+Other colours covering 2,000 pixels or more that match no Light token (translucent tints, system bars, anti-aliasing); informational, not checked:
+  #666562: 7 captures, for example E-03-logger (4833)
+  #FAFCE1: 1 captures, for example E-03-logger (10231)
+
+SUMMARY  token chain differences: 0; pixel checks failed: 0

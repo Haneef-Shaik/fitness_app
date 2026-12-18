@@ -2,6 +2,7 @@ import type { CopyKey } from './en';
 import { appHi } from './app';
 import { formatCopyHi } from './format-copy';
 import { foodHi } from './food-copy';
+import { loggerHi } from './logger-copy';
 import { progressHi } from './progress-copy';
 import { statesHi } from './states-copy';
 import { authHi } from './auth-copy';
@@ -19,6 +20,7 @@ export const hi = {
   ...workspaceHi,
   ...gymOwnerHi,
   ...foodHi,
+  ...loggerHi,
   ...progressHi,
   ...settingsHi,
   appearance: 'दिखावट',

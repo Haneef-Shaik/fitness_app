@@ -6,8 +6,9 @@ const config = getDefaultConfig(__dirname);
 // Metro's transform cache key. The root layout folds the type-specimen flag (DS-2, D7), so a cached
 // transform from a specimen build would open a later normal build on the specimen. Keying the cache
 // on the flag keeps the two builds' transforms apart. The kit gallery flag (DS-4) is folded the same
-// way in the root layout, so it is keyed too.
+// way in the root layout, so it is keyed too. The logger's benchmark flags (SC-1 tap timing, MB-3 commit
+// timing) fold the same way, so they are keyed as well.
 module.exports = {
   ...config,
-  cacheVersion: `${config.cacheVersion ?? ''}|type-specimen:${process.env.EXPO_PUBLIC_TYPE_SPECIMEN || ''}|kit-gallery:${process.env.EXPO_PUBLIC_KIT_GALLERY || ''}`,
+  cacheVersion: `${config.cacheVersion ?? ''}|type-specimen:${process.env.EXPO_PUBLIC_TYPE_SPECIMEN || ''}|kit-gallery:${process.env.EXPO_PUBLIC_KIT_GALLERY || ''}|tap-benchmark:${process.env.EXPO_PUBLIC_TAP_BENCHMARK || ''}|commit-benchmark:${process.env.EXPO_PUBLIC_COMMIT_BENCHMARK || ''}`,
 };

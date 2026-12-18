@@ -258,12 +258,12 @@
       "at": "2026-12-11T20:30:06.064Z"
     },
     "SC-1": {
-      "status": "in review",
-      "who": "plan-orchestrator",
-      "ref": "plan/sc-1-logger-loop@76990825",
+      "status": "done",
+      "who": "integrator",
+      "ref": "fa288cb4",
       "note": "narrowed attempt: 4/4 boxes claimed, six journeys pass on the final APK; awaiting verifier",
-      "by": "session:plan-orchestrator",
-      "at": "2026-12-18T08:02:53.874Z"
+      "by": "session:integrator",
+      "at": "2026-12-18T09:06:08.005Z"
     },
     "QA-11": {
       "status": "on hold",
@@ -338,12 +338,12 @@
       "at": "2026-12-16T17:04:34.972Z"
     },
     "MB-3.fast": {
-      "status": "claimed",
-      "who": "S8",
-      "ref": "plan/mb-3-fast",
-      "note": "attempt 1; reference phone CPH2381 attached (adb f24d6dbc)",
-      "by": "session:S8",
-      "at": "2026-12-18T07:14:16.119Z"
+      "status": "done",
+      "who": "integrator",
+      "ref": "40a33ef7",
+      "note": "attempt 1 verifier PASS (own phone measurement 32-34 ms); write-guard and freeze test added after review, re-measured 34.6 ms worst",
+      "by": "session:integrator",
+      "at": "2026-12-18T09:35:00.576Z"
     },
     "G13.test": {
       "status": "claimed",
@@ -352,6 +352,22 @@
       "note": "attempt 1",
       "by": "session:S2",
       "at": "2026-12-18T08:02:53.917Z"
+    },
+    "SC-2": {
+      "status": "claimed",
+      "who": "S4",
+      "ref": "plan/sc-2-train-history",
+      "note": "attempt 1",
+      "by": "session:S4",
+      "at": "2026-12-18T09:06:51.662Z"
+    },
+    "SC-1.review": {
+      "status": "claimed",
+      "who": "S3",
+      "ref": "plan/sc-1-review",
+      "note": "attempt 1",
+      "by": "session:S3",
+      "at": "2026-12-18T09:06:51.713Z"
     }
   }
 }

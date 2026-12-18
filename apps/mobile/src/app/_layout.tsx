@@ -16,6 +16,7 @@ import { WorkspaceReady } from '@/shell/WorkspaceReady';
 import type * as TypeSpecimenModule from '@/ui/TypeSpecimen';
 import type * as KitGalleryModule from '@/ui/KitGallery';
 import type * as StatesGalleryModule from '@/states/StatesGallery';
+import type * as TapBenchmarkModule from '@/features/training/logger/TapBenchmarkScreen';
 import { useFonts } from 'expo-font';
 import { GoogleSansFlex_400Regular } from '@expo-google-fonts/google-sans-flex/400Regular';
 import { GoogleSansFlex_600SemiBold } from '@expo-google-fonts/google-sans-flex/600SemiBold';
@@ -60,6 +61,17 @@ function AppLayout() {
           return <gallery.StatesGalleryScreen />;
         })()
       : null;
+  // Build-time measurement mode (SC-1 box 3), gated like the galleries: EXPO_PUBLIC_TAP_BENCHMARK=1 shows the
+  // real logger over a seeded offline member for the tap-to-durable run (docs/evidence/SC-1). Normal builds drop it.
+  const tapBenchmark =
+    process.env.EXPO_PUBLIC_TAP_BENCHMARK === '1'
+      ? (() => {
+          const bench =
+            // eslint-disable-next-line @typescript-eslint/no-require-imports -- required only inside the inline flag test, so normal builds drop the benchmark module
+            require('@/features/training/logger/TapBenchmarkScreen') as typeof TapBenchmarkModule;
+          return <bench.TapBenchmarkScreen />;
+        })()
+      : null;
   const [fontsLoaded, fontError] = useFonts({
     GoogleSansFlex_400Regular,
     GoogleSansFlex_600SemiBold,
@@ -94,6 +106,8 @@ function AppLayout() {
         kitGallery
       ) : ready && statesGallery ? (
         statesGallery
+      ) : ready && tapBenchmark ? (
+        tapBenchmark
       ) : ready ? (
         <LanguageProvider fallback={loading}>
           {/* Around MemberProvider, so the device copy subscribes before the profile applies its language (D-G14-5). */}

@@ -1,0 +1,97 @@
+--- a/apps/mobile/src/data/cache.native.ts
++++ b/apps/mobile/src/data/cache.native.ts
+@@ -131,8 +131,14 @@
+     },
+     write: (data, operations, drafts) =>
+       exclusive(async () => {
+-        const plan = (await loadIndex()).plan({ data, operations, drafts });
++        const T = ((globalThis as any).__mb3 ??= {}) as Record<string, number>;
++        const t0 = performance.now();
++        const idx = await loadIndex();
++        const plan = idx.plan({ data, operations, drafts });
++        const t1 = performance.now();
++        T.plan = t1 - t0;
+         await writer.commit(plan.upserts, plan.deletes);
++        T.dbCommit = performance.now() - t1;
+         // Adopted only now: a write that failed leaves the index as it was, so the next write covers the same rows again.
+         index = plan.index;
+       }),
+--- a/apps/mobile/src/data/commit-benchmark.ts
++++ b/apps/mobile/src/data/commit-benchmark.ts
+@@ -89,7 +89,19 @@
+   const seeded = seedMemberData(deps.ownerId, config.history);
+   await deps.cache.write(seeded, [], {});
+   const start = JSON.stringify({ data: seeded, operations: [], drafts: {} }).length;
+-  const store = createMemberStore(benchmarkProfile(deps.ownerId), deps.cache, offline, deps.uuid);
++  const wrapped: LocalCache = {
++    ...deps.cache,
++    read: () => deps.cache.read(),
++    close: () => deps.cache.close(),
++    clear: () => deps.cache.clear(),
++    write: async (a, b, c) => {
++      const T = (globalThis as any).__mb3;
++      if (T) T.writeIn = deps.clock();
++      await deps.cache.write(a, b, c);
++      if (T) T.writeOut = deps.clock();
++    },
++  };
++  const store = createMemberStore(benchmarkProfile(deps.ownerId), wrapped, offline, deps.uuid);
+   await store.initialize();
+   const programme = seeded.programmes[0];
+   const samples: CommitSample[] = [];
+@@ -105,6 +117,7 @@
+         const instance = instances[c % instances.length];
+         const before = store.getSnapshot().operations.length;
+         // Different values every time, so the double-tap guard never swallows a commit.
++        (globalThis as any).__mb3 = {};
+         const began = deps.clock();
+         await store.logSet(
+           workoutId,
+@@ -122,6 +135,8 @@
+           90,
+         );
+         const ms = deps.clock() - began;
++        { const T = (globalThis as any).__mb3; T.preWrite = T.writeIn - began; T.postWrite = began + ms - T.writeOut; T.writeTotal = T.writeOut - T.writeIn; T.qWait = T.mStart - began; T.setStep = T.mSetDone - T.mStart; T.restStep = T.mRestDone - T.mSetDone; T.opStep = T.mOpDone - T.mRestDone; T.sessParse = T.mSessionParsed - T.mOpDone; T.toWrite = T.writeIn - T.mSessionParsed;
++        console.info('FITLOG_MB3_PROFILE ' + JSON.stringify({ s: s + 1, c: c + 1, ms, ...T })); }
+         if (store.getSnapshot().operations.length !== before + 1)
+           throw new Error('A commit was not queued, so its time is not a commit time');
+         samples.push({ session: s + 1, index: c + 1, ms });
+--- a/apps/mobile/src/data/member-store.ts
++++ b/apps/mobile/src/data/member-store.ts
+@@ -208,6 +208,7 @@
+   }
+   async function saveSession(session: WorkoutSession, operation: Operation) {
+     const parsed = parseSession(session);
++    { const T = (globalThis as any).__mb3; if (T) T.mSessionParsed = performance.now(); }
+     await persist(
+       {
+         ...snapshot.data,
+@@ -535,6 +536,8 @@
+       mutationId = uuid(),
+     ) {
+       return serialize(async () => {
++        const M = (k: string) => { const T = (globalThis as any).__mb3; if (T) T[k] = performance.now(); };
++        M('mStart');
+         // A retried/double-delivered local command is acknowledged once.
+         if (snapshot.operations.some((o) => o.id === mutationId)) return;
+         const current = snapshot.data.sessions.find((s) => s.id === sessionId);
+@@ -553,6 +556,7 @@
+           deletedAt: null,
+         });
+         validateSetForExercise(set, instance.exercise);
++        M('mSetDone');
+         const sets = [...current.sets, set];
+         const rest = restSecondsForCommit(
+           supersetInstances(current, input.instanceId, restSeconds),
+@@ -566,7 +570,10 @@
+           syncState: 'pending' as const,
+           restDeadline: restAfterCommit(at, rest),
+         };
+-        await saveSession(next, op('set.commit', sessionId, current.revision, { set }, mutationId));
++        M('mRestDone');
++        const opx = op('set.commit', sessionId, current.revision, { set }, mutationId);
++        M('mOpDone');
++        await saveSession(next, opx);
+         // From the moment the member was told it is saved, not from the tap: a slow write must not widen the window.
+         lastCommit = { sessionId, input, committedAtMs: clock() };
+       });

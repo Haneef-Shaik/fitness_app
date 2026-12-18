@@ -1973,5 +1973,65 @@
     "by": "session:S2",
     "at": "2026-12-18T08:02:53.917Z",
     "id": "a-1797580973917-bmnmh9"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-1",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "fa288cb4",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-18T09:06:08.005Z",
+    "id": "a-1797584768005-ymrgfl"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-2",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S4",
+    "ref": "plan/sc-2-train-history",
+    "note": "attempt 1",
+    "by": "session:S4",
+    "at": "2026-12-18T09:06:51.662Z",
+    "id": "a-1797584811662-0km8c5"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-1.review",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S3",
+    "ref": "plan/sc-1-review",
+    "note": "attempt 1",
+    "by": "session:S3",
+    "at": "2026-12-18T09:06:51.713Z",
+    "id": "a-1797584811713-p44q7w"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3.fast",
+    "from": "claimed",
+    "to": "in review",
+    "who": "plan-orchestrator",
+    "ref": "plan/mb-3-fast@c37fb51d",
+    "note": "attempt 1 verifier PASS (own phone measurement 32-34 ms); write-guard and freeze test added after review, re-measured 34.6 ms worst",
+    "by": "session:plan-orchestrator",
+    "at": "2026-12-18T09:21:27.286Z",
+    "id": "a-1797585687286-ew1b23"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3.fast",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "40a33ef7",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-18T09:35:00.576Z",
+    "id": "a-1797586500576-bq6icj"
   }
 ]

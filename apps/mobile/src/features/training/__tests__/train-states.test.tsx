@@ -23,7 +23,15 @@ import { ProgrammeDetailScreen } from '../programmes/ProgrammeDetailScreen';
 import { ProgrammeEditScreen } from '../programmes/ProgrammeEditScreen';
 import { ScheduleScreen } from '../schedule/ScheduleScreen';
 import { WorkoutStartScreen } from '../start/WorkoutStartScreen';
-import { exercise, LOADED_AT, OWNER, programme, session, trainMember, type TrainMember } from './train-fixtures';
+import {
+  exercise,
+  LOADED_AT,
+  OWNER,
+  programme,
+  session,
+  trainMember,
+  type TrainMember,
+} from './train-fixtures';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -43,15 +51,27 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-00000000900d' }));
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: jest.fn(), push: jest.fn(), replace: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({
+    back: jest.fn(),
+    push: jest.fn(),
+    replace: jest.fn(),
+    canGoBack: () => true,
+  }),
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock('@/data/api', () => ({ scheduleProgramme: jest.fn() }));
-jest.mock('../library/exercise-commands', () => ({ saveExercise: jest.fn(), archiveExercise: jest.fn() }));
+jest.mock('../library/exercise-commands', () => ({
+  saveExercise: jest.fn(),
+  archiveExercise: jest.fn(),
+}));
 let mockMember: TrainMember = trainMember();
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
 
-const mine = exercise({ id: '20000000-0000-4000-8000-000000000009', name: 'My fly', ownerId: OWNER });
+const mine = exercise({
+  id: '20000000-0000-4000-8000-000000000009',
+  name: 'My fly',
+  ownerId: OWNER,
+});
 const done = session('2026-12-01', [[8, 60]], { name: 'Chest day' });
 const earlier = session('2026-11-24', [[8, 55]], { name: 'Chest day' });
 const P = programme();

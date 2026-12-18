@@ -1,0 +1,131 @@
+ok - a custom exercise is created as version 1, private to its owner
+ok - replaying a create returns the original outcome and a changed replay is refused
+ok - an edit creates the next version and leaves the older version untouched
+ok - a stale base revision on an exercise edit conflicts and creates nothing
+ok - changing the logging basis is a new version too, and earlier versions keep theirs
+ok - invalid exercise data is refused and writes nothing
+ok - a new exercise cannot reuse a catalogue id or another member exercise id
+ok - catalogue exercises are read-only and a foreign exercise looks missing
+ok - the direct insert path cannot add a version to an exercise id that is not the caller own
+ok - archived exercises are not offered by default but stay findable and readable
+ok - an archived exercise cannot be edited until restored, and a stale archive conflicts
+ok - direct archive writes are closed: archiving goes through the command with its base revision
+ok - search matches names and aliases case-insensitively and combines filters with AND
+ok - a programme is created as a draft at revision 1 and replays to the same outcome
+ok - a day is added, edited and ordered, and each change advances the revision
+ok - invalid days are refused and change nothing
+ok - a prescription snapshots the exercise on the server and can repeat an exercise in one day
+ok - a prescription must name an exercise the member can use, and cannot add an archived one
+ok - prescription ranges are enforced
+ok - a prescription is edited in place, ordered, and removed
+ok - every programme command refuses a stale base revision and leaves the programme as it was
+ok - a base revision ahead of the programme is refused as well, and so is a create with a base
+ok - replaying an applied edit returns its outcome, another member cannot replay it, and a prescription id is used once
+ok - a prescription whose exercise was archived later can still be edited in place
+ok - another member cannot read or change a programme, whatever the base revision
+ok - days can be removed, and the removed day stays in the programme history
+ok - programme details and the current programme are set with the base revision
+ok - archiving keeps the programme findable, blocks edits, and restoring makes it editable, not current
+ok - programme.save still saves a whole programme but cannot archive or restore one
+ok - unknown operation kinds and malformed envelopes are refused
+ok - the list RPC returns the programme with its days for its owner only
+ok - another member and an anonymous caller read none of the plan tables
+ok - direct writes to programmes, revisions, schedules and outcomes are closed to members
+ok - a stored exercise version and a programme revision cannot be changed, even by the service role
+ok - re-running the catalogue seed (insert ... on conflict do nothing) still skips an existing exercise
+ok - gym staff, even of a gym the member is linked to, read none of the plan tables or exercises
+
+plans passed, 36 checks on http://127.0.0.1:61821
+ok - AC38 fixture: prd-monday-selected-then-delete
+ok - AC38 fixture: prd-tuesday-selected
+ok - AC38 fixture: prd-unscheduled
+ok - AC38 fixture: window-seven-days
+ok - AC38 fixture: zone-west-of-utc
+ok - AC38 fixture: zone-east-of-utc
+ok - AC38 fixture: cancelled-stays-cancelled
+ok - AC38 fixture: future-occurrence-and-future-start
+ok - AC38 fixture: discard-releases-the-reservation
+ok - AC38 fixture: delete-resets-to-pending-or-missed
+ok - AC38 fixture: restore-relinks-only-while-free
+ok - one session per occurrence under concurrency: exactly one of two simultaneous starts wins
+ok - simultaneous finishes of one session: one wins, the other conflicts, the occurrence completes once
+ok - a second completed session cannot link to a completed occurrence even if written directly
+ok - a cancelled occurrence cannot be revived or completed, even by a service-role write
+ok - another member cannot start against, read or schedule the first member occurrences
+ok - a start in the future is refused whatever the occurrence
+ok - the options for a start are today and missed occurrences up to seven days overdue, never future, cancelled or taken
+ok - a pending occurrence in the past reads as missed, and the missed day keeps its place
+ok - scheduling covers a rolling year, is idempotent, and archiving cancels the future but not history or a reservation
+ok - recurrence edits change only future pending occurrences, and a removed day still resolves in the schedule
+ok - the legacy whole-programme save also reconciles future occurrences with the changed days
+ok - an archived programme offers no occurrence to start, and restoring it offers its recent missed days again
+ok - a day emptied of exercises stops being scheduled, and its first exercise schedules it again
+ok - a late completion is judged on the start date in the occurrence zone, not the zone the session recorded
+ok - the schedule read returns the member own range only and is bounded
+
+schedule passed, 26 checks on http://127.0.0.1:61821
+ok - AC01 planned: a Chest day with two exercises is saved in order and started from its prescriptions
+ok - AC01 logged, finished and reloaded: every set persists and the session sits on its start-local date
+ok - AC15 training part: editing and archiving exercises, prescriptions, days and programmes leaves the completed session unchanged
+ok - delete and restore of the old session still work after its exercise and programme changed
+ok - AC15: a running session keeps the prescription it started with when the plan changes underneath it
+ok - new records after the edits use the new version, and history still names the old one
+
+snapshots passed, 6 checks on http://127.0.0.1:61821
+plans guards: 9 groups of checks passed in SQL [scripts/backend/sql/plans-guards.sql in supabase_db_fitlog_ap1_replay at http://127.0.0.1:61821]
+ok - a custom food is created as version 1, private to its owner, with its revision kept
+ok - replaying a create returns the original outcome and a changed replay is refused
+ok - an edit creates the next version, keeps the older one readable and refuses a stale or future base
+ok - a save that changes nothing keeps the version and adds no revision
+ok - a food needs kcal or a macro, valid portions and a sane reference
+ok - a macro-energy mismatch warns and never changes the stated kcal
+ok - archiving a food hides it from the default search, keeps it findable, and blocks new logs until restored
+ok - a food logged by quantity is scaled on the server, unknown values stay unknown, and the version is recorded
+ok - a household portion converts through the food own entry and the conversion is snapshotted
+ok - no unknown density turns millilitres into grams, in either direction
+ok - a bad quantity, an unknown portion or an oversized amount stores nothing
+ok - a catalogue food can be logged by anyone, another member private food cannot
+ok - a quick add keeps blank macros unknown, is an estimate, and needs at least one value
+ok - replaying a meal log returns the original outcome and logs once
+ok - an item edit needs the current revision, recomputes from the logged food version and keeps it
+ok - a quick item is edited with its own values and the source cannot change
+ok - delete and restore take a base revision, a deleted item cannot be edited, and rows are never removed
+ok - a recipe stores ingredient snapshots and per-serving totals computed on the server
+ok - a complete recipe is not flagged incomplete and an edit makes the next version
+ok - a recipe refuses a bad yield, no ingredients, a foreign food, an archived food and an unsupported unit
+ok - a recipe logged by servings or by cooked weight counts the snapshot and records its version
+ok - archiving a recipe blocks new logs but leaves its snapshots readable
+ok - search ranks private foods first, then exact names and aliases, then global matches
+ok - favourites are set and cleared idempotently and need a food or recipe the member can see
+ok - recents list the latest distinct items and are private
+ok - copy previews the source and the destination, and writes nothing
+ok - copy appends new confirmed items with new ids, provenance, category and time of day kept, and never copies a deleted item
+ok - retrying one copy creates no duplicates, a changed retry is refused, and a second copy appends with a warning
+ok - a whole day copies with a destination category, and food items copy their snapshot not a live link
+ok - copy keeps the time of day in the destination time zone and refuses an empty or invalid copy
+ok - another member and an anonymous caller read none of the food tables or food reads
+ok - another member cannot edit, delete, restore, copy from or favourite the data of a member
+ok - a member cannot write the food tables directly, or take a version of another id
+ok - gym staff, even of a gym the member is linked to, read none of the food data and write none of it
+ok - a copy keeps the logged snapshot after the food changes, never repricing from the live food
+ok - a day holds at most 500 meal items, so a copy cannot multiply a day
+ok - a recipe stores only the validated fields of an ingredient amount
+ok - an oversized command or an endless dependency list is refused
+ok - a search limit of 200 is allowed and 201 is refused
+
+food passed, 39 checks on http://127.0.0.1:61821
+ok - AC18 fixture: unknown is not zero, an unlogged day is not logged, remaining may be negative
+ok - a null-macro quick add is unknown in the diary, never zero, and an over-target item is allowed
+ok - an empty member has nothing logged, nothing known and no percentages
+ok - the summary refuses a missing, reversed or oversized range
+ok - AC15 food part: editing or archiving a food or recipe leaves logged meals unchanged
+ok - a target is effective-dated, defaults to today, and replaying it returns the original outcome
+ok - a second target on the same date needs an explicit replace, which keeps the id and counts a revision
+ok - a backdated target needs confirmation, and a future target does not
+ok - the preview compares what is in effect, what replaces it, and how many logged days it would change
+ok - a target refuses a zero kcal, a negative macro, nothing at all and a bad method or date
+ok - a target never changes logged intake, and another member cannot touch it
+
+diary passed, 11 checks on http://127.0.0.1:61821
+food guards: 10 groups of checks passed in SQL [scripts/backend/sql/food-guards.sql in supabase_db_fitlog_ap1_replay at http://127.0.0.1:61821]
+ok - AC03: 3 x 80 x 8 and a 40 x 10 warm-up read back as 1,920 kg.reps, e1RM 101.333333, frequency one, the same on a second read

@@ -132,7 +132,7 @@ function MemberWorkspace({
   useEffect(() => {
     let active = true;
     let instance: MemberStore | undefined;
-    void (async () => {
+    const opening = (async () => {
       const cache = await openCache(userId);
       if (!active) {
         await cache.close();
@@ -167,7 +167,12 @@ function MemberWorkspace({
     });
     return () => {
       active = false;
-      if (instance) trackClose(userId, instance.close());
+      // The opening itself is tracked, not only the store it yields: a refusal that lands while it is still running must
+      // wait for its last cache write too, or the write would put the data back after the wipe.
+      trackClose(
+        userId,
+        opening.then(() => instance?.close()),
+      );
     };
   }, [userId, attempt, renewal, onRefused]);
   useEffect(() => {

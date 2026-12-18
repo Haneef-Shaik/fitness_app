@@ -33,7 +33,11 @@ export function withRefusalEvidence(
 ): typeof fetch {
   return async (input, init) => {
     const response = await base(input as never, init);
-    if (!response.ok && urlOf(input).includes('/auth/v1/token')) {
+    // Only a token renewal: a wrong password is a 400 on the password grant and says nothing about the account.
+    if (
+      !response.ok &&
+      /\/auth\/v1\/token\?(?:.*&)?grant_type=refresh_token(?:&|$)/.test(urlOf(input))
+    ) {
       try {
         const body = (await response.clone().json()) as { error_code?: unknown; code?: unknown };
         const code = typeof body.error_code === 'string' ? body.error_code : body.code;

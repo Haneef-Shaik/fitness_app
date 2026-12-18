@@ -75,8 +75,7 @@ describe('a saved profile never outranks a refusal from the server (D17)', () =>
     weeklyGoal: 3,
   } as const;
   it.each([
-    ['a revoked session (PGRST301)', { code: 'PGRST301', message: 'JWT expired' }],
-    ['a refused token (PGRST301)', { code: 'PGRST301', message: 'JWT expired' }],
+    ['a revoked session', { status: 403, code: 'session_not_found' }],
     ['a banned account (403)', { status: 403, code: 'user_banned' }],
     ['a deleted account', { status: 403, code: 'user_not_found' }],
   ])('%s is thrown, not answered from the saved profile', async (_, refusal) => {
@@ -88,6 +87,8 @@ describe('a saved profile never outranks a refusal from the server (D17)', () =>
     ['no network', { status: 0, message: 'Network request failed' }],
     ['a gateway error', { status: 502 }],
     ['a proxy page (403, no code)', { status: 403 }],
+    ['an expired token in flight (PGRST301)', { code: 'PGRST301', message: 'JWT expired' }],
+    ['a bad token (bad_jwt)', { status: 401, code: 'bad_jwt' }],
     ['a backend that has moved on (404)', { status: 404, code: 'PGRST202' }],
     ['a plain error', new Error('boom')],
   ])('%s still opens from the saved profile', async (_, failure) => {

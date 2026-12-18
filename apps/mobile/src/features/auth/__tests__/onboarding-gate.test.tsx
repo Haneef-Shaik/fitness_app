@@ -266,10 +266,11 @@ describe('when the server cannot be reached', () => {
   );
 
   it.each([
+    ['a revoked session', { status: 403, code: 'session_not_found', message: 'gone' }, true],
     [
-      'a rejected token (PGRST301)',
+      'an expired token in flight (PGRST301): the refresh heals it',
       { status: 401, code: 'PGRST301', message: 'JWT expired' },
-      true,
+      false,
     ],
     ['a bare 401 from a gateway', { status: 401, message: 'Invalid API key' }, false],
     ['a proxy page (403, no code)', { status: 403 }, false],

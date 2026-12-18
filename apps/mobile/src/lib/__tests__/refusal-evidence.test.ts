@@ -96,6 +96,31 @@ describe('the wrapper', () => {
     expect(takeRefusal()).toBe(false);
   });
 
+  it('a refused password grant notes nothing: a wrong password says nothing about the account', async () => {
+    const wrapped = withRefusalEvidence(
+      (async () =>
+        new Response(JSON.stringify({ error_code: 'user_banned', msg: 'x' }), {
+          status: 403,
+        })) as unknown as typeof fetch,
+    );
+    await wrapped('http://backend.invalid/auth/v1/token?grant_type=password');
+    expect(takeRefusal()).toBe(false);
+  });
+
+  it('a refused refresh grant is noted even when other query parameters come first or after', async () => {
+    const refused = () =>
+      withRefusalEvidence(
+        (async () =>
+          new Response(JSON.stringify({ error_code: 'session_not_found', msg: 'x' }), {
+            status: 400,
+          })) as unknown as typeof fetch,
+      );
+    await refused()('http://backend.invalid/auth/v1/token?a=1&grant_type=refresh_token&b=2');
+    expect(takeRefusal()).toBe(true);
+    await refused()('http://backend.invalid/auth/v1/token?grant_type=refresh_token_x');
+    expect(takeRefusal()).toBe(false);
+  });
+
   it('passes every response through unread, and only watches the token endpoint', async () => {
     const response = new Response(JSON.stringify({ code: 'PGRST301' }), { status: 401 });
     const wrapped = withRefusalEvidence((async () => response) as unknown as typeof fetch);

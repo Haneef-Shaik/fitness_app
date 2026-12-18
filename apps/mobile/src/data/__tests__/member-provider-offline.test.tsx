@@ -35,6 +35,8 @@ const mock = {
   cache: undefined as { saved: unknown; cleared: number; opened: number } | undefined,
   /** A pending close of the member cache (a store still writing): the cache's close waits for it. */
   holdClose: null as Promise<void> | null,
+  /** A pending read of the member cache: the workspace is still opening while it waits. */
+  holdRead: null as Promise<void> | null,
   signOut: jest.fn(),
   loadProfile: jest.fn(),
   loadMemberData: jest.fn(),
@@ -88,12 +90,14 @@ jest.mock('@/data/cache', () => ({
     if (!state) throw new Error('no cache');
     state.opened += 1;
     const cache: LocalCache = {
-      read: async () =>
-        state.saved as {
+      read: async () => {
+        await mock.holdRead;
+        return state.saved as {
           data: MemberData;
           operations: Operation[];
           drafts: Record<string, unknown>;
-        },
+        };
+      },
       write: async (data, operations, drafts) => {
         state.saved = { data, operations, drafts };
       },
@@ -191,6 +195,7 @@ beforeEach(async () => {
   mock.getSession.mockReset();
   takeRefusal();
   mock.holdClose = null;
+  mock.holdRead = null;
   mock.signOut.mockReset().mockResolvedValue({ error: null });
   mock.loadProfile.mockReset().mockRejectedValue(new Error('must not be asked while offline'));
   mock.loadMemberData.mockReset().mockResolvedValue(emptyMemberData());
@@ -382,11 +387,11 @@ describe('box 2 (D17): a session the server refused', () => {
     expect(mock.cache?.cleared).toBe(0);
   });
 
-  it('a status check the server refuses (a rejected token) closes the account too', async () => {
+  it('a status check the server refuses (a banned account) closes the account too', async () => {
     clientStillRetrying();
     await open();
     await pass(1_300);
-    mock.account.mockRejectedValue({ code: 'PGRST301', message: 'JWT expired' });
+    mock.account.mockRejectedValue({ status: 403, code: 'user_banned' });
     mock.answerSession({ data: { session: { user: { id: OWNER } } }, error: null });
     await pass(100);
     expect(screen.getByText(t('authRefusedTitle'))).toBeTruthy();
@@ -409,7 +414,7 @@ describe('box 2 (D17): a session the server refused', () => {
   it('a server that refuses the profile read of a saved account is a refusal, not "could not load"', async () => {
     mock.stored = stored(1800);
     mock.getSession.mockResolvedValue({ data: { session: { user: { id: OWNER } } }, error: null });
-    mock.loadProfile.mockReset().mockRejectedValue({ code: 'PGRST301', message: 'JWT expired' });
+    mock.loadProfile.mockReset().mockRejectedValue({ status: 403, code: 'session_not_found' });
     await open();
     await pass(100);
     expect(screen.getByText(t('authRefusedTitle'))).toBeTruthy();
@@ -439,6 +444,21 @@ describe('box 2 (D17): a session the server refused', () => {
     await pass(1_300);
     let release: () => void = () => {};
     mock.holdClose = new Promise<void>((resolve) => (release = resolve));
+    mock.answerSession({ data: { session: null }, error: refusal('user_banned', 403) });
+    await pass(100);
+    expect(screen.getByText(t('authRefusedTitle'))).toBeTruthy();
+    expect(mock.cache?.cleared).toBe(0);
+    release();
+    await pass(100);
+    expect(mock.cache?.cleared).toBe(1);
+  });
+
+  it('a refusal that lands while the workspace is still opening waits for the opening before it clears the cache', async () => {
+    clientStillRetrying();
+    let release: () => void = () => {};
+    mock.holdRead = new Promise<void>((resolve) => (release = resolve));
+    await open();
+    await pass(1_300);
     mock.answerSession({ data: { session: null }, error: refusal('user_banned', 403) });
     await pass(100);
     expect(screen.getByText(t('authRefusedTitle'))).toBeTruthy();

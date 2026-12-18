@@ -13,8 +13,6 @@ describe('isServerRefusal', () => {
     ['session not found (400)', { status: 400, code: 'session_not_found' }],
     ['banned user (403)', { status: 403, code: 'user_banned' }],
     ['user not found (403)', { status: 403, code: 'user_not_found' }],
-    ['a bad token (401)', { status: 401, code: 'bad_jwt' }],
-    ['an expired or rejected token on PostgREST', { code: 'PGRST301' }],
     ['permission denied on a banned account (403, 42501)', { code: '42501', status: 403 }],
   ])('%s is a refusal', (_, error) => expect(isServerRefusal(error)).toBe(true));
 
@@ -25,6 +23,14 @@ describe('isServerRefusal', () => {
     ['too many requests (429)', { status: 429, code: 'over_request_rate_limit' }],
     ['a request timeout (408)', { status: 408 }],
     ['a bare 401 from a gateway or a rotated key', { status: 401 }],
+    [
+      'a bad access token (401, bad_jwt): a wrong clock sends the same',
+      { status: 401, code: 'bad_jwt' },
+    ],
+    ['no authorization header (401)', { status: 401, code: 'no_authorization' }],
+    ['an expired token on PostgREST (PGRST301)', { status: 401, code: 'PGRST301' }],
+    ['PostgREST JWT errors PGRST302 and PGRST303', { code: 'PGRST302' }],
+    ['PostgREST claims check failed', { code: 'PGRST303' }],
     ['a bare 403 from a proxy or firewall', { status: 403 }],
     ['a bare 404 (a backend that has moved on from this build)', { status: 404 }],
     ['a missing function (404 PGRST202)', { status: 404, code: 'PGRST202' }],
@@ -88,6 +94,9 @@ describe('outcomeOf', () => {
     expect(await outcomeOf(Promise.reject(new TypeError('Network request failed')))).toEqual({
       kind: 'unreachable',
     });
-    expect(await outcomeOf(Promise.reject({ code: 'PGRST301' }))).toEqual({ kind: 'refused' });
+    expect(await outcomeOf(Promise.reject({ code: 'PGRST301' }))).toEqual({ kind: 'unreachable' });
+    expect(await outcomeOf(Promise.reject({ code: 'session_not_found' }))).toEqual({
+      kind: 'refused',
+    });
   });
 });

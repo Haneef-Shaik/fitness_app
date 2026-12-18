@@ -383,10 +383,18 @@ describe('a taken-back admission outranks the cached profile (D17)', () => {
     expect(screen.queryByText('The app')).toBeNull();
   });
 
-  it('a revoked session (401) on the account check forgets the account too, and shows the error panel', async () => {
+  it('a revoked session (session_not_found) on the account check forgets the account too, and shows the error panel', async () => {
     mockCaches.set(OWNER, { __profile: { id: OWNER } });
     await admitted();
-    mockClient.rpc.mockResolvedValue({ data: null, error: REVOKED_SESSION_401, status: 401 });
+    mockClient.rpc.mockResolvedValue({
+      data: null,
+      error: {
+        status: 403,
+        code: 'session_not_found',
+        message: 'Session from session_id claim in JWT does not exist',
+      },
+      status: 403,
+    });
     await open();
     expect(screen.queryByText('The app')).toBeNull();
     expect(mockCaches.get(OWNER)).toBeNull();

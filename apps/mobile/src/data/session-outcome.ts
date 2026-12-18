@@ -14,25 +14,25 @@ interface Failure {
   readonly code?: unknown;
 }
 
-/** Codes of GoTrue and PostgREST that mean the server no longer accepts this sign-in. */
+/**
+ * Codes of GoTrue that say the account or its session is gone. A bad or expired access token (`bad_jwt`, `no_authorization`,
+ * PGRST301/302/303) is not among them: a phone with a wrong clock or a token that ran out in flight sends the same, and the
+ * refresh that follows would heal it.
+ */
 const REFUSAL_CODES = new Set([
   'refresh_token_not_found',
   'session_not_found',
   'user_not_found',
   'user_banned',
-  'bad_jwt',
-  'no_authorization',
-  'PGRST301',
-  'PGRST302',
-  'PGRST303',
 ]);
 
 /**
  * True only when the server answered with a code that says it took this account's sign-in back. The test is the answer, never
  * the absence of one, and never a bare HTTP status: a proxy, a captive portal, a paused project or a backend that has moved on
  * from this build answers 4xx too (403, 404, 407, 511), and a refusal wipes the member's cache. So status 0 (no answer), 5xx,
- * 408, 429, a bare 4xx and an error with no known code are all "could not ask". The one status that counts is a 403 with
- * `42501`, which is what a banned account gets from the data API (verify-identity.mjs).
+ * 408, 429, a bare 4xx and an error with no known code are all "could not ask". The one status that counts without a GoTrue
+ * code is a 403 with `42501`, which is what a banned account gets from the data API (verify-identity.mjs). Only errors that
+ * carry an HTTP status can match it: the admission gate's and the status check's, not a thrown auth-client error.
  * The auth client's own "no session" error is not an answer from the server and is not a refusal either.
  */
 export function isServerRefusal(error: unknown): boolean {

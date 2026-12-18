@@ -5,7 +5,10 @@
 const closing = new Map<string, Promise<unknown>>();
 
 export function trackClose(userId: string, closed: Promise<unknown>): void {
-  const settled = closed.catch(() => undefined);
+  // Chained, not replaced: two stores of one account can be closing at once, and the wipe waits for both.
+  const settled = Promise.all([closing.get(userId), closed.catch(() => undefined)]).then(
+    () => undefined,
+  );
   closing.set(userId, settled);
   void settled.then(() => {
     if (closing.get(userId) === settled) closing.delete(userId);

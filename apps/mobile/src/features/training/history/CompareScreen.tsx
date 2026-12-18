@@ -3,17 +3,25 @@ import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { previousOccurrence, type WorkoutSession } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
-import { formatDate, formatMeasure, formatNumber, t, tf } from '@/lib/i18n';
+import {
+  formatDate,
+  formatMeasure,
+  formatNumber,
+  formatWeight,
+  t,
+  tf,
+  weightFromKg,
+} from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppText, Card, StatePanel } from '@/ui';
 import { signed } from '../parts/format';
 import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
 import { compareSessions, type SetFigures } from './history-model';
 
-const figures = (s: SetFigures | null) =>
+const figures = (s: SetFigures | null, unit: 'kg' | 'lb') =>
   s === null
     ? t('trainCompareNoSet')
-    : `${s.loadKg === null ? '–' : formatMeasure(s.loadKg, 'kg')} × ${s.reps === null ? '–' : formatNumber(s.reps)}`;
+    : `${s.loadKg === null ? '–' : formatWeight(s.loadKg, unit)} × ${s.reps === null ? '–' : formatNumber(s.reps)}`;
 
 /** The workout before this one: the latest earlier one of the same plan day, else one with any of the same exercises (PRD 8.1). */
 function earlier(
@@ -43,7 +51,7 @@ function earlier(
 /** F-06: two workouts aligned exercise by exercise, per-set changes, then the volume change. Performed work only, never the prescription. */
 export function CompareScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data } = useMember();
+  const { data, profile } = useMember();
   const { theme } = useTheme();
   const later = data.sessions.find((s) => s.id === id && s.status === 'completed' && !s.deletedAt);
   const before = useMemo(
@@ -87,7 +95,11 @@ export function CompareScreen() {
           {row.sets.map((s) => {
             const changes = [
               s.loadDelta !== null && s.loadDelta !== 0
-                ? tf('trainCompareLoadDelta', { delta: signed(s.loadDelta) })
+                ? tf('trainCompareLoadDelta', {
+                    delta: signed(
+                      Math.round(weightFromKg(s.loadDelta, profile.weightUnit) * 100) / 100,
+                    ),
+                  })
                 : null,
               s.repsDelta !== null && s.repsDelta !== 0
                 ? tf('trainCompareRepsDelta', { delta: signed(s.repsDelta) })
@@ -98,8 +110,8 @@ export function CompareScreen() {
                 <AppText>
                   {tf('trainCompareSetRow', {
                     n: formatNumber(s.index),
-                    before: figures(s.before),
-                    after: figures(s.after),
+                    before: figures(s.before, profile.weightUnit),
+                    after: figures(s.after, profile.weightUnit),
                   })}
                 </AppText>
                 {s.before && s.after && (

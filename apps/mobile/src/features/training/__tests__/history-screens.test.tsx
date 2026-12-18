@@ -320,6 +320,16 @@ describe('F-05 Previous workout (AC02)', () => {
     expect(mockMember.store.startWorkout).not.toHaveBeenCalled();
     expect(mockMember.store.updateWorkout).not.toHaveBeenCalled();
   });
+  it('shows loads and changes in pounds for a member who uses pounds', async () => {
+    mockMember = {
+      ...trainMember({ data: { sessions: [chestOld, legs, chestNew] } }),
+      profile: { ...trainMember().profile, weightUnit: 'lb' },
+    } as unknown as typeof mockMember;
+    mockParams = { id: chestNew.id };
+    await renderKit(<RepeatScreen />);
+    expect(screen.getAllByText(/137\.79 lb/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/62\.5 kg/)).not.toBeOnTheScreen();
+  });
   it('says there is nothing to repeat in a workout with no sets', async () => {
     const empty = { ...chestNew, sets: [] };
     mockMember = trainMember({ data: { sessions: [empty] } });

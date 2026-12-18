@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { useMember } from '@/data/MemberProvider';
-import { formatDate, formatMeasure, formatNumber, formatCount, t, tf } from '@/lib/i18n';
+import { formatDate, formatNumber, formatCount, formatWeight, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, StatePanel } from '@/ui';
 import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
@@ -15,7 +15,7 @@ import { repeatPlan } from './history-model';
 /** F-05: an earlier workout as a plan. Each set names the workout and set it came from; none is logged until the member logs it (PRD 7.1). */
 export function RepeatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, store } = useMember();
+  const { data, profile, store } = useMember();
   const router = useRouter();
   const { theme } = useTheme();
   const { run, busy, failure } = useAction();
@@ -57,8 +57,10 @@ export function RepeatScreen() {
           {e.sets.map((s) => (
             <View key={s.source.setNumber} style={{ gap: theme.spacing.xs }}>
               <AppText variant="bodyLarge">
-                {s.loadKg === null ? t('trainRepeatLoadUnset') : formatMeasure(s.loadKg, 'kg')} ×{' '}
-                {s.reps === null ? '–' : formatCount('repCount', s.reps)}
+                {s.loadKg === null
+                  ? t('trainRepeatLoadUnset')
+                  : formatWeight(s.loadKg, profile.weightUnit)}{' '}
+                × {s.reps === null ? '–' : formatCount('repCount', s.reps)}
               </AppText>
               <AppText variant="bodySmall" tone="muted">
                 {tf('trainRepeatSource', {
@@ -66,7 +68,7 @@ export function RepeatScreen() {
                   n: formatNumber(s.source.setNumber),
                 })}
                 {s.deltaLoadKg !== null && s.deltaLoadKg !== 0
-                  ? ` · ${tf('trainRepeatDelta', { delta: formatMeasure(s.deltaLoadKg, 'kg').replace(/^/, s.deltaLoadKg > 0 ? '+' : '') })}`
+                  ? ` · ${tf('trainRepeatDelta', { delta: (s.deltaLoadKg > 0 ? '+' : '') + formatWeight(s.deltaLoadKg, profile.weightUnit) })}`
                   : ''}
               </AppText>
             </View>

@@ -102,7 +102,15 @@ const runSuite = (script, args) =>
 const replayContracts = (dir) =>
   verifyContracts({ projectDir: resolve(dir), expectedApiUrl: G17OWNER_API_URL });
 
-/** Creates and starts a fresh replay, runs the given suites (default: all) and the contract check on it, and always stops it. Returns the failures. */
+/** `supabase db lint` on the replay (the repository's own `pnpm backend:lint` step, bound to the replay): zero warnings and errors. */
+const replayLint = (dir) =>
+  spawnSync(
+    process.execPath,
+    ['scripts/ci/backend-ci.mjs', 'lint', resolve(dir), G17OWNER_API_URL],
+    { cwd: REPO_ROOT, stdio: 'inherit' },
+  ).status;
+
+/** Creates and starts a fresh replay, runs the given suites (default: all), the SQL lint and the contract check on it, and always stops it. Returns the failures. */
 export function verify(
   dir = mkdtempSync(join(tmpdir(), 'fitlog-g17owner-replay-')),
   {
@@ -110,6 +118,7 @@ export function verify(
     suite = runSuite,
     suites = G17OWNER_SUITES,
     contracts = replayContracts,
+    lint = replayLint,
   } = {},
 ) {
   const target = create(dir);
@@ -118,6 +127,7 @@ export function verify(
     start(target, run);
     for (const [script, ...rest] of suites)
       if (suite(script, [target, ...rest]) !== 0) failed.push(script);
+    if (lint(target) !== 0) failed.push('backend:lint');
     const checked = contracts(target);
     process.stdout.write(
       checked.problems.length

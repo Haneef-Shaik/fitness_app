@@ -71,7 +71,15 @@ test('verify builds the replay, runs every suite, reports failures, and always s
     },
     suite: (script) => (script.endsWith('verify-gym-owner.mjs') ? 1 : 0),
     contracts: () => ({ problems: [], line: 'contracts ok' }),
+    lint: () => 0,
   });
   assert.deepEqual(failed, ['scripts/backend/verify-gym-owner.mjs']);
   assert.deepEqual(calls, ['start', 'stop']);
+  const lintFailed = verify(join(mkdtempSync(join(tmpdir(), 'g17o-test-')), 'replay'), {
+    run: () => ({ status: 0, stdout: '', stderr: '' }),
+    suite: () => 0,
+    contracts: () => ({ problems: [], line: 'contracts ok' }),
+    lint: () => 1,
+  });
+  assert.deepEqual(lintFailed, ['backend:lint']);
 });

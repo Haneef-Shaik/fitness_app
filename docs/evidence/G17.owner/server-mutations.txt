@@ -1,0 +1,39 @@
+CAUGHT owner-mismatch-accepted (owner): a command queued by another account must be refused, not applied
+    not ok - owner id vector: mismatch: another real account's id
+    not ok - owner id vector: mismatch: an id no account has
+    not ok - a payment queued by one staff member and sent as another who holds a role in the same gym is refused and never applied
+    not ok - a mismatch is refused before anything else is looked at: a foreign gym, an unknown kind, a bad payload
+    ... and 4 more failing checks
+CAUGHT owner-missing-accepted (owner): a command with no owner id must be refused
+    not ok - owner id vector: missing: the command has no owner id
+    not ok - replay: resent with no owner id: refused as missing
+CAUGHT owner-malformed-not-refused (owner): null, a number, text and an object are refused with their own answer, never a cast error
+    not ok - owner id vector: invalid: null
+    not ok - owner id vector: invalid: a number
+    not ok - owner id vector: invalid: text that is not an id
+    not ok - owner id vector: invalid: the empty text
+    ... and 1 more failing checks
+CAUGHT owner-key-kept-in-fingerprint (owner): a command sent before this field existed must replay as the same command once the owner id is added
+    not ok - replay: sent before this change, resent with the owner id: the stored result, no second payment
+CAUGHT owner-checked-after-scope (owner): the owner id is looked at first, so a mismatched command never reaches the gym, the role or a stored answer
+    not ok - owner id vector: mismatch: another real account's id
+    not ok - owner id vector: mismatch: an id no account has
+    not ok - a payment queued by one staff member and sent as another who holds a role in the same gym is refused and never applied
+    not ok - a mismatch is refused before anything else is looked at: a foreign gym, an unknown kind, a bad payload
+    ... and 4 more failing checks
+CAUGHT owner-mismatch-answers-as-conflict (owner): the mismatch has its own code, so the app can tell it from a stale revision
+    not ok - owner id vector: mismatch: another real account's id
+    not ok - owner id vector: mismatch: an id no account has
+    not ok - a payment queued by one staff member and sent as another who holds a role in the same gym is refused and never applied
+    not ok - a mismatch is refused before anything else is looked at: a foreign gym, an unknown kind, a bad payload
+    ... and 4 more failing checks
+CAUGHT owner-refusal-names-the-account (owner): the refusal names no account
+    not ok - owner id vector: mismatch: another real account's id
+    not ok - a payment queued by one staff member and sent as another who holds a role in the same gym is refused and never applied
+    not ok - a mismatch is refused before anything else is looked at: a foreign gym, an unknown kind, a bad payload
+    not ok - the owner id covers every kind: gym.create under another account creates nothing
+    ... and 3 more failing checks
+CAUGHT owner-compared-case-sensitively (owner): the same account is the same account whatever the letter case of its id
+    not ok - owner id vector: match with an upper-case id (the same account)
+
+8 of 8 mutations caught; every guard was restored

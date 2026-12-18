@@ -11,19 +11,23 @@ import { loadAccountSnapshot, type AccountSnapshot } from './onboarding-api';
 import { isNetworkFailure } from './auth-rules';
 import { withDeadline } from './deadline';
 import { deviceAdmits, firstRun, signOutAndForget } from './session-actions';
+import { StaffSetupSkipProvider } from './StaffSetupSkip';
+import { loadStaffSkip } from './staff-skip';
 
 type Load =
   | { status: 'loading' }
   | { status: 'error' }
   /** The server could not be reached, and this device has admitted the account before: open from the member cache. */
-  | { status: 'offline_admitted' }
-  | { status: 'ready'; snapshot: AccountSnapshot };
+  | { status: 'offline_admitted'; staffStart: boolean }
+  /** `skippedSetup`: gym staff with no register link, at a personal setup step: the app opens, in its gym workspace (D19). */
+  | { status: 'ready'; snapshot: AccountSnapshot; skippedSetup: boolean };
 
 /**
  * Decides, from the live session, where a signed-in account belongs (MB-1 `resumeStep`): the notices and date of birth
  * before activation, the next unfinished personal setup step after it, or the app. The server's `setup_step` is the only
  * resume point after activation, so a kill, a reinstall or a second device resumes at the same step; before activation the
- * unfinished form is a device-local draft (EligibilityScreen). The app never mounts until this says `home`.
+ * unfinished form is a device-local draft (EligibilityScreen). The app never mounts until this says `home`, except for gym
+ * staff with no register link (D19): they skip the personal setup steps, never the notices or the date of birth.
  */
 export function OnboardingGate({ session, children }: PropsWithChildren<{ session: Session }>) {
   const userId = session.user.id;
@@ -38,13 +42,18 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
   useEffect(() => {
     let active = true;
     withDeadline(loadAccountSnapshot({ userId, emailVerified })).then(
-      (snapshot) => {
+      async (snapshot) => {
+        const step = resumeStep(snapshot.state);
+        // Only for a personal setup step; a failed or slow roles read answers false (the member setup, as before).
+        const skippedSetup = await loadStaffSkip(userId, step);
         if (!active) return;
-        setLoad({ status: 'ready', snapshot });
-        // Admitted only while the server says `home`; any other answer takes the device's admission back.
-        if (resumeStep(snapshot.state) === 'home')
-          void firstRun.markAdmitted(userId).catch(() => undefined);
-        else void firstRun.unmarkAdmitted(userId).catch(() => undefined);
+        setLoad({ status: 'ready', snapshot, skippedSetup });
+        // Admitted only while the server says `home` or the account skips setup as staff; any other answer takes the
+        // device's admission back. The staff start is remembered only with an admission.
+        const admitted = step === 'home' || skippedSetup;
+        const keep = (write: Promise<void>) => void write.catch(() => undefined);
+        keep(admitted ? firstRun.markAdmitted(userId) : firstRun.unmarkAdmitted(userId));
+        keep(skippedSetup ? firstRun.markStaffSkip(userId) : firstRun.unmarkStaffSkip(userId));
       },
       async (failure: unknown) => {
         // Only a failure to reach the server may open the app from the cache. A server answer that is an error (a revoked
@@ -52,7 +61,9 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
         // A superseded attempt (a Retry, a sign-out, another account) must not open that account's cache or its timer's result.
         if (!active) return;
         const admitted = isNetworkFailure(failure) && (await deviceAdmits(userId));
-        if (active) setLoad({ status: admitted ? 'offline_admitted' : 'error' });
+        const staffStart = admitted && (await firstRun.wasStaffSkip(userId).catch(() => false));
+        if (active)
+          setLoad(admitted ? { status: 'offline_admitted', staffStart } : { status: 'error' });
       },
     );
     return () => {
@@ -72,7 +83,8 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
         <StatePanel kind="loading" title={t('authCheckingAccount')} />
       </Screen>
     );
-  if (load.status === 'offline_admitted') return <>{children}</>;
+  if (load.status === 'offline_admitted')
+    return <StaffSetupSkipProvider value={load.staffStart}>{children}</StaffSetupSkipProvider>;
   if (load.status === 'error')
     return (
       <Screen>
@@ -85,7 +97,8 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
       </Screen>
     );
 
-  const { snapshot } = load;
+  const { snapshot, skippedSetup } = load;
+  if (skippedSetup) return <StaffSetupSkipProvider value>{children}</StaffSetupSkipProvider>;
   const step = resumeStep(snapshot.state);
   switch (step) {
     case 'home':

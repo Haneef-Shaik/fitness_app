@@ -1,2 +1,5 @@
-import { Redirect } from 'expo-router';
-export default function Index() { return <Redirect href="/today" />; }
+import { StartScreen } from '@/shell/StartScreen';
+
+export default function Index() {
+  return <StartScreen />;
+}

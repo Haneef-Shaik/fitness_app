@@ -14,6 +14,7 @@ const key = (userId: string) => {
 };
 
 const activatedKey = (userId: string) => `${key(userId)}.activated`;
+const staffSkipKey = (userId: string) => `${key(userId)}.staffskip`;
 
 export function createFirstRun(store: KeyValueStore) {
   return {
@@ -28,6 +29,15 @@ export function createFirstRun(store: KeyValueStore) {
     },
     /** The server answered with anything but `home`: the account is not admitted now, whatever this device saw before. */
     unmarkAdmitted: (userId: string) => store.removeItem(activatedKey(userId)),
+    /**
+     * Gym staff that skipped the member setup (D19): the app opens in its gym workspace. Written beside the admission, so a
+     * cold start with no network keeps the same start. Read only after a network failure, and only on an admitted device.
+     */
+    markStaffSkip: (userId: string) => store.setItem(staffSkipKey(userId), '1'),
+    async wasStaffSkip(userId: string): Promise<boolean> {
+      return (await store.getItem(staffSkipKey(userId))) === '1';
+    },
+    unmarkStaffSkip: (userId: string) => store.removeItem(staffSkipKey(userId)),
     /** The offer to show next. An account with no marker is not mid first run: it has finished (or never started). */
     async current(userId: string): Promise<FirstRunStep> {
       const text = await store.getItem(key(userId));
@@ -40,7 +50,11 @@ export function createFirstRun(store: KeyValueStore) {
     },
     /** On sign-out or account switch the marker goes, so one account's progress never decides another's. */
     async clear(userId: string): Promise<void> {
-      await Promise.all([store.removeItem(key(userId)), store.removeItem(activatedKey(userId))]);
+      await Promise.all([
+        store.removeItem(key(userId)),
+        store.removeItem(activatedKey(userId)),
+        store.removeItem(staffSkipKey(userId)),
+      ]);
     },
   };
 }

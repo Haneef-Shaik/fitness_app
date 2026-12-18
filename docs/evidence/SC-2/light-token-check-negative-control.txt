@@ -1,1 +1,1 @@
-SUMMARY  token chain differences: 0; pixel checks failed: 42
+SUMMARY  token chain differences: 0; pixel checks failed: 59

@@ -32,6 +32,16 @@ PAIRS = {
     'F-03-session-detail': ('08/41-1267__f-03-session-detail.png', 'F-03', ''),
     'F-05-previous': ('08/41-1477__f-05-previous-occurrence.png', 'F-05', ''),
     'F-06-compare': ('08/41-1556__f-06-session-comparison.png', 'F-06', ''),
+    'F-02-filters': ('08/41-1056__f-02-history-filters-sheet.png', 'F-02', ''),
+    'F-04-edit-set': ('08/41-1372__f-04-edit-past-session.png', 'F-04', ''),
+    'C-06-exercise-picker': ('07/39-989__c-06-exercise-picker-sheet.png', 'C-06', 'the picker is the full exercise library in choose mode'),
+    'C-09-archive-confirm': ('07/39-1428__c-09-archive-duplicate-confirm.png', 'C-09', 'archive confirm; Duplicate has no confirm in the build'),
+    'D-04-muscles': ('07/39-1814__d-04-muscle-mapping-sheet.png', 'D-04', ''),
+    'E-05-add-exercise': ('08/41-212__e-05-add-swap-exercise-sheet.png', 'E-05', 'add opens the library in choose mode'),
+    'E-06-set-details': ('08/41-370__e-06-advanced-set-editor-sheet.png', 'E-06', ''),
+    'E-07-finish-notes': ('08/41-500__e-07-session-notes-sheet.png', 'E-07', ''),
+    'E-09-discard': ('08/41-611__e-09-discard-session.png', 'E-09', ''),
+    'E-13-supersets': ('08/41-958__e-13-supersets-in-the-logger.png', 'E-13', 'the session list with a superset'),
     'F-07-calendar': ('08/41-1719__f-07-training-calendar.png', 'F-07', ''),
 }
 H = 1200

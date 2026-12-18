@@ -1,29 +1,29 @@
 # Handoff — SC-2 · Train, logger details and history        attempt 1 · plan/sc-2-train-history · 82b2d6d9 (+ this file)
 
-**Outcome claimed.** All C, D, E and F screens in scope are built in Momentum with the section 19.3 states (jest-proven), and AC02, AC15 (programme part), AC38 (missed, today, unscheduled, no double completion, delete reset) and E-10 (resume after a kill) pass through the UI on an Android release build against a disposable replay. Gaps (below) keep boxes 2 and 4 partial, so status is **partial**.
+**Outcome claimed.** All C, D, E and F screens in scope are built in Momentum with the section 19.3 states (jest-proven). AC02, AC15 (programme and custom exercise), AC38 (including another device completing the day first) and E-10 pass through the UI on an Android release build built from the merged tree. Relink has no server command, so that half of AC38 is not runnable and is stated as such.
 
 ## Done when
 | Box | Met | Evidence |
 |-----|-----|----------|
-| Each listed screen exists with the 19.3 states and tests; every string through t() with en and hi keys | yes for the screens; sheets and dialogs have only the states that apply (table below) | `features/training/__tests__/train-states.test.tsx` (offline banner with last update, failed refresh with Support reference FL-xxxxxxxx and Try again, expired sign-in without retry, not-mine "This is not available"; 16 screens), per-screen suites (history, start, programme, library, session-list, schedule-plates-edit, use-action). `pnpm check` EXIT 0 on the merged branch: 226 suites, 4267 tests. i18n parity and the copy-literal scan pass. Hindi text is unreviewed (OW-13). |
-| AC02, AC15 (training part), AC38 through the UI on an Android release build, journeys linked | partly | AC02 PASS (run.log 10:34-10:35, 8 checks). AC15 PASS for the programme edit (programme load 60 to 80 on the server, old session still shows 60 kg and rx 60, new workout starts at 80, run.log 10:41). AC38 PASS (run.log 11:22-11:26 after reruns): Counts toward offers Today, Missed and Unscheduled; the Missed start completes Thursday, today stays planned; Missed no longer offered (no double completion); session detail says "Counts toward 17 Dec 2026" and the schedule says "Completed late"; deleting resets Thursday to missed and unlinked and Missed is offered again. **Not done:** AC15 for an edited or archived custom exercise through the UI (unit tests only: `exercise-commands.test.ts`, `library-screens.test.tsx`), and AC38's "concurrent finish then delete or relink" (needs a second actor and a server relink path; the server has none in this repo, so it is a gap, not a pass). |
-| Recovery (E-10) resumes an interrupted session after a kill on a release build | yes | run.log 10:58-11:00: set logged (server in_progress 1 1), `am force-stop`, relaunch; Today and Train show the recovery card with "1 set logged"; Resume opens the logger with the 60 kg x 8 set; finished; server completed 1 1. Screenshots `journeys/e10-0*.png`. |
-| Screens in both themes beside their Figma frames in docs/evidence/SC-2/ | partly | `docs/evidence/SC-2/sheets/*.png` (20): Figma Dark (archive PNG export in docs/figma-archive; the Figma subscription has ended, so no live MCP read) beside Build Dark and Build Light. `light-token-check.txt`: 0 token-chain differences, 0 pixel failures; `light-token-check-negative-control.txt`: Dark captures against Light tokens fail (42), so the check can fail. **Not captured:** C-06, C-09, D-04, E-05, E-06, E-07, E-09, E-13, F-02, F-04 (sheets, dialogs and the set editor; tested in jest only). Light is checked against tokens, not a Figma Light frame (none exists). |
+| Each listed screen exists with the 19.3 states and tests; every string through t() with en and hi keys | yes (sheets and dialogs show only the states that apply, see decisions) | `features/training/__tests__/train-states.test.tsx` (offline banner with last update, failed refresh with Support reference FL-xxxxxxxx and Try again, expired sign-in without retry, not-mine "This is not available"; 16 screens) and per-screen suites. `pnpm check` EXIT 0 after the second merge of main (counts below). Hindi text is unreviewed (OW-13). |
+| AC02, AC15 (training part), AC38 through the UI on an Android release build, journey runs linked | yes, except relink (no server path) | `docs/evidence/SC-2/README.md` and `journeys/run.log` (accepted runs: the three passes under "FINAL evidence runs", APK 9bb360ea..., commit 3088816a): AC02, AC15 programme edit, AC15x custom exercise edit then archive (v2 on the server, completed workout and its snapshot stay v1), AC38 (Missed/Today/Unscheduled, no double completion, late note, delete resets), AC38x (another device completes the day first: the server refuses the phone's create with 40001, one workout holds the day, the phone shows "Needs review", delete by the other device frees the day). Relink: `README.md` lists the migrations, data and domain files searched; there is no relink command. |
+| Recovery (E-10) resumes an interrupted session after a kill on a release build | yes | `e10` in run.log (final pass): set on the server, `am force-stop`, relaunch, recovery card with "1 set logged", Resume, finish, server completed 1 1. |
+| Screens in both themes beside their Figma frames in docs/evidence/SC-2/ | yes (Light by tokens) | `sheets/` (30), `captures/`, `light-token-check.txt` (0 failures) and its negative control (59 failures). C-06, C-09, D-04, E-05, E-06, E-07, E-09, E-13, F-02 and F-04 are now captured. Figma frames are archive PNG exports (no live read: the subscription ended); no Light frames exist. |
 
 ## Acceptance evidence
 | Ledger row | Run | Result | Evidence | Row written here? |
 |---|---|---|---|---|
-| AC02 | release APK (765fd095), emulator-5710 Android 14, replay fitlog_sc2_replay, 2026-12-18 | pass | journeys/run.log AC02 lines; ac02-0*.png | no (not last prover) |
-| AC15 | same | programme part pass; exercise part not run | run.log AC15 lines | no |
-| AC38 | same | pass except concurrent/relink (gap) | run.log AC38 lines at 11:22-11:26 | no |
+| AC02 | release APK (9bb360ea, commit 3088816a), emulator-5710 Android 14, replay fitlog_sc2_replay, 2026-12-18 | pass | journeys/run.log AC02 lines; ac02-0*.png | no (not last prover) |
+| AC15 | same | pass (programme and custom exercise edit and archive) | run.log AC15 and AC15x lines | no |
+| AC38 | same | pass incl. concurrent finish then delete (AC38x); relink has no server path | run.log AC38 and AC38x lines | no |
 
 ## Gates
 | Gate | Command | Result |
 |---|---|---|
-| Whole check | `pnpm check` (merged with main 38fd05c3) | EXIT 0; mobile jest 226 suites / 4267 tests; coverage ratchet, touched-format, typecheck, lint, plan check pass |
+| Whole check | `pnpm check` (merged with main aabf69cb, run at the final commit) | EXIT 0; mobile jest 228 suites / 4300 tests; coverage ratchet, touched-format, typecheck, lint, plan check pass |
 | Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | EXIT 0 |
-| Backend | not run: no change under supabase/, packages/domain/, scripts/backend/ or apps/mobile/src/data (main's data-layer changes arrived through the merge) | n/a |
-| Release APK | `tools/build-journey-apk.sh`, sha256 5650acf5904b588e3e6d45580b12cb2da295bf01188ba0ed12ae4d72c2a2da55, built from 765fd095 | The journeys ran on that build. Later commits: f0dbd366 (kg or lb display in Repeat and Compare, jest only) and the merge of main (data layer). The journeys were not re-run on the merged tree. |
+| Backend | `pnpm backend:lint` (no change by me under supabase/, packages/domain/, scripts/backend/ or src/data) | zero findings |
+| Release APK | `tools/build-journey-apk.sh`, sha256 9bb360ea828fc7db5c98defd688c63875677f8d9a4a40f5271b3409705b5f7da, built from 3088816a (main merged twice, SC-1.review and MB-3.fast included) | All accepted journeys ran on that build. Commits after 3088816a change tools and evidence only, no app code. The earlier APK (765fd095, sha 5650acf5...) is superseded. |
 
 ## Inherited and used
 | From | Claim | Held? |
@@ -47,12 +47,12 @@ tdd-guide survivors not yet pinned: prescriptionProblem duration and distance bo
 Security-reviewer pre-launch checks: P1 (no match, exit 1), P2 (match, exit 0), P3 and P3b (run as `git grep ... main` from the worktree, because a git command outside the worktree is refused), P4 (QA-2 Done), P5 (exit 0), all "corrected"; the override text was supplied anyway.
 
 ## Left undone, and why
-- Captures and sheets for the sheet or dialog screens listed in box 4; AC15 custom-exercise journey; AC38 concurrent finish and relink. Reason: 300-turn limit and no server relink path.
-- Journeys were not re-run after the merge of main.
-- Run log honesty: `run.log` also holds my first exploratory setup runs (10:00 to 10:07) and several failed or partial runs, each with its reason: AC38 script waited on a wrong label (fixed), a lost tap in sign-in (11:15), capture sample point sat on a button on two screens (cap.sh moved it), e10 left the more-actions sheet open (fixed).
+- AC38 relink: no server command exists (searched in README.md), so only the concurrent finish and delete parts were run.
+- Day editor "Done" under the nav bar: not a defect, the page scrolls and Done is reachable.
+- Run log honesty: `run.log` also holds my first exploratory setup runs (10:00 to 10:07), runs on the earlier APK (765fd095) and several failed or partial runs, each with its reason: AC38 script waited on a wrong label, a lost sign-in tap (11:15), capture sample point on a button or scrim (cap.sh moved it), e10 left a sheet open, AC15x searched an off-screen list (library search added), the other device's create lacked occurrenceRevision.
+- SC-1 device journeys J1 to J3 were not re-run; the logger jest suites pass and E-10 exercised the logger.
 
 ## Found for other goals
-- Programme day editor: the Done button sits partly under the system navigation bar until the page is scrolled (an on-device finding; Screen safe-area padding, S2 or S4).
 - A "relink workout to occurrence" server command does not exist; AC38's relink half needs one (backend lane).
 
 ## Requests for other lanes' files

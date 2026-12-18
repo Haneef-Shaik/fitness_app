@@ -47,6 +47,8 @@ METER = ('progress meter or toggle', 'primary')
 ERROR = ('error text', 'error')
 ON_LIME = ('text on lime', 'onPrimaryContainer')
 COMMON = [BG, HEAD]
+DIALOG = ('dialog fill (the page behind is under the scrim)', 'surfaceHigh')
+SHEET = ('sheet or dialog fill (the page behind is under the scrim)', 'surfaceContainer')
 SCREENS = {
     'C-01-train-hub': COMMON,
     'C-02-programmes': COMMON,
@@ -69,6 +71,16 @@ SCREENS = {
     'F-03-session-detail-late': COMMON,
     'F-05-previous': COMMON,
     'F-06-compare': COMMON,
+    'F-02-filters': [SHEET, HEAD],
+    'F-04-edit-set': COMMON,
+    'C-06-exercise-picker': COMMON,
+    'C-09-archive-confirm': [DIALOG, HEAD],
+    'D-04-muscles': [SHEET, HEAD],
+    'E-05-add-exercise': COMMON,
+    'E-06-set-details': [SHEET, HEAD],
+    'E-07-finish-notes': [SHEET, HEAD],
+    'E-09-discard': [DIALOG, HEAD],
+    'E-13-supersets': [SHEET, HEAD],
     'F-07-calendar': COMMON,
 }
 

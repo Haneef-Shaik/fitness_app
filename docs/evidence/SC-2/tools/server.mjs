@@ -110,7 +110,16 @@ async function benchExercise(token) {
 async function workout(
   creds,
   token,
-  { name, daysAgo, sets, finish, link, occurrenceId = null, exercise = null },
+  {
+    name,
+    daysAgo,
+    sets,
+    finish,
+    link,
+    occurrenceId = null,
+    occurrenceRevision = null,
+    exercise = null,
+  },
 ) {
   const startedAt = new Date(Date.now() - daysAgo * DAY - 3_600_000);
   const id = randomUUID();
@@ -150,8 +159,18 @@ async function workout(
     ],
     pauses: [],
   };
-  let revision = (await apply(token, operation(creds.id, 'session.create', id, 0, { session })))
-    .revision;
+  let revision = (
+    await apply(
+      token,
+      operation(
+        creds.id,
+        'session.create',
+        id,
+        0,
+        occurrenceId ? { session, occurrenceRevision } : { session },
+      ),
+    )
+  ).revision;
   for (const [index, [loadKg, reps]] of sets.entries()) {
     const op = operation(creds.id, 'set.commit', id, revision, {});
     op.payload = {
@@ -432,7 +451,7 @@ const commands = {
   async 'other-link-finish'(creds) {
     const token = await signIn(creds);
     const [o] = await call(
-      `/rest/v1/schedule_occurrences?owner_id=eq.${creds.id}&status=eq.missed&order=local_date.desc&limit=1&select=id,programme_id,day_id`,
+      `/rest/v1/schedule_occurrences?owner_id=eq.${creds.id}&status=eq.missed&order=local_date.desc&limit=1&select=id,programme_id,day_id,revision`,
       { admin: true },
     );
     if (!o) throw new Error('no missed occurrence');
@@ -446,6 +465,7 @@ const commands = {
       sets: [[60, 8]],
       finish: true,
       occurrenceId: o.id,
+      occurrenceRevision: o.revision,
       link: { programmeId: o.programme_id, dayId: o.day_id, prescription: rx },
     });
     process.stdout.write(`${JSON.stringify({ sessionId: id, occurrenceId: o.id })}\n`);

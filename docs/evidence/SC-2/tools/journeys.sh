@@ -18,7 +18,7 @@ note() { echo "$(date -u +%H:%M:%S) $*" | tee -a $LOG; }
 tap() { ax shell input tap $1 $2; note "tap $1,$2 ${3:-}"; sleep ${4:-1.5}; }
 shot() { ax exec-out screencap -p > $J/$1.png; note "screenshot journeys/$1.png"; }
 cap() { zsh $HERE/cap.sh $1 >/dev/null || { note "FAIL  capture $1: the wanted theme never showed"; return 1; }; note "captured $1 (dark and light)"; }
-srv() { local out; out=$(node $HERE/server.mjs $1 $REPLAY $CREDS); note "server $1: $out"; REPLY=$out; }
+srv() { local out; out=$(node $HERE/server.mjs $1 $REPLAY $CREDS "${2:-}"); note "server $1: $out"; REPLY=$out; }
 offline() { ax shell cmd connectivity airplane-mode enable; note "airplane mode on"; sleep 2; }
 online() { ax shell cmd connectivity airplane-mode disable; note "airplane mode off"; }
 check() { if eval "$2"; then note "PASS  $1"; else note "FAIL  $1"; fi; }
@@ -171,6 +171,56 @@ ac38)
   shot ac38-02-missed-offered-again
   to_train
   nav "Workout history"; D tap Calendar --last; sleep 2; cap F-07-calendar ;;
+ac38x)
+  note "== AC38 concurrent: another device completes the missed day while the phone, which has not synced since, starts and finishes a workout for the same day"
+  train; nav "Start a workout"; D tap "Push day, Journey push" --contains; sleep 3
+  D tap "Missed $(dmy -1)"; sleep 1
+  srv other-link-finish; OTHER=$(node -pe "JSON.parse(process.argv[1]).sessionId" "$REPLY"); OCC=$(node -pe "JSON.parse(process.argv[1]).occurrenceId" "$REPLY")
+  D tap "Start workout" --last; sleep 5
+  tap 540 2168 "Log set (planned 60 x 8)" 3; tap 540 2168 "End rest"
+  finish_workout; check "AC38x: the phone finishes its workout" 'D has "Work put in."'
+  D tap Done; sleep 20; shot ac38x-01-after-sync
+  srv occurrences; check "AC38x: the occurrence is completed once, by the other device's workout" '[[ $(node -e "const a=JSON.parse(process.argv[1]);console.log(a[0].status+\" \"+a[0].session_id)" "$REPLY") == "completed $OTHER" ]]'
+  srv sets; node -e "const a=JSON.parse(process.argv[1]);console.log(JSON.stringify(a.map(s=>({n:s.name,st:s.status,occ:s.occurrence_id?'linked':'none',del:!!s.deleted_at}))))" "$REPLY" | tee -a $LOG
+  check "AC38x: exactly one workout holds the occurrence on the server (no double completion)" '[[ $(node -e "const a=JSON.parse(process.argv[1]);console.log(a.filter(s=>s.occurrence_id===\"$OCC\"&&!s.deleted_at).length)" "$REPLY") == 1 ]]'
+  to_train; open_sync_centre; shot ac38x-02-sync-centre; D texts > $J/ac38x-sync-centre.txt; cap L-07-concurrent-occurrence
+  to_train
+  srv other-delete "Other device workout"
+  srv occurrences; check "AC38x: after the other device deleted its workout the occurrence is missed and free again" '[[ $(node -e "const a=JSON.parse(process.argv[1]);console.log(a[0].status+\" \"+(a[0].session_id?\"linked\":\"free\"))" "$REPLY") == "missed free" ]]'
+  ax shell am force-stop $PKG; ax shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 12
+  train; nav Schedule; D wait "Planned" 10; shot ac38x-03-schedule-after-delete
+  check "AC38x: the phone shows the day as Missed again after it synced" 'D has "Missed"' ;;
+ac15x)
+  note "== AC15 exercise: edit then archive a custom exercise used by a completed workout; history keeps its snapshot"
+  train; nav "Exercise library"; D wait "Exercise library" 10
+  D fill "Search exercises" "Journey cable"; D hidekeys; sleep 2
+  D tap "Journey cable fly" --contains; sleep 3; D tap Edit --last; sleep 3
+  shot ac15x-00-editor; D fill "Exercise name" "Journey cable fly 2"; D hidekeys; sleep 1
+  scroll_tap Save 5; shot ac15x-00-after-save; D texts > $J/ac15x-after-save.txt
+  srv exercises; check "AC15x: the edit is a new version on the server (v2, renamed)" '[[ $(node -e "const r=JSON.parse(process.argv[1]).rows;console.log(r.map(x=>x.name+\"@\"+x.version).join(\",\"))" "$REPLY") == *"Journey cable fly 2@2"* ]]'
+  to_train; nav "Workout history"; D tap "Fly day" --contains; sleep 3; shot ac15x-01-history-after-edit
+  check "AC15x: the completed workout still names the exercise as it was (v1)" 'D has "Journey cable fly" && ! D has "Journey cable fly 2"'
+  check "AC15x: and the server snapshot is v1" '[[ $(node -e "const j=JSON.parse(process.argv[1]);console.log(j.snapshot+\"@\"+j.snapshotVersion)" "$REPLY") == "Journey cable fly@1" ]]'
+  to_train; nav "Exercise library"; D fill "Search exercises" "Journey cable"; D hidekeys; sleep 2
+  D tap "Journey cable fly 2" --contains; sleep 3; scroll_tap Archive 2; D tap Confirm --last; sleep 6
+  srv exercises; check "AC15x: the archive reached the server (latest version archived)" '[[ $(node -e "const r=JSON.parse(process.argv[1]).rows;console.log(r.at(-1).archived)" "$REPLY") == true ]]'
+  to_train; nav "Workout history"; D tap "Fly day" --contains; sleep 3; shot ac15x-02-history-after-archive
+  check "AC15x: history still shows the exercise after it was archived" 'D has "Journey cable fly"' ;;
+sheets)
+  note "== sheets: the sheets, dialogs and editor screens, for the Dark and Light captures"
+  train; nav "Workout history"; D tap Filters --last; sleep 2; cap F-02-filters; D tap Close --last; sleep 1
+  D tap "Chest day B" --contains; sleep 3; D tap "Set 1 · 60 kg × 8" --contains; sleep 3; cap F-04-edit-set; to_train
+  nav Programmes; D tap "Journey push" --contains; sleep 3; D tap Archive --last; sleep 2; cap C-09-archive-confirm; D tap Cancel --last; sleep 1
+  nav Edit; D tap "Push day, Day 1" --contains; sleep 3; scroll_tap "Add exercise" 3; cap C-06-exercise-picker; to_train
+  nav "Exercise library"; for i in 1 2 3 4 5 6; do D scroll down; done; D tap "Custom exercise" --last; sleep 3; D tap "Choose muscles" --last; sleep 2; cap D-04-muscles; to_train
+  D tap Resume --last; sleep 5
+  ax shell input tap 975 211; sleep 2; tap 540 1728 "Add exercise" 3; cap E-05-add-exercise; D tap "Barbell back squat" --contains; sleep 4
+  ax shell input tap 975 211; sleep 2; tap 540 1549 "All exercises" 3; D tap "Superset with next" --last; sleep 2; cap E-13-supersets; D tap Close --last; sleep 2
+  D tap "Set details" --last || tap 166 1617 "Set details" 2; sleep 2; cap E-06-set-details; D tap Close --last; sleep 2
+  ax shell input tap 975 211; sleep 2; tap 540 2263 "Discard workout" 2; cap E-09-discard; D tap Cancel --last; sleep 2
+  for i in 1 2; do ax shell input swipe 540 1700 540 700 300; sleep 1; done
+  ax exec-out screencap -p > $J/.finish.png; y=$(python3 -I $HERE/finish-y.py $J/.finish.png); rm -f $J/.finish.png
+  tap 540 $y "Finish workout" 2; cap E-07-finish-notes; D tap Cancel --last; sleep 1 ;;
 e10)
   note "== E-10: kill the app mid-session on the release build, then resume"
   train; nav "Start a workout"; D tap "Push day, Journey push" --contains; sleep 3; D tap "Start workout" --last; sleep 5

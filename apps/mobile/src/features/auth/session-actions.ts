@@ -51,6 +51,7 @@ export async function forgetAccount(userId: string): Promise<void> {
     afterStoreClosed(userId).then(() => clearMemberCache(userId)),
     eligibilityDrafts.clear(userId),
     firstRun.unmarkAdmitted(userId),
+    firstRun.unmarkStaffSkip(userId),
   ]);
   const failed = [...marked, ...steps].find(
     (step): step is PromiseRejectedResult => step.status === 'rejected',

@@ -68,6 +68,11 @@ jest.mock('../session-actions', () => {
       clear: async () => {},
     },
     signOutAndForget: jest.fn(),
+    forgetAccount: async (userId: string) => {
+      await first.markRefused(userId);
+      await first.unmarkAdmitted(userId);
+      await first.unmarkStaffSkip(userId);
+    },
   };
 });
 

@@ -65,5 +65,5 @@ mutate "footer window shrunk to 300 ms" $L/use-set-commit.ts \
 mutate "a backwards clock step holds the footer" $L/use-set-commit.ts \
   "return gap >= 0 && gap < DOUBLE_TAP_WINDOW_MS;" "return gap < DOUBLE_TAP_WINDOW_MS;" "$L/__tests__/logger-screen.test.tsx"
 mutate "benchmark flags left out of the Metro cache key" metro.config.js \
-  "|tap-benchmark:" "|tap-benchmark-off:" "$L/__tests__/metro-cache-key.test.ts"
+  "process.env.EXPO_PUBLIC_TAP_BENCHMARK || ''" "''" "$L/__tests__/metro-cache-key.test.ts"
 echo "survived or not set up: $SURVIVED"

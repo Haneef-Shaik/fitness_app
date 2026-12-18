@@ -110,7 +110,7 @@ describe('sync centre review (SC-1)', () => {
     // The server's copy of the set wins: the local edit is gone.
     const kept = store.getSnapshot().data.sessions.find((s) => s.id === sessionId)?.sets;
     expect(kept?.map((x) => [x.id, x.reps])).toEqual([[synced.id, synced.reps]]);
-    expect(w.server.setRows.get(synced.id)?.reps).toBe(synced.reps);
+    expect(w.server.setRows.get(synced.id)).toEqual(expect.objectContaining({ reps: synced.reps }));
   });
 
   it('a set the server rejects: Keep server clears it with a support reference and no server text', async () => {

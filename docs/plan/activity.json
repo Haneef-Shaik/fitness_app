@@ -1949,5 +1949,29 @@
     "by": "session:integrator",
     "at": "2026-12-18T07:49:13.377Z",
     "id": "a-1797580153377-jor983"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-1",
+    "from": "claimed",
+    "to": "in review",
+    "who": "plan-orchestrator",
+    "ref": "plan/sc-1-logger-loop@76990825",
+    "note": "narrowed attempt: 4/4 boxes claimed, six journeys pass on the final APK; awaiting verifier",
+    "by": "session:plan-orchestrator",
+    "at": "2026-12-18T08:02:53.874Z",
+    "id": "a-1797580973874-oj4mmk"
+  },
+  {
+    "kind": "update",
+    "goal": "G13.test",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S2",
+    "ref": "plan/g13-test-signin",
+    "note": "attempt 1",
+    "by": "session:S2",
+    "at": "2026-12-18T08:02:53.917Z",
+    "id": "a-1797580973917-bmnmh9"
   }
 ]

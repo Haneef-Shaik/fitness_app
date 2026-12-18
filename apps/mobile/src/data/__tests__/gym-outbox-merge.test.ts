@@ -592,7 +592,11 @@ describe('the seam under failure (found by the review of the merge)', () => {
     jest.mocked(gymCommand).mockReset();
     jest.mocked(gymCommand).mockImplementation(async (...args) => {
       c.state.user = B;
-      return c.gymServer(...args);
+      try {
+        return await c.gymServer(...args);
+      } finally {
+        c.state.user = A; // A is back by the time the next operation would be checked: only the stop keeps the order
+      }
     });
     await syncGymOutbox(d);
     expect(jest.mocked(gymCommand)).toHaveBeenCalledTimes(1);

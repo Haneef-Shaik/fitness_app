@@ -95,7 +95,11 @@ async function account(label, name, locale) {
   return { ...record.users[label], token: login.access_token };
 }
 const command = (user, gymId, kind, payload) =>
-  rpc('gym_command_v1', { p_command: { id: randomUUID(), gymId, ownerId: user.id, kind, payload } }, user.token);
+  rpc(
+    'gym_command_v1',
+    { p_command: { id: randomUUID(), gymId, ownerId: user.id, kind, payload } },
+    user.token,
+  );
 
 if (process.env.EMPTY_GYM === '1') {
   // For the timed-setup dry run: one owner and an empty gym (no plans, no members), nothing else.

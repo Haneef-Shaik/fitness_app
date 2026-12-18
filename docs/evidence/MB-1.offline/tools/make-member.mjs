@@ -5,6 +5,8 @@
 // "onboarded" (default) runs complete_onboarding_v1 and the five setup steps as that user, through the same RPCs the app
 // calls; "new" leaves the account verified but with no profile (the app would show the notices first).
 import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const [dir, email, password, mode = 'onboarded'] = process.argv.slice(2);
 if (!dir || !email || !password || !/@example\.invalid$/.test(email)) {
@@ -18,6 +20,8 @@ const DB = 'supabase_db_fitlog_mb1o_replay';
 // `supabase status` inspects every local Supabase container on the host, so it fails for a moment whenever another agent's
 // replay is being torn down: it is asked again (a few times) before it counts as a failure.
 function readStatus() {
+  // `status.json` in the replay directory is what `replay.mjs start` printed; it is read first so a torn-down neighbour cannot stop a run.
+  if (existsSync(join(dir, 'status.json'))) return JSON.parse(readFileSync(join(dir, 'status.json'), 'utf8'));
   let last;
   for (let attempt = 0; attempt < 8; attempt += 1) {
     try {

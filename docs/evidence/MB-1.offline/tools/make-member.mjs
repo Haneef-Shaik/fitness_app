@@ -21,7 +21,8 @@ const DB = 'supabase_db_fitlog_mb1o_replay';
 // replay is being torn down: it is asked again (a few times) before it counts as a failure.
 function readStatus() {
   // `status.json` in the replay directory is what `replay.mjs start` printed; it is read first so a torn-down neighbour cannot stop a run.
-  if (existsSync(join(dir, 'status.json'))) return JSON.parse(readFileSync(join(dir, 'status.json'), 'utf8'));
+  if (existsSync(join(dir, 'status.json')))
+    return JSON.parse(readFileSync(join(dir, 'status.json'), 'utf8'));
   let last;
   for (let attempt = 0; attempt < 8; attempt += 1) {
     try {

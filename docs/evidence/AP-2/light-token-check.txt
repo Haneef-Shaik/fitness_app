@@ -1,0 +1,83 @@
+PART 1  Light tokens: repo palette (momentum.json) against Figma Light variables (figma/light-tokens.md)
+  PASS  surface                repo #FEFCF4  figma #FEFCF4
+  PASS  surfaceLow             repo #FBF9F1  figma #FBF9F1
+  PASS  surfaceContainer       repo #F5F4EA  figma #F5F4EA
+  PASS  surfaceHigh            repo #EFEEE4  figma #EFEEE4
+  PASS  surfaceHighest         repo #E9E9DE  figma #E9E9DE
+  FIGMA ONLY  surfaceBright  figma #FEFCF4  (a Figma variable the app has no role for; not a mismatch)
+  PASS  onSurface              repo #383833  figma #383833
+  PASS  onSurfaceVariant       repo #65655E  figma #65655E
+  PASS  outline                repo #81817A  figma #81817A
+  PASS  outlineVariant         repo #BAB9B2  figma #BAB9B2
+  PASS  primary                repo #556D00  figma #556D00
+  PASS  onPrimary              repo #FFFFFF  figma #FFFFFF
+  PASS  primaryContainer       repo #CAFD00  figma #CAFD00
+  PASS  onPrimaryContainer     repo #495E00  figma #495E00
+  PASS  secondaryContainer     repo #DCE8B4  figma #DCE8B4
+  PASS  onSecondaryContainer   repo #4C562E  figma #4C562E
+  FIGMA ONLY  tertiary  figma #556D00  (a Figma variable the app has no role for; not a mismatch)
+  FIGMA ONLY  tertiaryContainer  figma #DCE8B4  (a Figma variable the app has no role for; not a mismatch)
+  FIGMA ONLY  onTertiaryContainer  figma #4C562E  (a Figma variable the app has no role for; not a mismatch)
+  PASS  error                  repo #B31B25  figma #B31B25
+  PASS  errorContainer         repo #FB5151  figma #FB5151
+  PASS  onErrorContainer       repo #570008  figma #570008
+  PASS  dataTrain              repo #556D00  figma #556D00
+  PASS  dataFuel               repo #556D00  figma #556D00
+  PASS  dataGold               repo #556D00  figma #556D00
+  PASS  dataStreak             repo #65655E  figma #65655E
+  PASS  dataStreakContainer    repo #E9E9DE  figma #E9E9DE
+  PASS  dataGoldContainer      repo #DCE8B4  figma #DCE8B4
+  PASS  onDataGoldContainer    repo #4C562E  figma #4C562E
+  PASS  coachInk               repo #6745C7  figma #6745C7
+  PASS  coachContainer         repo #EFEEE4  figma #EFEEE4
+  PASS  onCoachContainer       repo #383833  figma #383833
+  PASS  coachOutline           repo #9B7BFF  figma #9B7BFF
+  PASS  gymBrand               repo #C1121F  figma #C1121F
+  compared 30 Light tokens present in both, 0 differ; 4 Figma-only variables not in the repo palette
+
+PART 2  Light captures against the Light tokens (tolerance 2 per channel, at least 300 pixels)
+  columns: screen | surface | token | expected | sampled | delta | pixels | result
+  F-03-session-detail | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1210453 | PASS
+  F-03-session-detail | heading text | onSurface | #383833 | #383833 | 0 | 37889 | PASS
+  F-04-edit-workout | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1038300 | PASS
+  F-04-edit-workout | heading text | onSurface | #383833 | #383833 | 0 | 60524 | PASS
+  F-04-edit-workout-changed | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1036036 | PASS
+  F-04-edit-workout-changed | heading text | onSurface | #383833 | #383833 | 0 | 18771 | PASS
+  F-04-edit-workout-changed | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 167736 | PASS
+  F-04-saved | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1747717 | PASS
+  F-04-saved | heading text | onSurface | #383833 | #383833 | 0 | 28672 | PASS
+  F-04-saved | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 728590 | PASS
+  F-04-saved | text on lime | onPrimaryContainer | #495E00 | #495E00 | 0 | 18463 | PASS
+  F-04-delete-confirm | dialog fill (the page behind is under the scrim) | surfaceHigh | #EFEEE4 | #EFEEE4 | 0 | 555758 | PASS
+  F-04-delete-confirm | heading text | onSurface | #383833 | #383833 | 0 | 39580 | PASS
+  F-04-leave-guard | dialog fill (the page behind is under the scrim) | surfaceHigh | #EFEEE4 | #EFEEE4 | 0 | 488401 | PASS
+  F-04-leave-guard | heading text | onSurface | #383833 | #383833 | 0 | 23891 | PASS
+  F-03-session-detail-after-edit | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1213365 | PASS
+  F-03-session-detail-after-edit | heading text | onSurface | #383833 | #383833 | 0 | 34128 | PASS
+
+Other colours covering 2,000 pixels or more that match no Light token (translucent tints, system bars, anti-aliasing); informational, not checked:
+  #191918: 5 captures, for example F-03-session-detail (2295)
+  #404431: 1 captures, for example F-04-delete-confirm (3209)
+  #444340: 1 captures, for example F-04-delete-confirm (4269)
+  #474742: 1 captures, for example F-04-leave-guard (16851)
+  #484845: 1 captures, for example F-04-leave-guard (4269)
+  #4A4A45: 1 captures, for example F-04-delete-confirm (4371)
+  #565650: 1 captures, for example F-04-delete-confirm (12460)
+  #585852: 1 captures, for example F-04-leave-guard (5483)
+  #62625C: 1 captures, for example F-04-leave-guard (12516)
+  #73871F: 1 captures, for example F-04-delete-confirm (167896)
+  #7A7F67: 1 captures, for example F-04-delete-confirm (42869)
+  #7D902F: 1 captures, for example F-04-leave-guard (167911)
+  #7F7E7A: 5 captures, for example F-03-session-detail (4275)
+  #838475: 1 captures, for example F-04-delete-confirm (10358)
+  #84847D: 1 captures, for example F-04-delete-confirm (273632)
+  #848872: 1 captures, for example F-04-leave-guard (42928)
+  #888781: 1 captures, for example F-04-delete-confirm (1036064)
+  #8B8B84: 1 captures, for example F-04-leave-guard (157976)
+  #8C8D7F: 1 captures, for example F-04-leave-guard (13308)
+  #8D8D86: 1 captures, for example F-04-leave-guard (336190)
+  #91908A: 1 captures, for example F-04-leave-guard (1036068)
+  #CDFC12: 1 captures, for example F-04-saved (14087)
+  #F2F5D8: 2 captures, for example F-04-edit-workout (13382)
+
+SUMMARY  token chain differences: 0; pixel checks failed: 0

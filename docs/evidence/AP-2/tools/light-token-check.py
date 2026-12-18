@@ -55,7 +55,6 @@ SCREENS = {
     'F-04-edit-workout-changed': COMMON + [LIME],
     'F-04-saved': COMMON + [LIME, ON_LIME],
     'F-04-delete-confirm': [DIALOG, HEAD],
-    'F-04-edit-workout-text200': COMMON,
     'F-04-leave-guard': [DIALOG, HEAD],
     'F-03-session-detail-after-edit': COMMON,
 }

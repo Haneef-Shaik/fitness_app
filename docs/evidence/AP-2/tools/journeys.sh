@@ -85,15 +85,5 @@ ac17)
   D back; sleep 1; D back; sleep 2; to_train; scroll_tap "Exercise library"; D tap "Barbell bench press" --last; D wait "Your best" 15 --contains; shot exercise-best-after
   check "the exercise page now says e1RM 116.67 kg (records recomputed in the app)" 'D has "Your best: e1RM 116.67 kg"'
   ;;
-bigtext)
-  note "== large text (system font scale 2.0): F-04 must stay usable"
-  ax shell settings put system font_scale 2.0; sleep 2
-  ax shell am start -W -n $PKG/com.fitlog.app.MainActivity >/dev/null; sleep 5
-  open_workout; D tap "Edit workout" --last; D wait "Records, totals and planned credit recompute when you save" 15 --contains || D wait "Remove set 1" 10
-  sleep 2; shot f04-text200; cap F-04-edit-workout-text200
-  check "at 200% text the Remove button and the number boxes are on screen" 'D has "Remove set 1" && D has "Reps, set 1"'
-  D scroll down; sleep 1; shot f04-text200-scrolled
-  check "at 200% text Save is reachable" 'D has Save || { D scroll down; D has Save; }'
-  ax shell settings put system font_scale ${FONT_SCALE_RESTORE:-1.0} ;;
 *) echo "unknown step $STEP"; exit 2 ;;
 esac

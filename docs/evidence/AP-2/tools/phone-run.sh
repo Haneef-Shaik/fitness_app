@@ -11,8 +11,7 @@ echo $ME > /private/tmp/fitlog-phone.lock/owner
 # Journeys run only below host load 8 (the lock is kept while waiting, so nobody else starts on the phone).
 while (( $(echo "$(uptime | sed 's/.*averages: //' | cut -d' ' -f1 | tr -d ',') >= 8" | bc) )); do echo "host load too high; waiting"; sleep 20; done
 STAY=$(adb -s $S shell settings get global stay_on_while_plugged_in | tr -d '\r'); NIGHT=$(adb -s $S shell cmd uimode night | sed 's/.*: //' | tr -d '\r')
-FS=$(adb -s $S shell settings get system font_scale | tr -d '\r')
-restore() { adb -s $S shell settings put system font_scale ${FS/null/1.0}; adb -s $S shell svc power stayon false 2>/dev/null; [[ $STAY != 0 && $STAY != null ]] && adb -s $S shell settings put global stay_on_while_plugged_in $STAY; adb -s $S shell cmd uimode night $NIGHT >/dev/null; adb -s $S reverse --remove tcp:62421 2>/dev/null; adb -s $S uninstall com.fitlog.app.ap2journey >/dev/null 2>&1; [[ $(cat /private/tmp/fitlog-phone.lock/owner 2>/dev/null) == $ME ]] && rm -rf /private/tmp/fitlog-phone.lock; echo "phone settings restored (stay_on $STAY, night $NIGHT); lock released"; }
+restore() { adb -s $S shell svc power stayon false 2>/dev/null; [[ $STAY != 0 && $STAY != null ]] && adb -s $S shell settings put global stay_on_while_plugged_in $STAY; adb -s $S shell cmd uimode night $NIGHT >/dev/null; adb -s $S reverse --remove tcp:62421 2>/dev/null; adb -s $S uninstall com.fitlog.app.ap2journey >/dev/null 2>&1; [[ $(cat /private/tmp/fitlog-phone.lock/owner 2>/dev/null) == $ME ]] && rm -rf /private/tmp/fitlog-phone.lock; echo "phone settings restored (stay_on $STAY, night $NIGHT); lock released"; }
 trap restore EXIT INT TERM
 adb -s $S shell svc power stayon usb; adb -s $S shell input keyevent KEYCODE_WAKEUP; adb -s $S reverse tcp:62421 tcp:62421
 adb -s $S shell dumpsys window | grep -q "mDreamingLockscreen=true\|isKeyguardShowing=true" && { echo "phone is locked: not ready"; exit 3; }

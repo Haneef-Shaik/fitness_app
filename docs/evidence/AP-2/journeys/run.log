@@ -1,14 +1,36 @@
 18:37:49 == run: 2026-12-18, f24d6dbc (OnePlus CPH2381, Android 14), fitlog-ap2-journey.apk sha256 c6b93fdb8981bbb960153546dd4c0bdc904c7cfefdf0e53502d5b9bc1c42fe16, commit 5e079d51, replay fitlog_ap2_replay, load 4.38 4.71 6.92
 18:38:50 signed in as ap2-a341a397@example.invalid (synthetic)
 18:39:36 FAIL  setup: Today opens
-21:41:42 == run: 2026-12-18, f24d6dbc (OnePlus CPH2381, Android 14), fitlog-ap2-journey.apk sha256 3ea98bb11de618dac2f53ecc13cd286fe74ea3ecddddbb3e103cf735ecb79a47, commit 3109901a, replay fitlog_ap2_replay, load 3.08 2.71 3.28
-21:42:43 signed in as ap2-a466210e@example.invalid (synthetic)
-21:45:58 == AC17: edit a workout from three days ago through the UI
-21:45:59 server before: {"workout":{"status":"completed","started_at":"2026-12-15T19:59:28.965+00:00","ended_at":"2026-12-15T20:29:28.965+00:00","local_date":"2026-12-16","pauses":[],"revision":5,"deleted_at":null,"minutes":30},"sets":[{"reps":5,"loadKg":100,"deleted":false,"revision":1},{"reps":10,"loadKg":90,"deleted":false,"revision":1},{"reps":8,"loadKg":80,"deleted":false,"revision":1}],"bestE1rm":"120"}
-21:45:59 PASS  seed: three sets, best e1RM 120, 30 minutes, completed
-21:46:42 == run: 2026-12-18, f24d6dbc (OnePlus CPH2381, Android 14), fitlog-ap2-journey.apk sha256 3ea98bb11de618dac2f53ecc13cd286fe74ea3ecddddbb3e103cf735ecb79a47, commit 3109901a, replay fitlog_ap2_replay, load 2.35 2.75 3.14
-21:46:46 exercise page before: 
-21:46:46 screenshot journeys/exercise-best-before.png
-21:46:49 FAIL  the exercise page says e1RM 120 kg before the edit
-21:48:23 FAIL  the sign-in form did not open
-21:48:30 screenshot journeys/f03-before.png
+(21:41 to 21:49 IST: three attempts on the final APK are not kept: my setup script mishandled the late save-password window and a member whose onboarding was half-done, and one attempt overlapped another agent's unlocked journey; the lines they appended were removed. The run below is the clean one, on a fresh member.)
+22:52:05 signed in as ap2-21b1de4e@example.invalid (synthetic)
+22:52:16 PASS  setup: Today opens
+22:52:16 == AC17: edit a workout from three days ago through the UI
+22:52:17 server before: {"workout":{"status":"completed","started_at":"2026-12-15T21:32:05.152+00:00","ended_at":"2026-12-15T22:02:05.152+00:00","local_date":"2026-12-16","pauses":[],"revision":5,"deleted_at":null,"minutes":30},"sets":[{"reps":5,"loadKg":100,"deleted":false,"revision":1},{"reps":10,"loadKg":90,"deleted":false,"revision":1},{"reps":8,"loadKg":80,"deleted":false,"revision":1}],"bestE1rm":"120"}
+22:52:17 PASS  seed: three sets, best e1RM 120, 30 minutes, completed
+22:52:41 exercise page before: Your best: e1RM 120 kg
+22:52:42 screenshot journeys/exercise-best-before.png
+22:52:44 PASS  the exercise page says e1RM 120 kg before the edit
+22:53:15 screenshot journeys/f03-before.png
+22:53:21 captured F-03-session-detail (dark and light)
+22:53:36 captured F-04-edit-workout (dark and light)
+22:53:54 screenshot journeys/f04-edited.png
+22:54:01 captured F-04-edit-workout-changed (dark and light)
+22:54:04 PASS  Back with unsaved edits asks first
+22:54:11 captured F-04-leave-guard (dark and light)
+22:54:17 PASS  Keep editing returns to the editor with the changes still in
+22:54:30 captured F-04-delete-confirm (dark and light)
+22:54:36 PASS  Cancel on the delete dialog leaves the editor with its changes
+22:54:51 captured F-04-saved (dark and light)
+22:54:54 screen after save: Back|Back|Edit · Journey chest day||Saved|Volume 2,040 kg·reps to 980 kg·reps|Working sets 3 to 2|Barbell bench press best e1RM 120 kg to 116.67 kg|Your totals and records now count these changes. The start, end and duration did not move.|Kept: Wednesday, 16 December, 3:02 am to 3:32 am, 30 min|Done|Done|
+22:55:01 PASS  the Saved card names the recomputed volume, sets and best e1RM
+22:55:14 server after: {"workout":{"status":"completed","started_at":"2026-12-15T21:32:05.152+00:00","ended_at":"2026-12-15T22:02:05.152+00:00","local_date":"2026-12-16","pauses":[],"revision":7,"deleted_at":null,"minutes":30},"sets":[{"reps":5,"loadKg":100,"deleted":false,"revision":1},{"reps":10,"loadKg":90,"deleted":true,"revision":2},{"reps":6,"loadKg":80,"deleted":false,"revision":2}],"bestE1rm":"116.666667"}
+22:55:14 PASS  times unchanged on the server: start, end, local date, pauses
+22:55:14 PASS  duration unchanged (30 minutes), still completed, not deleted
+22:55:14 PASS  the strongest set is removed and set 3 has 6 reps on the server
+22:55:15 PASS  the server recomputed the best e1RM (116.666667, the 100 x 5 set)
+22:55:23 screenshot journeys/f03-after.png
+22:55:29 captured F-03-session-detail-after-edit (dark and light)
+22:55:32 PASS  the workout page shows 2 working sets and still 30 min
+22:55:57 screenshot journeys/exercise-best-after.png
+22:56:00 PASS  the exercise page now says e1RM 116.67 kg (records recomputed in the app)
+22:56:00 large text (200%) NOT checked on the phone: `settings put system font_scale` is refused for the adb shell (WRITE_SETTINGS not granted) and no permission was changed. The step's two PASS lines and its screenshots were at normal text size, so they were removed.

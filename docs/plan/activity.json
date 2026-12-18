@@ -2129,5 +2129,17 @@
     "by": "session:integrator",
     "at": "2026-12-18T13:59:46.130Z",
     "id": "a-1797602386130-665qqv"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-1",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S5",
+    "ref": "plan/ap-1",
+    "note": "attempt 1",
+    "by": "session:S5",
+    "at": "2026-12-18T14:03:08.835Z",
+    "id": "a-1797602588835-7cak0z"
   }
 ]

@@ -376,6 +376,14 @@
       "note": "verifier pass attempt 1; 2/2 boxes",
       "by": "session:integrator",
       "at": "2026-12-18T13:59:46.130Z"
+    },
+    "AP-1": {
+      "status": "claimed",
+      "who": "S5",
+      "ref": "plan/ap-1",
+      "note": "attempt 1",
+      "by": "session:S5",
+      "at": "2026-12-18T14:03:08.835Z"
     }
   }
 }

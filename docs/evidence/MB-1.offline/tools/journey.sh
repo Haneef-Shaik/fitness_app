@@ -39,7 +39,7 @@ lock() { until mkdir $LOCK 2>/dev/null; do echo "phone busy, retry in 60 s"; sle
 unlock() { [[ $HELD == yes && "$(cat $LOCK/owner 2>/dev/null)" == "$ME" ]] && { rm -f $LOCK/owner; rmdir $LOCK 2>/dev/null; }; HELD=no; }
 net_off() { adbx reverse --remove tcp:$PORT >/dev/null; NET=off; sleep 2; }
 net_on() { adbx reverse tcp:$PORT tcp:$PORT >/dev/null; NET=on; sleep 2; }
-member() { node $HERE/make-member.mjs $REPLAY "$@" >/dev/null; }
+member() { node $HERE/make-member.mjs $REPLAY "$@" >/dev/null || { echo "could not create the test member $1"; exit 3; }; }
 uid() { sql "select id from auth.users where email='$1'"; }
 hidekb() { adbx shell dumpsys input_method | grep -q "mInputShown=true" && D hidekeys >/dev/null; sleep 1; }
 play_protect() { D has "Don't send" --contains >/dev/null 2>&1 && D tap "Don't send" --contains >/dev/null 2>&1; true; }
@@ -70,7 +70,11 @@ cleanup() {
   unlock
 }
 trap cleanup EXIT
+trap 'exit 143' TERM INT HUP
 wait_for_load
+# the test members are made before the phone is taken: it is shared and the lock is held only while it is used
+A="mb1o.a.$RUN@example.invalid"; R="mb1o.r.$RUN@example.invalid"; N="mb1o.n.$RUN@example.invalid"
+member $A "$PW" onboarded; member $R "$PW" onboarded; member $N "$PW" new
 lock
 [[ $(adbx shell getprop ro.product.model | tr -d '\r') == CPH2381 ]] || { echo "$PHONE is not the reference phone"; exit 2; }
 adbx get-state | grep -q device || { echo "phone not ready"; exit 2; }
@@ -83,8 +87,6 @@ echo "commit: $(git -C $REPO rev-parse HEAD)"
 echo "apk:    $(basename $APK), $(stat -f %z $APK) bytes, sha256 $(shasum -a 256 $APK | cut -d' ' -f1)"
 echo "device: OnePlus $(adbx shell getprop ro.product.model | tr -d '\r'), Android $(adbx shell getprop ro.build.version.release | tr -d '\r'), serial $PHONE, application id $PKG, host load $(sysctl -n vm.loadavg)"
 adbx install -r -t $APK 2>&1 | tail -1; sleep 3; play_protect
-A="mb1o.a.$RUN@example.invalid"; R="mb1o.r.$RUN@example.invalid"; N="mb1o.n.$RUN@example.invalid"
-member $A "$PW" onboarded; member $R "$PW" onboarded; member $N "$PW" new
 
 if [[ $SECTIONS == *A* ]]; then
 echo "== A sign in online =="

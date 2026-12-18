@@ -15,12 +15,26 @@ if (!dir || !email || !password || !/@example\.invalid$/.test(email)) {
 }
 const API = 'http://127.0.0.1:62121';
 const DB = 'supabase_db_fitlog_mb1o_replay';
-const status = JSON.parse(
-  execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json', '--workdir', dir], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-  }),
-);
+// `supabase status` inspects every local Supabase container on the host, so it fails for a moment whenever another agent's
+// replay is being torn down: it is asked again (a few times) before it counts as a failure.
+function readStatus() {
+  let last;
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    try {
+      return JSON.parse(
+        execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json', '--workdir', dir], {
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'ignore'],
+        }),
+      );
+    } catch (error) {
+      last = error;
+      execFileSync('sleep', ['5']);
+    }
+  }
+  throw last;
+}
+const status = readStatus();
 if (status.API_URL !== API) throw new Error('not the MB-1.offline replay');
 const sql = (text) =>
   execFileSync(

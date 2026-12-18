@@ -2405,5 +2405,17 @@
     "by": "session:integrator",
     "at": "2026-12-18T23:13:02.146Z",
     "id": "a-1797635582146-3ke0oo"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-2.relink",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S8",
+    "ref": "plan/ap-2-relink",
+    "note": "attempt 1; split member-store first as its own commit; phone only via lock, no emulators; owner: no handoffs",
+    "by": "session:S8",
+    "at": "2026-12-18T23:20:44.552Z",
+    "id": "a-1797636044552-dw6jci"
   }
 ]

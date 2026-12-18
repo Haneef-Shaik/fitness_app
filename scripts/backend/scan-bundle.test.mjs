@@ -24,7 +24,10 @@ function bundle(files) {
 }
 
 test('a clean bundle passes, whatever digits it holds that are not a test number or code', () => {
-  const dir = bundle({ 'a.hbc': Buffer.from('digits 9876543210 and 1482913 and 4829130'), 'b/c.js': 'x = 123456;' });
+  const dir = bundle({
+    'a.hbc': Buffer.from('digits 9876543210 and 1482913 and 4829130'),
+    'b/c.js': 'x = 123456;',
+  });
   try {
     assert.deepEqual(scanDirectory(dir, config), []);
   } finally {
@@ -32,13 +35,15 @@ test('a clean bundle passes, whatever digits it holds that are not a test number
   }
 });
 
-
 for (const [name, content] of [
   ['the number with its country code', `x"${first.number}"y`],
   ['the number with a plus', `+${first.number}`],
   ['the national number', ` ${national} `],
   ['the code', `code=${first.code};`],
-  ['the number as UTF-16 (Hermes strings)', Buffer.concat([Buffer.from([0, 1]), utf16(first.number), Buffer.from([0])])],
+  [
+    'the number as UTF-16 (Hermes strings)',
+    Buffer.concat([Buffer.from([0, 1]), utf16(first.number), Buffer.from([0])]),
+  ],
   ['the code as UTF-16', Buffer.concat([Buffer.from([7]), utf16(first.code), Buffer.from([0, 0])])],
 ]) {
   test(`positive control: a bundle holding ${name} fails and names the file, not the value`, () => {

@@ -75,22 +75,37 @@ describe('row index', () => {
 
   it('does not walk a list whose array is the same one it saw last time', () => {
     const base = member();
-    const first = createRowIndex(toRows(base)).plan(base).index;
+    // Every read of a meal's id is counted: a list that was walked would read each one.
+    let reads = 0;
+    const counted = base.data.meals.map((meal) =>
+      Object.defineProperty({ ...meal }, 'id', {
+        enumerable: true,
+        get: () => {
+          reads += 1;
+          return meal.id;
+        },
+      }),
+    );
+    const start: Persisted = { ...base, data: { ...base.data, meals: counted } };
+    const first = createRowIndex(toRows(start)).plan(start).index;
+    expect(reads).toBeGreaterThan(counted.length - 1);
+    reads = 0;
     const ops = [operation(1)];
     const stringify = jest.spyOn(JSON, 'stringify');
     const session = base.data.sessions[0] as Persisted['data']['sessions'][number];
     const next: Persisted = {
       data: {
-        ...base.data,
+        ...start.data,
         sessions: [{ ...session, revision: session.revision + 1 }, ...base.data.sessions.slice(1)],
       },
       operations: ops,
       drafts: base.drafts,
     };
     const plan = first.plan(next);
-    // The new session and the new operation are the only entities serialised: the other 1500 rows are not even visited.
+    // The new session and the new operation are the only entities serialised, and the meals are not even visited.
     expect(stringify).toHaveBeenCalledTimes(2);
     stringify.mockRestore();
+    expect(reads).toBe(0);
     expect(names(plan.upserts)).toEqual(
       names([
         { kind: 'sessions', id: session.id },

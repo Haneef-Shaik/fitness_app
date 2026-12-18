@@ -158,10 +158,10 @@ function mockConnection(name: string) {
           return runStatement(sql, params);
         },
         async finalizeAsync() {
-          if (!open) return;
+          mockCalls.push('finalize');
+          if (!open) throw new Error('statement already finalized');
           open = false;
           mockOpenStatements -= 1;
-          mockCalls.push('finalize');
         },
       };
     },
@@ -715,6 +715,9 @@ describe('the cache as rows (MB-3 durable commit)', () => {
       expect(mockOpenStatements).toBeGreaterThan(0);
       await cache.close();
       expect(mockOpenStatements).toBe(0);
+      const finalized = mockCalls.filter((call) => call === 'finalize').length;
+      await cache.close();
+      expect(mockCalls.filter((call) => call === 'finalize')).toHaveLength(finalized);
     });
 
     it('asks for full synchronous commits on the write-ahead log, so the acknowledgement follows the sync', async () => {

@@ -1,0 +1,295 @@
+/** F-01 history, F-02 filters, F-07 calendar, F-03 workout, F-05 previous and repeat, F-06 compare (SC-2, AC02). */
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { renderKit } from '@/ui/__tests__/kit-harness';
+import { HistoryScreen } from '../history/HistoryScreen';
+import { SessionDetailScreen } from '../history/SessionDetailScreen';
+import { PreviousScreen } from '../history/PreviousScreen';
+import { CompareScreen } from '../history/CompareScreen';
+import {
+  exercise,
+  LOADED_AT,
+  operation,
+  session,
+  trainMember,
+  type TrainMember,
+} from './train-fixtures';
+
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
+}));
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaView: jest.requireActual('react-native').View,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-00000000900d' }));
+const mockBack = jest.fn();
+const mockPush = jest.fn();
+const mockReplace = jest.fn();
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ back: mockBack, push: mockPush, replace: mockReplace, canGoBack: () => true }),
+  useLocalSearchParams: () => mockParams,
+}));
+let mockMember: TrainMember = trainMember();
+jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
+
+const squat = exercise({
+  id: '20000000-0000-4000-8000-000000000002',
+  name: 'Squat',
+  primaryMuscles: ['Quads'],
+});
+const chestOld = session('2026-11-24', [[8, 60], [8, 60]], { name: 'Chest day' });
+const chestNew = session('2026-12-01', [[8, 62.5], [6, 62.5]], { name: 'Chest day' });
+const legs = session('2026-11-28', [[5, 100]], { name: 'Leg day', exercise: squat });
+const draft = {
+  ...session('2026-12-04', [[8, 65]], { name: 'Chest day' }),
+  status: 'in_progress' as const,
+  endedAt: null,
+};
+
+beforeEach(() => {
+  jest.useFakeTimers().setSystemTime(new Date('2026-12-05T06:00:00Z'));
+  mockParams = {};
+  mockBack.mockClear();
+  mockPush.mockClear();
+  mockReplace.mockClear();
+  mockMember = trainMember({ data: { sessions: [chestOld, legs, chestNew, draft] } });
+});
+afterEach(() => jest.useRealTimers());
+
+describe('F-01 History', () => {
+  it('lists completed workouts newest first, never the one in progress, and opens one', async () => {
+    await renderKit(<HistoryScreen />);
+    const rows = screen.getAllByRole('button').filter((b) => /Chest day|Leg day/.test(String(b.props.accessibilityLabel ?? '')));
+    expect(rows).toHaveLength(3);
+    expect(String(rows[0]!.props.accessibilityLabel)).toContain('Chest day');
+    expect(String(rows[1]!.props.accessibilityLabel)).toContain('Leg day');
+    fireEvent.press(rows[0]!);
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/session/[id]', params: { id: chestNew.id } });
+  });
+
+  it('says so when there is no history, and offers to start one', async () => {
+    mockMember = trainMember();
+    await renderKit(<HistoryScreen />);
+    expect(screen.getByText('Your first session starts the story.')).toBeOnTheScreen();
+    fireEvent.press(screen.getByText('Start a workout'));
+    expect(mockPush).toHaveBeenCalledWith('/workout-start');
+  });
+
+  it('shows a filtered-empty state, and clearing the filters brings the list back (F-02)', async () => {
+    await renderKit(<HistoryScreen />);
+    fireEvent.press(screen.getByText('Filters'));
+    fireEvent.changeText(screen.getByLabelText('From (YYYY-MM-DD)'), '2027-01-01');
+    fireEvent.press(screen.getByText('Show results'));
+    expect(screen.getByText('No workouts match')).toBeOnTheScreen();
+    expect(screen.getByText('Filters (1)')).toBeOnTheScreen();
+    fireEvent.press(screen.getByText('Clear filters'));
+    expect(screen.queryByText('No workouts match')).toBeNull();
+    expect(screen.getAllByText('Chest day')).toHaveLength(2);
+  });
+
+  it('filters by muscle with the snapshot, and by exercise', async () => {
+    await renderKit(<HistoryScreen />);
+    fireEvent.press(screen.getByText('Filters'));
+    fireEvent.press(screen.getByText('Quads'));
+    fireEvent.press(screen.getByText('Show results'));
+    expect(screen.getByText('Leg day')).toBeOnTheScreen();
+    expect(screen.queryByText('Chest day')).toBeNull();
+  });
+
+  it('refuses a malformed date instead of silently ignoring it', async () => {
+    await renderKit(<HistoryScreen />);
+    fireEvent.press(screen.getByText('Filters'));
+    fireEvent.changeText(screen.getByLabelText('From (YYYY-MM-DD)'), '1 Jan');
+    fireEvent.press(screen.getByText('Show results'));
+    expect(screen.getByText('Use the form YYYY-MM-DD.')).toBeOnTheScreen();
+  });
+
+  it('F-07 shows a month with the days that have workouts, and a day opens the list for that day', async () => {
+    mockMember = trainMember({ data: { sessions: [chestNew, legs] } });
+    await renderKit(<HistoryScreen />);
+    fireEvent.press(screen.getByText('Calendar'));
+    expect(screen.getByLabelText(/1 Dec 2026: 1/)).toBeOnTheScreen();
+    fireEvent.press(screen.getByLabelText(/1 Dec 2026: 1/));
+    expect(screen.getByText('Chest day')).toBeOnTheScreen();
+    expect(screen.queryByText('Leg day')).toBeNull();
+  });
+
+  it('keeps saved workouts under an offline banner with the last update', async () => {
+    mockMember = trainMember({ offline: true, lastLoadedAt: LOADED_AT, data: { sessions: [chestNew] } });
+    await renderKit(<HistoryScreen />);
+    expect(screen.getByText(/Last updated/)).toBeOnTheScreen();
+    expect(screen.getByText('Chest day')).toBeOnTheScreen();
+  });
+
+  it('marks a workout that has not reached the server yet', async () => {
+    mockMember = trainMember({ data: { sessions: [chestNew] }, operations: [operation(chestNew.id)] });
+    await renderKit(<HistoryScreen />);
+    expect(screen.getByText('Saved on this device')).toBeOnTheScreen();
+  });
+
+  it('shows a failed refresh with Try again and a support reference, and keeps the data', async () => {
+    mockMember = trainMember({ error: 'storage', lastLoadedAt: LOADED_AT, data: { sessions: [chestNew] } });
+    await renderKit(<HistoryScreen />);
+    expect(screen.getByText('Chest day')).toBeOnTheScreen();
+    expect(screen.getByText(/Support reference FL-[0-9A-F]{8}/)).toBeOnTheScreen();
+    fireEvent.press(screen.getByText('Try again'));
+    expect(mockMember.store.sync).toHaveBeenCalled();
+  });
+
+  it('keeps saved workouts when the sign-in expired and offers no retry', async () => {
+    mockMember = trainMember({ authPaused: true, lastLoadedAt: LOADED_AT, data: { sessions: [chestNew] } });
+    await renderKit(<HistoryScreen />);
+    expect(screen.getByText('Chest day')).toBeOnTheScreen();
+    expect(screen.queryByText('Try again')).toBeNull();
+  });
+});
+
+describe('F-03 Workout', () => {
+  beforeEach(() => {
+    mockParams = { id: chestNew.id };
+  });
+  it('shows the sets of each exercise, the summary and the three actions', async () => {
+    await renderKit(<SessionDetailScreen />);
+    expect(screen.getByText('Chest day')).toBeOnTheScreen();
+    expect(screen.getByText('Bench press')).toBeOnTheScreen();
+    expect(screen.getByText('Set 1 · 62.5 kg × 8')).toBeOnTheScreen();
+    fireEvent.press(screen.getByText('Repeat this workout'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/repeat', params: { id: chestNew.id } });
+    fireEvent.press(screen.getByText('Compare with the one before'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/compare', params: { id: chestNew.id } });
+  });
+  it('edits a set through the edit screen', async () => {
+    await renderKit(<SessionDetailScreen />);
+    fireEvent.press(screen.getByLabelText(/Set 1 · 62.5 kg × 8/));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/set-edit',
+      params: { sessionId: chestNew.id, setId: chestNew.sets[0]!.id },
+    });
+  });
+  it('deletes only after confirming, and says so when the write fails with a reference', async () => {
+    mockMember.store.deleteWorkout.mockRejectedValueOnce(new Error('boom'));
+    await renderKit(<SessionDetailScreen />);
+    fireEvent.press(screen.getByText('Delete workout'));
+    expect(mockMember.store.deleteWorkout).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.press(screen.getByText('Confirm'));
+    });
+    expect(screen.getByText(/Support reference FL-/)).toBeOnTheScreen();
+    expect(screen.queryByText(/boom/)).toBeNull();
+    await act(async () => {
+      fireEvent.press(screen.getByText('Try again'));
+    });
+    expect(mockMember.store.deleteWorkout).toHaveBeenCalledTimes(2);
+    expect(mockMember.store.deleteWorkout).toHaveBeenLastCalledWith(chestNew.id);
+  });
+  it('is not available for a workout that is not in the account', async () => {
+    mockParams = { id: 'nope' };
+    await renderKit(<SessionDetailScreen />);
+    expect(screen.getByText('This is not available')).toBeOnTheScreen();
+  });
+  it('labels a workout that counted toward an earlier date as completed late', async () => {
+    const late = { ...chestNew, occurrenceId: '00000000-0000-4000-8000-0000000000c1' };
+    mockMember = trainMember({
+      data: {
+        sessions: [late],
+        occurrences: [
+          {
+            id: late.occurrenceId!,
+            programmeId: '30000000-0000-4000-8000-000000000001',
+            dayId: '30000000-0000-4000-8000-000000000011',
+            date: '2026-11-30',
+            timezone: 'Asia/Kolkata',
+            status: 'completed',
+            sessionId: late.id,
+            revision: 2,
+          },
+        ],
+      },
+    });
+    await renderKit(<SessionDetailScreen />);
+    expect(screen.getByText('Completed late')).toBeOnTheScreen();
+    expect(screen.getByText('Counts toward 30 Nov 2026')).toBeOnTheScreen();
+  });
+});
+
+describe('F-05 Previous workout (AC02)', () => {
+  it('finds the last chest workout without a date, leaves out the draft, and shows a no-match as such', async () => {
+    await renderKit(<PreviousScreen />);
+    expect(screen.getByText('Choose one')).toBeOnTheScreen();
+    fireEvent.press(screen.getByText('A muscle'));
+    fireEvent.press(screen.getByText('Chest'));
+    expect(screen.getByText('Last time')).toBeOnTheScreen();
+    expect(screen.getByText(/1 Dec 2026/)).toBeOnTheScreen();
+    expect(screen.queryByText(/4 Dec 2026/)).toBeNull();
+    fireEvent.press(screen.getByText('Open workout'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/session/[id]', params: { id: chestNew.id } });
+    fireEvent.press(screen.getByText('Quads'));
+    expect(screen.getByText(/28 Nov 2026/)).toBeOnTheScreen();
+  });
+  it('says no earlier workout matches when none does', async () => {
+    mockMember = trainMember({ data: { sessions: [draft] } });
+    await renderKit(<PreviousScreen />);
+    fireEvent.press(screen.getByText('An exercise'));
+    fireEvent.press(screen.getByText('Bench press'));
+    expect(screen.getByText('No earlier workout matches')).toBeOnTheScreen();
+  });
+  it('searches before the given workout when it is named, and never finds itself', async () => {
+    mockParams = { sessionId: chestNew.id };
+    await renderKit(<PreviousScreen />);
+    fireEvent.press(screen.getByText('A muscle'));
+    fireEvent.press(screen.getByText('Chest'));
+    expect(screen.getByText(/24 Nov 2026/)).toBeOnTheScreen();
+  });
+  it('repeats a workout as pending prescriptions with the source of every set, then starts it', async () => {
+    mockParams = { id: chestNew.id };
+    const { RepeatScreen } = require('../history/RepeatScreen') as typeof import('../history/RepeatScreen');
+    await renderKit(<RepeatScreen />);
+    expect(screen.getByText('These are plans, not logged sets. Nothing counts until you log it.')).toBeOnTheScreen();
+    expect(screen.getByText('From 1 Dec 2026, set 1')).toBeOnTheScreen();
+    expect(screen.getByText('From 1 Dec 2026, set 2')).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent.press(screen.getByText('Start with this plan'));
+    });
+    expect(mockMember.store.startWorkout).toHaveBeenCalledWith('Chest day');
+    expect(mockMember.store.updateWorkout).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/workout/[id]', params: { id: 'started-session' } });
+  });
+  it('says there is nothing to repeat in a workout with no sets', async () => {
+    const empty = { ...chestNew, sets: [] };
+    mockMember = trainMember({ data: { sessions: [empty] } });
+    mockParams = { id: chestNew.id };
+    const { RepeatScreen } = require('../history/RepeatScreen') as typeof import('../history/RepeatScreen');
+    await renderKit(<RepeatScreen />);
+    expect(screen.getByText('There is nothing to repeat')).toBeOnTheScreen();
+  });
+});
+
+describe('F-06 Compare', () => {
+  it('shows the per-set changes and the volume change against the previous workout of the same day or exercises', async () => {
+    mockParams = { id: chestNew.id };
+    await renderKit(<CompareScreen />);
+    expect(screen.getByText('Bench press')).toBeOnTheScreen();
+    expect(screen.getByText('Set 1: 60 kg × 8 to 62.5 kg × 8')).toBeOnTheScreen();
+    expect(screen.getByText(/\+2.5 load/)).toBeOnTheScreen();
+    expect(screen.getByText(/−2 reps/)).toBeOnTheScreen();
+  });
+  it('says there is nothing to compare with when no earlier workout exists', async () => {
+    mockParams = { id: legs.id };
+    await renderKit(<CompareScreen />);
+    expect(screen.getByText('No earlier workout to compare with')).toBeOnTheScreen();
+  });
+  it('is not available for a workout outside the account', async () => {
+    mockParams = { id: 'nope' };
+    await renderKit(<CompareScreen />);
+    await waitFor(() => expect(screen.getByText('This is not available')).toBeOnTheScreen());
+  });
+});

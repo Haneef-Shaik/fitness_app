@@ -439,6 +439,20 @@ describe('live logger states', () => {
     expect(live()).toHaveLength(2);
   });
 
+  it('a wall clock stepped backwards does not hold the footer: End rest still works', async () => {
+    const w = now();
+    const { store, sessionId } = await chestDay(w, offline);
+    await show(store, sessionId);
+    logSet();
+    expect(await screen.findByTestId('rest-timer')).toBeTruthy();
+    // The phone's clock is corrected back a minute (NTP, or the member changes it) right after the set.
+    at(Date.now() - 60_000);
+    endRest();
+    await act(async () => {});
+    expect(screen.queryByTestId('rest-timer')).toBeNull();
+    expect(store.getSnapshot().data.sessions[0]?.restDeadline).toBeNull();
+  });
+
   it('steps the weight and reps with the dial buttons', async () => {
     const w = now();
     const { store, sessionId } = await chestDay(w, offline);

@@ -1,0 +1,52 @@
+FAIL src/features/training/logger/__tests__/logger-screen.test.tsx
+  live logger states
+    ✕ a wall clock stepped backwards does not hold the footer: End rest still works (345 ms)
+    ○ skipped data: shows the exercise, its prescription as the prefill, the set chips and what is next
+    ○ skipped empty: a workout with no exercises offers Add exercise, no Log set, and Finish waits for a set
+    ○ skipped pending: work saved on the device and not yet sent says so, never "synced"
+    ○ skipped durable: right after Log set the set is on the device and the logged banner shows
+    ○ skipped offline: a set logged with no network is kept and the line says it syncs on reconnect
+    ○ skipped synced: once the server accepts the set, the line says synced
+    ○ skipped rejected: a set the server refuses is flagged for review, links to the sync centre, and Finish still works
+    ○ skipped refuses an incomplete set in words, keeps the values and saves nothing
+    ○ skipped a double tap on Log set saves exactly one set
+    ○ skipped rest: after a set the durable rest timer runs, moves by 15 s, and End rest returns to the pad
+    ○ skipped a second tap while the first set is still being written does not call the store again
+    ○ skipped a retry after a failed write is the same command: it reuses the mutation id
+    ○ skipped a double tap on a superset logs one set: the second tap does not log the partner exercise
+    ○ skipped the next set after the rest is a new command: a second set with its own mutation id
+    ○ skipped a second tap of a double tap on Log set does not end the rest that just began
+    ○ skipped a second tap of a double tap on End rest does not log a set
+    ○ skipped the footer ignores Log set for 999 ms after End rest and acts at 1000 ms
+    ○ skipped steps the weight and reps with the dial buttons
+    ○ skipped shows every visible word in Hindi when the language is Hindi
+  records and the finished workout
+    ○ skipped a second tap of a double tap on Log set does not dismiss the record celebration
+    ○ skipped celebrates a real record once, provisionally, and never for the same set again
+    ○ skipped the finished workout shows its own four numbers, with the record it holds
+    ○ skipped a discarded workout is not shown as a finished one
+    ○ skipped a workout that is not found says so
+
+  ● live logger states › a wall clock stepped backwards does not hold the footer: End rest still works
+
+    expect(received).toBeNull()
+
+    Received: {"_fiber": {"_debugHookTypes": null, "_debugInfo": null, "_debugNeedsRemount": false, "_debugOwner": [FiberNode], "_debugStack": [Error: react-stack-top-frame], "_debugTask": null, "actualDuration": 1, "actualStartTime": 1797582376546, "alternate": null, "child": [FiberNode], "childLanes": 0, "deletions": null, "dependencies": null, "elementType": "View", "flags": 0, "index": 0, "key": null, "lanes": 0, "memoizedProps": [Object], "memoizedState": null, "mode": 3, "pendingProps": [Object], "ref": null, "refCleanup": null, "return": [FiberNode], "selfBaseDuration": 0, "sibling": null, "stateNode": [Object], "subtreeFlags": 5767685, "tag": 5, "treeBaseDuration": 1, "type": "View", "updateQueue": null}}
+
+      450 |     endRest();
+      451 |     await act(async () => {});
+    > 452 |     expect(screen.queryByTestId('rest-timer')).toBeNull();
+          |                                                ^
+      453 |     expect(store.getSnapshot().data.sessions[0]?.restDeadline).toBeNull();
+      454 |   });
+      455 |
+
+      at Object.toBeNull (src/features/training/logger/__tests__/logger-screen.test.tsx:452:48)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 24 skipped, 25 total
+Snapshots:   0 total
+Time:        1.949 s, estimated 7 s
+Ran all test suites matching /src\/features\/training\/logger\/__tests__\/logger-screen.test.tsx/i with tests matching "stepped backwards".

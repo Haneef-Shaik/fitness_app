@@ -17,6 +17,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: jest.requireActual('react-native').View,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('expo-crypto', () => {
   let n = 0;
@@ -158,7 +159,13 @@ describe('CustomFoodScreen: edit (AC15 through the UI)', () => {
     await renderKit(<CustomFoodScreen />);
     mockSend.mockResolvedValueOnce({});
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Archive this food' }));
+      fireEvent.press(screen.getByText('Manage'));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByText('Archive'));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByText('Confirm'));
     });
     expect(mockSend.mock.calls[0]![0]).toMatchObject({
       kind: 'food.archive',

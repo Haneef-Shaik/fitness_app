@@ -2213,5 +2213,65 @@
     "by": "session:S3",
     "at": "2026-12-18T15:10:29.652Z",
     "id": "a-1797606629652-i40xe0"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-1",
+    "from": "claimed",
+    "to": "in review",
+    "who": "orchestrator",
+    "ref": "4e8ba3b7",
+    "note": "verifier pass attempt 1; 2/2 test boxes; device journeys deferred to QA-3",
+    "by": "session:orchestrator",
+    "at": "2026-12-18T17:01:15.162Z",
+    "id": "a-1797613275162-z7thkh"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-1",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "1ea2975d",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-18T17:07:47.450Z",
+    "id": "a-1797613667450-zf2x5n"
+  },
+  {
+    "kind": "update",
+    "goal": "QA-11",
+    "from": "claimed",
+    "to": "done",
+    "who": "integrator",
+    "ref": "a9648876",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-18T17:18:38.935Z",
+    "id": "a-1797614318935-enjbt8"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3.perf",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S8",
+    "ref": "plan/mb-3-perf",
+    "note": "attempt 1; an agent measures on the attached CPH2381 (owner: no handoffs to the owner)",
+    "by": "session:S8",
+    "at": "2026-12-18T17:26:30.944Z",
+    "id": "a-1797614790944-94d5ex"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-5.staff",
+    "from": "claimed",
+    "to": "in review",
+    "who": "orchestrator",
+    "ref": "5c9d26ad",
+    "note": "verifier pass attempt 1; 3/3 boxes; reading of D19 accepted (staff role needs an activated profile)",
+    "by": "session:orchestrator",
+    "at": "2026-12-18T17:52:46.212Z",
+    "id": "a-1797616366212-icsxaw"
   }
 ]

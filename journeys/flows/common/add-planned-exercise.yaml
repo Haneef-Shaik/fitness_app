@@ -1,0 +1,16 @@
+# Adds ${EXERCISE} to the programme day being edited, through the exercise library's search (E: "Choose exercise").
+appId: ${APP_ID}
+---
+- scrollUntilVisible:
+    element: 'Add exercise'
+- tapOn: 'Add exercise'
+- tapOn: 'Search exercises'
+- waitForAnimationToEnd:
+    timeout: 1500
+- eraseText
+- inputText: ${SEARCH}
+- hideKeyboard
+- tapOn: ${EXERCISE}
+- extendedWaitUntil:
+    visible: ${EXERCISE}
+    timeout: 10000

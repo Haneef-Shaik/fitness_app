@@ -37,6 +37,25 @@ describe('searchSubjects', () => {
     expect(names(searchSubjects({ ...base, query: 'old' }))).toEqual([]);
   });
 
+  it('lists only the member’s own archived foods in the archived scope (AP-1), never the catalogue or recipes', () => {
+    const foods = [
+      ...base.foods,
+      food({ name: 'Old dal', ownerId: OWNER, archived: true }),
+      food({ name: 'Live dal', ownerId: OWNER }),
+    ];
+    const list = searchSubjects({ ...base, foods, scope: 'archived', query: '' });
+    expect(names(list)).toEqual(['Old dal']);
+    expect(names(searchSubjects({ ...base, foods, scope: 'archived', query: 'old' }))).toEqual([
+      'Old dal',
+    ]);
+    expect(names(searchSubjects({ ...base, foods, scope: 'archived', query: 'paneer' }))).toEqual(
+      [],
+    );
+    expect(names(searchSubjects({ ...base, foods, scope: 'mine', query: 'dal' }))).toEqual([
+      'Live dal',
+    ]);
+  });
+
   it('filters by scope: mine, recipes and favourites', () => {
     expect(names(searchSubjects({ ...base, scope: 'mine', query: '' }))).toEqual([
       'Chapati wrap',

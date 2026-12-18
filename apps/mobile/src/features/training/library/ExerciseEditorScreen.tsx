@@ -4,13 +4,15 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { exerciseDraftSchema, type Exercise } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
-import { t } from '@/lib/i18n';
+import { t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Chip, Choice, Field, Sheet } from '@/ui';
 import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
 import { saveExercise } from './exercise-commands';
 import { latestVersions } from './library-model';
+import { findSimilarExercise } from '@/features/manage/similar-name';
+import { SimilarNotice } from '@/features/manage/SimilarNotice';
 
 /** Muscle names as the catalogue stores them (data, not translated copy). */
 const MUSCLES = [
@@ -44,22 +46,26 @@ const toggle = (list: readonly string[], v: string) =>
 
 /** D-03 custom exercise and D-04 muscles: create one, or edit your own as a new version (PRD 6.1). The catalogue is read-only. */
 export function ExerciseEditorScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, copyOf } = useLocalSearchParams<{ id?: string; copyOf?: string }>();
   const { data, profile, store } = useMember();
   const router = useRouter();
   const { theme } = useTheme();
   const { run, busy, failure } = useAction();
   const all = latestVersions(data.exercises);
   const existing = id ? all.find((e) => e.id === id) : undefined;
+  // A copy starts from one of the member's own exercises, as a new exercise with its own id (AP-1).
+  const source =
+    !id && copyOf ? all.find((e) => e.id === copyOf && e.ownerId === profile.id) : undefined;
+  const seed = existing ?? source;
   const [form, setForm] = useState(() => ({
-    name: existing?.name ?? '',
-    equipment: existing?.equipment ?? '',
-    type: existing?.type ?? ('resistance' as Exercise['type']),
-    basis: existing?.loadBasis ?? ('total' as Exercise['loadBasis']),
-    primary: existing?.primaryMuscles ?? ([] as readonly string[]),
-    secondary: existing?.secondaryMuscles ?? ([] as readonly string[]),
-    aliases: existing?.aliases.join(', ') ?? '',
-    instructions: existing?.instructions ?? '',
+    name: source ? tf('manageCopyName', { name: source.name }) : (existing?.name ?? ''),
+    equipment: seed?.equipment ?? '',
+    type: seed?.type ?? ('resistance' as Exercise['type']),
+    basis: seed?.loadBasis ?? ('total' as Exercise['loadBasis']),
+    primary: seed?.primaryMuscles ?? ([] as readonly string[]),
+    secondary: seed?.secondaryMuscles ?? ([] as readonly string[]),
+    aliases: seed?.aliases.join(', ') ?? '',
+    instructions: seed?.instructions ?? '',
   }));
   const [sheet, setSheet] = useState(false);
   const [secondary, setSecondary] = useState(false);
@@ -70,14 +76,7 @@ export function ExerciseEditorScreen() {
   const operationId = useRef(Crypto.randomUUID());
   const newId = useRef(Crypto.randomUUID());
   if (id && (!existing || existing.ownerId !== profile.id)) return <NotAvailable />;
-  const similar =
-    form.name.trim() !== '' &&
-    all.some(
-      (e) =>
-        e.id !== id &&
-        !e.archived &&
-        e.name.trim().toLocaleLowerCase() === form.name.trim().toLocaleLowerCase(),
-    );
+  const similar = findSimilarExercise(form.name, all, id ?? null);
   const problem =
     form.name.trim() === ''
       ? 'trainEditorNameNeeded'
@@ -145,9 +144,12 @@ export function ExerciseEditorScreen() {
         {...err('trainEditorNameNeeded')}
       />
       {similar && (
-        <AppText tone="muted" accessibilityLiveRegion="polite">
-          {t('trainEditorSimilar')}
-        </AppText>
+        <SimilarNotice
+          similar={similar}
+          onOpen={() =>
+            router.push({ pathname: '/exercise-detail', params: { id: similar.exercise.id } })
+          }
+        />
       )}
       <Field
         label={t('equipment')}

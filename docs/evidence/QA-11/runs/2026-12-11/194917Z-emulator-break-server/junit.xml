@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="1">
+  <testcase name="AC14 Double tap, lost response and kill after feedback leave exactly one durable set" classname="journeys" time="112.1">
+    <failure message="AC14 failed">server: expected exactly 3 sets, found 2</failure>
+  </testcase>
+</testsuite>

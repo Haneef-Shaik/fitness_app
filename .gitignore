@@ -8,6 +8,8 @@ __pycache__/
 *.pyo
 
 # builds & caches
+# QA-11 journey runs: APKs, Maestro output and dated results (CI keeps them as run artifacts)
+artifacts/journeys/
 dist/
 dist-native/
 dist-verified/

@@ -5934,3 +5934,149 @@ None. The owner's uncommitted files in the main checkout were not touched.
 - A journey that needs a different Auth config must switch replays itself (J9): stop, create a copy, edit only the copy's `config.toml`, start, run, stop. Typed fixtures must be blanked before a capture: the error line survives a cleared field.
 
 </details>
+
+<!-- handoff:AP-1:1ea2975d -->
+<details>
+<summary>AP-1 handoff (Manage programmes, exercises and custom foods) — 18 December 2026 (merged 1ea2975d)</summary>
+
+_18 December 2026: copied from `docs/plan/runs/AP-1/handoff.md`; it contained no relative links, so none were re-based (paths in code spans are already from the repo root). Integration: main was merged into the branch with no conflicts (1ea2975d); the shared 55321 stack was restarted with `docker start` by the coordinator and had 45 migrations, so after a pg_dump backup `supabase migration up --local` applied `20261218090000`, `20261219090000` and `20261220090000` (45 to 48, no reset); `personal-image-url-v1` served temporarily with `supabase functions serve` and stopped afterwards; `pnpm install --frozen-lockfile`, `pnpm check`, full `pnpm backend:test` (exit 0), `pnpm backend:lint` (no findings) and the native expo export all passed. Device journeys remain deferred to QA-3._
+
+# Handoff — AP-1 · Manage programmes, exercises and custom foods        attempt 1 · plan/ap-1-manage-items · (HEAD in the result block)
+
+**Outcome claimed.** Rename, copy, archive/restore and delete work for programmes, plan days, custom exercises and custom foods (server delete only for unused items, history never deleted), with confirmation first, archived items findable and restorable, and a near-duplicate exercise name warning. Both Done-when boxes are test boxes and are met. The phone journeys, the both-theme device captures and the light-token check are **not done** (see "Left undone").
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| Rename, duplicate, archive and delete for programmes, plan days, custom exercises and custom foods each have a test asserting the command and the cache update | yes | Programmes and days: `apps/mobile/src/data/__tests__/member-store-manage.test.ts` (11 tests on the real store: `saveProgramme` rename, copy, day removed; `archiveProgramme`; `archiveDay`/`restoreDay`; `restoreProgramme`; `onlineDelete` sends the queue first, reloads and the deleted programme is gone, refuses while a change is queued) plus `features/manage/__tests__/programme-manage.test.tsx`. Exercises and foods: `exercise-manage.test.tsx`, `food-manage.test.tsx` (command payload, `baseRevision`, `onlineWrite`/`onlineDelete` reload, retry with the same operation id). Server side, 14 checks in `scripts/backend/verify-manage.mjs`, all green on a fresh replay (`docs/evidence/AP-1/replay-verify.txt`, "all 12 suites passed"). |
+| Destructive actions confirm first, archived items can be found and restored, and a near-duplicate exercise name warns (tests) | yes | Confirm-first: each delete/archive/restore test asserts nothing is sent before Confirm and that Cancel sends nothing. Archived found and restored: Programmes screen Archived list, "Archived days" on the programme page, exercise library "Show archived" plus the archived look-alike notice, food search `Archived` scope (`food-search.test.ts`, `food-manage.test.tsx`). Warning: `similar-name.test.ts` (18), editor tests and the rename-sheet test in `exercise-manage.test.tsx`. |
+
+## Acceptance evidence
+| Ledger row | Run | Result | Evidence | Row written here? |
+|------------|-----|--------|----------|-------------------|
+| (rows listed by `status.mjs show AP-1`) | none: AP-1 is not the last prover | n/a | this handoff | no |
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Repo check | `pnpm check` (after merging main 9234e798) | exit 0; 239 suites, 4502 tests, ratchets verified (`docs/evidence/AP-1/pnpm-check.txt`) |
+| Backend, fresh replay | `node scripts/backend/replay-ap1.mjs verify` (project fitlog_ap1_replay, ports 618xx, never the shared stack) | exit 0; 12 suites incl. manage (14 checks), `supabase db lint` zero, contracts match 0.12.0 (`replay-verify.txt`) |
+| Backend scripts | `node --test scripts/backend/*.test.mjs` | 228 pass, 0 fail |
+| Native export | `expo export --platform ios --platform android` | exit 0 (`expo-export.txt`) |
+| Device | see `docs/evidence/AP-1/device-journeys.md` | partial: emulator before the phone instruction; phone attempt not completed |
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| SC-2 | Programme/exercise screens, sheet and dialog kit, `useAction` | yes; restore via `programme.save archived:false` was a bug (server refuses it), fixed with `programme.restore` |
+| SC-4 | Food screens, `food.save`/`food.archive`, `onlineWrite` | yes |
+| MB-3 | `apply_member_operation` router | yes; recreated with the five new kinds (main's router is unchanged since MB-3, checked after merging main) |
+
+## Mutation checks
+- Backend: `mutations-backend.txt` (first run caught 23 of 25, two fixed by a new suite check, re-run caught) and `mutations-backend-final.txt` (all 25 caught on the final migration, restored byte-identically, suite green after).
+- Client: `mutations-client.txt` + `mutations-client-2.txt` (`tools/mutate-client.py`): 24 + 10 mutations, all caught, for example: in-use code `23503`, delete sent at version 0, delete without confirmation (programme, exercise, food), `programme.restore` replaced by `programme.save`, archived day keeps its occurrences, `onlineDelete` not sending the queue first, operation id per input, 101-character rename, plan-day controls on an archived programme, archive without reload, archived food scope leaking.
+
+## Review findings left open
+Reviews run on sonnet (code-reviewer, security-reviewer, tdd-guide). Privacy checks P1-P5 and P3b all gave the corrected result, so no override text. No critical findings. Fixed: outbox-blind delete (high, `store.onlineDelete`), operation ids shared across inputs, no look-alike warning on rename, programme/day cell tests that only checked a mock (store tests added), day-delete and staff backend checks, case-insensitive id compare in the in-use guards, archived day startable through route params, `renamedFoodDraft` outside the action, archived-food edit left open (see below).
+- LOW · migration `manage_exercise_delete` and `manage_food_delete` · only current programme/recipe rows are checked; revision snapshots keep a copy of a deleted item (stated in the migration header). Accepted: history is never rewritten.
+- LOW · `CustomFoodScreen` · an archived food opens an editable form with Save enabled; the server refusal shows the generic failure panel. Not changed.
+- LOW · security L2 · no grant-surface assertion (`has_function_privilege`) in the suite; the revokes are in the migration.
+- INFO · copied envelope patterns echo a reused-id message across members (same as every sibling entry point); a sweep belongs to a security goal.
+- MEDIUM · renaming an exercise leaves old programmes showing the old name (prescriptions hold a snapshot); intended, no UI note.
+
+## Left undone, and why
+- **Phone journeys, device captures in both themes, light-token check.** After the owner's instruction (phone, no emulator) another agent used the same phone at the same time, `pm clear` is not permitted on it and I made lock mistakes (`device-journeys.md`). Tooling is in `docs/evidence/AP-1/tools/` (`phone-run.sh` takes the phone lock, installs `com.fitlog.app.ap1journey`, uses `adb reverse`, restores settings). Emulator observations before the instruction are listed there.
+- The in-use dialog fix (banner was below the fold) is covered by tests and built into APK `1ce5e8e7...` but not seen on a device.
+- Goal-guard clause of `manage_exercise_delete` (`goals.exercise_id`) has no suite check or mutation (the FK also refuses).
+
+## Found for other goals
+- `day.save` on the server rebuilds the day and drops the `archived` flag (UI never edits an archived day); `schedule_programme` precondition ignores archived days.
+- `pm clear` is denied on the shared phone; a journey harness needs a sign-out path or a per-run application id.
+- Hindi copy in `manage-copy.ts` is unreviewed (OW-13).
+- Sweep: reused-operation-id message and uncast dependency uuid in every command entry point (security I1).
+
+## Requests for other lanes' files
+Shared files touched under the card (it spans S4/S6/S8): `packages/domain/src/{models,plans,food,contract}.ts` and `contracts/0.12.0.json` + `manifest.json`, `apps/mobile/src/data/member-store.ts`, `lib/i18n/{en,hi}.ts` (spread of `manage-copy.ts`), `features/training/__tests__/train-fixtures.ts`, `features/progress/__tests__/member-fixtures.ts`, `features/food/__tests__/food-fixtures.ts`, `package.json` (`backend:test:replay-ap1`). Existing tests changed on purpose: `programme-screens.test.tsx` (restore asserts `restoreProgramme`; copy suffix is "(copy)"), `library-screens.test.tsx`, `custom-food-screen.test.tsx` (archive via Manage).
+
+## Decisions forced (for the tracker decision log)
+- Delete is a server hard delete only for unused items; in use means 23503 and the UI offers Archive instead (as a dialog). History is never deleted.
+- Plan-day archive is a real `days[].archived` flag with `day.archive`/`day.restore`; day delete reuses `programme.save` without the day (backend check added).
+- Programme restore uses `programme.restore` (the old client path was refused by the server).
+- A delete waits for the outbox (`store.onlineDelete`): nothing is deleted while a change is still queued.
+- Migration `20261220090000_ap1_manage_commands.sql`, contract 0.12.0.
+
+## Traps hit
+- `uiautomator` taps and `hidekeys` (BACK) misbehave on the phone: BACK with no keyboard leaves the screen. Another agent's journey shares the phone and types into the foreground app.
+- A theme flip in the capture helper can recreate a screen and lose local component state (the in-use banner).
+- Running two copies of a journey script against one device interleaves them; kill with SIGKILL, SIGTERM leaves children.
+- macOS `sed` and the rtk hook: use python for edits.
+
+</details>
+
+<!-- handoff:QA-11:a9648876 -->
+<details>
+<summary>QA-11 handoff (Critical-journey and fault suite on release builds) — 18 December 2026 (merged a9648876)</summary>
+
+_18 December 2026: copied from `docs/plan/runs/QA-11/handoff.md`; it contained no relative links, so none were re-based. Integration: main (0950e784) merged into the branch, fast-forwarded to a9648876._
+
+# Handoff — QA-11 · Critical-journey and fault suite on release builds        attempt 2 · plan/qa-11-journey-suite-2
+
+**Outcome claimed.** All four boxes are met. Box 2 now has a green hosted run: https://github.com/Haneef-Shaik/fitness_app/actions/runs/50341788053 (18 Dec 2026, `workflow_dispatch`, x86_64 emulator on `ubuntu-latest`, `PASS: 2 passed, 0 failed`, artifact `journeys-2026-12-18-run50341788053`). Attempt-2 follow-up: the first dispatch on `main` and two more on this branch failed on flow problems (see `docs/evidence/QA-11/ci-workflow.md`), fixed in `journeys/flows/`.
+
+## Done when
+
+| Box | Met | Evidence |
+|-----|-----|----------|
+| Tool chosen and recorded; AC01 and AC14 (incl. a kill after local feedback) run on an Android release build from one command | yes | Maestro 2.10.0 (`docs/evidence/QA-11/tool-choice.md`). SC-1's new logger changed the screens, so all flows were updated. **Re-proved after that:** `node scripts/journeys/run.mjs --serial <emulator> --apk <arm64 release APK, commit 8fe537ff, dirty false>` on the API 34 emulator at 14:34Z: `PASS: 2 passed, 0 failed` (all four AC14 parts, server check clean). `git diff 8fe537ff..HEAD -- apps` is empty, so the APK is the app at HEAD. A second pass on Android 12 (below). Copies: `docs/evidence/QA-11/runs/2026-12-18/`; table in `runs.md` §Attempt 2. The 11 Dec `--build` run (d02e4ffa) remains the proof of the one-command build. |
+| CI runs the journeys on an emulator, nightly or on demand, keeps the results by date (run linked) | yes | `.github/workflows/journeys.yml` (cron `30 20 * * *` plus `workflow_dispatch`, dated artifact `journeys-<date>-run<id>`), admitted by the guard as the one optional workflow. **Hosted run:** https://github.com/Haneef-Shaik/fitness_app/actions/runs/50341788053, conclusion success, 16:46Z to 17:10Z, branch commit 6d9a9922, `PASS: 2 passed, 0 failed` (AC01 and AC14 parts 1 to 4 on the hosted x86_64 API 34 emulator). Artifact `journeys-2026-12-18-run50341788053` (kept until 18 Mar 2027); `summary.json`, `junit.xml` copied to `docs/evidence/QA-11/runs/2026-12-18/164835Z-hosted-ci-x86_64/`. Details and the three failed runs that preceded it: `docs/evidence/QA-11/ci-workflow.md`. The nightly cron itself has not yet fired (it needs the file on `main`, which it now is). |
+| `docs/evidence/devices.md` names the reference Android device(s), OS versions and the fixed network profile | yes | Reference phone CPH2381, Android 14 (API 34); the low-end class as an **emulator proxy** `fitlog-qa11-lowend` (API 31, 4 GB: `MemTotal` 4,004,764 kB, 2 cores, 720x1600@280, `-netspeed 256:1024 -netdelay 150:150`), stated plainly to be a proxy until a physical low-end phone exists; the iPhone is an open item; network profile 1024/256 kbit/s, 300 ms RTT. **Journeys ran once on the proxy:** 14:53Z, `PASS: 2 passed, 0 failed` (`runs/2026-12-18/145319Z-lowend-api31/`). |
+| A deliberately broken journey fails the suite (seen once) | yes | Attempt 1's two runs stand. Re-seen at HEAD: 14:46Z `--only AC14 --break ui`: `ac14-3-relaunch-offline.yaml: FAILED`, server `expected exactly 2 sets, found 1`, `FAIL: 0 passed, 1 failed (AC14)`, exit 1 (`runs/2026-12-18/144618Z-emulator-break-ui/`). |
+
+## Gates
+
+| Gate | Result |
+|------|--------|
+| `pnpm check` | exit 0 (after the last code change) |
+| `pnpm journeys:test` | `# pass 63`, `# fail 0` |
+| `node --test scripts/ci/*.test.mjs` | `# pass 82`, `# fail 0`; `node scripts/ci/workflow-guard.mjs` OK |
+| `node scripts/plan/build.mjs --check` | matches |
+| Guard mutation checks | 38 of 38 killed, none survived (`docs/evidence/QA-11/mutations-guard.txt`, list in `mutate-guard.py`). The first 25 had been killed at the coarse level; tdd-guide found 8 finer survivors (timeout edges, each forbidden phrase, empty steps, `with` expressions); tests added, all killed. |
+| actionlint 1.7.7 on `.github/workflows` | 0 errors |
+| backend:test, expo export | not run: no SQL, domain or `apps/mobile` change |
+
+## Reviews
+code-reviewer, security-reviewer and tdd-guide ran. No critical or high findings remain. Fixed: cron pinned, `${{` banned in `run` and every `with` value (except the artifact name) and in job env, `persist-credentials: false` required, `github.token` forbidden, required workflows may not use a `journeys-` group, time-cap edges and each forbidden phrase pinned, empty steps refused, stale evidence corrected. **Left open (low or medium):**
+- The guard is a lint run from the change's own code; no CODEOWNERS protects it (security, low).
+- Some result files (`server.json`, `proxy-log.json`, screenshots) are not scrubbed; the data is synthetic (low).
+- Docker images and the Google system image are not digest-pinned (low).
+- Tests for the guard were written together with the code, not before it; the red-first record for attempt 2 is only the first test batch (tdd-guide: "partly").
+- `ac14-1` may not exercise the double tap's second tap (the footer turns into the rest panel); the exactly-one-set proof is the server check. `ac14-3` accepts "Offline · your sets are saved on this device" as well as "waiting to sync". `ac14-4` waits for 'Synced' by scrolling rather than by id `sync-line-synced`. The weight-on-pad check is weak; the chip text and server check are the real proof.
+- Docker `actionlint` and the x86_64 emulator flags are checked only locally.
+
+## Left undone
+- Nothing for box 2. The first nightly cron run on `main` is the next proof that the schedule fires.
+- **Reference phone run.** The CPH2381 (serial in `devices.md`) was attached at the end. I did not run on it, because installs need a person: Google Play Protect holds each `adb install` with "Send app for a security check?", OxygenOS refuses `pm clear` to adb (the runner reinstalls instead), so a run installs once plus once per journey. A phone run needs: the phone awake and unlocked on USB with adb authorised, a person to answer each Play Protect prompt (or the owner's own decision on that setting), `pnpm journeys --serial <serial> --apk <arm64 APK>`. I changed no security or verification setting on the phone.
+
+## Found for other goals
+- **SC-2 (S3).** Its Train hub, start screen, programme editor, exercise library and session page changed the on-screen text after attempt 1's flows were written; SC-2 did not update `journeys/flows/` (the README rule). I rewrote the flows for them; the new text the flows depend on: 'Start a workout', 'Start from scratch', 'New programme', 'Untitled day', 'Day name', 'Search exercises', 'Start Chest day', 'Start workout', 'Set N · W kg × R'. A screen change must keep updating the flows.
+- **Slow-emulator behaviour.** Hosted runs showed lost first keystrokes after a tap and a 'Pixel Launcher isn't responding' dialog; the flows type with pauses and tap Wait on a launcher or System UI dialog.
+- **SC-1 (open observation).** On the first set of a fresh exercise, the weight typed into the pad's field was lost in several runs (the logged set stayed at 0 kg), while the same typing on set 2 worked every time and Maestro typed fine in offline tests. Cause not known (Maestro timing or the pad; `draftKey` includes `liveSets.length`). The flows retype once when the figure is not on the pad, and the logged figure is asserted from the chip, so the suite cannot pass a wrong weight. A real user typing quickly might hit the same thing; worth a look. I did not edit `apps/mobile`.
+- **SC-1, picker copy.** The exercise picker's search field has the same label as the screen ("Exercises"; `progress-copy.ts` overrides `searchExercises`, `app.ts` says "Search exercises"), so it has no distinct accessible name. The flows tap it by screen position (`point: 50%,27%`) in `common/add-planned-exercise.yaml` and `ac14-1-lost-response.yaml`. Give it a distinct label or test id and the flows can select it.
+- **SC-1 and SC-2.** The flows select by on-screen text and ids (`Set N, W kg × R. Edit`, `dial-reps`, `End rest · next set`, `Keep going`, `Saved and synced`, `Synced`). A screen change must update `journeys/flows/` in the same change.
+- **Load.** The app's constant animations drove the emulator to 430% CPU with software rendering; locally `-gpu host` fixed it. Hosted runners have no host GPU.
+
+## Requests for other lanes
+- **S1:** does `pnpm journeys:test` (5 s, no device) join `pnpm check`? (`gate-wiring.mjs` pins the root scripts.)
+- **Orchestrator or integrator:** after merging, dispatch the workflow once and link it. Ports: I kept the journeys' own 586xx range (not 613xx); nothing else uses it. The disposable replay project is `fitlog_qa11_replay`; the shared 55321 stack was never touched.
+
+## Decisions forced
+- The low-end class is an emulator proxy, named as such, until the owner names a physical phone.
+- The journeys workflow is the one optional workflow the guard admits, with a fixed shape (see `journeys-workflow.mjs`).
+
+## Traps hit
+- Flows that select by text break with every logger redesign; the finish screen says "Saved and synced", not "Up to date".
+- `with:` block scalars (`path: |`) are refused by the guard's reader; the APK is deleted by a step instead of excluded by pattern.
+- A `timeout`-killed journey run leaves a stale replay stack; run in the background and stop the project (`fitlog_qa11_replay` only).
+- `apps/mobile/android` (gitignored) stays patched as the journey build; run `expo prebuild --clean` before another native build.
+
+</details>

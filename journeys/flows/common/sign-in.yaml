@@ -1,0 +1,56 @@
+# Signs the seeded account in through the app's real log-in screen and waits for Today. The runner clears (or, on a
+# phone that refuses `pm clear`, reinstalls) the app before each journey, so no clearState here: Maestro's clearState
+# is the same `pm clear` and fails on those phones.
+appId: ${APP_ID}
+---
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow: dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'I already have an account'
+    timeout: 60000
+- tapOn: 'I already have an account'
+# Each field is typed with pauses and an erase first: on the slow hosted emulator the first keystrokes after a tap were
+# lost (hosted run 50329038688: the email arrived, the password stayed empty and the app answered "do not match").
+- tapOn: 'Email'
+- waitForAnimationToEnd:
+    timeout: 1500
+- eraseText
+- inputText: ${EMAIL}
+- waitForAnimationToEnd:
+    timeout: 1000
+- tapOn: 'Password'
+- waitForAnimationToEnd:
+    timeout: 2000
+- eraseText
+- waitForAnimationToEnd:
+    timeout: 1000
+- inputText: ${PASSWORD}
+- waitForAnimationToEnd:
+    timeout: 1000
+- hideKeyboard
+- tapOn: 'Log in'
+- extendedWaitUntil:
+    visible: 'Train|That email and password do not match.*'
+    timeout: 60000
+# A lost password keystroke shows as a refusal on the log-in screen: type the password once more and log in again.
+# A real wrong password would be refused again and the wait below would fail, so a bad account still fails the run.
+- runFlow:
+    when:
+      visible: 'That email and password do not match.*'
+    commands:
+      - tapOn: 'Password'
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - eraseText
+      - waitForAnimationToEnd:
+          timeout: 1000
+      - inputText: ${PASSWORD}
+      - waitForAnimationToEnd:
+          timeout: 1000
+      - hideKeyboard
+      - tapOn: 'Log in'
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000

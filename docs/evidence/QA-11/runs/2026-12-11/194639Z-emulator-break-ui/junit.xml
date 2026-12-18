@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="1">
+  <testcase name="AC14 Double tap, lost response and kill after feedback leave exactly one durable set" classname="journeys" time="126.3">
+    <failure message="AC14 failed">flow ac14-3-relaunch-offline.yaml exited 1
+server: expected exactly 2 sets, found 1
+server: exactly one set must be logged offline, 0 were sent after it
+server: the operation 75aacf29-1a82-4eb3-9e67-ae10bc77e07c was never replayed with a 2xx answer</failure>
+  </testcase>
+</testsuite>

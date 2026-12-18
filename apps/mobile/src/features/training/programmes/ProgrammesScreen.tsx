@@ -8,13 +8,16 @@ import { useTheme } from '@/theme';
 import { AppButton, AppText, Chip, Dialog, ListRow, StatePanel } from '@/ui';
 import { SyncChip, TrainFrame, syncOf } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
+import { activeDays } from './programme-model';
 
 const dayLine = (p: Programme) =>
-  p.days.length === 0
+  activeDays(p).length === 0
     ? t('trainProgNoDays')
     : tf('trainProgDays', {
-        count: formatCount('dayCount', p.days.length),
-        days: p.days.map((d) => d.name).join(' · '),
+        count: formatCount('dayCount', activeDays(p).length),
+        days: activeDays(p)
+          .map((d) => d.name)
+          .join(' · '),
       });
 
 /** C-02 programme list and C-09 archive: active programmes, the current one marked, and archived ones that can be restored (PRD 6.2). */
@@ -89,7 +92,7 @@ export function ProgrammesScreen() {
           const target = restoring!;
           setRestoring(null);
           void run(async () => {
-            await store.saveProgramme({ ...target, archived: false, current: false });
+            await store.restoreProgramme(target.id);
             void store.sync();
           });
         }}

@@ -1,6 +1,8 @@
 import {
+  activeDays,
   addDay,
   addExercise,
+  duplicateDay,
   duplicateProgramme,
   isSchedulable,
   moveDay,
@@ -116,5 +118,85 @@ describe('scheduling and duplicating', () => {
   });
   it('has a copy key for each weekday, Sunday first as the data counts them', () => {
     expect(weekdayLabelKeys).toEqual(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']);
+  });
+});
+
+describe('AP-1 moving days past an archived one', () => {
+  const days = (ids: string[], archivedIds: string[] = []) =>
+    programme({
+      days: ids.map((id) => ({
+        id,
+        name: id,
+        notes: '',
+        weekdays: [],
+        exercises: [],
+        ...(archivedIds.includes(id) ? { archived: true } : {}),
+      })),
+    });
+  it('swaps with the next shown day, not with a hidden archived one', () => {
+    const q = moveDay(days(['a', 'x', 'b'], ['x']), 'a', 1);
+    expect(q.days.map((d) => d.id)).toEqual(['b', 'x', 'a']);
+    expect(moveDay(days(['a', 'x', 'b'], ['x']), 'b', -1).days.map((d) => d.id)).toEqual([
+      'b',
+      'x',
+      'a',
+    ]);
+  });
+  it('does nothing at the ends or for an unknown day', () => {
+    expect(moveDay(days(['a', 'b']), 'a', -1).days.map((d) => d.id)).toEqual(['a', 'b']);
+    expect(moveDay(days(['a', 'b']), 'b', 1).days.map((d) => d.id)).toEqual(['a', 'b']);
+    expect(moveDay(days(['a', 'b']), 'zz', 1).days.map((d) => d.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('AP-1 plan day management', () => {
+  const rx = (id: string) => ({
+    id,
+    exercise: bench,
+    sets: 3,
+    repsMin: 8,
+    repsMax: 12,
+    loadKg: null,
+    durationSeconds: null,
+    distanceMetres: null,
+    restSeconds: 90,
+    supersetId: 'ss',
+  });
+  const two = () =>
+    programme({
+      days: [
+        { id: 'd1', name: 'Push', notes: 'n', weekdays: [1, 4], exercises: [rx('x1'), rx('x2')] },
+        { id: 'd2', name: 'Pull', notes: '', weekdays: [2], exercises: [], archived: true },
+      ],
+    });
+  it('duplicates a day next to the original with fresh ids, no weekdays and the given name, leaving the original alone', () => {
+    const p = two();
+    const q = duplicateDay(p, 'd1', uuid, 'Push (copy)');
+    expect(p.days).toHaveLength(2);
+    expect(q.days.map((d) => d.name)).toEqual(['Push', 'Push (copy)', 'Pull']);
+    const copy = q.days[1]!;
+    expect(copy.id).not.toBe('d1');
+    expect(copy.weekdays).toEqual([]);
+    expect(copy.notes).toBe('n');
+    expect(copy.exercises.map((e) => e.id)).not.toContain('x1');
+    expect(copy.exercises).toHaveLength(2);
+    expect(new Set(copy.exercises.map((e) => e.supersetId)).size).toBe(1);
+    expect(copy.exercises[0]!.supersetId).not.toBe('ss');
+  });
+  it('a copy of an archived day is a live day', () => {
+    const q = duplicateDay(two(), 'd2', uuid, 'Pull (copy)');
+    expect(q.days[2]).not.toHaveProperty('archived');
+  });
+  it('returns the programme unchanged for an unknown day', () => {
+    const p = two();
+    expect(duplicateDay(p, 'nope', uuid, 'x')).toBe(p);
+  });
+  it('lists the days that are not archived, and only those count for scheduling', () => {
+    expect(activeDays(two()).map((d) => d.id)).toEqual(['d1']);
+    const onlyArchived = programme({
+      days: [{ id: 'd', name: 'A', notes: '', weekdays: [], exercises: [rx('x')], archived: true }],
+    });
+    expect(isSchedulable(onlyArchived)).toBe(false);
+    expect(isSchedulable(two())).toBe(true);
   });
 });

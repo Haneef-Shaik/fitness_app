@@ -128,6 +128,7 @@ export type TargetDraft = z.infer<typeof targetDraftSchema>;
 
 export const foodSavePayloadSchema = z.strictObject({ food: foodDraftSchema });
 export const foodArchivePayloadSchema = z.strictObject({ archived: z.boolean() });
+export const foodDeletePayloadSchema = z.strictObject({});
 export const recipeSavePayloadSchema = z.strictObject({ recipe: recipeDraftSchema });
 export const recipeArchivePayloadSchema = z.strictObject({ archived: z.boolean() });
 export const mealSavePayloadSchema = z.strictObject({ meal: mealDraftSchema });
@@ -154,6 +155,7 @@ export const targetSavePayloadSchema = z.strictObject({
 export const foodPayloadSchemas = {
   'food.save': foodSavePayloadSchema,
   'food.archive': foodArchivePayloadSchema,
+  'food.delete': foodDeletePayloadSchema,
   'recipe.save': recipeSavePayloadSchema,
   'recipe.archive': recipeArchivePayloadSchema,
   'meal.log': mealSavePayloadSchema,

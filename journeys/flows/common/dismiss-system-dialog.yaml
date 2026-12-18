@@ -1,0 +1,17 @@
+# The hosted emulator is slow while the app starts, and Android can put "Pixel Launcher isn't responding" (or System UI)
+# over the app. It is not an app fault: tap Wait so the next step sees the app. The app's own "isn't responding" dialog
+# is deliberately not matched, so an app that stops answering still fails the run.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      visible: '(Pixel Launcher|System UI|Google) isn.t responding'
+    commands:
+      - tapOn: 'Wait'
+      - waitForAnimationToEnd:
+          timeout: 3000
+- runFlow:
+    when:
+      visible: '(Pixel Launcher|System UI|Google) isn.t responding'
+    commands:
+      - tapOn: 'Wait'

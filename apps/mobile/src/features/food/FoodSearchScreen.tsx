@@ -5,7 +5,7 @@ import { localDateAt } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { formatMeasure, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, Chip, Field, Header, ListRow, Screen, StatePanel } from '@/ui';
+import { AppButton, AppText, Chip, Field, Header, ListRow, Screen, StatePanel } from '@/ui';
 import { categoryLabel, readCategories } from './food-categories';
 import {
   searchSubjects,
@@ -18,12 +18,18 @@ import { PortionSheet } from './PortionSheet';
 
 const SCOPES: readonly {
   scope: SearchScope;
-  label: 'foodScopeAll' | 'foodScopeMine' | 'foodScopeRecipes' | 'foodScopeFavourites';
+  label:
+    | 'foodScopeAll'
+    | 'foodScopeMine'
+    | 'foodScopeRecipes'
+    | 'foodScopeFavourites'
+    | 'manageFoodArchivedChip';
 }[] = [
   { scope: 'all', label: 'foodScopeAll' },
   { scope: 'mine', label: 'foodScopeMine' },
   { scope: 'recipes', label: 'foodScopeRecipes' },
   { scope: 'favourites', label: 'foodScopeFavourites' },
+  { scope: 'archived', label: 'manageFoodArchivedChip' },
 ];
 
 function supporting(subject: Subject): string {
@@ -78,7 +84,19 @@ export function FoodSearchScreen() {
           <Chip key={s} label={t(label)} selected={scope === s} onPress={() => setScope(s)} />
         ))}
       </View>
-      {results.length === 0 ? (
+      {scope === 'archived' && (
+        <AppText variant="caption" tone="muted">
+          {t('manageFoodArchivedNote')}
+        </AppText>
+      )}
+      {scope === 'archived' && results.length === 0 ? (
+        <StatePanel
+          kind="empty"
+          title={t('manageFoodArchivedEmptyTitle')}
+          body={t('manageFoodArchivedEmptyBody')}
+          icon="history"
+        />
+      ) : results.length === 0 ? (
         nothingAtAll ? (
           <StatePanel
             kind="empty"
@@ -117,7 +135,14 @@ export function FoodSearchScreen() {
                 title={subjectName(subject)}
                 supporting={supporting(subject)}
                 trailingText={formatMeasure(kcal, 'kcal')}
-                onPress={() => setPicked(subject)}
+                onPress={() =>
+                  subject.kind === 'food' && subject.food.archived
+                    ? router.push({
+                        pathname: '/food-custom',
+                        params: { id: subject.food.id, category, date },
+                      })
+                    : setPicked(subject)
+                }
               />
             );
           })}

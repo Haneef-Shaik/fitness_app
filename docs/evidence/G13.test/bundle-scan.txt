@@ -1,6 +1,6 @@
-== scan of the exported bundle (expo export, ios + android), commit dc740cc874970269764484dc2d76486f68a37fa1 ==
+== scan of the exported bundle (expo export, ios + android), commit d8717b084fe0acf06262fdf51ab6153efdfd4cff ==
 bundle scan ok: 44 file(s) in export-native, no test number and no test code
-== release APK of attempt 2 (sha256 f49fb48d0bc850ecc8d1704ffc21c041b67c949b1ba05a46431baba1d293087a), app code as of cedadbfa ==
+== release APK of attempt 3 (sha256 6bb12d5cbfff2aa1bc465c598fffe7daad349b6d0ddc0c97d63be0351e557db2) ==
 bundle scan ok: 1231 file(s) in fitlog-g13.apk, no test number and no test code
 == positive control: its real Hermes bundle with one test number appended must fail (masked) ==
 bundle scan failed:

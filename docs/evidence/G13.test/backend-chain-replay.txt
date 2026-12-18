@@ -1,8 +1,8 @@
-run commit: dc740cc874970269764484dc2d76486f68a37fa1 ; replay fitlog_g13_replay (607xx), never 55321 ; 2026-12-18T12:58:18Z
-command: node scripts/backend/replay-g13.mjs chain <replay dir>   (steps = the scripts.backend:test chain of package.json; verify, verify-photos and verify-inbox are skipped by name)
-435 matches in 217F:
+run commit: d8717b084fe0acf06262fdf51ab6153efdfd4cff ; replay fitlog_g13_replay (607xx), never 55321 ; 2026-12-18T14:40:31Z
+command: node scripts/backend/replay-g13.mjs chain <replay dir>   (verify, verify-photos and verify-inbox are skipped by name)
+439 matches in 219F:
 
-[file] /private/tmp/g13-r2/chain2.txt (219):
+[file] /private/tmp/g13-r3/chain.txt (221):
      9: ...
     15: ...
     21: ...
@@ -28,7 +28,7 @@ command: node scripts/backend/replay-g13.mjs chain <replay dir>   (steps = the s
    141: ...
    147: ...
    153: ...
-  +194
+  +196
 
 [file] 1005 (1):
      0: 'test'
@@ -205,6 +205,12 @@ command: node scripts/backend/replay-g13.mjs chain <replay dir>   (steps = the s
      0: 'test'
 
 [file] 1323 (1):
+     0: 'test'
+
+[file] 1329 (1):
+     0: 'test'
+
+[file] 1335 (1):
      0: 'test'
 
 [file] 134 (1):
@@ -390,7 +396,7 @@ command: node scripts/backend/replay-g13.mjs chain <replay dir>   (steps = the s
 [file] 458 (1):
      0: 'test'
 
-[file] 468 (1):
+[file] 464 (1):
      0: 'test'
 
 [file] 474 (1):
@@ -438,10 +444,10 @@ command: node scripts/backend/replay-g13.mjs chain <replay dir>   (steps = the s
 [file] 552 (1):
      0: 'test'
 
-[file] 56 (1):
+[file] 558 (1):
      0: 'test'
 
-[file] 562 (1):
+[file] 56 (1):
      0: 'test'
 
 [file] 568 (1):
@@ -477,7 +483,7 @@ command: node scripts/backend/replay-g13.mjs chain <replay dir>   (steps = the s
 [file] 622 (1):
      0: 'test'
 
-[file] 632 (1):
+[file] 628 (1):
      0: 'test'
 
 [file] 638 (1):
@@ -549,10 +555,4 @@ command: node scripts/backend/replay-g13.mjs chain <replay dir>   (steps = the s
 [file] 758 (1):
      0: 'test'
 
-[file] 764 (1):
-     0: 'test'
-
-[file] 770 (1):
-     0: 'test'
-
-... +235
+... +239

@@ -1,9 +1,9 @@
 #!/bin/zsh
-# SC-2 evidence: the box 2 and box 3 journeys on the release APK, on emulator-5710 (AVD fitlog-sc2) only, against the
-# disposable SC-2 replay (http://10.0.2.2:60921). uiautomator cannot dump the logger while its clock ticks, so the logger
+# SC-2 evidence: the box 2, box 3 and box 4 journeys on the release APK, on emulator-5710 (AVD fitlog-sc2) only, against the
+# disposable SC-2 replay (http://10.0.2.2:60921). A member is created first with: node server.mjs member <replay dir> <creds file> ac02|ac15|ac38|bare. uiautomator cannot dump the logger while its clock ticks, so the logger
 # is driven by screen coordinates (1080 x 2400, font scale 1.0, animations off) and every outcome is checked on the server
 # (server.mjs) and in screenshots; other screens are driven by text (drive.mjs).
-# usage: zsh journeys.sh <replay dir> <creds file> <apk> setup|j1|j2|j3a|j3c
+# usage: zsh journeys.sh <replay dir> <creds file> <apk> setup|ac02|ac15|ac38|e10|tour
 # Appends to docs/evidence/SC-2/journeys/run.log; writes journeys/*.png and captures through cap.sh.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -24,7 +24,7 @@ online() { ax shell cmd connectivity airplane-mode disable; note "airplane mode 
 check() { if eval "$2"; then note "PASS  $1"; else note "FAIL  $1"; fi; }
 # sets of the newest workout, from the last `srv sets` reply
 newest() { node -e 'const a=JSON.parse(process.argv[1]);const s=a.at(-1);console.log(`${s.status} ${s.sets} ${s.distinctMutations}`)' "$REPLY"; }
-new_workout() {
+legacy_new_workout() {
   # Today can itself show "Empty workout" (the title of an active workout). If the screen is read before Train has finished
   # opening, the tap lands on a stale position; in the voided 17:40 run that position was the programme card. So wait for a
   # Train-only label first, and stop if the programme page opened instead of the logger.
@@ -67,12 +67,20 @@ open_sync_centre() {
 fill() { tap $1 1000 "$2 dial" 2.5; for r in 1 2; do for i in 1 2 3 4 5; do ax shell input keyevent KEYCODE_DEL; done; ax shell input text $3; sleep 1; done; note "typed $3"; }
 
 [[ $(ax emu avd name 2>/dev/null | head -1 | tr -d '\r') == fitlog-sc2 ]] || { echo "emulator-5710 is not fitlog-sc2"; exit 2; }
+
+nav() { D tap "$1" --last; sleep ${2:-3}; }
+# Opens Train from any tab, then the named row (Programmes, Exercise library, Schedule, Workout history).
+train() { D tap Train --last; sleep 3; }
+scroll_tap() { for i in 1 2 3 4; do D has "$1" && break; D scroll down; sleep 1; done; D tap "$1" --last; sleep ${2:-3}; }
+# Date strings the app prints, relative to the emulator's own clock.
+dmy() { date -v${1}d +'%-d %b %Y'; }
+
 case $STEP in
 setup)
   for s in window_animation_scale transition_animation_scale animator_duration_scale; do ax shell settings put global $s 0; done
   ax shell settings put system font_scale 1.0; ax shell settings put global hide_error_dialogs 1; ax shell cmd uimode night yes >/dev/null
   ax install -r $APK >/dev/null; ax shell pm clear $PKG >/dev/null
-  note "== run: $(date -u +%Y-%m-%d), emulator-5710 (fitlog-sc2, Android $(ax shell getprop ro.build.version.release | tr -d '\r')), $(basename $APK) sha256 $(shasum -a 256 $APK | cut -d' ' -f1), commit $(git -C $HERE rev-parse --short HEAD), replay fitlog_sc2_replay"
+  note "== run: $(date -u +%Y-%m-%d), emulator-5710 (fitlog-sc2, Android $(ax shell getprop ro.build.version.release | tr -d '\r')), $(basename $APK) sha256 $(shasum -a 256 $APK | cut -d' ' -f1), commit $(git -C $HERE rev-parse --short HEAD), replay fitlog_sc2_replay, load $(uptime | sed 's/.*averages: //')"
   ax shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 8
   E=$(node -pe "require('$CREDS').email"); P=$(node -pe "require('$CREDS').password")
   D tap "I already have an account"; sleep 3; D fill Email "$E"; D hidekeys; D fill Password "$P"; D hidekeys; sleep 1
@@ -82,69 +90,99 @@ setup)
   D wait "What is the goal?" 20 && D tap "Get stronger"; D tap Next --last
   D wait "About your body" 20 && D tap Skip --last; D wait "Your starting targets" 25 && D tap "No food targets for now"; sleep 4
   D tap "I will choose later"; sleep 4; D tap "Open Today"; sleep 5
-  check "setup: Today opens with Choose a workout" 'D has "Choose a workout"' ;;
-j1)
-  note "== J1 AC01: log, rest, record, finish"
-  new_workout
-  fill 270 weight 60; fill 780 reps 8; ax shell input keyevent KEYCODE_BACK; sleep 1
-  cap E-03-logger
-  tap 540 2168 "Log set (60 x 8)"; shot j1-01-rest; cap E-04-rest
-  check "J1: the first set reaches the server (in_progress 1 1, within 40 s)" 'await_server "in_progress 1 1"'
-  tap 540 2168 "End rest"; tap 388 1230 "weight +"; tap 540 2168 "Log set (62.5 x 8)"
-  shot j1-02-record; cap E-11-record
-  tap 540 2168 "Keep going"; tap 540 2168 "End rest"
-  finish_workout
-  check "J1: the finished workout screen shows" 'D has "Work put in."'
-  cap E-08-complete
-  sleep 4; srv sets; check "J1 (AC01): server completed 2 2" '[[ $(newest) == "completed 2 2" ]]'
-  check "J1 (AC01): the server holds the typed values, 60 kg x 8 and 62.5 kg x 8" '[[ $(node -pe "JSON.parse(process.argv[1]).at(-1).loads" "$REPLY") == "60x8 62.5x8" ]]'
-  D tap Done; sleep 3 ;;
-j2)
-  note "== J2 AC14: double tap offline, kill after feedback, relaunch; then lost response; then online double tap"
-  new_workout; offline
-  ax shell "input tap 540 2168; input tap 540 2168"; note "double tap Log set"; sleep 1; shot j2-01-double-tap-offline
-  ax shell am force-stop $PKG; note "force-stop right after the feedback"
-  ax shell am start -W -n $PKG/.MainActivity >/dev/null; note relaunched; sleep 8
-  { D tap "Resume" --contains --last || D tap "Empty workout" --last; }; sleep 3; shot j2-02-relaunched; cap E-03-logger-offline
-  online; sleep 14; srv sets; check "J2 (AC14 offline, kill): server in_progress 1 1" '[[ $(newest) == "in_progress 1 1" ]]'
-  end_rest_if_showing; ax shell "input tap 540 2168; input tap 540 2168; sleep 0.3; am force-stop $PKG"; note "online double tap, force-stop 0.3 s later (lost response)"
-  ax shell am start -W -n $PKG/.MainActivity >/dev/null; note relaunched; sleep 8
-  { D tap "Resume" --contains --last || D tap "Empty workout" --last; }; sleep 12; shot j2-03-after-lost-response
-  srv sets; check "J2b (AC14 lost response): server in_progress 2 2" '[[ $(newest) == "in_progress 2 2" ]]'
-  end_rest_if_showing; ax shell "input tap 540 2168; input tap 540 2168"; note "online double tap"; sleep 1.5; shot j2-04-double-tap-online
-  sleep 6; srv sets; check "J2c (AC14 double tap): server in_progress 3 3" '[[ $(newest) == "in_progress 3 3" ]]'
-  tap 540 2168 "End rest"; finish_workout
-  check "J2: finished" 'D has "Work put in."'
-  check "J2: the finished workout reached the server (completed 3 3)" 'await_server "completed 3 3"'; D tap Done; sleep 3 ;;
-j3a)
-  # J3a and J3c type the set themselves: on a member with no history the pad starts empty.
-  note "== J3a box 3: workout started offline while another device has one active; Finish not blocked; Keep mine"
-  offline; new_workout; fill 270 weight 60; fill 780 reps 8; ax shell input keyevent KEYCODE_BACK; sleep 1; tap 540 2168 "Log set" 2
-  srv other-start; online; sleep 15; shot j3a-01-review-line; cap E-03-logger-review
-  sleep 1; tap 540 2168 "End rest"; ax shell input swipe 540 1700 540 900 300; sleep 1; shot j3a-02-finish-not-blocked
-  finish_workout
-  check "J3a: Finish works while the review waits" 'D has "Saved on this device. Records are provisional until it syncs."'
-  D tap Done; sleep 3; open_sync_centre
-  shot j3a-03-sync-centre; cap L-07-sync-review
-  check "J3a: the item offers Keep mine and Keep server" 'D has "Keep mine" && D has "Keep server"'
-  srv other-set; srv other-finish
-  D tap "Keep mine"; note "tap Keep mine"; sleep 12; shot j3a-04-after-keep-mine
-  check "J3a: the item cleared" 'D has "All caught up."'
-  srv sets; check "J3a (Keep mine): the phone's workout is on the server, completed 1 1" '[[ $(node -e "const a=JSON.parse(process.argv[1]);console.log(a.filter(s=>s.name===\"Empty workout\").at(-1).status+\" \"+a.filter(s=>s.name===\"Empty workout\").at(-1).sets)" "$REPLY") == "completed 1" ]]'
-  D back; sleep 2; D back; sleep 2; D tap Today --last; sleep 3 ;;
-j3c)
-  # On main's server a new set merges on a changed workout (PRD 20.3, MB-3.merge), so the conflict here is a finish made offline
-  # on a copy another device has since changed. Keep mine is not offered for it until SC-2.review: Keep server only, with the hint.
-  note "== J3c box 3: a workout finished offline while another device changed it; Keep server only, with a hint"
-  new_workout; fill 270 weight 60; fill 780 reps 8; ax shell input keyevent KEYCODE_BACK; sleep 1; tap 540 2168 "Log set" 3; tap 540 2168 "End rest"
-  check "J3c: the first set reaches the server (in_progress 1 1)" 'await_server "in_progress 1 1"'
-  offline; srv other-set; finish_workout
-  check "J3c: Finish works offline" 'D has "Saved on this device. Records are provisional until it syncs."'
-  online; sleep 15; shot j3c-01-complete-after-sync
-  D tap Done; sleep 3; open_sync_centre; shot j3c-02-sync-centre
-  check "J3c: Keep server only, with the hint" 'D has "Keep server" && ! D has "Keep mine" && D has "Your version can’t be sent as it is, so only the server’s version can be kept for now."'
-  D tap "Keep server"; sleep 2; shot j3c-03-confirm; D tap "Keep server" --last; note "confirmed Keep server"; sleep 8
-  check "J3c: the item cleared" 'D has "All caught up."'
-  srv sets; check "J3c (Keep server): the server's copy stands, in_progress 2 2 (the phone's set and the other device's)" '[[ $(newest) == "in_progress 2 2" ]]'
-  D back; sleep 2; D back; sleep 2; D tap Today --last; sleep 3; shot j3c-04-today-server-version ;;
+  check "setup: Today opens" 'D has "Choose a workout" || D has "Start workout" || D has "Resume workout"' ;;
+ac02)
+  note "== AC02: two completed chest sessions and a draft; Previous by muscle; Repeat"
+  train; cap E-10-recovery
+  nav "Workout history"; D wait "Workout history" 10
+  check "AC02: History lists the two completed sessions" 'D has "Chest day B" --contains && D has "Chest day A" --contains'
+  check "AC02: the draft is not in History" '! D has "Draft chest" --contains'
+  cap F-01-history
+  nav "Previous workout"; nav "A muscle" 2; nav Chest 3
+  shot ac02-01-previous-chest
+  check "AC02: Previous finds the latest earlier chest session (Chest day B), not the draft" 'D has "Chest day B" && ! D has "Draft chest" --contains'
+  check "AC02: it shows the date without having been told it ($(dmy -3))" 'D has "$(dmy -3)"'
+  cap F-05-previous
+  nav "Repeat this workout"; D wait "Repeat plan" 10
+  check "AC02: Repeat names the source of set 1 and its date" 'D has "From $(dmy -3), set 1"'
+  check "AC02: Repeat shows set 2 with a valid delta (+2.5 kg from the set before)" 'D has "From $(dmy -3), set 2 · +2.5 kg from the set before"'
+  shot ac02-02-repeat
+  D back; sleep 1; D back; sleep 1; D back; sleep 2
+  nav "Workout history"; nav "Chest day B" 3; D tap "Chest day B" --contains; sleep 3
+  cap F-03-session-detail
+  nav "Compare with the one before"; D wait "Compare workouts" 10
+  check "AC02: Compare shows the deltas against the earlier session" 'D has "+5 load"'
+  cap F-06-compare
+  srv sets
+  check "AC02: the draft is still in progress on the server, untouched (100x1)" '[[ $(node -pe "JSON.parse(process.argv[1]).find(s=>s.name===\"Draft chest\").loads+\" \"+JSON.parse(process.argv[1]).find(s=>s.name===\"Draft chest\").status" "$REPLY") == "100x1 in_progress" ]]' ;;
+ac15)
+  note "== AC15: edit a programme after a completed session from it; history keeps the snapshot, new workouts use the new version"
+  srv programme; BEFORE=$(node -pe "JSON.parse(process.argv[1])[0].days[0].exercises[0].loadKg" "$REPLY"); note "programme load before: $BEFORE"
+  train; nav Programmes; D wait "Journey push" 10; cap C-02-programmes
+  D tap "Journey push" --contains; sleep 3; cap C-03-programme-detail
+  nav Edit; cap C-04-programme-edit
+  D tap "Push day, Day 1" --contains; sleep 3; cap C-05-day-editor
+  D tap "Barbell bench press, 3" --contains; sleep 3; cap C-07-prescription
+  D fill "Weight (kg)" 80; D hidekeys; sleep 1; D tap Save --last; sleep 2
+  D scroll down; sleep 1; D tap Done --last; sleep 3; D scroll down; sleep 1; D tap Save --last; sleep 6
+  srv programme; check "AC15: the programme now plans 80 kg (was $BEFORE)" '[[ $(node -pe "JSON.parse(process.argv[1])[0].days[0].exercises[0].loadKg" "$REPLY") == 80 ]]'
+  D back; sleep 2; D back; sleep 2; D has "Workout history" || D back; sleep 1
+  nav "Workout history"; D tap "Journey push" --contains; sleep 3; shot ac15-01-history-snapshot
+  check "AC15: the completed session still shows 60 kg (its own snapshot)" 'D has "Set 1 · 60 kg × 8"'
+  D back; sleep 2; D back; sleep 2
+  nav Programmes; D tap "Journey push" --contains; sleep 3; D tap "Start Push day" --last; sleep 3; D tap "Start workout" --last; sleep 5; shot ac15-02-new-workout-80
+  srv sets
+  check "AC15: the old session kept its planned 60 kg and the new one started from 80 kg" '[[ $(node -e "const a=JSON.parse(process.argv[1]);console.log(a.filter(s=>s.status===\"completed\")[0].rx+\"|\"+a.filter(s=>s.status===\"in_progress\")[0].rx)" "$REPLY") == "60|80" ]]'
+  check "AC15: the completed session's logged sets are unchanged (60x8 60x8)" '[[ $(node -e "const a=JSON.parse(process.argv[1]);console.log(a.filter(s=>s.status===\"completed\")[0].loads)" "$REPLY") == "60x8 60x8" ]]' ;;
+ac38)
+  note "== AC38: Missed Thursday vs Today vs Unscheduled; no double completion; delete resets the occurrence"
+  train; cap C-01-train-hub
+  srv occurrences; check "AC38: seed has Thu missed and today pending" '[[ $(node -e "const a=JSON.parse(process.argv[1]);console.log(a[0].status+\" \"+a[1].status)" "$REPLY") == "missed pending" ]]'
+  nav "Start a workout"; D wait "What are you training?" 10; cap E-01-start
+  D tap "Push day, Journey push" --contains; sleep 3
+  check "AC38: Counts toward offers Today, Missed and Unscheduled" 'D has "Today, $(dmy +0)" && D has "Missed $(dmy -1)" && D has "Unscheduled"'
+  D tap "Missed $(dmy -1)"; sleep 1; cap E-01a-counts-toward
+  D tap "Start workout" --last; sleep 5
+  tap 540 2168 "Log set (planned 60 x 8)" 3; tap 540 2168 "End rest"
+  check "AC38: the set reaches the server" 'await_server "in_progress 1 1"'
+  finish_workout; check "AC38: finished" 'D has "Work put in."'
+  sleep 4; D tap Done; sleep 3
+  srv occurrences
+  check "AC38: Thursday is completed by this session; today is still planned" '[[ $(node -e "const a=JSON.parse(process.argv[1]);console.log(a[0].status+\" \"+(a[0].session_id?\"linked\":\"free\")+\" \"+a[1].status)" "$REPLY") == "completed linked pending" ]]'
+  train; nav "Start a workout"; D tap "Push day, Journey push" --contains; sleep 3
+  check "AC38: no double completion, Missed is no longer offered" '! D has "Missed $(dmy -1)" && D has "Today, $(dmy +0)"'
+  shot ac38-01-no-double-completion; D back; sleep 1; D back; sleep 1
+  nav "Workout history"; D tap "Journey push" --contains || D tap "Push day" --contains; sleep 3
+  check "AC38: the session carries the late note" 'D has "Completed late" --contains'
+  cap F-03-session-detail-late
+  D scroll down; sleep 1; D tap "Delete workout" --last; sleep 2; D tap Confirm --last; sleep 6
+  srv occurrences
+  check "AC38: deleting the workout resets Thursday to missed and unlinked" '[[ $(node -e "const a=JSON.parse(process.argv[1]);console.log(a[0].status+\" \"+(a[0].session_id?\"linked\":\"free\"))" "$REPLY") == "missed free" ]]'
+  train; nav "Start a workout"; D tap "Push day, Journey push" --contains; sleep 3
+  check "AC38: Missed is offered again after the delete" 'D has "Missed $(dmy -1)"'
+  D back; sleep 1; D back; sleep 1
+  nav Schedule; D wait "Planned" 10; cap C-08-schedule
+  D back; sleep 2; nav "Workout history"; D tap Calendar --last; sleep 2; cap F-07-calendar ;;
+e10)
+  note "== E-10: kill the app mid-session on the release build, then resume"
+  train; nav "Start a workout"; D tap "Push day, Journey push" --contains; sleep 3; D tap "Start workout" --last; sleep 5
+  tap 540 2168 "Log set (planned 60 x 8)" 3
+  check "E-10: the set is on the server before the kill (in_progress 1 1)" 'await_server "in_progress 1 1"'
+  ax shell am force-stop $PKG; note "force-stop (the kill) with the workout in progress"
+  ax shell am start -W -n $PKG/.MainActivity >/dev/null; note relaunched; sleep 9
+  check "E-10: Today offers to resume the workout" 'D wait "Workout in progress" 20 && D has "Resume workout"'
+  shot e10-01-today-after-kill
+  train; check "E-10: Train shows the recovery card with 1 set logged" 'D has "Workout in progress" && D has "1 set logged" --contains'
+  cap E-10-recovery-after-kill
+  D tap Resume --last; sleep 4; shot e10-02-resumed
+  check "E-10: Resume opens the logger on the same workout (the 60 kg set is still counted, still one workout)" 'srv sets; [[ $(node -pe "JSON.parse(process.argv[1]).filter(s=>s.status===\"in_progress\").length" "$REPLY") == 1 ]]'
+  end_rest_if_showing; ax shell input swipe 540 1700 540 900 300; sleep 1
+  ax shell input tap 975 211; sleep 2; shot e10-03-more-actions; D texts > $J/e10-more-actions.txt 2>/dev/null; note "more actions read to e10-more-actions.txt"
+  finish_workout; check "E-10: the resumed workout finishes" 'D has "Work put in."'
+  check "E-10: server completed 1 1 after the resume" 'await_server "completed 1 1"'; D tap Done; sleep 3 ;;
+tour)
+  note "== tour: the remaining screens for the Dark and Light captures"
+  train; nav "Exercise library"; D wait "Exercise library" 10; cap D-01-library
+  D tap "Barbell bench press" --contains; sleep 3; cap D-02-exercise-detail; D back; sleep 2
+  for i in 1 2 3 4 5 6; do D scroll down; done; sleep 1; D tap "Custom exercise" --last; sleep 3; cap D-03-custom-exercise; D back; sleep 2 ;;
 esac

@@ -412,15 +412,17 @@ const commands = {
   },
   async sets(creds) {
     const sessions = await call(
-      `/rest/v1/workout_sessions?owner_id=eq.${creds.id}&select=id,name,status,revision,deleted_at&order=started_at`,
+      `/rest/v1/workout_sessions?owner_id=eq.${creds.id}&select=id,name,status,revision,deleted_at,occurrence_id,instances&order=started_at`,
       { admin: true },
     );
     const sets = await call(
       `/rest/v1/performed_sets?owner_id=eq.${creds.id}&deleted_at=is.null&select=session_id,mutation_id,reps,load_kg`,
       { admin: true },
     );
-    const out = sessions.map((s) => ({
+    const out = sessions.map(({ instances, ...s }) => ({
       ...s,
+      // the planned load each exercise of the workout was started with (a snapshot of the programme at the time)
+      rx: (instances ?? []).map((i) => i.prescription?.loadKg ?? null).join(' '),
       sets: sets.filter((x) => x.session_id === s.id).length,
       distinctMutations: new Set(
         sets.filter((x) => x.session_id === s.id).map((x) => x.mutation_id),

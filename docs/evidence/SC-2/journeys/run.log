@@ -4,3 +4,6 @@
 09:58:33 == run: 2026-12-18, emulator-5710 (fitlog-sc2, Android 14), fitlog-sc2-journey.apk sha256 dc83ab5d386e74cb970f97baa183efe04a13c3d9d0433c9545f89a0c5bc763ab, commit 5e9f244f, replay fitlog_sc2_replay
 09:59:26 signed in as sc2-82a2b13c@example.invalid (synthetic)
 10:00:28 PASS  setup: Today opens with Choose a workout
+10:05:30 == run: 2026-12-18, emulator-5710 (fitlog-sc2, Android 14), fitlog-sc2-journey.apk sha256 dc83ab5d386e74cb970f97baa183efe04a13c3d9d0433c9545f89a0c5bc763ab, commit ba1675ef, replay fitlog_sc2_replay
+10:06:21 signed in as sc2-091e24b1@example.invalid (synthetic)
+10:07:21 FAIL  setup: Today opens with Choose a workout

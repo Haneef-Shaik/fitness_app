@@ -33,8 +33,10 @@ fail() { echo "FAIL  $1"; FAILS=$((FAILS + 1)); }
 must() { D wait "$1" ${2:-25} --contains >/dev/null 2>&1 && pass "$3" || fail "$3 (waited for: $1)"; }
 never() { D has "$1" --contains >/dev/null 2>&1 && fail "$2 (found: $1)" || pass "$2"; }
 shot() { D shot $OUT/$1.png >/dev/null; echo "captured $1 ($2)"; }
-lock() { until mkdir $LOCK 2>/dev/null; do echo "phone busy, retry in 60 s"; sleep 60; done; HELD=yes; adbx shell svc power stayon usb; adbx shell input keyevent KEYCODE_WAKEUP; [[ ${NET:-on} == on ]] && adbx reverse tcp:$PORT tcp:$PORT >/dev/null 2>&1; NET=${NET:-on}; }
-unlock() { [[ $HELD == yes ]] && rmdir $LOCK 2>/dev/null; HELD=no; }
+ME="MB-1.offline-implementer-$$"
+lock() { until mkdir $LOCK 2>/dev/null; do echo "phone busy, retry in 60 s"; sleep 60; done; echo "$ME" > $LOCK/owner; HELD=yes; adbx shell svc power stayon usb; adbx shell input keyevent KEYCODE_WAKEUP; [[ ${NET:-on} == on ]] && adbx reverse tcp:$PORT tcp:$PORT >/dev/null 2>&1; NET=${NET:-on}; }
+# Only a lock whose owner file names this run is ever removed (another agent's lock is never touched).
+unlock() { [[ $HELD == yes && "$(cat $LOCK/owner 2>/dev/null)" == "$ME" ]] && { rm -f $LOCK/owner; rmdir $LOCK 2>/dev/null; }; HELD=no; }
 net_off() { adbx reverse --remove tcp:$PORT >/dev/null; NET=off; sleep 2; }
 net_on() { adbx reverse tcp:$PORT tcp:$PORT >/dev/null; NET=on; sleep 2; }
 member() { node $HERE/make-member.mjs $REPLAY "$@" >/dev/null; }
@@ -52,17 +54,18 @@ sign_in() {
 timed_start() {
   adbx shell "am force-stop $PKG; t0=\$(date +%s%N); am start -W -n $PKG/$ACT >/dev/null; while true; do uiautomator dump /sdcard/mb1o.xml >/dev/null 2>&1; if grep -q '$1' /sdcard/mb1o.xml; then echo \$(( (\$(date +%s%N) - t0) / 1000000 )); break; fi; if [ \$(( (\$(date +%s%N) - t0) / 1000000000 )) -gt 40 ]; then echo timeout; break; fi; done" | tr -d '\r'
 }
-reset_app() { adbx shell pm clear $PKG >/dev/null; launch; }
+# `pm clear` is denied on this phone: the app is removed and put back instead (only this journey's own application id).
+reset_app() { adbx uninstall $PKG >/dev/null 2>&1; adbx install -r -t $APK >/dev/null 2>&1; sleep 3; play_protect; launch; }
 # Waits (lock given back) until the stored access token, 60 s long, has been out of date for 15 s.
 token_runs_out() { unlock; echo "-- lock given back; waiting 75 s for the token to run out"; sleep 75; lock; }
 wait_for_load() { until [[ $(sysctl -n vm.loadavg | awk '{print int($2)}') -lt 8 ]]; do echo "host load $(sysctl -n vm.loadavg | awk '{print $2}') (needs below 8), waiting 60 s"; sleep 60; done; }
 PRIOR_STAY=$(adbx shell settings get global stay_on_while_plugged_in | tr -d '\r')
 cleanup() {
   echo "== script ended, status $? =="
-  if [[ $HELD == no ]]; then until mkdir $LOCK 2>/dev/null; do sleep 60; done; HELD=yes; fi
+  if [[ $HELD == no ]]; then until mkdir $LOCK 2>/dev/null; do sleep 60; done; echo "$ME" > $LOCK/owner; HELD=yes; fi
   adbx reverse tcp:$PORT tcp:$PORT >/dev/null 2>&1; adbx shell am force-stop $PKG >/dev/null 2>&1
   adbx reverse --remove tcp:$PORT >/dev/null 2>&1
-  adbx shell settings put global stay_on_while_plugged_in "$PRIOR_STAY" >/dev/null 2>&1
+  case $PRIOR_STAY in 0) adbx shell svc power stayon false ;; 1) adbx shell svc power stayon ac ;; 3) adbx shell svc power stayon true ;; *) adbx shell svc power stayon usb ;; esac >/dev/null 2>&1
   adbx uninstall $PKG >/dev/null 2>&1
   unlock
 }

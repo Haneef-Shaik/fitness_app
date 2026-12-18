@@ -48,6 +48,8 @@ Expo SDK package `expo` 57.0.34; React Native 0.86.3.
 | `expo-font` | 57.0.4 | 16.4 | app |
 | `expo-glass-effect` | 57.0.5 | 16.4 | app |
 | `expo-haptics` | 57.0.3 | 16.4 | app |
+| `expo-image-loader` | 57.0.1 | RN helper | app |
+| `expo-image-manipulator` | 57.0.23 | 16.4 | app |
 | `expo-keep-awake` | 57.0.2 | 16.4 | app |
 | `expo-linking` | 57.0.14 | 16.4 | app |
 | `expo-modules-core` | 57.0.26 | 16.4 | app |

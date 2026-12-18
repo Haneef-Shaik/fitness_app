@@ -1,0 +1,133 @@
+FAIL src/features/progress/__tests__/photo-picker.test.ts
+  photoPicker
+    ✓ returns the picked JPEG without its Exif block (2 ms)
+    ✓ gives nothing when the member cancels (1 ms)
+    ✓ refuses HEIC with its own reason, and an unknown file as unreadable (1 ms)
+    ✓ a PNG is sniffed, stripped and returned as image/png (3 ms)
+    ✓ gives the heic reason for the mif1 brand (1 ms)
+    ✓ gives the heic reason for the heix brand
+    ✓ gives the heic reason for the hevc brand
+    ✓ gives the heic reason for the hevx brand (1 ms)
+    ✓ gives the heic reason for the msf1 brand (1 ms)
+    ✓ reads a file of exactly 32 MiB and refuses one byte more unread (1 ms)
+    ✓ refuses a very large file before reading it
+    ✓ deletes a temporary copy after reading it
+    upright (I-05, CR-H4): a portrait camera photo is stored the right way up
+      ✕ Orientation 6 (a 64x32 file the camera meant as 32x64) is stored as 32x64 with no Exif or GPS (1 ms)
+      ✕ Orientation 3 (turned 180 degrees, same size) goes through the same step and keeps 64x32 with no Exif (1 ms)
+      ✓ camera-o1 is already upright: the file is not re-encoded, only stripped, and stays 64x32 (1 ms)
+      ✓ camera-noexif is already upright: the file is not re-encoded, only stripped, and stays 64x32 (1 ms)
+      ✓ a PNG never goes through the step (1 ms)
+      ✕ stores nothing when the step fails: it is refused, never kept sideways
+      ✕ still removes a temporary copy when the step fails, and after it ran
+      ✕ refuses a step result that is not a whole JPEG (1 ms)
+
+  ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 6 (a 64x32 file the camera meant as 32x64) is stored as 32x64 with no Exif or GPS
+
+    expect(jest.fn()).toHaveBeenCalledTimes(expected)
+
+    Expected number of calls: 1
+    Received number of calls: 0
+
+      149 |       const { deps: d, upright } = withUpright('camera-o6', 'upright-o6');
+      150 |       const picked = await photoPicker(d).pick();
+    > 151 |       expect(upright).toHaveBeenCalledTimes(1);
+          |                       ^
+      152 |       expect(upright).toHaveBeenCalledWith('content://cam');
+      153 |       expect(storedSize(picked!.bytes)).toEqual({ width: 32, height: 64 });
+      154 |       expect(hasExif(picked!.bytes)).toBe(false);
+
+      at Object.toHaveBeenCalledTimes (src/features/progress/__tests__/photo-picker.test.ts:151:23)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › Orientation 3 (turned 180 degrees, same size) goes through the same step and keeps 64x32 with no Exif
+
+    expect(jest.fn()).toHaveBeenCalledTimes(expected)
+
+    Expected number of calls: 1
+    Received number of calls: 0
+
+      161 |       const { deps: d, upright } = withUpright('camera-o3', 'upright-o3');
+      162 |       const picked = await photoPicker(d).pick();
+    > 163 |       expect(upright).toHaveBeenCalledTimes(1);
+          |                       ^
+      164 |       expect(storedSize(picked!.bytes)).toEqual({ width: 64, height: 32 });
+      165 |       expect(hasExif(picked!.bytes)).toBe(false);
+      166 |       expect(checkImage(picked!.bytes, 'image/jpeg')).toMatchObject({ ok: true });
+
+      at Object.toHaveBeenCalledTimes (src/features/progress/__tests__/photo-picker.test.ts:163:23)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › stores nothing when the step fails: it is refused, never kept sideways
+
+    expect(received).rejects.toMatchObject()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"bytes": [255, 216, 255, 224, 0, 16, 74, 70, 73, 70, …], "type": "image/jpeg"}
+
+      191 |       const { deps: d, upright } = withUpright('camera-o6', null);
+      192 |       upright.mockRejectedValue(new Error('decode failed'));
+    > 193 |       await expect(photoPicker(d).pick()).rejects.toMatchObject({ code: 'unreadable' });
+          |             ^
+      194 |     });
+      195 |
+      196 |     it('still removes a temporary copy when the step fails, and after it ran', async () => {
+
+      at expect (../../node_modules/expect/build/index.js:113:15)
+      at Object.expect (src/features/progress/__tests__/photo-picker.test.ts:193:13)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+  ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › still removes a temporary copy when the step fails, and after it ran
+
+    expect(received).rejects.toMatchObject()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"bytes": [255, 216, 255, 224, 0, 16, 74, 70, 73, 70, …], "type": "image/jpeg"}
+
+      197 |       const failing = withUpright('camera-o6', null, true);
+      198 |       failing.upright.mockRejectedValue(new Error('decode failed'));
+    > 199 |       await expect(photoPicker(failing.deps).pick()).rejects.toMatchObject({ code: 'unreadable' });
+          |             ^
+      200 |       expect(failing.removed).toEqual(['content://cam']);
+      201 |       const fine = withUpright('camera-o6', 'upright-o6', true);
+      202 |       await photoPicker(fine.deps).pick();
+
+      at expect (../../node_modules/expect/build/index.js:113:15)
+      at Object.expect (src/features/progress/__tests__/photo-picker.test.ts:199:13)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+  ● photoPicker › upright (I-05, CR-H4): a portrait camera photo is stored the right way up › refuses a step result that is not a whole JPEG
+
+    expect(received).rejects.toMatchObject()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"bytes": [255, 216, 255, 224, 0, 16, 74, 70, 73, 70, …], "type": "image/jpeg"}
+
+      207 |       const { deps: d, upright } = withUpright('camera-o6', null);
+      208 |       upright.mockResolvedValue(Uint8Array.from([1, 2, 3]));
+    > 209 |       await expect(photoPicker(d).pick()).rejects.toMatchObject({ code: 'unreadable' });
+          |             ^
+      210 |     });
+      211 |   });
+      212 | });
+
+      at expect (../../node_modules/expect/build/index.js:113:15)
+      at Object.expect (src/features/progress/__tests__/photo-picker.test.ts:209:13)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+Test Suites: 1 failed, 1 total
+Tests:       5 failed, 15 passed, 20 total
+Snapshots:   0 total
+Time:        0.825 s, estimated 4 s
+Ran all test suites matching /src\/features\/progress\/__tests__\/photo-picker.test.ts/i.

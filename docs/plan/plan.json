@@ -263,6 +263,18 @@
       "doc": "docs/plan/GOALS.md#ow-3--open-the-platform-accounts"
     },
     {
+      "id": "OW-3.later",
+      "title": "Open the deferred accounts *(new 16 Dec)*",
+      "owner": "You",
+      "needs": [
+        "OW-3"
+      ],
+      "size": "M",
+      "track": "M1",
+      "label": "later accounts",
+      "doc": "docs/plan/GOALS.md#ow-3later--open-the-deferred-accounts-new-16-dec"
+    },
+    {
       "id": "PL-2",
       "title": "Staging environment end to end",
       "owner": "S1 Platform",
@@ -281,7 +293,8 @@
       "owner": "S1 Platform",
       "needs": [
         "PL-2",
-        "MB-1"
+        "MB-1",
+        "OW-3.later"
       ],
       "size": "S",
       "track": "M1",
@@ -341,7 +354,8 @@
       "title": "Production AI provider, guarded",
       "owner": "S6 Food, AI & Pro",
       "needs": [
-        "PL-2"
+        "PL-2",
+        "OW-3.later"
       ],
       "size": "S",
       "track": "M1",
@@ -816,18 +830,32 @@
       "doc": "docs/plan/GOALS.md#ow-7--set-the-pro-price-and-the-store-products"
     },
     {
+      "id": "G13.test",
+      "title": "Email and phone sign-in, by password or code, on fixed test codes *(new 16 Dec)*",
+      "owner": "S2 Backend",
+      "needs": [
+        "MB-1",
+        "SC-5"
+      ],
+      "size": "L",
+      "track": "M4",
+      "label": "password or code",
+      "doc": "docs/plan/GOALS.md#g13test--email-and-phone-sign-in-by-password-or-code-on-fixed-test-codes-new-16-dec"
+    },
+    {
       "id": "G13",
-      "title": "Phone sign-in for India (+91)",
+      "title": "Phone sign-in for India (+91): real SMS delivery",
       "owner": "S2 Backend",
       "needs": [
         "MB-1",
         "OW-5",
-        "PL-2"
+        "PL-2",
+        "G13.test"
       ],
       "size": "L",
       "track": "M4",
       "label": "phone sign-in",
-      "doc": "docs/plan/GOALS.md#g13--phone-sign-in-for-india-91"
+      "doc": "docs/plan/GOALS.md#g13--phone-sign-in-for-india-91-real-sms-delivery"
     },
     {
       "id": "G14.data",

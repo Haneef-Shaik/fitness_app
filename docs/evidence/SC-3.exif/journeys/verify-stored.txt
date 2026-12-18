@@ -1,0 +1,21 @@
+== stored o6-portrait (pixels.py)
+{'size': '3024x4032', 'portrait': True, 'red band at bottom': True, 'red band at top': False, 'yellow arrow in upper half': True, 'exif tags in file': 0}
+UPRIGHT
+== stored o8-portrait (pixels.py)
+{'size': '3024x4032', 'portrait': True, 'red band at bottom': True, 'red band at top': False, 'yellow arrow in upper half': True, 'exif tags in file': 0}
+UPRIGHT
+== stored o6-big (pixels.py)
+{'size': '3024x4032', 'portrait': True, 'red band at bottom': True, 'red band at top': False, 'yellow arrow in upper half': True, 'exif tags in file': 0}
+UPRIGHT
+== stored o1-landscape-control (pixels.py)
+{'size': '4032x3024', 'portrait': False, 'red band at bottom': True, 'red band at top': False, 'yellow arrow in upper half': True, 'exif tags in file': 0}
+UPRIGHT
+== the camera file as stored, Orientation ignored (what the old code uploaded, minus Exif)
+{'size': '4032x3024', 'portrait': False, 'red band at bottom': False, 'red band at top': False, 'yellow arrow in upper half': False, 'exif tags in file': 3}
+NOT UPRIGHT
+== stored small o6 vs camera-o6.jpg (compare.py)
+{'stored': (32, 64), 'camera raw': (64, 32), 'camera upright': (32, 64), 'diff vs upright': 2.97, 'diff vs raw': None}
+UPRIGHT
+== stored small o3 vs camera-o3.jpg
+{'stored': (64, 32), 'camera raw': (64, 32), 'camera upright': (64, 32), 'diff vs upright': 2.92, 'diff vs raw': 86.42}
+UPRIGHT

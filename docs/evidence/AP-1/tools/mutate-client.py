@@ -46,9 +46,9 @@ MUTATIONS = [
   ('store: day.archive queues day.restore', M+'data/member-store.ts',
    "op(archive ? 'day.archive' : 'day.restore'", "op(archive ? 'day.restore' : 'day.restore'", ['data/__tests__/member-store-manage']),
   ('programme-model: archived days stay in the active list', M+'features/training/programmes/programme-model.ts',
-   "p.days.filter((d) => !isArchivedDay(d))", "p.days", ['features/training/programmes/__tests__/programme-model']),
+   "p.days.filter((d) => !isArchivedDay(d))", "p.days", ['features/training/__tests__/programme-model']),
   ('programme-model: a copied day keeps its weekdays', M+'features/training/programmes/programme-model.ts',
-   "    weekdays: [],\n    exercises: source.exercises", "    exercises: source.exercises", ['features/training/programmes/__tests__/programme-model']),
+   "    weekdays: [],\n    exercises: source.exercises", "    exercises: source.exercises", ['features/training/__tests__/programme-model']),
   ('food-search: the archived scope lists the catalogue too', M+'features/food/food-search.ts',
    "s.kind === 'food' && isMine(s) && archived(s)", "s.kind === 'food' && archived(s)", ['features/food/__tests__/food-search.test']),
   ('food-search: archived foods leak into the other scopes', M+'features/food/food-search.ts',
@@ -59,7 +59,7 @@ def run(cmd):
     return subprocess.run(cmd, capture_output=True, text=True)
 
 def main():
-    if run(['git', 'status', '--porcelain', '--untracked-files=no']).stdout.strip():
+    if run(['git', 'status', '--porcelain', '--untracked-files=no', '--', 'apps', 'packages']).stdout.strip():
         sys.exit('the working tree must be clean')
     only = sys.argv[1:]
     lines, survived = [], 0
@@ -80,7 +80,7 @@ def main():
             lines.append(f"{status}: {name} -> {tail[0] if tail else '?'}; e.g. {failing[0] if failing else 'n/a'}")
         finally:
             run(['git', 'checkout', '--', path])
-        clean = run(['git', 'status', '--porcelain', '--untracked-files=no']).stdout.strip() == ''
+        clean = run(['git', 'status', '--porcelain', '--untracked-files=no', '--', 'apps', 'packages']).stdout.strip() == ''
         if not clean: lines.append('RESTORE FAILED'); break
     print('\n'.join(lines)); print(f'{len(lines) - survived} caught, {survived} not caught')
     sys.exit(1 if survived else 0)

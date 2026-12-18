@@ -606,7 +606,7 @@ export async function suite({ h, check, ids, catalogue, gyms }) {
     },
   );
   await check(
-    'an archived flag on a day must be a boolean (private.contracts days), and editing the day keeps its place',
+    'an archived flag on a day must be a boolean (private.contracts days)',
     async () => {
       const plan = await buildProgramme(h, a, { name: 'AP-1 contract' });
       const programme = await programmeRow(a, plan.programmeId);

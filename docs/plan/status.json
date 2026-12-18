@@ -370,12 +370,12 @@
       "at": "2026-12-18T11:31:48.286Z"
     },
     "G17.owner": {
-      "status": "in review",
-      "who": "orchestrator",
-      "ref": "1735e7a1",
+      "status": "done",
+      "who": "integrator",
+      "ref": "0ffeb5e7",
       "note": "verifier pass attempt 1; 2/2 boxes",
-      "by": "session:orchestrator",
-      "at": "2026-12-18T13:49:58.557Z"
+      "by": "session:integrator",
+      "at": "2026-12-18T13:59:46.130Z"
     }
   }
 }

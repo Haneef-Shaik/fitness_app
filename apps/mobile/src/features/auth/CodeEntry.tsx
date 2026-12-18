@@ -20,14 +20,25 @@ import {
  * (code-rules.ts), because Auth tells a wrong code from an old one by neither and caps no attempts. A wrong code costs a try; a
  * lost connection or a server error does not. Nothing typed or received is logged.
  */
-export function CodeEntry({ target, onChange }: { target: CodeTarget; onChange: () => void }) {
+export type CodeNotice = 'authErrPhoneNotVerified';
+
+export function CodeEntry({
+  target,
+  notice,
+  onChange,
+}: {
+  target: CodeTarget;
+  /** Why this screen opened, when the member did not ask for a code: an unverified phone that tried to log in by password. */
+  notice?: CodeNotice | undefined;
+  onChange: () => void;
+}) {
   const [code, setCode] = useState('');
   const [challenge, setChallenge] = useState(() => newChallenge(Date.now()));
   const [now, setNow] = useState(() => Date.now());
   const [resendAt, setResendAt] = useState(() => Date.now() + RESEND_SECONDS * 1000);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(() => (notice ? t(notice) : ''));
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);

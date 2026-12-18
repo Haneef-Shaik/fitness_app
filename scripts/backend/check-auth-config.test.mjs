@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { testOtps } from './auth-config.mjs';
@@ -70,5 +71,50 @@ test('a binary file is not read, and --production without a file is a usage erro
       ...repo(),
     }),
     2,
+  );
+});
+
+test('--production reads an absolute path as given, a clean file passes and a file with a number is refused', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'g13-prod-'));
+  try {
+    const clean = join(dir, 'clean.toml');
+    const dirty = join(dir, 'dirty.toml');
+    writeFileSync(clean, '[auth]\nsite_url = "https://example.invalid"\n');
+    writeFileSync(dirty, config);
+    const run = (file) => {
+      const out = [];
+      const io = { stdout: { write: (s) => out.push(s) }, stderr: { write: (s) => out.push(s) } };
+      return { code: main(['--production', file], io), text: out.join('') };
+    };
+    assert.equal(run(clean).code, 0);
+    const refused = run(dirty);
+    assert.equal(refused.code, 1);
+    assert.match(refused.text, /test number/);
+    assert.doesNotMatch(refused.text, new RegExp(`${first.number}|${first.code}`));
+    const missing = run(join(dir, 'none.toml'));
+    assert.equal(missing.code, 2);
+    assert.match(missing.text, /cannot read/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the allow-list is supabase/config.toml and nothing else: its neighbours and look-alikes are scanned', () => {
+  const holder = `n=+${first.number}`;
+  const files = {
+    'supabase/config.toml': holder,
+    'supabase/seed.sql': holder,
+    'supabase/templates/x.html': holder,
+    'supabase/config.toml.bak': holder,
+    'apps/supabase/config.toml': holder,
+  };
+  const flagged = checkAuthConfig({
+    read: (path) => (path === 'supabase/config.toml' ? config : files[path]),
+    list: () => Object.keys(files),
+  }).join('\n');
+  for (const path of Object.keys(files).slice(1))
+    assert.ok(flagged.includes(path), `${path} is flagged`);
+  assert.ok(
+    !flagged.split('\n').some((line) => line.trim().startsWith('supabase/config.toml holds')),
   );
 });

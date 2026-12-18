@@ -11,7 +11,7 @@ import { authFailureKey, emailProblem, passwordProblem } from './auth-rules';
 import { RESEND_SECONDS } from './code-rules';
 import { providerConfiguration, providerOutcomeKey, signInWithProvider } from './provider-sign-in';
 import type { CodeTarget } from './auth-requests';
-import { CodeEntry } from './CodeEntry';
+import { CodeEntry, type CodeNotice } from './CodeEntry';
 import { DEFAULT_METHOD, MethodChoice, type Method } from './MethodChoice';
 import { PhoneCodeForm } from './PhoneCodeForm';
 import type { SocialProvider } from '@/data/identity-providers';
@@ -32,11 +32,13 @@ export function AuthFlow() {
   const [method, setMethod] = useState<Method>(DEFAULT_METHOD);
   const [target, setTarget] = useState<CodeTarget | null>(null);
   const [origin, setOrigin] = useState<'signup' | 'login'>('signup');
+  const [notice, setNotice] = useState<CodeNotice | undefined>();
   const go = (next: Mode) => setMode(next);
   const choice = { method, onMethod: setMethod, phone, onPhone: setPhone };
-  const openCode = (from: 'signup' | 'login') => (next: CodeTarget) => {
+  const openCode = (from: 'signup' | 'login') => (next: CodeTarget, why?: CodeNotice) => {
     setOrigin(from);
     setTarget(next);
+    setNotice(why);
     go('code');
   };
   switch (mode) {
@@ -82,7 +84,14 @@ export function AuthFlow() {
       return <VerifyEmail email={email} onChangeEmail={() => go('signup')} />;
     case 'code':
       return (
-        target && <CodeEntry key={targetKey(target)} target={target} onChange={() => go(origin)} />
+        target && (
+          <CodeEntry
+            key={targetKey(target)}
+            target={target}
+            notice={notice}
+            onChange={() => go(origin)}
+          />
+        )
       );
   }
 }
@@ -187,7 +196,7 @@ interface ChoiceProps {
   onMethod: (method: Method) => void;
   phone: string;
   onPhone: (phone: string) => void;
-  onCode: (target: CodeTarget) => void;
+  onCode: (target: CodeTarget, notice?: CodeNotice) => void;
 }
 const emailAndPassword = (method: Method) =>
   method.identity === 'email' && method.credential === 'password';

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import {
   leakProblems,
   localConfigProblems,
@@ -13,7 +13,8 @@ import { invokedDirectly, REPO_ROOT } from './local-stack.mjs';
 
 // G13.test (D24): the CI check that keeps the fixed test numbers and codes out of production. No stack, no network.
 //   node scripts/backend/check-auth-config.mjs                         the repository as committed
-//   node scripts/backend/check-auth-config.mjs --production <file>     a configuration file that would reach production
+//   node scripts/backend/check-auth-config.mjs --production <file>     a configuration file that would reach production (a path from the
+//                                                                      current directory, or absolute)
 // Result lines name files and rules, never a number or a code.
 
 const SKIP = /\.(png|jpe?g|gif|webp|ico|ttf|otf|woff2?|mp4|apk|aab|zip|gz|pdf|jar|keystore|hbc)$/i;
@@ -64,7 +65,14 @@ export function main(argv, io = {}) {
       err.write('usage: check-auth-config.mjs --production <config file>\n');
       return 2;
     }
-    const problems = productionConfigProblems(files.read(argv[1]));
+    let text;
+    try {
+      text = io.read ? io.read(argv[1]) : readFileSync(resolve(argv[1]), 'utf8');
+    } catch {
+      err.write(`cannot read ${argv[1]}\n`);
+      return 2;
+    }
+    const problems = productionConfigProblems(text);
     if (problems.length) {
       err.write(
         `${argv[1]} must not reach production:\n${problems.map((line) => `  ${line}`).join('\n')}\n`,

@@ -5,15 +5,16 @@
 //   node drive.mjs fill-code "<label>"             type the fixed test code from the replay's config
 //   node drive.mjs fill-mail-code "<label>" <address>   type the code in the newest local mail to the address (Mailpit, replay only)
 // None of the three prints the number, the code or the mail. Set G13_REPLAY to the replay project directory.
-// Only ever drives emulator-5690. The local inbox is the G13 replay's Mailpit (http://127.0.0.1:60724).
+// Drives one emulator only: G13_SERIAL, default emulator-5690. The inbox is the replay's Mailpit: G13_MAIL_PORT, default 60724.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { testNumbers } from '../../../../scripts/backend/signin-harness.mjs';
 
-const ADB = ['-s', 'emulator-5690'];
-const INBOX = 'http://127.0.0.1:60724';
+const SERIAL = process.env.G13_SERIAL ?? 'emulator-5690';
+const ADB = ['-s', SERIAL];
+const INBOX = `http://127.0.0.1:${process.env.G13_MAIL_PORT ?? '60724'}`;
 const adb = (...args) =>
   execFileSync('adb', [...ADB, ...args], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
 

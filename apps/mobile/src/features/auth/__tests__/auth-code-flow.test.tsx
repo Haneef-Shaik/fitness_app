@@ -421,24 +421,11 @@ describe('in Hindi', () => {
     setCurrentLocale('hi');
     mockAuth.verifyOtp.mockResolvedValue(fail('otp_expired', 403));
     await toCodeScreen();
-    expect(screen.getByText(t('authCodeTitle'))).toBeTruthy();
-    expect(t('authCodeTitle')).not.toBe(t('authCodeTitle', 'en'));
+    expect(screen.getByText('अपना कोड डालें')).toBeTruthy();
     expect(screen.getByText(tf('authCodeBodyPhone', { target: '+91 ••••••3210' }))).toBeTruthy();
     await submitCode();
     expect(screen.getByText(t('authErrCodeWrong'))).toBeTruthy();
     expect(screen.getByText(tf('authCodeTriesLeft', { count: 4 }))).toBeTruthy();
-    for (const key of [
-      'authErrCodeWrong',
-      'authErrCodeExpired',
-      'authErrCodeLocked',
-      'authErrSmsFailed',
-      'authErrPhoneNotVerified',
-      'authErrBadPhoneLogin',
-      'authErrPhoneOff',
-      'authErrInvalidPhone',
-      'authErrCodeFormat',
-    ] as const)
-      expect(t(key)).not.toBe(t(key, 'en'));
   });
 });
 

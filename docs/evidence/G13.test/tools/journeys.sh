@@ -1,22 +1,26 @@
 #!/bin/zsh
 # G13.test box 3: the sign-in journeys on the Android release APK, on emulator-5690 only, against the G13 replay
 # (fitlog_g13_replay, http://10.0.2.2:60721 from the emulator) with fixed TEST numbers.
+# Refuses to start above a one-minute load of G13_MAX_LOAD (8): a run under load loses taps, and a FAIL line means rerun the whole run.
+# The blind tap on A-12 assumes a 1080x2400 screen (the AVD in the run record).
 # usage: zsh journeys.sh <replay project dir> [apk path for the run record] [J1J2... to run only those journeys]
 # A-12 re-labels its resend button every second for 60 s, and uiautomator cannot dump a screen that never idles, so every wait for
 # A-12 is 75 s plus 25 s of slack and the one step that must be inside the 60 s uses a blind tap.
 # Prints one PASS or FAIL line per check, and NEVER a test number, a code or a password: the driver types them from the replay's
 # own config.toml and the database is asked only for counts. Captures are taken only on screens that show none of them.
+# Settings, each an environment variable with the G13 replay's value as its default, so another session can point this at its own
+# emulator and replay: G13_SERIAL (emulator-5690), G13_API_PORT (60721), G13_MAIL_PORT (60724), G13_PROJECT (fitlog_g13_replay).
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPLAY=$1
 export G13_REPLAY=$REPLAY
 D() { node $HERE/drive.mjs "$@"; }
 PKG=com.fitlog.app
-DB=supabase_db_fitlog_g13_replay
+DB=supabase_db_${G13_PROJECT:-fitlog_g13_replay}
 FAILS=0
 ONLY=${3:-all}
 want() { [[ $ONLY == all || $ONLY == *$1* ]]; }
-SERIAL=emulator-5690
+SERIAL=${G13_SERIAL:-emulator-5690}
 adbx() { adb -s $SERIAL "$@"; }
 pass() { echo "PASS  $1"; }
 fail() {
@@ -40,19 +44,24 @@ sql() { docker exec $DB psql -U postgres -d postgres -X -t -A -c "$1"; }
 phone_of() { node --input-type=module -e "import {testNumbers} from '$HERE/../../../../scripts/backend/signin-harness.mjs'; process.stdout.write(testNumbers('$REPLAY').numbers[$1-1])"; }
 confirmed() { [[ $(sql "select count(*) from auth.users where phone='$(phone_of $1)' and phone_confirmed_at is not null") == 1 ]]; }
 age() { sql "update auth.users set confirmation_sent_at=confirmation_sent_at-interval '120 seconds', recovery_sent_at=recovery_sent_at-interval '120 seconds' where phone='$(phone_of $1)'" >/dev/null; }
-wipe() { sql "delete from auth.users where phone in ($(for n in 1 2 3 4 5; do printf "'%s'," $(phone_of $n); done | sed 's/,$//')) or email like 'g13.%@example.invalid'" >/dev/null; }
+wipe() { sql "delete from auth.users where phone in ($(for n in 1 2 3 4 5 6 7 8 9; do printf "'%s'," $(phone_of $n); done | sed 's/,$//')) or email like 'g13.%@example.invalid'" >/dev/null; }
 
-[[ $(adbx emu avd name 2>/dev/null | head -1 | tr -d '\r') != "" ]] || { echo "emulator-5690 is not running"; exit 2; }
+[[ $(adbx emu avd name 2>/dev/null | head -1 | tr -d '\r') != "" ]] || { echo "$SERIAL is not running"; exit 2; }
 adbx shell settings put system font_scale 1.0
 adbx shell settings put global hide_error_dialogs 1
 adbx shell cmd uimode night yes >/dev/null
 wipe
 RUN=$(date +%H%M%S)
 EMAIL="g13.$RUN@example.invalid"
+LOAD=$(uptime | sed "s/.*load averages*: *//" | awk "{print \$1}" | tr -d ,)
+(( LOAD < ${G13_MAX_LOAD:-8} )) || { echo "host load $LOAD is above ${G13_MAX_LOAD:-8}: not starting"; exit 3; }
+hi_on() { D tap "Change language" --contains >/dev/null 2>&1 || D tap "English · हिन्दी"; }
 echo "== run record =="
 echo "date:   $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo "commit: $(git -C $HERE rev-parse HEAD)"
 [[ -n ${2:-} && -f ${2:-} ]] && echo "apk:    $(basename $2), $(stat -f %z $2) bytes, sha256 $(shasum -a 256 $2 | cut -d' ' -f1)"
+echo "load:   $LOAD (one-minute average at the start)"
+echo "screen: $(adbx shell wm size | tr -d '\r' | sed 's/.*: //')"
 echo "device: $(adbx shell getprop ro.product.model | tr -d '\r'), Android $(adbx shell getprop ro.build.version.release | tr -d '\r'), $SERIAL"
 
 if want J1; then
@@ -69,6 +78,9 @@ D fill-phone "Phone number" 1; D hidekeys; sleep 1; D tap "Send me a code" --las
 must "Enter your code" 75 "A-12 opens after the code is sent"
 D has "••••••" --contains && pass "A-12 shows the number masked" || fail "A-12 shows the number masked"
 zsh $HERE/cap.sh J1-A12-code-screen >/dev/null
+D fill Code 123; D hidekeys; sleep 1; D tap Verify --last
+must "Enter the 6 digits of the code." 15 "a code of the wrong length is refused on the screen"
+zsh $HERE/cap.sh J1-A12-code-format >/dev/null
 D fill Code 000000; D hidekeys; sleep 1; D tap Verify --last
 must "That code is wrong or has expired" 15 "a wrong code shows the wrong-or-expired line"
 must "4 tries left" 5 "and the tries left"
@@ -119,6 +131,11 @@ fresh
 D tap "Get started"; D tap "Use phone"
 D fill-phone "Phone number" 3; D hidekeys; D fill Password "a long journey phrase 1"; D hidekeys; sleep 1; D tap "Create account" --last
 must "Enter your code" 75 "phone and password sign-up opens the code screen"
+fresh; age 3
+D tap "I already have an account"; D tap "Use phone"
+D fill-phone "Phone number" 3; D hidekeys; D fill Password "a long journey phrase 1"; D hidekeys; sleep 1; D tap "Log in" --last
+must "Verify your phone first. We are sending you a code." 75 "an unverified phone that logs in by password is told to verify and is sent a code"
+zsh $HERE/cap.sh J3-phone-not-verified >/dev/null
 D fill-code Code; D hidekeys; sleep 1; D tap Verify --last
 must "A couple of things first" 25 "the code confirms the phone and signs in"
 fresh
@@ -154,6 +171,9 @@ D fill "फ़ोन नंबर" 12345; D hidekeys; sleep 1; D tap "मुझ�
 must "अपना 10 अंकों का मोबाइल नंबर लिखें।" 10 "Hindi: a malformed number is refused"
 D fill-phone "फ़ोन नंबर" 4; D hidekeys; sleep 1; D tap "मुझे कोड भेजें" --last
 must "अपना कोड डालें" 75 "Hindi: A-12 opens"
+D fill "कोड" 123; D hidekeys; sleep 1; D tap "जाँचें" --last
+must "कोड के 6 अंक लिखें।" 15 "Hindi: a code of the wrong length is refused on the screen"
+zsh $HERE/cap.sh J5-hi-A12-code-format >/dev/null
 D fill "कोड" 000000; D hidekeys; sleep 1; D tap "जाँचें" --last
 must "वह कोड ग़लत है या पुराना हो गया है" 15 "Hindi: a wrong code is refused"
 must "4 कोशिशें बाकी" 5 "Hindi: tries left"
@@ -161,6 +181,44 @@ zsh $HERE/cap.sh J5-hi-A12-wrong >/dev/null
 for i in 2 3 4 5; do D fill "कोड" 22222$i; D hidekeys; sleep 1; D tap "जाँचें" --last; sleep 3; done
 must "बहुत ग़लत कोड डाले गए" 10 "Hindi: five wrong codes lock the screen"
 zsh $HERE/cap.sh J5-hi-A12-locked >/dev/null
+
+fi
+if want J7; then
+echo "== J7 Hindi: the rate-limited line, and a code that expires after five minutes =="
+fresh; hi_on
+must "शुरू करें" 10 "the welcome screen is in Hindi"
+D tap "शुरू करें"; D tap "फ़ोन से"; D tap "वन-टाइम कोड से"
+D fill-phone "फ़ोन नंबर" 6; D hidekeys; sleep 1; D tap "मुझे कोड भेजें" --last
+must "अपना कोड डालें" 75 "Hindi: a code is sent to the sixth number"
+sleep 4; D tapxy 540 1487; must "मुझे कोड भेजें" 20 "Hindi: change number goes back to the form (blind tap, A-12 is counting down)"
+D tap "मुझे कोड भेजें" --last
+must "बहुत ज़्यादा कोशिशें हुईं" 15 "Hindi: a second request inside the 60 seconds shows the rate-limited line"
+zsh $HERE/cap.sh J7-hi-rate-limited >/dev/null
+age 6
+D tap "मुझे कोड भेजें" --last; must "अपना कोड डालें" 75 "Hindi: after the wait a new code is sent"
+sleep 310
+must "इस कोड का समय पूरा हो गया" 15 "Hindi: after five minutes the app says the code expired"
+zsh $HERE/cap.sh J7-hi-expired >/dev/null
+
+fi
+if want J8; then
+echo "== J8 Hindi: phone and password, an unverified phone is told to verify, a wrong password =="
+fresh; hi_on
+D tap "शुरू करें"; D tap "फ़ोन से"
+D fill-phone "फ़ोन नंबर" 7; D hidekeys; D fill "पासवर्ड" "a long journey phrase 1"; D hidekeys; sleep 1; D tap "खाता बनाएँ" --last
+must "अपना कोड डालें" 75 "Hindi: phone and password sign-up opens the code screen"
+fresh; hi_on; age 7
+D tap "मेरे पास पहले से खाता है"; D tap "फ़ोन से"
+D fill-phone "फ़ोन नंबर" 7; D hidekeys; D fill "पासवर्ड" "a long journey phrase 1"; D hidekeys; sleep 1; D tap "लॉग इन करें" --last
+must "पहले अपना फ़ोन पक्का करें" 75 "Hindi: an unverified phone that logs in by password is told to verify and is sent a code"
+zsh $HERE/cap.sh J8-hi-phone-not-verified >/dev/null
+D fill-code "कोड"; D hidekeys; sleep 1; D tap "जाँचें" --last
+must "पहले कुछ बातें" 25 "Hindi: the code confirms the phone and signs in"
+fresh; hi_on
+D tap "मेरे पास पहले से खाता है"; D tap "फ़ोन से"
+D fill-phone "फ़ोन नंबर" 7; D hidekeys; D fill "पासवर्ड" "a wrong phrase for sure 9"; D hidekeys; sleep 1; D tap "लॉग इन करें" --last
+must "वह नंबर और पासवर्ड मेल नहीं खाते" 15 "Hindi: a wrong password is worded for a number"
+zsh $HERE/cap.sh J8-hi-wrong-password >/dev/null
 
 fi
 if want J6; then

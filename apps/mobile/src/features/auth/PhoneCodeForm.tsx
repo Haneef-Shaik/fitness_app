@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AppButton, AppText, Field } from '@/ui';
 import { t } from '@/lib/i18n';
 import { ErrorLine, PasswordField } from './AuthParts';
+import type { CodeNotice } from './CodeEntry';
 import { authFailureKey, emailProblem, passwordProblem } from './auth-rules';
 import { sendCode, signInWithPhone, signUpWithPhone, type CodeTarget } from './auth-requests';
 import { toE164 } from './code-rules';
@@ -17,7 +18,7 @@ interface Props {
   phone: string;
   onPhone: (phone: string) => void;
   /** A code was sent (or the phone needs one): open A-12 for this target. */
-  onCode: (target: CodeTarget) => void;
+  onCode: (target: CodeTarget, notice?: CodeNotice) => void;
 }
 
 /**
@@ -59,7 +60,7 @@ export function PhoneCodeForm({ purpose, method, email, onEmail, phone, onPhone,
     } catch (failure) {
       if ((failure as { code?: unknown } | null)?.code !== 'phone_not_confirmed') throw failure;
       await sendCode(target);
-      onCode(target);
+      onCode(target, 'authErrPhoneNotVerified');
     }
   }
 

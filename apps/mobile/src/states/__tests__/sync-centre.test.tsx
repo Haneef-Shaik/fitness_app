@@ -1,6 +1,6 @@
 /** L-02b: the sync centre lists what waits to sync, with no raw server text or stack traces. */
 import { fireEvent, screen } from '@testing-library/react-native';
-import { formatDateTime } from '@/lib/i18n';
+import { formatDateTime, t } from '@/lib/i18n';
 import { iconNames, renderKit, schemes, words } from '@/ui/__tests__/kit-harness';
 import { SyncCentre, type SyncItem } from '../SyncCentre';
 import { supportReference } from '../support-reference';
@@ -190,5 +190,80 @@ describe('SyncCentre', () => {
   it('is not offline-banner noise when online', async () => {
     await renderKit(<SyncCentre {...base} items={[]} />);
     expect(screen.queryByText('You are offline')).toBeNull();
+  });
+
+  describe('review choices (SC-1.review)', () => {
+    const stale = item({
+      id: 'e',
+      kind: 'set.edit',
+      status: 'conflict',
+      error: 'Workout changed; review conflict',
+    });
+
+    it('offers Apply as correction beside Keep server for a stale set edit, and passes the id', async () => {
+      const apply = jest.fn();
+      await renderKit(
+        <SyncCentre {...base} items={[stale]} onKeepServer={() => {}} onApplyCorrection={apply} />,
+      );
+      expect(screen.getByText(t('syncReviewCorrectable'))).toBeOnTheScreen();
+      expect(screen.queryByText(t('syncReviewNoKeepMine'))).toBeNull();
+      expect(screen.getByRole('button', { name: t('syncKeepServer') })).toBeOnTheScreen();
+      fireEvent.press(screen.getByRole('button', { name: t('syncApplyCorrection') }));
+      expect(apply).toHaveBeenCalledWith('e');
+    });
+
+    it('promises nothing it cannot do: without a handler it says only that the item changed, and Keep server is all there is', async () => {
+      await renderKit(<SyncCentre {...base} items={[stale]} onKeepServer={() => {}} />);
+      expect(screen.getByText(t('syncReviewChanged'))).toBeOnTheScreen();
+      expect(screen.getByText(t('syncReviewNoKeepMine'))).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: t('syncApplyCorrection') })).toBeNull();
+    });
+
+    it('shows a refusal as its sentence with Keep server only, and no second hint', async () => {
+      await renderKit(
+        <SyncCentre
+          {...base}
+          items={[stale]}
+          onKeepServer={() => {}}
+          onApplyCorrection={() => {}}
+          refusals={{ e: 'set-state', other: 'workout-closed' }}
+        />,
+      );
+      expect(screen.getByText(t('syncRefusedSetState'))).toBeOnTheScreen();
+      expect(screen.queryByText(t('syncReviewNoKeepMine'))).toBeNull();
+      expect(screen.queryByRole('button', { name: t('syncApplyCorrection') })).toBeNull();
+      expect(screen.getByRole('button', { name: t('syncKeepServer') })).toBeOnTheScreen();
+    });
+
+    it('does not offer it for a rejection, a set commit, or a stale item of another kind', async () => {
+      await renderKit(
+        <SyncCentre
+          {...base}
+          onKeepServer={() => {}}
+          onApplyCorrection={() => {}}
+          items={[
+            item({ id: 'r', kind: 'set.edit', status: 'rejected', error: 'Workout changed' }),
+            item({ id: 'c', kind: 'set.commit', status: 'conflict', error: 'Workout changed' }),
+          ]}
+        />,
+      );
+      expect(screen.queryByRole('button', { name: t('syncApplyCorrection') })).toBeNull();
+    });
+
+    it('shows the choice busy while it is in flight, and Keep server cannot be pressed meanwhile', async () => {
+      const keep = jest.fn();
+      await renderKit(
+        <SyncCentre
+          {...base}
+          items={[stale]}
+          onKeepServer={keep}
+          onApplyCorrection={() => {}}
+          busyIds={new Set(['e'])}
+        />,
+      );
+      expect(screen.getByRole('button', { name: t('syncApplyCorrection') })).toBeBusy();
+      fireEvent.press(screen.getByRole('button', { name: t('syncKeepServer') }));
+      expect(keep).not.toHaveBeenCalled();
+    });
   });
 });

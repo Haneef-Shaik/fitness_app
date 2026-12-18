@@ -12,3 +12,6 @@ Then write docs/evidence/MB-1.offline/run-log.md from the journey log and fill t
 
 
 Update (19 Dec, 01:36): the journey script now works through every harness problem found (final fixes in the last commits). The last run queued for the phone lock from 00:18 to 01:36 (held by SC-1.perf) and was stopped; gates are green at 0ce192d2 (`pnpm check` 244 suites / 4591 tests, native export exit 0). Only the device journey remains; see the handoff, 'Left undone'.
+
+
+Update (19 Dec, 03:50): the device journey ran end to end on the reference phone with 0 failures; see docs/evidence/MB-1.offline/run-log.md. Nothing remains except the integrator's steps.

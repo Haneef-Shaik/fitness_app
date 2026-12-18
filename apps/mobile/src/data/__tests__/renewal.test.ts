@@ -104,10 +104,35 @@ describe('the renewal of an account opened offline', () => {
     expect(bad.onRefused).toHaveBeenCalledTimes(1);
   });
 
-  it('signed_out from the client counts as a refusal: the stored sign-in is gone', async () => {
-    const { onRefused } = make(Promise.resolve({ kind: 'signed_out' }));
+  it('signed_out from the client is "lost", never a refusal: nothing says the server took the account back', async () => {
+    const lost = jest.fn();
+    const onRefused = jest.fn();
+    createRenewal({
+      settled: Promise.resolve({ kind: 'signed_out' }),
+      retry: async () => ({ kind: 'unreachable' }),
+      onRefused,
+      onLost: lost,
+      now: () => clock,
+    });
     await flush();
-    expect(onRefused).toHaveBeenCalledTimes(1);
+    expect(onRefused).not.toHaveBeenCalled();
+    expect(lost).toHaveBeenCalledTimes(1);
+  });
+
+  it('after a failed retry it waits the whole gap again before the next one', async () => {
+    const { renewal, retry } = make(Promise.resolve({ kind: 'unreachable' }));
+    await flush();
+    clock = 15_000;
+    renewal.poke();
+    await flush();
+    expect(retry).toHaveBeenCalledTimes(1);
+    renewal.poke();
+    clock = 29_999;
+    renewal.poke();
+    expect(retry).toHaveBeenCalledTimes(1);
+    clock = 30_000;
+    renewal.poke();
+    expect(retry).toHaveBeenCalledTimes(2);
   });
 });
 

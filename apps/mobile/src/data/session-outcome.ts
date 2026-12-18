@@ -12,15 +12,12 @@ export type RenewalOutcome =
 interface Failure {
   readonly status?: unknown;
   readonly code?: unknown;
-  readonly name?: unknown;
 }
 
 /** Codes of GoTrue and PostgREST that mean the server no longer accepts this sign-in. */
 const REFUSAL_CODES = new Set([
   'refresh_token_not_found',
-  'refresh_token_already_used',
   'session_not_found',
-  'session_expired',
   'user_not_found',
   'user_banned',
   'bad_jwt',
@@ -31,18 +28,18 @@ const REFUSAL_CODES = new Set([
 ]);
 
 /**
- * True only when the server answered and refused this account's sign-in. The test is the answer, never the absence of one:
- * status 0 (no answer), 5xx (a server or gateway fault), 408 and 429 (try later) and an error that carries no status and no
- * known code are all "could not ask" (`isNetworkFailure` in the auth screens reads the other half of the same split).
- * `42501` is a refusal only with a 4xx status, because a rejected single write also carries it.
+ * True only when the server answered with a code that says it took this account's sign-in back. The test is the answer, never
+ * the absence of one, and never a bare HTTP status: a proxy, a captive portal, a paused project or a backend that has moved on
+ * from this build answers 4xx too (403, 404, 407, 511), and a refusal wipes the member's cache. So status 0 (no answer), 5xx,
+ * 408, 429, a bare 4xx and an error with no known code are all "could not ask". The one status that counts is a 403 with
+ * `42501`, which is what a banned account gets from the data API (verify-identity.mjs).
+ * The auth client's own "no session" error is not an answer from the server and is not a refusal either.
  */
 export function isServerRefusal(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
-  const { status, code, name } = error as Failure;
+  const { status, code } = error as Failure;
   if (typeof code === 'string' && REFUSAL_CODES.has(code)) return true;
-  if (name === 'AuthSessionMissingError') return true;
-  if (typeof status !== 'number') return false;
-  return status >= 400 && status < 500 && status !== 408 && status !== 429;
+  return status === 403 && code === '42501';
 }
 
 export interface SessionAnswer {

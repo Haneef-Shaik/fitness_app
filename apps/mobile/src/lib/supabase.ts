@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { authStorage } from './auth-storage';
 import { authStorageKeyFor } from './auth-storage-key';
+import { withRefusalEvidence } from './refusal-evidence';
 import { markSignOutsDeliberate } from './sign-out-intent';
 import type { Database } from '@/data/database.types';
 
@@ -19,6 +20,7 @@ const client =
           detectSessionInUrl: false,
           flowType: 'pkce',
         },
+        global: { fetch: withRefusalEvidence() },
       })
     : null;
 if (client) markSignOutsDeliberate(client.auth);

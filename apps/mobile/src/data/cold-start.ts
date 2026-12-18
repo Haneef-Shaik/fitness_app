@@ -48,7 +48,7 @@ function waitFor<T>(work: Promise<T>, ms: number): Promise<T | typeof WAITED> {
  */
 export async function resolveColdStart(deps: ColdStartDeps): Promise<ColdStart> {
   const stored = await deps.readStored().catch(() => null);
-  const renewal = outcomeOf(deps.getSession());
+  const renewal = outcomeOf(Promise.resolve().then(() => deps.getSession()));
   const first =
     stored && isExpired(stored, deps.now())
       ? await waitFor(renewal, COLD_START_WAIT_MS)

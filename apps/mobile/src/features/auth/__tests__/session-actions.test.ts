@@ -1,3 +1,4 @@
+import { trackClose } from '@/data/store-closing';
 import { deviceAdmits, firstRun, forgetAccount } from '../session-actions';
 import { OWNER } from './support';
 
@@ -106,5 +107,44 @@ describe('forgetting an account the server took back (D17)', () => {
     await forgetAccount(OWNER);
     await firstRun.markAdmitted(OWNER);
     expect(await deviceAdmits(OWNER)).toBe(true);
+  });
+});
+
+describe('the order of forgetting', () => {
+  it('waits for the open store of the account to close before it clears the cache', async () => {
+    const order: string[] = [];
+    let closed: () => void = () => {};
+    trackClose(
+      OWNER,
+      new Promise<void>((resolve) => {
+        closed = () => {
+          order.push('store closed');
+          resolve();
+        };
+      }),
+    );
+    const cache = cacheHolding(null);
+    cache.clear.mockImplementation(async () => void order.push('cache cleared'));
+    mockCache.open.mockResolvedValue(cache);
+    const done = forgetAccount(OWNER);
+    await Promise.resolve();
+    expect(order).toEqual([]);
+    closed();
+    await done;
+    expect(order).toEqual(['store closed', 'cache cleared']);
+  });
+
+  it('still clears everything when the refusal could not be written, and reports the failure', async () => {
+    const cache = cacheHolding(null);
+    mockCache.open.mockResolvedValue(cache);
+    const original = firstRun.markRefused;
+    const failing = jest.spyOn(firstRun, 'markRefused').mockRejectedValue(new Error('keychain'));
+    try {
+      await expect(forgetAccount(OWNER)).rejects.toThrow('keychain');
+      expect(cache.clear).toHaveBeenCalledTimes(1);
+    } finally {
+      failing.mockRestore();
+      expect(firstRun.markRefused).toBe(original);
+    }
   });
 });

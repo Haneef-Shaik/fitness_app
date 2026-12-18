@@ -3,20 +3,20 @@ import type { Session } from '@supabase/supabase-js';
 import { authStorage } from '@/lib/auth-storage';
 import { authStorageKey, supabase } from '@/lib/supabase';
 import { signOutIsDeliberate } from '@/lib/sign-out-intent';
+import { takeRefusal } from '@/lib/refusal-evidence';
 import { loadAccountSnapshot } from '@/features/auth/onboarding-api';
 import { deviceAdmits, forgetAccount } from '@/features/auth/session-actions';
-import { resumeStep } from './onboarding';
 import { resolveColdStart } from './cold-start';
-import { createRenewal, type Renewal } from './renewal';
 import { recheckAdmission } from './recheck-admission';
+import { createRenewal, type Renewal } from './renewal';
 import { outcomeOf } from './session-outcome';
 import { readStoredSession } from './stored-session';
 
 export type AccountSession =
   | { phase: 'starting' }
   | { phase: 'signed_out' }
-  /** The server took the account back (D17): said once, then the welcome screen. */
-  | { phase: 'refused' }
+  /** The server took the account back (D17): said once, then the welcome screen. `userId` is the account to forget. */
+  | { phase: 'refused'; userId: string | null }
   | { phase: 'online'; session: Session }
   /** Opened from the member cache with the server out of reach (D15): no gate, a renewal still being asked for. */
   | { phase: 'offline'; userId: string; renewal: Renewal }
@@ -29,7 +29,7 @@ export interface AccountSessionControls {
   dismissRefusal(): void;
   /** Starts again after `not_admitted`. */
   retry(): void;
-  /** The workspace was refused by the server while it opened (a revoked session on the profile read). */
+  /** The server refused this account while its workspace opened. Ignored unless it is the account that is open. */
   refuse(userId: string): void;
 }
 
@@ -37,7 +37,9 @@ export interface AccountSessionControls {
  * Who is signed in, from the first moment of a cold start to every later change (MB-1.offline, D15 and D17).
  *
  * A start never waits for the auth client's own retries of a renewal that cannot reach the server (`resolveColdStart`).
- * A session that ends for any reason but the member's own sign-out is the server's refusal, and takes the account's cache with it.
+ * An account is refused (its cache cleared) only on an answer of the server that says so: a refused renewal, a refused read,
+ * or a SIGNED_OUT that follows a refused renewal the client's fetch noted. A session that simply ended (a reply the client did
+ * not understand, a failed read of the keychain) signs the member out and keeps the cache.
  */
 export function useAccountSession(onRecovery: (on: boolean) => void): AccountSessionControls {
   const [state, setState] = useState<AccountSession>({
@@ -45,7 +47,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
   });
   const [attempt, setAttempt] = useState(0);
   const known = useRef<string | null>(null);
-  const refusing = useRef<((userId: string | null) => void) | null>(null);
+  const refusing = useRef<((userId: string) => void) | null>(null);
 
   useEffect(() => {
     if (!supabase) return;
@@ -53,17 +55,26 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
     let active = true;
     // One refusal is handled once, whichever of the sign-out event and the renewal reports it first; a new sign-in re-arms it.
     let handled = false;
-    const refuse = (userId: string | null) => {
+    const signedOut = () => {
+      known.current = null;
+      onRecovery(false);
+      // A refusal notice that is already showing stays until the member dismisses it.
+      setState((now) => (now.phase === 'refused' ? now : { phase: 'signed_out' }));
+    };
+    const refuseNow = (userId: string | null) => {
       if (!active || handled) return;
       handled = true;
       known.current = null;
       onRecovery(false);
-      setState({ phase: 'refused' });
-      // Fails soft on purpose: the refusal itself is already remembered first (forgetAccount), so nothing is opened from this
-      // account's cache even if clearing it failed; the start after this one tries again.
-      if (userId) void forgetAccount(userId).catch(() => undefined);
+      setState({ phase: 'refused', userId });
+      // The client keeps the refused session until it is told to forget it, and would renew it again.
+      void auth.signOut({ scope: 'local' }).catch(() => undefined);
     };
-    refusing.current = refuse;
+    // For a renewal, a status check or a workspace that reports late: only for the account that is still the open one.
+    const ifCurrent = (userId: string, act: () => void) => {
+      if (known.current === userId) act();
+    };
+    refusing.current = (userId) => ifCurrent(userId, () => refuseNow(userId));
     const {
       data: { subscription },
     } = auth.onAuthStateChange((event, next) => {
@@ -76,12 +87,11 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
         setState((now) => (now.phase === 'offline' ? now : { phase: 'online', session: next }));
       } else if (event === 'SIGNED_OUT') {
         const userId = known.current;
-        known.current = null;
-        // Nobody was signed in (a stored value the client threw away at start) or the member asked: just the welcome screen.
-        if (userId === null || signOutIsDeliberate()) {
-          onRecovery(false);
-          setState({ phase: 'signed_out' });
-        } else refuse(userId);
+        // Nobody was signed in, or the member asked, or the end of the session came with no word from the server about the
+        // account: the welcome screen, and the cache stays. The evidence is read first so it is always used up.
+        const refused = takeRefusal();
+        if (userId === null || signOutIsDeliberate() || !refused) signedOut();
+        else refuseNow(userId);
       }
       // Any other event without a session (the initial one, after a retry that found nothing) decides nothing: the start does.
     });
@@ -91,49 +101,64 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       getSession: () => auth.getSession(),
       admits: deviceAdmits,
       now: Date.now,
-    }).then((result) => {
-      if (!active) return;
-      switch (result.kind) {
-        case 'online':
-          handled = false;
-          known.current = result.session.user.id;
-          setState({ phase: 'online', session: result.session });
-          break;
-        case 'signed_out':
-          setState({ phase: 'signed_out' });
-          break;
-        case 'refused':
-          refuse(result.userId);
-          break;
-        case 'not_admitted':
-          setState({ phase: 'not_admitted' });
-          break;
-        case 'offline': {
-          known.current = result.userId;
-          const renewal = createRenewal({
-            settled: result.settled,
-            retry: () => outcomeOf(auth.getSession()),
-            onRefused: () => refuse(result.userId),
-            // The gate was skipped, and a disabled account still renews its token: ask the status now (D17).
-            onOnline: () =>
-              void recheckAdmission({
-                check: () => accountCheck(result.userId),
-                onRefused: () => refuse(result.userId),
-                sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-                isWanted: () => active && !handled,
-              }),
-            now: Date.now,
-          });
-          setState({ phase: 'offline', userId: result.userId, renewal });
-          break;
+    })
+      .then((result) => {
+        if (!active) return;
+        switch (result.kind) {
+          case 'online':
+            handled = false;
+            known.current = result.session.user.id;
+            setState({ phase: 'online', session: result.session });
+            break;
+          case 'signed_out':
+            setState({ phase: 'signed_out' });
+            break;
+          case 'refused':
+            known.current = result.userId;
+            refuseNow(result.userId);
+            break;
+          case 'not_admitted':
+            setState({ phase: 'not_admitted' });
+            break;
+          case 'offline': {
+            known.current = result.userId;
+            const renewal = createRenewal({
+              settled: result.settled,
+              retry: () => outcomeOf(auth.getSession()),
+              onRefused: () => ifCurrent(result.userId, () => refuseNow(result.userId)),
+              onLost: () => ifCurrent(result.userId, signedOut),
+              // The gate was skipped, and a disabled account still renews its token: ask the status now (D17).
+              onOnline: () =>
+                void recheckAdmission({
+                  check: () => accountCheck(result.userId),
+                  onRefused: () => ifCurrent(result.userId, () => refuseNow(result.userId)),
+                  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+                  isWanted: () => active && !handled && known.current === result.userId,
+                }),
+              now: Date.now,
+            });
+            setState({ phase: 'offline', userId: result.userId, renewal });
+            break;
+          }
         }
-      }
-    });
+      })
+      .catch(() => {
+        // The start itself failed in a way no answer describes: the member can sign in; nothing is wiped.
+        if (active) setState({ phase: 'signed_out' });
+      });
     return () => {
       active = false;
       subscription.unsubscribe();
     };
   }, [attempt, onRecovery]);
+
+  // The cache of a refused account goes once the screen that held it has closed its store (forgetAccount waits for that).
+  const refusedUser = state.phase === 'refused' ? state.userId : null;
+  useEffect(() => {
+    // Fails soft on purpose: the refusal is written first (forgetAccount), so nothing opens from this account's cache even if
+    // clearing failed; the next start tries again.
+    if (refusedUser) void forgetAccount(refusedUser).catch(() => undefined);
+  }, [refusedUser]);
 
   return {
     state,
@@ -146,8 +171,9 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
   };
 }
 
-/** The account's status from the server, read the way the gate reads it. */
+/** The account's status from the server: only an account that is disabled or being deleted is refused. */
 async function accountCheck(userId: string): Promise<'ok' | 'refused'> {
   const snapshot = await loadAccountSnapshot({ userId, emailVerified: true });
-  return resumeStep(snapshot.state) === 'unavailable' ? 'refused' : 'ok';
+  const { accountStatus } = snapshot.state;
+  return accountStatus === 'disabled' || accountStatus === 'deletion_pending' ? 'refused' : 'ok';
 }

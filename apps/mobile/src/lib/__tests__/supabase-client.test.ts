@@ -16,14 +16,17 @@ function load() {
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'anon';
   let loaded: typeof import('../supabase') | undefined;
   let intent: typeof import('../sign-out-intent') | undefined;
+  let evidence: typeof import('../refusal-evidence') | undefined;
   jest.isolateModules(() => {
     loaded = jest.requireActual('../supabase');
     // the same module registry as the client under test, or the mark it reads is another copy's
     intent = jest.requireActual('../sign-out-intent');
+    evidence = jest.requireActual('../refusal-evidence');
   });
   return {
     ...(loaded as typeof import('../supabase')),
     intent: intent as typeof import('../sign-out-intent'),
+    evidence: evidence as typeof import('../refusal-evidence'),
   };
 }
 
@@ -74,6 +77,33 @@ describe('the app client', () => {
       await supabase?.auth.getSession();
       await supabase?.auth.signOut();
       expect(seen).toEqual([true]);
+    } finally {
+      global.fetch = realFetch;
+    }
+  });
+
+  it('notes a refused renewal through its own fetch, so a later SIGNED_OUT can be told from an unexplained one', async () => {
+    const realFetch = global.fetch;
+    global.fetch = (async () =>
+      new Response(JSON.stringify({ error_code: 'user_banned', msg: 'x' }), {
+        status: 403,
+        headers: { 'content-type': 'application/json' },
+      })) as unknown as typeof fetch;
+    try {
+      const { supabase, evidence } = load();
+      mockKept.set(
+        'sb-backend-auth-token',
+        JSON.stringify({
+          access_token: 'a',
+          refresh_token: 'r',
+          token_type: 'bearer',
+          expires_in: 3600,
+          expires_at: Math.floor(Date.now() / 1000) - 7200,
+          user: { id: OWNER },
+        }),
+      );
+      await supabase?.auth.getSession();
+      expect(evidence.takeRefusal()).toBe(true);
     } finally {
       global.fetch = realFetch;
     }

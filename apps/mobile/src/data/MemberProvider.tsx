@@ -25,6 +25,7 @@ import { currentUserId, loadMemberData, loadProfile, sendOperation } from './api
 import { openMemberStore } from './member-session';
 import { syncGymOutbox } from './gym-outbox';
 import { gateSessionDeps, type Renewal } from './renewal';
+import { trackClose } from './store-closing';
 import { isServerRefusal } from './session-outcome';
 import { useAccountSession } from './use-account-session';
 import { CommitBenchmarkScreen } from './CommitBenchmarkScreen';
@@ -166,7 +167,7 @@ function MemberWorkspace({
     });
     return () => {
       active = false;
-      if (instance) void instance.close();
+      if (instance) trackClose(userId, instance.close());
     };
   }, [userId, attempt, renewal, onRefused]);
   useEffect(() => {

@@ -27,8 +27,8 @@ describe('the account check after an offline open', () => {
     expect(onRefused).not.toHaveBeenCalled();
   });
 
-  it('an answer that is a server refusal (revoked session) is a refusal too', async () => {
-    const { onRefused } = await run(jest.fn(async () => Promise.reject({ status: 401 })));
+  it('an answer that is a server refusal (a rejected token) is a refusal too', async () => {
+    const { onRefused } = await run(jest.fn(async () => Promise.reject({ code: 'PGRST301' })));
     expect(onRefused).toHaveBeenCalledTimes(1);
   });
 

@@ -266,7 +266,14 @@ describe('when the server cannot be reached', () => {
   );
 
   it.each([
-    ['a revoked session (401)', { status: 401, message: 'JWT expired' }, true],
+    [
+      'a rejected token (PGRST301)',
+      { status: 401, code: 'PGRST301', message: 'JWT expired' },
+      true,
+    ],
+    ['a bare 401 from a gateway', { status: 401, message: 'Invalid API key' }, false],
+    ['a proxy page (403, no code)', { status: 403 }, false],
+    ['a missing function after a deploy (404)', { status: 404, code: 'PGRST202' }, false],
     ['a banned account (403, user_banned)', { status: 403, code: 'user_banned' }, true],
     ['a gateway error (502)', { status: 502, code: '' }, false],
     ['no answer at all', { status: 0, code: '' }, false],

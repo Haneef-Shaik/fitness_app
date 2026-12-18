@@ -1,4 +1,5 @@
 import { openCache } from '@/data/cache';
+import { afterStoreClosed } from '@/data/store-closing';
 import { createEligibilityDrafts } from '@/data/onboarding';
 import { supabase } from '@/lib/supabase';
 import { deviceStore } from './device-store';
@@ -44,13 +45,16 @@ export async function signOutAndForget(userId: string): Promise<void> {
  * it: a refused account cannot send it.
  */
 export async function forgetAccount(userId: string): Promise<void> {
-  await firstRun.markRefused(userId);
+  // The refusal is written first and alone: a failure to write it must not keep the rest from running.
+  const marked = await Promise.allSettled([firstRun.markRefused(userId)]);
   const steps = await Promise.allSettled([
-    clearMemberCache(userId),
+    afterStoreClosed(userId).then(() => clearMemberCache(userId)),
     eligibilityDrafts.clear(userId),
     firstRun.unmarkAdmitted(userId),
   ]);
-  const failed = steps.find((step): step is PromiseRejectedResult => step.status === 'rejected');
+  const failed = [...marked, ...steps].find(
+    (step): step is PromiseRejectedResult => step.status === 'rejected',
+  );
   if (failed) throw failed.reason;
 }
 

@@ -13,13 +13,9 @@ describe('isServerRefusal', () => {
     ['session not found (400)', { status: 400, code: 'session_not_found' }],
     ['banned user (403)', { status: 403, code: 'user_banned' }],
     ['user not found (403)', { status: 403, code: 'user_not_found' }],
-    ['unauthorised (401)', { status: 401 }],
-    [
-      'the missing-session error of the auth client',
-      { name: 'AuthSessionMissingError', status: 400 },
-    ],
+    ['a bad token (401)', { status: 401, code: 'bad_jwt' }],
     ['an expired or rejected token on PostgREST', { code: 'PGRST301' }],
-    ['permission denied on a banned or disabled account', { code: '42501', status: 403 }],
+    ['permission denied on a banned account (403, 42501)', { code: '42501', status: 403 }],
   ])('%s is a refusal', (_, error) => expect(isServerRefusal(error)).toBe(true));
 
   it.each([
@@ -28,6 +24,25 @@ describe('isServerRefusal', () => {
     ['a server error 500', { status: 500 }],
     ['too many requests (429)', { status: 429, code: 'over_request_rate_limit' }],
     ['a request timeout (408)', { status: 408 }],
+    ['a bare 401 from a gateway or a rotated key', { status: 401 }],
+    ['a bare 403 from a proxy or firewall', { status: 403 }],
+    ['a bare 404 (a backend that has moved on from this build)', { status: 404 }],
+    ['a missing function (404 PGRST202)', { status: 404, code: 'PGRST202' }],
+    ['proxy authentication required (407)', { status: 407 }],
+    ['a captive portal (511)', { status: 511 }],
+    [
+      'a refused write (403 42501 is the only 403 that counts, a 400 is not)',
+      { status: 400, code: '42501' },
+    ],
+    ['an invalid request (400, validation_failed)', { status: 400, code: 'validation_failed' }],
+    [
+      'a refresh token used twice (a race, not a taking back)',
+      { status: 400, code: 'refresh_token_already_used' },
+    ],
+    [
+      "the auth client's own missing-session error",
+      { name: 'AuthSessionMissingError', status: 400 },
+    ],
     ['a raw network error', new TypeError('Network request failed')],
     ['our own wait running out', Object.assign(new Error('timed out'), { status: 0 })],
     ['an unknown shape', 'fetch failed'],
@@ -73,6 +88,6 @@ describe('outcomeOf', () => {
     expect(await outcomeOf(Promise.reject(new TypeError('Network request failed')))).toEqual({
       kind: 'unreachable',
     });
-    expect(await outcomeOf(Promise.reject({ status: 401 }))).toEqual({ kind: 'refused' });
+    expect(await outcomeOf(Promise.reject({ code: 'PGRST301' }))).toEqual({ kind: 'refused' });
   });
 });

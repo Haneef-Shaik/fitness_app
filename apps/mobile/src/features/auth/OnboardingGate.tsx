@@ -55,7 +55,7 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
         // A superseded attempt (a Retry, a sign-out, another account) must not open that account's cache or its timer's result.
         if (!active) return;
         // A session the server refused (revoked, banned, deleted) takes the account's cache with it; the error panel stays.
-        if (isServerRefusal(failure)) void forgetAccount(userId).catch(() => undefined);
+        if (isServerRefusal(failure)) await forgetAccount(userId).catch(() => undefined);
         const admitted = isNetworkFailure(failure) && (await deviceAdmits(userId));
         if (active) setLoad({ status: admitted ? 'offline_admitted' : 'error' });
       },

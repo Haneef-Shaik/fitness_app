@@ -1,0 +1,47 @@
+import { isServerRefusal } from '@/data/session-outcome';
+
+/**
+ * Whether the server has just refused a renewal of the sign-in. The auth client ends a session with the same SIGNED_OUT event
+ * for a refusal and for a reply it does not understand (429, 408, 511, a proxy page), and a refusal wipes the member's cache,
+ * so the event alone proves nothing. The client's own fetch is wrapped (`withRefusalEvidence`) to note a refused renewal, and
+ * only a SIGNED_OUT that follows such a note is treated as the server taking the account back (D17).
+ */
+export const REFUSAL_EVIDENCE_MS = 60_000;
+let noted = Number.NEGATIVE_INFINITY;
+
+export function noteRefusal(now: number = Date.now()): void {
+  noted = now;
+}
+
+/** True once for each noted refusal that is recent enough. */
+export function takeRefusal(now: number = Date.now()): boolean {
+  const recent = now - noted <= REFUSAL_EVIDENCE_MS;
+  noted = Number.NEGATIVE_INFINITY;
+  return recent;
+}
+
+const urlOf = (input: unknown): string =>
+  typeof input === 'string'
+    ? input
+    : typeof input === 'object' && input !== null && 'url' in input
+      ? String((input as { url: unknown }).url)
+      : String(input);
+
+/** A fetch that notes a refused token renewal and otherwise changes nothing: the response goes back untouched. */
+export function withRefusalEvidence(
+  base: typeof fetch = (input, init) => fetch(input as never, init),
+): typeof fetch {
+  return async (input, init) => {
+    const response = await base(input as never, init);
+    if (!response.ok && urlOf(input).includes('/auth/v1/token')) {
+      try {
+        const body = (await response.clone().json()) as { error_code?: unknown; code?: unknown };
+        const code = typeof body.error_code === 'string' ? body.error_code : body.code;
+        if (isServerRefusal({ status: response.status, code })) noteRefusal();
+      } catch {
+        // A reply that is not JSON is no refusal.
+      }
+    }
+    return response;
+  };
+}

@@ -1,6 +1,5 @@
 import { readStoredSession, isExpired } from '../stored-session';
 import { resolveColdStart, COLD_START_WAIT_MS, type ColdStartDeps } from '../cold-start';
-import type { RenewalOutcome } from '../session-outcome';
 
 // MB-1.offline boxes 1 and 2: the start decision for a stored sign-in, with the renewal failing by network, by the server's
 // refusal and by timeout. The real auth client's behaviour these rest on is pinned in auth-refresh-mechanism.test.ts.
@@ -106,6 +105,58 @@ describe('a stored sign-in more than one hour old and no network', () => {
   });
 });
 
+describe('boundaries', () => {
+  it('a refusal that answers before the wait is over is refused, not opened offline', async () => {
+    const d = deps({
+      getSession: () =>
+        new Promise((resolve) =>
+          setTimeout(() => resolve(answer({ status: 403, code: 'user_banned' })), 800),
+        ),
+    });
+    const pending = resolveColdStart(d);
+    await jest.advanceTimersByTimeAsync(COLD_START_WAIT_MS);
+    expect(await pending).toEqual({ kind: 'refused', userId: USER });
+  });
+
+  it('a success that answers before the wait is over is online', async () => {
+    const d = deps({
+      getSession: () =>
+        new Promise((resolve) => setTimeout(() => resolve(answer(null, session)), 1100)),
+    });
+    const pending = resolveColdStart(d);
+    await jest.advanceTimersByTimeAsync(COLD_START_WAIT_MS);
+    expect(await pending).toEqual({ kind: 'online', session });
+  });
+
+  it('a client call that throws is "could not ask"', async () => {
+    const d = deps({
+      getSession: () => {
+        throw new Error('storage');
+      },
+    });
+    expect((await resolveColdStart(d)).kind).toBe('offline');
+  });
+
+  it('a refusal with nothing stored is signed out, and "no session" with an account stored is signed out too', async () => {
+    expect(
+      await resolveColdStart(
+        deps({
+          readStored: async () => null,
+          getSession: async () => answer({ status: 400, code: 'user_banned' }),
+        }),
+      ),
+    ).toEqual({ kind: 'signed_out' });
+    expect(await resolveColdStart(deps({ getSession: async () => answer(null) }))).toEqual({
+      kind: 'signed_out',
+    });
+  });
+
+  it('a stored token with 90 s left is not expired, one with 89.9 s left is', () => {
+    expect(isExpired({ userId: USER, expiresAt: NOW / 1000 + 90 }, NOW)).toBe(false);
+    expect(isExpired({ userId: USER, expiresAt: NOW / 1000 + 89.9 }, NOW)).toBe(true);
+  });
+});
+
 describe('other starts', () => {
   it('a stored sign-in that has not expired is read from the client without a time limit', async () => {
     const d = deps({
@@ -178,5 +229,3 @@ describe('stored session', () => {
     expect(isExpired({ userId: USER, expiresAt: NOW / 1000 - 1 }, NOW)).toBe(true);
   });
 });
-
-export type { RenewalOutcome };

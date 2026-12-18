@@ -27,7 +27,7 @@ import {
   Sheet,
   WavyProgress,
 } from '@/ui';
-import { liveRecord, type LiveRecord } from './live-record';
+import { liveRecord, sessionsWithExercise, type LiveRecord } from './live-record';
 import { IconButton, LoggerFrame, SyncLineView } from './LoggerFrame';
 import {
   clockText,
@@ -87,8 +87,9 @@ function usePace(
 ) {
   const best = useMemo(() => {
     if (!workout || !instance) return null;
+    // Only the sessions that did this exercise: its record is the same, and the rest of the history is not scanned.
     const history = [
-      ...sessions.filter((s) => s.id !== workout.id),
+      ...sessionsWithExercise(sessions, instance.exercise).filter((s) => s.id !== workout.id),
       { ...workout, status: 'completed' as const },
     ];
     return (

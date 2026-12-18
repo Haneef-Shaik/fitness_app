@@ -3,7 +3,8 @@
  * own completed history plus the earlier sets of this workout. Warm-ups, equal loads and assisted work
  * never celebrate; the first performance is a quiet "First record"; a live record is provisional.
  */
-import { completedRecords, liveRecord } from '../live-record';
+import { trainingRecords } from '@fitlog/domain';
+import { completedRecords, liveRecord, sessionsWithExercise } from '../live-record';
 import { exercise, instance, session, set } from './logger-fixtures';
 
 const bench = exercise();
@@ -154,5 +155,40 @@ describe('completedRecords', () => {
   it('holds nothing for a workout that is not completed', () => {
     const { workout } = live([{ loadKg: 80, reps: 8 }]);
     expect(completedRecords([workout], workout)).toEqual([]);
+  });
+});
+
+describe('the history a live record or the pace reads (SC-1.perf)', () => {
+  const squat = exercise({ id: '00000000-0000-4000-8000-00000000e002', name: 'Squat' });
+  const benchV2 = exercise({ version: 2 });
+  const other = () => {
+    const inst = instance(squat);
+    return session([inst], [set(inst.id, 140, 5, '2026-12-02T10:05:00.000Z')]);
+  };
+
+  it('keeps only the sessions that did this exercise version', () => {
+    const mine = history(80, 5);
+    const newer = session([instance(benchV2)], []);
+    expect(sessionsWithExercise([mine, other(), newer], bench)).toEqual([mine]);
+  });
+
+  it('gives the exercise the same records as the whole history does (so the unrelated sessions need not be scanned)', () => {
+    const mixed = [history(80, 5), other(), other(), history(60, 12)];
+    const records = (list: ReturnType<typeof history>[]) =>
+      trainingRecords(list).find((r) => r.exerciseId === bench.id && r.exerciseVersion === 1);
+    expect(records(sessionsWithExercise(mixed, bench))).toEqual(records(mixed));
+  });
+
+  it('a live record never reads the sets of a session that did another exercise', () => {
+    const { workout, last } = live([{ loadKg: 80, reps: 8 }]);
+    const unrelated = other();
+    Object.defineProperty(unrelated, 'sets', {
+      get() {
+        throw new Error('scanned a session of another exercise');
+      },
+    });
+    expect(liveRecord([history(77.5, 8), unrelated], workout, last)).toMatchObject({
+      kind: 'maxLoad',
+    });
   });
 });

@@ -85,11 +85,7 @@ export function lagProbe(): LagProbe | null {
       const before = probe.stalls().at(-1);
       probe.tick(performance.now());
       const latest = probe.stalls().at(-1);
-      if (
-        latest &&
-        latest !== before &&
-        latest.endMs - latest.startMs >= REPORT_STALL_MS
-      )
+      if (latest && latest !== before && latest.endMs - latest.startMs >= REPORT_STALL_MS)
         console.info(`${STALL_LINE} ${latest.startMs.toFixed(1)} ${latest.endMs.toFixed(1)}`);
     }, PERIOD_MS);
     shared = probe;

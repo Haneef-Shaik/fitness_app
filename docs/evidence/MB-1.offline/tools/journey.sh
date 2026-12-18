@@ -55,6 +55,9 @@ fill_field() {
   for _ in 1 2 3 4; do
     D fill "$1" "$2" >/dev/null 2>&1; sleep 2
     if D has "Use your saved password" --contains >/dev/null 2>&1; then D tap "Later" >/dev/null 2>&1; sleep 2; continue; fi
+    # A tap that lands on the keyboard's own toolbar (the keyboard was already up) opens "Using Google Translate": cancel it, close
+    # the keyboard, and fill again.
+    if D has "Using Google Translate" --contains >/dev/null 2>&1; then D tap "Cancel" >/dev/null 2>&1; sleep 1; D hidekeys >/dev/null; sleep 3; continue; fi
     D has "$3" --contains >/dev/null 2>&1 && return 0
   done
   return 1
@@ -140,6 +143,9 @@ echo "== C disabled on the server while offline, network returns =="
 kill_and_launch; must "Settings" 40 "C: Today open offline"
 sql "update public.profiles set status='disabled' where id='$(uid $A)'" >/dev/null
 net_on
+# What the screen shows, every 5 s for a minute after the network returns (evidence of how the refusal arrives).
+for k in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 5; echo "C t+$((k * 5))s: $(D texts 2>/dev/null | grep -v '^$' | head -3 | tr '\n' '|')"; done
+adbx logcat -d 2>/dev/null | grep -E "ReactNativeJS" | tail -40 > $OUT/C-reactnative-log.txt
 must "This account is no longer available" 150 "C: after the network returns the app says the account is no longer available"
 never "Settings" "C: Today is gone"
 shot C1-disabled-refused "the account was disabled while offline; the network returned"

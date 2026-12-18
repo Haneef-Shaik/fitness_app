@@ -61,3 +61,53 @@ file: src/features/training/logger/live-record.ts   test: src/features/training/
 FAIL src/features/training/logger/__tests__/live-record.test.ts
     ✕ the records a finished workout holds are the same without scanning sessions of other exercises (1 ms)
 Tests:       1 failed, 19 passed, 20 total
+
+## Sync now joins an in-flight backoff-keeping sync (the old 'if (syncing) return syncing')
+file: src/data/member-store.ts   test: src/data/__tests__/outbox-faults.test.ts
+FAIL src/data/__tests__/outbox-faults.test.ts
+    ✕ Sync now during a sync that kept the backoff still sends, once that one ends (SC-1.perf)
+Tests:       1 failed, 24 passed, 25 total
+
+## the logger's automatic sync overrides the backoff again (AUTO_SYNC = {}), after the test was rebuilt
+file: src/features/training/logger/LoggerView.tsx   test: src/features/training/logger/__tests__/logger-sync-backoff.test.tsx
+    ✕ does not try the older workouts again on every press, and tries them again once the wait is over (211 ms)
+    ✓ online, a press sends the new set at once (59 ms)
+    Expected: 20
+    Received: 32
+Tests:       1 failed, 1 passed, 2 total
+
+## the logger sends no sync after a press (void store.sync(AUTO_SYNC) removed)
+file: src/features/training/logger/LoggerView.tsx   test: src/features/training/logger/__tests__/logger-sync-backoff.test.tsx
+    ✕ does not try the older workouts again on every press, and tries them again once the wait is over (317 ms)
+    ✕ online, a press sends the new set at once (63 ms)
+    Expected: > 20
+    Received:   20
+    Expected value: "set.commit"
+    Received array: []
+Tests:       2 failed, 2 total
+
+## useClockAt keeps the old timer when the deadline moves (no cleanup)
+file: src/features/training/logger/use-tick.ts   test: src/features/training/logger/__tests__/use-tick.test.tsx
+FAIL src/features/training/logger/__tests__/use-tick.test.tsx
+    ✕ sets no timer without a deadline, and drops it when the rest ends (deadline null) (1 ms)
+    ✕ a moved deadline replaces the old timer: the old refresh never fires
+    ✕ clears its timer on unmount
+Tests:       3 failed, 5 passed, 8 total
+
+## useClockAt may store a reading before the deadline
+file: src/features/training/logger/use-tick.ts   test: src/features/training/logger/__tests__/use-tick.test.tsx
+FAIL src/features/training/logger/__tests__/use-tick.test.tsx
+    ✕ never stores a reading before the deadline, even if the wall clock stepped back
+Tests:       1 failed, 7 passed, 8 total
+
+## useTick never clears its interval
+file: src/features/training/logger/use-tick.ts   test: src/features/training/logger/__tests__/use-tick.test.tsx
+FAIL src/features/training/logger/__tests__/use-tick.test.tsx
+    ✕ re-reads the clock every period and stops when unmounted (7 ms)
+Tests:       1 failed, 7 passed, 8 total
+
+## the Undo window never closes by itself
+file: src/features/training/logger/LoggerView.tsx   test: src/features/training/logger/__tests__/logger-clock.test.tsx
+FAIL src/features/training/logger/__tests__/logger-clock.test.tsx
+    ✕ closes the Undo window for a deleted workout ten seconds on, with no other change to the screen (561 ms)
+Tests:       1 failed, 4 passed, 5 total

@@ -409,11 +409,11 @@ export function createMemberStore(
     },
     /**
      * Sends the queue, then reloads. A member asking (Sync now, back in the app, a screen that needs the server) overrides
-     * the backoff; the timer passes `respectBackoff` so a server that is down is not hammered.
+     * the backoff (also when one that kept it is running: it then runs after); the timer passes `respectBackoff`.
      */
     sync(options: { respectBackoff?: boolean } = {}): Promise<void> {
       if (closed) return Promise.resolve();
-      if (syncing) return syncing;
+      if (syncing) return options.respectBackoff ? syncing : syncing.then(() => store.sync());
       syncing = (async () => {
         notify({ syncing: true });
         try {

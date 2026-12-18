@@ -337,6 +337,19 @@ describe('sync pauses and backs off instead of dropping work', () => {
     expect(w.server.sent).toHaveLength(2);
     expect(store.getSnapshot().operations[0]?.status).toBe('synced');
   });
+  it('Sync now during a sync that kept the backoff still sends, once that one ends (SC-1.perf)', async () => {
+    const w = world();
+    const store = w.open();
+    await store.startWorkout('Scratch');
+    w.server.failNext.push({ message: 'Network request failed' });
+    await store.sync();
+    expect(w.server.sent).toHaveLength(1);
+    const automatic = store.sync({ respectBackoff: true }); // what a press starts: in flight, inside the wait
+    const asked = store.sync(); // the member taps Sync now meanwhile
+    await Promise.all([automatic, asked]);
+    expect(w.server.sent).toHaveLength(2);
+    expect(store.getSnapshot().operations[0]?.status).toBe('synced');
+  });
 });
 
 describe('logging works with the backend down (AC32 member part)', () => {

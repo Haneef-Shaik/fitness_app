@@ -192,4 +192,21 @@ describe('the logger clock (SC-1.perf)', () => {
     expect(screen.getByText(tf('loggerRestOf', { total: '2:00' }))).toBeTruthy();
     expect(screen.getByText('2:00')).toBeTruthy();
   });
+
+  it('closes the Undo window for a deleted workout ten seconds on, with no other change to the screen', async () => {
+    const { store, sessionId } = await workoutOnBench();
+    await show(store, sessionId);
+    fireEvent.press(screen.getByRole('button', { name: t('logSet') }));
+    await act(async () => {});
+    await act(async () => {
+      await store.finishWorkout(sessionId);
+      await store.deleteWorkout(sessionId);
+    });
+    expect(screen.getByRole('button', { name: t('undo') })).toBeTruthy();
+    tick(9_000);
+    expect(screen.getByRole('button', { name: t('undo') })).toBeTruthy();
+    tick(2_000);
+    expect(screen.queryByRole('button', { name: t('undo') })).toBeNull();
+    expect(screen.getByRole('button', { name: t('done') })).toBeTruthy();
+  });
 });

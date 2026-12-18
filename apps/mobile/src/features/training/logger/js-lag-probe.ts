@@ -9,6 +9,8 @@
  * The recorder is a pure object over a clock so it is unit tested; `startLagProbe` wires it to `setInterval` and
  * `performance.now()` (the clock the touch timestamps share).
  */
+import { TAP_BENCHMARK } from './tap-timing';
+
 export interface Stall {
   /** When the timer last ran before the stall (ms, monotonic). */
   startMs: number;
@@ -54,8 +56,8 @@ export function createLagProbe({
   };
 }
 
-/** Benchmark builds that also ask for the stall trace (`EXPO_PUBLIC_TAP_PROBE=1`, inlined at bundle time). */
-export const TAP_PROBE = process.env.EXPO_PUBLIC_TAP_PROBE === '1';
+/** Tap-benchmark builds that also ask for the stall trace (`EXPO_PUBLIC_TAP_PROBE=1`, inlined at bundle time). */
+export const TAP_PROBE = TAP_BENCHMARK && process.env.EXPO_PUBLIC_TAP_PROBE === '1';
 
 const PERIOD_MS = 8;
 const THRESHOLD_MS = 4;

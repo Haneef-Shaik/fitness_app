@@ -125,6 +125,9 @@ describe('restState', () => {
     expect(restState(workout, Date.parse(at(36)))).toEqual({ remaining: 84, total: 120 });
     expect(restState(workout, Date.parse(at(121)))).toBeNull();
     expect(restState({ ...workout, restDeadline: null }, Date.parse(at(1)))).toBeNull();
+    // The rest is over the moment the deadline is reached, and one second short of it is still a second to go.
+    expect(restState(workout, Date.parse(at(120)))).toBeNull();
+    expect(restState(workout, Date.parse(at(119)))).toEqual({ remaining: 1, total: 120 });
   });
 
   it('restTotal is the length of the rest the last set started, whatever the clock says', () => {

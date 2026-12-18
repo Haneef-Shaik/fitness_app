@@ -27,7 +27,10 @@ export function useClockAt(deadline: string | null | undefined): number {
   useEffect(() => {
     if (!deadline) return undefined;
     const wait = Math.max(0, Date.parse(deadline) - Date.now()) + DEADLINE_SLACK_MS;
-    const timer = setTimeout(() => setNow(Date.now()), wait);
+    const deadlineMs = Date.parse(deadline);
+    // Never store a reading before the deadline: a timer that fires early, or a wall clock stepped back, would
+    // otherwise leave the rest showing with nothing to end it.
+    const timer = setTimeout(() => setNow(Math.max(Date.now(), deadlineMs + 1)), wait);
     return () => clearTimeout(timer);
   }, [deadline]);
   return now;

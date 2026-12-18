@@ -107,6 +107,17 @@ describe('the wrapper', () => {
     expect(takeRefusal()).toBe(false);
   });
 
+  it.each([
+    ['user_not_found in error_code', { error_code: 'user_not_found' }],
+    ['a bare code field (no error_code)', { code: 'session_not_found' }],
+  ])('a refused refresh grant with %s is noted, given as a URL object too', async (_, body) => {
+    const wrapped = withRefusalEvidence(
+      (async () => new Response(JSON.stringify(body), { status: 403 })) as unknown as typeof fetch,
+    );
+    await wrapped(new URL('http://backend.invalid/auth/v1/token?grant_type=refresh_token'));
+    expect(takeRefusal()).toBe(true);
+  });
+
   it('a refused refresh grant is noted even when other query parameters come first or after', async () => {
     const refused = () =>
       withRefusalEvidence(

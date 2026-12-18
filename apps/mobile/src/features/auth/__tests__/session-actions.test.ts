@@ -74,6 +74,21 @@ describe('what a device admits when the server cannot be asked', () => {
   });
 });
 
+describe('the refusal marker and the admission marker meet (D17)', () => {
+  it('a refusal outranks an admission marker that is still set', async () => {
+    await firstRun.markAdmitted(OWNER);
+    await firstRun.markRefused(OWNER);
+    await expect(deviceAdmits(OWNER)).resolves.toBe(false);
+    expect(mockCache.open).not.toHaveBeenCalled();
+  });
+
+  it('when the refusal marker cannot be read, the device falls back on its other evidence (known behaviour, pinned)', async () => {
+    await firstRun.markAdmitted(OWNER);
+    jest.spyOn(firstRun, 'wasRefused').mockRejectedValueOnce(new Error('store unreadable'));
+    await expect(deviceAdmits(OWNER)).resolves.toBe(true);
+  });
+});
+
 describe('forgetting an account the server took back (D17)', () => {
   it('clears its cache, its admission and its eligibility draft, and closes the cache', async () => {
     await firstRun.markAdmitted(OWNER);

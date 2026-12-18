@@ -18,6 +18,10 @@ interface Failure {
  * Codes of GoTrue that say the account or its session is gone. A bad or expired access token (`bad_jwt`, `no_authorization`,
  * PGRST301/302/303) is not among them: a phone with a wrong clock or a token that ran out in flight sends the same, and the
  * refresh that follows would heal it.
+ * Where each code reaches us: `refresh_token_not_found` comes back from `getSession()` as an AuthApiError; `session_not_found`,
+ * `user_not_found` and `user_banned` arrive in the body of the refresh reply (read by the refusal evidence, which is what turns a
+ * SIGNED_OUT into a wipe) and from the admission and status checks. Note that auth-js turns a `session_not_found` on `getUser()`
+ * into a code-less AuthSessionMissingError, which is not a refusal here: a missing local session is not the server's word.
  */
 const REFUSAL_CODES = new Set([
   'refresh_token_not_found',

@@ -203,6 +203,28 @@ describe('accounts that are not admitted', () => {
     },
   );
 
+  it('an active account the server shows no profile for is forgotten; a new account and an unverified email are not', async () => {
+    mockApi.loadAccountSnapshot.mockResolvedValue({
+      ...snapshot({ accountStatus: 'active', setupStep: null }),
+      state: {
+        session: { userId: OWNER, emailVerified: true },
+        accountStatus: 'active',
+        profile: null,
+      },
+    });
+    await open();
+    expect(screen.getByText(t('authUnavailableTitle'))).toBeTruthy();
+    expect(mockForget).toHaveBeenCalledWith(OWNER);
+  });
+
+  it('a new account (no profile yet) goes to eligibility and forgets nothing', async () => {
+    mockApi.loadAccountSnapshot.mockResolvedValue(
+      snapshot({ accountStatus: 'none', setupStep: null }),
+    );
+    await open();
+    expect(mockForget).not.toHaveBeenCalled();
+  });
+
   it('an unverified email never reaches the app or the notices', async () => {
     mockApi.loadAccountSnapshot.mockResolvedValue(
       snapshot({ emailVerified: false, setupStep: null, accountStatus: 'none' }),
@@ -267,6 +289,12 @@ describe('when the server cannot be reached', () => {
 
   it.each([
     ['a revoked session', { status: 403, code: 'session_not_found', message: 'gone' }, true],
+    [
+      'a banned account read (403 with 42501)',
+      { status: 403, code: '42501', message: 'denied' },
+      true,
+    ],
+    ['a read with no status (42501 only): could not load, not a refusal', { code: '42501' }, false],
     [
       'an expired token in flight (PGRST301): the refresh heals it',
       { status: 401, code: 'PGRST301', message: 'JWT expired' },

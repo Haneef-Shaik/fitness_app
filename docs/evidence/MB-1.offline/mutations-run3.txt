@@ -7,3 +7,10 @@ evidence-on-any-token-grant          2 failed  (a failed password grant would no
 store-closing-overwrites             1 failed  (the second close replaces the first instead of chaining)
 refusal-read-as-unreachable         31 failed  (re-run on the narrowed code list)
 bare-4xx-read-as-refusal            23 failed  (re-run on the narrowed code list)
+
+Added after the third review (test audit):
+refusal-42501-branch-removed          2 failed  (the one status-bearing refusal without a GoTrue code: 403 + 42501)
+gate-active-no-profile-not-forgotten  7 failed
+Closed as equivalent (run 1 survivor): gate-does-not-await-forget. Awaiting changes only when the wipe finishes before the gate
+reports the failure; the refused account's error path never reaches deviceAdmits (isNetworkFailure is false for a refusal), and the
+tombstone written first already blocks admission. No observable difference.

@@ -151,6 +151,24 @@ describe('boundaries', () => {
     });
   });
 
+  it('a phone clock far ahead makes the stored token look long expired: the start is offline, never a wipe or a refusal', async () => {
+    const d = deps({
+      readStored: async () => stored(-10 * 365 * 24 * 3600),
+      getSession: () => new Promise(() => {}),
+    });
+    const pending = resolveColdStart(d);
+    await jest.advanceTimersByTimeAsync(COLD_START_WAIT_MS + 1);
+    expect((await pending).kind).toBe('offline');
+  });
+
+  it('a phone clock far behind makes the stored token look valid: the client answers from storage, online', async () => {
+    const d = deps({
+      readStored: async () => stored(10 * 365 * 24 * 3600),
+      getSession: async () => answer(null, session),
+    });
+    expect(await resolveColdStart(d)).toEqual({ kind: 'online', session });
+  });
+
   it('a stored token with 90 s left is not expired, one with 89.9 s left is', () => {
     expect(isExpired({ userId: USER, expiresAt: NOW / 1000 + 90 }, NOW)).toBe(false);
     expect(isExpired({ userId: USER, expiresAt: NOW / 1000 + 89.9 }, NOW)).toBe(true);

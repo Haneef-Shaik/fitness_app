@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { REPO_ROOT } from './local-stack.mjs';
+import { projectId, REPO_ROOT } from './local-stack.mjs';
 
 // G13.test: the steps of `pnpm backend:test`, bound to a disposable replay instead of the shared stack at 55321. The plan is read
 // from package.json, so it cannot drift from the chain: every verify step gets `<project directory> <API URL>`, which makes the
@@ -14,7 +14,24 @@ const INLINE = {
   'verify-fixtures.mjs': ['./verify-fixtures.mjs', 'verifyFixtures'],
   'verify-body-fixtures.mjs': ['./verify-body-fixtures.mjs', 'verifyBodyFixtures'],
 };
+const TARGET_READERS = /process\.argv|gymTarget|localDatabase|resolveTarget/;
+const SHARED_PORT = /^\s*\w*port\s*=\s*553\d\d\b/m;
+const REPLAY_ID = 'fitlog_g13_replay';
 const base = (path) => path.split('/').at(-1);
+
+/** Throws unless `dir` is the G13 replay project: its project id, and none of the shared stack's 553xx ports. */
+export function refuseUnlessReplay(dir) {
+  const path = join(resolve(dir), 'supabase', 'config.toml');
+  const config = existsSync(path) ? readFileSync(path, 'utf8') : '';
+  let id = '';
+  try {
+    id = projectId(config);
+  } catch {
+    // no readable project id: not the replay
+  }
+  if (id !== REPLAY_ID || SHARED_PORT.test(config))
+    throw new Error(`${dir} is not the G13 replay project; refusing to run the chain on it`);
+}
 
 /** The plan for a `backend:test` script text: [{ kind: 'run' | 'inline' | 'skip', name, argv?, ... }] in chain order. */
 export function chainPlan(script, dir, apiUrl, { root = REPO_ROOT } = {}) {
@@ -51,6 +68,18 @@ export function chainPlan(script, dir, apiUrl, { root = REPO_ROOT } = {}) {
         };
       if (file === 'backend-ci.mjs')
         return { kind: 'run', name: `backend-ci ${argv[1]}`, argv: [...argv, dir, apiUrl] };
+      if (file.startsWith('verify')) {
+        // A suite that names the shared stack, or reads no target, would ignore the arguments and hit 55321: never bound.
+        const path = join(root, argv[0]);
+        const source = existsSync(path) ? readFileSync(path, 'utf8') : '';
+        if (source.includes('55321') || !TARGET_READERS.test(source))
+          return {
+            kind: 'skip',
+            name: file.replace('.mjs', ''),
+            reason:
+              "its target is fixed to the shared stack at 55321 (it ignores arguments), so it runs only there, in the integrator's full run",
+          };
+      }
       if (file.startsWith('verify'))
         return { kind: 'run', name: file.replace('.mjs', ''), argv: [...argv, dir, apiUrl] };
       return { kind: 'run', name: file.replace('.mjs', ''), argv };
@@ -81,9 +110,14 @@ export async function runChain(
     }
     let ok;
     if (step.kind === 'inline') {
-      const checked = await inline(step);
-      ok = !checked.problems.length;
-      out(ok ? `${checked.line ?? 'ok'}\n` : `failed:\n- ${checked.problems.join('\n- ')}\n`);
+      try {
+        const checked = await inline(step);
+        ok = !checked.problems.length;
+        out(ok ? `${checked.line ?? 'ok'}\n` : `failed:\n- ${checked.problems.join('\n- ')}\n`);
+      } catch (error) {
+        ok = false;
+        out(`failed: ${error instanceof Error ? error.message : String(error)}\n`);
+      }
     } else ok = exec(step.argv) === 0;
     if (ok) result.passed += 1;
     else result.failed.push(step.name);

@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { chainPlan, runChain } from './replay-g13-chain.mjs';
+import { chainPlan, refuseUnlessReplay, runChain } from './replay-g13-chain.mjs';
 import {
   invokedDirectly,
   LOCAL_API_URL,
@@ -138,6 +138,7 @@ if (invokedDirectly(import.meta.url)) {
     );
     process.exitCode = failed.length ? 1 : 0;
   } else if (command === 'chain' && dir) {
+    refuseUnlessReplay(dir);
     const script = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')).scripts[
       'backend:test'
     ];

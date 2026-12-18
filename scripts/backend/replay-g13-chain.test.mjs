@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { REPO_ROOT } from './local-stack.mjs';
-import { chainPlan, NEEDS_SERVICES, runChain } from './replay-g13-chain.mjs';
+import { chainPlan, NEEDS_SERVICES, refuseUnlessReplay, runChain } from './replay-g13-chain.mjs';
 
 // G13.test: the `pnpm backend:test` chain, bound to the disposable replay. Pure: nothing here starts anything.
 const URL = 'http://127.0.0.1:60721';
@@ -17,8 +18,11 @@ test('every verify and lint step of the real chain is bound to the replay, or na
   assert.ok(plan.length > 30, 'the plan follows the whole chain');
   for (const step of plan) {
     if (step.kind === 'skip') {
-      assert.ok(NEEDS_SERVICES.includes(`${step.name}.mjs`), `${step.name} is a named exception`);
-      assert.match(step.reason, /Storage|Edge/);
+      assert.ok(
+        NEEDS_SERVICES.includes(`${step.name}.mjs`) || step.name === 'verify',
+        `${step.name} is a named exception`,
+      );
+      assert.match(step.reason, /Storage|Edge|55321/);
       continue;
     }
     if (step.kind === 'inline') {
@@ -75,5 +79,85 @@ test('runChain runs every step, keeps going after a failure and returns the fail
   assert.deepEqual(seen, ['a', 'b']);
   assert.deepEqual(result.failed, ['b', 'verify-contracts']);
   assert.deepEqual(result.skipped, ['verify-photos']);
+  assert.equal(result.passed, 1);
+});
+
+test('a suite whose source is fixed to the shared stack is skipped by name, never run on the replay', () => {
+  const plan = chainPlan(chain, DIR, URL);
+  const verify = plan.find((step) => step.name === 'verify');
+  assert.equal(verify.kind, 'skip');
+  assert.match(verify.reason, /55321/);
+});
+
+test('every planned suite reads its target from its arguments and none names the shared stack', () => {
+  for (const step of chainPlan(chain, DIR, URL)) {
+    if (step.kind !== 'run' || !/^verify/.test(step.name)) continue;
+    const source = readFileSync(join(REPO_ROOT, step.argv[0]), 'utf8');
+    assert.doesNotMatch(source, /55321/, `${step.name} names the shared stack`);
+    assert.match(
+      source,
+      /process\.argv|gymTarget|localDatabase|resolveTarget/,
+      `${step.name} reads a target`,
+    );
+  }
+});
+
+test('chainPlan refuses to bind a suite that cannot take a target, whatever its name', () => {
+  const root = mkdtempSync(join(tmpdir(), 'g13-chain-'));
+  try {
+    mkdirSync(join(root, 'scripts/backend'), { recursive: true });
+    writeFileSync(
+      join(root, 'scripts/backend/verify-x.mjs'),
+      "assert.equal(url, 'http://127.0.0.1:55321')",
+    );
+    writeFileSync(join(root, 'scripts/backend/verify-y.mjs'), 'console.log(1)');
+    writeFileSync(join(root, 'scripts/backend/verify-z.mjs'), 'const t = process.argv.slice(2)');
+    const plan = chainPlan(
+      'node scripts/backend/verify-x.mjs && node scripts/backend/verify-y.mjs && node scripts/backend/verify-z.mjs',
+      DIR,
+      URL,
+      { root },
+    );
+    assert.deepEqual(
+      plan.map((step) => step.kind),
+      ['skip', 'skip', 'run'],
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('refuseUnlessReplay accepts only the G13 replay directory', () => {
+  const root = mkdtempSync(join(tmpdir(), 'g13-dir-'));
+  const write = (text) => {
+    mkdirSync(join(root, 'supabase'), { recursive: true });
+    writeFileSync(join(root, 'supabase/config.toml'), text);
+  };
+  try {
+    write('project_id = "fitlog_rebuild_20261017"\n[api]\nport = 55321\n');
+    assert.throws(() => refuseUnlessReplay(root), /not the G13/);
+    write('project_id = "fitlog_g13_replay"\n[api]\nport = 60721\n[db]\nport = 55322\n');
+    assert.throws(() => refuseUnlessReplay(root), /not the G13/);
+    write('project_id = "fitlog_g13_replay"\n[api]\nport = 60721\n');
+    assert.doesNotThrow(() => refuseUnlessReplay(root));
+    assert.throws(() => refuseUnlessReplay(join(root, 'nowhere')), /not the G13/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a step that throws is counted as failed and the chain goes on', async () => {
+  const plan = [
+    { kind: 'inline', name: 'verify-contracts', module: 'x', fn: 'y', target: {} },
+    { kind: 'run', name: 'after', argv: ['after'] },
+  ];
+  const result = await runChain(plan, {
+    exec: () => 0,
+    inline: () => {
+      throw new Error('replay is down');
+    },
+    out: () => {},
+  });
+  assert.deepEqual(result.failed, ['verify-contracts']);
   assert.equal(result.passed, 1);
 });

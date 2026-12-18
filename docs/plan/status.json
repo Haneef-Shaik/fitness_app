@@ -410,12 +410,12 @@
       "at": "2026-12-18T17:56:32.582Z"
     },
     "MB-3.perf": {
-      "status": "in review",
-      "who": "orchestrator",
-      "ref": "e01ddf0a",
+      "status": "done",
+      "who": "integrator",
+      "ref": "58052519",
       "note": "verifier pass attempt 1: store-level durable commit p95 34.5 ms worst of three on CPH2381; own rerun 34.9 ms",
-      "by": "session:orchestrator",
-      "at": "2026-12-18T18:05:36.083Z"
+      "by": "session:integrator",
+      "at": "2026-12-18T18:08:57.460Z"
     },
     "AP-2": {
       "status": "claimed",

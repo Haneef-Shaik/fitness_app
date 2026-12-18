@@ -266,12 +266,12 @@
       "at": "2026-12-18T09:06:08.005Z"
     },
     "QA-11": {
-      "status": "claimed",
-      "who": "orchestrator",
-      "ref": "orchestrator",
+      "status": "done",
+      "who": "integrator",
+      "ref": "a9648876",
       "note": "attempt 2: green hosted CI run on aabf69cb (18 Dec); reference phone named; owner wants agents to do the technical steps",
-      "by": "session:orchestrator",
-      "at": "2026-12-18T12:53:32.805Z"
+      "by": "session:integrator",
+      "at": "2026-12-18T17:18:38.935Z"
     },
     "MB-7": {
       "status": "done",

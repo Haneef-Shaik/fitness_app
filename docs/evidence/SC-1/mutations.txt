@@ -16,4 +16,7 @@ KILLED    a discarded workout shown as finished
 KILLED    negative e1RM gain shown
 KILLED    record bars always compare e1RM
 KILLED    End rest opens no double-tap window
+KILLED    Keep going dismissed by the second tap of a double tap
+KILLED    footer window boundary moved (1000 ms ignored)
+KILLED    footer window shrunk to 300 ms
 survived or not set up: 0

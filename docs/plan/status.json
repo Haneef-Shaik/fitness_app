@@ -416,6 +416,14 @@
       "note": "attempt 1; an agent measures on the attached CPH2381 (owner: no handoffs to the owner)",
       "by": "session:S8",
       "at": "2026-12-18T17:26:30.944Z"
+    },
+    "AP-2": {
+      "status": "claimed",
+      "who": "S5",
+      "ref": "plan/ap-2",
+      "note": "attempt 1",
+      "by": "session:S5",
+      "at": "2026-12-18T18:03:42.077Z"
     }
   }
 }

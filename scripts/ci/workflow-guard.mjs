@@ -516,10 +516,21 @@ export function inventoryProblems(listing) {
   return problems;
 }
 
+/** A required workflow may not share the journeys workflow's concurrency group, which could queue or cancel it. */
+function journeysGroupProblems(read) {
+  return Object.values(REQUIRED_CHECKS)
+    .filter((path) => /^\s*group:\s*['"]?journeys-/m.test(read(path) ?? ''))
+    .map(
+      (path) =>
+        `${path} uses a concurrency group starting journeys-, which belongs to journeys.yml`,
+    );
+}
+
 /** Everything this guard refuses, from `read(path)` (text, or null when missing) and the folder's listing. */
 export function ciWorkflowProblems(read, listing) {
   const mobile = read(MOBILE_WORKFLOW);
   return [
+    ...journeysGroupProblems(read),
     ...new Set([
       ...inventoryProblems(listing),
       ...backendWorkflowProblems(read(WORKFLOW), mobile),

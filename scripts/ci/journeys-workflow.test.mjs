@@ -119,11 +119,12 @@ test('it may run only on a manual dispatch and one nightly schedule, never on a 
       ),
     ],
     ['a schedule that is not a cron', mutate("'30 20 * * *'", "'every night'")],
+    ['a cron that is not the reviewed nightly one', mutate("'30 20 * * *'", "'* * * * *'")],
     ['a flow-style on', mutate(ON, 'on: [push]\nx:')],
   ];
   for (const [what, text] of cases) {
     const found = judge(text);
-    assert.notEqual(found, '', `${what} is refused`);
+    assert.match(found, /journeys\.yml on[ .]/, `${what} is refused by the trigger rule`);
   }
 });
 
@@ -208,6 +209,40 @@ test('no step may ignore a failure, reach a secret, rewrite the environment or u
     [mutate('name: Journeys\n', 'name: Journeys\nenv:\n  A: b\n'), /top level sets env/],
   ];
   for (const [text, expected] of cases) assert.match(judge(text), expected);
+});
+
+test('the reader refuses what a YAML parser could read differently, and expressions where an action runs script', () => {
+  const NOTE = '      - name: The journey runner';
+  const cases = [
+    [mutate('name: Journeys', 'name: Journeys\u2028x'), /outside printable ASCII/],
+    [mutate('name: Journeys\n', 'name: Journeys\r::error::x\n'), /carriage return/],
+    [mutate('name: Journeys', 'name: "Journeys'), /which this guard does not read/],
+    [
+      mutate('script: pnpm journeys', 'script: echo ${{ github.event.inputs.x }}; pnpm journeys'),
+      /puts an expression in with\.script/,
+    ],
+    [
+      mutate("      CI: '1'\n", "      CI: '1'\n      TOKEN: ${{ github.ref }}\n"),
+      /env holds an expression/,
+    ],
+    [mutate(NOTE, `      - run: echo "$GITHUB_TOKEN"\n${NOTE}`), /needs no token/],
+    [mutate('          persist-credentials: false\n', ''), /must set persist-credentials: false/],
+  ];
+  for (const [text, expected] of cases) assert.match(judge(text), expected);
+});
+
+test('a required workflow may not share the journeys concurrency group', () => {
+  const files = {
+    ...required,
+    [guard.MOBILE_WORKFLOW]: required[guard.MOBILE_WORKFLOW].replace(
+      /^(\s*group:\s*)\S.*$/m,
+      '$1journeys-${{ github.ref }}',
+    ),
+  };
+  assert.match(
+    guard.ciWorkflowProblems((path) => files[path] ?? null, THREE).join('\n'),
+    /mobile-ci\.yml uses a concurrency group starting journeys-/,
+  );
 });
 
 test('the guard command still passes on the repository and names journeys.yml in its one line', () => {

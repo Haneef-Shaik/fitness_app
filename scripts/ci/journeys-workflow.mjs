@@ -27,7 +27,9 @@ const JOB_KEYS = ['runs-on', 'timeout-minutes', 'env', 'steps'];
 const STEP_KEYS = ['name', 'id', 'uses', 'with', 'run', 'shell', 'if'];
 const PERMISSIONS = ['  contents: read'];
 const CONCURRENCY = ['  group: journeys-${{ github.ref }}', '  cancel-in-progress: false'];
-const CRON = /^ {4}- cron: '[0-9*/,-]+(?: [0-9*/,-]+){4}'(?:\s+#.*)?$/;
+/** The one nightly time, 20:30 UTC (02:00 India time): any other cron, such as every minute, needs a reviewed change. */
+export const JOURNEYS_CRON = '30 20 * * *';
+const CRON = new RegExp(`^ {4}- cron: '${JOURNEYS_CRON.replaceAll('*', '\\*')}'(?:\\s+#.*)?$`);
 const PINNED = /^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/;
 /** Every action the workflow may use, whole, at the full commit reviewed. A new one needs a reviewed change here. */
 export const JOURNEYS_ACTIONS = Object.freeze([
@@ -43,6 +45,10 @@ const FORBIDDEN = [
   [/continue-on-error/, 'continue-on-error lets a failing step or job pass'],
   [/\bGITHUB_ENV\b/, 'a step could rewrite the environment that later steps trust'],
   [/\bsecrets\b/, 'this job needs no secret, and nothing it runs may reach one'],
+  [
+    /github\.token|\bGITHUB_TOKEN\b/,
+    'this job needs no token beyond the checkout, and nothing it runs may use one',
+  ],
   [
     /pull_request_target|workflow_run/,
     'these events run with write access on code the change controls',
@@ -132,6 +138,17 @@ function stepProblems(lines) {
         `${at} puts an expression in run, where GitHub would paste it into the script before it runs`,
       );
     }
+    if (typeof step.with?.script === 'string' && step.with.script.includes('${{')) {
+      problems.push(
+        `${at} puts an expression in with.script, which an action runs as a shell script`,
+      );
+    }
+    if (
+      step.with?.['persist-credentials'] !== 'false' &&
+      /^actions\/checkout@/.test(step.uses ?? '')
+    ) {
+      problems.push(`${at} must set persist-credentials: false on checkout`);
+    }
     if (typeof step.uses !== 'string') return;
     if (!PINNED.test(step.uses)) {
       problems.push(`${at} uses ${show(step.uses)}, which is not pinned to a full commit SHA`);
@@ -154,6 +171,10 @@ function jobProblems(top) {
   if (found.parsed.value) return [...problems, `${where} must be a block mapping`];
   const keys = block(found.body, 4);
   problems.push(...keyProblems(where, keys, JOB_KEYS), ...runnerProblems(where, keys));
+  const env = get(keys, 'env');
+  if (env && bodyLines(env).some((line) => line.includes('${{'))) {
+    problems.push(`${where}.env holds an expression; its values are fixed text`);
+  }
   const steps = get(keys, 'steps');
   if (steps) problems.push(...stepProblems(steps.body));
   return problems;

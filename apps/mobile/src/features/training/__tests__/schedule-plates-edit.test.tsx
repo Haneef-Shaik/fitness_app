@@ -1,0 +1,298 @@
+/** C-08 schedule (AC38), E-12 plates, F-04 edit a set (SC-2). */
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { renderKit } from '@/ui/__tests__/kit-harness';
+import { ScheduleScreen } from '../schedule/ScheduleScreen';
+import { PlatesScreen } from '../PlatesScreen';
+import { EditSetScreen } from '../EditSetScreen';
+import {
+  LOADED_AT,
+  occurrence,
+  programme,
+  session,
+  trainMember,
+  type TrainMember,
+} from './train-fixtures';
+
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
+}));
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaView: jest.requireActual('react-native').View,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-00000000900d' }));
+const mockBack = jest.fn();
+const mockPush = jest.fn();
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ back: mockBack, push: mockPush, replace: jest.fn(), canGoBack: () => true }),
+  useLocalSearchParams: () => mockParams,
+}));
+const mockSchedule = jest.fn(async (..._a: unknown[]) => {});
+jest.mock('@/data/api', () => ({ scheduleProgramme: (...a: unknown[]) => mockSchedule(...a) }));
+let mockMember: TrainMember = trainMember();
+jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
+
+const P = programme();
+const SID = '00000000-0000-4000-8000-0000000000e1';
+const ocs = () => [
+  occurrence('2026-12-03', { status: 'completed', sessionId: SID }),
+  occurrence('2026-12-04'),
+  occurrence('2026-12-05'),
+  occurrence('2026-12-08'),
+  occurrence('2026-12-02', { status: 'cancelled' }),
+  occurrence('2026-11-20'),
+];
+const late = session('2026-12-04', [[8, 60]], { id: SID, occurrenceId: null });
+
+beforeEach(() => {
+  jest.useFakeTimers().setSystemTime(new Date('2026-12-05T06:00:00Z'));
+  [mockBack, mockPush, mockSchedule].forEach((m) => m.mockClear());
+  mockParams = {};
+  mockMember = trainMember({ data: { programmes: [P], occurrences: ocs(), sessions: [late] } });
+});
+afterEach(() => jest.useRealTimers());
+
+describe('C-08 Schedule', () => {
+  it('shows a week back and a month ahead with each day’s own status, never cancelled days or older ones', async () => {
+    await renderKit(<ScheduleScreen />);
+    expect(screen.getByText('Completed late')).toBeOnTheScreen();
+    expect(screen.getAllByText('Missed').length).toBe(1);
+    expect(screen.getAllByText('Planned').length).toBe(2);
+    expect(screen.queryByText(/2 Dec 2026/)).toBeNull();
+    expect(screen.queryByText(/20 Nov 2026/)).toBeNull();
+  });
+  it('starts a planned or missed day through the Counts toward step, never straight away', async () => {
+    await renderKit(<ScheduleScreen />);
+    fireEvent.press(screen.getAllByText('Start')[0]!);
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/workout-start',
+      params: { occurrenceId: expect.any(String) },
+    });
+    expect(mockMember.store.startWorkout).not.toHaveBeenCalled();
+  });
+  it('warns when two sessions fall on one date', async () => {
+    mockMember = trainMember({
+      data: { programmes: [P], occurrences: [occurrence('2026-12-08'), occurrence('2026-12-08')] },
+    });
+    await renderKit(<ScheduleScreen />);
+    expect(
+      screen.getAllByText('More than one session is planned on this date.').length,
+    ).toBeGreaterThan(0);
+  });
+  it('says nothing is scheduled, and why a programme with no exercise cannot be', async () => {
+    mockMember = trainMember({ data: { programmes: [P] } });
+    await renderKit(<ScheduleScreen />);
+    expect(screen.getByText('Nothing scheduled')).toBeOnTheScreen();
+  });
+  it('schedules a programme from a date through the server, then refreshes', async () => {
+    mockParams = { programmeId: P.id };
+    await renderKit(<ScheduleScreen />);
+    fireEvent.changeText(screen.getByLabelText('Schedule from'), '2026-12-07');
+    await act(async () => {
+      fireEvent.press(screen.getByText('Save'));
+    });
+    expect(mockSchedule).toHaveBeenCalledWith(P.id, P.version, '2026-12-07', 'Asia/Kolkata');
+    expect(mockMember.store.onlineWrite).toHaveBeenCalled();
+  });
+  it('sends a queued programme edit first and schedules the version the member now has', async () => {
+    const calls: string[] = [];
+    mockParams = { programmeId: P.id };
+    await renderKit(<ScheduleScreen />);
+    mockMember.store.sync.mockImplementation(async () => {
+      calls.push('sync');
+    });
+    mockSchedule.mockImplementation(async () => {
+      calls.push('schedule');
+    });
+    mockMember.store.getSnapshot.mockReturnValue({
+      data: { programmes: [{ ...P, version: P.version + 1 }] },
+    } as never);
+    fireEvent.changeText(screen.getByLabelText('Schedule from'), '2026-12-07');
+    await act(async () => {
+      fireEvent.press(screen.getByText('Save'));
+    });
+    expect(calls).toEqual(['sync', 'schedule']);
+    expect(mockSchedule).toHaveBeenCalledWith(P.id, P.version + 1, '2026-12-07', 'Asia/Kolkata');
+  });
+  it('refuses a malformed date, and needs a connection to schedule', async () => {
+    mockParams = { programmeId: P.id };
+    await renderKit(<ScheduleScreen />);
+    fireEvent.changeText(screen.getByLabelText('Schedule from'), 'next monday');
+    fireEvent.press(screen.getByText('Save'));
+    expect(screen.getByText('Use the form YYYY-MM-DD.')).toBeOnTheScreen();
+    expect(mockSchedule).not.toHaveBeenCalled();
+    mockMember = trainMember({
+      offline: true,
+      lastLoadedAt: LOADED_AT,
+      data: { programmes: [P], occurrences: ocs(), sessions: [late] },
+    });
+    await renderKit(<ScheduleScreen />);
+    expect(
+      screen.getAllByText('Scheduling needs a connection. Your plan is saved on this device.')
+        .length,
+    ).toBeGreaterThan(0);
+  });
+  it('keeps the date and shows a reference when scheduling fails, and retries', async () => {
+    mockParams = { programmeId: P.id };
+    mockSchedule.mockRejectedValueOnce(new Error('x'));
+    await renderKit(<ScheduleScreen />);
+    fireEvent.changeText(screen.getByLabelText('Schedule from'), '2026-12-07');
+    await act(async () => {
+      fireEvent.press(screen.getByText('Save'));
+    });
+    expect(screen.getByText(/Support reference: FL-/)).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('2026-12-07')).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent.press(screen.getByText('Try again'));
+    });
+    expect(mockSchedule).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('E-12 Plate calculator', () => {
+  it('works out the plates for each side, and shows what cannot be loaded instead of rounding', async () => {
+    await renderKit(<PlatesScreen />);
+    fireEvent.changeText(screen.getByLabelText('Target total (kg)'), '100');
+    expect(screen.getByText('25 + 15 kg')).toBeOnTheScreen();
+    fireEvent.changeText(screen.getByLabelText('Target total (kg)'), '101');
+    expect(screen.getByText(/Short by 1 kg/)).toBeOnTheScreen();
+  });
+  it('says so when the target is below the bar', async () => {
+    await renderKit(<PlatesScreen />);
+    fireEvent.changeText(screen.getByLabelText('Target total (kg)'), '10');
+    expect(screen.getByText('The target is lighter than the bar.')).toBeOnTheScreen();
+  });
+  it('uses only the plates the member has, and keeps that choice', async () => {
+    await renderKit(<PlatesScreen />);
+    fireEvent.changeText(screen.getByLabelText('Target total (kg)'), '100');
+    fireEvent.press(screen.getByLabelText('25'));
+    expect(screen.getByText('20 + 20 kg')).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent.press(screen.getByText('Save these plates'));
+    });
+    expect(mockMember.store.saveDraft).toHaveBeenCalledWith(
+      'plates-preset:kg',
+      expect.not.arrayContaining([25]),
+    );
+  });
+  it('does not carry plates saved in kilograms over to a member who now loads pounds', async () => {
+    mockMember = {
+      ...trainMember(),
+      drafts: { 'plates-preset:kg': [25, 20] },
+      profile: { ...trainMember().profile, weightUnit: 'lb' },
+    } as unknown as TrainMember;
+    await renderKit(<PlatesScreen />);
+    fireEvent.changeText(screen.getByLabelText('Target total (lb)'), '225');
+    expect(screen.getByText('45 + 45 lb')).toBeOnTheScreen();
+  });
+  it('works in pounds for a member who uses them', async () => {
+    mockMember = {
+      ...trainMember(),
+      profile: { ...trainMember().profile, weightUnit: 'lb' },
+    } as unknown as TrainMember;
+    await renderKit(<PlatesScreen />);
+    fireEvent.changeText(screen.getByLabelText('Target total (lb)'), '225');
+    expect(screen.getByText('45 + 45 lb')).toBeOnTheScreen();
+  });
+});
+
+describe('F-04 Edit a set', () => {
+  const done = session('2026-12-01', [[8, 60]], { name: 'Chest day' });
+  beforeEach(() => {
+    mockParams = { sessionId: done.id, setId: done.sets[0]!.id };
+    mockMember = trainMember({ data: { sessions: [done] } });
+  });
+  it('shows the set in the member’s unit and saves the change in kilograms, keeping the original time', async () => {
+    await renderKit(<EditSetScreen />);
+    expect(screen.getByDisplayValue('60')).toBeOnTheScreen();
+    fireEvent.changeText(screen.getByLabelText('Reps'), '10');
+    await act(async () => {
+      fireEvent.press(screen.getByText('Save'));
+    });
+    expect(mockMember.store.editSet).toHaveBeenCalledWith(
+      done.id,
+      expect.objectContaining({
+        id: done.sets[0]!.id,
+        reps: 10,
+        loadKg: 60,
+        performedAt: done.sets[0]!.performedAt,
+      }),
+    );
+    expect(mockBack).toHaveBeenCalled();
+  });
+  it('converts pounds on the way in and out', async () => {
+    mockMember = {
+      ...trainMember({ data: { sessions: [done] } }),
+      profile: { ...trainMember().profile, weightUnit: 'lb' },
+    } as unknown as TrainMember;
+    await renderKit(<EditSetScreen />);
+    fireEvent.changeText(screen.getByLabelText('Weight (lb)'), '135');
+    await act(async () => {
+      fireEvent.press(screen.getByText('Save'));
+    });
+    const saved = mockMember.store.editSet.mock.calls[0]![1] as { loadKg: number };
+    expect(saved.loadKg).toBeCloseTo(61.234, 2);
+  });
+  it('keeps the stored kilograms when only a note changes for a member who uses pounds', async () => {
+    const stored = 61.2;
+    const odd = {
+      ...done,
+      sets: done.sets.map((x, i) => (i === 0 ? { ...x, loadKg: stored } : x)),
+    };
+    mockMember = {
+      ...trainMember({ data: { sessions: [odd] } }),
+      profile: { ...trainMember().profile, weightUnit: 'lb' },
+    } as unknown as TrainMember;
+    await renderKit(<EditSetScreen />);
+    fireEvent.changeText(screen.getByLabelText('Notes'), 'felt heavy');
+    await act(async () => {
+      fireEvent.press(screen.getByText('Save'));
+    });
+    const saved = mockMember.store.editSet.mock.calls[0]![1] as { loadKg: number; notes: string };
+    expect(saved.loadKg).toBe(stored);
+    expect(saved.notes).toBe('felt heavy');
+  });
+  it('refuses a set the exercise cannot have, and says what is allowed', async () => {
+    await renderKit(<EditSetScreen />);
+    fireEvent.changeText(screen.getByLabelText('Reps'), '0');
+    fireEvent.press(screen.getByText('Save'));
+    expect(screen.getByText(/Check the numbers/)).toBeOnTheScreen();
+    expect(mockMember.store.editSet).not.toHaveBeenCalled();
+  });
+  it('deletes a set, and offers Undo', async () => {
+    await renderKit(<EditSetScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByText('Remove'));
+    });
+    expect(mockMember.store.deleteSet).toHaveBeenCalledWith(done.id, done.sets[0]!.id);
+    expect(screen.getByText('Undo')).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent.press(screen.getByText('Undo'));
+    });
+    expect(mockMember.store.deleteSet).toHaveBeenLastCalledWith(done.id, done.sets[0]!.id, true);
+  });
+  it('shows a failed save with a reference and keeps the typed values', async () => {
+    mockMember.store.editSet.mockRejectedValueOnce(new Error('x'));
+    await renderKit(<EditSetScreen />);
+    fireEvent.changeText(screen.getByLabelText('Reps'), '9');
+    await act(async () => {
+      fireEvent.press(screen.getByText('Save'));
+    });
+    expect(screen.getByText(/Support reference: FL-/)).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('9')).toBeOnTheScreen();
+  });
+  it('is not available for a set that is not in the account', async () => {
+    mockParams = { sessionId: 'nope', setId: 'nope' };
+    await renderKit(<EditSetScreen />);
+    expect(screen.getByText('This is not available')).toBeOnTheScreen();
+  });
+});

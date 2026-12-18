@@ -584,6 +584,27 @@ onboarding and keep their preferences, and can list and revoke their sessions. P
 - [ ] A revoked session fails on its next request, and a user can read only their own profile (cross-user test)
 - [ ] AC16 fixtures (timezone and unit changes, DST and date boundaries) pass in TypeScript and SQL, and the contract is published (SP3)
 
+### MB-1.offline · Open offline beyond one hour, and refuse a removed account *(new 18 Dec)*
+- **Lane:** S8 Member backend · **Size:** M · **Milestone:** M3 · **Label:** offline open
+- **Needs:** MB-1, SC-5
+
+**Outcome.** An admitted member who last opened the app yesterday and has no signal at the gym opens
+the app on their own data instead of the welcome screen (D15). A removed or disabled account is
+still refused offline, because a taken-back admission outranks the cached profile (D17, option A).
+Both applied by default on 18 Dec 2026, owner may overrule (tracker OD18-D15, OD18-D17).
+
+**PRD.** §§5.1, 20; ID01–ID03; NF-07.
+
+**Existing work.** `apps/mobile/src/data/MemberProvider.tsx` opens offline on a cold start only
+within about one hour of the last sign-in refresh (the access token lasts 3,600 seconds). After
+that, a failed refresh because of the network sends the member to the welcome screen after about
+25 seconds. An independent verifier checked the fix idea in node; it was never run on a phone.
+
+**Done when.**
+- [ ] A cold start with no network, more than one hour after the last refresh, opens the admitted account's cached screens and keeps the stored session; a refresh that fails because of the network never discards it (tests with the refresh failing by network, by server refusal and by timeout)
+- [ ] D17: a session the server has refused (account deleted, disabled or revoked) is refused on the next start and clears the cache, and the cache never outranks a server refusal; an account that was never admitted on this device is not opened from a cache (tests, mutation-checked)
+- [ ] On the reference phone with a release build: sign in, switch the phone to flight mode, wait out the token life (or use the test clock) and cold-start: the member's Today opens in under 3 s with the offline notice, and a disabled test account is refused after the network returns (journey, recorded in `docs/evidence/MB-1.offline/`)
+
 ### MB-2 · Exercises, programmes, schedule and occurrences *(new 25 Oct)*
 - **Lane:** S8 Member backend · **Size:** L · **Milestone:** M3 · **Label:** plans + schedule
 - **Needs:** MB-1, CT-1
@@ -899,6 +920,25 @@ review.
 - [ ] Target estimates on A-08 stay behind a flag until the DEC-14 review passes, and manual targets always work (tests)
 - [ ] Each screen is captured in both themes in `docs/evidence/SC-5/`: the Dark build beside its Dark Figma frame, and the Light build on the same sheet checked against the same tokens (the Figma file has no Light frames for the A-xx screens; the owner accepted this on 6 Dec 2026)
 
+### SC-5.staff · Gym staff skip member onboarding *(new 18 Dec)*
+- **Lane:** S3 Design · **Size:** S · **Milestone:** M6 · **Label:** staff skip onboarding
+- **Needs:** SC-5, G17.app
+
+**Outcome.** A gym owner, manager or front-desk account with no member profile reaches the gym
+screens at once, instead of meeting the six member onboarding steps first (D19, applied by default
+on 18 Dec 2026, owner may overrule; tracker OD18-D19). A deep link into a gym screen no longer waits
+behind member onboarding for such an account.
+
+**PRD.** §§5.1, 12, 19.2 (A, O).
+
+**Existing work.** After SC-5, a staff account with no member profile is sent to the six-step member
+onboarding, and a deep link does not skip it (`features/auth/`, the gym workspace gate in `src/app/`).
+
+**Done when.**
+- [ ] A signed-in account whose only role is gym staff, with no member profile, lands on the gym workspace from a normal start and from a deep link, with no member onboarding step shown (screen and route tests, mutation-checked)
+- [ ] A new member, and an account that is both staff and member without a profile, still get member onboarding; the under-18 refusal and the resume-after-kill behaviour are unchanged (tests)
+- [ ] The staff journey passes on an Android release build in English and Hindi, evidence in `docs/evidence/SC-5.staff/`
+
 ### SC-6 · Settings, privacy and account
 - **Lane:** S5 Gym app · **Size:** M · **Milestone:** M3 · **Label:** settings screens
 - **Needs:** MS-2, MB-7
@@ -963,7 +1003,7 @@ maintenance.
 
 ### QA-3 · Member core verified on Android release builds
 - **Lane:** S7 Quality · **Size:** M · **Milestone:** M3 · **Label:** verify member core
-- **Needs:** SC-1, SC-2, SC-3, SC-4, SC-5, SC-6, SC-7, AP-1, AP-2, QA-11, MB-3.perf, SC-1.perf, SC-1.review
+- **Needs:** SC-1, SC-2, SC-3, SC-4, SC-5, SC-6, SC-7, AP-1, AP-2, QA-11, MB-3.perf, SC-1.perf, SC-1.review, MB-1.offline
 
 **Outcome.** The member core is proven on the reference Android device: acceptance journeys, both
 themes, large text, the screen reader and the performance budgets.
@@ -975,6 +1015,7 @@ themes, large text, the screen reader and the performance budgets.
 - [ ] `docs/evidence/a11y-audit.md` has a dated section (TalkBack, 200% text, Reduce Motion, contrast) with every finding fixed or accepted with a reason
 - [ ] Set-commit p95, cold start and the Android download size (60 MB or less) are measured on the reference device in `docs/evidence/QA-3/`
 - [ ] No member screen renders sample or invented data (the search and the screen tests are listed), and the DEC-13 (MS-3) ledger row has a pass result
+- [ ] `docs/PRD.md` matches the 18 Dec 2026 defaults (OD18-D2, OD18-D3, OD18-D20 in the tracker decision log): the minimum-OS line in §23.1 (now "Android 10/iOS 16 pending") says iOS 16.4 and Android 10 and later (build floor API 24), and §23.1 and the DEC-12 row also record that the OnePlus CPH2381 is the reference phone, with a low-end emulator profile standing in for the 4 GB Android 12 class (an agent makes this edit on a clean `docs/PRD.md`)
 
 ### MS-3 · Member core
 - **Lane:** Milestones · **Size:** S · **Milestone:** M3 · **Label:** M3 member core
@@ -1489,6 +1530,25 @@ owner screens can merge before the timed run. G23 needs it, because AC06 is a ga
 **Done when.**
 - [ ] AC06 timed setup: someone who did not build the app uploads the 150-row member file from the phone's storage (no typing or pasting of rows), then imports and configures 150 members within 90 minutes, with the timing record in `docs/evidence/G17.app/timed-setup-record.md`
 
+### G17.owner · Owner id on the gym command *(new 18 Dec)*
+- **Lane:** S2 Backend · **Size:** M · **Milestone:** M6 · **Label:** gym command owner id
+- **Needs:** G17.api, G17.app
+
+**Outcome.** Every gym command carries the id of the account that queued it, and the server refuses
+a mismatch, so a forced sign-out and new login between the account check and the network send can
+never record a payment under the wrong staff name (D16, applied by default on 18 Dec 2026, owner may
+overrule; tracker OD18-D16). Low urgency before the pilot; G23 needs it.
+
+**PRD.** §§13, 20.1.1; AC35, AC37.
+
+**Existing work.** `gym_command_v1` (`packages/domain/src/gym.ts`, `apps/mobile/src/data/gym-api.ts`,
+migrations `20261017164708_gym_operations.sql` and `20261019120824_gym_api_errors.sql`) sends no account
+id. Normal screens cannot trigger the window, because sign-out is blocked while gym work waits.
+
+**Done when.**
+- [ ] `gym_command_v1` carries an owner id, the app sends it on every queued command, and the server refuses a command whose owner id differs from the signed-in account with a distinct error (contract, fixtures and `pnpm backend:test` cover match, mismatch, missing and a replayed old command; the new version is published, SP3)
+- [ ] A command queued by one account and sent after another account signed in is refused and never applied (app test with the outbox, mutation-checked); commands queued before the change still replay safely
+
 ### G18.api · Adult gym linking and purpose-aware utility messages
 - **Lane:** S2 Backend · **Size:** L · **Milestone:** M6 · **Label:** join + messages API
 - **Needs:** G17.api, G13
@@ -1502,6 +1562,7 @@ adapter. Development uses a test provider; real sends wait for OW-11 at G23.
 - [ ] AC07 and AC23: a wrong phone, a non-adult, a replayed or expired token, a duplicate identity and an already-linked claim are each rejected or routed idempotently (tests)
 - [ ] The messaging purpose guard fails closed (no marketing to gym-supplied numbers), and ambiguous provider results reconcile (tests)
 - [ ] A link exposes no personal health data to staff (test), and the contract is published (SP3)
+- [ ] H1: a linked member cannot read staff-only notes, tags or `external_id` on their own gym record through `register_read` or any other member-callable route (test, mutation-checked; added by default 18 Dec 2026)
 
 ### G18.app · Join gym, gym card and operational permissions
 - **Lane:** S5 Gym app · **Size:** M · **Milestone:** M6 · **Label:** join + gym card
@@ -1516,6 +1577,7 @@ operational permissions. There are no health-sharing switches.
 - [ ] AC07 passes on an Android release build in English and Hindi (journey)
 - [ ] A declined invite leaves a working personal app, and no trainer, body-sharing or diet fields exist (tests)
 - [ ] N-05 explains operational ownership and the private personal-data boundary (screen test and capture)
+- [ ] H1: no member-facing gym screen shows a linked member the staff-only notes, tags or `external_id` of their own record (screen test; added by default 18 Dec 2026)
 
 ### G19.api · Visits, historical eligibility and offline reconciliation
 - **Lane:** S2 Backend · **Size:** M · **Milestone:** M6 · **Label:** visits API
@@ -1632,7 +1694,7 @@ friends.
 
 ### G23 · India five-gym pilot release
 - **Lane:** S7 Quality · **Size:** L · **Milestone:** M6 · **Label:** pilot release
-- **Needs:** G17.app, G17.app.timed, G18.app, G19.app, G20.app, G21.app, G22.app, OW-6, OW-10, OW-11, MS-5
+- **Needs:** G17.app, G17.app.timed, G17.owner, SC-5.staff, G18.app, G19.app, G20.app, G21.app, G22.app, OW-6, OW-10, OW-11, MS-5
 
 **Outcome.** The gym MVP (owner, manager, front desk and member gym) runs in five signed India gyms,
 with complete English and Hindi, clear operational permissions, and no trainer or private-health

@@ -1,1 +1,1 @@
-export { ScheduleScreen as default } from '@/features/training/ScheduleScreen';
+export { ScheduleScreen as default } from '@/features/training/schedule/ScheduleScreen';

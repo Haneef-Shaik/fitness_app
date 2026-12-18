@@ -492,6 +492,19 @@
       "doc": "docs/plan/GOALS.md#mb-1--identity-adult-onboarding-sessions-and-preferences-new-25-oct"
     },
     {
+      "id": "MB-1.offline",
+      "title": "Open offline beyond one hour, and refuse a removed account *(new 18 Dec)*",
+      "owner": "S8 Member backend",
+      "needs": [
+        "MB-1",
+        "SC-5"
+      ],
+      "size": "M",
+      "track": "M3",
+      "label": "offline open",
+      "doc": "docs/plan/GOALS.md#mb-1offline--open-offline-beyond-one-hour-and-refuse-a-removed-account-new-18-dec"
+    },
+    {
       "id": "MB-2",
       "title": "Exercises, programmes, schedule and occurrences *(new 25 Oct)*",
       "owner": "S8 Member backend",
@@ -720,6 +733,19 @@
       "doc": "docs/plan/GOALS.md#sc-5--auth-and-onboarding"
     },
     {
+      "id": "SC-5.staff",
+      "title": "Gym staff skip member onboarding *(new 18 Dec)*",
+      "owner": "S3 Design",
+      "needs": [
+        "SC-5",
+        "G17.app"
+      ],
+      "size": "S",
+      "track": "M6",
+      "label": "staff skip onboarding",
+      "doc": "docs/plan/GOALS.md#sc-5staff--gym-staff-skip-member-onboarding-new-18-dec"
+    },
+    {
       "id": "SC-6",
       "title": "Settings, privacy and account",
       "owner": "S5 Gym app",
@@ -786,7 +812,8 @@
         "QA-11",
         "MB-3.perf",
         "SC-1.perf",
-        "SC-1.review"
+        "SC-1.review",
+        "MB-1.offline"
       ],
       "size": "M",
       "track": "M3",
@@ -1240,6 +1267,19 @@
       "doc": "docs/plan/GOALS.md#g17apptimed--timed-150-member-setup-ac06"
     },
     {
+      "id": "G17.owner",
+      "title": "Owner id on the gym command *(new 18 Dec)*",
+      "owner": "S2 Backend",
+      "needs": [
+        "G17.api",
+        "G17.app"
+      ],
+      "size": "M",
+      "track": "M6",
+      "label": "gym command owner id",
+      "doc": "docs/plan/GOALS.md#g17owner--owner-id-on-the-gym-command-new-18-dec"
+    },
+    {
       "id": "G18.api",
       "title": "Adult gym linking and purpose-aware utility messages",
       "owner": "S2 Backend",
@@ -1373,6 +1413,8 @@
       "needs": [
         "G17.app",
         "G17.app.timed",
+        "G17.owner",
+        "SC-5.staff",
         "G18.app",
         "G19.app",
         "G20.app",

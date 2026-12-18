@@ -1,1 +1,1 @@
-export { HistoryScreen as default } from '@/features/training/HistoryScreen';
+export { HistoryScreen as default } from '@/features/training/history/HistoryScreen';

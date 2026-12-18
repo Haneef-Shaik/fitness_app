@@ -64,6 +64,20 @@ Record a decision in this format:
 | 2026-10-25 | MIG-01 | No legacy-user cutover. The owner answered: "Fresh launch: no existing users or data will be redirected." No account, workout or food data is migrated into the rebuild. Historical snapshots and volumes (Git history, the 11 Oct reset snapshot, local Supabase volumes and historical containers) are preserved as they are; this decision authorises no deletion and no migration | Explicit owner answer to DEC-15 on 25 Oct 2026. PRD §27 needs a migration only if actual existing users are redirected. Records the owner's answer only; no technical-lead signature or other external approval is claimed | DEC-15 ([ledger](plan/ACCEPTANCE.md)); PRD §§21.4, 27; [OW-2 register](evidence/OW-2/dependency-register.md); OW-2 |
 | 2026-10-26 | AUTH-01 | The owner delegates final decisions, in their words: "i dont wanted to get involved i wanted you to act as the final decision make and guide the claude". Codex, the coordinating agent, accepts and acts from now on as the explicitly delegated decision-maker for routine product, engineering and vendor-technical choices and for final technical sign-off. The delegation decides; it does not create evidence. Account access, payments, external messages, legal and licence positions, and device proof still need real evidence | The owner does not want to be involved in routine decisions. Recorded so that later approvals name their authority truthfully | Every goal whose box asks for owner approval of a technical record; AR-1 |
 | 2026-10-26 | ARCH-01 | Codex, as the owner's explicitly delegated decision-maker (AUTH-01), approves [architecture record 003](architecture/003-architecture-freeze.md), revision 3 with the final low corrections N-1 to N-5, as the AR-1 freeze, with no exceptions. The owner did not personally review or sign 003. This row does not decide R-1 to R-7 | Independent [proposal review 4](evidence/AR-1/proposal-review4.json) and the independent [guard review](evidence/AR-1/guard-review.json) both PASS. Local gates: 185 tests in `pnpm check`, 39 guard tests, a 15-migration replay with a strict empty diff, 8 persisted schemas matching, and the shared AC03 fixture passing ([evidence](evidence/AR-1/)) | AR-1 box 1 (approval half); DEC-02 (technical part); QA-2 |
+| 2026-12-18 | OD18-D1 | D1: hosting region is Mumbai, `ap-south-1` (staging already created there on 12 Dec 2026; production uses the same region) | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | OW-3; PRD §27 |
+| 2026-12-18 | OD18-D2 / D3 | D2: lowest iPhone is iOS 16.4. D3: Android build floor API 24; Android 10 and later is promised and tested. The PRD minimum-OS line update is pending (QA-3 box) | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | DS-5; DEC-12; QA-3 |
+| 2026-12-18 | OD18-D4 | D4: keep "Not now" on the notification explanation and add a "Turn on notifications" line in Settings | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | SC-7; SC-6 |
+| 2026-12-18 | OD18-D5 | D5: keep all gym financial records for now (retention stays unset); ask counsel or the accountant at OW-6 | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | DEC-04; G17.api; OW-6 |
+| 2026-12-18 | OD18-D6 | D6: suggested daily targets stay off until a qualified review | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | DEC-14; SC-5 |
+| 2026-12-18 | OD18-D7 | D7: deleting a whole diary day asks to confirm, then removes it with a record of what was removed | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | MB-2; MB-5 |
+| 2026-12-18 | OD18-D8 | D8: keep history; protect `main` with pull requests only and 0 approvals. Agents set it under PL-1 | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | PL-1 |
+| 2026-12-18 | OD18-D11 / D12 | D11: crash-report (Sentry) data region US (the organisation already exists there). D12: sign-up email sender is Resend (account deferred to OW-3.later under D25; nothing created or paid) | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | OW-3; OW-3.later |
+| 2026-12-18 | OD18-D15 / D17 | D15: an admitted member opens offline after more than one hour. D17 option A: a taken-back admission outranks the cached profile. One new goal, MB-1.offline | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | MB-1.offline; MemberProvider |
+| 2026-12-18 | OD18-D16 | D16: owner id on `gym_command_v1`, refused by the server on a mismatch. New goal G17.owner (needed by G23) | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | G17.owner |
+| 2026-12-18 | OD18-D18 | D18 option A: keep the "Paste CSV text instead" button as a fallback; no change | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | G17.app |
+| 2026-12-18 | OD18-D19 | D19: gym staff skip member onboarding. New goal SC-5.staff (needed by G23) | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | SC-5.staff |
+| 2026-12-18 | OD18-D20 | D20: the OnePlus CPH2381 alone is the reference phone (option B); no second phone required. A low-end emulator proxy profile stands in for the 4 GB Android 12 class and is to be defined by QA-11 attempt 2. The PRD §23.1 and DEC-12 wording is pending (QA-3 box) | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | `docs/evidence/devices.md`; QA-11; QA-3 |
+| 2026-12-18 | OD18-H1 / MB-6 | H1: added a Done-when box to G18.api and G18.app that a linked member cannot read staff-only notes, tags or external_id. MB-6 storage overrun left as is (50 MiB at most) | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | G18.api; G18.app; MB-6 |
 
 The product owner selected trainer removal and explicitly delegated remaining product decisions.
 PROD records do not assert counsel/vendor/licensing approval or completed implementation. Actual
@@ -5514,5 +5528,196 @@ Each guard broken on purpose, a named test failed (jest output `✕` line):
 - The harness filters logcat by its own tag, so profile lines had to be read from `adb logcat -d` right after the run; the next run clears the log.
 - `jest` from the repo root runs no tests (no config there); run it from `apps/mobile`.
 - A background `&` inside a backgrounded Bash call returns at once, so "task completed" did not mean the Gradle build had finished.
+
+</details>
+
+<!-- handoff:SC-1.review:09f2e46e -->
+<details>
+<summary>SC-1.review handoff (Correction-on-conflict in the sync centre) — 18 December 2026 (merged 09f2e46e)</summary>
+
+_18 December 2026: copied from `docs/plan/runs/SC-1.review/handoff.md`; it contained no relative links, so none were re-based. Integration: main was merged into the branch (`09f2e46e`, no conflicts) and fast-forwarded; the integrator ran pnpm install --frozen-lockfile, pnpm check and the native export at 09f2e46e, all green. backend:test was not run: the goal touches no SQL, domain or data code, and the data changes the merge brought in are MB-3.fast's, already gated on main._
+
+**Outcome claimed.** The sync centre offers Apply as correction (through `store.applyAsCorrection`) beside Keep server for a stale set edit, set delete, finish or workout update. It is confirmed first and pressed once. It clears the item once decided, and a store refusal falls back to Keep server only with the reason. A set made stale only by another device's new set syncs with no review item. Both are shown on an Android release build.
+
+**Scope kept.** Nothing under `apps/mobile/src/data/`, `packages/domain/` or `supabase/` changed. So `member-store.ts` is still 840 lines (not grown; its split is still open, see below), no SQL, no `backend:test`, and no security-reviewer run (the store, queue and account logic are not touched; the queue-never-crosses-accounts guard stays the store's own).
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| A set made stale only by another device's new set syncs with no review item (journey on an Android release build) | yes | **J4a**, `docs/evidence/SC-1.review/journeys/run.log` (the 11:05 run, load 6.2, on a second fresh replay and a new member; the 09:39 run also passed but started at load 10.7 and is marked not accepted): the phone logs set 1 online, goes offline, "another device" adds a set (`other-set`), the phone logs set 2 on its stale copy, goes online: server `in_progress 3 3` (both phones' sets plus the other device's), finish reaches the server (`completed 3 3`), the Sync centre says "All caught up." and shows neither Keep server nor Apply as correction. Release APK `fitlog-sc1-journey.apk` sha256 `804683bf…622f` built from clean tree at 00b2121c (app code unchanged since; later commits are evidence only), emulator-5700 (AVD copy of fitlog-sc6, Android 14), fresh disposable replay `fitlog_sc1r_replay` (608xx) with all 46 migrations (two fresh replays were used, see the run list). |
+| A same-set conflict offers Keep server and Apply as correction through the MB-3.merge API, clears once decided, and never silently blocks Finish (journey and screen tests, strings through `t()`) | yes | **Screen tests** `apps/mobile/src/states/__tests__/sync-correction-screen.test.tsx` (real store, fake server): stale `set.edit`, `set.delete`, `session.finish` each offer both choices, confirm first (Cancel changes nothing), clear once decided and land the member's values on the server; Finish is saved locally and the item waits ("Finish is not blocked"); Keep server still works; all six refusal reasons (mocked) and four real ones (closed workout, missing workout, missing set, deleted set) show their sentence with Keep server only; an offline failure says "couldn't be applied" and keeps the button; Hindi. Also `sync-review.test.ts` (policy), `sync-centre.test.tsx` (component), `use-sync-decisions.test.tsx` (same-frame double press, stale question, reload line). **Journeys** (release APK, same run log): **J4d** a true same-set conflict (another device edits set 1; the phone edits the same set offline from History, Edit set): item "Set", both buttons, Apply as correction clears it and the server holds the phone's reps (10); **J4b** stale finish: Finish works offline, both buttons, confirm dialog, Apply clears, server `completed 2 2`; **J4c** refusal: the other device finished the workout, the store refuses (`workout-closed`), the screen says "This workout was finished or discarded on the server…", Apply is gone, Keep server clears it, server `completed 2 2`. Copy: `lib/i18n/logger-copy.ts`, ten new keys in en and hi (`satisfies` keeps parity; the copy-literal scan in `pnpm check` passes). |
+| (card line) Cover rejected-by-server items as before | yes | `sync-review-screen.test.tsx` "a set the server rejects…" unchanged and green; `sync-centre.test.tsx` and `sync-review.test.ts` "does not offer it for a rejection". |
+
+## Acceptance evidence
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| AC14 | release APK, emulator-5700, fresh replay, 18 Dec 2026 | J2, J2b, J2c pass again on this build | `journeys/run.log`, J2 run 10:42 | no (not the last prover) |
+| AC29 | same, plus jest | new set merges, no review item (J4a); same-set and finish conflicts offer explicit choices (J4b, J4d); refusal falls back (J4c) | `journeys/run.log`, screen tests | no |
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| always | `pnpm check` (at HEAD before the handoff) | exit 0 (coverage ratchet verified, typecheck, lint, domain tests, mobile jest, plan build --check) |
+| native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | "Exported: .expo/export-native" |
+| unit, this goal | `pnpm --filter @fitlog/mobile exec jest src/states src/lib/i18n` | 19 suites passed (states: 13 suites, 135 tests) |
+| coverage of the touched files | tdd-guide run | about 97.6 % statements, 93.6 % branches, 100 % functions and lines before the hook test was added; the hook test covers the guard lines it listed |
+| backend:test, SQL lint | not run | no change in `supabase/`, `packages/domain/`, `scripts/backend/` or `apps/mobile/src/data/` |
+| Light theme | `python3 -I docs/evidence/SC-1.review/tools/light-token-check.py` | exit 0: 0 token-chain differences, 0 pixel failures (`light-token-check.txt`); Dark captures as negative control exit 1 |
+
+**Journey runs, with load.** Every accepted run started below load 8, on the one APK (sha256 `804683bf…622f`), emulator-5700, Android 14. All are in `docs/evidence/SC-1.review/journeys/run.log` with their starting load (UTC clock in the log):
+| Journey | Accepted run | Load at start | Replay |
+|---|---|---|---|
+| setup | 09:30 and 11:15 | 7.9, 5.5 | replay 1 / replay 2 |
+| J1 | 11:03 | 3.7 | replay 2 |
+| J2, J2b, J2c | 10:42 | 6.2 | replay 1 |
+| J3a | 10:02 | 6.7 | replay 1 |
+| J3c (retargeted) | 10:36 | 7.7 | replay 1 |
+| J4a (box 1) | 11:05 | 6.2 | replay 2 |
+| J4b | 09:43 | 7.3 | replay 1 |
+| J4c (refusal) | 11:17 | 6.2 | replay 2 |
+| J4d (same set) | 10:49 | 4.0 | replay 1 (uses a finished workout from J2) |
+
+Not accepted, each marked in the log with its reason: the first J1 (load 9.0), J4a (10.7) and J4c (8.4) runs, which passed but started at load 8 or above (rerun below 8 on a second fresh replay and a new member); the J3c runs at 10:09 and 10:23 (the Confirm of Finish was lost or the screen read lagged while load rose to 25 to 31); one J3c attempt stopped at Train because the previous J3c leaves the server's workout active (housekeeping `other-finish`, in the log); the 11:09 J4c rerun, where the app was still in its offline back-off when the Sync centre was read, so no conflict was listed yet. After that `j4c` taps Sync now after opening the Sync centre (the only journey script change after the other runs). `run.log` therefore has FAIL lines from those runs only; every accepted run has none.
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| MB-3.merge | `applyAsCorrection` for stale set.edit/delete/finish/update; `CorrectionRefusedError` reasons | yes: used unchanged. Four reasons reproduced with a real store; `unsupported` and `not-stale` only mocked (the screen's gate never lets them through). |
+| MB-3.merge | a set.commit with a new id merges on a stale base | yes (J4a: 3 sets, no item) |
+| MB-3.merge review E | a finish queued behind a merged set is stale | not hit in J4a (the finish is made after the sync and reload); the case is J4b (finish made offline) and gets the correction |
+| SC-1 | J1, J2/b/c, J3a, J3c | yes on the new build (J3c retargeted: both choices are now offered; the check changed from "Keep server only with hint" to "Apply as correction and Keep server, no Keep mine") |
+
+## Mutation checks
+`docs/evidence/SC-1.review/mutations.txt` (`tools/mutate.sh`): **19 of 19 killed**: kind gate, stale-base gate, `session.finish` not correctable, Keep mine for every review, one sentence for every refusal, `instanceof` branch removed, failure swallowed, wrong API called, confirmation skipped, busy never shown, refused item still offers Apply, refusal reason not shown, promise without a handler, Keep server enabled while busy, Finish blocked by a review, same-frame decide guard, question about a busy item, question about an item that left review, reload line cleared by another decision. "Killed" means the named test files failed; I did not check each failure's message. The red run before the code: `docs/evidence/SC-1.review/red-unit.txt` (23 failed), commit fae603d7; the component tests in `sync-centre.test.tsx` and the hook tests landed after the code, with mutation checks (tdd-guide noted this).
+
+## Review findings left open
+- medium (fixed): code-reviewer, one `reloading` flag shared across items. Now per item (`reloadingIds`), tested.
+- low (fixed): refusal sentence now a polite live region; a question about an item that left review is no longer acted on.
+- low · `use-sync-decisions.tsx`: a remembered refusal is never cleared for the life of the screen (until it remounts). Left: a refusal means the server's copy cannot take the change, and re-opening the screen asks again. Cheap to clear on the next sync if wanted.
+- low · one global "couldn't be applied" line, not per item. Left: same as SC-1's Keep mine/Keep server behaviour.
+- info · `apps/mobile/src/data/member-store.ts` is 840 lines (over 800): not touched. The split is open for S8 (MB-3.merge's note).
+- info · tdd-guide, Hindi test checks the offer only; the six Hindi refusal sentences are covered by key parity, not by a screen test.
+- Hindi copy is unreviewed (OW-13), as for all SC-1 copy.
+
+## Left undone, and why
+- No server-versus-local preview of the values in the confirm dialog: the review API says the screen should show the member the server's version, but that needs a new store read (S8). The dialog is a confirm only. Decision below.
+- Figma-beside captures: none needed, no new surface was created (the same review row gains one button and its sentences). Dark and Light captures of the three changed states are in `docs/evidence/SC-1.review/captures/{dark,light}` (`L-07-sync-review`, `-correction`, `-refused`). I opened the L-07 sheet (`docs/evidence/SC-1/sheets/L-07-sync-review.png`, Figma Dark frame on the left): it is a different surface, a dialog "This workout changed on two devices. Which version should we keep?" with radio rows (This phone / Web) and one "Keep this phone's" button; it has no Apply as correction. The build's sync-centre row (Keep mine, Keep server) is what SC-1 accepted beside it.
+- J4d needs a finished workout from J1/J2 on the same member; it is not self-contained.
+
+## Found for other goals
+- QA-3 (unblocked by this goal): the journeys here are the runnable base: `docs/evidence/SC-1.review/tools/journeys.sh` steps `j4a`..`j4d`, `server.mjs other-edit` (true same-set edit by another device).
+- S8: split `member-store.ts` (review methods into their own module).
+
+## Requests for other lanes' files
+- S4 (`apps/mobile/src/lib/i18n/logger-copy.ts`): ten new keys in the sync-review block (`syncApplyCorrection*`, `syncReviewCorrectable`, `syncRefused*`), en and hi. SC-1 already put its sync keys in this file.
+- S5 (`apps/mobile/src/features/settings/SyncScreen.tsx`): the decision logic moved into S3's `states/use-sync-decisions.tsx`; the screen is now wiring only (it passes the ids under review so a settled item is not asked about). No behaviour of the screen's other parts changed.
+
+## Decisions forced (for the tracker decision log)
+- Button wording (Momentum checked): the L-07 Figma frame words the device's side as "Keep this phone's" inside a two-radio dialog; the sync-centre row it is compared with has Keep mine / Keep server. The card and PRD 20.3 say "Apply as correction" (a reviewed new correction, not a plain keep), so the card's words win: "Apply as correction" (the card's words) and "Keep server"; "Keep mine" stays only for "another workout is active". The Momentum Figma has no frame for it, so the wording follows the card; the owner can rename in `logger-copy.ts`.
+- Apply as correction asks for a confirmation (like Keep server) whose text says it replaces the server's version of this one change and leaves other server changes; no value preview (needs a store read).
+- The correction is offered only when the item is a stale-base conflict of the four kinds (`refusedForStaleBase`, the store's own test, imported, so the two cannot drift); anything else shows Keep server only, as before.
+
+## Traps hit
+- The `rtk` hook rewrote some `cat`/`grep` Bash calls and the auto-mode check refused them; I used the Read tool and plain commands.
+- `AppButton` swallows presses while `loading`, so a screen test cannot reach the hook's same-frame guard; it has its own hook test (`use-sync-decisions.test.tsx`).
+- J3c leaves the server's workout active (Keep server restores it), which makes the next journey stop at Train; finish it from the server (`other-finish`) and relaunch before the next journey.
+- The first red→green fix to the lint rule `react-hooks/refs`: refs read in closures created during render are flagged; the handlers read the ref only inside their own bodies.
+- Resources stopped: emulator-5700, both replays (`supabase stop --no-backup`); the AVD copy `fitlog-sc1r` was deleted (copy `fitlog-sc6` again to rerun). A Gradle daemon (pid 38499, started 14:13, before my first build) is still running; it is shared with other agents' builds, so I did not stop it.
+- A load-gated runner is needed: my wrapper first slept once and ran anyway, which started three runs at load 8 or above; it now refuses to start after the one wait.
+
+</details>
+
+<!-- handoff:SC-2:2a8aad93 -->
+<details>
+<summary>SC-2 handoff (Train, logger details and history) — 18 December 2026 (merged 2a8aad93)</summary>
+
+_18 December 2026: copied from `docs/plan/runs/SC-2/handoff.md`; it contained no relative links, so none were re-based. Integration: main was merged into the branch with no conflicts._
+
+
+**Outcome claimed.** All C, D, E and F screens in scope are built in Momentum with the section 19.3 states (jest-proven). AC02, AC15 (programme and custom exercise), AC38 (including another device completing the day first) and E-10 pass through the UI on an Android release build built from the merged tree. Relink has no server command, so that half of AC38 is not runnable and is stated as such.
+
+## Done when
+
+| Box                                                                                                    | Met                                                                     | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Each listed screen exists with the 19.3 states and tests; every string through t() with en and hi keys | yes (sheets and dialogs show only the states that apply, see decisions) | `features/training/__tests__/train-states.test.tsx` (offline banner with last update, failed refresh with Support reference FL-xxxxxxxx and Try again, expired sign-in without retry, not-mine "This is not available"; 16 screens) and per-screen suites. `pnpm check` EXIT 0 after the second merge of main (counts below). Hindi text is unreviewed (OW-13).                                                                                                                                                                                                                                                                                                                         |
+| AC02, AC15 (training part), AC38 through the UI on an Android release build, journey runs linked       | yes, except relink (no server path)                                     | `docs/evidence/SC-2/README.md` and `journeys/run.log` (accepted runs: the three passes under "FINAL evidence runs", APK 9bb360ea..., commit 3088816a): AC02, AC15 programme edit, AC15x custom exercise edit then archive (v2 on the server, completed workout and its snapshot stay v1), AC38 (Missed/Today/Unscheduled, no double completion, late note, delete resets), AC38x (another device completes the day first: the server refuses the phone's create with 40001, one workout holds the day, the phone shows "Needs review", delete by the other device frees the day). Relink: `README.md` lists the migrations, data and domain files searched; there is no relink command. |
+| Recovery (E-10) resumes an interrupted session after a kill on a release build                         | yes                                                                     | `e10` in run.log (final pass): set on the server, `am force-stop`, relaunch, recovery card with "1 set logged", Resume, finish, server completed 1 1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Screens in both themes beside their Figma frames in docs/evidence/SC-2/                                | yes (Light by tokens)                                                   | `sheets/` (30), `captures/`, `light-token-check.txt` (0 failures) and its negative control (59 failures). C-06, C-09, D-04, E-05, E-06, E-07, E-09, E-13, F-02 and F-04 are now captured. Figma frames are archive PNG exports (no live read: the subscription ended); no Light frames exist.                                                                                                                                                                                                                                                                                                                                                                                           |
+
+## Acceptance evidence
+
+| Ledger row | Run                                                                                                     | Result                                                                      | Evidence                                  | Row written here?    |
+| ---------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------- | -------------------- |
+| AC02       | release APK (9bb360ea, commit 3088816a), emulator-5710 Android 14, replay fitlog_sc2_replay, 2026-12-18 | pass                                                                        | journeys/run.log AC02 lines; ac02-0\*.png | no (not last prover) |
+| AC15       | same                                                                                                    | pass (programme and custom exercise edit and archive)                       | run.log AC15 and AC15x lines              | no                   |
+| AC38       | same                                                                                                    | pass incl. concurrent finish then delete (AC38x); relink has no server path | run.log AC38 and AC38x lines              | no                   |
+
+## Gates
+
+| Gate          | Command                                                                                                                                                                            | Result                                                                                                                                                                  |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Whole check   | `pnpm check` (merged with main aabf69cb, run at the final commit)                                                                                                                  | EXIT 0; mobile jest 228 suites / 4300 tests; coverage ratchet, touched-format, typecheck, lint, plan check pass                                                         |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native`                                                                 | EXIT 0                                                                                                                                                                  |
+| Backend       | `pnpm backend:lint` (no change by me under supabase/, packages/domain/, scripts/backend/ or src/data)                                                                              | zero findings                                                                                                                                                           |
+| Release APK   | `tools/build-journey-apk.sh`, sha256 9bb360ea828fc7db5c98defd688c63875677f8d9a4a40f5271b3409705b5f7da, built from 3088816a (main merged twice, SC-1.review and MB-3.fast included) | All accepted journeys ran on that build. Commits after 3088816a change tools and evidence only, no app code. The earlier APK (765fd095, sha 5650acf5...) is superseded. |
+
+## Inherited and used
+
+| From        | Claim                                                  | Held?                                                                                                                                                             |
+| ----------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SC-1        | Logger journeys J1/J2/J2b/J2c/J3a/J3c and logger tests | Logger jest passes (66 tests, plus 2 added). The device journeys J1 to J3 were not re-run; my E-10 run exercised the logger log, kill and finish path and passed. |
+| MB-4 domain | previousOccurrence, offerFor, repeat data              | Held: AC02 and AC38 rely on them and pass.                                                                                                                        |
+
+## Mutation checks
+
+`docs/evidence/SC-2/mutations.txt` from `tools/mutate.sh`: 16 mutants, 16 KILLED, 0 survived (late window 7 to 8, Unscheduled linking an occurrence, plan-day filter, remove with performed sets, lb conversion, untouched load drift, duplicate-press guard, expired sign-in Try again, Repeat over a workout in progress, schedule version, plates per unit, Discard finishing, finish notes, logger index after a move, rep range, deleted workouts in history). The tdd-guide sub-agent separately ran 22 mutants; the survivors it found are listed below.
+
+## Review findings left open
+
+code-reviewer: the high (Repeat over a workout in progress) and mediums 2, 3 (units in Repeat and Compare loads), 4, 5, 6, 7 are fixed with tests. Open:
+
+- low · ExerciseLibraryScreen.tsx:60 · `Crypto.randomUUID()` inside the retried work could add a duplicate instance after a partial success.
+- low · library-model.ts swapInstance · the replacement loses the prescription (rest, superset group).
+- low · ScheduleScreen.tsx:91, CalendarView.tsx:8 · year and day taken from a formatted string, fragile in Hindi.
+- low · logger finish with notes shows the generic failure text, not Try again plus a support reference; double tap on Confirm can call finish twice (SC-1's `run`).
+- low · EditSetScreen "Set removed" Undo is offered after its 10 s window.
+- low · Volume stays in kg x reps for a pound member (no lb x reps unit exists); the plates screen shows no message for an invalid target.
+  security-reviewer: no critical, high or medium. Open lows: ExerciseLibraryScreen.tsx:67 saves a draft under the `selectionKey` route param (own device only; allow-list the key); ExerciseDetailScreen.tsx:51 treats any non-own owner as catalogue (add a not-available branch); no `maxLength` on notes and instructions (the editor now uses safeParse and says what is too long).
+  tdd-guide survivors not yet pinned: prescriptionProblem duration and distance bounds and equal reps, `repeatPlan` 50-set cap, SessionDetail for an in-progress workout, `syncOf` precedence (needs-review over pending), NotAvailable panel kind, EditSet missing-set branch, DayEditor button wiring (46% statements). Honest order note: the history, start, programme, library and schedule work was test-first (red commits exist); `prescription-line.ts` and its test, and `train-states.test.tsx`, came after the code; the review-fix tests were written with the fixes.
+  Security-reviewer pre-launch checks: P1 (no match, exit 1), P2 (match, exit 0), P3 and P3b (run as `git grep ... main` from the worktree, because a git command outside the worktree is refused), P4 (QA-2 Done), P5 (exit 0), all "corrected"; the override text was supplied anyway.
+
+## Left undone, and why
+
+- AC38 relink: no server command exists (searched in README.md), so only the concurrent finish and delete parts were run.
+- Day editor "Done" under the nav bar: not a defect, the page scrolls and Done is reachable.
+- Run log honesty: `run.log` also holds my first exploratory setup runs (10:00 to 10:07), runs on the earlier APK (765fd095) and several failed or partial runs, each with its reason: AC38 script waited on a wrong label, a lost sign-in tap (11:15), capture sample point on a button or scrim (cap.sh moved it), e10 left a sheet open, AC15x searched an off-screen list (library search added), the other device's create lacked occurrenceRevision.
+- SC-1 device journeys J1 to J3 were not re-run; the logger jest suites pass and E-10 exercised the logger.
+
+## Found for other goals
+
+- A "relink workout to occurrence" server command does not exist; AC38's relink half needs one (backend lane).
+
+## Requests for other lanes' files
+
+- Shell lane: `apps/mobile/src/shell/routes.ts` gained `personal('/session/[id]'), personal('/previous'), personal('/repeat'), personal('/compare'), personal('/workout-start'), personal('/programmes'), personal('/programme-edit')` (needed by the route-table test).
+- S4 (own lane): `lib/i18n/en.ts` and `hi.ts` spread `training-copy.ts`.
+- SC-1 files edited minimally: `logger/LoggerView.tsx` (All exercises row, SessionListSheet, FinishSheet, index follows a move), `WorkoutScreen.tsx` (toSwap), `logger/__tests__/logger-screen.test.tsx` (two tests). Nothing in SC-1.review's sync-centre files; none needed.
+
+## Decisions forced (for the tracker decision log)
+
+- An unscheduled start links no occurrence; Monday is linked only when chosen (PRD 6.3). Starting an occurrence needs the same programme and day.
+- Remove in the session list only for exercises with no performed sets; a superset on an unplanned exercise creates a minimal prescription (3 sets, open reps) to carry the group id.
+- Error with support reference on read-only screens is the failed-refresh banner plus reference line; write errors use ErrorState. Sheets and dialogs show only the states that apply (C-06, C-07, D-04, E-05, E-06, E-07, E-09, F-02 have no offline or empty page of their own).
+- Catalogue muscle names stay English data. Plate presets are saved per unit.
+- New exercise commands live in `features/training/library/exercise-commands.ts`, not `src/data`, to keep the backend gate out of scope.
+
+## Traps hit
+
+- Port 60922 refuses connections on this Mac even though Docker publishes it: the replay's database is on 60925 (tools/replay.mjs).
+- Today shows "Start workout" or "Resume workout" instead of "Choose a workout" when a plan or draft exists; setup checks all three.
+- `uiautomator` cannot dump the logger itself but can dump its sheets; coordinates drive the logger.
+- A back press from the Train tab goes to Today; use `to_train`. Capture sampling at (60,2330) hits buttons on some screens.
+- Journey seed dates are relative to the emulator clock (18 Dec 2026, Asia/Kolkata).
 
 </details>

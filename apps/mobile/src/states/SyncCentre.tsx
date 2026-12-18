@@ -6,7 +6,14 @@ import type { IconName } from '@/ui/icon-glyphs';
 import { CachedContent } from './CachedContent';
 import { safeDateTime } from './safe-date-time';
 import { supportReference } from './support-reference';
-import { canKeepMine, reviewReason, type ReviewReason } from './sync-review';
+import type { CorrectionRefusal } from '@/data/correction';
+import {
+  canApplyCorrection,
+  canKeepMine,
+  refusalCopy,
+  reviewReason,
+  type ReviewReason,
+} from './sync-review';
 
 export type SyncStatus = 'pending' | 'syncing' | 'synced' | 'conflict' | 'rejected';
 
@@ -37,44 +44,91 @@ export interface SyncCentreProps {
   onKeepServer?: (id: string) => void;
   /** Send the member's version again (MB-3 `retryOperation`); offered only where that can succeed (`canKeepMine`). */
   onKeepMine?: (id: string) => void;
+  /**
+   * Write the member's version again on the server's current revision (SC-1.review, MB-3.merge `applyAsCorrection`); offered
+   * for a stale set edit, set delete, finish or workout update (`canApplyCorrection`). The caller confirms it first.
+   */
+  onApplyCorrection?: (id: string) => void;
+  /** Items whose correction the store refused, with the reason: they show the reason and Keep server only. */
+  refusals?: Readonly<Record<string, CorrectionRefusal>>;
+  /** Items with a decision in flight: their buttons are busy and do nothing. */
+  busyIds?: ReadonlySet<string>;
 }
 
 const reasonCopy: Record<ReviewReason, CopyKey> = {
   anotherActive: 'syncReviewAnotherActive',
+  correctable: 'syncReviewCorrectable',
   changed: 'syncReviewChanged',
   rejected: 'syncReviewRejected',
 };
 
 type ReviewStatus = 'conflict' | 'rejected';
 
-/** The decision for one item under review: why, then Keep mine (only where it can work) and Keep server. */
+interface ReviewHandlers {
+  onKeepServer: (id: string) => void;
+  onKeepMine: ((id: string) => void) | undefined;
+  onApplyCorrection: ((id: string) => void) | undefined;
+  refusals: Readonly<Record<string, CorrectionRefusal>> | undefined;
+  busyIds: ReadonlySet<string> | undefined;
+}
+
+/**
+ * The decision for one item under review: why, then Keep mine or Apply as correction (only where they can work) and
+ * Keep server. A correction the store refused says why and leaves Keep server only. Without a handler for a choice
+ * the screen falls back to the plain "changed" sentence, so it never promises what it cannot do.
+ */
 function ReviewActions({
   item,
   onKeepServer,
   onKeepMine,
-}: {
-  item: SyncItem & { status: ReviewStatus };
-  onKeepServer: (id: string) => void;
-  onKeepMine: ((id: string) => void) | undefined;
-}) {
+  onApplyCorrection,
+  refusals,
+  busyIds,
+}: { item: SyncItem & { status: ReviewStatus } } & ReviewHandlers) {
   const { theme } = useTheme();
   const mine = canKeepMine(item) && !!onKeepMine;
+  const refusal = refusals?.[item.id];
+  const correction = canApplyCorrection(item) && !!onApplyCorrection && !refusal;
+  const busy = busyIds?.has(item.id) ?? false;
+  const reason = reviewReason(item);
+  const sentence = refusal
+    ? refusalCopy(refusal)
+    : reasonCopy[reason === 'correctable' && !onApplyCorrection ? 'changed' : reason];
   return (
     <View
       testID={`review-${item.id}`}
       style={{ gap: theme.spacing.sm, paddingHorizontal: theme.spacing.lg }}
     >
-      <AppText variant="bodyMedium">{t(reasonCopy[reviewReason(item)])}</AppText>
-      {!mine && (
+      <AppText
+        variant="bodyMedium"
+        {...(refusal ? { accessibilityLiveRegion: 'polite' as const } : {})}
+      >
+        {t(sentence)}
+      </AppText>
+      {!mine && !correction && !refusal && (
         <AppText variant="caption" tone="muted">
           {t('syncReviewNoKeepMine')}
         </AppText>
       )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-        {mine && <AppButton label={t('syncKeepMine')} onPress={() => onKeepMine?.(item.id)} />}
+        {mine && (
+          <AppButton
+            label={t('syncKeepMine')}
+            loading={busy}
+            onPress={() => onKeepMine?.(item.id)}
+          />
+        )}
+        {correction && (
+          <AppButton
+            label={t('syncApplyCorrection')}
+            loading={busy}
+            onPress={() => onApplyCorrection?.(item.id)}
+          />
+        )}
         <AppButton
           label={t('syncKeepServer')}
           variant="secondary"
+          disabled={busy}
           onPress={() => onKeepServer(item.id)}
         />
       </View>
@@ -117,14 +171,13 @@ function SyncRow({
   timeZone,
   onReview,
   onKeepServer,
-  onKeepMine,
+  ...handlers
 }: {
   item: SyncItem & { status: Exclude<SyncStatus, 'synced'> };
   timeZone: string;
   onReview: ((id: string) => void) | undefined;
   onKeepServer: ((id: string) => void) | undefined;
-  onKeepMine: ((id: string) => void) | undefined;
-}) {
+} & Omit<ReviewHandlers, 'onKeepServer'>) {
   const { theme } = useTheme();
   const attention = item.status === 'conflict' || item.status === 'rejected';
   const pressable = item.status === 'conflict' && !!onReview;
@@ -159,7 +212,7 @@ function SyncRow({
         <ReviewActions
           item={item as SyncItem & { status: ReviewStatus }}
           onKeepServer={onKeepServer}
-          onKeepMine={onKeepMine}
+          {...handlers}
         />
       )}
     </View>
@@ -180,6 +233,9 @@ export function SyncCentre({
   onReview,
   onKeepServer,
   onKeepMine,
+  onApplyCorrection,
+  refusals,
+  busyIds,
 }: SyncCentreProps) {
   const { theme } = useTheme();
   const waiting = items.filter(
@@ -205,6 +261,9 @@ export function SyncCentre({
               onReview={onReview}
               onKeepServer={onKeepServer}
               onKeepMine={onKeepMine}
+              onApplyCorrection={onApplyCorrection}
+              refusals={refusals}
+              busyIds={busyIds}
             />
           ))
         )}

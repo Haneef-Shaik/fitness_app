@@ -11,13 +11,13 @@ measure on the device named here. An emulator figure never counts as a reference
 | Role | Reference Android device (owner-named, 12 Dec 2026) |
 | Model | OnePlus CPH2381 |
 | adb serial | `f24d6dbc` |
-| Android version, API level | to be read: `adb -s f24d6dbc shell getprop ro.build.version.release` and `ro.build.version.sdk` (SC-1 attempt 1 recorded Android 14 on this phone) |
-| Build, chipset, RAM | to be read: `ro.build.display.id`, `ro.hardware`, `adb -s f24d6dbc shell cat /proc/meminfo` |
+| Android version, API level | Android 14, API 34 (`ro.build.version.release` = 14, `ro.build.version.sdk` = 34; security patch 2026-08-01), read 18 Dec 2026 |
+| Build, chipset, RAM | Build `CPH2381_14.0.0.3000(EX01)` (`ro.build.display.id`); fingerprint `OnePlus/CPH2381/OP535DL1:14/UKQ1.230924.001/S.2558780-20402-20401:user/release-keys`; chipset Qualcomm SM6375 (`ro.soc.model`; `ro.hardware` = qcom), arm64-v8a; RAM `MemTotal: 5520148 kB` (about 5.3 GiB); storage UFS (`ro.boot.bootdevice` = 4804000.ufshc), `/data` is f2fs with `fsync_mode=nobarrier` |
 | Connection | USB, adb |
 | Measurements on it so far | SC-1 attempt 1, release build: tap-to-durable p95 170.6 ms over 200 commits in 20 sessions; touch to handler p95 59.9 ms; store write alone p95 111.8 ms (`docs/evidence/SC-1/tap-p95-CPH2381.md` on branch `plan/sc-1-logger-loop`) |
 
-The phone was not connected when this file was written, so the "to be read" fields are not yet filled.
-The next session that has the phone on USB reads them with the commands above and replaces these cells.
+The "to be read" fields were filled on 18 Dec 2026 by MB-3.fast, from `adb -s f24d6dbc shell getprop` and
+`/proc/meminfo` with the phone on USB.
 
 ## Fixed network profile
 

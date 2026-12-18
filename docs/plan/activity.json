@@ -1937,5 +1937,17 @@
     "by": "session:plan-orchestrator",
     "at": "2026-12-18T07:42:53.853Z",
     "id": "a-1797579773853-sjmnw5"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3.merge",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "b4e85845",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-18T07:49:13.377Z",
+    "id": "a-1797580153377-jor983"
   }
 ]

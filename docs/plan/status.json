@@ -306,12 +306,12 @@
       "at": "2026-12-12T18:29:49.909Z"
     },
     "MB-3.merge": {
-      "status": "in review",
-      "who": "plan-orchestrator",
-      "ref": "plan/mb-3-merge@d79fd2f6",
+      "status": "done",
+      "who": "integrator",
+      "ref": "b4e85845",
       "note": "attempt 1 verifier PASS (replay, 31/31 SQL mutants, 8 client mutants)",
-      "by": "session:plan-orchestrator",
-      "at": "2026-12-18T07:42:53.853Z"
+      "by": "session:integrator",
+      "at": "2026-12-18T07:49:13.377Z"
     },
     "SC-3.exif": {
       "status": "done",

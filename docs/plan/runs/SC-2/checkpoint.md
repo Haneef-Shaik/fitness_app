@@ -19,3 +19,10 @@ Worktree: .claude/worktrees/agent-a02e63967aba3903e. Base: main 457c008d.
 
 ## Resources
 Emulator: not started. Replay: not started.
+
+## Update (turn ~135)
+- All screens committed; pnpm check green (jest 4203 pass, tsc, eslint, coverage ratchet, touched-format, plan check).
+- Replay fitlog_sc2_replay up (dir scratchpad/sc2-replay, API 60921, DB port 60925: 60922 refused connections on this Mac so
+  55322 maps to 60925 in tools/replay.mjs). AVD fitlog-sc2 copied from fitlog-sc6; emulator port 5710 (not yet started).
+- Tools copied to docs/evidence/SC-2/tools (ports 609xx, emulator-5710, AVD fitlog-sc2). Next: build release APK, run journeys,
+  captures, Figma sheets, mutation checks, reviews, handoff.

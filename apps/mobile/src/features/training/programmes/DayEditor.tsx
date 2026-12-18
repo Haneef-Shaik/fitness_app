@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import * as Crypto from 'expo-crypto';
-import type { PlanDay, Programme, Prescription } from '@fitlog/domain';
-import { formatMeasure, t, tf } from '@/lib/i18n';
+import type { PlanDay, Programme } from '@fitlog/domain';
+import { t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Chip, Field, ListRow } from '@/ui';
 import {
@@ -12,22 +12,9 @@ import {
   updateDay,
   weekdayLabelKeys,
 } from './programme-model';
+import { prescriptionLine as line } from './prescription-line';
 
 type Change = (next: Programme) => void;
-
-const line = (e: Prescription) =>
-  e.repsMin === e.repsMax
-    ? tf('trainEditExerciseLineOne', {
-        sets: String(e.sets),
-        reps: String(e.repsMin),
-        rest: formatMeasure(e.restSeconds, 's'),
-      })
-    : tf('trainEditExerciseLine', {
-        sets: String(e.sets),
-        min: String(e.repsMin),
-        max: String(e.repsMax),
-        rest: formatMeasure(e.restSeconds, 's'),
-      });
 
 /** C-05 plan day: its name, notes, weekdays and exercises, each editable, reorderable, duplicable and groupable as a superset. */
 export function DayEditor({

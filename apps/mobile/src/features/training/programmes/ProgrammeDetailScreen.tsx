@@ -9,6 +9,7 @@ import { AppButton, AppText, Banner, Card, Chip, Dialog, ListRow } from '@/ui';
 import { NotAvailable, SyncChip, TrainFrame, syncOf } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
 import { duplicateProgramme, isSchedulable, weekdayLabelKeys } from './programme-model';
+import { prescriptionLine } from './prescription-line';
 
 /** C-03 programme detail: days with Start, then make current, schedule, duplicate and archive or restore (PRD 6.2). */
 export function ProgrammeDetailScreen() {
@@ -52,16 +53,7 @@ export function ProgrammeDetailScreen() {
               : ''}
           </AppText>
           {day.exercises.map((e) => (
-            <ListRow
-              key={e.id}
-              title={e.exercise.name}
-              supporting={tf('trainEditExerciseLine', {
-                sets: String(e.sets),
-                min: String(e.repsMin),
-                max: String(e.repsMax),
-                rest: `${e.restSeconds} ${t('unitSeconds')}`,
-              })}
-            />
+            <ListRow key={e.id} title={e.exercise.name} supporting={prescriptionLine(e)} />
           ))}
           {!programme.archived && (
             <AppButton

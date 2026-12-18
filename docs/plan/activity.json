@@ -1925,5 +1925,17 @@
     "by": "session:S8",
     "at": "2026-12-18T07:14:16.119Z",
     "id": "a-1797578056119-k6iplk"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3.merge",
+    "from": "claimed",
+    "to": "in review",
+    "who": "plan-orchestrator",
+    "ref": "plan/mb-3-merge@d79fd2f6",
+    "note": "attempt 1 verifier PASS (replay, 31/31 SQL mutants, 8 client mutants)",
+    "by": "session:plan-orchestrator",
+    "at": "2026-12-18T07:42:53.853Z",
+    "id": "a-1797579773853-sjmnw5"
   }
 ]

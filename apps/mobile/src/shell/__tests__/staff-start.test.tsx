@@ -81,9 +81,10 @@ function Root() {
     </ThemeProvider>
   );
 }
-const page =
-  (id: string): (() => ReactNode) =>
-  () => <Text testID={id}>{id}</Text>;
+const page = (id: string): (() => ReactNode) => {
+  const Page = () => <Text testID={id}>{id}</Text>;
+  return Page;
+};
 const tree = {
   _layout: Root,
   index: Index,

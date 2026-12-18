@@ -8,6 +8,7 @@ import {
   operationSchema,
   performedSetSchema,
   programmeSchema,
+  rebaseReviewedOperation,
   restAfterCommit,
   restSecondsForCommit,
   retryDelaySeconds,
@@ -24,6 +25,7 @@ import {
   type TimeCorrection,
   type WorkoutSession,
 } from '@fitlog/domain';
+import { CorrectionRefusedError, refusedForStaleBase, shiftLocalWorkout } from './correction';
 import { AccountChangedError } from './owner-guard';
 import type { LocalCache, MemberData, Profile } from './types';
 import { emptyMemberData } from './types';
@@ -450,6 +452,44 @@ export function createMemberStore(
         retryAt.delete(operationId);
         await markOperation(operationId, (o) => ({ ...o, status: 'pending', error: null }));
       }).then(() => store.sync());
+    },
+    /**
+     * Keep mine, as a reviewed new correction (PRD 20.3): after the member has seen the server's version, the reviewed operation
+     * (a same-set edit or delete, a workout finish) is written again on the server's current revision, under a new operation id, and
+     * the work queued behind it follows. Never automatic. Throws `CorrectionRefusedError` (Keep server only) when the server's
+     * version cannot take it, and the load's own error when the server cannot be reached; nothing is rewritten then.
+     */
+    async applyAsCorrection(operationId: string) {
+      const reviewed = () => snapshot.operations.find((o) => o.id === operationId);
+      const first = reviewed();
+      if (!first || !isReview(first)) throw new Error('Nothing to review');
+      let remote: MemberData;
+      try {
+        remote = await transport.load();
+      } catch (error) {
+        if (classifyOperationFailure(error as { code?: string; status?: number }) === 'auth')
+          notify({ authPaused: true });
+        else notify({ offline: true });
+        throw error;
+      }
+      await serialize(async () => {
+        const target = reviewed();
+        if (!target || !isReview(target)) throw new Error('Nothing to review');
+        const server = remote.sessions.find((s) => s.id === target.entityId) ?? null;
+        const result = rebaseReviewedOperation(snapshot.operations, operationId, server, uuid);
+        if (!result.ok) throw new CorrectionRefusedError(result.reason);
+        if (!refusedForStaleBase(target)) throw new CorrectionRefusedError('not-stale');
+        retryAt.delete(operationId);
+        accepted.delete(operationId);
+        await persist(
+          reflectOperations(
+            shiftLocalWorkout(snapshot.data, target.entityId, result),
+            result.operations,
+          ),
+          result.operations,
+        );
+      });
+      await store.sync();
     },
     /** The exercise to suggest after a set, inside a superset (PRD 7.3). Only a suggestion: any exercise can be logged. */
     nextInstance(sessionId: string, loggedInstanceId: string): string | null {

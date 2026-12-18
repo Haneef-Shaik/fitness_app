@@ -189,7 +189,7 @@ describe('conflicts go to review and are never dropped', () => {
     expect(store.getSnapshot().data.sessions[0]?.syncState).toBe('conflict');
     expect(store.reviewItems().map((r) => r.id)).toEqual([op?.id]);
   });
-  it('a stale revision is a conflict, and the server copy does not overwrite the local set', async () => {
+  it('a new set merges into a workout another device moved on: no conflict, the set reaches the server (PRD 20.3)', async () => {
     const w = world();
     const store = w.open();
     const { sessionId, instanceId } = await w.started(store);
@@ -197,9 +197,23 @@ describe('conflicts go to review and are never dropped', () => {
     w.server.bump(sessionId); // another device moved the session on
     await store.logSet(sessionId, setInput(instanceId), 90, w.uuid());
     await store.sync();
+    expect(store.getSnapshot().operations.at(-1)?.status).toBe('synced');
+    expect(store.reviewItems()).toEqual([]);
+    expect(w.server.setRows.size).toBe(1);
+  });
+  it('a stale revision on a finish is a conflict, and the server copy does not overwrite the local state', async () => {
+    const w = world();
+    const store = w.open();
+    const { sessionId, instanceId } = await w.started(store);
+    await store.logSet(sessionId, setInput(instanceId), 90, w.uuid());
+    await store.sync();
+    w.server.bump(sessionId); // another device moved the session on
+    await store.finishWorkout(sessionId);
+    await store.sync();
     expect(store.getSnapshot().operations.at(-1)?.status).toBe('conflict');
-    expect(store.getSnapshot().data.sessions[0]?.sets).toHaveLength(1);
-    expect(w.server.setRows.size).toBe(0);
+    expect(store.getSnapshot().data.sessions[0]?.status).toBe('completed');
+    expect(store.getSnapshot().data.sessions[0]?.syncState).toBe('conflict');
+    expect(w.server.sessions.get(sessionId)?.status).toBe('in_progress');
   });
   it('work behind a conflicted operation waits for its review', async () => {
     const w = world();

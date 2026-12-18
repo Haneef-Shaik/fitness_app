@@ -1,4 +1,9 @@
-import { OPERATION_REUSED_MESSAGE, type Operation, type WorkoutSession } from '@fitlog/domain';
+import {
+  OPERATION_REUSED_MESSAGE,
+  type Operation,
+  type PerformedSet,
+  type WorkoutSession,
+} from '@fitlog/domain';
 import { createMemberStore, type MemberTransport } from '../member-store';
 import { emptyMemberData, type LocalCache, type MemberData, type Profile } from '../types';
 
@@ -42,6 +47,8 @@ export interface FakeServer {
   sent: Operation[];
   /** Another device moves the session on. */
   bump(sessionId: string): void;
+  /** Another device logs a set: it lands on the server's workout and moves its revision by one. */
+  addSet(sessionId: string, set: PerformedSet): void;
 }
 const hashOf = (op: Operation) =>
   JSON.stringify({ e: op.entityId, k: op.kind, b: op.baseRevision, p: op.payload });
@@ -64,6 +71,12 @@ export function fakeServer(): FakeServer & MemberTransport {
       const s = server.sessions.get(sessionId);
       if (s) server.sessions.set(sessionId, { ...s, revision: s.revision + 1 });
     },
+    addSet(sessionId, set) {
+      const s = server.sessions.get(sessionId);
+      if (!s) return;
+      server.setRows.set(set.id, set);
+      server.sessions.set(sessionId, { ...s, revision: s.revision + 1, sets: [...s.sets, set] });
+    },
   };
   function apply(operation: Operation) {
     const payload = operation.payload as Record<string, any>;
@@ -77,15 +90,36 @@ export function fakeServer(): FakeServer & MemberTransport {
     }
     const current = server.sessions.get(operation.entityId);
     if (!current) throw refuse('Workout not found', '42501');
-    if (current.revision !== operation.baseRevision)
+    const isCommit = operation.kind === 'set.commit';
+    // PRD 20.3: a new set (a new id) merges whatever revision the workout has reached; everything else needs the current one.
+    // The same rules as private.apply_set_commit and the older command layers (scripts/backend/verify-set-merge.mjs).
+    if (
+      isCommit
+        ? operation.baseRevision > current.revision
+        : current.revision !== operation.baseRevision
+    )
       throw refuse('Workout changed; review conflict', '40001');
     let next: WorkoutSession = { ...current, revision: current.revision + 1 };
-    if (operation.kind === 'set.commit') {
+    if (isCommit) {
+      if (current.status !== 'in_progress') throw refuse('Workout is no longer active', '40001');
+      if (server.setRows.has(payload.set.id))
+        throw refuse('duplicate key value violates unique constraint', '23505');
       server.setRows.set(payload.set.id, payload.set);
       next = { ...next, sets: [...current.sets, payload.set] };
+    } else if (operation.kind === 'set.edit' || operation.kind === 'set.delete') {
+      const setId = operation.kind === 'set.edit' ? payload.set.id : payload.setId;
+      const held = current.sets.find((x) => x.id === setId && !x.deletedAt);
+      if (!held || held.revision !== payload.setRevision) throw refuse('Set changed', '40001');
+      const changed =
+        operation.kind === 'set.edit'
+          ? { ...payload.set, revision: held.revision + 1 }
+          : { ...held, deletedAt: '2026-12-05T10:00:00.000Z', revision: held.revision + 1 };
+      server.setRows.set(setId, changed);
+      next = { ...next, sets: current.sets.map((x) => (x.id === setId ? changed : x)) };
     } else if (operation.kind === 'session.update') {
       next = { ...next, instances: payload.session.instances, pauses: payload.session.pauses };
     } else if (operation.kind === 'session.finish') {
+      if (current.status !== 'in_progress') throw refuse('Workout is no longer active', '40001');
       next = { ...next, status: payload.status, endedAt: payload.endedAt, notes: payload.notes };
     }
     server.sessions.set(operation.entityId, next);

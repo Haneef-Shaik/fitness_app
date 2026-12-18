@@ -258,12 +258,12 @@
       "at": "2026-12-11T20:30:06.064Z"
     },
     "SC-1": {
-      "status": "claimed",
-      "who": "S3",
-      "ref": "plan/sc-1-logger-loop",
-      "note": "narrowed attempt 1 of the amended card (D20-D22 approved 12 Dec)",
-      "by": "session:S3",
-      "at": "2026-12-12T17:02:26.988Z"
+      "status": "in review",
+      "who": "plan-orchestrator",
+      "ref": "plan/sc-1-logger-loop@76990825",
+      "note": "narrowed attempt: 4/4 boxes claimed, six journeys pass on the final APK; awaiting verifier",
+      "by": "session:plan-orchestrator",
+      "at": "2026-12-18T08:02:53.874Z"
     },
     "QA-11": {
       "status": "on hold",
@@ -306,12 +306,12 @@
       "at": "2026-12-12T18:29:49.909Z"
     },
     "MB-3.merge": {
-      "status": "claimed",
-      "who": "S8",
-      "ref": "plan/mb-3-merge",
-      "note": "attempt 1",
-      "by": "session:S8",
-      "at": "2026-12-12T17:02:27.057Z"
+      "status": "done",
+      "who": "integrator",
+      "ref": "b4e85845",
+      "note": "attempt 1 verifier PASS (replay, 31/31 SQL mutants, 8 client mutants)",
+      "by": "session:integrator",
+      "at": "2026-12-18T07:49:13.377Z"
     },
     "SC-3.exif": {
       "status": "done",
@@ -344,6 +344,14 @@
       "note": "attempt 1; reference phone CPH2381 attached (adb f24d6dbc)",
       "by": "session:S8",
       "at": "2026-12-18T07:14:16.119Z"
+    },
+    "G13.test": {
+      "status": "claimed",
+      "who": "S2",
+      "ref": "plan/g13-test-signin",
+      "note": "attempt 1",
+      "by": "session:S2",
+      "at": "2026-12-18T08:02:53.917Z"
     }
   }
 }

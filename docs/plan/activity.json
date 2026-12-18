@@ -1925,5 +1925,53 @@
     "by": "session:S8",
     "at": "2026-12-18T07:14:16.119Z",
     "id": "a-1797578056119-k6iplk"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3.merge",
+    "from": "claimed",
+    "to": "in review",
+    "who": "plan-orchestrator",
+    "ref": "plan/mb-3-merge@d79fd2f6",
+    "note": "attempt 1 verifier PASS (replay, 31/31 SQL mutants, 8 client mutants)",
+    "by": "session:plan-orchestrator",
+    "at": "2026-12-18T07:42:53.853Z",
+    "id": "a-1797579773853-sjmnw5"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3.merge",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "b4e85845",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-18T07:49:13.377Z",
+    "id": "a-1797580153377-jor983"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-1",
+    "from": "claimed",
+    "to": "in review",
+    "who": "plan-orchestrator",
+    "ref": "plan/sc-1-logger-loop@76990825",
+    "note": "narrowed attempt: 4/4 boxes claimed, six journeys pass on the final APK; awaiting verifier",
+    "by": "session:plan-orchestrator",
+    "at": "2026-12-18T08:02:53.874Z",
+    "id": "a-1797580973874-oj4mmk"
+  },
+  {
+    "kind": "update",
+    "goal": "G13.test",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S2",
+    "ref": "plan/g13-test-signin",
+    "note": "attempt 1",
+    "by": "session:S2",
+    "at": "2026-12-18T08:02:53.917Z",
+    "id": "a-1797580973917-bmnmh9"
   }
 ]

@@ -48,13 +48,28 @@ ERROR = ('error text', 'error')
 ON_LIME = ('text on lime', 'onPrimaryContainer')
 COMMON = [BG, HEAD]
 SCREENS = {
-    'E-03-logger': COMMON + [LIME, FIELD, SUB, ON_LIME],
-    'E-03-logger-offline': COMMON + [LIME, FIELD, SUB, METER],
-    'E-03-logger-review': COMMON + [LIME, SUB, METER],
-    'E-04-rest': COMMON + [LIME, TONAL, SUB, METER],
-    'E-11-record': COMMON + [LIME, SUB, ON_LIME],
-    'E-08-complete': COMMON + [LIME, ('tile fill', 'surfaceContainer'), SUB],
-    'L-07-sync-review': COMMON + [LIME, TONAL, SUB],
+    'C-01-train-hub': COMMON,
+    'C-02-programmes': COMMON,
+    'C-03-programme-detail': COMMON,
+    'C-04-programme-edit': COMMON,
+    'C-05-day-editor': COMMON,
+    'C-07-prescription': [('sheet fill (the page behind is under the scrim)', 'surfaceContainer'), HEAD],
+    'C-08-schedule': COMMON,
+    'D-01-library': COMMON,
+    'D-02-exercise-detail': COMMON,
+    'D-03-custom-exercise': COMMON,
+    'E-01-start': COMMON,
+    'E-01a-counts-toward': COMMON + [LIME],
+    'E-02-session-list': [('sheet fill (the page behind is under the scrim)', 'surfaceContainer'), HEAD],
+    'E-10-recovery': COMMON + [LIME] + [ON_LIME],
+    'E-10-recovery-after-kill': COMMON + [LIME] + [ON_LIME],
+    'E-12-plates': COMMON,
+    'F-01-history': COMMON,
+    'F-03-session-detail': COMMON,
+    'F-03-session-detail-late': COMMON,
+    'F-05-previous': COMMON,
+    'F-06-compare': COMMON,
+    'F-07-calendar': COMMON,
 }
 
 

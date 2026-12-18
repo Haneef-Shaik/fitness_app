@@ -71,6 +71,7 @@ fill() { tap $1 1000 "$2 dial" 2.5; for r in 1 2; do for i in 1 2 3 4 5; do ax s
 nav() { D tap "$1" --last; sleep ${2:-3}; }
 # Opens Train from any tab, then the named row (Programmes, Exercise library, Schedule, Workout history).
 train() { D tap Train --last; sleep 3; }
+to_train() { for i in 1 2 3 4 5; do D has Progress && break; D back; sleep 1.5; done; D tap Train --last; sleep 3; }
 scroll_tap() { for i in 1 2 3 4; do D has "$1" && break; D scroll down; sleep 1; done; D tap "$1" --last; sleep ${2:-3}; }
 # Date strings the app prints, relative to the emulator's own clock.
 dmy() { date -v${1}d +'%-d %b %Y'; }
@@ -151,24 +152,24 @@ ac38)
   check "AC38: Thursday is completed by this session; today is still planned" '[[ $(node -e "const a=JSON.parse(process.argv[1]);console.log(a[0].status+\" \"+(a[0].session_id?\"linked\":\"free\")+\" \"+a[1].status)" "$REPLY") == "completed linked pending" ]]'
   train; nav "Start a workout"; D tap "Push day, Journey push" --contains; sleep 3
   check "AC38: no double completion, Missed is no longer offered" '! D has "Missed $(dmy -1)" && D has "Today, $(dmy +0)"'
-  shot ac38-01-no-double-completion; D back; sleep 1; D back; sleep 1
-  nav "Workout history"; D tap "Push day" --contains; sleep 3
+  shot ac38-01-no-double-completion; to_train
+  nav "Workout history"; D texts > $J/ac38-history.txt; D tap "Push day" --contains; sleep 3; shot ac38-03-history-detail; D texts > $J/ac38-detail.txt
   check "AC38: the session says which day it counts toward (the missed day, completed late)" 'D has "Counts toward $(dmy -1)"'
   cap F-03-session-detail-late
-  D back; sleep 2; D back; sleep 2
+  to_train
   nav Schedule; D wait "Planned" 10
   check "AC38: the schedule lists the missed day as Completed late, and today as Planned" 'D has "Completed late" && D has "Planned"'
   cap C-08-schedule
-  D back; sleep 2
+  to_train
   nav "Workout history"; D tap "Push day" --contains; sleep 3
   D scroll down; sleep 1; D tap "Delete workout" --last; sleep 2; D tap Confirm --last; sleep 6
   srv occurrences
   check "AC38: deleting the workout resets Thursday to missed and unlinked" '[[ $(node -e "const a=JSON.parse(process.argv[1]);console.log(a[0].status+\" \"+(a[0].session_id?\"linked\":\"free\"))" "$REPLY") == "missed free" ]]'
-  for i in 1 2 3; do D has "Start a workout" && break; D back; sleep 2; done
+  to_train
   nav "Start a workout"; D tap "Push day, Journey push" --contains; sleep 3
   check "AC38: Missed is offered again after the delete" 'D has "Missed $(dmy -1)"'
   shot ac38-02-missed-offered-again
-  D back; sleep 1; D back; sleep 1
+  to_train
   nav "Workout history"; D tap Calendar --last; sleep 2; cap F-07-calendar ;;
 e10)
   note "== E-10: kill the app mid-session on the release build, then resume"

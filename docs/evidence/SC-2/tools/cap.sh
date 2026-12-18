@@ -13,7 +13,7 @@ shoot() {
   local file=$1 want=$2
   for i in 1 2 3 4 5; do
     sleep 2; node $HERE/drive.mjs shot $file
-    python3 -I -c "import sys; from PIL import Image; r,g,b=Image.open(sys.argv[1]).convert('RGB').getpixel((60,2330)); l=(r*299+g*587+b*114)/1000; sys.exit(0 if (l<64 if sys.argv[2]=='dark' else l>192) else 1)" $file $want && return 0
+    python3 -I -c "import sys; from PIL import Image; r,g,b=Image.open(sys.argv[1]).convert('RGB').getpixel((8,1500)); l=(r*299+g*587+b*114)/1000; sys.exit(0 if (l<64 if sys.argv[2]=='dark' else l>192) else 1)" $file $want && return 0
   done
   echo "the $want theme never showed for $NAME" >&2; return 1
 }

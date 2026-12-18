@@ -1,0 +1,102 @@
+PART 1  Light tokens: repo palette (momentum.json) against Figma Light variables (figma/light-tokens.md)
+  PASS  surface                repo #FEFCF4  figma #FEFCF4
+  PASS  surfaceLow             repo #FBF9F1  figma #FBF9F1
+  PASS  surfaceContainer       repo #F5F4EA  figma #F5F4EA
+  PASS  surfaceHigh            repo #EFEEE4  figma #EFEEE4
+  PASS  surfaceHighest         repo #E9E9DE  figma #E9E9DE
+  FIGMA ONLY  surfaceBright  figma #FEFCF4  (a Figma variable the app has no role for; not a mismatch)
+  PASS  onSurface              repo #383833  figma #383833
+  PASS  onSurfaceVariant       repo #65655E  figma #65655E
+  PASS  outline                repo #81817A  figma #81817A
+  PASS  outlineVariant         repo #BAB9B2  figma #BAB9B2
+  PASS  primary                repo #556D00  figma #556D00
+  PASS  onPrimary              repo #FFFFFF  figma #FFFFFF
+  PASS  primaryContainer       repo #CAFD00  figma #CAFD00
+  PASS  onPrimaryContainer     repo #495E00  figma #495E00
+  PASS  secondaryContainer     repo #DCE8B4  figma #DCE8B4
+  PASS  onSecondaryContainer   repo #4C562E  figma #4C562E
+  FIGMA ONLY  tertiary  figma #556D00  (a Figma variable the app has no role for; not a mismatch)
+  FIGMA ONLY  tertiaryContainer  figma #DCE8B4  (a Figma variable the app has no role for; not a mismatch)
+  FIGMA ONLY  onTertiaryContainer  figma #4C562E  (a Figma variable the app has no role for; not a mismatch)
+  PASS  error                  repo #B31B25  figma #B31B25
+  PASS  errorContainer         repo #FB5151  figma #FB5151
+  PASS  onErrorContainer       repo #570008  figma #570008
+  PASS  dataTrain              repo #556D00  figma #556D00
+  PASS  dataFuel               repo #556D00  figma #556D00
+  PASS  dataGold               repo #556D00  figma #556D00
+  PASS  dataStreak             repo #65655E  figma #65655E
+  PASS  dataStreakContainer    repo #E9E9DE  figma #E9E9DE
+  PASS  dataGoldContainer      repo #DCE8B4  figma #DCE8B4
+  PASS  onDataGoldContainer    repo #4C562E  figma #4C562E
+  PASS  coachInk               repo #6745C7  figma #6745C7
+  PASS  coachContainer         repo #EFEEE4  figma #EFEEE4
+  PASS  onCoachContainer       repo #383833  figma #383833
+  PASS  coachOutline           repo #9B7BFF  figma #9B7BFF
+  PASS  gymBrand               repo #C1121F  figma #C1121F
+  compared 30 Light tokens present in both, 0 differ; 4 Figma-only variables not in the repo palette
+
+PART 2  Light captures against the Light tokens (tolerance 2 per channel, at least 300 pixels)
+  columns: screen | surface | token | expected | sampled | delta | pixels | result
+  C-01-train-hub | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1564767 | PASS
+  C-01-train-hub | heading text | onSurface | #383833 | #383833 | 0 | 14146 | PASS
+  C-02-programmes | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2230694 | PASS
+  C-02-programmes | heading text | onSurface | #383833 | #383833 | 0 | 15148 | PASS
+  C-03-programme-detail | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1363623 | PASS
+  C-03-programme-detail | heading text | onSurface | #383833 | #383833 | 0 | 17926 | PASS
+  C-04-programme-edit | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1685702 | PASS
+  C-04-programme-edit | heading text | onSurface | #383833 | #383833 | 0 | 23650 | PASS
+  C-05-day-editor | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1407219 | PASS
+  C-05-day-editor | heading text | onSurface | #383833 | #383833 | 0 | 20286 | PASS
+  C-07-prescription | sheet fill (the page behind is under the scrim) | surfaceContainer | #F5F4EA | #F5F4EA | 0 | 971985 | PASS
+  C-07-prescription | heading text | onSurface | #383833 | #383833 | 0 | 28328 | PASS
+  C-08-schedule | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 925549 | PASS
+  C-08-schedule | heading text | onSurface | #383833 | #383833 | 0 | 27962 | PASS
+  D-01-library | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1466238 | PASS
+  D-01-library | heading text | onSurface | #383833 | #383833 | 0 | 45281 | PASS
+  D-02-exercise-detail | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2046397 | PASS
+  D-02-exercise-detail | heading text | onSurface | #383833 | #383833 | 0 | 39741 | PASS
+  D-03-custom-exercise | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1678958 | PASS
+  D-03-custom-exercise | heading text | onSurface | #383833 | #383833 | 0 | 35462 | PASS
+  E-01-start | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2233126 | PASS
+  E-01-start | heading text | onSurface | #383833 | #383833 | 0 | 18299 | PASS
+  E-01a-counts-toward | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1925101 | PASS
+  E-01a-counts-toward | heading text | onSurface | #383833 | #383833 | 0 | 28502 | PASS
+  E-01a-counts-toward | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 346376 | PASS
+  E-02-session-list | sheet fill (the page behind is under the scrim) | surfaceContainer | #F5F4EA | #F5F4EA | 0 | 712976 | PASS
+  E-02-session-list | heading text | onSurface | #383833 | #383833 | 0 | 46607 | PASS
+  E-10-recovery | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 704330 | PASS
+  E-10-recovery | heading text | onSurface | #383833 | #383833 | 0 | 12836 | PASS
+  E-10-recovery | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 781340 | PASS
+  E-10-recovery | text on lime | onPrimaryContainer | #495E00 | #495E00 | 0 | 19996 | PASS
+  E-10-recovery-after-kill | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 704344 | PASS
+  E-10-recovery-after-kill | heading text | onSurface | #383833 | #383833 | 0 | 12836 | PASS
+  E-10-recovery-after-kill | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 784446 | PASS
+  E-10-recovery-after-kill | text on lime | onPrimaryContainer | #495E00 | #495E00 | 0 | 17728 | PASS
+  E-12-plates | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2028623 | PASS
+  E-12-plates | heading text | onSurface | #383833 | #383833 | 0 | 22160 | PASS
+  F-01-history | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2018586 | PASS
+  F-01-history | heading text | onSurface | #383833 | #383833 | 0 | 21870 | PASS
+  F-03-session-detail | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1376020 | PASS
+  F-03-session-detail | heading text | onSurface | #383833 | #383833 | 0 | 20471 | PASS
+  F-03-session-detail-late | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1456820 | PASS
+  F-03-session-detail-late | heading text | onSurface | #383833 | #383833 | 0 | 17454 | PASS
+  F-05-previous | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1542355 | PASS
+  F-05-previous | heading text | onSurface | #383833 | #383833 | 0 | 27687 | PASS
+  F-06-compare | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1883541 | PASS
+  F-06-compare | heading text | onSurface | #383833 | #383833 | 0 | 33668 | PASS
+  F-07-calendar | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2398446 | PASS
+  F-07-calendar | heading text | onSurface | #383833 | #383833 | 0 | 26942 | PASS
+
+Other colours covering 2,000 pixels or more that match no Light token (translucent tints, system bars, anti-aliasing); informational, not checked:
+  #444E1F: 1 captures, for example E-02-session-list (6206)
+  #4A4A45: 1 captures, for example E-02-session-list (7247)
+  #565650: 1 captures, for example C-07-prescription (2422)
+  #62625E: 5 captures, for example C-01-train-hub (2528)
+  #666562: 20 captures, for example C-01-train-hub (2262)
+  #7A7F67: 1 captures, for example E-02-session-list (18195)
+  #84847D: 1 captures, for example E-02-session-list (349193)
+  #868779: 1 captures, for example E-02-session-list (10271)
+  #888781: 2 captures, for example C-07-prescription (611556)
+  #AAAAA2: 5 captures, for example C-04-programme-edit (3924)
+
+SUMMARY  token chain differences: 0; pixel checks failed: 0

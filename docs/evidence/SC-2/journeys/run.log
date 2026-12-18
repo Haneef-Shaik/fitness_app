@@ -166,3 +166,100 @@
 11:02:58 FAIL  capture C-05-day-editor: the wanted theme never showed
 11:03:25 captured D-01-library (dark and light)
 11:03:35 captured D-02-exercise-detail (dark and light)
+11:03:52 captured D-03-custom-exercise (dark and light)
+11:04:09 RUN reason: second rerun of ac38 (History/Schedule steps failed twice; this run dumps the screen text there); same APK; load 3.60 5.04 6.69
+11:04:12 == run: 2026-12-18, emulator-5710 (fitlog-sc2, Android 14), fitlog-sc2-journey.apk sha256 5650acf5904b588e3e6d45580b12cb2da295bf01188ba0ed12ae4d72c2a2da55, commit bbec6f93, replay fitlog_sc2_replay, load 5.64 5.43 6.82
+11:04:55 signed in as sc2-6a851a8f@example.invalid (synthetic)
+11:05:51 PASS  setup: Today opens
+11:05:51 == AC38: Missed Thursday vs Today vs Unscheduled; no double completion; delete resets the occurrence
+11:06:02 captured C-01-train-hub (dark and light)
+11:06:03 server occurrences: [{"local_date":"2026-12-17","status":"missed","session_id":null,"revision":1},{"local_date":"2026-12-18","status":"pending","session_id":null,"revision":1},{"local_date":"2026-12-25","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-01","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-08","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-15","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-22","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-29","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-05","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-12","status":"pending","session_id":null,"revision":1}]
+11:06:03 PASS  AC38: seed has Thu missed and today pending
+11:06:16 captured E-01-start (dark and light)
+11:06:27 PASS  AC38: Counts toward offers Today, Missed and Unscheduled
+11:06:36 captured E-01a-counts-toward (dark and light)
+11:06:43 tap 540,2168 Log set (planned 60 x 8)
+11:06:46 tap 540,2168 End rest
+11:06:50 server sets: [{"id":"30dac7bc-93cf-47b9-9f5a-796ebdd53e99","name":"Push day","status":"in_progress","revision":2,"deleted_at":null,"occurrence_id":"556f190f-2773-49bd-8d90-82bf92aa002a","rx":"60","sets":1,"distinctMutations":1,"loads":"60x8"}]
+11:06:50 PASS  AC38: the set reaches the server
+11:06:53 tap 540,1812 Finish workout
+11:06:58 Confirm
+11:07:04 PASS  AC38: finished
+11:07:14 server occurrences: [{"local_date":"2026-12-17","status":"completed","session_id":"30dac7bc-93cf-47b9-9f5a-796ebdd53e99","revision":3},{"local_date":"2026-12-18","status":"pending","session_id":null,"revision":1},{"local_date":"2026-12-25","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-01","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-08","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-15","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-22","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-29","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-05","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-12","status":"pending","session_id":null,"revision":1}]
+11:07:14 PASS  AC38: Thursday is completed by this session; today is still planned
+11:07:34 PASS  AC38: no double completion, Missed is no longer offered
+11:07:34 screenshot journeys/ac38-01-no-double-completion.png
+11:07:48 screenshot journeys/ac38-03-history-detail.png
+11:07:52 FAIL  AC38: the session says which day it counts toward (the missed day, completed late)
+11:07:58 captured F-03-session-detail-late (dark and light)
+11:08:22 FAIL  AC38: the schedule lists the missed day as Completed late, and today as Planned
+11:08:28 captured C-08-schedule (dark and light)
+11:08:56 server occurrences: [{"local_date":"2026-12-17","status":"completed","session_id":"30dac7bc-93cf-47b9-9f5a-796ebdd53e99","revision":3},{"local_date":"2026-12-18","status":"pending","session_id":null,"revision":1},{"local_date":"2026-12-25","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-01","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-08","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-15","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-22","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-29","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-05","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-12","status":"pending","session_id":null,"revision":1}]
+11:08:56 FAIL  AC38: deleting the workout resets Thursday to missed and unlinked
+11:09:21 FAIL  AC38: Missed is offered again after the delete
+11:09:22 screenshot journeys/ac38-02-missed-offered-again.png
+11:09:49 FAIL  capture F-07-calendar: the wanted theme never showed
+11:12:06 RUN reason: rerun of ac38 (script fixed: back-navigation helper and capture sample point moved off buttons); same APK on release APK 765fd095, member ac38; load 4.14 6.00 6.66
+11:12:09 == run: 2026-12-18, emulator-5710 (fitlog-sc2, Android 14), fitlog-sc2-journey.apk sha256 5650acf5904b588e3e6d45580b12cb2da295bf01188ba0ed12ae4d72c2a2da55, commit 2a36efb5, replay fitlog_sc2_replay, load 4.29 6.00 6.65
+11:12:49 signed in as sc2-6d2786fc@example.invalid (synthetic)
+11:15:16 FAIL  setup: Today opens
+11:15:16 == AC38: Missed Thursday vs Today vs Unscheduled; no double completion; delete resets the occurrence
+11:15:27 captured C-01-train-hub (dark and light)
+11:15:28 server occurrences: [{"local_date":"2026-12-17","status":"completed","session_id":"6760b73b-4146-43d8-b8c5-065d4c0bcd6d","revision":3},{"local_date":"2026-12-18","status":"pending","session_id":null,"revision":1},{"local_date":"2026-12-25","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-01","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-08","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-15","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-22","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-29","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-05","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-12","status":"pending","session_id":null,"revision":1}]
+11:15:28 FAIL  AC38: seed has Thu missed and today pending
+11:15:52 captured E-01-start (dark and light)
+11:15:59 FAIL  AC38: Counts toward offers Today, Missed and Unscheduled
+11:16:09 captured E-01a-counts-toward (dark and light)
+11:16:16 tap 540,2168 Log set (planned 60 x 8)
+11:16:19 tap 540,2168 End rest
+11:16:22 server sets: [{"id":"6760b73b-4146-43d8-b8c5-065d4c0bcd6d","name":"Push day","status":"completed","revision":3,"deleted_at":null,"occurrence_id":"d27c3601-7e30-46a6-9716-5dffb4f6eb30","rx":"60","sets":1,"distinctMutations":1,"loads":"60x8"}]
+11:16:28 server sets: [{"id":"6760b73b-4146-43d8-b8c5-065d4c0bcd6d","name":"Push day","status":"completed","revision":3,"deleted_at":null,"occurrence_id":"d27c3601-7e30-46a6-9716-5dffb4f6eb30","rx":"60","sets":1,"distinctMutations":1,"loads":"60x8"}]
+11:16:34 server sets: [{"id":"6760b73b-4146-43d8-b8c5-065d4c0bcd6d","name":"Push day","status":"completed","revision":3,"deleted_at":null,"occurrence_id":"d27c3601-7e30-46a6-9716-5dffb4f6eb30","rx":"60","sets":1,"distinctMutations":1,"loads":"60x8"}]
+11:16:40 server sets: [{"id":"6760b73b-4146-43d8-b8c5-065d4c0bcd6d","name":"Push day","status":"completed","revision":3,"deleted_at":null,"occurrence_id":"d27c3601-7e30-46a6-9716-5dffb4f6eb30","rx":"60","sets":1,"distinctMutations":1,"loads":"60x8"}]
+11:16:46 server sets: [{"id":"6760b73b-4146-43d8-b8c5-065d4c0bcd6d","name":"Push day","status":"completed","revision":3,"deleted_at":null,"occurrence_id":"d27c3601-7e30-46a6-9716-5dffb4f6eb30","rx":"60","sets":1,"distinctMutations":1,"loads":"60x8"}]
+11:16:52 server sets: [{"id":"6760b73b-4146-43d8-b8c5-065d4c0bcd6d","name":"Push day","status":"completed","revision":3,"deleted_at":null,"occurrence_id":"d27c3601-7e30-46a6-9716-5dffb4f6eb30","rx":"60","sets":1,"distinctMutations":1,"loads":"60x8"}]
+11:16:58 server sets: [{"id":"6760b73b-4146-43d8-b8c5-065d4c0bcd6d","name":"Push day","status":"completed","revision":3,"deleted_at":null,"occurrence_id":"d27c3601-7e30-46a6-9716-5dffb4f6eb30","rx":"60","sets":1,"distinctMutations":1,"loads":"60x8"}]
+11:17:04 server sets: [{"id":"6760b73b-4146-43d8-b8c5-065d4c0bcd6d","name":"Push day","status":"completed","revision":3,"deleted_at":null,"occurrence_id":"d27c3601-7e30-46a6-9716-5dffb4f6eb30","rx":"60","sets":1,"distinctMutations":1,"loads":"60x8"}]
+11:17:09 FAIL  AC38: the set reaches the server
+11:17:12 FAIL  Finish workout not found on screen; journey stopped
+11:17:12 RUN reason: rerun of tour (script fixed: back-navigation helper and capture sample point moved off buttons); same APK on release APK 765fd095, member bare; load 6.19 6.28 6.54
+11:17:15 == run: 2026-12-18, emulator-5710 (fitlog-sc2, Android 14), fitlog-sc2-journey.apk sha256 5650acf5904b588e3e6d45580b12cb2da295bf01188ba0ed12ae4d72c2a2da55, commit 2a36efb5, replay fitlog_sc2_replay, load 6.19 6.28 6.54
+11:18:04 signed in as sc2-8ddb73da@example.invalid (synthetic)
+11:19:01 PASS  setup: Today opens
+11:19:02 == tour: the remaining screens for the Dark and Light captures
+11:19:33 captured C-05-day-editor (dark and light)
+11:20:00 captured D-01-library (dark and light)
+11:20:11 captured D-02-exercise-detail (dark and light)
+11:20:27 captured D-03-custom-exercise (dark and light)
+11:20:46 RUN reason: rerun of ac38 (the previous attempt's setup did not reach Today: lost tap during sign-in, see FAIL setup 11:15:16); same APK; load 5.21 6.85 6.82
+11:20:50 == run: 2026-12-18, emulator-5710 (fitlog-sc2, Android 14), fitlog-sc2-journey.apk sha256 5650acf5904b588e3e6d45580b12cb2da295bf01188ba0ed12ae4d72c2a2da55, commit 2a36efb5, replay fitlog_sc2_replay, load 5.19 6.82 6.81
+11:21:31 signed in as sc2-f3656e88@example.invalid (synthetic)
+11:22:28 PASS  setup: Today opens
+11:22:28 == AC38: Missed Thursday vs Today vs Unscheduled; no double completion; delete resets the occurrence
+11:22:38 captured C-01-train-hub (dark and light)
+11:22:40 server occurrences: [{"local_date":"2026-12-17","status":"missed","session_id":null,"revision":1},{"local_date":"2026-12-18","status":"pending","session_id":null,"revision":1},{"local_date":"2026-12-25","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-01","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-08","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-15","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-22","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-29","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-05","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-12","status":"pending","session_id":null,"revision":1}]
+11:22:40 PASS  AC38: seed has Thu missed and today pending
+11:22:52 captured E-01-start (dark and light)
+11:23:04 PASS  AC38: Counts toward offers Today, Missed and Unscheduled
+11:23:12 captured E-01a-counts-toward (dark and light)
+11:23:19 tap 540,2168 Log set (planned 60 x 8)
+11:23:22 tap 540,2168 End rest
+11:23:25 server sets: [{"id":"ba6f041e-1b7a-4bad-8ec0-042d686f62dc","name":"Push day","status":"in_progress","revision":2,"deleted_at":null,"occurrence_id":"0b10e55a-cda5-4e93-831a-27c045e474c6","rx":"60","sets":1,"distinctMutations":1,"loads":"60x8"}]
+11:23:25 PASS  AC38: the set reaches the server
+11:23:28 tap 540,1812 Finish workout
+11:23:32 Confirm
+11:23:38 PASS  AC38: finished
+11:23:49 server occurrences: [{"local_date":"2026-12-17","status":"completed","session_id":"ba6f041e-1b7a-4bad-8ec0-042d686f62dc","revision":3},{"local_date":"2026-12-18","status":"pending","session_id":null,"revision":1},{"local_date":"2026-12-25","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-01","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-08","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-15","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-22","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-29","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-05","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-12","status":"pending","session_id":null,"revision":1}]
+11:23:49 PASS  AC38: Thursday is completed by this session; today is still planned
+11:24:08 PASS  AC38: no double completion, Missed is no longer offered
+11:24:08 screenshot journeys/ac38-01-no-double-completion.png
+11:24:32 screenshot journeys/ac38-03-history-detail.png
+11:24:36 PASS  AC38: the session says which day it counts toward (the missed day, completed late)
+11:24:42 captured F-03-session-detail-late (dark and light)
+11:25:08 PASS  AC38: the schedule lists the missed day as Completed late, and today as Planned
+11:25:14 captured C-08-schedule (dark and light)
+11:25:50 server occurrences: [{"local_date":"2026-12-17","status":"missed","session_id":null,"revision":4},{"local_date":"2026-12-18","status":"pending","session_id":null,"revision":1},{"local_date":"2026-12-25","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-01","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-08","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-15","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-22","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-29","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-05","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-12","status":"pending","session_id":null,"revision":1}]
+11:25:50 PASS  AC38: deleting the workout resets Thursday to missed and unlinked
+11:26:17 PASS  AC38: Missed is offered again after the delete
+11:26:17 screenshot journeys/ac38-02-missed-offered-again.png
+11:26:42 captured F-07-calendar (dark and light)

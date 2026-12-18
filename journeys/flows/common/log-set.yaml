@@ -1,16 +1,67 @@
-# Types ${WEIGHT} kg into the selected exercise, taps Log set once and waits for the set chip ${CHIP}: the local feedback.
+# Types ${WEIGHT} kg (and ${REPS} reps when given) into the set pad, taps Log set once and waits for the set's chip
+# ${CHIP}: the local feedback. SC-1's logger: a first heavy set may open the record screen ("Keep going"), and every
+# logged set opens the rest panel, whose button ("End rest · next set") must be pressed before the next set.
 appId: ${APP_ID}
 ---
+- runFlow:
+    when:
+      visible: 'End rest · next set'
+    commands:
+      - tapOn: 'End rest · next set'
 - scrollUntilVisible:
     element: 'Weight \(kg\)'
     direction: UP
+# Typed in two pauses: Maestro's first keystrokes right after a tap are lost on this pad while the keyboard comes up
+# (seen on every first set, so the figure stayed 0 kg), so each step waits for the screen. The screen is never still
+# (the progress line moves), so each wait runs to its time-out.
 - tapOn: 'Weight \(kg\)'
+- waitForAnimationToEnd:
+    timeout: 2000
 - eraseText
+- waitForAnimationToEnd:
+    timeout: 1500
 - inputText: ${WEIGHT}
+- waitForAnimationToEnd:
+    timeout: 1000
+# The figure must show on the pad before logging. A first keystroke can be lost, so the typing is checked and, only
+# when the pad still shows another figure, typed once more. The log is then checked by the chip's own text, so a
+# wrong weight can never pass.
+- runFlow:
+    when:
+      notVisible: '${WEIGHT}'
+    commands:
+      - eraseText
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - inputText: ${WEIGHT}
+      - waitForAnimationToEnd:
+          timeout: 1000
+- runFlow:
+    when:
+      true: ${typeof REPS !== 'undefined' && REPS !== ''}
+    commands:
+      - tapOn:
+          id: 'dial-reps'
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - eraseText
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - inputText: ${REPS}
+      - waitForAnimationToEnd:
+          timeout: 1000
 - hideKeyboard
 - scrollUntilVisible:
     element: 'Log set'
 - tapOn: 'Log set'
+- extendedWaitUntil:
+    visible: 'Keep going|End rest · next set'
+    timeout: 10000
+- runFlow:
+    when:
+      visible: 'Keep going'
+    commands:
+      - tapOn: 'Keep going'
 - scrollUntilVisible:
     element: ${CHIP}
     direction: UP

@@ -1,18 +1,21 @@
 # AC14, part 3 of 4: still offline, relaunch. Both acknowledged sets survived the kills, no third was invented,
-# and the status says the work is saved on this device and waiting to sync.
+# and the status says the work is saved on this device and waiting to sync (or that the device is offline with the
+# sets saved on it).
 appId: ${APP_ID}
 name: AC14 part 3, relaunch offline
 ---
 - launchApp
 - runFlow: common/open-active-workout.yaml
-- assertVisible: '.* · Saved on this device · waiting to sync'
 - scrollUntilVisible:
-    element: '2 · 5 × 60 kg'
-- assertVisible: '1 · 5 × 60 kg'
-- assertNotVisible: '3 · 5 × 60 kg'
+    element: 'Set 2, 60 kg × 5\. Edit'
+    direction: UP
+- assertVisible: 'Set 1, 60 kg × 5\. Edit'
+- assertNotVisible: 'Set 3, .*'
+- scrollUntilVisible:
+    element: 'Saved on this device · waiting to sync|Offline · your sets are saved on this device.*'
 # Self-test only (`pnpm journeys --break ui`): look for a third set that was never logged, so this part must fail.
 - runFlow:
     when:
       true: ${BREAK == 'ui'}
     commands:
-      - assertVisible: '3 · 5 × 60 kg'
+      - assertVisible: 'Set 3, 60 kg × 5\. Edit'

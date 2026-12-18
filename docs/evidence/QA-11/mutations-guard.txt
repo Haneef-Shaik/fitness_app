@@ -1,11 +1,10 @@
 # QA-11 attempt 2: mutation checks of the journeys.yml guard (scripts/ci/journeys-workflow.mjs, workflow-guard.mjs)
-# Each guard was broken in turn and 'node --test scripts/ci/*.test.mjs' run; the first failing test is named. Sources restored after each.
-# 25 of 25 mutants killed. Run 18 Dec 2026.
+# Each guard was broken in turn and 'node --test scripts/ci/*.test.mjs' run; the first failing test is named. Sources restored after each (git status clean).
+# 31 of 31 mutants killed, none survived. Run 18 Dec 2026 at the final guard code.
 journeys job id: only journeys allowed: KILLED by the guard command prints one line and exits 0, or names every problem and exits 1
 job display name refused: KILLED by the guard command prints one line and exits 0, or names every problem and exits 1
 push trigger refused: KILLED by the guard command prints one line and exits 0, or names every problem and exits 1
 workflow_dispatch required: KILLED by the guard command prints one line and exits 0, or names every problem and exits 1
-cron shape: KILLED by it may run only on a manual dispatch and one nightly schedule, never on a push or a pull request
 one cron only: KILLED by it may run only on a manual dispatch and one nightly schedule, never on a push or a pull request
 read-only permissions: KILLED by the guard command prints one line and exits 0, or names every problem and exits 1
 concurrency group: KILLED by the guard command prints one line and exits 0, or names every problem and exits 1
@@ -23,6 +22,13 @@ self-hosted forbidden: KILLED by it holds read-only permissions, its own concurr
 continue-on-error forbidden: KILLED by no step may ignore a failure, reach a secret, rewrite the environment or use an unreviewed action
 top-level keys: KILLED by the guard command prints one line and exits 0, or names every problem and exits 1
 step key list: KILLED by no step may ignore a failure, reach a secret, rewrite the environment or use an unreviewed action
+cron pinned to the nightly value: KILLED by it may run only on a manual dispatch and one nightly schedule, never on a push or a pull request
+characterProblems run on journeys.yml: KILLED by the reader refuses what a YAML parser could read differently, and expressions where an action runs script
+with.script expression: KILLED by the reader refuses what a YAML parser could read differently, and expressions where an action runs script
+checkout persist-credentials: KILLED by the reader refuses what a YAML parser could read differently, and expressions where an action runs script
+job env expression: KILLED by the reader refuses what a YAML parser could read differently, and expressions where an action runs script
+github.token forbidden: KILLED by the reader refuses what a YAML parser could read differently, and expressions where an action runs script
+required workflows keep out of journeys- group: KILLED by a required workflow may not share the journeys concurrency group
 absent file is fine, present file judged: whole-folder call: KILLED by the whole-folder guard judges journeys.yml too, so a bad edit to it fails the required guard jobs
 inventory admits journeys.yml only as a file: KILLED by the guard command prints one line and exits 0, or names every problem and exits 1
 inventory: other yml still refused: KILLED by no other workflow file may run, and none of the three may be missing, a link or a folder

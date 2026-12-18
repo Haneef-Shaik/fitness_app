@@ -4,7 +4,9 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: 'Add exercise'
 - tapOn: 'Add exercise'
-- tapOn: 'Search exercises'
+# The picker's search field has no placeholder text; its label is "Exercises" and the field sits just under it.
+- tapOn:
+    point: 50%,27%
 - inputText: ${SEARCH}
 - hideKeyboard
 - tapOn: ${EXERCISE}

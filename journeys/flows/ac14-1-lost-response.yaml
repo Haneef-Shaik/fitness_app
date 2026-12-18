@@ -11,26 +11,63 @@ name: AC14 part 1, double tap with a lost response
     visible: 'Add exercise'
     timeout: 15000
 - tapOn: 'Add exercise'
-- tapOn: 'Search exercises'
+# The picker's search field has no placeholder text; it sits just under the "Exercises" label.
+- tapOn:
+    point: 50%,27%
 - inputText: 'Barbell bench'
 - hideKeyboard
 - tapOn: 'Barbell bench press'
 - extendedWaitUntil:
-    visible: 'Weight \(kg\)'
+    visible: 'Log set'
     timeout: 15000
+# Typed with pauses: the first keystrokes right after a tap are lost on this pad (see common/log-set.yaml).
 - tapOn: 'Weight \(kg\)'
+- waitForAnimationToEnd:
+    timeout: 2000
+- eraseText
+- waitForAnimationToEnd:
+    timeout: 1500
 - inputText: '60'
-- tapOn: 'Reps'
+- waitForAnimationToEnd:
+    timeout: 1000
+- runFlow:
+    when:
+      notVisible: '60'
+    commands:
+      - eraseText
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - inputText: '60'
+      - waitForAnimationToEnd:
+          timeout: 1000
+- tapOn:
+    id: 'dial-reps'
+- waitForAnimationToEnd:
+    timeout: 2000
+- eraseText
+- waitForAnimationToEnd:
+    timeout: 1500
 - inputText: '5'
+- waitForAnimationToEnd:
+    timeout: 1000
 - hideKeyboard
 - scrollUntilVisible:
     element: 'Log set'
 - doubleTapOn: 'Log set'
+# The first heavy set may open the record screen.
+- extendedWaitUntil:
+    visible: 'Keep going|End rest · next set'
+    timeout: 10000
+- runFlow:
+    when:
+      visible: 'Keep going'
+    commands:
+      - tapOn: 'Keep going'
 - scrollUntilVisible:
-    element: '1 · 5 × 60 kg'
+    element: 'Set 1, 60 kg × 5\. Edit'
     direction: UP
     timeout: 10000
 # One set, never two, from the double tap: let the screen settle first, so a late second chip would be on it.
 - waitForAnimationToEnd:
     timeout: 3000
-- assertNotVisible: '2 · 5 × 60 kg'
+- assertNotVisible: 'Set 2, .*'

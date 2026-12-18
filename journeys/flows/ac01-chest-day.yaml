@@ -32,18 +32,18 @@ name: AC01 Chest day planned, logged, finished and reloaded
 - tapOn: 'Start workout'
 # Barbell bench press is selected first: log two of its three prescribed sets.
 - extendedWaitUntil:
-    visible: 'Weight \(kg\)'
+    visible: 'Log set'
     timeout: 15000
 - runFlow:
     file: common/log-set.yaml
     env:
       WEIGHT: '60'
-      CHIP: '1 · 8 × 60 kg'
+      CHIP: 'Set 1, 60 kg × 8\. Edit'
 - runFlow:
     file: common/log-set.yaml
     env:
       WEIGHT: '60'
-      CHIP: '2 · 8 × 60 kg'
+      CHIP: 'Set 2, 60 kg × 8\. Edit'
 # Then one of Dumbbell bench press's three.
 - scrollUntilVisible:
     element: 'Dumbbell bench press'
@@ -53,17 +53,17 @@ name: AC01 Chest day planned, logged, finished and reloaded
     file: common/log-set.yaml
     env:
       WEIGHT: '20'
-      CHIP: '1 · 8 × 20 kg'
+      CHIP: 'Set 1, 20 kg × 8\. Edit'
 - scrollUntilVisible:
     element: 'Finish workout'
 - tapOn: 'Finish workout'
-- scrollUntilVisible:
-    element: 'Confirm'
 - tapOn: 'Confirm'
-- scrollUntilVisible:
-    element: 'Workout summary'
-    direction: UP
+# E-08: the completion screen.
+- extendedWaitUntil:
+    visible: 'Work put in\.'
     timeout: 15000
+- assertVisible: 'Chest day, done\.'
+- tapOn: 'Done'
 # Reload: a cold start of the app, then the session from History.
 - stopApp
 - launchApp
@@ -78,11 +78,11 @@ name: AC01 Chest day planned, logged, finished and reloaded
     visible: 'Work put in.'
     timeout: 15000
 # The session is synced: the server copy is what the runner checks next.
-- assertVisible: '.* · Up to date'
+- assertVisible: 'Saved and synced'
 - scrollUntilVisible:
-    element: '1 · 8 × 20 kg.*'
-- assertVisible: '1 · 8 × 60 kg.*'
-- assertVisible: '2 · 8 × 60 kg.*'
-- assertVisible: '1 · 8 × 20 kg.*'
-- assertNotVisible: '3 · .*'
-- assertNotVisible: '2 · 8 × 20 kg.*'
+    element: 'Set 1 · 20 kg × 8.*'
+- assertVisible: 'Set 1 · 60 kg × 8.*'
+- assertVisible: 'Set 2 · 60 kg × 8.*'
+- assertVisible: 'Set 1 · 20 kg × 8.*'
+- assertNotVisible: 'Set 3 · .*'
+- assertNotVisible: 'Set 2 · 20 kg × 8.*'

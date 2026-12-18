@@ -1,4 +1,5 @@
-# From a fresh launch, opens the in-progress workout through Today's Resume workout.
+# From a fresh launch, opens the in-progress workout through Today's Resume workout and waits for the logger
+# (the set pad, or the rest panel when the workout was left resting).
 appId: ${APP_ID}
 ---
 - extendedWaitUntil:
@@ -6,5 +7,5 @@ appId: ${APP_ID}
     timeout: 60000
 - tapOn: 'Resume workout'
 - extendedWaitUntil:
-    visible: 'Weight \(kg\)'
+    visible: 'Log set|End rest · next set'
     timeout: 15000

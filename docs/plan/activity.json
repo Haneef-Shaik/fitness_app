@@ -2249,5 +2249,17 @@
     "by": "session:integrator",
     "at": "2026-12-18T17:18:38.935Z",
     "id": "a-1797614318935-enjbt8"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3.perf",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S8",
+    "ref": "plan/mb-3-perf",
+    "note": "attempt 1; an agent measures on the attached CPH2381 (owner: no handoffs to the owner)",
+    "by": "session:S8",
+    "at": "2026-12-18T17:26:30.944Z",
+    "id": "a-1797614790944-94d5ex"
   }
 ]

@@ -112,15 +112,13 @@ export function syncLine(
   return state.syncing ? 'syncing' : 'pending';
 }
 
-/** Seconds of rest left and the rest the last commit started, from the durable deadline. Null when not resting. */
-export function restState(
-  workout: WorkoutSession,
-  nowMs: number,
-): { remaining: number; total: number } | null {
+/**
+ * The length of the rest the last set started, in seconds (the durable deadline less when that set was performed). It does
+ * not read the clock, so a screen that reads the clock only now and then can still show it right. Null with no live set
+ * or no rest.
+ */
+export function restTotal(workout: WorkoutSession): number | null {
   if (!workout.restDeadline) return null;
-  const deadline = Date.parse(workout.restDeadline);
-  const remaining = Math.ceil((deadline - nowMs) / 1000);
-  if (!(remaining > 0)) return null;
   const last = workout.sets
     .filter((s) => !s.deletedAt)
     .reduce<PerformedSet | null>(
@@ -128,8 +126,20 @@ export function restState(
         !latest || Date.parse(s.performedAt) > Date.parse(latest.performedAt) ? s : latest,
       null,
     );
-  const total = last ? Math.round((deadline - Date.parse(last.performedAt)) / 1000) : remaining;
-  return { remaining, total: Math.max(total, remaining) };
+  return last
+    ? Math.round((Date.parse(workout.restDeadline) - Date.parse(last.performedAt)) / 1000)
+    : null;
+}
+
+/** Seconds of rest left and the rest the last commit started, from the durable deadline. Null when not resting. */
+export function restState(
+  workout: WorkoutSession,
+  nowMs: number,
+): { remaining: number; total: number } | null {
+  if (!workout.restDeadline) return null;
+  const remaining = Math.ceil((Date.parse(workout.restDeadline) - nowMs) / 1000);
+  if (!(remaining > 0)) return null;
+  return { remaining, total: Math.max(restTotal(workout) ?? remaining, remaining) };
 }
 
 /** An instance's live sets in the order they were performed (a sync can return them in any order). */

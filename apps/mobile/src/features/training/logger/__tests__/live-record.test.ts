@@ -191,4 +191,18 @@ describe('the history a live record or the pace reads (SC-1.perf)', () => {
       kind: 'maxLoad',
     });
   });
+
+  it('the records a finished workout holds are the same without scanning sessions of other exercises', () => {
+    const inst = instance(bench);
+    const done = session([inst], [set(inst.id, 90, 5, '2026-12-10T10:05:00.000Z')], {
+      status: 'completed',
+    });
+    const unrelated = other();
+    Object.defineProperty(unrelated, 'sets', {
+      get() {
+        throw new Error('scanned a session of another exercise');
+      },
+    });
+    expect(completedRecords([history(80, 5), unrelated], done)).toEqual([bench.name]);
+  });
 });

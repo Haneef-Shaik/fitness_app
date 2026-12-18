@@ -115,7 +115,7 @@ async function workoutOnBench() {
       },
     ],
   }));
-  return { store, sessionId };
+  return { store, sessionId, world: w };
 }
 
 async function show(store: Store, sessionId: string) {
@@ -178,5 +178,18 @@ describe('the logger clock (SC-1.perf)', () => {
     tick(119_000);
     expect(screen.queryByTestId('rest-timer')).toBeNull();
     expect(screen.getByRole('button', { name: t('logSet') })).toBeTruthy();
+  });
+
+  it('shows the length of the rest, not the time since the screen opened, when a set is logged after a long wait', async () => {
+    const { store, sessionId, world: w } = await workoutOnBench();
+    await show(store, sessionId);
+    // Five minutes on the screen with nothing logged: the clock the footer checks is not read again until a rest ends.
+    tick(300_000);
+    w.clock.now = Date.now(); // the store's own clock moves with the wall clock, as it does on a phone
+    fireEvent.press(screen.getByRole('button', { name: t('logSet') }));
+    await act(async () => {});
+    expect(screen.getByTestId('rest-timer')).toBeTruthy();
+    expect(screen.getByText(tf('loggerRestOf', { total: '2:00' }))).toBeTruthy();
+    expect(screen.getByText('2:00')).toBeTruthy();
   });
 });

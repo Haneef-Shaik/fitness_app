@@ -34,6 +34,7 @@ import {
   liveSetsOf,
   prefillFor,
   restState,
+  restTotal,
   setProgress,
   setValueText,
   syncLine,
@@ -75,6 +76,11 @@ export interface LoggerNav {
 
 type Confirm = 'finish' | 'discard' | 'delete';
 const DURABLE_NOTE_MS = 3000;
+/**
+ * The sync the logger starts after a press or an edit is not the member asking for one: it keeps each queued operation's
+ * backoff, so offline it does not re-send, re-mark and re-render every older workout's queue on every press (SC-1.perf).
+ */
+const AUTO_SYNC = { respectBackoff: true } as const;
 const UNDO_DELETE_MS = 10_000;
 
 /** The e1RM of the set being entered when it would beat the member's best, so the pad can show "Record pace". */
@@ -180,7 +186,7 @@ export function LoggerView({
       const next = store.nextInstance(sessionId, instance.id);
       const nextIndex = next ? current.instances.findIndex((i) => i.id === next) : -1;
       if (nextIndex >= 0) setIndex(nextIndex);
-      void store.sync();
+      void store.sync(AUTO_SYNC);
       probeMark('onDurable.end');
     },
   });
@@ -197,7 +203,7 @@ export function LoggerView({
     setFailed(false);
     void action()
       .then(() => {
-        void store.sync();
+        void store.sync(AUTO_SYNC);
       })
       .catch(() => setFailed(true));
   };
@@ -335,7 +341,7 @@ export function LoggerView({
           {rest ? (
             <RestPanel
               deadlineMs={Date.parse(workout.restDeadline ?? '')}
-              total={rest.total}
+              total={restTotal(workout) ?? 0}
               nextSet={liveSets.length + 1}
               nextValue={nextPreview ? setValueText(nextPreview, instance.exercise, unit) : null}
               onAdjust={(s) => run(() => store.adjustRest(workout.id, s))}
@@ -450,7 +456,7 @@ export function LoggerView({
           await store.updateWorkout(workout.id, change);
           const after = store.getSnapshot().data.sessions.find((s) => s.id === workout.id);
           if (after) setIndex(indexAfter(before, after, index));
-          await store.sync();
+          await store.sync(AUTO_SYNC);
         }}
         onDismiss={() => setList(false)}
       />

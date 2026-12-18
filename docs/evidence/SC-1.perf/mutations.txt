@@ -1,0 +1,63 @@
+## the 1 s clock moves back into the logger (useTick in LoggerView)
+file: src/features/training/logger/LoggerView.tsx   test: src/features/training/logger/__tests__/logger-clock.test.tsx
+FAIL src/features/training/logger/__tests__/logger-clock.test.tsx
+    ✕ does not re-render the set pad or the chips on the once-a-second tick (69 ms)
+    ✕ counts the rest down without re-rendering the logger, and returns to Log set at the deadline (24 ms)
+Tests:       2 failed, 2 passed, 4 total
+
+## rest total read from the stale clock
+file: src/features/training/logger/LoggerView.tsx   test: src/features/training/logger/__tests__/logger-clock.test.tsx
+FAIL src/features/training/logger/__tests__/logger-clock.test.tsx
+    ✕ shows the length of the rest, not the time since the screen opened, when a set is logged after a long wait (18 ms)
+Tests:       1 failed, 3 passed, 4 total
+
+## the rest panel stops counting down (clock frozen)
+file: src/features/training/logger/RestPanel.tsx   test: src/features/training/logger/__tests__/logger-clock.test.tsx
+FAIL src/features/training/logger/__tests__/logger-clock.test.tsx
+    ✕ counts the rest down without re-rendering the logger, and returns to Log set at the deadline (32 ms)
+Tests:       1 failed, 3 passed, 4 total
+
+## the elapsed chip stops counting up (clock frozen)
+file: src/features/training/logger/LoggerView.tsx   test: src/features/training/logger/__tests__/logger-clock.test.tsx
+FAIL src/features/training/logger/__tests__/logger-clock.test.tsx
+    ✕ still counts the elapsed time up, in the elapsed chip (9 ms)
+Tests:       1 failed, 3 passed, 4 total
+
+## the rest never ends by itself (no refresh at the deadline)
+file: src/features/training/logger/use-tick.ts   test: src/features/training/logger/__tests__/logger-clock.test.tsx
+FAIL src/features/training/logger/__tests__/logger-clock.test.tsx
+    ✕ counts the rest down without re-rendering the logger, and returns to Log set at the deadline (823 ms)
+Tests:       1 failed, 3 passed, 4 total
+
+## the logger's sync after a press overrides the backoff again
+file: src/features/training/logger/LoggerView.tsx   test: src/features/training/logger/__tests__/logger-sync-backoff.test.tsx
+FAIL src/features/training/logger/__tests__/logger-sync-backoff.test.tsx
+    ✕ does not try the older workouts again on every press (720 ms)
+Tests:       1 failed, 1 total
+
+## live record scans the whole history again
+file: src/features/training/logger/live-record.ts   test: src/features/training/logger/__tests__/live-record.test.ts
+FAIL src/features/training/logger/__tests__/live-record.test.ts
+    ✕ a live record never reads the sets of a session that did another exercise
+Tests:       1 failed, 18 passed, 19 total
+
+## restTotal ignores the deleted-set rule (first run SURVIVED; the deleted-set assertion was then added and the mutation killed)
+file: src/features/training/logger/logger-model.ts   test: src/features/training/logger/__tests__/logger-model.test.ts
+first run: PASS, 13 passed (survived)
+second run, after adding the assertion:
+FAIL src/features/training/logger/__tests__/logger-model.test.ts
+    ✕ restTotal is the length of the rest the last set started, whatever the clock says (1 ms)
+Tests:       1 failed, 12 passed, 13 total
+
+## stall probe counts a gap inside the tolerance
+file: src/features/training/logger/js-lag-probe.ts   test: src/features/training/logger/__tests__/js-lag-probe.test.ts
+FAIL src/features/training/logger/__tests__/js-lag-probe.test.ts
+    ✕ records nothing while the timer keeps its period (1 ms)
+    ✕ ignores a gap within the tolerance (1 ms)
+Tests:       2 failed, 4 passed, 6 total
+
+## completedRecords scans the whole history again
+file: src/features/training/logger/live-record.ts   test: src/features/training/logger/__tests__/live-record.test.ts
+FAIL src/features/training/logger/__tests__/live-record.test.ts
+    ✕ the records a finished workout holds are the same without scanning sessions of other exercises (1 ms)
+Tests:       1 failed, 19 passed, 20 total

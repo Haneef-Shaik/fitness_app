@@ -162,7 +162,17 @@ export function completedRecords(
   workout: WorkoutSession,
 ): string[] {
   if (workout.status !== 'completed' || workout.deletedAt) return [];
-  const all = [...sessions.filter((s) => s.id !== workout.id), workout];
+  // Only the exercises this workout did can hold a record with its id, and each exercise's records come from its own
+  // sessions, so the rest of the history (every other exercise) is not scanned.
+  const done = workout.instances.map((i) => i.exercise);
+  const all = [
+    ...sessions.filter(
+      (s) =>
+        s.id !== workout.id &&
+        done.some((e) => s.instances.some((i) => sameVersion(i.exercise, e))),
+    ),
+    workout,
+  ];
   return trainingRecords(all)
     .filter(
       (r) =>

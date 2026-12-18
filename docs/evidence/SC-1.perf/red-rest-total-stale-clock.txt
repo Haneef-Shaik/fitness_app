@@ -1,0 +1,6 @@
+FAIL src/features/training/logger/__tests__/logger-clock.test.tsx
+    ✓ does not re-render the set pad or the chips on the once-a-second tick (65 ms)
+    ✓ still counts the elapsed time up, in the elapsed chip (9 ms)
+    ✓ counts the rest down without re-rendering the logger, and returns to Log set at the deadline (28 ms)
+    ✕ shows the length of the rest, not the time since the screen opened, when a set is logged after a long wait (18 ms)
+Tests:       1 failed, 3 passed, 4 total

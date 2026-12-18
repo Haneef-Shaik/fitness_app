@@ -58,7 +58,7 @@ export function LoggedBanner({ logged }: { logged: LoggedSummary }) {
 /** E-04: the rest timer, from the durable deadline, with −15 s / +15 s; End rest is the footer action. */
 export function RestPanel({
   deadlineMs,
-  total,
+  total: totalSeconds,
   nextSet,
   nextValue,
   onAdjust,
@@ -73,6 +73,8 @@ export function RestPanel({
   const { theme } = useTheme();
   const now = useTick();
   const remaining = Math.max(0, Math.ceil((deadlineMs - now) / 1000));
+  // The length of the rest is clamped by the fresh time left here, not by the logger's (older) reading of the clock.
+  const total = Math.max(totalSeconds, remaining);
   const left = clockText(remaining);
   return (
     <View style={{ gap: theme.spacing.lg, alignItems: 'stretch' }}>

@@ -4,6 +4,7 @@ import {
   liveSetsOf,
   prefillFor,
   restState,
+  restTotal,
   setProgress,
   setValueText,
   syncLine,
@@ -124,6 +125,20 @@ describe('restState', () => {
     expect(restState(workout, Date.parse(at(36)))).toEqual({ remaining: 84, total: 120 });
     expect(restState(workout, Date.parse(at(121)))).toBeNull();
     expect(restState({ ...workout, restDeadline: null }, Date.parse(at(1)))).toBeNull();
+  });
+
+  it('restTotal is the length of the rest the last set started, whatever the clock says', () => {
+    const inst = instance(bench);
+    const workout = session([inst], [set(inst.id, 80, 8, at(0))], {
+      status: 'in_progress',
+      restDeadline: at(135),
+    });
+    expect(restTotal(workout)).toBe(135);
+    expect(restTotal({ ...workout, restDeadline: null })).toBeNull();
+    expect(restTotal({ ...workout, sets: [] })).toBeNull();
+    // A set the member deleted did not start this rest.
+    const removed = { ...set(inst.id, 80, 8, at(100)), deletedAt: at(110) };
+    expect(restTotal({ ...workout, sets: [...workout.sets, removed] })).toBe(135);
   });
 });
 

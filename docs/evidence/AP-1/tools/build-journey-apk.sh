@@ -20,10 +20,12 @@ echo "building from $(git -C $REPO rev-parse HEAD)"
 pnpm exec expo prebuild --platform android --no-install --clean >/dev/null
 git -C $REPO checkout -- apps/mobile/package.json
 sed -i '' 's|// extraPackagerArgs = \[\]|extraPackagerArgs = ["--reset-cache"]|' android/app/build.gradle
+sed -i '' "s/applicationId 'com.fitlog.app'/applicationId 'com.fitlog.app.ap1journey'/" android/app/build.gradle
+grep -q "applicationId 'com.fitlog.app.ap1journey'" android/app/build.gradle
 grep -q 'extraPackagerArgs = \["--reset-cache"\]' android/app/build.gradle
 unset EXPO_PUBLIC_KIT_GALLERY EXPO_PUBLIC_GYM_PILOT EXPO_PUBLIC_TARGET_ESTIMATES EXPO_PUBLIC_COMMIT_BENCHMARK
 unset EXPO_PUBLIC_TAP_BENCHMARK EXPO_PUBLIC_AUTH_FAKE_OIDC_URL
-export EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:61821
+export EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:61821   # the phone reaches the replay through adb reverse
 export EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$KEY
 sed -i '' 's|<application |<application android:usesCleartextTraffic="true" |' android/app/src/main/AndroidManifest.xml
 grep -q usesCleartextTraffic android/app/src/main/AndroidManifest.xml

@@ -1,0 +1,20 @@
+KILLED    Apply as correction offered for every kind (kind gate removed)
+KILLED    Apply as correction offered for every conflict (stale-base gate removed)
+KILLED    session.finish not correctable
+KILLED    Keep mine offered for every review
+KILLED    every refusal shown with the same sentence
+KILLED    a refusal is treated as a failure (instanceof branch removed)
+KILLED    a failure that is not a refusal is swallowed
+KILLED    Apply as correction calls retryOperation (wrong API)
+KILLED    Apply as correction runs without the confirmation (asks nothing)
+KILLED    busy state never shown while a decision runs
+KILLED    a refused item still offers Apply as correction
+KILLED    a refusal's reason is not shown
+KILLED    the screen promises a correction it has no handler for
+KILLED    Keep server enabled while a decision runs
+KILLED    Finish blocked while a review is waiting
+KILLED    same-frame double press: decide guard removed
+KILLED    a question about a busy item is still asked
+KILLED    a question about an item that left review is still acted on
+KILLED    the reload line is cleared by any decision finishing
+survived or not set up: 0

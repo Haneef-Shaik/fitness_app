@@ -1,13 +1,15 @@
-import type { PropsWithChildren } from 'react';
+import { useRef, type PropsWithChildren } from 'react';
+import * as Crypto from 'expo-crypto';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { Operation } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { cachedState } from '@/features/progress/cached-state';
-import { t } from '@/lib/i18n';
+import { t, tf } from '@/lib/i18n';
+import { supportReference } from '@/states/support-reference';
 import { CachedContent } from '@/states/CachedContent';
 import { useTheme } from '@/theme';
-import { Chip, Header, Screen, StatePanel } from '@/ui';
+import { AppText, Chip, Header, Screen, StatePanel } from '@/ui';
 
 export interface TrainFrameProps {
   title: string;
@@ -29,11 +31,19 @@ export function TrainFrame({
 }: PropsWithChildren<TrainFrameProps>) {
   const member = useMember();
   const { theme } = useTheme();
+  const reference = useRef(Crypto.randomUUID());
   return (
     <Screen>
       <Header title={title} back={back} {...(action ? { action, onAction } : {})} />
       <CachedContent {...cachedState(member)}>
-        <View style={{ gap: theme.spacing.lg }}>{children}</View>
+        <View style={{ gap: theme.spacing.lg }}>
+          {member.error !== null && (
+            <AppText variant="caption" tone="muted" selectable>
+              {tf('supportReference', { reference: supportReference(reference.current) })}
+            </AppText>
+          )}
+          {children}
+        </View>
       </CachedContent>
     </Screen>
   );
@@ -43,7 +53,7 @@ export function TrainFrame({
 export function NotAvailable({ title }: { title?: string }) {
   const router = useRouter();
   return (
-    <TrainFrame title={title ?? t('trainNotAvailableTitle')}>
+    <TrainFrame title={title ?? t('notFound')}>
       <StatePanel
         kind="unauthorized"
         title={t('trainNotAvailableTitle')}

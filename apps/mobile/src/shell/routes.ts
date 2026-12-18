@@ -100,6 +100,11 @@ export const ROUTES: readonly RouteRule[] = [
   personal('/programme/[id]'),
   personal('/workout/[id]'),
   personal('/set-edit'),
+  // SC-2: Train, history, compare, repeat, start and programme screens.
+  personal('/session/[id]'),
+  personal('/previous'),
+  personal('/repeat'),
+  personal('/compare'),
   personal('/schedule'),
   personal('/plates'),
   personal('/food-quick'),

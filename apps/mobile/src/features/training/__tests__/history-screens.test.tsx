@@ -140,7 +140,7 @@ describe('F-01 History', () => {
     mockMember = trainMember({ error: 'storage', lastLoadedAt: LOADED_AT, data: { sessions: [chestNew] } });
     await renderKit(<HistoryScreen />);
     expect(screen.getByText('Chest day')).toBeOnTheScreen();
-    expect(screen.getByText(/Support reference FL-[0-9A-F]{8}/)).toBeOnTheScreen();
+    expect(screen.getByText(/Support reference: FL-[0-9A-F]{8}/)).toBeOnTheScreen();
     fireEvent.press(screen.getByText('Try again'));
     expect(mockMember.store.sync).toHaveBeenCalled();
   });
@@ -183,7 +183,7 @@ describe('F-03 Workout', () => {
     await act(async () => {
       fireEvent.press(screen.getByText('Confirm'));
     });
-    expect(screen.getByText(/Support reference FL-/)).toBeOnTheScreen();
+    expect(screen.getByText(/Support reference: FL-/)).toBeOnTheScreen();
     expect(screen.queryByText(/boom/)).toBeNull();
     await act(async () => {
       fireEvent.press(screen.getByText('Try again'));
@@ -224,7 +224,7 @@ describe('F-03 Workout', () => {
 describe('F-05 Previous workout (AC02)', () => {
   it('finds the last chest workout without a date, leaves out the draft, and shows a no-match as such', async () => {
     await renderKit(<PreviousScreen />);
-    expect(screen.getByText('Choose one')).toBeOnTheScreen();
+    expect(screen.getByText('Pick an exercise, muscle or plan day to find it.')).toBeOnTheScreen();
     fireEvent.press(screen.getByText('A muscle'));
     fireEvent.press(screen.getByText('Chest'));
     expect(screen.getByText('Last time')).toBeOnTheScreen();
@@ -279,7 +279,7 @@ describe('F-06 Compare', () => {
     await renderKit(<CompareScreen />);
     expect(screen.getByText('Bench press')).toBeOnTheScreen();
     expect(screen.getByText('Set 1: 60 kg × 8 to 62.5 kg × 8')).toBeOnTheScreen();
-    expect(screen.getByText(/\+2.5 load/)).toBeOnTheScreen();
+    expect(screen.getAllByText(/\+2.5 load/)).toHaveLength(2);
     expect(screen.getByText(/−2 reps/)).toBeOnTheScreen();
   });
   it('says there is nothing to compare with when no earlier workout exists', async () => {

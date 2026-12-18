@@ -36,6 +36,15 @@ test('the reviewed journeys workflow is admitted with the three required ones', 
   );
 });
 
+test('the whole-folder guard judges journeys.yml too, so a bad edit to it fails the required guard jobs', () => {
+  const bad = mutate('on:\n  schedule:', 'on:\n  pull_request:\n  schedule:');
+  const files = { ...required, [JOURNEYS]: bad };
+  assert.match(
+    guard.ciWorkflowProblems((path) => files[path] ?? null, WITH_JOURNEYS).join('\n'),
+    /journeys\.yml on sets pull_request; only schedule, workflow_dispatch are allowed/,
+  );
+});
+
 test('the journeys workflow is optional: with no file the three required ones still pass', () => {
   assert.deepEqual(guard.journeysWorkflowProblems(null), []);
   assert.deepEqual(
@@ -177,6 +186,18 @@ test('no step may ignore a failure, reach a secret, rewrite the environment or u
     [
       mutate(NOTE, `      - run: echo "${'${{ github.head_ref }}'}"\n${NOTE}`),
       /puts an expression in run/,
+    ],
+    [
+      mutate(NOTE, `      - run: echo pull_request_target\n${NOTE}`),
+      /write access on code the change controls/,
+    ],
+    [
+      mutate(NOTE, `      - run: echo continue-on-error\n${NOTE}`),
+      /lets a failing step or job pass/,
+    ],
+    [
+      mutate(NOTE, `      - run: true\n        needs: x\n${NOTE}`),
+      /step \d+ sets needs; only name, id, uses/,
     ],
     [unpinned, /not pinned to a full commit SHA/],
     [moved, /uses "actions\/setup-java@0{40}", not a reviewed action/],

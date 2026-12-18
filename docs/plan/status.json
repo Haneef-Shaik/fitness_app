@@ -346,12 +346,12 @@
       "at": "2026-12-18T09:35:00.576Z"
     },
     "G13.test": {
-      "status": "claimed",
-      "who": "S2",
-      "ref": "plan/g13-test-signin",
-      "note": "attempt 1",
-      "by": "session:S2",
-      "at": "2026-12-18T08:02:53.917Z"
+      "status": "in review",
+      "who": "orchestrator",
+      "ref": "9af30e18",
+      "note": "verifier pass attempt 3; 4/4 boxes",
+      "by": "session:orchestrator",
+      "at": "2026-12-18T14:57:02.617Z"
     },
     "SC-2": {
       "status": "done",

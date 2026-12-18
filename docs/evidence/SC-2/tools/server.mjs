@@ -23,6 +23,7 @@ const BENCH = '20000000-0000-4000-8000-000000000001';
 const ZONE = 'Asia/Kolkata';
 
 const [command, dir, credsFile, flavour = 'bare'] = process.argv.slice(2);
+const arg = flavour;
 const config = readFileSync(resolve(dir, 'supabase/config.toml'), 'utf8');
 if (!config.includes('project_id = "fitlog_sc2_replay"') || !config.includes('port = 60921'))
   throw new Error('Not the SC-2 replay; refusing');
@@ -106,7 +107,11 @@ async function benchExercise(token) {
 }
 
 // A workout made through the same commands the app sends: create, one commit per set, then (when `finish`) finish.
-async function workout(creds, token, { name, daysAgo, sets, finish, link }) {
+async function workout(
+  creds,
+  token,
+  { name, daysAgo, sets, finish, link, occurrenceId = null, exercise = null },
+) {
   const startedAt = new Date(Date.now() - daysAgo * DAY - 3_600_000);
   const id = randomUUID();
   const instanceId = randomUUID();
@@ -116,7 +121,7 @@ async function workout(creds, token, { name, daysAgo, sets, finish, link }) {
     name,
     programmeId: link?.programmeId ?? null,
     dayId: link?.dayId ?? null,
-    occurrenceId: null,
+    occurrenceId,
     status: 'in_progress',
     startedAt: startedAt.toISOString(),
     localDate: localDate(startedAt),
@@ -125,7 +130,7 @@ async function workout(creds, token, { name, daysAgo, sets, finish, link }) {
     instances: [
       {
         id: instanceId,
-        exercise: await benchExercise(token),
+        exercise: exercise ?? (await benchExercise(token)),
         prescription: link
           ? {
               id: link.prescription.id,
@@ -206,6 +211,33 @@ async function seed(creds, kind, programme) {
       daysAgo: 0,
       sets: [[100, 1]],
       finish: false,
+    });
+  }
+  if (kind === 'ac15x') {
+    const id = randomUUID();
+    const draft = {
+      id,
+      name: 'Journey cable fly',
+      type: 'resistance',
+      loadBasis: 'total',
+      multiplier: 1,
+      equipment: 'Cable machine',
+      primaryMuscles: ['Chest'],
+      secondaryMuscles: [],
+      instructions: '',
+      aliases: [],
+    };
+    await apply(token, operation(creds.id, 'exercise.save', id, 0, { exercise: draft }));
+    const snapshot = { ...draft, version: 1, ownerId: creds.id, archived: false };
+    await workout(creds, token, {
+      name: 'Fly day',
+      daysAgo: 3,
+      sets: [
+        [20, 12],
+        [20, 10],
+      ],
+      finish: true,
+      exercise: snapshot,
     });
   }
   if (kind === 'ac15')
@@ -396,6 +428,53 @@ const commands = {
     });
     process.stdout.write(`${JSON.stringify(await apply(token, op))}\n`);
   },
+  // "Another device" finishes the missed occurrence first: a workout linked to it, one set, finished.
+  async 'other-link-finish'(creds) {
+    const token = await signIn(creds);
+    const [o] = await call(
+      `/rest/v1/schedule_occurrences?owner_id=eq.${creds.id}&status=eq.missed&order=local_date.desc&limit=1&select=id,programme_id,day_id`,
+      { admin: true },
+    );
+    if (!o) throw new Error('no missed occurrence');
+    const [p] = await call(`/rest/v1/programmes?id=eq.${o.programme_id}&select=days`, {
+      admin: true,
+    });
+    const rx = p.days.find((d) => d.id === o.day_id).exercises[0];
+    const id = await workout(creds, token, {
+      name: 'Other device workout',
+      daysAgo: 0,
+      sets: [[60, 8]],
+      finish: true,
+      occurrenceId: o.id,
+      link: { programmeId: o.programme_id, dayId: o.day_id, prescription: rx },
+    });
+    process.stdout.write(`${JSON.stringify({ sessionId: id, occurrenceId: o.id })}\n`);
+  },
+  // "Another device" deletes the workout that holds the occurrence (whoever's it is), as the app's own delete command does.
+  async 'other-delete'(creds, which) {
+    const token = await signIn(creds);
+    const [s] = await call(
+      `/rest/v1/workout_sessions?owner_id=eq.${creds.id}&name=eq.${encodeURIComponent(which)}&deleted_at=is.null&select=id,revision`,
+      { admin: true },
+    );
+    if (!s) throw new Error(`no workout named ${which}`);
+    process.stdout.write(
+      `${JSON.stringify(await apply(token, operation(creds.id, 'session.delete', s.id, s.revision, {})))}\n`,
+    );
+  },
+  async exercises(creds) {
+    const rows = await call(
+      `/rest/v1/exercises?owner_id=eq.${creds.id}&select=name,version,archived,equipment&order=version`,
+      { admin: true },
+    );
+    const [snap] = await call(
+      `/rest/v1/workout_sessions?owner_id=eq.${creds.id}&name=eq.Fly%20day&select=instances`,
+      { admin: true },
+    );
+    process.stdout.write(
+      `${JSON.stringify({ rows, snapshot: snap?.instances?.[0]?.exercise?.name, snapshotVersion: snap?.instances?.[0]?.exercise?.version })}\n`,
+    );
+  },
   async occurrences(creds) {
     const rows = await call(
       `/rest/v1/schedule_occurrences?owner_id=eq.${creds.id}&select=local_date,status,session_id,revision&order=local_date&limit=10`,
@@ -443,5 +522,5 @@ if (!commands[command] || !credsFile) {
   process.exitCode = 2;
 } else {
   const creds = command === 'member' ? null : JSON.parse(readFileSync(credsFile, 'utf8'));
-  await commands[command](creds);
+  await commands[command](creds, arg);
 }

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { sessionSummary, type WorkoutSession } from '@fitlog/domain';
@@ -114,11 +114,13 @@ export function SessionEditScreen() {
   const [confirm, setConfirm] = useState(false);
   const before = useRef<readonly WorkoutSession[] | null>(null);
   const latest = useRef<Draft>({});
+  const draft = workout ? mergeDraft(startDraft(workout, unit), touched) : {};
+  // Try again re-runs the work it was given; it must send the draft as it is now, not as it was when Save was pressed.
+  useEffect(() => {
+    latest.current = draft;
+  });
   if (!workout || workout.status !== 'completed' || workout.deletedAt !== null)
     return <NotAvailable />;
-  const draft = mergeDraft(startDraft(workout, unit), touched);
-  // Try again re-runs the work it was given; it must send the draft as it is now, not as it was when Save was pressed.
-  latest.current = draft;
   const changes = changesOf(workout, draft, unit);
   const dirty = changes.edits.length + changes.removals.length > 0;
   const title = tf('sessionEditTitle', { name: workout.name });

@@ -394,12 +394,12 @@
       "at": "2026-12-18T14:56:23.081Z"
     },
     "MB-1.offline": {
-      "status": "claimed",
-      "who": "S8",
-      "ref": "plan/mb-1-offline",
-      "note": "attempt 1, D15 and D17",
-      "by": "session:S8",
-      "at": "2026-12-18T15:09:32.286Z"
+      "status": "in review",
+      "who": "orchestrator",
+      "ref": "3a081ac7",
+      "note": "verifier pass attempt 1; phone journey A-E 0 failures on CPH2381; product finding on unsynced sets recorded in handoff",
+      "by": "session:orchestrator",
+      "at": "2026-12-18T22:21:34.026Z"
     },
     "SC-5.staff": {
       "status": "done",

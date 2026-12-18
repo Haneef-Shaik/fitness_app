@@ -2357,5 +2357,17 @@
     "by": "session:integrator",
     "at": "2026-12-18T21:44:05.057Z",
     "id": "a-1797630245057-yvgfae"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-1.offline",
+    "from": "claimed",
+    "to": "in review",
+    "who": "orchestrator",
+    "ref": "3a081ac7",
+    "note": "verifier pass attempt 1; phone journey A-E 0 failures on CPH2381; product finding on unsynced sets recorded in handoff",
+    "by": "session:orchestrator",
+    "at": "2026-12-18T22:21:34.026Z",
+    "id": "a-1797632494026-6ppg1y"
   }
 ]

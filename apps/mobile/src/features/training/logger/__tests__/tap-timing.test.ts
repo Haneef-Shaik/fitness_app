@@ -21,4 +21,23 @@ describe('tap timing line (SC-1 box 3)', () => {
       touchToResumeMs: 90,
     });
   });
+
+  it('adds the JS stall figures only when a probe build supplies them', () => {
+    const line = tapLine(
+      {
+        touchMs: 0,
+        handlerMs: 30,
+        durableMs: 60,
+        resumedMs: 90,
+        blockedBeforeHandlerMs: 12,
+        blockedHandlerToDurableMs: 5,
+      },
+      's1',
+      0,
+    );
+    expect(JSON.parse(line.slice(TAP_LINE.length + 1))).toMatchObject({
+      blockedBeforeHandlerMs: 12,
+      blockedHandlerToDurableMs: 5,
+    });
+  });
 });

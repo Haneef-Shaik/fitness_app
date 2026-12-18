@@ -25,6 +25,10 @@ export interface TapTiming {
   durableMs: number;
   /** When the press handler's `await` resumed, after the re-render for the new snapshot. */
   resumedMs: number;
+  /** Probe builds only: JS-thread time blocked between the touch and the handler start (js-lag-probe.ts). */
+  blockedBeforeHandlerMs?: number;
+  /** Probe builds only: JS-thread time blocked between the handler start and the durable acknowledgement. */
+  blockedHandlerToDurableMs?: number;
 }
 
 /** One log line per commit: `FITLOG_SC1_TAP {…}`; the script recomputes every percentile from these. */
@@ -36,6 +40,12 @@ export function tapLine(timing: TapTiming, session: string, index: number): stri
     touchToHandlerMs: timing.handlerMs - timing.touchMs,
     handlerToDurableMs: timing.durableMs - timing.handlerMs,
     touchToResumeMs: timing.resumedMs - timing.touchMs,
+    ...(timing.blockedBeforeHandlerMs === undefined
+      ? {}
+      : {
+          blockedBeforeHandlerMs: timing.blockedBeforeHandlerMs,
+          blockedHandlerToDurableMs: timing.blockedHandlerToDurableMs,
+        }),
   })}`;
 }
 

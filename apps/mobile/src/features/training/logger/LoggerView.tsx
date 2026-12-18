@@ -44,6 +44,7 @@ import { LoggedBanner, RestPanel, type LoggedSummary } from './RestPanel';
 import { draftFrom, draftPreview, type SetDraft } from './set-draft';
 import { ExerciseHero, SetChips, SetPad } from './SetPad';
 import { useSetCommit } from './use-set-commit';
+import { useRerenderAt, useTick } from './use-tick';
 import { WorkoutComplete } from './WorkoutComplete';
 import { FinishSheet } from '../session/FinishSheet';
 import { SessionListSheet } from '../session/SessionListSheet';
@@ -74,15 +75,6 @@ export interface LoggerNav {
 type Confirm = 'finish' | 'discard' | 'delete';
 const DURABLE_NOTE_MS = 3000;
 const UNDO_DELETE_MS = 10_000;
-
-function useNow() {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
-}
 
 /** The e1RM of the set being entered when it would beat the member's best, so the pad can show "Record pace". */
 function usePace(
@@ -121,7 +113,6 @@ export function LoggerView({
 }) {
   const { store, profile, data, offline, syncing } = member;
   const { theme } = useTheme();
-  const now = useNow();
   const unit = profile.weightUnit;
   const workout = data.sessions.find((s) => s.id === sessionId);
   const [index, setIndex] = useState(0);
@@ -138,10 +129,15 @@ export function LoggerView({
   const instance = workout?.instances[index];
   const liveSets = workout && instance ? liveSetsOf(workout, instance.id) : [];
   const draftKey = `${instance?.id ?? ''}:${liveSets.length}`;
-  const prior =
-    workout && instance
-      ? previousPerformance(data.sessions, instance.exercise, workout.startedAt)
-      : null;
+  // Memoised: a scan over the whole history, so it is not repeated on renders that change nothing it reads.
+  const prior = useMemo(
+    () =>
+      workout && instance
+        ? previousPerformance(data.sessions, instance.exercise, workout.startedAt)
+        : null,
+    [data.sessions, instance?.exercise, workout?.startedAt], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  useRerenderAt(workout?.restDeadline);
   const fresh = () =>
     instance
       ? draftFrom(prefillFor(instance, liveSets, prior), unit)
@@ -210,12 +206,10 @@ export function LoggerView({
     return (
       <Screen>
         <Header title={t('workoutDeleted')} />
-        {now - Date.parse(workout.deletedAt) <= UNDO_DELETE_MS && (
-          <AppButton
-            label={t('undo')}
-            onPress={() => run(() => store.deleteWorkout(workout.id, true))}
-          />
-        )}
+        <UndoDelete
+          deletedAt={workout.deletedAt}
+          onUndo={() => run(() => store.deleteWorkout(workout.id, true))}
+        />
         <AppButton label={t('done')} onPress={nav.toHistory} />
         {failed && <AppText tone="error">{t('loggerActionFailed')}</AppText>}
       </Screen>
@@ -255,13 +249,10 @@ export function LoggerView({
       />
     );
 
-  const rest = restState(workout, now);
+  const rest = restState(workout, Date.now());
   const progress = setProgress(workout);
   const next = upNext(workout, index);
   const line = syncLine(workout, { offline, syncing, justSaved, review });
-  const elapsed = clockText(
-    Math.floor((now - Date.parse(workout.startedAt)) / 1000) - pausedSeconds(workout, now),
-  );
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
       <IconButton icon="expand_more" label={t('back')} onPress={nav.back} />
@@ -278,21 +269,7 @@ export function LoggerView({
             : t('loggerNoExercises')}
         </AppText>
       </View>
-      <View
-        accessible
-        accessibilityLabel={tf('loggerElapsed', { time: elapsed })}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: theme.spacing.xs,
-          paddingHorizontal: theme.spacing.md,
-          minHeight: theme.dimensions.touchTarget,
-          borderRadius: theme.radius.full,
-          backgroundColor: theme.colors.surfaceHigh,
-        }}
-      >
-        <AppText variant="numberXS">{elapsed}</AppText>
-      </View>
+      <ElapsedChip workout={workout} />
       <IconButton
         icon="more_vert"
         label={t('loggerMoreActions')}
@@ -355,7 +332,7 @@ export function LoggerView({
           />
           {rest ? (
             <RestPanel
-              remaining={rest.remaining}
+              deadlineMs={Date.parse(workout.restDeadline ?? '')}
               total={rest.total}
               nextSet={liveSets.length + 1}
               nextValue={nextPreview ? setValueText(nextPreview, instance.exercise, unit) : null}
@@ -496,6 +473,39 @@ export function LoggerView({
       />
     </LoggerFrame>
   );
+}
+
+/** The workout clock. It owns the once-a-second tick, so only this chip re-renders each second. */
+function ElapsedChip({ workout }: { workout: WorkoutSession }) {
+  const { theme } = useTheme();
+  const now = useTick();
+  const elapsed = clockText(
+    Math.floor((now - Date.parse(workout.startedAt)) / 1000) - pausedSeconds(workout, now),
+  );
+  return (
+    <View
+      accessible
+      accessibilityLabel={tf('loggerElapsed', { time: elapsed })}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.spacing.xs,
+        paddingHorizontal: theme.spacing.md,
+        minHeight: theme.dimensions.touchTarget,
+        borderRadius: theme.radius.full,
+        backgroundColor: theme.colors.surfaceHigh,
+      }}
+    >
+      <AppText variant="numberXS">{elapsed}</AppText>
+    </View>
+  );
+}
+
+/** Undo for a deleted workout, shown for ten seconds; it owns its clock so the window can close by itself. */
+function UndoDelete({ deletedAt, onUndo }: { deletedAt: string; onUndo: () => void }) {
+  const open = (at: number) => at - Date.parse(deletedAt) <= UNDO_DELETE_MS;
+  const now = useTick(open(Date.now()));
+  return open(now) ? <AppButton label={t('undo')} onPress={onUndo} /> : null;
 }
 
 function pausedSeconds(workout: WorkoutSession, now: number) {

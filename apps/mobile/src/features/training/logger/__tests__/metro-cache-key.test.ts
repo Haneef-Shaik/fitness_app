@@ -17,6 +17,13 @@ const flags: Record<string, Flag> = {
       else process.env.EXPO_PUBLIC_TAP_BENCHMARK = value;
     },
   },
+  EXPO_PUBLIC_TAP_PROBE: {
+    read: () => process.env.EXPO_PUBLIC_TAP_PROBE,
+    write: (value) => {
+      if (value === undefined) delete process.env.EXPO_PUBLIC_TAP_PROBE;
+      else process.env.EXPO_PUBLIC_TAP_PROBE = value;
+    },
+  },
   EXPO_PUBLIC_COMMIT_BENCHMARK: {
     read: () => process.env.EXPO_PUBLIC_COMMIT_BENCHMARK,
     write: (value) => {

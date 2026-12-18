@@ -84,7 +84,10 @@ describe('custom food manage sheet', () => {
   it('renames as the next version: food.save at the version seen, only the name changed, then reloads', async () => {
     await openManage();
     await press('Rename');
-    fireEvent.changeText(within(screen.getByTestId('rename-sheet')).getByLabelText('Name'), '  Toor dal  ');
+    fireEvent.changeText(
+      within(screen.getByTestId('rename-sheet')).getByLabelText('Name'),
+      '  Toor dal  ',
+    );
     await press('Save name');
     expect(sent()).toHaveLength(1);
     expect(sent()[0]).toMatchObject({ kind: 'food.save', entityId: mine.id, baseRevision: 3 });

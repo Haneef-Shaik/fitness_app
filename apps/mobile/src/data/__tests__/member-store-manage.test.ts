@@ -1,10 +1,7 @@
 /** AP-1: restore a programme, and archive or restore one plan day, through the durable outbox (PRD 4.3, 6.2). */
 import { createMemberStore } from '../member-store';
 import { emptyMemberData, type LocalCache, type MemberData, type Profile } from '../types';
-import {
-  occurrence,
-  programme,
-} from '@/features/progress/__tests__/member-fixtures';
+import { occurrence, programme } from '@/features/progress/__tests__/member-fixtures';
 
 const profile: Profile = {
   id: '00000000-0000-4000-8000-0000000000aa',
@@ -117,13 +114,16 @@ describe('archiveDay and restoreDay', () => {
   it('refuses an unknown day, an archived programme, a day already in that state', async () => {
     const { store } = world({
       ...emptyMemberData(),
-      programmes: [twoDays(), twoDays({ id: '30000000-0000-4000-8000-000000000002', archived: true })],
+      programmes: [
+        twoDays(),
+        twoDays({ id: '30000000-0000-4000-8000-000000000002', archived: true }),
+      ],
     });
     await store.initialize();
     await expect(store.archiveDay(PLAN, 'nope')).rejects.toThrow('Day not found');
-    await expect(
-      store.archiveDay('30000000-0000-4000-8000-000000000002', DAY_ONE),
-    ).rejects.toThrow('Restore the programme');
+    await expect(store.archiveDay('30000000-0000-4000-8000-000000000002', DAY_ONE)).rejects.toThrow(
+      'Restore the programme',
+    );
     await expect(store.restoreDay(PLAN, DAY_ONE)).rejects.toThrow('not archived');
     await store.archiveDay(PLAN, DAY_ONE);
     await expect(store.archiveDay(PLAN, DAY_ONE)).rejects.toThrow('already archived');

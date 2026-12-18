@@ -1,5 +1,5 @@
 /** H-10 custom food: create, edit as a new version (AC15 through the UI), and the same offline-safe Save as every food command. */
-import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderKit, words } from '@/ui/__tests__/kit-harness';
 import { CustomFoodScreen } from '../CustomFoodScreen';
 import { food, memberFixture, OWNER } from './food-fixtures';

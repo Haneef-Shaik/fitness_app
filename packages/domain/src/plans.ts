@@ -123,7 +123,8 @@ export const planOperationKindSchema = z.enum(
 );
 
 /** AP-1: a day archived in a programme (the optional flag is false or absent on every other day). */
-export const isArchivedDay = (day: Pick<PlanDay, 'id' | 'archived'>): boolean => day.archived === true;
+export const isArchivedDay = (day: Pick<PlanDay, 'id' | 'archived'>): boolean =>
+  day.archived === true;
 
 /** Result of a plan command: the entity and its new revision. */
 export const planOutcomeSchema = z.strictObject({ id, revision: z.number().int().positive() });

@@ -107,12 +107,14 @@ export const manageHi = {
   manageDayTitle: 'दिन प्रबंधित करें',
   manageDayLabel: 'दिन प्रबंधित करें: {name}',
   manageArchivedDays: 'आर्काइव किए दिन',
-  manageArchivedDaysNote: 'शुरू करने के लिए नहीं दिखते और तय नहीं होते। फिर से इस्तेमाल के लिए दिन वापस लाएँ।',
+  manageArchivedDaysNote:
+    'शुरू करने के लिए नहीं दिखते और तय नहीं होते। फिर से इस्तेमाल के लिए दिन वापस लाएँ।',
   manageArchiveDayTitle: 'यह दिन आर्काइव करें?',
   manageArchiveDayBody:
     '{name} के आगे के तय दिन रद्द हो जाएँगे और यह शुरू करने के लिए नहीं दिखेगा। यह प्रोग्राम में रहेगा और आप इसे वापस ला सकते हैं।',
   manageRestoreDayTitle: 'यह दिन वापस लाएँ?',
-  manageRestoreDayBody: '{name} प्रोग्राम में वापस आ जाएगा। जो दिन रद्द हो चुके हैं, वे रद्द ही रहेंगे।',
+  manageRestoreDayBody:
+    '{name} प्रोग्राम में वापस आ जाएगा। जो दिन रद्द हो चुके हैं, वे रद्द ही रहेंगे।',
   manageDeleteDayTitle: 'यह दिन मिटाएँ?',
   manageDeleteDayBody:
     'इससे {name} और उसके अभ्यास प्रोग्राम से हट जाएँगे और उसके आगे के तय दिन रद्द हो जाएँगे। जो वर्कआउट आप कर चुके हैं, उनकी अपनी कॉपी बनी रहती है।',
@@ -137,7 +139,8 @@ export const manageHi = {
     '{name} खोज से हट जाएगा और नए भोजन में नहीं जुड़ेगा। जिन भोजनों में यह पहले से है, उनमें बना रहेगा, और आप इसे कभी भी वापस ला सकते हैं।',
   manageFoodArchivedChip: 'आर्काइव किए',
   manageFoodArchivedEmptyTitle: 'कुछ आर्काइव नहीं है',
-  manageFoodArchivedEmptyBody: 'जो खाने आप आर्काइव करेंगे वे यहाँ दिखेंगे, ताकि आप उन्हें वापस ला सकें।',
+  manageFoodArchivedEmptyBody:
+    'जो खाने आप आर्काइव करेंगे वे यहाँ दिखेंगे, ताकि आप उन्हें वापस ला सकें।',
   manageFoodArchivedNote: 'आर्काइव किए खाने भोजन में नहीं जुड़ते। वापस लाने के लिए खोलें।',
   manageSimilarExact: 'आपके पास “{name}” नाम का अभ्यास पहले से है। फिर भी आप इसे सेव कर सकते हैं।',
   manageSimilarNear: 'यह “{name}” जैसा लगता है, जो पहले से है। फिर भी आप इसे सेव कर सकते हैं।',

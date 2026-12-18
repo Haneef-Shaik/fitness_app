@@ -1,6 +1,7 @@
+import { spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { REPO_ROOT, spawnRunner } from './local-stack.mjs';
+import { REPO_ROOT } from './local-stack.mjs';
 
 // G13.test: the steps of `pnpm backend:test`, bound to a disposable replay instead of the shared stack at 55321. The plan is read
 // from package.json, so it cannot drift from the chain: every verify step gets `<project directory> <API URL>`, which makes the
@@ -56,8 +57,9 @@ export function chainPlan(script, dir, apiUrl, { root = REPO_ROOT } = {}) {
     });
 }
 
+/** The step's own output goes straight to ours, with no time limit: a suite can take minutes. */
 const defaultExec = (argv) =>
-  spawnRunner(process.execPath, argv, { cwd: REPO_ROOT, stdio: 'inherit' }).status;
+  spawnSync(process.execPath, argv, { cwd: REPO_ROOT, stdio: 'inherit' }).status;
 const defaultInline = async (step) =>
   (await import(step.module))[step.fn]({
     projectDir: resolve(step.target.projectDir),

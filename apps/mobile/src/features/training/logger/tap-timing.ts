@@ -45,6 +45,9 @@ export function tapLine(timing: TapTiming, session: string, index: number): stri
       : {
           blockedBeforeHandlerMs: timing.blockedBeforeHandlerMs,
           blockedHandlerToDurableMs: timing.blockedHandlerToDurableMs,
+          touchAtMs: timing.touchMs,
+          handlerAtMs: timing.handlerMs,
+          durableAtMs: timing.durableMs,
         }),
   })}`;
 }

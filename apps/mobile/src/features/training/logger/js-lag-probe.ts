@@ -62,6 +62,16 @@ const THRESHOLD_MS = 4;
 
 let shared: LagProbe | null = null;
 
+/** Shown in the log for every stall at least this long (probe builds only). */
+const REPORT_STALL_MS = 20;
+const STALL_LINE = 'FITLOG_SC1_TAP_STALL';
+const MARK_LINE = 'FITLOG_SC1_TAP_MARK';
+
+/** A named point on the monotonic clock in the log, so a stall can be matched to what the logger was doing (probe builds only). */
+export function probeMark(label: string): void {
+  if (TAP_PROBE) console.info(`${MARK_LINE} ${label} ${performance.now().toFixed(1)}`);
+}
+
 /** The one probe of a probing benchmark build; started on first use, null in every other build. */
 export function lagProbe(): LagProbe | null {
   if (!TAP_PROBE) return null;
@@ -71,7 +81,17 @@ export function lagProbe(): LagProbe | null {
       thresholdMs: THRESHOLD_MS,
       startMs: performance.now(),
     });
-    setInterval(() => probe.tick(performance.now()), PERIOD_MS);
+    setInterval(() => {
+      const before = probe.stalls().at(-1);
+      probe.tick(performance.now());
+      const latest = probe.stalls().at(-1);
+      if (
+        latest &&
+        latest !== before &&
+        latest.endMs - latest.startMs >= REPORT_STALL_MS
+      )
+        console.info(`${STALL_LINE} ${latest.startMs.toFixed(1)} ${latest.endMs.toFixed(1)}`);
+    }, PERIOD_MS);
     shared = probe;
   }
   return shared;

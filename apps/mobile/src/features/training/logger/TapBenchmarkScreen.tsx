@@ -6,6 +6,7 @@ import { createMemberStore, type MemberStore, type MemberTransport } from '@/dat
 import type { Profile } from '@/data/types';
 import { AppText, Screen } from '@/ui';
 import { LoggerView, type LoggerNav } from './LoggerView';
+import { lagProbe } from './js-lag-probe';
 import { TAP_LINE } from './tap-timing';
 
 /**
@@ -104,6 +105,7 @@ export function TapBenchmarkScreen() {
   const [store, setStore] = useState<MemberStore | null>(null);
   useEffect(() => {
     let active = true;
+    lagProbe(); // probe builds start the stall recorder before the first tap
     void openBenchmark()
       .then((opened) => {
         if (active) setStore(opened);

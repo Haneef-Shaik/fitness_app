@@ -43,6 +43,7 @@ import { RecordCelebration } from './RecordCelebration';
 import { LoggedBanner, RestPanel, type LoggedSummary } from './RestPanel';
 import { draftFrom, draftPreview, type SetDraft } from './set-draft';
 import { ExerciseHero, SetChips, SetPad } from './SetPad';
+import { probeMark } from './js-lag-probe';
 import { useSetCommit } from './use-set-commit';
 import { useClockAt, useTick } from './use-tick';
 import { WorkoutComplete } from './WorkoutComplete';
@@ -112,6 +113,7 @@ export function LoggerView({
   nav: LoggerNav;
 }) {
   const { store, profile, data, offline, syncing } = member;
+  probeMark('render.logger');
   const { theme } = useTheme();
   const unit = profile.weightUnit;
   const workout = data.sessions.find((s) => s.id === sessionId);
@@ -155,6 +157,7 @@ export function LoggerView({
     draft,
     unit,
     onDurable: (setId) => {
+      probeMark('onDurable.start');
       const latest = store.getSnapshot().data;
       const current = latest.sessions.find((s) => s.id === sessionId);
       const saved = current?.sets.find((s) => s.id === setId);
@@ -177,6 +180,7 @@ export function LoggerView({
       const nextIndex = next ? current.instances.findIndex((i) => i.id === next) : -1;
       if (nextIndex >= 0) setIndex(nextIndex);
       void store.sync();
+      probeMark('onDurable.end');
     },
   });
 
@@ -279,6 +283,7 @@ export function LoggerView({
       size="logger"
       onPress={() => {
         if (justCommitted()) return;
+        probeMark('endRest.press');
         markFooterChange();
         run(() => store.adjustRest(workout.id, null));
       }}

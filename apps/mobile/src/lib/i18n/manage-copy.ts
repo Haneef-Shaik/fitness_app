@@ -56,6 +56,8 @@ export const manageEn = {
   manageArchiveExerciseBody:
     '{name} leaves the exercise picker. Workouts and programmes that already use it keep it, and you can restore it any time.',
   // Custom foods
+  manageRestoreTitle: 'Restore this?',
+  manageRestoreBody: '{name} comes back and can be used again.',
   manageDeleteFoodTitle: 'Delete this food?',
   manageDeleteFoodBody:
     'This removes {name} for good. It only works if no meal or recipe uses it. Otherwise archive it.',
@@ -123,6 +125,8 @@ export const manageHi = {
   manageArchiveExerciseTitle: 'यह अभ्यास आर्काइव करें?',
   manageArchiveExerciseBody:
     '{name} अभ्यास चुनने की सूची से हट जाएगा। जिन वर्कआउट और प्रोग्राम में यह पहले से है, उनमें बना रहेगा, और आप इसे कभी भी वापस ला सकते हैं।',
+  manageRestoreTitle: 'इसे वापस लाएँ?',
+  manageRestoreBody: '{name} वापस आ जाएगा और फिर इस्तेमाल हो सकेगा।',
   manageDeleteFoodTitle: 'यह खाना मिटाएँ?',
   manageDeleteFoodBody:
     'इससे {name} हमेशा के लिए हट जाएगा। यह तभी चलेगा जब कोई भोजन या रेसिपी इसे इस्तेमाल न करती हो। नहीं तो आर्काइव करें।',

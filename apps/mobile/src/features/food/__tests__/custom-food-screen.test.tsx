@@ -1,5 +1,5 @@
 /** H-10 custom food: create, edit as a new version (AC15 through the UI), and the same offline-safe Save as every food command. */
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { renderKit, words } from '@/ui/__tests__/kit-harness';
 import { CustomFoodScreen } from '../CustomFoodScreen';
 import { food, memberFixture, OWNER } from './food-fixtures';
@@ -17,6 +17,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: jest.requireActual('react-native').View,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('expo-crypto', () => {
   let n = 0;
@@ -158,7 +159,13 @@ describe('CustomFoodScreen: edit (AC15 through the UI)', () => {
     await renderKit(<CustomFoodScreen />);
     mockSend.mockResolvedValueOnce({});
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Archive this food' }));
+      fireEvent.press(screen.getByText('Manage'));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByText('Archive'));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByText('Confirm'));
     });
     expect(mockSend.mock.calls[0]![0]).toMatchObject({
       kind: 'food.archive',

@@ -1,0 +1,10 @@
+== run record ==
+date:   2026-12-18T10:56:33Z
+commit: 6c73d990755034db34d97f86a48257ba0616094f
+apk:    fitlog-g13.apk, 54990183 bytes, sha256 e900e3d1fec9ba037adbc29666f93b9d1b76e11628e10dff2d6a557f788e23a2
+device: sdk_gphone64_arm64, Android 14, emulator-5690
+== J6 the app ends a code after five minutes ==
+PASS  a code is sent to the fifth number
+PASS  after five minutes the app says the code expired
+PASS  a new code replaces the expired one
+== done: 0 failure(s) ==

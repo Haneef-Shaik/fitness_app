@@ -139,8 +139,16 @@ if (cmd === 'texts') {
   fillField(args[0], code);
 } else if (cmd === 'clear') {
   for (let i = 0; i < 40; i += 1) adb('shell', 'input', 'keyevent', 'KEYCODE_DEL');
-} else if (cmd === 'back' || cmd === 'hidekeys') {
+} else if (cmd === 'tapxy') {
+  tapAt([Number(args[0]), Number(args[1])]);
+} else if (cmd === 'back') {
   adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
+} else if (cmd === 'hidekeys') {
+  // BACK closes the keyboard, but with no keyboard up it leaves the app, so press it once, and only while the keyboard is shown
+  if (adb('shell', 'dumpsys', 'input_method').includes('mInputShown=true')) {
+    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
+    sleep(1);
+  }
 } else if (cmd === 'shot') {
   writeFileSync(
     args[0],

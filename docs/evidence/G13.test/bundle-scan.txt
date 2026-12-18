@@ -1,0 +1,8 @@
+== scan of the exported bundle (expo export, ios + android), commit 6c73d990755034db34d97f86a48257ba0616094f ==
+bundle scan ok: 44 file(s) in export-native, no test number and no test code
+== scan of the Android release APK journeys ran on (sha256 e900e3d1fec9ba037adbc29666f93b9d1b76e11628e10dff2d6a557f788e23a2) ==
+bundle scan ok: 1231 file(s) in fitlog-g13.apk, no test number and no test code
+== positive control: the real Hermes bundle of the APK with one test number appended must fail (number masked below) ==
+bundle scan failed:
+  assets/index.android.bundle holds the test number
+(exit status 1)

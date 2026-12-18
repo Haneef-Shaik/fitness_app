@@ -92,4 +92,40 @@ setup)
   D wait "About your body" 20 && D tap Skip --last; D wait "Your starting targets" 25 && D tap "No food targets for now"; sleep 4
   D tap "I will choose later"; sleep 4; D tap "Open Today"; sleep 5
   check "setup: Today opens" 'D has "Choose a workout" || D has "Start workout" || D has "Resume workout"' ;;
+programmes)
+  note "== AP-1 programmes: rename, copy, archive, restore, delete (unused), delete refused (in use) -> archive instead"
+  pj() { node -pe "const a=JSON.parse(process.argv[1]);$1" "$REPLY"; }
+  D tap Train --last; sleep 3; nav Programmes 3
+  D wait "Spare plan" 15; D tap "Spare plan" --contains; sleep 3
+  D tap Manage --last; sleep 2; cap manage-programme-sheet
+  D tap Rename --last; sleep 2; D fill Name "Spare plan renamed"; D hidekeys; sleep 1; shot prog-rename-sheet; D tap "Save name"; sleep 6
+  srv programmes; check "programme rename: the server holds 'Spare plan renamed' at version 4" '[[ $(pj "a.find(p=>p.name==\"Spare plan renamed\").version") == 4 ]]'
+  D tap Manage --last; sleep 2; D tap "Make a copy" --last; sleep 6
+  D wait "Spare plan renamed (copy)" 15; shot prog-copy-opened
+  srv programmes; check "programme copy: a second programme 'Spare plan renamed (copy)' is on the server and the original is untouched" '[[ $(pj "a.filter(p=>p.name.startsWith(\"Spare plan renamed\")).length") == 2 ]]'
+  D tap Manage --last; sleep 2; D tap Archive --last; sleep 2; D wait "Confirm" 10; cap archive-programme-dialog; D tap Confirm --last; sleep 6
+  srv programmes; check "programme archive: the copy is archived on the server" '[[ $(pj "a.find(p=>p.name===\"Spare plan renamed (copy)\").archived") == true ]]'
+  D wait "Programmes" 10; shot prog-list-after-archive
+  check "archived programme is listed under Archived" 'D has "Archived"'
+  D tap "Spare plan renamed (copy)" --contains; sleep 3; shot prog-archived-detail
+  D tap Manage --last; sleep 2; check "archived programme offers Restore and Delete, not Rename" 'D has Restore --last && ! D has Rename'
+  D tap Restore --last; sleep 2; D tap Confirm --last; sleep 6
+  srv programmes; check "programme restore: the copy is live again on the server" '[[ $(pj "a.find(p=>p.name===\"Spare plan renamed (copy)\").archived") == false ]]'
+  # delete the copy (unused): a confirmation first, then gone on the server
+  D wait "Programmes" 10; D tap "Spare plan renamed (copy)" --contains; sleep 3
+  D tap Manage --last; sleep 2; D tap Delete --last; sleep 2; D wait "Delete this programme?" 10; cap delete-programme-dialog
+  srv programmes; check "programme delete asks first: nothing is deleted before the confirmation" '[[ $(pj "a.filter(p=>p.name===\"Spare plan renamed (copy)\").length") == 1 ]]'
+  D tap Delete --last; sleep 6
+  srv programmes; check "programme delete (unused): the copy is gone from the server" '[[ $(pj "a.filter(p=>p.name===\"Spare plan renamed (copy)\").length") == 0 ]]'
+  D wait "Programmes" 10; check "the deleted programme is gone from the list" '! D has "Spare plan renamed (copy)" --contains'
+  # in use: a workout was started from Journey push
+  D tap "Journey push" --contains; sleep 3; D tap Manage --last; sleep 2; D tap Delete --last; sleep 2; D tap Delete --last; sleep 6
+  D wait "can’t be deleted" 10 || D has "can't be deleted" --contains; cap programme-in-use
+  srv programmes; check "programme delete (in use): refused, 'Journey push' is still on the server" '[[ $(pj "a.filter(p=>p.name===\"Journey push\").length") == 1 ]]'
+  check "the refusal offers Archive instead" 'D has "Archive instead"'
+  D tap "Archive instead"; sleep 3; D tap Confirm --last 2>/dev/null; sleep 6
+  srv programmes; check "archive instead: 'Journey push' is archived on the server, history kept" '[[ $(pj "a.find(p=>p.name===\"Journey push\").archived") == true ]]'
+  # restore it from the list for the day journey
+  D wait "Programmes" 10; D tap "Journey push" --contains; sleep 3; D tap Manage --last; sleep 2; D tap Restore --last; sleep 2; D tap Confirm --last; sleep 6
+  srv programmes; check "restore: 'Journey push' is live again" '[[ $(pj "a.find(p=>p.name===\"Journey push\").archived") == false ]]' ;;
 esac

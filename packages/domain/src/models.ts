@@ -56,6 +56,8 @@ export const planDaySchema = z.object({
   notes: note,
   exercises: z.array(prescriptionSchema),
   weekdays: z.array(z.number().int().min(0).max(6)),
+  /** AP-1: an archived day is kept in the programme but is not offered to start and is not scheduled. */
+  archived: z.boolean().optional(),
 });
 export type PlanDay = z.infer<typeof planDaySchema>;
 export const programmeSchema = z.object({
@@ -260,6 +262,10 @@ export const operationSchema = z.object({
     'programme.restore',
     'exercise.save',
     'exercise.archive',
+    'exercise.delete',
+    'programme.delete',
+    'day.archive',
+    'day.restore',
     'day.save',
     'day.move',
     'day.remove',
@@ -268,6 +274,7 @@ export const operationSchema = z.object({
     'prescription.remove',
     'food.save',
     'food.archive',
+    'food.delete',
     'recipe.save',
     'recipe.archive',
     'meal.log',

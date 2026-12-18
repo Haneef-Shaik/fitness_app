@@ -33,15 +33,27 @@ setup)
   note "== run: $(date -u +%Y-%m-%d), f24d6dbc (OnePlus CPH2381, Android $(ax shell getprop ro.build.version.release | tr -d '\r')), $(basename $APK) sha256 $(shasum -a 256 $APK | cut -d' ' -f1), commit $(git -C $HERE rev-parse --short HEAD), replay fitlog_ap2_replay, load $(uptime | sed 's/.*averages: //')"
   ax shell am start -W -n $PKG/com.fitlog.app.MainActivity >/dev/null; sleep 8
   E=$(node -pe "require('$CREDS').email"); P=$(node -pe "require('$CREDS').password")
-  D wait "I already have an account" 40 --contains || D has "Welcome back"; D has "I already have an account" && D tap "I already have an account"; D wait "Use a password" 25 || { note "FAIL  the sign-in form did not open"; exit 1; }; D tap "Use email"; D tap "Use a password"; D fill Email "$E"; hide; D fill Password "$P"; hide; sleep 1
-  D tap "Log in" --last; sleep 10; note "signed in as $E (synthetic)"
+  # Android may restore the app's saved sign-in after a reinstall (auto-backup), so the sign-in form is optional here.
+  if D wait "I already have an account" 30 --contains; then
+    D tap "I already have an account"; D wait "Use a password" 25 || { note "FAIL  the sign-in form did not open"; exit 1; }; D tap "Use email"; D tap "Use a password"; D fill Email "$E"; hide; D fill Password "$P"; hide; sleep 1
+    D tap "Log in" --last; sleep 10; note "signed in as $E (synthetic)"
+  else note "the app opened already signed in (restored session)"; fi
   # Google's save-password prompt (a system window, invisible to uiautomator; it arrives late): never save the synthetic password
-  for i in 1 2 3 4 5 6 7 8; do ax shell dumpsys window | grep mCurrentFocus | grep -q "$PKG" || { ax shell input keyevent KEYCODE_BACK; note "dismissed a system dialog (save-password prompt)"; sleep 2; }; D has "Units and time" && break; sleep 4; done
-  D wait "Units and time" 20; D tap Next --last; D wait "How much have you trained?" 20 && D tap "New to training" --contains; D tap Next --last
-  D wait "Which days do you train?" 20; D scroll down; D tap "Full gym" --last; sleep 1; D tap Next --last
-  D wait "What is the goal?" 20 && D tap "Get stronger" --last; sleep 1; D tap Next --last
-  D wait "About your body" 20 && D tap Finish --last; D wait "Your starting targets" 25 && D tap "No food targets for now" --last; sleep 4
-  D wait "Start with a plan" 20 && D tap "I will choose later" --last; sleep 4; D tap "Open Today" --last; sleep 5
+  for i in 1 2 3 4 5 6; do ax shell dumpsys window | grep mCurrentFocus | grep -q "$PKG" || { ax shell input keyevent KEYCODE_BACK; note "dismissed a system dialog (save-password prompt)"; sleep 2; }; D has "Units and time" && break; D has "Choose a workout" && break; sleep 4; done
+  # onboarding: answer each screen as it comes, until Today shows (a restored member may resume part-way)
+  for i in $(seq 1 14); do
+    D has "Choose a workout" && break
+    if D has "Units and time"; then D tap Next --last
+    elif D has "How much have you trained?" --contains; then D tap "New to training" --contains; D tap Next --last
+    elif D has "Which days do you train?"; then D tap 3 --last; D scroll down; D tap "Full gym" --last; sleep 1; D tap Next --last
+    elif D has "What is the goal?"; then D tap "Get stronger" --last; sleep 1; D tap Next --last
+    elif D has "About your body"; then D tap Finish --last
+    elif D has "Your starting targets"; then D tap "No food targets for now" --last
+    elif D has "Start with a plan"; then D tap "I will choose later" --last
+    elif D has "Open Today"; then D tap "Open Today" --last
+    fi
+    sleep 5
+  done
   check "setup: Today opens" 'D wait "Choose a workout" 40 || D has "Start workout" || D has "Resume workout"' ;;
 ac17)
   note "== AC17: edit a workout from three days ago through the UI"

@@ -29,7 +29,7 @@ sql() { docker exec $DB psql -U postgres -d postgres -X -t -A -c "$1"; }
 OUT=$REPO/docs/evidence/MB-1.offline/captures; mkdir -p $OUT
 RUN=$(date +%H%M%S); PW="an offline journey phrase 4"; FAILS=0; HELD=no
 pass() { echo "PASS  $1"; }
-fail() { echo "FAIL  $1"; FAILS=$((FAILS + 1)); }
+fail() { echo "FAIL  $1"; FAILS=$((FAILS + 1)); D shot $OUT/fail-$RUN-$FAILS.png >/dev/null 2>&1; D texts > $OUT/fail-$RUN-$FAILS.txt 2>/dev/null; }
 must() { D wait "$1" ${2:-25} --contains >/dev/null 2>&1 && pass "$3" || fail "$3 (waited for: $1)"; }
 never() { D has "$1" --contains >/dev/null 2>&1 && fail "$2 (found: $1)" || pass "$2"; }
 shot() { D shot $OUT/$1.png >/dev/null; echo "captured $1 ($2)"; }
@@ -41,7 +41,10 @@ net_off() { adbx reverse --remove tcp:$PORT >/dev/null; NET=off; sleep 2; }
 net_on() { adbx reverse tcp:$PORT tcp:$PORT >/dev/null; NET=on; sleep 2; }
 member() { node $HERE/make-member.mjs $REPLAY "$@" >/dev/null || { echo "could not create the test member $1"; exit 3; }; }
 uid() { sql "select id from auth.users where email='$1'"; }
-hidekb() { adbx shell dumpsys input_method | grep -q "mInputShown=true" && D hidekeys >/dev/null; sleep 1; }
+# The soft keyboard covers the lower inputs and `dumpsys input_method` reports it as shown even when it is not, so the screen
+# itself is asked: with the keyboard up the "Log in" button is off screen. BACK is pressed only while it is, and never on a
+# screen without a keyboard (that would leave the app).
+hidekb() { for _ in 1 2 3; do D has "Log in" >/dev/null 2>&1 && return 0; D hidekeys >/dev/null; sleep 3; done; }
 play_protect() { D has "Don't send" --contains >/dev/null 2>&1 && D tap "Don't send" --contains >/dev/null 2>&1; true; }
 launch() { adbx shell am start -W -n $PKG/$ACT >/dev/null; sleep 6; play_protect; }
 kill_and_launch() { adbx shell am force-stop $PKG; launch; }

@@ -3,6 +3,7 @@ import {
   canLinkOccurrence,
   classifyOperationFailure,
   isDoubleTap,
+  isArchivedDay,
   localDateAt,
   nextInstanceAfterSet,
   operationSchema,
@@ -323,6 +324,49 @@ export function createMemberStore(
         return;
       }
       notify({ offline: false, authPaused: false, lastLoadedAt: loadedAt });
+    });
+  }
+
+  function setDayArchived(programmeId: string, dayId: string, archive: boolean) {
+    return serialize(async () => {
+      const old = snapshot.data.programmes.find((p) => p.id === programmeId);
+      if (!old) throw new Error('Programme not found');
+      if (old.archived) throw new Error('Restore the programme before editing it');
+      const day = old.days.find((d) => d.id === dayId);
+      if (!day) throw new Error('Day not found');
+      if (isArchivedDay(day) === archive)
+        throw new Error(archive ? 'The day is already archived' : 'The day is not archived');
+      const next = {
+        ...old,
+        days: old.days.map((d) => {
+          if (d.id !== dayId) return d;
+          const { archived: _archived, ...rest } = d;
+          return archive ? { ...rest, archived: true } : rest;
+        }),
+        version: old.version + 1,
+        updatedAt: stamp(),
+      };
+      const today = localDateAt(new Date(clock()), profile.timezone);
+      await persist(
+        {
+          ...snapshot.data,
+          programmes: snapshot.data.programmes.map((p) => (p.id === programmeId ? next : p)),
+          occurrences: archive
+            ? snapshot.data.occurrences.map((o) =>
+                o.programmeId === programmeId &&
+                o.dayId === dayId &&
+                o.status === 'pending' &&
+                o.date >= today
+                  ? { ...o, status: 'cancelled' as const, revision: o.revision + 1 }
+                  : o,
+              )
+            : snapshot.data.occurrences,
+        },
+        [
+          ...snapshot.operations,
+          op(archive ? 'day.archive' : 'day.restore', programmeId, old.version, { dayId }),
+        ],
+      );
     });
   }
 
@@ -793,6 +837,35 @@ export function createMemberStore(
           [...snapshot.operations, op('programme.archive', id, old.version, {})],
         );
       });
+    },
+    /** AP-1: brings an archived programme back as programme.restore. The server does not recreate its cancelled schedule, so neither do we. */
+    restoreProgramme(id: string) {
+      return serialize(async () => {
+        const old = snapshot.data.programmes.find((p) => p.id === id);
+        if (!old) throw new Error('Programme not found');
+        if (!old.archived) throw new Error('The programme is not archived');
+        const next = {
+          ...old,
+          archived: false,
+          current: false,
+          version: old.version + 1,
+          updatedAt: stamp(),
+        };
+        await persist(
+          {
+            ...snapshot.data,
+            programmes: snapshot.data.programmes.map((p) => (p.id === id ? next : p)),
+          },
+          [...snapshot.operations, op('programme.restore', id, old.version, {})],
+        );
+      });
+    },
+    /** AP-1: archives (or restores) one plan day as day.archive or day.restore; archiving cancels the day's future pending occurrences. */
+    archiveDay(programmeId: string, dayId: string) {
+      return setDayArchived(programmeId, dayId, true);
+    },
+    restoreDay(programmeId: string, dayId: string) {
+      return setDayArchived(programmeId, dayId, false);
     },
     saveDraft(key: string, value: unknown) {
       if (isReservedDraftKey(key)) return Promise.reject(new Error('Reserved draft key'));

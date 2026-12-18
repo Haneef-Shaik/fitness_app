@@ -438,6 +438,41 @@ export async function suite({ h, check, ids, catalogue, gyms }) {
     },
   );
 
+  // ---------------------------------------------------------------- the envelope
+  await check(
+    'an operation id reused with other input is refused, and an envelope naming another member as owner is refused',
+    async () => {
+      const first = await buildProgramme(h, a, { name: 'AP-1 envelope one' });
+      const second = await buildProgramme(h, a, { name: 'AP-1 envelope two' });
+      const one = await programmeRow(a, first.programmeId);
+      const two = await programmeRow(a, second.programmeId);
+      const op = del(a, 'day.archive', first.programmeId, one.version, { dayId: first.dayId });
+      await applyOk(h, a, op);
+      const reused = {
+        ...op,
+        entityId: second.programmeId,
+        baseRevision: two.version,
+        payload: { dayId: second.dayId },
+      };
+      const refusal = await applyRefused(h, a, reused, '22023', 'a reused operation id');
+      assert.match(message(refusal), /reused/i);
+      assert.equal(
+        (await programmeRow(a, second.programmeId)).days[0].archived,
+        undefined,
+        'the second programme is untouched',
+      );
+      // The envelope's owner must be the caller even when the caller owns the entity: b's own programme, a's id on the envelope.
+      const mine = await buildProgramme(h, b, { name: 'AP-1 envelope own' });
+      const mineRow = await programmeRow(b, mine.programmeId);
+      const forged = {
+        ...del(b, 'programme.delete', mine.programmeId, mineRow.version),
+        ownerId: a.id,
+      };
+      await applyRefused(h, b, forged, '42501', 'an envelope that names another member as owner');
+      assert.ok(await programmeRow(b, mine.programmeId), 'nothing was deleted');
+    },
+  );
+
   // ---------------------------------------------------------------- day.archive and day.restore
   await check(
     'day.archive flags one day, cancels its future pending occurrences and keeps the others; day.restore brings the day back to the schedule',

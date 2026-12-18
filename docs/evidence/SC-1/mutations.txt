@@ -19,4 +19,6 @@ KILLED    End rest opens no double-tap window
 KILLED    Keep going dismissed by the second tap of a double tap
 KILLED    footer window boundary moved (1000 ms ignored)
 KILLED    footer window shrunk to 300 ms
+KILLED    a backwards clock step holds the footer
+KILLED    benchmark flags left out of the Metro cache key
 survived or not set up: 0

@@ -582,7 +582,11 @@ test('a quote, [ or { left open on its line is refused wherever it sits, so YAML
     reviewed[MOBILE].slice(reviewed[MOBILE].indexOf(CHECK) + CHECK.length),
   )?.[0];
   assert.ok(AFTER_CHECK, `${MOBILE} has a run step after pnpm check`);
-  assert.equal(reviewed[MOBILE].split(AFTER_CHECK).length, 2, 'that step is unique, so editEach edits it');
+  assert.equal(
+    reviewed[MOBILE].split(AFTER_CHECK).length,
+    2,
+    'that step is unique, so editEach edits it',
+  );
   const ungrouped = mobileWithoutConcurrency();
   /**
    * mobile-ci.yml's top level from fixed text: `fixed` in place of the pinned permissions, with QA-9's own
@@ -986,7 +990,7 @@ test('the guard command prints one line and exits 0, or names every problem and 
   const ok = io();
   assert.equal(guard.main([], { root: repoRoot, io: ok.io, env: {} }), 0, ok.err.join(''));
   assert.deepEqual(ok.out, [
-    'CI workflows as reviewed: backend-ci.yml (job backend), ci-guard.yml (job ci-guard) and mobile-ci.yml (job check), each judged from both the backend and the ci-guard job; no other workflow file\n',
+    'CI workflows as reviewed: backend-ci.yml (job backend), ci-guard.yml (job ci-guard) and mobile-ci.yml (job check), each judged from both the backend and the ci-guard job; journeys.yml (optional, not required, on demand and nightly only); no other workflow file\n',
   ]);
   const usage = io();
   assert.equal(guard.main(['extra'], { root: repoRoot, io: usage.io, env: {} }), 2);
@@ -1044,7 +1048,10 @@ test('the guard command prints one line and exits 0, or names every problem and 
   t.after(() => rmSync(unreadable, { recursive: true, force: true }));
   mkdirSync(join(unreadable, BACKEND), { recursive: true });
   const thrown = io();
-  assert.equal(guard.main([], { root: unreadable, io: thrown.io, env: { GITHUB_ACTIONS: 'true' } }), 1);
+  assert.equal(
+    guard.main([], { root: unreadable, io: thrown.io, env: { GITHUB_ACTIONS: 'true' } }),
+    1,
+  );
   assert.match(thrown.err.join(''), /^workflow-guard failed: "EISDIR/);
   assert.deepEqual(thrown.out, [
     '::error title=PL-1 workflow-guard::"EISDIR: illegal operation on a directory, read"\n',
@@ -1235,7 +1242,8 @@ test('a plain key whose value the guard does not read is named as such, and only
 });
 
 /** The one Expo dependency check mobile-ci.yml may run: offline, against the locked expo package. */
-const EXPO_CHECK_STEP = '      - run: EXPO_OFFLINE=1 pnpm --filter @fitlog/mobile exec expo install --check';
+const EXPO_CHECK_STEP =
+  '      - run: EXPO_OFFLINE=1 pnpm --filter @fitlog/mobile exec expo install --check';
 /**
  * Problems with mobile-ci.yml's Expo dependency checks. Comment lines are dropped and all whitespace, line breaks
  * included, is collapsed, so a second check spelled with extra spaces or folded over lines is still counted.
@@ -1243,7 +1251,10 @@ const EXPO_CHECK_STEP = '      - run: EXPO_OFFLINE=1 pnpm --filter @fitlog/mobil
 function expoCheckProblems(text) {
   if (typeof text !== 'string') return [`${MOBILE} is missing`];
   const lines = text.split('\n');
-  const flat = lines.filter((line) => !/^\s*#/.test(line)).join(' ').replace(/\s+/g, ' ');
+  const flat = lines
+    .filter((line) => !/^\s*#/.test(line))
+    .join(' ')
+    .replace(/\s+/g, ' ');
   const problems = [];
   const installs = flat.match(/\bexpo install\b/g)?.length ?? 0;
   if (installs !== 1) problems.push(`it runs expo install ${installs} times, not once`);
@@ -1254,14 +1265,30 @@ function expoCheckProblems(text) {
 }
 
 test('mobile-ci.yml checks Expo dependencies against the locked expo package, so a new Expo patch cannot turn main red on its own (PL-1 attempt 2)', () => {
-  assert.deepEqual(expoCheckProblems(reviewed[MOBILE]), [], 'the reviewed workflow has exactly the offline check');
+  assert.deepEqual(
+    expoCheckProblems(reviewed[MOBILE]),
+    [],
+    'the reviewed workflow has exactly the offline check',
+  );
   const step = `${EXPO_CHECK_STEP}\n`;
   const online = '      - run: pnpm --filter @fitlog/mobile exec expo install --check\n';
   const mutants = [
     ['the check run online', step, online],
-    ['a second online check with doubled spaces', step, `${step}      - run: pnpm --filter @fitlog/mobile exec expo  install --check\n`],
-    ['a second online check folded over two lines', step, `${step}      - run: >-\n          npx expo install\n          --check\n`],
-    ['the flag moved to a step env block', step, '      - run: pnpm --filter @fitlog/mobile exec expo install --check\n        env:\n          EXPO_OFFLINE: 1\n'],
+    [
+      'a second online check with doubled spaces',
+      step,
+      `${step}      - run: pnpm --filter @fitlog/mobile exec expo  install --check\n`,
+    ],
+    [
+      'a second online check folded over two lines',
+      step,
+      `${step}      - run: >-\n          npx expo install\n          --check\n`,
+    ],
+    [
+      'the flag moved to a step env block',
+      step,
+      '      - run: pnpm --filter @fitlog/mobile exec expo install --check\n        env:\n          EXPO_OFFLINE: 1\n',
+    ],
   ];
   const missed = mutants
     .filter(([, from, to]) => expoCheckProblems(edit(MOBILE, from, to)[MOBILE]).length === 0)

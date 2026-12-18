@@ -1,11 +1,9 @@
 name: Journeys
 
 # QA-11: the critical journeys (AC01, AC14) on an Android release build in an emulator, nightly and on demand.
-# DRAFT, kept outside .github/workflows/ on purpose: scripts/ci/workflow-guard.mjs (PL-1, lane S1) refuses any
-# workflow file other than the three required ones, and that folder is S1's. To enable it, S1 moves this file to
-# .github/workflows/journeys.yml and admits it in the guard as a non-required workflow whose job id can never be one
-# of the required check names (check, backend, ci-guard). See docs/plan/runs/QA-11/handoff.md.
-# It never runs on pull_request or push, so it can never stand in for, or block, a required check.
+# Not a required check. scripts/ci/workflow-guard.mjs admits this file as the one optional workflow: it may run only
+# on workflow_dispatch and one nightly schedule (never on pull_request or push), its job id can never be one of the
+# required names (check, backend, ci-guard), and it has read-only permissions and pinned actions.
 
 on:
   schedule:
@@ -78,13 +76,15 @@ jobs:
         if: always()
         shell: bash
         run: node scripts/journeys/ci/step-summary.mjs artifacts/journeys >> "$GITHUB_STEP_SUMMARY"
+      - name: Leave the APK out of the kept results
+        if: always()
+        shell: bash
+        run: find artifacts/journeys -name '*.apk' -type f -delete
       - name: Keep the results, named by date
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: journeys-${{ steps.date.outputs.date }}-run${{ github.run_id }}
-          path: |
-            artifacts/journeys/
-            !artifacts/journeys/**/apk/*.apk
+          path: artifacts/journeys/
           retention-days: 90
           if-no-files-found: error

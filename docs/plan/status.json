@@ -354,12 +354,12 @@
       "at": "2026-12-18T08:02:53.917Z"
     },
     "SC-2": {
-      "status": "in review",
-      "who": "orchestrator",
-      "ref": "2ba172d5",
+      "status": "done",
+      "who": "integrator",
+      "ref": "2a8aad93",
       "note": "verifier pass attempt 1; 4/4 boxes; relink not required by card, unowned gap noted",
-      "by": "session:orchestrator",
-      "at": "2026-12-18T13:09:14.432Z"
+      "by": "session:integrator",
+      "at": "2026-12-18T13:14:39.785Z"
     },
     "SC-1.review": {
       "status": "done",

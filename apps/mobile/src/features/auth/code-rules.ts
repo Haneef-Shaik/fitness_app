@@ -30,7 +30,8 @@ export function toE164(input: string): string | null {
   if (digits.startsWith(COUNTRY_CODE) && digits.length === COUNTRY_CODE.length + NATIONAL_LENGTH)
     digits = digits.slice(COUNTRY_CODE.length);
   else if (read.plus) return null;
-  else if (digits.startsWith('0') && digits.length === NATIONAL_LENGTH + 1) digits = digits.slice(1);
+  else if (digits.startsWith('0') && digits.length === NATIONAL_LENGTH + 1)
+    digits = digits.slice(1);
   return digits.length === NATIONAL_LENGTH ? `+${COUNTRY_CODE}${digits}` : null;
 }
 
@@ -38,7 +39,8 @@ export const phoneProblem = (input: string): CopyKey | null =>
   toE164(input) ? null : 'authErrInvalidPhone';
 
 /** The number as the code screen shows it: the country code and the last four digits only. */
-export const maskPhone = (e164: string): string => `+${COUNTRY_CODE} ${'•'.repeat(6)}${e164.slice(-4)}`;
+export const maskPhone = (e164: string): string =>
+  `+${COUNTRY_CODE} ${'•'.repeat(6)}${e164.slice(-4)}`;
 
 /** What a code field keeps: digits only, at most six, so a pasted "123 456" or an autofilled code works. */
 export const codeDigits = (input: string): string => input.replace(/\D/g, '').slice(0, CODE_LENGTH);

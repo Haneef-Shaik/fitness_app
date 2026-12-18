@@ -10,17 +10,35 @@ import { AuthFrame, ErrorLine, NoteCard, PasswordField } from './AuthParts';
 import { authFailureKey, emailProblem, passwordProblem } from './auth-rules';
 import { RESEND_SECONDS } from './code-rules';
 import { providerConfiguration, providerOutcomeKey, signInWithProvider } from './provider-sign-in';
+import type { CodeTarget } from './auth-requests';
+import { CodeEntry } from './CodeEntry';
+import { DEFAULT_METHOD, MethodChoice, type Method } from './MethodChoice';
+import { PhoneCodeForm } from './PhoneCodeForm';
 import type { SocialProvider } from '@/data/identity-providers';
 
-type Mode = 'welcome' | 'signup' | 'login' | 'reset' | 'reset_sent' | 'verify';
+type Mode = 'welcome' | 'signup' | 'login' | 'reset' | 'reset_sent' | 'verify' | 'code';
 export { RESEND_SECONDS };
 
-/** The signed-out screens: welcome (A-02), sign up (A-03), log in (A-04), reset request (A-05a) and verify email (A-06). */
+/**
+ * The signed-out screens: welcome (A-02), sign up (A-03), log in (A-04), reset request (A-05a), verify email (A-06) and, for
+ * the other methods of D24, the phone number (A-11) and the code (A-12). The chosen method and what was typed survive moving
+ * between sign up, log in and the code screen.
+ */
 export function AuthFlow() {
   useLocale();
   const [mode, setMode] = useState<Mode>('welcome');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [method, setMethod] = useState<Method>(DEFAULT_METHOD);
+  const [target, setTarget] = useState<CodeTarget | null>(null);
+  const [origin, setOrigin] = useState<'signup' | 'login'>('signup');
   const go = (next: Mode) => setMode(next);
+  const choice = { method, onMethod: setMethod, phone, onPhone: setPhone };
+  const openCode = (from: 'signup' | 'login') => (next: CodeTarget) => {
+    setOrigin(from);
+    setTarget(next);
+    go('code');
+  };
   switch (mode) {
     case 'welcome':
       return <Welcome onSignUp={() => go('signup')} onLogin={() => go('login')} />;
@@ -29,6 +47,8 @@ export function AuthFlow() {
         <SignUp
           email={email}
           onEmail={setEmail}
+          {...choice}
+          onCode={openCode('signup')}
           onBack={() => go('welcome')}
           onSent={() => go('verify')}
           onLogin={() => go('login')}
@@ -39,6 +59,8 @@ export function AuthFlow() {
         <LogIn
           email={email}
           onEmail={setEmail}
+          {...choice}
+          onCode={openCode('login')}
           onBack={() => go('welcome')}
           onForgot={() => go('reset')}
           onUnverified={() => go('verify')}
@@ -58,8 +80,14 @@ export function AuthFlow() {
       );
     case 'verify':
       return <VerifyEmail email={email} onChangeEmail={() => go('signup')} />;
+    case 'code':
+      return (
+        target && <CodeEntry key={targetKey(target)} target={target} onChange={() => go(origin)} />
+      );
   }
 }
+
+const targetKey = (target: CodeTarget) => (target.kind === 'phone' ? target.phone : target.email);
 
 const redirectTo = () => Linking.createURL(AUTH_CALLBACK_PATH);
 
@@ -153,13 +181,29 @@ interface EmailProps {
   onBack: () => void;
 }
 
+/** What the sign-up and log-in screens share beyond the email: the method, the phone, and where a code goes. */
+interface ChoiceProps {
+  method: Method;
+  onMethod: (method: Method) => void;
+  phone: string;
+  onPhone: (phone: string) => void;
+  onCode: (target: CodeTarget) => void;
+}
+const emailAndPassword = (method: Method) =>
+  method.identity === 'email' && method.credential === 'password';
+
 function SignUp({
   email,
   onEmail,
   onBack,
   onSent,
   onLogin,
-}: EmailProps & { onSent: () => void; onLogin: () => void }) {
+  method,
+  onMethod,
+  phone,
+  onPhone,
+  onCode,
+}: EmailProps & ChoiceProps & { onSent: () => void; onLogin: () => void }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -183,8 +227,24 @@ function SignUp({
       setBusy(false);
     }
   }
+  if (!emailAndPassword(method))
+    return (
+      <AuthFrame
+        title={t(method.credential === 'code' ? 'authCodeCreateTitle' : 'authCreateTitle')}
+        subtitle={t(method.credential === 'code' ? 'authCodeCreateSub' : 'authCreateSub')}
+        onBack={onBack}
+      >
+        <MethodChoice method={method} onMethod={onMethod} />
+        <PhoneCodeForm purpose="signup" {...{ method, email, onEmail, phone, onPhone, onCode }} />
+        <AppText tone="muted" variant="caption">
+          {t('authNoticeNext')}
+        </AppText>
+        <AppButton label={t('authHaveAccount')} variant="outline" onPress={onLogin} />
+      </AuthFrame>
+    );
   return (
     <AuthFrame title={t('authCreateTitle')} subtitle={t('authCreateSub')} onBack={onBack}>
+      <MethodChoice method={method} onMethod={onMethod} />
       <Field
         label={t('authEmail')}
         value={email}
@@ -220,7 +280,13 @@ function LogIn({
   onForgot,
   onUnverified,
   onSignUp,
-}: EmailProps & { onForgot: () => void; onUnverified: () => void; onSignUp: () => void }) {
+  method,
+  onMethod,
+  phone,
+  onPhone,
+  onCode,
+}: EmailProps &
+  ChoiceProps & { onForgot: () => void; onUnverified: () => void; onSignUp: () => void }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -242,8 +308,21 @@ function LogIn({
       setBusy(false);
     }
   }
+  if (!emailAndPassword(method))
+    return (
+      <AuthFrame
+        title={t(method.credential === 'code' ? 'authCodeLoginTitle' : 'authLoginTitle')}
+        subtitle={t(method.credential === 'code' ? 'authCodeLoginSub' : 'authLoginSub')}
+        onBack={onBack}
+      >
+        <MethodChoice method={method} onMethod={onMethod} />
+        <PhoneCodeForm purpose="login" {...{ method, email, onEmail, phone, onPhone, onCode }} />
+        <AppButton label={t('authNoAccount')} variant="outline" onPress={onSignUp} />
+      </AuthFrame>
+    );
   return (
     <AuthFrame title={t('authLoginTitle')} subtitle={t('authLoginSub')} onBack={onBack}>
+      <MethodChoice method={method} onMethod={onMethod} />
       <Field
         label={t('authEmail')}
         value={email}

@@ -28,13 +28,19 @@ describe('phone numbers (PRD 5.1: stored as E.164, default country India)', () =
     expect(phoneProblem(typed)).toBeNull();
   });
 
-  it.each(['', '12345', '98765 4321', '98765 432101', '+44 7700 900123', 'abcdefghij', '+91 98765', '++919876543210'])(
-    'refuses %p',
-    (typed) => {
-      expect(toE164(typed)).toBeNull();
-      expect(phoneProblem(typed)).toBe('authErrInvalidPhone');
-    },
-  );
+  it.each([
+    '',
+    '12345',
+    '98765 4321',
+    '98765 432101',
+    '+44 7700 900123',
+    'abcdefghij',
+    '+91 98765',
+    '++919876543210',
+  ])('refuses %p', (typed) => {
+    expect(toE164(typed)).toBeNull();
+    expect(phoneProblem(typed)).toBe('authErrInvalidPhone');
+  });
 
   it('does not judge the first digit: the carrier ranges are the SMS provider’s business', () => {
     expect(toE164('5550100001')).toBe('+915550100001');
@@ -82,7 +88,12 @@ describe('the one-time code (PRD 5.1: six digits, five minutes, five attempts)',
     const challenge = newChallenge(10_000);
     expect(codeStatus(challenge, 10_000 + CODE_LIFE_SECONDS * 1000 - 1)).toBe('ready');
     expect(codeStatus(challenge, 10_000 + CODE_LIFE_SECONDS * 1000)).toBe('expired');
-    expect(codeStatus(newChallenge(10_000 + CODE_LIFE_SECONDS * 1000), 10_000 + CODE_LIFE_SECONDS * 1000)).toBe('ready');
+    expect(
+      codeStatus(
+        newChallenge(10_000 + CODE_LIFE_SECONDS * 1000),
+        10_000 + CODE_LIFE_SECONDS * 1000,
+      ),
+    ).toBe('ready');
   });
 
   it('reports a locked challenge as locked even when it is also expired (the member needs a new code either way)', () => {
@@ -93,7 +104,11 @@ describe('the one-time code (PRD 5.1: six digits, five minutes, five attempts)',
 });
 
 describe('what Auth says when a code or a phone goes wrong', () => {
-  const failure = (code: string, status = 400) => ({ code, status, message: 'raw server text must never show' });
+  const failure = (code: string, status = 400) => ({
+    code,
+    status,
+    message: 'raw server text must never show',
+  });
   it.each([
     ['otp_expired', 403, 'authErrCodeWrong'],
     ['sms_send_failed', 422, 'authErrSmsFailed'],

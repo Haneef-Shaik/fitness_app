@@ -116,7 +116,8 @@ export function authFailureKey(error: unknown, identity: 'email' | 'phone' = 'em
   if (typeof error !== 'object' || error === null) return 'authErrGeneric';
   const { code, status, message } = error as Failure;
   const text = typeof message === 'string' ? message : '';
-  if (code === 'invalid_credentials') return identity === 'phone' ? 'authErrBadPhoneLogin' : 'authErrBadLogin';
+  if (code === 'invalid_credentials')
+    return identity === 'phone' ? 'authErrBadPhoneLogin' : 'authErrBadLogin';
   // Auth answers a wrong code and an old one alike (403 otp_expired), so the screen says "wrong or expired".
   if (code === 'otp_expired') return 'authErrCodeWrong';
   if (code === 'sms_send_failed') return 'authErrSmsFailed';

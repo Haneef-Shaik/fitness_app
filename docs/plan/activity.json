@@ -2105,5 +2105,17 @@
     "by": "session:integrator",
     "at": "2026-12-18T13:14:39.785Z",
     "id": "a-1797599679785-n0i53c"
+  },
+  {
+    "kind": "update",
+    "goal": "G17.owner",
+    "from": "claimed",
+    "to": "in review",
+    "who": "orchestrator",
+    "ref": "1735e7a1",
+    "note": "verifier pass attempt 1; 2/2 boxes",
+    "by": "session:orchestrator",
+    "at": "2026-12-18T13:49:58.557Z",
+    "id": "a-1797601798557-z63fw5"
   }
 ]

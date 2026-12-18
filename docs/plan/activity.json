@@ -2081,5 +2081,17 @@
     "by": "session:S2",
     "at": "2026-12-18T13:02:34.529Z",
     "id": "a-1797598954529-vdqa0e"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-2",
+    "from": "claimed",
+    "to": "in review",
+    "who": "orchestrator",
+    "ref": "2ba172d5",
+    "note": "verifier pass attempt 1; 4/4 boxes; relink not required by card, unowned gap noted",
+    "by": "session:orchestrator",
+    "at": "2026-12-18T13:09:14.432Z",
+    "id": "a-1797599354432-gollqu"
   }
 ]

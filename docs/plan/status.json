@@ -354,12 +354,12 @@
       "at": "2026-12-18T08:02:53.917Z"
     },
     "SC-2": {
-      "status": "claimed",
-      "who": "S4",
-      "ref": "plan/sc-2-train-history",
-      "note": "attempt 1",
-      "by": "session:S4",
-      "at": "2026-12-18T09:06:51.662Z"
+      "status": "in review",
+      "who": "orchestrator",
+      "ref": "2ba172d5",
+      "note": "verifier pass attempt 1; 4/4 boxes; relink not required by card, unowned gap noted",
+      "by": "session:orchestrator",
+      "at": "2026-12-18T13:09:14.432Z"
     },
     "SC-1.review": {
       "status": "done",

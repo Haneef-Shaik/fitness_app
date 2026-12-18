@@ -6,7 +6,7 @@ REPLAY=$1 CREDS=$2 APK=$3; shift 3
 S=f24d6dbc
 HERE=$(cd "$(dirname "$0")" && pwd)
 ME=ap-2-implementer-a5695e7783c3c2a88
-until mkdir /private/tmp/fitlog-phone.lock 2>/dev/null; do echo "phone lock held by $(cat /private/tmp/fitlog-phone.lock/owner 2>/dev/null); retrying in 60 s"; sleep 60; done
+until mkdir /private/tmp/fitlog-phone.lock 2>/dev/null; do echo "phone lock held by $(cat /private/tmp/fitlog-phone.lock/owner 2>/dev/null); retrying in 240 s"; sleep 240; done
 echo $ME > /private/tmp/fitlog-phone.lock/owner
 # Journeys run only below host load 8 (the lock is kept while waiting, so nobody else starts on the phone).
 while (( $(echo "$(uptime | sed 's/.*averages: //' | cut -d' ' -f1 | tr -d ',') >= 8" | bc) )); do echo "host load too high; waiting"; sleep 20; done

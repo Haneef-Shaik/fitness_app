@@ -122,3 +122,20 @@ test('the command line refuses to run without --dry-run, and never reads or writ
   out.length = 0;
   assert.equal(run(['staging', '--expires', '2026-01-01', '--dry-run'], io, NOW), 1);
 });
+
+test('an impossible calendar date is refused, and the last day inside 90 days is allowed', () => {
+  assert.throws(() => staging({ expires: '2027-02-31' }), /real date/);
+  assert.throws(() => staging({ expires: '2027-13-01' }), /YYYY-MM-DD|real date/);
+  assert.equal(staging({ expires: '2027-03-19' }).sms_test_otp_valid_until, '2027-03-19T23:59:59Z');
+  assert.throws(() => staging({ expires: '2027-03-20' }), new RegExp(`${MAX_STAGING_DAYS} days`));
+});
+
+test('both environments keep email unconfirmed-sign-in off and the password rule at 12, and staging codes are six digits', () => {
+  for (const settings of [hostedAuthSettings('production', {}), staging()]) {
+    assert.equal(settings.mailer_autoconfirm, false);
+    assert.equal(settings.password_min_length, 12);
+    assert.equal(settings.mailer_otp_length, 6);
+  }
+  assert.throws(() => parseStagingOtps('919123456781=1234'), /six digits/);
+  assert.throws(() => parseStagingOtps('919123456781=1234567'), /six digits/);
+});

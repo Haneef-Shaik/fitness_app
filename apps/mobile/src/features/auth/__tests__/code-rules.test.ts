@@ -43,7 +43,7 @@ describe('phone numbers (PRD 5.1: stored as E.164, default country India)', () =
   });
 
   it('does not judge the first digit: the carrier ranges are the SMS provider’s business', () => {
-    expect(toE164('5550100001')).toBe('+915550100001');
+    expect(toE164('5550199999')).toBe('+915550199999');
   });
 
   it('shows only the last four digits of a number', () => {

@@ -29,7 +29,7 @@ test('a clean bundle passes, whatever digits it holds that are not a test number
     'b/c.js': 'x = 123456;',
   });
   try {
-    assert.deepEqual(scanDirectory(dir, config), []);
+    assert.deepEqual(scanDirectory(dir, config).problems, []);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -49,7 +49,7 @@ for (const [name, content] of [
   test(`positive control: a bundle holding ${name} fails and names the file, not the value`, () => {
     const dir = bundle({ 'deep/index.android.bundle': content });
     try {
-      const problems = scanDirectory(dir, config);
+      const { problems } = scanDirectory(dir, config);
       assert.equal(problems.length, 1, problems.join('\n'));
       assert.match(problems[0], /deep\/index\.android\.bundle/);
       assert.doesNotMatch(problems[0], new RegExp(`${first.code}|${national}`));
@@ -80,5 +80,26 @@ test('the command prints one result line and exits 0 for a clean directory, 1 fo
   } finally {
     rmSync(clean, { recursive: true, force: true });
     rmSync(dirty, { recursive: true, force: true });
+  }
+});
+
+test('a scan that would prove nothing is refused: an empty directory, a missing path, a config with no numbers', () => {
+  const out = [];
+  const io = { stdout: { write: (s) => out.push(s) }, stderr: { write: (s) => out.push(s) } };
+  const empty = bundle({});
+  try {
+    assert.equal(main([empty], io), 2);
+    assert.match(out.join(''), /holds no files/);
+    assert.equal(main([join(empty, 'missing')], io), 2);
+    assert.match(out.join(''), /not a directory/);
+    const clean = bundle({ 'a.js': 'x' });
+    try {
+      assert.equal(main([clean], { ...io, config: '[auth.sms]\nenable_signup = true\n' }), 2);
+      assert.match(out.join(''), /lists no test numbers/);
+    } finally {
+      rmSync(clean, { recursive: true, force: true });
+    }
+  } finally {
+    rmSync(empty, { recursive: true, force: true });
   }
 });

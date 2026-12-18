@@ -133,3 +133,59 @@ test('leakProblems names every file outside the allow-list that holds a test num
 test('leakProblems does not flag a longer digit run that merely contains the code', () => {
   assert.deepEqual(leakProblems({ 'x.txt': `id 1${first.code}7` }, config), []);
 });
+
+test('test_otp in any form the reader cannot parse fails closed, in the local and the production check', () => {
+  const key = `${first.number}`;
+  const variants = {
+    'a dotted key': `${withoutTestOtp}\n[auth.sms]\ntest_otp.${key} = "${first.code}"\n`,
+    'an inline table': `${withoutTestOtp}\n[auth.sms]\ntest_otp = { ${key} = "${first.code}" }\n`,
+    'a quoted header': `${withoutTestOtp}\n[auth.sms."test_otp"]\n${key} = "${first.code}"\n`,
+    'a spaced header': `${withoutTestOtp}\n[auth.sms . test_otp]\n${key} = "${first.code}"\n`,
+  };
+  for (const [name, text] of Object.entries(variants)) {
+    assert.match(productionConfigProblems(text).join('\n'), /cannot read/, `production: ${name}`);
+    assert.match(localConfigProblems(text).join('\n'), /cannot read/, `local: ${name}`);
+  }
+});
+
+test('single-quoted keys and values are read, and the placeholder under a remote override is seen', () => {
+  const doc = parseToml("[a]\n'k' = 'v # not a comment'\n");
+  assert.equal(doc.a.k, 'v # not a comment');
+  const single = `${withoutTestOtp}\n[auth.sms.test_otp]\n'${first.number}' = '${first.code}'\n`;
+  assert.equal(testOtps(single).length, 1);
+  const remote = `${withoutTestOtp.replace(/^\[auth\.sms\.twilio\]\nenabled = true/m, '[auth.sms.twilio]\nenabled = false')}\n[remotes.production.auth.sms.twilio]\nenabled = true\naccount_sid = "AC00000000000000000000000000000000"\n`;
+  assert.match(productionConfigProblems(remote).join('\n'), /placeholder/);
+});
+
+test('a number or code split by spaces is not claimed to be found, but a bare run of digits is, at its boundaries', () => {
+  const [{ number, code }] = testOtps(config);
+  assert.equal(leakProblems({ 'a.txt': `7${number.slice(2)}3` }, config).length, 0);
+  assert.equal(leakProblems({ 'a.txt': `${number}0` }, config).length, 0);
+  assert.equal(leakProblems({ 'a.txt': `${code}0` }, config).length, 0);
+});
+
+test('the local check refuses a longer number in the block, and a config that turns confirmation or the provider off', () => {
+  const long = config.replace(
+    /^\[auth\.sms\.test_otp\]\n/m,
+    (head) => `${head}9155501000012 = "${first.code}"\n`,
+  );
+  assert.match(localConfigProblems(long).join('\n'), /outside the reserved test block/);
+  assert.match(
+    localConfigProblems(
+      config.replace(
+        /^(\[auth\.sms\]\n(?:#.*\n)*enable_signup = true\n(?:#.*\n)*)enable_confirmations = true/m,
+        '$1enable_confirmations = false',
+      ),
+    ).join('\n'),
+    /enable_confirmations/,
+  );
+  assert.match(
+    localConfigProblems(
+      config.replace(
+        /^\[auth\.sms\.twilio\]\nenabled = true/m,
+        '[auth.sms.twilio]\nenabled = false',
+      ),
+    ).join('\n'),
+    /twilio/,
+  );
+});

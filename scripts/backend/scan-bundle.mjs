@@ -1,5 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { testOtps } from './auth-config.mjs';
@@ -51,11 +59,14 @@ export function scanBuffer(buffer, configText) {
 function* walk(dir) {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) yield* walk(path);
+    const info = lstatSync(path);
+    if (info.isSymbolicLink()) continue;
+    if (info.isDirectory()) yield* walk(path);
     else yield path;
   }
 }
 
+/** `{ problems, files }`: one problem line per file and kind, and how many files were read (symlinks are not followed). */
 export function scanDirectory(dir, configText) {
   const problems = [];
   let files = 0;
@@ -64,8 +75,7 @@ export function scanDirectory(dir, configText) {
     for (const kind of scanBuffer(readFileSync(path), configText))
       problems.push(`${relative(dir, path)} holds the ${kind}`);
   }
-  scanDirectory.lastCount = files;
-  return problems;
+  return { problems, files };
 }
 
 /** Returns the exit code: 0 clean, 1 a test number or code found, 2 usage. `io` may carry stdout, stderr and the config text. */
@@ -86,13 +96,28 @@ export function main(argv, io = {}) {
       execFileSync('unzip', ['-q', '-o', target, '-d', temp], { stdio: 'ignore' });
       dir = temp;
     }
-    const problems = scanDirectory(dir, config);
+    const needles = needlesOf(config);
+    if (!needles.numbers.length || !needles.codes.length) {
+      err.write(
+        'bundle scan refused: config.toml lists no test numbers, so the scan would prove nothing\n',
+      );
+      return 2;
+    }
+    if (!existsSync(dir) || !statSync(dir).isDirectory()) {
+      err.write(`bundle scan refused: ${target} is not a directory or an .apk that unpacked\n`);
+      return 2;
+    }
+    const { problems, files } = scanDirectory(dir, config);
+    if (!files) {
+      err.write(`bundle scan refused: ${target} holds no files, so the scan would prove nothing\n`);
+      return 2;
+    }
     if (problems.length) {
       err.write(`bundle scan failed:\n${problems.map((line) => `  ${line}`).join('\n')}\n`);
       return 1;
     }
     out.write(
-      `bundle scan ok: ${scanDirectory.lastCount} file(s) in ${target.split('/').pop()}, no test number and no test code\n`,
+      `bundle scan ok: ${files} file(s) in ${target.split('/').pop()}, no test number and no test code\n`,
     );
     return 0;
   } finally {

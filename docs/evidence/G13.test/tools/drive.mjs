@@ -64,12 +64,12 @@ function fillField(label, text0) {
   // The input is found by its own label or content-desc; failing that, the first input below a text node with the label.
   let target = inputs.find((n) => n.desc === label || n.desc.startsWith(`${label}`));
   if (!target) {
-    const label = list.find(
+    const labelNode = list.find(
       (n) => matches(n, label, false) && n.cls !== 'android.widget.EditText',
     );
-    if (label)
+    if (labelNode)
       target = inputs
-        .filter((n) => n.box[1] >= label.box[1])
+        .filter((n) => n.box[1] >= labelNode.box[1])
         .sort((a, b) => a.box[1] - b.box[1])[0];
   }
   if (!target) {
@@ -122,7 +122,9 @@ if (cmd === 'texts') {
 } else if (cmd === 'fill-code') {
   fillField(args[0], testNumbers(replayDir()).code);
 } else if (cmd === 'fill-mail-code') {
-  const found = await (await fetch(`${INBOX}/api/v1/search?query=${encodeURIComponent(`to:"${args[1]}"`)}`)).json();
+  const found = await (
+    await fetch(`${INBOX}/api/v1/search?query=${encodeURIComponent(`to:"${args[1]}"`)}`)
+  ).json();
   const wanted = (found.messages ?? [])[0];
   if (!wanted) {
     console.error('no mail for the address');

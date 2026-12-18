@@ -274,9 +274,10 @@ content_path = "./supabase/templates/magic_link.html"
 # content_path = "./supabase/templates/password_changed_notification.html"
 
 [auth.sms]
-# G13.test (D24, 16 Dec 2026): phone sign-up and sign-in are on, with a PLACEHOLDER SMS provider (below). No SMS is ever sent:
-# only the fixed test numbers in [auth.sms.test_otp] receive a code, and Auth answers a real number's request with a provider
-# error, which the app shows as "could not send". Real delivery (OW-5, G13) replaces the placeholder.
+# G13.test (D24, 16 Dec 2026): phone sign-up and sign-in are on, with a PLACEHOLDER SMS provider (below). No SMS is delivered:
+# only the fixed test numbers in [auth.sms.test_otp] get a code, and they skip the provider. A request for any OTHER number is
+# sent to the Twilio API with the placeholder account, which rejects it (the app shows "could not send"): that number and the
+# code Auth generated for it do leave the machine in that one case. Real delivery (OW-5, G13) replaces the placeholder.
 enable_signup = true
 # A member must confirm the phone with a code before signing in, as for email (PRD 5.1).
 enable_confirmations = true

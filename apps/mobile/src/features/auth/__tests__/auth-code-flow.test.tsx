@@ -461,3 +461,68 @@ describe('what is never logged or shown', () => {
     spies.forEach((spy) => spy.mockRestore());
   });
 });
+
+describe('the code screen keeps its own clock and its own state', () => {
+  it('counts the resend wait from the clock, so a backgrounded app is not stuck waiting', async () => {
+    jest.useFakeTimers();
+    await toCodeScreen();
+    expect(screen.getByLabelText(tf('authResendIn', { seconds: RESEND_SECONDS }))).toBeTruthy();
+    // The app is away for 70 seconds: its timers do not run, then one tick fires.
+    jest.setSystemTime(Date.now() + 70_000);
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(
+      screen.getByLabelText(t('authCodeResend')).props.accessibilityState.disabled,
+    ).toBeFalsy();
+  });
+
+  it('clears the field after a wrong code, and a resend clears the typed code and restarts the countdown', async () => {
+    jest.useFakeTimers();
+    mockAuth.verifyOtp.mockResolvedValue(fail('otp_expired', 403));
+    await toCodeScreen();
+    await submitCode();
+    expect((screen.getByLabelText(t('authCodeLabel')).props as { value: string }).value).toBe('');
+    await act(async () => {
+      jest.advanceTimersByTime(RESEND_SECONDS * 1000);
+    });
+    type(t('authCodeLabel'), '123');
+    press(t('authCodeResend'));
+    await settle();
+    expect((screen.getByLabelText(t('authCodeLabel')).props as { value: string }).value).toBe('');
+    expect(screen.getByLabelText(tf('authResendIn', { seconds: RESEND_SECONDS }))).toBeTruthy();
+  });
+
+  it('asks the server once for a double press, and clears an old error on the next try', async () => {
+    let release: (value: unknown) => void = () => {};
+    mockAuth.verifyOtp.mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+    await toCodeScreen();
+    type(t('authCodeLabel'), CODE);
+    press(t('authCodeVerify'));
+    press(t('authCodeVerify'));
+    expect(mockAuth.verifyOtp).toHaveBeenCalledTimes(1);
+    release(fail('otp_expired', 403));
+    await settle();
+    expect(screen.getByText(t('authErrCodeWrong'))).toBeTruthy();
+    mockAuth.verifyOtp.mockResolvedValue(ok);
+    await submitCode();
+    expect(screen.queryByText(t('authErrCodeWrong'))).toBeNull();
+  });
+
+  it('trims a padded address, and a lost connection on the first send keeps the form with the no-connection line', async () => {
+    mockAuth.signInWithOtp.mockResolvedValue({
+      data: {},
+      error: { status: 0, message: 'fetch failed' },
+    });
+    await open('authHaveAccount');
+    press(t('authMethodCode'));
+    type(t('authEmail'), '  arjun@example.com ');
+    press(t('authSendCode'));
+    await settle();
+    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'arjun@example.com' }),
+    );
+    expect(screen.getByText(t('authErrNetwork'))).toBeTruthy();
+    expect(screen.getByLabelText(t('authEmail'))).toBeTruthy();
+  });
+});

@@ -18,11 +18,14 @@ import {
 const project = (otp) => {
   const dir = mkdtempSync(join(tmpdir(), 'fitlog-signin-'));
   mkdirSync(join(dir, 'supabase'));
-  writeFileSync(join(dir, 'supabase/config.toml'), `project_id = "fitlog_unit"\n[auth.sms.test_otp]\n${otp}`);
+  writeFileSync(
+    join(dir, 'supabase/config.toml'),
+    `project_id = "fitlog_unit"\n[auth.sms.test_otp]\n${otp}`,
+  );
   return dir;
 };
 const many = (n, code = '111111') =>
-  Array.from({ length: n }, (_, i) => `91555010000${i} = "${code}"`).join('\n');
+  Array.from({ length: n }, (_, i) => `91555019900${i} = "${code}"`).join('\n');
 
 test('the test numbers and the single fixed code come from the project config', () => {
   const dir = project(many(6));
@@ -38,7 +41,7 @@ test('the test numbers and the single fixed code come from the project config', 
 
 test('too few numbers, or more than one code, stop the suite before it runs', () => {
   const few = project(many(3));
-  const mixed = project(`${many(5)}\n915550100009 = "222222"`);
+  const mixed = project(`${many(5)}\n915550199009 = "222222"`);
   try {
     assert.throws(() => testNumbers(few), /too few/);
     assert.throws(() => testNumbers(mixed), /one fixed code/);

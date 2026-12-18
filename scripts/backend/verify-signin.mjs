@@ -460,7 +460,13 @@ export async function suite({ target, h, check, io, options }) {
         logs.length > 0,
         'the container logs could not be read, so the scan proves nothing',
       );
-      const leaked = secrets.all().filter((secret) => logs.includes(secret));
+      const leaked = secrets
+        .all()
+        .filter((secret) =>
+          /^\d+$/.test(secret)
+            ? new RegExp(`(?<!\\d)${secret}(?!\\d)`).test(logs)
+            : logs.includes(secret),
+        );
       assert.equal(
         leaked.length,
         0,

@@ -24,18 +24,17 @@ export function CodeEntry({ target, onChange }: { target: CodeTarget; onChange: 
   const [code, setCode] = useState('');
   const [challenge, setChallenge] = useState(() => newChallenge(Date.now()));
   const [now, setNow] = useState(() => Date.now());
-  const [seconds, setSeconds] = useState(RESEND_SECONDS);
+  const [resendAt, setResendAt] = useState(() => Date.now() + RESEND_SECONDS * 1000);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   useEffect(() => {
-    const timer = setInterval(() => {
-      setNow(Date.now());
-      setSeconds((current) => Math.max(0, current - 1));
-    }, 1000);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
   const status = codeStatus(challenge, now);
+  // From the clock, not from counted ticks: a backgrounded app (reading the mail) does not run its timers.
+  const seconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
   const phone = target.kind === 'phone';
   const shown =
     status === 'locked'
@@ -73,7 +72,7 @@ export function CodeEntry({ target, onChange }: { target: CodeTarget; onChange: 
       setChallenge(newChallenge(Date.now()));
       setNow(Date.now());
       setCode('');
-      setSeconds(RESEND_SECONDS);
+      setResendAt(Date.now() + RESEND_SECONDS * 1000);
       setMessage(t('authCodeResent'));
     } catch (failure) {
       setError(t(authFailureKey(failure, target.kind)));

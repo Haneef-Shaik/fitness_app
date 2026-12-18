@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { testOtps } from './auth-config.mjs';
-import { checkAuthConfig, main } from './check-auth-config.mjs';
+import { checkAuthConfig, main, repoFiles } from './check-auth-config.mjs';
 import { REPO_ROOT } from './local-stack.mjs';
 
 // G13.test: the CI step that refuses a test number or test code in production, or anywhere but supabase/config.toml.
@@ -54,4 +54,21 @@ test('the command reports one result line and a zero exit code when everything h
   });
   assert.equal(code, 0);
   assert.match(out.join(''), /auth config ok: \d+ test numbers, only in supabase\/config\.toml/);
+});
+
+test('the real tree as committed passes (the repository check run with the real file reader, not a stub)', () => {
+  assert.deepEqual(checkAuthConfig(repoFiles), []);
+});
+
+test('a binary file is not read, and --production without a file is a usage error', () => {
+  assert.deepEqual(checkAuthConfig(repo({ 'docs/x.png': first.number })), []);
+  const out = [];
+  assert.equal(
+    main(['--production'], {
+      stdout: { write: (s) => out.push(s) },
+      stderr: { write: (s) => out.push(s) },
+      ...repo(),
+    }),
+    2,
+  );
 });

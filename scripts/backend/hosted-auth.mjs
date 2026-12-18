@@ -52,7 +52,7 @@ function expiryOf(expires, now) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(expires))
     throw new Error('--expires must be a date written YYYY-MM-DD');
   const end = new Date(`${expires}T23:59:59Z`);
-  if (Number.isNaN(end.getTime()))
+  if (Number.isNaN(end.getTime()) || end.toISOString().slice(0, 10) !== expires)
     throw new Error('--expires must be a real date written YYYY-MM-DD');
   if (end <= now) throw new Error(`--expires ${expires} is not in the future`);
   if (end - now > MAX_STAGING_DAYS * DAY_MS)
@@ -127,7 +127,7 @@ const STEPS = {
     'Set the real values of FITLOG_STAGING_TEST_OTP yourself: this output shows them masked.',
     'The test numbers stop working on sms_test_otp_valid_until. Re-run with a later --expires only if the launch date moves.',
     'Paste supabase/templates/confirmation.html and magic_link.html into the matching email templates so email codes arrive.',
-    'Keep the placeholder SMS provider: it is not a real account and no SMS is sent. G13 replaces it with the approved provider.',
+    'Keep the placeholder SMS provider: it is not a real account and no SMS is delivered. A request for a number that is not a test number is sent to the provider API, which rejects it. G13 replaces it with the approved provider.',
   ],
   production: [
     'Production carries no test numbers, no test OTP and no expiry for one. Phone sign-in stays off until real SMS is approved (OW-5, G13).',

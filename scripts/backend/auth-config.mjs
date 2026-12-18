@@ -8,13 +8,13 @@ const SIX_DIGITS = /^\d{6}$/;
 /** The placeholder SMS provider's account id: all zeros after the prefix. It is not a credential, and it must never reach production. */
 const PLACEHOLDER_SID = /^AC0+$/;
 
-const KEY = /^\s*(?:"([^"]*)"|([A-Za-z0-9_.-]+))\s*=\s*(.*)$/;
+const KEY = /^\s*(?:"([^"]*)"|'([^']*)'|([A-Za-z0-9_.-]+))\s*=\s*(.*)$/;
 const TABLE = /^\s*\[([^\][]+)\]\s*(?:#.*)?$/;
 
 function scalar(raw) {
   const text = raw.trim();
-  if (text.startsWith('"')) {
-    const close = text.indexOf('"', 1);
+  if (text.startsWith('"') || text.startsWith("'")) {
+    const close = text.indexOf(text[0], 1);
     return close < 0 ? text.slice(1) : text.slice(1, close);
   }
   return text.replace(/\s+#.*$/, '').trim();
@@ -37,7 +37,8 @@ export function parseToml(text) {
       continue;
     }
     const pair = KEY.exec(line);
-    if (pair && !line.trimStart().startsWith('#')) doc[table][pair[1] ?? pair[2]] = scalar(pair[3]);
+    if (pair && !line.trimStart().startsWith('#'))
+      doc[table][pair[1] ?? pair[2] ?? pair[3]] = scalar(pair[4]);
   }
   delete doc['\u0000skip'];
   return doc;
@@ -55,15 +56,39 @@ export function testOtps(text) {
   );
 }
 
+/**
+ * Fail closed: any `test_otp` text that is not one of the two plain table headers this reader understands (an inline table, a
+ * dotted key, a quoted or spaced header) is a problem, because the reader would not see the numbers in it.
+ */
+function unreadableTestOtp(text) {
+  const allowed = [/^\[auth\.sms\.test_otp\]$/, /^\[remotes\.[\w-]+\.auth\.sms\.test_otp\]$/];
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*#.*$/, '').trim())
+    .filter(
+      (line) =>
+        /test_otp/i.test(line) &&
+        !allowed.some((pattern) => pattern.test(line.replace(/\s+#.*$/, ''))),
+    )
+    .map(
+      () =>
+        'test_otp appears in a form this check cannot read (use the plain [auth.sms.test_otp] table)',
+    );
+}
+
 const remoteTables = (doc) => Object.keys(doc).filter((name) => name.startsWith('remotes.'));
 const placeholderEnabled = (doc) =>
-  doc['auth.sms.twilio']?.enabled === 'true' &&
-  PLACEHOLDER_SID.test(doc['auth.sms.twilio']?.account_sid ?? '');
+  Object.entries(doc).some(
+    ([name, pairs]) =>
+      (name === 'auth.sms.twilio' || /^remotes\.[\w-]+\.auth\.sms\.twilio$/.test(name)) &&
+      pairs.enabled === 'true' &&
+      PLACEHOLDER_SID.test(pairs.account_sid ?? ''),
+  );
 
 /** What the LOCAL config.toml must satisfy: test numbers only in the reserved block, six-digit codes, phone sign-up on. */
 export function localConfigProblems(text) {
   const doc = parseToml(text);
-  const problems = [];
+  const problems = [...unreadableTestOtp(text)];
   const entries = testOtps(text);
   if (!entries.some((entry) => entry.table === 'auth.sms.test_otp'))
     problems.push('config.toml lists no test numbers in [auth.sms.test_otp]');
@@ -94,7 +119,7 @@ export function localConfigProblems(text) {
 /** What a config document must satisfy to reach production: no test number or code anywhere, no placeholder provider. */
 export function productionConfigProblems(text) {
   const doc = parseToml(text);
-  const problems = [];
+  const problems = [...unreadableTestOtp(text)];
   for (const { table } of testOtps(text)) problems.push(`a test number is set in [${table}]`);
   const base = testOtps(text).some((entry) => entry.table === 'auth.sms.test_otp');
   for (const name of remoteTables(doc))

@@ -18,7 +18,7 @@ import { invokedDirectly, REPO_ROOT } from './local-stack.mjs';
 
 const SKIP = /\.(png|jpe?g|gif|webp|ico|ttf|otf|woff2?|mp4|apk|aab|zip|gz|pdf|jar|keystore|hbc)$/i;
 
-const repoFiles = {
+export const repoFiles = {
   read: (path) => readFileSync(join(REPO_ROOT, path), 'utf8'),
   list: () =>
     execFileSync('git', ['ls-files', '-z'], {

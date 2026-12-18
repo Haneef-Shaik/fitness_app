@@ -1,1 +1,1 @@
-export { CustomExerciseScreen as default } from '@/features/training/CustomExerciseScreen';
+export { ExerciseEditorScreen as default } from '@/features/training/library/ExerciseEditorScreen';

@@ -54,7 +54,7 @@ kill_and_launch() { adbx shell am force-stop $PKG; launch; }
 fill_field() {
   for _ in 1 2 3 4; do
     D fill "$1" "$2" >/dev/null 2>&1; sleep 2
-    if D has "Google Password Manager" --contains >/dev/null 2>&1; then D tap "Later" >/dev/null 2>&1; sleep 2; continue; fi
+    if D has "Use your saved password" --contains >/dev/null 2>&1; then D tap "Later" >/dev/null 2>&1; sleep 2; continue; fi
     D has "$3" --contains >/dev/null 2>&1 && return 0
   done
   return 1

@@ -2393,5 +2393,17 @@
     "by": "session:orchestrator",
     "at": "2026-12-18T23:09:29.448Z",
     "id": "a-1797635369448-37y4ee"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-2",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "098863b8",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-18T23:13:02.146Z",
+    "id": "a-1797635582146-3ke0oo"
   }
 ]

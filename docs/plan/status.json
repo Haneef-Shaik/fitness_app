@@ -418,12 +418,12 @@
       "at": "2026-12-18T18:08:57.460Z"
     },
     "AP-2": {
-      "status": "in review",
-      "who": "orchestrator",
-      "ref": "776e0080",
+      "status": "done",
+      "who": "integrator",
+      "ref": "098863b8",
       "note": "verifier pass attempt 1; AC17 on CPH2381 release build; leave dialog reordered, jest evidence only",
-      "by": "session:orchestrator",
-      "at": "2026-12-18T23:09:29.448Z"
+      "by": "session:integrator",
+      "at": "2026-12-18T23:13:02.146Z"
     },
     "SC-1.perf": {
       "status": "done",

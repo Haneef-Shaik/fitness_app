@@ -2381,5 +2381,17 @@
     "by": "session:integrator",
     "at": "2026-12-18T22:28:19.277Z",
     "id": "a-1797632899277-ke5lei"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-2",
+    "from": "claimed",
+    "to": "in review",
+    "who": "orchestrator",
+    "ref": "776e0080",
+    "note": "verifier pass attempt 1; AC17 on CPH2381 release build; leave dialog reordered, jest evidence only",
+    "by": "session:orchestrator",
+    "at": "2026-12-18T23:09:29.448Z",
+    "id": "a-1797635369448-37y4ee"
   }
 ]

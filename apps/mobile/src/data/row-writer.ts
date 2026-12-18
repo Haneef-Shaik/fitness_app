@@ -50,14 +50,30 @@ export function createRowWriter(db: SQLite.SQLiteDatabase) {
     if (rows.length <= KEPT_UP_TO) await (await statementFor(rows.length)).executeAsync(...params);
     else await db.runAsync(upsertSql(rows.length), ...params);
   }
+  /**
+   * Set when a transaction could not be closed (its ROLLBACK failed too): the connection may still be inside it. A later
+   * single statement would then run inside that open transaction and report success without ever being committed, so every
+   * write is refused until the cache is opened again (a new connection, a new writer). Reads are not affected.
+   */
+  let unusable: Error | undefined;
+  const assertUsable = () => {
+    if (unusable)
+      throw new Error('Local storage is in an uncertain state; restart the app to keep writing', {
+        cause: unusable,
+      });
+  };
   /** Inside one transaction on this connection (`withExclusiveTransactionAsync` would open the unkeyed one). */
   async function transaction(task: () => Promise<void>) {
+    assertUsable();
     await db.execAsync('BEGIN');
     try {
       await task();
       await db.execAsync('COMMIT');
     } catch (error) {
-      await db.execAsync('ROLLBACK').catch(() => undefined);
+      // The write's own error is the one reported. If the rollback fails too, nothing more can be said about the connection.
+      await db.execAsync('ROLLBACK').catch(() => {
+        unusable = error instanceof Error ? error : new Error(String(error));
+      });
       throw error;
     }
   }
@@ -73,6 +89,7 @@ export function createRowWriter(db: SQLite.SQLiteDatabase) {
     upsertRows,
     /** The rows of one write, all or none, and durable when this resolves. */
     async commit(upserts: readonly Row[], deletes: readonly RowKey[]) {
+      assertUsable();
       if (upserts.length === 0 && deletes.length === 0) return;
       if (deletes.length === 0 && upserts.length <= KEPT_UP_TO) return upsertChunk(upserts);
       await transaction(async () => {

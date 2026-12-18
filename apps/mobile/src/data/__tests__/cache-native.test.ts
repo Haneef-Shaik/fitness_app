@@ -42,6 +42,8 @@ const mockStatementSizes: { insert: number[]; remove: number[] } = { insert: [],
 /** Makes the next prepare fail, and the next ROLLBACK. */
 let mockFailPrepare = false;
 let mockFailRollback = false;
+/** The next COMMIT fails and leaves the transaction open on the connection. */
+let mockFailCommit = false;
 /** The next INSERT is applied and then reports an error, like a native call that fails after the commit. */
 let mockFailAfterApply = false;
 /** Statements prepared and not yet finalized. */
@@ -127,6 +129,10 @@ function mockConnection(name: string) {
         return;
       }
       if (sql === 'COMMIT') {
+        if (mockFailCommit) {
+          mockFailCommit = false;
+          throw new Error('commit failed');
+        }
         snapshot = null;
         return;
       }
@@ -234,6 +240,7 @@ beforeEach(() => {
   mockStatementSizes.remove.length = 0;
   mockFailPrepare = false;
   mockFailRollback = false;
+  mockFailCommit = false;
   mockFailAfterApply = false;
   mockOpenStatements = 0;
   mockFailRowWrite = null;
@@ -858,6 +865,61 @@ describe('the cache as rows (MB-3 durable commit)', () => {
       ).rejects.toThrow('lost the answer');
       await cache.write(data, [operation(1)], {});
       expect((await cache.read())?.data.meals).toHaveLength(data.meals.length);
+    });
+
+    describe('a transaction that cannot be closed (MB-3.fast verifier finding)', () => {
+      const bump = (data: MemberData, count: number): MemberData => ({
+        ...data,
+        sessions: data.sessions.map((session, at) =>
+          at < count ? { ...session, revision: session.revision + 1 } : session,
+        ),
+      });
+      const open = async () => {
+        const cache = await openCache(owner);
+        const data = seedMemberData(owner, { ...history, completedSessions: 12 });
+        await cache.write(data, [operation(1)], {});
+        return { cache, data };
+      };
+
+      it('when COMMIT and then ROLLBACK both fail, the writer refuses every later write instead of running it inside the open transaction', async () => {
+        const { cache, data } = await open();
+        mockFailCommit = true;
+        mockFailRollback = true;
+        await expect(cache.write(bump(data, 6), [operation(1)], {})).rejects.toThrow(
+          'commit failed',
+        );
+        // One changed row is a lone statement: inside an open transaction it would "succeed" without being committed.
+        // (The fake keeps the failed transaction's rows, so the disk now holds the six bumped sessions.)
+        await expect(cache.write(bump(data, 6), [operation(1), operation(2)], {})).rejects.toThrow(
+          /uncertain state/i,
+        );
+        // A write with removals and a clear take the transaction path.
+        await expect(cache.write(data, [operation(1)], {})).rejects.toThrow(/uncertain state/i);
+        await expect(cache.clear()).rejects.toThrow(/uncertain state/i);
+        // Reading changes nothing, so it still works.
+        await expect(cache.read()).resolves.not.toBeNull();
+      });
+
+      it('the refusal ends when the cache is opened again', async () => {
+        const { cache, data } = await open();
+        mockFailCommit = true;
+        mockFailRollback = true;
+        await expect(cache.write(bump(data, 6), [operation(1)], {})).rejects.toThrow();
+        const again = await openCache(owner);
+        mockFailRollback = false;
+        await again.write(bump(data, 6), [operation(1), operation(2)], {});
+        expect((await again.read())?.operations).toHaveLength(2);
+      });
+
+      it('when ROLLBACK works the writer is not refused: the next write goes through', async () => {
+        const { cache, data } = await open();
+        mockFailCommit = true;
+        await expect(cache.write(bump(data, 6), [operation(1)], {})).rejects.toThrow(
+          'commit failed',
+        );
+        await cache.write(bump(data, 1), [operation(1), operation(2)], {});
+        expect((await cache.read())?.operations).toHaveLength(2);
+      });
     });
   });
 });

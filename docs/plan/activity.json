@@ -2033,5 +2033,17 @@
     "by": "session:integrator",
     "at": "2026-12-18T09:35:00.576Z",
     "id": "a-1797586500576-bq6icj"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-1.review",
+    "from": "claimed",
+    "to": "in review",
+    "who": "orchestrator",
+    "ref": "b7557531",
+    "note": "verifier pass attempt 1; 2/2 boxes; journeys J1-J4d on release APK",
+    "by": "session:orchestrator",
+    "at": "2026-12-18T11:25:46.232Z",
+    "id": "a-1797593146232-nvxqjt"
   }
 ]

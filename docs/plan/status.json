@@ -362,12 +362,12 @@
       "at": "2026-12-18T09:06:51.662Z"
     },
     "SC-1.review": {
-      "status": "claimed",
-      "who": "S3",
-      "ref": "plan/sc-1-review",
-      "note": "attempt 1",
-      "by": "session:S3",
-      "at": "2026-12-18T09:06:51.713Z"
+      "status": "in review",
+      "who": "orchestrator",
+      "ref": "b7557531",
+      "note": "verifier pass attempt 1; 2/2 boxes; journeys J1-J4d on release APK",
+      "by": "session:orchestrator",
+      "at": "2026-12-18T11:25:46.232Z"
     }
   }
 }

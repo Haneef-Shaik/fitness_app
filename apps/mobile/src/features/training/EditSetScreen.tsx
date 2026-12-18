@@ -1,33 +1,92 @@
 import { useState } from 'react';
+import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { performedSetSchema, validateSetForExercise, type PerformedSet } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
-import { useDraft } from '@/data/useDraft';
-import { labelWithUnit, t } from '@/lib/i18n';
-import { AppButton, AppText, Card, Choice, Field, Header, Screen } from '@/ui';
-import type { PerformedSet } from '@fitlog/domain';
+import { KG_PER_LB, labelWithUnit, t, weightFromKg } from '@/lib/i18n';
+import { useTheme } from '@/theme';
+import { AppButton, AppText, Choice, Field, StatePanel } from '@/ui';
+import { NotAvailable, TrainFrame } from './parts/TrainFrame';
+import { ActionFailure, useAction } from './parts/use-action';
 
+const TYPES = ['working', 'warmup', 'drop', 'failure'] as const;
+const text = (v: number | null) => (v === null ? '' : String(v));
+const num = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.')));
+const round = (v: number, digits: number) => Math.round(v * 10 ** digits) / 10 ** digits;
+
+/** F-04 edit a finished or running set. The load is shown and typed in the member's unit and kept in kilograms; the set keeps its time (PRD 8.1). */
 export function EditSetScreen() {
-  const { sessionId, setId } = useLocalSearchParams<{ sessionId: string; setId: string }>(); const { data, store } = useMember(); const router = useRouter();
-  const workout = data.sessions.find((s) => s.id === sessionId); const set = workout?.sets.find((s) => s.id === setId); const instance = workout?.instances.find((i) => i.id === set?.instanceId);
-  const draft = useDraft(`set:${setId}`, { reps: String(set?.reps ?? ''), load: String(set?.loadKg ?? ''), duration: String(set?.durationSeconds ?? ''), distance: String(set?.distanceMetres ?? ''), rpe: String(set?.rpe ?? ''), rir: String(set?.rir ?? ''), notes: set?.notes ?? '' });
-  const [type, setType] = useState<PerformedSet['type']>(set?.type ?? 'working'); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
-  const change = (key: keyof typeof draft.value, v: string) => draft.setValue((d) => ({ ...d, [key]: v }));
-  async function save() {
-    if (!set) return; setBusy(true); setError('');
-    try { const n = (v: string) => v.trim() ? Number(v.replace(',', '.')) : null; await store.editSet(sessionId, { ...set, reps: n(draft.value.reps), loadKg: n(draft.value.load), durationSeconds: n(draft.value.duration), distanceMetres: n(draft.value.distance), rpe: n(draft.value.rpe), rir: n(draft.value.rir), notes: draft.value.notes, type }); await draft.clear(); void store.sync(); router.back(); }
-    catch (e) { setError(e instanceof Error ? e.message : t('saveFailedDraft')); } finally { setBusy(false); }
-  }
-  if (!set || !instance) return <Screen><Header title={t('notFound')} back /></Screen>;
-  return <Screen><Header title={`${t('edit')} · ${instance.exercise.name}`} back />
-    {set.deletedAt ? <Card><AppText>{t('workoutDeleted')}</AppText><AppButton label={t('undo')} onPress={() => { void store.deleteSet(sessionId, setId, true).then(() => { void store.sync(); router.back(); }).catch((e: unknown) => setError(e instanceof Error ? e.message : t('loadFailed'))); }} /></Card> : <>
-      {(['resistance', 'bodyweight'].includes(instance.exercise.type)) && <Field label={t('reps')} value={draft.value.reps} onChangeText={(v) => change('reps', v)} inputMode="numeric" />}
-      <Field label={labelWithUnit(t('load'), 'kg')} value={draft.value.load} onChangeText={(v) => change('load', v)} inputMode="decimal" />
-      {(['timed', 'distance'].includes(instance.exercise.type)) && <Field label={t('durationSeconds')} value={draft.value.duration} onChangeText={(v) => change('duration', v)} inputMode="numeric" />}
-      {instance.exercise.type === 'distance' && <Field label={t('distanceMetres')} value={draft.value.distance} onChangeText={(v) => change('distance', v)} inputMode="decimal" />}
-      <Field label={t('addRpe')} value={draft.value.rpe} onChangeText={(v) => change('rpe', v)} inputMode="decimal" /><Field label={t('addRir')} value={draft.value.rir} onChangeText={(v) => change('rir', v)} inputMode="numeric" />
-      {(['working', 'warmup', 'drop', 'failure'] as const).map((value) => <Choice key={value} label={t(value)} selected={type === value} onPress={() => setType(value)} />)}
-      <Field label={t('notes')} multiline value={draft.value.notes} onChangeText={(v) => change('notes', v)} /><AppButton label={t('save')} loading={busy} onPress={() => { void save(); }} />
-      <AppButton label={t('remove')} variant="secondary" onPress={() => { void store.deleteSet(sessionId, setId).then(() => { void store.sync(); }).catch((e: unknown) => setError(e instanceof Error ? e.message : t('loadFailed'))); }} />
-    </>}{!!error && <AppText tone="error">{error}</AppText>}
-  </Screen>;
+  const { sessionId, setId } = useLocalSearchParams<{ sessionId: string; setId: string }>();
+  const { data, profile, store } = useMember();
+  const router = useRouter();
+  const { theme } = useTheme();
+  const { run, busy, failure } = useAction();
+  const workout = data.sessions.find((s) => s.id === sessionId);
+  const set = workout?.sets.find((s) => s.id === setId);
+  const instance = workout?.instances.find((i) => i.id === set?.instanceId);
+  const unit = profile.weightUnit;
+  const [form, setForm] = useState(() => ({
+    reps: text(set?.reps ?? null),
+    load: set?.loadKg == null ? '' : String(round(weightFromKg(set.loadKg, unit), 2)),
+    duration: text(set?.durationSeconds ?? null),
+    distance: text(set?.distanceMetres ?? null),
+    rpe: text(set?.rpe ?? null),
+    rir: text(set?.rir ?? null),
+    notes: set?.notes ?? '',
+    type: (set?.type ?? 'working') as PerformedSet['type'],
+  }));
+  const [invalid, setInvalid] = useState(false);
+  const [removed, setRemoved] = useState(false);
+  if (!workout || !set || !instance) return <NotAvailable />;
+  const lifts = instance.exercise.type === 'resistance' || instance.exercise.type === 'bodyweight';
+  const timed = instance.exercise.type === 'timed' || instance.exercise.type === 'distance';
+  const field = (key: keyof typeof form) => (v: string) => setForm({ ...form, [key]: v });
+  const save = () => {
+    const load = num(form.load);
+    const next: PerformedSet = { ...set, reps: num(form.reps), loadKg: load === null ? null : round(unit === 'lb' ? load * KG_PER_LB : load, 6), durationSeconds: num(form.duration), distanceMetres: num(form.distance), rpe: num(form.rpe), rir: num(form.rir), notes: form.notes, type: form.type };
+    try {
+      performedSetSchema.parse(next);
+      validateSetForExercise(next, instance.exercise);
+    } catch {
+      return setInvalid(true);
+    }
+    setInvalid(false);
+    void run(async () => {
+      await store.editSet(workout.id, next);
+      void store.sync();
+      router.back();
+    });
+  };
+  const remove = (restore: boolean) =>
+    run(async () => {
+      await (restore ? store.deleteSet(workout.id, set.id, true) : store.deleteSet(workout.id, set.id));
+      setRemoved(!restore);
+      void store.sync();
+    });
+  if (removed || set.deletedAt)
+    return (
+      <TrainFrame title={t('trainSetEditTitle')}>
+        <StatePanel kind="empty" title={t('trainSetRemoved')} action={{ label: t('undo'), onPress: () => { void remove(true); } }} />
+        <ActionFailure failure={failure} />
+        <AppButton label={t('done')} onPress={() => router.back()} />
+      </TrainFrame>
+    );
+  return (
+    <TrainFrame title={`${t('trainSetEditTitle')} · ${instance.exercise.name}`}>
+      {lifts && <Field label={t('reps')} value={form.reps} onChangeText={field('reps')} inputMode="numeric" />}
+      <Field label={labelWithUnit(t('load'), unit)} value={form.load} onChangeText={field('load')} inputMode="decimal" />
+      {timed && <Field label={t('durationSeconds')} value={form.duration} onChangeText={field('duration')} inputMode="numeric" />}
+      {instance.exercise.type === 'distance' && <Field label={t('distanceMetres')} value={form.distance} onChangeText={field('distance')} inputMode="decimal" />}
+      <Field label={t('addRpe')} value={form.rpe} onChangeText={field('rpe')} inputMode="decimal" />
+      <Field label={t('addRir')} value={form.rir} onChangeText={field('rir')} inputMode="numeric" />
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+        {TYPES.map((v) => <Choice key={v} label={t(v)} selected={form.type === v} onPress={() => setForm({ ...form, type: v })} />)}
+      </View>
+      <Field label={t('notes')} value={form.notes} multiline onChangeText={field('notes')} />
+      {invalid && <AppText tone="error" accessibilityLiveRegion="polite">{t('trainSetInvalid')}</AppText>}
+      <ActionFailure failure={failure} />
+      <AppButton label={t('save')} loading={busy} onPress={save} />
+      <AppButton label={t('remove')} variant="secondary" disabled={busy} onPress={() => { void remove(false); }} />
+    </TrainFrame>
+  );
 }

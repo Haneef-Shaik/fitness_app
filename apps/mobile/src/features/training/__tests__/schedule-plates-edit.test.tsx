@@ -87,7 +87,7 @@ describe('C-08 Schedule', () => {
       fireEvent.press(screen.getByText('Save'));
     });
     expect(mockSchedule).toHaveBeenCalledWith(P.id, P.version, '2026-12-07', 'Asia/Kolkata');
-    expect(mockMember.store.sync).toHaveBeenCalled();
+    expect(mockMember.store.onlineWrite).toHaveBeenCalled();
   });
   it('refuses a malformed date, and needs a connection to schedule', async () => {
     mockParams = { programmeId: P.id };
@@ -132,6 +132,7 @@ describe('E-12 Plate calculator', () => {
   });
   it('uses only the plates the member has, and keeps that choice', async () => {
     await renderKit(<PlatesScreen />);
+    fireEvent.changeText(screen.getByLabelText('Target total (kg)'), '100');
     fireEvent.press(screen.getByLabelText('25'));
     expect(screen.getByText('20 + 20 kg')).toBeOnTheScreen();
     await act(async () => {
@@ -140,7 +141,7 @@ describe('E-12 Plate calculator', () => {
     expect(mockMember.store.saveDraft).toHaveBeenCalledWith('plates-preset', expect.not.arrayContaining([25]));
   });
   it('works in pounds for a member who uses them', async () => {
-    mockMember = { ...trainMember(), profile: { ...trainMember().profile, weightUnit: 'lb' as const } };
+    mockMember = { ...trainMember(), profile: { ...trainMember().profile, weightUnit: 'lb' } } as unknown as TrainMember;
     await renderKit(<PlatesScreen />);
     fireEvent.changeText(screen.getByLabelText('Target total (lb)'), '225');
     expect(screen.getByText('45 + 45 lb')).toBeOnTheScreen();
@@ -164,7 +165,7 @@ describe('F-04 Edit a set', () => {
     expect(mockBack).toHaveBeenCalled();
   });
   it('converts pounds on the way in and out', async () => {
-    mockMember = { ...trainMember({ data: { sessions: [done] } }), profile: { ...trainMember().profile, weightUnit: 'lb' as const } };
+    mockMember = { ...trainMember({ data: { sessions: [done] } }), profile: { ...trainMember().profile, weightUnit: 'lb' } } as unknown as TrainMember;
     await renderKit(<EditSetScreen />);
     fireEvent.changeText(screen.getByLabelText('Weight (lb)'), '135');
     await act(async () => {

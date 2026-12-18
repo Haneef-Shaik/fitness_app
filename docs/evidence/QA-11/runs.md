@@ -164,3 +164,25 @@ emulator sdk_gphone64_arm64, Android 14; release build d02e4ff (com.fitlog.app.j
 | AC01 | pass | 144 | AC01 Chest day planned, logged, finished and reloaded |
 | AC14 | pass | 118 | AC14 Double tap, lost response and kill after feedback leave exactly one durable set |
 ```
+
+## Attempt 2 (18 Dec 2026): the new logger, the low-end proxy and the break run
+
+SC-1's logger replaced the screens the flows had been written against (set pad, rest panel, record screen, finish
+screen, new chip labels), so every flow was updated (`journeys/README.md` §When a screen changes). The release APK
+used below is the arm64 build recorded in each `summary.json` (`commit 8fe537ff`, `dirty: false`, package
+`com.fitlog.app.journeys`); `git diff 8fe537ff..HEAD -- apps` is empty, so it is the app at HEAD. Copies are in
+`runs/2026-12-18/`.
+
+| Run (UTC) | Device | Command | Result |
+|---|---|---|---|
+| `143428Z-emulator-pass` | AVD `fitlog-qa11`, Android 14 (API 34), 4 GB | `node scripts/journeys/run.mjs --serial <emulator> --apk <the APK>` (the runner's own replay stack) | `PASS: 2 passed, 0 failed`: AC01 and AC14 (all four AC14 parts), server check clean |
+| `144618Z-emulator-break-ui` | same | same, plus `--only AC14 --break ui` | `ac14-3-relaunch-offline.yaml: FAILED`, server `expected exactly 2 sets, found 1`; `FAIL: 0 passed, 1 failed (AC14)`, exit 1. A deliberately broken journey fails the suite. |
+| `145319Z-lowend-api31` | AVD `fitlog-qa11-lowend`, Android 12 (API 31), 4 GB, 2 cores, 720x1600@280, launched with `-netspeed 256:1024 -netdelay 150:150` | same as the pass run | `PASS: 2 passed, 0 failed`. **An emulator proxy, not a physical low-end phone**; no timing is claimed. |
+
+Earlier on the same day, before the flows were fixed, several runs failed on the flows (stale text, then a first
+keystroke lost on the weight field, then the finish screen's new wording). They are not copied. The flows' check for
+the figure on the pad is a retry for the lost keystroke; the logged figures are proved by the chip text
+(`Set N, W kg × R. Edit`) and the server check, so a wrong weight cannot pass.
+
+Hosted CI: `gh` is logged in and the branch is pushed, but GitHub answers `HTTP 404: workflow journeys.yml not found
+on the default branch`: a workflow can only be dispatched once its file is on `main`. No hosted run exists yet.

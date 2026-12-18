@@ -1,6 +1,7 @@
 # QA-11 attempt 2: mutation checks of the journeys.yml guard (scripts/ci/journeys-workflow.mjs, workflow-guard.mjs)
 # Each guard was broken in turn and 'node --test scripts/ci/*.test.mjs' run; the first failing test is named. Sources restored after each (git status clean).
-# 31 of 31 mutants killed, none survived. Run 18 Dec 2026 at the final guard code.
+# 38 of 38 mutants killed, none survived, none missing. Run 18 Dec 2026 at the final guard code.
+# The mutant list (file, from, to) is docs/evidence/QA-11/mutate-guard.py; run it from the repo root.
 journeys job id: only journeys allowed: KILLED by the guard command prints one line and exits 0, or names every problem and exits 1
 job display name refused: KILLED by the guard command prints one line and exits 0, or names every problem and exits 1
 push trigger refused: KILLED by the guard command prints one line and exits 0, or names every problem and exits 1
@@ -24,7 +25,14 @@ top-level keys: KILLED by the guard command prints one line and exits 0, or name
 step key list: KILLED by no step may ignore a failure, reach a secret, rewrite the environment or use an unreviewed action
 cron pinned to the nightly value: KILLED by it may run only on a manual dispatch and one nightly schedule, never on a push or a pull request
 characterProblems run on journeys.yml: KILLED by the reader refuses what a YAML parser could read differently, and expressions where an action runs script
-with.script expression: KILLED by the reader refuses what a YAML parser could read differently, and expressions where an action runs script
+with expression exemption widened: KILLED by the guard command prints one line and exits 0, or names every problem and exits 1
+timeout edge >=: KILLED by the time cap is a whole number from 1 to 120, edges included
+timeout edge <0: KILLED by the time cap is a whole number from 1 to 120, edges included
+github.token alternative: KILLED by each forbidden phrase is refused on its own, and an empty or name-only file is refused
+workflow_run alternative: KILLED by each forbidden phrase is refused on its own, and an empty or name-only file is refused
+set +e alternative: KILLED by each forbidden phrase is refused on its own, and an empty or name-only file is refused
+|| : alternative: KILLED by each forbidden phrase is refused on its own, and an empty or name-only file is refused
+empty steps rule: KILLED by an empty steps list is refused
 checkout persist-credentials: KILLED by the reader refuses what a YAML parser could read differently, and expressions where an action runs script
 job env expression: KILLED by the reader refuses what a YAML parser could read differently, and expressions where an action runs script
 github.token forbidden: KILLED by the reader refuses what a YAML parser could read differently, and expressions where an action runs script
@@ -32,7 +40,3 @@ required workflows keep out of journeys- group: KILLED by a required workflow ma
 absent file is fine, present file judged: whole-folder call: KILLED by the whole-folder guard judges journeys.yml too, so a bad edit to it fails the required guard jobs
 inventory admits journeys.yml only as a file: KILLED by the guard command prints one line and exits 0, or names every problem and exits 1
 inventory: other yml still refused: KILLED by no other workflow file may run, and none of the three may be missing, a link or a folder
-# Added after the tdd-guide audit (8 finer mutants it found surviving: timeout edges, each forbidden phrase, steps, with expressions):
-# timeout > to >=: KILLED; timeout < 1 to < 0: KILLED; github.token alternative removed: KILLED; workflow_run removed: KILLED;
-# set +e removed: KILLED; "|| :" removed: KILLED; empty-steps rule removed: KILLED; with-expression ban exemption widened: KILLED.
-# The mutant list (file, from, to) is docs/evidence/QA-11/mutate-guard.py; run it from the repo root.

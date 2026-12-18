@@ -11,9 +11,10 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: 'Weight \(kg\)'
     direction: UP
-# Typed in two pauses: Maestro's first keystrokes right after a tap are lost on this pad while the keyboard comes up
-# (seen on every first set, so the figure stayed 0 kg), so each step waits for the screen. The screen is never still
-# (the progress line moves), so each wait runs to its time-out.
+# Typed with pauses. On the first set of a fresh exercise the first keystrokes after the tap were lost in the runs of
+# 18 Dec 2026 (the figure stayed 0 kg). The cause is not known: it may be Maestro's timing or the pad itself, and it is
+# listed as an open observation for SC-1 in the QA-11 handoff. The screen is never still (the progress line moves), so
+# each wait runs to its time-out.
 - tapOn: 'Weight \(kg\)'
 - waitForAnimationToEnd:
     timeout: 2000

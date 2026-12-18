@@ -61,3 +61,10 @@ Changing either device setting is the phone owner's decision.
 
 The flows select by visible English text from the catalog. A goal that changes a screen a journey passes through
 updates the flow in the same diff and runs `pnpm journeys` on a release build.
+
+Two things the logger's new screens taught the flows (18 Dec 2026, SC-1's set pad):
+- Every logged set opens a rest panel; its "End rest · next set" button must be pressed before the next set, and a
+  first heavy set opens the record screen ("Keep going"). `common/log-set.yaml` handles both.
+- The weight and reps fields are typed with pauses, and the weight is checked on the pad before "Log set" is
+  tapped, because a first keystroke was lost in some runs (cause unknown; an open observation for SC-1 in the QA-11 handoff). A wrong figure can never pass: the chip's own text
+  (`Set N, W kg × R. Edit`) is asserted after logging.

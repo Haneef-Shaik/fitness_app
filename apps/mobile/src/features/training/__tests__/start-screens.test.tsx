@@ -120,7 +120,7 @@ describe('E-01 Start: Counts toward (AC38)', () => {
     await act(async () => {
       fireEvent.press(screen.getByText('Start from scratch'));
     });
-    expect(mockMember.store.startWorkout).toHaveBeenCalledWith('Workout');
+    expect(mockMember.store.startWorkout).toHaveBeenCalledWith('Empty workout');
   });
 
   it('shows a start that failed with a reference, keeps the choice and retries it', async () => {

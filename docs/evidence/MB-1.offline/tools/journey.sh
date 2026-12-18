@@ -71,6 +71,8 @@ wait_for_load
 lock
 [[ $(adbx shell getprop ro.product.model | tr -d '\r') == CPH2381 ]] || { echo "$PHONE is not the reference phone"; exit 2; }
 adbx get-state | grep -q device || { echo "phone not ready"; exit 2; }
+adbx shell wm dismiss-keyguard >/dev/null 2>&1; sleep 1
+adbx shell dumpsys window | grep -qE 'isKeyguardShowing=true|mShowingLockscreen=true' && { echo "phone not ready: the screen is locked"; exit 2; }
 [[ $(docker ps --filter name=$DB --format '{{.Names}}') == $DB ]] || { echo "the replay is not running"; exit 2; }
 echo "== run record =="
 echo "date:   $(date -u +%Y-%m-%dT%H:%M:%SZ)"

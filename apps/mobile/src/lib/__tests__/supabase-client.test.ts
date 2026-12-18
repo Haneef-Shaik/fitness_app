@@ -17,9 +17,9 @@ function load() {
   let loaded: typeof import('../supabase') | undefined;
   let intent: typeof import('../sign-out-intent') | undefined;
   jest.isolateModules(() => {
-    loaded = require('../supabase');
+    loaded = jest.requireActual('../supabase');
     // the same module registry as the client under test, or the mark it reads is another copy's
-    intent = require('../sign-out-intent');
+    intent = jest.requireActual('../sign-out-intent');
   });
   return {
     ...(loaded as typeof import('../supabase')),
@@ -44,7 +44,7 @@ describe('the app client', () => {
     delete process.env.EXPO_PUBLIC_SUPABASE_URL;
     let loaded: typeof import('../supabase') | undefined;
     jest.isolateModules(() => {
-      loaded = require('../supabase');
+      loaded = jest.requireActual('../supabase');
     });
     expect(loaded?.supabase).toBeNull();
     expect(loaded?.authStorageKey).toBeNull();

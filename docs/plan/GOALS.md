@@ -267,24 +267,42 @@ contract, a clean green `main`, docs that agree with the code, and quality gates
 - **Lane:** You · **Size:** M · **Milestone:** M1 · **Label:** platform accounts
 - **Needs:** OW-2, AR-1
 
-**Outcome.** Every account the frozen architecture needs exists in the owner's name, with spend caps.
+**Outcome.** The accounts staging needs exist in the owner's name, with spend caps where they bill.
+Narrowed on 16 Dec 2026 (D25): the domain, email sender, AI key and Google sign-in clients moved to
+OW-3.later, so staging (PL-2) does not wait for accounts the app does not use yet.
 
 **PRD.** §§21.1, 23.2, 27 (DEC-02, DEC-08, DEC-09).
 
 **Do.**
-- A Supabase organisation with separate staging and production projects in the chosen region.
-- A domain and DNS.
-- Transactional email (SMTP) with a verified sending domain.
-- Error monitoring with two projects.
-- An AI provider key with a low staging spend cap.
-- Google OAuth clients for web, Android and iOS.
+- A Supabase organisation with separate staging and production projects in the chosen region (D1: Mumbai, `ap-south-1`).
+- Error monitoring with two projects (app and server); the free plan is enough.
 - An Expo/EAS project.
 
-Put spend alerts on everything that bills.
+Put spend alerts on everything that bills; a free plan with no card is recorded as such.
 
 **Done when.**
-- [ ] `docs/evidence/OW-3/accounts.md` lists each account, its owner and region, with no secret in it; secrets are in a password manager
-- [ ] Spend alerts are set on every billing account (one note or capture per account)
+- [ ] `docs/evidence/OW-3/accounts.md` lists the Supabase staging and production projects (separate), the Expo/EAS project and the error-monitoring projects, each with its owner and region, with no secret in it; secrets are in a password manager
+- [ ] Each of these accounts has a spend alert, or is recorded as a free plan with no billing (one note or capture per account)
+
+### OW-3.later · Open the deferred accounts *(new 16 Dec)*
+- **Lane:** You · **Size:** M · **Milestone:** M1 · **Label:** later accounts
+- **Needs:** OW-3
+
+**Outcome.** The accounts that were deferred until the app is built exist in the owner's name. The
+owner deferred them on 16 Dec 2026 (D25); until then sign-in uses Supabase only (email and phone,
+D24) and email goes through Supabase's built-in sender.
+
+**PRD.** §§5.1, 21.1, 23.2, 27 (DEC-08, DEC-09).
+
+**Do.**
+- A domain and DNS.
+- Transactional email (SMTP) with a verified sending domain (D12: Resend).
+- An AI provider key with a low staging spend cap.
+- Google OAuth clients for web, Android and iOS (the Android client needs OW-4's signing key SHA-1).
+
+**Done when.**
+- [ ] `docs/evidence/OW-3/accounts.md` lists the domain, email sender, AI provider and Google sign-in clients, each with its owner and region, with no secret in it
+- [ ] Spend alerts are set on each of them that bills, the AI key with a low staging cap (one note or capture per account)
 
 ### PL-2 · Staging environment end to end
 - **Lane:** S1 Platform · **Size:** M · **Milestone:** M1 · **Label:** staging live
@@ -310,7 +328,7 @@ a day.
 
 ### PL-3 · Auth email that arrives
 - **Lane:** S1 Platform · **Size:** S · **Milestone:** M1 · **Label:** email + reset
-- **Needs:** PL-2, MB-1
+- **Needs:** PL-2, MB-1, OW-3.later
 
 **Outcome.** Sign-up verification, password reset and email change reach a real inbox from staging.
 
@@ -377,7 +395,7 @@ layer without touching workouts, and have a written response for each known inci
 
 ### AI-1 · Production AI provider, guarded
 - **Lane:** S6 Food, AI & Pro · **Size:** S · **Milestone:** M1 · **Label:** real AI, guarded
-- **Needs:** PL-2
+- **Needs:** PL-2, OW-3.later
 
 **Outcome.** Deployed environments call the real model through the AI gateway and cannot silently
 fall back to a test provider.
@@ -1006,20 +1024,41 @@ service, so G15 can be wired end to end. Old indicative prices are not approved 
 - [ ] The owner-approved price, trial eligibility and SKUs are in the tracker decision log
 - [ ] The products are visible in both store consoles and the billing service, with sandbox testers (`docs/evidence/OW-7/`)
 
-### G13 · Phone sign-in for India (+91)
-- **Lane:** S2 Backend · **Size:** L · **Milestone:** M4 · **Label:** phone sign-in
-- **Needs:** MB-1, OW-5, PL-2
+### G13.test · Email and phone sign-in, by password or code, on fixed test codes *(new 16 Dec)*
+- **Lane:** S2 Backend · **Size:** L · **Milestone:** M4 · **Label:** password or code
+- **Needs:** MB-1, SC-5
 
-**Outcome.** Phone-only adult accounts work and email is optional. The E.164 structure stays
-international while production delivery is +91 only.
+**Outcome.** On the sign-in screen a member chooses email or phone, then a password or a one-time
+code (D24, 16 Dec 2026). Until SMS is approved (OW-5, deferred) no SMS is sent: phone codes work
+only for fixed test numbers whose code never changes, so the owner can always sign in. Email codes
+come from Supabase's built-in sender (random, as Supabase allows no fixed email code). Supabase is
+the only identity provider until the deferred accounts exist (OW-3.later). The E.164 structure stays
+international; the default country is India.
+
+**PRD.** §§5.1 (as amended by D24: email code and phone password added), 14.1, 22; ID01–ID03.
+Screens A-01 (method choice), A-11, A-12.
+
+**Done when.**
+- [ ] Local auth turns on phone sign-up (placeholder SMS provider) and email codes; the fixed test numbers and codes live only in `supabase/config.toml` and, with an expiry date before launch, in staging's settings (a script records how they are set); a test refuses any test number in the production configuration
+- [ ] Integration tests against local auth cover email + password, email + code, phone + code (sign-up and sign-in) and phone + password (after the phone is verified), with wrong and expired codes, the resend wait, the attempt limit and under-18 refusal; no code is ever logged
+- [ ] The sign-in screen offers email or phone and password or code; A-11 and A-12 work in English and Hindi with every error state, as journeys on an Android release build against local auth using a fixed test number
+- [ ] A scan of the built bundle finds no test number or test code, and `pnpm check` and `pnpm backend:test` pass
+
+### G13 · Phone sign-in for India (+91): real SMS delivery
+- **Lane:** S2 Backend · **Size:** L · **Milestone:** M4 · **Label:** phone sign-in
+- **Needs:** MB-1, OW-5, PL-2, G13.test
+
+**Outcome.** Phone-only adult accounts receive real codes over SMS and email is optional. The
+screens, limits and tests come from G13.test (D24); this goal connects the approved provider. The
+E.164 structure stays international while production delivery is +91 only.
 
 **PRD.** §§5.1, 14.1, 22, 27 (DEC-05); ID01–ID03; AC07 and AC23 (phone parts). Screens A-11, A-12.
 
 **Done when.**
-- [ ] Phone-only signup and sign-in, OTP expiry, resend and attempt limits, safe linking and re-authentication pass integration tests, and under-18 is refused
+- [ ] Safe linking of a phone to an existing account and re-authentication pass integration tests against the approved provider's configuration, and under-18 is refused
 - [ ] Provider webhook signatures and abuse limits are tested, and production config refuses non-+91 numbers (test)
 - [ ] A real +91 OTP arrives on staging through the approved provider (`docs/evidence/G13/`), and the DEC-05 (MS-4) ledger row has a pass result
-- [ ] A-11 and A-12 work in English and Hindi with every error state (journeys on an Android release build)
+- [ ] On an Android release build against staging, A-11 and A-12 receive a real code and show the delivery-failed and rate-limited states (journeys)
 
 ### G14.data · Licensed Indian foods and Hinglish search
 - **Lane:** S6 Food, AI & Pro · **Size:** M · **Milestone:** M4 · **Label:** Indian food 500+

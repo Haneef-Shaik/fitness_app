@@ -1889,5 +1889,29 @@
     "by": "session:integrator",
     "at": "2026-12-12T18:40:27.330Z",
     "id": "a-1797100827330-dmddit"
+  },
+  {
+    "kind": "update",
+    "goal": "OW-4",
+    "from": "not started",
+    "to": "on hold",
+    "who": "You",
+    "ref": "",
+    "note": "Owner deferred store accounts until the app is built (D25, 16 Dec 2026)",
+    "by": "session:You",
+    "at": "2026-12-16T17:04:34.931Z",
+    "id": "a-1797440674931-g8eq5h"
+  },
+  {
+    "kind": "update",
+    "goal": "OW-5",
+    "from": "not started",
+    "to": "on hold",
+    "who": "You",
+    "ref": "",
+    "note": "Owner deferred SMS and WhatsApp registration until the app is built (D25, 16 Dec 2026); G13.test uses fixed test numbers meanwhile",
+    "by": "session:You",
+    "at": "2026-12-16T17:04:34.972Z",
+    "id": "a-1797440674972-y107dm"
   }
 ]

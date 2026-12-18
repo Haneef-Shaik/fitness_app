@@ -7,11 +7,12 @@ import { archiveExercise, saveExercise } from '@/features/training/library/exerc
 import { ActionFailure, useAction } from '@/features/training/parts/use-action';
 import { t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, Banner, Dialog } from '@/ui';
+import { AppButton, Dialog } from '@/ui';
 import { deleteExercise } from './manage-commands';
 import { ManageSheet, RenameSheet, type ManageKind } from './ManageSheet';
 import { latestVersions } from '@/features/training/library/library-model';
 import { findSimilarExercise } from './similar-name';
+import { InUseDialog } from './InUseDialog';
 import { useDeleteFlow } from './use-delete-flow';
 import { useOperationId } from './use-operation-id';
 
@@ -70,18 +71,16 @@ export function ExerciseManage({ exercise }: { exercise: Exercise }) {
   };
   return (
     <View style={{ gap: theme.spacing.md }}>
-      {del.inUse && (
-        <>
-          <Banner kind="warning" message={t('manageInUseExercise')} />
-          {!exercise.archived && (
-            <AppButton
-              label={t('manageArchiveInstead')}
-              variant="secondary"
-              onPress={() => setArchived(true)}
-            />
-          )}
-        </>
-      )}
+      <InUseDialog
+        visible={del.inUse}
+        message={t('manageInUseExercise')}
+        canArchive={!exercise.archived}
+        onArchive={() => {
+          del.clearInUse();
+          setArchived(true);
+        }}
+        onClose={del.clearInUse}
+      />
       <ActionFailure failure={failure ?? del.failure} />
       <AppButton
         label={t('manageButton')}

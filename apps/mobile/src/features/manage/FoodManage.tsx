@@ -12,9 +12,10 @@ import {
 import { ActionFailure, useAction } from '@/features/training/parts/use-action';
 import { t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, Banner, Dialog } from '@/ui';
+import { AppButton, Dialog } from '@/ui';
 import { deleteFood } from './manage-commands';
 import { ManageSheet, RenameSheet, type ManageKind } from './ManageSheet';
+import { InUseDialog } from './InUseDialog';
 import { useDeleteFlow } from './use-delete-flow';
 import { useOperationId } from './use-operation-id';
 
@@ -84,18 +85,16 @@ export function FoodManage({ food }: { food: Food }) {
   };
   return (
     <View style={{ gap: theme.spacing.md }}>
-      {del.inUse && (
-        <>
-          <Banner kind="warning" message={t('manageInUseFood')} />
-          {!food.archived && (
-            <AppButton
-              label={t('manageArchiveInstead')}
-              variant="secondary"
-              onPress={() => setArchived(true)}
-            />
-          )}
-        </>
-      )}
+      <InUseDialog
+        visible={del.inUse}
+        message={t('manageInUseFood')}
+        canArchive={!food.archived}
+        onArchive={() => {
+          del.clearInUse();
+          setArchived(true);
+        }}
+        onClose={del.clearInUse}
+      />
       <ActionFailure failure={failure ?? del.failure} />
       <AppButton
         label={t('manageButton')}

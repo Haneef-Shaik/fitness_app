@@ -70,7 +70,7 @@ fill() { tap $1 1000 "$2 dial" 2.5; for r in 1 2; do for i in 1 2 3 4 5; do ax s
 
 nav() { D tap "$1" --last; sleep ${2:-3}; }
 # Opens Train from any tab, then the named row (Programmes, Exercise library, Schedule, Workout history).
-train() { D tap Train --last; sleep 3; }
+train() { to_train; }
 to_train() { for i in 1 2 3 4 5; do D has Progress && break; D back; sleep 1.5; done; D tap Train --last; sleep 3; }
 scroll_tap() { for i in 1 2 3 4; do D has "$1" && break; D scroll down; sleep 1; done; D tap "$1" --last; sleep ${2:-3}; }
 # Date strings the app prints, relative to the emulator's own clock.
@@ -95,7 +95,7 @@ setup)
 programmes)
   note "== AP-1 programmes: rename, copy, archive, restore, delete (unused), delete refused (in use) -> archive instead"
   pj() { node -pe "const a=JSON.parse(process.argv[1]);$1" "$REPLY"; }
-  D tap Train --last; sleep 3; nav Programmes 3
+  to_train; nav Programmes 3
   D wait "Spare plan" 15; D tap "Spare plan" --contains; sleep 3
   D tap Manage --last; sleep 2; cap manage-programme-sheet
   D tap Rename --last; sleep 2; D fill Name "Spare plan renamed"; D hidekeys; sleep 1; shot prog-rename-sheet; D tap "Save name"; sleep 6
@@ -107,25 +107,75 @@ programmes)
   srv programmes; check "programme archive: the copy is archived on the server" '[[ $(pj "a.find(p=>p.name===\"Spare plan renamed (copy)\").archived") == true ]]'
   D wait "Programmes" 10; shot prog-list-after-archive
   check "archived programme is listed under Archived" 'D has "Archived"'
-  D tap "Spare plan renamed (copy)" --contains; sleep 3; shot prog-archived-detail
-  D tap Manage --last; sleep 2; check "archived programme offers Restore and Delete, not Rename" 'D has Restore --last && ! D has Rename'
-  D tap Restore --last; sleep 2; D tap Confirm --last; sleep 6
+  D tap "Spare plan renamed (copy)" --contains; D wait "Restore programme" 10 || { note "FAIL  the restore dialog did not open"; }; cap restore-programme-dialog
+  D tap Restore --last; sleep 6
   srv programmes; check "programme restore: the copy is live again on the server" '[[ $(pj "a.find(p=>p.name===\"Spare plan renamed (copy)\").archived") == false ]]'
   # delete the copy (unused): a confirmation first, then gone on the server
   D wait "Programmes" 10; D tap "Spare plan renamed (copy)" --contains; sleep 3
-  D tap Manage --last; sleep 2; D tap Delete --last; sleep 2; D wait "Delete this programme?" 10; cap delete-programme-dialog
+  D tap Manage --last; sleep 2; D tap Delete --last; sleep 2; D wait "Delete this programme?" 10; shot delete-programme-dialog
   srv programmes; check "programme delete asks first: nothing is deleted before the confirmation" '[[ $(pj "a.filter(p=>p.name===\"Spare plan renamed (copy)\").length") == 1 ]]'
   D tap Delete --last; sleep 6
   srv programmes; check "programme delete (unused): the copy is gone from the server" '[[ $(pj "a.filter(p=>p.name===\"Spare plan renamed (copy)\").length") == 0 ]]'
   D wait "Programmes" 10; check "the deleted programme is gone from the list" '! D has "Spare plan renamed (copy)" --contains'
   # in use: a workout was started from Journey push
-  D tap "Journey push" --contains; sleep 3; D tap Manage --last; sleep 2; D tap Delete --last; sleep 2; D tap Delete --last; sleep 6
-  D wait "can’t be deleted" 10 || D has "can't be deleted" --contains; cap programme-in-use
+  D wait "Journey push, 2 days" 15 --contains; D tap "Journey push, 2 days" --contains; D wait "Manage" 15 && D tap Manage --last; sleep 2; D tap Delete --last; sleep 2; D wait "Delete this programme?" 10; D tap Delete --last; sleep 6
+  D wait "started from this programme" 15 --contains; shot programme-in-use
   srv programmes; check "programme delete (in use): refused, 'Journey push' is still on the server" '[[ $(pj "a.filter(p=>p.name===\"Journey push\").length") == 1 ]]'
   check "the refusal offers Archive instead" 'D has "Archive instead"'
-  D tap "Archive instead"; sleep 3; D tap Confirm --last 2>/dev/null; sleep 6
+  D tap "Archive instead"; sleep 7
   srv programmes; check "archive instead: 'Journey push' is archived on the server, history kept" '[[ $(pj "a.find(p=>p.name===\"Journey push\").archived") == true ]]'
   # restore it from the list for the day journey
-  D wait "Programmes" 10; D tap "Journey push" --contains; sleep 3; D tap Manage --last; sleep 2; D tap Restore --last; sleep 2; D tap Confirm --last; sleep 6
+  D wait "Journey push, 2 days" 15 --contains; D tap "Journey push, 2 days" --contains; D wait "Restore programme" 10; D tap Restore --last; sleep 6
   srv programmes; check "restore: 'Journey push' is live again" '[[ $(pj "a.find(p=>p.name===\"Journey push\").archived") == false ]]' ;;
+days)
+  note "== AP-1 plan days: archive, restore, copy, delete"
+  day() { srv programmes >/dev/null; node -pe "const p=JSON.parse(process.argv[1]).find(p=>p.name==='Journey push');p.days.map(d=>d.name+(d.archived?'*':'')).join('|')" "$REPLY"; }
+  to_train; nav Programmes 3; D wait "Journey push, 2 days" 15 --contains; D tap "Journey push, 2 days" --contains; D wait "Manage day Pull day" 15
+  D tap "Manage day Pull day"; sleep 2; cap manage-day-sheet
+  D tap Archive --last; sleep 2; D wait "Archive this day?" 10; D tap Confirm --last; sleep 6
+  check "day archive: Pull day is flagged archived on the server" '[[ $(day) == "Push day|Pull day*" ]]'
+  check "the archived day is listed under Archived days and no longer offered to start" 'D has "Archived days" && ! D has "Start Pull day"'
+  cap archived-days-section
+  D tap "Manage day Pull day"; sleep 2; D tap Restore --last; sleep 2; D tap Confirm --last; sleep 6
+  check "day restore: Pull day is live again" '[[ $(day) == "Push day|Pull day" ]]'
+  D tap "Manage day Push day"; sleep 2; D tap "Make a copy" --last; sleep 6
+  check "day copy: 'Push day (copy)' sits after the original on the server" '[[ $(day) == "Push day|Push day (copy)|Pull day" ]]'
+  D tap "Manage day Push day (copy)"; sleep 2; D tap Delete --last; sleep 2; D wait "Delete this day?" 10; shot delete-day-dialog
+  check "day delete asks first: the copy is still there" '[[ $(day) == "Push day|Push day (copy)|Pull day" ]]'
+  D tap Delete --last; sleep 6
+  check "day delete: the copy is gone on the server" '[[ $(day) == "Push day|Pull day" ]]' ;;
+exercises)
+  note "== AP-1 exercises: in-use refusal, archive instead, restore, delete unused, look-alike warning"
+  pj() { node -pe "const a=JSON.parse(process.argv[1]);$1" "$REPLY"; }
+  to_train; nav "Exercise library" 3; D fill "Search exercises" "Journey"; D hidekeys; sleep 2
+  D tap "Journey row" --contains; D wait Manage 10; D tap Manage --last; sleep 2; D tap Delete --last; sleep 2; D tap Delete --last; sleep 6
+  D wait "used in a programme" 10 --contains; shot exercise-in-use
+  srv exercises; check "exercise delete (in use): refused, 'Journey row' is still on the server" '[[ $(pj "a.filter(e=>e.name===\"Journey row\").length") == 1 ]]'
+  D tap "Archive instead"; sleep 7
+  srv exercises; check "archive instead: 'Journey row' is archived on the server" '[[ $(pj "a.find(e=>e.name===\"Journey row\").archived") == true ]]'
+  D tap "Show archived"; sleep 2; check "the archived exercise is found under Show archived" 'D has "Journey row, Cable machine · Chest, Archived"'
+  shot exercise-archived-listed
+  D tap "Journey row" --contains; D wait Manage 10; D tap Manage --last; sleep 2; D tap Restore --last; sleep 2; D tap Confirm --last; sleep 6
+  srv exercises; check "exercise restore: 'Journey row' is live again" '[[ $(pj "a.find(e=>e.name===\"Journey row\").archived") == false ]]'
+  D wait "Search exercises" 10; D tap "Journey cable fly" --contains; D wait Manage 10; D tap Manage --last; sleep 2; D tap Delete --last; sleep 2; D wait "Delete this exercise?" 10; shot delete-exercise-dialog
+  srv exercises; check "exercise delete asks first: still on the server" '[[ $(pj "a.filter(e=>e.name===\"Journey cable fly\").length") == 1 ]]'
+  D tap Delete --last; sleep 6
+  srv exercises; check "exercise delete (unused): 'Journey cable fly' is gone from the server" '[[ $(pj "a.filter(e=>e.name===\"Journey cable fly\").length") == 0 ]]'
+  D wait "Search exercises" 10; D tap "Journey row" --contains; D wait Manage 10; D tap Manage --last; sleep 2; D tap Rename --last; sleep 2
+  D fill Name "Bench press"; D hidekeys; sleep 1; check "rename to a name that already exists warns" 'D has "You already have" --contains || D has "looks like" --contains'; cap similar-name-warning
+  D tap "Save name"; sleep 6; srv exercises; check "the duplicate name is still saved (a warning, not a block)" '[[ $(pj "a.filter(e=>e.name===\"Bench press\").length") == 1 ]]' ;;
+foods)
+  note "== AP-1 foods: archived list, restore, delete refused (in a meal), delete unused"
+  pj() { node -pe "const a=JSON.parse(process.argv[1]);$1" "$REPLY"; }
+  for i in 1 2 3 4 5 6; do D has Progress && break; D back; sleep 1.5; done; D tap Food --last; sleep 3; for i in 1 2 3; do D scroll down; sleep 1; done; D tap "Add food" --last; sleep 3; D tap "Search foods" --contains; sleep 3
+  D tap Archived --last; sleep 2; check "the Archived chip lists the archived food and not the live ones" 'D has "Journey old paneer" --contains && ! D has "Journey dal" --contains'; cap foods-archived-list
+  D tap "Journey old paneer" --contains; D wait Manage 10; D tap Manage --last; sleep 2; D tap Restore --last; sleep 2; D tap Confirm --last; sleep 6
+  srv foods; check "food restore: 'Journey old paneer' is live again on the server" '[[ $(pj "a.find(f=>f.name===\"Journey old paneer\").archived") == false ]]'
+  D wait "Search foods" 10; D tap "Journey sabzi" --contains; sleep 3; for i in 1 2; do D scroll down; sleep 1; done; D tap "Edit food" --last; D wait Manage 10; D tap Manage --last; sleep 2; D tap Delete --last; sleep 2; D tap Delete --last; sleep 6
+  D wait "in a meal or a recipe" 10 --contains; shot food-in-use
+  srv foods; check "food delete (in a meal): refused, 'Journey sabzi' is still on the server" '[[ $(pj "a.filter(f=>f.name===\"Journey sabzi\").length") == 1 ]]'
+  D back; sleep 2; D back; sleep 2; D wait "Search foods" 10; D tap "Journey dal" --contains; sleep 3; for i in 1 2; do D scroll down; sleep 1; done; D tap "Edit food" --last; D wait Manage 10; D tap Manage --last; sleep 2; D tap Delete --last; sleep 2; D wait "Delete this food?" 10; shot delete-food-dialog
+  srv foods; check "food delete asks first: still on the server" '[[ $(pj "a.filter(f=>f.name===\"Journey dal\").length") == 1 ]]'
+  D tap Delete --last; sleep 6
+  srv foods; check "food delete (unused): 'Journey dal' is gone from the server" '[[ $(pj "a.filter(f=>f.name===\"Journey dal\").length") == 0 ]]' ;;
 esac

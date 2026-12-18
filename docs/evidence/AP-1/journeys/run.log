@@ -1,37 +1,68 @@
-14:53:48 == run: 2026-12-18, emulator-5790 (fitlog-ap1, Android 14), fitlog-ap1-journey.apk sha256 90ddd525d5b75f58a097d560ed030432fd9b7fa0ad50cd0a85c3f86a5a48ae6d, commit 05c4bc0f, replay fitlog_ap1_replay, load 10.32 10.54 10.04
-14:54:42 signed in as ap1-662a4908@example.invalid (synthetic)
-14:55:39 PASS  setup: Today opens
-14:57:18 == run: 2026-12-18, emulator-5790 (fitlog-ap1, Android 14), fitlog-ap1-journey.apk sha256 90ddd525d5b75f58a097d560ed030432fd9b7fa0ad50cd0a85c3f86a5a48ae6d, commit 05c4bc0f, replay fitlog_ap1_replay, load 6.26 8.86 9.49
-14:58:02 signed in as ap1-447183a4@example.invalid (synthetic)
-14:58:57 PASS  setup: Today opens
-14:58:57 == AP-1 programmes: rename, copy, archive, restore, delete (unused), delete refused (in use) -> archive instead
-14:59:25 captured manage-programme-sheet (dark and light)
-14:59:39 screenshot journeys/prog-rename-sheet.png
-14:59:49 server programmes: [{"name":"Journey push","version":5,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
-14:59:49 PASS  programme rename: the server holds 'Spare plan renamed' at version 4
-15:00:03 screenshot journeys/prog-copy-opened.png
-15:00:04 server programmes: [{"name":"Journey push","version":5,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Spare plan renamed (copy)","version":1,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
-15:00:04 PASS  programme copy: a second programme 'Spare plan renamed (copy)' is on the server and the original is untouched
-15:00:21 captured archive-programme-dialog (dark and light)
-15:00:30 server programmes: [{"name":"Journey push","version":5,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Spare plan renamed (copy)","version":2,"archived":true,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
-15:00:30 PASS  programme archive: the copy is archived on the server
-15:00:33 screenshot journeys/prog-list-after-archive.png
-15:00:35 PASS  archived programme is listed under Archived
-15:00:40 screenshot journeys/prog-archived-detail.png
-15:00:49 PASS  archived programme offers Restore and Delete, not Rename
-15:01:02 server programmes: [{"name":"Journey push","version":5,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Spare plan renamed (copy)","version":3,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
-15:01:02 PASS  programme restore: the copy is live again on the server
-15:01:34 FAIL  capture delete-programme-dialog: the wanted theme never showed
-15:01:35 server programmes: [{"name":"Journey push","version":5,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Spare plan renamed (copy)","version":3,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
-15:01:35 PASS  programme delete asks first: nothing is deleted before the confirmation
-15:01:44 server programmes: [{"name":"Journey push","version":5,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
-15:01:44 PASS  programme delete (unused): the copy is gone from the server
-15:01:48 PASS  the deleted programme is gone from the list
-15:02:29 captured programme-in-use (dark and light)
-15:02:31 server programmes: [{"name":"Journey push","version":5,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
-15:02:31 PASS  programme delete (in use): refused, 'Journey push' is still on the server
-15:02:33 FAIL  the refusal offers Archive instead
-15:02:47 server programmes: [{"name":"Journey push","version":5,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
-15:02:47 FAIL  archive instead: 'Journey push' is archived on the server, history kept
-15:03:21 server programmes: [{"name":"Journey push","version":5,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
-15:03:21 PASS  restore: 'Journey push' is live again
+15:39:42 == run: 2026-12-18, emulator-5790 (fitlog-ap1, Android 14), fitlog-ap1-journey.apk sha256 90ddd525d5b75f58a097d560ed030432fd9b7fa0ad50cd0a85c3f86a5a48ae6d, commit 9234e798, replay fitlog_ap1_replay, load 6.95 10.97 11.72
+15:40:36 signed in as ap1-9fce38dc@example.invalid (synthetic)
+15:41:49 PASS  setup: Today opens
+15:41:49 == AP-1 programmes: rename, copy, archive, restore, delete (unused), delete refused (in use) -> archive instead
+15:42:24 captured manage-programme-sheet (dark and light)
+15:42:39 screenshot journeys/prog-rename-sheet.png
+15:42:48 server programmes: [{"name":"Journey push","version":5,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
+15:42:48 PASS  programme rename: the server holds 'Spare plan renamed' at version 4
+15:43:07 screenshot journeys/prog-copy-opened.png
+15:43:08 server programmes: [{"name":"Journey push","version":5,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Spare plan renamed (copy)","version":1,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
+15:43:09 PASS  programme copy: a second programme 'Spare plan renamed (copy)' is on the server and the original is untouched
+15:43:54 captured archive-programme-dialog (dark and light)
+15:44:11 server programmes: [{"name":"Journey push","version":5,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Spare plan renamed (copy)","version":1,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
+15:44:11 FAIL  programme archive: the copy is archived on the server
+15:44:18 screenshot journeys/prog-list-after-archive.png
+15:44:21 PASS  archived programme is listed under Archived
+15:45:08 captured restore-programme-dialog (dark and light)
+15:45:24 server programmes: [{"name":"Journey push","version":5,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Spare plan renamed (copy)","version":3,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
+15:45:24 PASS  programme restore: the copy is live again on the server
+15:46:54 screenshot journeys/delete-programme-dialog.png
+15:47:01 server programmes: [{"name":"Journey push","version":5,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Spare plan renamed (copy)","version":3,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
+15:47:01 PASS  programme delete asks first: nothing is deleted before the confirmation
+15:47:14 server programmes: [{"name":"Journey push","version":5,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
+15:47:14 PASS  programme delete (unused): the copy is gone from the server
+15:47:20 PASS  the deleted programme is gone from the list
+15:48:24 screenshot journeys/programme-in-use.png
+15:48:25 server programmes: [{"name":"Journey push","version":5,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
+15:48:25 PASS  programme delete (in use): refused, 'Journey push' is still on the server
+15:48:27 FAIL  the refusal offers Archive instead
+15:48:38 server programmes: [{"name":"Journey push","version":5,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
+15:48:38 FAIL  archive instead: 'Journey push' is archived on the server, history kept
+15:49:16 server programmes: [{"name":"Journey push","version":5,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
+15:49:16 PASS  restore: 'Journey push' is live again
+15:49:16 == AP-1 plan days: archive, restore, copy, delete
+15:50:08 captured manage-day-sheet (dark and light)
+15:50:27 server programmes: [{"name":"Journey push","version":6,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":true}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
+15:50:27 PASS  day archive: Pull day is flagged archived on the server
+15:50:32 PASS  the archived day is listed under Archived days and no longer offered to start
+15:50:38 captured archived-days-section (dark and light)
+15:50:55 server programmes: [{"name":"Journey push","version":7,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
+15:50:56 PASS  day restore: Pull day is live again
+15:51:09 server programmes: [{"name":"Journey push","version":8,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Push day (copy)","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
+15:51:10 PASS  day copy: 'Push day (copy)' sits after the original on the server
+15:51:21 screenshot journeys/delete-day-dialog.png
+15:51:22 server programmes: [{"name":"Journey push","version":8,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Push day (copy)","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
+15:51:22 PASS  day delete asks first: the copy is still there
+15:51:33 server programmes: [{"name":"Journey push","version":9,"archived":false,"days":[{"name":"Push day","archived":false},{"name":"Pull day","archived":false}]},{"name":"Spare plan renamed","version":4,"archived":false,"days":[{"name":"Spare day","archived":false}]},{"name":"Throwaway plan","version":3,"archived":false,"days":[{"name":"Throwaway day","archived":false}]}]
+15:51:33 PASS  day delete: the copy is gone on the server
+15:51:33 == AP-1 exercises: in-use refusal, archive instead, restore, delete unused, look-alike warning
+15:52:28 screenshot journeys/exercise-in-use.png
+15:52:29 server exercises: [{"name":"Journey cable fly","version":1,"archived":false},{"name":"Journey row","version":1,"archived":false}]
+15:52:30 PASS  exercise delete (in use): refused, 'Journey row' is still on the server
+15:52:40 server exercises: [{"name":"Journey cable fly","version":1,"archived":false},{"name":"Journey row","version":1,"archived":true}]
+15:52:40 PASS  archive instead: 'Journey row' is archived on the server
+15:52:47 PASS  the archived exercise is found under Show archived
+15:52:47 screenshot journeys/exercise-archived-listed.png
+15:53:11 server exercises: [{"name":"Journey cable fly","version":1,"archived":false},{"name":"Journey row","version":1,"archived":false}]
+15:53:11 PASS  exercise restore: 'Journey row' is live again
+15:53:30 screenshot journeys/delete-exercise-dialog.png
+15:53:32 server exercises: [{"name":"Journey cable fly","version":1,"archived":false},{"name":"Journey row","version":1,"archived":false}]
+15:53:32 PASS  exercise delete asks first: still on the server
+15:53:41 server exercises: [{"name":"Journey row","version":1,"archived":false}]
+15:53:41 PASS  exercise delete (unused): 'Journey cable fly' is gone from the server
+15:54:09 FAIL  rename to a name that already exists warns
+15:54:16 captured similar-name-warning (dark and light)
+15:54:25 server exercises: [{"name":"Bench press","version":2,"archived":false},{"name":"Journey row","version":1,"archived":false}]
+15:54:25 PASS  the duplicate name is still saved (a warning, not a block)
+15:54:25 == AP-1 foods: archived list, restore, delete refused (in a meal), delete unused

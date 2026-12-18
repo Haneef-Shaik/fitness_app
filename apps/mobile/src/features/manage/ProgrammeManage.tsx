@@ -8,9 +8,10 @@ import { duplicateProgramme } from '@/features/training/programmes/programme-mod
 import { ActionFailure, useAction } from '@/features/training/parts/use-action';
 import { t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, Banner, Dialog } from '@/ui';
+import { AppButton, Dialog } from '@/ui';
 import { deleteProgramme } from './manage-commands';
 import { ManageSheet, RenameSheet, type ManageKind } from './ManageSheet';
+import { InUseDialog } from './InUseDialog';
 import { useDeleteFlow } from './use-delete-flow';
 
 type Step = null | 'manage' | 'rename' | 'archive' | 'restore' | 'delete';
@@ -66,21 +67,16 @@ export function ProgrammeManage({ programme }: { programme: Programme }) {
   };
   return (
     <View style={{ gap: theme.spacing.md }}>
-      {del.inUse && (
-        <>
-          <Banner kind="warning" message={t('manageInUseProgramme')} />
-          {!programme.archived && (
-            <AppButton
-              label={t('manageArchiveInstead')}
-              variant="secondary"
-              onPress={() => {
-                del.clearInUse();
-                confirmArchive();
-              }}
-            />
-          )}
-        </>
-      )}
+      <InUseDialog
+        visible={del.inUse}
+        message={t('manageInUseProgramme')}
+        canArchive={!programme.archived}
+        onArchive={() => {
+          del.clearInUse();
+          confirmArchive();
+        }}
+        onClose={del.clearInUse}
+      />
       <ActionFailure failure={failure ?? del.failure} />
       <AppButton
         label={t('manageButton')}

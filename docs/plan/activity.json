@@ -1913,5 +1913,17 @@
     "by": "session:You",
     "at": "2026-12-16T17:04:34.972Z",
     "id": "a-1797440674972-y107dm"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3.fast",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S8",
+    "ref": "plan/mb-3-fast",
+    "note": "attempt 1; reference phone CPH2381 attached (adb f24d6dbc)",
+    "by": "session:S8",
+    "at": "2026-12-18T07:14:16.119Z",
+    "id": "a-1797578056119-k6iplk"
   }
 ]

@@ -336,6 +336,14 @@
       "note": "Owner deferred SMS and WhatsApp registration until the app is built (D25, 16 Dec 2026); G13.test uses fixed test numbers meanwhile",
       "by": "session:You",
       "at": "2026-12-16T17:04:34.972Z"
+    },
+    "MB-3.fast": {
+      "status": "claimed",
+      "who": "S8",
+      "ref": "plan/mb-3-fast",
+      "note": "attempt 1; reference phone CPH2381 attached (adb f24d6dbc)",
+      "by": "session:S8",
+      "at": "2026-12-18T07:14:16.119Z"
     }
   }
 }

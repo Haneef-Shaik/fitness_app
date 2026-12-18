@@ -12,7 +12,14 @@ import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
 import { DayEditor } from './DayEditor';
 import { PrescriptionSheet } from './PrescriptionSheet';
-import { addDay, addExercise, moveDay, removeDay, updatePrescription } from './programme-model';
+import {
+  activeDays,
+  addDay,
+  addExercise,
+  moveDay,
+  removeDay,
+  updatePrescription,
+} from './programme-model';
 
 const blank = (current: boolean): Programme => ({
   id: Crypto.randomUUID(),
@@ -64,6 +71,7 @@ export function ProgrammeEditScreen() {
   }
   if (id && !existing && !drafts[`programme:${id}`]) return <NotAvailable />;
   const day = programme.days.find((d) => d.id === dayId) ?? null;
+  const shownDays = activeDays(programme);
   const save = () => {
     if (programme.name.trim() === '') return setProblem('trainEditNameNeeded');
     if (programme.days.some((d) => d.name.trim() === ''))
@@ -132,7 +140,7 @@ export function ProgrammeEditScreen() {
             multiline
             onChangeText={(description) => draft.setValue({ ...programme, description })}
           />
-          {programme.days.map((d, i) => (
+          {shownDays.map((d, i) => (
             <View key={d.id} style={{ gap: theme.spacing.sm }}>
               <ListRow
                 title={d.name || t('trainEditUntitledDay')}
@@ -149,7 +157,7 @@ export function ProgrammeEditScreen() {
                 <AppButton
                   label={t('moveDown')}
                   variant="secondary"
-                  disabled={i === programme.days.length - 1}
+                  disabled={i === shownDays.length - 1}
                   onPress={() => draft.setValue(moveDay(programme, d.id, 1))}
                 />
               </View>

@@ -10,6 +10,7 @@ import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
 import { RecoveryCard } from './RecoveryCard';
 import { activeWorkout, defaultChoice, startOffers } from './start-model';
+import { activeDays } from '../programmes/programme-model';
 
 interface Picked {
   programme: Programme;
@@ -139,7 +140,7 @@ export function WorkoutStartScreen() {
             {t('trainStartPickDay')}
           </AppText>
           {programmes.flatMap((p) =>
-            p.days.map((d) => (
+            activeDays(p).map((d) => (
               <ListRow
                 key={d.id}
                 title={d.name}

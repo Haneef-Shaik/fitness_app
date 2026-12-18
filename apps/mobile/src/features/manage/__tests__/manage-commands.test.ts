@@ -19,7 +19,13 @@ beforeEach(() => mockRpc.mockReset().mockResolvedValue({ data: {}, error: null }
 
 describe('delete commands (server programme.delete, exercise.delete, food.delete, AP-1)', () => {
   it('builds a delete at the version the member saw, with the empty payload the server takes', () => {
-    const op = deleteOperation('programme.delete', '00000000-0000-4000-8000-0000000000e1', 4, OWNER, OP);
+    const op = deleteOperation(
+      'programme.delete',
+      '00000000-0000-4000-8000-0000000000e1',
+      4,
+      OWNER,
+      OP,
+    );
     expect(op).toMatchObject({
       id: OP,
       ownerId: OWNER,

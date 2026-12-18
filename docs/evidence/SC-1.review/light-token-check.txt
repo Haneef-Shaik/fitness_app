@@ -47,10 +47,10 @@ PART 2  Light captures against the Light tokens (tolerance 2 per channel, at lea
   L-07-sync-review-correction | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 201089 | PASS
   L-07-sync-review-correction | tonal button | secondaryContainer | #DCE8B4 | #DCE8B4 | 0 | 43326 | PASS
   L-07-sync-review-correction | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 3494 | PASS
-  L-07-sync-review-refused | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2175184 | PASS
+  L-07-sync-review-refused | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 2122272 | PASS
   L-07-sync-review-refused | heading text | onSurface | #383833 | #383833 | 0 | 21797 | PASS
   L-07-sync-review-refused | tonal button | secondaryContainer | #DCE8B4 | #DCE8B4 | 0 | 43473 | PASS
-  L-07-sync-review-refused | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 3580 | PASS
+  L-07-sync-review-refused | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 3579 | PASS
 
 Other colours covering 2,000 pixels or more that match no Light token (translucent tints, system bars, anti-aliasing); informational, not checked:
   #666562: 3 captures, for example L-07-sync-review (4916)

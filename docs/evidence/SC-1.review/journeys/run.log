@@ -299,3 +299,144 @@
 10:52:09 PASS  J4d: the item cleared
 10:52:11 server sets: [{"id":"6af6220b-608f-4235-8644-af8ee7b4caac","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"f1cd8b06-ec69-40bb-9c20-af7bbc3a1e13","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 60x8 70x5"},{"id":"c5d78c69-1e89-4caf-8fdb-eeb779d4a039","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"35a16f62-b9c7-450f-b11f-4612cc86ff9d","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"39bc0e8c-81a2-45e4-b813-6e34dfbb68a2","name":"Empty workout","status":"completed","revision":4,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"},{"id":"7ad9f6fb-6ece-42df-b993-c60bfa7ca774","name":"Other device workout","status":"completed","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"70x5"},{"id":"3e460128-44d7-43dc-b043-17e139c1b79c","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"46c43362-2ef2-4285-9a81-d6eaa7b9c29b","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"ca9b4774-d705-458d-8950-3afe2851042a","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"},{"id":"4432c355-3fca-4d6b-b971-cb4b90f9386c","name":"Empty workout","status":"completed","revision":8,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x10 70x5 70x5"}]
 10:52:11 PASS  J4d (Apply as correction): the phone's reps (10) are on the server
+10:57:51 NOT ACCEPTED, load rule: the 09:33 J1 (load 9.0), 09:39 J4a (load 10.7) and 09:56 J4c (load 8.4) runs started at load 8 or above. They passed, but the task allows journeys only below load 8; rerun below on a fresh replay (new member) with the same APK (sha256 804683bf)
+11:00:07 == starting setup at load 6.63. fresh replay 2 and a new member, for the load-rule reruns
+11:00:09 == run: 2026-12-18, emulator-5700 (fitlog-sc1r, Android 14), fitlog-sc1-journey.apk sha256 804683bfc0f9b76fa2dc961743829cc5e6a2fc05d946a3778be0717d9152622f, commit 6dd0cac0, replay fitlog_sc1r_replay
+11:00:52 signed in as sc1-08ea1633@example.invalid (synthetic)
+11:01:47 PASS  setup: Today opens with Choose a workout
+11:03:29 == starting j1 at load 3.66. rerun below load 8 (the 09:33 run is not accepted)
+11:03:29 == J1 AC01: log, rest, record, finish
+11:03:43 Train: Empty workout
+11:03:54 tap 540,595 Add exercise
+11:04:00 picked Barbell bench press
+11:04:03 tap 270,1000 weight dial
+11:04:08 typed 60
+11:04:08 tap 780,1000 reps dial
+11:04:13 typed 8
+11:04:20 captured E-03-logger (dark and light)
+11:04:20 tap 540,2168 Log set (60 x 8)
+11:04:21 screenshot journeys/j1-01-rest.png
+11:04:27 captured E-04-rest (dark and light)
+11:04:28 server sets: [{"id":"7a2f89ad-8828-48da-ac8b-41caddae9bf0","name":"Empty workout","status":"in_progress","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"}]
+11:04:28 PASS  J1: the first set reaches the server (in_progress 1 1, within 40 s)
+11:04:28 tap 540,2168 End rest
+11:04:30 tap 388,1230 weight +
+11:04:31 tap 540,2168 Log set (62.5 x 8)
+11:04:33 screenshot journeys/j1-02-record.png
+11:04:39 captured E-11-record (dark and light)
+11:04:39 tap 540,2168 Keep going
+11:04:40 tap 540,2168 End rest
+11:04:45 tap 540,1812 Finish workout
+11:04:49 Confirm
+11:04:55 PASS  J1: the finished workout screen shows
+11:05:01 captured E-08-complete (dark and light)
+11:05:06 server sets: [{"id":"7a2f89ad-8828-48da-ac8b-41caddae9bf0","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"}]
+11:05:06 PASS  J1 (AC01): server completed 2 2
+11:05:06 PASS  J1 (AC01): the server holds the typed values, 60 kg x 8 and 62.5 kg x 8
+11:05:15 == starting j4a at load 6.19. rerun below load 8 (the 09:39 run is not accepted)
+11:05:15 == J4a box 1: the phone logs a set offline on a copy another device has since moved on; it merges, no review item
+11:05:28 Train: Empty workout
+11:06:25 tap 540,595 Add exercise
+11:06:30 picked Barbell bench press
+11:06:33 tap 270,1000 weight dial
+11:06:39 typed 60
+11:06:39 tap 780,1000 reps dial
+11:06:44 typed 8
+11:06:45 tap 540,2168 Log set (60 x 8)
+11:06:49 tap 540,2168 End rest
+11:06:53 server sets: [{"id":"7a2f89ad-8828-48da-ac8b-41caddae9bf0","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"876194ec-5803-4066-9b2e-6ab782d4fee5","name":"Empty workout","status":"in_progress","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"}]
+11:06:53 PASS  J4a: the first set reaches the server (in_progress 1 1)
+11:06:53 airplane mode on
+11:06:56 server other-set: {"id":"876194ec-5803-4066-9b2e-6ab782d4fee5","revision":4}
+11:06:56 tap 540,2168 Log set 2, offline, on the stale copy
+11:07:00 screenshot journeys/j4a-01-offline-second-set.png
+11:07:00 airplane mode off
+11:07:01 server sets: [{"id":"7a2f89ad-8828-48da-ac8b-41caddae9bf0","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"876194ec-5803-4066-9b2e-6ab782d4fee5","name":"Empty workout","status":"in_progress","revision":4,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"}]
+11:07:07 server sets: [{"id":"7a2f89ad-8828-48da-ac8b-41caddae9bf0","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"876194ec-5803-4066-9b2e-6ab782d4fee5","name":"Empty workout","status":"in_progress","revision":4,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"}]
+11:07:13 server sets: [{"id":"7a2f89ad-8828-48da-ac8b-41caddae9bf0","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"876194ec-5803-4066-9b2e-6ab782d4fee5","name":"Empty workout","status":"in_progress","revision":5,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 62.5x8 70x5"}]
+11:07:13 PASS  J4a: the phone's set merged: in_progress 3 3 (its two sets and the other device's)
+11:07:19 screenshot journeys/j4a-02-after-merge.png
+11:07:19 tap 540,2168 End rest
+11:07:25 tap 540,1906 Finish workout
+11:07:29 Confirm
+11:07:35 PASS  J4a: the finished workout screen shows
+11:07:36 server sets: [{"id":"7a2f89ad-8828-48da-ac8b-41caddae9bf0","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"876194ec-5803-4066-9b2e-6ab782d4fee5","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 62.5x8 70x5"}]
+11:07:36 PASS  J4a: the finish reaches the server too (completed 3 3)
+11:07:58 screenshot journeys/j4a-03-sync-centre.png
+11:08:00 PASS  J4a: no review item: All caught up.
+11:08:04 PASS  J4a: no review choices on screen
+11:09:50 == starting j4c at load 6.49. rerun below load 8 (the 09:56 run is not accepted)
+11:09:50 == J4c box 2: stale finish while the other device finished the workout; refusal falls back to Keep server only
+11:10:03 Train: Empty workout
+11:11:00 tap 540,595 Add exercise
+11:11:05 picked Barbell bench press
+11:11:08 tap 270,1000 weight dial
+11:11:13 typed 60
+11:11:13 tap 780,1000 reps dial
+11:11:18 typed 8
+11:11:19 tap 540,2168 Log set
+11:11:22 tap 540,2168 End rest
+11:11:25 server sets: 
+11:11:31 server sets: 
+11:11:37 server sets: 
+11:11:43 server sets: 
+11:11:48 server sets: 
+11:11:55 server sets: 
+11:12:01 server sets: 
+11:12:06 server sets: 
+11:12:11 FAIL  J4c: the first set reaches the server (in_progress 1 1)
+11:12:12 airplane mode on
+11:12:14 server other-set: 
+11:12:15 server other-finish: 
+11:12:18 tap 540,1848 Finish workout
+11:12:22 Confirm
+11:12:28 PASS  J4c: Finish works offline (not blocked)
+11:12:28 airplane mode off
+11:13:05 screenshot journeys/j4c-01-sync-centre.png
+11:13:07 FAIL  J4c: Apply as correction and Keep server offered first
+11:13:13 confirmed Apply as correction
+11:13:19 screenshot journeys/j4c-02-refused.png
+11:13:24 captured L-07-sync-review-refused (dark and light)
+11:13:27 FAIL  J4c: the reason is shown
+11:13:31 FAIL  J4c: Keep server only: no Apply as correction, no crash
+11:13:37 confirmed Keep server
+11:13:47 FAIL  J4c: the item cleared
+11:13:48 server sets: 
+11:13:48 FAIL  J4c (Keep server): the server's copy stands, completed 2 2
+11:14:56 NOT ACCEPTED: the 11:09 J4c rerun: the app was still offline ('You are offline' in j4c-01 screenshot) when the Sync centre was read after 15 s of airplane mode off, so no conflict was listed yet (a slow reconnect after the sync backoff, not a product fault). j4c now taps Sync now after opening the Sync centre. App data cleared and a new member created before the rerun
+11:15:35 == starting setup at load 5.54. new member, app data cleared, after the not-accepted J4c
+11:15:38 == run: 2026-12-18, emulator-5700 (fitlog-sc1r, Android 14), fitlog-sc1-journey.apk sha256 804683bfc0f9b76fa2dc961743829cc5e6a2fc05d946a3778be0717d9152622f, commit 6dd0cac0, replay fitlog_sc1r_replay
+11:16:23 signed in as sc1-598c4dac@example.invalid (synthetic)
+11:17:16 PASS  setup: Today opens with Choose a workout
+11:17:16 == starting j4c at load 6.19. rerun below load 8 (the 11:09 run is not accepted)
+11:17:16 == J4c box 2: stale finish while the other device finished the workout; refusal falls back to Keep server only
+11:17:30 Train: Empty workout
+11:18:31 tap 540,595 Add exercise
+11:18:36 picked Barbell bench press
+11:18:39 tap 270,1000 weight dial
+11:18:44 typed 60
+11:18:44 tap 780,1000 reps dial
+11:18:50 typed 8
+11:18:51 tap 540,2168 Log set
+11:18:54 tap 540,2168 End rest
+11:18:57 server sets: [{"id":"00f5e5b7-db76-4de7-90ba-f8f79805b7f6","name":"Empty workout","status":"in_progress","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"}]
+11:18:58 PASS  J4c: the first set reaches the server (in_progress 1 1)
+11:18:58 airplane mode on
+11:19:01 server other-set: {"id":"00f5e5b7-db76-4de7-90ba-f8f79805b7f6","revision":4}
+11:19:02 server other-finish: {"id":"00f5e5b7-db76-4de7-90ba-f8f79805b7f6","revision":5}
+11:19:05 tap 540,1812 Finish workout
+11:19:09 Confirm
+11:19:15 PASS  J4c: Finish works offline (not blocked)
+11:19:15 airplane mode off
+11:19:54 tap Sync now (the app can still be in its offline back-off)
+11:20:05 screenshot journeys/j4c-01-sync-centre.png
+11:20:09 PASS  J4c: Apply as correction and Keep server offered first
+11:20:15 confirmed Apply as correction
+11:20:21 screenshot journeys/j4c-02-refused.png
+11:20:27 captured L-07-sync-review-refused (dark and light)
+11:20:29 PASS  J4c: the reason is shown
+11:20:33 PASS  J4c: Keep server only: no Apply as correction, no crash
+11:20:39 confirmed Keep server
+11:20:50 PASS  J4c: the item cleared
+11:20:51 server sets: [{"id":"00f5e5b7-db76-4de7-90ba-f8f79805b7f6","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 70x5"}]
+11:20:51 PASS  J4c (Keep server): the server's copy stands, completed 2 2

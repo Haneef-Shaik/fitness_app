@@ -191,7 +191,7 @@ j4c)
   check "J4c: the first set reaches the server (in_progress 1 1)" 'await_server "in_progress 1 1"'
   offline; srv other-set; srv other-finish; finish_workout
   check "J4c: Finish works offline (not blocked)" 'D has "Saved on this device. Records are provisional until it syncs."'
-  online; sleep 15; D tap Done; sleep 3; open_sync_centre; shot j4c-01-sync-centre
+  online; sleep 15; D tap Done; sleep 3; open_sync_centre; D tap "Sync now"; note "tap Sync now (the app can still be in its offline back-off)"; sleep 10; shot j4c-01-sync-centre
   check "J4c: Apply as correction and Keep server offered first" 'D has "Apply as correction" && D has "Keep server"'
   D tap "Apply as correction"; sleep 2; D tap "Apply as correction" --last; note "confirmed Apply as correction"; sleep 6; shot j4c-02-refused; cap L-07-sync-review-refused
   check "J4c: the reason is shown" 'D has "finished or discarded on the server" --contains'

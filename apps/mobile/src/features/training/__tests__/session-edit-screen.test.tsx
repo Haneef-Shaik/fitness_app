@@ -39,7 +39,16 @@ jest.mock('expo-router', () => ({
     canGoBack: () => true,
   }),
   useLocalSearchParams: () => mockParams,
+  useNavigation: () => mockNavigation,
 }));
+const mockListeners: Record<string, (event: unknown) => void> = {};
+const mockNavigation = {
+  addListener: (name: string, listener: (event: unknown) => void) => {
+    mockListeners[name] = listener;
+    return () => {};
+  },
+  dispatch: jest.fn(),
+};
 let mockMember: ReturnType<typeof memberOf>;
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
 
@@ -406,6 +415,64 @@ describe('F-04 edit a workout from three days ago', () => {
       pathname: '/set-edit',
       params: { sessionId, setId: expect.any(String) },
     });
+  });
+});
+
+describe('leaving F-04 with unsaved edits', () => {
+  const leave = () => {
+    const event = { preventDefault: jest.fn(), data: { action: 'BACK' } };
+    act(() => mockListeners.beforeRemove?.(event));
+    return event;
+  };
+  beforeEach(() => mockNavigation.dispatch.mockClear());
+
+  it('lets a clean editor go without asking', async () => {
+    await pastWorkout();
+    await renderKit(<SessionEditScreen />);
+    expect(leave().preventDefault).not.toHaveBeenCalled();
+    expect(screen.queryByText('Leave without saving?')).toBeNull();
+  });
+  it('holds the way out once something is changed, and Keep editing keeps the draft', async () => {
+    await pastWorkout();
+    await renderKit(<SessionEditScreen />);
+    fireEvent.changeText(screen.getByLabelText('Reps, set 1'), '7');
+    expect(leave().preventDefault).toHaveBeenCalled();
+    expect(screen.getByText('Leave without saving?')).toBeOnTheScreen();
+    fireEvent.press(screen.getByText('Keep editing'));
+    expect(mockNavigation.dispatch).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue('7')).toBeOnTheScreen();
+  });
+  it('Discard changes lets the held navigation through, once', async () => {
+    await pastWorkout();
+    await renderKit(<SessionEditScreen />);
+    fireEvent.changeText(screen.getByLabelText('Reps, set 1'), '7');
+    leave();
+    fireEvent.press(screen.getByText('Discard changes'));
+    expect(mockNavigation.dispatch).toHaveBeenCalledWith('BACK');
+    expect(mockNavigation.dispatch).toHaveBeenCalledTimes(1);
+  });
+  it('does not ask after the changes are saved', async () => {
+    await pastWorkout();
+    await renderKit(<SessionEditScreen />);
+    await press('Remove set 2');
+    await save();
+    expect(leave().preventDefault).not.toHaveBeenCalled();
+  });
+  it('does not ask again after the whole workout is deleted from the editor', async () => {
+    const { sessionId } = await pastWorkout();
+    await renderKit(<SessionEditScreen />);
+    fireEvent.changeText(screen.getByLabelText('Reps, set 1'), '7');
+    await act(async () => {
+      fireEvent.press(screen.getByText('Delete workout'));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByText('Confirm'));
+    });
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: '/session/[id]',
+      params: { id: sessionId },
+    });
+    expect(leave().preventDefault).not.toHaveBeenCalled();
   });
 });
 

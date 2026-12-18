@@ -59,6 +59,7 @@ jest.mock('expo-router', () => ({
     canGoBack: () => true,
   }),
   useLocalSearchParams: () => mockParams,
+  useNavigation: () => ({ addListener: () => () => {}, dispatch: jest.fn() }),
 }));
 jest.mock('@/data/api', () => ({ scheduleProgramme: jest.fn() }));
 jest.mock('../library/exercise-commands', () => ({

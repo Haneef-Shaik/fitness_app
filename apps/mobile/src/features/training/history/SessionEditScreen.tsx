@@ -20,6 +20,7 @@ import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
 import { SetEditRow } from './SessionEditRows';
 import { saveDraft } from './session-edit-apply';
+import { useLeaveGuard } from './use-leave-guard';
 import {
   changesOf,
   editableSets,
@@ -119,10 +120,11 @@ export function SessionEditScreen() {
   useEffect(() => {
     latest.current = draft;
   });
-  if (!workout || workout.status !== 'completed' || workout.deletedAt !== null)
+  const changes = workout ? changesOf(workout, draft, unit) : null;
+  const dirty = changes !== null && changes.edits.length + changes.removals.length > 0;
+  const guard = useLeaveGuard(dirty && saved === null);
+  if (!workout || !changes || workout.status !== 'completed' || workout.deletedAt !== null)
     return <NotAvailable />;
-  const changes = changesOf(workout, draft, unit);
-  const dirty = changes.edits.length + changes.removals.length > 0;
   const title = tf('sessionEditTitle', { name: workout.name });
   if (saved)
     return (
@@ -228,9 +230,20 @@ export function SessionEditScreen() {
           void run(async () => {
             await store.deleteWorkout(workout.id);
             void store.sync();
+            guard.disarm();
             router.replace({ pathname: '/session/[id]', params: { id: workout.id } });
           });
         }}
+      />
+      <Dialog
+        visible={guard.pending}
+        title={t('sessionEditLeaveTitle')}
+        message={t('sessionEditLeaveBody')}
+        confirmLabel={t('sessionEditLeaveDiscard')}
+        cancelLabel={t('sessionEditLeaveKeep')}
+        onCancel={guard.stay}
+        onConfirm={guard.leave}
+        testID="leave-dialog"
       />
     </TrainFrame>
   );

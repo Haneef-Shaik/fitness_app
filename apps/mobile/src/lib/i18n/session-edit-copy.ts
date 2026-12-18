@@ -27,6 +27,10 @@ export const sessionEditEn = {
   sessionEditRecordMoved: '{name} best e1RM {before} to {after}',
   sessionEditRecordSame: '{name} best e1RM stays {value}',
   sessionEditKept: 'Kept: {date}, {start} to {end}, {duration}',
+  sessionEditLeaveTitle: 'Leave without saving?',
+  sessionEditLeaveBody: 'Your changes to this workout are not saved yet and will be lost.',
+  sessionEditLeaveDiscard: 'Discard changes',
+  sessionEditLeaveKeep: 'Keep editing',
 } as const;
 
 export const sessionEditHi = {
@@ -54,4 +58,8 @@ export const sessionEditHi = {
   sessionEditRecordMoved: '{name} का सबसे अच्छा e1RM {before} से {after}',
   sessionEditRecordSame: '{name} का सबसे अच्छा e1RM {value} ही रहा',
   sessionEditKept: 'वैसा ही: {date}, {start} से {end}, {duration}',
+  sessionEditLeaveTitle: 'बिना सेव किए छोड़ें?',
+  sessionEditLeaveBody: 'इस वर्कआउट के बदलाव अभी सेव नहीं हुए हैं और खो जाएँगे।',
+  sessionEditLeaveDiscard: 'बदलाव छोड़ें',
+  sessionEditLeaveKeep: 'बदलते रहें',
 } as const;

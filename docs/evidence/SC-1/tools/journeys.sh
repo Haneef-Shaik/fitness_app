@@ -57,6 +57,12 @@ end_rest_if_showing() {
 }
 # Waits up to 40 s for the newest workout on the server to read "<status> <sets> <mutations>".
 await_server() { for i in {1..8}; do srv sets; [[ $(newest) == "$1" ]] && return 0; sleep 5; done; return 1; }
+# From Today: Settings, then Sync centre (main's redesigned Settings lists it below the fold).
+open_sync_centre() {
+  D tap Settings --last; sleep 3
+  for i in 1 2 3 4 5; do D has "Sync centre" && break; D scroll down; sleep 1.5; done
+  D tap "Sync centre" --last; sleep 3
+}
 # The first characters typed into a field whose keyboard is still opening are lost, so the value is typed twice.
 fill() { tap $1 1000 "$2 dial" 2.5; for r in 1 2; do for i in 1 2 3 4 5; do ax shell input keyevent KEYCODE_DEL; done; ax shell input text $3; sleep 1; done; note "typed $3"; }
 
@@ -118,10 +124,7 @@ j3a)
   sleep 1; tap 540 2168 "End rest"; ax shell input swipe 540 1700 540 900 300; sleep 1; shot j3a-02-finish-not-blocked
   finish_workout
   check "J3a: Finish works while the review waits" 'D has "Saved on this device. Records are provisional until it syncs."'
-  D tap Done; sleep 3; D tap Settings --last; sleep 3
-  # Settings (redesigned on main) lists Sync centre below the fold.
-  for i in 1 2 3 4 5; do D has "Sync centre" && break; D scroll down; sleep 1.5; done
-  D tap "Sync centre" --last; sleep 3
+  D tap Done; sleep 3; open_sync_centre
   shot j3a-03-sync-centre; cap L-07-sync-review
   check "J3a: the item offers Keep mine and Keep server" 'D has "Keep mine" && D has "Keep server"'
   srv other-set; srv other-finish
@@ -130,13 +133,18 @@ j3a)
   srv sets; check "J3a (Keep mine): the phone's workout is on the server, completed 1 1" '[[ $(node -e "const a=JSON.parse(process.argv[1]);console.log(a.filter(s=>s.name===\"Empty workout\").at(-1).status+\" \"+a.filter(s=>s.name===\"Empty workout\").at(-1).sets)" "$REPLY") == "completed 1" ]]'
   D back; sleep 2; D back; sleep 2; D tap Today --last; sleep 3 ;;
 j3c)
-  note "== J3c box 3: a set logged offline while another device changed the same workout; Keep server only, with a hint"
+  # On main's server a new set merges on a changed workout (PRD 20.3, MB-3.merge), so the conflict here is a finish made offline
+  # on a copy another device has since changed. Keep mine is not offered for it until SC-1.review: Keep server only, with the hint.
+  note "== J3c box 3: a workout finished offline while another device changed it; Keep server only, with a hint"
   new_workout; fill 270 weight 60; fill 780 reps 8; ax shell input keyevent KEYCODE_BACK; sleep 1; tap 540 2168 "Log set" 3; tap 540 2168 "End rest"
-  offline; tap 540 2168 "Log set (offline)"; srv other-set; online; sleep 15; shot j3c-01-review-line
-  tap 921 1980 "Review" 3; shot j3c-02-sync-centre
+  check "J3c: the first set reaches the server (in_progress 1 1)" 'await_server "in_progress 1 1"'
+  offline; srv other-set; finish_workout
+  check "J3c: Finish works offline" 'D has "Saved on this device. Records are provisional until it syncs."'
+  online; sleep 15; shot j3c-01-complete-after-sync
+  D tap Done; sleep 3; open_sync_centre; shot j3c-02-sync-centre
   check "J3c: Keep server only, with the hint" 'D has "Keep server" && ! D has "Keep mine" && D has "Your version can’t be sent as it is, so only the server’s version can be kept for now."'
   D tap "Keep server"; sleep 2; shot j3c-03-confirm; D tap "Keep server" --last; note "confirmed Keep server"; sleep 8
   check "J3c: the item cleared" 'D has "All caught up."'
-  srv sets; check "J3c (Keep server): server in_progress 2 2 (the phone's first set and the other device's)" '[[ $(newest) == "in_progress 2 2" ]]'
-  D back; sleep 3; shot j3c-04-logger-server-version ;;
+  srv sets; check "J3c (Keep server): the server's copy stands, in_progress 2 2 (the phone's set and the other device's)" '[[ $(newest) == "in_progress 2 2" ]]'
+  D back; sleep 2; D back; sleep 2; D tap Today --last; sleep 3; shot j3c-04-today-server-version ;;
 esac

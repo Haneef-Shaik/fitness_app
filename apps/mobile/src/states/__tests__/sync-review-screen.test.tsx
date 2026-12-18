@@ -78,12 +78,16 @@ describe('sync centre review (SC-1)', () => {
     const store = w.open();
     mockStore = store;
     const { sessionId, instanceId } = await w.started(store);
-    await act(async () => store.sync());
-    w.server.bump(sessionId);
     await act(async () => store.logSet(sessionId, setInput(instanceId), 90));
     await act(async () => store.sync());
+    const synced = store.getSnapshot().data.sessions.find((s) => s.id === sessionId)!.sets[0]!;
+    // Another device changes the workout; this phone then edits the set on its old copy. A new set would merge on the
+    // server (PRD 20.3, MB-3.merge), but an edit on a stale workout still needs review.
+    w.server.bump(sessionId);
+    await act(async () => store.editSet(sessionId, { ...synced, reps: synced.reps! + 2 }));
+    await act(async () => store.sync());
     expect(store.reviewItems()).toEqual([
-      expect.objectContaining({ kind: 'set.commit', status: 'conflict' }),
+      expect.objectContaining({ kind: 'set.edit', status: 'conflict' }),
     ]);
 
     await renderKit(<SyncScreen />);
@@ -103,7 +107,10 @@ describe('sync centre review (SC-1)', () => {
     fireEvent.press(screen.getAllByRole('button', { name: t('syncKeepServer') }).at(-1)!);
     await waitFor(() => expect(store.reviewItems()).toEqual([]));
     expect(screen.queryByTestId(/^review-/)).toBeNull();
-    expect(store.getSnapshot().data.sessions.find((s) => s.id === sessionId)?.sets).toEqual([]);
+    // The server's copy of the set wins: the local edit is gone.
+    const kept = store.getSnapshot().data.sessions.find((s) => s.id === sessionId)?.sets;
+    expect(kept?.map((x) => [x.id, x.reps])).toEqual([[synced.id, synced.reps]]);
+    expect(w.server.setRows.get(synced.id)?.reps).toBe(synced.reps);
   });
 
   it('a set the server rejects: Keep server clears it with a support reference and no server text', async () => {

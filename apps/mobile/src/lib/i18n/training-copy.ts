@@ -41,10 +41,12 @@ export const trainingEn = {
   trainSessionRepeat: 'Repeat this workout',
   trainSessionCompare: 'Compare with the one before',
   trainSessionDelete: 'Delete workout',
-  trainSessionDeleteBody: 'The workout leaves your history, records and schedule. You can undo this right after.',
+  trainSessionDeleteBody:
+    'The workout leaves your history, records and schedule. You can undo this right after.',
   trainSessionDeleted: 'Workout deleted',
   trainSessionChangeTimes: 'Change times',
-  trainSessionTimesBody: 'Editing sets keeps the original times. Change them only if they were wrong.',
+  trainSessionTimesBody:
+    'Editing sets keeps the original times. Change them only if they were wrong.',
   trainSessionStart: 'Start (YYYY-MM-DD HH:MM)',
   trainTimeBad: 'Use the form YYYY-MM-DD HH:MM.',
   trainSessionEnd: 'End (YYYY-MM-DD HH:MM)',
@@ -61,7 +63,8 @@ export const trainingEn = {
   trainPreviousByDay: 'A plan day',
   trainPreviousPick: 'Choose one',
   trainPreviousNone: 'No earlier workout matches',
-  trainPreviousNoneBody: 'Nothing you finished before now includes this. A workout in progress does not count.',
+  trainPreviousNoneBody:
+    'Nothing you finished before now includes this. A workout in progress does not count.',
   trainPreviousFound: 'Last time',
   trainPreviousChoose: 'Pick an exercise, muscle or plan day to find it.',
   trainPreviousOpen: 'Open workout',
@@ -84,7 +87,8 @@ export const trainingEn = {
   trainCompareOnlyBefore: 'Only in the earlier workout',
   trainCompareOnlyAfter: 'Only in the later workout',
   trainCompareNothing: 'No earlier workout to compare with',
-  trainCompareNothingBody: 'Finish another workout with the same plan day or exercises and it will appear here.',
+  trainCompareNothingBody:
+    'Finish another workout with the same plan day or exercises and it will appear here.',
   trainCompareSetRow: 'Set {n}: {before} to {after}',
   trainCompareNoSet: 'not done',
   trainCompareRepsDelta: '{delta} reps',
@@ -117,14 +121,17 @@ export const trainingEn = {
   trainRecoverySynced: 'Saved to your account',
   // Programmes (C-02 to C-09)
   trainProgArchived: 'Archived',
-  trainProgRestoreNote: 'Restoring a programme does not bring back the schedule days that were cancelled.',
+  trainProgRestoreNote:
+    'Restoring a programme does not bring back the schedule days that were cancelled.',
   trainProgDays: '{count} · {days}',
   trainProgNoDays: 'No days yet',
   trainProgStartDay: 'Start {name}',
   trainProgArchiveTitle: 'Archive programme',
-  trainProgArchiveBody: 'Future planned days are cancelled. Past workouts, records and history stay as they were.',
+  trainProgArchiveBody:
+    'Future planned days are cancelled. Past workouts, records and history stay as they were.',
   trainProgRestoreTitle: 'Restore programme',
-  trainProgRestoreBody: 'It comes back as a programme you can start. Cancelled days are not recreated.',
+  trainProgRestoreBody:
+    'It comes back as a programme you can start. Cancelled days are not recreated.',
   trainProgArchivedBanner: 'This programme is archived. Restore it to start or schedule it.',
   trainProgNotSchedulable: 'Add an exercise to a day before scheduling.',
   trainEditTitleNew: 'New programme',
@@ -188,7 +195,8 @@ export const trainingEn = {
   trainEditorEdit: 'Edit exercise',
   trainEditorNameNeeded: 'Give the exercise a name.',
   trainEditorEquipmentNeeded: 'Say what equipment it uses.',
-  trainEditorSimilar: 'You already have an exercise with a similar name. You can still save this one.',
+  trainEditorSimilar:
+    'You already have an exercise with a similar name. You can still save this one.',
   trainEditorMuscleNeeded: 'Choose at least one primary muscle.',
   trainEditorMuscles: 'Choose muscles',
   trainEditorPrimary: 'Primary',
@@ -212,7 +220,8 @@ export const trainingEn = {
   trainSchedMissed: 'Missed',
   trainSchedStart: 'Start',
   trainSchedNothing: 'Nothing scheduled',
-  trainSchedNothingBody: 'Choose a programme with at least one exercise and a start date, and its days appear here.',
+  trainSchedNothingBody:
+    'Choose a programme with at least one exercise and a start date, and its days appear here.',
   trainSchedNeedsConnection: 'Scheduling needs a connection. Your plan is saved on this device.',
   trainSchedFor: '{programme} · {day}',
   trainPlatesPerSide: 'On each side',
@@ -222,7 +231,8 @@ export const trainingEn = {
   trainPlatesSave: 'Save these plates',
   trainPlatesSaved: 'Saved on this device',
   trainPlatesExact: 'Exactly {value}',
-  trainSetInvalid: 'Check the numbers: reps 1 to 1,000, weight 0 to 2,000 kg, time and distance above 0, RPE 0 to 10 in halves.',
+  trainSetInvalid:
+    'Check the numbers: reps 1 to 1,000, weight 0 to 2,000 kg, time and distance above 0, RPE 0 to 10 in halves.',
   trainSetEditTitle: 'Edit set',
   trainSetRemoved: 'Set removed',
 } as const;
@@ -263,7 +273,8 @@ export const trainingHi: Record<keyof typeof trainingEn, string> = {
   trainSessionRepeat: 'यह वर्कआउट दोहराएँ',
   trainSessionCompare: 'पिछले वाले से तुलना करें',
   trainSessionDelete: 'वर्कआउट हटाएँ',
-  trainSessionDeleteBody: 'वर्कआउट आपके इतिहास, रिकॉर्ड और शेड्यूल से हट जाएगा। तुरंत बाद आप इसे वापस ला सकते हैं।',
+  trainSessionDeleteBody:
+    'वर्कआउट आपके इतिहास, रिकॉर्ड और शेड्यूल से हट जाएगा। तुरंत बाद आप इसे वापस ला सकते हैं।',
   trainSessionDeleted: 'वर्कआउट हटा दिया गया',
   trainSessionChangeTimes: 'समय बदलें',
   trainSessionTimesBody: 'सेट बदलने से मूल समय बना रहता है। समय तभी बदलें जब वह ग़लत हो।',
@@ -287,7 +298,8 @@ export const trainingHi: Record<keyof typeof trainingEn, string> = {
   trainPreviousChoose: 'खोजने के लिए व्यायाम, मांसपेशी या प्लान का दिन चुनें।',
   trainPreviousOpen: 'वर्कआउट खोलें',
   trainRepeatTitle: 'दोहराने की योजना',
-  trainRepeatBody: 'ये योजनाएँ हैं, दर्ज किए सेट नहीं। जब तक आप दर्ज नहीं करते, कुछ नहीं गिना जाता।',
+  trainRepeatBody:
+    'ये योजनाएँ हैं, दर्ज किए सेट नहीं। जब तक आप दर्ज नहीं करते, कुछ नहीं गिना जाता।',
   trainRepeatSource: '{date} से, सेट {n}',
   trainRepeatDelta: 'पिछले सेट से {delta}',
   trainRepeatStart: 'इस योजना से शुरू करें',
@@ -319,7 +331,8 @@ export const trainingHi: Record<keyof typeof trainingEn, string> = {
   trainStartTitle: 'नया वर्कआउट',
   trainStartPickDay: 'आज क्या कर रहे हैं?',
   trainStartCountsToward: 'इसमें गिना जाएगा',
-  trainStartCountsHint: 'वह योजना वाला दिन चुनें जिसे यह वर्कआउट पूरा करता है। कैलेंडर की तारीख़ें नहीं बदलतीं।',
+  trainStartCountsHint:
+    'वह योजना वाला दिन चुनें जिसे यह वर्कआउट पूरा करता है। कैलेंडर की तारीख़ें नहीं बदलतीं।',
   trainStartToday: 'आज, {date}',
   trainStartMissed: 'छूटा हुआ {date}',
   trainStartUnscheduled: 'बिना शेड्यूल',
@@ -339,9 +352,11 @@ export const trainingHi: Record<keyof typeof trainingEn, string> = {
   trainProgNoDays: 'अभी कोई दिन नहीं',
   trainProgStartDay: '{name} शुरू करें',
   trainProgArchiveTitle: 'प्रोग्राम आर्काइव करें',
-  trainProgArchiveBody: 'आने वाले योजना वाले दिन रद्द हो जाते हैं। पुराने वर्कआउट, रिकॉर्ड और इतिहास जैसे थे वैसे रहते हैं।',
+  trainProgArchiveBody:
+    'आने वाले योजना वाले दिन रद्द हो जाते हैं। पुराने वर्कआउट, रिकॉर्ड और इतिहास जैसे थे वैसे रहते हैं।',
   trainProgRestoreTitle: 'प्रोग्राम वापस लाएँ',
-  trainProgRestoreBody: 'यह ऐसे प्रोग्राम के रूप में लौटता है जिसे आप शुरू कर सकते हैं। रद्द हुए दिन दोबारा नहीं बनते।',
+  trainProgRestoreBody:
+    'यह ऐसे प्रोग्राम के रूप में लौटता है जिसे आप शुरू कर सकते हैं। रद्द हुए दिन दोबारा नहीं बनते।',
   trainProgArchivedBanner: 'यह प्रोग्राम आर्काइव है। शुरू या शेड्यूल करने के लिए इसे वापस लाएँ।',
   trainProgNotSchedulable: 'शेड्यूल करने से पहले किसी दिन में एक व्यायाम जोड़ें।',
   trainEditTitleNew: 'नया प्रोग्राम',
@@ -399,12 +414,14 @@ export const trainingHi: Record<keyof typeof trainingEn, string> = {
   trainBasisNone: 'कोई वज़न नहीं',
   trainBasisTotalNote: 'वज़न बार या मशीन पर लगा कुल वज़न है।',
   trainBasisPerHandNote: 'वज़न एक हाथ का है। वॉल्यूम में दोनों हाथ गिने जाते हैं (वज़न का दोगुना)।',
-  trainBasisAssistanceNote: 'वज़न वह मदद है जो आपको मिलती है। इसे उठाया गया वज़न कभी नहीं गिना जाता।',
+  trainBasisAssistanceNote:
+    'वज़न वह मदद है जो आपको मिलती है। इसे उठाया गया वज़न कभी नहीं गिना जाता।',
   trainBasisNoneNote: 'कोई बाहरी वज़न नहीं है।',
   trainEditorEdit: 'व्यायाम बदलें',
   trainEditorNameNeeded: 'व्यायाम को एक नाम दें।',
   trainEditorEquipmentNeeded: 'बताएँ कि कौन सा उपकरण लगता है।',
-  trainEditorSimilar: 'आपके पास इससे मिलते नाम का व्यायाम पहले से है। फिर भी आप इसे सेव कर सकते हैं।',
+  trainEditorSimilar:
+    'आपके पास इससे मिलते नाम का व्यायाम पहले से है। फिर भी आप इसे सेव कर सकते हैं।',
   trainEditorMuscleNeeded: 'कम से कम एक मुख्य मांसपेशी चुनें।',
   trainEditorMuscles: 'मांसपेशियाँ चुनें',
   trainEditorPrimary: 'मुख्य',
@@ -426,7 +443,8 @@ export const trainingHi: Record<keyof typeof trainingEn, string> = {
   trainSchedMissed: 'छूटा',
   trainSchedStart: 'शुरू करें',
   trainSchedNothing: 'कुछ शेड्यूल नहीं है',
-  trainSchedNothingBody: 'कम से कम एक व्यायाम वाला प्रोग्राम और शुरुआती तारीख़ चुनें, उसके दिन यहाँ दिखेंगे।',
+  trainSchedNothingBody:
+    'कम से कम एक व्यायाम वाला प्रोग्राम और शुरुआती तारीख़ चुनें, उसके दिन यहाँ दिखेंगे।',
   trainSchedNeedsConnection: 'शेड्यूल करने के लिए कनेक्शन चाहिए। आपकी योजना इस डिवाइस पर सेव है।',
   trainSchedFor: '{programme} · {day}',
   trainPlatesPerSide: 'हर तरफ़',
@@ -436,7 +454,8 @@ export const trainingHi: Record<keyof typeof trainingEn, string> = {
   trainPlatesSave: 'ये प्लेटें सेव करें',
   trainPlatesSaved: 'इस डिवाइस पर सेव है',
   trainPlatesExact: 'ठीक {value}',
-  trainSetInvalid: 'संख्याएँ जाँचें: रेप 1 से 1,000, वज़न 0 से 2,000 किग्रा, समय और दूरी 0 से ऊपर, RPE 0 से 10 आधे-आधे में।',
+  trainSetInvalid:
+    'संख्याएँ जाँचें: रेप 1 से 1,000, वज़न 0 से 2,000 किग्रा, समय और दूरी 0 से ऊपर, RPE 0 से 10 आधे-आधे में।',
   trainSetEditTitle: 'सेट बदलें',
   trainSetRemoved: 'सेट हटा दिया गया',
 };

@@ -1,4 +1,9 @@
-import { exerciseDraftSchema, operationSchema, type Exercise, type Operation } from '@fitlog/domain';
+import {
+  exerciseDraftSchema,
+  operationSchema,
+  type Exercise,
+  type Operation,
+} from '@fitlog/domain';
 import { sendOperation } from '@/data/api';
 
 // D-03: a custom exercise is written only as the server's exercise.save and exercise.archive commands (MB-2), through
@@ -48,7 +53,15 @@ export function exerciseSaveOperation(
     instructions: e.instructions,
     aliases: e.aliases,
   });
-  return operationOf('exercise.save', ownerId, operationId, e.id, baseRevision, { exercise }, createdAt);
+  return operationOf(
+    'exercise.save',
+    ownerId,
+    operationId,
+    e.id,
+    baseRevision,
+    { exercise },
+    createdAt,
+  );
 }
 
 export function exerciseArchiveOperation(
@@ -59,7 +72,15 @@ export function exerciseArchiveOperation(
   archived: boolean,
   createdAt = new Date().toISOString(),
 ): Operation {
-  return operationOf('exercise.archive', ownerId, operationId, id, baseRevision, { archived }, createdAt);
+  return operationOf(
+    'exercise.archive',
+    ownerId,
+    operationId,
+    id,
+    baseRevision,
+    { archived },
+    createdAt,
+  );
 }
 
 interface Options {
@@ -80,5 +101,7 @@ export async function archiveExercise(
   archived: boolean,
   { operationId }: Options,
 ) {
-  await sendOperation(exerciseArchiveOperation(exercise.id, ownerId, operationId, exercise.version, archived));
+  await sendOperation(
+    exerciseArchiveOperation(exercise.id, ownerId, operationId, exercise.version, archived),
+  );
 }

@@ -16,7 +16,10 @@ describe('startOffers (PRD 6.3: Counts toward)', () => {
   });
   it('leaves out a day more than seven days late, one a workout holds, a cancelled one, other plan days and the future', () => {
     const old = occurrence('2026-10-05');
-    const held = occurrence('2026-10-11', { sessionId: '00000000-0000-4000-8000-0000000000e1', status: 'completed' });
+    const held = occurrence('2026-10-11', {
+      sessionId: '00000000-0000-4000-8000-0000000000e1',
+      status: 'completed',
+    });
     const cancelled = occurrence('2026-10-10', { status: 'cancelled' });
     const other = occurrence('2026-10-12', { dayId: '30000000-0000-4000-8000-0000000000ff' });
     const future = occurrence('2026-10-14');
@@ -37,7 +40,11 @@ describe('defaultChoice', () => {
 
 describe('activeWorkout', () => {
   it('finds the one workout in progress that is not deleted', () => {
-    const live = { ...session('2026-10-13', [[8, 60]]), status: 'in_progress' as const, endedAt: null };
+    const live = {
+      ...session('2026-10-13', [[8, 60]]),
+      status: 'in_progress' as const,
+      endedAt: null,
+    };
     const gone = { ...live, id: 'x', deletedAt: '2026-10-13T00:00:00Z' };
     expect(activeWorkout([gone, session('2026-10-12', [[8, 60]])])).toBeNull();
     expect(activeWorkout([gone, live])?.id).toBe(live.id);

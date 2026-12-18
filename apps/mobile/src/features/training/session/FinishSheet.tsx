@@ -17,7 +17,12 @@ export function FinishSheet({
   const { theme } = useTheme();
   const [notes, setNotes] = useState('');
   return (
-    <Sheet visible={visible} title={t('finishWorkout')} closeLabel={t('close')} onDismiss={onCancel}>
+    <Sheet
+      visible={visible}
+      title={t('finishWorkout')}
+      closeLabel={t('close')}
+      onDismiss={onCancel}
+    >
       <View style={{ gap: theme.spacing.lg }}>
         <AppText>{t('confirmFinish')}</AppText>
         <Field label={t('notes')} value={notes} multiline onChangeText={setNotes} />

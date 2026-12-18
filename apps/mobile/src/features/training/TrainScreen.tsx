@@ -21,25 +21,42 @@ export function TrainScreen() {
   const today = localDateAt(new Date(), profile.timezone);
   const current = data.programmes.find((p) => p.current && !p.archived);
   const next = data.occurrences
-    .filter((o) => o.programmeId === current?.id && o.sessionId === null && o.date <= today && o.date >= today)
+    .filter(
+      (o) =>
+        o.programmeId === current?.id && o.sessionId === null && o.date <= today && o.date >= today,
+    )
     .filter((o) => effectiveStatus(o, today) === 'pending')
     .map((o) => ({ occurrence: o, day: current?.days.find((d) => d.id === o.dayId) }))
     .find((x) => x.day);
   const recent = completedSessions(data.sessions).slice(0, 3);
   const empty = !data.programmes.some((p) => !p.archived) && recent.length === 0 && !active;
   return (
-    <TrainFrame title={t('train')} back={false} action={t('history')} onAction={() => router.push('/history')}>
+    <TrainFrame
+      title={t('train')}
+      back={false}
+      action={t('history')}
+      onAction={() => router.push('/history')}
+    >
       {active && <RecoveryCard workout={active} />}
       {!active && next?.day && (
         <Card tone="accent" radius="hero">
-          <Ink on="accent" variant="label">{t('trainHubNextUp')}</Ink>
-          <Ink on="accent" variant="headline">{next.day.name}</Ink>
+          <Ink on="accent" variant="label">
+            {t('trainHubNextUp')}
+          </Ink>
+          <Ink on="accent" variant="headline">
+            {next.day.name}
+          </Ink>
           <Ink on="accent">{formatDate(next.occurrence.date, 'weekdayDayMonth')}</Ink>
           <AppButton
             label={tf('trainHubStartDay', { name: next.day.name })}
             icon="play_arrow"
             size="logger"
-            onPress={() => router.push({ pathname: '/workout-start', params: { occurrenceId: next.occurrence.id } })}
+            onPress={() =>
+              router.push({
+                pathname: '/workout-start',
+                params: { occurrenceId: next.occurrence.id },
+              })
+            }
           />
         </Card>
       )}
@@ -48,12 +65,23 @@ export function TrainScreen() {
           kind="empty"
           title={t('trainHubEmptyTitle')}
           body={t('trainHubEmptyBody')}
-          action={{ label: t('trainHistoryEmptyAction'), onPress: () => router.push('/workout-start') }}
-          secondaryAction={{ label: t('newProgramme'), onPress: () => router.push('/programme-edit') }}
+          action={{
+            label: t('trainHistoryEmptyAction'),
+            onPress: () => router.push('/workout-start'),
+          }}
+          secondaryAction={{
+            label: t('newProgramme'),
+            onPress: () => router.push('/programme-edit'),
+          }}
         />
       ) : (
         !active &&
-        !next && <AppButton label={t('trainHistoryEmptyAction')} onPress={() => router.push('/workout-start')} />
+        !next && (
+          <AppButton
+            label={t('trainHistoryEmptyAction')}
+            onPress={() => router.push('/workout-start')}
+          />
+        )
       )}
       <View style={{ gap: theme.spacing.sm }}>
         <ListRow title={t('programmes')} onPress={() => router.push('/programmes')} />
@@ -63,9 +91,16 @@ export function TrainScreen() {
       </View>
       {recent.length > 0 && (
         <View style={{ gap: theme.spacing.sm }}>
-          <AppText variant="titleMedium" accessibilityRole="header">{t('trainHubRecent')}</AppText>
+          <AppText variant="titleMedium" accessibilityRole="header">
+            {t('trainHubRecent')}
+          </AppText>
           {recent.map((s) => (
-            <SessionRow key={s.id} session={s} sync={syncOf(operations, s.id)} onPress={() => router.push({ pathname: '/session/[id]', params: { id: s.id } })} />
+            <SessionRow
+              key={s.id}
+              session={s}
+              sync={syncOf(operations, s.id)}
+              onPress={() => router.push({ pathname: '/session/[id]', params: { id: s.id } })}
+            />
           ))}
         </View>
       )}

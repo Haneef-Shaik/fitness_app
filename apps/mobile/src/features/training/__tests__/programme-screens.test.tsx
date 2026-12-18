@@ -4,7 +4,14 @@ import { renderKit } from '@/ui/__tests__/kit-harness';
 import { ProgrammesScreen } from '../programmes/ProgrammesScreen';
 import { ProgrammeDetailScreen } from '../programmes/ProgrammeDetailScreen';
 import { ProgrammeEditScreen } from '../programmes/ProgrammeEditScreen';
-import { exercise, LOADED_AT, operation, programme, trainMember, type TrainMember } from './train-fixtures';
+import {
+  exercise,
+  LOADED_AT,
+  operation,
+  programme,
+  trainMember,
+  type TrainMember,
+} from './train-fixtures';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -29,7 +36,12 @@ const mockPush = jest.fn();
 const mockReplace = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: jest.fn(), push: mockPush, replace: mockReplace, canGoBack: () => true }),
+  useRouter: () => ({
+    back: jest.fn(),
+    push: mockPush,
+    replace: mockReplace,
+    canGoBack: () => true,
+  }),
   useLocalSearchParams: () => mockParams,
 }));
 let mockMember: TrainMember = trainMember();
@@ -40,10 +52,31 @@ const withBench = () => {
   const p = programme();
   return {
     ...p,
-    days: [{ ...p.days[0]!, exercises: [{ id: '40000000-0000-4000-8000-000000000001', exercise: bench, sets: 3, repsMin: 8, repsMax: 12, loadKg: null, durationSeconds: null, distanceMetres: null, restSeconds: 90, supersetId: null }] }],
+    days: [
+      {
+        ...p.days[0]!,
+        exercises: [
+          {
+            id: '40000000-0000-4000-8000-000000000001',
+            exercise: bench,
+            sets: 3,
+            repsMin: 8,
+            repsMax: 12,
+            loadKg: null,
+            durationSeconds: null,
+            distanceMetres: null,
+            restSeconds: 90,
+            supersetId: null,
+          },
+        ],
+      },
+    ],
   };
 };
-const archived = { ...programme({ id: '30000000-0000-4000-8000-000000000002', name: 'Old plan', current: false }), archived: true };
+const archived = {
+  ...programme({ id: '30000000-0000-4000-8000-000000000002', name: 'Old plan', current: false }),
+  archived: true,
+};
 
 beforeEach(() => {
   jest.useFakeTimers().setSystemTime(new Date('2026-12-05T06:00:00Z'));
@@ -63,7 +96,10 @@ describe('C-02 Programmes and C-09 archive', () => {
     expect(screen.getByText('Archived')).toBeOnTheScreen();
     expect(screen.getByText('Old plan')).toBeOnTheScreen();
     fireEvent.press(screen.getByText('Push pull legs'));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/programme/[id]', params: { id: '30000000-0000-4000-8000-000000000001' } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/programme/[id]',
+      params: { id: '30000000-0000-4000-8000-000000000001' },
+    });
   });
   it('restores an archived programme only after confirming, and not as current', async () => {
     await renderKit(<ProgrammesScreen />);
@@ -72,7 +108,11 @@ describe('C-02 Programmes and C-09 archive', () => {
     await act(async () => {
       fireEvent.press(screen.getAllByText('Restore').at(-1)!);
     });
-    expect(mockMember.store.saveProgramme).toHaveBeenCalledWith({ ...archived, archived: false, current: false });
+    expect(mockMember.store.saveProgramme).toHaveBeenCalledWith({
+      ...archived,
+      archived: false,
+      current: false,
+    });
   });
   it('says there are no programmes and offers to build one', async () => {
     mockMember = trainMember();
@@ -82,7 +122,12 @@ describe('C-02 Programmes and C-09 archive', () => {
     expect(mockPush).toHaveBeenCalledWith('/programme-edit');
   });
   it('shows offline, pending and a failed restore with a support reference', async () => {
-    mockMember = trainMember({ offline: true, lastLoadedAt: LOADED_AT, data: { programmes: [withBench(), archived] }, operations: [operation('30000000-0000-4000-8000-000000000001')] });
+    mockMember = trainMember({
+      offline: true,
+      lastLoadedAt: LOADED_AT,
+      data: { programmes: [withBench(), archived] },
+      operations: [operation('30000000-0000-4000-8000-000000000001')],
+    });
     mockMember.store.saveProgramme.mockRejectedValueOnce(new Error('x'));
     await renderKit(<ProgrammesScreen />);
     expect(screen.getByText(/Last updated/)).toBeOnTheScreen();
@@ -103,7 +148,13 @@ describe('C-03 Programme detail', () => {
     await renderKit(<ProgrammeDetailScreen />);
     expect(screen.getByText('Bench press')).toBeOnTheScreen();
     fireEvent.press(screen.getByText('Start Push day'));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/workout-start', params: { programmeId: '30000000-0000-4000-8000-000000000001', dayId: '30000000-0000-4000-8000-000000000011' } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/workout-start',
+      params: {
+        programmeId: '30000000-0000-4000-8000-000000000001',
+        dayId: '30000000-0000-4000-8000-000000000011',
+      },
+    });
   });
   it('archives only after confirming, saying what happens to future days', async () => {
     await renderKit(<ProgrammeDetailScreen />);
@@ -113,7 +164,9 @@ describe('C-03 Programme detail', () => {
     await act(async () => {
       fireEvent.press(screen.getByText('Confirm'));
     });
-    expect(mockMember.store.archiveProgramme).toHaveBeenCalledWith('30000000-0000-4000-8000-000000000001');
+    expect(mockMember.store.archiveProgramme).toHaveBeenCalledWith(
+      '30000000-0000-4000-8000-000000000001',
+    );
     expect(mockReplace).toHaveBeenCalledWith('/programmes');
   });
   it('makes a programme current, and duplicates it as a new draft that is not current', async () => {
@@ -122,11 +175,15 @@ describe('C-03 Programme detail', () => {
     await act(async () => {
       fireEvent.press(screen.getByText('Use as current programme'));
     });
-    expect(mockMember.store.saveProgramme).toHaveBeenCalledWith(expect.objectContaining({ current: true }));
+    expect(mockMember.store.saveProgramme).toHaveBeenCalledWith(
+      expect.objectContaining({ current: true }),
+    );
     await act(async () => {
       fireEvent.press(screen.getByText('Duplicate'));
     });
-    expect(mockMember.store.saveProgramme).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'Push pull legs (2)', current: false, version: 1 }));
+    expect(mockMember.store.saveProgramme).toHaveBeenLastCalledWith(
+      expect.objectContaining({ name: 'Push pull legs (2)', current: false, version: 1 }),
+    );
   });
   it('will not schedule or make current a programme with no exercise, and says why', async () => {
     mockMember = trainMember({ data: { programmes: [programme()] } });
@@ -162,8 +219,16 @@ describe('C-04, C-05, C-07 Programme editor', () => {
     await act(async () => {
       fireEvent.press(screen.getByText('Save'));
     });
-    expect(mockMember.store.saveProgramme).toHaveBeenCalledWith(expect.objectContaining({ name: 'Chest day plan', days: [expect.objectContaining({ name: 'Chest', exercises: [] })] }));
-    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/programme/[id]', params: { id: expect.any(String) } });
+    expect(mockMember.store.saveProgramme).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Chest day plan',
+        days: [expect.objectContaining({ name: 'Chest', exercises: [] })],
+      }),
+    );
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: '/programme/[id]',
+      params: { id: expect.any(String) },
+    });
   });
   it('edits a prescription inside its ranges and refuses a value outside them', async () => {
     mockParams = { id: '30000000-0000-4000-8000-000000000001' };
@@ -187,7 +252,10 @@ describe('C-04, C-05, C-07 Programme editor', () => {
     await renderKit(<ProgrammeEditScreen />);
     fireEvent.press(screen.getByText('Push day'));
     fireEvent.press(screen.getByText('Add exercise'));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/exercises', params: { selectionKey: expect.any(String) } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/exercises',
+      params: { selectionKey: expect.any(String) },
+    });
   });
   it('keeps what was typed and shows a reference when the save fails', async () => {
     mockParams = { id: '30000000-0000-4000-8000-000000000001' };

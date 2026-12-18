@@ -16,7 +16,12 @@ export interface LibraryFilter {
   muscles: readonly string[];
   showArchived: boolean;
 }
-export const noFilter: LibraryFilter = { search: '', equipment: [], muscles: [], showArchived: false };
+export const noFilter: LibraryFilter = {
+  search: '',
+  equipment: [],
+  muscles: [],
+  showArchived: false,
+};
 
 /** Case-insensitive name or alias search; filters combine with AND, values inside one filter with OR (PRD 6.1). */
 export function filterExercises(all: readonly Exercise[], f: LibraryFilter): Exercise[] {
@@ -29,7 +34,8 @@ export function filterExercises(all: readonly Exercise[], f: LibraryFilter): Exe
       (!f.muscles.length || e.primaryMuscles.some((m) => f.muscles.includes(m))),
   );
 }
-export const isFiltering = (f: LibraryFilter) => f.search.trim() !== '' || f.equipment.length > 0 || f.muscles.length > 0;
+export const isFiltering = (f: LibraryFilter) =>
+  f.search.trim() !== '' || f.equipment.length > 0 || f.muscles.length > 0;
 
 /**
  * Swap (PRD 7.1): performed sets stay under the old exercise, which is then skipped for the rest of the workout, and a new
@@ -47,11 +53,23 @@ export function swapInstance(
   const performed = session.sets.some((s) => s.instanceId === instanceId && !s.deletedAt);
   const fresh: SessionInstance = { id: newId, exercise, prescription: null, skipped: false };
   const instances = performed
-    ? [...session.instances.slice(0, at), { ...old, skipped: true }, fresh, ...session.instances.slice(at + 1)]
+    ? [
+        ...session.instances.slice(0, at),
+        { ...old, skipped: true },
+        fresh,
+        ...session.instances.slice(at + 1),
+      ]
     : [...session.instances.slice(0, at), fresh, ...session.instances.slice(at + 1)];
   return { ...session, instances };
 }
 
-export function addInstance(session: WorkoutSession, exercise: Exercise, newId: string): WorkoutSession {
-  return { ...session, instances: [...session.instances, { id: newId, exercise, prescription: null, skipped: false }] };
+export function addInstance(
+  session: WorkoutSession,
+  exercise: Exercise,
+  newId: string,
+): WorkoutSession {
+  return {
+    ...session,
+    instances: [...session.instances, { id: newId, exercise, prescription: null, skipped: false }],
+  };
 }

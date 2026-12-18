@@ -22,12 +22,18 @@ interface Picked {
  * back. A Tuesday workout completes Monday only when Monday is picked; nothing is inferred from the exercises.
  */
 export function WorkoutStartScreen() {
-  const params = useLocalSearchParams<{ occurrenceId?: string; programmeId?: string; dayId?: string }>();
+  const params = useLocalSearchParams<{
+    occurrenceId?: string;
+    programmeId?: string;
+    dayId?: string;
+  }>();
   const { data, store } = useMember();
   const router = useRouter();
   const { theme } = useTheme();
   const { run, busy, failure } = useAction();
-  const fromOccurrence = params.occurrenceId ? data.occurrences.find((o) => o.id === params.occurrenceId) : undefined;
+  const fromOccurrence = params.occurrenceId
+    ? data.occurrences.find((o) => o.id === params.occurrenceId)
+    : undefined;
   const programmeId = fromOccurrence?.programmeId ?? params.programmeId;
   const dayId = fromOccurrence?.dayId ?? params.dayId;
   const fromParams = (): Picked | null => {
@@ -46,13 +52,20 @@ export function WorkoutStartScreen() {
       </TrainFrame>
     );
   const programmes = data.programmes.filter((p) => !p.archived);
-  const offers = picked ? startOffers(data.occurrences, picked.programme.id, picked.day.id, new Date().toISOString()) : [];
+  const offers = picked
+    ? startOffers(data.occurrences, picked.programme.id, picked.day.id, new Date().toISOString())
+    : [];
   const begin = () =>
     run(async () => {
       const chosen = offers.find((o) => o.id === choice);
       const id = picked
         ? chosen
-          ? await store.startWorkout(picked.day.name, picked.day, picked.programme, data.occurrences.find((o) => o.id === chosen.id)!)
+          ? await store.startWorkout(
+              picked.day.name,
+              picked.day,
+              picked.programme,
+              data.occurrences.find((o) => o.id === chosen.id)!,
+            )
           : await store.startWorkout(picked.day.name, picked.day, picked.programme)
         : await store.startWorkout(t('scratchWorkout'));
       void store.sync();
@@ -64,45 +77,92 @@ export function WorkoutStartScreen() {
         <>
           <AppText variant="headline">{picked.day.name}</AppText>
           <AppText tone="muted">{picked.programme.name}</AppText>
-          <AppText variant="titleMedium" accessibilityRole="header">{t('trainStartCountsToward')}</AppText>
+          <AppText variant="titleMedium" accessibilityRole="header">
+            {t('trainStartCountsToward')}
+          </AppText>
           <AppText tone="muted">{t('trainStartCountsHint')}</AppText>
           <View style={{ gap: theme.spacing.sm }}>
             {offers.map((o) => (
               <Choice
                 key={o.id}
-                label={tf(o.offer === 'today' ? 'trainStartToday' : 'trainStartMissed', { date: formatDate(o.date) })}
+                label={tf(o.offer === 'today' ? 'trainStartToday' : 'trainStartMissed', {
+                  date: formatDate(o.date),
+                })}
                 selected={choice === o.id}
                 onPress={() => setChoice(o.id)}
               />
             ))}
-            <Choice label={t('trainStartUnscheduled')} selected={choice === 'unscheduled' || !offers.some((o) => o.id === choice)} onPress={() => setChoice('unscheduled')} />
-            <AppText variant="caption" tone="muted">{t('trainStartUnscheduledHint')}</AppText>
+            <Choice
+              label={t('trainStartUnscheduled')}
+              selected={choice === 'unscheduled' || !offers.some((o) => o.id === choice)}
+              onPress={() => setChoice('unscheduled')}
+            />
+            <AppText variant="caption" tone="muted">
+              {t('trainStartUnscheduledHint')}
+            </AppText>
           </View>
           <ActionFailure failure={failure} />
-          <AppButton label={t('trainStartAction')} icon="play_arrow" size="logger" loading={busy} onPress={() => { void begin(); }} />
+          <AppButton
+            label={t('trainStartAction')}
+            icon="play_arrow"
+            size="logger"
+            loading={busy}
+            onPress={() => {
+              void begin();
+            }}
+          />
         </>
       ) : programmes.length === 0 ? (
         <>
-          <StatePanel kind="empty" title={t('trainStartNoProgrammeTitle')} body={t('trainStartNoProgrammeBody')} />
+          <StatePanel
+            kind="empty"
+            title={t('trainStartNoProgrammeTitle')}
+            body={t('trainStartNoProgrammeBody')}
+          />
           <ActionFailure failure={failure} />
-          <AppButton label={t('trainStartScratch')} loading={busy} onPress={() => { void begin(); }} />
-          <AppButton label={t('newProgramme')} variant="secondary" onPress={() => router.push('/programme-edit')} />
+          <AppButton
+            label={t('trainStartScratch')}
+            loading={busy}
+            onPress={() => {
+              void begin();
+            }}
+          />
+          <AppButton
+            label={t('newProgramme')}
+            variant="secondary"
+            onPress={() => router.push('/programme-edit')}
+          />
         </>
       ) : (
         <>
-          <AppText variant="titleMedium" accessibilityRole="header">{t('trainStartPickDay')}</AppText>
+          <AppText variant="titleMedium" accessibilityRole="header">
+            {t('trainStartPickDay')}
+          </AppText>
           {programmes.flatMap((p) =>
             p.days.map((d) => (
               <ListRow
                 key={d.id}
                 title={d.name}
-                supporting={tf('trainStartDayLine', { programme: p.name, count: formatCount('exerciseCount', d.exercises.length) })}
-                onPress={() => { setPicked({ programme: p, day: d }); setChoice('unscheduled'); }}
+                supporting={tf('trainStartDayLine', {
+                  programme: p.name,
+                  count: formatCount('exerciseCount', d.exercises.length),
+                })}
+                onPress={() => {
+                  setPicked({ programme: p, day: d });
+                  setChoice('unscheduled');
+                }}
               />
             )),
           )}
           <ActionFailure failure={failure} />
-          <AppButton label={t('trainStartScratch')} variant="secondary" loading={busy} onPress={() => { void begin(); }} />
+          <AppButton
+            label={t('trainStartScratch')}
+            variant="secondary"
+            loading={busy}
+            onPress={() => {
+              void begin();
+            }}
+          />
         </>
       )}
     </TrainFrame>

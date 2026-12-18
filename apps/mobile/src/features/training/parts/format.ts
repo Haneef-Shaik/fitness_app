@@ -1,4 +1,9 @@
-import { completedLate, sessionSummary, type Occurrence, type WorkoutSession } from '@fitlog/domain';
+import {
+  completedLate,
+  sessionSummary,
+  type Occurrence,
+  type WorkoutSession,
+} from '@fitlog/domain';
 import { formatCount, formatMeasure, formatNumber, t, tf } from '@/lib/i18n';
 
 /** A change with its sign, using a true minus so a screen reader and the eye both read it as a decrease. */

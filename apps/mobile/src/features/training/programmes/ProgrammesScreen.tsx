@@ -10,7 +10,12 @@ import { SyncChip, TrainFrame, syncOf } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
 
 const dayLine = (p: Programme) =>
-  p.days.length === 0 ? t('trainProgNoDays') : tf('trainProgDays', { count: formatCount('dayCount', p.days.length), days: p.days.map((d) => d.name).join(' · ') });
+  p.days.length === 0
+    ? t('trainProgNoDays')
+    : tf('trainProgDays', {
+        count: formatCount('dayCount', p.days.length),
+        days: p.days.map((d) => d.name).join(' · '),
+      });
 
 /** C-02 programme list and C-09 archive: active programmes, the current one marked, and archived ones that can be restored (PRD 6.2). */
 export function ProgrammesScreen() {
@@ -29,21 +34,46 @@ export function ProgrammesScreen() {
       ) : (
         active.map((p) => (
           <View key={p.id} style={{ gap: theme.spacing.xs }}>
-            <ListRow title={p.name} supporting={dayLine(p)} {...(p.current ? { trailingText: t('current') } : {})} onPress={() => open(p)} />
-            <View style={{ flexDirection: 'row', gap: theme.spacing.sm, paddingHorizontal: theme.spacing.lg }}>
+            <ListRow
+              title={p.name}
+              supporting={dayLine(p)}
+              {...(p.current ? { trailingText: t('current') } : {})}
+              onPress={() => open(p)}
+            />
+            <View
+              style={{
+                flexDirection: 'row',
+                gap: theme.spacing.sm,
+                paddingHorizontal: theme.spacing.lg,
+              }}
+            >
               {p.current && <Chip label={t('current')} tone="accent" />}
               <SyncChip sync={syncOf(operations, p.id)} />
             </View>
           </View>
         ))
       )}
-      <AppButton label={t('newProgramme')} icon="add" onPress={() => router.push('/programme-edit')} />
+      <AppButton
+        label={t('newProgramme')}
+        icon="add"
+        onPress={() => router.push('/programme-edit')}
+      />
       {archived.length > 0 && (
         <View style={{ gap: theme.spacing.sm }}>
-          <AppText variant="titleMedium" accessibilityRole="header">{t('trainProgArchived')}</AppText>
-          <AppText variant="caption" tone="muted">{t('trainProgRestoreNote')}</AppText>
+          <AppText variant="titleMedium" accessibilityRole="header">
+            {t('trainProgArchived')}
+          </AppText>
+          <AppText variant="caption" tone="muted">
+            {t('trainProgRestoreNote')}
+          </AppText>
           {archived.map((p) => (
-            <ListRow key={p.id} title={p.name} supporting={dayLine(p)} onPress={() => setRestoring(p)} trailingText={t('restore')} />
+            <ListRow
+              key={p.id}
+              title={p.name}
+              supporting={dayLine(p)}
+              onPress={() => setRestoring(p)}
+              trailingText={t('restore')}
+            />
           ))}
         </View>
       )}

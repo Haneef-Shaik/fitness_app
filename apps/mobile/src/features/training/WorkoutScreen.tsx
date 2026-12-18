@@ -12,7 +12,11 @@ export function WorkoutScreen() {
     toSync: () => router.push('/sync'),
     toEditSet: (setId) => router.push({ pathname: '/set-edit', params: { sessionId: id, setId } }),
     toAddExercise: () => router.push({ pathname: '/exercises', params: { sessionId: id } }),
-    toSwap: (instanceId) => router.push({ pathname: '/exercises', params: { sessionId: id, swapInstanceId: instanceId } }),
+    toSwap: (instanceId) =>
+      router.push({
+        pathname: '/exercises',
+        params: { sessionId: id, swapInstanceId: instanceId },
+      }),
     toPlates: () => router.push('/plates'),
     toToday: () => router.replace('/today'),
     toHistory: () => router.replace('/history'),

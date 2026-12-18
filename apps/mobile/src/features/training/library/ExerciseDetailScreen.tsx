@@ -31,9 +31,13 @@ function Muscles({ label, list }: { label: string; list: readonly string[] }) {
   if (!list.length) return null;
   return (
     <View style={{ gap: theme.spacing.sm }}>
-      <AppText variant="label" tone="muted">{label}</AppText>
+      <AppText variant="label" tone="muted">
+        {label}
+      </AppText>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-        {list.map((m) => <Chip key={m} label={m} tone="tonal" />)}
+        {list.map((m) => (
+          <Chip key={m} label={m} tone="tonal" />
+        ))}
       </View>
     </View>
   );
@@ -56,14 +60,24 @@ export function ExerciseDetailScreen() {
   const archiveNow = () => {
     setConfirm(false);
     void run(async () => {
-      await archiveExercise(exercise, profile.id, !exercise.archived, { operationId: operationId.current });
+      await archiveExercise(exercise, profile.id, !exercise.archived, {
+        operationId: operationId.current,
+      });
       operationId.current = Crypto.randomUUID();
       await store.sync();
       router.back();
     });
   };
   return (
-    <TrainFrame title={exercise.name} {...(own && !exercise.archived ? { action: t('edit'), onAction: () => router.push({ pathname: '/exercise-new', params: { id: exercise.id } }) } : {})}>
+    <TrainFrame
+      title={exercise.name}
+      {...(own && !exercise.archived
+        ? {
+            action: t('edit'),
+            onAction: () => router.push({ pathname: '/exercise-new', params: { id: exercise.id } }),
+          }
+        : {})}
+    >
       {exercise.archived && <Banner kind="info" message={t('trainDetailArchivedBanner')} />}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Chip label={exercise.equipment} tone="neutral" />
@@ -72,24 +86,48 @@ export function ExerciseDetailScreen() {
       <Muscles label={t('trainDetailPrimary')} list={exercise.primaryMuscles} />
       <Muscles label={t('trainDetailSecondary')} list={exercise.secondaryMuscles} />
       <Card>
-        <AppText variant="label" tone="muted">{t('trainEditorBasis')}</AppText>
+        <AppText variant="label" tone="muted">
+          {t('trainEditorBasis')}
+        </AppText>
         <AppText>{t(basisNoteKey[exercise.loadBasis])}</AppText>
       </Card>
-      <AppText>{exercise.instructions.trim() ? exercise.instructions : t('trainDetailNoInstructions')}</AppText>
+      <AppText>
+        {exercise.instructions.trim() ? exercise.instructions : t('trainDetailNoInstructions')}
+      </AppText>
       <Muscles label={t('trainDetailAliases')} list={exercise.aliases} />
       <Card tone="tonal">
         {best?.e1rm ? (
-          <Ink on="tonal" variant="titleMedium">{tf('trainDetailBest', { value: formatMeasure(best.e1rm.e1rmKg, profile.weightUnit) })}</Ink>
+          <Ink on="tonal" variant="titleMedium">
+            {tf('trainDetailBest', { value: formatMeasure(best.e1rm.e1rmKg, profile.weightUnit) })}
+          </Ink>
         ) : best?.maxLoad ? (
-          <Ink on="tonal" variant="titleMedium">{tf('trainDetailBestLoad', { value: formatMeasure(best.maxLoad.loadKg, profile.weightUnit) })}</Ink>
+          <Ink on="tonal" variant="titleMedium">
+            {tf('trainDetailBestLoad', {
+              value: formatMeasure(best.maxLoad.loadKg, profile.weightUnit),
+            })}
+          </Ink>
         ) : (
           <Ink on="tonal">{t('trainDetailNever')}</Ink>
         )}
-        {last && <Ink on="tonal">{tf('trainDetailLast', { date: formatDate(last.session.localDate) })}</Ink>}
+        {last && (
+          <Ink on="tonal">
+            {tf('trainDetailLast', { date: formatDate(last.session.localDate) })}
+          </Ink>
+        )}
       </Card>
-      {!own && <AppText variant="caption" tone="muted">{t('trainDetailCatalogue')}</AppText>}
+      {!own && (
+        <AppText variant="caption" tone="muted">
+          {t('trainDetailCatalogue')}
+        </AppText>
+      )}
       <ActionFailure failure={failure} />
-      {own && <AppButton label={t(exercise.archived ? 'restore' : 'archive')} variant="secondary" onPress={() => setConfirm(true)} />}
+      {own && (
+        <AppButton
+          label={t(exercise.archived ? 'restore' : 'archive')}
+          variant="secondary"
+          onPress={() => setConfirm(true)}
+        />
+      )}
       <Dialog
         visible={confirm}
         title={t(exercise.archived ? 'trainDetailRestoreTitle' : 'trainDetailArchiveTitle')}

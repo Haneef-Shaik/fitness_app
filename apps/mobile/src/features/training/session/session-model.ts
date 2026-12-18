@@ -2,7 +2,11 @@ import type { Prescription, SessionInstance, WorkoutSession } from '@fitlog/doma
 
 /** E-02 and E-13: edits to the exercises of a workout being logged, as new values. A live edit never changes the source plan (PRD 7.2). */
 
-const mapInstance = (s: WorkoutSession, id: string, change: (i: SessionInstance) => SessionInstance): WorkoutSession => ({
+const mapInstance = (
+  s: WorkoutSession,
+  id: string,
+  change: (i: SessionInstance) => SessionInstance,
+): WorkoutSession => ({
   ...s,
   instances: s.instances.map((i) => (i.id === id ? change(i) : i)),
 });
@@ -54,7 +58,12 @@ const planFor = (i: SessionInstance, supersetId: string | null): Prescription =>
  * spot has no prescription, so one is made just to carry the group; it plans nothing the member did not choose
  * (open-ended reps, no load).
  */
-export function superset(s: WorkoutSession, id: string, on: boolean, groupId: string): WorkoutSession {
+export function superset(
+  s: WorkoutSession,
+  id: string,
+  on: boolean,
+  groupId: string,
+): WorkoutSession {
   const at = s.instances.findIndex((i) => i.id === id);
   const mate = s.instances[at + 1];
   if (at < 0 || !mate) return s;

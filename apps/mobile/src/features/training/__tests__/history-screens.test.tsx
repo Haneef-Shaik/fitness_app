@@ -5,6 +5,7 @@ import { HistoryScreen } from '../history/HistoryScreen';
 import { SessionDetailScreen } from '../history/SessionDetailScreen';
 import { PreviousScreen } from '../history/PreviousScreen';
 import { CompareScreen } from '../history/CompareScreen';
+import { RepeatScreen } from '../history/RepeatScreen';
 import {
   exercise,
   LOADED_AT,
@@ -35,7 +36,12 @@ const mockPush = jest.fn();
 const mockReplace = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack, push: mockPush, replace: mockReplace, canGoBack: () => true }),
+  useRouter: () => ({
+    back: mockBack,
+    push: mockPush,
+    replace: mockReplace,
+    canGoBack: () => true,
+  }),
   useLocalSearchParams: () => mockParams,
 }));
 let mockMember: TrainMember = trainMember();
@@ -46,8 +52,22 @@ const squat = exercise({
   name: 'Squat',
   primaryMuscles: ['Quads'],
 });
-const chestOld = session('2026-11-24', [[8, 60], [8, 60]], { name: 'Chest day' });
-const chestNew = session('2026-12-01', [[8, 62.5], [6, 62.5]], { name: 'Chest day' });
+const chestOld = session(
+  '2026-11-24',
+  [
+    [8, 60],
+    [8, 60],
+  ],
+  { name: 'Chest day' },
+);
+const chestNew = session(
+  '2026-12-01',
+  [
+    [8, 62.5],
+    [6, 62.5],
+  ],
+  { name: 'Chest day' },
+);
 const legs = session('2026-11-28', [[5, 100]], { name: 'Leg day', exercise: squat });
 const draft = {
   ...session('2026-12-04', [[8, 65]], { name: 'Chest day' }),
@@ -68,12 +88,17 @@ afterEach(() => jest.useRealTimers());
 describe('F-01 History', () => {
   it('lists completed workouts newest first, never the one in progress, and opens one', async () => {
     await renderKit(<HistoryScreen />);
-    const rows = screen.getAllByRole('button').filter((b) => /Chest day|Leg day/.test(String(b.props.accessibilityLabel ?? '')));
+    const rows = screen
+      .getAllByRole('button')
+      .filter((b) => /Chest day|Leg day/.test(String(b.props.accessibilityLabel ?? '')));
     expect(rows).toHaveLength(3);
     expect(String(rows[0]!.props.accessibilityLabel)).toContain('Chest day');
     expect(String(rows[1]!.props.accessibilityLabel)).toContain('Leg day');
     fireEvent.press(rows[0]!);
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/session/[id]', params: { id: chestNew.id } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/session/[id]',
+      params: { id: chestNew.id },
+    });
   });
 
   it('says so when there is no history, and offers to start one', async () => {
@@ -124,20 +149,31 @@ describe('F-01 History', () => {
   });
 
   it('keeps saved workouts under an offline banner with the last update', async () => {
-    mockMember = trainMember({ offline: true, lastLoadedAt: LOADED_AT, data: { sessions: [chestNew] } });
+    mockMember = trainMember({
+      offline: true,
+      lastLoadedAt: LOADED_AT,
+      data: { sessions: [chestNew] },
+    });
     await renderKit(<HistoryScreen />);
     expect(screen.getByText(/Last updated/)).toBeOnTheScreen();
     expect(screen.getByText('Chest day')).toBeOnTheScreen();
   });
 
   it('marks a workout that has not reached the server yet', async () => {
-    mockMember = trainMember({ data: { sessions: [chestNew] }, operations: [operation(chestNew.id)] });
+    mockMember = trainMember({
+      data: { sessions: [chestNew] },
+      operations: [operation(chestNew.id)],
+    });
     await renderKit(<HistoryScreen />);
     expect(screen.getByText('Saved on this device')).toBeOnTheScreen();
   });
 
   it('shows a failed refresh with Try again and a support reference, and keeps the data', async () => {
-    mockMember = trainMember({ error: 'storage', lastLoadedAt: LOADED_AT, data: { sessions: [chestNew] } });
+    mockMember = trainMember({
+      error: 'storage',
+      lastLoadedAt: LOADED_AT,
+      data: { sessions: [chestNew] },
+    });
     await renderKit(<HistoryScreen />);
     expect(screen.getByText('Chest day')).toBeOnTheScreen();
     expect(screen.getByText(/Support reference: FL-[0-9A-F]{8}/)).toBeOnTheScreen();
@@ -146,7 +182,11 @@ describe('F-01 History', () => {
   });
 
   it('keeps saved workouts when the sign-in expired and offers no retry', async () => {
-    mockMember = trainMember({ authPaused: true, lastLoadedAt: LOADED_AT, data: { sessions: [chestNew] } });
+    mockMember = trainMember({
+      authPaused: true,
+      lastLoadedAt: LOADED_AT,
+      data: { sessions: [chestNew] },
+    });
     await renderKit(<HistoryScreen />);
     expect(screen.getByText('Chest day')).toBeOnTheScreen();
     expect(screen.queryByText('Try again')).toBeNull();
@@ -231,7 +271,10 @@ describe('F-05 Previous workout (AC02)', () => {
     expect(screen.getByText(/1 Dec 2026/)).toBeOnTheScreen();
     expect(screen.queryByText(/4 Dec 2026/)).toBeNull();
     fireEvent.press(screen.getByText('Open workout'));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/session/[id]', params: { id: chestNew.id } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/session/[id]',
+      params: { id: chestNew.id },
+    });
     fireEvent.press(screen.getByText('Quads'));
     expect(screen.getByText(/28 Nov 2026/)).toBeOnTheScreen();
   });
@@ -251,9 +294,10 @@ describe('F-05 Previous workout (AC02)', () => {
   });
   it('repeats a workout as pending prescriptions with the source of every set, then starts it', async () => {
     mockParams = { id: chestNew.id };
-    const { RepeatScreen } = require('../history/RepeatScreen') as typeof import('../history/RepeatScreen');
     await renderKit(<RepeatScreen />);
-    expect(screen.getByText('These are plans, not logged sets. Nothing counts until you log it.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('These are plans, not logged sets. Nothing counts until you log it.'),
+    ).toBeOnTheScreen();
     expect(screen.getByText('From 1 Dec 2026, set 1')).toBeOnTheScreen();
     expect(screen.getByText('From 1 Dec 2026, set 2')).toBeOnTheScreen();
     await act(async () => {
@@ -261,13 +305,15 @@ describe('F-05 Previous workout (AC02)', () => {
     });
     expect(mockMember.store.startWorkout).toHaveBeenCalledWith('Chest day');
     expect(mockMember.store.updateWorkout).toHaveBeenCalledTimes(1);
-    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/workout/[id]', params: { id: 'started-session' } });
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: '/workout/[id]',
+      params: { id: 'started-session' },
+    });
   });
   it('says there is nothing to repeat in a workout with no sets', async () => {
     const empty = { ...chestNew, sets: [] };
     mockMember = trainMember({ data: { sessions: [empty] } });
     mockParams = { id: chestNew.id };
-    const { RepeatScreen } = require('../history/RepeatScreen') as typeof import('../history/RepeatScreen');
     await renderKit(<RepeatScreen />);
     expect(screen.getByText('There is nothing to repeat')).toBeOnTheScreen();
   });

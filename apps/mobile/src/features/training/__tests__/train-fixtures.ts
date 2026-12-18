@@ -43,4 +43,5 @@ export function trainMember(over: FixtureOptions & { operations?: Operation[] } 
 export type TrainMember = ReturnType<typeof trainMember>;
 
 /** The jest mocks every Train screen test file declares at its top (jest hoists them per file, so they are copied, not imported). */
-export const MOCK_NOTE = 'See docs/plan/runs/SC-2/handoff.md: each test file mocks reanimated, window size, safe area, crypto and the router.';
+export const MOCK_NOTE =
+  'See docs/plan/runs/SC-2/handoff.md: each test file mocks reanimated, window size, safe area, crypto and the router.';

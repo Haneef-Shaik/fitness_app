@@ -8,11 +8,21 @@ import { Chip, Choice, StatePanel } from '@/ui';
 import { TrainFrame, syncOf } from '../parts/TrainFrame';
 import { CalendarView } from './CalendarView';
 import { FilterSheet } from './FilterSheet';
-import { emptyFilter, completedSessions, filterOptions, filterSessions, isFiltered, type HistoryFilter } from './history-model';
+import {
+  emptyFilter,
+  completedSessions,
+  filterOptions,
+  filterSessions,
+  isFiltered,
+  type HistoryFilter,
+} from './history-model';
 import { SessionRow } from './SessionRow';
 
 const activeCount = (f: HistoryFilter) =>
-  (f.from || f.to ? 1 : 0) + (f.dayIds.length ? 1 : 0) + (f.exerciseIds.length ? 1 : 0) + (f.muscles.length ? 1 : 0);
+  (f.from || f.to ? 1 : 0) +
+  (f.dayIds.length ? 1 : 0) +
+  (f.exerciseIds.length ? 1 : 0) +
+  (f.muscles.length ? 1 : 0);
 
 /** F-01 History, with F-02 filters and F-07 calendar: completed workouts newest first, from the member's own data (PRD 8.1). */
 export function HistoryScreen() {
@@ -23,25 +33,53 @@ export function HistoryScreen() {
   const [filter, setFilter] = useState<HistoryFilter>(emptyFilter);
   const [view, setView] = useState<'list' | 'calendar'>('list');
   const [sheet, setSheet] = useState(false);
-  const [month, setMonth] = useState(() => (done[0]?.localDate ?? new Date().toISOString().slice(0, 10)).slice(0, 7));
+  const [month, setMonth] = useState(() =>
+    (done[0]?.localDate ?? new Date().toISOString().slice(0, 10)).slice(0, 7),
+  );
   const shown = filterSessions(done, filter);
   const open = (id: string) => router.push({ pathname: '/session/[id]', params: { id } });
   return (
-    <TrainFrame title={t('workoutHistory')} action={t('trainPreviousWorkout')} onAction={() => router.push('/previous')}>
+    <TrainFrame
+      title={t('workoutHistory')}
+      action={t('trainPreviousWorkout')}
+      onAction={() => router.push('/previous')}
+    >
       {done.length === 0 ? (
         <StatePanel
           kind="empty"
           title={t('noHistory')}
           body={t('noHistoryBody')}
-          action={{ label: t('trainHistoryEmptyAction'), onPress: () => router.push('/workout-start') }}
+          action={{
+            label: t('trainHistoryEmptyAction'),
+            onPress: () => router.push('/workout-start'),
+          }}
         />
       ) : (
         <>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm, alignItems: 'center' }}>
-            <Choice label={t('trainHistoryList')} selected={view === 'list'} onPress={() => setView('list')} />
-            <Choice label={t('trainHistoryCalendar')} selected={view === 'calendar'} onPress={() => setView('calendar')} />
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              gap: theme.spacing.sm,
+              alignItems: 'center',
+            }}
+          >
+            <Choice
+              label={t('trainHistoryList')}
+              selected={view === 'list'}
+              onPress={() => setView('list')}
+            />
+            <Choice
+              label={t('trainHistoryCalendar')}
+              selected={view === 'calendar'}
+              onPress={() => setView('calendar')}
+            />
             <Chip
-              label={isFiltered(filter) ? tf('trainFiltersActive', { count: activeCount(filter) }) : t('trainFilters')}
+              label={
+                isFiltered(filter)
+                  ? tf('trainFiltersActive', { count: activeCount(filter) })
+                  : t('trainFilters')
+              }
               tone={isFiltered(filter) ? 'accent' : 'neutral'}
               onPress={() => setSheet(true)}
             />
@@ -64,7 +102,14 @@ export function HistoryScreen() {
               action={{ label: t('trainFilterClear'), onPress: () => setFilter(emptyFilter) }}
             />
           ) : (
-            shown.map((s) => <SessionRow key={s.id} session={s} sync={syncOf(operations, s.id)} onPress={() => open(s.id)} />)
+            shown.map((s) => (
+              <SessionRow
+                key={s.id}
+                session={s}
+                sync={syncOf(operations, s.id)}
+                onPress={() => open(s.id)}
+              />
+            ))
           )}
         </>
       )}

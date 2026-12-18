@@ -6,7 +6,8 @@ import { AppButton, AppText, Chip, Field, Sheet } from '@/ui';
 import { emptyFilter, type FilterOptions, type HistoryFilter } from './history-model';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const validDate = (v: string) => v === '' || (DATE.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)));
+const validDate = (v: string) =>
+  v === '' || (DATE.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)));
 const toggle = (list: readonly string[], id: string) =>
   list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 
@@ -32,7 +33,11 @@ export function FilterSheet({
     setBad(false);
     onApply({ ...draft, from: draft.from || null, to: draft.to || null });
   };
-  const group = (label: string, items: { id: string; name: string }[], key: 'dayIds' | 'exerciseIds') =>
+  const group = (
+    label: string,
+    items: { id: string; name: string }[],
+    key: 'dayIds' | 'exerciseIds',
+  ) =>
     items.length > 0 && (
       <View style={{ gap: theme.spacing.sm }}>
         <AppText variant="label">{label}</AppText>
@@ -50,7 +55,12 @@ export function FilterSheet({
       </View>
     );
   return (
-    <Sheet visible={visible} title={t('trainFilters')} closeLabel={t('close')} onDismiss={onDismiss}>
+    <Sheet
+      visible={visible}
+      title={t('trainFilters')}
+      closeLabel={t('close')}
+      onDismiss={onDismiss}
+    >
       <View style={{ gap: theme.spacing.lg }}>
         <Field
           label={t('trainFilterFrom')}
@@ -91,7 +101,15 @@ export function FilterSheet({
           </View>
         )}
         <AppButton label={t('trainFilterApply')} onPress={apply} />
-        <AppButton label={t('trainFilterClear')} variant="secondary" onPress={() => { setDraft(emptyFilter); setBad(false); onApply(emptyFilter); }} />
+        <AppButton
+          label={t('trainFilterClear')}
+          variant="secondary"
+          onPress={() => {
+            setDraft(emptyFilter);
+            setBad(false);
+            onApply(emptyFilter);
+          }}
+        />
       </View>
     </Sheet>
   );

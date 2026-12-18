@@ -47,22 +47,36 @@ export function RepeatScreen() {
       <AppText tone="muted">{t('trainRepeatBody')}</AppText>
       {plan.exercises.map((e) => (
         <Card key={e.exercise.id + e.prescription.sets + e.sets[0]!.source.setNumber}>
-          <AppText variant="titleMedium" accessibilityRole="header">{e.exercise.name}</AppText>
+          <AppText variant="titleMedium" accessibilityRole="header">
+            {e.exercise.name}
+          </AppText>
           {e.sets.map((s) => (
             <View key={s.source.setNumber} style={{ gap: theme.spacing.xs }}>
               <AppText variant="bodyLarge">
-                {s.loadKg === null ? t('trainRepeatLoadUnset') : formatMeasure(s.loadKg, 'kg')} × {s.reps === null ? '–' : formatCount('repCount', s.reps)}
+                {s.loadKg === null ? t('trainRepeatLoadUnset') : formatMeasure(s.loadKg, 'kg')} ×{' '}
+                {s.reps === null ? '–' : formatCount('repCount', s.reps)}
               </AppText>
               <AppText variant="bodySmall" tone="muted">
-                {tf('trainRepeatSource', { date: formatDate(s.source.localDate), n: formatNumber(s.source.setNumber) })}
-                {s.deltaLoadKg !== null && s.deltaLoadKg !== 0 ? ` · ${tf('trainRepeatDelta', { delta: formatMeasure(s.deltaLoadKg, 'kg').replace(/^/, s.deltaLoadKg > 0 ? '+' : '') })}` : ''}
+                {tf('trainRepeatSource', {
+                  date: formatDate(s.source.localDate),
+                  n: formatNumber(s.source.setNumber),
+                })}
+                {s.deltaLoadKg !== null && s.deltaLoadKg !== 0
+                  ? ` · ${tf('trainRepeatDelta', { delta: formatMeasure(s.deltaLoadKg, 'kg').replace(/^/, s.deltaLoadKg > 0 ? '+' : '') })}`
+                  : ''}
               </AppText>
             </View>
           ))}
         </Card>
       ))}
       <ActionFailure failure={failure} />
-      <AppButton label={t('trainRepeatStart')} loading={busy} onPress={() => { void start(); }} />
+      <AppButton
+        label={t('trainRepeatStart')}
+        loading={busy}
+        onPress={() => {
+          void start();
+        }}
+      />
     </TrainFrame>
   );
 }

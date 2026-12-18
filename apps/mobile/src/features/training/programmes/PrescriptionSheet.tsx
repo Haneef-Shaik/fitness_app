@@ -20,30 +20,108 @@ export function PrescriptionSheet({
   onDismiss: () => void;
 }) {
   const { theme } = useTheme();
-  const [form, setForm] = useState({ sets: '', min: '', max: '', load: '', rest: '', duration: '', distance: '' });
+  const [form, setForm] = useState({
+    sets: '',
+    min: '',
+    max: '',
+    load: '',
+    rest: '',
+    duration: '',
+    distance: '',
+  });
   const [shown, setShown] = useState<string | null>(null);
   if (prescription && shown !== prescription.id) {
     setShown(prescription.id);
-    setForm({ sets: text(prescription.sets), min: text(prescription.repsMin), max: text(prescription.repsMax), load: text(prescription.loadKg), rest: text(prescription.restSeconds), duration: text(prescription.durationSeconds), distance: text(prescription.distanceMetres) });
+    setForm({
+      sets: text(prescription.sets),
+      min: text(prescription.repsMin),
+      max: text(prescription.repsMax),
+      load: text(prescription.loadKg),
+      rest: text(prescription.restSeconds),
+      duration: text(prescription.durationSeconds),
+      distance: text(prescription.distanceMetres),
+    });
   }
   const next = prescription
-    ? { ...prescription, sets: Number(form.sets), repsMin: Number(form.min), repsMax: Number(form.max), loadKg: num(form.load), restSeconds: Number(form.rest), durationSeconds: num(form.duration), distanceMetres: num(form.distance) }
+    ? {
+        ...prescription,
+        sets: Number(form.sets),
+        repsMin: Number(form.min),
+        repsMax: Number(form.max),
+        loadKg: num(form.load),
+        restSeconds: Number(form.rest),
+        durationSeconds: num(form.duration),
+        distanceMetres: num(form.distance),
+      }
     : null;
   const [tried, setTried] = useState(false);
   const problem = next ? prescriptionProblem(next) : null;
-  const timed = prescription?.exercise.type === 'timed' || prescription?.exercise.type === 'distance';
+  const timed =
+    prescription?.exercise.type === 'timed' || prescription?.exercise.type === 'distance';
   const set = (key: keyof typeof form) => (v: string) => setForm({ ...form, [key]: v });
   return (
-    <Sheet visible={prescription !== null} title={prescription?.exercise.name ?? t('trainEditPrescription')} closeLabel={t('close')} onDismiss={() => { setTried(false); setShown(null); onDismiss(); }}>
+    <Sheet
+      visible={prescription !== null}
+      title={prescription?.exercise.name ?? t('trainEditPrescription')}
+      closeLabel={t('close')}
+      onDismiss={() => {
+        setTried(false);
+        setShown(null);
+        onDismiss();
+      }}
+    >
       <View style={{ gap: theme.spacing.md }}>
-        <Field label={t('setCount')} value={form.sets} onChangeText={set('sets')} inputMode="numeric" />
-        <Field label={t('trainRxMinReps')} value={form.min} onChangeText={set('min')} inputMode="numeric" />
-        <Field label={t('maximumReps')} value={form.max} onChangeText={set('max')} inputMode="numeric" />
-        <Field label={labelWithUnit(t('load'), 'kg')} value={form.load} onChangeText={set('load')} inputMode="decimal" />
-        <Field label={t('restSeconds')} value={form.rest} onChangeText={set('rest')} inputMode="numeric" />
-        {timed && <Field label={t('durationSeconds')} value={form.duration} onChangeText={set('duration')} inputMode="numeric" />}
-        {prescription?.exercise.type === 'distance' && <Field label={t('distanceMetres')} value={form.distance} onChangeText={set('distance')} inputMode="decimal" />}
-        {tried && problem && <AppText tone="error" accessibilityLiveRegion="polite">{t(problem)}</AppText>}
+        <Field
+          label={t('setCount')}
+          value={form.sets}
+          onChangeText={set('sets')}
+          inputMode="numeric"
+        />
+        <Field
+          label={t('trainRxMinReps')}
+          value={form.min}
+          onChangeText={set('min')}
+          inputMode="numeric"
+        />
+        <Field
+          label={t('maximumReps')}
+          value={form.max}
+          onChangeText={set('max')}
+          inputMode="numeric"
+        />
+        <Field
+          label={labelWithUnit(t('load'), 'kg')}
+          value={form.load}
+          onChangeText={set('load')}
+          inputMode="decimal"
+        />
+        <Field
+          label={t('restSeconds')}
+          value={form.rest}
+          onChangeText={set('rest')}
+          inputMode="numeric"
+        />
+        {timed && (
+          <Field
+            label={t('durationSeconds')}
+            value={form.duration}
+            onChangeText={set('duration')}
+            inputMode="numeric"
+          />
+        )}
+        {prescription?.exercise.type === 'distance' && (
+          <Field
+            label={t('distanceMetres')}
+            value={form.distance}
+            onChangeText={set('distance')}
+            inputMode="decimal"
+          />
+        )}
+        {tried && problem && (
+          <AppText tone="error" accessibilityLiveRegion="polite">
+            {t(problem)}
+          </AppText>
+        )}
         <AppButton
           label={t('save')}
           onPress={() => {

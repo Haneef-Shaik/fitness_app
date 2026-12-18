@@ -4,7 +4,14 @@ import { renderKit } from '@/ui/__tests__/kit-harness';
 import { ScheduleScreen } from '../schedule/ScheduleScreen';
 import { PlatesScreen } from '../PlatesScreen';
 import { EditSetScreen } from '../EditSetScreen';
-import { LOADED_AT, occurrence, programme, session, trainMember, type TrainMember } from './train-fixtures';
+import {
+  LOADED_AT,
+  occurrence,
+  programme,
+  session,
+  trainMember,
+  type TrainMember,
+} from './train-fixtures';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -66,13 +73,20 @@ describe('C-08 Schedule', () => {
   it('starts a planned or missed day through the Counts toward step, never straight away', async () => {
     await renderKit(<ScheduleScreen />);
     fireEvent.press(screen.getAllByText('Start')[0]!);
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/workout-start', params: { occurrenceId: expect.any(String) } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/workout-start',
+      params: { occurrenceId: expect.any(String) },
+    });
     expect(mockMember.store.startWorkout).not.toHaveBeenCalled();
   });
   it('warns when two sessions fall on one date', async () => {
-    mockMember = trainMember({ data: { programmes: [P], occurrences: [occurrence('2026-12-08'), occurrence('2026-12-08')] } });
+    mockMember = trainMember({
+      data: { programmes: [P], occurrences: [occurrence('2026-12-08'), occurrence('2026-12-08')] },
+    });
     await renderKit(<ScheduleScreen />);
-    expect(screen.getAllByText('More than one session is planned on this date.').length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText('More than one session is planned on this date.').length,
+    ).toBeGreaterThan(0);
   });
   it('says nothing is scheduled, and why a programme with no exercise cannot be', async () => {
     mockMember = trainMember({ data: { programmes: [P] } });
@@ -96,9 +110,16 @@ describe('C-08 Schedule', () => {
     fireEvent.press(screen.getByText('Save'));
     expect(screen.getByText('Use the form YYYY-MM-DD.')).toBeOnTheScreen();
     expect(mockSchedule).not.toHaveBeenCalled();
-    mockMember = trainMember({ offline: true, lastLoadedAt: LOADED_AT, data: { programmes: [P], occurrences: ocs(), sessions: [late] } });
+    mockMember = trainMember({
+      offline: true,
+      lastLoadedAt: LOADED_AT,
+      data: { programmes: [P], occurrences: ocs(), sessions: [late] },
+    });
     await renderKit(<ScheduleScreen />);
-    expect(screen.getAllByText('Scheduling needs a connection. Your plan is saved on this device.').length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText('Scheduling needs a connection. Your plan is saved on this device.')
+        .length,
+    ).toBeGreaterThan(0);
   });
   it('keeps the date and shows a reference when scheduling fails, and retries', async () => {
     mockParams = { programmeId: P.id };
@@ -138,10 +159,16 @@ describe('E-12 Plate calculator', () => {
     await act(async () => {
       fireEvent.press(screen.getByText('Save these plates'));
     });
-    expect(mockMember.store.saveDraft).toHaveBeenCalledWith('plates-preset', expect.not.arrayContaining([25]));
+    expect(mockMember.store.saveDraft).toHaveBeenCalledWith(
+      'plates-preset',
+      expect.not.arrayContaining([25]),
+    );
   });
   it('works in pounds for a member who uses them', async () => {
-    mockMember = { ...trainMember(), profile: { ...trainMember().profile, weightUnit: 'lb' } } as unknown as TrainMember;
+    mockMember = {
+      ...trainMember(),
+      profile: { ...trainMember().profile, weightUnit: 'lb' },
+    } as unknown as TrainMember;
     await renderKit(<PlatesScreen />);
     fireEvent.changeText(screen.getByLabelText('Target total (lb)'), '225');
     expect(screen.getByText('45 + 45 lb')).toBeOnTheScreen();
@@ -161,11 +188,22 @@ describe('F-04 Edit a set', () => {
     await act(async () => {
       fireEvent.press(screen.getByText('Save'));
     });
-    expect(mockMember.store.editSet).toHaveBeenCalledWith(done.id, expect.objectContaining({ id: done.sets[0]!.id, reps: 10, loadKg: 60, performedAt: done.sets[0]!.performedAt }));
+    expect(mockMember.store.editSet).toHaveBeenCalledWith(
+      done.id,
+      expect.objectContaining({
+        id: done.sets[0]!.id,
+        reps: 10,
+        loadKg: 60,
+        performedAt: done.sets[0]!.performedAt,
+      }),
+    );
     expect(mockBack).toHaveBeenCalled();
   });
   it('converts pounds on the way in and out', async () => {
-    mockMember = { ...trainMember({ data: { sessions: [done] } }), profile: { ...trainMember().profile, weightUnit: 'lb' } } as unknown as TrainMember;
+    mockMember = {
+      ...trainMember({ data: { sessions: [done] } }),
+      profile: { ...trainMember().profile, weightUnit: 'lb' },
+    } as unknown as TrainMember;
     await renderKit(<EditSetScreen />);
     fireEvent.changeText(screen.getByLabelText('Weight (lb)'), '135');
     await act(async () => {

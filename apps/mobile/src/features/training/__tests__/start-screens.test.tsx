@@ -33,7 +33,12 @@ const mockPush = jest.fn();
 const mockReplace = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: jest.fn(), push: mockPush, replace: mockReplace, canGoBack: () => true }),
+  useRouter: () => ({
+    back: jest.fn(),
+    push: mockPush,
+    replace: mockReplace,
+    canGoBack: () => true,
+  }),
   useLocalSearchParams: () => mockParams,
 }));
 let mockMember: TrainMember = trainMember();
@@ -44,7 +49,14 @@ const DAY = P.days[0]!;
 const mon = occurrence('2026-12-04', { id: '00000000-0000-4000-8000-0000000000b1' });
 const tue = occurrence('2026-12-05', { id: '00000000-0000-4000-8000-0000000000b2' });
 const live = {
-  ...session('2026-12-05', [[8, 60], [8, 60]], { name: 'Push day' }),
+  ...session(
+    '2026-12-05',
+    [
+      [8, 60],
+      [8, 60],
+    ],
+    { name: 'Push day' },
+  ),
   status: 'in_progress' as const,
   endedAt: null,
   startedAt: '2026-12-05T05:30:00Z',
@@ -72,7 +84,10 @@ describe('E-01 Start: Counts toward (AC38)', () => {
       fireEvent.press(screen.getByText('Start workout'));
     });
     expect(mockMember.store.startWorkout).toHaveBeenCalledWith('Push day', DAY, P, tue);
-    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/workout/[id]', params: { id: 'started-session' } });
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: '/workout/[id]',
+      params: { id: 'started-session' },
+    });
   });
 
   it('defaults a programme start to Unscheduled, offers Monday as missed, and links Monday only when chosen', async () => {
@@ -101,7 +116,14 @@ describe('E-01 Start: Counts toward (AC38)', () => {
     mockMember = trainMember({
       data: {
         programmes: [P],
-        occurrences: [occurrence('2026-11-27'), occurrence('2026-12-03', { status: 'completed', sessionId: '00000000-0000-4000-8000-0000000000e1' }), tue],
+        occurrences: [
+          occurrence('2026-11-27'),
+          occurrence('2026-12-03', {
+            status: 'completed',
+            sessionId: '00000000-0000-4000-8000-0000000000e1',
+          }),
+          tue,
+        ],
       },
     });
     mockParams = { programmeId: P.id, dayId: DAY.id };
@@ -163,7 +185,10 @@ describe('E-01 Start: Counts toward (AC38)', () => {
 
 describe('E-10 Recovery', () => {
   beforeEach(() => {
-    mockMember = trainMember({ data: { programmes: [P], sessions: [live] }, operations: [operation(live.id)] });
+    mockMember = trainMember({
+      data: { programmes: [P], sessions: [live] },
+      operations: [operation(live.id)],
+    });
   });
   it('shows the saved sets, the name, the elapsed time and the sync state, with Resume, Finish and Discard', async () => {
     await renderKit(<TrainScreen />);
@@ -211,17 +236,27 @@ describe('C-01 Train hub', () => {
     await renderKit(<TrainScreen />);
     expect(screen.getByText('Next up')).toBeOnTheScreen();
     fireEvent.press(screen.getByText('Start Push day'));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/workout-start', params: { occurrenceId: tue.id } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/workout-start',
+      params: { occurrenceId: tue.id },
+    });
   });
   it('links to programmes, the exercise library, the schedule and history', async () => {
     await renderKit(<TrainScreen />);
-    for (const [label, path] of [['Programmes', '/programmes'], ['Exercise library', '/exercises'], ['Schedule', '/schedule'], ['Workout history', '/history']] as const) {
+    for (const [label, path] of [
+      ['Programmes', '/programmes'],
+      ['Exercise library', '/exercises'],
+      ['Schedule', '/schedule'],
+      ['Workout history', '/history'],
+    ] as const) {
       fireEvent.press(screen.getByText(label));
       expect(mockPush).toHaveBeenLastCalledWith(path);
     }
   });
   it('shows recent workouts', async () => {
-    mockMember = trainMember({ data: { programmes: [P], sessions: [session('2026-12-01', [[8, 60]], { name: 'Pull day' })] } });
+    mockMember = trainMember({
+      data: { programmes: [P], sessions: [session('2026-12-01', [[8, 60]], { name: 'Pull day' })] },
+    });
     await renderKit(<TrainScreen />);
     expect(screen.getByText('Pull day')).toBeOnTheScreen();
   });

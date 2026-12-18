@@ -22,7 +22,10 @@ export function RecoveryCard({ workout }: { workout: WorkoutSession }) {
   const { run, busy, failure } = useAction();
   const [confirm, setConfirm] = useState<'finish' | 'discard' | null>(null);
   const sets = workout.sets.filter((s) => !s.deletedAt).length;
-  const minutes = Math.max(0, Math.round((sessionSummary(workout, new Date().toISOString()).durationSeconds) / 60));
+  const minutes = Math.max(
+    0,
+    Math.round(sessionSummary(workout, new Date().toISOString()).durationSeconds / 60),
+  );
   const sync = syncOf(operations, workout.id);
   const finish = (discard: boolean) =>
     run(async () => {
@@ -31,20 +34,52 @@ export function RecoveryCard({ workout }: { workout: WorkoutSession }) {
     });
   return (
     <Card tone="accent" radius="hero" testID="recovery-card">
-      <Ink on="accent" variant="label">{t('trainRecoveryTitle')}</Ink>
-      <Ink on="accent" variant="headline">{workout.name}</Ink>
-      <Ink on="accent">{tf('trainRecoverySummary', { sets: formatCount('setCount', sets), elapsed: formatMeasure(minutes, 'min') })}</Ink>
+      <Ink on="accent" variant="label">
+        {t('trainRecoveryTitle')}
+      </Ink>
+      <Ink on="accent" variant="headline">
+        {workout.name}
+      </Ink>
+      <Ink on="accent">
+        {tf('trainRecoverySummary', {
+          sets: formatCount('setCount', sets),
+          elapsed: formatMeasure(minutes, 'min'),
+        })}
+      </Ink>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-        {sync === 'synced' ? <AppText variant="caption" style={{ color: theme.colors.onPrimaryContainer }}>{t('trainRecoverySynced')}</AppText> : <SyncChip sync={sync} />}
+        {sync === 'synced' ? (
+          <AppText variant="caption" style={{ color: theme.colors.onPrimaryContainer }}>
+            {t('trainRecoverySynced')}
+          </AppText>
+        ) : (
+          <SyncChip sync={sync} />
+        )}
       </View>
       <ActionFailure failure={failure} />
-      <AppButton label={t('resume')} icon="play_arrow" size="logger" onPress={() => router.push({ pathname: '/workout/[id]', params: { id: workout.id } })} />
+      <AppButton
+        label={t('resume')}
+        icon="play_arrow"
+        size="logger"
+        onPress={() => router.push({ pathname: '/workout/[id]', params: { id: workout.id } })}
+      />
       {sets > 0 ? (
-        <AppButton label={t('finishWorkout')} variant="secondary" disabled={busy} onPress={() => setConfirm('finish')} />
+        <AppButton
+          label={t('finishWorkout')}
+          variant="secondary"
+          disabled={busy}
+          onPress={() => setConfirm('finish')}
+        />
       ) : (
-        <Ink on="accent" variant="caption">{t('trainRecoveryFinishNeedsSet')}</Ink>
+        <Ink on="accent" variant="caption">
+          {t('trainRecoveryFinishNeedsSet')}
+        </Ink>
       )}
-      <AppButton label={t('discardWorkout')} variant="secondary" disabled={busy} onPress={() => setConfirm('discard')} />
+      <AppButton
+        label={t('discardWorkout')}
+        variant="secondary"
+        disabled={busy}
+        onPress={() => setConfirm('discard')}
+      />
       <Dialog
         visible={confirm !== null}
         title={t(confirm === 'discard' ? 'discardWorkout' : 'finishWorkout')}

@@ -19,7 +19,9 @@ export function PlatesScreen() {
   const { theme } = useTheme();
   const unit = profile.weightUnit;
   const { run, busy, failure } = useAction();
-  const saved = Array.isArray(drafts[PRESET]) ? (drafts[PRESET] as unknown[]).filter((v): v is number => typeof v === 'number') : null;
+  const saved = Array.isArray(drafts[PRESET])
+    ? (drafts[PRESET] as unknown[]).filter((v): v is number => typeof v === 'number')
+    : null;
   const [target, setTarget] = useState('');
   const [bar, setBar] = useState<string>(BAR[unit]);
   const [owned, setOwned] = useState<readonly number[]>(saved ?? PLATES[unit]);
@@ -40,29 +42,77 @@ export function PlatesScreen() {
   }
   return (
     <TrainFrame title={t('plateCalculator')}>
-      <Field label={labelWithUnit(t('targetWeight'), unit)} value={target} onChangeText={setTarget} inputMode="decimal" />
-      <Field label={labelWithUnit(t('barWeight'), unit)} value={bar} onChangeText={setBar} inputMode="decimal" />
+      <Field
+        label={labelWithUnit(t('targetWeight'), unit)}
+        value={target}
+        onChangeText={setTarget}
+        inputMode="decimal"
+      />
+      <Field
+        label={labelWithUnit(t('barWeight'), unit)}
+        value={bar}
+        onChangeText={setBar}
+        inputMode="decimal"
+      />
       <AppText variant="label">{t('trainPlatesAvailable')}</AppText>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
         {PLATES[unit].map((p) => (
-          <Chip key={p} label={formatNumber(p)} tone="neutral" selected={owned.includes(p)} onPress={() => { setNote(false); setOwned(owned.includes(p) ? owned.filter((x) => x !== p) : [...owned, p]); }} />
+          <Chip
+            key={p}
+            label={formatNumber(p)}
+            tone="neutral"
+            selected={owned.includes(p)}
+            onPress={() => {
+              setNote(false);
+              setOwned(owned.includes(p) ? owned.filter((x) => x !== p) : [...owned, p]);
+            }}
+          />
         ))}
       </View>
-      {below && <AppText tone="error" accessibilityLiveRegion="polite">{t('trainPlatesBelowBar')}</AppText>}
+      {below && (
+        <AppText tone="error" accessibilityLiveRegion="polite">
+          {t('trainPlatesBelowBar')}
+        </AppText>
+      )}
       {result && (
         <Card tone="accent" radius="hero">
-          <Ink on="accent" variant="label">{t('trainPlatesPerSide')}</Ink>
-          <Ink on="accent" variant="headline">{result.perSide.length ? withUnit(result.perSide.map((p) => formatNumber(p)).join(' + '), unit) : formatMeasure(0, unit)}</Ink>
+          <Ink on="accent" variant="label">
+            {t('trainPlatesPerSide')}
+          </Ink>
+          <Ink on="accent" variant="headline">
+            {result.perSide.length
+              ? withUnit(result.perSide.map((p) => formatNumber(p)).join(' + '), unit)
+              : formatMeasure(0, unit)}
+          </Ink>
           {result.remainderKg > 1e-6 ? (
-            <Ink on="accent">{tf('trainPlatesShort', { value: formatMeasure(Math.round(result.remainderKg * 100) / 100, unit), nearest: formatMeasure(Math.round(result.achievedKg * 100) / 100, unit) })}</Ink>
+            <Ink on="accent">
+              {tf('trainPlatesShort', {
+                value: formatMeasure(Math.round(result.remainderKg * 100) / 100, unit),
+                nearest: formatMeasure(Math.round(result.achievedKg * 100) / 100, unit),
+              })}
+            </Ink>
           ) : (
             <Ink on="accent">{tf('trainPlatesExact', { value: formatMeasure(targetN, unit) })}</Ink>
           )}
         </Card>
       )}
       <ActionFailure failure={failure} />
-      <AppButton label={t('trainPlatesSave')} variant="secondary" loading={busy} onPress={() => { void run(async () => { await store.saveDraft(PRESET, [...owned]); setNote(true); }); }} />
-      {note && <AppText variant="caption" tone="muted">{t('trainPlatesSaved')}</AppText>}
+      <AppButton
+        label={t('trainPlatesSave')}
+        variant="secondary"
+        loading={busy}
+        onPress={() => {
+          void run(async () => {
+            await store.saveDraft(PRESET, [...owned]);
+            setNote(true);
+          });
+        }}
+      />
+      {note && (
+        <AppText variant="caption" tone="muted">
+          {t('trainPlatesSaved')}
+        </AppText>
+      )}
     </TrainFrame>
   );
 }

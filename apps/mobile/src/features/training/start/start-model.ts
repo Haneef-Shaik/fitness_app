@@ -21,8 +21,7 @@ export function startOffers(
 }
 
 /** Starting from an exact occurrence preselects it; every other start counts toward nothing until the member picks one. */
-export const defaultChoice = (occurrenceId: string | null): string =>
-  occurrenceId ?? 'unscheduled';
+export const defaultChoice = (occurrenceId: string | null): string => occurrenceId ?? 'unscheduled';
 
 /** The workout in progress, if any: there is at most one (PRD 7.1), and a deleted one is not it. */
 export function activeWorkout(sessions: readonly WorkoutSession[]): WorkoutSession | null {

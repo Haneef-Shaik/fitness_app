@@ -28,20 +28,30 @@ export function ScheduleScreen() {
   const [bad, setBad] = useState(false);
   const programme = data.programmes.find((p) => p.id === programmeId);
   const shown = data.occurrences
-    .filter((o) => o.status !== 'cancelled' && o.date >= addDays(today, -7) && o.date <= addDays(today, 30) && (!programmeId || o.programmeId === programmeId))
+    .filter(
+      (o) =>
+        o.status !== 'cancelled' &&
+        o.date >= addDays(today, -7) &&
+        o.date <= addDays(today, 30) &&
+        (!programmeId || o.programmeId === programmeId),
+    )
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const save = () => {
     if (!programme) return;
-    if (!DATE.test(effective) || Number.isNaN(Date.parse(`${effective}T00:00:00Z`))) return setBad(true);
+    if (!DATE.test(effective) || Number.isNaN(Date.parse(`${effective}T00:00:00Z`)))
+      return setBad(true);
     setBad(false);
     void run(() =>
-      store.onlineWrite(() => scheduleProgramme(programme.id, programme.version, effective, profile.timezone)),
+      store.onlineWrite(() =>
+        scheduleProgramme(programme.id, programme.version, effective, profile.timezone),
+      ),
     );
   };
   const label = (o: Occurrence) => {
     const status = effectiveStatus(o, today);
     const session = data.sessions.find((s) => s.id === o.sessionId);
-    if (status === 'completed') return session && session.localDate > o.date ? t('trainSessionLate') : t('completed');
+    if (status === 'completed')
+      return session && session.localDate > o.date ? t('trainSessionLate') : t('completed');
     return status === 'missed' ? t('trainSchedMissed') : t('trainSchedPlanned');
   };
   return (
@@ -50,29 +60,57 @@ export function ScheduleScreen() {
         <Card>
           <AppText variant="titleMedium">{programme.name}</AppText>
           <AppText tone="muted">{t('scheduleHint')}</AppText>
-          <Field label={t('scheduleFrom')} value={effective} onChangeText={setEffective} placeholder={t('dateFormat')} autoCapitalize="none" {...(bad ? { error: t('trainFilterBadDate') } : {})} />
+          <Field
+            label={t('scheduleFrom')}
+            value={effective}
+            onChangeText={setEffective}
+            placeholder={t('dateFormat')}
+            autoCapitalize="none"
+            {...(bad ? { error: t('trainFilterBadDate') } : {})}
+          />
           {offline && <Banner kind="offline" message={t('trainSchedNeedsConnection')} />}
           <ActionFailure failure={failure} />
           <AppButton label={t('save')} loading={busy} disabled={offline} onPress={save} />
         </Card>
       )}
       {!programme && offline && <Banner kind="offline" message={t('trainSchedNeedsConnection')} />}
-      {shown.length === 0 && <StatePanel kind="empty" title={t('trainSchedNothing')} body={t('trainSchedNothingBody')} />}
+      {shown.length === 0 && (
+        <StatePanel kind="empty" title={t('trainSchedNothing')} body={t('trainSchedNothingBody')} />
+      )}
       {shown.map((o) => {
         const p = data.programmes.find((x) => x.id === o.programmeId);
         const day = p?.days.find((d) => d.id === o.dayId);
         const status = effectiveStatus(o, today);
-        const startable = (status === 'pending' || status === 'missed') && o.sessionId === null && o.date <= today;
+        const startable =
+          (status === 'pending' || status === 'missed') && o.sessionId === null && o.date <= today;
         const sameDate = shown.filter((x) => x.date === o.date).length > 1;
         return (
           <Card key={o.id} tone={status === 'completed' ? 'tonal' : 'surface'}>
-            <AppText variant="label" tone="muted">{formatDate(o.date, 'weekdayDayMonth')} · {formatDate(o.date, 'medium').split(' ').pop()}</AppText>
-            <AppText variant="titleMedium">{tf('trainSchedFor', { programme: p?.name ?? '', day: day?.name ?? '' })}</AppText>
+            <AppText variant="label" tone="muted">
+              {formatDate(o.date, 'weekdayDayMonth')} ·{' '}
+              {formatDate(o.date, 'medium').split(' ').pop()}
+            </AppText>
+            <AppText variant="titleMedium">
+              {tf('trainSchedFor', { programme: p?.name ?? '', day: day?.name ?? '' })}
+            </AppText>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-              <Chip label={label(o)} tone={status === 'completed' ? 'accent' : status === 'missed' ? 'streak' : 'neutral'} />
+              <Chip
+                label={label(o)}
+                tone={
+                  status === 'completed' ? 'accent' : status === 'missed' ? 'streak' : 'neutral'
+                }
+              />
               {sameDate && <Chip label={t('scheduleConflict')} tone="neutral" />}
             </View>
-            {startable && <AppButton label={t('trainSchedStart')} variant="secondary" onPress={() => router.push({ pathname: '/workout-start', params: { occurrenceId: o.id } })} />}
+            {startable && (
+              <AppButton
+                label={t('trainSchedStart')}
+                variant="secondary"
+                onPress={() =>
+                  router.push({ pathname: '/workout-start', params: { occurrenceId: o.id } })
+                }
+              />
+            )}
           </Card>
         );
       })}

@@ -38,15 +38,27 @@ export function ProgrammeEditScreen() {
   const { theme } = useTheme();
   const { run, busy, failure } = useAction();
   const existing = data.programmes.find((p) => p.id === id);
-  const draft = useDraft<Programme>(`programme:${id ?? 'new'}`, existing ?? blank(data.programmes.length === 0), (raw) => programmeSchema.parse(raw));
+  const draft = useDraft<Programme>(
+    `programme:${id ?? 'new'}`,
+    existing ?? blank(data.programmes.length === 0),
+    (raw) => programmeSchema.parse(raw),
+  );
   const programme = draft.value;
   const [dayId, setDayId] = useState<string | null>(null);
   const [rx, setRx] = useState<string | null>(null);
   const [selection, setSelection] = useState<{ day: string; key: string } | null>(null);
-  const [problem, setProblem] = useState<'trainEditNameNeeded' | 'trainEditDayNameNeeded' | null>(null);
+  const [problem, setProblem] = useState<'trainEditNameNeeded' | 'trainEditDayNameNeeded' | null>(
+    null,
+  );
   // An exercise chosen on the picker arrives as a draft under the key this screen handed it; it is added once.
   const picked = selection ? exerciseSchema.safeParse(drafts[selection.key]) : null;
-  if (picked?.success && selection && !programme.days.find((d) => d.id === selection.day)?.exercises.some((p) => p.id === selection.key)) {
+  if (
+    picked?.success &&
+    selection &&
+    !programme.days
+      .find((d) => d.id === selection.day)
+      ?.exercises.some((p) => p.id === selection.key)
+  ) {
     draft.setValue(addExercise(programme, selection.day, selection.key, picked.data));
     setSelection(null);
   }
@@ -54,7 +66,8 @@ export function ProgrammeEditScreen() {
   const day = programme.days.find((d) => d.id === dayId) ?? null;
   const save = () => {
     if (programme.name.trim() === '') return setProblem('trainEditNameNeeded');
-    if (programme.days.some((d) => d.name.trim() === '')) return setProblem('trainEditDayNameNeeded');
+    if (programme.days.some((d) => d.name.trim() === ''))
+      return setProblem('trainEditDayNameNeeded');
     setProblem(null);
     void run(async () => {
       const parsed = programmeSchema.parse(programme);
@@ -66,7 +79,13 @@ export function ProgrammeEditScreen() {
   };
   const sheetRx = day?.exercises.find((e) => e.id === rx) ?? null;
   return (
-    <TrainFrame title={day ? day.name || t('trainEditUntitledDay') : t(existing ? 'trainEditTitle' : 'trainEditTitleNew')}>
+    <TrainFrame
+      title={
+        day
+          ? day.name || t('trainEditUntitledDay')
+          : t(existing ? 'trainEditTitle' : 'trainEditTitleNew')
+      }
+    >
       {day ? (
         <>
           <DayEditor
@@ -80,14 +99,39 @@ export function ProgrammeEditScreen() {
             }}
             onEditPrescription={setRx}
           />
-          <PrescriptionSheet prescription={sheetRx} onDismiss={() => setRx(null)} onSave={(next) => { draft.setValue(updatePrescription(programme, day.id, next.id, next)); setRx(null); }} />
+          <PrescriptionSheet
+            prescription={sheetRx}
+            onDismiss={() => setRx(null)}
+            onSave={(next) => {
+              draft.setValue(updatePrescription(programme, day.id, next.id, next));
+              setRx(null);
+            }}
+          />
           <AppButton label={t('trainEditDone')} onPress={() => setDayId(null)} />
-          <AppButton label={t('trainEditRemoveDay')} variant="secondary" onPress={() => { draft.setValue(removeDay(programme, day.id)); setDayId(null); }} />
+          <AppButton
+            label={t('trainEditRemoveDay')}
+            variant="secondary"
+            onPress={() => {
+              draft.setValue(removeDay(programme, day.id));
+              setDayId(null);
+            }}
+          />
         </>
       ) : (
         <>
-          <Field label={t('programmeName')} value={programme.name} onChangeText={(name) => draft.setValue({ ...programme, name })} maxLength={100} {...(problem === 'trainEditNameNeeded' ? { error: t(problem) } : {})} />
-          <Field label={t('description')} value={programme.description} multiline onChangeText={(description) => draft.setValue({ ...programme, description })} />
+          <Field
+            label={t('programmeName')}
+            value={programme.name}
+            onChangeText={(name) => draft.setValue({ ...programme, name })}
+            maxLength={100}
+            {...(problem === 'trainEditNameNeeded' ? { error: t(problem) } : {})}
+          />
+          <Field
+            label={t('description')}
+            value={programme.description}
+            multiline
+            onChangeText={(description) => draft.setValue({ ...programme, description })}
+          />
           {programme.days.map((d, i) => (
             <View key={d.id} style={{ gap: theme.spacing.sm }}>
               <ListRow
@@ -96,14 +140,39 @@ export function ProgrammeEditScreen() {
                 onPress={() => setDayId(d.id)}
               />
               <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-                <AppButton label={t('moveUp')} variant="secondary" disabled={i === 0} onPress={() => draft.setValue(moveDay(programme, d.id, -1))} />
-                <AppButton label={t('moveDown')} variant="secondary" disabled={i === programme.days.length - 1} onPress={() => draft.setValue(moveDay(programme, d.id, 1))} />
+                <AppButton
+                  label={t('moveUp')}
+                  variant="secondary"
+                  disabled={i === 0}
+                  onPress={() => draft.setValue(moveDay(programme, d.id, -1))}
+                />
+                <AppButton
+                  label={t('moveDown')}
+                  variant="secondary"
+                  disabled={i === programme.days.length - 1}
+                  onPress={() => draft.setValue(moveDay(programme, d.id, 1))}
+                />
               </View>
             </View>
           ))}
-          {problem === 'trainEditDayNameNeeded' && <AppText tone="error" accessibilityLiveRegion="polite">{t(problem)}</AppText>}
-          <AppButton label={t('addDay')} variant="secondary" icon="add" onPress={() => { const next = Crypto.randomUUID(); draft.setValue(addDay(programme, next)); setDayId(next); }} />
-          <AppText variant="caption" tone="muted">{t('trainEditDraftNote')}</AppText>
+          {problem === 'trainEditDayNameNeeded' && (
+            <AppText tone="error" accessibilityLiveRegion="polite">
+              {t(problem)}
+            </AppText>
+          )}
+          <AppButton
+            label={t('addDay')}
+            variant="secondary"
+            icon="add"
+            onPress={() => {
+              const next = Crypto.randomUUID();
+              draft.setValue(addDay(programme, next));
+              setDayId(next);
+            }}
+          />
+          <AppText variant="caption" tone="muted">
+            {t('trainEditDraftNote')}
+          </AppText>
           {draft.storageError && <AppText tone="error">{t('saveFailedDraft')}</AppText>}
           <ActionFailure failure={failure} />
           <AppButton label={t('save')} loading={busy} onPress={save} />

@@ -28,27 +28,51 @@ export function ProgrammeDetailScreen() {
       to?.();
     });
   return (
-    <TrainFrame title={programme.name} action={programme.archived ? undefined : t('edit')} onAction={() => router.push({ pathname: '/programme-edit', params: { id: programme.id } })}>
+    <TrainFrame
+      title={programme.name}
+      action={programme.archived ? undefined : t('edit')}
+      onAction={() => router.push({ pathname: '/programme-edit', params: { id: programme.id } })}
+    >
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
         {programme.current && <Chip label={t('current')} tone="accent" />}
         <SyncChip sync={syncOf(operations, programme.id)} />
       </View>
       {programme.archived && <Banner kind="info" message={t('trainProgArchivedBanner')} />}
-      {programme.description.trim() !== '' && <AppText tone="muted">{programme.description}</AppText>}
+      {programme.description.trim() !== '' && (
+        <AppText tone="muted">{programme.description}</AppText>
+      )}
       {programme.days.length === 0 && <AppText tone="muted">{t('trainProgNoDays')}</AppText>}
       {programme.days.map((day) => (
         <Card key={day.id}>
           <AppText variant="titleMedium">{day.name}</AppText>
           <AppText tone="muted">
             {formatCount('exerciseCount', day.exercises.length)}
-            {day.weekdays.length > 0 ? ` · ${day.weekdays.map((w) => t(weekdayLabelKeys[w]!)).join(', ')}` : ''}
+            {day.weekdays.length > 0
+              ? ` · ${day.weekdays.map((w) => t(weekdayLabelKeys[w]!)).join(', ')}`
+              : ''}
           </AppText>
-          {day.exercises.map((e) => <ListRow key={e.id} title={e.exercise.name} supporting={tf('trainEditExerciseLine', { sets: String(e.sets), min: String(e.repsMin), max: String(e.repsMax), rest: `${e.restSeconds} ${t('unitSeconds')}` })} />)}
+          {day.exercises.map((e) => (
+            <ListRow
+              key={e.id}
+              title={e.exercise.name}
+              supporting={tf('trainEditExerciseLine', {
+                sets: String(e.sets),
+                min: String(e.repsMin),
+                max: String(e.repsMax),
+                rest: `${e.restSeconds} ${t('unitSeconds')}`,
+              })}
+            />
+          ))}
           {!programme.archived && (
             <AppButton
               label={tf('trainProgStartDay', { name: day.name })}
               disabled={day.exercises.length === 0}
-              onPress={() => router.push({ pathname: '/workout-start', params: { programmeId: programme.id, dayId: day.id } })}
+              onPress={() =>
+                router.push({
+                  pathname: '/workout-start',
+                  params: { programmeId: programme.id, dayId: day.id },
+                })
+              }
             />
           )}
         </Card>
@@ -56,13 +80,47 @@ export function ProgrammeDetailScreen() {
       <ActionFailure failure={failure} />
       {!programme.archived && (
         <>
-          {!schedulable && <AppText variant="caption" tone="muted">{t('trainProgNotSchedulable')}</AppText>}
-          <AppButton label={t('makeCurrent')} variant="secondary" disabled={programme.current || busy || !schedulable} onPress={() => { void after(() => store.saveProgramme({ ...programme, current: true })); }} />
-          <AppButton label={t('calendar')} variant="secondary" disabled={!schedulable} onPress={() => router.push({ pathname: '/schedule', params: { programmeId: programme.id } })} />
+          {!schedulable && (
+            <AppText variant="caption" tone="muted">
+              {t('trainProgNotSchedulable')}
+            </AppText>
+          )}
+          <AppButton
+            label={t('makeCurrent')}
+            variant="secondary"
+            disabled={programme.current || busy || !schedulable}
+            onPress={() => {
+              void after(() => store.saveProgramme({ ...programme, current: true }));
+            }}
+          />
+          <AppButton
+            label={t('calendar')}
+            variant="secondary"
+            disabled={!schedulable}
+            onPress={() =>
+              router.push({ pathname: '/schedule', params: { programmeId: programme.id } })
+            }
+          />
         </>
       )}
-      <AppButton label={t('duplicate')} variant="secondary" disabled={busy} onPress={() => { const copy = duplicateProgramme(programme, Crypto.randomUUID, '(2)'); void after(() => store.saveProgramme(copy), () => router.replace({ pathname: '/programme/[id]', params: { id: copy.id } })); }} />
-      <AppButton label={t(programme.archived ? 'restore' : 'archive')} variant="secondary" disabled={busy} onPress={() => setConfirm(programme.archived ? 'restore' : 'archive')} />
+      <AppButton
+        label={t('duplicate')}
+        variant="secondary"
+        disabled={busy}
+        onPress={() => {
+          const copy = duplicateProgramme(programme, Crypto.randomUUID, '(2)');
+          void after(
+            () => store.saveProgramme(copy),
+            () => router.replace({ pathname: '/programme/[id]', params: { id: copy.id } }),
+          );
+        }}
+      />
+      <AppButton
+        label={t(programme.archived ? 'restore' : 'archive')}
+        variant="secondary"
+        disabled={busy}
+        onPress={() => setConfirm(programme.archived ? 'restore' : 'archive')}
+      />
       <Dialog
         visible={confirm !== null}
         title={t(confirm === 'restore' ? 'trainProgRestoreTitle' : 'trainProgArchiveTitle')}
@@ -74,7 +132,10 @@ export function ProgrammeDetailScreen() {
           const restoring = confirm === 'restore';
           setConfirm(null);
           void after(
-            () => (restoring ? store.saveProgramme({ ...programme, archived: false, current: false }) : store.archiveProgramme(programme.id)),
+            () =>
+              restoring
+                ? store.saveProgramme({ ...programme, archived: false, current: false })
+                : store.archiveProgramme(programme.id),
             () => router.replace('/programmes'),
           );
         }}

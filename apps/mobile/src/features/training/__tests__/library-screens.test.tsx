@@ -4,7 +4,14 @@ import { renderKit } from '@/ui/__tests__/kit-harness';
 import { ExerciseLibraryScreen } from '../library/ExerciseLibraryScreen';
 import { ExerciseDetailScreen } from '../library/ExerciseDetailScreen';
 import { ExerciseEditorScreen } from '../library/ExerciseEditorScreen';
-import { exercise, LOADED_AT, OWNER, session, trainMember, type TrainMember } from './train-fixtures';
+import {
+  exercise,
+  LOADED_AT,
+  OWNER,
+  session,
+  trainMember,
+  type TrainMember,
+} from './train-fixtures';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -27,7 +34,12 @@ const mockPush = jest.fn();
 const mockReplace = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack, push: mockPush, replace: mockReplace, canGoBack: () => true }),
+  useRouter: () => ({
+    back: mockBack,
+    push: mockPush,
+    replace: mockReplace,
+    canGoBack: () => true,
+  }),
   useLocalSearchParams: () => mockParams,
 }));
 const mockSave = jest.fn(async (..._a: unknown[]) => {});
@@ -40,17 +52,50 @@ let mockMember: TrainMember = trainMember();
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
 
 const bench = exercise({ aliases: ['Flat press'] });
-const squat = exercise({ id: '20000000-0000-4000-8000-000000000002', name: 'Squat', equipment: 'Barbell', primaryMuscles: ['Quads'], secondaryMuscles: ['Glutes'] });
-const row = exercise({ id: '20000000-0000-4000-8000-000000000003', name: 'Cable row', equipment: 'Cable', primaryMuscles: ['Back'] });
-const mine = exercise({ id: '20000000-0000-4000-8000-000000000004', version: 2, name: 'My fly', equipment: 'Cable', primaryMuscles: ['Chest'], ownerId: OWNER });
-const old = exercise({ id: '20000000-0000-4000-8000-000000000005', name: 'Old curl', equipment: 'Dumbbell', primaryMuscles: ['Biceps'], ownerId: OWNER, archived: true });
-const live = { ...session('2026-12-05', [], { name: 'Push day' }), status: 'in_progress' as const, endedAt: null };
+const squat = exercise({
+  id: '20000000-0000-4000-8000-000000000002',
+  name: 'Squat',
+  equipment: 'Barbell',
+  primaryMuscles: ['Quads'],
+  secondaryMuscles: ['Glutes'],
+});
+const row = exercise({
+  id: '20000000-0000-4000-8000-000000000003',
+  name: 'Cable row',
+  equipment: 'Cable',
+  primaryMuscles: ['Back'],
+});
+const mine = exercise({
+  id: '20000000-0000-4000-8000-000000000004',
+  version: 2,
+  name: 'My fly',
+  equipment: 'Cable',
+  primaryMuscles: ['Chest'],
+  ownerId: OWNER,
+});
+const old = exercise({
+  id: '20000000-0000-4000-8000-000000000005',
+  name: 'Old curl',
+  equipment: 'Dumbbell',
+  primaryMuscles: ['Biceps'],
+  ownerId: OWNER,
+  archived: true,
+});
+const live = {
+  ...session('2026-12-05', [], { name: 'Push day' }),
+  status: 'in_progress' as const,
+  endedAt: null,
+};
 
 beforeEach(() => {
   jest.useFakeTimers().setSystemTime(new Date('2026-12-05T06:00:00Z'));
   [mockBack, mockPush, mockReplace, mockSave, mockArchive].forEach((m) => m.mockClear());
   mockParams = {};
-  mockMember = trainMember({ data: { exercises: [bench, squat, row, mine, { ...mine, version: 1, name: 'My fly (old)' }, old] } });
+  mockMember = trainMember({
+    data: {
+      exercises: [bench, squat, row, mine, { ...mine, version: 1, name: 'My fly (old)' }, old],
+    },
+  });
 });
 afterEach(() => jest.useRealTimers());
 
@@ -62,7 +107,10 @@ describe('D-01 Exercise library', () => {
     expect(screen.queryByText('My fly (old)')).toBeNull();
     expect(screen.queryByText('Old curl')).toBeNull();
     fireEvent.press(screen.getByText('Squat'));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/exercise-detail', params: { id: squat.id } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/exercise-detail',
+      params: { id: squat.id },
+    });
   });
   it('searches names and aliases without caring about case', async () => {
     await renderKit(<ExerciseLibraryScreen />);
@@ -92,7 +140,11 @@ describe('D-01 Exercise library', () => {
     expect(mockPush).toHaveBeenCalledWith('/exercise-new');
   });
   it('keeps the library under an offline banner', async () => {
-    mockMember = trainMember({ offline: true, lastLoadedAt: LOADED_AT, data: { exercises: [bench] } });
+    mockMember = trainMember({
+      offline: true,
+      lastLoadedAt: LOADED_AT,
+      data: { exercises: [bench] },
+    });
     await renderKit(<ExerciseLibraryScreen />);
     expect(screen.getByText(/Last updated/)).toBeOnTheScreen();
     expect(screen.getByText('Bench press')).toBeOnTheScreen();
@@ -111,14 +163,46 @@ describe('E-05 Add and swap while logging', () => {
       fireEvent.press(screen.getByText('Squat'));
     });
     expect(mockMember.store.updateWorkout).toHaveBeenCalledWith(live.id, expect.any(Function));
-    const change = mockMember.store.updateWorkout.mock.calls[0]![1] as (s: typeof live) => typeof live;
+    const change = mockMember.store.updateWorkout.mock.calls[0]![1] as (
+      s: typeof live,
+    ) => typeof live;
     const next = change(live);
-    expect(next.instances.at(-1)).toMatchObject({ prescription: null, skipped: false, exercise: { name: 'Squat' } });
+    expect(next.instances.at(-1)).toMatchObject({
+      prescription: null,
+      skipped: false,
+      exercise: { name: 'Squat' },
+    });
     expect(mockBack).toHaveBeenCalled();
   });
   it('swaps an exercise that has no performed sets in place, and keeps the performed sets of one that has', async () => {
-    const instance = { id: '50000000-0000-4000-8000-000000000001', exercise: bench, prescription: null, skipped: false };
-    const withSet = { ...live, instances: [instance], sets: [{ id: 's1', mutationId: 'm1', instanceId: instance.id, reps: 8, loadKg: 60, durationSeconds: null, distanceMetres: null, rpe: null, rir: null, type: 'working' as const, notes: '', performedAt: '2026-12-05T05:30:00Z', revision: 1, deletedAt: null }] };
+    const instance = {
+      id: '50000000-0000-4000-8000-000000000001',
+      exercise: bench,
+      prescription: null,
+      skipped: false,
+    };
+    const withSet = {
+      ...live,
+      instances: [instance],
+      sets: [
+        {
+          id: 's1',
+          mutationId: 'm1',
+          instanceId: instance.id,
+          reps: 8,
+          loadKg: 60,
+          durationSeconds: null,
+          distanceMetres: null,
+          rpe: null,
+          rir: null,
+          type: 'working' as const,
+          notes: '',
+          performedAt: '2026-12-05T05:30:00Z',
+          revision: 1,
+          deletedAt: null,
+        },
+      ],
+    };
     mockParams = { sessionId: live.id, swapInstanceId: instance.id };
     mockMember = trainMember({ data: { exercises: [bench, squat], sessions: [withSet] } });
     await renderKit(<ExerciseLibraryScreen />);
@@ -126,9 +210,14 @@ describe('E-05 Add and swap while logging', () => {
     await act(async () => {
       fireEvent.press(screen.getByText('Squat'));
     });
-    const change = mockMember.store.updateWorkout.mock.calls[0]![1] as (s: typeof withSet) => typeof withSet;
+    const change = mockMember.store.updateWorkout.mock.calls[0]![1] as (
+      s: typeof withSet,
+    ) => typeof withSet;
     const kept = change(withSet);
-    expect(kept.instances.map((i) => [i.exercise.name, i.skipped])).toEqual([['Bench press', true], ['Squat', false]]);
+    expect(kept.instances.map((i) => [i.exercise.name, i.skipped])).toEqual([
+      ['Bench press', true],
+      ['Squat', false],
+    ]);
     expect(kept.sets).toHaveLength(1);
     const empty = change({ ...withSet, sets: [] });
     expect(empty.instances.map((i) => i.exercise.name)).toEqual(['Squat']);
@@ -158,7 +247,12 @@ describe('E-05 Add and swap while logging', () => {
 describe('D-02 Exercise detail', () => {
   it('shows equipment, muscles, the load basis in words and instructions, and the member’s best', async () => {
     mockParams = { id: bench.id };
-    mockMember = trainMember({ data: { exercises: [{ ...bench, instructions: 'Lie flat. Press up.' }], sessions: [session('2026-12-01', [[8, 60]])] } });
+    mockMember = trainMember({
+      data: {
+        exercises: [{ ...bench, instructions: 'Lie flat. Press up.' }],
+        sessions: [session('2026-12-01', [[8, 60]])],
+      },
+    });
     await renderKit(<ExerciseDetailScreen />);
     expect(screen.getByText('Lie flat. Press up.')).toBeOnTheScreen();
     expect(screen.getByText('Chest')).toBeOnTheScreen();
@@ -176,7 +270,12 @@ describe('D-02 Exercise detail', () => {
     await act(async () => {
       fireEvent.press(screen.getByText('Confirm'));
     });
-    expect(mockArchive).toHaveBeenCalledWith(expect.objectContaining({ id: mine.id }), OWNER, true, { operationId: expect.any(String) });
+    expect(mockArchive).toHaveBeenCalledWith(
+      expect.objectContaining({ id: mine.id }),
+      OWNER,
+      true,
+      { operationId: expect.any(String) },
+    );
   });
   it('is not available for an exercise that is not in the library', async () => {
     mockParams = { id: 'nope' };
@@ -191,7 +290,11 @@ describe('D-03 and D-04 Custom exercise', () => {
     fireEvent.press(screen.getByText('Save'));
     expect(screen.getByText('Give the exercise a name.')).toBeOnTheScreen();
     fireEvent.changeText(screen.getByLabelText('Exercise name'), 'bench PRESS');
-    expect(screen.getByText('You already have an exercise with a similar name. You can still save this one.')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'You already have an exercise with a similar name. You can still save this one.',
+      ),
+    ).toBeOnTheScreen();
     fireEvent.changeText(screen.getByLabelText('Equipment'), 'Barbell');
     fireEvent.press(screen.getByText('Save'));
     expect(screen.getByText('Choose at least one primary muscle.')).toBeOnTheScreen();
@@ -201,7 +304,16 @@ describe('D-03 and D-04 Custom exercise', () => {
     await act(async () => {
       fireEvent.press(screen.getByText('Save'));
     });
-    expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'bench PRESS', equipment: 'Barbell', primaryMuscles: ['Chest'], multiplier: 1 }), OWNER, { baseRevision: 0, operationId: expect.any(String) });
+    expect(mockSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'bench PRESS',
+        equipment: 'Barbell',
+        primaryMuscles: ['Chest'],
+        multiplier: 1,
+      }),
+      OWNER,
+      { baseRevision: 0, operationId: expect.any(String) },
+    );
     expect(mockBack).toHaveBeenCalled();
   });
   it('saves a per-hand exercise with the multiplier 2, and an edit as the next version from the one it was made from', async () => {
@@ -212,7 +324,11 @@ describe('D-03 and D-04 Custom exercise', () => {
     await act(async () => {
       fireEvent.press(screen.getByText('Save'));
     });
-    expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ id: mine.id, loadBasis: 'per_hand', multiplier: 2 }), OWNER, { baseRevision: 2, operationId: expect.any(String) });
+    expect(mockSave).toHaveBeenCalledWith(
+      expect.objectContaining({ id: mine.id, loadBasis: 'per_hand', multiplier: 2 }),
+      OWNER,
+      { baseRevision: 2, operationId: expect.any(String) },
+    );
   });
   it('keeps the input and the operation id when the save fails, and retries with the same id', async () => {
     mockParams = { id: mine.id };

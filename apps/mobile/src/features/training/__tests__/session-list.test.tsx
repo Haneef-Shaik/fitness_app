@@ -2,7 +2,13 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import type { WorkoutSession } from '@fitlog/domain';
-import { moveInstance, removeInstance, skipInstance, superset, withNext } from '../session/session-model';
+import {
+  moveInstance,
+  removeInstance,
+  skipInstance,
+  superset,
+  withNext,
+} from '../session/session-model';
 import { SessionListSheet } from '../session/SessionListSheet';
 import { FinishSheet } from '../session/FinishSheet';
 import { exercise, session, set } from './train-fixtures';
@@ -27,7 +33,13 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000
 const bench = exercise();
 const squat = exercise({ id: '20000000-0000-4000-8000-000000000002', name: 'Squat' });
 const row = exercise({ id: '20000000-0000-4000-8000-000000000003', name: 'Row' });
-const inst = (id: string, e = bench, over = {}) => ({ id, exercise: e, prescription: null, skipped: false, ...over });
+const inst = (id: string, e = bench, over = {}) => ({
+  id,
+  exercise: e,
+  prescription: null,
+  skipped: false,
+  ...over,
+});
 const live = (): WorkoutSession => ({
   ...session('2026-12-05', [], { name: 'Push day' }),
   status: 'in_progress' as const,
@@ -56,17 +68,32 @@ describe('session model (immutable)', () => {
   });
   it('groups an exercise with the next one as a superset (A1, B1, A2, B2) and ungroups them', () => {
     const grouped = superset(live(), 'i2', true, 'ss1');
-    expect(grouped.instances.map((i) => i.prescription?.supersetId ?? null)).toEqual([null, 'ss1', 'ss1']);
+    expect(grouped.instances.map((i) => i.prescription?.supersetId ?? null)).toEqual([
+      null,
+      'ss1',
+      'ss1',
+    ]);
     expect(withNext(grouped, 'i2')).toBe(true);
     expect(withNext(grouped, 'i1')).toBe(false);
     const apart = superset(grouped, 'i2', false, 'x');
-    expect(apart.instances.map((i) => i.prescription?.supersetId ?? null)).toEqual([null, null, null]);
+    expect(apart.instances.map((i) => i.prescription?.supersetId ?? null)).toEqual([
+      null,
+      null,
+      null,
+    ]);
     expect(superset(live(), 'i3', true, 'ss1').instances).toEqual(live().instances);
   });
 });
 
 describe('E-02 Session list', () => {
-  const props = () => ({ visible: true, onDismiss: jest.fn(), onSelect: jest.fn(), onSwap: jest.fn(), onChange: jest.fn(async (..._a: unknown[]) => {}), index: 0 });
+  const props = () => ({
+    visible: true,
+    onDismiss: jest.fn(),
+    onSelect: jest.fn(),
+    onSwap: jest.fn(),
+    onChange: jest.fn(async (..._a: unknown[]) => {}),
+    index: 0,
+  });
   it('lists the exercises with their logged sets, and a tap opens one', async () => {
     const p = props();
     await renderKit(<SessionListSheet workout={live()} {...p} />);

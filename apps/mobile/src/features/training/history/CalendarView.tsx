@@ -22,20 +22,43 @@ export function CalendarView({
 }) {
   const { theme } = useTheme();
   const grid = monthGrid(sessions, month);
-  const cell = { flex: 1, aspectRatio: 1, alignItems: 'center' as const, justifyContent: 'center' as const };
+  const cell = {
+    flex: 1,
+    aspectRatio: 1,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  };
   return (
     <View style={{ gap: theme.spacing.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <AppButton label={t('trainCalendarPrev')} variant="secondary" onPress={() => onMonth(shiftMonth(month, -1))} />
-        <AppText variant="titleMedium" accessibilityRole="header">{monthTitle(month)}</AppText>
-        <AppButton label={t('trainCalendarNext')} variant="secondary" onPress={() => onMonth(shiftMonth(month, 1))} />
+        <AppButton
+          label={t('trainCalendarPrev')}
+          variant="secondary"
+          onPress={() => onMonth(shiftMonth(month, -1))}
+        />
+        <AppText variant="titleMedium" accessibilityRole="header">
+          {monthTitle(month)}
+        </AppText>
+        <AppButton
+          label={t('trainCalendarNext')}
+          variant="secondary"
+          onPress={() => onMonth(shiftMonth(month, 1))}
+        />
       </View>
-      <View style={{ flexDirection: 'row' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View
+        style={{ flexDirection: 'row' }}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
         {Array.from({ length: 7 }, (_, i) => {
-          const date = new Date(Date.parse(`${MONDAY}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10);
+          const date = new Date(Date.parse(`${MONDAY}T00:00:00Z`) + i * 86_400_000)
+            .toISOString()
+            .slice(0, 10);
           return (
             <View key={date} style={cell}>
-              <AppText variant="caption" tone="muted">{weekdayName(date, 'narrow')}</AppText>
+              <AppText variant="caption" tone="muted">
+                {weekdayName(date, 'narrow')}
+              </AppText>
             </View>
           );
         })}
@@ -45,7 +68,10 @@ export function CalendarView({
           {week.map((day) => {
             const has = day.sessions > 0;
             const label = has
-              ? tf('trainCalendarDay', { date: formatDate(day.date), count: formatCount('sessionCount', day.sessions) })
+              ? tf('trainCalendarDay', {
+                  date: formatDate(day.date),
+                  count: formatCount('sessionCount', day.sessions),
+                })
               : tf('trainCalendarNone', { date: formatDate(day.date) });
             return (
               <Pressable
@@ -61,7 +87,10 @@ export function CalendarView({
                   opacity: day.inMonth ? 1 : 0.4,
                 }}
               >
-                <AppText variant="bodyMedium" style={{ color: has ? theme.colors.onPrimaryContainer : theme.colors.onSurface }}>
+                <AppText
+                  variant="bodyMedium"
+                  style={{ color: has ? theme.colors.onPrimaryContainer : theme.colors.onSurface }}
+                >
                   {formatNumber(Number(day.date.slice(8)))}
                 </AppText>
               </Pressable>

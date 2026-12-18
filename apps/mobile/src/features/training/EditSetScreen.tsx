@@ -43,7 +43,17 @@ export function EditSetScreen() {
   const field = (key: keyof typeof form) => (v: string) => setForm({ ...form, [key]: v });
   const save = () => {
     const load = num(form.load);
-    const next: PerformedSet = { ...set, reps: num(form.reps), loadKg: load === null ? null : round(unit === 'lb' ? load * KG_PER_LB : load, 6), durationSeconds: num(form.duration), distanceMetres: num(form.distance), rpe: num(form.rpe), rir: num(form.rir), notes: form.notes, type: form.type };
+    const next: PerformedSet = {
+      ...set,
+      reps: num(form.reps),
+      loadKg: load === null ? null : round(unit === 'lb' ? load * KG_PER_LB : load, 6),
+      durationSeconds: num(form.duration),
+      distanceMetres: num(form.distance),
+      rpe: num(form.rpe),
+      rir: num(form.rir),
+      notes: form.notes,
+      type: form.type,
+    };
     try {
       performedSetSchema.parse(next);
       validateSetForExercise(next, instance.exercise);
@@ -59,34 +69,92 @@ export function EditSetScreen() {
   };
   const remove = (restore: boolean) =>
     run(async () => {
-      await (restore ? store.deleteSet(workout.id, set.id, true) : store.deleteSet(workout.id, set.id));
+      await (restore
+        ? store.deleteSet(workout.id, set.id, true)
+        : store.deleteSet(workout.id, set.id));
       setRemoved(!restore);
       void store.sync();
     });
   if (removed || set.deletedAt)
     return (
       <TrainFrame title={t('trainSetEditTitle')}>
-        <StatePanel kind="empty" title={t('trainSetRemoved')} action={{ label: t('undo'), onPress: () => { void remove(true); } }} />
+        <StatePanel
+          kind="empty"
+          title={t('trainSetRemoved')}
+          action={{
+            label: t('undo'),
+            onPress: () => {
+              void remove(true);
+            },
+          }}
+        />
         <ActionFailure failure={failure} />
         <AppButton label={t('done')} onPress={() => router.back()} />
       </TrainFrame>
     );
   return (
     <TrainFrame title={`${t('trainSetEditTitle')} · ${instance.exercise.name}`}>
-      {lifts && <Field label={t('reps')} value={form.reps} onChangeText={field('reps')} inputMode="numeric" />}
-      <Field label={labelWithUnit(t('load'), unit)} value={form.load} onChangeText={field('load')} inputMode="decimal" />
-      {timed && <Field label={t('durationSeconds')} value={form.duration} onChangeText={field('duration')} inputMode="numeric" />}
-      {instance.exercise.type === 'distance' && <Field label={t('distanceMetres')} value={form.distance} onChangeText={field('distance')} inputMode="decimal" />}
+      {lifts && (
+        <Field
+          label={t('reps')}
+          value={form.reps}
+          onChangeText={field('reps')}
+          inputMode="numeric"
+        />
+      )}
+      <Field
+        label={labelWithUnit(t('load'), unit)}
+        value={form.load}
+        onChangeText={field('load')}
+        inputMode="decimal"
+      />
+      {timed && (
+        <Field
+          label={t('durationSeconds')}
+          value={form.duration}
+          onChangeText={field('duration')}
+          inputMode="numeric"
+        />
+      )}
+      {instance.exercise.type === 'distance' && (
+        <Field
+          label={t('distanceMetres')}
+          value={form.distance}
+          onChangeText={field('distance')}
+          inputMode="decimal"
+        />
+      )}
       <Field label={t('addRpe')} value={form.rpe} onChangeText={field('rpe')} inputMode="decimal" />
       <Field label={t('addRir')} value={form.rir} onChangeText={field('rir')} inputMode="numeric" />
-      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-        {TYPES.map((v) => <Choice key={v} label={t(v)} selected={form.type === v} onPress={() => setForm({ ...form, type: v })} />)}
+      <View
+        accessibilityRole="radiogroup"
+        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}
+      >
+        {TYPES.map((v) => (
+          <Choice
+            key={v}
+            label={t(v)}
+            selected={form.type === v}
+            onPress={() => setForm({ ...form, type: v })}
+          />
+        ))}
       </View>
       <Field label={t('notes')} value={form.notes} multiline onChangeText={field('notes')} />
-      {invalid && <AppText tone="error" accessibilityLiveRegion="polite">{t('trainSetInvalid')}</AppText>}
+      {invalid && (
+        <AppText tone="error" accessibilityLiveRegion="polite">
+          {t('trainSetInvalid')}
+        </AppText>
+      )}
       <ActionFailure failure={failure} />
       <AppButton label={t('save')} loading={busy} onPress={save} />
-      <AppButton label={t('remove')} variant="secondary" disabled={busy} onPress={() => { void remove(false); }} />
+      <AppButton
+        label={t('remove')}
+        variant="secondary"
+        disabled={busy}
+        onPress={() => {
+          void remove(false);
+        }}
+      />
     </TrainFrame>
   );
 }

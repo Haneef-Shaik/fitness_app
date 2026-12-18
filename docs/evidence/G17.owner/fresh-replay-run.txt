@@ -714,6 +714,12 @@ ok - owner id vector: invalid: a number
 ok - owner id vector: invalid: text that is not an id
 ok - owner id vector: invalid: the empty text
 ok - owner id vector: invalid: an object
+ok - owner id vector: invalid: braced: the id in braces
+ok - owner id vector: invalid: no dashes: 32 hex digits
+ok - owner id vector: invalid: a trailing space
+ok - owner id vector: invalid: a trailing newline
+ok - owner id vector: invalid: an array holding the id
+ok - owner id vector: invalid: true
 ok - a payment queued by one staff member and sent as another who holds a role in the same gym is refused and never applied
 ok - a mismatch is refused before anything else is looked at: a foreign gym, an unknown kind, a bad payload
 ok - the owner id covers every kind: gym.create under another account creates nothing
@@ -723,10 +729,14 @@ ok - replay: sent with the owner id, resent with the same owner id: the stored r
 ok - replay: resent as another account's owner id: refused as a mismatch, nothing returned
 ok - replay: resent with no owner id: refused as missing
 ok - replay: an old command resent under another account's owner id: refused as a mismatch
+ok - replay: another account's own session resends a command id the first account applied, naming the first account: refused as a mismatch, the stored result never returned
+ok - a command that is not a JSON object is refused as missing, whatever it contains
+ok - no signed-in account at all is refused as a mismatch, and writes nothing
+ok - only the top-level owner id is the identity: one nested in the payload is neither read nor removed
 ok - the owner id is not part of the replay fingerprint, but the rest of the command still is
 ok - the other command surfaces are unchanged: they still take a command with no owner id
 
-gym owner id passed, 21 checks on http://127.0.0.1:61521
+gym owner id passed, 31 checks on http://127.0.0.1:61521
 Connecting to local database...
 Linting schema: public
 Linting schema: private

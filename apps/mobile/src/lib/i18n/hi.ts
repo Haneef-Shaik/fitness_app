@@ -3,9 +3,11 @@ import { appHi } from './app';
 import { formatCopyHi } from './format-copy';
 import { foodHi } from './food-copy';
 import { loggerHi } from './logger-copy';
+import { trainingHi } from './training-copy';
 import { progressHi } from './progress-copy';
 import { statesHi } from './states-copy';
 import { authHi } from './auth-copy';
+import { authCodeHi } from './auth-code-copy';
 import { workspaceHi } from './workspace-copy';
 import { gymOwnerHi } from './gym-owner-copy';
 import { settingsHi } from './settings-copy';
@@ -15,10 +17,12 @@ export const hi = {
   ...formatCopyHi,
   ...statesHi,
   ...authHi,
+  ...authCodeHi,
   ...workspaceHi,
   ...gymOwnerHi,
   ...foodHi,
   ...loggerHi,
+  ...trainingHi,
   ...progressHi,
   ...settingsHi,
   appearance: 'दिखावट',

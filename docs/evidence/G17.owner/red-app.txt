@@ -1,0 +1,22 @@
+FAIL src/data/__tests__/gym-api.test.ts
+FAIL src/data/__tests__/gym-outbox-g17.test.ts
+  ● reconciliation issues exactly one receipt (AC37) › a conflict is resubmitted with the current revision, as the same payment and operation
+FAIL src/data/__tests__/gym-outbox-merge.test.ts
+  ● no gym operation is sent under another account than the one that queued it › member operations and gym operations share the store: neither leaves while B is signed in, both go out as A afterwards
+  ● AC37 offline payment on the merged outbox › provisional acknowledgement only; on reconnect the same operation id is sent and exactly one receipt exists
+  ● AC37 offline payment on the merged outbox › a payment that cannot reach the server yet does not hold up the next operation in the queue
+  ● AC37 offline payment on the merged outbox › a refused payment lands in Needs attention with its payload kept, and does not disturb the member queue
+  ● the seam under failure (found by the review of the merge) › when asking who is signed in fails with a plain error, nothing is sent and the operation is not marked
+  ● the seam under failure (found by the review of the merge) › when asking who is signed in fails with an error that carries a final-looking code (23505), nothing is sent and the operation is not marked
+  ● the seam under failure (found by the review of the merge) › when asking who is signed in fails with an error that carries 42501, nothing is sent and the operation is not marked
+  ● the seam under failure (found by the review of the merge) › a storage failure after the server accepted the payment: it is sent again with the same ids and one receipt results
+  ● the seam under failure (found by the review of the merge) › a payment queued as A whose request is made after B signed in is refused by the server and never applied; it goes out once as A afterwards (decision D16)
+  ● the seam under failure (found by the review of the merge) › the refusal is read from its code and hint, never from its words, and is never recorded against the payment
+  ● the seam under failure (found by the review of the merge) › a command that reaches the server without an owner id is a final refusal that goes to Needs attention, not a queue stuck for ever
+  ● the seam under failure (found by the review of the merge) › a stored operation whose owner id is not the store's account is refused by the server and goes to Needs attention, never retried for ever
+  ● the owner id on every queued gym command (decision D16) › every operation is stamped with the account that queued it, and every send carries it
+  ● the owner id on every queued gym command (decision D16) › B queues too: B's operations carry B, and A's store never carries B's
+  ● the owner id on every queued gym command (decision D16) › an operation queued before this change (no owner id on disk) is still read, and goes out under the account whose store holds it
+  ● the owner id on every queued gym command (decision D16) › an old operation is not sent under B when B signed in; it goes out once as A
+  ● the owner id on every queued gym command (decision D16) › a refused payment resubmitted after review keeps the account that queued it
+Tests:       18 failed, 44 passed, 62 total

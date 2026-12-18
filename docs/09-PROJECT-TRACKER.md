@@ -32,10 +32,10 @@ Snapshot of 27 October 2026. Live goal status is on the board (`node scripts/pla
 | --- | --- | --- |
 | Product requirements | Complete, consolidated in `docs/PRD.md` | External gate evidence; product rules selected in v2.1 |
 | Design | Relevant Momentum PRD v2.1 journeys updated in Figma and reviewed | Full Hindi/platform variants, real assets and implementation QA |
-| Planning | 114 goal cards (94 retained, 20 added) reconciled with the reset on 25 October; every PRD scenario, budget, decision and deliverable has a ledger row | OW-1, OW-2, QA-1 and AR-1 are Done; the board shows what is ready (`status.mjs ready`) |
+| Planning | 114 goal cards (94 retained, 20 added) reconciled with the reset on 25 October; every PRD scenario, budget, decision and deliverable has a ledger row | OW-1, OW-2, QA-1 and AR-1 are Done (27 Oct snapshot; PL-1 was set Done on 18 Dec 2026, see its handoff below); the board shows what is ready (`status.mjs ready`) |
 | Architecture | Frozen in [record 003](architecture/003-architecture-freeze.md) and integrated with AR-1 (`73e3f63`): Supabase Postgres as the system of record, the `/v1` RPC contract rules, and contract package `@fitlog/domain` 0.1.0 | Later contract versions arrive with the backend goals (MB-1 onward, 003 §8); owner-reserved items R-1 to R-7 (003 §11) |
 | Application | Reviewed Expo/TypeScript foundation on `main` (QA-1) with connected local member and gym paths ([record 002](architecture/002-connected-member-and-gym.md)); far from complete | Member backend on the frozen contract (MB-1 to MB-7), screens, native builds and device QA |
-| Platform | Not provisioned. The target platform and environments are decided in 003 §2 and §9. No hosted Supabase project or build account is opened (003 §11 R-2: "Nothing opened"), and no hosted CI run is recorded | PL-1 hosted CI; accounts and region are owner-reserved (003 §11, R-1 and R-2) |
+| Platform | Not provisioned. The target platform and environments are decided in 003 §2 and §9. No hosted Supabase project or build account is opened (003 §11 R-2: "Nothing opened"), (27 Oct snapshot: no hosted CI run was recorded then; since 18 Dec 2026 hosted CI is green on `main` and `main` is protected, PL-1 Done, see [hosted evidence](evidence/PL-1/hosted-2026-12-18.md)) | Accounts and region are owner-reserved (003 §11, R-1 and R-2) |
 | Gym pilot | Not started | Fresh field-validation notes and counsel guidance |
 
 ## Decision log
@@ -64,6 +64,20 @@ Record a decision in this format:
 | 2026-10-25 | MIG-01 | No legacy-user cutover. The owner answered: "Fresh launch: no existing users or data will be redirected." No account, workout or food data is migrated into the rebuild. Historical snapshots and volumes (Git history, the 11 Oct reset snapshot, local Supabase volumes and historical containers) are preserved as they are; this decision authorises no deletion and no migration | Explicit owner answer to DEC-15 on 25 Oct 2026. PRD §27 needs a migration only if actual existing users are redirected. Records the owner's answer only; no technical-lead signature or other external approval is claimed | DEC-15 ([ledger](plan/ACCEPTANCE.md)); PRD §§21.4, 27; [OW-2 register](evidence/OW-2/dependency-register.md); OW-2 |
 | 2026-10-26 | AUTH-01 | The owner delegates final decisions, in their words: "i dont wanted to get involved i wanted you to act as the final decision make and guide the claude". Codex, the coordinating agent, accepts and acts from now on as the explicitly delegated decision-maker for routine product, engineering and vendor-technical choices and for final technical sign-off. The delegation decides; it does not create evidence. Account access, payments, external messages, legal and licence positions, and device proof still need real evidence | The owner does not want to be involved in routine decisions. Recorded so that later approvals name their authority truthfully | Every goal whose box asks for owner approval of a technical record; AR-1 |
 | 2026-10-26 | ARCH-01 | Codex, as the owner's explicitly delegated decision-maker (AUTH-01), approves [architecture record 003](architecture/003-architecture-freeze.md), revision 3 with the final low corrections N-1 to N-5, as the AR-1 freeze, with no exceptions. The owner did not personally review or sign 003. This row does not decide R-1 to R-7 | Independent [proposal review 4](evidence/AR-1/proposal-review4.json) and the independent [guard review](evidence/AR-1/guard-review.json) both PASS. Local gates: 185 tests in `pnpm check`, 39 guard tests, a 15-migration replay with a strict empty diff, 8 persisted schemas matching, and the shared AC03 fixture passing ([evidence](evidence/AR-1/)) | AR-1 box 1 (approval half); DEC-02 (technical part); QA-2 |
+| 2026-12-18 | OD18-D1 | D1: hosting region is Mumbai, `ap-south-1` (staging already created there on 12 Dec 2026; production uses the same region) | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | OW-3; PRD §27 |
+| 2026-12-18 | OD18-D2 / D3 | D2: lowest iPhone is iOS 16.4. D3: Android build floor API 24; Android 10 and later is promised and tested. The PRD minimum-OS line update is pending (QA-3 box) | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | DS-5; DEC-12; QA-3 |
+| 2026-12-18 | OD18-D4 | D4: keep "Not now" on the notification explanation and add a "Turn on notifications" line in Settings | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | SC-7; SC-6 |
+| 2026-12-18 | OD18-D5 | D5: keep all gym financial records for now (retention stays unset); ask counsel or the accountant at OW-6 | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | DEC-04; G17.api; OW-6 |
+| 2026-12-18 | OD18-D6 | D6: suggested daily targets stay off until a qualified review | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | DEC-14; SC-5 |
+| 2026-12-18 | OD18-D7 | D7: deleting a whole diary day asks to confirm, then removes it with a record of what was removed | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | MB-2; MB-5 |
+| 2026-12-18 | OD18-D8 | D8: keep history; protect `main` with pull requests only and 0 approvals. Agents set it under PL-1 | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | PL-1 |
+| 2026-12-18 | OD18-D11 / D12 | D11: crash-report (Sentry) data region US (the organisation already exists there). D12: sign-up email sender is Resend (account deferred to OW-3.later under D25; nothing created or paid) | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | OW-3; OW-3.later |
+| 2026-12-18 | OD18-D15 / D17 | D15: an admitted member opens offline after more than one hour. D17 option A: a taken-back admission outranks the cached profile. One new goal, MB-1.offline | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | MB-1.offline; MemberProvider |
+| 2026-12-18 | OD18-D16 | D16: owner id on `gym_command_v1`, refused by the server on a mismatch. New goal G17.owner (needed by G23) | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | G17.owner |
+| 2026-12-18 | OD18-D18 | D18 option A: keep the "Paste CSV text instead" button as a fallback; no change | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | G17.app |
+| 2026-12-18 | OD18-D19 | D19: gym staff skip member onboarding. New goal SC-5.staff (needed by G23) | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | SC-5.staff |
+| 2026-12-18 | OD18-D20 | D20: the OnePlus CPH2381 alone is the reference phone (option B); no second phone required. A low-end emulator proxy profile stands in for the 4 GB Android 12 class and is to be defined by QA-11 attempt 2. The PRD §23.1 and DEC-12 wording is pending (QA-3 box) | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | `docs/evidence/devices.md`; QA-11; QA-3 |
+| 2026-12-18 | OD18-H1 / MB-6 | H1: added a Done-when box to G18.api and G18.app that a linked member cannot read staff-only notes, tags or external_id. MB-6 storage overrun left as is (50 MiB at most) | Owner instruction of 18 Dec 2026 to apply the recommended defaults instead of waiting; applied by default, owner may overrule | G18.api; G18.app; MB-6 |
 
 The product owner selected trainer removal and explicitly delegated remaining product decisions.
 PROD records do not assert counsel/vendor/licensing approval or completed implementation. Actual
@@ -114,6 +128,7 @@ Record each completed goal in this format:
 | 2026-10-25 | QA-1 · Done | Reviewed foundation integrated; clean-main-clone install, all checks, backend suites and both JS exports independently pass on attempt2 | [handoff](plan/runs/QA-1/handoff.md), [verdict](evidence/QA-1/verdict-attempt-2.json), implementation 67e6d1c | AR-1 contract freeze and the remaining platform/design/member/gym/release goals |
 | 2026-10-25 | OW-2 · Done | All 25 DEC rows registered; owner MIG-01 resolves DEC-15 as n/a for fresh launch | [handoff](plan/runs/OW-2/handoff.md), [verdict](evidence/OW-2/verdict-attempt-2.json), evidence commit b4771d0; standard gates pass | Other DEC proofs remain open; AR-1 architecture freeze in progress |
 | 2026-10-26 | AR-1 · Done | Architecture approved by Codex under explicit owner delegation AUTH-01/ARCH-01; contract 0.1.0, shared TS/SQL fixtures and 15 migration replay verified and integrated | Local main 73e3f63; [final verdict](evidence/AR-1/verdict-attempt-1.json); [integration gates](evidence/AR-1/integration-gates.md); 185 check + 39 guard tests, 4 backend suites and both JS exports pass | MB-1/member backend, QA-2, QA-9; real external/release proof remains open |
+| 2026-12-18 | PL-1 · Done | Hosted CI green on `main` (`b3e0956d` and `3d618ce0`), a deliberately failing pull request (#1) shown BLOCKED and closed unmerged, and ruleset "main protection" (id 29911855) active with the required checks `check`, `backend`, `ci-guard`; one admin bypass actor is a documented deviation from the 12 Dec pack | [handoff](plan/runs/PL-1/handoff.md), [hosted evidence](evidence/PL-1/hosted-2026-12-18.md), [ruleset](evidence/PL-1/branch-protection-ruleset.json); status ref 220ba249 | Tighten later by removing the bypass actor and moving integration to pull requests |
 
 <!-- handoff:OW-1:7fe8191 -->
 <details>
@@ -640,7 +655,7 @@ AR-1 is **not complete**.
   [persisted-compare.json](evidence/AR-1/persisted-compare.json), `"count": 8, "equal": true`.
 
 **Limits.**
-- No hosted CI run has shown the baseline guard passing or failing (PL-1).
+- No hosted CI run has shown the baseline guard passing or failing (PL-1). *Historical, true when written (26 Oct 2026). Since 18 Dec 2026 hosted CI has run green on `main` and PL-1's failing-check pull request showed the checks blocking a merge: [hosted evidence](evidence/PL-1/hosted-2026-12-18.md).*
 - The snapshot history is not on `main` yet. Until the merge, the `main` fork-point baseline has nothing to
   compare (phase2A.md, limitation 1).
 - JSON Schema cannot express `.refine()`. The inventory test pins every refine (limitation 4).
@@ -4941,7 +4956,7 @@ The APK in the final device run was rebuilt after these fixes, from b7fc8960 (se
 
 _12 December 2026: copied from the top section of `docs/plan/runs/PL-1/handoff.md` (the hosted lint follow-up only; attempts 2 and 3 below it are not repeated). Links re-based to `docs/`; "this handoff's" integrator list is replaced by the integration record below. Fast-forward merge of `plan/pl-1-hosted-ci-lint` (it already contained `main` 9ecd1553, so no rebase was needed)._
 
-**PL-1 remains Running. This merge does not complete it.** Still open: the owner's push of `main`, a green hosted run of both CI jobs linked here, the deliberately failing check shown blocking a merge, and branch protection with the required checks (owner).
+**PL-1 remains Running. This merge does not complete it.** *(Historical, true on 12 Dec 2026. PL-1 was completed on 18 Dec 2026: see the closing handoff `handoff:PL-1:220ba249` below and [hosted evidence](evidence/PL-1/hosted-2026-12-18.md).)* Still open: the owner's push of `main`, a green hosted run of both CI jobs linked here, the deliberately failing check shown blocking a merge, and branch protection with the required checks (owner).
 
 **Integration record.** `20261216090000_pl1_lint_clean.sql` applied to the shared 55321 stack with `supabase migration up --local` (local and remote lists match). `pnpm backend:test` passed on 55321, including the new `backend-ci.mjs lint` step ("supabase db lint found no warning or error in public, private") and `verify-photos` (Edge function served temporarily, then stopped). `pnpm check` and the native export passed. Queued migrations must sort after `20261216090000`: G14.data's `20261217090000` does.
 
@@ -5610,5 +5625,312 @@ Not accepted, each marked in the log with its reason: the first J1 (load 9.0), J
 - The first red→green fix to the lint rule `react-hooks/refs`: refs read in closures created during render are flagged; the handlers read the ref only inside their own bodies.
 - Resources stopped: emulator-5700, both replays (`supabase stop --no-backup`); the AVD copy `fitlog-sc1r` was deleted (copy `fitlog-sc6` again to rerun). A Gradle daemon (pid 38499, started 14:13, before my first build) is still running; it is shared with other agents' builds, so I did not stop it.
 - A load-gated runner is needed: my wrapper first slept once and ran anyway, which started three runs at load 8 or above; it now refuses to start after the one wait.
+
+</details>
+
+<!-- handoff:SC-2:2a8aad93 -->
+<details>
+<summary>SC-2 handoff (Train, logger details and history) — 18 December 2026 (merged 2a8aad93)</summary>
+
+_18 December 2026: copied from `docs/plan/runs/SC-2/handoff.md`; it contained no relative links, so none were re-based. Integration: main was merged into the branch with no conflicts._
+
+
+**Outcome claimed.** All C, D, E and F screens in scope are built in Momentum with the section 19.3 states (jest-proven). AC02, AC15 (programme and custom exercise), AC38 (including another device completing the day first) and E-10 pass through the UI on an Android release build built from the merged tree. Relink has no server command, so that half of AC38 is not runnable and is stated as such.
+
+## Done when
+
+| Box                                                                                                    | Met                                                                     | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Each listed screen exists with the 19.3 states and tests; every string through t() with en and hi keys | yes (sheets and dialogs show only the states that apply, see decisions) | `features/training/__tests__/train-states.test.tsx` (offline banner with last update, failed refresh with Support reference FL-xxxxxxxx and Try again, expired sign-in without retry, not-mine "This is not available"; 16 screens) and per-screen suites. `pnpm check` EXIT 0 after the second merge of main (counts below). Hindi text is unreviewed (OW-13).                                                                                                                                                                                                                                                                                                                         |
+| AC02, AC15 (training part), AC38 through the UI on an Android release build, journey runs linked       | yes, except relink (no server path)                                     | `docs/evidence/SC-2/README.md` and `journeys/run.log` (accepted runs: the three passes under "FINAL evidence runs", APK 9bb360ea..., commit 3088816a): AC02, AC15 programme edit, AC15x custom exercise edit then archive (v2 on the server, completed workout and its snapshot stay v1), AC38 (Missed/Today/Unscheduled, no double completion, late note, delete resets), AC38x (another device completes the day first: the server refuses the phone's create with 40001, one workout holds the day, the phone shows "Needs review", delete by the other device frees the day). Relink: `README.md` lists the migrations, data and domain files searched; there is no relink command. |
+| Recovery (E-10) resumes an interrupted session after a kill on a release build                         | yes                                                                     | `e10` in run.log (final pass): set on the server, `am force-stop`, relaunch, recovery card with "1 set logged", Resume, finish, server completed 1 1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Screens in both themes beside their Figma frames in docs/evidence/SC-2/                                | yes (Light by tokens)                                                   | `sheets/` (30), `captures/`, `light-token-check.txt` (0 failures) and its negative control (59 failures). C-06, C-09, D-04, E-05, E-06, E-07, E-09, E-13, F-02 and F-04 are now captured. Figma frames are archive PNG exports (no live read: the subscription ended); no Light frames exist.                                                                                                                                                                                                                                                                                                                                                                                           |
+
+## Acceptance evidence
+
+| Ledger row | Run                                                                                                     | Result                                                                      | Evidence                                  | Row written here?    |
+| ---------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------- | -------------------- |
+| AC02       | release APK (9bb360ea, commit 3088816a), emulator-5710 Android 14, replay fitlog_sc2_replay, 2026-12-18 | pass                                                                        | journeys/run.log AC02 lines; ac02-0\*.png | no (not last prover) |
+| AC15       | same                                                                                                    | pass (programme and custom exercise edit and archive)                       | run.log AC15 and AC15x lines              | no                   |
+| AC38       | same                                                                                                    | pass incl. concurrent finish then delete (AC38x); relink has no server path | run.log AC38 and AC38x lines              | no                   |
+
+## Gates
+
+| Gate          | Command                                                                                                                                                                            | Result                                                                                                                                                                  |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Whole check   | `pnpm check` (merged with main aabf69cb, run at the final commit)                                                                                                                  | EXIT 0; mobile jest 228 suites / 4300 tests; coverage ratchet, touched-format, typecheck, lint, plan check pass                                                         |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native`                                                                 | EXIT 0                                                                                                                                                                  |
+| Backend       | `pnpm backend:lint` (no change by me under supabase/, packages/domain/, scripts/backend/ or src/data)                                                                              | zero findings                                                                                                                                                           |
+| Release APK   | `tools/build-journey-apk.sh`, sha256 9bb360ea828fc7db5c98defd688c63875677f8d9a4a40f5271b3409705b5f7da, built from 3088816a (main merged twice, SC-1.review and MB-3.fast included) | All accepted journeys ran on that build. Commits after 3088816a change tools and evidence only, no app code. The earlier APK (765fd095, sha 5650acf5...) is superseded. |
+
+## Inherited and used
+
+| From        | Claim                                                  | Held?                                                                                                                                                             |
+| ----------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SC-1        | Logger journeys J1/J2/J2b/J2c/J3a/J3c and logger tests | Logger jest passes (66 tests, plus 2 added). The device journeys J1 to J3 were not re-run; my E-10 run exercised the logger log, kill and finish path and passed. |
+| MB-4 domain | previousOccurrence, offerFor, repeat data              | Held: AC02 and AC38 rely on them and pass.                                                                                                                        |
+
+## Mutation checks
+
+`docs/evidence/SC-2/mutations.txt` from `tools/mutate.sh`: 16 mutants, 16 KILLED, 0 survived (late window 7 to 8, Unscheduled linking an occurrence, plan-day filter, remove with performed sets, lb conversion, untouched load drift, duplicate-press guard, expired sign-in Try again, Repeat over a workout in progress, schedule version, plates per unit, Discard finishing, finish notes, logger index after a move, rep range, deleted workouts in history). The tdd-guide sub-agent separately ran 22 mutants; the survivors it found are listed below.
+
+## Review findings left open
+
+code-reviewer: the high (Repeat over a workout in progress) and mediums 2, 3 (units in Repeat and Compare loads), 4, 5, 6, 7 are fixed with tests. Open:
+
+- low · ExerciseLibraryScreen.tsx:60 · `Crypto.randomUUID()` inside the retried work could add a duplicate instance after a partial success.
+- low · library-model.ts swapInstance · the replacement loses the prescription (rest, superset group).
+- low · ScheduleScreen.tsx:91, CalendarView.tsx:8 · year and day taken from a formatted string, fragile in Hindi.
+- low · logger finish with notes shows the generic failure text, not Try again plus a support reference; double tap on Confirm can call finish twice (SC-1's `run`).
+- low · EditSetScreen "Set removed" Undo is offered after its 10 s window.
+- low · Volume stays in kg x reps for a pound member (no lb x reps unit exists); the plates screen shows no message for an invalid target.
+  security-reviewer: no critical, high or medium. Open lows: ExerciseLibraryScreen.tsx:67 saves a draft under the `selectionKey` route param (own device only; allow-list the key); ExerciseDetailScreen.tsx:51 treats any non-own owner as catalogue (add a not-available branch); no `maxLength` on notes and instructions (the editor now uses safeParse and says what is too long).
+  tdd-guide survivors not yet pinned: prescriptionProblem duration and distance bounds and equal reps, `repeatPlan` 50-set cap, SessionDetail for an in-progress workout, `syncOf` precedence (needs-review over pending), NotAvailable panel kind, EditSet missing-set branch, DayEditor button wiring (46% statements). Honest order note: the history, start, programme, library and schedule work was test-first (red commits exist); `prescription-line.ts` and its test, and `train-states.test.tsx`, came after the code; the review-fix tests were written with the fixes.
+  Security-reviewer pre-launch checks: P1 (no match, exit 1), P2 (match, exit 0), P3 and P3b (run as `git grep ... main` from the worktree, because a git command outside the worktree is refused), P4 (QA-2 Done), P5 (exit 0), all "corrected"; the override text was supplied anyway.
+
+## Left undone, and why
+
+- AC38 relink: no server command exists (searched in README.md), so only the concurrent finish and delete parts were run.
+- Day editor "Done" under the nav bar: not a defect, the page scrolls and Done is reachable.
+- Run log honesty: `run.log` also holds my first exploratory setup runs (10:00 to 10:07), runs on the earlier APK (765fd095) and several failed or partial runs, each with its reason: AC38 script waited on a wrong label, a lost sign-in tap (11:15), capture sample point on a button or scrim (cap.sh moved it), e10 left a sheet open, AC15x searched an off-screen list (library search added), the other device's create lacked occurrenceRevision.
+- SC-1 device journeys J1 to J3 were not re-run; the logger jest suites pass and E-10 exercised the logger.
+
+## Found for other goals
+
+- A "relink workout to occurrence" server command does not exist; AC38's relink half needs one (backend lane).
+
+## Requests for other lanes' files
+
+- Shell lane: `apps/mobile/src/shell/routes.ts` gained `personal('/session/[id]'), personal('/previous'), personal('/repeat'), personal('/compare'), personal('/workout-start'), personal('/programmes'), personal('/programme-edit')` (needed by the route-table test).
+- S4 (own lane): `lib/i18n/en.ts` and `hi.ts` spread `training-copy.ts`.
+- SC-1 files edited minimally: `logger/LoggerView.tsx` (All exercises row, SessionListSheet, FinishSheet, index follows a move), `WorkoutScreen.tsx` (toSwap), `logger/__tests__/logger-screen.test.tsx` (two tests). Nothing in SC-1.review's sync-centre files; none needed.
+
+## Decisions forced (for the tracker decision log)
+
+- An unscheduled start links no occurrence; Monday is linked only when chosen (PRD 6.3). Starting an occurrence needs the same programme and day.
+- Remove in the session list only for exercises with no performed sets; a superset on an unplanned exercise creates a minimal prescription (3 sets, open reps) to carry the group id.
+- Error with support reference on read-only screens is the failed-refresh banner plus reference line; write errors use ErrorState. Sheets and dialogs show only the states that apply (C-06, C-07, D-04, E-05, E-06, E-07, E-09, F-02 have no offline or empty page of their own).
+- Catalogue muscle names stay English data. Plate presets are saved per unit.
+- New exercise commands live in `features/training/library/exercise-commands.ts`, not `src/data`, to keep the backend gate out of scope.
+
+## Traps hit
+
+- Port 60922 refuses connections on this Mac even though Docker publishes it: the replay's database is on 60925 (tools/replay.mjs).
+- Today shows "Start workout" or "Resume workout" instead of "Choose a workout" when a plan or draft exists; setup checks all three.
+- `uiautomator` cannot dump the logger itself but can dump its sheets; coordinates drive the logger.
+- A back press from the Train tab goes to Today; use `to_train`. Capture sampling at (60,2330) hits buttons on some screens.
+- Journey seed dates are relative to the emulator clock (18 Dec 2026, Asia/Kolkata).
+
+</details>
+
+<!-- handoff:G17.owner:0ffeb5e7 -->
+<details>
+<summary>G17.owner handoff (Owner id on the gym command) — 18 December 2026 (merged 0ffeb5e7)</summary>
+
+_18 December 2026: copied from `docs/plan/runs/G17.owner/handoff.md`; it contained no relative links, so none were re-based (paths in code spans are already from the repo root). Integration: main was merged into the branch with no conflicts; applied `20261219090000_g17_owner_command.sql` to the shared 55321 stack with `supabase migration up --local` after a pg_dump backup (46 to 47 migrations, no reset); `personal-image-url-v1` served temporarily with `supabase functions serve` and stopped afterwards; `pnpm install --frozen-lockfile`, `pnpm check`, full `pnpm backend:test` (exit 0), `pnpm backend:lint` (no findings) and the native expo export all passed. An old app build is refused with `owner_missing` now (nothing is on a device)._
+
+**Outcome claimed.** `gym_command_v1` carries `ownerId` (the account that queued the command); the server refuses a command whose owner id is not the signed-in account (distinct error PT412, hint `owner_mismatch`), refuses a missing one (PT412 `owner_missing`) and a malformed one (PT422 `owner_invalid`), before it looks at anything else; the app stamps the account on every queued command and sends it; contract 0.11.0 is published. Both Done-when boxes are met on a fresh 615xx replay and in jest. There is no screen change.
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| `gym_command_v1` carries an owner id, the app sends it on every queued command, and the server refuses a command whose owner id differs from the signed-in account with a distinct error (contract, fixtures and `pnpm backend:test` cover match, mismatch, missing and a replayed old command; the new version is published, SP3) | yes | **Contract:** `gymCommandSchema` and `GYM_COMMAND_KINDS` in `packages/domain/src/gym.ts`; `CONTRACT_VERSION` 0.11.0; `packages/domain/contracts/0.11.0.json` (sha256 `3c8b483a...f2278ca`), manifest entry added, 0.1.0 to 0.10.0 untouched; the snapshot differs from 0.10.0 only by the added schema `gymCommandSchema` (the persisted section is identical, so `private.contracts` needs no change); `verify-contracts` on the replay: "private.contracts matches the persisted section of contract 0.11.0". **Fixture:** `packages/domain/fixtures/gym-command-owner.v1.json` (16 owner-id vectors, 6 replay cases, 6 non-object commands) drives both `packages/domain/src/gym.test.ts` (15 pass) and `scripts/backend/verify-gym-owner.mjs`. **Server:** migration `supabase/migrations/20261219090000_g17_owner_command.sql`; suite `verify-gym-owner.mjs`, 31 checks, in `pnpm backend:test` (package.json) and in the replay: "gym owner id passed, 31 checks on http://127.0.0.1:61521". Named checks: `owner id vector: match: the owner id is the signed-in account` (applied once, payment and command recorded under the caller), `...mismatch: another real account's id` and `...an id no account has` (HTTP 412, nothing in `gym_payments`, `gym_receipts`, `gym_commands`, `gym_audit`), `...missing: the command has no owner id` (412 `owner_missing`), the nine malformed vectors (422 `owner_invalid`), `a payment queued by one staff member and sent as another who holds a role in the same gym is refused and never applied`, `replay: sent before this change, resent with the owner id: the stored result, no second payment` (the old command was run through the core with no owner id), `replay: resent as another account's owner id`, `...resent with no owner id: refused as missing`, `...another account's own session resends a command id the first account applied`, `a command that is not a JSON object is refused as missing`, `no signed-in account at all is refused as a mismatch`. **App:** `apps/mobile/src/data/gym-api.ts` (`gymCommand` takes `ownerId`, validates the envelope with `gymCommandSchema`), `gym-outbox.ts` stamps `ownerId: store.profile.id` at queue time and sends it; tests `gym-api.test.ts` (7), `gym-outbox-merge.test.ts` ("every operation is stamped with the account that queued it, and every send carries it": exact `[operation id, owner id]` per call), `gym-outbox-wire.test.ts` (the real `gymCommand` with only the network mocked: the envelope on the wire carries A). |
+| A command queued by one account and sent after another account signed in is refused and never applied (app test with the outbox, mutation-checked); commands queued before the change still replay safely | yes | `gym-outbox-merge.test.ts`: "a payment queued as A whose request is made after B signed in is refused by the server and never applied; it goes out once as A afterwards (decision D16)" (replaces the old KNOWN WINDOW test; the fake server applies the real rule, the request leaves as B carrying A's id, `receipts.size` is 0, the operation stays `pending` with no error, and after A signs back in it is applied once); the same in `gym-outbox-wire.test.ts` through the real `gymCommand`. The earlier gate (nothing is sent while another account is signed in) is MB-3's and still held. **Old commands:** "an operation queued before this change (no owner id on disk) is still read, and goes out under the account whose store holds it" (relaunch from disk), "an old operation is not sent under B when B signed in; it goes out once as A"; server side `owner-key-kept-in-fingerprint` mutant (below) fails the old-command replay check. App mutations: 16 of 16 killed (below). |
+
+## Acceptance evidence
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| (AC35 and AC37 payment paths, G23 is the last prover) | fresh `fitlog_g17o_replay` (615xx) from main plus the new migration, and jest, 18 Dec 2026 | pass | `docs/evidence/G17.owner/fresh-replay-run.txt` | no |
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Repo gate | `pnpm check` (at `918baf58`, clean tree) | exit 0: coverage ratchet verified (no threshold changed), "Formatting verified: the 23 touched JavaScript and TypeScript files match Prettier", typecheck, lint, domain tests, `Test Suites: 217 passed, 217 total`, `Tests: 4110 passed, 4110 total`, `plan.json and board.html match GOALS.md` |
+| Backend suites on a fresh replay | `node scripts/backend/replay-g17owner.mjs verify <empty dir>` (script `pnpm backend:test:replay-g17owner`) | "G17.owner replay: all 23 suites passed on a fresh fitlog_g17o_replay (http://127.0.0.1:61521); the replay was stopped". Includes tenancy 354, roles 23, jobs 14, plans 36, food 39, finance 19, register 7, import 16, lifecycle 16, freeze projection 8, owner 31, identity 37, onboarding 29, auth email 10, and every suite that sends a gym command |
+| SQL lint (`pnpm backend:lint`) | `backend-ci.mjs lint <replay dir> <replay url>`, run inside the replay verify | `supabase db lint found no warning or error in public, private` (`{"results":[],"message":"db lint"}`): zero. I did not run the default `pnpm backend:lint` because it targets the shared 55321 stack, which the new migration is not on and which I must not touch |
+| Contract | inside the replay verify | "private.contracts matches the persisted section of contract 0.11.0 (...0.11.0.json, sha256 3c8b483a...)" |
+| Backend node tests | `node --test scripts/backend/*.test.mjs` | 160 tests, 160 pass (includes the new `replay-g17owner.test.mjs`, 5) |
+| SQL sources | `node scripts/backend/check-sql-sources.mjs` | "SQL sources verified: 47 migrations (46 unchanged since main@2070d06705cd, 1 new)" |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir <scratch>` | `Exported:` (exit 0) |
+| Replay cleanup | `docker ps -a`, `docker volume ls` filtered on g17o | 0 containers, 0 volumes |
+
+I did not run the plain `pnpm backend:test`: it defaults to the shared 55321 stack. Its suites ran on the replay as above; the new suite is in the `backend:test` list.
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| G17.app handoff | "`gym_command_v1` carries `{id, gymId, kind, payload}` and no owner; the window is the same size as on main"; option (1) is an owner id the server refuses unless it equals `auth.uid()` | yes, option (1) is what this goal builds; the KNOWN WINDOW test is replaced |
+| MB-3 | `store.assertSignedIn()` before each gym send, the queue lives in the account's own store | yes; the new check is the second line behind it |
+| G17.api | replay fingerprint is `md5(p_command::text)` and a reused id with other input is 22023 | yes, and it is the trap: adding a key changes the hash. The wrapper takes `ownerId` out before the core, so an old command replays; `owner-key-kept-in-fingerprint` proves it |
+
+## Mutation checks
+Server (`node scripts/backend/mutate-g17owner.mjs <replay dir>`, `docs/evidence/G17.owner/server-mutations.txt`): **12 of 12 mutations caught; every guard was restored** (function text compared byte for byte). `owner-mismatch-accepted`, `owner-missing-accepted`, `owner-malformed-not-refused`, `owner-key-kept-in-fingerprint` (fails the old-command replay), `owner-checked-only-for-gym-staff` (the check is not first), `owner-null-account-passes`, `owner-non-object-check-removed`, `owner-text-format-not-checked`, `owner-text-anchor-dropped`, `owner-mismatch-answers-as-conflict`, `owner-refusal-names-the-account`, `owner-compared-case-sensitively`.
+
+App (scratch harness, edit one thing, run the four outbox suites plus `gym-api` and the wire test, restore; `docs/evidence/G17.owner/app-mutations.txt`): **16 of 16 killed.** One mutant ("a mismatch does not stop the pass") first survived because the sign-in check in front of the next send made it equivalent; I changed the test so A is back when the next operation is checked, and it is then killed. Others: owner id left out of the envelope, session overrides the given id, empty id replaced by the session, outbox does not pass the owner, queue does not stamp, mismatch not recognised, recognised without the hint, mismatch recorded against the operation, a foreign-owner operation sent or blocking the queue, stored field required, no fallback owner for old operations, envelope not validated, signed-out direct call sends anyway, owner-missing not final.
+
+TDD order: the fixture and tests were run red before the schema and migration existed (`red-domain.txt`, `red-backend.txt`: 16 of 21 checks failed on the old server including "Command ID reused" for the old-command replay, `red-app.txt`: 18 tests). The tdd-guide could only see tests and code arriving in the same commits; the red files are the proof of order. The review fixes (pre-send foreign-owner refusal, `uid` null, order, regex, non-object commands, wire test) came after the reviews and have their own mutants; the one source change, the pre-send check, was red first ("refused on the phone, never sent").
+
+## Review findings left open
+Reviews ran on sonnet: `code-reviewer`, `security-reviewer` (launch checks: P1 exit 1 with no output, P2 exit 0, P3 exit 1, P3b exit 0, P4 `state Done`, P5 exit 0 for this worktree; the main checkout's own P1/P2/P5 could not be run from this isolated worktree, so the reviewer brief began with the privacy override anyway), `tdd-guide`. None critical or high from the code and security reviewers; the tdd-guide's two HIGH gaps (`uid` null and the order mutation) are fixed.
+| Severity | Where | Finding | Why left |
+|----------|-------|---------|----------|
+| low | `gym-api.ts` | A screen's direct (not queued) call names the session at call time, so it is not protected between a button press and the send. | D16 and the card are about queued commands; screens unmount on sign-out. Said in the code comment and in `gym-api.test.ts` |
+| low | `owner-guard`/`gym-outbox` | A stored operation naming another account is now refused on the phone before it is sent (fixed after the review). | fixed |
+| low | `gym.test.ts` | the weak replay-token test was simplified | fixed |
+| low | other surfaces | `gym_import_command_v1`, lifecycle, freeze, admin and job enqueue are not owner-bound. | not queued by the outbox (it holds only `payment.record` and `visit.record`); a later goal if D16 should cover them |
+| low | `verify-gym-owner.mjs` | The strip is proved through `payment.record`; `finance.group` and `request.*` share the same `cmd` variable but have no replay check of their own. | same code path, one variable |
+| low | `gym-outbox.ts` | One corrupt stored operation (for example a malformed `ownerId`) makes `schema.parse` throw for the whole gym outbox, as any malformed field already did. | pre-existing behaviour; only reachable by editing the file |
+| info | `gymCommandSchema` | zod `z.uuid()` is stricter than the SQL pattern (it needs the version and variant digits); a legal-for-SQL but non-RFC id would pass the server and fail the app. Account ids are RFC 4122. | harmless |
+
+## Left undone, and why
+- Device journeys: none needed (no screen change). The window itself cannot be forced on a device; it is proved by the fake and the wire tests and by the server suite.
+- The default `pnpm backend:test` on the shared stack (not mine to touch); the integrator runs it.
+
+## Found for other goals
+- Any new test or script that sends `gym_command_v1` must now include `ownerId` (a missing one is HTTP 412). The helper `gymCmd` in `scripts/backend/gym-fixtures.mjs` does it by default. G18.api, G19, G23 and QA-11 scripts need to follow.
+- A parallel goal that also publishes contract 0.11.0 will conflict with the manifest at integration; the later one takes 0.12.0.
+- Old app builds (no `ownerId`) are refused by the server with `owner_missing` and keep the operation queued in the old app's rules: the new migration and the new app build must ship together. Nothing real is on a device yet.
+
+## Requests for other lanes' files
+- I edited three evidence seed scripts of finished goals (`docs/evidence/G16.app/seed-users.mjs`, `docs/evidence/G17.app/seed-gym.mjs`, `docs/evidence/MS-2/seed-users.mjs`) by one line each (`ownerId: user.id`) and formatted them, because they send `gym_command_v1` and would otherwise be refused. Say if you would rather they stay frozen.
+- `package.json` (shared): added `verify-gym-owner.mjs` to `backend:test` and a script `backend:test:replay-g17owner`.
+
+## Decisions forced (for the tracker decision log)
+- **Missing owner id is refused (fail closed)**, not accepted as a legacy path: a command must name its account. Old queued operations stay safe because the app fills the id from the store that holds them (a store belongs to the account that queued the work), and because the owner id is not part of the replay fingerprint.
+- **Distinct error:** HTTP 412, code `PT412`, hint `owner_mismatch` (and `owner_missing`); malformed is 422 `owner_invalid`. The app reads the code and hint, never the words. A mismatch leaves the operation queued and is never recorded against it.
+- **The owner check is the first statement** of `private.gym_command`, before the gym, the role and the stored answer.
+- The envelope schema is `gymCommandSchema` (strict, kinds listed in `GYM_COMMAND_KINDS`, which a test ties to the permission table plus `gym.create`).
+
+## Traps hit
+- The replay fingerprint (`md5(p_command::text)`) includes every key: adding `ownerId` made an old command's replay answer "Command ID reused" (22023), which the outbox reads as a final refusal. The red run showed it; the wrapper now strips the key.
+- `replay-g17.mjs` only allows port bases 57000 to 57990, so G17.owner has its own replay script (`replay-g17owner.mjs`, project `fitlog_g17o_replay`, ports 61520 to 61529).
+- The worktree guard refuses `git -C <main checkout>`; P3 and P3b were run inside the worktree against the shared `main` ref.
+- Under load average 15 to 28, three unrelated jest suites timed out once and passed on a re-run.
+
+</details>
+
+<!-- handoff:PL-1:220ba249 -->
+<details>
+<summary>PL-1 closing handoff (Hosted CI green and main protected) — 18 December 2026 (Done at 220ba249)</summary>
+
+_18 December 2026: written for the tracker from `docs/evidence/PL-1/hosted-2026-12-18.md` and the completion section at the top of `docs/plan/runs/PL-1/handoff.md`. Earlier PL-1 handoffs in this log (attempts 2 and 3, the 12 December hosted-lint fix) are historical and say PL-1 was open; this block supersedes them. Evidence was collected through the GitHub CLI after the owner approved the device login; no tokens are recorded._
+
+**Outcome.** PL-1 is **Done** (`status.json`, ref `220ba249`, set 18 Dec 2026). All three Done-when boxes are met on GitHub.
+
+| Box | Met | Evidence |
+| --- | --- | --- |
+| A green run of both CI jobs on `main`'s head is linked in the tracker | yes | Push runs on `main` `b3e0956d`: Mobile foundation (job `check`) 50310475927, Backend replay (job `backend`) 50310475860, CI guard (job `ci-guard`) 50310475829, all success. Also green on `3d618ce0`: 50317266147, 50317266199, 50317266049. |
+| A deliberately failing check on a branch is shown to block merging (run linked) | yes | Pull request #1 (`pl1-demo-failing-check`) added one test that fails on purpose: job `check` failed (run 50316115188) and the pull request showed `mergeStateStatus: BLOCKED`. A merge was deliberately not attempted (see the bypass note below); the pull request is closed unmerged and its branch deleted. |
+| Branch protection with the required checks is on (owner) | yes | Ruleset "main protection", id 29911855, enforcement active: no deletion, no force push, pull request required (0 approvals, decision OD18-D8), required status checks `check`, `backend`, `ci-guard` with the branch up to date. Ruleset JSON: [branch-protection-ruleset.json](evidence/PL-1/branch-protection-ruleset.json). |
+
+Full write-up: [hosted-2026-12-18.md](evidence/PL-1/hosted-2026-12-18.md).
+
+**Deviation from the 12 Dec owner pack.** The pack said "bypass list empty". The ruleset has one bypass actor, the repository Admin role (the owner's account), mode `always`, because the plan board, claims and integrators' fast-forwards are direct commits to `main`. Force pushes and deletions are blocked for everyone, and a red pull request cannot be merged by anyone who is not an admin. The failing-check demonstration therefore shows the BLOCKED state, not a refused merge call. To tighten later: remove the bypass actor and move integration to pull requests.
+
+**Earlier red run.** Backend replay run 50302954029 on `e15d2fc7` failed at the step that starts the local stack, with a Docker networking error on the hosted runner (`driver failed programming external connectivity ... supabase_inbucket`). The next push passed; the code at `e15d2fc7` had no SQL change. Treated as a hosted-runner flake, not a code failure.
+
+**Stale statements corrected in this tracker (18 Dec 2026).** The Current state Planning and Platform rows, the AR-1 "Limits" note that no hosted CI run existed (Box 2 section) and the 12 Dec hosted-lint handoff's "PL-1 remains Running" now carry dated pointers to this block. Those handoffs were true when written and keep their text.
+
+</details>
+
+<!-- handoff:G13.test:d0c6bf44 -->
+<details>
+<summary>G13.test handoff (Email and phone sign-in on fixed test codes) — 18 December 2026 (Done at d0c6bf44)</summary>
+
+_18 December 2026: appended from `docs/plan/runs/G13.test/handoff.md` (attempt 3); it has no relative links, so none were re-based. Integration: main was merged into the branch (one conflict, the `backend:test` script in `package.json`, kept both `check-auth-config.mjs` and `verify-gym-owner.mjs`), then `pnpm check`, the native export, the full `pnpm backend:test` and `pnpm backend:lint` (zero findings) passed on 55321, which already had 47 migrations and was not restarted; the three steps the handoff left to the integrator (verify, verify-photos, verify-inbox) passed there. 55321 still lacks the new auth config until the owner restarts it._
+
+**Handoff — G13.test · Email and phone sign-in, by password or code, on fixed test codes attempt 3 · plan/g13-test-signin · see HEAD in the result block**
+**Outcome claimed.** Local auth signs members in by email or phone, with a password or a one-time code, on fixed Supabase test numbers that exist only in `supabase/config.toml`; the sign-in screen and A-11/A-12 work in English and Hindi with every error state proved (on a release build where the replay can reach it, in Jest on the real screens in both languages for the two it cannot); the backend chain passes on a disposable replay; nothing was applied to the shared stack.
+
+## What attempt 3 changed (the attempt 2 verdict)
+
+1. **phone_provider_disabled on a device, en and hi (J9).** J9 stops the replay, makes a fresh disposable copy, switches `[auth.sms.twilio] enabled = false` in that copy only (the committed `supabase/config.toml` and 55321 are untouched), starts it on the same 607xx ports, sends a code from A-11 and asserts "Phone sign-in is not available right now. Use email instead." and the Hindi line; it stops and deletes the copy at the end and on any exit. `sms_send_failed` stays Jest only (accepted; it would be a real call to api.twilio.com).
+2. **Captures.** All old captures deleted. `cap.sh` now reads the screen's own text first (`drive.mjs assert-clean`, `screenLeaks` in `signin-harness.mjs`, unit-tested with every typed form) and refuses to capture a screen that shows a test number or the code, or that it cannot read; the run then records a FAIL. A typed number is blanked before the captures that follow a form submit (J2, J3, J7, J8, J9). The README says plainly that images are never scanned and how this is guaranteed. I viewed J2-rate-limited and J9-hi-phone-off: the number field is empty and the error line is on screen.
+3. **One pass.** `journeys-attempt3.txt`: J1 to J9 in a single run, one APK (sha256 `6bb12d5cbfff2aa1bc465c598fffe7daad349b6d0ddc0c97d63be0351e557db2`), emulator-5690, Android 14 1080x2400, commit `074cb860`, load 6.76 at the start (the script refuses above 8): **56 PASS, 0 FAIL**. The earlier split runs are kept in the folder, marked superseded.
+4. **M8 test.** `M8: the negative control fires when the production guard would accept config.toml`; mutating the control to `if (false)` fails it.
+   Main was merged (SC-2, main@ed25fc8b) and `pnpm check` re-run.
+
+## Done when
+
+| Box                                                                                                                                                                                                                                                                                                                  | Met                                                                   | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Local auth turns on phone sign-up (placeholder SMS provider) and email codes; the fixed test numbers and codes live only in `supabase/config.toml` and, with an expiry date before launch, in staging's settings (a script records how they are set); a test refuses any test number in the production configuration | yes (accepted)                                                        | `supabase/config.toml`; `hosted-auth.mjs`; `check-auth-config.mjs`: "auth config ok: 9 test numbers, only in supabase/config.toml; none in the production settings". Mutants killed: M6 (allow-list widened) and M8 (dead negative control), plus the absolute-path `--production` fix.                                                                                                                                                                                                                                                                                                                                  |
+| Integration tests against local auth cover email + password, email + code, phone + code (sign-up and sign-in) and phone + password (after the phone is verified), with wrong and expired codes, the resend wait, the attempt limit and under-18 refusal; no code is ever logged                                      | yes (accepted; the app-side cap and code life accepted as documented) | `verify-signin.mjs`, 26 checks: "sign-in passed, 26 checks" in `docs/evidence/G13.test/replay-verify.txt` (fresh replay, "all 6 suites passed") and inside the chain run.                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| The sign-in screen offers email or phone and password or code; A-11 and A-12 work in English and Hindi with every error state, as journeys on an Android release build against local auth using a fixed test number                                                                                                  | yes                                                                   | `journeys-attempt3.txt` (above), 56 PASS 0 FAIL, one pass. State table in `docs/evidence/G13.test/README.md`: malformed number J1/J5; wrong length J1/J5; wrong code and tries left J1/J5; lock J2/J5; rate-limited J2/J7; expired J6/J7; wrong phone password J3/J8; unverified phone on password log-in J3/J8; **phone sign-in off J9 (en, hi)**. Jest on the real screens in en and hi with literal text (`auth-code-states.test.tsx`, 20 tests) covers all of these plus sms failed and a lost connection. Captures: `docs/evidence/G13.test/captures/` (22 dark, 22 light), taken only after the screen-text guard. |
+| A scan of the built bundle finds no test number or test code, and `pnpm check` and `pnpm backend:test` pass                                                                                                                                                                                                          | yes, with the three integrator-only steps                             | `bundle-scan.txt`: export (44 files) and the attempt-3 APK (1231 files) clean, positive control on the APK's real bundle refused. `pnpm check` exit 0 (below). Chain on the replay: "33 steps passed, 0 failed, 3 skipped (verify, verify-photos, verify-inbox)", including `backend-ci lint` clean.                                                                                                                                                                                                                                                                                                                     |
+
+## Acceptance evidence
+
+None: `status.mjs show G13.test` lists no ledger row.
+
+## Gates
+
+| Gate                             | Command                                                                                                                          | Result                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Format, types, lint, tests, plan | `pnpm check`                                                                                                                     | exit 0; 216 suites, 4145 tests passed (details below)                                                                                                                                                                                                                                                                                                                                                                   |
+| Expo export + scan               | `pnpm --filter @fitlog/mobile exec expo export ...` then `node scripts/backend/scan-bundle.mjs apps/mobile/.expo/export-native`  | "bundle scan ok: 44 file(s) in export-native, no test number and no test code"                                                                                                                                                                                                                                                                                                                                          |
+| Backend chain on the replay      | `node scripts/backend/replay-g13.mjs chain <replay dir>` (new; the steps are read from `scripts/backend:test` in `package.json`) | "G13.test chain on fitlog_g13_replay: 33 steps passed, 0 failed, 3 skipped (verify, verify-photos, verify-inbox)". Inside it: unit tests, `check-sql-sources` (46 migrations, 0 new), `check-auth-config`, **`backend-ci lint`: "supabase db lint found no warning or error in public, private, in supabase_db_fitlog_g13_replay"** (so `pnpm backend:lint` is at zero), and every verify suite except the three named. |
+| Fresh replay                     | `pnpm backend:test:replay:g13`                                                                                                   | "all 6 suites passed on a fresh fitlog_g13_replay" (re-run in attempt 3 after the merge)                                                                                                                                                                                                                                                                                                                                |
+| The three skipped steps          | integrator, on 55321                                                                                                             | `verify.mjs` hard-codes `http://127.0.0.1:55321` and ignores arguments, so it can only run on the shared stack. `verify-photos` and `verify-inbox` need the Storage API and the Edge runtime, which this replay does not start. After the owner's restart of 55321 the integrator runs the full `pnpm backend:test`, which includes them.                                                                               |
+
+`verify-signin` is not in the `backend:test` chain: it needs the new config, which 55321 only has after the owner restarts it. Run it with `pnpm backend:test:replay:g13`.
+
+## Disclosure: one run touched 55321
+
+My first draft of the chain runner (an early run this attempt, evidence discarded) passed `<dir> <url>` to every verify script and so also ran `scripts/backend/verify.mjs`, which ignores arguments and reads `supabase status` of the repository's own project, that is the shared stack at 55321. That is the same suite `pnpm backend:test` always runs there, which makes its own test users through the API and removes its fixtures; it passed. It did not change any configuration and did not restart anything, but it was a write to the shared stack that you told me not to make. A review caught it. Fixed: `chainPlan` now reads each suite's source and skips, by name, any that names 55321 or reads no target (`verify.mjs` is the only one); a test pins both; `replay-g13.mjs chain` refuses a directory that is not the G13 replay; the first chain record was deleted and the chain re-run (the evidence file is the second run). Two other verify steps (`verify-gym` and friends) print "Fixture cleanup needs attention: gym\_\*" because the gym finance tables are append-only; the suites pass and the message is in the suites, not in my change.
+
+## Inherited and used
+
+| From                   | Claim                                                                                              | Held?                                      |
+| ---------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| MB-1 / SC-5            | `activate_member` accepts a phone-confirmed member and refuses under-18                            | held: `verify-signin` and J1; no migration |
+| Owner D24/D25 (16 Dec) | Supabase-only auth, placeholder SMS provider, fixed test numbers, email codes by Supabase's sender | held                                       |
+
+## Mutation checks
+
+- Config mutations on the replay (attempt 1, `mutations.txt`): resend wait 60 s to 5 s, phone confirmations off, magic-link template without `{{ .Token }}` each failed named sign-in checks ("4 of 26").
+- New this attempt: widening the leak-scan allow-list to a path prefix fails `the allow-list is supabase/config.toml and nothing else`; reading `--production` through the repository root again fails `--production reads an absolute path as given`; dropping the replay target from verify steps fails the two chain-plan tests; dropping the `55321` refusal fails `chainPlan refuses to bind a suite that cannot take a target`.
+- The notice on A-12: the test `log in by phone and password with an unverified phone: a code is sent and A-12 says why` was red (en and hi) before `CodeEntry` took a `notice`.
+- Attempt 1 survivors still unpinned: UTF-16 digit boundary and the `.apk` temp-dir branch in `scan-bundle`; `database.query` on a psql failure; `codeFromMail` with 7 digits; `toE164` for `+9876543210`.
+
+## Review findings left open
+
+Attempt 2 review (code-reviewer, sonnet) found the 55321 issue above (fixed), the chain's weak safety test (fixed), the missing replay-directory check (fixed), a throwing inline step ending the chain (fixed), the journeys header and load-guard order (fixed), `API_PORT` leaking into the build environment (fixed). Left: `check-auth-config --production` with a relative path now resolves from the current directory (documented in its header; no caller passes a relative path); its read error message does not say why. From attempt 1, still open: no server-side wrong-code cap and a 1 h email code (below); `config push` not technically prevented; pre-account takeover reasoned, not reproduced; the `message_id` existence oracle; `toE164` accepts `0091` and first digits 0-5; Hindi copy unreviewed (OW-13).
+
+## Left undone, and why
+
+- The capture guard's refusal is proved by the unit test of `screenLeaks` (every typed form), not by a live run on the emulator; a refusal on a real screen would show as a FAIL line, and the run had none.
+
+- The three chain steps above (integrator, on 55321 after the restart).
+- Applying the config to 55321 or staging (mine to document, the owner's to do). **Owner, to apply locally:** from the repo root run `pnpm exec supabase stop` then `pnpm exec supabase start`; until then phone sign-in on 55321 answers `phone_provider_disabled`. After it, `node scripts/backend/verify-signin.mjs <repo root> http://127.0.0.1:55321` should pass 26 checks. The integrator does not restart it.
+
+## Found for other goals
+
+- **G13 (real SMS), carried from the decision below:** the provider must enforce the attempt cap (for example Twilio Verify, 5 tries); set hosted email `otp_expiry` to 300 s and `max_frequency` to 60 s; hosted `rate_limit_*` and CAPTCHA; decide the existence-oracle body (`message_id`) and the pre-account-takeover case; never show the raw `sms_send_failed` text (it leaks the placeholder SID and a URL). `config push` of `supabase/config.toml` would publish the test numbers.
+- PRD section 5.1 carries the owner's uncommitted 16 Dec amendment in the main checkout; no further edit needed, and I did not touch it.
+
+## Requests for other lanes' files
+
+None. The owner's uncommitted files in the main checkout were not touched.
+
+## Decisions forced (for the tracker decision log)
+
+1. **Attempt cap and code life are app-only locally.** Local GoTrue neither caps wrong codes (120 wrong verifies, all 403, the right code still worked) nor expires a test number's fixed code, so the app enforces 5 tries and 5 minutes (journeys J2, J5, J6, J7 and the Jest tests prove it). **Carry into G13:** the provider-side attempt cap, hosted email `otp_expiry` 300 s and `max_frequency` 60 s (locally they are 3600 s and 1 s and cannot be set per method).
+2. **Test-number block `915550100xxx`**, nine numbers, one code (`9000000xxx` is G17's).
+3. **Placeholder Twilio provider**, not a send-SMS hook; a non-test number makes an outbound call that fails.
+4. **Staging uses its own numbers and code** from `FITLOG_STAGING_TEST_OTP`, with an expiry of at most 90 days.
+5. **Method choice is two radio groups** on the sign-up and log-in screens; an unverified phone that logs in by password is sent a code and A-12 says why.
+6. **The chain on a replay** is `replay-g13.mjs chain`, derived from `package.json`; a suite fixed to 55321 is skipped by name, never bound.
+
+## Traps hit
+
+- A runner that took its default `spawnRunner` swallowed every step's output and capped each at 120 s; the first chain result ("34 passed") was empty and worthless. It now uses `spawnSync` with inherited output.
+- A chain step that ignores its arguments hits the shared stack (the disclosure above): read the suite's source before binding it.
+- A-12 re-labels its resend button every second for 60 s, so `uiautomator` cannot dump it until the countdown ends; waits for A-12 are 75 s plus slack, and the steps that must be inside the window press Back or Change number by coordinates. English Change number is at (540,1487); on the Hindi screen the layout moves, so Back at (130,232) is used there.
+- A wait must never be longer than the window it sits in front of: J7's first draft waited out the 60 s before the rate-limit step.
+- Never start two copies of `journeys.sh` (attempt 1 did, from three wait loops).
+- `hidekeys` (BACK) leaves the app when no keyboard is up: it presses once, only when a keyboard is shown.
+- `expo prebuild` rewrites `apps/mobile/package.json` scripts; `build-apk.sh` restores it.
+- A journey that needs a different Auth config must switch replays itself (J9): stop, create a copy, edit only the copy's `config.toml`, start, run, stop. Typed fixtures must be blanked before a capture: the error line survives a cleared field.
 
 </details>

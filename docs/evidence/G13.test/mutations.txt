@@ -1,0 +1,16 @@
+G13.test mutation checks (18 Dec 2026). Each guard was broken on purpose on the disposable replay (fitlog_g13_replay, 607xx) or in a
+unit test, and a named check failed. Nothing was run against the shared stack at 55321.
+
+A. Config mutations on the replay's copy of supabase/config.toml and templates (replay restarted with them), then
+   `node scripts/backend/verify-signin.mjs <replay dir> http://127.0.0.1:60721`:
+   - [auth.sms] max_frequency "60s" -> "5s"
+       not ok - phone + code: the resend wait is 60 seconds: a second request is refused with 429 and says how long to wait
+   - [auth.sms] enable_confirmations true -> false
+       not ok - phone + password (sign-up): the account exists, but cannot sign in by password until the phone is verified
+       not ok - phone + password: signing up again with a number that has an account answers like a new sign-up and never signs anyone in
+   - supabase/templates/magic_link.html: {{ .Token }} replaced by a fixed string (the sign-in mail carries no real code)
+       not ok - email + code (sign-in): an existing address gets a fresh code and signs in
+   Result line: "4 of 26 sign-in checks failed". The unmutated replay passes all 26 (see replay-verify.txt).
+
+B. Unit-level guards (scripts/backend/*.test.mjs, jest for the app) were mutated by the tdd-guide review; its table, with the survivors
+   it found and the tests added for them, is summarised in the handoff ("Mutation checks").

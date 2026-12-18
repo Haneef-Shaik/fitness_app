@@ -1,0 +1,23 @@
+ok - owner id vector: match: the owner id is the signed-in account
+ok - owner id vector: match with an upper-case id (the same account)
+ok - owner id vector: mismatch: another real account's id
+ok - owner id vector: mismatch: an id no account has
+ok - owner id vector: missing: the command has no owner id
+ok - owner id vector: invalid: null
+ok - owner id vector: invalid: a number
+ok - owner id vector: invalid: text that is not an id
+ok - owner id vector: invalid: the empty text
+ok - owner id vector: invalid: an object
+ok - a payment queued by one staff member and sent as another who holds a role in the same gym is refused and never applied
+ok - a mismatch is refused before anything else is looked at: a foreign gym, an unknown kind, a bad payload
+ok - the owner id covers every kind: gym.create under another account creates nothing
+ok - a visit and a member save carry the same rule
+ok - replay: sent before this change, resent with the owner id: the stored result, no second payment
+ok - replay: sent with the owner id, resent with the same owner id: the stored result
+ok - replay: resent as another account's owner id: refused as a mismatch, nothing returned
+ok - replay: resent with no owner id: refused as missing
+ok - replay: an old command resent under another account's owner id: refused as a mismatch
+ok - the owner id is not part of the replay fingerprint, but the rest of the command still is
+ok - the other command surfaces are unchanged: they still take a command with no owner id
+
+gym owner id passed, 21 checks on http://127.0.0.1:61521

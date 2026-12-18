@@ -1,0 +1,14 @@
+== run record ==
+date:   2026-12-18T12:47:06Z
+commit: dc740cc874970269764484dc2d76486f68a37fa1
+apk:    fitlog-g13.apk, 55039171 bytes, sha256 f49fb48d0bc850ecc8d1704ffc21c041b67c949b1ba05a46431baba1d293087a
+load:   5.74 (one-minute average at the start)
+screen: 1080x2400
+device: sdk_gphone64_arm64, Android 14, emulator-5690
+== J7 Hindi: the rate-limited line, and a code that expires after five minutes ==
+PASS  the welcome screen is in Hindi
+PASS  Hindi: back to the form (blind tap on Back, A-12 is counting down)
+PASS  Hindi: a second request inside the 60 seconds shows the rate-limited line
+PASS  Hindi: after the wait a new code is sent
+PASS  Hindi: after five minutes the app says the code expired
+== done: 0 failure(s) ==

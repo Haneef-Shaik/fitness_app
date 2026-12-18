@@ -12,6 +12,11 @@ const schema = z.array(
   z.object({
     id: z.uuid(),
     gymId: z.uuid(),
+    /**
+     * The account that queued the command (decision D16), sent with it so the server can refuse it under any other session.
+     * Absent on an operation an earlier build stored: the store that holds it belongs to the account that queued it.
+     */
+    ownerId: z.uuid().optional(),
     kind: z.enum(['payment.record', 'visit.record']),
     payload: z.record(z.string(), z.unknown()),
     createdAt: z.iso.datetime(),
@@ -54,6 +59,7 @@ export async function queueGymCommand(
   const operation: GymOperation = {
     id,
     gymId,
+    ownerId: store.profile.id,
     kind,
     payload,
     createdAt: new Date().toISOString(),
@@ -71,7 +77,17 @@ export async function queueGymCommand(
 
 /** Answers that mean the same request will never succeed as it stands, and what the operation becomes. */
 const CONFLICT_CODES = new Set(['PT409', '40001', '23505']);
-const REJECT_CODES = new Set(['PT403', 'PT404', 'PT422', 'PT423', '42501']);
+const REJECT_CODES = new Set(['PT403', 'PT404', 'PT412', 'PT422', 'PT423', '42501']);
+
+/**
+ * The server's answer when the request was made under an account other than the one that queued the command: nothing was
+ * applied or stored. Read from the code and the stable hint, never from the words. It is not the operation's fault, so it is
+ * never recorded against it.
+ */
+function isOwnerMismatch(error: unknown): boolean {
+  const { code, hint } = (error ?? {}) as { code?: unknown; hint?: unknown };
+  return code === 'PT412' && hint === 'owner_mismatch';
+}
 
 function outcomeOf(error: unknown): 'conflict' | 'rejected' | null {
   const code = (error as { code?: unknown } | null)?.code;
@@ -94,6 +110,22 @@ export function syncGymOutbox(store: MemberStore): Promise<void> {
   const work = (async () => {
     for (const operation of gymOperations(store).filter((o) => o.status === 'pending')) {
       let patch: Partial<GymOperation>;
+      // The account that queued it. An operation an earlier build stored has none: this store is that account's own file.
+      const owner = operation.ownerId ?? store.profile.id;
+      // An operation that names another account than the one whose file holds it can never be sent by this account: it is a
+      // refusal for a person to see, decided here, before anything leaves the phone (the server would refuse it as well).
+      if (owner !== store.profile.id) {
+        await store.mutateDraft(key, (raw) =>
+          schema
+            .parse(raw)
+            .map((o) =>
+              o.id === operation.id
+                ? { ...o, status: 'rejected' as const, error: 'Queued by another account' }
+                : o,
+            ),
+        );
+        continue;
+      }
       // Queued work is sent only while the member who queued it is signed in (AC29). If that cannot be confirmed, for any
       // reason, nothing is sent, nothing is recorded against the operation (it was never sent) and the pass stops, which
       // also keeps the queue in order; the next pass asks again. Asking is outside the send's try on purpose: an error
@@ -109,9 +141,13 @@ export function syncGymOutbox(store: MemberStore): Promise<void> {
           operation.kind,
           operation.payload,
           operation.id,
+          owner,
         );
         patch = { result, status: 'confirmed', error: null };
       } catch (e) {
+        // The request was made under another account (the session changed after the check). Nothing was applied. Leave the
+        // operation queued, and stop the pass to keep the order: it goes out when its own account is signed in.
+        if (isOwnerMismatch(e)) return;
         // No answer, or an answer that is not final: leave it queued, in order, for the next try.
         const status = outcomeOf(e);
         if (!status) continue;

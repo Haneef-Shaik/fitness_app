@@ -1,0 +1,17 @@
+KILLED    Remove allowed for an exercise with performed sets
+KILLED    Unscheduled start links the first offer anyway
+KILLED    Counts toward offers occurrences of any plan day
+KILLED    late window 7 days becomes 8
+KILLED    pounds not converted back to kilograms on save
+KILLED    an untouched load is recomputed (stored kg drifts)
+KILLED    duplicate press guard removed (use-action)
+KILLED    expired sign-in still offers Try again
+KILLED    Repeat starts over a workout in progress
+KILLED    Schedule sends the version on screen, not the synced one
+KILLED    Plates preset shared across units
+KILLED    Discard finishes instead of discarding
+KILLED    finish notes dropped
+KILLED    logger stays on the old position after a move
+KILLED    reps range check lets min exceed max
+KILLED    deleted workouts kept in history
+survived or not set up: 0

@@ -70,7 +70,7 @@ test('offline provisional payment restores and retries the same operation withou
     status: 'confirmed',
     result: { receipt: 'TEST/2026/000001' },
   });
-  expect(gymCommand).toHaveBeenLastCalledWith(gym, 'payment.record', payload, mutation);
+  expect(gymCommand).toHaveBeenLastCalledWith(gym, 'payment.record', payload, mutation, profile.id);
 });
 test('permission loss and conflicts stop automatic replay while retaining the original operation', async () => {
   const { store } = fixture();

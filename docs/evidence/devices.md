@@ -82,9 +82,15 @@ profile in force is written into every run's `summary.json`.
 **For measurements on a phone** (set-commit p95, cold start), the same numbers apply. A measurement note must say how
 the profile was applied: through this proxy, or by a network shaper between the phone and the internet.
 
-## Open point
+## Low-end reference (D20, applied by default 18 Dec 2026)
 
 D20 named only the CPH2381. Whether a separate physical low-end phone is still wanted before QA-3 (D20 option A) or
 the CPH2381 alone is the reference (option B, which needs the DEC-12 row in the PRD to record the departure and why)
 has not been stated. Until the owner says so, the CPH2381 is the reference device, the emulator above is the
 low-end proxy for functional runs only, and no performance claim is made for the low-end class.
+PRD §23.1 names a low-end reference (4 GB RAM, Android 12 class). Decision D20 is settled by default on
+18 Dec 2026 (owner may overrule): the OnePlus CPH2381 alone is the reference phone, and no second phone is
+bought or required. The low-end class is covered by an emulator profile with a 4 GB RAM limit, an Android 12
+image and the fixed network profile, which QA-11 attempt 2 is to define and record here; it is a proxy and
+never counts as a reference-device result. The PRD §23.1 and DEC-12 text that records this departure is
+pending (QA-3 carries the edit, because `docs/PRD.md` had uncommitted owner changes on 18 Dec).

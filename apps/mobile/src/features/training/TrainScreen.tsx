@@ -1,28 +1,109 @@
-import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Pressable } from 'react-native';
+import { View } from 'react-native';
+import { effectiveStatus, localDateAt } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
-import { t } from '@/lib/i18n';
+import { formatDate, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Card, Header, Screen } from '@/ui';
+import { AppButton, AppText, Card, ListRow, StatePanel } from '@/ui';
+import { completedSessions } from './history/history-model';
+import { SessionRow } from './history/SessionRow';
+import { Ink } from './parts/Ink';
+import { TrainFrame, syncOf } from './parts/TrainFrame';
+import { RecoveryCard } from './start/RecoveryCard';
+import { activeWorkout } from './start/start-model';
 
+/** C-01 Train hub: resume what is running, else today's planned day; then programmes, the library, the schedule and history. */
 export function TrainScreen() {
-  const { data, store } = useMember(); const { theme } = useTheme(); const router = useRouter(); const [error, setError] = useState('');
-  async function start() { try { const id = await store.startWorkout(t('scratchWorkout')); router.push({ pathname: '/workout/[id]', params: { id } }); } catch (e) { setError(e instanceof Error ? e.message : t('loadFailed')); } }
-  return <Screen>
-    <Header title={t('train')} action={t('history')} onAction={() => router.push('/history')} />
-    <AppButton label={t('newProgramme')} onPress={() => router.push('/programme/new')} />
-    {data.programmes.filter((p) => !p.archived).map((programme) => <Pressable key={programme.id} onPress={() => router.push({ pathname: '/programme/[id]', params: { id: programme.id } })} accessibilityRole="button">
-      <Card tone={programme.current ? 'tonal' : 'surface'}>
-        <AppText variant="title" style={{ color: programme.current ? theme.colors.onSecondaryContainer : theme.colors.onSurface }}>{programme.name}</AppText>
-        <AppText tone="muted">{programme.days.map((d) => d.name).join(' · ')}</AppText>
-        {programme.current && <AppText variant="label" tone="accent">{t('current')}</AppText>}
-      </Card>
-    </Pressable>)}
-    {!data.programmes.some((p) => !p.archived) && <Card><AppText variant="title">{t('noProgrammes')}</AppText><AppText tone="muted">{t('noProgrammesBody')}</AppText></Card>}
-    <AppButton label={t('scratchWorkout')} variant="secondary" onPress={() => { void start(); }} />
-    <AppButton label={t('exercises')} variant="secondary" onPress={() => router.push('/exercises')} />
-    <AppButton label={t('calendar')} variant="secondary" onPress={() => router.push('/schedule')} />
-    {!!error && <AppText tone="error">{error}</AppText>}
-  </Screen>;
+  const { data, operations, profile } = useMember();
+  const router = useRouter();
+  const { theme } = useTheme();
+  const active = activeWorkout(data.sessions);
+  const today = localDateAt(new Date(), profile.timezone);
+  const current = data.programmes.find((p) => p.current && !p.archived);
+  const next = data.occurrences
+    .filter(
+      (o) =>
+        o.programmeId === current?.id && o.sessionId === null && o.date <= today && o.date >= today,
+    )
+    .filter((o) => effectiveStatus(o, today) === 'pending')
+    .map((o) => ({ occurrence: o, day: current?.days.find((d) => d.id === o.dayId) }))
+    .find((x) => x.day);
+  const recent = completedSessions(data.sessions).slice(0, 3);
+  const empty = !data.programmes.some((p) => !p.archived) && recent.length === 0 && !active;
+  return (
+    <TrainFrame
+      title={t('train')}
+      back={false}
+      action={t('history')}
+      onAction={() => router.push('/history')}
+    >
+      {active && <RecoveryCard workout={active} />}
+      {!active && next?.day && (
+        <Card tone="accent" radius="hero">
+          <Ink on="accent" variant="label">
+            {t('trainHubNextUp')}
+          </Ink>
+          <Ink on="accent" variant="headline">
+            {next.day.name}
+          </Ink>
+          <Ink on="accent">{formatDate(next.occurrence.date, 'weekdayDayMonth')}</Ink>
+          <AppButton
+            label={tf('trainHubStartDay', { name: next.day.name })}
+            icon="play_arrow"
+            size="logger"
+            onPress={() =>
+              router.push({
+                pathname: '/workout-start',
+                params: { occurrenceId: next.occurrence.id },
+              })
+            }
+          />
+        </Card>
+      )}
+      {empty ? (
+        <StatePanel
+          kind="empty"
+          title={t('trainHubEmptyTitle')}
+          body={t('trainHubEmptyBody')}
+          action={{
+            label: t('trainHistoryEmptyAction'),
+            onPress: () => router.push('/workout-start'),
+          }}
+          secondaryAction={{
+            label: t('newProgramme'),
+            onPress: () => router.push('/programme-edit'),
+          }}
+        />
+      ) : (
+        !active &&
+        !next && (
+          <AppButton
+            label={t('trainHistoryEmptyAction')}
+            onPress={() => router.push('/workout-start')}
+          />
+        )
+      )}
+      <View style={{ gap: theme.spacing.sm }}>
+        <ListRow title={t('programmes')} onPress={() => router.push('/programmes')} />
+        <ListRow title={t('trainHubLibrary')} onPress={() => router.push('/exercises')} />
+        <ListRow title={t('calendar')} onPress={() => router.push('/schedule')} />
+        <ListRow title={t('workoutHistory')} onPress={() => router.push('/history')} />
+      </View>
+      {recent.length > 0 && (
+        <View style={{ gap: theme.spacing.sm }}>
+          <AppText variant="titleMedium" accessibilityRole="header">
+            {t('trainHubRecent')}
+          </AppText>
+          {recent.map((s) => (
+            <SessionRow
+              key={s.id}
+              session={s}
+              sync={syncOf(operations, s.id)}
+              onPress={() => router.push({ pathname: '/session/[id]', params: { id: s.id } })}
+            />
+          ))}
+        </View>
+      )}
+    </TrainFrame>
+  );
 }

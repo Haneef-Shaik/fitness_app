@@ -1,0 +1,74 @@
+== run record ==
+date:   2026-12-18T12:06:34Z
+commit: 5f0b3b4b7e2324937352efc8aa9eb3efac1562a9
+apk:    fitlog-g13.apk, 55039171 bytes, sha256 f49fb48d0bc850ecc8d1704ffc21c041b67c949b1ba05a46431baba1d293087a
+load:   5.56 (one-minute average at the start)
+screen: 1080x2400
+device: sdk_gphone64_arm64, Android 14, emulator-5690
+== J1 phone + code sign-up, wrong code, right code, under 18 (English) ==
+PASS  welcome screen shows
+PASS  sign-up screen opens
+PASS  phone and code form shows
+PASS  a malformed number is refused with its own line
+PASS  A-12 opens after the code is sent
+PASS  A-12 shows the number masked
+PASS  a code of the wrong length is refused on the screen
+PASS  a wrong code shows the wrong-or-expired line
+PASS  and the tries left
+PASS  the fixed code signs the new member in (A-14 opens)
+PASS  the server marks the phone verified
+PASS  a phone-verified member under 18 is refused
+PASS  no profile was written for the under-18 member
+== J2 phone + code sign-in of an existing member; rate-limited state; lock after five wrong codes ==
+PASS  log-in screen opens
+PASS  an existing member is sent a code
+PASS  the fixed code signs the existing member in on a new install
+PASS  change number goes back to the form (blind tap, A-12 is counting down)
+PASS  a second request inside the 60 seconds shows the rate-limited line
+PASS  after the wait a new code is sent
+PASS  five wrong codes lock the screen
+PASS  the resend becomes available after 60 seconds
+PASS  a new code clears the lock
+ERROR: could not get idle state.
+ERROR: could not get idle state.
+ERROR: could not get idle state.
+ERROR: could not get idle state.
+PASS  the new code signs in
+== J3 phone + password: sign-up, confirm by code, sign in ==
+PASS  phone and password sign-up opens the code screen
+PASS  an unverified phone that logs in by password is told to verify and is sent a code
+PASS  the code confirms the phone and signs in
+PASS  a wrong password is worded for a number
+PASS  phone + password signs in after the phone is verified
+== J4 email + code ==
+PASS  email and code form shows
+PASS  A-12 opens for an email code
+PASS  the emailed code signs the new member in
+PASS  the server marks the address verified
+== J5 Hindi ==
+PASS  the welcome screen is in Hindi
+PASS  the phone and code form is in Hindi
+PASS  Hindi: a malformed number is refused
+PASS  Hindi: A-12 opens
+PASS  Hindi: a code of the wrong length is refused on the screen
+PASS  Hindi: a wrong code is refused
+PASS  Hindi: tries left
+PASS  Hindi: five wrong codes lock the screen
+== J7 Hindi: the rate-limited line, and a code that expires after five minutes ==
+PASS  the welcome screen is in Hindi
+PASS  Hindi: a code is sent to the sixth number
+PASS  Hindi: back to the form (blind tap on Back, A-12 is counting down)
+FAIL  Hindi: a second request inside the 60 seconds shows the rate-limited line (waited for: बहुत ज़्यादा कोशिशें हुईं) [app in the foreground: yes]
+not on screen: मुझे कोड भेजें
+PASS  Hindi: after the wait a new code is sent
+PASS  Hindi: after five minutes the app says the code expired
+== J8 Hindi: phone and password, an unverified phone is told to verify, a wrong password ==
+PASS  Hindi: phone and password sign-up opens the code screen
+PASS  Hindi: an unverified phone that logs in by password is told to verify and is sent a code
+PASS  Hindi: the code confirms the phone and signs in
+PASS  Hindi: a wrong password is worded for a number
+== J6 the app ends a code after five minutes ==
+PASS  a code is sent to the fifth number
+PASS  after five minutes the app says the code expired
+PASS  a new code replaces the expired one
+== done: 1 failure(s) ==

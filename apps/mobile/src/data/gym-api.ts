@@ -1,5 +1,7 @@
 import * as Crypto from 'expo-crypto';
+import { gymCommandSchema } from '@fitlog/domain';
 import { requireBackend } from '@/lib/supabase';
+import { AccountChangedError } from './owner-guard';
 import type { Database, Json } from './database.types';
 
 export type Gym = Database['public']['Tables']['gyms']['Row'];
@@ -35,14 +37,35 @@ export interface GymRequest {
   effective_on?: string | null;
   plan_id?: string | null;
 }
+/** The user of the session the backend client would use for the next request; nothing is sent when there is none. */
+async function signedInUserId(): Promise<string> {
+  const { data, error } = await requireBackend().auth.getSession();
+  if (error) throw error;
+  const id = data.session?.user.id;
+  if (!id) throw new AccountChangedError();
+  return id;
+}
+
+/**
+ * Sends one gym command. Every `gym_command_v1` envelope names the account that queued it (`ownerId`, decision D16), and the
+ * server refuses one whose owner is not the signed-in account (HTTP 412, hint `owner_mismatch`), so a sign-out and a new
+ * sign-in between the app's account check and this request can never record work under another staff member's name.
+ * The outbox passes the id it stamped when the work was queued. A screen's direct call is not queued: it names the session
+ * it is made in, which is the account that pressed the button.
+ */
 export async function gymCommand<T = Json>(
   gymId: string,
   kind: string,
   payload: Record<string, unknown>,
   operationId = Crypto.randomUUID(),
+  ownerId?: string,
 ): Promise<T> {
+  const owner = ownerId ?? (await signedInUserId());
+  const command = gymCommandSchema.parse(
+    JSON.parse(JSON.stringify({ id: operationId, gymId, ownerId: owner, kind, payload })),
+  );
   const { data, error } = await requireBackend().rpc('gym_command_v1', {
-    p_command: JSON.parse(JSON.stringify({ id: operationId, gymId, kind, payload })) as Json,
+    p_command: command as unknown as Json,
   });
   if (error) throw error;
   return data as T;

@@ -194,7 +194,7 @@ describe('reconciliation issues exactly one receipt (AC37)', () => {
     await syncGymOutbox(store);
     const calls = jest.mocked(gymCommand).mock.calls;
     expect(calls).toHaveLength(2);
-    expect(calls[1]).toEqual([GYM, 'payment.record', payload, OP]);
+    expect(calls[1]).toEqual([GYM, 'payment.record', payload, OP, USER]);
     expect(first(store)).toMatchObject({
       status: 'confirmed',
       result: { receipt: 'G/2026/000001' },
@@ -223,6 +223,7 @@ describe('reconciliation issues exactly one receipt (AC37)', () => {
       'payment.record',
       { ...payload, expectedRevision: 9 },
       OP,
+      USER,
     ]);
     expect(first(store)).toMatchObject({
       status: 'confirmed',

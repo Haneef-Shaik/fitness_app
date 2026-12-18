@@ -41,10 +41,10 @@ net_off() { adbx reverse --remove tcp:$PORT >/dev/null; NET=off; sleep 2; }
 net_on() { adbx reverse tcp:$PORT tcp:$PORT >/dev/null; NET=on; sleep 2; }
 member() { node $HERE/make-member.mjs $REPLAY "$@" >/dev/null || { echo "could not create the test member $1"; exit 3; }; }
 uid() { sql "select id from auth.users where email='$1'"; }
-# The soft keyboard covers the lower inputs and `dumpsys input_method` reports it as shown even when it is not, so the screen
-# itself is asked: with the keyboard up the "Log in" button is off screen. BACK is pressed only while it is, and never on a
-# screen without a keyboard (that would leave the app).
-hidekb() { for _ in 1 2 3; do D has "Log in" >/dev/null 2>&1 && return 0; D hidekeys >/dev/null; sleep 3; done; }
+# The soft keyboard covers the lower inputs, and neither `dumpsys input_method` nor a screen read can tell whether it is up (the
+# dump lists the covered nodes too). A fill always leaves it up, so exactly one BACK follows each fill: it closes the keyboard
+# (a BACK with no keyboard would leave the app, which is why it is never pressed any other time).
+hidekb() { D hidekeys >/dev/null; sleep 3; }
 play_protect() { D has "Don't send" --contains >/dev/null 2>&1 && D tap "Don't send" --contains >/dev/null 2>&1; true; }
 launch() { adbx shell am start -W -n $PKG/$ACT >/dev/null; sleep 6; play_protect; }
 kill_and_launch() { adbx shell am force-stop $PKG; launch; }

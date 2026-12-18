@@ -2,7 +2,7 @@
 
 Box: *CI runs the journeys on an emulator, nightly or on demand, and keeps the results by date (run linked).*
 
-**Status: the workflow is admitted and pushed; the hosted run is recorded in the handoff (box 2) once triggered.**
+**Status: the workflow is admitted and pushed; the hosted run (id 50341788053) is green.**
 Attempt 2 (18 Dec 2026): hosted CI is green on main (PL-1), the workflow was moved into `.github/workflows/` and the
 guard now admits it. This file describes the workflow and the guard; the run link and artifact are in
 `docs/plan/runs/QA-11/handoff.md`.
@@ -64,7 +64,7 @@ nothing more than actionlint does; it was not used.
 | Result line | `PASS: 2 passed, 0 failed`: AC01 (5 min) and AC14 parts 1 to 4, server check clean |
 | Artifact | `journeys-2026-12-18-run50341788053` (530,890 bytes, kept until 18 Mar 2027); no APK inside; `summary.json` and `junit.xml` copied to `runs/2026-12-18/164835Z-hosted-ci-x86_64/` |
 
-Two earlier dispatches on the way failed, and what they found (all in the flows, none in the workflow):
+Three earlier runs on the way failed (50329038688, 50333438566, 50338483578), and what they found (all in the flows, none in the workflow):
 - Run 50329038688 (on `main`, 15:40Z): the first keystrokes after a tap were lost on the slow hosted emulator, so the
   password field stayed empty and the app answered "That email and password do not match". `common/sign-in.yaml` now
   types each field with pauses and an erase, and retypes the password once on that refusal.

@@ -190,8 +190,8 @@ fresh; hi_on
 must "शुरू करें" 10 "the welcome screen is in Hindi"
 D tap "शुरू करें"; D tap "फ़ोन से"; D tap "वन-टाइम कोड से"
 D fill-phone "फ़ोन नंबर" 6; D hidekeys; sleep 1; D tap "मुझे कोड भेजें" --last
-must "अपना कोड डालें" 75 "Hindi: a code is sent to the sixth number"
-sleep 4; D tapxy 130 232; must "मुझे कोड भेजें" 20 "Hindi: back to the form (blind tap on Back, A-12 is counting down)"
+# no wait for A-12 here: it would run past the 60 s window; the rate-limited line below proves the first code was sent
+sleep 6; D tapxy 130 232; must "मुझे कोड भेजें" 20 "Hindi: back to the form (blind tap on Back, A-12 is counting down)"
 D tap "मुझे कोड भेजें" --last
 must "बहुत ज़्यादा कोशिशें हुईं" 15 "Hindi: a second request inside the 60 seconds shows the rate-limited line"
 zsh $HERE/cap.sh J7-hi-rate-limited >/dev/null

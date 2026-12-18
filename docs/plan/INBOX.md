@@ -26,25 +26,24 @@ The hosted journeys run from QA-11 (attempt 2) will add captures under `docs/evi
 
 ## B. Decisions
 
-**The agents will apply each default below unless you say otherwise.** The orchestrator records them in the decision log (I do not edit it). Recommended to apply now:
+You said on 18 Dec that agents should apply the recommended defaults and not wait. They did, and recorded each one in the tracker decision log (`docs/09-PROJECT-TRACKER.md`, rows OD18-*). Each is "applied by default, owner may overrule".
 
-| # | Decision | Default the agents will apply | If you say otherwise |
+**Applied by default on 18 Dec (tell me to change any).** To change one, reply for example "D17 option B".
+
+- **D1** hosting region Mumbai (`ap-south-1`). **D2 / D3** iOS 16.4; Android build floor API 24, Android 10 and later promised and tested.
+- **D4** keep "Not now" and add a Settings line. **D5** keep all gym money records for now. **D6** daily targets stay off until a qualified review. **D7** deleting a diary day: confirm, then remove with a record. **D8** keep history; pull requests only, 0 approvals.
+- **D11 / D12** crash reports in the US; Resend for email (account later, nothing bought).
+- **D15** (open the app offline after an hour) and **D17 option A** (a removed account is refused offline): one new goal, MB-1.offline.
+- **D16** owner id on gym commands: new goal G17.owner. **D19** gym staff skip member onboarding: new goal SC-5.staff.
+- **D18 option A:** the "Paste CSV text instead" button stays.
+- **D20** the OnePlus CPH2381 alone is the reference phone; QA-11 attempt 2 defines a low-end emulator profile as the stand-in for the second phone.
+- **H1** box added to G18.api and G18.app (a linked member cannot read staff-only notes). **MB-6** storage overrun left as is (50 MiB at most).
+
+**Not applied: D10 final name.** The default was "FitLog if the trademark search is clear". It is not clear: at least four apps on Google Play and two or three on the App Store already use exactly FitLog or Fitlog for workout logging, and a coaching platform (fitlog.io, Fitlog Inc.) claims the name as its trademark. The India register could not be searched directly. DS-6 therefore cannot start yet. Details and sources: `docs/evidence/DS-6/name-check.md` (not legal advice).
+
+| # | Decision | Pick one | If you say nothing |
 |---|---|---|---|
-| D10 | Final name and icon | Name "FitLog" if the trademark search is clear. An agent prepares the search and the icon options (Momentum, volt lime). You pick the icon by looking. | A different name delays DS-6 and the store art |
-| D15 | Open the app offline after more than one hour | Approve: new goal, agents build it | A member with no signal sees the welcome screen at the gym |
-| D16 | Owner id on gym commands | Approve: new goal, low urgency | A tiny window stays where one payment could be recorded under the wrong staff name |
-| D17 | A removed account is refused offline | Option A: yes | A removed account still opens cached screens for about an hour |
-| D18 | "Paste CSV text instead" button | Option A: keep | Option B removes it |
-| D19 | Gym staff skip member onboarding | Approve: small goal | Staff do six member steps first |
-| D1 | Hosting region | Mumbai (`ap-south-1`), as on the OW-3 card | Another region |
-| D2 / D3 | Lowest iPhone / Android | iOS 16.4; Android build floor API 24, promise Android 10 and later | Stricter floors cost more testing |
-| D4 / D5 / D6 / D7 | Notification "Not now"; gym money retention; daily targets; deleting a diary day | Keep "Not now" plus a Settings line; keep everything; suggestions off until a qualified review; confirm then remove with a record | Each default is the safe choice |
-| D8 | History and protection | Keep history; pull requests only, 0 approvals. Agents set this. | Say if you want approvals |
-| D11 / D12 | Crash-report region; email sender | US; Resend | Another region or sender |
-| D20 | Low-end second phone | OnePlus CPH2381 only | Say if you want a second phone |
-| Also | H1 box (linked member cannot read staff-only notes); MB-6 storage overrun | Add the H1 box to G18.api and G18.app. Leave the MB-6 overrun (50 MiB at most). | |
-
-To change one, reply for example "D17 option B". Silence means defaults.
+| D10 | Final name | **FitLog** (keep, accept the risk), **LiftLoop**, or **Repnest** (neither has an exact-name app in a quick search; neither is cleared) | DS-6 waits. Counsel (OW-9) still has to run the real India register search for the name you pick |
 
 ## C. Needs your identity, money or a real outside party
 
@@ -60,7 +59,7 @@ For each: an agent prepares everything, then you do the one thing. Packs are und
 | OW-13 Hindi and exercise texts | A short reading list: exercise texts, 3 starter programmes, Hindi copy, in one file with a fix-list template. | Ask a qualified Hindi reader to read it and return their corrections. | QA-5 |
 | G17.app.timed | The test script, the sample files, the timing sheet. An agent sets up the disposable test backend, gym, login and release build, and loads the files on the phone. | Name one person who did not build FitLog, and have them do the timed run (90 minutes or less). | G23 (AC06 proof) |
 
-The waits that start only when you act: counsel (2 to 4 weeks), DLT (1 to 2 weeks), Meta (1 to 3 weeks), trademark search (1 to 2 weeks, an agent can start this one), beta (14 days), App Review, pilot (10 weeks). None has started.
+The waits that start only when you act: counsel (2 to 4 weeks), DLT (1 to 2 weeks), Meta (1 to 3 weeks), trademark search (1 to 2 weeks; the desk check is done, counsel runs the real India register search once you pick a name), beta (14 days), App Review, pilot (10 weeks). None has started.
 
 ## D. No longer yours (agents do these)
 

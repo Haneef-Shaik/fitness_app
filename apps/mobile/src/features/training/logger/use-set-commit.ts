@@ -44,7 +44,11 @@ export function useSetCommit({
   const mutation = useRef(Crypto.randomUUID());
   const commits = useRef(0);
   const committedAt = useRef(0);
-  const justCommitted = () => Date.now() - committedAt.current < DOUBLE_TAP_WINDOW_MS;
+  // A wall clock stepped backwards (NTP, or the member changing it) makes the gap negative: treat that as outside the window.
+  const justCommitted = () => {
+    const gap = Date.now() - committedAt.current;
+    return gap >= 0 && gap < DOUBLE_TAP_WINDOW_MS;
+  };
   const [problem, setProblem] = useState<CommitProblem | null>(null);
 
   async function commit(event?: GestureResponderEvent) {

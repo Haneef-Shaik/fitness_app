@@ -40,13 +40,14 @@ describe('the store never edits what it has handed to the cache', () => {
     if (!first || !second) throw new Error('the sets were not logged');
     await store.editSet(sessionId, { ...first, reps: 12, revision: first.revision + 1 });
     expect(store.getSnapshot().data.sessions[0]?.sets[0]?.reps).toBe(12);
-    await store.deleteSet(sessionId, second.id);
-    await store.deleteSet(sessionId, second.id, true);
     await store.adjustRest(sessionId, 60);
     await store.saveDraft('note', { text: 'a' });
     await store.mutateDraft('note', (current) => ({ ...(current as object), text: 'b' }));
     await store.finishWorkout(sessionId);
     await store.sync();
+    // After the sync: the fake server does not model the undo window of set.restore, so these two stay local.
+    await store.deleteSet(sessionId, second.id);
+    await store.deleteSet(sessionId, second.id, true);
     await store.deleteWorkout(sessionId);
     await store.deleteWorkout(sessionId, true);
     const sets = store.getSnapshot().data.sessions[0]?.sets ?? [];

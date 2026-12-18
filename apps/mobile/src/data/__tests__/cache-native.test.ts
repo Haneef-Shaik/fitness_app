@@ -1,6 +1,6 @@
 import { openCache } from '../cache.native';
 import type { Operation, WorkoutSession } from '@fitlog/domain';
-import { seedMemberData } from '../commit-benchmark-seed';
+import { REALISTIC_HISTORY, seedMemberData } from '../commit-benchmark-seed';
 import { emptyMemberData, type MemberData } from '../types';
 
 /**
@@ -35,6 +35,10 @@ let mockConnections = 0;
 let mockCloseFails = false;
 /** Every statement that changed a row, in order. */
 const mockWrites: string[] = [];
+/** Every call that reaches the native module, in order: the hops a commit costs. */
+const mockCalls: string[] = [];
+/** Statements prepared and not yet finalized. */
+let mockOpenStatements = 0;
 /** Fails the n-th row write of the next transaction (1 is the first). */
 let mockFailRowWrite: number | null = null;
 /** Holds the next row write until it is released, so two writes can overlap. */
@@ -57,8 +61,44 @@ function mockConnection(name: string) {
   };
   let snapshot: { table: Map<string, FakeRow>; rows: Map<number, string> } | null = null;
   let rowWrites = 0;
+  async function runStatement(sql: string, params: unknown[]) {
+    const f = readable();
+    const table = (f.table ??= new Map());
+    if (sql.startsWith('INSERT INTO member_rows')) {
+      const hold = mockHold;
+      mockHold = null;
+      if (hold) await hold;
+      // Outside a transaction every statement is its own write, so its rows are counted from one.
+      if (!snapshot) rowWrites = 0;
+      // One statement is atomic: if any row of it fails, none of it is applied.
+      const groups: [string, string, number, string][] = [];
+      for (let i = 0; i < params.length; i += 4)
+        groups.push(params.slice(i, i + 4) as [string, string, number, string]);
+      for (const _ of groups) {
+        rowWrites += 1;
+        if (mockFailRowWrite !== null && rowWrites === mockFailRowWrite) {
+          mockFailRowWrite = null;
+          throw new Error('disk full');
+        }
+      }
+      for (const [kind, id, seq, value] of groups) {
+        table.set(`${kind}\u0000${id}`, { kind, id, seq, value });
+        mockWrites.push(`upsert ${kind}`);
+      }
+    } else if (sql.startsWith('DELETE FROM member_rows WHERE')) {
+      const pairs = params as string[];
+      for (let i = 0; i < pairs.length; i += 2) {
+        table.delete(`${pairs[i]}\u0000${pairs[i + 1]}`);
+        mockWrites.push(`delete ${pairs[i]}`);
+      }
+    } else if (sql === 'DELETE FROM member_rows') table.clear();
+    else if (sql.startsWith('DELETE FROM member_cache')) f.rows.clear();
+    else throw new Error(`unexpected statement ${sql}`);
+    return { changes: 1, lastInsertRowId: 1 };
+  }
   const db = {
     async execAsync(sql: string) {
+      mockCalls.push(`exec ${sql.slice(0, 400)}`);
       const match = /^PRAGMA key = "x'([0-9a-f]+)'";$/.exec(sql);
       if (match) {
         key = match[1] ?? null;
@@ -104,28 +144,26 @@ function mockConnection(name: string) {
       return [...(f.table ??= new Map()).values()].map((row) => ({ ...row }));
     },
     async runAsync(sql: string, ...params: unknown[]) {
-      const f = readable();
-      const table = (f.table ??= new Map());
-      if (sql.startsWith('INSERT INTO member_rows')) {
-        rowWrites += 1;
-        const hold = mockHold;
-        mockHold = null;
-        if (hold) await hold;
-        if (mockFailRowWrite !== null && rowWrites === mockFailRowWrite) {
-          mockFailRowWrite = null;
-          throw new Error('disk full');
-        }
-        const [kind, id, seq, value] = params as [string, string, number, string];
-        table.set(`${kind}\u0000${id}`, { kind, id, seq, value });
-        mockWrites.push(`upsert ${kind}`);
-      } else if (sql.startsWith('DELETE FROM member_rows WHERE')) {
-        const [kind, id] = params as [string, string];
-        table.delete(`${kind}\u0000${id}`);
-        mockWrites.push(`delete ${kind}`);
-      } else if (sql === 'DELETE FROM member_rows') table.clear();
-      else if (sql.startsWith('DELETE FROM member_cache')) f.rows.clear();
-      else throw new Error(`unexpected statement ${sql}`);
-      return { changes: 1, lastInsertRowId: 1 };
+      mockCalls.push(`run ${sql.slice(0, 20)}`);
+      return runStatement(sql, params);
+    },
+    async prepareAsync(sql: string) {
+      mockCalls.push('prepare');
+      mockOpenStatements += 1;
+      let open = true;
+      return {
+        async executeAsync(...params: unknown[]) {
+          if (!open) throw new Error('statement finalized');
+          mockCalls.push('execute');
+          return runStatement(sql, params);
+        },
+        async finalizeAsync() {
+          if (!open) return;
+          open = false;
+          mockOpenStatements -= 1;
+          mockCalls.push('finalize');
+        },
+      };
     },
     async withExclusiveTransactionAsync(task: (tx: unknown) => Promise<void>) {
       const tx = mockConnection(name);
@@ -173,6 +211,8 @@ beforeEach(() => {
   mockConnections = 0;
   mockCloseFails = false;
   mockWrites.length = 0;
+  mockCalls.length = 0;
+  mockOpenStatements = 0;
   mockFailRowWrite = null;
   mockHold = null;
 });
@@ -582,5 +622,106 @@ describe('the cache as rows (MB-3 durable commit)', () => {
     await cache.write(world(), [operation(1)], {});
     await cache.read();
     expect(mockConnections).toBe(1);
+  });
+
+  describe('the durable commit is one native statement (MB-3.fast)', () => {
+    const seeded = async () => {
+      const cache = await openCache(owner);
+      const data = world();
+      await cache.write(data, [operation(1)], {});
+      const session = data.sessions[0] as WorkoutSession;
+      const changed = {
+        ...data,
+        sessions: [{ ...session, revision: session.revision + 1 }, ...data.sessions.slice(1)],
+      };
+      return { cache, data, changed };
+    };
+
+    it('writes a set commit (one session row, one operation row) with a single statement run: no BEGIN, no COMMIT, no per-row prepare', async () => {
+      const { cache, changed } = await seeded();
+      // A first commit of this size prepares its statement once; warm it first so the next one shows the steady state.
+      await cache.write(changed, [operation(1), operation(2)], {});
+      const again = {
+        ...changed,
+        sessions: [
+          { ...(changed.sessions[0] as WorkoutSession), revision: 99 },
+          ...changed.sessions.slice(1),
+        ],
+      };
+      mockCalls.length = 0;
+      await cache.write(again, [operation(1), operation(2), operation(3)], {});
+      expect(mockCalls).toEqual(['execute']);
+      expect((await cache.read())?.operations).toHaveLength(3);
+    });
+
+    it('prepares a statement once per row count and reuses it', async () => {
+      const { cache, changed } = await seeded();
+      mockCalls.length = 0;
+      await cache.write(changed, [operation(1), operation(2)], {});
+      const prepares = mockCalls.filter((call) => call === 'prepare').length;
+      expect(prepares).toBeLessThanOrEqual(1);
+      mockCalls.length = 0;
+      const next = {
+        ...changed,
+        sessions: [
+          { ...(changed.sessions[0] as WorkoutSession), revision: 50 },
+          ...changed.sessions.slice(1),
+        ],
+      };
+      await cache.write(next, [operation(1), operation(2), operation(3)], {});
+      expect(mockCalls).not.toContain('prepare');
+    });
+
+    it('a statement that fails writes none of its rows, and nothing is left half done', async () => {
+      const { cache, data, changed } = await seeded();
+      mockFailRowWrite = 2;
+      await expect(cache.write(changed, [operation(1), operation(2)], {})).rejects.toThrow(
+        'disk full',
+      );
+      const back = await cache.read();
+      expect(back?.data.sessions).toEqual(data.sessions);
+      expect(back?.operations).toHaveLength(1);
+      await cache.write(changed, [operation(1), operation(2)], {});
+      expect((await cache.read())?.operations).toHaveLength(2);
+    });
+
+    it('a write that also removes rows runs as one transaction, and a failure undoes the removals too', async () => {
+      const { cache, data, changed } = await seeded();
+      const call = () =>
+        cache.write({ ...changed, meals: data.meals.slice(1) }, [operation(1), operation(2)], {});
+      mockCalls.length = 0;
+      mockFailRowWrite = 1;
+      await expect(call()).rejects.toThrow('disk full');
+      expect(mockCalls.filter((c) => c.startsWith('exec BEGIN')).length).toBe(1);
+      expect(mockCalls.some((c) => c.startsWith('exec ROLLBACK'))).toBe(true);
+      expect((await cache.read())?.data.meals).toHaveLength(data.meals.length);
+      await call();
+      expect((await cache.read())?.data.meals).toHaveLength(data.meals.length - 1);
+    });
+
+    it("splits a large write into statements that stay under SQLite's variable limit, inside one transaction", async () => {
+      const cache = await openCache(owner);
+      mockCalls.length = 0;
+      await cache.write(seedMemberData(owner, REALISTIC_HISTORY), [], {});
+      expect(mockCalls.filter((c) => c.startsWith('exec BEGIN'))).toHaveLength(1);
+      expect(mockCalls.filter((c) => c.startsWith('exec COMMIT'))).toHaveLength(1);
+      const back = await cache.read();
+      expect(back?.data.sessions).toHaveLength(REALISTIC_HISTORY.completedSessions);
+    });
+
+    it('finalizes its prepared statements when the cache closes', async () => {
+      const { cache, changed } = await seeded();
+      await cache.write(changed, [operation(1), operation(2)], {});
+      expect(mockOpenStatements).toBeGreaterThan(0);
+      await cache.close();
+      expect(mockOpenStatements).toBe(0);
+    });
+
+    it('asks for full synchronous commits on the write-ahead log, so the acknowledgement follows the sync', async () => {
+      await openCache(owner);
+      const init = mockCalls.find((c) => c.includes('journal_mode'));
+      expect(init).toMatch(/journal_mode = WAL/);
+      expect(init).toMatch(/synchronous = FULL/);
+    });
   });
 });

@@ -20,7 +20,13 @@ const [local] = testOtps(config);
 const NOW = new Date('2026-12-20T00:00:00Z');
 const OWN = '919123456781=135790';
 const staging = (over = {}) =>
-  hostedAuthSettings('staging', { otps: parseStagingOtps(OWN), expires: '2027-02-15', now: NOW, localConfig: config, ...over });
+  hostedAuthSettings('staging', {
+    otps: parseStagingOtps(OWN),
+    expires: '2027-02-15',
+    now: NOW,
+    localConfig: config,
+    ...over,
+  });
 
 test('production settings carry no test numbers or code, and keep phone sign-in off until real SMS is approved', () => {
   const settings = hostedAuthSettings('production', {});
@@ -32,10 +38,35 @@ test('production settings carry no test numbers or code, and keep phone sign-in 
 
 test('production settings refuse a test number, a test code or an expiry date for test codes, wherever they are added', () => {
   const base = hostedAuthSettings('production', {});
-  assert.match(productionSettingsProblems({ ...base, sms_test_otp: `${local.number}=${local.code}` }, config).join('\n'), /test number/);
-  assert.match(productionSettingsProblems({ ...base, sms_test_otp: '' , sms_test_otp_valid_until: '2027-01-01T00:00:00Z' }, config).join('\n'), /test/);
-  assert.match(productionSettingsProblems({ ...base, sms_template: `code ${local.code}` }, config).join('\n'), /test code/);
-  assert.match(productionSettingsProblems({ ...base, external_phone_enabled: true, sms_twilio_account_sid: 'AC00000000000000000000000000000000' }, config).join('\n'), /placeholder/);
+  assert.match(
+    productionSettingsProblems(
+      { ...base, sms_test_otp: `${local.number}=${local.code}` },
+      config,
+    ).join('\n'),
+    /test number/,
+  );
+  assert.match(
+    productionSettingsProblems(
+      { ...base, sms_test_otp: '', sms_test_otp_valid_until: '2027-01-01T00:00:00Z' },
+      config,
+    ).join('\n'),
+    /test/,
+  );
+  assert.match(
+    productionSettingsProblems({ ...base, sms_template: `code ${local.code}` }, config).join('\n'),
+    /test code/,
+  );
+  assert.match(
+    productionSettingsProblems(
+      {
+        ...base,
+        external_phone_enabled: true,
+        sms_twilio_account_sid: 'AC00000000000000000000000000000000',
+      },
+      config,
+    ).join('\n'),
+    /placeholder/,
+  );
 });
 
 test('staging needs an expiry date: missing, past, malformed and too far away are all refused', () => {
@@ -51,8 +82,14 @@ test('staging needs an expiry date: missing, past, malformed and too far away ar
 });
 
 test('staging refuses the public local numbers and code, and needs numbers of its own', () => {
-  assert.throws(() => staging({ otps: parseStagingOtps(`${local.number}=135790`) }), /local number/);
-  assert.throws(() => staging({ otps: parseStagingOtps(`919123456781=${local.code}`) }), /local code/);
+  assert.throws(
+    () => staging({ otps: parseStagingOtps(`${local.number}=135790`) }),
+    /local number/,
+  );
+  assert.throws(
+    () => staging({ otps: parseStagingOtps(`919123456781=${local.code}`) }),
+    /local code/,
+  );
   assert.throws(() => staging({ otps: parseStagingOtps('') }), /FITLOG_STAGING_TEST_OTP/);
   assert.throws(() => parseStagingOtps('12=34'), /number/);
 });
@@ -69,7 +106,11 @@ test('the printed request masks every number and hides every code, and says noth
 
 test('the command line refuses to run without --dry-run, and never reads or writes anything outside its own output', () => {
   const out = [];
-  const io = { stdout: { write: (s) => out.push(s) }, stderr: { write: (s) => out.push(s) }, env: { FITLOG_STAGING_TEST_OTP: OWN } };
+  const io = {
+    stdout: { write: (s) => out.push(s) },
+    stderr: { write: (s) => out.push(s) },
+    env: { FITLOG_STAGING_TEST_OTP: OWN },
+  };
   assert.equal(run(['staging', '--expires', '2027-02-15'], io, NOW), 2);
   assert.match(out.join(''), /--dry-run/);
   out.length = 0;

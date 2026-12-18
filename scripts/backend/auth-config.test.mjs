@@ -17,6 +17,7 @@ import { REPO_ROOT } from './local-stack.mjs';
 // never written in this file, so this file is not itself a second place they live.
 const config = readFileSync(join(REPO_ROOT, 'supabase/config.toml'), 'utf8');
 const withoutTestOtp = config.replace(/^\[auth\.sms\.test_otp\][\s\S]*?(?=^\[)/m, '');
+const [first] = testOtps(config);
 const asRemote = (name, body) => `${config}\n[remotes.${name}.auth.sms.test_otp]\n${body}\n`;
 
 test('the TOML reader returns tables, bare and quoted keys, and ignores comments and arrays', () => {
@@ -41,8 +42,14 @@ test('config.toml carries fixed test numbers in the reserved block, each with a 
 });
 
 test('the local check refuses a number outside the reserved block and a code that is not six digits', () => {
-  const real = config.replace(/^\[auth\.sms\.test_otp\]\n/m, '[auth.sms.test_otp]\n919876543210 = "482913"\n');
-  assert.match(localConfigProblems(real).join('\n'), /919876543210.*outside the reserved test block/);
+  const real = config.replace(
+    /^\[auth\.sms\.test_otp\]\n/m,
+    `[auth.sms.test_otp]\n919876543210 = "${first.code}"\n`,
+  );
+  assert.match(
+    localConfigProblems(real).join('\n'),
+    /919876543210.*outside the reserved test block/,
+  );
   const short = config.replace(/^(\[auth\.sms\.test_otp\]\n\d+ = )"\d+"/m, '$1"12"');
   assert.match(localConfigProblems(short).join('\n'), /six digits/);
   assert.match(localConfigProblems(withoutTestOtp).join('\n'), /no test numbers/);
@@ -50,11 +57,18 @@ test('the local check refuses a number outside the reserved block and a code tha
 
 test('the local check requires phone sign-up with confirmation and a 60-second resend wait', () => {
   assert.match(
-    localConfigProblems(config.replace(/^max_frequency = "60s"$/m, 'max_frequency = "5s"')).join('\n'),
+    localConfigProblems(config.replace(/^max_frequency = "60s"$/m, 'max_frequency = "5s"')).join(
+      '\n',
+    ),
     /60s/,
   );
   assert.match(
-    localConfigProblems(config.replace(/^(\[auth\.sms\]\n(?:#.*\n)*)enable_signup = true/m, '$1enable_signup = false')).join('\n'),
+    localConfigProblems(
+      config.replace(
+        /^(\[auth\.sms\]\n(?:#.*\n)*)enable_signup = true/m,
+        '$1enable_signup = false',
+      ),
+    ).join('\n'),
     /enable_signup/,
   );
 });
@@ -75,16 +89,21 @@ test('a production configuration without test numbers or the placeholder provide
 });
 
 test('a test number or test OTP under any remote override is refused, and so is any remote beside test numbers', () => {
-  const clean = withoutTestOtp.replace(/^\[auth\.sms\.twilio\]\nenabled = true/m, '[auth.sms.twilio]\nenabled = false');
-  const leaked = `${clean}\n[remotes.production.auth.sms.test_otp]\n919000000001 = "000000"\n`;
+  const clean = withoutTestOtp.replace(
+    /^\[auth\.sms\.twilio\]\nenabled = true/m,
+    '[auth.sms.twilio]\nenabled = false',
+  );
+  const leaked = `${clean}\n[remotes.production.auth.sms.test_otp]\n${first.number} = "000000"\n`;
   assert.match(productionConfigProblems(leaked).join('\n'), /remotes\.production/);
   const inherits = `${config}\n[remotes.production]\nproject_id = "abcdefghijklmnopqrst"\n`;
   assert.match(productionConfigProblems(inherits).join('\n'), /inherit/);
-  assert.match(localConfigProblems(asRemote('staging', '919000000001 = "482913"')).join('\n'), /remotes/);
+  assert.match(
+    localConfigProblems(asRemote('staging', `${first.number} = "${first.code}"`)).join('\n'),
+    /remotes/,
+  );
 });
 
 test('leakProblems names every file outside the allow-list that holds a test number (any formatting) or the test code', () => {
-  const [first] = testOtps(config);
   const national = first.number.slice(2);
   const files = {
     'apps/mobile/a.ts': `const n = '+${first.number}'`,
@@ -99,11 +118,18 @@ test('leakProblems names every file outside the allow-list that holds a test num
   assert.match(problems.join('\n'), /docs\/b\.md/);
   assert.match(problems.join('\n'), /scripts\/c\.mjs/);
   assert.doesNotMatch(problems.join('\n'), /supabase\/config\.toml/);
-  assert.doesNotMatch(problems.join('\n'), new RegExp(first.code), 'a problem line must not repeat the code');
-  assert.doesNotMatch(problems.join('\n'), new RegExp(first.number), 'a problem line must not repeat the number');
+  assert.doesNotMatch(
+    problems.join('\n'),
+    new RegExp(first.code),
+    'a problem line must not repeat the code',
+  );
+  assert.doesNotMatch(
+    problems.join('\n'),
+    new RegExp(first.number),
+    'a problem line must not repeat the number',
+  );
 });
 
 test('leakProblems does not flag a longer digit run that merely contains the code', () => {
-  const [first] = testOtps(config);
   assert.deepEqual(leakProblems({ 'x.txt': `id 1${first.code}7` }, config), []);
 });

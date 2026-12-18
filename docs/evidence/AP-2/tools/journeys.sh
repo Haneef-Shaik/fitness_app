@@ -1,0 +1,57 @@
+#!/bin/zsh
+# AP-2 box 2: AC17 through the UI on the Android release build, on the owner's phone f24d6dbc only (never an emulator), against the
+# disposable AP-2 replay, reached through `adb reverse` (phone-run.sh sets it up and takes the phone lock). A member and a finished
+# workout from three days ago are seeded first: node server.mjs member <replay dir> <creds file>. The phone's screen is driven by text
+# (drive.mjs) and every outcome is read back from the server (server.mjs state), not only from the screen.
+# usage: zsh journeys.sh <replay dir> <creds file> <apk> setup|ac17|tour
+# Appends to docs/evidence/AP-2/journeys/run.log; writes journeys/*.png and captures (cap.sh).
+set -u
+HERE=$(cd "$(dirname "$0")" && pwd)
+REPLAY=$1 CREDS=$2 APK=$3 STEP=$4
+J=$HERE/../journeys
+LOG=$J/run.log
+PKG=com.fitlog.app.ap2journey
+mkdir -p $J
+ax() { adb -s f24d6dbc "$@"; }
+D() { node $HERE/drive.mjs "$@"; }
+hide() { ax shell dumpsys input_method | grep -q 'mInputShown=true' && D back; sleep 1; }
+note() { echo "$(date -u +%H:%M:%S) $*" | tee -a $LOG; }
+shot() { ax exec-out screencap -p > $J/$1.png; note "screenshot journeys/$1.png"; }
+cap() { zsh $HERE/cap.sh $1 >/dev/null || { note "FAIL  capture $1: the wanted theme never showed"; return 1; }; note "captured $1 (dark and light)"; }
+state() { node $HERE/server.mjs state $REPLAY $CREDS; }
+check() { if eval "$2"; then note "PASS  $1"; else note "FAIL  $1"; fi; }
+field() { node -pe "const a=JSON.parse(process.argv[1]);$2" "$1"; }
+to_train() { for i in 1 2 3 4 5; do D has Progress && break; D back; sleep 1.5; done; D tap Train --last; sleep 3; }
+scroll_tap() { for i in 1 2 3 4; do D has "$1" && break; D scroll down; sleep 1; done; D tap "$1" --last; sleep ${2:-3}; }
+open_workout() { to_train; scroll_tap "Workout history"; D wait "Journey chest day" 20 --contains && D tap "Journey chest day" --contains; sleep 3; D wait "Edit workout" 15; }
+
+case $STEP in
+setup)
+  ax shell cmd uimode night yes >/dev/null
+  ax install -r $APK >/dev/null; sleep 6; D tap "Don’t send" 2>/dev/null; D tap "Don't send" 2>/dev/null
+  note "== run: $(date -u +%Y-%m-%d), f24d6dbc (OnePlus CPH2381, Android $(ax shell getprop ro.build.version.release | tr -d '\r')), $(basename $APK) sha256 $(shasum -a 256 $APK | cut -d' ' -f1), commit $(git -C $HERE rev-parse --short HEAD), replay fitlog_ap2_replay, load $(uptime | sed 's/.*averages: //')"
+  ax shell am start -W -n $PKG/com.fitlog.app.MainActivity >/dev/null; sleep 8
+  E=$(node -pe "require('$CREDS').email"); P=$(node -pe "require('$CREDS').password")
+  D wait "I already have an account" 40 --contains || D has "Welcome back"; D has "I already have an account" && D tap "I already have an account"; D wait "Use a password" 25 || { note "FAIL  the sign-in form did not open"; exit 1; }; D tap "Use email"; D tap "Use a password"; D fill Email "$E"; hide; D fill Password "$P"; hide; sleep 1
+  D tap "Log in" --last; sleep 10; note "signed in as $E (synthetic)"
+  check "setup: Today opens" 'D wait "Choose a workout" 40 || D has "Start workout" || D has "Resume workout"' ;;
+ac17)
+  note "== AC17: edit a workout from three days ago through the UI"
+  BEFORE=$(state); note "server before: $BEFORE"
+  check "seed: three sets, best e1RM 120, 30 minutes, completed" '[[ $(field "$BEFORE" "a.sets.length") == 3 && $(field "$BEFORE" "a.bestE1rm") == 120 && $(field "$BEFORE" "a.workout.minutes") == 30 && $(field "$BEFORE" "a.workout.status") == completed ]]'
+  open_workout; shot f03-before; cap F-03-session-detail
+  D tap "Edit workout" --last; D wait "Records, totals and planned credit recompute when you save" 15 || note "FAIL  F-04 did not open"
+  sleep 2; cap F-04-edit-workout
+  D tap "Remove set 2"; sleep 1; D fill "Reps, set 3" "6"; hide; sleep 1; shot f04-edited; cap F-04-edit-workout-changed
+  D tap Save --last; D wait "Saved" 20 || note "FAIL  no Saved panel"; sleep 3; cap F-04-saved
+  note "screen after save: $(D texts | tr '\n' '|')"
+  sleep 12; AFTER=$(state); note "server after: $AFTER"
+  check "times unchanged: start, end, local date, pauses" '[[ $(field "$BEFORE" "JSON.stringify([a.workout.started_at,a.workout.ended_at,a.workout.local_date,a.workout.pauses])") == $(field "$AFTER" "JSON.stringify([a.workout.started_at,a.workout.ended_at,a.workout.local_date,a.workout.pauses])") ]]'
+  check "duration unchanged (30 minutes) and the workout is still completed" '[[ $(field "$AFTER" "a.workout.minutes") == 30 && $(field "$AFTER" "a.workout.status") == completed && $(field "$AFTER" "a.workout.deleted_at") == null ]]'
+  check "the strongest set is removed and set 3 is 6 reps on the server" '[[ $(field "$AFTER" "a.sets.filter(s=>!s.deleted).map(s=>s.reps).join()") == 5,6 && $(field "$AFTER" "a.sets.filter(s=>s.deleted).length") == 1 ]]'
+  check "the server recomputed the best e1RM (116.666667, the 100 x 5 set)" '[[ $(field "$AFTER" "Number(a.bestE1rm).toFixed(3)") == 116.667 ]]'
+  D tap Done --last; sleep 3; D wait "2 working sets" 15 --contains; shot f03-after; cap F-03-session-detail-after-edit
+  check "the workout page shows 2 working sets and still 30 min" 'D has "2 working sets · 30 min"'
+  ;;
+*) echo "unknown step $STEP"; exit 2 ;;
+esac

@@ -338,12 +338,12 @@
       "at": "2026-12-16T17:04:34.972Z"
     },
     "MB-3.fast": {
-      "status": "claimed",
-      "who": "S8",
-      "ref": "plan/mb-3-fast",
-      "note": "attempt 1; reference phone CPH2381 attached (adb f24d6dbc)",
-      "by": "session:S8",
-      "at": "2026-12-18T07:14:16.119Z"
+      "status": "in review",
+      "who": "plan-orchestrator",
+      "ref": "plan/mb-3-fast@c37fb51d",
+      "note": "attempt 1 verifier PASS (own phone measurement 32-34 ms); write-guard and freeze test added after review, re-measured 34.6 ms worst",
+      "by": "session:plan-orchestrator",
+      "at": "2026-12-18T09:21:27.286Z"
     },
     "G13.test": {
       "status": "claimed",

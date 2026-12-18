@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { chainPlan, runChain } from './replay-g13-chain.mjs';
 import {
   invokedDirectly,
   LOCAL_API_URL,
@@ -15,6 +16,7 @@ import {
 // container, volume or port with the shared stack at 55321 or with any other replay. Usage:
 //   node scripts/backend/replay-g13.mjs create|start|stop <empty directory>
 //   node scripts/backend/replay-g13.mjs verify [empty directory]
+//   node scripts/backend/replay-g13.mjs chain <directory of a started replay>   the whole `pnpm backend:test` chain on this replay
 // `verify` builds a fresh replay from the committed migrations and config, runs the suites below on it, and always stops it and
 // removes its containers and volumes afterwards. Suites take `<project directory> <API URL>` and bind to the replay
 // through localDatabase / resolveTarget, which refuse any other target.
@@ -135,9 +137,18 @@ if (invokedDirectly(import.meta.url)) {
         : `\nG13.test replay: all ${REPLAY_SUITES.length} suites passed on a fresh ${REPLAY_PROJECT_ID} (${REPLAY_API_URL}); the replay was stopped\n`,
     );
     process.exitCode = failed.length ? 1 : 0;
+  } else if (command === 'chain' && dir) {
+    const script = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')).scripts[
+      'backend:test'
+    ];
+    const result = await runChain(chainPlan(script, resolve(dir), REPLAY_API_URL));
+    process.stdout.write(
+      `\nG13.test chain on ${REPLAY_PROJECT_ID}: ${result.passed} steps passed, ${result.failed.length} failed${result.failed.length ? ` (${result.failed.join(', ')})` : ''}, ${result.skipped.length} skipped (${result.skipped.join(', ')})\n`,
+    );
+    process.exitCode = result.failed.length ? 1 : 0;
   } else if (!commands[command] || !dir) {
     process.stderr.write(
-      'usage: node scripts/backend/replay-g13.mjs create|start|stop <directory> | verify [directory]\n',
+      'usage: node scripts/backend/replay-g13.mjs create|start|stop|chain <directory> | verify [directory]\n',
     );
     process.exitCode = 1;
   } else {

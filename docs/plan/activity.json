@@ -2369,5 +2369,17 @@
     "by": "session:orchestrator",
     "at": "2026-12-18T22:21:34.026Z",
     "id": "a-1797632494026-6ppg1y"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-1.offline",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "e92a11f8",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-18T22:28:19.277Z",
+    "id": "a-1797632899277-ke5lei"
   }
 ]

@@ -394,12 +394,12 @@
       "at": "2026-12-18T14:56:23.081Z"
     },
     "MB-1.offline": {
-      "status": "in review",
-      "who": "orchestrator",
-      "ref": "3a081ac7",
+      "status": "done",
+      "who": "integrator",
+      "ref": "e92a11f8",
       "note": "verifier pass attempt 1; phone journey A-E 0 failures on CPH2381; product finding on unsynced sets recorded in handoff",
-      "by": "session:orchestrator",
-      "at": "2026-12-18T22:21:34.026Z"
+      "by": "session:integrator",
+      "at": "2026-12-18T22:28:19.277Z"
     },
     "SC-5.staff": {
       "status": "done",

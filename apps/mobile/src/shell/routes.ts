@@ -102,6 +102,7 @@ export const ROUTES: readonly RouteRule[] = [
   personal('/set-edit'),
   // SC-2: Train, history, compare, repeat, start and programme screens.
   personal('/session/[id]'),
+  personal('/session-edit'),
   personal('/previous'),
   personal('/repeat'),
   personal('/compare'),

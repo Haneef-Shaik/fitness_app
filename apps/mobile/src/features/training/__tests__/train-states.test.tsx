@@ -12,6 +12,7 @@ import { PlatesScreen } from '../PlatesScreen';
 import { EditSetScreen } from '../EditSetScreen';
 import { HistoryScreen } from '../history/HistoryScreen';
 import { SessionDetailScreen } from '../history/SessionDetailScreen';
+import { SessionEditScreen } from '../history/SessionEditScreen';
 import { PreviousScreen } from '../history/PreviousScreen';
 import { RepeatScreen } from '../history/RepeatScreen';
 import { CompareScreen } from '../history/CompareScreen';
@@ -91,6 +92,7 @@ const screens: [string, ReactElement, Record<string, string>][] = [
   ['F-01 History', <HistoryScreen key="k" />, {}],
   ['F-03 Workout', <SessionDetailScreen key="l" />, { id: done.id }],
   ['F-04 Edit set', <EditSetScreen key="m" />, { sessionId: done.id, setId: done.sets[0]!.id }],
+  ['F-04 Edit workout', <SessionEditScreen key="q" />, { id: done.id }],
   ['F-05 Previous', <PreviousScreen key="n" />, {}],
   ['F-05 Repeat', <RepeatScreen key="o" />, { id: done.id }],
   ['F-06 Compare', <CompareScreen key="p" />, { id: done.id }],
@@ -132,6 +134,7 @@ describe('a record that is not the member’s', () => {
   it.each([
     ['F-03 Workout', <SessionDetailScreen key="a" />],
     ['F-04 Edit set', <EditSetScreen key="b" />],
+    ['F-04 Edit workout', <SessionEditScreen key="r" />],
     ['F-05 Repeat', <RepeatScreen key="c" />],
     ['F-06 Compare', <CompareScreen key="d" />],
     ['C-03 Programme', <ProgrammeDetailScreen key="e" />],

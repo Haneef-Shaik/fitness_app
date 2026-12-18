@@ -1,0 +1,347 @@
+/**
+ * F-04 (AP-2, AC17) on the real member store: a workout from three days ago is edited through the screen, and its start, end and
+ * duration stay as they were unless the member uses Change times. The records and totals recompute from what is left.
+ */
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { sessionSummary } from '@fitlog/domain';
+import { renderKit } from '@/ui/__tests__/kit-harness';
+import { profile as worldProfile, setInput, world } from '@/data/__tests__/outbox-world';
+import { SessionEditScreen } from '../history/SessionEditScreen';
+import { SessionDetailScreen } from '../history/SessionDetailScreen';
+import { memberFixture } from './train-fixtures';
+
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
+}));
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaView: jest.requireActual('react-native').View,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-00000000900d' }));
+const mockBack = jest.fn();
+const mockPush = jest.fn();
+const mockReplace = jest.fn();
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({
+  useRouter: () => ({
+    back: mockBack,
+    push: mockPush,
+    replace: mockReplace,
+    canGoBack: () => true,
+  }),
+  useLocalSearchParams: () => mockParams,
+}));
+let mockMember: ReturnType<typeof memberOf>;
+jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
+
+type Store = ReturnType<ReturnType<typeof world>['open']>;
+
+/** The screens' view of a real store: data and operations are read live, so the screen sees each write. */
+function memberOf(store: Store, weightUnit: 'kg' | 'lb' = 'kg') {
+  const base = { ...memberFixture(), profile: { ...worldProfile, weightUnit }, store };
+  // Babel's object spread would read a getter once; define them so every read sees the store as it is now.
+  return Object.defineProperties(base, {
+    data: { enumerable: true, get: () => store.getSnapshot().data },
+    operations: { enumerable: true, get: () => store.getSnapshot().operations },
+  });
+}
+
+/** Bench 100 x 5, 90 x 10 (the best e1RM, 120), 80 x 8; a 40-minute workout, edited three days later. */
+async function pastWorkout(weightUnit: 'kg' | 'lb' = 'kg') {
+  const w = world();
+  const store = w.open();
+  const { sessionId, instanceId } = await w.started(store);
+  for (const [reps, loadKg] of [
+    [5, 100],
+    [10, 90],
+    [8, 80],
+  ]) {
+    await store.logSet(sessionId, setInput(instanceId, { reps, loadKg }), 90, w.uuid());
+    w.clock.now += 5_000;
+  }
+  w.clock.now += 40 * 60_000;
+  await store.finishWorkout(sessionId);
+  w.clock.now += 3 * 86_400_000;
+  mockParams = { id: sessionId };
+  mockMember = memberOf(store, weightUnit);
+  const session = () => {
+    const found = store.getSnapshot().data.sessions.find((s) => s.id === sessionId);
+    if (!found) throw new Error('no session');
+    return found;
+  };
+  return { w, store, sessionId, session };
+}
+const times = (s: ReturnType<Awaited<ReturnType<typeof pastWorkout>>['session']>) => ({
+  startedAt: s.startedAt,
+  endedAt: s.endedAt,
+  localDate: s.localDate,
+  pauses: s.pauses,
+  duration: sessionSummary(s).durationSeconds,
+});
+const press = async (label: string) => {
+  await act(async () => {
+    fireEvent.press(screen.getByLabelText(label));
+  });
+};
+const save = async () => {
+  await act(async () => {
+    fireEvent.press(screen.getByText('Save'));
+  });
+};
+const kinds = (store: Store) => store.getSnapshot().operations.map((o) => o.kind);
+
+beforeEach(() => {
+  mockBack.mockClear();
+  mockPush.mockClear();
+  mockReplace.mockClear();
+});
+
+describe('F-04 edit a workout from three days ago', () => {
+  it('removes the strongest set and edits another: start, end and duration stay, it stays finished, and the records recompute', async () => {
+    const { store, session } = await pastWorkout();
+    const before = session();
+    const sent = kinds(store).length;
+    await renderKit(<SessionEditScreen />);
+    await press('Remove set 2');
+    fireEvent.changeText(screen.getByLabelText('Reps, set 3'), '6');
+    await save();
+
+    const after = session();
+    expect(times(after)).toEqual(times(before));
+    expect(after.status).toBe('completed');
+    expect(after.deletedAt).toBeNull();
+    expect(store.getSnapshot().data.sessions.filter((s) => s.status === 'in_progress')).toEqual([]);
+    expect(after.sets.filter((s) => !s.deletedAt).map((s) => [s.reps, s.loadKg])).toEqual([
+      [5, 100],
+      [6, 80],
+    ]);
+    // Only set commands went out. No `session.correct`: the time never moved.
+    expect(kinds(store).slice(sent).sort()).toEqual(['set.delete', 'set.edit']);
+    expect(kinds(store)).not.toContain('session.correct');
+
+    // The totals and the best e1RM are said in words, and they are the recomputed ones.
+    expect(screen.getByTestId('session-edit-saved')).toBeOnTheScreen();
+    expect(screen.getByText(/Volume 2,040 kg·reps to 980 kg·reps/)).toBeOnTheScreen();
+    expect(screen.getByText(/Working sets 3 to 2/)).toBeOnTheScreen();
+    expect(screen.getByText(/Bench best e1RM 120 kg to 116\.67 kg/)).toBeOnTheScreen();
+    expect(screen.getByTestId('session-edit-kept')).toHaveTextContent(/Kept: .*, .* to .*, 40 min/);
+  });
+
+  it('removing every set leaves a finished workout with no working sets, never a live one', async () => {
+    const { store, sessionId } = await pastWorkout();
+    await renderKit(<SessionEditScreen />);
+    await press('Remove set 2');
+    await press('Remove set 1');
+    await press('Remove set 3');
+    await save();
+    expect(screen.getByText(/Working sets 3 to 0/)).toBeOnTheScreen();
+    expect(
+      store
+        .getSnapshot()
+        .data.sessions.find((s) => s.id === sessionId)
+        ?.sets.every((s) => s.deletedAt),
+    ).toBe(true);
+  });
+
+  it('offers Save only after a change, and sends nothing for an untouched workout', async () => {
+    const { store } = await pastWorkout();
+    const sent = kinds(store).length;
+    await renderKit(<SessionEditScreen />);
+    expect(screen.queryByText('Changes not saved yet')).toBeNull();
+    await save();
+    expect(kinds(store)).toHaveLength(sent);
+    fireEvent.changeText(screen.getByLabelText('Reps, set 1'), '7');
+    expect(screen.getByText('Changes not saved yet')).toBeOnTheScreen();
+  });
+
+  it('puts a removed set back before saving, and then nothing is sent', async () => {
+    const { store } = await pastWorkout();
+    const sent = kinds(store).length;
+    await renderKit(<SessionEditScreen />);
+    await press('Remove set 2');
+    expect(screen.getByText('Removed when you save')).toBeOnTheScreen();
+    await press('Put set 2 back');
+    expect(screen.queryByText('Removed when you save')).toBeNull();
+    await save();
+    expect(kinds(store)).toHaveLength(sent);
+  });
+
+  it('refuses reps or a load that cannot be saved, marks the set and sends nothing', async () => {
+    const { store } = await pastWorkout();
+    const sent = kinds(store).length;
+    await renderKit(<SessionEditScreen />);
+    fireEvent.changeText(screen.getByLabelText('Reps, set 1'), '0');
+    await save();
+    expect(screen.getByText(/Check the marked sets/)).toBeOnTheScreen();
+    expect(kinds(store)).toHaveLength(sent);
+  });
+
+  it('shows and saves a pound member’s loads in pounds, and an untouched set keeps its kilograms', async () => {
+    const { session } = await pastWorkout('lb');
+    const stored = session().sets.map((s) => s.loadKg);
+    await renderKit(<SessionEditScreen />);
+    expect(screen.getByDisplayValue('220.46')).toBeOnTheScreen();
+    fireEvent.changeText(screen.getByLabelText('Reps, set 2'), '9');
+    await save();
+    expect(session().sets.map((s) => s.loadKg)).toEqual(stored);
+  });
+
+  it('has no time field: only Change times on the workout page moves the times', async () => {
+    await pastWorkout();
+    await renderKit(<SessionEditScreen />);
+    expect(screen.queryByLabelText(/Start|End/)).toBeNull();
+    expect(screen.getByText(/The start, end and duration stay as they were/)).toBeOnTheScreen();
+  });
+
+  it('shows a save that failed with Try again, keeps what was typed, and a retry sends only what is left', async () => {
+    const { store, session } = await pastWorkout();
+    const realEdit = store.editSet;
+    let failOnce = true;
+    jest.spyOn(store, 'editSet').mockImplementation(async (...args) => {
+      if (failOnce) {
+        failOnce = false;
+        throw new Error('disk full');
+      }
+      return realEdit(...args);
+    });
+    const del = jest.spyOn(store, 'deleteSet');
+    await renderKit(<SessionEditScreen />);
+    await press('Remove set 2');
+    fireEvent.changeText(screen.getByLabelText('Reps, set 1'), '6');
+    await save();
+    expect(screen.getByTestId('action-failure')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('6')).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent.press(screen.getByText('Try again'));
+    });
+    expect(del).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('session-edit-saved')).toBeOnTheScreen();
+    expect(
+      session()
+        .sets.filter((s) => !s.deletedAt)
+        .map((s) => s.reps),
+    ).toEqual([6, 8]);
+    expect(screen.getByText(/Volume 2,040 kg·reps to 1,240 kg·reps/)).toBeOnTheScreen();
+  });
+
+  it('deletes the whole workout only after a confirmation, then goes to its page where Undo is offered', async () => {
+    const { store, sessionId, session } = await pastWorkout();
+    await renderKit(<SessionEditScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByText('Delete workout'));
+    });
+    expect(session().deletedAt).toBeNull();
+    expect(kinds(store)).not.toContain('session.delete');
+    await act(async () => {
+      fireEvent.press(screen.getByText('Confirm'));
+    });
+    // The fake server does not model a delete, so the settled copy is not read here; the queued command is.
+    expect(kinds(store)).toContain('session.delete');
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: '/session/[id]',
+      params: { id: sessionId },
+    });
+  });
+
+  it('does not delete when the confirmation is cancelled', async () => {
+    const { session } = await pastWorkout();
+    await renderKit(<SessionEditScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByText('Delete workout'));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByText('Cancel'));
+    });
+    expect(session().deletedAt).toBeNull();
+  });
+
+  it('says a workout that is deleted, still running or not the member’s is not available', async () => {
+    const { store, session } = await pastWorkout();
+    await store.deleteWorkout(session().id);
+    await renderKit(<SessionEditScreen />);
+    expect(screen.getByText('This is not available')).toBeOnTheScreen();
+  });
+
+  it('says a link to a workout that does not exist is not available', async () => {
+    await pastWorkout();
+    mockParams = { id: '00000000-0000-4000-8000-0000000000ff' };
+    await renderKit(<SessionEditScreen />);
+    expect(screen.getByText('This is not available')).toBeOnTheScreen();
+  });
+
+  it('never opens a workout in progress for a past edit', async () => {
+    const w = world();
+    const store = w.open();
+    const { sessionId } = await w.started(store);
+    mockParams = { id: sessionId };
+    mockMember = memberOf(store);
+    await renderKit(<SessionEditScreen />);
+    expect(screen.getByText('This is not available')).toBeOnTheScreen();
+  });
+
+  it('keeps a timed exercise’s set for its own screen, and a tap there opens it', async () => {
+    const w = world();
+    const store = w.open();
+    const { sessionId } = await w.started(store);
+    await store.updateWorkout(sessionId, (s) => {
+      const plank = {
+        ...s.instances[0]!,
+        id: '00000000-0000-4000-8000-0000000000b1',
+        exercise: {
+          ...s.instances[0]!.exercise,
+          id: '00000000-0000-4000-8000-0000000000e2',
+          name: 'Plank',
+          type: 'timed' as const,
+        },
+      };
+      return { ...s, instances: [plank] };
+    });
+    const instanceId = '00000000-0000-4000-8000-0000000000b1';
+    await store.logSet(
+      sessionId,
+      setInput(instanceId, { reps: null, loadKg: null, durationSeconds: 60 }),
+      60,
+      w.uuid(),
+    );
+    await store.finishWorkout(sessionId);
+    mockParams = { id: sessionId };
+    mockMember = memberOf(store);
+    await renderKit(<SessionEditScreen />);
+    expect(screen.queryByLabelText(/Reps, set/)).toBeNull();
+    fireEvent.press(screen.getByLabelText(/More details/));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/set-edit',
+      params: { sessionId, setId: expect.any(String) },
+    });
+  });
+});
+
+describe('F-03 leads to F-04', () => {
+  it('has an Edit workout button that opens the editor for that workout', async () => {
+    const { sessionId } = await pastWorkout();
+    await renderKit(<SessionDetailScreen />);
+    fireEvent.press(screen.getByText('Edit workout'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/session-edit', params: { id: sessionId } });
+  });
+
+  it('shows the edit as the member then sees it: the workout page keeps its date and duration, with new totals', async () => {
+    await pastWorkout();
+    await renderKit(<SessionDetailScreen />);
+    expect(screen.getByText(/3 working sets · 40 min/)).toBeOnTheScreen();
+    screen.unmount();
+    await renderKit(<SessionEditScreen />);
+    await press('Remove set 2');
+    await save();
+    screen.unmount();
+    await renderKit(<SessionDetailScreen />);
+    expect(screen.getByText(/2 working sets · 40 min/)).toBeOnTheScreen();
+  });
+});

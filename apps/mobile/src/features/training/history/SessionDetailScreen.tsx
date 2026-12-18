@@ -163,6 +163,12 @@ export function SessionDetailScreen() {
         onPress={() => router.push({ pathname: '/repeat', params: { id: workout.id } })}
       />
       <AppButton
+        label={t('sessionEditButton')}
+        variant="secondary"
+        icon="edit"
+        onPress={() => router.push({ pathname: '/session-edit', params: { id: workout.id } })}
+      />
+      <AppButton
         label={t('trainSessionCompare')}
         variant="secondary"
         onPress={() => router.push({ pathname: '/compare', params: { id: workout.id } })}

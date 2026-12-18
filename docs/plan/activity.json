@@ -2321,5 +2321,17 @@
     "by": "session:integrator",
     "at": "2026-12-18T18:08:57.460Z",
     "id": "a-1797617337460-68j4xs"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-1.perf",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S3",
+    "ref": "plan/sc-1-perf",
+    "note": "attempt 1; agent measures on the attached CPH2381 via the phone lock; owner: no handoffs",
+    "by": "session:S3",
+    "at": "2026-12-18T18:16:11.515Z",
+    "id": "a-1797617771515-3x1ywq"
   }
 ]

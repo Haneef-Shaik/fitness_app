@@ -2273,5 +2273,17 @@
     "by": "session:orchestrator",
     "at": "2026-12-18T17:52:46.212Z",
     "id": "a-1797616366212-icsxaw"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-5.staff",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "392d6908",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-18T17:56:32.582Z",
+    "id": "a-1797616592582-n8mp47"
   }
 ]

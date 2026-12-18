@@ -384,6 +384,14 @@
       "note": "attempt 1",
       "by": "session:S5",
       "at": "2026-12-18T14:03:08.835Z"
+    },
+    "MS-0": {
+      "status": "done",
+      "who": "orchestrator",
+      "ref": "1503afcf",
+      "note": "milestone gatekeeper pass attempt 2: five exit checks met on main 1503afcf, hosted CI green",
+      "by": "session:orchestrator",
+      "at": "2026-12-18T14:56:23.081Z"
     }
   }
 }

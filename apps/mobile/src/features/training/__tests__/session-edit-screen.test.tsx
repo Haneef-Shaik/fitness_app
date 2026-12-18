@@ -158,6 +158,7 @@ describe('F-04 edit a workout from three days ago', () => {
     expect(screen.queryByText('Changes not saved yet')).toBeNull();
     await save();
     expect(kinds(store)).toHaveLength(sent);
+    expect(screen.queryByTestId('session-edit-saved')).toBeNull();
     fireEvent.changeText(screen.getByLabelText('Reps, set 1'), '7');
     expect(screen.getByText('Changes not saved yet')).toBeOnTheScreen();
   });

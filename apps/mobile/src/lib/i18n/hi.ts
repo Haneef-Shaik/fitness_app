@@ -12,6 +12,7 @@ import { workspaceHi } from './workspace-copy';
 import { gymOwnerHi } from './gym-owner-copy';
 import { settingsHi } from './settings-copy';
 import { manageHi } from './manage-copy';
+import { relinkHi } from './relink-copy';
 import { sessionEditHi } from './session-edit-copy';
 
 export const hi = {
@@ -29,6 +30,7 @@ export const hi = {
   ...settingsHi,
   ...manageHi,
   ...sessionEditHi,
+  ...relinkHi,
   appearance: 'दिखावट',
   appearanceIntro: 'अपना ध्यान बनाए रखें। चुनें कि आपके डिवाइस पर FitLog कैसा दिखे।',
   colorScheme: 'रंग थीम',

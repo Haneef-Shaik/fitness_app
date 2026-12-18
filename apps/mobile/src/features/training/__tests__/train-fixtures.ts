@@ -30,6 +30,8 @@ export function trainMember(over: FixtureOptions & { operations?: Operation[] } 
       updateWorkout: jest.fn(async (..._args: unknown[]) => {}),
       deleteWorkout: jest.fn(async (..._args: unknown[]) => {}),
       correctWorkoutTimes: jest.fn(async (..._args: unknown[]) => {}),
+      relinkWorkout: jest.fn(async (..._args: unknown[]) => {}),
+      discardLocal: jest.fn(async (..._args: unknown[]) => {}),
       startWorkout: jest.fn(async (..._args: unknown[]) => 'started-session'),
       finishWorkout: jest.fn(async (..._args: unknown[]) => {}),
       saveProgramme: jest.fn(async (..._args: unknown[]) => {}),

@@ -16,6 +16,9 @@ import { lateNote, summaryLine, volumeText } from '../parts/format';
 import { Ink } from '../parts/Ink';
 import { NotAvailable, SyncChip, TrainFrame, syncOf } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
+import { RelinkSheet } from './RelinkSheet';
+import { RelinkStatus } from './RelinkStatus';
+import { openRelink } from './relink-model';
 
 const liveSets = (s: WorkoutSession, i: SessionInstance) =>
   s.sets
@@ -57,6 +60,7 @@ export function SessionDetailScreen() {
   const { run, failure } = useAction();
   const [confirm, setConfirm] = useState(false);
   const [times, setTimes] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [gone, setGone] = useState(false);
   const workout = data.sessions.find((s) => s.id === id);
   const [start, setStart] = useState('');
@@ -85,6 +89,7 @@ export function SessionDetailScreen() {
       </TrainFrame>
     );
   const late = lateNote(workout, data.occurrences);
+  const relink = openRelink(operations, workout.id);
   const volume = volumeText(workout);
   const openTimes = () => {
     setStart(localText(workout.startedAt, workout.timezone));
@@ -135,6 +140,20 @@ export function SessionDetailScreen() {
           />
         )}
       </View>
+      {relink && (
+        <RelinkStatus
+          operation={relink}
+          onChooseAgain={() => {
+            void run(async () => {
+              await store.discardLocal(relink.id);
+              setMoving(true);
+            });
+          }}
+          onKeep={() => {
+            void run(() => store.discardLocal(relink.id));
+          }}
+        />
+      )}
       {workout.instances.map((instance) => {
         const sets = liveSets(workout, instance);
         return (
@@ -168,6 +187,15 @@ export function SessionDetailScreen() {
         icon="edit"
         onPress={() => router.push({ pathname: '/session-edit', params: { id: workout.id } })}
       />
+      {!relink && (
+        <AppButton
+          label={t('relinkButton')}
+          variant="secondary"
+          icon="calendar_month"
+          onPress={() => setMoving(true)}
+          testID="relink-open"
+        />
+      )}
       <AppButton
         label={t('trainSessionCompare')}
         variant="secondary"
@@ -195,6 +223,7 @@ export function SessionDetailScreen() {
           });
         }}
       />
+      <RelinkSheet workout={workout} visible={moving} onDismiss={() => setMoving(false)} />
       <Sheet
         visible={times}
         title={t('trainSessionChangeTimes')}

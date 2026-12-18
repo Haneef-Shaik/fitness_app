@@ -372,6 +372,10 @@ the ledger.
    `test(AC14): kill after local ack`.
 10. **Status and results.** Change status only with `status.mjs` or the board. Write a ledger result
     only as that row's last prover. Never tick GOALS.md boxes.
+11. **Journeys follow screens.** A goal that adds or changes a screen, a label, a button or a route
+    that a journey uses updates the flows in `journeys/flows/` (and `journeys/README.md` if the
+    command changes) in the same change, and runs the affected flows on a build. The verifier checks
+    the diff for it. (Added 19 December 2026: SC-2 changed screens and left the QA-11 flows behind.)
 
 ## 10. Planning tools
 

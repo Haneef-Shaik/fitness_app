@@ -1001,9 +1001,34 @@ maintenance.
 - [ ] A test edits a session from three days ago: its start, end and duration are unchanged unless explicitly corrected
 - [ ] AC17 passes through the UI on an Android release build, and analytics and PRs recompute (test)
 
+### AP-2.relink · Relink a finished workout to its planned day *(new 19 Dec)*
+- **Lane:** S8 Member backend · **Size:** M · **Milestone:** M3 · **Label:** relink workout
+- **Needs:** MB-2, AP-2
+
+**Outcome.** A member can attach a finished workout to the planned day it really belonged to, or move
+it to another one, safely: one workout per planned day, no silent overwrite, and the week's adherence
+recomputed. This is the half of AC38 (PRD §6.3, "delete/relink") that no goal owned: MB-2's card named
+`session.relink` and left it undone, and SC-2 proved only the concurrent-finish and delete parts
+because the server has no relink command (tracker handoffs of MB-2 and SC-2). A separate new card is
+needed because AP-2 is already running and a relink needs a backend command with a contract bump,
+which AP-2's screen-only scope cannot carry.
+
+**PRD.** §§6.3, 8.1, 20; AC38; TR01–TR03.
+
+**Existing work.** MB-2's occurrence rules (explicit selection, seven-day late window, one session per
+occurrence, deletion resets the occurrence) and the fixture `packages/domain/fixtures/ac38-occurrences.v1.json`;
+AP-2's session detail and edit screens (F-03, F-04).
+
+**Done when.**
+- [ ] First, a behaviour-neutral split of `apps/mobile/src/data/member-store.ts` (924 lines, over the 800-line limit of the file-size rule) into focused modules, as its own commit before any relink work: every name it exports keeps its import path, no existing test is edited, deleted or skipped, the mobile suite has the same test count and passes before and after, no coverage threshold is lowered, and the file ends under 800 lines
+- [ ] Contract first (SP3): a `session.relink` command (migration, contract version bump and snapshot, regenerated `database.types.ts`, fixture vectors, a row in `docs/evidence/QA-9/rpc-test-inventory.md`) takes the base revisions of the session and of the target occurrence, refuses an occurrence that is Cancelled, already linked to another non-deleted completed session, or outside the PRD §6.3 late window, resets the old occurrence (Pending if due today or later, otherwise Missed), and recomputes both affected weeks' adherence in one transaction
+- [ ] Integration tests on a disposable replay cover: a valid relink, an ineligible occurrence, an occupied occurrence (409 with the review choices), a stale revision (409), a concurrent finish against a relink, another user's session (refused), and a replayed command (the original outcome returned); every guard is mutation-checked, and the AC38 fixture gains the relink scenarios, passing in TypeScript and in SQL
+- [ ] On the session detail screen the member can move the workout to another planned day: the screen previews each eligible day and what it does to the week's adherence before confirming, shows the 409 choices instead of overwriting, and says what happens offline as PRD §20 requires; screen tests cover data, empty, offline, pending, conflict and rejected states, and every string goes through `t()` in English and Hindi
+- [ ] The relink half of AC38 runs as a journey on an Android release build (a new flow under `journeys/flows/`, run linked in `docs/evidence/AP-2.relink/`)
+
 ### QA-3 · Member core verified on Android release builds
-- **Lane:** S7 Quality · **Size:** M · **Milestone:** M3 · **Label:** verify member core
-- **Needs:** SC-1, SC-2, SC-3, SC-4, SC-5, SC-6, SC-7, AP-1, AP-2, QA-11, MB-3.perf, SC-1.perf, SC-1.review, MB-1.offline
+- **Lane:** S7 Quality · **Size:** L · **Milestone:** M3 · **Label:** verify member core
+- **Needs:** SC-1, SC-2, SC-3, SC-4, SC-5, SC-6, SC-7, AP-1, AP-2, AP-2.relink, QA-11, MB-3.perf, SC-1.perf, SC-1.review, MB-1.offline
 
 **Outcome.** The member core is proven on the reference Android device: acceptance journeys, both
 themes, large text, the screen reader and the performance budgets.
@@ -1016,6 +1041,10 @@ themes, large text, the screen reader and the performance budgets.
 - [ ] Set-commit p95, cold start and the Android download size (60 MB or less) are measured on the reference device in `docs/evidence/QA-3/`
 - [ ] No member screen renders sample or invented data (the search and the screen tests are listed), and the DEC-13 (MS-3) ledger row has a pass result
 - [ ] `docs/PRD.md` matches the 18 Dec 2026 defaults (OD18-D2, OD18-D3, OD18-D20 in the tracker decision log): the minimum-OS line in §23.1 (now "Android 10/iOS 16 pending") says iOS 16.4 and Android 10 and later (build floor API 24), and §23.1 and the DEC-12 row also record that the OnePlus CPH2381 is the reference phone, with a low-end emulator profile standing in for the 4 GB Android 12 class (an agent makes this edit on a clean `docs/PRD.md`)
+- [ ] SC-1 bug, found by the QA-11 journeys: the weight typed for the first set of a freshly added exercise is sometimes lost and the set saves at 0 kg. A failing regression test comes first (type a weight, log the first set of a fresh exercise, including a quick tap straight after typing; the committed set carries the typed weight), it is mutation-checked, and the AC01 journey asserts that the first set's chip shows the typed weight and that the stored row has it (run linked in `docs/evidence/QA-3/`)
+- [ ] D17 follow-up (default applied 19 Dec, tracker OD19-D17, reversible): when the server refuses a session, the sets logged on the phone and not yet synced are never wiped. They are parked in the phone's encrypted local store, hidden from every screen, never sent while the account is refused, and never seen or sent under another account; if the same account is admitted again they return to its outbox and sync exactly once; if the server confirms the account was erased they are deleted then (AC30). Tests with pending sets cover the refusal, a relaunch, re-admission, a different account signing in and the erased case, and are mutation-checked (removing the parking fails a named test); a phone journey logs offline, has the test account disabled, sees the refusal, re-enables it, and the sets reach the server once (AC14, AC29 member part; docs/23 §9 rule 6)
+- [ ] On the reference Android phone, the soft keyboard never covers the focused input or its action button on any sign-in or sign-up screen (email and password, A-11, A-12 and the new-password screen): the lower inputs, Password included, can be reached and typed into with the keyboard open, at normal and at 200% text; a screen test covers the avoidance and a phone journey check is captured in `docs/evidence/QA-3/` (found by MB-1.offline)
+- [ ] The journey flows match the screens: every flow in `journeys/flows/` runs against the current screens (the screens SC-2 changed included), the flows that had drifted since QA-11 are listed in `docs/evidence/QA-3/` and fixed, and one full journey run on the release build passes (run linked). From here the standing rule in docs/23 §9 rule 11 holds: a goal that changes a screen updates its journey flows in the same change
 
 ### MS-3 · Member core
 - **Lane:** Milestones · **Size:** S · **Milestone:** M3 · **Label:** M3 member core

@@ -83,7 +83,7 @@ lists what still stands between a gate and its declaration.
 | AC35 | G | Every §13.3 finance fixture exact, including concurrent refund+reversal (409) | G17.api, G23 | MS-6 | open |
 | AC36 | G | Sold allowance, cross-expiry freeze, declined shift, early unfreeze, DST and month-end exact | G17.api, G20.api, G23 | MS-6 | open |
 | AC37 | G | Cached roster freshness, revoked role, backdated member and authorized reconciliation | G17.app, G19.api, G19.app, G23 | MS-6 | open |
-| AC38 | M | Missed Monday vs Tuesday vs unscheduled; no double completion; delete resets the occurrence | MB-2, SC-2, QA-3, QA-4 | MS-5 | open |
+| AC38 | M | Missed Monday vs Tuesday vs unscheduled; no double completion; delete or relink resets the occurrence | MB-2, SC-2, AP-2.relink, QA-3, QA-4 | MS-5 | open |
 | AC39 | G | Private streak independent of challenges; history stable; rejoin counts new visits only | G19.api, G22.api, G23 | MS-6 | open |
 | AC40 | M | Cancel, withdrawal and expiry races reserve, consume or release once in the original bucket | G15.api, QA-4 | MS-5 | open |
 | AC41 | G | Frozen protocol, per-gym rates, ≥20 samples, ≥5-point gains in ≥3 gyms, precision 4/6 | G20.api, G23, OW-12 | MS-7 | open |

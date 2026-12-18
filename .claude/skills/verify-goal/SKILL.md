@@ -76,6 +76,8 @@ commands to read and to test, nothing else.
      outside theme files.
    - **Invariants:** anything that gives staff access to private health data, edits settled finance,
      acknowledges a set before it is durable, or counts unconfirmed AI output.
+   - **Journeys:** a changed screen, label, button or route that a journey uses, with the flows in
+     `journeys/flows/` not updated in the same diff (docs/23 §9 rule 11).
    - **Status files:** a goal branch must not modify `docs/plan/status.json` or `activity.json`, and
      must not tick boxes in `docs/plan/GOALS.md`.
 8. **Decide.** **Pass** only if every box is met with checkable evidence, every ledger row is right,

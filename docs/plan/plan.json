@@ -796,6 +796,19 @@
       "doc": "docs/plan/GOALS.md#ap-2--edit-a-past-session-f-04"
     },
     {
+      "id": "AP-2.relink",
+      "title": "Relink a finished workout to its planned day *(new 19 Dec)*",
+      "owner": "S8 Member backend",
+      "needs": [
+        "MB-2",
+        "AP-2"
+      ],
+      "size": "M",
+      "track": "M3",
+      "label": "relink workout",
+      "doc": "docs/plan/GOALS.md#ap-2relink--relink-a-finished-workout-to-its-planned-day-new-19-dec"
+    },
+    {
       "id": "QA-3",
       "title": "Member core verified on Android release builds",
       "owner": "S7 Quality",
@@ -809,13 +822,14 @@
         "SC-7",
         "AP-1",
         "AP-2",
+        "AP-2.relink",
         "QA-11",
         "MB-3.perf",
         "SC-1.perf",
         "SC-1.review",
         "MB-1.offline"
       ],
-      "size": "M",
+      "size": "L",
       "track": "M3",
       "label": "verify member core",
       "doc": "docs/plan/GOALS.md#qa-3--member-core-verified-on-android-release-builds"

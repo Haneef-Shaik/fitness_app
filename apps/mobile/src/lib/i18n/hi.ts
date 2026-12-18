@@ -11,6 +11,7 @@ import { authCodeHi } from './auth-code-copy';
 import { workspaceHi } from './workspace-copy';
 import { gymOwnerHi } from './gym-owner-copy';
 import { settingsHi } from './settings-copy';
+import { manageHi } from './manage-copy';
 
 export const hi = {
   ...appHi,
@@ -25,6 +26,7 @@ export const hi = {
   ...trainingHi,
   ...progressHi,
   ...settingsHi,
+  ...manageHi,
   appearance: 'दिखावट',
   appearanceIntro: 'अपना ध्यान बनाए रखें। चुनें कि आपके डिवाइस पर FitLog कैसा दिखे।',
   colorScheme: 'रंग थीम',

@@ -378,12 +378,12 @@
       "at": "2026-12-18T13:59:46.130Z"
     },
     "AP-1": {
-      "status": "claimed",
-      "who": "S5",
-      "ref": "plan/ap-1",
-      "note": "attempt 1",
-      "by": "session:S5",
-      "at": "2026-12-18T14:03:08.835Z"
+      "status": "done",
+      "who": "integrator",
+      "ref": "1ea2975d",
+      "note": "verifier pass attempt 1; 2/2 test boxes; device journeys deferred to QA-3",
+      "by": "session:integrator",
+      "at": "2026-12-18T17:07:47.450Z"
     },
     "MS-0": {
       "status": "done",

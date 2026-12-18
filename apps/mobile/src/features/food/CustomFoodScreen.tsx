@@ -11,12 +11,12 @@ import { useTheme } from '@/theme';
 import { AppButton, AppText, Banner, Card, Chip, Field, Header, Screen, StatePanel } from '@/ui';
 import {
   failureText,
-  foodArchiveOperation,
   foodDraftFrom,
   foodSaveOperation,
   submitFoodOperation,
   type FoodForm,
 } from './food-commands';
+import { FoodManage } from '@/features/manage/FoodManage';
 import { EnergyWarning, NutrientFields, type NutrientValues } from './NutrientFields';
 
 interface FormState extends NutrientValues {
@@ -83,9 +83,14 @@ export function CustomFoodScreen() {
   const { data, profile, store, offline } = useMember();
   const router = useRouter();
   const { theme } = useTheme();
-  const { id: editId } = useLocalSearchParams<{ id?: string }>();
+  const { id: editId, copyOf } = useLocalSearchParams<{ id?: string; copyOf?: string }>();
   const existing = editId ? (data.foods.find((f) => f.id === editId) ?? null) : null;
-  if (editId && (!existing || existing.ownerId !== profile.id))
+  // A copy starts from one of the member's own foods as a new food with its own id (AP-1).
+  const source = !editId && copyOf ? (data.foods.find((f) => f.id === copyOf) ?? null) : null;
+  if (
+    (editId && (!existing || existing.ownerId !== profile.id)) ||
+    (copyOf && !editId && source?.ownerId !== profile.id)
+  )
     return (
       <Screen>
         <Header title={t('foodEditTitle')} back />
@@ -95,6 +100,7 @@ export function CustomFoodScreen() {
   return (
     <Form
       existing={existing}
+      source={source}
       foodId={existing?.id ?? null}
       offline={offline}
       store={store}
@@ -107,6 +113,7 @@ export function CustomFoodScreen() {
 
 interface FormProps {
   existing: Food | null;
+  source: Food | null;
   foodId: string | null;
   offline: boolean;
   store: ReturnType<typeof useMember>['store'];
@@ -115,13 +122,15 @@ interface FormProps {
   spacing: number;
 }
 
-function Form({ existing, foodId, offline, store, profileId, router, spacing }: FormProps) {
+function Form({ existing, source, foodId, offline, store, profileId, router, spacing }: FormProps) {
   const [newId] = useState(() => Crypto.randomUUID());
   const id = foodId ?? newId;
-  const start = startFrom(existing, Crypto.randomUUID());
+  const start = startFrom(
+    existing ?? (source ? { ...source, name: tf('manageCopyName', { name: source.name }) } : null),
+    Crypto.randomUUID(),
+  );
   const draft = useDraft<FormState>(`food:${id}`, start, (raw) => parseDraft(raw, start));
   const [error, setError] = useState('');
-  const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const form = draft.value;
   const set = (patch: Partial<FormState>) =>
@@ -142,31 +151,6 @@ function Form({ existing, foodId, offline, store, profileId, router, spacing }: 
         foodSaveOperation(profileId, form.operation, food, existing?.version ?? 0),
       );
       await draft.clear();
-      router.back();
-    } catch (e) {
-      setError(failureText(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function archive() {
-    if (!existing) return;
-    setBusy(true);
-    setError('');
-    try {
-      await submitFoodOperation(
-        store,
-        sendOperation,
-        foodArchiveOperation(
-          profileId,
-          Crypto.randomUUID(),
-          id,
-          existing.version,
-          !existing.archived,
-        ),
-      );
-      setNote(t(existing.archived ? 'foodRestoreFood' : 'foodArchiveFood'));
       router.back();
     } catch (e) {
       setError(failureText(e));
@@ -248,20 +232,13 @@ function Form({ existing, foodId, offline, store, profileId, router, spacing }: 
         value={form.source}
         onChangeText={(source) => set({ source })}
       />
-      {!!note && <Banner kind="success" message={note} />}
       {!!(error || draft.storageError) && (
         <AppText tone="error" accessibilityRole="alert">
           {error || t('saveFailedDraft')}
         </AppText>
       )}
       <AppButton label={t('save')} loading={busy} onPress={() => void save()} />
-      {existing && (
-        <AppButton
-          label={t(existing.archived ? 'foodRestoreFood' : 'foodArchiveFood')}
-          variant="outline"
-          onPress={() => void archive()}
-        />
-      )}
+      {existing && <FoodManage food={existing} />}
     </Screen>
   );
 }

@@ -1,0 +1,15 @@
+ok - programme.delete removes an unused programme with its schedule, occurrences and revisions, and replays as the same outcome
+ok - programme.delete is refused for a programme a workout was started from, and archiving still works
+ok - programme.delete refuses a stale version, a foreign programme, a payload with fields and a missing programme
+ok - exercise.delete removes every version of an unused custom exercise
+ok - exercise.delete is refused for an exercise a programme, even an archived one, or a workout uses
+ok - exercise.delete is refused for a catalogue exercise, a foreign one, a stale version and a payload with fields
+ok - food.delete removes an unused custom food with its revisions and favourite
+ok - food.delete is refused for a food in a meal or in a recipe, even an archived one
+ok - food.delete is refused for a foreign food, a stale version, a missing food, a payload with fields and for gym staff
+ok - an operation id reused with other input is refused, and an envelope naming another member as owner is refused
+ok - day.archive flags one day, cancels its future pending occurrences and keeps the others; day.restore brings the day back to the schedule
+ok - day.archive and day.restore refuse a stale version, a foreign programme, an unknown day, an archived programme and a bad payload
+ok - an archived flag on a day must be a boolean (private.contracts days), and editing the day keeps its place
+
+manage passed, 13 checks on http://127.0.0.1:61821

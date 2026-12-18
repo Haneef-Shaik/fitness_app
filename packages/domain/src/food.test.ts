@@ -352,3 +352,10 @@ test('the shared fixture file exists with its expectations', () => {
   ) as { items: unknown[] };
   assert.ok(fixture.items.length >= 5);
 });
+
+// AP-1: a custom food nobody has logged can be deleted; a logged one is archived instead.
+test('AP-1 food.delete is a food command with an empty payload', () => {
+  assert.equal(FOOD_OPERATION_KINDS.includes('food.delete'), true);
+  assert.equal(foodPayloadSchemas['food.delete'].safeParse({}).success, true);
+  assert.equal(foodPayloadSchemas['food.delete'].safeParse({ archived: true }).success, false);
+});

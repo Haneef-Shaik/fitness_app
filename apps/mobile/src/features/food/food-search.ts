@@ -2,9 +2,10 @@ import type { Food } from '@fitlog/domain';
 import type { FoodFavourite, Recipe } from '@/data/food-reads';
 
 // H-04 search over the foods and recipes already on the device. Order (PRD 9.1): the member's own foods and recipes,
-// then exact names and aliases, then prefixes, then other matches; the catalogue after. Archived items are not listed.
+// then exact names and aliases, then prefixes, then other matches; the catalogue after. Archived items are not listed, except in the 'archived' scope, which lists
+// only the member's own archived foods so they can be found and restored (AP-1).
 
-export type SearchScope = 'all' | 'mine' | 'recipes' | 'favourites';
+export type SearchScope = 'all' | 'mine' | 'recipes' | 'favourites' | 'archived';
 export type Subject = { kind: 'food'; food: Food } | { kind: 'recipe'; recipe: Recipe };
 
 export const MAX_QUERY = 100;
@@ -56,7 +57,9 @@ export function searchSubjects({
   const all: Subject[] = [
     ...foods.map((food): Subject => ({ kind: 'food', food })),
     ...recipes.map((recipe): Subject => ({ kind: 'recipe', recipe })),
-  ].filter((s) => !archived(s));
+  ].filter((s) =>
+    scope === 'archived' ? s.kind === 'food' && isMine(s) && archived(s) : !archived(s),
+  );
   const inScope = all.filter((s) =>
     scope === 'mine'
       ? isMine(s)

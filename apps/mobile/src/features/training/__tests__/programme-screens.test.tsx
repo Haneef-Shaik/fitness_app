@@ -104,15 +104,13 @@ describe('C-02 Programmes and C-09 archive', () => {
   it('restores an archived programme only after confirming, and not as current', async () => {
     await renderKit(<ProgrammesScreen />);
     fireEvent.press(screen.getByText('Old plan'));
-    expect(mockMember.store.saveProgramme).not.toHaveBeenCalled();
+    expect(mockMember.store.restoreProgramme).not.toHaveBeenCalled();
     await act(async () => {
       fireEvent.press(screen.getAllByText('Restore').at(-1)!);
     });
-    expect(mockMember.store.saveProgramme).toHaveBeenCalledWith({
-      ...archived,
-      archived: false,
-      current: false,
-    });
+    // The server refuses an archived-flag change on programme.save, so restoring is its own command (AP-1).
+    expect(mockMember.store.restoreProgramme).toHaveBeenCalledWith(archived.id);
+    expect(mockMember.store.saveProgramme).not.toHaveBeenCalled();
   });
   it('says there are no programmes and offers to build one', async () => {
     mockMember = trainMember();
@@ -128,7 +126,7 @@ describe('C-02 Programmes and C-09 archive', () => {
       data: { programmes: [withBench(), archived] },
       operations: [operation('30000000-0000-4000-8000-000000000001')],
     });
-    mockMember.store.saveProgramme.mockRejectedValueOnce(new Error('x'));
+    mockMember.store.restoreProgramme.mockRejectedValueOnce(new Error('x'));
     await renderKit(<ProgrammesScreen />);
     expect(screen.getByText(/Last updated/)).toBeOnTheScreen();
     expect(screen.getByText('Saved on this device')).toBeOnTheScreen();
@@ -158,6 +156,7 @@ describe('C-03 Programme detail', () => {
   });
   it('archives only after confirming, saying what happens to future days', async () => {
     await renderKit(<ProgrammeDetailScreen />);
+    fireEvent.press(screen.getByText('Manage'));
     fireEvent.press(screen.getByText('Archive'));
     expect(screen.getByText(/Future planned days are cancelled/)).toBeOnTheScreen();
     expect(mockMember.store.archiveProgramme).not.toHaveBeenCalled();
@@ -178,11 +177,12 @@ describe('C-03 Programme detail', () => {
     expect(mockMember.store.saveProgramme).toHaveBeenCalledWith(
       expect.objectContaining({ current: true }),
     );
+    fireEvent.press(screen.getByText('Manage'));
     await act(async () => {
-      fireEvent.press(screen.getByText('Duplicate'));
+      fireEvent.press(screen.getByText('Make a copy'));
     });
     expect(mockMember.store.saveProgramme).toHaveBeenLastCalledWith(
-      expect.objectContaining({ name: 'Push pull legs (2)', current: false, version: 1 }),
+      expect.objectContaining({ name: 'Push pull legs (copy)', current: false, version: 1 }),
     );
   });
   it('will not schedule or make current a programme with no exercise, and says why', async () => {
@@ -195,6 +195,7 @@ describe('C-03 Programme detail', () => {
     await renderKit(<ProgrammeDetailScreen />);
     expect(screen.getByText(/This programme is archived/)).toBeOnTheScreen();
     expect(screen.queryByText('Start Push day')).toBeNull();
+    fireEvent.press(screen.getByText('Manage'));
     expect(screen.getByText('Restore')).toBeOnTheScreen();
   });
   it('is not available for a programme that is not in the account', async () => {

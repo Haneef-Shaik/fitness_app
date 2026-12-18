@@ -561,7 +561,7 @@ describe('the seam under failure (found by the review of the merge)', () => {
     expect(first(a).status).toBe('rejected');
   });
 
-  test("a stored operation whose owner id is not the store's account is refused by the server and goes to Needs attention, never retried for ever", async () => {
+  test("a stored operation whose owner id is not the store's account is refused on the phone, never sent, and goes to Needs attention", async () => {
     const b = backend();
     const a = openStore(A, { saved: null, writes: 0 }, b);
     await a.mutateDraft('gym-outbox:v1', () => [
@@ -569,9 +569,47 @@ describe('the seam under failure (found by the review of the merge)', () => {
     ]);
     jest.mocked(gymCommand).mockImplementation(b.gymServer);
     await syncGymOutbox(a);
-    expect(b.refused).toEqual([{ as: A, id: PAYMENT_OP, ownerId: B, hint: 'owner_mismatch' }]);
+    expect(sentCount()).toBe(0);
     expect(first(a).status).toBe('rejected');
     expect(b.receipts.size).toBe(0);
+  });
+
+  test("an operation that is not this account's does not hold up the next one; a same-account refusal keeps the order", async () => {
+    const b = backend();
+    const a = openStore(A, { saved: null, writes: 0 }, b);
+    const second = { ...legacyOperation(), id: VISIT_OP, ownerId: A };
+    await a.mutateDraft('gym-outbox:v1', () => [{ ...legacyOperation(), ownerId: B }, second]);
+    jest.mocked(gymCommand).mockImplementation(b.gymServer);
+    await syncGymOutbox(a);
+    expect(gymOperations(a).map((o) => [o.id, o.status])).toEqual([
+      [PAYMENT_OP, 'rejected'],
+      [VISIT_OP, 'confirmed'],
+    ]);
+    // Now the session flips for the first request: the pass stops there, so the order is kept and the second is not sent.
+    const c = backend();
+    const d = openStore(A, { saved: null, writes: 0 }, c);
+    await d.mutateDraft('gym-outbox:v1', () => [{ ...legacyOperation(), ownerId: A }, second]);
+    jest.mocked(gymCommand).mockReset();
+    jest.mocked(gymCommand).mockImplementation(async (...args) => {
+      c.state.user = B;
+      return c.gymServer(...args);
+    });
+    await syncGymOutbox(d);
+    expect(jest.mocked(gymCommand)).toHaveBeenCalledTimes(1);
+    expect(gymOperations(d).map((o) => o.status)).toEqual(['pending', 'pending']);
+  });
+
+  test('a PT422 owner_invalid answer is final: the operation goes to Needs attention', async () => {
+    const b = backend();
+    const a = openStore(A, { saved: null, writes: 0 }, b);
+    jest
+      .mocked(gymCommand)
+      .mockRejectedValueOnce(
+        Object.assign(new Error('x'), { code: 'PT422', hint: 'owner_invalid' }),
+      );
+    await queueGymCommand(a, GYM, 'payment.record', payment, PAYMENT_OP);
+    await syncGymOutbox(a);
+    expect(first(a).status).toBe('rejected');
   });
 });
 
@@ -592,8 +630,10 @@ describe('the owner id on every queued gym command (decision D16)', () => {
     await syncGymOutbox(a); // the first pass may have started before the second command was queued
     expect(gymOperations(a).map((o) => o.ownerId)).toEqual([A, A]);
     const calls = jest.mocked(gymCommand).mock.calls;
-    expect(calls.length).toBeGreaterThanOrEqual(2);
-    for (const call of calls) expect(call[4]).toBe(A);
+    expect(calls.map((call) => [call[3], call[4]])).toEqual([
+      [PAYMENT_OP, A],
+      [VISIT_OP, A],
+    ]);
     expect(b.receipts.size).toBe(2);
   });
 

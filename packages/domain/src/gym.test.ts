@@ -335,6 +335,7 @@ const owner = JSON.parse(
 ) as {
   vectors: { name: string; owner: string; schemaValid: boolean; expect: string }[];
   replay: { cases: { name: string; firstSentWith: string; resentWith: string; expect: string }[] };
+  nonObjectCommands: { values: unknown[] };
 };
 const SIGNED_IN = uuid(70);
 const ownerValue = (token: string): { present: boolean; value?: unknown } => {
@@ -348,6 +349,12 @@ const ownerValue = (token: string): { present: boolean; value?: unknown } => {
     notAnId: 'not-an-id',
     empty: '',
     object: { id: SIGNED_IN },
+    braced: `{${SIGNED_IN}}`,
+    noDashes: SIGNED_IN.replaceAll('-', ''),
+    trailingSpace: `${SIGNED_IN} `,
+    trailingNewline: `${SIGNED_IN}\n`,
+    array: [SIGNED_IN],
+    boolean: true,
   };
   return token === 'absent' ? { present: false } : { present: true, value: values[token] };
 };
@@ -394,12 +401,15 @@ test('every kind gym_command_v1 serves is in the envelope, and nothing else is',
 });
 
 test('the replay cases only name owner values and outcomes the fixture defines', () => {
-  const tokens = new Set(
-    Object.keys({ ...Object.fromEntries(owner.vectors.map((v) => [v.owner, 1])) }),
-  );
+  const tokens = new Set([...owner.vectors.map((vector) => vector.owner), 'absent']);
   for (const replayCase of owner.replay.cases) {
-    assert.ok(tokens.has(replayCase.firstSentWith) || replayCase.firstSentWith === 'absent');
-    assert.ok(tokens.has(replayCase.resentWith) || replayCase.resentWith === 'absent');
+    assert.ok(tokens.has(replayCase.firstSentWith), replayCase.name);
+    assert.ok(tokens.has(replayCase.resentWith), replayCase.name);
     assert.ok(['replayed', 'mismatch', 'missing'].includes(replayCase.expect), replayCase.name);
   }
+});
+
+test('a command that is not an object is never a valid envelope', () => {
+  for (const value of owner.nonObjectCommands.values)
+    assert.equal(gymCommandSchema.safeParse(value).success, false, JSON.stringify(value));
 });

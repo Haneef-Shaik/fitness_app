@@ -61,6 +61,12 @@ export async function suite({ h, check, options }) {
         notAnId: { value: 'not-an-id' },
         empty: { value: '' },
         object: { value: { id: caller.id } },
+        braced: { value: `{${caller.id}}` },
+        noDashes: { value: caller.id.replaceAll('-', '') },
+        trailingSpace: { value: `${caller.id} ` },
+        trailingNewline: { value: `${caller.id}\n` },
+        array: { value: [caller.id] },
+        boolean: { value: true },
       })[token];
     const paymentCommand = async (
       token,
@@ -295,7 +301,8 @@ export async function suite({ h, check, options }) {
             paymentId: first.paymentId,
           })
         ).command;
-        const result = await send({ ...again, payload: first.command.payload });
+        const as = replay.resentAs === 'otherAccount' ? other : caller;
+        const result = await send({ ...again, payload: first.command.payload }, as);
         if (replay.expect === 'replayed') {
           assert.deepEqual(
             ok(result, 'the resend'),
@@ -315,6 +322,79 @@ export async function suite({ h, check, options }) {
         });
       });
     }
+
+    await check(
+      'a command that is not a JSON object is refused as missing, whatever it contains',
+      async () => {
+        for (const value of FIXTURE.nonObjectCommands.values) {
+          const result = await h.rpc('gym_command_v1', { p_command: value }, caller.token);
+          expectRefusal(result, FIXTURE.nonObjectCommands.expect, JSON.stringify(value));
+        }
+      },
+    );
+
+    await check(
+      'no signed-in account at all is refused as a mismatch, and writes nothing',
+      async () => {
+        const { command, paymentId } = await paymentCommand('signedIn');
+        // A session with no subject: auth.uid() is null. The refusal must be the owner refusal, not whatever the core does next.
+        for (const ownerId of [caller.id, '00000000-0000-0000-0000-000000000000']) {
+          const call = JSON.stringify({ ...command, ownerId });
+          const out = db.psql(
+            ['-q', '-At'],
+            [
+              'begin;',
+              `select set_config('request.jwt.claims', '{"role":"authenticated"}', true);`,
+              'do $t$ declare h text; begin',
+              `  perform private.gym_command($j$${call}$j$::jsonb);`,
+              "  raise exception 'no refusal';",
+              "exception when sqlstate 'PT412' then",
+              '  get stacked diagnostics h = pg_exception_hint;',
+              "  if h is distinct from 'owner_mismatch' then raise exception 'wrong hint %', h; end if;",
+              'end $t$;',
+              'rollback;',
+              '',
+            ].join('\n'),
+          );
+          assert.equal(out.status, 0, `${out.stderr}`);
+        }
+        assert.deepEqual(rows(paymentId, command.id), nothingWritten);
+        const anonymous = await h.rpc('gym_command_v1', { p_command: command });
+        assert.equal(anonymous.ok, false, brief(anonymous));
+        assert.deepEqual(rows(paymentId, command.id), nothingWritten);
+      },
+    );
+
+    await check(
+      'only the top-level owner id is the identity: one nested in the payload is neither read nor removed',
+      async () => {
+        const first = await paymentCommand('signedIn');
+        const nested = {
+          ...first.command,
+          payload: { ...first.command.payload, ownerId: other.id },
+        };
+        const done = await send(nested);
+        if (done.ok) {
+          assert.deepEqual(rows(first.paymentId, first.command.id), {
+            payments: 1,
+            receipts: 1,
+            commands: 1,
+            audit: 1,
+          });
+          assert.equal(
+            sql(`select actor_id from public.gym_payments where id='${first.paymentId}'`),
+            caller.id,
+          );
+          // The nested key is part of the command's fingerprint, so the same command without it is not the same command.
+          const without = await send(first.command);
+          assert.equal(without.data.code, '22023', brief(without));
+        } else {
+          // The core may refuse an unknown payload key; then nothing was applied and the refusal is not an owner refusal.
+          assert.notEqual(done.status, 412, brief(done));
+          assert.deepEqual(rows(first.paymentId, first.command.id), nothingWritten);
+        }
+      },
+    );
 
     await check(
       'the owner id is not part of the replay fingerprint, but the rest of the command still is',

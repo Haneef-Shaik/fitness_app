@@ -45,10 +45,34 @@ export const MUTATIONS = [
     'a command sent before this field existed must replay as the same command once the owner id is added',
   ),
   fn(
-    'owner-checked-after-scope',
-    "if uid is null or owner_text::uuid<>uid then\n  raise exception 'This command was queued by another account and was not applied' using errcode='PT412',hint='owner_mismatch';\n end if;\n cmd:=p_command-'ownerId';",
-    "cmd:=p_command-'ownerId';",
-    'the owner id is looked at first, so a mismatched command never reaches the gym, the role or a stored answer',
+    'owner-checked-only-for-gym-staff',
+    'if uid is null or owner_text::uuid<>uid then',
+    "if (uid is null or owner_text::uuid<>uid) and exists(select 1 from public.gym_roles r where r.gym_id=(p_command->>'gymId')::uuid and r.user_id=uid) then",
+    'the owner id is looked at first, whatever the gym, the role or the kind: a stranger or a foreign gym never reaches another answer',
+  ),
+  fn(
+    'owner-null-account-passes',
+    'if uid is null or owner_text::uuid<>uid then',
+    'if owner_text::uuid<>uid then',
+    'a request with no signed-in account at all is a mismatch, never a pass',
+  ),
+  fn(
+    'owner-non-object-check-removed',
+    "if jsonb_typeof(p_command) is distinct from 'object' or not (p_command ? 'ownerId') then",
+    "if not (p_command ? 'ownerId') then",
+    'a command that is not an object is refused as missing',
+  ),
+  fn(
+    'owner-text-format-not-checked',
+    "if owner_text is null or owner_text !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then",
+    'if owner_text is null then',
+    'only the canonical form of an id counts (no braces, no missing dashes, no stray space or newline)',
+  ),
+  fn(
+    'owner-text-anchor-dropped',
+    "owner_text !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'",
+    "owner_text !~* '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'",
+    'the pattern is anchored at both ends',
   ),
   fn(
     'owner-mismatch-answers-as-conflict',

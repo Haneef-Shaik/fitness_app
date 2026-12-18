@@ -68,8 +68,15 @@ describe('gymCommand', () => {
   });
 
   test('a kind the server does not serve, or an owner id that is not an id, is refused before a request is made', async () => {
-    await expect(gymCommand(GYM, 'member.unknown', payload, OP, A)).rejects.toThrow();
-    await expect(gymCommand(GYM, 'visit.record', payload, OP, 'not-an-id')).rejects.toThrow();
+    await expect(gymCommand(GYM, 'member.unknown', payload, OP, A)).rejects.toMatchObject({
+      name: 'ZodError',
+    });
+    // An empty id is not "no id": it is not replaced by the session's.
+    for (const bad of ['not-an-id', '']) {
+      await expect(gymCommand(GYM, 'visit.record', payload, OP, bad)).rejects.toMatchObject({
+        name: 'ZodError',
+      });
+    }
     expect(mockRpc).not.toHaveBeenCalled();
   });
 

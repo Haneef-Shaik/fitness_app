@@ -112,6 +112,20 @@ export function syncGymOutbox(store: MemberStore): Promise<void> {
       let patch: Partial<GymOperation>;
       // The account that queued it. An operation an earlier build stored has none: this store is that account's own file.
       const owner = operation.ownerId ?? store.profile.id;
+      // An operation that names another account than the one whose file holds it can never be sent by this account: it is a
+      // refusal for a person to see, decided here, before anything leaves the phone (the server would refuse it as well).
+      if (owner !== store.profile.id) {
+        await store.mutateDraft(key, (raw) =>
+          schema
+            .parse(raw)
+            .map((o) =>
+              o.id === operation.id
+                ? { ...o, status: 'rejected' as const, error: 'Queued by another account' }
+                : o,
+            ),
+        );
+        continue;
+      }
       // Queued work is sent only while the member who queued it is signed in (AC29). If that cannot be confirmed, for any
       // reason, nothing is sent, nothing is recorded against the operation (it was never sent) and the pass stops, which
       // also keeps the queue in order; the next pass asks again. Asking is outside the send's try on purpose: an error
@@ -131,20 +145,9 @@ export function syncGymOutbox(store: MemberStore): Promise<void> {
         );
         patch = { result, status: 'confirmed', error: null };
       } catch (e) {
-        if (isOwnerMismatch(e)) {
-          // The request was made under another account (the session changed after the check). Nothing was applied. Leave the
-          // operation queued: it goes out when its own account is signed in. If the operation names an account that is not
-          // this store's, no sign-in can ever satisfy it, so it is a refusal for a person to see.
-          if (owner === store.profile.id) return;
-          patch = {
-            status: 'rejected',
-            error: (e as { message?: string }).message ?? 'Could not save',
-          };
-          await store.mutateDraft(key, (raw) =>
-            schema.parse(raw).map((o) => (o.id === operation.id ? { ...o, ...patch } : o)),
-          );
-          continue;
-        }
+        // The request was made under another account (the session changed after the check). Nothing was applied. Leave the
+        // operation queued, and stop the pass to keep the order: it goes out when its own account is signed in.
+        if (isOwnerMismatch(e)) return;
         // No answer, or an answer that is not final: leave it queued, in order, for the next try.
         const status = outcomeOf(e);
         if (!status) continue;

@@ -29,7 +29,7 @@ test('the replay config has its own project id, the 615xx ports and no shared-st
 
 test('the replay refuses a config that keeps a shared-stack port or uses another replay port', () => {
   assert.throws(() => g17ownerConfig(`${shared}\n[extra]\nport = 55399\n`), /shared-stack port/);
-  for (const port of [56821, 57021, 59021, 60021])
+  for (const port of [56821, 57021, 59021, 60021, 61021, 61519, 61530, 61621])
     assert.throws(
       () => g17ownerConfig(`${shared}\n[extra]\nport = ${port}\n`),
       /another replay's port/,

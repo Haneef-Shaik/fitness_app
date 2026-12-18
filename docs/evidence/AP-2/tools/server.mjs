@@ -199,7 +199,6 @@ async function workout(
   return id;
 }
 
-
 const commands = {
   async member() {
     const email = `ap2-${randomUUID().slice(0, 8)}@example.invalid`;
@@ -258,7 +257,12 @@ const commands = {
     const minutes = Math.round((Date.parse(row.ended_at) - Date.parse(row.started_at)) / 60000);
     const out = {
       workout: { ...row, minutes },
-      sets: sets.map((s) => ({ reps: s.reps, loadKg: Number(s.load_kg), deleted: s.deleted_at !== null, revision: s.revision })),
+      sets: sets.map((s) => ({
+        reps: s.reps,
+        loadKg: Number(s.load_kg),
+        deleted: s.deleted_at !== null,
+        revision: s.revision,
+      })),
       bestE1rm: records[0]?.e1rm?.e1rmKg ?? null,
     };
     process.stdout.write(`${JSON.stringify(out)}\n`);

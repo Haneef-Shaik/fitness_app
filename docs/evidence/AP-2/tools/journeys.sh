@@ -45,19 +45,28 @@ ac17)
   note "== AC17: edit a workout from three days ago through the UI"
   BEFORE=$(state); note "server before: $BEFORE"
   check "seed: three sets, best e1RM 120, 30 minutes, completed" '[[ $(field "$BEFORE" "a.sets.length") == 3 && $(field "$BEFORE" "a.bestE1rm") == 120 && $(field "$BEFORE" "a.workout.minutes") == 30 && $(field "$BEFORE" "a.workout.status") == completed ]]'
+  # the best e1RM as the exercise page shows it, before
+  to_train; scroll_tap "Exercise library"; D tap "Barbell bench press" --last; D wait "Your best" 15 --contains; note "exercise page before: $(D texts | grep 'Your best')"; shot exercise-best-before
+  check "the exercise page says e1RM 120 kg before the edit" 'D has "Your best: e1RM 120 kg"'
+  D back; sleep 1; D back; sleep 2
   open_workout; shot f03-before; cap F-03-session-detail
   D tap "Edit workout" --last; D wait "Records, totals and planned credit recompute when you save" 15 || note "FAIL  F-04 did not open"
   sleep 2; cap F-04-edit-workout
-  D tap "Remove set 2"; sleep 1; D fill "Reps, set 3" "6"; hide; sleep 1; shot f04-edited; cap F-04-edit-workout-changed
+  D tap "Remove set 2"; sleep 1; D scroll down; sleep 1; D fill "Reps, set 3" "6"; hide; sleep 1; shot f04-edited; cap F-04-edit-workout-changed
+  D tap "Delete workout" --last; D wait "Confirm" 10; cap F-04-delete-confirm; D tap Cancel --last; sleep 1
+  check "Cancel on the delete dialog leaves the editor with its changes" 'D has "Changes not saved yet"'
   D tap Save --last; D wait "Saved" 20 || note "FAIL  no Saved panel"; sleep 3; cap F-04-saved
   note "screen after save: $(D texts | tr '\n' '|')"
+  check "the Saved card names the recomputed volume, sets and best e1RM" 'D has "Volume 2,040 kg·reps to 980 kg·reps" && D has "Working sets 3 to 2" && D has "Barbell bench press best e1RM 120 kg to 116.67 kg"'
   sleep 12; AFTER=$(state); note "server after: $AFTER"
-  check "times unchanged: start, end, local date, pauses" '[[ $(field "$BEFORE" "JSON.stringify([a.workout.started_at,a.workout.ended_at,a.workout.local_date,a.workout.pauses])") == $(field "$AFTER" "JSON.stringify([a.workout.started_at,a.workout.ended_at,a.workout.local_date,a.workout.pauses])") ]]'
-  check "duration unchanged (30 minutes) and the workout is still completed" '[[ $(field "$AFTER" "a.workout.minutes") == 30 && $(field "$AFTER" "a.workout.status") == completed && $(field "$AFTER" "a.workout.deleted_at") == null ]]'
-  check "the strongest set is removed and set 3 is 6 reps on the server" '[[ $(field "$AFTER" "a.sets.filter(s=>!s.deleted).map(s=>s.reps).join()") == 5,6 && $(field "$AFTER" "a.sets.filter(s=>s.deleted).length") == 1 ]]'
+  check "times unchanged on the server: start, end, local date, pauses" '[[ $(field "$BEFORE" "JSON.stringify([a.workout.started_at,a.workout.ended_at,a.workout.local_date,a.workout.pauses])") == $(field "$AFTER" "JSON.stringify([a.workout.started_at,a.workout.ended_at,a.workout.local_date,a.workout.pauses])") ]]'
+  check "duration unchanged (30 minutes), still completed, not deleted" '[[ $(field "$AFTER" "a.workout.minutes") == 30 && $(field "$AFTER" "a.workout.status") == completed && $(field "$AFTER" "a.workout.deleted_at") == null ]]'
+  check "the strongest set is removed and set 3 has 6 reps on the server" '[[ $(field "$AFTER" "a.sets.filter(s=>!s.deleted).map(s=>s.reps).join()") == 5,6 && $(field "$AFTER" "a.sets.filter(s=>s.deleted).length") == 1 ]]'
   check "the server recomputed the best e1RM (116.666667, the 100 x 5 set)" '[[ $(field "$AFTER" "Number(a.bestE1rm).toFixed(3)") == 116.667 ]]'
   D tap Done --last; sleep 3; D wait "2 working sets" 15 --contains; shot f03-after; cap F-03-session-detail-after-edit
   check "the workout page shows 2 working sets and still 30 min" 'D has "2 working sets · 30 min"'
+  D back; sleep 1; D back; sleep 2; to_train; scroll_tap "Exercise library"; D tap "Barbell bench press" --last; D wait "Your best" 15 --contains; shot exercise-best-after
+  check "the exercise page now says e1RM 116.67 kg (records recomputed in the app)" 'D has "Your best: e1RM 116.67 kg"'
   ;;
 *) echo "unknown step $STEP"; exit 2 ;;
 esac

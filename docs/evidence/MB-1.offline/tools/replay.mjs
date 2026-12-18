@@ -1,5 +1,5 @@
 // MB-1.offline evidence: a disposable local Supabase project for the offline-start journeys on an emulator (box 3).
-// It is a copy of supabase/ with its own project_id (fitlog_mb1o_replay) and 620xx ports, so it never shares a container,
+// It is a copy of supabase/ with its own project_id (fitlog_mb1o_replay) and 621xx ports, so it never shares a container,
 // volume or port with the shared stack at 55321 or with another replay.
 //   node docs/evidence/MB-1.offline/tools/replay.mjs create|start|stop <empty directory>
 // Stop it, with its volumes, when done.
@@ -9,16 +9,16 @@ import { join, resolve } from 'node:path';
 
 const REPO = resolve(new URL('../../../..', import.meta.url).pathname);
 export const PROJECT = 'fitlog_mb1o_replay';
-export const API = 'http://127.0.0.1:62021';
+export const API = 'http://127.0.0.1:62121';
 const PORTS = {
-  55321: 62021,
-  55322: 62022,
-  55320: 62020,
-  55329: 62029,
-  55323: 62023,
-  55324: 62024,
-  55327: 62027,
-  8183: 62028,
+  55321: 62121,
+  55322: 62122,
+  55320: 62120,
+  55329: 62129,
+  55323: 62123,
+  55324: 62124,
+  55327: 62127,
+  8183: 62128,
 };
 const EXCLUDED =
   'imgproxy,edge-runtime,studio,logflare,vector,supavisor,realtime,storage-api,postgres-meta';
@@ -31,8 +31,8 @@ export function replayConfig(text) {
     );
   if (!out.includes(`project_id = "${PROJECT}"`)) throw new Error('project_id was not replaced');
   const ports = [...out.matchAll(/^\s*\w*port\s*=\s*(\d+)\s*$/gm)].map((m) => Number(m[1]));
-  const foreign = ports.filter((p) => p >= 50000 && (p < 62000 || p > 62099));
-  if (foreign.length) throw new Error(`ports outside 620xx survive: ${foreign.join(', ')}`);
+  const foreign = ports.filter((p) => p >= 50000 && (p < 62100 || p > 62199));
+  if (foreign.length) throw new Error(`ports outside 621xx survive: ${foreign.join(', ')}`);
   return out;
 }
 

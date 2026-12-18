@@ -13,7 +13,7 @@ if (!dir || !email || !password || !/@example\.invalid$/.test(email)) {
   );
   process.exit(2);
 }
-const API = 'http://127.0.0.1:62021';
+const API = 'http://127.0.0.1:62121';
 const DB = 'supabase_db_fitlog_mb1o_replay';
 const status = JSON.parse(
   execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json', '--workdir', dir], {

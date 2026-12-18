@@ -1,4 +1,4 @@
-// MB-1.offline evidence driver for the journeys on emulator-5810 (AVD fitlog-mb1o) only. Copied from docs/evidence/SC-5/tools/drive.mjs
+// MB-1.offline evidence driver for the journeys on f24d6dbc (the reference phone OnePlus CPH2381, adb serial f24d6dbc) only. Copied from docs/evidence/SC-5/tools/drive.mjs
 // without the mail commands.
 //   node drive.mjs texts                         every text / content-desc on screen, one per line
 //   node drive.mjs has "<text>" [--contains]     exit 0 if on screen, 1 if not
@@ -9,11 +9,11 @@
 //   node drive.mjs back | hidekeys               press BACK (also hides the soft keyboard)
 //   node drive.mjs shot <file.png>               screenshot (1080 x 2400)
 //   node drive.mjs scroll [up|down]
-// Only ever drives emulator-5810.
+// Only ever drives f24d6dbc.
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
-const ADB = ['-s', 'emulator-5810'];
+const ADB = ['-s', 'f24d6dbc'];
 const adb = (...args) =>
   execFileSync('adb', [...ADB, ...args], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
 

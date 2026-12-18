@@ -73,7 +73,7 @@ describe('sync centre review (SC-1)', () => {
     expect(w.server.setRows.size).toBe(1);
   });
 
-  it('a workout changed on another device: only Keep server, confirmed first, and then the server copy wins', async () => {
+  it('a set edited on a workout that changed elsewhere: Keep server, confirmed first, and then the server copy wins', async () => {
     const w = world();
     const store = w.open();
     mockStore = store;
@@ -92,8 +92,10 @@ describe('sync centre review (SC-1)', () => {
 
     await renderKit(<SyncScreen />);
     const row = reviewRow();
-    expect(within(row).getByText(t('syncReviewChanged'))).toBeOnTheScreen();
-    expect(within(row).getByText(t('syncReviewNoKeepMine'))).toBeOnTheScreen();
+    // SC-1.review: a stale edit now also offers Apply as correction (its own tests: sync-correction-screen.test.tsx).
+    expect(within(row).getByText(t('syncReviewCorrectable'))).toBeOnTheScreen();
+    expect(within(row).getByRole('button', { name: t('syncApplyCorrection') })).toBeOnTheScreen();
+    expect(within(row).queryByText(t('syncReviewNoKeepMine'))).toBeNull();
     expect(within(row).queryByRole('button', { name: t('syncKeepMine') })).toBeNull();
 
     fireEvent.press(within(row).getByRole('button', { name: t('syncKeepServer') }));

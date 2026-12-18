@@ -35,7 +35,8 @@ setup)
   E=$(node -pe "require('$CREDS').email"); P=$(node -pe "require('$CREDS').password")
   D wait "I already have an account" 40 --contains || D has "Welcome back"; D has "I already have an account" && D tap "I already have an account"; D wait "Use a password" 25 || { note "FAIL  the sign-in form did not open"; exit 1; }; D tap "Use email"; D tap "Use a password"; D fill Email "$E"; hide; D fill Password "$P"; hide; sleep 1
   D tap "Log in" --last; sleep 10; note "signed in as $E (synthetic)"
- D wait "Not now" 10 && D tap "Not now"; sleep 3   # Google's save-password prompt: never save the synthetic password
+  # Google's save-password prompt (a system window, invisible to uiautomator; it arrives late): never save the synthetic password
+  for i in 1 2 3 4 5 6 7 8; do ax shell dumpsys window | grep mCurrentFocus | grep -q "$PKG" || { ax shell input keyevent KEYCODE_BACK; note "dismissed a system dialog (save-password prompt)"; sleep 2; }; D has "Units and time" && break; sleep 4; done
   D wait "Units and time" 20; D tap Next --last; D wait "How much have you trained?" 20 && D tap "New to training" --contains; D tap Next --last
   D wait "Which days do you train?" 20; D scroll down; D tap "Full gym" --last; sleep 1; D tap Next --last
   D wait "What is the goal?" 20 && D tap "Get stronger" --last; sleep 1; D tap Next --last
@@ -72,5 +73,15 @@ ac17)
   D back; sleep 1; D back; sleep 2; to_train; scroll_tap "Exercise library"; D tap "Barbell bench press" --last; D wait "Your best" 15 --contains; shot exercise-best-after
   check "the exercise page now says e1RM 116.67 kg (records recomputed in the app)" 'D has "Your best: e1RM 116.67 kg"'
   ;;
+bigtext)
+  note "== large text (system font scale 2.0): F-04 must stay usable"
+  ax shell settings put system font_scale 2.0; sleep 2
+  ax shell am start -W -n $PKG/com.fitlog.app.MainActivity >/dev/null; sleep 5
+  open_workout; D tap "Edit workout" --last; D wait "Records, totals and planned credit recompute when you save" 15 --contains || D wait "Remove set 1" 10
+  sleep 2; shot f04-text200; cap F-04-edit-workout-text200
+  check "at 200% text the Remove button and the number boxes are on screen" 'D has "Remove set 1" && D has "Reps, set 1"'
+  D scroll down; sleep 1; shot f04-text200-scrolled
+  check "at 200% text Save is reachable" 'D has Save || { D scroll down; D has Save; }'
+  ax shell settings put system font_scale ${FONT_SCALE_RESTORE:-1.0} ;;
 *) echo "unknown step $STEP"; exit 2 ;;
 esac

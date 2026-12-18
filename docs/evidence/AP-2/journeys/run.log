@@ -1,3 +1,14 @@
 18:37:49 == run: 2026-12-18, f24d6dbc (OnePlus CPH2381, Android 14), fitlog-ap2-journey.apk sha256 c6b93fdb8981bbb960153546dd4c0bdc904c7cfefdf0e53502d5b9bc1c42fe16, commit 5e079d51, replay fitlog_ap2_replay, load 4.38 4.71 6.92
 18:38:50 signed in as ap2-a341a397@example.invalid (synthetic)
 18:39:36 FAIL  setup: Today opens
+21:41:42 == run: 2026-12-18, f24d6dbc (OnePlus CPH2381, Android 14), fitlog-ap2-journey.apk sha256 3ea98bb11de618dac2f53ecc13cd286fe74ea3ecddddbb3e103cf735ecb79a47, commit 3109901a, replay fitlog_ap2_replay, load 3.08 2.71 3.28
+21:42:43 signed in as ap2-a466210e@example.invalid (synthetic)
+21:45:58 == AC17: edit a workout from three days ago through the UI
+21:45:59 server before: {"workout":{"status":"completed","started_at":"2026-12-15T19:59:28.965+00:00","ended_at":"2026-12-15T20:29:28.965+00:00","local_date":"2026-12-16","pauses":[],"revision":5,"deleted_at":null,"minutes":30},"sets":[{"reps":5,"loadKg":100,"deleted":false,"revision":1},{"reps":10,"loadKg":90,"deleted":false,"revision":1},{"reps":8,"loadKg":80,"deleted":false,"revision":1}],"bestE1rm":"120"}
+21:45:59 PASS  seed: three sets, best e1RM 120, 30 minutes, completed
+21:46:42 == run: 2026-12-18, f24d6dbc (OnePlus CPH2381, Android 14), fitlog-ap2-journey.apk sha256 3ea98bb11de618dac2f53ecc13cd286fe74ea3ecddddbb3e103cf735ecb79a47, commit 3109901a, replay fitlog_ap2_replay, load 2.35 2.75 3.14
+21:46:46 exercise page before: 
+21:46:46 screenshot journeys/exercise-best-before.png
+21:46:49 FAIL  the exercise page says e1RM 120 kg before the edit
+21:48:23 FAIL  the sign-in form did not open
+21:48:30 screenshot journeys/f03-before.png

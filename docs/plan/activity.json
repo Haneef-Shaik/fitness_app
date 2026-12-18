@@ -2057,5 +2057,17 @@
     "by": "session:integrator",
     "at": "2026-12-18T11:31:48.286Z",
     "id": "a-1797593508286-0h6xcc"
+  },
+  {
+    "kind": "update",
+    "goal": "QA-11",
+    "from": "on hold",
+    "to": "claimed",
+    "who": "orchestrator",
+    "ref": "orchestrator",
+    "note": "attempt 2: green hosted CI run on aabf69cb (18 Dec); reference phone named; owner wants agents to do the technical steps",
+    "by": "session:orchestrator",
+    "at": "2026-12-18T12:53:32.805Z",
+    "id": "a-1797598412805-iykm9s"
   }
 ]

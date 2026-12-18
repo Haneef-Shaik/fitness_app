@@ -44,7 +44,7 @@ import { LoggedBanner, RestPanel, type LoggedSummary } from './RestPanel';
 import { draftFrom, draftPreview, type SetDraft } from './set-draft';
 import { ExerciseHero, SetChips, SetPad } from './SetPad';
 import { useSetCommit } from './use-set-commit';
-import { useRerenderAt, useTick } from './use-tick';
+import { useClockAt, useTick } from './use-tick';
 import { WorkoutComplete } from './WorkoutComplete';
 import { FinishSheet } from '../session/FinishSheet';
 import { SessionListSheet } from '../session/SessionListSheet';
@@ -129,15 +129,11 @@ export function LoggerView({
   const instance = workout?.instances[index];
   const liveSets = workout && instance ? liveSetsOf(workout, instance.id) : [];
   const draftKey = `${instance?.id ?? ''}:${liveSets.length}`;
-  // Memoised: a scan over the whole history, so it is not repeated on renders that change nothing it reads.
-  const prior = useMemo(
-    () =>
-      workout && instance
-        ? previousPerformance(data.sessions, instance.exercise, workout.startedAt)
-        : null,
-    [data.sessions, instance?.exercise, workout?.startedAt], // eslint-disable-line react-hooks/exhaustive-deps
-  );
-  useRerenderAt(workout?.restDeadline);
+  const prior =
+    workout && instance
+      ? previousPerformance(data.sessions, instance.exercise, workout.startedAt)
+      : null;
+  const restClock = useClockAt(workout?.restDeadline);
   const fresh = () =>
     instance
       ? draftFrom(prefillFor(instance, liveSets, prior), unit)
@@ -249,7 +245,7 @@ export function LoggerView({
       />
     );
 
-  const rest = restState(workout, Date.now());
+  const rest = restState(workout, restClock);
   const progress = setProgress(workout);
   const next = upNext(workout, index);
   const line = syncLine(workout, { offline, syncing, justSaved, review });
@@ -503,9 +499,10 @@ function ElapsedChip({ workout }: { workout: WorkoutSession }) {
 
 /** Undo for a deleted workout, shown for ten seconds; it owns its clock so the window can close by itself. */
 function UndoDelete({ deletedAt, onUndo }: { deletedAt: string; onUndo: () => void }) {
-  const open = (at: number) => at - Date.parse(deletedAt) <= UNDO_DELETE_MS;
-  const now = useTick(open(Date.now()));
-  return open(now) ? <AppButton label={t('undo')} onPress={onUndo} /> : null;
+  const now = useTick();
+  return now - Date.parse(deletedAt) <= UNDO_DELETE_MS ? (
+    <AppButton label={t('undo')} onPress={onUndo} />
+  ) : null;
 }
 
 function pausedSeconds(workout: WorkoutSession, now: number) {

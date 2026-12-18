@@ -55,7 +55,15 @@ test('nearest-rank percentile', () => {
 });
 
 test('shows the JS stall rows only for a probe run', () => {
-  const device = { manufacturer: 'm', model: 'x', release: '14', sdk: '34', abi: 'arm64', memTotal: 'MemTotal: 1 kB', qemu: false };
+  const device = {
+    manufacturer: 'm',
+    model: 'x',
+    release: '14',
+    sdk: '34',
+    abi: 'arm64',
+    memTotal: 'MemTotal: 1 kB',
+    qemu: false,
+  };
   const build = { packageName: 'p', versionName: '1', commit: 'abc', apkSha256: 'f' };
   const plain = parseLog(run(200, 20).join('\n'));
   const text = (result) => renderEvidence({ result, device, build, generatedAt: 'now', raw: [] });

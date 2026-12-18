@@ -42,7 +42,6 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 
-
 const mockRenders = { pad: 0, chips: 0 };
 jest.mock('../SetPad', () => {
   const actual = jest.requireActual('../SetPad');

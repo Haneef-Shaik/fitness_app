@@ -492,3 +492,89 @@
 19:41:08 PASS  J3c (Keep server): server in_progress 2 2 (the phone's first set and the other device's)
 19:41:11 screenshot journeys/j3c-04-logger-server-version.png
 19:42:22 19:30 run (load below 4, APK at 13b2dd64): setup, J1 (AC01 completed 2 2 with the typed 60 and 62.5 kg), J2, J2b, J2c (AC14), J3a and J3c (box 3) all PASS, except J1's mid-run check: the first set had not reached the server 13 s after Log set (it did by the end). That check slept a fixed 4 s; it now waits up to 40 s, and setup + J1 are rerun below on a new member.
+07:26:46 == run: 2026-12-18, emulator-5590 (fitlog-test, Android 14), fitlog-sc1-journey.apk sha256 24d1a689ac9e125762b6267c62ecf68ffe5ee4430b26099fb5ae513c3d21f439, commit f66dfe8f, replay fitlog_sc1_replay
+07:27:27 signed in as sc1-5a7b32ac@example.invalid (synthetic)
+07:28:21 PASS  setup: Today opens with Choose a workout
+07:28:21 == J1 AC01: log, rest, record, finish
+07:28:29 Train: Empty workout
+07:29:26 tap 540,595 Add exercise
+07:29:31 picked Barbell bench press
+07:29:34 tap 270,1000 weight dial
+07:29:39 typed 60
+07:29:39 tap 780,1000 reps dial
+07:29:44 typed 8
+07:29:50 captured E-03-logger (dark and light)
+07:29:50 tap 540,2168 Log set (60 x 8)
+07:29:52 screenshot journeys/j1-01-rest.png
+07:29:57 captured E-04-rest (dark and light)
+07:29:59 server sets: [{"id":"b210ef49-d2e5-401a-8475-9179919e2ea2","name":"Empty workout","status":"in_progress","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"}]
+07:29:59 PASS  J1: the first set reaches the server (in_progress 1 1, within 40 s)
+07:29:59 tap 540,2168 End rest
+07:30:00 tap 388,1230 weight +
+07:30:02 tap 540,2168 Log set (62.5 x 8)
+07:30:03 screenshot journeys/j1-02-record.png
+07:30:09 captured E-11-record (dark and light)
+07:30:09 tap 540,2168 Keep going
+07:30:11 tap 540,2168 End rest
+07:30:15 tap 540,1812 Finish workout
+07:30:19 Confirm
+07:30:25 PASS  J1: the finished workout screen shows
+07:30:31 captured E-08-complete (dark and light)
+07:30:36 server sets: [{"id":"b210ef49-d2e5-401a-8475-9179919e2ea2","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"}]
+07:30:36 PASS  J1 (AC01): server completed 2 2
+07:30:36 PASS  J1 (AC01): the server holds the typed values, 60 kg x 8 and 62.5 kg x 8
+07:30:41 == J2 AC14: double tap offline, kill after feedback, relaunch; then lost response; then online double tap
+07:30:49 Train: Empty workout
+07:31:46 tap 540,595 Add exercise
+07:31:51 picked Barbell bench press
+07:31:54 airplane mode on
+07:31:57 double tap Log set
+07:31:58 screenshot journeys/j2-01-double-tap-offline.png
+07:31:58 force-stop right after the feedback
+07:31:58 relaunched
+07:32:12 screenshot journeys/j2-02-relaunched.png
+07:32:17 captured E-03-logger-offline (dark and light)
+07:32:17 airplane mode off
+07:32:32 server sets: [{"id":"b210ef49-d2e5-401a-8475-9179919e2ea2","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"fb4554a3-34b6-408c-baf2-e3b32c565909","name":"Empty workout","status":"in_progress","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"60x8"}]
+07:32:32 PASS  J2 (AC14 offline, kill): server in_progress 1 1
+07:32:33 tap 540,2168 End rest (the rest survived the relaunch)
+07:32:35 online double tap, force-stop 0.3 s later (lost response)
+07:32:36 relaunched
+07:32:58 screenshot journeys/j2-03-after-lost-response.png
+07:33:00 server sets: [{"id":"b210ef49-d2e5-401a-8475-9179919e2ea2","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"fb4554a3-34b6-408c-baf2-e3b32c565909","name":"Empty workout","status":"in_progress","revision":4,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"}]
+07:33:00 PASS  J2b (AC14 lost response): server in_progress 2 2
+07:33:00 tap 540,2168 End rest (the rest survived the relaunch)
+07:33:03 online double tap
+07:33:04 screenshot journeys/j2-04-double-tap-online.png
+07:33:13 server sets: [{"id":"b210ef49-d2e5-401a-8475-9179919e2ea2","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"fb4554a3-34b6-408c-baf2-e3b32c565909","name":"Empty workout","status":"in_progress","revision":5,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 62.5x8 62.5x8"}]
+07:33:13 PASS  J2c (AC14 double tap): server in_progress 3 3
+07:33:13 tap 540,2168 End rest
+07:33:17 tap 540,1906 Finish workout
+07:33:21 Confirm
+07:33:27 PASS  J2: finished
+07:33:28 server sets: [{"id":"b210ef49-d2e5-401a-8475-9179919e2ea2","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"fb4554a3-34b6-408c-baf2-e3b32c565909","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 62.5x8 62.5x8"}]
+07:33:28 PASS  J2: the finished workout reached the server (completed 3 3)
+07:33:34 == J3a box 3: workout started offline while another device has one active; Finish not blocked; Keep mine
+07:33:34 airplane mode on
+07:33:59 FAIL: Train did not open
+07:33:59 == J3c box 3: a set logged offline while another device changed the same workout; Keep server only, with a hint
+07:34:07 Train: Empty workout
+07:34:22 tap 540,595 Add exercise
+07:34:27 picked Barbell bench press
+07:34:30 tap 540,2168 Log set
+07:34:33 tap 540,2168 End rest
+07:34:34 airplane mode on
+07:34:37 tap 540,2168 Log set (offline)
+07:34:39 server other-set: 
+07:34:39 airplane mode off
+07:34:55 screenshot journeys/j3c-01-review-line.png
+07:34:55 tap 921,1980 Review
+07:34:58 screenshot journeys/j3c-02-sync-centre.png
+07:35:00 FAIL  J3c: Keep server only, with the hint
+07:35:05 screenshot journeys/j3c-03-confirm.png
+07:35:07 confirmed Keep server
+07:35:18 FAIL  J3c: the item cleared
+07:35:19 server sets: [{"id":"b210ef49-d2e5-401a-8475-9179919e2ea2","name":"Empty workout","status":"completed","revision":5,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"},{"id":"fb4554a3-34b6-408c-baf2-e3b32c565909","name":"Empty workout","status":"completed","revision":6,"deleted_at":null,"sets":3,"distinctMutations":3,"loads":"60x8 62.5x8 62.5x8"},{"id":"76a3a46f-1b62-4f39-9d72-a33a0fad70d2","name":"Empty workout","status":"in_progress","revision":4,"deleted_at":null,"sets":2,"distinctMutations":2,"loads":"60x8 62.5x8"}]
+07:35:19 PASS  J3c (Keep server): server in_progress 2 2 (the phone's first set and the other device's)
+07:35:23 screenshot journeys/j3c-04-logger-server-version.png
+07:35:52 07:26 run (load below 7, APK at f66dfe8f, commit f66dfe8f for the driver): setup, J1 (AC01), J2, J2b, J2c (AC14) and the J2 server wait all PASS. J3a FAILED before its first step: after tapping Choose a workout, Train did not open within 20 s (a lost navigation tap; no screenshot was taken). J3c then ran on the state J3a left and its sync-centre checks FAILED. Not accepted for box 3: the driver now waits for Today to settle and keeps a screenshot on that failure, and setup, J3a and J3c are rerun below on a new member.

@@ -29,7 +29,9 @@ new_workout() {
   # opening, the tap lands on a stale position; in the voided 17:40 run that position was the programme card. So wait for a
   # Train-only label first, and stop if the programme page opened instead of the logger.
   if [[ -z ${NO_START:-} ]]; then
-    D tap "Choose a workout" --last; D wait "New programme" 20 || { note "FAIL: Train did not open"; exit 1; }; sleep 2
+    # Today re-renders after a finished workout syncs; let it settle before reading the button's position.
+    D wait "Choose a workout" 20; sleep 3
+    D tap "Choose a workout" --last; D wait "New programme" 20 || { shot fail-train-not-open; note "FAIL: Train did not open"; exit 1; }; sleep 2
     D tap "Empty workout" --last; note "Train: Empty workout"; sleep 4
     if D has "Start workout"; then note "FAIL: the programme page opened instead of an empty workout (lost tap)"; exit 1; fi
   fi

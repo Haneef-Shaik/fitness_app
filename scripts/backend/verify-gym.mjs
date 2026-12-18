@@ -56,7 +56,7 @@ async function account() {
 async function command(user, gymId, kind, payload, operationId = randomUUID()) {
   return rpc(
     'gym_command_v1',
-    { p_command: { id: operationId, gymId, kind, payload } },
+    { p_command: { id: operationId, gymId, ownerId: user.id, kind, payload } },
     user.token,
   );
 }

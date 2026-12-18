@@ -3,12 +3,14 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   GYM_ASSIGNABLE_ROLES,
+  GYM_COMMAND_KINDS,
   GYM_JOB_KINDS,
   GYM_RETIRED_ROLES,
   GYM_STAFF_ROLES,
   assignableRoleSchema,
   gymAdminCommandSchema,
   gymCanRun,
+  gymCommandSchema,
   gymDashboardSchema,
   gymInviteSchema,
   gymJobCommandSchema,
@@ -324,4 +326,80 @@ test('the dashboard fixture lists exactly the fields a role may see, and front d
     for (const field of fields) assert.ok(shape.includes(field), field);
   }
   assert.deepEqual(fixture.dashboardFields.front_desk, ['activeMembers', 'date', 'visitsToday']);
+});
+
+// G17.owner (decision D16): gym_command_v1 carries the id of the account that queued the command. The same fixture drives
+// scripts/backend/verify-gym-owner.mjs, which checks the server answers each vector as written.
+const owner = JSON.parse(
+  readFileSync(new URL('../fixtures/gym-command-owner.v1.json', import.meta.url), 'utf8'),
+) as {
+  vectors: { name: string; owner: string; schemaValid: boolean; expect: string }[];
+  replay: { cases: { name: string; firstSentWith: string; resentWith: string; expect: string }[] };
+};
+const SIGNED_IN = uuid(70);
+const ownerValue = (token: string): { present: boolean; value?: unknown } => {
+  const values: Record<string, unknown> = {
+    signedIn: SIGNED_IN,
+    signedInUpper: SIGNED_IN.toUpperCase(),
+    otherAccount: uuid(71),
+    nilId: '00000000-0000-0000-0000-000000000000',
+    null: null,
+    number: 7,
+    notAnId: 'not-an-id',
+    empty: '',
+    object: { id: SIGNED_IN },
+  };
+  return token === 'absent' ? { present: false } : { present: true, value: values[token] };
+};
+const envelopeWith = (token: string, kind = 'payment.record') => {
+  const { present, value } = ownerValue(token);
+  return { ...base, kind, payload: { amountPaise: 100 }, ...(present ? { ownerId: value } : {}) };
+};
+
+test('the gym command envelope names the account that queued it, and the schema agrees with every fixture vector', () => {
+  for (const vector of owner.vectors) {
+    assert.equal(
+      gymCommandSchema.safeParse(envelopeWith(vector.owner)).success,
+      vector.schemaValid,
+      vector.name,
+    );
+  }
+  // The vectors cover each way an owner id can be wrong, and the two the server separates by name.
+  assert.deepEqual([...new Set(owner.vectors.map((vector) => vector.expect))].sort(), [
+    'applied',
+    'invalid',
+    'mismatch',
+    'missing',
+  ]);
+});
+
+test('the gym command envelope refuses unknown fields, unknown kinds and a payload that is not an object', () => {
+  const good = envelopeWith('signedIn');
+  assert.equal(gymCommandSchema.safeParse(good).success, true);
+  assert.equal(gymCommandSchema.safeParse({ ...good, consent: true }).success, false);
+  assert.equal(gymCommandSchema.safeParse({ ...good, kind: 'member.unknown' }).success, false);
+  assert.equal(gymCommandSchema.safeParse({ ...good, payload: [] }).success, false);
+  assert.equal(gymCommandSchema.safeParse({ ...good, payload: null }).success, false);
+  assert.equal(gymCommandSchema.safeParse({ ...good, id: 'x' }).success, false);
+  assert.equal(gymCommandSchema.safeParse({ ...good, gymId: undefined }).success, false);
+});
+
+test('every kind gym_command_v1 serves is in the envelope, and nothing else is', () => {
+  assert.deepEqual(
+    [...GYM_COMMAND_KINDS].sort(),
+    [...Object.keys(fixture.commands.gym_command_v1!), 'gym.create'].sort(),
+  );
+  for (const kind of GYM_COMMAND_KINDS)
+    assert.equal(gymCommandSchema.safeParse(envelopeWith('signedIn', kind)).success, true, kind);
+});
+
+test('the replay cases only name owner values and outcomes the fixture defines', () => {
+  const tokens = new Set(
+    Object.keys({ ...Object.fromEntries(owner.vectors.map((v) => [v.owner, 1])) }),
+  );
+  for (const replayCase of owner.replay.cases) {
+    assert.ok(tokens.has(replayCase.firstSentWith) || replayCase.firstSentWith === 'absent');
+    assert.ok(tokens.has(replayCase.resentWith) || replayCase.resentWith === 'absent');
+    assert.ok(['replayed', 'mismatch', 'missing'].includes(replayCase.expect), replayCase.name);
+  }
 });

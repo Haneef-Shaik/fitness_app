@@ -31,6 +31,48 @@ const staffRevision = z.number().int().min(1);
 const envelope = <Kind extends string, Payload extends z.ZodType>(kind: Kind, payload: Payload) =>
   z.object({ id: commandId, gymId, kind: z.literal(kind), payload }).strict();
 
+/**
+ * The kinds gym_command_v1 serves: the finance, register and plan commands in the permission table below, and `gym.create`,
+ * which any signed-in member may send for a gym that does not exist yet.
+ */
+export const GYM_COMMAND_KINDS = [
+  'gym.create',
+  'member.save',
+  'member.archive',
+  'plan.save',
+  'membership.issue',
+  'membership.cancel',
+  'payment.record',
+  'credit.apply',
+  'charge.waive',
+  'payment.refund',
+  'payment.reverse',
+  'visit.record',
+  'finance.group',
+  'request.prepare',
+  'request.approve',
+  'request.reject',
+  'request.cancel',
+] as const;
+
+/**
+ * gym_command_v1 (G17.owner, decision D16). `ownerId` is the id of the account that queued the command. The server refuses
+ * a command whose `ownerId` is not the signed-in account (HTTP 412, hint `owner_mismatch`) or that carries none (HTTP 412,
+ * hint `owner_missing`), so a sign-out and a new sign-in between the app's account check and the network send can never
+ * record a payment under another staff member's name. The payload is checked by the server per kind; the owner id is not
+ * part of the replay fingerprint, so a command sent before this field existed replays as the same command.
+ */
+export const gymCommandSchema = z
+  .object({
+    id: commandId,
+    gymId,
+    ownerId: id,
+    kind: z.enum(GYM_COMMAND_KINDS),
+    payload: z.record(z.string(), z.unknown()),
+  })
+  .strict();
+export type GymCommand = z.infer<typeof gymCommandSchema>;
+
 /** gym_admin_command_v1: owner only. The staff role revision is what a stale screen is refused on. */
 export const gymAdminCommandSchema = z.discriminatedUnion('kind', [
   envelope('staff.invite', z.object({ inviteId: id, email, role: assignableRoleSchema }).strict()),

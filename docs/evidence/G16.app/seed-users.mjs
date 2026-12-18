@@ -74,7 +74,7 @@ async function account(label, name) {
   return { ...record.users[label], token: login.data.access_token };
 }
 const command = (user, gymId, kind, payload) =>
-  rpc('gym_command_v1', { p_command: { id: randomUUID(), gymId, kind, payload } }, user.token);
+  rpc('gym_command_v1', { p_command: { id: randomUUID(), gymId, ownerId: user.id, kind, payload } }, user.token);
 const need = (result, what) => {
   assert.equal(result.ok, true, `${what}: ${result.status} ${JSON.stringify(result.data)}`);
   return result.data;

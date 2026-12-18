@@ -75,8 +75,9 @@ export async function activeAccount(h, label, notices) {
   return { ...account, token };
 }
 
-export const gymCmd = (h, user, gymId, kind, payload, id = randomUUID()) =>
-  h.rpc('gym_command_v1', { p_command: { id, gymId, kind, payload } }, user.token);
+// Every gym command names the account that queued it (G17.owner, decision D16); the server refuses one that names another.
+export const gymCmd = (h, user, gymId, kind, payload, id = randomUUID(), ownerId = user.id) =>
+  h.rpc('gym_command_v1', { p_command: { id, gymId, ownerId, kind, payload } }, user.token);
 export const adminCmd = (h, user, gymId, kind, payload, id = randomUUID()) =>
   h.rpc('gym_admin_command_v1', { p_command: { id, gymId, kind, payload } }, user.token);
 export const freezeCmd = (

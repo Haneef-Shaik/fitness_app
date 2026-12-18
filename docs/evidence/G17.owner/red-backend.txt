@@ -1,0 +1,39 @@
+ok - owner id vector: match: the owner id is the signed-in account
+ok - owner id vector: match with an upper-case id (the same account)
+not ok - owner id vector: mismatch: another real account's id
+  mismatch: another real account's id: HTTP 200 {"code":null,"message":null}
+not ok - owner id vector: mismatch: an id no account has
+  mismatch: an id no account has: HTTP 200 {"code":null,"message":null}
+not ok - owner id vector: missing: the command has no owner id
+  missing: the command has no owner id: HTTP 200 {"code":null,"message":null}
+not ok - owner id vector: invalid: null
+  invalid: null: HTTP 200 {"code":null,"message":null}
+not ok - owner id vector: invalid: a number
+  invalid: a number: HTTP 200 {"code":null,"message":null}
+not ok - owner id vector: invalid: text that is not an id
+  invalid: text that is not an id: HTTP 200 {"code":null,"message":null}
+not ok - owner id vector: invalid: the empty text
+  invalid: the empty text: HTTP 200 {"code":null,"message":null}
+not ok - owner id vector: invalid: an object
+  invalid: an object: HTTP 200 {"code":null,"message":null}
+not ok - a payment queued by one staff member and sent as another who holds a role in the same gym is refused and never applied
+  queued by front desk, sent as manager: HTTP 200 {"code":null,"message":null}
+not ok - a mismatch is refused before anything else is looked at: a foreign gym, an unknown kind, a bad payload
+  a gym that does not exist: HTTP 404 {"code":"PT404","message":"Gym record not found"}
+not ok - the owner id covers every kind: gym.create under another account creates nothing
+  gym.create as the wrong account: HTTP 200 {"code":null,"message":null}
+not ok - a visit and a member save carry the same rule
+  visit.record: HTTP 400 {"code":"23502","message":"null value in column \"id\" of relation \"gym_visits\" violates not-null constraint"}
+not ok - replay: sent before this change, resent with the owner id: the stored result, no second payment
+  the resend failed: HTTP 400 {"code":"22023","message":"Command ID reused"} Command ID reused
+ok - replay: sent with the owner id, resent with the same owner id: the stored result
+not ok - replay: resent as another account's owner id: refused as a mismatch, nothing returned
+  resent as another account's owner id: refused as a mismatch, nothing returned: HTTP 400 {"code":"22023","message":"Command ID reused"}
+not ok - replay: resent with no owner id: refused as missing
+  resent with no owner id: refused as missing: HTTP 400 {"code":"22023","message":"Command ID reused"}
+not ok - replay: an old command resent under another account's owner id: refused as a mismatch
+  an old command resent under another account's owner id: refused as a mismatch: HTTP 400 {"code":"22023","message":"Command ID reused"}
+ok - the owner id is not part of the replay fingerprint, but the rest of the command still is
+ok - the other command surfaces are unchanged: they still take a command with no owner id
+
+16 of 21 gym owner id checks failed: owner id vector: mismatch: another real account's id; owner id vector: mismatch: an id no account has; owner id vector: missing: the command has no owner id; owner id vector: invalid: null; owner id vector: invalid: a number; owner id vector: invalid: text that is not an id; owner id vector: invalid: the empty text; owner id vector: invalid: an object; a payment queued by one staff member and sent as another who holds a role in the same gym is refused and never applied; a mismatch is refused before anything else is looked at: a foreign gym, an unknown kind, a bad payload; the owner id covers every kind: gym.create under another account creates nothing; a visit and a member save carry the same rule; replay: sent before this change, resent with the owner id: the stored result, no second payment; replay: resent as another account's owner id: refused as a mismatch, nothing returned; replay: resent with no owner id: refused as missing; replay: an old command resent under another account's owner id: refused as a mismatch

@@ -23,10 +23,11 @@ The "to be read" fields were filled on 18 Dec 2026 by MB-3.fast, from `adb -s f2
 
 To be set by QA-11 (box 3).
 
-## Open point
+## Low-end reference (D20, applied by default 18 Dec 2026)
 
-PRD §23.1 names a low-end reference (4 GB RAM, Android 12 class, about 8 to 10 thousand rupees, exact
-model recorded). The owner's answer to D20 named only the CPH2381. Whether a separate low-end phone is
-still wanted before QA-3 (D20 option A) or the CPH2381 alone is the reference (option B, which needs the
-DEC-12 row in the PRD to record the departure and why) has not been stated. Until the owner says so, the
-CPH2381 is the reference device and no other phone is required.
+PRD §23.1 names a low-end reference (4 GB RAM, Android 12 class). Decision D20 is settled by default on
+18 Dec 2026 (owner may overrule): the OnePlus CPH2381 alone is the reference phone, and no second phone is
+bought or required. The low-end class is covered by an emulator profile with a 4 GB RAM limit, an Android 12
+image and the fixed network profile, which QA-11 attempt 2 is to define and record here; it is a proxy and
+never counts as a reference-device result. The PRD §23.1 and DEC-12 text that records this departure is
+pending (QA-3 carries the edit, because `docs/PRD.md` had uncommitted owner changes on 18 Dec).

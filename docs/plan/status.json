@@ -266,12 +266,12 @@
       "at": "2026-12-18T09:06:08.005Z"
     },
     "QA-11": {
-      "status": "on hold",
-      "who": "S7 Quality",
+      "status": "claimed",
+      "who": "orchestrator",
       "ref": "orchestrator",
-      "note": "On hold, verifier fail 12 Dec 2026. Box 3 unblocked: the owner named the reference phone, the OnePlus CPH2381, on 12 Dec (D20); docs/evidence/devices.md created with it (OS facts and network profile still to fill). Box 2 still needs a green hosted CI run (PL-1; a CI lint failure is being fixed under PL-1) and S1 moving scripts/journeys/ci/journeys.yml into .github/workflows/ and admitting it in scripts/ci/workflow-guard.mjs. See docs/plan/runs/QA-11/verdict-attempt1.md",
-      "by": "session:S7 Quality",
-      "at": "2026-12-12T16:58:04.986Z"
+      "note": "attempt 2: green hosted CI run on aabf69cb (18 Dec); reference phone named; owner wants agents to do the technical steps",
+      "by": "session:orchestrator",
+      "at": "2026-12-18T12:53:32.805Z"
     },
     "MB-7": {
       "status": "done",
@@ -354,12 +354,12 @@
       "at": "2026-12-18T08:02:53.917Z"
     },
     "SC-2": {
-      "status": "claimed",
-      "who": "S4",
-      "ref": "plan/sc-2-train-history",
-      "note": "attempt 1",
-      "by": "session:S4",
-      "at": "2026-12-18T09:06:51.662Z"
+      "status": "in review",
+      "who": "orchestrator",
+      "ref": "2ba172d5",
+      "note": "verifier pass attempt 1; 4/4 boxes; relink not required by card, unowned gap noted",
+      "by": "session:orchestrator",
+      "at": "2026-12-18T13:09:14.432Z"
     },
     "SC-1.review": {
       "status": "done",
@@ -368,6 +368,14 @@
       "note": "verifier pass attempt 1; 2/2 boxes; journeys J1-J4d on release APK",
       "by": "session:integrator",
       "at": "2026-12-18T11:31:48.286Z"
+    },
+    "G17.owner": {
+      "status": "claimed",
+      "who": "S2",
+      "ref": "plan/g17-owner",
+      "note": "attempt 1, D16 (owner id on gym commands)",
+      "by": "session:S2",
+      "at": "2026-12-18T13:02:34.529Z"
     }
   }
 }

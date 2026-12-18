@@ -32,7 +32,7 @@
 
 ## Method and conditions (also in the result file)
 
-- Build: commit `90696847` (main at claim time, which carries the MB-3.fast store: `row-writer.ts`, `row-index.ts`, `session-parse.ts`), one APK for all three runs, SHA-256 `78d6ab7247512c13e08b1673d4e0a71d14e004af1f8e6d28dfc9fb74181787c4`.
+- Build: commit `90696847` (the MB-3.perf claim commit, branched from main, which carries the MB-3.fast store: `row-writer.ts`, `row-index.ts`, `session-parse.ts`), one APK for all three runs, SHA-256 `78d6ab7247512c13e08b1673d4e0a71d14e004af1f8e6d28dfc9fb74181787c4`.
 - Phone: OnePlus CPH2381, Android 14 (API 34), battery 100 percent on USB, screen awake and unlocked (`svc power stayon usb`, then `svc power stayon false`; the value was 0 before and reads 0 now), battery saver off, nothing else in the foreground, Google Play Protect gave no prompt, no security or verification setting touched. `com.fitlog.app` untouched; the phone also carries the SC-5 build `com.fitlog.app.sc5s`, untouched.
 - Phone lock `/private/tmp/fitlog-phone.lock` taken (waited for MB-1.offline and SC-5.staff to finish), released after the third run. Bench app uninstalled afterwards (`Success`; `pm list packages | grep fitlog` shows only `com.fitlog.app.sc5s`).
 - Host load (1 min average before / after each run): 2.61/2.81, 2.72/5.37, 5.00/3.14; all under the limit of 8.
@@ -42,7 +42,10 @@
 None: no code changed (the card is a measurement; the harness is unit tested under MB-3).
 
 ## Review findings left open
-Diff is evidence and one doc status paragraph only; see the review lines under "Review of this diff" below if any were raised.
+Diff is evidence markdown and one doc status paragraph only. code-reviewer and security-reviewer: no material findings (numbers recomputed from the raw samples match; no secrets or personal data; the serial is already public in devices.md). Fixed their low findings (commit wording, dangling pointer, generated-line label). Left open:
+- low · `scripts/perf/commit-p95.mjs` `describeBuild`: the DEBUGGABLE-build refusal is private, calls adb and has no unit test; `renderEvidence` ignores the release flag. Candidate for a small harness-hardening item (tdd-guide gaps 1 and 2).
+- low · `scripts/backend/commit-p95.test.mjs`: no boundary tests for p95 exactly 100 ms, 199 commits, 19 sessions (tdd-guide gap 3). The harness was not touched here, on purpose.
+- low · host load, battery, Play Protect and build-log lines are recorded by me in the handoff, not by a committed artifact; the SHA-256 ties the three runs to one APK, and the build ran from a clean tree at `90696847` (`git status` clean, `package.json` reverted, `android/` ignored).
 
 ## Left undone, and why
 - Tap-to-durable through the UI is not measured here by design (SC-1.perf, same phone). The earlier estimates (about 94-96 ms; the 170.6 ms SC-1 figure minus the 73 ms MB-3.fast saved gives about 98 ms) are close to the bar and are only estimates; the real figure is SC-1.perf's to record, and nothing here claims it.

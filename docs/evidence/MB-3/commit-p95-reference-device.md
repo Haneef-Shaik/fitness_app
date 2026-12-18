@@ -28,7 +28,7 @@ The figure is stable within 1.7 ms across runs and matches the MB-3.fast measure
 **34.5 ms against a bar of 100 ms**. It does not include the tap handler or the render; tap to durable through the UI is SC-1.perf's box on the same
 phone. The bar, the sample and the harness are unchanged.
 
-Generated 2026-12-18T17:48:11.797Z by `scripts/perf/commit-p95.mjs` from the raw log lines in the appendix.
+Run 2's record below was generated 2026-12-18T17:48:11.797Z by `scripts/perf/commit-p95.mjs` from the raw log lines in the appendix.
 
 ## Result
 

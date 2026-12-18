@@ -338,12 +338,12 @@
       "at": "2026-12-16T17:04:34.972Z"
     },
     "MB-3.fast": {
-      "status": "in review",
-      "who": "plan-orchestrator",
-      "ref": "plan/mb-3-fast@c37fb51d",
+      "status": "done",
+      "who": "integrator",
+      "ref": "40a33ef7",
       "note": "attempt 1 verifier PASS (own phone measurement 32-34 ms); write-guard and freeze test added after review, re-measured 34.6 ms worst",
-      "by": "session:plan-orchestrator",
-      "at": "2026-12-18T09:21:27.286Z"
+      "by": "session:integrator",
+      "at": "2026-12-18T09:35:00.576Z"
     },
     "G13.test": {
       "status": "claimed",

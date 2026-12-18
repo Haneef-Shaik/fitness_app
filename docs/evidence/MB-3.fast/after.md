@@ -33,3 +33,18 @@ Whole `logSet` mean 27.7 ms: store work before the write 5.3 ms, row planning 5.
 Durable before acknowledge: `logSet` still resolves, and listeners are still told, only after the cache write (the one
 statement, which returns after the write-ahead log was synced; `PRAGMA synchronous = FULL` is now explicit). No batching, no
 deferred acknowledge, no relaxed sync. The commit time measured here is that acknowledgement.
+
+## Re-measurement with the write guard (after the verifier's finding)
+
+The verifier found that a failed ROLLBACK after a failed COMMIT could leave the connection inside an open transaction, so a later
+one-statement write would report success without being committed. `row-writer.ts` now refuses every later write on that
+connection until the cache is opened again. The release benchmark build was rebuilt from the clean committed tree at 9ee55827
+(`apps/mobile/src` identical to HEAD) and measured again, three more runs, earlier runs untouched:
+
+| Run | p50     | p95     | p99     | max     | File          |
+| --- | ------- | ------- | ------- | ------- | ------------- |
+| 4   | 28.5 ms | 32.3 ms | 48.4 ms | 73.3 ms | after-run4.md |
+| 5   | 29.2 ms | 34.6 ms | 40.1 ms | 43.0 ms | after-run5.md |
+| 6   | 29.2 ms | 33.8 ms | 37.3 ms | 38.7 ms | after-run6.md |
+
+Worst p95 **34.6 ms** (bar 50 ms), each run 200 commits in 20 sessions with 200 set commits found in the durable outbox.

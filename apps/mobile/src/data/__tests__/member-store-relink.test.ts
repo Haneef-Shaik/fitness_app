@@ -43,10 +43,18 @@ function world(data: MemberData) {
 const mon = occurrence('2026-10-12', { status: 'completed', revision: 3 });
 const tue = occurrence('2026-10-13', { status: 'missed', revision: 2 });
 const workout = () =>
-  session('2026-10-13', [[8, 60]], { occurrenceId: mon.id, programmeId: mon.programmeId, dayId: mon.dayId, revision: 4 });
+  session('2026-10-13', [[8, 60]], {
+    occurrenceId: mon.id,
+    programmeId: mon.programmeId,
+    dayId: mon.dayId,
+    revision: 4,
+  });
 const fixture = () => {
   const w = workout();
-  return { w, data: { ...emptyMemberData(), sessions: [w], occurrences: [{ ...mon, sessionId: w.id }, tue] } };
+  return {
+    w,
+    data: { ...emptyMemberData(), sessions: [w], occurrences: [{ ...mon, sessionId: w.id }, tue] },
+  };
 };
 
 describe('relinkWorkout', () => {
@@ -63,7 +71,11 @@ describe('relinkWorkout', () => {
       status: 'pending',
     });
     const after = store.getSnapshot().data;
-    expect(after.sessions[0]).toMatchObject({ occurrenceId: tue.id, revision: 5, syncState: 'pending' });
+    expect(after.sessions[0]).toMatchObject({
+      occurrenceId: tue.id,
+      revision: 5,
+      syncState: 'pending',
+    });
     // Monday is released as deleting the workout would release it (it is in the past: Missed); Tuesday holds it.
     const byId = (id: string) => after.occurrences.find((o) => o.id === id)!;
     expect(byId(mon.id)).toMatchObject({ status: 'missed', sessionId: null, revision: 4 });
@@ -95,7 +107,10 @@ describe('relinkWorkout', () => {
     const { store } = world({
       ...emptyMemberData(),
       sessions: [{ ...free, occurrenceId: todays.id }],
-      occurrences: [todays, occurrence('2026-10-19', { status: 'missed', id: '30000000-0000-4000-8000-0000000000f1' })],
+      occurrences: [
+        todays,
+        occurrence('2026-10-19', { status: 'missed', id: '30000000-0000-4000-8000-0000000000f1' }),
+      ],
     });
     await store.initialize();
     await store.relinkWorkout(free.id, '30000000-0000-4000-8000-0000000000f1');
@@ -106,11 +121,45 @@ describe('relinkWorkout', () => {
   });
 
   it.each([
-    ['not-completed', (d: MemberData) => ({ ...d, sessions: [{ ...d.sessions[0]!, status: 'in_progress' as const, endedAt: null }] })],
-    ['not-completed', (d: MemberData) => ({ ...d, sessions: [{ ...d.sessions[0]!, deletedAt: '2026-10-14T00:00:00Z' }] })],
-    ['cancelled', (d: MemberData) => ({ ...d, occurrences: d.occurrences.map((o) => (o.id === tue.id ? { ...o, status: 'cancelled' as const } : o)) })],
-    ['occupied', (d: MemberData) => ({ ...d, occurrences: d.occurrences.map((o) => (o.id === tue.id ? { ...o, status: 'completed' as const, sessionId: 'other-session' } : o)) })],
-    ['outside-window', (d: MemberData) => ({ ...d, occurrences: d.occurrences.map((o) => (o.id === tue.id ? { ...o, date: '2026-10-05' } : o)) })],
+    [
+      'not-completed',
+      (d: MemberData) => ({
+        ...d,
+        sessions: [{ ...d.sessions[0]!, status: 'in_progress' as const, endedAt: null }],
+      }),
+    ],
+    [
+      'not-completed',
+      (d: MemberData) => ({
+        ...d,
+        sessions: [{ ...d.sessions[0]!, deletedAt: '2026-10-14T00:00:00Z' }],
+      }),
+    ],
+    [
+      'cancelled',
+      (d: MemberData) => ({
+        ...d,
+        occurrences: d.occurrences.map((o) =>
+          o.id === tue.id ? { ...o, status: 'cancelled' as const } : o,
+        ),
+      }),
+    ],
+    [
+      'occupied',
+      (d: MemberData) => ({
+        ...d,
+        occurrences: d.occurrences.map((o) =>
+          o.id === tue.id ? { ...o, status: 'completed' as const, sessionId: 'other-session' } : o,
+        ),
+      }),
+    ],
+    [
+      'outside-window',
+      (d: MemberData) => ({
+        ...d,
+        occurrences: d.occurrences.map((o) => (o.id === tue.id ? { ...o, date: '2026-10-05' } : o)),
+      }),
+    ],
     ['same', (d: MemberData) => d],
   ] as const)('refuses before anything is saved: %s', async (reason, change) => {
     const { w, data } = fixture();
@@ -129,7 +178,9 @@ describe('relinkWorkout', () => {
     const { w, data } = fixture();
     const { store } = world(data);
     await store.initialize();
-    await expect(store.relinkWorkout('nope', tue.id)).rejects.toMatchObject({ reason: 'not-found' });
+    await expect(store.relinkWorkout('nope', tue.id)).rejects.toMatchObject({
+      reason: 'not-found',
+    });
     await expect(store.relinkWorkout(w.id, 'nope')).rejects.toMatchObject({ reason: 'not-found' });
   });
 
@@ -142,19 +193,29 @@ describe('relinkWorkout', () => {
     await store.sync();
     const op = store.getSnapshot().operations.find((o) => o.kind === 'session.relink')!;
     expect(op).toMatchObject({ status: 'conflict', error: CONFLICT.message });
-    expect(store.reviewItems()).toEqual([expect.objectContaining({ kind: 'session.relink', status: 'conflict' })]);
+    expect(store.reviewItems()).toEqual([
+      expect.objectContaining({ kind: 'session.relink', status: 'conflict' }),
+    ]);
     // The workout shows the conflict, and keeping the server's copy puts the day back from the server.
     expect(store.getSnapshot().data.sessions[0]!.syncState).toBe('conflict');
     await store.discardLocal(op.id);
     expect(store.getSnapshot().operations).toEqual([]);
-    expect(store.getSnapshot().data.sessions[0]).toMatchObject({ occurrenceId: mon.id, revision: 4 });
-    expect(store.getSnapshot().data.occurrences.find((o) => o.id === mon.id)).toMatchObject({ status: 'completed' });
+    expect(store.getSnapshot().data.sessions[0]).toMatchObject({
+      occurrenceId: mon.id,
+      revision: 4,
+    });
+    expect(store.getSnapshot().data.occurrences.find((o) => o.id === mon.id)).toMatchObject({
+      status: 'completed',
+    });
   });
 
   it('a refusal that cannot be retried is rejected and kept for the member, with the server words', async () => {
     const { w, data } = fixture();
     const { store, transport } = world(data);
-    transport.send.mockRejectedValueOnce({ code: '22023', message: 'A cancelled day cannot take a workout' });
+    transport.send.mockRejectedValueOnce({
+      code: '22023',
+      message: 'A cancelled day cannot take a workout',
+    });
     await store.initialize();
     await store.relinkWorkout(w.id, tue.id);
     await store.sync();
@@ -171,22 +232,29 @@ describe('relinkWorkout', () => {
     await store.initialize();
     await store.relinkWorkout(w.id, tue.id);
     await store.sync();
-    expect(store.getSnapshot().operations.find((o) => o.kind === 'session.relink')).toMatchObject({ status: 'pending' });
+    expect(store.getSnapshot().operations.find((o) => o.kind === 'session.relink')).toMatchObject({
+      status: 'pending',
+    });
     expect(store.getSnapshot().offline).toBe(true);
     await store.sync();
     expect(transport.send).toHaveBeenCalledTimes(2);
-    expect(store.getSnapshot().operations.find((o) => o.kind === 'session.relink')).toMatchObject({ status: 'synced' });
+    expect(store.getSnapshot().operations.find((o) => o.kind === 'session.relink')).toMatchObject({
+      status: 'synced',
+    });
   });
 
   it('a second move queued behind the first depends on it and is based on the workout as the first left it', async () => {
     const { w, data } = fixture();
-    const wed = occurrence('2026-10-14', { status: 'missed', revision: 1 });
-    const { store } = world({ ...data, occurrences: [...data.occurrences, wed] });
+    const { store } = world(data);
     await store.initialize();
     await store.relinkWorkout(w.id, tue.id);
     await store.relinkWorkout(w.id, mon.id);
     const ops = store.getSnapshot().operations.filter((o) => o.kind === 'session.relink');
     expect(ops).toHaveLength(2);
-    expect(ops[1]).toMatchObject({ baseRevision: 5, dependencies: [ops[0]!.id], payload: { occurrenceId: mon.id } });
+    expect(ops[1]).toMatchObject({
+      baseRevision: 5,
+      dependencies: [ops[0]!.id],
+      payload: { occurrenceId: mon.id },
+    });
   });
 });

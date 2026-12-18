@@ -46,6 +46,7 @@ import {
   type ReviewItem,
   type StoreOptions,
 } from './member-store-support';
+import { relinkLocally } from './member-store-relink';
 import { newWorkoutSession } from './member-store-session';
 import { AccountChangedError } from './owner-guard';
 import { parseSession } from './session-parse';
@@ -602,6 +603,22 @@ export function createMemberStore(
           next,
           op('session.correct', id, current.revision, { startedAt, endedAt, pauses }),
         );
+      });
+    },
+    /** AP-2.relink: moves a finished workout to another planned day as session.relink; the phone shows it at once, the server decides. */
+    relinkWorkout(id: string, occurrenceId: string) {
+      return serialize(async () => {
+        const today = localDateAt(new Date(clock()), profile.timezone);
+        const { data, baseRevision, payload } = relinkLocally(
+          snapshot.data,
+          id,
+          occurrenceId,
+          today,
+        );
+        await persist(data, [
+          ...snapshot.operations,
+          op('session.relink', id, baseRevision, payload),
+        ]);
       });
     },
     adjustRest(id: string, seconds: number | null) {

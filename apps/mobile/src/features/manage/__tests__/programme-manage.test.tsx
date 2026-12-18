@@ -111,6 +111,21 @@ describe('programme manage sheet', () => {
     expect(mockMember.store.saveProgramme).toHaveBeenCalledTimes(1);
     expect(mockMember.store.saveProgramme).toHaveBeenCalledWith({ ...plan(), name: 'Upper lower' });
   });
+  it('accepts a name of exactly 100 characters and refuses 101, sending nothing for it', async () => {
+    await openManage();
+    await press('Rename');
+    fireEvent.changeText(screen.getByLabelText('Name'), 'x'.repeat(101));
+    await press('Save name');
+    expect(screen.getByText('Enter a name of 1 to 100 characters.')).toBeOnTheScreen();
+    expect(mockMember.store.saveProgramme).not.toHaveBeenCalled();
+    fireEvent.changeText(screen.getByLabelText('Name'), 'x'.repeat(100));
+    await press('Save name');
+    expect(mockMember.store.saveProgramme).toHaveBeenCalledWith({
+      ...plan(),
+      name: 'x'.repeat(100),
+    });
+    expect(mockMember.store.sync).toHaveBeenCalled();
+  });
   it('refuses an empty name and keeps the sheet open without saving', async () => {
     await openManage();
     await press('Rename');
@@ -154,7 +169,7 @@ describe('programme delete', () => {
     expect(mockRpc).not.toHaveBeenCalled();
     expect(screen.queryByText('Delete this programme?')).toBeNull();
   });
-  it('confirms: sends exactly one programme.delete at the version seen, reloads the cache through onlineWrite and leaves for the list', async () => {
+  it('confirms: sends exactly one programme.delete at the version seen, goes through onlineDelete (which reloads the cache) and leaves for the list', async () => {
     await openManage();
     await press('Delete');
     await act(async () => {
@@ -166,7 +181,7 @@ describe('programme delete', () => {
       baseRevision: 5,
       payload: {},
     });
-    expect(mockMember.store.onlineWrite).toHaveBeenCalledTimes(1);
+    expect(mockMember.store.onlineDelete).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledWith('/programmes');
   });
   it('says the programme is in use when the server refuses, and offers to archive instead', async () => {
@@ -211,6 +226,20 @@ describe('an archived programme', () => {
     });
     expect(mockMember.store.restoreProgramme).toHaveBeenCalledWith(PLAN);
     expect(mockMember.store.saveProgramme).not.toHaveBeenCalled();
+  });
+  it('shows no plan-day controls on an archived programme (the store would refuse them)', async () => {
+    await renderKit(<ProgrammeDetailScreen />);
+    expect(screen.queryByLabelText(/^Manage day /)).toBeNull();
+  });
+  it('a delete refused as in use offers no Archive instead, because it is already archived', async () => {
+    mockRpc.mockResolvedValueOnce({ data: null, error: { code: '23503', message: 'used' } });
+    await openManage();
+    await press('Delete');
+    await act(async () => {
+      fireEvent.press(within(screen.getByTestId('dialog')).getByText('Delete'));
+    });
+    expect(screen.getByText(/workouts started from this programme/)).toBeOnTheScreen();
+    expect(screen.queryByText('Archive instead')).toBeNull();
   });
   it('offers Restore and Delete, not Archive or Rename, from its detail screen and restores after confirming', async () => {
     await openManage();

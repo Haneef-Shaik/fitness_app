@@ -31,9 +31,10 @@ function world(data: MemberData) {
       saved = null;
     }),
   };
-  const transport = { load: jest.fn(async () => data), send: jest.fn(async () => ({})) };
+  const remote = { data };
+  const transport = { load: jest.fn(async () => remote.data), send: jest.fn(async () => ({})) };
   const store = createMemberStore(profile, cache, transport, uuid, { now: () => NOW });
-  return { store, transport };
+  return { store, transport, remote };
 }
 const twoDays = (over: Parameters<typeof programme>[0] = {}) =>
   programme({
@@ -127,5 +128,91 @@ describe('archiveDay and restoreDay', () => {
     await expect(store.restoreDay(PLAN, DAY_ONE)).rejects.toThrow('not archived');
     await store.archiveDay(PLAN, DAY_ONE);
     await expect(store.archiveDay(PLAN, DAY_ONE)).rejects.toThrow('already archived');
+  });
+});
+
+describe('saveProgramme and archiveProgramme (rename, copy, remove a day, archive)', () => {
+  it('queues programme.save at the version seen and replaces the programme: a rename keeps the days', async () => {
+    const { store } = world({ ...emptyMemberData(), programmes: [twoDays({ version: 4 })] });
+    await store.initialize();
+    await store.saveProgramme({ ...twoDays({ version: 4 }), name: 'Renamed' });
+    const op = store.getSnapshot().operations.find((o) => o.kind === 'programme.save');
+    expect(op).toMatchObject({ entityId: PLAN, baseRevision: 4 });
+    const [saved] = store.getSnapshot().data.programmes;
+    expect(saved).toMatchObject({ name: 'Renamed' });
+    expect(saved!.days).toHaveLength(2);
+  });
+  it('a copy is a new programme saved at version 0 beside the original; a day left out is gone from the cache', async () => {
+    const { store } = world({ ...emptyMemberData(), programmes: [twoDays()] });
+    await store.initialize();
+    const copyId = '30000000-0000-4000-8000-0000000000c1';
+    await store.saveProgramme({
+      ...twoDays(),
+      id: copyId,
+      name: 'Plan (copy)',
+      version: 1,
+      current: false,
+    });
+    const original = store.getSnapshot().data.programmes.find((p) => p.id === PLAN)!;
+    await store.saveProgramme({ ...original, days: original.days.filter((d) => d.id !== DAY_TWO) });
+    const ops = store.getSnapshot().operations.filter((o) => o.kind === 'programme.save');
+    expect(ops.map((o) => [o.entityId, o.baseRevision])).toEqual([
+      [copyId, 0],
+      [PLAN, original.version],
+    ]);
+    const { programmes } = store.getSnapshot().data;
+    expect(programmes.map((p) => p.name)).toContain('Plan (copy)');
+    expect(programmes.find((p) => p.id === PLAN)!.days.map((d) => d.id)).toEqual([DAY_ONE]);
+  });
+  it('archives: programme.archive at the version seen, archived and not current, future pending days cancelled and past ones left', async () => {
+    const future = occurrence('2026-12-12', { dayId: DAY_ONE, programmeId: PLAN });
+    const past = occurrence('2026-12-01', { dayId: DAY_ONE, programmeId: PLAN });
+    const { store } = world({
+      ...emptyMemberData(),
+      programmes: [twoDays({ version: 7 })],
+      occurrences: [future, past],
+    });
+    await store.initialize();
+    await store.archiveProgramme(PLAN);
+    const op = store.getSnapshot().operations.find((o) => o.kind === 'programme.archive');
+    expect(op).toMatchObject({ entityId: PLAN, baseRevision: 7, payload: {} });
+    const { programmes, occurrences } = store.getSnapshot().data;
+    expect(programmes[0]).toMatchObject({ archived: true, current: false, version: 8 });
+    expect(occurrences.find((o) => o.id === future.id)!.status).toBe('cancelled');
+    expect(occurrences.find((o) => o.id === past.id)!.status).toBe(past.status);
+  });
+});
+
+describe('onlineDelete (a server delete that waits for the queue)', () => {
+  it('sends what is queued first, then deletes, then reloads: the deleted programme is gone from the cache', async () => {
+    const { store, transport, remote } = world({
+      ...emptyMemberData(),
+      programmes: [twoDays()],
+    });
+    await store.initialize();
+    await store.saveProgramme({ ...twoDays(), name: 'Edited' });
+    const work = jest.fn(async () => {
+      remote.data = { ...emptyMemberData(), programmes: [] };
+    });
+    await store.onlineDelete(work);
+    expect(work).toHaveBeenCalledTimes(1);
+    expect(transport.send).toHaveBeenCalled();
+    expect(store.getSnapshot().data.programmes).toEqual([]);
+  });
+  it('refuses, and deletes nothing, while a change is still waiting to be sent (offline)', async () => {
+    const { store, transport } = world({ ...emptyMemberData(), programmes: [twoDays()] });
+    await store.initialize();
+    transport.send.mockRejectedValue(new Error('Network request failed'));
+    await store.saveProgramme({ ...twoDays(), name: 'Edited offline' });
+    const work = jest.fn(async () => {});
+    await expect(store.onlineDelete(work)).rejects.toThrow('have not reached the server');
+    expect(work).not.toHaveBeenCalled();
+  });
+  it('deletes at once when nothing is queued', async () => {
+    const { store } = world({ ...emptyMemberData(), programmes: [twoDays()] });
+    await store.initialize();
+    const work = jest.fn(async () => {});
+    await store.onlineDelete(work);
+    expect(work).toHaveBeenCalledTimes(1);
   });
 });

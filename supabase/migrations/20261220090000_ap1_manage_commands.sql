@@ -6,7 +6,9 @@
 --   * exercise.delete    every version of a custom exercise no programme, workout or goal uses.
 --   * food.delete        a custom food no meal and no recipe uses; its revisions and favourite go with it.
 --   * day.archive / day.restore  flag one day of a programme (days[].archived); an archived day is not scheduled and its
---                        future pending occurrences are cancelled, as for a removed day; restoring keeps the existing schedule.
+--                        future pending occurrences are cancelled, as for a removed day; restoring puts the day back into the existing schedule at its next refresh,
+--                        and days already cancelled stay cancelled.
+--                        Old revision snapshots of a deleted item keep their copy of it; delete never rewrites history.
 -- A refusal because the item is in use is SQLSTATE 23503 with a message that points to archiving; a missing or foreign item is
 -- 42501, a stale version 40001. Contract 0.12.0 adds the optional archived flag to private.contracts 'days'.
 
@@ -75,9 +77,9 @@ begin
   if cur.owner_id is null then raise exception 'Catalogue exercises are read-only' using errcode = '42501'; end if;
   if latest <> p_base then raise exception 'Exercise changed; review the current version' using errcode = '40001'; end if;
   if exists (select 1 from public.programmes pr, jsonb_array_elements(pr.days) d, jsonb_array_elements(d -> 'exercises') x
-              where pr.owner_id = p_uid and x #>> '{exercise,id}' = p_eid::text)
+              where pr.owner_id = p_uid and lower(x #>> '{exercise,id}') = p_eid::text)
      or exists (select 1 from public.workout_sessions s, jsonb_array_elements(s.instances) i
-                 where s.owner_id = p_uid and i #>> '{exercise,id}' = p_eid::text)
+                 where s.owner_id = p_uid and lower(i #>> '{exercise,id}') = p_eid::text)
      or exists (select 1 from public.goals g where g.owner_id = p_uid and g.exercise_id = p_eid) then
     raise exception 'This exercise is used in a programme, a workout or a goal. Archive it instead.' using errcode = '23503';
   end if;
@@ -93,7 +95,7 @@ begin
   if not found then raise exception 'Food not found' using errcode = '42501'; end if;
   if f.version <> p_base then raise exception 'Food changed; review the current version' using errcode = '40001'; end if;
   if exists (select 1 from public.meal_items m where m.owner_id = p_uid and m.food_id = p_eid)
-     or exists (select 1 from public.recipes r, jsonb_array_elements(r.ingredients) i where r.owner_id = p_uid and i ->> 'foodId' = p_eid::text) then
+     or exists (select 1 from public.recipes r, jsonb_array_elements(r.ingredients) i where r.owner_id = p_uid and lower(i ->> 'foodId') = p_eid::text) then
     raise exception 'This food is in a meal or a recipe. Archive it instead.' using errcode = '23503';
   end if;
   delete from public.food_favourites where owner_id = p_uid and kind = 'food' and subject_id = p_eid;

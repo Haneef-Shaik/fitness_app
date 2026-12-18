@@ -58,7 +58,7 @@ export function ProgrammeManage({ programme }: { programme: Programme }) {
     setStep(null);
     void del.confirm(
       (operationId) =>
-        store.onlineWrite(() =>
+        store.onlineDelete(() =>
           deleteProgramme(programme, profile.id, { operationId }).then(() => undefined),
         ),
       leave,

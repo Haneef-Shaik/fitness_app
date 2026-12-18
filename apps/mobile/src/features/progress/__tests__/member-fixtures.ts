@@ -222,6 +222,7 @@ export function memberFixture(over: FixtureOptions = {}) {
     operations: [],
     store: {
       onlineWrite: jest.fn(async (work: () => Promise<void>) => work()),
+      onlineDelete: jest.fn(async (work: () => Promise<void>) => work()),
       sync: jest.fn(async () => {}),
       saveDraft: jest.fn(async () => {}),
       startWorkout: jest.fn(async () => 'started-session'),

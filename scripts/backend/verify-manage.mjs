@@ -418,6 +418,16 @@ export async function suite({ h, check, ids, catalogue, gyms }) {
         '42501',
         'a missing food',
       );
+      const held = await buildProgramme(h, a, { name: 'AP-1 staff-held' });
+      held.version = (await programmeRow(a, held.programmeId)).version;
+      const heldExercise = randomUUID();
+      await applyOk(
+        h,
+        a,
+        operation(a, 'exercise.save', heldExercise, 0, {
+          exercise: exerciseDraft(heldExercise, { name: 'AP-1 staff-held press' }),
+        }),
+      );
       for (const staff of await linkedGymStaff(h, a, ids, gyms)) {
         await applyRefused(
           h,
@@ -426,15 +436,95 @@ export async function suite({ h, check, ids, catalogue, gyms }) {
           '42501',
           'gym staff',
         );
-        await applyRefused(
-          h,
-          staff,
-          del(staff, 'programme.delete', randomUUID(), 1),
-          '42501',
-          'gym staff programme',
-        );
+        for (const [kind, entity, base, payload] of [
+          ['programme.delete', held.programmeId, held.version, {}],
+          ['exercise.delete', heldExercise, 1, {}],
+          ['day.archive', held.programmeId, held.version, { dayId: held.dayId }],
+          ['day.restore', held.programmeId, held.version, { dayId: held.dayId }],
+        ])
+          await applyRefused(
+            h,
+            staff,
+            del(staff, kind, entity, base, payload),
+            '42501',
+            `gym staff ${kind} on the member's own item`,
+          );
       }
       assert.equal((await adminRows(h, 'foods', `id=eq.${mine}`)).length, 1);
+      assert.equal((await adminRows(h, 'programmes', `id=eq.${held.programmeId}`)).length, 1);
+      assert.equal(
+        (await programmeRow(a, held.programmeId)).days[0].archived,
+        undefined,
+        'staff changed no day',
+      );
+      assert.equal((await exerciseRows(a, heldExercise)).length, 1);
+    },
+  );
+
+  // ---------------------------------------------------------------- deleting a day (programme.save without it)
+  await check(
+    'programme.save without a day removes it and cancels its future occurrences, keeps the other day planned, and a programme can be saved with no day left',
+    async () => {
+      const plan = await buildProgramme(h, a, {
+        name: 'AP-1 day delete',
+        day: { weekdays: EVERY_DAY },
+      });
+      const secondDay = randomUUID();
+      const afterDay = await applyOk(
+        h,
+        a,
+        operation(a, 'day.save', plan.programmeId, plan.revision, {
+          day: { id: secondDay, name: 'Second', notes: '', weekdays: EVERY_DAY },
+        }),
+      );
+      const afterRx = await applyOk(
+        h,
+        a,
+        operation(a, 'prescription.save', plan.programmeId, afterDay.revision, {
+          dayId: secondDay,
+          prescription: prescriptionDraft(randomUUID(), GLOBAL_BENCH),
+        }),
+      );
+      assert.equal((await schedule(a, { ...plan, revision: afterRx.revision })).ok, true);
+      const planned = await pending(a, plan.programmeId);
+      assert.ok(
+        planned.some((o) => o.day_id === secondDay),
+        'the second day is planned',
+      );
+      const row = await programmeRow(a, plan.programmeId);
+      const save = (days, base) =>
+        operation(a, 'programme.save', plan.programmeId, base, {
+          programme: {
+            id: plan.programmeId,
+            name: row.name,
+            description: '',
+            days,
+            archived: false,
+            current: row.current,
+            createdAt: row.created_at ?? new Date().toISOString(),
+          },
+        });
+      const kept = row.days.filter((d) => d.id === plan.dayId);
+      const saved = await applyOk(h, a, save(kept, row.version));
+      const after = await programmeRow(a, plan.programmeId);
+      assert.deepEqual(
+        after.days.map((d) => d.id),
+        [plan.dayId],
+        'the second day is gone',
+      );
+      const left = await pending(a, plan.programmeId);
+      assert.equal(
+        left.some((o) => o.day_id === secondDay),
+        false,
+        'no future occurrence of the removed day',
+      );
+      assert.ok(
+        left.some((o) => o.day_id === plan.dayId),
+        'the other day is still planned',
+      );
+      await applyOk(h, a, save([], saved.revision));
+      assert.deepEqual((await programmeRow(a, plan.programmeId)).days, []);
+      assert.deepEqual(await pending(a, plan.programmeId), [], 'nothing planned for no day');
     },
   );
 
@@ -605,27 +695,24 @@ export async function suite({ h, check, ids, catalogue, gyms }) {
       assert.match(message(out), /restore the programme/i);
     },
   );
-  await check(
-    'an archived flag on a day must be a boolean (private.contracts days)',
-    async () => {
-      const plan = await buildProgramme(h, a, { name: 'AP-1 contract' });
-      const programme = await programmeRow(a, plan.programmeId);
-      const days = programme.days.map((d) => ({ ...d, archived: 'yes' }));
-      const out = await h.call(`/rest/v1/programmes?id=eq.${plan.programmeId}`, {
-        method: 'PATCH',
-        admin: true,
-        body: { days },
-      });
-      assert.equal(out.ok, false, 'a text flag is refused');
-      assert.equal(code(out), '22023');
-      const ok = await h.call(`/rest/v1/programmes?id=eq.${plan.programmeId}`, {
-        method: 'PATCH',
-        admin: true,
-        body: { days: programme.days.map((d) => ({ ...d, archived: true })) },
-      });
-      assert.equal(ok.ok, true, brief(ok));
-    },
-  );
+  await check('an archived flag on a day must be a boolean (private.contracts days)', async () => {
+    const plan = await buildProgramme(h, a, { name: 'AP-1 contract' });
+    const programme = await programmeRow(a, plan.programmeId);
+    const days = programme.days.map((d) => ({ ...d, archived: 'yes' }));
+    const out = await h.call(`/rest/v1/programmes?id=eq.${plan.programmeId}`, {
+      method: 'PATCH',
+      admin: true,
+      body: { days },
+    });
+    assert.equal(out.ok, false, 'a text flag is refused');
+    assert.equal(code(out), '22023');
+    const ok = await h.call(`/rest/v1/programmes?id=eq.${plan.programmeId}`, {
+      method: 'PATCH',
+      admin: true,
+      body: { days: programme.days.map((d) => ({ ...d, archived: true })) },
+    });
+    assert.equal(ok.ok, true, brief(ok));
+  });
   void apply;
 }
 

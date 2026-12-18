@@ -1,7 +1,6 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as Crypto from 'expo-crypto';
 import { foodDraftSchema, type Food } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { sendOperation } from '@/data/api';
@@ -17,6 +16,7 @@ import { AppButton, Banner, Dialog } from '@/ui';
 import { deleteFood } from './manage-commands';
 import { ManageSheet, RenameSheet, type ManageKind } from './ManageSheet';
 import { useDeleteFlow } from './use-delete-flow';
+import { useOperationId } from './use-operation-id';
 
 type Step = null | 'manage' | 'rename' | 'archive' | 'restore' | 'delete';
 
@@ -46,21 +46,29 @@ export function FoodManage({ food }: { food: Food }) {
   const { run, busy, failure } = useAction();
   const del = useDeleteFlow();
   const [step, setStep] = useState<Step>(null);
-  const writeOp = useRef(Crypto.randomUUID());
+  const writeOp = useOperationId();
   const actions: ManageKind[] = food.archived
     ? ['restore', 'delete']
     : ['rename', 'duplicate', 'archive', 'delete'];
-  const send = (operation: Parameters<typeof submitFoodOperation>[2], after?: () => void) =>
+  // The command is built inside the action, so a draft that fails its schema shows in the failure panel, not as a crash.
+  const send = (build: () => Parameters<typeof submitFoodOperation>[2], after?: () => void) =>
     run(async () => {
-      await submitFoodOperation(store, sendOperation, operation);
-      writeOp.current = Crypto.randomUUID();
+      await submitFoodOperation(store, sendOperation, build());
+      writeOp.settled();
       after?.();
     });
   const setArchived = (archived: boolean) => {
     setStep(null);
     del.clearInUse();
     void send(
-      foodArchiveOperation(profile.id, writeOp.current, food.id, food.version, archived),
+      () =>
+        foodArchiveOperation(
+          profile.id,
+          writeOp.idFor(`archive:${archived}`),
+          food.id,
+          food.version,
+          archived,
+        ),
       () => router.back(),
     );
   };
@@ -68,7 +76,7 @@ export function FoodManage({ food }: { food: Food }) {
     setStep(null);
     void del.confirm(
       (operationId) =>
-        store.onlineWrite(() =>
+        store.onlineDelete(() =>
           deleteFood(food, profile.id, { operationId }).then(() => undefined),
         ),
       () => router.back(),
@@ -115,10 +123,10 @@ export function FoodManage({ food }: { food: Food }) {
           onDismiss={() => setStep(null)}
           onSave={(name) => {
             setStep(null);
-            void send(
+            void send(() =>
               foodSaveOperation(
                 profile.id,
-                writeOp.current,
+                writeOp.idFor(`rename:${name}`),
                 renamedFoodDraft(food, name),
                 food.version,
               ),

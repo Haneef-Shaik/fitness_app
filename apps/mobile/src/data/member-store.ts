@@ -893,6 +893,17 @@ export function createMemberStore(
       await work();
       await store.sync();
     },
+    /**
+     * AP-1: a delete is decided on the server, which cannot see a meal, workout or edit still waiting in this queue. So the queue is
+     * sent first, and the delete goes only when nothing is left unsent; otherwise it is refused and nothing is deleted. A conflict
+     * or a rejection the member has to look at is not waiting to be sent, so it does not hold a delete up.
+     */
+    async onlineDelete(work: () => Promise<void>) {
+      await store.sync();
+      if (snapshot.operations.some((o) => isUnsynced(o) && !isReview(o)))
+        throw new Error('Some of your changes have not reached the server yet');
+      await store.onlineWrite(work);
+    },
     /** Stops sending, waits for a send already in flight to be recorded, then closes the cache. Nothing goes out after it resolves. */
     close() {
       closing ??= (async () => {

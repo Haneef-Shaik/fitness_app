@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { View } from 'react-native';
+import type { Exercise } from '@fitlog/domain';
 import { t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Field, Icon, ListRow, Sheet } from '@/ui';
 import type { IconName } from '@/ui/icon-glyphs';
+import { SimilarNotice } from './SimilarNotice';
+import type { SimilarExercise } from './similar-name';
 
 export type ManageKind = 'rename' | 'duplicate' | 'archive' | 'restore' | 'delete';
 
@@ -98,6 +101,9 @@ export interface RenameSheetProps {
   onSave: (name: string) => void;
   onDismiss: () => void;
   busy?: boolean;
+  /** Exercises only (PRD 6.1): a look-alike of what is typed warns here, and never blocks the save. */
+  findSimilar?: (typed: string) => SimilarExercise | null;
+  onOpenSimilar?: (exercise: Exercise) => void;
 }
 
 /** Rename in a sheet: names are 1 to 100 trimmed characters (PRD 4.3); a bad name keeps what was typed and says why. */
@@ -107,12 +113,15 @@ export function RenameSheet({
   onSave,
   onDismiss,
   busy = false,
+  findSimilar,
+  onOpenSimilar,
 }: RenameSheetProps) {
   const { theme } = useTheme();
   const [typed, setTyped] = useState(currentName);
   const [tried, setTried] = useState(false);
   const name = typed.trim();
   const valid = name.length >= 1 && name.length <= 100;
+  const similar = findSimilar && name !== currentName ? findSimilar(name) : null;
   return (
     <Sheet
       visible={visible}
@@ -130,6 +139,9 @@ export function RenameSheet({
           autoFocus
           {...(tried && !valid ? { error: t('manageNameNeeded') } : {})}
         />
+        {similar && (
+          <SimilarNotice similar={similar} onOpen={() => onOpenSimilar?.(similar.exercise)} />
+        )}
         <AppText variant="caption" tone="muted">
           {t('manageRenameHint')}
         </AppText>

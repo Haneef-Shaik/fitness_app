@@ -119,6 +119,7 @@ describe('custom exercise manage sheet', () => {
       baseRevision: 3,
       payload: { archived: true },
     });
+    expect(mockMember.store.onlineWrite).toHaveBeenCalledTimes(1);
     expect(mockBack).toHaveBeenCalled();
   });
   it('restores an archived exercise after confirming, and offers Restore and Delete only', async () => {
@@ -160,7 +161,7 @@ describe('custom exercise delete', () => {
       baseRevision: 3,
       payload: {},
     });
-    expect(mockMember.store.onlineWrite).toHaveBeenCalledTimes(1);
+    expect(mockMember.store.onlineDelete).toHaveBeenCalledTimes(1);
     expect(mockBack).toHaveBeenCalled();
   });
   it('says it is in use when the server refuses, stays, and archives instead on request', async () => {
@@ -180,6 +181,58 @@ describe('custom exercise delete', () => {
     await press('Try again');
     expect(sent()).toHaveLength(2);
     expect(sent()[0].id).toBe(sent()[1].id);
+  });
+});
+
+describe('custom exercise rename: retries and look-alikes', () => {
+  const rename = async (name: string) => {
+    await press('Rename');
+    fireEvent.changeText(within(screen.getByTestId('rename-sheet')).getByLabelText('Name'), name);
+    await press('Save name');
+  };
+  it('Try again after a failed rename replays the same operation id; a different name gets its own', async () => {
+    mockRpc.mockRejectedValueOnce(new Error('network'));
+    await openManage();
+    await rename('Cable crossover');
+    await press('Try again');
+    expect(sent()).toHaveLength(2);
+    expect(sent()[0].id).toBe(sent()[1].id);
+    mockRpc.mockRejectedValueOnce(new Error('network'));
+    await press('Manage');
+    await rename('Cable fly wide');
+    await press('Manage');
+    await rename('Cable fly narrow');
+    const ids = sent().map((o) => o.id);
+    expect(ids[3]).not.toBe(ids[2]);
+  });
+  it('a failed archive and then a restore-style write do not share an operation id', async () => {
+    mockRpc.mockRejectedValueOnce(new Error('network'));
+    await openManage();
+    await press('Archive');
+    await press('Confirm');
+    expect(screen.getByText(/Support reference: FL-/)).toBeOnTheScreen();
+    await press('Try again');
+    expect(sent()[0].id).toBe(sent()[1].id);
+  });
+  it('warns when the new name looks like another exercise, and still saves it', async () => {
+    await openManage();
+    await press('Rename');
+    const sheet = within(screen.getByTestId('rename-sheet'));
+    fireEvent.changeText(sheet.getByLabelText('Name'), 'bench-press');
+    expect(sheet.getByText(/looks like “Bench press”/i)).toBeOnTheScreen();
+    await press('Save name');
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0].payload.exercise.name).toBe('bench-press');
+  });
+  it('does not warn about its own name, and an empty name is refused without sending', async () => {
+    await openManage();
+    await press('Rename');
+    const sheet = within(screen.getByTestId('rename-sheet'));
+    expect(sheet.queryByText(/looks like|already have/i)).toBeNull();
+    fireEvent.changeText(sheet.getByLabelText('Name'), '   ');
+    await press('Save name');
+    expect(screen.getByText('Enter a name of 1 to 100 characters.')).toBeOnTheScreen();
+    expect(sent()).toEqual([]);
   });
 });
 

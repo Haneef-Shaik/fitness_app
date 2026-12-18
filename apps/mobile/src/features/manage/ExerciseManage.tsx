@@ -1,7 +1,6 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as Crypto from 'expo-crypto';
 import type { Exercise } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { archiveExercise, saveExercise } from '@/features/training/library/exercise-commands';
@@ -11,7 +10,10 @@ import { useTheme } from '@/theme';
 import { AppButton, Banner, Dialog } from '@/ui';
 import { deleteExercise } from './manage-commands';
 import { ManageSheet, RenameSheet, type ManageKind } from './ManageSheet';
+import { latestVersions } from '@/features/training/library/library-model';
+import { findSimilarExercise } from './similar-name';
 import { useDeleteFlow } from './use-delete-flow';
+import { useOperationId } from './use-operation-id';
 
 type Step = null | 'manage' | 'rename' | 'archive' | 'restore' | 'delete';
 
@@ -20,15 +22,14 @@ type Step = null | 'manage' | 'rename' | 'archive' | 'restore' | 'delete';
  * edit is, so old workouts keep the name they used. Delete works only for an exercise nothing uses; the server says so.
  */
 export function ExerciseManage({ exercise }: { exercise: Exercise }) {
-  const { profile, store } = useMember();
+  const { data, profile, store } = useMember();
   const router = useRouter();
   const { theme } = useTheme();
   const { run, busy, failure } = useAction();
   const del = useDeleteFlow();
   const [step, setStep] = useState<Step>(null);
-  // Kept across a failed write so Try again replays it and never writes twice.
-  const archiveOp = useRef(Crypto.randomUUID());
-  const renameOp = useRef(Crypto.randomUUID());
+  // Kept across a failed write so Try again replays it and never writes twice (a different input gets its own id).
+  const writeOp = useOperationId();
   const actions: ManageKind[] = exercise.archived
     ? ['restore', 'delete']
     : ['rename', 'duplicate', 'archive', 'delete'];
@@ -37,9 +38,11 @@ export function ExerciseManage({ exercise }: { exercise: Exercise }) {
     del.clearInUse();
     void run(async () => {
       await store.onlineWrite(() =>
-        archiveExercise(exercise, profile.id, archived, { operationId: archiveOp.current }),
+        archiveExercise(exercise, profile.id, archived, {
+          operationId: writeOp.idFor(`archive:${archived}`),
+        }),
       );
-      archiveOp.current = Crypto.randomUUID();
+      writeOp.settled();
       router.back();
     });
   };
@@ -49,17 +52,17 @@ export function ExerciseManage({ exercise }: { exercise: Exercise }) {
       await store.onlineWrite(() =>
         saveExercise({ ...exercise, name, version: exercise.version + 1 }, profile.id, {
           baseRevision: exercise.version,
-          operationId: renameOp.current,
+          operationId: writeOp.idFor(`rename:${name}`),
         }),
       );
-      renameOp.current = Crypto.randomUUID();
+      writeOp.settled();
     });
   };
   const confirmDelete = () => {
     setStep(null);
     void del.confirm(
       (operationId) =>
-        store.onlineWrite(() =>
+        store.onlineDelete(() =>
           deleteExercise(exercise, profile.id, { operationId }).then(() => undefined),
         ),
       () => router.back(),
@@ -105,6 +108,13 @@ export function ExerciseManage({ exercise }: { exercise: Exercise }) {
           currentName={exercise.name}
           onDismiss={() => setStep(null)}
           onSave={rename}
+          findSimilar={(typed) =>
+            findSimilarExercise(typed, latestVersions(data.exercises), exercise.id)
+          }
+          onOpenSimilar={(other) => {
+            setStep(null);
+            router.push({ pathname: '/exercise-detail', params: { id: other.id } });
+          }}
         />
       )}
       <Dialog

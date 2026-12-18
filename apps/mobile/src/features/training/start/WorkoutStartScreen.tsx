@@ -39,7 +39,7 @@ export function WorkoutStartScreen() {
   const dayId = fromOccurrence?.dayId ?? params.dayId;
   const fromParams = (): Picked | null => {
     const programme = data.programmes.find((p) => p.id === programmeId && !p.archived);
-    const day = programme?.days.find((d) => d.id === dayId);
+    const day = programme ? activeDays(programme).find((d) => d.id === dayId) : undefined;
     return programme && day ? { programme, day } : null;
   };
   const [picked, setPicked] = useState<Picked | null>(fromParams);

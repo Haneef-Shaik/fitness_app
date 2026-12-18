@@ -124,6 +124,7 @@ describe('custom food manage sheet', () => {
       baseRevision: 3,
       payload: { archived: true },
     });
+    expect(mockMember.store.onlineWrite).toHaveBeenCalledTimes(1);
     expect(mockBack).toHaveBeenCalled();
   });
   it('restores an archived food after confirming, and offers Restore and Delete only', async () => {
@@ -135,6 +136,32 @@ describe('custom food manage sheet', () => {
     await press('Restore');
     await press('Confirm');
     expect(sent()[0]).toMatchObject({ kind: 'food.archive', payload: { archived: false } });
+  });
+});
+
+describe('custom food rename: retries', () => {
+  it('Try again after a failed rename replays the same operation id; another name gets its own', async () => {
+    mockSend.mockRejectedValueOnce(new Error('network'));
+    await openManage();
+    await press('Rename');
+    const name = (v: string) =>
+      fireEvent.changeText(within(screen.getByTestId('rename-sheet')).getByLabelText('Name'), v);
+    name('Toor dal');
+    await press('Save name');
+    await press('Try again');
+    expect(sent()).toHaveLength(2);
+    expect(sent()[0].id).toBe(sent()[1].id);
+    mockSend.mockRejectedValueOnce(new Error('network'));
+    await press('Manage');
+    await press('Rename');
+    name('Arhar dal');
+    await press('Save name');
+    await press('Manage');
+    await press('Rename');
+    name('Chana dal');
+    await press('Save name');
+    const ids = sent().map((o) => o.id);
+    expect(ids[3]).not.toBe(ids[2]);
   });
 });
 
@@ -165,7 +192,7 @@ describe('custom food delete', () => {
       baseRevision: 3,
       payload: {},
     });
-    expect(mockMember.store.onlineWrite).toHaveBeenCalledTimes(1);
+    expect(mockMember.store.onlineDelete).toHaveBeenCalledTimes(1);
     expect(mockBack).toHaveBeenCalled();
   });
   it('says it is in a meal or a recipe when the server refuses, stays, and archives instead on request', async () => {

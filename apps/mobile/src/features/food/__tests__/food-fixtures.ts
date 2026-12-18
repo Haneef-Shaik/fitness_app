@@ -105,6 +105,7 @@ export function memberFixture(
     operations: [],
     store: {
       onlineWrite: jest.fn(async (work: () => Promise<void>) => work()),
+      onlineDelete: jest.fn(async (work: () => Promise<void>) => work()),
       sync: jest.fn(async () => {}),
       saveDraft: jest.fn(async () => {}),
     },

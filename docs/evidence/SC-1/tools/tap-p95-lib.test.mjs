@@ -1,7 +1,7 @@
 // node --test docs/evidence/SC-1/tools/tap-p95-lib.test.mjs
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { TAG, parseLog, percentile, verdict } from './tap-p95-lib.mjs';
+import { TAG, parseLog, percentile, renderEvidence, verdict } from './tap-p95-lib.mjs';
 
 const line = (session, index, total, dispatch = 5) =>
   `${TAG} ${JSON.stringify({ session, index, touchToDurableMs: total, touchToHandlerMs: dispatch, handlerToDurableMs: total - dispatch })}`;
@@ -52,4 +52,24 @@ test('nearest-rank percentile', () => {
     ),
     95,
   );
+});
+
+test('shows the JS stall rows only for a probe run', () => {
+  const device = { manufacturer: 'm', model: 'x', release: '14', sdk: '34', abi: 'arm64', memTotal: 'MemTotal: 1 kB', qemu: false };
+  const build = { packageName: 'p', versionName: '1', commit: 'abc', apkSha256: 'f' };
+  const plain = parseLog(run(200, 20).join('\n'));
+  const text = (result) => renderEvidence({ result, device, build, generatedAt: 'now', raw: [] });
+  assert.doesNotMatch(text(plain), /JS stall probe/);
+  const probed = {
+    ...plain,
+    samples: plain.samples.map((s, i) => ({
+      ...s,
+      blockedBeforeHandlerMs: i === 0 ? 14 : 0,
+      blockedHandlerToDurableMs: 0,
+    })),
+  };
+  const out = text(probed);
+  assert.match(out, /JS thread blocked, touch → handler \(probe\)/);
+  assert.match(out, /1 of 200 commits had the JS thread blocked/);
+  assert.match(out, /longest such block was 14\.0 ms/);
 });

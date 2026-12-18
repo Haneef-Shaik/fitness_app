@@ -7,6 +7,9 @@ appId: ${APP_ID}
 # The picker's search field has no placeholder text; its label is "Exercises" and the field sits just under it.
 - tapOn:
     point: 50%,27%
+- waitForAnimationToEnd:
+    timeout: 1500
+- eraseText
 - inputText: ${SEARCH}
 - hideKeyboard
 - tapOn: ${EXERCISE}

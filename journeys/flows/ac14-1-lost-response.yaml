@@ -14,6 +14,9 @@ name: AC14 part 1, double tap with a lost response
 # The picker's search field has no placeholder text; it sits just under the "Exercises" label.
 - tapOn:
     point: 50%,27%
+- waitForAnimationToEnd:
+    timeout: 1500
+- eraseText
 - inputText: 'Barbell bench'
 - hideKeyboard
 - tapOn: 'Barbell bench press'

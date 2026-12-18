@@ -67,6 +67,13 @@ sign_in() {
   hidekb
   fill_field Password "$PW" "•••" && pass "the password is typed" || fail "the password is typed"
   hidekb; sleep 1; D tap "Log in" --last
+  # After a log-in Google Password Manager asks to save or update the password (this phone has the owner's Google account): it is
+  # answered with "Not now" so nothing is stored and no setting changes.
+  for _ in 1 2 3 4 5 6 7 8; do
+    sleep 3
+    if D has "Google Password Manager" --contains >/dev/null 2>&1; then D tap "Not now" >/dev/null 2>&1; break; fi
+    D has "Settings" >/dev/null 2>&1 && break
+  done
 }
 # Milliseconds from `am start` to the first read of the screen that shows $1 (an upper bound: a read takes about a second).
 timed_start() {

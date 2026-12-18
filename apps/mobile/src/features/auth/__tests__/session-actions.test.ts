@@ -127,7 +127,7 @@ describe('the order of forgetting', () => {
     cache.clear.mockImplementation(async () => void order.push('cache cleared'));
     mockCache.open.mockResolvedValue(cache);
     const done = forgetAccount(OWNER);
-    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 10));
     expect(order).toEqual([]);
     closed();
     await done;

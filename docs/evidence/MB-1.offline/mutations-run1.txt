@@ -1,0 +1,35 @@
+refusal-read-as-unreachable: Tests:       29 failed, 180 passed, 209 total
+bare-4xx-read-as-refusal: Tests:       18 failed, 191 passed, 209 total
+cold-start-never-waits-for-renewal: PATTERN NOT FOUND
+cold-start-admits-anyone: Tests:       5 failed, 204 passed, 209 total
+cold-start-admission-error-admits: Tests:       1 failed, 208 passed, 209 total
+cold-start-refusal-opens-offline: Tests:       3 failed, 206 passed, 209 total
+renewal-late-refusal-ignored: Tests:       4 failed, 205 passed, 209 total
+offline-work-not-gated: Tests:       11 failed, 198 passed, 209 total
+renewal-never-retries: Tests:       7 failed, 202 passed, 209 total
+profile-cache-outranks-refusal: Tests:       5 failed, 204 passed, 209 total
+forget-keeps-cache: PATTERN NOT FOUND
+forget-writes-no-refusal: PATTERN NOT FOUND
+admits-ignores-refusal: Tests:       3 failed, 206 passed, 209 total
+gate-unavailable-does-not-forget: Tests:       6 failed, 203 passed, 209 total
+gate-refusal-does-not-forget: PATTERN NOT FOUND
+refused-account-keeps-cache: Tests:       9 failed, 200 passed, 209 total
+member-signout-wipes-cache: Tests:       209 passed, 209 total
+initial-null-event-signs-out: Tests:       1 failed, 208 passed, 209 total
+workspace-refusal-is-load-failed: Tests:       1 failed, 208 passed, 209 total
+markAdmitted-keeps-refusal: Tests:       11 failed, 198 passed, 209 total
+signout-not-marked: Tests:       1 failed, 208 passed, 209 total
+mark-does-not-mark: Tests:       3 failed, 206 passed, 209 total
+offline-open-never-rechecks-status: Tests:       4 failed, 205 passed, 209 total
+recheck-ignores-refusal-answer: Tests:       4 failed, 205 passed, 209 total
+renewal-never-reports-online: Tests:       5 failed, 204 passed, 209 total
+signed-out-wipes-without-evidence: Tests:       1 failed, 208 passed, 209 total
+late-outcome-not-guarded: Tests:       1 failed, 208 passed, 209 total
+forget-before-store-closed: Tests:       209 passed, 209 total
+lost-session-wipes-cache: Tests:       2 failed, 207 passed, 209 total
+refuse-keeps-client-session: Tests:       1 failed, 208 passed, 209 total
+evidence-never-noted: Tests:       3 failed, 206 passed, 209 total
+evidence-never-used-up: Tests:       9 failed, 200 passed, 209 total
+workspace-close-not-tracked: Tests:       209 passed, 209 total
+gate-does-not-await-forget: Tests:       209 passed, 209 total
+status-check-refuses-active: Tests:       3 failed, 206 passed, 209 total

@@ -33,6 +33,8 @@ const mock = {
   getSession: jest.fn(),
   listener: undefined as ((event: string, session: unknown) => void) | undefined,
   cache: undefined as { saved: unknown; cleared: number; opened: number } | undefined,
+  /** A pending close of the member cache (a store still writing): the cache's close waits for it. */
+  holdClose: null as Promise<void> | null,
   signOut: jest.fn(),
   loadProfile: jest.fn(),
   loadMemberData: jest.fn(),
@@ -95,7 +97,9 @@ jest.mock('@/data/cache', () => ({
       write: async (data, operations, drafts) => {
         state.saved = { data, operations, drafts };
       },
-      close: async () => {},
+      close: async () => {
+        await mock.holdClose;
+      },
       clear: async () => {
         state.cleared += 1;
         state.saved = null;
@@ -186,6 +190,7 @@ beforeEach(async () => {
   mock.listener = undefined;
   mock.getSession.mockReset();
   takeRefusal();
+  mock.holdClose = null;
   mock.signOut.mockReset().mockResolvedValue({ error: null });
   mock.loadProfile.mockReset().mockRejectedValue(new Error('must not be asked while offline'));
   mock.loadMemberData.mockReset().mockResolvedValue(emptyMemberData());
@@ -426,6 +431,36 @@ describe('box 2 (D17): a session the server refused', () => {
     expect(mock.cache?.cleared).toBe(1);
     // the client is told to forget the session, so it cannot renew it and bring the account back
     expect(mock.signOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+
+  it('the cache of a refused account is cleared only after the store that was open has finished closing', async () => {
+    clientStillRetrying();
+    await open();
+    await pass(1_300);
+    let release: () => void = () => {};
+    mock.holdClose = new Promise<void>((resolve) => (release = resolve));
+    mock.answerSession({ data: { session: null }, error: refusal('user_banned', 403) });
+    await pass(100);
+    expect(screen.getByText(t('authRefusedTitle'))).toBeTruthy();
+    expect(mock.cache?.cleared).toBe(0);
+    release();
+    await pass(100);
+    expect(mock.cache?.cleared).toBe(1);
+  });
+
+  it('a member signing out is signed out even if a refusal was just seen: their own choice keeps the cache', async () => {
+    mock.stored = stored(1800);
+    mock.getSession.mockResolvedValue({ data: { session: { user: { id: OWNER } } }, error: null });
+    mock.loadProfile.mockReset().mockResolvedValue(PROFILE);
+    await open();
+    await pass(100);
+    noteRefusal();
+    await act(async () => {
+      await deliberately(async () => mock.listener?.('SIGNED_OUT', null));
+    });
+    await pass(50);
+    expect(screen.getByText(t('authWelcomeHeadline'))).toBeTruthy();
+    expect(mock.cache?.cleared).toBe(0);
   });
 
   it('a session that ended with no refusal seen (a 429, a captive portal) signs out and keeps the cache', async () => {

@@ -1,0 +1,7 @@
+cold-start-never-waits-for-renewal: Tests:       11 failed, 200 passed, 211 total
+forget-keeps-cache: Tests:       17 failed, 194 passed, 211 total
+forget-writes-no-refusal: Tests:       4 failed, 207 passed, 211 total
+gate-refusal-does-not-forget: Tests:       3 failed, 208 passed, 211 total
+member-signout-wipes-cache: Tests:       1 failed, 210 passed, 211 total
+forget-before-store-closed: Tests:       2 failed, 209 passed, 211 total
+workspace-close-not-tracked: Tests:       1 failed, 210 passed, 211 total

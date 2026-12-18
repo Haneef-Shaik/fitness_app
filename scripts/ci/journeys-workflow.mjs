@@ -122,6 +122,8 @@ function runnerProblems(where, keys) {
 function stepProblems(lines) {
   const where = `${JOURNEYS_PATH} jobs.${JOURNEYS_JOB}`;
   const { steps, problems } = stepItems(lines, `${where}.steps`);
+  if (steps.length === 0)
+    problems.push(`${where}.steps holds no step; a job that does nothing proves nothing`);
   steps.forEach((fields, i) => {
     const at = `${where} step ${i + 1}`;
     const { step, problems: found } = readStep(fields, at, { blockRun: true });
@@ -138,10 +140,14 @@ function stepProblems(lines) {
         `${at} puts an expression in run, where GitHub would paste it into the script before it runs`,
       );
     }
-    if (typeof step.with?.script === 'string' && step.with.script.includes('${{')) {
-      problems.push(
-        `${at} puts an expression in with.script, which an action runs as a shell script`,
-      );
+    for (const [key, value] of Object.entries(step.with ?? {})) {
+      const text = typeof value === 'string' ? value : (value?.lines ?? []).join('\n');
+      const artifactName = key === 'name' && /^actions\/upload-artifact@/.test(step.uses ?? '');
+      if (text.includes('${{') && !artifactName) {
+        problems.push(
+          `${at} puts an expression in with.${key}, which an action may run as a script or pass to a shell`,
+        );
+      }
     }
     if (
       step.with?.['persist-credentials'] !== 'false' &&

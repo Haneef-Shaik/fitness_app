@@ -227,8 +227,53 @@ test('the reader refuses what a YAML parser could read differently, and expressi
     ],
     [mutate(NOTE, `      - run: echo "$GITHUB_TOKEN"\n${NOTE}`), /needs no token/],
     [mutate('          persist-credentials: false\n', ''), /must set persist-credentials: false/],
+    [
+      mutate(
+        'emulator-options: -no-snapshot-save',
+        'emulator-options: ${{ github.head_ref }} -no-snapshot-save',
+      ),
+      /puts an expression in with\.emulator-options/,
+    ],
+    [
+      mutate(
+        'arch: x86_64',
+        'pre-emulator-launch-script: echo ${{ github.ref }}\n          arch: x86_64',
+      ),
+      /puts an expression in with\.pre-emulator-launch-script/,
+    ],
   ];
   for (const [text, expected] of cases) assert.match(judge(text), expected);
+});
+
+test('the time cap is a whole number from 1 to 120, edges included', () => {
+  const at = (value) => judge(mutate('timeout-minutes: 90', `timeout-minutes: ${value}`));
+  assert.equal(at('120'), '');
+  assert.equal(at('1'), '');
+  for (const bad of ['121', '0', '-5', '1.5', '${{ inputs.x }}']) {
+    assert.match(at(bad), /it must be a whole number from 1 to 120/, bad);
+  }
+});
+
+test('each forbidden phrase is refused on its own, and an empty or name-only file is refused', () => {
+  const NOTE = '      - name: The journey runner';
+  const step = (line) => mutate(NOTE, `      - run: ${line}\n${NOTE}`);
+  const phrases = [
+    ['echo "${{ github.token }}"', /needs no token/],
+    ['set +e', /ignore a failing command/],
+    ['pnpm journeys || :', /ignore a failing command/],
+    ['echo workflow_run', /write access on code the change controls/],
+  ];
+  for (const [line, expected] of phrases) {
+    // an expression in run is refused for its own reason too; the phrase's reason must be named as well
+    assert.match(judge(step(line)), expected, line);
+  }
+  assert.notEqual(judge(''), '');
+  assert.notEqual(judge('name: Journeys\n'), '');
+});
+
+test('an empty steps list is refused', () => {
+  const text = journeys.slice(0, journeys.indexOf('    steps:\n') + '    steps:\n'.length);
+  assert.match(judge(text), /steps holds no step/);
 });
 
 test('a required workflow may not share the journeys concurrency group', () => {

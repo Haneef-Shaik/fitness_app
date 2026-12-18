@@ -1,4 +1,4 @@
-"""SC-1 evidence (copied from docs/evidence/SC-5/tools/light-token-check.py): check the Light captures against the Momentum Light tokens. Run from the repository root:
+"""SC-1.review evidence (copied from docs/evidence/SC-5/tools/light-token-check.py): check the Light captures against the Momentum Light tokens. Run from the repository root:
     python3 -I docs/evidence/SC-1.review/tools/light-token-check.py > docs/evidence/SC-1.review/light-token-check.txt
 
 What it does, in two parts:
@@ -48,13 +48,10 @@ ERROR = ('error text', 'error')
 ON_LIME = ('text on lime', 'onPrimaryContainer')
 COMMON = [BG, HEAD]
 SCREENS = {
-    'E-03-logger': COMMON + [LIME, FIELD, SUB, ON_LIME],
-    'E-03-logger-offline': COMMON + [LIME, FIELD, SUB, METER],
-    'E-03-logger-review': COMMON + [LIME, SUB, METER],
-    'E-04-rest': COMMON + [LIME, TONAL, SUB, METER],
-    'E-11-record': COMMON + [LIME, SUB, ON_LIME],
-    'E-08-complete': COMMON + [LIME, ('tile fill', 'surfaceContainer'), SUB],
+    # Keep mine (J3a), Apply as correction (J4b) and a refused correction (J4c): the only surfaces SC-1.review changes.
     'L-07-sync-review': COMMON + [LIME, TONAL, SUB],
+    'L-07-sync-review-correction': COMMON + [LIME, TONAL, SUB],
+    'L-07-sync-review-refused': COMMON + [TONAL, SUB],
 }
 
 

@@ -99,7 +99,12 @@ function ReviewActions({
       testID={`review-${item.id}`}
       style={{ gap: theme.spacing.sm, paddingHorizontal: theme.spacing.lg }}
     >
-      <AppText variant="bodyMedium">{t(sentence)}</AppText>
+      <AppText
+        variant="bodyMedium"
+        {...(refusal ? { accessibilityLiveRegion: 'polite' as const } : {})}
+      >
+        {t(sentence)}
+      </AppText>
       {!mine && !correction && !refusal && (
         <AppText variant="caption" tone="muted">
           {t('syncReviewNoKeepMine')}

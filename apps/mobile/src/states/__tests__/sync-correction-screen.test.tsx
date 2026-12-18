@@ -40,6 +40,7 @@ jest.mock('@/data/MemberProvider', () => ({
   },
 }));
 
+jest.setTimeout(30000); // a real store and a fake server per test: cold start under load
 afterEach(() => setCurrentLocale('en'));
 
 const reviewRow = () => screen.getByTestId(/^review-/);

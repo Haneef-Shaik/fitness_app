@@ -17,9 +17,9 @@ type DecisionStore = Pick<MemberStore, 'discardLocal' | 'retryOperation' | 'appl
  *   leave Keep server only; it is not a failure. Any other error (offline, expired sign-in) says the choice
  *   could not be applied and leaves the item and its button as they were.
  */
-export function useSyncDecisions(store: DecisionStore) {
+export function useSyncDecisions(store: DecisionStore, reviewIds: ReadonlySet<string>) {
   const [asking, setAsking] = useState<{ id: string; choice: Choice } | null>(null);
-  const [reloading, setReloading] = useState(false);
+  const [reloadingIds, setReloadingIds] = useState<ReadonlySet<string>>(new Set());
   const [failed, setFailed] = useState(false);
   const [refusals, setRefusals] = useState<Readonly<Record<string, CorrectionRefusal>>>({});
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
@@ -32,7 +32,7 @@ export function useSyncDecisions(store: DecisionStore) {
     setBusyIds(new Set(inFlight.current));
     setFailed(false);
     // After Keep server the workout reloads from the server: say so until that finishes (review API §4).
-    setReloading(reload);
+    if (reload) setReloadingIds((held) => new Set(held).add(id));
     action()
       .catch((error: unknown) => {
         if (error instanceof CorrectionRefusedError)
@@ -42,7 +42,7 @@ export function useSyncDecisions(store: DecisionStore) {
       .finally(() => {
         inFlight.current.delete(id);
         setBusyIds(new Set(inFlight.current));
-        setReloading(false);
+        setReloadingIds((held) => new Set([...held].filter((x) => x !== id)));
       });
   };
 
@@ -52,9 +52,11 @@ export function useSyncDecisions(store: DecisionStore) {
   const askCorrection = (id: string) => {
     if (!inFlight.current.has(id)) setAsking({ id, choice: 'correction' });
   };
+  // An item that left review while the question was open (a background sync settled it) is no longer asked about.
+  const open = asking && reviewIds.has(asking.id) ? asking : null;
   const confirm = () => {
-    const held = asking;
     setAsking(null);
+    const held = open;
     if (!held) return;
     if (held.choice === 'server') decide(held.id, () => store.discardLocal(held.id), true);
     else decide(held.id, () => store.applyAsCorrection(held.id), false);
@@ -69,8 +71,8 @@ export function useSyncDecisions(store: DecisionStore) {
       refusals,
       busyIds,
     },
-    asking,
-    reloading,
+    asking: open,
+    reloading: reloadingIds.size > 0,
     failed,
     confirm,
     cancel: () => setAsking(null),

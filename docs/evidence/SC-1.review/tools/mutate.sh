@@ -1,5 +1,5 @@
 #!/bin/zsh
-# SC-1 evidence: guard mutation checks. Each mutation breaks one guard in the source, runs the tests that should catch it,
+# SC-1.review evidence: guard mutation checks (adapted from SC-1's mutate.sh). Each mutation breaks one guard in the source, runs the tests that should catch it,
 # records KILLED (the tests failed, as they must) or SURVIVED, and restores the file from git before the next one.
 # usage (from the repository root, with a clean tree for the files below): zsh docs/evidence/SC-1.review/tools/mutate.sh
 set -u
@@ -19,51 +19,41 @@ mutate() {
   fi
   git -C $REPO checkout -- $target
 }
-mutate "double-tap ref guard removed (use-set-commit)" $L/use-set-commit.ts \
-  'if (committing.current || !instance || justCommitted()) return;' 'if (!instance || justCommitted()) return;' "$L/__tests__/logger-screen.test.tsx src/motion/__tests__/set-commit-feedback.test.tsx"
-mutate "mutation id renewed before the durable write (double tap becomes two sets)" $L/use-set-commit.ts \
-  'const id = mutation.current;' 'const id = Crypto.randomUUID();' "$L/__tests__/logger-screen.test.tsx src/motion/__tests__/set-commit-feedback.test.tsx"
-mutate "feedback before the durable write (onDurable not awaited)" $L/use-set-commit.ts \
-  'await store.logSet(' 'void store.logSet(' "$L/__tests__/logger-screen.test.tsx src/motion/__tests__/set-commit-feedback.test.tsx"
-mutate "draft validation skipped (schema result ignored)" $L/set-draft.ts \
-  'if (!candidate.success) return { ok: false };' 'if (!candidate.success) return { ok: true, input: candidate.data as never };' "$L/__tests__/set-draft.test.ts $L/__tests__/logger-screen.test.tsx"
+T="src/states/__tests__/sync-review.test.ts src/states/__tests__/sync-correction-screen.test.tsx src/states/__tests__/sync-centre.test.tsx src/states/__tests__/sync-review-screen.test.tsx"
+mutate "Apply as correction offered for every kind (kind gate removed)" src/states/sync-review.ts \
+  'CORRECTABLE_KINDS.has(item.kind) &&' 'true &&' "$T"
+mutate "Apply as correction offered for every conflict (stale-base gate removed)" src/states/sync-review.ts \
+  "refusedForStaleBase({ status: item.status, error: item.error ?? null })" 'item.status === '"'"'conflict'"'"'' "$T"
+mutate "session.finish not correctable" src/states/sync-review.ts \
+  "  'session.finish',
+" "" "$T"
 mutate "Keep mine offered for every review" src/states/sync-review.ts \
-  "return reviewReason(item) === 'anotherActive';" 'return true;' "src/states/__tests__/sync-review.test.ts src/states/__tests__/sync-review-screen.test.tsx"
-mutate "review no longer first in the sync line" $L/logger-model.ts \
-  "if (state.review || workout.syncState === 'conflict') return 'review';" '' "$L/__tests__/logger-model.test.ts $L/__tests__/logger-screen.test.tsx"
-mutate "warm-ups counted for records" $L/live-record.ts \
-  "new Set(['working', 'drop', 'failure'])" "new Set(['warmup', 'working', 'drop', 'failure'])" "$L/__tests__/live-record.test.ts"
-mutate "every record celebrated (rewards for non-events)" $L/live-record.ts \
-  "celebrate: beat.kind === 'maxLoad' || beat.kind === 'e1rm'," 'celebrate: true,' "$L/__tests__/live-record.test.ts $L/__tests__/logger-screen.test.tsx"
-mutate "Finish blocked while a review is waiting" $L/LoggerView.tsx \
-  'disabled={!hasSets}' 'disabled={!hasSets || line === '"'"'review'"'"'}' "$L/__tests__/logger-screen.test.tsx src/states/__tests__/sync-review-screen.test.tsx"
-mutate "Finish allowed with no sets" $L/LoggerView.tsx \
-  'disabled={!hasSets}' 'disabled={false}' "$L/__tests__/logger-screen.test.tsx"
-mutate "mutation id not renewed after a durable write (every later set reuses it)" $L/use-set-commit.ts \
-  'mutation.current = Crypto.randomUUID();
-    committedAt' 'committedAt' "$L/__tests__/logger-screen.test.tsx"
-mutate "footer double-tap window removed from Log set (superset partner logged)" $L/use-set-commit.ts \
-  'if (committing.current || !instance || justCommitted()) return;' 'if (committing.current || !instance) return;' "$L/__tests__/logger-screen.test.tsx"
-mutate "footer double-tap window removed from End rest" $L/LoggerView.tsx \
-  'if (justCommitted()) return;' '' "$L/__tests__/logger-screen.test.tsx"
-mutate "live sets left in sync order" $L/logger-model.ts \
-  '.sort(' '.filter(() => true, ' "$L/__tests__/logger-model.test.ts"
-mutate "a discarded workout shown as finished" $L/LoggerView.tsx \
-  "if (!workout || workout.status === 'discarded')" 'if (!workout)' "$L/__tests__/logger-screen.test.tsx"
-mutate "negative e1RM gain shown" $L/live-record.ts \
-  '&& e1rm > before.e1rmKg ?' '?' "$L/__tests__/live-record.test.ts"
-mutate "record bars always compare e1RM" $L/live-record.ts \
-  "? [before.loadKg, loadKg]" "? [before.e1rmKg, e1rm]" "$L/__tests__/live-record.test.ts"
-mutate "End rest opens no double-tap window" $L/LoggerView.tsx \
-  "        markFooterChange();" "" "$L/__tests__/logger-screen.test.tsx"
-mutate "Keep going dismissed by the second tap of a double tap" $L/LoggerView.tsx \
-  "if (!justCommitted()) setCelebration(null);" "setCelebration(null);" "$L/__tests__/logger-screen.test.tsx"
-mutate "footer window boundary moved (1000 ms ignored)" $L/use-set-commit.ts \
-  "< DOUBLE_TAP_WINDOW_MS" "<= DOUBLE_TAP_WINDOW_MS" "$L/__tests__/logger-screen.test.tsx"
-mutate "footer window shrunk to 300 ms" $L/use-set-commit.ts \
-  "DOUBLE_TAP_WINDOW_MS = 1000;" "DOUBLE_TAP_WINDOW_MS = 300;" "$L/__tests__/logger-screen.test.tsx"
-mutate "a backwards clock step holds the footer" $L/use-set-commit.ts \
-  "return gap >= 0 && gap < DOUBLE_TAP_WINDOW_MS;" "return gap < DOUBLE_TAP_WINDOW_MS;" "$L/__tests__/logger-screen.test.tsx"
-mutate "benchmark flags left out of the Metro cache key" metro.config.js \
-  "process.env.EXPO_PUBLIC_TAP_BENCHMARK || ''" "''" "$L/__tests__/metro-cache-key.test.ts"
+  "return reviewReason(item) === 'anotherActive';" 'return true;' "$T"
+mutate "every refusal shown with the same sentence" src/states/sync-review.ts \
+  "'workout-closed': 'syncRefusedWorkoutClosed'," "'workout-closed': 'syncRefusedOther'," "$T"
+mutate "a refusal is treated as a failure (instanceof branch removed)" src/states/use-sync-decisions.tsx \
+  "if (error instanceof CorrectionRefusedError)" "if (false as boolean)" "$T"
+mutate "a failure that is not a refusal is swallowed" src/states/use-sync-decisions.tsx \
+  "else setFailed(true);" "else setFailed(false);" "$T"
+mutate "Apply as correction calls retryOperation (wrong API)" src/states/use-sync-decisions.tsx \
+  "store.applyAsCorrection(held.id)" "store.retryOperation(held.id)" "$T"
+mutate "Apply as correction runs without the confirmation (asks nothing)" src/states/use-sync-decisions.tsx \
+  "if (!inFlight.current.has(id)) setAsking({ id, choice: 'correction' });" "decide(id, () => store.applyAsCorrection(id), false);" "$T"
+mutate "busy state never shown while a decision runs" src/states/use-sync-decisions.tsx \
+  "    inFlight.current.add(id);
+    setBusyIds(new Set(inFlight.current));" "    inFlight.current.add(id);" "$T"
+mutate "a refused item still offers Apply as correction" src/states/SyncCentre.tsx \
+  "canApplyCorrection(item) && !!onApplyCorrection && !refusal;" "canApplyCorrection(item) && !!onApplyCorrection;" "$T"
+mutate "a refusal's reason is not shown" src/states/SyncCentre.tsx \
+  "const sentence = refusal
+    ? refusalCopy(refusal)
+    : reasonCopy" "const sentence = false
+    ? refusalCopy(refusal as never)
+    : reasonCopy" "$T"
+mutate "the screen promises a correction it has no handler for" src/states/SyncCentre.tsx \
+  "reason === 'correctable' && !onApplyCorrection ? 'changed' : reason" "reason" "$T"
+mutate "Keep server enabled while a decision runs" src/states/SyncCentre.tsx \
+  "disabled={busy}" "disabled={false}" "$T"
+mutate "Finish blocked while a review is waiting" src/features/training/logger/LoggerView.tsx \
+  'disabled={!hasSets}' 'disabled={!hasSets || line === '"'"'review'"'"'}' "src/features/training/logger/__tests__/logger-screen.test.tsx $T"
 echo "survived or not set up: $SURVIVED"

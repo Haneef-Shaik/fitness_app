@@ -4,6 +4,9 @@
 //   node server.mjs other-start <replay dir> <creds file>     "another device" starts a workout for the member
 //   node server.mjs other-set <replay dir> <creds file>       "another device" logs a set into the member's active workout
 //   node server.mjs other-finish <replay dir> <creds file>    "another device" finishes the member's active workout
+//   node server.mjs other-edit <replay dir> <creds file>      (SC-1.review) "another device" edits the first live set of the member's
+//                                                             newest workout (reps become 9): a true same-set change that moves the
+//                                                             workout's and the set's revisions
 //   node server.mjs sets <replay dir> <creds file>            JSON: every workout of the member with its live set count
 // Every account is synthetic (@example.invalid); nothing leaves the machine.
 import { execFileSync } from 'node:child_process';
@@ -215,6 +218,38 @@ const commands = {
       endedAt: new Date().toISOString(),
       notes: '',
     });
+    process.stdout.write(`${JSON.stringify(await apply(token, op))}\n`);
+  },
+  async 'other-edit'(creds) {
+    const token = await signIn(creds);
+    const [w] = await call(
+      `/rest/v1/workout_sessions?owner_id=eq.${creds.id}&deleted_at=is.null&select=id,revision&order=started_at.desc&limit=1`,
+      { admin: true },
+    );
+    const [row] = await call(
+      `/rest/v1/performed_sets?session_id=eq.${w.id}&deleted_at=is.null&select=*&order=performed_at&limit=1`,
+      { admin: true },
+    );
+    const op = operation(creds.id, 'set.edit', w.id, w.revision, {});
+    op.payload = {
+      set: {
+        id: row.id,
+        mutationId: row.mutation_id,
+        instanceId: row.instance_id,
+        reps: 9,
+        loadKg: Number(row.load_kg),
+        durationSeconds: row.duration_seconds,
+        distanceMetres: row.distance_metres,
+        rpe: row.rpe === null ? null : Number(row.rpe),
+        rir: row.rir,
+        type: row.set_type,
+        notes: row.notes,
+        performedAt: new Date(row.performed_at).toISOString(),
+        deletedAt: null,
+        revision: row.revision + 1,
+      },
+      setRevision: row.revision,
+    };
     process.stdout.write(`${JSON.stringify(await apply(token, op))}\n`);
   },
   async sets(creds) {

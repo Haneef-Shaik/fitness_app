@@ -1,9 +1,10 @@
 #!/bin/zsh
-# SC-1 evidence: the box 2 and box 3 journeys on the release APK, on emulator-5700 (AVD fitlog-sc1r) only, against the
+# SC-1.review evidence (adapted from docs/evidence/SC-1/tools/journeys.sh): the SC-1 journeys J1/J2/J3a/J3c plus J4a-J4c on
+# the SC-1.review APK. Original header: the box 2 and box 3 journeys on the release APK, on emulator-5700 (AVD fitlog-sc1r) only, against the
 # disposable SC-1 replay (http://10.0.2.2:60821). uiautomator cannot dump the logger while its clock ticks, so the logger
 # is driven by screen coordinates (1080 x 2400, font scale 1.0, animations off) and every outcome is checked on the server
 # (server.mjs) and in screenshots; other screens are driven by text (drive.mjs).
-# usage: zsh journeys.sh <replay dir> <creds file> <apk> setup|j1|j2|j3a|j3c
+# usage: zsh journeys.sh <replay dir> <creds file> <apk> setup|j1|j2|j3a|j3c|j4a|j4b|j4c|j4d
 # Appends to docs/evidence/SC-1.review/journeys/run.log; writes journeys/*.png and captures through cap.sh.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -134,17 +135,69 @@ j3a)
   D back; sleep 2; D back; sleep 2; D tap Today --last; sleep 3 ;;
 j3c)
   # On main's server a new set merges on a changed workout (PRD 20.3, MB-3.merge), so the conflict here is a finish made offline
-  # on a copy another device has since changed. Keep mine is not offered for it until SC-1.review: Keep server only, with the hint.
-  note "== J3c box 3: a workout finished offline while another device changed it; Keep server only, with a hint"
+  # on a copy another device has since changed. SC-1.review: Apply as correction and Keep server are both offered (no Keep mine);
+  # this variant takes Keep server (J4b takes Apply as correction).
+  note "== J3c box 3: a workout finished offline while another device changed it; Apply as correction and Keep server offered; Keep server taken"
   new_workout; fill 270 weight 60; fill 780 reps 8; ax shell input keyevent KEYCODE_BACK; sleep 1; tap 540 2168 "Log set" 3; tap 540 2168 "End rest"
   check "J3c: the first set reaches the server (in_progress 1 1)" 'await_server "in_progress 1 1"'
   offline; srv other-set; finish_workout
   check "J3c: Finish works offline" 'D has "Saved on this device. Records are provisional until it syncs."'
   online; sleep 15; shot j3c-01-complete-after-sync
   D tap Done; sleep 3; open_sync_centre; shot j3c-02-sync-centre
-  check "J3c: Keep server only, with the hint" 'D has "Keep server" && ! D has "Keep mine" && D has "Your version can’t be sent as it is, so only the server’s version can be kept for now."'
+  check "J3c: Apply as correction and Keep server offered, no Keep mine" 'D has "Apply as correction" && D has "Keep server" && ! D has "Keep mine"'
   D tap "Keep server"; sleep 2; shot j3c-03-confirm; D tap "Keep server" --last; note "confirmed Keep server"; sleep 8
   check "J3c: the item cleared" 'D has "All caught up."'
   srv sets; check "J3c (Keep server): the server's copy stands, in_progress 2 2 (the phone's set and the other device's)" '[[ $(newest) == "in_progress 2 2" ]]'
   D back; sleep 2; D back; sleep 2; D tap Today --last; sleep 3; shot j3c-04-today-server-version ;;
+j4a)
+  # Box 1: a set made stale only by another device's new set merges (PRD 20.3, MB-3.merge): no review item, three sets on the server.
+  note "== J4a box 1: the phone logs a set offline on a copy another device has since moved on; it merges, no review item"
+  new_workout; fill 270 weight 60; fill 780 reps 8; ax shell input keyevent KEYCODE_BACK; sleep 1; tap 540 2168 "Log set (60 x 8)" 3; tap 540 2168 "End rest" 3
+  check "J4a: the first set reaches the server (in_progress 1 1)" 'await_server "in_progress 1 1"'
+  offline; srv other-set; tap 540 2168 "Log set 2, offline, on the stale copy" 3; shot j4a-01-offline-second-set
+  online; check "J4a: the phone's set merged: in_progress 3 3 (its two sets and the other device's)" 'await_server "in_progress 3 3"'
+  sleep 5; shot j4a-02-after-merge
+  tap 540 2168 "End rest" 3; finish_workout
+  check "J4a: the finished workout screen shows" 'D has "Work put in."'
+  check "J4a: the finish reaches the server too (completed 3 3)" 'await_server "completed 3 3"'
+  D tap Done; sleep 3; open_sync_centre; shot j4a-03-sync-centre
+  check "J4a: no review item: All caught up." 'D has "All caught up."'
+  check "J4a: no review choices on screen" '! D has "Keep server" && ! D has "Apply as correction"'
+  D back; sleep 2; D back; sleep 2; D tap Today --last; sleep 3 ;;
+j4b)
+  # Box 2: a same-workout conflict (a finish made offline on a copy another device has since changed) offers Keep server and
+  # Apply as correction; Apply is confirmed, clears the item, and the finish reaches the server.
+  note "== J4b box 2: stale finish; Apply as correction; Finish not blocked"
+  new_workout; fill 270 weight 60; fill 780 reps 8; ax shell input keyevent KEYCODE_BACK; sleep 1; tap 540 2168 "Log set" 3; tap 540 2168 "End rest"
+  check "J4b: the first set reaches the server (in_progress 1 1)" 'await_server "in_progress 1 1"'
+  offline; srv other-set; finish_workout
+  check "J4b: Finish works offline (not blocked)" 'D has "Saved on this device. Records are provisional until it syncs."'
+  online; sleep 15; shot j4b-01-complete-after-sync
+  D tap Done; sleep 3; open_sync_centre; shot j4b-02-sync-centre; cap L-07-sync-review-correction
+  check "J4b: Keep server and Apply as correction offered, no Keep mine" 'D has "Apply as correction" && D has "Keep server" && ! D has "Keep mine"'
+  check "J4b: the sentence offers the correction" 'D has "apply yours as a correction" --contains'
+  srv sets; check "J4b: before the choice the server's workout is still in_progress 2 2" '[[ $(newest) == "in_progress 2 2" ]]'
+  D tap "Apply as correction"; sleep 2; shot j4b-03-confirm
+  check "J4b: the confirmation says what it does" 'D has "Apply your version as a correction?"'
+  D tap "Apply as correction" --last; note "confirmed Apply as correction"; sleep 12; shot j4b-04-after-apply
+  check "J4b: the item cleared" 'D has "All caught up."'
+  check "J4b (Apply as correction): the phone's finish reached the server, completed 2 2" 'await_server "completed 2 2"'
+  D back; sleep 2; D back; sleep 2; D tap Today --last; sleep 3 ;;
+j4c)
+  # Box 2, refusal: the other device finished the workout, so the server cannot take the phone's finish. Apply as correction is
+  # tried, the store refuses (workout-closed), and the screen says why with Keep server only.
+  note "== J4c box 2: stale finish while the other device finished the workout; refusal falls back to Keep server only"
+  new_workout; fill 270 weight 60; fill 780 reps 8; ax shell input keyevent KEYCODE_BACK; sleep 1; tap 540 2168 "Log set" 3; tap 540 2168 "End rest"
+  check "J4c: the first set reaches the server (in_progress 1 1)" 'await_server "in_progress 1 1"'
+  offline; srv other-set; srv other-finish; finish_workout
+  check "J4c: Finish works offline (not blocked)" 'D has "Saved on this device. Records are provisional until it syncs."'
+  online; sleep 15; D tap Done; sleep 3; open_sync_centre; shot j4c-01-sync-centre
+  check "J4c: Apply as correction and Keep server offered first" 'D has "Apply as correction" && D has "Keep server"'
+  D tap "Apply as correction"; sleep 2; D tap "Apply as correction" --last; note "confirmed Apply as correction"; sleep 6; shot j4c-02-refused; cap L-07-sync-review-refused
+  check "J4c: the reason is shown" 'D has "finished or discarded on the server" --contains'
+  check "J4c: Keep server only: no Apply as correction, no crash" '! D has "Apply as correction" && D has "Keep server"'
+  D tap "Keep server"; sleep 2; D tap "Keep server" --last; note "confirmed Keep server"; sleep 8
+  check "J4c: the item cleared" 'D has "All caught up."'
+  srv sets; check "J4c (Keep server): the server's copy stands, completed 2 2" '[[ $(newest) == "completed 2 2" ]]'
+  D back; sleep 2; D back; sleep 2; D tap Today --last; sleep 3 ;;
 esac

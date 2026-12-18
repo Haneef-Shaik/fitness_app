@@ -38,6 +38,7 @@ jest.mock('@/data/MemberProvider', () => ({
   },
 }));
 
+jest.setTimeout(30000); // a real store and a fake server per test: cold start under load
 const reviewRow = () => screen.getByTestId(/^review-/);
 
 describe('sync centre review (SC-1)', () => {

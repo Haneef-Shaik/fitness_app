@@ -21,117 +21,36 @@ import {
   type PlanDay,
   type Programme,
   type SetInput,
-  type SupersetInstance,
   type TimeCorrection,
   type WorkoutSession,
 } from '@fitlog/domain';
 import { CorrectionRefusedError, refusedForStaleBase, shiftLocalWorkout } from './correction';
+import {
+  cancelFuturePending,
+  overlayRemote,
+  sessionsAfterDiscard,
+  withDependants,
+} from './member-store-merge';
+import {
+  draftsWithLoadTime,
+  isReservedDraftKey,
+  isReview,
+  isUnsynced,
+  liveSetCounts,
+  readLastLoaded,
+  reflectOperations,
+  supersetInstances,
+  UNPLANNED_REST_SECONDS,
+  type MemberSnapshot,
+  type MemberTransport,
+  type ReviewItem,
+  type StoreOptions,
+} from './member-store-support';
+import { newWorkoutSession } from './member-store-session';
 import { AccountChangedError } from './owner-guard';
 import { parseSession } from './session-parse';
 import type { LocalCache, MemberData, Profile } from './types';
 import { emptyMemberData } from './types';
-
-export interface MemberSnapshot {
-  data: MemberData;
-  operations: Operation[];
-  drafts: Record<string, unknown>;
-  ready: boolean;
-  syncing: boolean;
-  error: string | null;
-  offline: boolean;
-  /** Sync stopped on an expired or changed sign-in. Nothing was dropped; the next sign-in resumes it. */
-  authPaused: boolean;
-  /** When the server's copy was last loaded and durably kept (ISO time), for "Last updated" (PRD §19.3); null when unknown. */
-  lastLoadedAt: string | null;
-}
-export interface MemberTransport {
-  load(): Promise<MemberData>;
-  send(operation: Operation): Promise<unknown>;
-  /** Throws `AccountChangedError` unless the signed-in account is this store's owner. Other queues use it before they send; without it they never send (fail closed). */
-  assertOwner?(): Promise<void>;
-}
-export interface StoreOptions {
-  now?: () => number;
-  random?: () => number;
-}
-export interface ReviewItem {
-  id: string;
-  entityId: string;
-  kind: Operation['kind'];
-  status: 'conflict' | 'rejected';
-  error: string | null;
-  createdAt: string;
-}
-
-const UNPLANNED_REST_SECONDS = 90;
-/**
- * The last-load time is kept among the drafts (beside `__profile`), so it is written in the same durable write as the data it
- * describes and every cache keeps it with no change to its rows. A cache written before it existed has no such key: unknown.
- */
-export const LAST_LOADED_KEY = '__lastLoadedAt';
-/**
- * The stored time is rewritten at most this often: each sync still shows its own time, but an idle 15-second sync that
- * loads nothing new changes no row in the cache. After a relaunch the time shown can be up to this much older than the
- * true last load, never newer.
- */
-export const LAST_LOADED_PERSIST_MS = 60_000;
-/** Draft keys the store and the session own (`__profile`, the last-load time); `saveDraft` and `mutateDraft` refuse them. */
-const isReservedDraftKey = (key: string) => key.startsWith('__');
-/**
- * A stored last-load time, or null unless it is exactly the ISO form the store writes (a corrupted or impossible value
- * never shows a wrong time: '2026-02-30T…' does not survive the round trip).
- */
-export function readLastLoaded(drafts: Record<string, unknown>): string | null {
-  const value = drafts[LAST_LOADED_KEY];
-  if (typeof value !== 'string') return null;
-  const at = new Date(value);
-  return !Number.isNaN(at.getTime()) && at.toISOString() === value ? value : null;
-}
-/** The drafts to store with a load at `loadedAt`: the stored time moves when it is missing, a minute old, or later than the load. */
-function draftsWithLoadTime(drafts: Record<string, unknown>, loadedAt: string) {
-  const stored = readLastLoaded(drafts);
-  const age = stored === null ? null : Date.parse(loadedAt) - Date.parse(stored);
-  return age !== null && age >= 0 && age < LAST_LOADED_PERSIST_MS
-    ? drafts
-    : { ...drafts, [LAST_LOADED_KEY]: loadedAt };
-}
-const isUnsynced = (o: Operation) => o.status !== 'synced';
-const isReview = (o: Operation) => o.status === 'conflict' || o.status === 'rejected';
-
-/** A session's sync state follows its operations: a conflict is visible, pending work is pending, the rest is synced. */
-function reflectOperations(data: MemberData, operations: Operation[]): MemberData {
-  const sessions = data.sessions.map((session) => {
-    const mine = operations.filter((o) => o.entityId === session.id);
-    if (mine.length === 0) return session;
-    const syncState = mine.some(isReview)
-      ? ('conflict' as const)
-      : mine.some(isUnsynced)
-        ? ('pending' as const)
-        : ('synced' as const);
-    return syncState === session.syncState ? session : { ...session, syncState };
-  });
-  return { ...data, sessions };
-}
-const liveSetCounts = (sets: readonly PerformedSet[]) =>
-  sets.reduce(
-    (counts, s) =>
-      s.deletedAt ? counts : counts.set(s.instanceId, (counts.get(s.instanceId) ?? 0) + 1),
-    new Map<string, number>(),
-  );
-function supersetInstances(
-  session: WorkoutSession,
-  loggedId: string,
-  loggedRest: number,
-): SupersetInstance[] {
-  return session.instances.map((i) => ({
-    id: i.id,
-    supersetId: i.prescription?.supersetId ?? null,
-    planned: i.prescription?.sets ?? Number.POSITIVE_INFINITY,
-    restSeconds:
-      i.id === loggedId ? loggedRest : (i.prescription?.restSeconds ?? UNPLANNED_REST_SECONDS),
-    skipped: i.skipped,
-  }));
-}
 
 export function createMemberStore(
   profile: Profile,
@@ -290,23 +209,7 @@ export function createMemberStore(
     const loadedAt = stamp();
     await serialize(async () => {
       const unsynced = new Set(snapshot.operations.filter(isUnsynced).map((o) => o.entityId));
-      const merged = {
-        ...remote,
-        sessions: [
-          ...remote.sessions
-            .filter((s) => !unsynced.has(s.id))
-            .map((s) => ({
-              ...s,
-              restDeadline:
-                snapshot.data.sessions.find((old) => old.id === s.id)?.restDeadline ?? null,
-            })),
-          ...snapshot.data.sessions.filter((s) => unsynced.has(s.id)),
-        ],
-        programmes: [
-          ...remote.programmes.filter((p) => !unsynced.has(p.id)),
-          ...snapshot.data.programmes.filter((p) => unsynced.has(p.id)),
-        ],
-      };
+      const merged = overlayRemote(remote, snapshot.data, unsynced);
       try {
         // The time goes in the same write as the copy it dates, and is shown only once that write is acknowledged.
         await persist(
@@ -352,14 +255,7 @@ export function createMemberStore(
           ...snapshot.data,
           programmes: snapshot.data.programmes.map((p) => (p.id === programmeId ? next : p)),
           occurrences: archive
-            ? snapshot.data.occurrences.map((o) =>
-                o.programmeId === programmeId &&
-                o.dayId === dayId &&
-                o.status === 'pending' &&
-                o.date >= today
-                  ? { ...o, status: 'cancelled' as const, revision: o.revision + 1 }
-                  : o,
-              )
+            ? cancelFuturePending(snapshot.data.occurrences, programmeId, today, dayId)
             : snapshot.data.occurrences,
         },
         [
@@ -453,34 +349,10 @@ export function createMemberStore(
       return serialize(async () => {
         const target = snapshot.operations.find((o) => o.id === operationId);
         if (!target || !isReview(target)) throw new Error('Nothing to review');
-        const dropped = new Set([operationId]);
-        for (let grew = true; grew; ) {
-          grew = false;
-          for (const o of snapshot.operations)
-            if (!dropped.has(o.id) && o.dependencies.some((d) => dropped.has(d))) {
-              dropped.add(o.id);
-              grew = true;
-            }
-        }
+        const dropped = withDependants(snapshot.operations, operationId);
         const gone = snapshot.operations.filter((o) => dropped.has(o.id));
         const operations = snapshot.operations.filter((o) => !dropped.has(o.id));
-        const droppedSets = new Set(gone.filter((o) => o.kind === 'set.commit').map((o) => o.id));
-        const startsHere = gone.some((o) => o.kind === 'session.create');
-        const sessions = snapshot.data.sessions
-          .filter((s) => !(startsHere && s.id === target.entityId))
-          .map((s) =>
-            s.id === target.entityId
-              ? {
-                  ...s,
-                  sets: s.sets.filter((set) => !droppedSets.has(set.mutationId)),
-                  // Back to the revision the first dropped command was written against, so the next one is not stale.
-                  revision: Math.min(
-                    s.revision,
-                    ...gone.filter((o) => o.entityId === s.id).map((o) => o.baseRevision),
-                  ),
-                }
-              : s,
-          );
+        const sessions = sessionsAfterDiscard(snapshot.data.sessions, gone, target.entityId);
         gone.forEach((o) => {
           retryAt.delete(o.id);
           accepted.delete(o.id);
@@ -563,33 +435,7 @@ export function createMemberStore(
             occurrence.dayId !== day?.id)
         )
           throw new Error('Occurrence unavailable');
-        const session = parseSession({
-          id,
-          ownerId: profile.id,
-          name,
-          programmeId: programme?.id ?? null,
-          dayId: day?.id ?? null,
-          occurrenceId: occurrence?.id ?? null,
-          startedAt: now,
-          endedAt: null,
-          timezone: profile.timezone,
-          localDate: localDateAt(now, profile.timezone),
-          status: 'in_progress',
-          revision: 1,
-          instances:
-            day?.exercises.map((p) => ({
-              id: uuid(),
-              exercise: p.exercise,
-              prescription: p,
-              skipped: false,
-            })) ?? [],
-          sets: [],
-          notes: '',
-          pauses: [],
-          restDeadline: null,
-          deletedAt: null,
-          syncState: 'pending',
-        });
+        const session = newWorkoutSession(id, profile, name, now, uuid, day, programme, occurrence);
         await saveSession(
           session,
           op('session.create', id, 0, {
@@ -828,11 +674,7 @@ export function createMemberStore(
           {
             ...snapshot.data,
             programmes: snapshot.data.programmes.map((p) => (p.id === id ? next : p)),
-            occurrences: snapshot.data.occurrences.map((o) =>
-              o.programmeId === id && o.status === 'pending' && o.date >= today
-                ? { ...o, status: 'cancelled', revision: o.revision + 1 }
-                : o,
-            ),
+            occurrences: cancelFuturePending(snapshot.data.occurrences, id, today),
           },
           [...snapshot.operations, op('programme.archive', id, old.version, {})],
         );
@@ -922,3 +764,12 @@ export function createMemberStore(
   return store;
 }
 export type MemberStore = ReturnType<typeof createMemberStore>;
+export {
+  LAST_LOADED_KEY,
+  LAST_LOADED_PERSIST_MS,
+  readLastLoaded,
+  type MemberSnapshot,
+  type MemberTransport,
+  type ReviewItem,
+  type StoreOptions,
+} from './member-store-support';

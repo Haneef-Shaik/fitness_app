@@ -205,6 +205,8 @@ export const trainingEn = {
   trainEditorType: 'What you log',
   trainEditorBasis: 'How the load counts',
   trainEditorEditNote: 'Saving makes a new version. Past workouts keep the version they used.',
+  trainEditorTooLong:
+    'Something is too long. Names and other names are up to 100 characters, instructions up to 2,000.',
   // Session list, supersets and finish (E-02, E-13, E-07)
   trainSessionList: 'All exercises',
   trainRowAction: '{name}: {action}',
@@ -430,6 +432,8 @@ export const trainingHi: Record<keyof typeof trainingEn, string> = {
   trainEditorType: 'आप क्या दर्ज करते हैं',
   trainEditorBasis: 'वज़न कैसे गिना जाए',
   trainEditorEditNote: 'सेव करने से नया वर्ज़न बनता है। पुराने वर्कआउट अपना वर्ज़न रखते हैं।',
+  trainEditorTooLong:
+    'कुछ बहुत लंबा है। नाम और दूसरे नाम 100 अक्षर तक, निर्देश 2,000 अक्षर तक हो सकते हैं।',
   trainSessionList: 'सभी व्यायाम',
   trainRowAction: '{name}: {action}',
   trainSkip: 'छोड़ें',

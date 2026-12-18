@@ -64,6 +64,8 @@ export function ExerciseEditorScreen() {
   const [sheet, setSheet] = useState(false);
   const [secondary, setSecondary] = useState(false);
   const [tried, setTried] = useState(false);
+  const [tooLong, setTooLong] = useState(false);
+  const sent = useRef('');
   // The id of the write is kept across a failed save, so Try again replays it and never saves twice.
   const operationId = useRef(Crypto.randomUUID());
   const newId = useRef(Crypto.randomUUID());
@@ -90,7 +92,7 @@ export function ExerciseEditorScreen() {
       .split(',')
       .map((a) => a.trim())
       .filter(Boolean);
-    const draft = exerciseDraftSchema.parse({
+    const parsed = exerciseDraftSchema.safeParse({
       id: existing?.id ?? newId.current,
       name: form.name.trim(),
       type: form.type,
@@ -102,12 +104,20 @@ export function ExerciseEditorScreen() {
       instructions: form.instructions,
       aliases,
     });
+    if (!parsed.success) return setTooLong(true);
+    setTooLong(false);
+    const draft = parsed.data;
     const exercise: Exercise = {
       ...draft,
       version: (existing?.version ?? 0) + 1,
       ownerId: profile.id,
       archived: false,
     };
+    // A retry after a lost reply keeps its operation id so the server replays it; an edited form is a different request.
+    const fingerprint = JSON.stringify(exercise);
+    if (sent.current !== '' && sent.current !== fingerprint)
+      operationId.current = Crypto.randomUUID();
+    sent.current = fingerprint;
     void run(async () => {
       await store.onlineWrite(() =>
         saveExercise(exercise, profile.id, {
@@ -182,6 +192,11 @@ export function ExerciseEditorScreen() {
           <Chip key={`s-${m}`} label={m} tone="tonal" />
         ))}
       </View>
+      {tooLong && (
+        <AppText tone="error" accessibilityLiveRegion="polite">
+          {t('trainEditorTooLong')}
+        </AppText>
+      )}
       {tried && problem === 'trainEditorMuscleNeeded' && (
         <AppText tone="error" accessibilityLiveRegion="polite">
           {t(problem)}

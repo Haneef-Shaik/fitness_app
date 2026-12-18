@@ -3,6 +3,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderKit } from '@/ui/__tests__/kit-harness';
 import type { WorkoutSession } from '@fitlog/domain';
 import {
+  indexAfter,
   moveInstance,
   removeInstance,
   skipInstance,
@@ -82,6 +83,19 @@ describe('session model (immutable)', () => {
       null,
     ]);
     expect(superset(live(), 'i3', true, 'ss1').instances).toEqual(live().instances);
+  });
+});
+
+describe('the exercise the member is on after the list changes', () => {
+  it('follows the exercise when it is moved, instead of keeping the old position', () => {
+    expect(indexAfter(live(), moveInstance(live(), 'i2', -1), 1)).toBe(0);
+  });
+  it('follows it when an earlier exercise is removed', () => {
+    expect(indexAfter(live(), removeInstance(live(), 'i2')!, 2)).toBe(1);
+  });
+  it('stays on the nearest exercise when the current one is removed, and never past the end', () => {
+    expect(indexAfter(live(), removeInstance(live(), 'i3')!, 2)).toBe(1);
+    expect(indexAfter(live(), removeInstance(live(), 'i2')!, 1)).toBe(1);
   });
 });
 

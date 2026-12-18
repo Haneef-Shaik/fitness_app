@@ -584,6 +584,39 @@ describe('records and the finished workout', () => {
     await waitFor(() => expect(screen.getByTestId('complete-synced')).toBeTruthy());
   });
 
+  it('finishing keeps the notes typed in the finish sheet (E-07), and an empty note stays empty', async () => {
+    const { store, sessionId } = await withHistory();
+    await show(store, sessionId);
+    logSet();
+    const keepGoing = await screen.findByRole('button', { name: t('recordKeepGoing') });
+    later(1_000);
+    fireEvent.press(keepGoing);
+    fireEvent.press(screen.getByRole('button', { name: t('finishWorkout') }));
+    fireEvent.changeText(screen.getByLabelText(t('notes')), '  Left shoulder felt tight  ');
+    fireEvent.press(screen.getByRole('button', { name: t('confirm') }));
+    await screen.findByTestId('workout-complete');
+    expect(store.getSnapshot().data.sessions.find((x) => x.id === sessionId)?.notes).toBe(
+      'Left shoulder felt tight',
+    );
+  });
+
+  it('Discard in the more-actions sheet asks first, then discards instead of finishing', async () => {
+    const { store, sessionId } = await withHistory();
+    await show(store, sessionId);
+    fireEvent.press(screen.getByRole('button', { name: t('loggerMoreActions') }));
+    fireEvent.press(screen.getByText(t('discardWorkout')));
+    expect(store.getSnapshot().data.sessions.find((x) => x.id === sessionId)?.status).toBe(
+      'in_progress',
+    );
+    fireEvent.press(screen.getByRole('button', { name: t('confirm') }));
+    await waitFor(() =>
+      expect(store.getSnapshot().data.sessions.find((x) => x.id === sessionId)?.status).toBe(
+        'discarded',
+      ),
+    );
+    expect(screen.queryByTestId('workout-complete')).toBeNull();
+  });
+
   it('a discarded workout is not shown as a finished one', async () => {
     const w = now();
     const { store, sessionId } = await chestDay(w, offline);

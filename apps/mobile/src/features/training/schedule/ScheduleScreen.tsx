@@ -42,9 +42,14 @@ export function ScheduleScreen() {
       return setBad(true);
     setBad(false);
     void run(() =>
-      store.onlineWrite(() =>
-        scheduleProgramme(programme.id, programme.version, effective, profile.timezone),
-      ),
+      store.onlineWrite(async () => {
+        // A programme edit still waiting to go out would leave the version on screen behind the server's: send it first,
+        // then schedule the version the member now has.
+        await store.sync();
+        const current = store.getSnapshot().data.programmes.find((p) => p.id === programme.id);
+        if (!current) throw new Error('Programme missing');
+        await scheduleProgramme(current.id, current.version, effective, profile.timezone);
+      }),
     );
   };
   const label = (o: Occurrence) => {

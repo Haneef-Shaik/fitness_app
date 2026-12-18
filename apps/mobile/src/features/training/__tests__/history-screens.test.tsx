@@ -293,6 +293,7 @@ describe('F-05 Previous workout (AC02)', () => {
     expect(screen.getByText(/24 Nov 2026/)).toBeOnTheScreen();
   });
   it('repeats a workout as pending prescriptions with the source of every set, then starts it', async () => {
+    mockMember = trainMember({ data: { sessions: [chestOld, legs, chestNew] } });
     mockParams = { id: chestNew.id };
     await renderKit(<RepeatScreen />);
     expect(
@@ -309,6 +310,15 @@ describe('F-05 Previous workout (AC02)', () => {
       pathname: '/workout/[id]',
       params: { id: 'started-session' },
     });
+  });
+  it('does not overwrite the exercises of a workout in progress: it offers to resume or finish that one first', async () => {
+    mockParams = { id: chestNew.id };
+    await renderKit(<RepeatScreen />);
+    expect(screen.getByText('Workout in progress')).toBeOnTheScreen();
+    expect(screen.getByText('From 1 Dec 2026, set 1')).toBeOnTheScreen();
+    expect(screen.queryByText('Start with this plan')).not.toBeOnTheScreen();
+    expect(mockMember.store.startWorkout).not.toHaveBeenCalled();
+    expect(mockMember.store.updateWorkout).not.toHaveBeenCalled();
   });
   it('says there is nothing to repeat in a workout with no sets', async () => {
     const empty = { ...chestNew, sets: [] };

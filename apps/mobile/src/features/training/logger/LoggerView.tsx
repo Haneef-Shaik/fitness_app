@@ -47,6 +47,7 @@ import { useSetCommit } from './use-set-commit';
 import { WorkoutComplete } from './WorkoutComplete';
 import { FinishSheet } from '../session/FinishSheet';
 import { SessionListSheet } from '../session/SessionListSheet';
+import { indexAfter } from '../session/session-model';
 
 /** What the logger reads from the member workspace (`useMember()` gives all of it). */
 export interface LoggerMember {
@@ -465,7 +466,13 @@ export function LoggerView({
           setList(false);
           nav.toSwap?.(instanceId);
         }}
-        onChange={(change) => store.updateWorkout(workout.id, change).then(() => store.sync())}
+        onChange={async (change) => {
+          const before = workout;
+          await store.updateWorkout(workout.id, change);
+          const after = store.getSnapshot().data.sessions.find((s) => s.id === workout.id);
+          if (after) setIndex(indexAfter(before, after, index));
+          await store.sync();
+        }}
         onDismiss={() => setList(false)}
       />
       <FinishSheet

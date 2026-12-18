@@ -103,6 +103,26 @@ describe('C-08 Schedule', () => {
     expect(mockSchedule).toHaveBeenCalledWith(P.id, P.version, '2026-12-07', 'Asia/Kolkata');
     expect(mockMember.store.onlineWrite).toHaveBeenCalled();
   });
+  it('sends a queued programme edit first and schedules the version the member now has', async () => {
+    const calls: string[] = [];
+    mockParams = { programmeId: P.id };
+    await renderKit(<ScheduleScreen />);
+    mockMember.store.sync.mockImplementation(async () => {
+      calls.push('sync');
+    });
+    mockSchedule.mockImplementation(async () => {
+      calls.push('schedule');
+    });
+    mockMember.store.getSnapshot.mockReturnValue({
+      data: { programmes: [{ ...P, version: P.version + 1 }] },
+    } as never);
+    fireEvent.changeText(screen.getByLabelText('Schedule from'), '2026-12-07');
+    await act(async () => {
+      fireEvent.press(screen.getByText('Save'));
+    });
+    expect(calls).toEqual(['sync', 'schedule']);
+    expect(mockSchedule).toHaveBeenCalledWith(P.id, P.version + 1, '2026-12-07', 'Asia/Kolkata');
+  });
   it('refuses a malformed date, and needs a connection to schedule', async () => {
     mockParams = { programmeId: P.id };
     await renderKit(<ScheduleScreen />);
@@ -160,9 +180,19 @@ describe('E-12 Plate calculator', () => {
       fireEvent.press(screen.getByText('Save these plates'));
     });
     expect(mockMember.store.saveDraft).toHaveBeenCalledWith(
-      'plates-preset',
+      'plates-preset:kg',
       expect.not.arrayContaining([25]),
     );
+  });
+  it('does not carry plates saved in kilograms over to a member who now loads pounds', async () => {
+    mockMember = {
+      ...trainMember(),
+      drafts: { 'plates-preset:kg': [25, 20] },
+      profile: { ...trainMember().profile, weightUnit: 'lb' },
+    } as unknown as TrainMember;
+    await renderKit(<PlatesScreen />);
+    fireEvent.changeText(screen.getByLabelText('Target total (lb)'), '225');
+    expect(screen.getByText('45 + 45 lb')).toBeOnTheScreen();
   });
   it('works in pounds for a member who uses them', async () => {
     mockMember = {
@@ -211,6 +241,25 @@ describe('F-04 Edit a set', () => {
     });
     const saved = mockMember.store.editSet.mock.calls[0]![1] as { loadKg: number };
     expect(saved.loadKg).toBeCloseTo(61.234, 2);
+  });
+  it('keeps the stored kilograms when only a note changes for a member who uses pounds', async () => {
+    const stored = 61.2;
+    const odd = {
+      ...done,
+      sets: done.sets.map((x, i) => (i === 0 ? { ...x, loadKg: stored } : x)),
+    };
+    mockMember = {
+      ...trainMember({ data: { sessions: [odd] } }),
+      profile: { ...trainMember().profile, weightUnit: 'lb' },
+    } as unknown as TrainMember;
+    await renderKit(<EditSetScreen />);
+    fireEvent.changeText(screen.getByLabelText('Notes'), 'felt heavy');
+    await act(async () => {
+      fireEvent.press(screen.getByText('Save'));
+    });
+    const saved = mockMember.store.editSet.mock.calls[0]![1] as { loadKg: number; notes: string };
+    expect(saved.loadKg).toBe(stored);
+    expect(saved.notes).toBe('felt heavy');
   });
   it('refuses a set the exercise cannot have, and says what is allowed', async () => {
     await renderKit(<EditSetScreen />);

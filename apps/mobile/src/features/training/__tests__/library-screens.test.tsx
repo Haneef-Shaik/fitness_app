@@ -28,7 +28,10 @@ jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: jest.requireActual('react-native').View,
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
-jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-00000000900d' }));
+let mockUuidCount = 0;
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => `00000000-0000-4000-8000-${String(9000 + mockUuidCount++).padStart(12, '0')}`,
+}));
 const mockBack = jest.fn();
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -344,6 +347,28 @@ describe('D-03 and D-04 Custom exercise', () => {
     });
     expect(mockSave).toHaveBeenCalledTimes(2);
     expect(mockSave.mock.calls[1]![2]).toEqual(mockSave.mock.calls[0]![2]);
+  });
+  it('sends an edited form as a new request, not as a replay of the one that failed', async () => {
+    mockParams = { id: mine.id };
+    mockSave.mockRejectedValueOnce(new Error('offline'));
+    await renderKit(<ExerciseEditorScreen />);
+    await act(async () => {
+      fireEvent.press(screen.getByText('Save'));
+    });
+    fireEvent.changeText(screen.getByLabelText('Exercise name'), 'My fly, heavier');
+    await act(async () => {
+      fireEvent.press(screen.getByText('Save'));
+    });
+    expect(mockSave).toHaveBeenCalledTimes(2);
+    expect(mockSave.mock.calls[1]![2]).not.toEqual(mockSave.mock.calls[0]![2]);
+  });
+  it('says what is too long instead of failing, and sends nothing', async () => {
+    mockParams = { id: mine.id };
+    await renderKit(<ExerciseEditorScreen />);
+    fireEvent.changeText(screen.getByLabelText('Exercise name'), 'x'.repeat(101));
+    fireEvent.press(screen.getByText('Save'));
+    expect(screen.getByText(/Something is too long/)).toBeOnTheScreen();
+    expect(mockSave).not.toHaveBeenCalled();
   });
   it('will not edit a catalogue exercise', async () => {
     mockParams = { id: bench.id };

@@ -6,8 +6,9 @@ import { useMember } from '@/data/MemberProvider';
 import { formatDate, formatMeasure, formatNumber, formatCount, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, StatePanel } from '@/ui';
-import { signed } from '../parts/format';
 import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
+import { RecoveryCard } from '../start/RecoveryCard';
+import { activeWorkout } from '../start/start-model';
 import { ActionFailure, useAction } from '../parts/use-action';
 import { repeatPlan } from './history-model';
 
@@ -21,6 +22,9 @@ export function RepeatScreen() {
   const source = data.sessions.find((s) => s.id === id && s.status === 'completed' && !s.deletedAt);
   const plan = useMemo(() => (source ? repeatPlan(source) : null), [source]);
   if (!source || !plan) return <NotAvailable />;
+  // Starting a workout while one is in progress returns that one, and the plan would replace its exercises: so the plan
+  // stays readable, and the workout in progress is offered in place of the start button.
+  const active = activeWorkout(data.sessions);
   if (!plan.exercises.length)
     return (
       <TrainFrame title={t('trainRepeatTitle')}>
@@ -70,14 +74,17 @@ export function RepeatScreen() {
         </Card>
       ))}
       <ActionFailure failure={failure} />
-      <AppButton
-        label={t('trainRepeatStart')}
-        loading={busy}
-        onPress={() => {
-          void start();
-        }}
-      />
+      {active ? (
+        <RecoveryCard workout={active} />
+      ) : (
+        <AppButton
+          label={t('trainRepeatStart')}
+          loading={busy}
+          onPress={() => {
+            void start();
+          }}
+        />
+      )}
     </TrainFrame>
   );
 }
-void signed;

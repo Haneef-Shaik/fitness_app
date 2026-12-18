@@ -1,21 +1,8 @@
 import type { Prescription } from '@fitlog/domain';
 import { prescriptionLine } from '../programmes/prescription-line';
+import { exercise } from './train-fixtures';
 
-const bench = {
-  id: '20000000-0000-4000-8000-000000000001',
-  version: 1,
-  name: 'Barbell bench press',
-  type: 'resistance',
-  loadBasis: 'total',
-  multiplier: 1,
-  equipment: 'Barbell',
-  primaryMuscles: ['Chest'],
-  secondaryMuscles: [],
-  instructions: '',
-  aliases: [],
-  ownerId: null,
-  archived: false,
-} as const;
+const bench = exercise();
 
 const rx = (repsMin: number, repsMax: number): Prescription => ({
   id: '40000000-0000-4000-8000-000000000001',

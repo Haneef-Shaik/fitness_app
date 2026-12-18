@@ -25,9 +25,10 @@ export function EditSetScreen() {
   const set = workout?.sets.find((s) => s.id === setId);
   const instance = workout?.instances.find((i) => i.id === set?.instanceId);
   const unit = profile.weightUnit;
+  const shownLoad = set?.loadKg == null ? '' : String(round(weightFromKg(set.loadKg, unit), 2));
   const [form, setForm] = useState(() => ({
     reps: text(set?.reps ?? null),
-    load: set?.loadKg == null ? '' : String(round(weightFromKg(set.loadKg, unit), 2)),
+    load: shownLoad,
     duration: text(set?.durationSeconds ?? null),
     distance: text(set?.distanceMetres ?? null),
     rpe: text(set?.rpe ?? null),
@@ -46,7 +47,13 @@ export function EditSetScreen() {
     const next: PerformedSet = {
       ...set,
       reps: num(form.reps),
-      loadKg: load === null ? null : round(unit === 'lb' ? load * KG_PER_LB : load, 6),
+      // The field shows the load rounded to two places in the member's unit, so an untouched field keeps the stored kilograms.
+      loadKg:
+        form.load === shownLoad
+          ? set.loadKg
+          : load === null
+            ? null
+            : round(unit === 'lb' ? load * KG_PER_LB : load, 6),
       durationSeconds: num(form.duration),
       distanceMetres: num(form.distance),
       rpe: num(form.rpe),

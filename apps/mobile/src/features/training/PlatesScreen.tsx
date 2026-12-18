@@ -11,7 +11,8 @@ import { ActionFailure, useAction } from './parts/use-action';
 
 const PLATES = { kg: [25, 20, 15, 10, 5, 2.5, 1.25], lb: [45, 35, 25, 10, 5, 2.5] } as const;
 const BAR = { kg: '20', lb: '45' } as const;
-const PRESET = 'plates-preset';
+/** One saved set of plates per unit: kilogram plates mean nothing to a member who now loads pounds. */
+const presetKey = (unit: string) => `plates-preset:${unit}`;
 
 /** E-12 plate calculator: the bar is subtracted, the rest split between two sides with the largest plates owned, and what cannot be loaded is shown, never rounded away (PRD 7.3). */
 export function PlatesScreen() {
@@ -19,6 +20,7 @@ export function PlatesScreen() {
   const { theme } = useTheme();
   const unit = profile.weightUnit;
   const { run, busy, failure } = useAction();
+  const PRESET = presetKey(unit);
   const saved = Array.isArray(drafts[PRESET])
     ? (drafts[PRESET] as unknown[]).filter((v): v is number => typeof v === 'number')
     : null;

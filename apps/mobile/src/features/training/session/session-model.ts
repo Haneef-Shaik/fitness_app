@@ -81,3 +81,14 @@ export function superset(
     ),
   };
 }
+
+/**
+ * The position of the exercise the member was on after the list changed (moved, removed or swapped), found by its id, not by
+ * its old position; when it is gone, the nearest one that is left.
+ */
+export function indexAfter(before: WorkoutSession, after: WorkoutSession, index: number): number {
+  const id = before.instances[index]?.id;
+  const at = after.instances.findIndex((i) => i.id === id);
+  if (at >= 0) return at;
+  return Math.max(0, Math.min(index, after.instances.length - 1));
+}

@@ -3,13 +3,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import {
-  AP1_API_URL,
-  AP1_PROJECT_ID,
-  AP1_SUITES,
-  ap1Config,
-  verify,
-} from './replay-ap1.mjs';
+import { AP1_API_URL, AP1_PROJECT_ID, AP1_SUITES, ap1Config, verify } from './replay-ap1.mjs';
 import { MUTATIONS } from './mutate-ap1.mjs';
 import { REPO_ROOT } from './local-stack.mjs';
 
@@ -30,10 +24,7 @@ test('the replay config has its own project id, the 618xx ports and no shared-st
 test('the replay refuses a config that keeps a shared-stack port or uses another replay port', () => {
   assert.throws(() => ap1Config(`${shared}\n[extra]\nport = 55399\n`), /shared-stack port/);
   for (const port of [56821, 57021, 59021, 60021, 61021, 61519, 61530, 61621, 61719, 61919])
-    assert.throws(
-      () => ap1Config(`${shared}\n[extra]\nport = ${port}\n`),
-      /another replay's port/,
-    );
+    assert.throws(() => ap1Config(`${shared}\n[extra]\nport = ${port}\n`), /another replay's port/);
 });
 
 test('the suite list holds every suite whose route goes through the recreated router, bound to this replay, and the manage suite', () => {

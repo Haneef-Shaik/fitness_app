@@ -1,0 +1,44 @@
+## M1 drop the linked-row condition
+    ✕ an account that is both staff and member (linked to a register row) still gets setup (5 ms)
+    ✕ once the server says the setup is done, or the account is no longer staff-only, the staff start and admission are taken back (5 ms)
+    ✕ an account that is also linked to a register row (staff and member) does not skip
+Tests:       3 failed, 48 passed, 51 total
+## M2 eligibility counts as a setup step
+    ✕ eligibility is not (1 ms)
+    ✕ does not skip the eligibility step, whatever the roles are (age and notices stay) (1 ms)
+    ✕ does not change what eligibility means
+    ✕ reads the account roles only for a setup step
+    ✕ staff with no profile yet (the notices and date of birth) still see them: the age check is never skipped (4 ms)
+Tests:       5 failed, 46 passed, 51 total
+## M3 a failed roles read skips setup
+    ✕ a failed read (3 ms)
+    ✕ a failed read falls back to member setup (never to skipping)
+    ✕ a read that throws before it returns a promise falls back too
+Tests:       3 failed, 48 passed, 51 total
+## M4 unreadable roles skip
+    ✕ roles that could not be read are not a reason to skip (2 ms)
+    ✕ a read that never answers falls back after the wait, so a hung network cannot hold setup back (1 ms)
+Tests:       2 failed, 49 passed, 51 total
+## M5 gate ignores the skip
+    ✕ a staff-only account at the units step opens the app, with no setup step shown (81 ms)
+    ✕ a staff-only account at the experience step opens the app, with no setup step shown (6 ms)
+    ✕ a staff-only account at the schedule step opens the app, with no setup step shown (6 ms)
+    ✕ a staff-only account at the goal step opens the app, with no setup step shown (5 ms)
+    ✕ a staff-only account at the body step opens the app, with no setup step shown (6 ms)
+    ✕ a retry after an error opens the staff start (6 ms)
+Tests:       6 failed, 16 passed, 22 total
+## M8 root route ignores the staff start
+    ✕ gym staff that skipped the member setup start in the one gym they staff (1 ms)
+    ✕ with several gyms they start on the switcher, never on a guess (1 ms)
+    ✕ a retired role is not a gym to start in
+    ✕ waits while the roles load
+    ✕ opens the gym Today for staff that skipped the member setup (40 ms)
+    ✕ opens the workspace switcher for staff of several gyms (15 ms)
+Tests:       6 failed, 7 passed, 13 total
+## M9 several gyms: first gym guessed
+    ✕ opens the workspace switcher for staff of several gyms (15 ms)
+    ✕ with several gyms they start on the switcher, never on a guess (1 ms)
+Tests:       2 failed, 11 passed, 13 total
+## M10 start does not wait for roles
+    ✕ waits while the roles load (1 ms)
+Tests:       1 failed, 12 passed, 13 total

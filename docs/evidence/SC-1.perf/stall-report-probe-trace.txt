@@ -1,0 +1,26 @@
+200 Log set presses, 668 stalls of 20 ms or more in the whole run
+stalls of 20 ms or more overlapping touch -> handler: 6 (presses affected: 6)
+stalls of 20 ms or more overlapping handler -> durable: 90 (presses affected: 90)
+JS thread blocked inside touch -> handler (any length): p50 6.1 ms, p95 10.6 ms, max 27.1 ms
+touch -> handler: p50 13.9 ms, p95 21.0 ms
+longest stall in the run: 476 ms
+
+Stalls of 20 ms or more that overlap a touch -> handler span (what the logger did last before each):
+    19 ms of the 36 ms wait; stall   22 ms, last mark before it: none (+0 ms)
+     3 ms of the 10 ms wait; stall   85 ms, last mark before it: endRest.press (+1392 ms)
+     1 ms of the 14 ms wait; stall   90 ms, last mark before it: endRest.press (+1394 ms)
+     1 ms of the 18 ms wait; stall   89 ms, last mark before it: endRest.press (+1405 ms)
+     0 ms of the 15 ms wait; stall   85 ms, last mark before it: endRest.press (+1404 ms)
+     1 ms of the 11 ms wait; stall   79 ms, last mark before it: endRest.press (+1398 ms)
+
+The 10 longest stalls of the run:
+   476 ms, last mark before it: endRest.press (+1450 ms); 5 ms from the nearest Log set press
+   214 ms, last mark before it: none (+0 ms); 2744 ms from the nearest Log set press
+   119 ms, last mark before it: endRest.press (+6 ms); 1236 ms from the nearest Log set press
+   115 ms, last mark before it: onDurable.end (+36 ms); 94 ms from the nearest Log set press
+   114 ms, last mark before it: endRest.press (+1427 ms); 3 ms from the nearest Log set press
+   111 ms, last mark before it: endRest.press (+1410 ms); 0 ms from the nearest Log set press
+   110 ms, last mark before it: endRest.press (+1422 ms); 7 ms from the nearest Log set press
+   110 ms, last mark before it: onDurable.end (+1352 ms); 1278 ms from the nearest Log set press
+   102 ms, last mark before it: endRest.press (+1413 ms); 0 ms from the nearest Log set press
+    99 ms, last mark before it: endRest.press (+1409 ms); 0 ms from the nearest Log set press

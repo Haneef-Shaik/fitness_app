@@ -1,0 +1,14 @@
+Premise of the goal, read on the SC-5.staff replay (fitlog_sc5s_replay, ports 621xx) by tools/seed.mjs, 18 Dec 2026:
+a staff role cannot exist for an account with no profile row, so every staff account has already passed the notices,
+date of birth and under-18 refusal; what it has not done is the personal setup that follows activation.
+
+insert into gym_roles for an auth user with no profile (service role): ok=false status=409
+  insert or update on table "gym_roles" violates foreign key constraint "gym_roles_user_id_fkey"
+
+Source: supabase/migrations/20261017164708_gym_operations.sql line 9 (gym_roles.user_id references public.profiles(id)),
+private.gym_role_of requires profiles.status = 'active' (20261210090000_g16_gym_tenancy.sql), private.gym_staff_claim requires private.member_active().
+Seeded staff accounts (desk, deskhi) are activated through complete_onboarding and so sit at profiles.setup_step = 'units'.
+sc5s-desk-f5348614@example.invalid|units|front_desk
+sc5s-deskhi-f5348614@example.invalid|units|front_desk
+sc5s-newmember-f5348614@example.invalid|units|
+sc5s-owner-f5348614@example.invalid|units|owner

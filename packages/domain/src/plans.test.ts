@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { operationSchema } from './models.ts';
+import { operationSchema, planDaySchema } from './models.ts';
 import {
   completedLate,
   dayDraftSchema,
   effectiveStatus,
   exerciseDraftSchema,
   exerciseSearchSchema,
+  isArchivedDay,
   LATE_WINDOW_DAYS,
   mayCount,
   occurrenceOptionSchema,
@@ -53,7 +54,7 @@ const prescription = {
 const day = { id: uuid(3), name: 'Chest', notes: '', weekdays: [1, 4] };
 
 test('every plan command kind is an outbox operation kind with a payload schema', () => {
-  assert.equal(PLAN_OPERATION_KINDS.length, 12);
+  assert.equal(PLAN_OPERATION_KINDS.length, 16);
   for (const kind of PLAN_OPERATION_KINDS) {
     assert.equal(planOperationKindSchema.safeParse(kind).success, true, kind);
     const op = {
@@ -135,6 +136,10 @@ test('each payload schema accepts its command and rejects an unknown field', () 
   const samples: Record<string, unknown> = {
     'exercise.save': { exercise },
     'exercise.archive': { archived: true },
+    'exercise.delete': {},
+    'programme.delete': {},
+    'day.archive': { dayId: day.id },
+    'day.restore': { dayId: day.id },
     'programme.create': { programme: { id: uuid(4), name: 'P', description: '' } },
     'programme.update': { current: true },
     'programme.archive': {},
@@ -291,4 +296,28 @@ test('offers are today and missed occurrences up to seven days overdue, newest f
     ],
   );
   assert.deepEqual(offerFor([], at), []);
+});
+
+// AP-1: delete an unused programme or custom exercise, and archive or restore one plan day.
+test('AP-1 delete and day archive commands take exactly their payloads', () => {
+  assert.equal(planPayloadSchemas['programme.delete'].safeParse({}).success, true);
+  assert.equal(planPayloadSchemas['programme.delete'].safeParse({ force: true }).success, false);
+  assert.equal(planPayloadSchemas['exercise.delete'].safeParse({}).success, true);
+  assert.equal(planPayloadSchemas['exercise.delete'].safeParse({ version: 1 }).success, false);
+  for (const kind of ['day.archive', 'day.restore'] as const) {
+    assert.equal(planPayloadSchemas[kind].safeParse({ dayId: uuid(3) }).success, true, kind);
+    assert.equal(planPayloadSchemas[kind].safeParse({}).success, false, kind);
+    assert.equal(planPayloadSchemas[kind].safeParse({ dayId: 'x' }).success, false, kind);
+    assert.equal(planPayloadSchemas[kind].safeParse({ dayId: uuid(3), x: 1 }).success, false, kind);
+  }
+});
+
+test('AP-1 a plan day may carry an archived flag, and only a boolean', () => {
+  const base = { id: uuid(3), name: 'Chest', notes: '', exercises: [], weekdays: [1] };
+  assert.equal(planDaySchema.safeParse(base).success, true);
+  assert.equal(planDaySchema.safeParse({ ...base, archived: true }).success, true);
+  assert.equal(planDaySchema.safeParse({ ...base, archived: 'yes' }).success, false);
+  assert.equal(isArchivedDay(base), false);
+  assert.equal(isArchivedDay({ ...base, archived: false }), false);
+  assert.equal(isArchivedDay({ ...base, archived: true }), true);
 });

@@ -10,5 +10,5 @@ const config = getDefaultConfig(__dirname);
 // timing) fold the same way, so they are keyed as well.
 module.exports = {
   ...config,
-  cacheVersion: `${config.cacheVersion ?? ''}|type-specimen:${process.env.EXPO_PUBLIC_TYPE_SPECIMEN || ''}|kit-gallery:${process.env.EXPO_PUBLIC_KIT_GALLERY || ''}|tap-benchmark:${process.env.EXPO_PUBLIC_TAP_BENCHMARK || ''}|commit-benchmark:${process.env.EXPO_PUBLIC_COMMIT_BENCHMARK || ''}`,
+  cacheVersion: `${config.cacheVersion ?? ''}|type-specimen:${process.env.EXPO_PUBLIC_TYPE_SPECIMEN || ''}|kit-gallery:${process.env.EXPO_PUBLIC_KIT_GALLERY || ''}|tap-benchmark:${process.env.EXPO_PUBLIC_TAP_BENCHMARK || ''}|commit-benchmark:${process.env.EXPO_PUBLIC_COMMIT_BENCHMARK || ''}|tap-probe:${process.env.EXPO_PUBLIC_TAP_PROBE || ''}`,
 };

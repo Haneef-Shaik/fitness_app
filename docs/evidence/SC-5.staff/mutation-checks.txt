@@ -1,0 +1,28 @@
+## M1 drop the linked-row condition
+Tests:       3 failed, 48 passed, 51 total
+## M2 eligibility counts as a setup step
+Tests:       5 failed, 46 passed, 51 total
+## M3 a failed roles read skips setup
+Tests:       3 failed, 48 passed, 51 total
+## M4 any unreadable roles skip
+Tests:       2 failed, 49 passed, 51 total
+Traceback (most recent call last):
+  File "<stdin>", line 5, in <module>
+AssertionError: ('pattern missing', '  if (skippedSetup)\n    return')
+## M5 gate ignores the skip
+Tests:       22 passed, 22 total
+## M6 offline start never remembered
+    ✕ an offline cold start of that account opens the app with the staff start (3 ms)
+Tests:       1 failed, 21 passed, 22 total
+## M7 skip not admitted on device
+    ✕ a skipped setup is remembered as admitted, with its staff start (4 ms)
+Tests:       1 failed, 21 passed, 22 total
+## M8 staff start ignored by the root route
+Tests:       6 failed, 7 passed, 13 total
+## M9 several gyms: first gym guessed
+Tests:       2 failed, 11 passed, 13 total
+## M10 start does not wait for roles
+Tests:       1 failed, 12 passed, 13 total
+## M11 clear leaves the staff marker
+    ✕ a signed-out account leaves no staff start behind (1 ms)
+Tests:       1 failed, 21 passed, 22 total

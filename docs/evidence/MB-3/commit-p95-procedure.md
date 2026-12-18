@@ -3,9 +3,9 @@
 The goal MB-3.perf (split out of MB-3 on 6 Dec 2026), whose one box is: *durable commit p95 is under 100 ms over at least 200 commits in 20 sessions, on a release build on
 the reference Android device.* PRD 23.1 row "Set commit".
 
-**Status: the harness is built and has run on an emulator only. The box is not met until the owner runs it on the reference
-device.** `docs/evidence/devices.md` does not exist yet (DS-4 or the owner names the device), so "the reference device" is
-whichever phone the owner names with `--reference-device`.
+**Status (18 Dec 2026): met on the reference device.** The harness ran on the OnePlus CPH2381 three times on a release build:
+worst p95 34.5 ms over 200 commits in 20 sessions (`commit-p95-reference-device.md`, `-run1.md`, `-run2.md`, `-run3.md`). The
+steps below were run by an agent, not the owner. `docs/evidence/devices.md` names the reference device.
 
 ## What is measured
 
@@ -40,7 +40,7 @@ A normal build never runs the benchmark. `MemberProvider` shows the benchmark sc
 `EXPO_PUBLIC_COMMIT_BENCHMARK=1`; the value is fixed when the JavaScript is bundled. The benchmark uses a synthetic account
 id (`00000000-0000-4000-8000-0000000000b3`), no sign-in and no network.
 
-## Owner steps on the reference device
+## Steps on the reference device (run by an agent)
 
 Needs the Android SDK, JDK 17 and the phone with USB debugging on. Replace `<serial>` with the phone's id from `adb devices`
 (run `adb devices` once to read it; every later command names it with `-s`).

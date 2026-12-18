@@ -1,0 +1,77 @@
+{
+  "startedAt": "2026-12-11T19:54:00.323Z",
+  "finishedAt": "2026-12-11T19:55:11.627Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 53019541,
+    "sha256": "4fb8ef908dd92eee0126e621f913caaf37dd5a2f2f7df1f4394703bd4d4a4147",
+    "commit": "de62fb19ff5dfab553f45c29730c216dc876fc68",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:58631"
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 1,
+  "journeys": [
+    {
+      "id": "AC01",
+      "title": "AC01 Chest day planned, logged, finished and reloaded",
+      "flows": [
+        {
+          "flow": "ac01-chest-day.yaml",
+          "status": 1,
+          "ms": 13253
+        }
+      ],
+      "ms": 19574,
+      "problems": [
+        "expected exactly one session, found 0",
+        "expected sets 8x60, 8x60, 8x20, found none",
+        "expected 8x60+8x60 and 8x20 on two exercises, found "
+      ],
+      "passed": false
+    },
+    {
+      "id": "AC14",
+      "title": "AC14 Double tap, lost response and kill after feedback leave exactly one durable set",
+      "flows": [
+        {
+          "flow": "ac14-1-lost-response.yaml",
+          "status": 1,
+          "ms": 10276
+        }
+      ],
+      "ms": 16399,
+      "problems": [
+        "expected exactly one session, found 0",
+        "expected exactly 2 sets, found 0",
+        "no set.commit reply was lost after the server committed it: the fault never happened",
+        "the app was never offline: the kill-after-feedback part did not run offline",
+        "the double tap must send exactly one set operation, it sent 0",
+        "exactly one set must be logged offline, 0 were sent after it"
+      ],
+      "passed": false
+    }
+  ],
+  "passed": [],
+  "failed": [
+    "AC01",
+    "AC14"
+  ]
+}

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { addDays, localDateAt } from './calculations.ts';
-import { id, localDate, name, note, timezone } from './models.ts';
+import { id, localDate, name, note, timezone, type PlanDay } from './models.ts';
 
 // MB-2 training-plan contract (PRD 4.1, 6.1-6.3). Each schema mirrors a check in
 // supabase/migrations/20261206090100_mb2_plan_commands.sql, which is the authority; the client validates first so a member
@@ -76,6 +76,9 @@ export const programmeUpdatePayloadSchema = z
     message: 'Nothing to update',
   });
 export const programmeStatePayloadSchema = z.strictObject({});
+/** Deleting takes no options: the server refuses it for anything already used (AP-1); archive keeps history. */
+export const deletePayloadSchema = z.strictObject({});
+export const dayStatePayloadSchema = z.strictObject({ dayId: id });
 export const daySavePayloadSchema = z.strictObject({
   day: dayDraftSchema,
   position: position.optional(),
@@ -98,6 +101,10 @@ export const prescriptionRemovePayloadSchema = z.strictObject({ dayId: id, presc
 export const planPayloadSchemas = {
   'exercise.save': exerciseSavePayloadSchema,
   'exercise.archive': exerciseArchivePayloadSchema,
+  'exercise.delete': deletePayloadSchema,
+  'programme.delete': deletePayloadSchema,
+  'day.archive': dayStatePayloadSchema,
+  'day.restore': dayStatePayloadSchema,
   'programme.create': programmeCreatePayloadSchema,
   'programme.update': programmeUpdatePayloadSchema,
   'programme.archive': programmeStatePayloadSchema,
@@ -114,6 +121,10 @@ export const PLAN_OPERATION_KINDS = Object.keys(planPayloadSchemas) as PlanOpera
 export const planOperationKindSchema = z.enum(
   PLAN_OPERATION_KINDS as [PlanOperationKind, ...PlanOperationKind[]],
 );
+
+/** AP-1: a day archived in a programme (the optional flag is false or absent on every other day). */
+export const isArchivedDay = (day: Pick<PlanDay, 'id' | 'archived'>): boolean =>
+  day.archived === true;
 
 /** Result of a plan command: the entity and its new revision. */
 export const planOutcomeSchema = z.strictObject({ id, revision: z.number().int().positive() });

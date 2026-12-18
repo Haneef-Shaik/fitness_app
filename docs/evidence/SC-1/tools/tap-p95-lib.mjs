@@ -82,6 +82,9 @@ export function renderEvidence({ result, device, build, generatedAt, raw }) {
   const resumed = samples.every((s) => Number.isFinite(s.touchToResumeMs))
     ? stats(samples.map((s) => s.touchToResumeMs))
     : null;
+  const probed = samples.every((s) => Number.isFinite(s.blockedBeforeHandlerMs));
+  const blockedBefore = probed ? stats(samples.map((s) => s.blockedBeforeHandlerMs)) : null;
+  const blockedAfter = probed ? stats(samples.map((s) => s.blockedHandlerToDurableMs)) : null;
   const outcome = !v.enough
     ? `**Not enough samples** (${v.total.count} commits in ${v.sessions} sessions; the bar needs ${BAR.commits} in ${BAR.sessions}).`
     : v.under
@@ -116,7 +119,19 @@ export function renderEvidence({ result, device, build, generatedAt, raw }) {
     row('touch → handler', dispatch),
     row('handler → durable', handler),
     ...(resumed ? [row('touch → handler resumes (after the re-render)', resumed)] : []),
+    ...(probed
+      ? [
+          row('JS thread blocked, touch → handler (probe)', blockedBefore),
+          row('JS thread blocked, handler → durable (probe)', blockedAfter),
+        ]
+      : []),
     '',
+    ...(probed
+      ? [
+          `JS stall probe (SC-1.perf box 2): a timer asked to run every 8 ms; a gap over 12 ms is a stall. ${samples.filter((s) => s.blockedBeforeHandlerMs > 0).length} of ${samples.length} commits had the JS thread blocked between the touch and the handler; the longest such block was ${ms(blockedBefore.max)}.`,
+          '',
+        ]
+      : []),
     `Sessions: ${v.sessions}. Durable set commits found in the outbox: ${result.summary.durableCommits}.`,
     '',
     '## Raw lines',

@@ -1,5 +1,11 @@
 import type { CopyKey } from '@/lib/i18n';
-import type { Exercise, PlanDay, Prescription, Programme } from '@fitlog/domain';
+import {
+  isArchivedDay,
+  type Exercise,
+  type PlanDay,
+  type Prescription,
+  type Programme,
+} from '@fitlog/domain';
 
 /** C-03 to C-07: programme edits as pure functions: every one returns a new programme (PRD 6.2). */
 
@@ -32,10 +38,18 @@ function moved<T extends { id: string }>(items: readonly T[], id: string, by: -1
   [next[from], next[to]] = [next[to]!, next[from]!];
   return next;
 }
-export const moveDay = (p: Programme, dayId: string, by: -1 | 1): Programme => ({
-  ...p,
-  days: moved(p.days, dayId, by),
-});
+/** Moves a day one place among the days that are shown: an archived day is stepped over, not swapped with. */
+export function moveDay(p: Programme, dayId: string, by: -1 | 1): Programme {
+  const shown = p.days.filter((d) => !isArchivedDay(d));
+  const from = shown.findIndex((d) => d.id === dayId);
+  const mate = shown[from + by];
+  if (from < 0 || !mate) return { ...p, days: [...p.days] };
+  const days = [...p.days];
+  const a = days.findIndex((d) => d.id === dayId);
+  const b = days.findIndex((d) => d.id === mate.id);
+  [days[a], days[b]] = [days[b]!, days[a]!];
+  return { ...p, days };
+}
 
 export function addExercise(
   p: Programme,
@@ -141,7 +155,37 @@ export function prescriptionProblem(e: Prescription): CopyKey | null {
 }
 
 /** Scheduling needs at least one exercise; a plan without one is still saved, as a draft (PRD 6.2). */
-export const isSchedulable = (p: Programme) => p.days.some((d) => d.exercises.length > 0);
+export const isSchedulable = (p: Programme) => activeDays(p).some((d) => d.exercises.length > 0);
+
+/** AP-1: the days that are offered and scheduled. An archived day stays in the programme but is left out of both. */
+export const activeDays = (p: Programme): PlanDay[] => p.days.filter((d) => !isArchivedDay(d));
+
+/**
+ * AP-1: a copy of one day right after it, with fresh ids (a superset keeps its grouping under a fresh group id), no weekdays so
+ * it does not double up the original's recurrence, and never archived. An unknown day returns the programme as it was.
+ */
+export function duplicateDay(
+  p: Programme,
+  dayId: string,
+  uuid: () => string,
+  name: string,
+): Programme {
+  const at = p.days.findIndex((d) => d.id === dayId);
+  if (at < 0) return p;
+  const source = p.days[at]!;
+  const groups = new Map<string, string>();
+  const group = (id: string | null) =>
+    id === null ? null : (groups.get(id) ?? groups.set(id, uuid()).get(id)!);
+  const { archived: _archived, ...rest } = source;
+  const copy: PlanDay = {
+    ...rest,
+    id: uuid(),
+    name,
+    weekdays: [],
+    exercises: source.exercises.map((e) => ({ ...e, id: uuid(), supersetId: group(e.supersetId) })),
+  };
+  return { ...p, days: [...p.days.slice(0, at + 1), copy, ...p.days.slice(at + 1)] };
+}
 
 /** A deep copy with fresh ids that is not current and not archived (PRD 6.2). */
 export function duplicateProgramme(p: Programme, uuid: () => string, suffix: string): Programme {

@@ -10,6 +10,7 @@ import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
 import { ActionFailure, useAction } from '../parts/use-action';
 import { RecoveryCard } from './RecoveryCard';
 import { activeWorkout, defaultChoice, startOffers } from './start-model';
+import { activeDays } from '../programmes/programme-model';
 
 interface Picked {
   programme: Programme;
@@ -38,7 +39,7 @@ export function WorkoutStartScreen() {
   const dayId = fromOccurrence?.dayId ?? params.dayId;
   const fromParams = (): Picked | null => {
     const programme = data.programmes.find((p) => p.id === programmeId && !p.archived);
-    const day = programme?.days.find((d) => d.id === dayId);
+    const day = programme ? activeDays(programme).find((d) => d.id === dayId) : undefined;
     return programme && day ? { programme, day } : null;
   };
   const [picked, setPicked] = useState<Picked | null>(fromParams);
@@ -139,7 +140,7 @@ export function WorkoutStartScreen() {
             {t('trainStartPickDay')}
           </AppText>
           {programmes.flatMap((p) =>
-            p.days.map((d) => (
+            activeDays(p).map((d) => (
               <ListRow
                 key={d.id}
                 title={d.name}

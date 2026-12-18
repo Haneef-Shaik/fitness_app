@@ -5,6 +5,7 @@ import { useTheme } from '@/theme';
 import { AppText, ButtonGroup, Chip, ShapeBadge, WavyProgress } from '@/ui';
 import type { LiveRecord } from './live-record';
 import { clockText } from './logger-model';
+import { useTick } from './use-tick';
 
 export interface LoggedSummary {
   /** 1-based position of the set within its exercise. */
@@ -56,19 +57,24 @@ export function LoggedBanner({ logged }: { logged: LoggedSummary }) {
 
 /** E-04: the rest timer, from the durable deadline, with −15 s / +15 s; End rest is the footer action. */
 export function RestPanel({
-  remaining,
-  total,
+  deadlineMs,
+  total: totalSeconds,
   nextSet,
   nextValue,
   onAdjust,
 }: {
-  remaining: number;
+  /** When the rest ends (wall clock, ms); the panel counts down to it on its own clock. */
+  deadlineMs: number;
   total: number;
   nextSet: number;
   nextValue: string | null;
   onAdjust: (seconds: number) => void;
 }) {
   const { theme } = useTheme();
+  const now = useTick();
+  const remaining = Math.max(0, Math.ceil((deadlineMs - now) / 1000));
+  // The length of the rest is clamped by the fresh time left here, not by the logger's (older) reading of the clock.
+  const total = Math.max(totalSeconds, remaining);
   const left = clockText(remaining);
   return (
     <View style={{ gap: theme.spacing.lg, alignItems: 'stretch' }}>

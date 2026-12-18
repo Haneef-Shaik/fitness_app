@@ -266,12 +266,12 @@
       "at": "2026-12-18T09:06:08.005Z"
     },
     "QA-11": {
-      "status": "claimed",
-      "who": "orchestrator",
-      "ref": "orchestrator",
+      "status": "done",
+      "who": "integrator",
+      "ref": "a9648876",
       "note": "attempt 2: green hosted CI run on aabf69cb (18 Dec); reference phone named; owner wants agents to do the technical steps",
-      "by": "session:orchestrator",
-      "at": "2026-12-18T12:53:32.805Z"
+      "by": "session:integrator",
+      "at": "2026-12-18T17:18:38.935Z"
     },
     "MB-7": {
       "status": "done",
@@ -378,12 +378,12 @@
       "at": "2026-12-18T13:59:46.130Z"
     },
     "AP-1": {
-      "status": "claimed",
-      "who": "S5",
-      "ref": "plan/ap-1",
-      "note": "attempt 1",
-      "by": "session:S5",
-      "at": "2026-12-18T14:03:08.835Z"
+      "status": "done",
+      "who": "integrator",
+      "ref": "1ea2975d",
+      "note": "verifier pass attempt 1; 2/2 test boxes; device journeys deferred to QA-3",
+      "by": "session:integrator",
+      "at": "2026-12-18T17:07:47.450Z"
     },
     "MS-0": {
       "status": "done",
@@ -394,12 +394,44 @@
       "at": "2026-12-18T14:56:23.081Z"
     },
     "MB-1.offline": {
+      "status": "in review",
+      "who": "orchestrator",
+      "ref": "3a081ac7",
+      "note": "verifier pass attempt 1; phone journey A-E 0 failures on CPH2381; product finding on unsynced sets recorded in handoff",
+      "by": "session:orchestrator",
+      "at": "2026-12-18T22:21:34.026Z"
+    },
+    "SC-5.staff": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "392d6908",
+      "note": "verifier pass attempt 1; 3/3 boxes; reading of D19 accepted (staff role needs an activated profile)",
+      "by": "session:integrator",
+      "at": "2026-12-18T17:56:32.582Z"
+    },
+    "MB-3.perf": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "58052519",
+      "note": "verifier pass attempt 1: store-level durable commit p95 34.5 ms worst of three on CPH2381; own rerun 34.9 ms",
+      "by": "session:integrator",
+      "at": "2026-12-18T18:08:57.460Z"
+    },
+    "AP-2": {
       "status": "claimed",
-      "who": "S8",
-      "ref": "plan/mb-1-offline",
-      "note": "attempt 1, D15 and D17",
-      "by": "session:S8",
-      "at": "2026-12-18T15:09:32.286Z"
+      "who": "S5",
+      "ref": "plan/ap-2",
+      "note": "attempt 1",
+      "by": "session:S5",
+      "at": "2026-12-18T18:03:42.077Z"
+    },
+    "SC-1.perf": {
+      "status": "done",
+      "who": "integrator",
+      "ref": "da565c76",
+      "note": "verifier pass attempt 1: tap-to-durable p95 36.8 ms worst of three; verifier rerun 34.4 ms on CPH2381",
+      "by": "session:integrator",
+      "at": "2026-12-18T21:44:05.057Z"
     }
   }
 }

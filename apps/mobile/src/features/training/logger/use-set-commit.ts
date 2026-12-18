@@ -5,6 +5,7 @@ import type { SessionInstance, WorkoutSession } from '@fitlog/domain';
 import type { MemberStore } from '@/data/member-store';
 import { draftToInput, type SetDraft } from './set-draft';
 import type { WeightUnit } from './logger-model';
+import { lagProbe } from './js-lag-probe';
 import { TAP_BENCHMARK, nowMs, tapLine } from './tap-timing';
 
 /** Unplanned work rests this long (the store applies supersets and the plan's own rest). */
@@ -16,6 +17,17 @@ const UNPLANNED_REST_SECONDS = 90;
  * after a commit are ignored (the store's own double-tap window).
  */
 export const DOUBLE_TAP_WINDOW_MS = 1000;
+
+/** Probe builds only: how long the JS thread was blocked before the handler and while the write ran. */
+function stallsOf(touchMs: number, handlerMs: number, durableMs: number) {
+  const probe = lagProbe();
+  return probe
+    ? {
+        blockedBeforeHandlerMs: probe.blockedWithin(touchMs, handlerMs),
+        blockedHandlerToDurableMs: probe.blockedWithin(handlerMs, durableMs),
+      }
+    : {};
+}
 
 export type CommitProblem = 'loggerSetIncomplete' | 'loggerSetNotSaved';
 
@@ -90,7 +102,17 @@ export function useSetCommit({
     }
     if (TAP_BENCHMARK && typeof touchMs === 'number' && durableMs > 0)
       console.info(
-        tapLine({ touchMs, handlerMs, durableMs, resumedMs }, workout.id, commits.current++),
+        tapLine(
+          {
+            touchMs,
+            handlerMs,
+            durableMs,
+            resumedMs,
+            ...stallsOf(touchMs, handlerMs, durableMs),
+          },
+          workout.id,
+          commits.current++,
+        ),
       );
     mutation.current = Crypto.randomUUID();
     committedAt.current = Date.now();

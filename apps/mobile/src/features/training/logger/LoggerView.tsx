@@ -27,13 +27,14 @@ import {
   Sheet,
   WavyProgress,
 } from '@/ui';
-import { liveRecord, type LiveRecord } from './live-record';
+import { liveRecord, sessionsWithExercise, type LiveRecord } from './live-record';
 import { IconButton, LoggerFrame, SyncLineView } from './LoggerFrame';
 import {
   clockText,
   liveSetsOf,
   prefillFor,
   restState,
+  restTotal,
   setProgress,
   setValueText,
   syncLine,
@@ -43,7 +44,9 @@ import { RecordCelebration } from './RecordCelebration';
 import { LoggedBanner, RestPanel, type LoggedSummary } from './RestPanel';
 import { draftFrom, draftPreview, type SetDraft } from './set-draft';
 import { ExerciseHero, SetChips, SetPad } from './SetPad';
+import { probeMark } from './js-lag-probe';
 import { useSetCommit } from './use-set-commit';
+import { useClockAt, useTick } from './use-tick';
 import { WorkoutComplete } from './WorkoutComplete';
 import { FinishSheet } from '../session/FinishSheet';
 import { SessionListSheet } from '../session/SessionListSheet';
@@ -73,16 +76,12 @@ export interface LoggerNav {
 
 type Confirm = 'finish' | 'discard' | 'delete';
 const DURABLE_NOTE_MS = 3000;
+/**
+ * The sync the logger starts after a press or an edit is not the member asking for one: it keeps each queued operation's
+ * backoff, so offline it does not re-send, re-mark and re-render every older workout's queue on every press (SC-1.perf).
+ */
+const AUTO_SYNC = { respectBackoff: true } as const;
 const UNDO_DELETE_MS = 10_000;
-
-function useNow() {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
-}
 
 /** The e1RM of the set being entered when it would beat the member's best, so the pad can show "Record pace". */
 function usePace(
@@ -94,8 +93,9 @@ function usePace(
 ) {
   const best = useMemo(() => {
     if (!workout || !instance) return null;
+    // Only the sessions that did this exercise: its record is the same, and the rest of the history is not scanned.
     const history = [
-      ...sessions.filter((s) => s.id !== workout.id),
+      ...sessionsWithExercise(sessions, instance.exercise).filter((s) => s.id !== workout.id),
       { ...workout, status: 'completed' as const },
     ];
     return (
@@ -120,8 +120,8 @@ export function LoggerView({
   nav: LoggerNav;
 }) {
   const { store, profile, data, offline, syncing } = member;
+  probeMark('render.logger');
   const { theme } = useTheme();
-  const now = useNow();
   const unit = profile.weightUnit;
   const workout = data.sessions.find((s) => s.id === sessionId);
   const [index, setIndex] = useState(0);
@@ -142,6 +142,7 @@ export function LoggerView({
     workout && instance
       ? previousPerformance(data.sessions, instance.exercise, workout.startedAt)
       : null;
+  const restClock = useClockAt(workout?.restDeadline);
   const fresh = () =>
     instance
       ? draftFrom(prefillFor(instance, liveSets, prior), unit)
@@ -163,6 +164,7 @@ export function LoggerView({
     draft,
     unit,
     onDurable: (setId) => {
+      probeMark('onDurable.start');
       const latest = store.getSnapshot().data;
       const current = latest.sessions.find((s) => s.id === sessionId);
       const saved = current?.sets.find((s) => s.id === setId);
@@ -184,7 +186,8 @@ export function LoggerView({
       const next = store.nextInstance(sessionId, instance.id);
       const nextIndex = next ? current.instances.findIndex((i) => i.id === next) : -1;
       if (nextIndex >= 0) setIndex(nextIndex);
-      void store.sync();
+      void store.sync(AUTO_SYNC);
+      probeMark('onDurable.end');
     },
   });
 
@@ -200,7 +203,7 @@ export function LoggerView({
     setFailed(false);
     void action()
       .then(() => {
-        void store.sync();
+        void store.sync(AUTO_SYNC);
       })
       .catch(() => setFailed(true));
   };
@@ -210,12 +213,10 @@ export function LoggerView({
     return (
       <Screen>
         <Header title={t('workoutDeleted')} />
-        {now - Date.parse(workout.deletedAt) <= UNDO_DELETE_MS && (
-          <AppButton
-            label={t('undo')}
-            onPress={() => run(() => store.deleteWorkout(workout.id, true))}
-          />
-        )}
+        <UndoDelete
+          deletedAt={workout.deletedAt}
+          onUndo={() => run(() => store.deleteWorkout(workout.id, true))}
+        />
         <AppButton label={t('done')} onPress={nav.toHistory} />
         {failed && <AppText tone="error">{t('loggerActionFailed')}</AppText>}
       </Screen>
@@ -255,13 +256,10 @@ export function LoggerView({
       />
     );
 
-  const rest = restState(workout, now);
+  const rest = restState(workout, restClock);
   const progress = setProgress(workout);
   const next = upNext(workout, index);
   const line = syncLine(workout, { offline, syncing, justSaved, review });
-  const elapsed = clockText(
-    Math.floor((now - Date.parse(workout.startedAt)) / 1000) - pausedSeconds(workout, now),
-  );
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
       <IconButton icon="expand_more" label={t('back')} onPress={nav.back} />
@@ -278,21 +276,7 @@ export function LoggerView({
             : t('loggerNoExercises')}
         </AppText>
       </View>
-      <View
-        accessible
-        accessibilityLabel={tf('loggerElapsed', { time: elapsed })}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: theme.spacing.xs,
-          paddingHorizontal: theme.spacing.md,
-          minHeight: theme.dimensions.touchTarget,
-          borderRadius: theme.radius.full,
-          backgroundColor: theme.colors.surfaceHigh,
-        }}
-      >
-        <AppText variant="numberXS">{elapsed}</AppText>
-      </View>
+      <ElapsedChip workout={workout} />
       <IconButton
         icon="more_vert"
         label={t('loggerMoreActions')}
@@ -306,6 +290,7 @@ export function LoggerView({
       size="logger"
       onPress={() => {
         if (justCommitted()) return;
+        probeMark('endRest.press');
         markFooterChange();
         run(() => store.adjustRest(workout.id, null));
       }}
@@ -355,8 +340,8 @@ export function LoggerView({
           />
           {rest ? (
             <RestPanel
-              remaining={rest.remaining}
-              total={rest.total}
+              deadlineMs={Date.parse(workout.restDeadline ?? '')}
+              total={restTotal(workout) ?? 0}
               nextSet={liveSets.length + 1}
               nextValue={nextPreview ? setValueText(nextPreview, instance.exercise, unit) : null}
               onAdjust={(s) => run(() => store.adjustRest(workout.id, s))}
@@ -471,7 +456,7 @@ export function LoggerView({
           await store.updateWorkout(workout.id, change);
           const after = store.getSnapshot().data.sessions.find((s) => s.id === workout.id);
           if (after) setIndex(indexAfter(before, after, index));
-          await store.sync();
+          await store.sync(AUTO_SYNC);
         }}
         onDismiss={() => setList(false)}
       />
@@ -496,6 +481,40 @@ export function LoggerView({
       />
     </LoggerFrame>
   );
+}
+
+/** The workout clock. It owns the once-a-second tick, so only this chip re-renders each second. */
+function ElapsedChip({ workout }: { workout: WorkoutSession }) {
+  const { theme } = useTheme();
+  const now = useTick();
+  const elapsed = clockText(
+    Math.floor((now - Date.parse(workout.startedAt)) / 1000) - pausedSeconds(workout, now),
+  );
+  return (
+    <View
+      accessible
+      accessibilityLabel={tf('loggerElapsed', { time: elapsed })}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.spacing.xs,
+        paddingHorizontal: theme.spacing.md,
+        minHeight: theme.dimensions.touchTarget,
+        borderRadius: theme.radius.full,
+        backgroundColor: theme.colors.surfaceHigh,
+      }}
+    >
+      <AppText variant="numberXS">{elapsed}</AppText>
+    </View>
+  );
+}
+
+/** Undo for a deleted workout, shown for ten seconds; it owns its clock so the window can close by itself. */
+function UndoDelete({ deletedAt, onUndo }: { deletedAt: string; onUndo: () => void }) {
+  const now = useTick();
+  return now - Date.parse(deletedAt) <= UNDO_DELETE_MS ? (
+    <AppButton label={t('undo')} onPress={onUndo} />
+  ) : null;
 }
 
 function pausedSeconds(workout: WorkoutSession, now: number) {

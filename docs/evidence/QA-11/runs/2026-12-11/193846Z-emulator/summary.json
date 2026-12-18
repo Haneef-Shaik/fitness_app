@@ -1,0 +1,81 @@
+{
+  "startedAt": "2026-12-11T19:38:46.792Z",
+  "finishedAt": "2026-12-11T19:46:06.524Z",
+  "device": {
+    "kind": "emulator",
+    "model": "sdk_gphone64_arm64",
+    "brand": "google",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 3.8
+  },
+  "build": {
+    "bytes": 53019541,
+    "sha256": "4fb8ef908dd92eee0126e621f913caaf37dd5a2f2f7df1f4394703bd4d4a4147",
+    "commit": "de62fb19ff5dfab553f45c29730c216dc876fc68",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:58631"
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 0,
+  "journeys": [
+    {
+      "id": "AC01",
+      "title": "AC01 Chest day planned, logged, finished and reloaded",
+      "flows": [
+        {
+          "flow": "ac01-chest-day.yaml",
+          "status": 0,
+          "ms": 152178
+        }
+      ],
+      "ms": 152767,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "AC14",
+      "title": "AC14 Double tap, lost response and kill after feedback leave exactly one durable set",
+      "flows": [
+        {
+          "flow": "ac14-1-lost-response.yaml",
+          "status": 0,
+          "ms": 65807
+        },
+        {
+          "flow": "ac14-2-kill-after-feedback.yaml",
+          "status": 0,
+          "ms": 19660
+        },
+        {
+          "flow": "ac14-3-relaunch-offline.yaml",
+          "status": 0,
+          "ms": 16909
+        },
+        {
+          "flow": "ac14-4-replay.yaml",
+          "status": 0,
+          "ms": 19172
+        }
+      ],
+      "ms": 122098,
+      "problems": [],
+      "passed": true
+    }
+  ],
+  "passed": [
+    "AC01",
+    "AC14"
+  ],
+  "failed": []
+}

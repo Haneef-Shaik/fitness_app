@@ -1,0 +1,79 @@
+# AC14, part 1 of 4 (PRD 25): double tap Log set while the server's reply to the set commit is lost.
+# Before this part the runner sets the fault proxy to lose every set.commit reply (the server still commits it).
+# After it the runner waits until the proxy has dropped at least one such reply, then force-stops the app.
+appId: ${APP_ID}
+name: AC14 part 1, double tap with a lost response
+---
+- runFlow: common/sign-in.yaml
+- tapOn: 'Train'
+# The new account has no programme and no workout, so the Train hub offers "Start a workout"; with no programme the
+# start screen offers "Start from scratch".
+- tapOn: 'Start a workout'
+- tapOn: 'Start from scratch'
+- extendedWaitUntil:
+    visible: 'Add exercise'
+    timeout: 15000
+- tapOn: 'Add exercise'
+- tapOn: 'Search exercises'
+- waitForAnimationToEnd:
+    timeout: 1500
+- eraseText
+- inputText: 'Barbell bench'
+- hideKeyboard
+- tapOn: 'Barbell bench press'
+- extendedWaitUntil:
+    visible: 'Log set'
+    timeout: 15000
+# Typed with pauses; a lost first keystroke is retyped once (see common/log-set.yaml). The chip text asserted below
+# proves the logged figures. The footer turns into the rest panel after the first tap, so the double tap's second tap
+# may land on another button: the exactly-one-set proof is the server check, this flow only asserts no second chip.
+- tapOn: 'Weight \(kg\)'
+- waitForAnimationToEnd:
+    timeout: 2000
+- eraseText
+- waitForAnimationToEnd:
+    timeout: 1500
+- inputText: '60'
+- waitForAnimationToEnd:
+    timeout: 1000
+- runFlow:
+    when:
+      notVisible: '60'
+    commands:
+      - eraseText
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - inputText: '60'
+      - waitForAnimationToEnd:
+          timeout: 1000
+- tapOn:
+    id: 'dial-reps'
+- waitForAnimationToEnd:
+    timeout: 2000
+- eraseText
+- waitForAnimationToEnd:
+    timeout: 1500
+- inputText: '5'
+- waitForAnimationToEnd:
+    timeout: 1000
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Log set'
+- doubleTapOn: 'Log set'
+# The first heavy set may open the record screen.
+- extendedWaitUntil:
+    visible: 'Keep going|End rest · next set'
+    timeout: 10000
+- runFlow:
+    when:
+      visible: 'Keep going'
+    commands:
+      - tapOn: 'Keep going'
+- scrollUntilVisible:
+    element: 'Set 1, 60 kg × 5\. Edit'
+    direction: UP
+    timeout: 10000
+# One set, never two, from the double tap: let the screen settle first, so a late second chip would be on it.
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible: 'Set 2, .*'

@@ -5934,3 +5934,401 @@ None. The owner's uncommitted files in the main checkout were not touched.
 - A journey that needs a different Auth config must switch replays itself (J9): stop, create a copy, edit only the copy's `config.toml`, start, run, stop. Typed fixtures must be blanked before a capture: the error line survives a cleared field.
 
 </details>
+
+<!-- handoff:AP-1:1ea2975d -->
+<details>
+<summary>AP-1 handoff (Manage programmes, exercises and custom foods) — 18 December 2026 (merged 1ea2975d)</summary>
+
+_18 December 2026: copied from `docs/plan/runs/AP-1/handoff.md`; it contained no relative links, so none were re-based (paths in code spans are already from the repo root). Integration: main was merged into the branch with no conflicts (1ea2975d); the shared 55321 stack was restarted with `docker start` by the coordinator and had 45 migrations, so after a pg_dump backup `supabase migration up --local` applied `20261218090000`, `20261219090000` and `20261220090000` (45 to 48, no reset); `personal-image-url-v1` served temporarily with `supabase functions serve` and stopped afterwards; `pnpm install --frozen-lockfile`, `pnpm check`, full `pnpm backend:test` (exit 0), `pnpm backend:lint` (no findings) and the native expo export all passed. Device journeys remain deferred to QA-3._
+
+# Handoff — AP-1 · Manage programmes, exercises and custom foods        attempt 1 · plan/ap-1-manage-items · (HEAD in the result block)
+
+**Outcome claimed.** Rename, copy, archive/restore and delete work for programmes, plan days, custom exercises and custom foods (server delete only for unused items, history never deleted), with confirmation first, archived items findable and restorable, and a near-duplicate exercise name warning. Both Done-when boxes are test boxes and are met. The phone journeys, the both-theme device captures and the light-token check are **not done** (see "Left undone").
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| Rename, duplicate, archive and delete for programmes, plan days, custom exercises and custom foods each have a test asserting the command and the cache update | yes | Programmes and days: `apps/mobile/src/data/__tests__/member-store-manage.test.ts` (11 tests on the real store: `saveProgramme` rename, copy, day removed; `archiveProgramme`; `archiveDay`/`restoreDay`; `restoreProgramme`; `onlineDelete` sends the queue first, reloads and the deleted programme is gone, refuses while a change is queued) plus `features/manage/__tests__/programme-manage.test.tsx`. Exercises and foods: `exercise-manage.test.tsx`, `food-manage.test.tsx` (command payload, `baseRevision`, `onlineWrite`/`onlineDelete` reload, retry with the same operation id). Server side, 14 checks in `scripts/backend/verify-manage.mjs`, all green on a fresh replay (`docs/evidence/AP-1/replay-verify.txt`, "all 12 suites passed"). |
+| Destructive actions confirm first, archived items can be found and restored, and a near-duplicate exercise name warns (tests) | yes | Confirm-first: each delete/archive/restore test asserts nothing is sent before Confirm and that Cancel sends nothing. Archived found and restored: Programmes screen Archived list, "Archived days" on the programme page, exercise library "Show archived" plus the archived look-alike notice, food search `Archived` scope (`food-search.test.ts`, `food-manage.test.tsx`). Warning: `similar-name.test.ts` (18), editor tests and the rename-sheet test in `exercise-manage.test.tsx`. |
+
+## Acceptance evidence
+| Ledger row | Run | Result | Evidence | Row written here? |
+|------------|-----|--------|----------|-------------------|
+| (rows listed by `status.mjs show AP-1`) | none: AP-1 is not the last prover | n/a | this handoff | no |
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Repo check | `pnpm check` (after merging main 9234e798) | exit 0; 239 suites, 4502 tests, ratchets verified (`docs/evidence/AP-1/pnpm-check.txt`) |
+| Backend, fresh replay | `node scripts/backend/replay-ap1.mjs verify` (project fitlog_ap1_replay, ports 618xx, never the shared stack) | exit 0; 12 suites incl. manage (14 checks), `supabase db lint` zero, contracts match 0.12.0 (`replay-verify.txt`) |
+| Backend scripts | `node --test scripts/backend/*.test.mjs` | 228 pass, 0 fail |
+| Native export | `expo export --platform ios --platform android` | exit 0 (`expo-export.txt`) |
+| Device | see `docs/evidence/AP-1/device-journeys.md` | partial: emulator before the phone instruction; phone attempt not completed |
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| SC-2 | Programme/exercise screens, sheet and dialog kit, `useAction` | yes; restore via `programme.save archived:false` was a bug (server refuses it), fixed with `programme.restore` |
+| SC-4 | Food screens, `food.save`/`food.archive`, `onlineWrite` | yes |
+| MB-3 | `apply_member_operation` router | yes; recreated with the five new kinds (main's router is unchanged since MB-3, checked after merging main) |
+
+## Mutation checks
+- Backend: `mutations-backend.txt` (first run caught 23 of 25, two fixed by a new suite check, re-run caught) and `mutations-backend-final.txt` (all 25 caught on the final migration, restored byte-identically, suite green after).
+- Client: `mutations-client.txt` + `mutations-client-2.txt` (`tools/mutate-client.py`): 24 + 10 mutations, all caught, for example: in-use code `23503`, delete sent at version 0, delete without confirmation (programme, exercise, food), `programme.restore` replaced by `programme.save`, archived day keeps its occurrences, `onlineDelete` not sending the queue first, operation id per input, 101-character rename, plan-day controls on an archived programme, archive without reload, archived food scope leaking.
+
+## Review findings left open
+Reviews run on sonnet (code-reviewer, security-reviewer, tdd-guide). Privacy checks P1-P5 and P3b all gave the corrected result, so no override text. No critical findings. Fixed: outbox-blind delete (high, `store.onlineDelete`), operation ids shared across inputs, no look-alike warning on rename, programme/day cell tests that only checked a mock (store tests added), day-delete and staff backend checks, case-insensitive id compare in the in-use guards, archived day startable through route params, `renamedFoodDraft` outside the action, archived-food edit left open (see below).
+- LOW · migration `manage_exercise_delete` and `manage_food_delete` · only current programme/recipe rows are checked; revision snapshots keep a copy of a deleted item (stated in the migration header). Accepted: history is never rewritten.
+- LOW · `CustomFoodScreen` · an archived food opens an editable form with Save enabled; the server refusal shows the generic failure panel. Not changed.
+- LOW · security L2 · no grant-surface assertion (`has_function_privilege`) in the suite; the revokes are in the migration.
+- INFO · copied envelope patterns echo a reused-id message across members (same as every sibling entry point); a sweep belongs to a security goal.
+- MEDIUM · renaming an exercise leaves old programmes showing the old name (prescriptions hold a snapshot); intended, no UI note.
+
+## Left undone, and why
+- **Phone journeys, device captures in both themes, light-token check.** After the owner's instruction (phone, no emulator) another agent used the same phone at the same time, `pm clear` is not permitted on it and I made lock mistakes (`device-journeys.md`). Tooling is in `docs/evidence/AP-1/tools/` (`phone-run.sh` takes the phone lock, installs `com.fitlog.app.ap1journey`, uses `adb reverse`, restores settings). Emulator observations before the instruction are listed there.
+- The in-use dialog fix (banner was below the fold) is covered by tests and built into APK `1ce5e8e7...` but not seen on a device.
+- Goal-guard clause of `manage_exercise_delete` (`goals.exercise_id`) has no suite check or mutation (the FK also refuses).
+
+## Found for other goals
+- `day.save` on the server rebuilds the day and drops the `archived` flag (UI never edits an archived day); `schedule_programme` precondition ignores archived days.
+- `pm clear` is denied on the shared phone; a journey harness needs a sign-out path or a per-run application id.
+- Hindi copy in `manage-copy.ts` is unreviewed (OW-13).
+- Sweep: reused-operation-id message and uncast dependency uuid in every command entry point (security I1).
+
+## Requests for other lanes' files
+Shared files touched under the card (it spans S4/S6/S8): `packages/domain/src/{models,plans,food,contract}.ts` and `contracts/0.12.0.json` + `manifest.json`, `apps/mobile/src/data/member-store.ts`, `lib/i18n/{en,hi}.ts` (spread of `manage-copy.ts`), `features/training/__tests__/train-fixtures.ts`, `features/progress/__tests__/member-fixtures.ts`, `features/food/__tests__/food-fixtures.ts`, `package.json` (`backend:test:replay-ap1`). Existing tests changed on purpose: `programme-screens.test.tsx` (restore asserts `restoreProgramme`; copy suffix is "(copy)"), `library-screens.test.tsx`, `custom-food-screen.test.tsx` (archive via Manage).
+
+## Decisions forced (for the tracker decision log)
+- Delete is a server hard delete only for unused items; in use means 23503 and the UI offers Archive instead (as a dialog). History is never deleted.
+- Plan-day archive is a real `days[].archived` flag with `day.archive`/`day.restore`; day delete reuses `programme.save` without the day (backend check added).
+- Programme restore uses `programme.restore` (the old client path was refused by the server).
+- A delete waits for the outbox (`store.onlineDelete`): nothing is deleted while a change is still queued.
+- Migration `20261220090000_ap1_manage_commands.sql`, contract 0.12.0.
+
+## Traps hit
+- `uiautomator` taps and `hidekeys` (BACK) misbehave on the phone: BACK with no keyboard leaves the screen. Another agent's journey shares the phone and types into the foreground app.
+- A theme flip in the capture helper can recreate a screen and lose local component state (the in-use banner).
+- Running two copies of a journey script against one device interleaves them; kill with SIGKILL, SIGTERM leaves children.
+- macOS `sed` and the rtk hook: use python for edits.
+
+</details>
+
+<!-- handoff:QA-11:a9648876 -->
+<details>
+<summary>QA-11 handoff (Critical-journey and fault suite on release builds) — 18 December 2026 (merged a9648876)</summary>
+
+_18 December 2026: copied from `docs/plan/runs/QA-11/handoff.md`; it contained no relative links, so none were re-based. Integration: main (0950e784) merged into the branch, fast-forwarded to a9648876._
+
+# Handoff — QA-11 · Critical-journey and fault suite on release builds        attempt 2 · plan/qa-11-journey-suite-2
+
+**Outcome claimed.** All four boxes are met. Box 2 now has a green hosted run: https://github.com/Haneef-Shaik/fitness_app/actions/runs/50341788053 (18 Dec 2026, `workflow_dispatch`, x86_64 emulator on `ubuntu-latest`, `PASS: 2 passed, 0 failed`, artifact `journeys-2026-12-18-run50341788053`). Attempt-2 follow-up: the first dispatch on `main` and two more on this branch failed on flow problems (see `docs/evidence/QA-11/ci-workflow.md`), fixed in `journeys/flows/`.
+
+## Done when
+
+| Box | Met | Evidence |
+|-----|-----|----------|
+| Tool chosen and recorded; AC01 and AC14 (incl. a kill after local feedback) run on an Android release build from one command | yes | Maestro 2.10.0 (`docs/evidence/QA-11/tool-choice.md`). SC-1's new logger changed the screens, so all flows were updated. **Re-proved after that:** `node scripts/journeys/run.mjs --serial <emulator> --apk <arm64 release APK, commit 8fe537ff, dirty false>` on the API 34 emulator at 14:34Z: `PASS: 2 passed, 0 failed` (all four AC14 parts, server check clean). `git diff 8fe537ff..HEAD -- apps` is empty, so the APK is the app at HEAD. A second pass on Android 12 (below). Copies: `docs/evidence/QA-11/runs/2026-12-18/`; table in `runs.md` §Attempt 2. The 11 Dec `--build` run (d02e4ffa) remains the proof of the one-command build. |
+| CI runs the journeys on an emulator, nightly or on demand, keeps the results by date (run linked) | yes | `.github/workflows/journeys.yml` (cron `30 20 * * *` plus `workflow_dispatch`, dated artifact `journeys-<date>-run<id>`), admitted by the guard as the one optional workflow. **Hosted run:** https://github.com/Haneef-Shaik/fitness_app/actions/runs/50341788053, conclusion success, 16:46Z to 17:10Z, branch commit 6d9a9922, `PASS: 2 passed, 0 failed` (AC01 and AC14 parts 1 to 4 on the hosted x86_64 API 34 emulator). Artifact `journeys-2026-12-18-run50341788053` (kept until 18 Mar 2027); `summary.json`, `junit.xml` copied to `docs/evidence/QA-11/runs/2026-12-18/164835Z-hosted-ci-x86_64/`. Details and the three failed runs that preceded it: `docs/evidence/QA-11/ci-workflow.md`. The nightly cron itself has not yet fired (it needs the file on `main`, which it now is). |
+| `docs/evidence/devices.md` names the reference Android device(s), OS versions and the fixed network profile | yes | Reference phone CPH2381, Android 14 (API 34); the low-end class as an **emulator proxy** `fitlog-qa11-lowend` (API 31, 4 GB: `MemTotal` 4,004,764 kB, 2 cores, 720x1600@280, `-netspeed 256:1024 -netdelay 150:150`), stated plainly to be a proxy until a physical low-end phone exists; the iPhone is an open item; network profile 1024/256 kbit/s, 300 ms RTT. **Journeys ran once on the proxy:** 14:53Z, `PASS: 2 passed, 0 failed` (`runs/2026-12-18/145319Z-lowend-api31/`). |
+| A deliberately broken journey fails the suite (seen once) | yes | Attempt 1's two runs stand. Re-seen at HEAD: 14:46Z `--only AC14 --break ui`: `ac14-3-relaunch-offline.yaml: FAILED`, server `expected exactly 2 sets, found 1`, `FAIL: 0 passed, 1 failed (AC14)`, exit 1 (`runs/2026-12-18/144618Z-emulator-break-ui/`). |
+
+## Gates
+
+| Gate | Result |
+|------|--------|
+| `pnpm check` | exit 0 (after the last code change) |
+| `pnpm journeys:test` | `# pass 63`, `# fail 0` |
+| `node --test scripts/ci/*.test.mjs` | `# pass 82`, `# fail 0`; `node scripts/ci/workflow-guard.mjs` OK |
+| `node scripts/plan/build.mjs --check` | matches |
+| Guard mutation checks | 38 of 38 killed, none survived (`docs/evidence/QA-11/mutations-guard.txt`, list in `mutate-guard.py`). The first 25 had been killed at the coarse level; tdd-guide found 8 finer survivors (timeout edges, each forbidden phrase, empty steps, `with` expressions); tests added, all killed. |
+| actionlint 1.7.7 on `.github/workflows` | 0 errors |
+| backend:test, expo export | not run: no SQL, domain or `apps/mobile` change |
+
+## Reviews
+code-reviewer, security-reviewer and tdd-guide ran. No critical or high findings remain. Fixed: cron pinned, `${{` banned in `run` and every `with` value (except the artifact name) and in job env, `persist-credentials: false` required, `github.token` forbidden, required workflows may not use a `journeys-` group, time-cap edges and each forbidden phrase pinned, empty steps refused, stale evidence corrected. **Left open (low or medium):**
+- The guard is a lint run from the change's own code; no CODEOWNERS protects it (security, low).
+- Some result files (`server.json`, `proxy-log.json`, screenshots) are not scrubbed; the data is synthetic (low).
+- Docker images and the Google system image are not digest-pinned (low).
+- Tests for the guard were written together with the code, not before it; the red-first record for attempt 2 is only the first test batch (tdd-guide: "partly").
+- `ac14-1` may not exercise the double tap's second tap (the footer turns into the rest panel); the exactly-one-set proof is the server check. `ac14-3` accepts "Offline · your sets are saved on this device" as well as "waiting to sync". `ac14-4` waits for 'Synced' by scrolling rather than by id `sync-line-synced`. The weight-on-pad check is weak; the chip text and server check are the real proof.
+- Docker `actionlint` and the x86_64 emulator flags are checked only locally.
+
+## Left undone
+- Nothing for box 2. The first nightly cron run on `main` is the next proof that the schedule fires.
+- **Reference phone run.** The CPH2381 (serial in `devices.md`) was attached at the end. I did not run on it, because installs need a person: Google Play Protect holds each `adb install` with "Send app for a security check?", OxygenOS refuses `pm clear` to adb (the runner reinstalls instead), so a run installs once plus once per journey. A phone run needs: the phone awake and unlocked on USB with adb authorised, a person to answer each Play Protect prompt (or the owner's own decision on that setting), `pnpm journeys --serial <serial> --apk <arm64 APK>`. I changed no security or verification setting on the phone.
+
+## Found for other goals
+- **SC-2 (S3).** Its Train hub, start screen, programme editor, exercise library and session page changed the on-screen text after attempt 1's flows were written; SC-2 did not update `journeys/flows/` (the README rule). I rewrote the flows for them; the new text the flows depend on: 'Start a workout', 'Start from scratch', 'New programme', 'Untitled day', 'Day name', 'Search exercises', 'Start Chest day', 'Start workout', 'Set N · W kg × R'. A screen change must keep updating the flows.
+- **Slow-emulator behaviour.** Hosted runs showed lost first keystrokes after a tap and a 'Pixel Launcher isn't responding' dialog; the flows type with pauses and tap Wait on a launcher or System UI dialog.
+- **SC-1 (open observation).** On the first set of a fresh exercise, the weight typed into the pad's field was lost in several runs (the logged set stayed at 0 kg), while the same typing on set 2 worked every time and Maestro typed fine in offline tests. Cause not known (Maestro timing or the pad; `draftKey` includes `liveSets.length`). The flows retype once when the figure is not on the pad, and the logged figure is asserted from the chip, so the suite cannot pass a wrong weight. A real user typing quickly might hit the same thing; worth a look. I did not edit `apps/mobile`.
+- **SC-1, picker copy.** The exercise picker's search field has the same label as the screen ("Exercises"; `progress-copy.ts` overrides `searchExercises`, `app.ts` says "Search exercises"), so it has no distinct accessible name. The flows tap it by screen position (`point: 50%,27%`) in `common/add-planned-exercise.yaml` and `ac14-1-lost-response.yaml`. Give it a distinct label or test id and the flows can select it.
+- **SC-1 and SC-2.** The flows select by on-screen text and ids (`Set N, W kg × R. Edit`, `dial-reps`, `End rest · next set`, `Keep going`, `Saved and synced`, `Synced`). A screen change must update `journeys/flows/` in the same change.
+- **Load.** The app's constant animations drove the emulator to 430% CPU with software rendering; locally `-gpu host` fixed it. Hosted runners have no host GPU.
+
+## Requests for other lanes
+- **S1:** does `pnpm journeys:test` (5 s, no device) join `pnpm check`? (`gate-wiring.mjs` pins the root scripts.)
+- **Orchestrator or integrator:** after merging, dispatch the workflow once and link it. Ports: I kept the journeys' own 586xx range (not 613xx); nothing else uses it. The disposable replay project is `fitlog_qa11_replay`; the shared 55321 stack was never touched.
+
+## Decisions forced
+- The low-end class is an emulator proxy, named as such, until the owner names a physical phone.
+- The journeys workflow is the one optional workflow the guard admits, with a fixed shape (see `journeys-workflow.mjs`).
+
+## Traps hit
+- Flows that select by text break with every logger redesign; the finish screen says "Saved and synced", not "Up to date".
+- `with:` block scalars (`path: |`) are refused by the guard's reader; the APK is deleted by a step instead of excluded by pattern.
+- A `timeout`-killed journey run leaves a stale replay stack; run in the background and stop the project (`fitlog_qa11_replay` only).
+- `apps/mobile/android` (gitignored) stays patched as the journey build; run `expo prebuild --clean` before another native build.
+
+</details>
+
+<!-- handoff:SC-5.staff:392d6908 -->
+<details>
+<summary>SC-5.staff handoff (Gym staff skip member onboarding) — 18 December 2026 (merged 392d6908)</summary>
+
+_18 December 2026: copied from `docs/plan/runs/SC-5.staff/handoff.md`; it contained no markdown links, so none were re-based. Integration: main (c82a92cc) merged into the branch, fast-forwarded to 392d6908._
+
+# Handoff — SC-5.staff · Gym staff skip member onboarding        attempt 1 · plan/sc-5-staff · see `git log -1`
+
+**Outcome claimed.** A gym owner, manager or front-desk account that is linked to no register row skips the member's own setup (units, experience, schedule, goal, body) and starts in its gym workspace, from a normal start and from a cold-start link; the notices, date of birth and under-18 refusal, the resume point, and the setup of new members and of accounts that are also members are unchanged. App-only: no SQL, no migration, no server write.
+
+**Read this first: what "no member profile" means.** On the database a staff role cannot exist for an account with no profile row (`gym_roles.user_id` references `profiles(id)`; `private.gym_role_of` needs `profiles.status = 'active'`; `gym_staff_claim` needs `member_active()`). `docs/evidence/SC-5.staff/premise-no-role-without-profile.txt` shows the replay refusing the insert (foreign key `gym_roles_user_id_fkey`) and the seeded staff sitting at `setup_step = 'units'`. So the account the card describes has always passed `eligibility` (notices, date of birth, age); what it has not done is the personal setup after activation, which is what G17.app's `onboard.sh` walked ("six steps, Open Today"). I implemented that reading: eligibility is never skipped, only the setup steps. Because no migration is needed, there is no SQL, no `backend:lint` or replay mutation-check run, and the privacy override was not needed (nothing here reads or writes member health data; the security review confirms it).
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| A signed-in account whose only role is gym staff, with no member profile, lands on the gym workspace from a normal start and from a deep link, with no member onboarding step shown (screen and route tests, mutation-checked) | yes | Gate: `staff-skip-gate.test.tsx` ("a staff-only account at the units/experience/schedule/goal/body step opens the app, with no setup step shown", no server write). Rule: `staff-skip.test.ts`. Normal start: `staff-start.test.tsx` (real `src/app/index` inside the real shell gate: one gym opens its Today, several open the switcher, an ordinary account opens Today) and `start-target.test.ts`. Link, in jest: `staff-start.test.tsx` "opens the linked gym screen for staff that skipped the member setup" (the in-app route only; it is not device proof of a nested cold link, see the next sentence). Link, on the phone: a cold-start link lands on the gym workspace with no setup step (J2); the same link to the running app opens the named screen (J2, J4). Mutation checks M1 to M16 in `docs/evidence/SC-5.staff/mutation-checks*.txt`. Phone: `journey-run.txt` J1, J2 (14 PASS). |
+| A new member, and an account that is both staff and member without a profile, still get member onboarding; the under-18 refusal and the resume-after-kill behaviour are unchanged (tests) | yes | `staff-skip-gate.test.tsx`: "a new member", "an account that is both staff and member (linked to a register row) still gets setup", "a linked member with no staff role gets setup", "staff with no profile yet ... still see [the notices and date of birth]" (eligibility, no roles read), "resume after a kill is the server step", disabled and deletion_pending still refused. The existing `onboarding-gate.test.tsx`, `offline-cold-start.test.tsx`, `eligibility-screen.test.tsx` and `setup-steps.test.tsx` pass unchanged (full auth folder 23+ suites green). Phone control: J5, a new member is shown "Units and time, Step 2 of 6". The under-18 refusal itself is in `eligibility-screen.test.tsx`; this diff does not touch `EligibilityScreen`, and a gym staff account cannot be at that step. |
+| The staff journey passes on an Android release build in English and Hindi, evidence in `docs/evidence/SC-5.staff/` | yes | `journey-run.txt`: 14 PASS 0 FAIL, owner's phone OnePlus CPH2381, Android 14, release APK sha256 `252c05086ff2c7dbd008092a57c733b0aa7ea42179421b758e32ac49270002b0`, built from `bd4ee080` (app code unchanged after it), one run, sample size 1 run of 5 journeys (2 accounts, English and Hindi). Captures in `captures/`, each opened and checked (gym Today with staff tabs, Hindi gym Today, new member setup). |
+
+## Acceptance evidence
+`status.mjs show SC-5.staff` lists no ledger rows for this goal, so none was written. Evidence for the verifier and G23: the phone run above and the tests.
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Everything | `pnpm check` (coverage ratchet, touched-format, typecheck, lint, tests, plan build) | exit 0: 237 suites, 4478 tests passed; formatting verified (14 touched files); coverage ratchet verified, no threshold changed; `plan.json and board.html match GOALS.md` |
+| Auth and shell tests | `npx jest src/features/auth src/shell` in apps/mobile | 42 suites, 858 tests passed |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | `Exported: .expo/export-native`, exit 0 |
+| Backend | not run: nothing under `supabase/`, `packages/domain/`, `scripts/backend/` or `src/data/` changed (git diff names none) | n/a |
+| Device | `docs/evidence/SC-5.staff/tools/run-on-phone.sh` | 14 PASS 0 FAIL (above) |
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| G17.app handoff | "a staff account has no member profile, and a deep link does not skip it"; onboarding is six steps then "Open Today" | Held, with the correction above: the profile exists, the setup after activation is what it lacks. Reproduced on the replay (seeded staff at `units`). |
+| G16.app / MS-2 | A cold-start link names a nested route; on a device the router first reports the bare `/gym/<id>` path, which `gym-entry.ts` sends to the gym's Today | Held and seen on the phone: a cold link to `/gym/<id>/reconcile` lands on the gym Today; the same link to the running app opens Needs attention (`en-3`). That a cold link to a deeper gym screen lands on the gym's Today on a device is already recorded as a medium finding left open in `docs/plan/runs/G16.app/handoff.md` (line 44, `gym-entry.ts`), so it is not new here. I did not run a control (a staff account with finished setup) on the phone, so the claim that the behaviour is the same for every staff account rests on that earlier finding and on the code, not on a control run of mine. |
+| SC-5 / SC-5-fix1 | The gate decides from the server; a network failure opens the app only on a device that admitted the account | Held; the new staff start is read only after a network failure on an admitted device (tests "never skips setup for a device that never admitted the account"). |
+
+## Mutation checks
+Full output: `docs/evidence/SC-5.staff/mutation-checks.txt`, `-2.txt`, `-3.txt` (the first file's M5 line says "pattern missing" because Prettier had reflowed the line; `-2` redoes it and it fails as it should). Each guard, how it was broken, the test that failed:
+- linked-row condition dropped (M1) → "an account that is both staff and member ... still gets setup", `staffSkipsSetup` linked cases (3 failed).
+- eligibility counted as a setup step (M2) → "does not skip the eligibility step", "staff with no profile yet ... still see them" (5).
+- failed roles read skips (M3, M4) → "a failed read cannot tell", "a read that throws before it returns a promise", "roles that could not be read" (3, 2).
+- gate ignores the skip (M5) → the five "staff-only account at the %s step" tests (6).
+- offline start not remembered (M6), skip not admitted (M7), marker survives clear (M11), roles read failure takes admission back (M12), marker read unguarded (M14): one named test each.
+- start ignores staff (M8), first gym guessed with several (M9), start does not wait (M10), gym id not lower-cased (M16): named tests in `start-target.test.ts` and `staff-start.test.tsx`.
+- retired role counts as staff (M15) → "a retired or unknown role value never counts as staff".
+- roles wait 3,000,000 ms (M13) → "then the member setup if they never arrive" (after the reviewer showed the first test followed the constant; now a literal 3.5 s).
+
+## Review findings left open
+- medium · `OnboardingGate.tsx` · every account at a personal setup step pays a gym-roles read (two small queries, up to 3 s, repeated after each saved step) before the step renders; a slow phone could show "Checking your account" a little longer. Left: running it beside the snapshot read changes the gate's failure handling; the cost is bounded and answers "member setup" on a miss. Candidate for a later tidy.
+- low · a role in a closed gym still counts as staff (`gym.close` does not revoke roles): the account skips setup and starts in a gym the route gate then refuses, ending on personal Today. Left: the shell has the same view of roles; not a privilege path.
+- low · a skipped account is written as device-admitted while its server `setup_step` is still `units`; if the role is revoked while the phone is offline, a cold start opens from the cache until the next online start corrects it (the staff marker and admission are removed then). Accepted, documented.
+- low · a role revoked while the app is open does not re-run the gate until the next start. The gym routes fail closed meanwhile.
+- low (fixed) · two evidence-tool findings: `drive.mjs` mail commands removed; `replay.mjs` usage text. Left: `build-apk.sh` ends with `git checkout -- apps/mobile/package.json` (the same line the SC-5 script has).
+- Reviews: code-reviewer (no critical or high; one medium fixed, the unreadable-roles-read tri-state), security-reviewer (no critical, high or medium; privacy override not needed, no SQL), tdd-guide (no high; two mediums fixed with new tests, lows fixed). It also noted the first commit carried code and tests together; the order of red then green is not in the history, so the mutation record stands in for it.
+
+## Left undone, and why
+- Offline cold start of a skipped account lands on personal Today when the gym roles cannot be read (the shell has no cached roles): jest only. Not asked for by the card.
+- No way for a skipped staff account to finish the member setup later (for example "set up my own training"): not in the card. It still reaches personal Today and Settings through the workspace switcher.
+- Staff invitation claim: the app has no claim screen yet (`gym_staff_claim_v1` is unused in the app), so an invitee still does the setup before holding a role.
+- The "both staff and member" account was not run on the phone (jest only); the phone control is a new member.
+
+## Found for other goals
+- G23 (needs this goal): a skipped staff account's personal workspace is reachable through Workspaces; if G23 wants a "set up my own training" entry it should call the existing setup steps, not write `setup_step`.
+- A cold-start link to a gym screen on a phone always lands on the gym Today (G16.app entry rule). If a link to a specific screen should survive a cold start, that is a shell-lane change in `gym-entry.ts`.
+- `docs/evidence/G17.app/onboard.sh` and the G17.app handoff row "a staff account has no member profile" describe the old behaviour.
+
+## Requests for other lanes' files
+None. `src/app/index.tsx` (one line) and `src/features/auth/` are the card's own files; `src/shell/` got two new files and no edit of an existing one. `member-store.ts` (840 lines) and `MemberProvider.tsx` are untouched.
+
+## Decisions forced (for the tracker decision log)
+- D19 applied as "skip the personal setup, never the eligibility step", because a staff role cannot exist without an activated profile. An owner who meant "also skip the notices" would need a different server design (a staff account with no profile is refused by the database).
+- A staff-only account is: an active staff role in at least one gym and no linked register row in any gym. Linked anywhere counts as a member.
+- A roles read that cannot be answered shows the member setup and changes nothing the device remembers.
+
+## Traps hit
+- The shared phone refuses `pm clear` to the shell: each account starts from an uninstall and install of the own-id build. The password manager's "Save password?" overlay and another agent's app can take the focus; the journey dismisses it with its "Not now" button, never BACK (BACK on the first screen leaves the app).
+- Another agent's driver writes `/sdcard/ui.xml`; mine uses `ui-sc5s.xml`.
+- The replay stack disappeared once between runs (containers gone); I recreated and reseeded it. The baked publishable key is the CLI's fixed local one, so the APK still worked.
+- `journey.sh` retypes a login form up to three times when the server answers "do not match" (a lost typed character). The counted run `journey-run.txt` has no `retry:` line, so it needed none.
+- A killed run leaked the phone lock once (mine, owner file present); I released it by hand after checking the owner file.
+- The phone's host load rule: runs started at load 2.4 to 7.9; the emulator I first started crashed under load and was gone before the owner said to use the phone only.
+
+</details>
+
+<!-- handoff:MB-3.perf:58052519 -->
+<details>
+<summary>MB-3.perf handoff (Durable commit p95 on the reference Android device) — 18 December 2026 (merged 58052519)</summary>
+
+_18 December 2026: copied from `docs/plan/runs/MB-3.perf/handoff.md`; it contained no markdown links, so none were re-based. Integration: branch rebased onto main (3ddeb835), fast-forwarded to 58052519._
+
+# Handoff — MB-3.perf · Durable commit p95 on the reference Android device        attempt 1 · plan/mb-3-perf · see HEAD in the result block
+
+**Outcome claimed.** On the reference phone (OnePlus CPH2381, Android 14, release benchmark build, the unchanged harness, heavy member, 200 commits in 20 sessions) the durable commit p95 is 32.8, 34.5 and 33.1 ms over three runs with a reinstall before each; the worst, 34.5 ms, is the result and is under the 100 ms bar.
+
+## Done when
+
+| Box | Met | Evidence |
+|-----|-----|----------|
+| Durable commit p95 is under 100 ms over at least 200 commits in 20 sessions, on a release build on the reference Android device (the OnePlus CPH2381 named in `docs/evidence/devices.md`), recorded in `docs/evidence/MB-3/commit-p95-reference-device.md`, which must say "Meets the bar on the reference device" (an emulator figure never counts) | yes | `docs/evidence/MB-3/commit-p95-reference-device.md` (worst of three, run 2: p95 34.5 ms, p50 29.1, p99 48.6, max 77.8, 200 commits, 20 sessions, 200 set commits found in the durable outbox; the file says "Meets the bar on the reference device"). Runs: `-run1.md` p95 32.8 ms, `-run2.md` 34.5 ms, `-run3.md` 33.1 ms. The harness generated each file and checked the sample, the release (not debuggable) build and that the serial is not an emulator. |
+
+## Acceptance evidence
+
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| NF-01 (set commit p95 <100 ms tap to durable, 200 commits in 20 sessions) | CPH2381, release benchmark APK sha `78d6ab72...181787c4` built from `90696847`, 18 Dec 2026 | store share p95 34.5 ms (worst of three) | `docs/evidence/MB-3/commit-p95-reference-device.md` | no: not the last prover (SC-1.perf, QA-3 and QA-4 follow) |
+
+## Gates
+
+| Gate | Command | Result |
+|------|---------|--------|
+| Benchmark release build | `expo prebuild --platform android --no-install --clean`, `git checkout package.json`, `sed` of the application id to `com.fitlog.app.bench`, `EXPO_PUBLIC_COMMIT_BENCHMARK=1 NODE_ENV=production ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` | `BUILD SUCCESSFUL in 1m 48s`; `android/` is gitignored and not committed; `package.json` reverted |
+| Device run x3 | `node scripts/perf/commit-p95.mjs --serial f24d6dbc --package com.fitlog.app.bench --apk <apk> --reference-device "OnePlus CPH2381" --out ...` | exit 0 each; "Sample size bar met", "p95 under 100 ms yes (Reference device run)" |
+| `pnpm check` | not run | the diff is evidence markdown only (no source, test, config or board file changed) |
+
+## Inherited and used
+
+| From | Claim | Held? |
+|------|-------|-------|
+| MB-3.fast handoff | store durable commit p95 about 32-35 ms on the CPH2381 | Held, independently re-measured from a fresh build: 32.8 / 34.5 / 33.1 ms. |
+| MB-3 procedure | the harness refuses a debuggable build, a partial log and an emulator serial | Used as is; the script ran unchanged and exited 0 each time. |
+| devices.md | CPH2381, serial `f24d6dbc`, Android 14 | Held (`getprop` read by the script: Android 14, API 34, arm64-v8a, emulator no). |
+
+## Method and conditions (also in the result file)
+
+- Build: commit `90696847` (the MB-3.perf claim commit, branched from main, which carries the MB-3.fast store: `row-writer.ts`, `row-index.ts`, `session-parse.ts`), one APK for all three runs, SHA-256 `78d6ab7247512c13e08b1673d4e0a71d14e004af1f8e6d28dfc9fb74181787c4`.
+- Phone: OnePlus CPH2381, Android 14 (API 34), battery 100 percent on USB, screen awake and unlocked (`svc power stayon usb`, then `svc power stayon false`; the value was 0 before and reads 0 now), battery saver off, nothing else in the foreground, Google Play Protect gave no prompt, no security or verification setting touched. `com.fitlog.app` untouched; the phone also carries the SC-5 build `com.fitlog.app.sc5s`, untouched.
+- Phone lock `/private/tmp/fitlog-phone.lock` taken (waited for MB-1.offline and SC-5.staff to finish), released after the third run. Bench app uninstalled afterwards (`Success`; `pm list packages | grep fitlog` shows only `com.fitlog.app.sc5s`).
+- Host load (1 min average before / after each run): 2.61/2.81, 2.72/5.37, 5.00/3.14; all under the limit of 8.
+- Run starts (UTC): 17:38:35, 17:44:19, 17:48:25 on 18 Dec 2026.
+
+## Mutation checks
+None: no code changed (the card is a measurement; the harness is unit tested under MB-3).
+
+## Review findings left open
+Diff is evidence markdown and one doc status paragraph only. code-reviewer and security-reviewer: no material findings (numbers recomputed from the raw samples match; no secrets or personal data; the serial is already public in devices.md). Fixed their low findings (commit wording, dangling pointer, generated-line label). Left open:
+- low · `scripts/perf/commit-p95.mjs` `describeBuild`: the DEBUGGABLE-build refusal is private, calls adb and has no unit test; `renderEvidence` ignores the release flag. Candidate for a small harness-hardening item (tdd-guide gaps 1 and 2).
+- low · `scripts/backend/commit-p95.test.mjs`: no boundary tests for p95 exactly 100 ms, 199 commits, 19 sessions (tdd-guide gap 3). The harness was not touched here, on purpose.
+- low · host load, battery, Play Protect and build-log lines are recorded by me in the handoff, not by a committed artifact; the SHA-256 ties the three runs to one APK, and the build ran from a clean tree at `90696847` (`git status` clean, `package.json` reverted, `android/` ignored).
+
+## Left undone, and why
+- Tap-to-durable through the UI is not measured here by design (SC-1.perf, same phone). The earlier estimates (about 94-96 ms; the 170.6 ms SC-1 figure minus the 73 ms MB-3.fast saved gives about 98 ms) are close to the bar and are only estimates; the real figure is SC-1.perf's to record, and nothing here claims it.
+- Cold-phone repeat: each run followed a reinstall but the phone was not rebooted between runs.
+
+## Found for other goals
+- SC-1.perf: the store share is 34.5 ms worst case on the CPH2381, so the UI share has about 65 ms of the 100 ms budget, and the estimates say that may be tight.
+
+## Requests for other lanes' files
+- `docs/evidence/devices.md` (QA lane), "Measurements on it so far" row: add "MB-3.perf, 18 Dec 2026, store durable commit p95 34.5 ms worst of three (`docs/evidence/MB-3/commit-p95-reference-device.md`)". Not edited here.
+- `docs/plan/status.json`: the orchestrator records MB-3.perf; the NF-01 ledger row stays open until its last prover.
+
+## Decisions forced (for the tracker decision log)
+None.
+
+## Traps hit
+- The harness writes one generated file per run, but the card keeps the worst of three in the first file. Run 1 was not the worst (run 2 was), so the first file is run 2's record with a summary of the three on top, and run 1 is kept as `-run1.md`.
+- `adb shell settings put global stay_on_while_plugged_in` needs WRITE_SECURE_SETTINGS and is refused; `adb shell svc power stayon usb|false` is the permitted way and was used.
+- The first call to take the phone lock waited about 10 minutes behind MB-1.offline and SC-5.staff runs.
+
+</details>
+
+<!-- handoff:SC-1.perf:da565c76 -->
+<details>
+<summary>SC-1.perf handoff (Logger tap-to-durable p95 on the reference device) — 19 December 2026 (merged da565c76)</summary>
+
+_19 December 2026: copied from `docs/plan/runs/SC-1.perf/handoff.md`; it contained no relative links, so none were re-based (paths in code spans are already from the repo root). Integration: rebased onto main 35b1fd8b with no conflicts; `pnpm install --frozen-lockfile` clean; `pnpm check` exit 0; `pnpm backend:test` exit 0 on the shared 55321 stack (the diff touches `apps/mobile/src/data/`), with `personal-image-url-v1` served temporarily by `supabase functions serve` for `verify-photos` (14 checks) and stopped afterwards; native export (ios and android) exit 0. `member-store.ts` stays 924 lines. No migration. The handoff body is unchanged._
+
+# Handoff — SC-1.perf · Logger tap-to-durable p95 on the reference device        attempt 1 · plan/sc-1-perf · 12fa1bae (this file is the commit after it)
+
+**Outcome claimed.** Tap-to-durable p95 through the UI is 36.8 ms (worst of three runs, 200 commits in 20 sessions each) on the OnePlus CPH2381 release build, down from 119.2 ms on main; touch-to-handler p95 is reported separately (22.2 ms worst) and a device stall trace shows the 1 s clock and wavy progress do not delay the press handler.
+
+## Done when
+| Box | Met | Evidence |
+|-----|-----|----------|
+| Tap-to-durable p95 through the UI is under 100 ms on the OnePlus CPH2381, at least 200 commits in 20 sessions, release build, recorded in `docs/evidence/SC-1.perf/` | yes | `docs/evidence/SC-1.perf/tap-p95-CPH2381.md` (summary), runs `tap-p95-CPH2381-run1.md` 36.4 ms, `-run2.md` 36.8 ms (worst), `-run3.md` 35.2 ms. Each run: 200 commits, 20 sessions, release APK `com.fitlog.app.tapbench` (sha 9ac9b081…b0f1) built from commit ca725bcd. Baseline before the work: `baseline-before.md` 119.2 ms. Bar and sample were not moved. |
+| Touch-to-handler p95 is reported separately, and the logger's JS-thread work during a commit (the 1 s clock, the wavy progress) has a test or trace showing it does not delay the press handler | yes | Touch-to-handler p95 per run: 22.2 / 20.9 / 21.8 ms (same files, own column and headline row). Trace: `probe-trace-CPH2381.md` + `stall-report-probe-trace.txt` (tool `tools/stall-report.py`): JS blocked before the handler p95 10.6 ms, max 27.1 ms; of 668 stalls of 20 ms or more only 6 overlap a touch-to-handler span (five of 3 ms or less, one of 19 ms on the first press); none is a clock tick or a wave frame. Before the fixes: blocked-before-handler p95 43.8 ms, max 75.4 ms (`probe-timeline.md`). Render-count tests (`logger-clock.test.tsx`) assert the tick does not re-render the logger, including while the rest wave runs. No unit test can measure handler delay; the device trace is the proof. |
+
+## Acceptance evidence
+| Ledger row | Run (build or environment, date) | Result | Evidence | Row written here? |
+|------------|----------------------------------|--------|----------|-------------------|
+| NF-01 | Release tap-bench build on the CPH2381, 18 Dec 2026 | 36.8 ms p95 worst of three | `docs/evidence/SC-1.perf/tap-p95-CPH2381.md` | No. QA-3 and QA-4 follow, so this is not the last prover. `ACCEPTANCE.md` untouched. |
+
+## Gates
+| Gate | Command | Result |
+|------|---------|--------|
+| Standard gates | `pnpm check` (final tree, 12fa1bae) | passes: coverage ratchet, touched-format, typecheck, lint, tests, `plan.json and board.html match GOALS.md` |
+| Focused tests | `pnpm exec jest src/features/training src/data` (apps/mobile) | 777 tests pass |
+| Harness lib | `node --test docs/evidence/SC-1/tools/tap-p95-lib.test.mjs` | 7 pass |
+| Native export | `pnpm exec expo export --platform ios --platform android --output-dir .expo/export-native` (apps/mobile) | `Exported: .expo/export-native` |
+| Device run 1 | `node docs/evidence/SC-1/tools/tap-p95.mjs … --at 540,2172`, 20 sessions x 10 | p95 36.4 ms; host load 1.83 before / 3.62 after |
+| Device run 2 | same | p95 36.8 ms; load 3.68 / 2.26 |
+| Device run 3 | same | p95 35.2 ms; load 2.32 / 1.39 |
+| Probe build | probe APK (`EXPO_PUBLIC_TAP_PROBE=1`, sha 70054dd8…8342f) | p95 34.6 ms, stall trace as above; load 5.83 / 1.80 |
+
+All runs under host load 8, no lost taps; run starts 20:22:57Z, 20:32:34Z, 20:41:42Z. Phone cleaned up afterwards: bench package uninstalled, `stay on` restored to 0, phone lock released.
+
+## Inherited and used
+| From | Claim | Held? |
+|------|-------|-------|
+| MB-3.perf | Store-level commit 34.5 ms on the heavy member, harness and procedure | Held. Same heavy member (238 exercises, 120 workouts); UI total 36.8 ms is only slightly above the store-level figure. |
+| SC-1 | Tap bench screen, `tap-p95.mjs`, `build-tap-apk.sh`, app id `com.fitlog.app.tapbench` | Held; extended with optional probe fields (tests added). |
+| QA-11 | Reference device named in `docs/evidence/devices.md` | Held (serial f24d6dbc). |
+
+## Mutation checks
+Full list with outputs in `docs/evidence/SC-1.perf/mutations.txt`. Each was killed by a named test:
+- 1 s tick moved back into the logger -> `logger-clock.test.tsx` (SetPad/SetChips re-render count).
+- Stale rest total (`useClockAt` keeps the mount reading) -> `logger-clock.test.tsx` "rest total after a 5-minute wait"; red output in `red-rest-total-stale-clock.txt`.
+- Rest panel clock frozen, elapsed chip clock frozen, rest never ends (no refresh at deadline), Undo window never closes -> the matching `logger-clock` tests.
+- `useClockAt` cleanup removed, early-reading guard removed, `useTick` interval not cleared -> `use-tick.test.tsx`.
+- `AUTO_SYNC = {}` and no sync after a press -> `logger-sync-backoff.test.tsx`.
+- Whole-history scan in `liveRecord` / `completedRecords` -> `live-record.test.ts` throwing-getter tests.
+- `restTotal` ignoring the deleted-set filter: first survived, then a deleted-set assertion was added and it was killed.
+- Stall probe tolerance -> `js-lag-probe.test.ts`.
+- `member-store` Sync now joining an in-flight backoff-keeping run -> `outbox-faults.test.ts` "Sync now during a sync that kept the backoff still sends".
+
+## Review findings left open
+Reviews run on the diff by code-reviewer, security-reviewer and tdd-guide (sonnet). No critical or high finding is open.
+- medium · `apps/mobile/src/features/training/logger/LoggerView.tsx` (AUTO_SYNC) · the logger's automatic sync no longer forces a retry, so after a network blip server sync can lag up to about 5 min (the backoff) plus the 15 s `MemberProvider` timer. Local durability is unaffected. Left on purpose: forcing the retry is what caused the render and write storm. A product decision on the lag belongs to a later sync goal.
+- low · release pipeline · nothing fails a release build if an `EXPO_PUBLIC_TAP_*` or commit-benchmark flag is set. The probe itself is gated by `TAP_BENCHMARK`. Request below.
+- medium (tdd) · `logger-clock.test.tsx` counts only SetPad/SetChips renders and does not prove the React Compiler runs in jest. The device trace covers the real build.
+- low (tdd) · not covered: a mixed probed/non-probed sample in the tap-p95-lib test, the exact 12 ms tolerance edge in the probe test, `completedRecords` with an empty or swapped instances list, a paused-time elapsed test.
+
+## Left undone, and why
+- NF-01 row in `ACCEPTANCE.md`: not the last prover (QA-3 and QA-4 follow).
+- `member-store.ts` is still 924 lines (over 800). The goal said not to grow it; changed by one line only. Splitting it is a separate goal.
+
+## Found for other goals
+- Post-commit JS work (render, `onDurable`, `liveRecord`) still gives stalls of about 100 ms right after a press (longest 100-476 ms, near End rest / Log set). It is after the durable acknowledgement so outside this measure, but it matters for fast consecutive taps.
+- `WorkoutComplete` and history screens still scan the whole history on render.
+- `member-store.ts` over the file limit (924 lines).
+
+## Requests for other lanes' files
+- `docs/evidence/devices.md` (QA lane), "Measurements on it so far": add "SC-1.perf, 18 Dec 2026, tap-to-durable p95 36.8 ms worst of three, release tap-bench build (`docs/evidence/SC-1.perf/tap-p95-CPH2381.md`)".
+- Release pipeline owner: optional check that fails a release build when any `EXPO_PUBLIC_TAP_*` or commit-benchmark flag is set.
+- Status for SC-1.perf is the orchestrator's; not touched.
+
+## Decisions forced (for the tracker decision log)
+- The logger's automatic syncs (after a commit, after an action, on the session list change) keep the retry backoff (`respectBackoff: true`). A member's own "Sync now" still forces a retry and never joins a backoff-keeping in-flight run (one line in `apps/mobile/src/data/member-store.ts`, file size unchanged at 924).
+- The JS stall probe is compiled in only when `EXPO_PUBLIC_TAP_BENCHMARK` and `EXPO_PUBLIC_TAP_PROBE` are both `1`; the Metro cache key includes the probe flag.
+
+## Traps hit
+- The 1 s clock and wavy progress were not the cause: a clock-only fix measured 111.5 ms (`after-run1.md`). The tail came from `sendPending()` re-sending and re-marking every older workout's queue head on each automatic sync (a cache write plus a render each, growing with sessions) and from `trainingRecords` scanning all 120 sessions on each render (about 55 ms on the phone).
+- A first `useClockAt` kept the mount-time clock, so the rest total showed stale values after a long wait. Caught in review, red test, fixed with `restTotal` plus a clamp in RestPanel.
+- The first sync-backoff test was a false green (a second press never committed because of the double-tap guard). Rewritten to wait on commit counts and escalate the backoff first.
+- `startWorkout` returns the existing in-progress workout, so test fixtures need `finishWorkout(id, true)` between sessions; `deleteWorkout` needs a completed workout.
+- React Compiler lint rejects `Date.now()` in render and `setState` in an effect; clocks live in leaf components or the timer hook.
+- Never run prettier on the evidence `.md` files; it rewrites the measurement tables.
+- Phone lock was contended by MB-1.offline and AP-2; waited with a loop, released between runs.
+
+</details>

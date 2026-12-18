@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="2" failures="0">
+  <testcase name="AC01 Chest day planned, logged, finished and reloaded" classname="journeys" time="143.3" />
+  <testcase name="AC14 Double tap, lost response and kill after feedback leave exactly one durable set" classname="journeys" time="122.2" />
+</testsuite>

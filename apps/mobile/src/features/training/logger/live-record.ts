@@ -1,6 +1,7 @@
 import {
   epley,
   trainingRecords,
+  type Exercise,
   type ExerciseRecords,
   type PerformedSet,
   type WorkoutSession,
@@ -46,11 +47,26 @@ const instant = (s: PerformedSet) => Date.parse(s.performedAt);
 const earlier = (a: PerformedSet, b: PerformedSet) =>
   instant(a) < instant(b) || (instant(a) === instant(b) && a.id < b.id);
 
+const sameVersion = (a: Exercise, b: Exercise) => a.id === b.id && a.version === b.version;
+
+/**
+ * The sessions that did this exercise version. Records are worked out per exercise version, so these give the same records
+ * for it as the whole history does; the rest of a heavy member's history (every other exercise) is never scanned. That scan
+ * was about 55 ms of JS on the reference phone each time the logger asked, in front of the next press (SC-1.perf).
+ */
+export function sessionsWithExercise(
+  sessions: readonly WorkoutSession[],
+  exercise: Exercise,
+): WorkoutSession[] {
+  return sessions.filter((s) => s.instances.some((i) => sameVersion(i.exercise, exercise)));
+}
+
 /** The completed history this set is measured against: other sessions, plus this workout's earlier sets. */
 function baseline(
   sessions: readonly WorkoutSession[],
   workout: WorkoutSession,
   target: PerformedSet,
+  exercise: Exercise,
 ): WorkoutSession[] {
   const before: WorkoutSession = {
     ...workout,
@@ -58,7 +74,7 @@ function baseline(
     deletedAt: null,
     sets: workout.sets.filter((s) => s.id !== target.id && earlier(s, target)),
   };
-  return [...sessions.filter((s) => s.id !== workout.id), before];
+  return [...sessionsWithExercise(sessions, exercise).filter((s) => s.id !== workout.id), before];
 }
 
 function valueOf(sessions: readonly WorkoutSession[], setId: string): RecordSetValue | null {
@@ -100,7 +116,7 @@ export function liveRecord(
   if (!set || !exercise || !COUNTED.has(set.type) || set.reps === null) return null;
   if (exercise.loadBasis === 'assistance') return null;
   if (exercise.type !== 'resistance' && exercise.type !== 'bodyweight') return null;
-  const history = baseline(sessions, workout, set);
+  const history = baseline(sessions, workout, set, exercise);
   const records = trainingRecords(history).find(
     (r) => r.exerciseId === exercise.id && r.exerciseVersion === exercise.version,
   );
@@ -146,7 +162,17 @@ export function completedRecords(
   workout: WorkoutSession,
 ): string[] {
   if (workout.status !== 'completed' || workout.deletedAt) return [];
-  const all = [...sessions.filter((s) => s.id !== workout.id), workout];
+  // Only the exercises this workout did can hold a record with its id, and each exercise's records come from its own
+  // sessions, so the rest of the history (every other exercise) is not scanned.
+  const done = workout.instances.map((i) => i.exercise);
+  const all = [
+    ...sessions.filter(
+      (s) =>
+        s.id !== workout.id &&
+        done.some((e) => s.instances.some((i) => sameVersion(i.exercise, e))),
+    ),
+    workout,
+  ];
   return trainingRecords(all)
     .filter(
       (r) =>

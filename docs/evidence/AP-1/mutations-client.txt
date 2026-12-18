@@ -1,0 +1,28 @@
+caught: similar-name: a word ending in ss is stemmed (press -> pres) -> Tests:       5 failed, 13 passed, 18 total; e.g. nameKey (what makes two exercise names the same one) ›   bench   press  reads as bench press
+caught: similar-name: the exercise being edited can warn about itself -> Tests:       1 failed, 17 passed, 18 total; e.g. findSimilarExercise (PRD 6.1: similar-name creation warns but is allowed) › ignores the exercise being edited, a blank name and a different exercise
+caught: similar-name: a one-letter typo is tolerated for any length -> Tests:       1 failed, 17 passed, 18 total; e.g. findSimilarExercise (PRD 6.1: similar-name creation warns but is allowed) › does not call two different short names alike
+caught: similar-name: archived exercises are not looked through -> Tests:       1 failed, 17 passed, 18 total; e.g. findSimilarExercise (PRD 6.1: similar-name creation warns but is allowed) › also finds an archived exercise and says so, so it can be restored instead
+caught: similar-name: accents are a difference -> Tests:       1 failed, 17 passed, 18 total; e.g. nameKey (what makes two exercise names the same one) › Bench prëss reads as bench press
+caught: commands: an in-use refusal is recognised by the wrong code -> Tests:       4 failed, 66 passed, 70 total; e.g. custom exercise delete › says it is in use when the server refuses, stays, and archives instead on request
+caught: commands: programme delete sent at version 0, not the version seen -> Tests:       2 failed, 68 passed, 70 total; e.g. delete commands (server programme.delete, exercise.delete, food.delete, AP-1) › deleteProgramme sends programme.delete for the programme at its version
+caught: commands: exercise delete sent at version 0 -> Tests:       2 failed, 68 passed, 70 total; e.g. custom exercise delete › sends one exercise.delete at the latest version on confirming, reloads and goes back
+caught: commands: food delete sent at version 0 -> Tests:       2 failed, 68 passed, 70 total; e.g. custom food delete › sends one food.delete at the version seen on confirming, reloads and goes back
+caught: delete flow: an in-use refusal is not surfaced -> Tests:       3 failed, 67 passed, 70 total; e.g. custom exercise delete › says it is in use when the server refuses, stays, and archives instead on request
+caught: delete flow: a refusal that is not in-use is swallowed -> Tests:       3 failed, 67 passed, 70 total; e.g. custom exercise delete › offers Try again after a failure, replaying the same operation id
+caught: delete flow: the operation id is new on every confirmation (a retry would apply twice) -> Tests:       3 failed, 67 passed, 70 total; e.g. custom exercise delete › offers Try again after a failure, replaying the same operation id
+caught: programme manage: delete is sent without the confirmation dialog -> Tests:       4 failed, 12 passed, 16 total; e.g. programme delete › asks first, naming what is lost, and sends nothing until Delete is confirmed; Cancel sends nothing
+caught: programme manage: restore goes through programme.save again -> Tests:       1 failed, 15 passed, 16 total; e.g. an archived programme › offers Restore and Delete, not Archive or Rename, from its detail screen and restores after confirming
+caught: exercise manage: delete is sent without the confirmation dialog -> Tests:       4 failed, 11 passed, 15 total; e.g. custom exercise delete › names the consequence first and sends nothing on Cancel
+caught: food manage: delete is sent without the confirmation dialog -> Tests:       4 failed, 11 passed, 15 total; e.g. custom food delete › names the consequence first and sends nothing on Cancel
+caught: store: restoreProgramme queues programme.save -> Tests:       1 failed, 4 passed, 5 total; e.g. restoreProgramme › queues programme.restore at the version the member saw and brings the programme back, not as current
+caught: store: restoreProgramme at version 0 -> Tests:       1 failed, 4 passed, 5 total; e.g. restoreProgramme › queues programme.restore at the version the member saw and brings the programme back, not as current
+caught: store: archiving a day leaves its pending occurrences -> Tests:       1 failed, 4 passed, 5 total; e.g. archiveDay and restoreDay › archives one day: day.archive at the programme version, the flag set, future pending occurrences of that day cancelled
+caught: store: day.archive queues day.restore -> Tests:       1 failed, 4 passed, 5 total; e.g. archiveDay and restoreDay › archives one day: day.archive at the programme version, the flag set, future pending occurrences of that day cancelled
+caught: programme-model: archived days stay in the active list -> ?; e.g. n/a
+caught: programme-model: a copied day keeps its weekdays -> ?; e.g. n/a
+caught: food-search: the archived scope lists the catalogue too -> Tests:       1 failed, 7 passed, 8 total; e.g. searchSubjects › lists only the member’s own archived foods in the archived scope (AP-1), never the catalogue or recipes
+caught: food-search: archived foods leak into the other scopes -> Tests:       3 failed, 5 passed, 8 total; e.g. searchSubjects › lists only the member’s own archived foods in the archived scope (AP-1), never the catalogue or recipes
+24 caught, 0 not caught
+caught: programme-model: archived days stay in the active list -> Tests:       1 failed, 16 passed, 17 total; e.g. AP-1 moving days past an archived one › swaps with the next shown day, not with a hidden archived one
+caught: programme-model: a copied day keeps its weekdays -> Tests:       1 failed, 16 passed, 17 total; e.g. AP-1 plan day management › duplicates a day next to the original with fresh ids, no weekdays and the given name, leaving the original alone
+2 caught, 0 not caught

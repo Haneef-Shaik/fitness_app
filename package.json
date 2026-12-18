@@ -21,6 +21,7 @@
     "backend:test:replay-gym": "node scripts/backend/replay-gym.mjs verify",
     "backend:test:replay-g17": "node scripts/backend/replay-g17.mjs verify",
     "backend:test:replay-g17owner": "node scripts/backend/replay-g17owner.mjs verify",
+    "backend:test:replay-ap1": "node scripts/backend/replay-ap1.mjs verify",
     "backend:test:replay:plans": "node scripts/backend/replay-plans.mjs verify",
     "backend:test:replay:food": "node scripts/backend/replay-food.mjs verify",
     "backend:test:replay:g14": "node scripts/backend/replay-g14.mjs verify",
@@ -35,7 +36,9 @@
     "plan:status": "node scripts/plan/status.mjs",
     "plan:test": "node --test scripts/plan/lib.test.mjs",
     "content:test": "node --test scripts/content/*.test.mjs && node scripts/content/build-seed.mjs check && node --test scripts/food/*.test.mjs && node scripts/food/check.mjs",
-    "content:seed-check": "node scripts/content/seed-check-replay.mjs"
+    "content:seed-check": "node scripts/content/seed-check-replay.mjs",
+    "journeys": "node scripts/journeys/run.mjs",
+    "journeys:test": "node --test scripts/journeys/*.test.mjs"
   },
   "devDependencies": {
     "prettier": "3.6.2",

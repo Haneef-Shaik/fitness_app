@@ -12,7 +12,6 @@ import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
 import { exercise as bench, world } from '@/data/__tests__/outbox-world';
 import { LoggerView, type LoggerNav } from '../LoggerView';
-import { DOUBLE_TAP_WINDOW_MS } from '../use-set-commit';
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -429,11 +428,12 @@ describe('live logger states', () => {
     expect(screen.queryByTestId('rest-timer')).toBeNull();
     w.clock.now += 5_000;
     const live = () => store.getSnapshot().data.sessions[0]?.sets.filter((s) => !s.deletedAt);
-    at(t0 + DOUBLE_TAP_WINDOW_MS - 1);
+    // The window is one second (the store's own double-tap window), written out so a changed constant fails here.
+    at(t0 + 999);
     logSet();
     await act(async () => {});
     expect(live()).toHaveLength(1);
-    at(t0 + DOUBLE_TAP_WINDOW_MS);
+    at(t0 + 1_000);
     logSet();
     await act(async () => {});
     expect(live()).toHaveLength(2);

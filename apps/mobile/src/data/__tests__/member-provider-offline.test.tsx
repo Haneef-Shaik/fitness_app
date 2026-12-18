@@ -224,6 +224,17 @@ describe('box 1: more than an hour after the last renewal, with no network', () 
     expect(screen.getByText('APP online')).toBeTruthy();
   });
 
+  it('the client\'s own "signed out" initial event, which it sends after its retries, does not close the open account', async () => {
+    clientStillRetrying();
+    await open();
+    await pass(1_300);
+    mock.answerSession({ data: { session: null }, error: noNetwork() });
+    act(() => mock.listener?.('INITIAL_SESSION', null));
+    await pass(100);
+    expect(screen.getByText('APP offline')).toBeTruthy();
+    expect(mock.cache?.cleared).toBe(0);
+  });
+
   it('an account this device never admitted is not opened from a cache', async () => {
     await firstRun.clear(OWNER);
     mock.cache = { saved: null, cleared: 0, opened: 0 };

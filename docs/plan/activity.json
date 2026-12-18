@@ -2045,5 +2045,17 @@
     "by": "session:orchestrator",
     "at": "2026-12-18T11:25:46.232Z",
     "id": "a-1797593146232-nvxqjt"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-1.review",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "09f2e46e",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-18T11:31:48.286Z",
+    "id": "a-1797593508286-0h6xcc"
   }
 ]

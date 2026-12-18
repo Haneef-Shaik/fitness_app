@@ -23,7 +23,11 @@ sed -i '' 's|// extraPackagerArgs = \[\]|extraPackagerArgs = ["--reset-cache"]|'
 grep -q 'extraPackagerArgs = \["--reset-cache"\]' android/app/build.gradle
 unset EXPO_PUBLIC_KIT_GALLERY EXPO_PUBLIC_TARGET_ESTIMATES
 export EXPO_PUBLIC_GYM_PILOT=1
-export EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:62021
+# The phone reaches the replay through `adb reverse tcp:62021 tcp:62021`, so its own 127.0.0.1:62021 is the host's replay.
+export EXPO_PUBLIC_SUPABASE_URL=${BACKEND_URL:-http://127.0.0.1:62021}
+# A journey build installs beside the owner's own builds, never over them: its own application id.
+sed -i '' "s|applicationId 'com.fitlog.app'|applicationId 'com.fitlog.app.sc5s'|" android/app/build.gradle
+grep -q "applicationId 'com.fitlog.app.sc5s'" android/app/build.gradle
 export EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$KEY
 sed -i '' 's|<application |<application android:usesCleartextTraffic="true" |' android/app/src/main/AndroidManifest.xml
 grep -q usesCleartextTraffic android/app/src/main/AndroidManifest.xml

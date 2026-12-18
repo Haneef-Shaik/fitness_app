@@ -1,4 +1,4 @@
-// SC-5 evidence driver for the journeys on emulator-5820 (AVD fitlog-sc5s) only. Extends docs/evidence/MS-2/ui.mjs.
+// SC-5.staff evidence driver for the journeys on the one attached phone (PHONE, default f24d6dbc). Extends docs/evidence/MS-2/ui.mjs.
 //   node drive.mjs texts                         every text / content-desc on screen, one per line
 //   node drive.mjs has "<text>" [--contains]     exit 0 if on screen, 1 if not
 //   node drive.mjs wait "<text>" [seconds]       wait (default 20 s) until the text is on screen; exit 1 on timeout
@@ -8,19 +8,24 @@
 //   node drive.mjs back | hidekeys               press BACK (also hides the soft keyboard)
 //   node drive.mjs shot <file.png>               screenshot (1080 x 2400)
 //   node drive.mjs scroll [up|down]
-// Only ever drives emulator-5820.
+// Only ever drives the one attached phone (PHONE, default f24d6dbc, the OnePlus CPH2381).
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
-const ADB = ['-s', 'emulator-5820'];
+const ADB = ['-s', process.env.PHONE ?? 'f24d6dbc'];
 const adb = (...args) =>
   execFileSync('adb', [...ADB, ...args], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
 
 function dump() {
   try {
-    adb('shell', 'rm', '-f', '/sdcard/ui.xml');
-    adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml');
-    return adb('exec-out', 'cat', '/sdcard/ui.xml');
+    // A file name of its own: the phone is shared, and another agent's driver writes /sdcard/ui.xml.
+    try {
+      adb('shell', 'rm', '-f', '/sdcard/ui-sc5s.xml');
+    } catch {
+      // some builds answer non-zero for a file that is not there; the dump below overwrites it anyway
+    }
+    adb('shell', 'uiautomator', 'dump', '/sdcard/ui-sc5s.xml');
+    return adb('exec-out', 'cat', '/sdcard/ui-sc5s.xml');
   } catch {
     return '';
   }

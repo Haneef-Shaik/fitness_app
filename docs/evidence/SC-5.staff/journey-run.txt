@@ -1,0 +1,24 @@
+load at start: 7.88
+== device: CPH2381 (OnePlus), Android 14, apk sha256 252c05086ff2c7dbd008092a57c733b0aa7ea42179421b758e32ac49270002b0
+Success
+== run: 2026-12-18T17:32:16Z, apk versionName=0.1.0
+== J1 English staff-only account, normal start ==
+PASS  front desk lands on the gym workspace (staff tabs: Members)
+PASS  no member setup step is shown (units)
+PASS  no personal tabs on the start
+== J2 English, deep link into a gym screen from a cold start, then to the running app ==
+PASS  the link opens the gym workspace (a cold-start link to a stack screen lands on its Today, as for any staff account)
+PASS  the link does not wait behind member setup
+PASS  the same link to the running app opens that screen of the gym
+== J3 English, kill and normal start again ==
+PASS  a second normal start is the gym workspace again
+PASS  still no setup step
+== J4 Hindi staff-only account ==
+PASS  Hindi: front desk lands on the gym workspace (staff tabs: सदस्य)
+PASS  Hindi: no member setup step is shown
+PASS  Hindi: the link opens the gym workspace
+PASS  Hindi: the same link to the running app opens that screen
+== J5 control: a new member still meets the setup ==
+PASS  a new member is shown the first setup step
+== result: 0 failed ==
+exit 0

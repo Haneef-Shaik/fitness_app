@@ -13,12 +13,19 @@ import { execFileSync } from 'node:child_process';
 import { chmodSync, writeFileSync } from 'node:fs';
 
 const out = process.argv[2];
-assert.ok(out && process.env.REPLAY_DIR, 'usage: REPLAY_DIR=<dir> node seed.mjs <credentials file>');
+assert.ok(
+  out && process.env.REPLAY_DIR,
+  'usage: REPLAY_DIR=<dir> node seed.mjs <credentials file>',
+);
 const config = JSON.parse(
-  execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'json', '--workdir', process.env.REPLAY_DIR], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-  }),
+  execFileSync(
+    'pnpm',
+    ['exec', 'supabase', 'status', '-o', 'json', '--workdir', process.env.REPLAY_DIR],
+    {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    },
+  ),
 );
 assert.equal(config.API_URL, 'http://127.0.0.1:62021', 'The SC-5.staff replay only');
 
@@ -53,7 +60,11 @@ async function account(label, name, locale) {
   // Letters and digits only: the evidence driver types it with `adb input text`.
   const password = randomUUID().replaceAll('-', '') + 'aA1';
   need(
-    await call('/auth/v1/admin/users', { method: 'POST', admin: true, body: { email, password, email_confirm: true } }),
+    await call('/auth/v1/admin/users', {
+      method: 'POST',
+      admin: true,
+      body: { email, password, email_confirm: true },
+    }),
     `create ${label}`,
   );
   const login = need(
@@ -65,7 +76,14 @@ async function account(label, name, locale) {
   need(
     await rpc(
       'complete_onboarding',
-      { p_name: name, p_dob: '1995-01-01', p_timezone: 'Asia/Kolkata', p_locale: locale, p_terms: 'sc5s-evidence', p_privacy: 'sc5s-evidence' },
+      {
+        p_name: name,
+        p_dob: '1995-01-01',
+        p_timezone: 'Asia/Kolkata',
+        p_locale: locale,
+        p_terms: 'sc5s-evidence',
+        p_privacy: 'sc5s-evidence',
+      },
       login.access_token,
     ),
     `onboard ${label}`,
@@ -89,26 +107,55 @@ need(
         gymId,
         ownerId: owner.id,
         kind: 'gym.create',
-        payload: { code: 'S5S' + randomUUID().replaceAll('-', '').slice(0, 8).toUpperCase(), name: 'SC5S Evidence Gym (disposable)', timezone: 'Asia/Kolkata' },
+        payload: {
+          code: 'S5S' + randomUUID().replaceAll('-', '').slice(0, 8).toUpperCase(),
+          name: 'SC5S Evidence Gym (disposable)',
+          timezone: 'Asia/Kolkata',
+        },
       },
     },
     owner.token,
   ),
   'gym.create',
 );
-for (const [user, role] of [[desk, 'front_desk'], [deskhi, 'front_desk']]) {
+for (const [user, role] of [
+  [desk, 'front_desk'],
+  [deskhi, 'front_desk'],
+]) {
   need(
-    await call('/rest/v1/gym_roles', { method: 'POST', admin: true, body: { gym_id: gymId, user_id: user.id, role } }),
+    await call('/rest/v1/gym_roles', {
+      method: 'POST',
+      admin: true,
+      body: { gym_id: gymId, user_id: user.id, role },
+    }),
     `role ${role}`,
   );
 }
 // The premise of the goal, proven on the database: a staff role cannot exist for an account with no profile.
 const bare = need(
-  await call('/auth/v1/admin/users', { method: 'POST', admin: true, body: { email: `sc5s-bare-${run}@example.invalid`, password: randomUUID() + 'aA1', email_confirm: true } }),
+  await call('/auth/v1/admin/users', {
+    method: 'POST',
+    admin: true,
+    body: {
+      email: `sc5s-bare-${run}@example.invalid`,
+      password: randomUUID() + 'aA1',
+      email_confirm: true,
+    },
+  }),
   'create bare',
 );
-const refused = await call('/rest/v1/gym_roles', { method: 'POST', admin: true, body: { gym_id: gymId, user_id: bare.id, role: 'front_desk' } });
-record.noProfileRoleRefused = { ok: refused.ok, status: refused.status, message: refused.data?.message };
+const refused = await call('/rest/v1/gym_roles', {
+  method: 'POST',
+  admin: true,
+  body: { gym_id: gymId, user_id: bare.id, role: 'front_desk' },
+});
+record.noProfileRoleRefused = {
+  ok: refused.ok,
+  status: refused.status,
+  message: refused.data?.message,
+};
 save();
-console.log(`gym ${gymId}; role for an account with no profile: ${refused.ok ? 'ACCEPTED' : 'refused'} (${refused.data?.message ?? ''}). Credentials in ${out} (mode 0600).`);
+console.log(
+  `gym ${gymId}; role for an account with no profile: ${refused.ok ? 'ACCEPTED' : 'refused'} (${refused.data?.message ?? ''}). Credentials in ${out} (mode 0600).`,
+);
 process.exit(0);

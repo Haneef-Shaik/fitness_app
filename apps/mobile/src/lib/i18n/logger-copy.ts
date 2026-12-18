@@ -100,6 +100,23 @@ export const loggerEn = {
   syncReviewNoKeepMine:
     'Your version can’t be sent as it is, so only the server’s version can be kept for now.',
   syncReviewFailed: 'That choice couldn’t be applied. Nothing was removed; try again.',
+  // Apply as correction (SC-1.review, MB-3.merge): a same-set conflict, and why the server can sometimes not take it
+  syncApplyCorrection: 'Apply as correction',
+  syncApplyCorrectionTitle: 'Apply your version as a correction?',
+  syncApplyCorrectionBody:
+    'Your version of this change is sent again on top of what the server has now, and replaces the server’s version of this one change. Other changes on the server stay.',
+  syncReviewCorrectable:
+    'This changed on another device. Keep the server’s version, or apply yours as a correction on top of it.',
+  syncRefusedWorkoutMissing:
+    'The server no longer has this workout, so your change can’t be applied. Only the server’s version can be kept.',
+  syncRefusedWorkoutClosed:
+    'This workout was finished or discarded on the server, so your change can’t be applied to it. Only the server’s version can be kept.',
+  syncRefusedSetMissing:
+    'The server doesn’t have this set, so your change can’t be applied. Only the server’s version can be kept.',
+  syncRefusedSetState:
+    'This set was deleted on the server, so your change can’t be applied. Only the server’s version can be kept.',
+  syncRefusedOther:
+    'Your version can’t be applied as a correction, so only the server’s version can be kept.',
 } as const;
 
 export const loggerHi = {
@@ -192,4 +209,20 @@ export const loggerHi = {
   syncReviewNoKeepMine:
     'आपका संस्करण अभी जैसा है वैसा नहीं भेजा जा सकता, इसलिए अभी सिर्फ़ सर्वर का संस्करण रखा जा सकता है।',
   syncReviewFailed: 'यह विकल्प लागू नहीं हो सका। कुछ नहीं हटाया गया; फिर कोशिश करें।',
+  syncApplyCorrection: 'सुधार के रूप में लागू करें',
+  syncApplyCorrectionTitle: 'अपना संस्करण सुधार के रूप में लागू करें?',
+  syncApplyCorrectionBody:
+    'इस बदलाव का आपका संस्करण सर्वर पर अभी जो है उसके ऊपर फिर से भेजा जाएगा, और इस एक बदलाव के लिए सर्वर के संस्करण की जगह लेगा। सर्वर के बाकी बदलाव बने रहेंगे।',
+  syncReviewCorrectable:
+    'यह दूसरे डिवाइस पर बदला गया। सर्वर का संस्करण रखें, या अपना संस्करण उसके ऊपर सुधार के रूप में लागू करें।',
+  syncRefusedWorkoutMissing:
+    'सर्वर के पास अब यह वर्कआउट नहीं है, इसलिए आपका बदलाव लागू नहीं हो सकता। सिर्फ़ सर्वर का संस्करण रखा जा सकता है।',
+  syncRefusedWorkoutClosed:
+    'यह वर्कआउट सर्वर पर पूरा या हटाया जा चुका है, इसलिए आपका बदलाव उस पर लागू नहीं हो सकता। सिर्फ़ सर्वर का संस्करण रखा जा सकता है।',
+  syncRefusedSetMissing:
+    'सर्वर के पास यह सेट नहीं है, इसलिए आपका बदलाव लागू नहीं हो सकता। सिर्फ़ सर्वर का संस्करण रखा जा सकता है।',
+  syncRefusedSetState:
+    'यह सेट सर्वर पर हटाया जा चुका है, इसलिए आपका बदलाव लागू नहीं हो सकता। सिर्फ़ सर्वर का संस्करण रखा जा सकता है।',
+  syncRefusedOther:
+    'आपका संस्करण सुधार के रूप में लागू नहीं हो सकता, इसलिए सिर्फ़ सर्वर का संस्करण रखा जा सकता है।',
 } as const satisfies Record<keyof typeof loggerEn, string>;

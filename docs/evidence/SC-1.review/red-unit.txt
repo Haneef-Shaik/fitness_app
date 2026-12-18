@@ -1,0 +1,25 @@
+   1   ● Apply as correction (SC-1.review) › a failure that is not a refusal (offline) says the choice failed, keeps the button and the item
+   1   ● Apply as correction (SC-1.review) › a stale finish: Finish is never blocked, and Apply as correction sends it
+   1   ● Apply as correction (SC-1.review) › a stale set delete: Apply as correction deletes the set on the server
+   1   ● Apply as correction (SC-1.review) › a stale set edit: both choices, confirmed first, then the member’s values land on the server and the item clears
+   1   ● Apply as correction (SC-1.review) › is entirely in Hindi when the language is Hindi
+   1   ● Apply as correction (SC-1.review) › is pressed once: a second press while the correction is in flight does nothing
+   1   ● Apply as correction (SC-1.review) › the real refusal, from what the server holds now: the server already deleted the set
+   1   ● Apply as correction (SC-1.review) › the real refusal, from what the server holds now: the server has no such set
+   1   ● Apply as correction (SC-1.review) › the real refusal, from what the server holds now: the server has no such workout
+   1   ● Apply as correction (SC-1.review) › the real refusal, from what the server holds now: the workout was finished on the server
+   1   ● Apply as correction (SC-1.review) › when the store refuses (not-stale): Keep server only, with the reason, and no crash
+   1   ● Apply as correction (SC-1.review) › when the store refuses (set-missing): Keep server only, with the reason, and no crash
+   1   ● Apply as correction (SC-1.review) › when the store refuses (set-state): Keep server only, with the reason, and no crash
+   1   ● Apply as correction (SC-1.review) › when the store refuses (unsupported): Keep server only, with the reason, and no crash
+   1   ● Apply as correction (SC-1.review) › when the store refuses (workout-closed): Keep server only, with the reason, and no crash
+   1   ● Apply as correction (SC-1.review) › when the store refuses (workout-missing): Keep server only, with the reason, and no crash
+   1   ● apply as correction policy (SC-1.review, MB-3.merge) › does not offer it where the store would refuse or the server would refuse again
+   1   ● apply as correction policy (SC-1.review, MB-3.merge) › gives every refusal the store can raise a sentence, never the raw reason
+   1   ● apply as correction policy (SC-1.review, MB-3.merge) › offers it for a session.finish refused because its base was stale
+   1   ● apply as correction policy (SC-1.review, MB-3.merge) › offers it for a session.update refused because its base was stale
+   1   ● apply as correction policy (SC-1.review, MB-3.merge) › offers it for a set.delete refused because its base was stale
+   1   ● apply as correction policy (SC-1.review, MB-3.merge) › offers it for a set.edit refused because its base was stale
+   1   ● sync centre review (SC-1) › a set edited on a workout that changed elsewhere: Keep server, confirmed first, and then the server copy wins
+   1 Test Suites: 3 failed, 9 passed, 12 total
+   1 Tests:       23 failed, 102 passed, 125 total

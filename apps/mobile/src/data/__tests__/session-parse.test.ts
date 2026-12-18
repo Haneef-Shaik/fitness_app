@@ -87,4 +87,38 @@ describe('parseSession', () => {
     const edited = { ...checked.sets[0], rpe: 11 } as never;
     expect(() => parseSession({ ...checked, sets: [edited, ...checked.sets.slice(1)] })).toThrow();
   });
+
+  describe('the time zone check', () => {
+    // The schema builds an Intl.DateTimeFormat to test a zone name: about 25 ms on the reference phone, on every parse.
+    it('builds a zone checker once per zone name, however many sessions are parsed', () => {
+      const real = Intl.DateTimeFormat;
+      const built: string[] = [];
+      const spy = jest.spyOn(Intl, 'DateTimeFormat').mockImplementation(((
+        locale?: string | string[],
+        options?: Intl.DateTimeFormatOptions,
+      ) => {
+        built.push(options?.timeZone ?? '');
+        return new real(locale, options);
+      }) as never);
+      try {
+        const session = { ...first(), timezone: 'Asia/Tokyo' };
+        parseSession(session);
+        parseSession({ ...session, notes: 'again' });
+        parseSession({ ...session, notes: 'and again' });
+        expect(built.filter((zone) => zone === 'Asia/Tokyo')).toHaveLength(1);
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it('still refuses a zone that does not exist, every time it is offered', () => {
+      const bad = { ...first(), timezone: 'Mars/Olympus' };
+      expect(() => parseSession(bad)).toThrow();
+      expect(() => parseSession(bad)).toThrow();
+    });
+
+    it('refuses a zone that is not text', () => {
+      expect(() => parseSession({ ...first(), timezone: 5 as never })).toThrow();
+    });
+  });
 });

@@ -1,5 +1,5 @@
 import { createMemberStore } from '../member-store';
-import { diskCache, exercise, profile, setInput, world } from './outbox-world';
+import { diskCache, profile, setInput, world } from './outbox-world';
 import type { LocalCache } from '../types';
 
 /**
@@ -47,7 +47,6 @@ describe('what happens, in order, around a durable commit', () => {
       'listener',
       'logSet resolved',
     ]);
-    void store;
   });
 
   it('a listener that runs sees the commit already on disk and already in the snapshot', async () => {
@@ -135,7 +134,5 @@ describe('what happens, in order, around a durable commit', () => {
     w.clock.now += 5000;
     await flaky.logSet(sessionId, setInput(instanceId), 90, w.uuid());
     expect(told).toHaveBeenCalledTimes(1);
-    void exercise;
-    void store;
   });
 });

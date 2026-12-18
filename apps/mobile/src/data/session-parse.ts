@@ -17,7 +17,20 @@ import {
  * identity afterwards. The session's own fields are checked on every call, and an exercise or set that is not one this
  * module checked is checked in full, so the result is exactly what `sessionSchema.parse` would return.
  */
-const envelope = sessionSchema.omit({ instances: true, sets: true });
+const envelope = sessionSchema.omit({ instances: true, sets: true, timezone: true });
+/**
+ * The schema tests a zone name by building an `Intl.DateTimeFormat`, which took about 25 ms of every parse on the
+ * reference phone (it was most of the cost left once the exercises and sets were checked once). Whether a zone name is real
+ * does not change while the app runs, so a name that passed is not tested again; one that failed is tested every time.
+ */
+const zoneSchema = sessionSchema.shape.timezone;
+const knownZones = new Set<string>();
+function checkedZone(value: string): string {
+  if (knownZones.has(value)) return value;
+  const zone = zoneSchema.parse(value);
+  knownZones.add(zone);
+  return zone;
+}
 const checkedInstances = new WeakSet<object>();
 const checkedSets = new WeakSet<object>();
 
@@ -30,11 +43,12 @@ function checked<T extends object>(known: WeakSet<object>, value: T, parse: (v: 
 
 export function parseSession(session: WorkoutSession): WorkoutSession {
   const head = envelope.parse(session);
+  const timezone = checkedZone(session.timezone);
   const instances = session.instances.map((i) =>
     checked<SessionInstance>(checkedInstances, i, (v) => sessionInstanceSchema.parse(v)),
   );
   const sets = session.sets.map((s) =>
     checked<PerformedSet>(checkedSets, s, (v) => performedSetSchema.parse(v)),
   );
-  return { ...head, instances, sets };
+  return { ...head, timezone, instances, sets };
 }

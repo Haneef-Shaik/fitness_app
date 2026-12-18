@@ -74,13 +74,13 @@ function mockConnection(name: string) {
       const groups: [string, string, number, string][] = [];
       for (let i = 0; i < params.length; i += 4)
         groups.push(params.slice(i, i + 4) as [string, string, number, string]);
-      for (const _ of groups) {
+      groups.forEach(() => {
         rowWrites += 1;
         if (mockFailRowWrite !== null && rowWrites === mockFailRowWrite) {
           mockFailRowWrite = null;
           throw new Error('disk full');
         }
-      }
+      });
       for (const [kind, id, seq, value] of groups) {
         table.set(`${kind}\u0000${id}`, { kind, id, seq, value });
         mockWrites.push(`upsert ${kind}`);

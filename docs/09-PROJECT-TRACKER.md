@@ -32,10 +32,10 @@ Snapshot of 27 October 2026. Live goal status is on the board (`node scripts/pla
 | --- | --- | --- |
 | Product requirements | Complete, consolidated in `docs/PRD.md` | External gate evidence; product rules selected in v2.1 |
 | Design | Relevant Momentum PRD v2.1 journeys updated in Figma and reviewed | Full Hindi/platform variants, real assets and implementation QA |
-| Planning | 114 goal cards (94 retained, 20 added) reconciled with the reset on 25 October; every PRD scenario, budget, decision and deliverable has a ledger row | OW-1, OW-2, QA-1 and AR-1 are Done; the board shows what is ready (`status.mjs ready`) |
+| Planning | 114 goal cards (94 retained, 20 added) reconciled with the reset on 25 October; every PRD scenario, budget, decision and deliverable has a ledger row | OW-1, OW-2, QA-1 and AR-1 are Done (27 Oct snapshot; PL-1 was set Done on 18 Dec 2026, see its handoff below); the board shows what is ready (`status.mjs ready`) |
 | Architecture | Frozen in [record 003](architecture/003-architecture-freeze.md) and integrated with AR-1 (`73e3f63`): Supabase Postgres as the system of record, the `/v1` RPC contract rules, and contract package `@fitlog/domain` 0.1.0 | Later contract versions arrive with the backend goals (MB-1 onward, 003 §8); owner-reserved items R-1 to R-7 (003 §11) |
 | Application | Reviewed Expo/TypeScript foundation on `main` (QA-1) with connected local member and gym paths ([record 002](architecture/002-connected-member-and-gym.md)); far from complete | Member backend on the frozen contract (MB-1 to MB-7), screens, native builds and device QA |
-| Platform | Not provisioned. The target platform and environments are decided in 003 §2 and §9. No hosted Supabase project or build account is opened (003 §11 R-2: "Nothing opened"), and no hosted CI run is recorded | PL-1 hosted CI; accounts and region are owner-reserved (003 §11, R-1 and R-2) |
+| Platform | Not provisioned. The target platform and environments are decided in 003 §2 and §9. No hosted Supabase project or build account is opened (003 §11 R-2: "Nothing opened"), (27 Oct snapshot: no hosted CI run was recorded then; since 18 Dec 2026 hosted CI is green on `main` and `main` is protected, PL-1 Done, see [hosted evidence](evidence/PL-1/hosted-2026-12-18.md)) | Accounts and region are owner-reserved (003 §11, R-1 and R-2) |
 | Gym pilot | Not started | Fresh field-validation notes and counsel guidance |
 
 ## Decision log
@@ -128,6 +128,7 @@ Record each completed goal in this format:
 | 2026-10-25 | QA-1 · Done | Reviewed foundation integrated; clean-main-clone install, all checks, backend suites and both JS exports independently pass on attempt2 | [handoff](plan/runs/QA-1/handoff.md), [verdict](evidence/QA-1/verdict-attempt-2.json), implementation 67e6d1c | AR-1 contract freeze and the remaining platform/design/member/gym/release goals |
 | 2026-10-25 | OW-2 · Done | All 25 DEC rows registered; owner MIG-01 resolves DEC-15 as n/a for fresh launch | [handoff](plan/runs/OW-2/handoff.md), [verdict](evidence/OW-2/verdict-attempt-2.json), evidence commit b4771d0; standard gates pass | Other DEC proofs remain open; AR-1 architecture freeze in progress |
 | 2026-10-26 | AR-1 · Done | Architecture approved by Codex under explicit owner delegation AUTH-01/ARCH-01; contract 0.1.0, shared TS/SQL fixtures and 15 migration replay verified and integrated | Local main 73e3f63; [final verdict](evidence/AR-1/verdict-attempt-1.json); [integration gates](evidence/AR-1/integration-gates.md); 185 check + 39 guard tests, 4 backend suites and both JS exports pass | MB-1/member backend, QA-2, QA-9; real external/release proof remains open |
+| 2026-12-18 | PL-1 · Done | Hosted CI green on `main` (`b3e0956d` and `3d618ce0`), a deliberately failing pull request (#1) shown BLOCKED and closed unmerged, and ruleset "main protection" (id 29911855) active with the required checks `check`, `backend`, `ci-guard`; one admin bypass actor is a documented deviation from the 12 Dec pack | [handoff](plan/runs/PL-1/handoff.md), [hosted evidence](evidence/PL-1/hosted-2026-12-18.md), [ruleset](evidence/PL-1/branch-protection-ruleset.json); status ref 220ba249 | Tighten later by removing the bypass actor and moving integration to pull requests |
 
 <!-- handoff:OW-1:7fe8191 -->
 <details>
@@ -654,7 +655,7 @@ AR-1 is **not complete**.
   [persisted-compare.json](evidence/AR-1/persisted-compare.json), `"count": 8, "equal": true`.
 
 **Limits.**
-- No hosted CI run has shown the baseline guard passing or failing (PL-1).
+- No hosted CI run has shown the baseline guard passing or failing (PL-1). *Historical, true when written (26 Oct 2026). Since 18 Dec 2026 hosted CI has run green on `main` and PL-1's failing-check pull request showed the checks blocking a merge: [hosted evidence](evidence/PL-1/hosted-2026-12-18.md).*
 - The snapshot history is not on `main` yet. Until the merge, the `main` fork-point baseline has nothing to
   compare (phase2A.md, limitation 1).
 - JSON Schema cannot express `.refine()`. The inventory test pins every refine (limitation 4).
@@ -4955,7 +4956,7 @@ The APK in the final device run was rebuilt after these fixes, from b7fc8960 (se
 
 _12 December 2026: copied from the top section of `docs/plan/runs/PL-1/handoff.md` (the hosted lint follow-up only; attempts 2 and 3 below it are not repeated). Links re-based to `docs/`; "this handoff's" integrator list is replaced by the integration record below. Fast-forward merge of `plan/pl-1-hosted-ci-lint` (it already contained `main` 9ecd1553, so no rebase was needed)._
 
-**PL-1 remains Running. This merge does not complete it.** Still open: the owner's push of `main`, a green hosted run of both CI jobs linked here, the deliberately failing check shown blocking a merge, and branch protection with the required checks (owner).
+**PL-1 remains Running. This merge does not complete it.** *(Historical, true on 12 Dec 2026. PL-1 was completed on 18 Dec 2026: see the closing handoff `handoff:PL-1:220ba249` below and [hosted evidence](evidence/PL-1/hosted-2026-12-18.md).)* Still open: the owner's push of `main`, a green hosted run of both CI jobs linked here, the deliberately failing check shown blocking a merge, and branch protection with the required checks (owner).
 
 **Integration record.** `20261216090000_pl1_lint_clean.sql` applied to the shared 55321 stack with `supabase migration up --local` (local and remote lists match). `pnpm backend:test` passed on 55321, including the new `backend-ci.mjs lint` step ("supabase db lint found no warning or error in public, private") and `verify-photos` (Edge function served temporarily, then stopped). `pnpm check` and the native export passed. Queued migrations must sort after `20261216090000`: G14.data's `20261217090000` does.
 
@@ -5805,5 +5806,29 @@ Reviews ran on sonnet: `code-reviewer`, `security-reviewer` (launch checks: P1 e
 - `replay-g17.mjs` only allows port bases 57000 to 57990, so G17.owner has its own replay script (`replay-g17owner.mjs`, project `fitlog_g17o_replay`, ports 61520 to 61529).
 - The worktree guard refuses `git -C <main checkout>`; P3 and P3b were run inside the worktree against the shared `main` ref.
 - Under load average 15 to 28, three unrelated jest suites timed out once and passed on a re-run.
+
+</details>
+
+<!-- handoff:PL-1:220ba249 -->
+<details>
+<summary>PL-1 closing handoff (Hosted CI green and main protected) — 18 December 2026 (Done at 220ba249)</summary>
+
+_18 December 2026: written for the tracker from `docs/evidence/PL-1/hosted-2026-12-18.md` and the completion section at the top of `docs/plan/runs/PL-1/handoff.md`. Earlier PL-1 handoffs in this log (attempts 2 and 3, the 12 December hosted-lint fix) are historical and say PL-1 was open; this block supersedes them. Evidence was collected through the GitHub CLI after the owner approved the device login; no tokens are recorded._
+
+**Outcome.** PL-1 is **Done** (`status.json`, ref `220ba249`, set 18 Dec 2026). All three Done-when boxes are met on GitHub.
+
+| Box | Met | Evidence |
+| --- | --- | --- |
+| A green run of both CI jobs on `main`'s head is linked in the tracker | yes | Push runs on `main` `b3e0956d`: Mobile foundation (job `check`) 50310475927, Backend replay (job `backend`) 50310475860, CI guard (job `ci-guard`) 50310475829, all success. Also green on `3d618ce0`: 50317266147, 50317266199, 50317266049. |
+| A deliberately failing check on a branch is shown to block merging (run linked) | yes | Pull request #1 (`pl1-demo-failing-check`) added one test that fails on purpose: job `check` failed (run 50316115188) and the pull request showed `mergeStateStatus: BLOCKED`. A merge was deliberately not attempted (see the bypass note below); the pull request is closed unmerged and its branch deleted. |
+| Branch protection with the required checks is on (owner) | yes | Ruleset "main protection", id 29911855, enforcement active: no deletion, no force push, pull request required (0 approvals, decision OD18-D8), required status checks `check`, `backend`, `ci-guard` with the branch up to date. Ruleset JSON: [branch-protection-ruleset.json](evidence/PL-1/branch-protection-ruleset.json). |
+
+Full write-up: [hosted-2026-12-18.md](evidence/PL-1/hosted-2026-12-18.md).
+
+**Deviation from the 12 Dec owner pack.** The pack said "bypass list empty". The ruleset has one bypass actor, the repository Admin role (the owner's account), mode `always`, because the plan board, claims and integrators' fast-forwards are direct commits to `main`. Force pushes and deletions are blocked for everyone, and a red pull request cannot be merged by anyone who is not an admin. The failing-check demonstration therefore shows the BLOCKED state, not a refused merge call. To tighten later: remove the bypass actor and move integration to pull requests.
+
+**Earlier red run.** Backend replay run 50302954029 on `e15d2fc7` failed at the step that starts the local stack, with a Docker networking error on the hosted runner (`driver failed programming external connectivity ... supabase_inbucket`). The next push passed; the code at `e15d2fc7` had no SQL change. Treated as a hosted-runner flake, not a code failure.
+
+**Stale statements corrected in this tracker (18 Dec 2026).** The Current state Planning and Platform rows, the AR-1 "Limits" note that no hosted CI run existed (Box 2 section) and the 12 Dec hosted-lint handoff's "PL-1 remains Running" now carry dated pointers to this block. Those handoffs were true when written and keep their text.
 
 </details>

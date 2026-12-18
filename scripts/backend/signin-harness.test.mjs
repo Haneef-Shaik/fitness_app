@@ -10,6 +10,7 @@ import {
   logContainers,
   numberPool,
   plus,
+  screenLeaks,
   secretRegistry,
   testNumbers,
 } from './signin-harness.mjs';
@@ -114,4 +115,34 @@ test('log containers are named from the database container, and unreadable logs 
     containerLogs('c', 'now', () => ({ status: 0, stdout: 'out', stderr: 'err' })),
     /out\nerr/,
   );
+});
+
+test('screenLeaks finds a fixture number or code on a screen in any typed form, and nothing else', () => {
+  const numbers = ['915550199991', '915550199992'];
+  const code = '135790';
+  const clean = [
+    'Enter your code',
+    'We sent a 6-digit code to +91 ••••••9991',
+    'Resend in 59 s',
+    '2026-12-18',
+    '',
+  ];
+  assert.deepEqual(screenLeaks(clean, { numbers, code }), []);
+  const forms = [
+    '5550199991',
+    '+915550199991',
+    '+91 5550199991',
+    '555 019 9991',
+    '91-5550199991',
+    'tel 5550199992.',
+  ];
+  for (const text of forms)
+    assert.deepEqual(screenLeaks([text], { numbers, code }), ['a test number'], text);
+  assert.deepEqual(screenLeaks(['135790', 'code 135 790'], { numbers, code }), ['the test code']);
+  assert.deepEqual(screenLeaks(['x 5550199991 135790'], { numbers, code }).sort(), [
+    'a test number',
+    'the test code',
+  ]);
+  // a longer digit run that merely contains them is not them
+  assert.deepEqual(screenLeaks(['id 11357907', '25550199991'], { numbers, code }), []);
 });

@@ -1,6 +1,8 @@
 // G13.test evidence driver for the journeys on emulator-5690 (own emulator, port 5690) only. Copied from
 // docs/evidence/SC-3.exif/tools/drive.mjs, with three commands that type values without printing them:
 //   node drive.mjs texts | has | wait | tap | fill | clear | back | hidekeys | shot | scroll   as in SC-3.exif
+//   node drive.mjs blank "<label>"                 empty a field (a typed number must not be on a screen that is captured)
+//   node drive.mjs assert-clean                    exit 1 if the screen's own text holds a test number or the test code, 2 if it cannot be read
 //   node drive.mjs fill-phone "<label>" <n>        type the national digits of the n-th test number (1 to 9) from the replay's config
 //   node drive.mjs fill-code "<label>"             type the fixed test code from the replay's config
 //   node drive.mjs fill-mail-code "<label>" <address>   type the code in the newest local mail to the address (Mailpit, replay only)
@@ -10,7 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { testNumbers } from '../../../../scripts/backend/signin-harness.mjs';
+import { screenLeaks, testNumbers } from '../../../../scripts/backend/signin-harness.mjs';
 
 const SERIAL = process.env.G13_SERIAL ?? 'emulator-5690';
 const ADB = ['-s', SERIAL];
@@ -139,6 +141,33 @@ if (cmd === 'texts') {
   }
   fillField(args[0], code);
 } else if (cmd === 'clear') {
+  for (let i = 0; i < 40; i += 1) adb('shell', 'input', 'keyevent', 'KEYCODE_DEL');
+} else if (cmd === 'assert-clean') {
+  const list = nodes();
+  if (!list.length) {
+    console.error('the screen could not be read, so it is not known to be clean');
+    process.exit(2);
+  }
+  const leaks = screenLeaks(
+    list.flatMap((n) => [n.text, n.desc]),
+    testNumbers(replayDir()),
+  );
+  if (leaks.length) {
+    console.error(`the screen shows ${leaks.join(' and ')}`);
+    process.exit(1);
+  }
+} else if (cmd === 'blank') {
+  const list = nodes();
+  const input = list.find(
+    (n) => n.cls === 'android.widget.EditText' && n.box && n.desc.startsWith(args[0]),
+  );
+  if (!input) {
+    console.error(`no input labelled: ${args[0]}`);
+    process.exit(1);
+  }
+  tapAt(centre(input));
+  sleep(1);
+  adb('shell', 'input', 'keyevent', 'KEYCODE_MOVE_END');
   for (let i = 0; i < 40; i += 1) adb('shell', 'input', 'keyevent', 'KEYCODE_DEL');
 } else if (cmd === 'tapxy') {
   tapAt([Number(args[0]), Number(args[1])]);

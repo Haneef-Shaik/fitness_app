@@ -37,6 +37,7 @@ must() {
   fi
   fail "$3 (waited for: $1)"
 }
+cap() { zsh $HERE/cap.sh "$1" >/dev/null || fail "capture $1 was refused: the screen shows a test number or code, or could not be read"; }
 absent() { D has "$1" --contains >/dev/null 2>&1 && fail "$2" || pass "$2"; }
 launch() { adbx shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 8; dismiss_anr; }
 fresh() { adbx shell pm clear $PKG >/dev/null; launch; }
@@ -71,21 +72,21 @@ fresh
 must "Get started" 20 "welcome screen shows"
 D tap "Get started"; must "Create your account" 10 "sign-up screen opens"
 D tap "Use phone"; D tap "Use a one-time code"; must "Send me a code" 10 "phone and code form shows"
-zsh $HERE/cap.sh J1-A11-phone-number >/dev/null
+cap J1-A11-phone-number
 D fill "Phone number" 12345; D hidekeys; sleep 1; D tap "Send me a code" --last
 must "Enter your 10-digit mobile number." 10 "a malformed number is refused with its own line"
-zsh $HERE/cap.sh J1-A11-invalid-number >/dev/null
+cap J1-A11-invalid-number
 D fill-phone "Phone number" 1; D hidekeys; sleep 1; D tap "Send me a code" --last
 must "Enter your code" 75 "A-12 opens after the code is sent"
 D has "••••••" --contains && pass "A-12 shows the number masked" || fail "A-12 shows the number masked"
-zsh $HERE/cap.sh J1-A12-code-screen >/dev/null
+cap J1-A12-code-screen
 D fill Code 123; D hidekeys; sleep 1; D tap Verify --last
 must "Enter the 6 digits of the code." 15 "a code of the wrong length is refused on the screen"
-zsh $HERE/cap.sh J1-A12-code-format >/dev/null
+cap J1-A12-code-format
 D fill Code 000000; D hidekeys; sleep 1; D tap Verify --last
 must "That code is wrong or has expired" 15 "a wrong code shows the wrong-or-expired line"
 must "4 tries left" 5 "and the tries left"
-zsh $HERE/cap.sh J1-A12-wrong-code >/dev/null
+cap J1-A12-wrong-code
 D fill-code Code; D hidekeys; sleep 1; D tap Verify --last
 must "A couple of things first" 25 "the fixed code signs the new member in (A-14 opens)"
 confirmed 1 && pass "the server marks the phone verified" || fail "the server marks the phone verified"
@@ -93,7 +94,7 @@ D fill "Your name" Arjun; D hidekeys; D fill "Date of birth" "$(date -v-17y +%Y-
 D tap "I accept the Terms" --contains; sleep 1; D tap Continue --last
 must "FitLog is for people 18 and over" 20 "a phone-verified member under 18 is refused"
 [[ $(sql "select count(*) from profiles p join auth.users u on u.id=p.id where u.phone='$(phone_of 1)'") == 0 ]] && pass "no profile was written for the under-18 member" || fail "no profile was written for the under-18 member"
-zsh $HERE/cap.sh J1-under-18 >/dev/null
+cap J1-under-18
 
 fi
 if want J2; then
@@ -114,12 +115,14 @@ D fill-phone "Phone number" 2; D hidekeys; sleep 1; D tap "Send me a code" --las
 sleep 4; D tapxy 540 1487; must "Send me a code" 20 "change number goes back to the form (blind tap, A-12 is counting down)"
 D tap "Send me a code" --last
 must "Too many tries" 15 "a second request inside the 60 seconds shows the rate-limited line"
-zsh $HERE/cap.sh J2-rate-limited >/dev/null
+D blank "Phone number"; D hidekeys; sleep 1
+cap J2-rate-limited
+D fill-phone "Phone number" 2; D hidekeys; sleep 1
 age 2
 D tap "Send me a code" --last; must "Enter your code" 75 "after the wait a new code is sent"
 for i in 1 2 3 4 5; do D fill Code 11111$i; D hidekeys; sleep 1; D tap Verify --last; sleep 3; done
 must "Too many wrong codes" 10 "five wrong codes lock the screen"
-zsh $HERE/cap.sh J2-A12-locked >/dev/null
+cap J2-A12-locked
 D wait "Send a new code" 90 >/dev/null 2>&1 && pass "the resend becomes available after 60 seconds" || fail "the resend becomes available after 60 seconds"
 D tap "Send a new code" --last; must "A new code is on its way" 75 "a new code clears the lock"
 D fill-code Code; D hidekeys; sleep 1; D tap Verify --last
@@ -136,15 +139,16 @@ fresh; age 3
 D tap "I already have an account"; D tap "Use phone"
 D fill-phone "Phone number" 3; D hidekeys; D fill Password "a long journey phrase 1"; D hidekeys; sleep 1; D tap "Log in" --last
 must "Verify your phone first. We are sending you a code." 75 "an unverified phone that logs in by password is told to verify and is sent a code"
-zsh $HERE/cap.sh J3-phone-not-verified >/dev/null
+cap J3-phone-not-verified
 D fill-code Code; D hidekeys; sleep 1; D tap Verify --last
 must "A couple of things first" 25 "the code confirms the phone and signs in"
 fresh
 D tap "I already have an account"; D tap "Use phone"
 D fill-phone "Phone number" 3; D hidekeys; D fill Password "a wrong phrase for sure 9"; D hidekeys; sleep 1; D tap "Log in" --last
 must "That number and password do not match" 15 "a wrong password is worded for a number"
-zsh $HERE/cap.sh J3-wrong-password >/dev/null
-D fill Password "a long journey phrase 1"; D hidekeys; sleep 1; D tap "Log in" --last
+D blank "Phone number"; D hidekeys; sleep 1
+cap J3-wrong-password
+D fill-phone "Phone number" 3; D hidekeys; D fill Password "a long journey phrase 1"; D hidekeys; sleep 1; D tap "Log in" --last
 must "A couple of things first" 25 "phone + password signs in after the phone is verified"
 
 fi
@@ -154,7 +158,7 @@ fresh
 D tap "I already have an account"; D tap "Use a one-time code"; must "Send me a code" 10 "email and code form shows"
 D fill Email "$EMAIL"; D hidekeys; sleep 1; D tap "Send me a code" --last
 must "Enter your code" 75 "A-12 opens for an email code"
-zsh $HERE/cap.sh J4-A12-email-code >/dev/null
+cap J4-A12-email-code
 D fill-mail-code Code "$EMAIL"; D hidekeys; sleep 1; D tap Verify --last
 must "A couple of things first" 25 "the emailed code signs the new member in"
 [[ $(sql "select count(*) from auth.users where email='$EMAIL' and email_confirmed_at is not null") == 1 ]] && pass "the server marks the address verified" || fail "the server marks the address verified"
@@ -167,21 +171,21 @@ D tap "Change language" --contains >/dev/null 2>&1 || D tap "English · हि�
 must "शुरू करें" 10 "the welcome screen is in Hindi"
 D tap "शुरू करें"; D tap "फ़ोन से"; D tap "वन-टाइम कोड से"
 must "मुझे कोड भेजें" 10 "the phone and code form is in Hindi"
-zsh $HERE/cap.sh J5-hi-A11 >/dev/null
+cap J5-hi-A11
 D fill "फ़ोन नंबर" 12345; D hidekeys; sleep 1; D tap "मुझे कोड भेजें" --last
 must "अपना 10 अंकों का मोबाइल नंबर लिखें।" 10 "Hindi: a malformed number is refused"
 D fill-phone "फ़ोन नंबर" 4; D hidekeys; sleep 1; D tap "मुझे कोड भेजें" --last
 must "अपना कोड डालें" 75 "Hindi: A-12 opens"
 D fill "कोड" 123; D hidekeys; sleep 1; D tap "जाँचें" --last
 must "कोड के 6 अंक लिखें।" 15 "Hindi: a code of the wrong length is refused on the screen"
-zsh $HERE/cap.sh J5-hi-A12-code-format >/dev/null
+cap J5-hi-A12-code-format
 D fill "कोड" 000000; D hidekeys; sleep 1; D tap "जाँचें" --last
 must "वह कोड ग़लत है या पुराना हो गया है" 15 "Hindi: a wrong code is refused"
 must "4 कोशिशें बाकी" 5 "Hindi: tries left"
-zsh $HERE/cap.sh J5-hi-A12-wrong >/dev/null
+cap J5-hi-A12-wrong
 for i in 2 3 4 5; do D fill "कोड" 22222$i; D hidekeys; sleep 1; D tap "जाँचें" --last; sleep 3; done
 must "बहुत ग़लत कोड डाले गए" 10 "Hindi: five wrong codes lock the screen"
-zsh $HERE/cap.sh J5-hi-A12-locked >/dev/null
+cap J5-hi-A12-locked
 
 fi
 if want J7; then
@@ -194,12 +198,14 @@ D fill-phone "फ़ोन नंबर" 6; D hidekeys; sleep 1; D tap "मु�
 sleep 6; D tapxy 130 232; must "मुझे कोड भेजें" 20 "Hindi: back to the form (blind tap on Back, A-12 is counting down)"
 D tap "मुझे कोड भेजें" --last
 must "बहुत ज़्यादा कोशिशें हुईं" 15 "Hindi: a second request inside the 60 seconds shows the rate-limited line"
-zsh $HERE/cap.sh J7-hi-rate-limited >/dev/null
+D blank "फ़ोन नंबर"; D hidekeys; sleep 1
+cap J7-hi-rate-limited
+D fill-phone "फ़ोन नंबर" 6; D hidekeys; sleep 1
 age 6
 D tap "मुझे कोड भेजें" --last; must "अपना कोड डालें" 75 "Hindi: after the wait a new code is sent"
 sleep 310
 must "इस कोड का समय पूरा हो गया" 15 "Hindi: after five minutes the app says the code expired"
-zsh $HERE/cap.sh J7-hi-expired >/dev/null
+cap J7-hi-expired
 
 fi
 if want J8; then
@@ -212,14 +218,15 @@ fresh; hi_on; age 7
 D tap "मेरे पास पहले से खाता है"; D tap "फ़ोन से"
 D fill-phone "फ़ोन नंबर" 7; D hidekeys; D fill "पासवर्ड" "a long journey phrase 1"; D hidekeys; sleep 1; D tap "लॉग इन करें" --last
 must "पहले अपना फ़ोन पक्का करें" 75 "Hindi: an unverified phone that logs in by password is told to verify and is sent a code"
-zsh $HERE/cap.sh J8-hi-phone-not-verified >/dev/null
+cap J8-hi-phone-not-verified
 D fill-code "कोड"; D hidekeys; sleep 1; D tap "जाँचें" --last
 must "पहले कुछ बातें" 25 "Hindi: the code confirms the phone and signs in"
 fresh; hi_on
 D tap "मेरे पास पहले से खाता है"; D tap "फ़ोन से"
 D fill-phone "फ़ोन नंबर" 7; D hidekeys; D fill "पासवर्ड" "a wrong phrase for sure 9"; D hidekeys; sleep 1; D tap "लॉग इन करें" --last
 must "वह नंबर और पासवर्ड मेल नहीं खाते" 15 "Hindi: a wrong password is worded for a number"
-zsh $HERE/cap.sh J8-hi-wrong-password >/dev/null
+D blank "फ़ोन नंबर"; D hidekeys; sleep 1
+cap J8-hi-wrong-password
 
 fi
 if want J6; then
@@ -230,9 +237,38 @@ D fill-phone "Phone number" 5; D hidekeys; sleep 1; D tap "Send me a code" --las
 must "Enter your code" 75 "a code is sent to the fifth number"
 sleep 310
 must "This code has expired. Send a new one." 15 "after five minutes the app says the code expired"
-zsh $HERE/cap.sh J6-A12-expired >/dev/null
+cap J6-A12-expired
 D tap "Send a new code" --last; must "A new code is on its way" 75 "a new code replaces the expired one"
 fi
-wipe
+if want J9; then
+echo "== J9 phone sign-in switched off in Auth, in English and Hindi (a disposable copy of the replay with [auth.sms.twilio] enabled = false) =="
+# The committed config is never touched: the replay is stopped, a fresh copy is created, its own config.toml is edited, and it is
+# started on the same 607xx ports, so the same APK reaches it. It is stopped again at the end (and on any exit). Always the last journey.
+REPO=$(cd $HERE/../../../.. && pwd)
+OFF=$(mktemp -d /private/tmp/g13-off.XXXXXX)
+off_cleanup() { node $REPO/scripts/backend/replay-g13.mjs stop $OFF >/dev/null 2>&1; rm -rf $OFF; }
+trap off_cleanup EXIT
+node $REPO/scripts/backend/replay-g13.mjs stop $REPLAY >/dev/null 2>&1
+node $REPO/scripts/backend/replay-g13.mjs create $OFF >/dev/null
+perl -0pi -e 's/(\[auth\.sms\.twilio\]\s*\nenabled = )true/${1}false/' $OFF/supabase/config.toml
+grep -A1 '^\[auth.sms.twilio\]' $OFF/supabase/config.toml | grep -q 'enabled = false' && pass "the disposable copy has the placeholder provider switched off" || fail "the disposable copy has the placeholder provider switched off"
+node $REPO/scripts/backend/replay-g13.mjs start $OFF >/dev/null 2>&1 && pass "the disposable copy started on the 607xx ports" || fail "the disposable copy started on the 607xx ports"
+fresh
+D tap "Get started"; D tap "Use phone"; D tap "Use a one-time code"
+D fill-phone "Phone number" 8; D hidekeys; sleep 1; D tap "Send me a code" --last
+must "Phone sign-in is not available right now. Use email instead." 30 "English: phone sign-in switched off in Auth is said in words"
+D blank "Phone number"; D hidekeys; sleep 1
+cap J9-phone-off
+fresh; hi_on
+D tap "शुरू करें"; D tap "फ़ोन से"; D tap "वन-टाइम कोड से"
+D fill-phone "फ़ोन नंबर" 8; D hidekeys; sleep 1; D tap "मुझे कोड भेजें" --last
+must "फ़ोन से साइन-इन अभी उपलब्ध नहीं है। ईमेल इस्तेमाल करें।" 30 "Hindi: phone sign-in switched off in Auth is said in words"
+D blank "फ़ोन नंबर"; D hidekeys; sleep 1
+cap J9-hi-phone-off
+off_cleanup
+trap - EXIT
+
+fi
+want J9 || wipe
 echo "== done: $FAILS failure(s) =="
 exit $FAILS

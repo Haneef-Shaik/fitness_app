@@ -118,3 +118,17 @@ test('the allow-list is supabase/config.toml and nothing else: its neighbours an
     !flagged.split('\n').some((line) => line.trim().startsWith('supabase/config.toml holds')),
   );
 });
+
+test('M8: the negative control fires when the production guard would accept config.toml', () => {
+  // A config with no test numbers and no placeholder provider is one the production guard accepts, so the control must say it is dead.
+  const clean = config
+    .replace(/^\[auth\.sms\.test_otp\][\s\S]*?(?=^\[)/m, '')
+    .replace(/(\[auth\.sms\.twilio\]\s*\nenabled = )true/, '$1false');
+  const problems = checkAuthConfig({ read: () => clean, list: () => ['supabase/config.toml'] });
+  assert.ok(
+    problems.some((line) => /production guard did not refuse supabase\/config\.toml/.test(line)),
+    problems.join('\n'),
+  );
+  // and with the real config the control is satisfied
+  assert.ok(!checkAuthConfig(repo()).some((line) => /did not refuse/.test(line)));
+});

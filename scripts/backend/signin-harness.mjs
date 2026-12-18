@@ -93,3 +93,21 @@ export const logContainers = (dbContainer) =>
   );
 
 export { projectId };
+
+/** A digit string as it may be typed or shown: its digits with spaces or dashes between, not inside a longer run of digits. */
+const spaced = (digits) => new RegExp(`(?<!\\d)${[...digits].join('[\\s-]?')}(?!\\d)`);
+
+/**
+ * What a screen's texts give away: 'a test number' or 'the test code' when any text holds a number (with or without the country
+ * code, spaces or dashes) or the code. The evidence captures are images and are never scanned, so a capture is taken only when
+ * this finds nothing in the screen's own text.
+ */
+export function screenLeaks(texts, { numbers, code }) {
+  const forms = numbers.flatMap((number) => [number, number.slice(-10)]);
+  const found = new Set();
+  for (const text of texts) {
+    if (forms.some((form) => spaced(form).test(text))) found.add('a test number');
+    if (spaced(code).test(text)) found.add('the test code');
+  }
+  return [...found];
+}

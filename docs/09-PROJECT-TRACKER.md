@@ -32,10 +32,10 @@ Snapshot of 27 October 2026. Live goal status is on the board (`node scripts/pla
 | --- | --- | --- |
 | Product requirements | Complete, consolidated in `docs/PRD.md` | External gate evidence; product rules selected in v2.1 |
 | Design | Relevant Momentum PRD v2.1 journeys updated in Figma and reviewed | Full Hindi/platform variants, real assets and implementation QA |
-| Planning | 114 goal cards (94 retained, 20 added) reconciled with the reset on 25 October; every PRD scenario, budget, decision and deliverable has a ledger row | OW-1, OW-2, QA-1 and AR-1 are Done; the board shows what is ready (`status.mjs ready`) |
+| Planning | 114 goal cards (94 retained, 20 added) reconciled with the reset on 25 October; every PRD scenario, budget, decision and deliverable has a ledger row | OW-1, OW-2, QA-1 and AR-1 are Done (27 Oct snapshot; PL-1 was set Done on 18 Dec 2026, see its handoff below); the board shows what is ready (`status.mjs ready`) |
 | Architecture | Frozen in [record 003](architecture/003-architecture-freeze.md) and integrated with AR-1 (`73e3f63`): Supabase Postgres as the system of record, the `/v1` RPC contract rules, and contract package `@fitlog/domain` 0.1.0 | Later contract versions arrive with the backend goals (MB-1 onward, 003 §8); owner-reserved items R-1 to R-7 (003 §11) |
 | Application | Reviewed Expo/TypeScript foundation on `main` (QA-1) with connected local member and gym paths ([record 002](architecture/002-connected-member-and-gym.md)); far from complete | Member backend on the frozen contract (MB-1 to MB-7), screens, native builds and device QA |
-| Platform | Not provisioned. The target platform and environments are decided in 003 §2 and §9. No hosted Supabase project or build account is opened (003 §11 R-2: "Nothing opened"), and no hosted CI run is recorded | PL-1 hosted CI; accounts and region are owner-reserved (003 §11, R-1 and R-2) |
+| Platform | Not provisioned. The target platform and environments are decided in 003 §2 and §9. No hosted Supabase project or build account is opened (003 §11 R-2: "Nothing opened"), (27 Oct snapshot: no hosted CI run was recorded then; since 18 Dec 2026 hosted CI is green on `main` and `main` is protected, PL-1 Done, see [hosted evidence](evidence/PL-1/hosted-2026-12-18.md)) | Accounts and region are owner-reserved (003 §11, R-1 and R-2) |
 | Gym pilot | Not started | Fresh field-validation notes and counsel guidance |
 
 ## Decision log
@@ -128,6 +128,7 @@ Record each completed goal in this format:
 | 2026-10-25 | QA-1 · Done | Reviewed foundation integrated; clean-main-clone install, all checks, backend suites and both JS exports independently pass on attempt2 | [handoff](plan/runs/QA-1/handoff.md), [verdict](evidence/QA-1/verdict-attempt-2.json), implementation 67e6d1c | AR-1 contract freeze and the remaining platform/design/member/gym/release goals |
 | 2026-10-25 | OW-2 · Done | All 25 DEC rows registered; owner MIG-01 resolves DEC-15 as n/a for fresh launch | [handoff](plan/runs/OW-2/handoff.md), [verdict](evidence/OW-2/verdict-attempt-2.json), evidence commit b4771d0; standard gates pass | Other DEC proofs remain open; AR-1 architecture freeze in progress |
 | 2026-10-26 | AR-1 · Done | Architecture approved by Codex under explicit owner delegation AUTH-01/ARCH-01; contract 0.1.0, shared TS/SQL fixtures and 15 migration replay verified and integrated | Local main 73e3f63; [final verdict](evidence/AR-1/verdict-attempt-1.json); [integration gates](evidence/AR-1/integration-gates.md); 185 check + 39 guard tests, 4 backend suites and both JS exports pass | MB-1/member backend, QA-2, QA-9; real external/release proof remains open |
+| 2026-12-18 | PL-1 · Done | Hosted CI green on `main` (`b3e0956d` and `3d618ce0`), a deliberately failing pull request (#1) shown BLOCKED and closed unmerged, and ruleset "main protection" (id 29911855) active with the required checks `check`, `backend`, `ci-guard`; one admin bypass actor is a documented deviation from the 12 Dec pack | [handoff](plan/runs/PL-1/handoff.md), [hosted evidence](evidence/PL-1/hosted-2026-12-18.md), [ruleset](evidence/PL-1/branch-protection-ruleset.json); status ref 220ba249 | Tighten later by removing the bypass actor and moving integration to pull requests |
 
 <!-- handoff:OW-1:7fe8191 -->
 <details>
@@ -654,7 +655,7 @@ AR-1 is **not complete**.
   [persisted-compare.json](evidence/AR-1/persisted-compare.json), `"count": 8, "equal": true`.
 
 **Limits.**
-- No hosted CI run has shown the baseline guard passing or failing (PL-1).
+- No hosted CI run has shown the baseline guard passing or failing (PL-1). *Historical, true when written (26 Oct 2026). Since 18 Dec 2026 hosted CI has run green on `main` and PL-1's failing-check pull request showed the checks blocking a merge: [hosted evidence](evidence/PL-1/hosted-2026-12-18.md).*
 - The snapshot history is not on `main` yet. Until the merge, the `main` fork-point baseline has nothing to
   compare (phase2A.md, limitation 1).
 - JSON Schema cannot express `.refine()`. The inventory test pins every refine (limitation 4).
@@ -4955,7 +4956,7 @@ The APK in the final device run was rebuilt after these fixes, from b7fc8960 (se
 
 _12 December 2026: copied from the top section of `docs/plan/runs/PL-1/handoff.md` (the hosted lint follow-up only; attempts 2 and 3 below it are not repeated). Links re-based to `docs/`; "this handoff's" integrator list is replaced by the integration record below. Fast-forward merge of `plan/pl-1-hosted-ci-lint` (it already contained `main` 9ecd1553, so no rebase was needed)._
 
-**PL-1 remains Running. This merge does not complete it.** Still open: the owner's push of `main`, a green hosted run of both CI jobs linked here, the deliberately failing check shown blocking a merge, and branch protection with the required checks (owner).
+**PL-1 remains Running. This merge does not complete it.** *(Historical, true on 12 Dec 2026. PL-1 was completed on 18 Dec 2026: see the closing handoff `handoff:PL-1:220ba249` below and [hosted evidence](evidence/PL-1/hosted-2026-12-18.md).)* Still open: the owner's push of `main`, a green hosted run of both CI jobs linked here, the deliberately failing check shown blocking a merge, and branch protection with the required checks (owner).
 
 **Integration record.** `20261216090000_pl1_lint_clean.sql` applied to the shared 55321 stack with `supabase migration up --local` (local and remote lists match). `pnpm backend:test` passed on 55321, including the new `backend-ci.mjs lint` step ("supabase db lint found no warning or error in public, private") and `verify-photos` (Edge function served temporarily, then stopped). `pnpm check` and the native export passed. Queued migrations must sort after `20261216090000`: G14.data's `20261217090000` does.
 
@@ -5805,5 +5806,131 @@ Reviews ran on sonnet: `code-reviewer`, `security-reviewer` (launch checks: P1 e
 - `replay-g17.mjs` only allows port bases 57000 to 57990, so G17.owner has its own replay script (`replay-g17owner.mjs`, project `fitlog_g17o_replay`, ports 61520 to 61529).
 - The worktree guard refuses `git -C <main checkout>`; P3 and P3b were run inside the worktree against the shared `main` ref.
 - Under load average 15 to 28, three unrelated jest suites timed out once and passed on a re-run.
+
+</details>
+
+<!-- handoff:PL-1:220ba249 -->
+<details>
+<summary>PL-1 closing handoff (Hosted CI green and main protected) — 18 December 2026 (Done at 220ba249)</summary>
+
+_18 December 2026: written for the tracker from `docs/evidence/PL-1/hosted-2026-12-18.md` and the completion section at the top of `docs/plan/runs/PL-1/handoff.md`. Earlier PL-1 handoffs in this log (attempts 2 and 3, the 12 December hosted-lint fix) are historical and say PL-1 was open; this block supersedes them. Evidence was collected through the GitHub CLI after the owner approved the device login; no tokens are recorded._
+
+**Outcome.** PL-1 is **Done** (`status.json`, ref `220ba249`, set 18 Dec 2026). All three Done-when boxes are met on GitHub.
+
+| Box | Met | Evidence |
+| --- | --- | --- |
+| A green run of both CI jobs on `main`'s head is linked in the tracker | yes | Push runs on `main` `b3e0956d`: Mobile foundation (job `check`) 50310475927, Backend replay (job `backend`) 50310475860, CI guard (job `ci-guard`) 50310475829, all success. Also green on `3d618ce0`: 50317266147, 50317266199, 50317266049. |
+| A deliberately failing check on a branch is shown to block merging (run linked) | yes | Pull request #1 (`pl1-demo-failing-check`) added one test that fails on purpose: job `check` failed (run 50316115188) and the pull request showed `mergeStateStatus: BLOCKED`. A merge was deliberately not attempted (see the bypass note below); the pull request is closed unmerged and its branch deleted. |
+| Branch protection with the required checks is on (owner) | yes | Ruleset "main protection", id 29911855, enforcement active: no deletion, no force push, pull request required (0 approvals, decision OD18-D8), required status checks `check`, `backend`, `ci-guard` with the branch up to date. Ruleset JSON: [branch-protection-ruleset.json](evidence/PL-1/branch-protection-ruleset.json). |
+
+Full write-up: [hosted-2026-12-18.md](evidence/PL-1/hosted-2026-12-18.md).
+
+**Deviation from the 12 Dec owner pack.** The pack said "bypass list empty". The ruleset has one bypass actor, the repository Admin role (the owner's account), mode `always`, because the plan board, claims and integrators' fast-forwards are direct commits to `main`. Force pushes and deletions are blocked for everyone, and a red pull request cannot be merged by anyone who is not an admin. The failing-check demonstration therefore shows the BLOCKED state, not a refused merge call. To tighten later: remove the bypass actor and move integration to pull requests.
+
+**Earlier red run.** Backend replay run 50302954029 on `e15d2fc7` failed at the step that starts the local stack, with a Docker networking error on the hosted runner (`driver failed programming external connectivity ... supabase_inbucket`). The next push passed; the code at `e15d2fc7` had no SQL change. Treated as a hosted-runner flake, not a code failure.
+
+**Stale statements corrected in this tracker (18 Dec 2026).** The Current state Planning and Platform rows, the AR-1 "Limits" note that no hosted CI run existed (Box 2 section) and the 12 Dec hosted-lint handoff's "PL-1 remains Running" now carry dated pointers to this block. Those handoffs were true when written and keep their text.
+
+</details>
+
+<!-- handoff:G13.test:d0c6bf44 -->
+<details>
+<summary>G13.test handoff (Email and phone sign-in on fixed test codes) — 18 December 2026 (Done at d0c6bf44)</summary>
+
+_18 December 2026: appended from `docs/plan/runs/G13.test/handoff.md` (attempt 3); it has no relative links, so none were re-based. Integration: main was merged into the branch (one conflict, the `backend:test` script in `package.json`, kept both `check-auth-config.mjs` and `verify-gym-owner.mjs`), then `pnpm check`, the native export, the full `pnpm backend:test` and `pnpm backend:lint` (zero findings) passed on 55321, which already had 47 migrations and was not restarted; the three steps the handoff left to the integrator (verify, verify-photos, verify-inbox) passed there. 55321 still lacks the new auth config until the owner restarts it._
+
+**Handoff — G13.test · Email and phone sign-in, by password or code, on fixed test codes attempt 3 · plan/g13-test-signin · see HEAD in the result block**
+**Outcome claimed.** Local auth signs members in by email or phone, with a password or a one-time code, on fixed Supabase test numbers that exist only in `supabase/config.toml`; the sign-in screen and A-11/A-12 work in English and Hindi with every error state proved (on a release build where the replay can reach it, in Jest on the real screens in both languages for the two it cannot); the backend chain passes on a disposable replay; nothing was applied to the shared stack.
+
+## What attempt 3 changed (the attempt 2 verdict)
+
+1. **phone_provider_disabled on a device, en and hi (J9).** J9 stops the replay, makes a fresh disposable copy, switches `[auth.sms.twilio] enabled = false` in that copy only (the committed `supabase/config.toml` and 55321 are untouched), starts it on the same 607xx ports, sends a code from A-11 and asserts "Phone sign-in is not available right now. Use email instead." and the Hindi line; it stops and deletes the copy at the end and on any exit. `sms_send_failed` stays Jest only (accepted; it would be a real call to api.twilio.com).
+2. **Captures.** All old captures deleted. `cap.sh` now reads the screen's own text first (`drive.mjs assert-clean`, `screenLeaks` in `signin-harness.mjs`, unit-tested with every typed form) and refuses to capture a screen that shows a test number or the code, or that it cannot read; the run then records a FAIL. A typed number is blanked before the captures that follow a form submit (J2, J3, J7, J8, J9). The README says plainly that images are never scanned and how this is guaranteed. I viewed J2-rate-limited and J9-hi-phone-off: the number field is empty and the error line is on screen.
+3. **One pass.** `journeys-attempt3.txt`: J1 to J9 in a single run, one APK (sha256 `6bb12d5cbfff2aa1bc465c598fffe7daad349b6d0ddc0c97d63be0351e557db2`), emulator-5690, Android 14 1080x2400, commit `074cb860`, load 6.76 at the start (the script refuses above 8): **56 PASS, 0 FAIL**. The earlier split runs are kept in the folder, marked superseded.
+4. **M8 test.** `M8: the negative control fires when the production guard would accept config.toml`; mutating the control to `if (false)` fails it.
+   Main was merged (SC-2, main@ed25fc8b) and `pnpm check` re-run.
+
+## Done when
+
+| Box                                                                                                                                                                                                                                                                                                                  | Met                                                                   | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Local auth turns on phone sign-up (placeholder SMS provider) and email codes; the fixed test numbers and codes live only in `supabase/config.toml` and, with an expiry date before launch, in staging's settings (a script records how they are set); a test refuses any test number in the production configuration | yes (accepted)                                                        | `supabase/config.toml`; `hosted-auth.mjs`; `check-auth-config.mjs`: "auth config ok: 9 test numbers, only in supabase/config.toml; none in the production settings". Mutants killed: M6 (allow-list widened) and M8 (dead negative control), plus the absolute-path `--production` fix.                                                                                                                                                                                                                                                                                                                                  |
+| Integration tests against local auth cover email + password, email + code, phone + code (sign-up and sign-in) and phone + password (after the phone is verified), with wrong and expired codes, the resend wait, the attempt limit and under-18 refusal; no code is ever logged                                      | yes (accepted; the app-side cap and code life accepted as documented) | `verify-signin.mjs`, 26 checks: "sign-in passed, 26 checks" in `docs/evidence/G13.test/replay-verify.txt` (fresh replay, "all 6 suites passed") and inside the chain run.                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| The sign-in screen offers email or phone and password or code; A-11 and A-12 work in English and Hindi with every error state, as journeys on an Android release build against local auth using a fixed test number                                                                                                  | yes                                                                   | `journeys-attempt3.txt` (above), 56 PASS 0 FAIL, one pass. State table in `docs/evidence/G13.test/README.md`: malformed number J1/J5; wrong length J1/J5; wrong code and tries left J1/J5; lock J2/J5; rate-limited J2/J7; expired J6/J7; wrong phone password J3/J8; unverified phone on password log-in J3/J8; **phone sign-in off J9 (en, hi)**. Jest on the real screens in en and hi with literal text (`auth-code-states.test.tsx`, 20 tests) covers all of these plus sms failed and a lost connection. Captures: `docs/evidence/G13.test/captures/` (22 dark, 22 light), taken only after the screen-text guard. |
+| A scan of the built bundle finds no test number or test code, and `pnpm check` and `pnpm backend:test` pass                                                                                                                                                                                                          | yes, with the three integrator-only steps                             | `bundle-scan.txt`: export (44 files) and the attempt-3 APK (1231 files) clean, positive control on the APK's real bundle refused. `pnpm check` exit 0 (below). Chain on the replay: "33 steps passed, 0 failed, 3 skipped (verify, verify-photos, verify-inbox)", including `backend-ci lint` clean.                                                                                                                                                                                                                                                                                                                     |
+
+## Acceptance evidence
+
+None: `status.mjs show G13.test` lists no ledger row.
+
+## Gates
+
+| Gate                             | Command                                                                                                                          | Result                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Format, types, lint, tests, plan | `pnpm check`                                                                                                                     | exit 0; 216 suites, 4145 tests passed (details below)                                                                                                                                                                                                                                                                                                                                                                   |
+| Expo export + scan               | `pnpm --filter @fitlog/mobile exec expo export ...` then `node scripts/backend/scan-bundle.mjs apps/mobile/.expo/export-native`  | "bundle scan ok: 44 file(s) in export-native, no test number and no test code"                                                                                                                                                                                                                                                                                                                                          |
+| Backend chain on the replay      | `node scripts/backend/replay-g13.mjs chain <replay dir>` (new; the steps are read from `scripts/backend:test` in `package.json`) | "G13.test chain on fitlog_g13_replay: 33 steps passed, 0 failed, 3 skipped (verify, verify-photos, verify-inbox)". Inside it: unit tests, `check-sql-sources` (46 migrations, 0 new), `check-auth-config`, **`backend-ci lint`: "supabase db lint found no warning or error in public, private, in supabase_db_fitlog_g13_replay"** (so `pnpm backend:lint` is at zero), and every verify suite except the three named. |
+| Fresh replay                     | `pnpm backend:test:replay:g13`                                                                                                   | "all 6 suites passed on a fresh fitlog_g13_replay" (re-run in attempt 3 after the merge)                                                                                                                                                                                                                                                                                                                                |
+| The three skipped steps          | integrator, on 55321                                                                                                             | `verify.mjs` hard-codes `http://127.0.0.1:55321` and ignores arguments, so it can only run on the shared stack. `verify-photos` and `verify-inbox` need the Storage API and the Edge runtime, which this replay does not start. After the owner's restart of 55321 the integrator runs the full `pnpm backend:test`, which includes them.                                                                               |
+
+`verify-signin` is not in the `backend:test` chain: it needs the new config, which 55321 only has after the owner restarts it. Run it with `pnpm backend:test:replay:g13`.
+
+## Disclosure: one run touched 55321
+
+My first draft of the chain runner (an early run this attempt, evidence discarded) passed `<dir> <url>` to every verify script and so also ran `scripts/backend/verify.mjs`, which ignores arguments and reads `supabase status` of the repository's own project, that is the shared stack at 55321. That is the same suite `pnpm backend:test` always runs there, which makes its own test users through the API and removes its fixtures; it passed. It did not change any configuration and did not restart anything, but it was a write to the shared stack that you told me not to make. A review caught it. Fixed: `chainPlan` now reads each suite's source and skips, by name, any that names 55321 or reads no target (`verify.mjs` is the only one); a test pins both; `replay-g13.mjs chain` refuses a directory that is not the G13 replay; the first chain record was deleted and the chain re-run (the evidence file is the second run). Two other verify steps (`verify-gym` and friends) print "Fixture cleanup needs attention: gym\_\*" because the gym finance tables are append-only; the suites pass and the message is in the suites, not in my change.
+
+## Inherited and used
+
+| From                   | Claim                                                                                              | Held?                                      |
+| ---------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| MB-1 / SC-5            | `activate_member` accepts a phone-confirmed member and refuses under-18                            | held: `verify-signin` and J1; no migration |
+| Owner D24/D25 (16 Dec) | Supabase-only auth, placeholder SMS provider, fixed test numbers, email codes by Supabase's sender | held                                       |
+
+## Mutation checks
+
+- Config mutations on the replay (attempt 1, `mutations.txt`): resend wait 60 s to 5 s, phone confirmations off, magic-link template without `{{ .Token }}` each failed named sign-in checks ("4 of 26").
+- New this attempt: widening the leak-scan allow-list to a path prefix fails `the allow-list is supabase/config.toml and nothing else`; reading `--production` through the repository root again fails `--production reads an absolute path as given`; dropping the replay target from verify steps fails the two chain-plan tests; dropping the `55321` refusal fails `chainPlan refuses to bind a suite that cannot take a target`.
+- The notice on A-12: the test `log in by phone and password with an unverified phone: a code is sent and A-12 says why` was red (en and hi) before `CodeEntry` took a `notice`.
+- Attempt 1 survivors still unpinned: UTF-16 digit boundary and the `.apk` temp-dir branch in `scan-bundle`; `database.query` on a psql failure; `codeFromMail` with 7 digits; `toE164` for `+9876543210`.
+
+## Review findings left open
+
+Attempt 2 review (code-reviewer, sonnet) found the 55321 issue above (fixed), the chain's weak safety test (fixed), the missing replay-directory check (fixed), a throwing inline step ending the chain (fixed), the journeys header and load-guard order (fixed), `API_PORT` leaking into the build environment (fixed). Left: `check-auth-config --production` with a relative path now resolves from the current directory (documented in its header; no caller passes a relative path); its read error message does not say why. From attempt 1, still open: no server-side wrong-code cap and a 1 h email code (below); `config push` not technically prevented; pre-account takeover reasoned, not reproduced; the `message_id` existence oracle; `toE164` accepts `0091` and first digits 0-5; Hindi copy unreviewed (OW-13).
+
+## Left undone, and why
+
+- The capture guard's refusal is proved by the unit test of `screenLeaks` (every typed form), not by a live run on the emulator; a refusal on a real screen would show as a FAIL line, and the run had none.
+
+- The three chain steps above (integrator, on 55321 after the restart).
+- Applying the config to 55321 or staging (mine to document, the owner's to do). **Owner, to apply locally:** from the repo root run `pnpm exec supabase stop` then `pnpm exec supabase start`; until then phone sign-in on 55321 answers `phone_provider_disabled`. After it, `node scripts/backend/verify-signin.mjs <repo root> http://127.0.0.1:55321` should pass 26 checks. The integrator does not restart it.
+
+## Found for other goals
+
+- **G13 (real SMS), carried from the decision below:** the provider must enforce the attempt cap (for example Twilio Verify, 5 tries); set hosted email `otp_expiry` to 300 s and `max_frequency` to 60 s; hosted `rate_limit_*` and CAPTCHA; decide the existence-oracle body (`message_id`) and the pre-account-takeover case; never show the raw `sms_send_failed` text (it leaks the placeholder SID and a URL). `config push` of `supabase/config.toml` would publish the test numbers.
+- PRD section 5.1 carries the owner's uncommitted 16 Dec amendment in the main checkout; no further edit needed, and I did not touch it.
+
+## Requests for other lanes' files
+
+None. The owner's uncommitted files in the main checkout were not touched.
+
+## Decisions forced (for the tracker decision log)
+
+1. **Attempt cap and code life are app-only locally.** Local GoTrue neither caps wrong codes (120 wrong verifies, all 403, the right code still worked) nor expires a test number's fixed code, so the app enforces 5 tries and 5 minutes (journeys J2, J5, J6, J7 and the Jest tests prove it). **Carry into G13:** the provider-side attempt cap, hosted email `otp_expiry` 300 s and `max_frequency` 60 s (locally they are 3600 s and 1 s and cannot be set per method).
+2. **Test-number block `915550100xxx`**, nine numbers, one code (`9000000xxx` is G17's).
+3. **Placeholder Twilio provider**, not a send-SMS hook; a non-test number makes an outbound call that fails.
+4. **Staging uses its own numbers and code** from `FITLOG_STAGING_TEST_OTP`, with an expiry of at most 90 days.
+5. **Method choice is two radio groups** on the sign-up and log-in screens; an unverified phone that logs in by password is sent a code and A-12 says why.
+6. **The chain on a replay** is `replay-g13.mjs chain`, derived from `package.json`; a suite fixed to 55321 is skipped by name, never bound.
+
+## Traps hit
+
+- A runner that took its default `spawnRunner` swallowed every step's output and capped each at 120 s; the first chain result ("34 passed") was empty and worthless. It now uses `spawnSync` with inherited output.
+- A chain step that ignores its arguments hits the shared stack (the disclosure above): read the suite's source before binding it.
+- A-12 re-labels its resend button every second for 60 s, so `uiautomator` cannot dump it until the countdown ends; waits for A-12 are 75 s plus slack, and the steps that must be inside the window press Back or Change number by coordinates. English Change number is at (540,1487); on the Hindi screen the layout moves, so Back at (130,232) is used there.
+- A wait must never be longer than the window it sits in front of: J7's first draft waited out the 60 s before the rate-limit step.
+- Never start two copies of `journeys.sh` (attempt 1 did, from three wait loops).
+- `hidekeys` (BACK) leaves the app when no keyboard is up: it presses once, only when a keyboard is shown.
+- `expo prebuild` rewrites `apps/mobile/package.json` scripts; `build-apk.sh` restores it.
+- A journey that needs a different Auth config must switch replays itself (J9): stop, create a copy, edit only the copy's `config.toml`, start, run, stop. Typed fixtures must be blanked before a capture: the error line survives a cleared field.
 
 </details>

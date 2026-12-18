@@ -2141,5 +2141,65 @@
     "by": "session:S5",
     "at": "2026-12-18T14:03:08.835Z",
     "id": "a-1797602588835-7cak0z"
+  },
+  {
+    "kind": "update",
+    "goal": "PL-1",
+    "from": "claimed",
+    "to": "done",
+    "who": "orchestrator",
+    "ref": "220ba249",
+    "note": "hosted green on b3e0956d, failing-check PR #1 blocked, ruleset 29911855 active (evidence docs/evidence/PL-1/hosted-2026-12-18.md)",
+    "by": "session:orchestrator",
+    "at": "2026-12-18T14:37:08.877Z",
+    "id": "a-1797604628877-9k0o1j"
+  },
+  {
+    "kind": "update",
+    "goal": "MS-0",
+    "from": "not started",
+    "to": "done",
+    "who": "orchestrator",
+    "ref": "1503afcf",
+    "note": "milestone gatekeeper pass attempt 2: five exit checks met on main 1503afcf, hosted CI green",
+    "by": "session:orchestrator",
+    "at": "2026-12-18T14:56:23.081Z",
+    "id": "a-1797605783081-00rsb6"
+  },
+  {
+    "kind": "update",
+    "goal": "G13.test",
+    "from": "claimed",
+    "to": "in review",
+    "who": "orchestrator",
+    "ref": "9af30e18",
+    "note": "verifier pass attempt 3; 4/4 boxes",
+    "by": "session:orchestrator",
+    "at": "2026-12-18T14:57:02.617Z",
+    "id": "a-1797605822617-6tkrd3"
+  },
+  {
+    "kind": "update",
+    "goal": "G13.test",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "d0c6bf44",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-18T15:04:20.582Z",
+    "id": "a-1797606260582-qose1k"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-1.offline",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S8",
+    "ref": "plan/mb-1-offline",
+    "note": "attempt 1, D15 and D17",
+    "by": "session:S8",
+    "at": "2026-12-18T15:09:32.286Z",
+    "id": "a-1797606572286-jubq1r"
   }
 ]

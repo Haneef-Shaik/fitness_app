@@ -6,6 +6,7 @@ import { trainingEn } from './training-copy';
 import { progressEn } from './progress-copy';
 import { statesEn } from './states-copy';
 import { authEn } from './auth-copy';
+import { authCodeEn } from './auth-code-copy';
 import { workspaceEn } from './workspace-copy';
 import { gymOwnerEn } from './gym-owner-copy';
 import { settingsEn } from './settings-copy';
@@ -15,6 +16,7 @@ export const en = {
   ...formatCopyEn,
   ...statesEn,
   ...authEn,
+  ...authCodeEn,
   ...workspaceEn,
   ...gymOwnerEn,
   ...foodEn,

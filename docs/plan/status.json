@@ -2,12 +2,12 @@
   "source": "docs/23 audit, 7 Oct 2026",
   "goals": {
     "PL-1": {
-      "status": "claimed",
-      "who": "S1",
-      "ref": "orchestrator",
-      "note": "attempt 2 (Claude coordinator session, 2 Dec 2026)",
-      "by": "session:S1",
-      "at": "2026-12-02T18:04:16.601Z"
+      "status": "done",
+      "who": "orchestrator",
+      "ref": "220ba249",
+      "note": "hosted green on b3e0956d, failing-check PR #1 blocked, ruleset 29911855 active (evidence docs/evidence/PL-1/hosted-2026-12-18.md)",
+      "by": "session:orchestrator",
+      "at": "2026-12-18T14:37:08.877Z"
     },
     "QA-1": {
       "status": "done",
@@ -346,12 +346,12 @@
       "at": "2026-12-18T09:35:00.576Z"
     },
     "G13.test": {
-      "status": "claimed",
-      "who": "S2",
-      "ref": "plan/g13-test-signin",
-      "note": "attempt 1",
-      "by": "session:S2",
-      "at": "2026-12-18T08:02:53.917Z"
+      "status": "done",
+      "who": "integrator",
+      "ref": "d0c6bf44",
+      "note": "verifier pass attempt 3; 4/4 boxes",
+      "by": "session:integrator",
+      "at": "2026-12-18T15:04:20.582Z"
     },
     "SC-2": {
       "status": "done",
@@ -384,6 +384,22 @@
       "note": "attempt 1",
       "by": "session:S5",
       "at": "2026-12-18T14:03:08.835Z"
+    },
+    "MS-0": {
+      "status": "done",
+      "who": "orchestrator",
+      "ref": "1503afcf",
+      "note": "milestone gatekeeper pass attempt 2: five exit checks met on main 1503afcf, hosted CI green",
+      "by": "session:orchestrator",
+      "at": "2026-12-18T14:56:23.081Z"
+    },
+    "MB-1.offline": {
+      "status": "claimed",
+      "who": "S8",
+      "ref": "plan/mb-1-offline",
+      "note": "attempt 1, D15 and D17",
+      "by": "session:S8",
+      "at": "2026-12-18T15:09:32.286Z"
     }
   }
 }

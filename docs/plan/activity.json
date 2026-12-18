@@ -2333,5 +2333,17 @@
     "by": "session:S3",
     "at": "2026-12-18T18:16:11.515Z",
     "id": "a-1797617771515-3x1ywq"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-1.perf",
+    "from": "claimed",
+    "to": "in review",
+    "who": "orchestrator",
+    "ref": "cd462287",
+    "note": "verifier pass attempt 1: tap-to-durable p95 36.8 ms worst of three; verifier rerun 34.4 ms on CPH2381",
+    "by": "session:orchestrator",
+    "at": "2026-12-18T21:38:56.237Z",
+    "id": "a-1797629936237-q5dydp"
   }
 ]

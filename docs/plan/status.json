@@ -426,12 +426,12 @@
       "at": "2026-12-18T18:03:42.077Z"
     },
     "SC-1.perf": {
-      "status": "claimed",
-      "who": "S3",
-      "ref": "plan/sc-1-perf",
-      "note": "attempt 1; agent measures on the attached CPH2381 via the phone lock; owner: no handoffs",
-      "by": "session:S3",
-      "at": "2026-12-18T18:16:11.515Z"
+      "status": "in review",
+      "who": "orchestrator",
+      "ref": "cd462287",
+      "note": "verifier pass attempt 1: tap-to-durable p95 36.8 ms worst of three; verifier rerun 34.4 ms on CPH2381",
+      "by": "session:orchestrator",
+      "at": "2026-12-18T21:38:56.237Z"
     }
   }
 }

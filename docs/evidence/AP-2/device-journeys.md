@@ -24,9 +24,9 @@ Run in the order below with `tools/drive.mjs`, every outcome read from the serve
    "Kept: Tuesday, 15 December, 11:07 pm to 11:37 pm, 30 min".
 7. Server after (read with `tools/server.mjs state`, 10 s after Save):
    `{"workout":{"status":"completed","started_at":"2026-12-15T17:37:25.393+00:00","ended_at":"2026-12-15T18:07:25.393+00:00","local_date":"2026-12-15","pauses":[],"revision":7,"deleted_at":null,"minutes":30},"sets":[{"reps":5,"loadKg":100,"deleted":false,"revision":1},{"reps":10,"loadKg":90,"deleted":true,"revision":2},{"reps":6,"loadKg":80,"deleted":false,"revision":2}],"bestE1rm":"116.666667"}`.
-   Start, end, local date and pauses are the seeded ones (the seed itself ended at 18:07:25 and started 17:37:25 on the 15th; the first state read after seeding gave
-   the same times), the duration is still 30 minutes, the workout is still completed and not deleted, the strongest set is removed, set 3 has 6 reps, and the
-   server's own best e1RM moved from 120 to 116.666667.
+   Start, end, local date and pauses are what the seed rule writes (now minus 3 days and 1 hour, seeded at 18:37 UTC on 18 Dec, so started 15 Dec 17:37:25 UTC and ended
+   30 minutes later; no pause), the duration is still 30 minutes, the workout is still completed and not deleted, the strongest set is removed, set 3 has 6 reps, and the
+   server's own best e1RM moved from 120 to 116.666667. A state read taken before the edit and compared byte for byte was not saved in this run; the scripted run does that.
 8. Done, then the workout page: "2 working sets · 30 min", "Volume 980 kg·reps". The exercise page for Barbell bench press: "Your best: e1RM 116.67 kg".
 
 ## Honest notes about the first run
@@ -34,4 +34,4 @@ Run in the order below with `tools/drive.mjs`, every outcome read from the serve
 - Its screens used an earlier layout in which the bin wrapped onto a second line under each set (visible in `f04-first.png`); the row was changed afterwards (commit 672f2515).
 - `journeys/run.log` holds only the setup attempt of that run (the scripted setup did not know the Google prompt or the changed onboarding screens, so it reported FAIL and the
   rest was driven by hand). Nothing else was logged by script in that run.
-- The state read right after seeding and the state read after Save are both from `server.mjs state`; the "before" read was not saved to a file in that run.
+- The "before" server state was not read in this run, so the unchanged-times claim rests on the seed rule above; the scripted run compares before and after exactly.

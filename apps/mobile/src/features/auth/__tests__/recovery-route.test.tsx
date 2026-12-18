@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { MemberProvider } from '@/data/MemberProvider';
 import { setCurrentLocale, t } from '@/lib/i18n';
+import { deliberately } from '@/lib/sign-out-intent';
 import { OWNER, renderThemed, settle } from './support';
 
 type Listener = (event: string, session: unknown) => void;
@@ -114,7 +115,8 @@ describe('the routes above the app', () => {
   it('signing out during a reset returns to the welcome screen, not the stale reset screen', async () => {
     await open();
     await emit('PASSWORD_RECOVERY', session);
-    await emit('SIGNED_OUT', null);
+    // the member's own sign-out (the real client marks it, see lib/sign-out-intent.ts); a SIGNED_OUT nobody asked for is a refusal
+    await deliberately(async () => emit('SIGNED_OUT', null));
     expect(screen.getByText(t('authWelcomeHeadline'))).toBeTruthy();
   });
 });

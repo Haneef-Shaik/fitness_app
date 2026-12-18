@@ -8,9 +8,10 @@ import { AuthFrame } from './AuthParts';
 import { EligibilityScreen } from './EligibilityScreen';
 import { SetupStepScreen, type ActiveSetupStep } from './SetupStepScreen';
 import { loadAccountSnapshot, type AccountSnapshot } from './onboarding-api';
+import { isServerRefusal } from '@/data/session-outcome';
 import { isNetworkFailure } from './auth-rules';
 import { withDeadline } from './deadline';
-import { deviceAdmits, firstRun, signOutAndForget } from './session-actions';
+import { deviceAdmits, firstRun, forgetAccount, signOutAndForget } from './session-actions';
 
 type Load =
   | { status: 'loading' }
@@ -42,8 +43,10 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
         if (!active) return;
         setLoad({ status: 'ready', snapshot });
         // Admitted only while the server says `home`; any other answer takes the device's admission back.
-        if (resumeStep(snapshot.state) === 'home')
-          void firstRun.markAdmitted(userId).catch(() => undefined);
+        const step = resumeStep(snapshot.state);
+        if (step === 'home') void firstRun.markAdmitted(userId).catch(() => undefined);
+        // A taken-back account (disabled, deletion pending, or no readable profile on an active one) outranks the cache (D17).
+        else if (step === 'unavailable') void forgetAccount(userId).catch(() => undefined);
         else void firstRun.unmarkAdmitted(userId).catch(() => undefined);
       },
       async (failure: unknown) => {
@@ -51,6 +54,8 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
         // session, a refused read, a reply the app cannot parse) shows the error panel, never cached health data.
         // A superseded attempt (a Retry, a sign-out, another account) must not open that account's cache or its timer's result.
         if (!active) return;
+        // A session the server refused (revoked, banned, deleted) takes the account's cache with it; the error panel stays.
+        if (isServerRefusal(failure)) void forgetAccount(userId).catch(() => undefined);
         const admitted = isNetworkFailure(failure) && (await deviceAdmits(userId));
         if (active) setLoad({ status: admitted ? 'offline_admitted' : 'error' });
       },

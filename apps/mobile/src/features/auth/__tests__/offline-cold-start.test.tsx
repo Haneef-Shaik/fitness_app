@@ -26,6 +26,7 @@ const mockCaches = new Map<string, { __profile?: unknown } | null>();
 /** Whose member cache was opened, in order: a superseded attempt must not open one. */
 const mockOpened: string[] = [];
 const mockHold: { next: Promise<void> | null } = { next: null };
+const mockCacheClearFails = { on: false };
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -63,6 +64,10 @@ jest.mock('@/data/cache', () => ({
         return drafts ? { data: {}, operations: [], drafts } : null;
       },
       close: async () => {},
+      clear: async () => {
+        if (mockCacheClearFails.on) throw new Error('disk');
+        mockCaches.set(userId, null);
+      },
     };
   },
 }));
@@ -115,6 +120,7 @@ beforeEach(() => {
   mockCaches.clear();
   mockOpened.length = 0;
   mockHold.next = null;
+  mockCacheClearFails.on = false;
 });
 
 describe('a cold start with no HTTP answer, on an account this device has admitted', () => {
@@ -343,5 +349,69 @@ describe('a superseded attempt never decides anything', () => {
     await pass(100);
     expect(screen.queryByText('The app')).toBeNull();
     expect(screen.getByLabelText(t('authRetry'))).toBeTruthy();
+  });
+});
+
+describe('a taken-back admission outranks the cached profile (D17)', () => {
+  it.each(['disabled', 'deletion_pending'] as const)(
+    'an account the server answers as %s is forgotten here: the next start with no network does not open its cache',
+    async (accountStatus) => {
+      mockCaches.set(OWNER, { __profile: { id: OWNER } });
+      await admitted();
+      serverAnswers(accountStatus, profileRow('done'));
+      const first = await open();
+      expect(screen.queryByText('The app')).toBeNull();
+      expect(await createFirstRun(mockDevice).wasAdmitted(OWNER)).toBe(false);
+      expect(mockCaches.get(OWNER)).toBeNull();
+      first.unmount();
+      mockClient.rpc.mockResolvedValue(unreachable());
+      await open();
+      expect(screen.queryByText('The app')).toBeNull();
+      expect(screen.getByLabelText(t('authRetry'))).toBeTruthy();
+    },
+  );
+
+  it('even when the cache cannot be cleared, a refusal the server made is remembered: the cached profile no longer admits', async () => {
+    mockCaches.set(OWNER, { __profile: { id: OWNER } });
+    mockCacheClearFails.on = true;
+    await admitted();
+    serverAnswers('disabled', profileRow('done'));
+    const first = await open();
+    first.unmount();
+    mockClient.rpc.mockResolvedValue(unreachable());
+    await open();
+    expect(screen.queryByText('The app')).toBeNull();
+  });
+
+  it('a revoked session (401) on the account check forgets the account too, and shows the error panel', async () => {
+    mockCaches.set(OWNER, { __profile: { id: OWNER } });
+    await admitted();
+    mockClient.rpc.mockResolvedValue({ data: null, error: REVOKED_SESSION_401, status: 401 });
+    await open();
+    expect(screen.queryByText('The app')).toBeNull();
+    expect(mockCaches.get(OWNER)).toBeNull();
+  });
+
+  it('a gateway error is not a refusal: the cache and the admission stay', async () => {
+    mockCaches.set(OWNER, { __profile: { id: OWNER } });
+    await admitted();
+    mockClient.rpc.mockResolvedValue({ data: null, error: GATEWAY_502_EMPTY_CODE, status: 502 });
+    await open();
+    expect(mockCaches.get(OWNER)).toEqual({ __profile: { id: OWNER } });
+    expect(await createFirstRun(mockDevice).wasAdmitted(OWNER)).toBe(true);
+  });
+
+  it('an account that is active again and finishes setup is admitted again (the refusal is lifted)', async () => {
+    await admitted();
+    serverAnswers('disabled', profileRow('done'));
+    const first = await open();
+    first.unmount();
+    serverAnswers('active', profileRow('done'));
+    const second = await open();
+    expect(screen.getByText('The app')).toBeTruthy();
+    second.unmount();
+    mockClient.rpc.mockResolvedValue(unreachable());
+    await open();
+    expect(screen.getByText('The app')).toBeTruthy();
   });
 });

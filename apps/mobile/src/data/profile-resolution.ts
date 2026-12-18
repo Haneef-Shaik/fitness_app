@@ -1,10 +1,12 @@
+import { isServerRefusal } from './session-outcome';
 import type { Profile } from './types';
 
 /**
  * The profile a workspace opens with. The backend is asked first; when it cannot be reached the profile saved on this
  * device for this account opens the workspace, so logging works with the backend down (AC32 member part, PRD 20.1).
  * A saved profile of another account is never used, and with nothing saved the failure is the answer. A saved profile also
- * opens the workspace when the backend has not answered after `timeoutMs`.
+ * opens the workspace when the backend has not answered after `timeoutMs`. It never outranks the server: an answer that
+ * takes the sign-in back (revoked, banned, deleted) is thrown, so the account is refused instead of opened (D17).
  */
 export async function resolveProfile(
   userId: string,
@@ -16,7 +18,7 @@ export async function resolveProfile(
   try {
     return usable ? await within(load(), timeoutMs) : await load();
   } catch (error) {
-    if (!usable) throw error;
+    if (!usable || isServerRefusal(error)) throw error;
     return usable;
   }
 }

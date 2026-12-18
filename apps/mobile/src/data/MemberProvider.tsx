@@ -9,12 +9,12 @@ import {
 import { AppState, ActivityIndicator } from 'react-native';
 import * as Linking from 'expo-linking';
 import * as Crypto from 'expo-crypto';
-import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { AUTH_CALLBACK_PATH, createAuthCallbackHandler } from '@/lib/auth-callback';
 import { setCurrentLocale, t } from '@/lib/i18n';
-import { AppButton, AppText, Screen } from '@/ui';
+import { AppButton, AppText, Screen, StatePanel } from '@/ui';
 import { useTheme } from '@/theme';
+import { AccountRefused } from '@/features/auth/AccountRefused';
 import { AuthFlow } from '@/features/auth/AuthFlow';
 import { FirstRunOffers } from '@/features/auth/FirstRunOffers';
 import { NewPasswordScreen } from '@/features/auth/NewPasswordScreen';
@@ -24,6 +24,9 @@ import type { MemberStore } from './member-store';
 import { currentUserId, loadMemberData, loadProfile, sendOperation } from './api';
 import { openMemberStore } from './member-session';
 import { syncGymOutbox } from './gym-outbox';
+import { gateSessionDeps, type Renewal } from './renewal';
+import { isServerRefusal } from './session-outcome';
+import { useAccountSession } from './use-account-session';
 import { CommitBenchmarkScreen } from './CommitBenchmarkScreen';
 
 const MemberContext = createContext<MemberStore | null>(null);
@@ -48,29 +51,13 @@ export function MemberProvider({ children }: PropsWithChildren) {
 }
 
 function SignedInProvider({ children }: PropsWithChildren) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [authReady, setAuthReady] = useState(!supabase);
   // A reset link signs the member in and says so with PASSWORD_RECOVERY: the new-password screen shows (A-05b) before anything else.
   const [recovery, setRecovery] = useState(false);
+  const { state, dismissRefusal, retry, refuse } = useAccountSession(setRecovery);
   useEffect(() => {
     if (!supabase) return;
-    let active = true;
-    void supabase.auth.getSession().then(({ data, error: failure }) => {
-      if (active) {
-        setSession(failure ? null : data.session);
-        setAuthReady(true);
-      }
-    });
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, next) => {
-      if (!active) return;
-      if (event === 'PASSWORD_RECOVERY') setRecovery(true);
-      setSession(next);
-      if (!next) setRecovery(false);
-    });
-    const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'active') supabase?.auth.startAutoRefresh();
+    const appState = AppState.addEventListener('change', (next) => {
+      if (next === 'active') supabase?.auth.startAutoRefresh();
       else supabase?.auth.stopAutoRefresh();
     });
     const acceptUrl = createAuthCallbackHandler(
@@ -84,26 +71,60 @@ function SignedInProvider({ children }: PropsWithChildren) {
       void acceptUrl(url);
     });
     return () => {
-      active = false;
-      subscription.unsubscribe();
       appState.remove();
       links.remove();
     };
   }, []);
-  if (!authReady) return <Loading />;
-  if (!session) return <AuthFlow />;
+  if (state.phase === 'starting') return <Loading />;
+  if (state.phase === 'refused') return <AccountRefused onContinue={dismissRefusal} />;
+  if (state.phase === 'not_admitted')
+    return (
+      <Screen>
+        <StatePanel
+          kind="error"
+          title={t('errorTitle')}
+          body={t('errorConnectionBody')}
+          action={{ label: t('authRetry'), onPress: retry }}
+        />
+      </Screen>
+    );
+  // Opened from this phone's own data while the server cannot be asked (D15): the gate needs the server, so it is skipped.
+  if (state.phase === 'offline')
+    return (
+      <MemberWorkspace
+        key={state.userId}
+        userId={state.userId}
+        renewal={state.renewal}
+        onRefused={refuse}
+      >
+        {children}
+      </MemberWorkspace>
+    );
+  if (state.phase === 'signed_out') return <AuthFlow />;
+  const { session } = state;
   if (recovery) return <NewPasswordScreen onDone={() => setRecovery(false)} />;
   // The gate sends the account to the notices, the next personal setup step or the app (MB-1 resumeStep): the app mounts only at `home`.
   return (
     <OnboardingGate session={session}>
-      <MemberWorkspace key={session.user.id} userId={session.user.id}>
+      <MemberWorkspace key={session.user.id} userId={session.user.id} onRefused={refuse}>
         {children}
       </MemberWorkspace>
     </OnboardingGate>
   );
 }
 
-function MemberWorkspace({ children, userId }: PropsWithChildren<{ userId: string }>) {
+function MemberWorkspace({
+  children,
+  userId,
+  renewal,
+  onRefused,
+}: PropsWithChildren<{
+  userId: string;
+  /** Set when the account was opened offline: the server work waits for the renewal of its sign-in. */
+  renewal?: Renewal;
+  /** The server refused this account while its workspace opened (D17). */
+  onRefused(userId: string): void;
+}>) {
   const [store, setStore] = useState<MemberStore | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -117,16 +138,17 @@ function MemberWorkspace({ children, userId }: PropsWithChildren<{ userId: strin
         return;
       }
       setError('');
+      const deps = {
+        loadProfile,
+        currentUserId,
+        load: loadMemberData,
+        send: sendOperation,
+        uuid: Crypto.randomUUID,
+      };
       const opened = await openMemberStore(
         userId,
         cache,
-        {
-          loadProfile,
-          currentUserId,
-          load: loadMemberData,
-          send: sendOperation,
-          uuid: Crypto.randomUUID,
-        },
+        renewal ? gateSessionDeps(deps, renewal) : deps,
         () => active,
       );
       if (!opened) return;
@@ -136,7 +158,9 @@ function MemberWorkspace({ children, userId }: PropsWithChildren<{ userId: strin
       instance = opened.store;
       setCurrentLocale(opened.profile.locale);
       setStore(opened.store);
-    })().catch(() => {
+    })().catch((failure: unknown) => {
+      // The server took the account back while its workspace opened: refused, never "could not load" (D17).
+      if (active && isServerRefusal(failure)) return onRefused(userId);
       // Fixed copy: a server or database message is never shown to the member.
       if (active) setError(t('loadFailed'));
     });
@@ -144,7 +168,7 @@ function MemberWorkspace({ children, userId }: PropsWithChildren<{ userId: strin
       active = false;
       if (instance) void instance.close();
     };
-  }, [userId, attempt]);
+  }, [userId, attempt, renewal, onRefused]);
   useEffect(() => {
     if (!store) return;
     const timer = setInterval(() => {

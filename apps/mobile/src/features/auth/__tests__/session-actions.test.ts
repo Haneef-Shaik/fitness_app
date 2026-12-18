@@ -1,4 +1,4 @@
-import { deviceAdmits, firstRun } from '../session-actions';
+import { deviceAdmits, firstRun, forgetAccount } from '../session-actions';
 import { OWNER } from './support';
 
 const mockDevice = new Map<string, string>();
@@ -29,6 +29,7 @@ jest.mock('../device-store', () => ({
 const cacheHolding = (drafts: Record<string, unknown> | null) => ({
   read: jest.fn(async () => (drafts ? { data: {}, operations: [], drafts } : null)),
   close: jest.fn(async () => {}),
+  clear: jest.fn(async () => {}),
 });
 
 beforeEach(() => {
@@ -69,5 +70,41 @@ describe('what a device admits when the server cannot be asked', () => {
     mockCache.open.mockResolvedValue(broken);
     await expect(deviceAdmits(OWNER)).resolves.toBe(false);
     expect(broken.close).toHaveBeenCalled();
+  });
+});
+
+describe('forgetting an account the server took back (D17)', () => {
+  it('clears its cache, its admission and its eligibility draft, and closes the cache', async () => {
+    await firstRun.markAdmitted(OWNER);
+    const cache = cacheHolding({ __profile: { id: OWNER } });
+    mockCache.open.mockResolvedValue(cache);
+    await forgetAccount(OWNER);
+    expect(cache.clear).toHaveBeenCalledTimes(1);
+    expect(cache.close).toHaveBeenCalled();
+    expect(await firstRun.wasAdmitted(OWNER)).toBe(false);
+  });
+
+  it('the cached profile of a refused account admits nothing, even if the cache was never cleared', async () => {
+    const cache = cacheHolding({ __profile: { id: OWNER } });
+    cache.clear.mockRejectedValue(new Error('disk full'));
+    mockCache.open.mockResolvedValue(cache);
+    await expect(forgetAccount(OWNER)).rejects.toThrow('disk full');
+    expect(await deviceAdmits(OWNER)).toBe(false);
+  });
+
+  it('forgets one account only', async () => {
+    const OTHER = '00000000-0000-4000-8000-000000000002';
+    await firstRun.markAdmitted(OTHER);
+    mockCache.open.mockResolvedValue(cacheHolding(null));
+    await forgetAccount(OWNER);
+    expect(await firstRun.wasAdmitted(OTHER)).toBe(true);
+    expect(mockCache.open).toHaveBeenCalledWith(OWNER);
+  });
+
+  it('being admitted again lifts the refusal', async () => {
+    mockCache.open.mockResolvedValue(cacheHolding(null));
+    await forgetAccount(OWNER);
+    await firstRun.markAdmitted(OWNER);
+    expect(await deviceAdmits(OWNER)).toBe(true);
   });
 });

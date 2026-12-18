@@ -13,6 +13,8 @@ export const firstRun = createFirstRun(deviceStore);
  * after a network failure, never as an answer the server gave.
  */
 export async function deviceAdmits(userId: string): Promise<boolean> {
+  // A refusal by the server outranks the admission marker and the cached profile alike (D17).
+  if (await firstRun.wasRefused(userId).catch(() => false)) return false;
   if (await firstRun.wasAdmitted(userId).catch(() => false)) return true;
   const cache = await openCache(userId).catch(() => null);
   if (!cache) return false;
@@ -33,4 +35,30 @@ export async function signOutAndForget(userId: string): Promise<void> {
   await Promise.allSettled([eligibilityDrafts.clear(userId), firstRun.clear(userId)]);
   const result = await supabase?.auth.signOut();
   if (result?.error) throw result.error;
+}
+
+/**
+ * The server took this account back (deleted, disabled or revoked): this device stops admitting it and drops what it kept
+ * for it, the member cache with its private data first among them (D17). The refusal is written before anything is cleared;
+ * every clearing step is tried, and the first failure is reported after the rest ran. Unsynced work in the cache goes with
+ * it: a refused account cannot send it.
+ */
+export async function forgetAccount(userId: string): Promise<void> {
+  await firstRun.markRefused(userId);
+  const steps = await Promise.allSettled([
+    clearMemberCache(userId),
+    eligibilityDrafts.clear(userId),
+    firstRun.unmarkAdmitted(userId),
+  ]);
+  const failed = steps.find((step): step is PromiseRejectedResult => step.status === 'rejected');
+  if (failed) throw failed.reason;
+}
+
+async function clearMemberCache(userId: string): Promise<void> {
+  const cache = await openCache(userId);
+  try {
+    await cache.clear();
+  } finally {
+    await cache.close().catch(() => undefined);
+  }
 }

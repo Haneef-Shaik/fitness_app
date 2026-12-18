@@ -15,6 +15,7 @@ const mockApi = {
 };
 const mockDevice = memoryStore();
 const mockSignOut = jest.fn();
+const mockForget = jest.fn();
 const mockCache = { hasProfile: false };
 
 jest.mock('react-native-reanimated', () =>
@@ -61,6 +62,11 @@ jest.mock('../session-actions', () => {
       clear: async () => {},
     },
     signOutAndForget: (...args: unknown[]) => mockSignOut(...args),
+    forgetAccount: async (userId: string) => {
+      mockForget(userId);
+      await first.markRefused(userId);
+      await first.unmarkAdmitted(userId);
+    },
   };
 });
 
@@ -190,6 +196,8 @@ describe('accounts that are not admitted', () => {
       await open();
       expect(screen.getByText(t('authUnavailableTitle'))).toBeTruthy();
       expect(screen.queryByText('The app')).toBeNull();
+      // D17: the server took the account back, so this device forgets it (cache, admission) and does not merely unmark it
+      expect(mockForget).toHaveBeenCalledWith(OWNER);
       fireEvent.press(screen.getByLabelText(t('authSignOut')));
       expect(mockSignOut).toHaveBeenCalledWith(OWNER);
     },
@@ -257,6 +265,20 @@ describe('when the server cannot be reached', () => {
     },
   );
 
+  it.each([
+    ['a revoked session (401)', { status: 401, message: 'JWT expired' }, true],
+    ['a banned account (403, user_banned)', { status: 403, code: 'user_banned' }, true],
+    ['a gateway error (502)', { status: 502, code: '' }, false],
+    ['no answer at all', { status: 0, code: '' }, false],
+    ['a reply the app cannot parse', Object.assign(new Error('Invalid enum value'), { status: 200 }), false],
+  ])('%s: the account is forgotten only when the server refused it (D17)', async (_, failure, forgotten) => {
+    await createFirstRun(mockDevice).markAdmitted(OWNER);
+    mockApi.loadAccountSnapshot.mockRejectedValue(failure);
+    await open();
+    if (forgotten) expect(mockForget).toHaveBeenCalledWith(OWNER);
+    else expect(mockForget).not.toHaveBeenCalled();
+  });
+
   it('the device admission is written only at home, and any other server answer takes it back', async () => {
     const first = createFirstRun(mockDevice);
     for (const step of ['units', 'goal'] as const) {
@@ -265,6 +287,8 @@ describe('when the server cannot be reached', () => {
       await open();
       expect(await first.wasAdmitted(OWNER)).toBe(false);
     }
+    // an account that is only part way through setup is not a refusal: nothing is forgotten
+    expect(mockForget).not.toHaveBeenCalled();
     mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ setupStep: 'done' }));
     await open();
     expect(await first.wasAdmitted(OWNER)).toBe(true);
@@ -273,6 +297,7 @@ describe('when the server cannot be reached', () => {
       mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ accountStatus, setupStep: 'done' }));
       await open();
       expect(await first.wasAdmitted(OWNER)).toBe(false);
+      expect(mockForget).toHaveBeenLastCalledWith(OWNER);
     }
     // so a later cold start with no network is an error, not the app
     mockApi.loadAccountSnapshot.mockRejectedValue(offline());

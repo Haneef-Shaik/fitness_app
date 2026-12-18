@@ -63,3 +63,34 @@ describe('a backend that neither answers nor refuses', () => {
     await expect(resolveProfile(profile.id, () => slow(40, null), mine, 10)).resolves.toBeNull();
   });
 });
+
+describe('a saved profile never outranks a refusal from the server (D17)', () => {
+  const saved = {
+    id: '00000000-0000-4000-8000-000000000001',
+    displayName: 'Arjun',
+    timezone: 'Asia/Kolkata',
+    locale: 'en',
+    weightUnit: 'kg',
+    lengthUnit: 'cm',
+    weeklyGoal: 3,
+  } as const;
+  it.each([
+    ['a revoked session (401)', { status: 401, message: 'JWT expired' }],
+    ['a refused token (PGRST301)', { code: 'PGRST301', message: 'JWT expired' }],
+    ['a banned account (403)', { status: 403, code: 'user_banned' }],
+    ['a deleted account', { status: 403, code: 'user_not_found' }],
+  ])('%s is thrown, not answered from the saved profile', async (_, refusal) => {
+    await expect(
+      resolveProfile(saved.id, async () => Promise.reject(refusal), { ...saved }),
+    ).rejects.toBe(refusal);
+  });
+  it.each([
+    ['no network', { status: 0, message: 'Network request failed' }],
+    ['a gateway error', { status: 502 }],
+    ['a plain error', new Error('boom')],
+  ])('%s still opens from the saved profile', async (_, failure) => {
+    await expect(
+      resolveProfile(saved.id, async () => Promise.reject(failure), { ...saved }),
+    ).resolves.toEqual(saved);
+  });
+});

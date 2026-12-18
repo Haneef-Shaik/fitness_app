@@ -18,6 +18,7 @@ PAIRS = {
     'F-04-edit-workout-changed': ('08/41-1372__f-04-edit-past-session.png', 'F-04', 'a set removed (struck through, Put back) and reps changed'),
     'F-04-saved': (None, 'F-04', 'no Figma frame: the result card after Save (volume, sets, best e1RM, kept times)'),
     'F-04-delete-confirm': (None, 'F-04', 'no Figma frame: the Delete workout confirmation dialog'),
+    'F-04-leave-guard': (None, 'F-04', 'no Figma frame: the Leave without saving confirmation dialog'),
     'F-03-session-detail-after-edit': ('08/41-1267__f-03-session-detail.png', 'F-03', 'after the edit: 2 working sets, still 30 min'),
 }
 H = 1200

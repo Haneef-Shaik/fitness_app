@@ -54,6 +54,9 @@ ac17)
   D tap "Edit workout" --last; D wait "Records, totals and planned credit recompute when you save" 15 || note "FAIL  F-04 did not open"
   sleep 2; cap F-04-edit-workout
   D tap "Remove set 2"; sleep 1; D scroll down; sleep 1; D fill "Reps, set 3" "6"; hide; sleep 1; shot f04-edited; cap F-04-edit-workout-changed
+  D back; D wait "Leave without saving?" 10 && note "PASS  Back with unsaved edits asks first" || note "FAIL  Back left the editor without asking"
+  cap F-04-leave-guard; D tap "Keep editing" --last; sleep 1
+  check "Keep editing returns to the editor with the changes still in" 'D has "Changes not saved yet"'
   D tap "Delete workout" --last; D wait "Confirm" 10; cap F-04-delete-confirm; D tap Cancel --last; sleep 1
   check "Cancel on the delete dialog leaves the editor with its changes" 'D has "Changes not saved yet"'
   D tap Save --last; D wait "Saved" 20 || note "FAIL  no Saved panel"; sleep 3; cap F-04-saved

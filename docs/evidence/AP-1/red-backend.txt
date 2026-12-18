@@ -1,0 +1,26 @@
+not ok - programme.delete removes an unused programme with its schedule, occurrences and revisions, and replays as the same outcome
+  programme.delete failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - programme.delete is refused for a programme a workout was started from, and archiving still works
+  a programme with history: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - programme.delete refuses a stale version, a foreign programme, a payload with fields and a missing programme
+  a stale version: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - exercise.delete removes every version of an unused custom exercise
+  exercise.delete failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - exercise.delete is refused for an exercise a programme, even an archived one, or a workout uses
+  used in a programme: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - exercise.delete is refused for a catalogue exercise, a foreign one, a stale version and a payload with fields
+  a catalogue exercise: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - food.delete removes an unused custom food with its revisions and favourite
+  food.delete failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - food.delete is refused for a food in a meal or in a recipe, even an archived one
+  a food in a meal: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - food.delete is refused for a foreign food, a stale version, a missing food, a payload with fields and for gym staff
+  another member: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - day.archive flags one day, cancels its future pending occurrences and keeps the others; day.restore brings the day back to the schedule
+  day.archive failed: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - day.archive and day.restore refuse a stale version, a foreign programme, an unknown day, an archived programme and a bad payload
+  a stale version: HTTP 400 {"code":"22023","message":"Unsupported operation"} Unsupported operation
+not ok - an archived flag on a day must be a boolean (private.contracts days), and editing the day keeps its place
+  HTTP 400 {"code":"22023","message":"Invalid days data"}
+
+12 of 12 manage checks failed: programme.delete removes an unused programme with its schedule, occurrences and revisions, and replays as the same outcome; programme.delete is refused for a programme a workout was started from, and archiving still works; programme.delete refuses a stale version, a foreign programme, a payload with fields and a missing programme; exercise.delete removes every version of an unused custom exercise; exercise.delete is refused for an exercise a programme, even an archived one, or a workout uses; exercise.delete is refused for a catalogue exercise, a foreign one, a stale version and a payload with fields; food.delete removes an unused custom food with its revisions and favourite; food.delete is refused for a food in a meal or in a recipe, even an archived one; food.delete is refused for a foreign food, a stale version, a missing food, a payload with fields and for gym staff; day.archive flags one day, cancels its future pending occurrences and keeps the others; day.restore brings the day back to the schedule; day.archive and day.restore refuse a stale version, a foreign programme, an unknown day, an archived programme and a bad payload; an archived flag on a day must be a boolean (private.contracts days), and editing the day keeps its place

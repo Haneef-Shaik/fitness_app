@@ -6,7 +6,7 @@
 # usage: zsh build-apk.sh <absolute out dir> <replay project dir>
 # Settings: G13_API_PORT (60721) and G13_PROJECT (fitlog_g13_replay) name the replay whose URL and key are baked in.
 set -eu
-API_PORT=${G13_API_PORT:-60721}
+export API_PORT=${G13_API_PORT:-60721}
 PROJECT=${G13_PROJECT:-fitlog_g13_replay}
 OUT=$1 REPLAY=$2
 REPO=$(cd "$(dirname "$0")/../../../.." && pwd)
@@ -16,7 +16,7 @@ export ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk}
 export PATH=$JAVA_HOME/bin:$PATH
 [[ $OUT == /* ]] || { echo "out dir must be absolute"; exit 2; }
 grep -q "project_id = \"$PROJECT\"" $REPLAY/supabase/config.toml || { echo "$REPLAY is not the replay $PROJECT"; exit 2; }
-KEY=$(cd $REPO && API_PORT=$API_PORT pnpm exec supabase status -o json --workdir $REPLAY 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);if(j.API_URL!==`http://127.0.0.1:${process.env.API_PORT}`)process.exit(3);process.stdout.write(j.PUBLISHABLE_KEY)})')
+KEY=$(cd $REPO && pnpm exec supabase status -o json --workdir $REPLAY 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);if(j.API_URL!==`http://127.0.0.1:${process.env.API_PORT}`)process.exit(3);process.stdout.write(j.PUBLISHABLE_KEY)})')
 [[ -n $KEY ]] || { echo "no publishable key from the replay"; exit 3; }
 mkdir -p $OUT
 cd $MOBILE

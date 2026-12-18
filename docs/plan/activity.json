@@ -2297,5 +2297,17 @@
     "by": "session:S5",
     "at": "2026-12-18T18:03:42.077Z",
     "id": "a-1797617022077-tnc80q"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-3.perf",
+    "from": "claimed",
+    "to": "in review",
+    "who": "orchestrator",
+    "ref": "e01ddf0a",
+    "note": "verifier pass attempt 1: store-level durable commit p95 34.5 ms worst of three on CPH2381; own rerun 34.9 ms",
+    "by": "session:orchestrator",
+    "at": "2026-12-18T18:05:36.083Z",
+    "id": "a-1797617136083-to7tae"
   }
 ]

@@ -410,12 +410,12 @@
       "at": "2026-12-18T17:56:32.582Z"
     },
     "MB-3.perf": {
-      "status": "claimed",
-      "who": "S8",
-      "ref": "plan/mb-3-perf",
-      "note": "attempt 1; an agent measures on the attached CPH2381 (owner: no handoffs to the owner)",
-      "by": "session:S8",
-      "at": "2026-12-18T17:26:30.944Z"
+      "status": "in review",
+      "who": "orchestrator",
+      "ref": "e01ddf0a",
+      "note": "verifier pass attempt 1: store-level durable commit p95 34.5 ms worst of three on CPH2381; own rerun 34.9 ms",
+      "by": "session:orchestrator",
+      "at": "2026-12-18T18:05:36.083Z"
     },
     "AP-2": {
       "status": "claimed",

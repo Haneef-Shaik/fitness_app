@@ -21,7 +21,7 @@ the workspace switcher). A roles read that fails or takes over 3 s shows the mem
   `com.fitlog.app.sc5s`, so the owner's builds were never touched; app code is unchanged since that commit). Backend: a disposable local
   replay (`fitlog_sc5s_replay`, ports 621xx) reached through `adb reverse`; torn down afterwards (0 containers, 0 volumes).
 - `captures/`: `en-1` and `hi-1` the gym workspace on a normal start (front desk, English and Hindi), `en-2` and `hi-2` the cold-start
-  link (lands on the gym workspace, no setup step), `en-3` the same link to the running app opening Needs attention, `control-new-member-setup`
+  link (lands on the gym workspace, no setup step; a cold link to a deeper gym screen landing on the gym's Today is the earlier G16.app finding, `docs/plan/runs/G16.app/handoff.md` line 44, and no control run of a finished-setup account was made here), `en-3` the same link to the running app opening Needs attention, `control-new-member-setup`
   a new member still shown "Units and time, step 2 of 6".
 - `earlier-runs/`: two runs that did not count. Run 6 expected a cold-start link to a stack screen to open that screen; on a phone a cold
   link to any gym screen lands on the gym's Today (the G16.app entry rule, `gym-entry.ts`), the same for every staff account, so the

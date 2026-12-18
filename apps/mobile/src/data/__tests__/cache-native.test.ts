@@ -37,6 +37,13 @@ let mockCloseFails = false;
 const mockWrites: string[] = [];
 /** Every call that reaches the native module, in order: the hops a commit costs. */
 const mockCalls: string[] = [];
+/** Rows in each INSERT and DELETE statement that ran, in order. */
+const mockStatementSizes: { insert: number[]; remove: number[] } = { insert: [], remove: [] };
+/** Makes the next prepare fail, and the next ROLLBACK. */
+let mockFailPrepare = false;
+let mockFailRollback = false;
+/** The next INSERT is applied and then reports an error, like a native call that fails after the commit. */
+let mockFailAfterApply = false;
 /** Statements prepared and not yet finalized. */
 let mockOpenStatements = 0;
 /** Fails the n-th row write of the next transaction (1 is the first). */
@@ -74,6 +81,7 @@ function mockConnection(name: string) {
       const groups: [string, string, number, string][] = [];
       for (let i = 0; i < params.length; i += 4)
         groups.push(params.slice(i, i + 4) as [string, string, number, string]);
+      mockStatementSizes.insert.push(groups.length);
       groups.forEach(() => {
         rowWrites += 1;
         if (mockFailRowWrite !== null && rowWrites === mockFailRowWrite) {
@@ -85,8 +93,13 @@ function mockConnection(name: string) {
         table.set(`${kind}\u0000${id}`, { kind, id, seq, value });
         mockWrites.push(`upsert ${kind}`);
       }
+      if (mockFailAfterApply) {
+        mockFailAfterApply = false;
+        throw new Error('lost the answer');
+      }
     } else if (sql.startsWith('DELETE FROM member_rows WHERE')) {
       const pairs = params as string[];
+      mockStatementSizes.remove.push(pairs.length / 2);
       for (let i = 0; i < pairs.length; i += 2) {
         table.delete(`${pairs[i]}\u0000${pairs[i + 1]}`);
         mockWrites.push(`delete ${pairs[i]}`);
@@ -118,6 +131,7 @@ function mockConnection(name: string) {
         return;
       }
       if (sql === 'ROLLBACK') {
+        if (mockFailRollback) throw new Error('rollback failed');
         const f = readable();
         if (snapshot) Object.assign(f, snapshot);
         snapshot = null;
@@ -149,6 +163,10 @@ function mockConnection(name: string) {
     },
     async prepareAsync(sql: string) {
       mockCalls.push('prepare');
+      if (mockFailPrepare) {
+        mockFailPrepare = false;
+        throw new Error('prepare failed');
+      }
       mockOpenStatements += 1;
       let open = true;
       return {
@@ -212,6 +230,11 @@ beforeEach(() => {
   mockCloseFails = false;
   mockWrites.length = 0;
   mockCalls.length = 0;
+  mockStatementSizes.insert.length = 0;
+  mockStatementSizes.remove.length = 0;
+  mockFailPrepare = false;
+  mockFailRollback = false;
+  mockFailAfterApply = false;
   mockOpenStatements = 0;
   mockFailRowWrite = null;
   mockHold = null;
@@ -725,6 +748,116 @@ describe('the cache as rows (MB-3 durable commit)', () => {
       const init = mockCalls.find((c) => c.includes('journal_mode'));
       expect(init).toMatch(/journal_mode = WAL/);
       expect(init).toMatch(/synchronous = FULL/);
+    });
+
+    const bump = (data: MemberData, count: number, by = 1): MemberData => ({
+      ...data,
+      sessions: data.sessions.map((session, at) =>
+        at < count ? { ...session, revision: session.revision + by } : session,
+      ),
+    });
+    const bigWorld = () => seedMemberData(owner, { ...history, completedSessions: 12 });
+
+    it('writes up to four changed rows as one statement and five as one transaction', async () => {
+      const cache = await openCache(owner);
+      const data = bigWorld();
+      await cache.write(data, [operation(1)], {});
+      mockCalls.length = 0;
+      await cache.write(bump(data, 4), [operation(1)], {});
+      expect(mockCalls.filter((call) => call === 'prepare')).toHaveLength(1);
+      expect(mockCalls.some((call) => call.startsWith('exec BEGIN'))).toBe(false);
+      mockCalls.length = 0;
+      await cache.write(bump(data, 5, 5), [operation(1)], {});
+      expect(mockCalls[0]).toMatch(/^exec BEGIN/);
+      expect(mockCalls.at(-1)).toMatch(/^exec COMMIT/);
+      expect(mockCalls).not.toContain('prepare');
+      mockCalls.length = 0;
+      await cache.write(bump(data, 5, 5), [operation(1)], {});
+      expect(mockCalls).toEqual([]);
+    });
+
+    it('keeps every statement within 100 rows: 250 rows are 100, 100 and 50', async () => {
+      const cache = await openCache(owner);
+      const data = seedMemberData(owner, {
+        ...history,
+        foods: 250,
+        completedSessions: 1,
+        meals: 1,
+      });
+      mockStatementSizes.insert.length = 0;
+      await cache.write(data, [], {});
+      const foods = data.foods.length;
+      expect(Math.max(...mockStatementSizes.insert)).toBeLessThanOrEqual(100);
+      expect(mockStatementSizes.insert.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(foods);
+      mockStatementSizes.remove.length = 0;
+      await cache.write({ ...data, foods: [] }, [], {});
+      expect(mockStatementSizes.remove).toEqual([100, 100, 50]);
+      expect((await cache.read())?.data.foods).toEqual([]);
+    });
+
+    it('a prepare that fails is not kept: the next commit prepares again and goes through', async () => {
+      const cache = await openCache(owner);
+      const data = bigWorld();
+      await cache.write(data, [operation(1)], {});
+      mockFailPrepare = true;
+      // Three rows: a statement size that was not prepared when the cache opened.
+      await expect(cache.write(bump(data, 2), [operation(1), operation(2)], {})).rejects.toThrow(
+        'prepare failed',
+      );
+      expect((await cache.read())?.operations).toHaveLength(1);
+      mockCalls.length = 0;
+      await cache.write(bump(data, 2), [operation(1), operation(2)], {});
+      expect(mockCalls).toContain('prepare');
+      expect((await cache.read())?.operations).toHaveLength(2);
+    });
+
+    it('opens even when warming the statements fails, and the first commit prepares its own', async () => {
+      mockFailPrepare = true;
+      const cache = await openCache(owner);
+      await cache.write(world(), [operation(1)], {});
+      await cache.write(bump(world(), 1), [operation(1)], {});
+      expect((await cache.read())?.operations).toHaveLength(1);
+    });
+
+    it('prepares the two warm statements when the cache opens, so the first commit does not', async () => {
+      await openCache(owner);
+      expect(mockCalls.filter((call) => call === 'prepare')).toHaveLength(2);
+    });
+
+    it('when the rollback itself fails, the error of the write is the one that surfaces', async () => {
+      const cache = await openCache(owner);
+      const data = bigWorld();
+      await cache.write(data, [operation(1)], {});
+      mockFailRowWrite = 1;
+      mockFailRollback = true;
+      await expect(cache.write(bump(data, 6), [operation(1)], {})).rejects.toThrow('disk full');
+    });
+
+    it('after a failed write the next one compares with what is on disk, not with what it hoped to write', async () => {
+      const cache = await openCache(owner);
+      const data = bigWorld();
+      await cache.write(data, [operation(1)], {});
+      mockFailRowWrite = 1;
+      await expect(cache.write(bump(data, 6), [operation(1)], {})).rejects.toThrow('disk full');
+      mockWrites.length = 0;
+      await cache.write(data, [operation(1)], {});
+      expect(mockWrites).toEqual([]);
+    });
+
+    it('a write whose answer was lost may have landed: the next write removes what it left behind', async () => {
+      const cache = await openCache(owner);
+      const data = bigWorld();
+      await cache.write(data, [operation(1)], {});
+      const extra = {
+        ...(data.meals[0] as MemberData['meals'][number]),
+        id: data.meals[0]?.id.replace(/.$/, 'f') ?? '',
+      };
+      mockFailAfterApply = true;
+      await expect(
+        cache.write({ ...data, meals: [...data.meals, extra] }, [operation(1)], {}),
+      ).rejects.toThrow('lost the answer');
+      await cache.write(data, [operation(1)], {});
+      expect((await cache.read())?.data.meals).toHaveLength(data.meals.length);
     });
   });
 });

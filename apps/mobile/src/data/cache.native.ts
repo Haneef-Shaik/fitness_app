@@ -122,7 +122,8 @@ async function rowCache(db: SQLite.SQLiteDatabase): Promise<LocalCache> {
     });
   }
   await migrateLegacy();
-  await writer.warm();
+  // Only an optimisation: a statement that cannot be prepared now is prepared, and its error reported, by the write that needs it.
+  await writer.warm().catch(() => undefined);
   return {
     async read() {
       const rows = await db.getAllAsync<Row>(READ_ROWS);
@@ -132,8 +133,13 @@ async function rowCache(db: SQLite.SQLiteDatabase): Promise<LocalCache> {
     write: (data, operations, drafts) =>
       exclusive(async () => {
         const plan = (await loadIndex()).plan({ data, operations, drafts });
-        await writer.commit(plan.upserts, plan.deletes);
-        // Adopted only now: a write that failed leaves the index as it was, so the next write covers the same rows again.
+        try {
+          await writer.commit(plan.upserts, plan.deletes);
+        } catch (error) {
+          // Unknown how far the write got: the next write reads the rows back and compares against what is really there.
+          index = undefined;
+          throw error;
+        }
         index = plan.index;
       }),
     close: () =>

@@ -41,14 +41,30 @@ function checked<T extends object>(known: WeakSet<object>, value: T, parse: (v: 
   return parsed;
 }
 
+const FIELDS = Object.keys(sessionSchema.shape);
+
 export function parseSession(session: WorkoutSession): WorkoutSession {
-  const head = envelope.parse(session);
-  const timezone = checkedZone(session.timezone);
-  const instances = session.instances.map((i) =>
-    checked<SessionInstance>(checkedInstances, i, (v) => sessionInstanceSchema.parse(v)),
-  );
-  const sets = session.sets.map((s) =>
-    checked<PerformedSet>(checkedSets, s, (v) => performedSetSchema.parse(v)),
-  );
-  return { ...head, timezone, instances, sets };
+  // Not arrays (a damaged stored session): the full schema reports it, as it always did.
+  if (!Array.isArray(session.instances) || !Array.isArray(session.sets))
+    return sessionSchema.parse(session);
+  try {
+    const head = envelope.parse(session);
+    const parts: Record<string, unknown> = {
+      ...head,
+      timezone: checkedZone(session.timezone),
+      instances: session.instances.map((i) =>
+        checked<SessionInstance>(checkedInstances, i, (v) => sessionInstanceSchema.parse(v)),
+      ),
+      sets: session.sets.map((s) =>
+        checked<PerformedSet>(checkedSets, s, (v) => performedSetSchema.parse(v)),
+      ),
+    };
+    // In the schema's own key order, so the stored text of a session is the same as the full parse gave and a cache written
+    // by an earlier version is not rewritten row by row on the first commit.
+    return Object.fromEntries(FIELDS.map((key) => [key, parts[key]])) as WorkoutSession;
+  } catch (error) {
+    // The failure is reported by the full schema, with the paths and messages it always gave.
+    sessionSchema.parse(session);
+    throw error;
+  }
 }

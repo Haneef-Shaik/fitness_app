@@ -194,4 +194,34 @@ describe('row index', () => {
     expect(plan.deletes).toEqual([{ kind: 'legacy-kind', id: 'x' }]);
     expect(plan.index.plan(base).deletes).toEqual([]);
   });
+
+  it('stores no row for a draft whose value is undefined, and removes it when a draft becomes undefined', () => {
+    const base: Persisted = {
+      data: emptyMemberData(),
+      operations: [],
+      drafts: { a: 1, b: undefined },
+    };
+    const first = createRowIndex([]).plan(base);
+    expect(first.upserts.filter((row) => row.kind === 'draft').map((row) => row.id)).toEqual(['a']);
+    const next = first.index.plan({ ...base, drafts: { a: undefined } });
+    expect(next.deletes).toEqual([{ kind: 'draft', id: 'a' }]);
+    expect(next.upserts).toEqual([]);
+  });
+
+  it('reorders operations by their place', () => {
+    const base: Persisted = {
+      data: emptyMemberData(),
+      operations: [operation(1), operation(2), operation(3)],
+      drafts: {},
+    };
+    const first = createRowIndex([]).plan(base).index;
+    const reversed = first.plan({ ...base, operations: [...base.operations].reverse() });
+    expect(reversed.upserts.map((row) => [row.id, row.seq])).toEqual(
+      expect.arrayContaining([
+        [operation(1).id, 2],
+        [operation(3).id, 0],
+      ]),
+    );
+    expect(first.plan(base).upserts).toEqual([]);
+  });
 });

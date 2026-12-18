@@ -121,4 +121,27 @@ describe('parseSession', () => {
       expect(() => parseSession({ ...first(), timezone: 5 as never })).toThrow();
     });
   });
+
+  it('gives the same stored text as the full schema, key for key', () => {
+    for (const session of sessions())
+      expect(JSON.stringify(parseSession(session))).toBe(
+        JSON.stringify(sessionSchema.parse(session)),
+      );
+  });
+
+  it('reports a damaged stored session as the full schema does', () => {
+    const damaged = { ...first(), instances: undefined } as unknown as WorkoutSession;
+    expect(() => parseSession(damaged)).toThrow(/instances/);
+    const badSet = { ...first(), sets: [{ ...first().sets[0], reps: 0 }] } as WorkoutSession;
+    expect(() => parseSession(badSet)).toThrow(/sets/);
+  });
+
+  it('checks a second zone after the first, and an empty session is returned whole', () => {
+    expect(parseSession({ ...first(), timezone: 'Asia/Tokyo' }).timezone).toBe('Asia/Tokyo');
+    expect(parseSession({ ...first(), timezone: 'America/New_York' }).timezone).toBe(
+      'America/New_York',
+    );
+    const empty = { ...first(), instances: [], sets: [] };
+    expect(parseSession(empty)).toEqual(sessionSchema.parse(empty));
+  });
 });

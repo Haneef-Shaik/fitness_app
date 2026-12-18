@@ -346,12 +346,12 @@
       "at": "2026-12-18T09:35:00.576Z"
     },
     "G13.test": {
-      "status": "in review",
-      "who": "orchestrator",
-      "ref": "9af30e18",
+      "status": "done",
+      "who": "integrator",
+      "ref": "d0c6bf44",
       "note": "verifier pass attempt 3; 4/4 boxes",
-      "by": "session:orchestrator",
-      "at": "2026-12-18T14:57:02.617Z"
+      "by": "session:integrator",
+      "at": "2026-12-18T15:04:20.582Z"
     },
     "SC-2": {
       "status": "done",

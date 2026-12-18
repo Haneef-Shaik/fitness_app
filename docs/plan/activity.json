@@ -2177,5 +2177,17 @@
     "by": "session:orchestrator",
     "at": "2026-12-18T14:57:02.617Z",
     "id": "a-1797605822617-6tkrd3"
+  },
+  {
+    "kind": "update",
+    "goal": "G13.test",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "d0c6bf44",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-18T15:04:20.582Z",
+    "id": "a-1797606260582-qose1k"
   }
 ]

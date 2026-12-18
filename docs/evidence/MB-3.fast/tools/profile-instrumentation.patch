@@ -1,0 +1,143 @@
+diff --git a/apps/mobile/src/data/cache.native.ts b/apps/mobile/src/data/cache.native.ts
+index eec38dd5..4d9e7555 100644
+--- a/apps/mobile/src/data/cache.native.ts
++++ b/apps/mobile/src/data/cache.native.ts
+@@ -105,11 +105,16 @@ async function rowCache(db: SQLite.SQLiteDatabase): Promise<LocalCache> {
+     queue = run.catch(() => undefined);
+     return run;
+   };
++  const T = () => ((globalThis as any).__mb3 ??= {} as Record<string, number>) as Record<string, number>;
+   const transaction = async (task: () => Promise<void>) => {
++    const t0 = performance.now();
+     await db.execAsync('BEGIN');
++    T().begin = performance.now() - t0;
+     try {
+       await task();
++      const t1 = performance.now();
+       await db.execAsync('COMMIT');
++      T().commit = performance.now() - t1;
+     } catch (error) {
+       await db.execAsync('ROLLBACK').catch(() => undefined);
+       throw error;
+@@ -122,15 +127,26 @@ async function rowCache(db: SQLite.SQLiteDatabase): Promise<LocalCache> {
+     return written;
+   };
+   async function apply(next: Row[]) {
++    const tA = performance.now();
+     const before = await load();
+     const { upserts, deletes } = changesBetween(before, next);
++    T().diff = performance.now() - tA;
++    T().nrows = next.length;
++    T().upserts = upserts.length;
++    T().bytes = upserts.reduce((n, r) => n + r.value.length, 0);
+     if (upserts.length === 0 && deletes.length === 0) return;
++    const tB = performance.now();
+     await transaction(async () => {
++      const tU = performance.now();
+       for (const row of upserts) await db.runAsync(UPSERT, row.kind, row.id, row.seq, row.value);
+       for (const row of deletes)
+         await db.runAsync('DELETE FROM member_rows WHERE kind=? AND id=?', row.kind, row.id);
++      T().upsert = performance.now() - tU;
+     });
++    T().txn = performance.now() - tB;
++    const tC = performance.now();
+     written = new Map(next.map((row) => [keyOf(row), row]));
++    T().rebuildMap = performance.now() - tC;
+   }
+   async function migrateLegacy() {
+     const legacy = await db.getFirstAsync<{ value: string }>(
+@@ -155,7 +171,10 @@ async function rowCache(db: SQLite.SQLiteDatabase): Promise<LocalCache> {
+     },
+     write: (data, operations, drafts) =>
+       exclusive(async () => {
+-        await apply(toRows({ data, operations, drafts }));
++        const tr = performance.now();
++        const rows = toRows({ data, operations, drafts });
++        T().toRows = performance.now() - tr;
++        await apply(rows);
+       }),
+     close: () => exclusive(() => db.closeAsync()),
+     clear: () =>
+diff --git a/apps/mobile/src/data/commit-benchmark.ts b/apps/mobile/src/data/commit-benchmark.ts
+index f18540e7..1bfa9878 100644
+--- a/apps/mobile/src/data/commit-benchmark.ts
++++ b/apps/mobile/src/data/commit-benchmark.ts
+@@ -89,7 +89,19 @@ export async function runCommitBenchmark(deps: BenchmarkDeps): Promise<Benchmark
+   const seeded = seedMemberData(deps.ownerId, config.history);
+   await deps.cache.write(seeded, [], {});
+   const start = JSON.stringify({ data: seeded, operations: [], drafts: {} }).length;
+-  const store = createMemberStore(benchmarkProfile(deps.ownerId), deps.cache, offline, deps.uuid);
++  const wrapped: LocalCache = {
++    ...deps.cache,
++    read: () => deps.cache.read(),
++    close: () => deps.cache.close(),
++    clear: () => deps.cache.clear(),
++    write: async (a, b, c) => {
++      const T = (globalThis as any).__mb3;
++      if (T) T.writeIn = deps.clock();
++      await deps.cache.write(a, b, c);
++      if (T) T.writeOut = deps.clock();
++    },
++  };
++  const store = createMemberStore(benchmarkProfile(deps.ownerId), wrapped, offline, deps.uuid);
+   await store.initialize();
+   const programme = seeded.programmes[0];
+   const samples: CommitSample[] = [];
+@@ -105,6 +117,7 @@ export async function runCommitBenchmark(deps: BenchmarkDeps): Promise<Benchmark
+         const instance = instances[c % instances.length];
+         const before = store.getSnapshot().operations.length;
+         // Different values every time, so the double-tap guard never swallows a commit.
++        (globalThis as any).__mb3 = {};
+         const began = deps.clock();
+         await store.logSet(
+           workoutId,
+@@ -122,6 +135,8 @@ export async function runCommitBenchmark(deps: BenchmarkDeps): Promise<Benchmark
+           90,
+         );
+         const ms = deps.clock() - began;
++        { const T = (globalThis as any).__mb3; T.preWrite = T.writeIn - began; T.qWait = T.mStart - began; T.setStep = T.mSetDone - T.mStart; T.restStep = T.mRestDone - T.mSetDone; T.opStep = T.mOpDone - T.mRestDone; T.sessParse = T.mSessionParsed - T.mOpDone; T.toWrite = T.writeIn - T.mSessionParsed; T.postWrite = began + ms - T.writeOut; T.writeTotal = T.writeOut - T.writeIn;
++        console.info('FITLOG_MB3_PROFILE ' + JSON.stringify({ s: s + 1, c: c + 1, ms, ...T })); }
+         if (store.getSnapshot().operations.length !== before + 1)
+           throw new Error('A commit was not queued, so its time is not a commit time');
+         samples.push({ session: s + 1, index: c + 1, ms });
+diff --git a/apps/mobile/src/data/member-store.ts b/apps/mobile/src/data/member-store.ts
+index dc223284..df2ed07f 100644
+--- a/apps/mobile/src/data/member-store.ts
++++ b/apps/mobile/src/data/member-store.ts
+@@ -208,6 +208,7 @@ export function createMemberStore(
+   }
+   async function saveSession(session: WorkoutSession, operation: Operation) {
+     const parsed = sessionSchema.parse(session);
++    { const T = (globalThis as any).__mb3; if (T) T.mSessionParsed = performance.now(); }
+     await persist(
+       {
+         ...snapshot.data,
+@@ -535,6 +536,8 @@ export function createMemberStore(
+       mutationId = uuid(),
+     ) {
+       return serialize(async () => {
++        const M = (k: string) => { const T = (globalThis as any).__mb3; if (T) T[k] = performance.now(); };
++        M('mStart');
+         // A retried/double-delivered local command is acknowledged once.
+         if (snapshot.operations.some((o) => o.id === mutationId)) return;
+         const current = snapshot.data.sessions.find((s) => s.id === sessionId);
+@@ -553,6 +556,7 @@ export function createMemberStore(
+           deletedAt: null,
+         });
+         validateSetForExercise(set, instance.exercise);
++        M('mSetDone');
+         const sets = [...current.sets, set];
+         const rest = restSecondsForCommit(
+           supersetInstances(current, input.instanceId, restSeconds),
+@@ -566,7 +570,10 @@ export function createMemberStore(
+           syncState: 'pending' as const,
+           restDeadline: restAfterCommit(at, rest),
+         };
+-        await saveSession(next, op('set.commit', sessionId, current.revision, { set }, mutationId));
++        M('mRestDone');
++        const opx = op('set.commit', sessionId, current.revision, { set }, mutationId);
++        M('mOpDone');
++        await saveSession(next, opx);
+         // From the moment the member was told it is saved, not from the tap: a slow write must not widen the window.
+         lastCommit = { sessionId, input, committedAtMs: clock() };
+       });

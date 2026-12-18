@@ -26,3 +26,12 @@ Emulator: not started. Replay: not started.
   55322 maps to 60925 in tools/replay.mjs). AVD fitlog-sc2 copied from fitlog-sc6; emulator port 5710 (not yet started).
 - Tools copied to docs/evidence/SC-2/tools (ports 609xx, emulator-5710, AVD fitlog-sc2). Next: build release APK, run journeys,
   captures, Figma sheets, mutation checks, reviews, handoff.
+
+## Checkpoint after the 300-turn interruption (HEAD f0dbd366 + evidence)
+Done-when boxes:
+1. Screens with the 19.3 states, t() with en and hi: MET in code and jest (train-states.test.tsx table, 366 training+i18n tests, pnpm check green at 7d7fc386; re-run needed after the review fixes).
+2. AC02, AC15, AC38, on a release APK through the UI: AC02 PASS, AC15 PASS (run.log). AC38 PARTIAL: Missed vs Today vs Unscheduled, no double completion PASS; the History/Schedule/Delete part FAILED in the script (not yet shown to be an app bug): next step is to run it by hand on a fresh ac38 member and fix the script or the app. Concurrent finish/relink needs a second actor and a server relink path: gap to state.
+3. E-10 resume after kill on a release build: MET (run.log, e10 rerun at 10:59-11:00, server completed 1 1).
+4. Dark and Light captures beside Figma frames: captures exist in docs/evidence/SC-2/captures (C-05 and F-07 may be wrong theme: recapture); NOT yet done: sheet.py (run from repo root), light-token-check.py, mutate.sh run.
+Left: AC38 UI-by-hand, recapture C-05/F-07, sheets, light check, mutation run, merge main, pnpm check + native export, handoff.md.
+Emulator 5710 and replay fitlog_sc2_replay (dir in scratchpad/sc2-replay, API 60921, DB 60925) are still running: stop both at the end.

@@ -7,3 +7,162 @@
 10:05:30 == run: 2026-12-18, emulator-5710 (fitlog-sc2, Android 14), fitlog-sc2-journey.apk sha256 dc83ab5d386e74cb970f97baa183efe04a13c3d9d0433c9545f89a0c5bc763ab, commit ba1675ef, replay fitlog_sc2_replay
 10:06:21 signed in as sc2-091e24b1@example.invalid (synthetic)
 10:07:21 FAIL  setup: Today opens with Choose a workout
+10:32:04 RUN reason: first evidence run of AC02 on release APK 765fd095, member ac02; load 4.71 13.82 15.78
+10:32:10 == run: 2026-12-18, emulator-5710 (fitlog-sc2, Android 14), fitlog-sc2-journey.apk sha256 5650acf5904b588e3e6d45580b12cb2da295bf01188ba0ed12ae4d72c2a2da55, commit f0dbd366, replay fitlog_sc2_replay, load 5.42 13.66 15.70
+10:32:54 signed in as sc2-f950565a@example.invalid (synthetic)
+10:33:54 PASS  setup: Today opens
+10:33:54 == AC02: two completed chest sessions and a draft; Previous by muscle; Repeat
+10:34:05 captured E-10-recovery (dark and light)
+10:34:16 PASS  AC02: History lists the two completed sessions
+10:34:19 PASS  AC02: the draft is not in History
+10:34:24 captured F-01-history (dark and light)
+10:34:39 screenshot journeys/ac02-01-previous-chest.png
+10:34:43 PASS  AC02: Previous finds the latest earlier chest session (Chest day B), not the draft
+10:34:46 PASS  AC02: it shows the date without having been told it (15 Dec 2026)
+10:34:51 captured F-05-previous (dark and light)
+10:35:01 PASS  AC02: Repeat names the source of set 1 and its date
+10:35:03 PASS  AC02: Repeat shows set 2 with a valid delta (+2.5 kg from the set before)
+10:35:03 screenshot journeys/ac02-02-repeat.png
+10:35:28 captured F-03-session-detail (dark and light)
+10:35:38 PASS  AC02: Compare shows the deltas against the earlier session
+10:35:43 captured F-06-compare (dark and light)
+10:35:45 server sets: [{"id":"ee06c378-fc5f-4d07-b186-ccb289b08849","name":"Chest day A","status":"completed","revision":4,"deleted_at":null,"occurrence_id":null,"rx":"","sets":2,"distinctMutations":2,"loads":"55x8 55x8"},{"id":"9257c663-b03b-481b-bed7-e6174cea97f9","name":"Chest day B","status":"completed","revision":4,"deleted_at":null,"occurrence_id":null,"rx":"","sets":2,"distinctMutations":2,"loads":"60x8 62.5x6"},{"id":"bfb51674-7fe8-4d08-9b8d-d8326bed7dca","name":"Draft chest","status":"in_progress","revision":2,"deleted_at":null,"occurrence_id":null,"rx":"","sets":1,"distinctMutations":1,"loads":"100x1"}]
+10:35:45 PASS  AC02: the draft is still in progress on the server, untouched (100x1)
+10:37:48 RUN reason: first evidence run of ac15 on release APK 765fd095, member ac15; load 6.59 9.18 12.89
+10:37:53 == run: 2026-12-18, emulator-5710 (fitlog-sc2, Android 14), fitlog-sc2-journey.apk sha256 5650acf5904b588e3e6d45580b12cb2da295bf01188ba0ed12ae4d72c2a2da55, commit f0dbd366, replay fitlog_sc2_replay, load 7.67 9.36 12.93
+10:38:36 signed in as sc2-6728f9a9@example.invalid (synthetic)
+10:39:33 PASS  setup: Today opens
+10:39:33 == AC15: edit a programme after a completed session from it; history keeps the snapshot, new workouts use the new version
+10:39:34 server programme: [{"id":"a6fa6519-f403-49b2-8684-a9a2e81ade43","name":"Journey push","version":3,"archived":false,"days":[{"id":"fa60e267-3d51-455f-9600-55ee8b53a24b","name":"Push day","notes":"","weekdays":[],"exercises":[{"id":"7253911b-3f68-4980-b61b-7c89bf386c00","sets":3,"loadKg":60,"repsMax":8,"repsMin":8,"exercise":{"id":"20000000-0000-4000-8000-000000000001","name":"Barbell bench press","type":"resistance","aliases":[],"ownerId":null,"version":1,"archived":false,"equipment":"Barbell","loadBasis":"total","multiplier":1,"instructions":"Lie on a bench with feet planted and grip the bar evenly. Lower the bar under control, then press it upward without bouncing.","primaryMuscles":["Chest"],"secondaryMuscles":[]},"supersetId":null,"restSeconds":90,"distanceMetres":null,"durationSeconds":null}]}]}]
+10:39:34 programme load before: 60
+10:39:53 captured C-02-programmes (dark and light)
+10:40:03 captured C-03-programme-detail (dark and light)
+10:40:14 captured C-04-programme-edit (dark and light)
+10:40:30 FAIL  capture C-05-day-editor: the wanted theme never showed
+10:40:41 captured C-07-prescription (dark and light)
+10:41:10 server programme: [{"id":"a6fa6519-f403-49b2-8684-a9a2e81ade43","name":"Journey push","version":4,"archived":false,"days":[{"id":"fa60e267-3d51-455f-9600-55ee8b53a24b","name":"Push day","notes":"","weekdays":[],"exercises":[{"id":"7253911b-3f68-4980-b61b-7c89bf386c00","sets":3,"loadKg":80,"repsMax":8,"repsMin":8,"exercise":{"id":"20000000-0000-4000-8000-000000000001","name":"Barbell bench press","type":"resistance","aliases":[],"ownerId":null,"version":1,"archived":false,"equipment":"Barbell","loadBasis":"total","multiplier":1,"instructions":"Lie on a bench with feet planted and grip the bar evenly. Lower the bar under control, then press it upward without bouncing.","primaryMuscles":["Chest"],"secondaryMuscles":[]},"supersetId":null,"restSeconds":90,"distanceMetres":null,"durationSeconds":null}]}]}]
+10:41:10 PASS  AC15: the programme now plans 80 kg (was 60)
+10:41:28 screenshot journeys/ac15-01-history-snapshot.png
+10:41:30 PASS  AC15: the completed session still shows 60 kg (its own snapshot)
+10:41:57 screenshot journeys/ac15-02-new-workout-80.png
+10:41:58 server sets: [{"id":"9fa9c278-db82-4eba-8c4e-2c561c9d24d9","name":"Journey push","status":"completed","revision":4,"deleted_at":null,"occurrence_id":null,"rx":"60","sets":2,"distinctMutations":2,"loads":"60x8 60x8"},{"id":"2572853f-2d73-45e4-a08e-95e8968cfae4","name":"Push day","status":"in_progress","revision":1,"deleted_at":null,"occurrence_id":null,"rx":"80","sets":0,"distinctMutations":0,"loads":""}]
+10:41:58 PASS  AC15: the old session kept its planned 60 kg and the new one started from 80 kg
+10:41:58 PASS  AC15: the completed session's logged sets are unchanged (60x8 60x8)
+10:41:58 RUN reason: first evidence run of ac38 on release APK 765fd095, member ac38; load 6.18 7.23 11.05
+10:42:01 == run: 2026-12-18, emulator-5710 (fitlog-sc2, Android 14), fitlog-sc2-journey.apk sha256 5650acf5904b588e3e6d45580b12cb2da295bf01188ba0ed12ae4d72c2a2da55, commit f0dbd366, replay fitlog_sc2_replay, load 6.41 7.25 11.04
+10:42:44 signed in as sc2-b7fb314e@example.invalid (synthetic)
+10:43:40 PASS  setup: Today opens
+10:43:40 == AC38: Missed Thursday vs Today vs Unscheduled; no double completion; delete resets the occurrence
+10:43:51 captured C-01-train-hub (dark and light)
+10:43:53 server occurrences: [{"local_date":"2026-12-17","status":"missed","session_id":null,"revision":1},{"local_date":"2026-12-18","status":"pending","session_id":null,"revision":1},{"local_date":"2026-12-25","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-01","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-08","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-15","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-22","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-29","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-05","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-12","status":"pending","session_id":null,"revision":1}]
+10:43:53 PASS  AC38: seed has Thu missed and today pending
+10:44:06 captured E-01-start (dark and light)
+10:44:18 PASS  AC38: Counts toward offers Today, Missed and Unscheduled
+10:44:27 captured E-01a-counts-toward (dark and light)
+10:44:34 tap 540,2168 Log set (planned 60 x 8)
+10:44:37 tap 540,2168 End rest
+10:44:40 server sets: [{"id":"4f30c9c3-8228-4e30-bd88-53931c577a76","name":"Push day","status":"in_progress","revision":2,"deleted_at":null,"occurrence_id":"8327e14f-ac07-4402-ab0f-e258934f1399","rx":"60","sets":1,"distinctMutations":1,"loads":"60x8"}]
+10:44:40 PASS  AC38: the set reaches the server
+10:44:43 tap 540,1812 Finish workout
+10:44:47 Confirm
+10:44:53 PASS  AC38: finished
+10:45:03 server occurrences: [{"local_date":"2026-12-17","status":"completed","session_id":"4f30c9c3-8228-4e30-bd88-53931c577a76","revision":3},{"local_date":"2026-12-18","status":"pending","session_id":null,"revision":1},{"local_date":"2026-12-25","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-01","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-08","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-15","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-22","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-29","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-05","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-12","status":"pending","session_id":null,"revision":1}]
+10:45:03 PASS  AC38: Thursday is completed by this session; today is still planned
+10:45:23 PASS  AC38: no double completion, Missed is no longer offered
+10:45:23 screenshot journeys/ac38-01-no-double-completion.png
+10:45:40 FAIL  AC38: the session carries the late note
+10:45:45 captured F-03-session-detail-late (dark and light)
+10:46:00 server occurrences: [{"local_date":"2026-12-17","status":"completed","session_id":"4f30c9c3-8228-4e30-bd88-53931c577a76","revision":3},{"local_date":"2026-12-18","status":"pending","session_id":null,"revision":1},{"local_date":"2026-12-25","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-01","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-08","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-15","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-22","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-29","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-05","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-12","status":"pending","session_id":null,"revision":1}]
+10:46:00 FAIL  AC38: deleting the workout resets Thursday to missed and unlinked
+10:46:18 FAIL  AC38: Missed is offered again after the delete
+10:46:43 captured C-08-schedule (dark and light)
+10:47:00 captured F-07-calendar (dark and light)
+10:47:00 RUN reason: first evidence run of e10 on release APK 765fd095, member ac38; load 4.90 5.92 9.34
+10:47:03 == run: 2026-12-18, emulator-5710 (fitlog-sc2, Android 14), fitlog-sc2-journey.apk sha256 5650acf5904b588e3e6d45580b12cb2da295bf01188ba0ed12ae4d72c2a2da55, commit f0dbd366, replay fitlog_sc2_replay, load 5.07 5.93 9.32
+10:47:44 signed in as sc2-f29acc56@example.invalid (synthetic)
+10:48:40 PASS  setup: Today opens
+10:48:40 == E-10: kill the app mid-session on the release build, then resume
+10:49:03 tap 540,2168 Log set (planned 60 x 8)
+10:49:07 server sets: [{"id":"4bfcf85e-fbe4-4c44-adc7-265d7667e2cb","name":"Push day","status":"in_progress","revision":2,"deleted_at":null,"occurrence_id":null,"rx":"60","sets":1,"distinctMutations":1,"loads":"60x8"}]
+10:49:07 PASS  E-10: the set is on the server before the kill (in_progress 1 1)
+10:49:08 force-stop (the kill) with the workout in progress
+10:49:08 relaunched
+10:49:21 PASS  E-10: Today offers to resume the workout
+10:49:22 screenshot journeys/e10-01-today-after-kill.png
+10:49:31 PASS  E-10: Train shows the recovery card with 1 set logged
+10:49:37 captured E-10-recovery-after-kill (dark and light)
+10:49:43 screenshot journeys/e10-02-resumed.png
+10:49:44 server sets: [{"id":"4bfcf85e-fbe4-4c44-adc7-265d7667e2cb","name":"Push day","status":"in_progress","revision":2,"deleted_at":null,"occurrence_id":null,"rx":"60","sets":1,"distinctMutations":1,"loads":"60x8"}]
+10:49:44 PASS  E-10: Resume opens the logger on the same workout (the 60 kg set is still counted, still one workout)
+10:49:45 tap 540,2168 End rest (the rest survived the relaunch)
+10:49:51 screenshot journeys/e10-03-more-actions.png
+10:49:53 more actions read to e10-more-actions.txt
+10:49:56 FAIL  Finish workout not found on screen; journey stopped
+10:51:12 RUN reason: rerun of ac38 (the first run's script waited on the wrong label, see run.log FAILs, and left the more-actions sheet open); same APK on release APK 765fd095, member ac38; load 6.76 5.91 8.38
+10:51:16 == run: 2026-12-18, emulator-5710 (fitlog-sc2, Android 14), fitlog-sc2-journey.apk sha256 5650acf5904b588e3e6d45580b12cb2da295bf01188ba0ed12ae4d72c2a2da55, commit f0dbd366, replay fitlog_sc2_replay, load 6.78 5.92 8.37
+10:51:58 signed in as sc2-6d2786fc@example.invalid (synthetic)
+10:52:56 PASS  setup: Today opens
+10:52:56 == AC38: Missed Thursday vs Today vs Unscheduled; no double completion; delete resets the occurrence
+10:53:07 captured C-01-train-hub (dark and light)
+10:53:09 server occurrences: [{"local_date":"2026-12-17","status":"missed","session_id":null,"revision":1},{"local_date":"2026-12-18","status":"pending","session_id":null,"revision":1},{"local_date":"2026-12-25","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-01","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-08","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-15","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-22","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-29","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-05","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-12","status":"pending","session_id":null,"revision":1}]
+10:53:09 PASS  AC38: seed has Thu missed and today pending
+10:53:22 captured E-01-start (dark and light)
+10:53:34 PASS  AC38: Counts toward offers Today, Missed and Unscheduled
+10:53:43 captured E-01a-counts-toward (dark and light)
+10:53:50 tap 540,2168 Log set (planned 60 x 8)
+10:53:53 tap 540,2168 End rest
+10:53:56 server sets: [{"id":"6760b73b-4146-43d8-b8c5-065d4c0bcd6d","name":"Push day","status":"in_progress","revision":2,"deleted_at":null,"occurrence_id":"d27c3601-7e30-46a6-9716-5dffb4f6eb30","rx":"60","sets":1,"distinctMutations":1,"loads":"60x8"}]
+10:53:56 PASS  AC38: the set reaches the server
+10:54:00 tap 540,1812 Finish workout
+10:54:04 Confirm
+10:54:10 PASS  AC38: finished
+10:54:21 server occurrences: [{"local_date":"2026-12-17","status":"completed","session_id":"6760b73b-4146-43d8-b8c5-065d4c0bcd6d","revision":3},{"local_date":"2026-12-18","status":"pending","session_id":null,"revision":1},{"local_date":"2026-12-25","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-01","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-08","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-15","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-22","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-29","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-05","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-12","status":"pending","session_id":null,"revision":1}]
+10:54:21 PASS  AC38: Thursday is completed by this session; today is still planned
+10:54:41 PASS  AC38: no double completion, Missed is no longer offered
+10:54:42 screenshot journeys/ac38-01-no-double-completion.png
+10:54:56 FAIL  AC38: the session says which day it counts toward (the missed day, completed late)
+10:55:02 captured F-03-session-detail-late (dark and light)
+10:55:27 FAIL  AC38: the schedule lists the missed day as Completed late, and today as Planned
+10:55:33 captured C-08-schedule (dark and light)
+10:56:00 server occurrences: [{"local_date":"2026-12-17","status":"completed","session_id":"6760b73b-4146-43d8-b8c5-065d4c0bcd6d","revision":3},{"local_date":"2026-12-18","status":"pending","session_id":null,"revision":1},{"local_date":"2026-12-25","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-01","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-08","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-15","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-22","status":"pending","session_id":null,"revision":1},{"local_date":"2027-01-29","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-05","status":"pending","session_id":null,"revision":1},{"local_date":"2027-02-12","status":"pending","session_id":null,"revision":1}]
+10:56:00 FAIL  AC38: deleting the workout resets Thursday to missed and unlinked
+10:56:25 FAIL  AC38: Missed is offered again after the delete
+10:56:25 screenshot journeys/ac38-02-missed-offered-again.png
+10:56:53 FAIL  capture F-07-calendar: the wanted theme never showed
+10:56:53 RUN reason: rerun of e10 (the first run's script waited on the wrong label, see run.log FAILs, and left the more-actions sheet open); same APK on release APK 765fd095, member ac38; load 5.35 6.33 7.81
+10:56:56 == run: 2026-12-18, emulator-5710 (fitlog-sc2, Android 14), fitlog-sc2-journey.apk sha256 5650acf5904b588e3e6d45580b12cb2da295bf01188ba0ed12ae4d72c2a2da55, commit f0dbd366, replay fitlog_sc2_replay, load 5.88 6.42 7.83
+10:57:38 signed in as sc2-b32bf791@example.invalid (synthetic)
+10:58:41 PASS  setup: Today opens
+10:58:41 == E-10: kill the app mid-session on the release build, then resume
+10:59:04 tap 540,2168 Log set (planned 60 x 8)
+10:59:08 server sets: [{"id":"5117e638-e6e3-4f59-8888-529d83d38607","name":"Push day","status":"in_progress","revision":2,"deleted_at":null,"occurrence_id":null,"rx":"60","sets":1,"distinctMutations":1,"loads":"60x8"}]
+10:59:08 PASS  E-10: the set is on the server before the kill (in_progress 1 1)
+10:59:08 force-stop (the kill) with the workout in progress
+10:59:09 relaunched
+10:59:22 PASS  E-10: Today offers to resume the workout
+10:59:22 screenshot journeys/e10-01-today-after-kill.png
+10:59:31 PASS  E-10: Train shows the recovery card with 1 set logged
+10:59:37 captured E-10-recovery-after-kill (dark and light)
+10:59:43 screenshot journeys/e10-02-resumed.png
+10:59:45 server sets: [{"id":"5117e638-e6e3-4f59-8888-529d83d38607","name":"Push day","status":"in_progress","revision":2,"deleted_at":null,"occurrence_id":null,"rx":"60","sets":1,"distinctMutations":1,"loads":"60x8"}]
+10:59:45 PASS  E-10: Resume opens the logger on the same workout (the 60 kg set is still counted, still one workout)
+10:59:45 tap 540,2168 End rest (the rest survived the relaunch)
+10:59:51 screenshot journeys/e10-03-more-actions.png
+10:59:51 tap 540,1549 All exercises
+10:59:58 PASS  E-02: the session list opens, with Skip and Swap
+11:00:04 captured E-02-session-list (dark and light)
+11:00:10 tap 540,2085 Plate calculator
+11:00:19 captured E-12-plates (dark and light)
+11:00:25 tap 540,1812 Finish workout
+11:00:29 Confirm
+11:00:35 PASS  E-10: the resumed workout finishes
+11:00:37 server sets: [{"id":"5117e638-e6e3-4f59-8888-529d83d38607","name":"Push day","status":"completed","revision":3,"deleted_at":null,"occurrence_id":null,"rx":"60","sets":1,"distinctMutations":1,"loads":"60x8"}]
+11:00:37 PASS  E-10: server completed 1 1 after the resume
+11:00:42 RUN reason: rerun of tour (the first run's script waited on the wrong label, see run.log FAILs, and left the more-actions sheet open); same APK on release APK 765fd095, member bare; load 6.40 6.51 7.55
+11:00:45 == run: 2026-12-18, emulator-5710 (fitlog-sc2, Android 14), fitlog-sc2-journey.apk sha256 5650acf5904b588e3e6d45580b12cb2da295bf01188ba0ed12ae4d72c2a2da55, commit f0dbd366, replay fitlog_sc2_replay, load 6.40 6.51 7.55
+11:01:27 signed in as sc2-dd1fba0a@example.invalid (synthetic)
+11:02:21 PASS  setup: Today opens
+11:02:21 == tour: the remaining screens for the Dark and Light captures
+11:02:58 FAIL  capture C-05-day-editor: the wanted theme never showed
+11:03:25 captured D-01-library (dark and light)
+11:03:35 captured D-02-exercise-detail (dark and light)

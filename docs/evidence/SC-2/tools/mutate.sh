@@ -5,7 +5,8 @@
 set -u
 REPO=$(cd "$(dirname "$0")/../../../.." && pwd)
 M=$REPO/apps/mobile
-L=src/features/training/logger
+T=src/features/training
+TT=$T/__tests__
 SURVIVED=0
 mutate() {
   local name=$1 file=$2 from=$3 to=$4 tests=$5
@@ -19,51 +20,36 @@ mutate() {
   fi
   git -C $REPO checkout -- $target
 }
-mutate "double-tap ref guard removed (use-set-commit)" $L/use-set-commit.ts \
-  'if (committing.current || !instance || justCommitted()) return;' 'if (!instance || justCommitted()) return;' "$L/__tests__/logger-screen.test.tsx src/motion/__tests__/set-commit-feedback.test.tsx"
-mutate "mutation id renewed before the durable write (double tap becomes two sets)" $L/use-set-commit.ts \
-  'const id = mutation.current;' 'const id = Crypto.randomUUID();' "$L/__tests__/logger-screen.test.tsx src/motion/__tests__/set-commit-feedback.test.tsx"
-mutate "feedback before the durable write (onDurable not awaited)" $L/use-set-commit.ts \
-  'await store.logSet(' 'void store.logSet(' "$L/__tests__/logger-screen.test.tsx src/motion/__tests__/set-commit-feedback.test.tsx"
-mutate "draft validation skipped (schema result ignored)" $L/set-draft.ts \
-  'if (!candidate.success) return { ok: false };' 'if (!candidate.success) return { ok: true, input: candidate.data as never };' "$L/__tests__/set-draft.test.ts $L/__tests__/logger-screen.test.tsx"
-mutate "Keep mine offered for every review" src/states/sync-review.ts \
-  "return reviewReason(item) === 'anotherActive';" 'return true;' "src/states/__tests__/sync-review.test.ts src/states/__tests__/sync-review-screen.test.tsx"
-mutate "review no longer first in the sync line" $L/logger-model.ts \
-  "if (state.review || workout.syncState === 'conflict') return 'review';" '' "$L/__tests__/logger-model.test.ts $L/__tests__/logger-screen.test.tsx"
-mutate "warm-ups counted for records" $L/live-record.ts \
-  "new Set(['working', 'drop', 'failure'])" "new Set(['warmup', 'working', 'drop', 'failure'])" "$L/__tests__/live-record.test.ts"
-mutate "every record celebrated (rewards for non-events)" $L/live-record.ts \
-  "celebrate: beat.kind === 'maxLoad' || beat.kind === 'e1rm'," 'celebrate: true,' "$L/__tests__/live-record.test.ts $L/__tests__/logger-screen.test.tsx"
-mutate "Finish blocked while a review is waiting" $L/LoggerView.tsx \
-  'disabled={!hasSets}' 'disabled={!hasSets || line === '"'"'review'"'"'}' "$L/__tests__/logger-screen.test.tsx src/states/__tests__/sync-review-screen.test.tsx"
-mutate "Finish allowed with no sets" $L/LoggerView.tsx \
-  'disabled={!hasSets}' 'disabled={false}' "$L/__tests__/logger-screen.test.tsx"
-mutate "mutation id not renewed after a durable write (every later set reuses it)" $L/use-set-commit.ts \
-  'mutation.current = Crypto.randomUUID();
-    committedAt' 'committedAt' "$L/__tests__/logger-screen.test.tsx"
-mutate "footer double-tap window removed from Log set (superset partner logged)" $L/use-set-commit.ts \
-  'if (committing.current || !instance || justCommitted()) return;' 'if (committing.current || !instance) return;' "$L/__tests__/logger-screen.test.tsx"
-mutate "footer double-tap window removed from End rest" $L/LoggerView.tsx \
-  'if (justCommitted()) return;' '' "$L/__tests__/logger-screen.test.tsx"
-mutate "live sets left in sync order" $L/logger-model.ts \
-  '.sort(' '.filter(() => true, ' "$L/__tests__/logger-model.test.ts"
-mutate "a discarded workout shown as finished" $L/LoggerView.tsx \
-  "if (!workout || workout.status === 'discarded')" 'if (!workout)' "$L/__tests__/logger-screen.test.tsx"
-mutate "negative e1RM gain shown" $L/live-record.ts \
-  '&& e1rm > before.e1rmKg ?' '?' "$L/__tests__/live-record.test.ts"
-mutate "record bars always compare e1RM" $L/live-record.ts \
-  "? [before.loadKg, loadKg]" "? [before.e1rmKg, e1rm]" "$L/__tests__/live-record.test.ts"
-mutate "End rest opens no double-tap window" $L/LoggerView.tsx \
-  "        markFooterChange();" "" "$L/__tests__/logger-screen.test.tsx"
-mutate "Keep going dismissed by the second tap of a double tap" $L/LoggerView.tsx \
-  "if (!justCommitted()) setCelebration(null);" "setCelebration(null);" "$L/__tests__/logger-screen.test.tsx"
-mutate "footer window boundary moved (1000 ms ignored)" $L/use-set-commit.ts \
-  "< DOUBLE_TAP_WINDOW_MS" "<= DOUBLE_TAP_WINDOW_MS" "$L/__tests__/logger-screen.test.tsx"
-mutate "footer window shrunk to 300 ms" $L/use-set-commit.ts \
-  "DOUBLE_TAP_WINDOW_MS = 1000;" "DOUBLE_TAP_WINDOW_MS = 300;" "$L/__tests__/logger-screen.test.tsx"
-mutate "a backwards clock step holds the footer" $L/use-set-commit.ts \
-  "return gap >= 0 && gap < DOUBLE_TAP_WINDOW_MS;" "return gap < DOUBLE_TAP_WINDOW_MS;" "$L/__tests__/logger-screen.test.tsx"
-mutate "benchmark flags left out of the Metro cache key" metro.config.js \
-  "process.env.EXPO_PUBLIC_TAP_BENCHMARK || ''" "''" "$L/__tests__/metro-cache-key.test.ts"
+mutate "Remove allowed for an exercise with performed sets" $T/session/session-model.ts \
+  'if (hasPerformed(s, id)) return null;' '' "$TT/session-list.test.tsx"
+mutate "Unscheduled start links the first offer anyway" $T/start/WorkoutStartScreen.tsx \
+  'const chosen = offers.find((o) => o.id === choice);' 'const chosen = offers.find((o) => o.id === choice) ?? offers[0];' "$TT/start-screens.test.tsx"
+mutate "Counts toward offers occurrences of any plan day" $T/start/start-model.ts \
+  'occurrences.filter((o) => o.programmeId === programmeId && o.dayId === dayId)' 'occurrences.filter(() => true)' "$TT/start-model.test.ts"
+mutate "late window 7 days becomes 8" ../../packages/domain/src/plans.ts \
+  'LATE_WINDOW_DAYS = 7' 'LATE_WINDOW_DAYS = 8' "$TT/start-model.test.ts"
+mutate "pounds not converted back to kilograms on save" $T/EditSetScreen.tsx \
+  "unit === 'lb' ? load * KG_PER_LB : load" 'load' "$TT/schedule-plates-edit.test.tsx"
+mutate "an untouched load is recomputed (stored kg drifts)" $T/EditSetScreen.tsx \
+  'form.load === shownLoad' 'false' "$TT/schedule-plates-edit.test.tsx"
+mutate "duplicate press guard removed (use-action)" $T/parts/use-action.tsx \
+  'if (running.current) return false;' '' "$TT/use-action.test.tsx"
+mutate "expired sign-in still offers Try again" src/features/progress/cached-state.ts \
+  'if (member.authPaused) return state;' '' "$TT/train-states.test.tsx"
+mutate "Repeat starts over a workout in progress" $T/history/RepeatScreen.tsx \
+  '{active ? (' '{false ? (' "$TT/history-screens.test.tsx"
+mutate "Schedule sends the version on screen, not the synced one" $T/schedule/ScheduleScreen.tsx \
+  'current.version' 'programme.version' "$TT/schedule-plates-edit.test.tsx"
+mutate "Plates preset shared across units" $T/PlatesScreen.tsx \
+  '`plates-preset:${unit}`' "'plates-preset'" "$TT/schedule-plates-edit.test.tsx"
+mutate "Discard finishes instead of discarding" $T/logger/LoggerView.tsx \
+  'await store.finishWorkout(workout.id, true);' 'await store.finishWorkout(workout.id, false);' "$T/logger/__tests__/logger-screen.test.tsx"
+mutate "finish notes dropped" $T/logger/LoggerView.tsx \
+  'store.finishWorkout(workout.id, false, notes)' 'store.finishWorkout(workout.id, false)' "$T/logger/__tests__/logger-screen.test.tsx"
+mutate "logger stays on the old position after a move" $T/session/session-model.ts \
+  'if (at >= 0) return at;' 'if (at >= 0) return index;' "$TT/session-list.test.tsx"
+mutate "reps range check lets min exceed max" $T/programmes/programme-model.ts \
+  'repsMin > ' 'repsMin < ' "$TT/programme-model.test.ts"
+mutate "deleted workouts kept in history" $T/history/history-model.ts \
+  '!s.deletedAt' 'true' "$TT/history-model.test.ts"
 echo "survived or not set up: $SURVIVED"

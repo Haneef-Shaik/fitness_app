@@ -152,17 +152,24 @@ ac38)
   train; nav "Start a workout"; D tap "Push day, Journey push" --contains; sleep 3
   check "AC38: no double completion, Missed is no longer offered" '! D has "Missed $(dmy -1)" && D has "Today, $(dmy +0)"'
   shot ac38-01-no-double-completion; D back; sleep 1; D back; sleep 1
-  nav "Workout history"; D tap "Journey push" --contains || D tap "Push day" --contains; sleep 3
-  check "AC38: the session carries the late note" 'D has "Completed late" --contains'
+  nav "Workout history"; D tap "Push day" --contains; sleep 3
+  check "AC38: the session says which day it counts toward (the missed day, completed late)" 'D has "Counts toward $(dmy -1)"'
   cap F-03-session-detail-late
+  D back; sleep 2; D back; sleep 2
+  nav Schedule; D wait "Planned" 10
+  check "AC38: the schedule lists the missed day as Completed late, and today as Planned" 'D has "Completed late" && D has "Planned"'
+  cap C-08-schedule
+  D back; sleep 2
+  nav "Workout history"; D tap "Push day" --contains; sleep 3
   D scroll down; sleep 1; D tap "Delete workout" --last; sleep 2; D tap Confirm --last; sleep 6
   srv occurrences
   check "AC38: deleting the workout resets Thursday to missed and unlinked" '[[ $(node -e "const a=JSON.parse(process.argv[1]);console.log(a[0].status+\" \"+(a[0].session_id?\"linked\":\"free\"))" "$REPLY") == "missed free" ]]'
-  train; nav "Start a workout"; D tap "Push day, Journey push" --contains; sleep 3
+  for i in 1 2 3; do D has "Start a workout" && break; D back; sleep 2; done
+  nav "Start a workout"; D tap "Push day, Journey push" --contains; sleep 3
   check "AC38: Missed is offered again after the delete" 'D has "Missed $(dmy -1)"'
+  shot ac38-02-missed-offered-again
   D back; sleep 1; D back; sleep 1
-  nav Schedule; D wait "Planned" 10; cap C-08-schedule
-  D back; sleep 2; nav "Workout history"; D tap Calendar --last; sleep 2; cap F-07-calendar ;;
+  nav "Workout history"; D tap Calendar --last; sleep 2; cap F-07-calendar ;;
 e10)
   note "== E-10: kill the app mid-session on the release build, then resume"
   train; nav "Start a workout"; D tap "Push day, Journey push" --contains; sleep 3; D tap "Start workout" --last; sleep 5
@@ -177,12 +184,17 @@ e10)
   D tap Resume --last; sleep 4; shot e10-02-resumed
   check "E-10: Resume opens the logger on the same workout (the 60 kg set is still counted, still one workout)" 'srv sets; [[ $(node -pe "JSON.parse(process.argv[1]).filter(s=>s.status===\"in_progress\").length" "$REPLY") == 1 ]]'
   end_rest_if_showing; ax shell input swipe 540 1700 540 900 300; sleep 1
-  ax shell input tap 975 211; sleep 2; shot e10-03-more-actions; D texts > $J/e10-more-actions.txt 2>/dev/null; note "more actions read to e10-more-actions.txt"
+  ax shell input tap 975 211; sleep 2; shot e10-03-more-actions
+  tap 540 1549 "All exercises" 3; check "E-02: the session list opens, with Skip and Swap" 'D has "Barbell bench press: Skip" && D has "Barbell bench press: Swap"'
+  cap E-02-session-list; D tap Close --last; sleep 2
+  ax shell input tap 975 211; sleep 2; tap 540 2085 "Plate calculator" 3; cap E-12-plates; D back; sleep 3
+  end_rest_if_showing
   finish_workout; check "E-10: the resumed workout finishes" 'D has "Work put in."'
   check "E-10: server completed 1 1 after the resume" 'await_server "completed 1 1"'; D tap Done; sleep 3 ;;
 tour)
   note "== tour: the remaining screens for the Dark and Light captures"
-  train; nav "Exercise library"; D wait "Exercise library" 10; cap D-01-library
+  train; nav Programmes; D tap "Journey push" --contains; sleep 3; nav Edit; D tap "Push day, Day 1" --contains; sleep 3; cap C-05-day-editor
+  D back; sleep 2; D back; sleep 2; D back; sleep 2; D back; sleep 2; train; nav "Exercise library"; D wait "Exercise library" 10; cap D-01-library
   D tap "Barbell bench press" --contains; sleep 3; cap D-02-exercise-detail; D back; sleep 2
   for i in 1 2 3 4 5 6; do D scroll down; done; sleep 1; D tap "Custom exercise" --last; sleep 3; cap D-03-custom-exercise; D back; sleep 2 ;;
 esac

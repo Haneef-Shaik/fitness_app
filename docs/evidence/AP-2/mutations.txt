@@ -1,5 +1,5 @@
 KILLED    an untouched load is recomputed (the stored kg drifts in pounds)
-SURVIVED  timed work is edited as reps and load
+KILLED    timed work is edited as reps and load
 KILLED    a removed set is not removed
 KILLED    an unchanged set is sent as an edit
 KILLED    an invalid set is not flagged
@@ -12,13 +12,13 @@ KILLED    an invalid draft is partly saved
 KILLED    removals are not sent
 KILLED    edits are not sent
 KILLED    a retry measures the change against the half-saved state
-SURVIVED  Save with nothing changed shows Saved
-SURVIVED  Save is offered with nothing changed
+KILLED    Save with nothing changed shows Saved
+KILLED    Save is offered with nothing changed
 KILLED    a deleted workout opens in the editor
 KILLED    a running workout opens in the editor
-SURVIVED  invalid sets are not marked
+KILLED    invalid sets are not marked
 KILLED    the bin does nothing
 KILLED    Put back does nothing
 KILLED    timed work has no way to its own screen
 KILLED    Edit workout opens the wrong screen
-survived or not set up: 4
+survived or not set up: 0

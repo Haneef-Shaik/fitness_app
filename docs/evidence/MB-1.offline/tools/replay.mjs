@@ -30,10 +30,14 @@ export function replayConfig(text) {
       PORTS[port] ? `${key}${PORTS[port]}` : line,
     );
   if (!out.includes(`project_id = "${PROJECT}"`)) throw new Error('project_id was not replaced');
-  const ports = [...out.matchAll(/^\s*\w*port\s*=\s*(\d+)\s*$/gm)].map((m) => Number(m[1]));
+  // A short access-token life, so the journey can wait it out on a phone whose clock cannot be moved. It stays above auth-js's own
+  // 90 s expiry margin: a life of 60 s would make the client refresh on every call and rotate tokens in bursts.
+  const timed = out.replace(/^jwt_expiry = \d+\s*$/m, 'jwt_expiry = 120');
+  if (!timed.includes('jwt_expiry = 120')) throw new Error('jwt_expiry was not replaced');
+  const ports = [...timed.matchAll(/^\s*\w*port\s*=\s*(\d+)\s*$/gm)].map((m) => Number(m[1]));
   const foreign = ports.filter((p) => p >= 50000 && (p < 62100 || p > 62199));
   if (foreign.length) throw new Error(`ports outside 621xx survive: ${foreign.join(', ')}`);
-  return out;
+  return timed;
 }
 
 function guard(dir) {

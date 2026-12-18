@@ -3,7 +3,7 @@
 # adb serial f24d6dbc) only, against the disposable replay project fitlog_mb1o_replay.
 # usage: zsh journey.sh <replay dir> <apk path> [sections, default ABCDE]
 #   A  sign in online, so the device admits the account; then the network is cut
-#   B  the access token has run out (the replay's token life is 60 s; see below): five cold starts offline, Today opens with
+#   B  the access token has run out (the replay's token life is 120 s; see below): five cold starts offline, Today opens with
 #      the offline notice, timed from the launch command to the first screen read that shows Today (an upper bound)
 #   C  the account is disabled on the server while the phone is offline; the network returns: the app says the account is no
 #      longer available, and a later offline start does not open it
@@ -14,7 +14,7 @@
 # and changes no setting but stay-awake-on-USB, which it restores. The "network" is the adb reverse tunnel to the replay:
 # removing it makes every request fail at once, as airplane mode does, and cannot disturb another agent's use of the phone.
 # The token life: the phone's clock cannot be moved (no root on a shared phone), so the replay's own config copy sets
-# jwt_expiry = 60 s instead of 3600 s, and the journey waits 75 s offline: the stored access token has then been expired for
+# jwt_expiry = 120 s instead of 3600 s (a life of 60 s would be inside auth-js's own 90 s expiry margin, so the client would refresh on every call and rotate tokens in bursts, which no real token life does), and the journey waits 135 s offline: the stored access token has then been expired for
 # 15 s, the state "more than one hour after the last refresh" has on the phone. Only the replay's copy of config.toml changes.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -84,8 +84,8 @@ timed_start() {
 }
 # `pm clear` is denied on this phone: the app is removed and put back instead (only this journey's own application id).
 reset_app() { adbx uninstall $PKG >/dev/null 2>&1; adbx install -r -t $APK >/dev/null 2>&1; sleep 3; play_protect; launch; }
-# Waits (lock given back) until the stored access token, 60 s long, has been out of date for 15 s.
-token_runs_out() { unlock; echo "-- lock given back; waiting 75 s for the token to run out"; sleep 75; lock; }
+# Waits (lock given back) until the stored access token, 120 s long, has been out of date for 15 s.
+token_runs_out() { unlock; echo "-- lock given back; waiting 135 s for the token to run out"; sleep 135; lock; }
 wait_for_load() { until [[ $(sysctl -n vm.loadavg | awk '{print int($2)}') -lt 8 ]]; do echo "host load $(sysctl -n vm.loadavg | awk '{print $2}') (needs below 8), waiting 60 s"; sleep 60; done; }
 PRIOR_STAY=$(adbx shell settings get global stay_on_while_plugged_in | tr -d '\r')
 cleanup() {

@@ -2189,5 +2189,17 @@
     "by": "session:integrator",
     "at": "2026-12-18T15:04:20.582Z",
     "id": "a-1797606260582-qose1k"
+  },
+  {
+    "kind": "update",
+    "goal": "MB-1.offline",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S8",
+    "ref": "plan/mb-1-offline",
+    "note": "attempt 1, D15 and D17",
+    "by": "session:S8",
+    "at": "2026-12-18T15:09:32.286Z",
+    "id": "a-1797606572286-jubq1r"
   }
 ]

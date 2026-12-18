@@ -23,7 +23,7 @@
 | Whole check | `pnpm check` (merged with main 38fd05c3) | EXIT 0; mobile jest 226 suites / 4267 tests; coverage ratchet, touched-format, typecheck, lint, plan check pass |
 | Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | EXIT 0 |
 | Backend | not run: no change under supabase/, packages/domain/, scripts/backend/ or apps/mobile/src/data (main's data-layer changes arrived through the merge) | n/a |
-| Release APK | `tools/build-journey-apk.sh`, sha256 5650acf5...2da295bf01188ba0ed12ae4d72c2a2da55 (see run.log), built from 765fd095 | The journeys ran on that build. Later commits: f0dbd366 (kg or lb display in Repeat and Compare, jest only) and the merge of main (data layer). The journeys were not re-run on the merged tree. |
+| Release APK | `tools/build-journey-apk.sh`, sha256 5650acf5904b588e3e6d45580b12cb2da295bf01188ba0ed12ae4d72c2a2da55, built from 765fd095 | The journeys ran on that build. Later commits: f0dbd366 (kg or lb display in Repeat and Compare, jest only) and the merge of main (data layer). The journeys were not re-run on the merged tree. |
 
 ## Inherited and used
 | From | Claim | Held? |

@@ -111,8 +111,9 @@ j2)
   check "J2: finished" 'D has "Work put in."'
   check "J2: the finished workout reached the server (completed 3 3)" 'await_server "completed 3 3"'; D tap Done; sleep 3 ;;
 j3a)
+  # J3a and J3c type the set themselves: on a member with no history the pad starts empty.
   note "== J3a box 3: workout started offline while another device has one active; Finish not blocked; Keep mine"
-  offline; new_workout; tap 540 2168 "Log set" 2
+  offline; new_workout; fill 270 weight 60; fill 780 reps 8; ax shell input keyevent KEYCODE_BACK; sleep 1; tap 540 2168 "Log set" 2
   srv other-start; online; sleep 15; shot j3a-01-review-line; cap E-03-logger-review
   sleep 1; tap 540 2168 "End rest"; ax shell input swipe 540 1700 540 900 300; sleep 1; shot j3a-02-finish-not-blocked
   finish_workout
@@ -130,7 +131,7 @@ j3a)
   D back; sleep 2; D back; sleep 2; D tap Today --last; sleep 3 ;;
 j3c)
   note "== J3c box 3: a set logged offline while another device changed the same workout; Keep server only, with a hint"
-  new_workout; tap 540 2168 "Log set" 3; tap 540 2168 "End rest"
+  new_workout; fill 270 weight 60; fill 780 reps 8; ax shell input keyevent KEYCODE_BACK; sleep 1; tap 540 2168 "Log set" 3; tap 540 2168 "End rest"
   offline; tap 540 2168 "Log set (offline)"; srv other-set; online; sleep 15; shot j3c-01-review-line
   tap 921 1980 "Review" 3; shot j3c-02-sync-centre
   check "J3c: Keep server only, with the hint" 'D has "Keep server" && ! D has "Keep mine" && D has "Your version can’t be sent as it is, so only the server’s version can be kept for now."'

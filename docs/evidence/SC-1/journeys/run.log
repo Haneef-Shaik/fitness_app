@@ -578,3 +578,35 @@
 07:35:19 PASS  J3c (Keep server): server in_progress 2 2 (the phone's first set and the other device's)
 07:35:23 screenshot journeys/j3c-04-logger-server-version.png
 07:35:52 07:26 run (load below 7, APK at f66dfe8f, commit f66dfe8f for the driver): setup, J1 (AC01), J2, J2b, J2c (AC14) and the J2 server wait all PASS. J3a FAILED before its first step: after tapping Choose a workout, Train did not open within 20 s (a lost navigation tap; no screenshot was taken). J3c then ran on the state J3a left and its sync-centre checks FAILED. Not accepted for box 3: the driver now waits for Today to settle and keeps a screenshot on that failure, and setup, J3a and J3c are rerun below on a new member.
+07:36:02 == run: 2026-12-18, emulator-5590 (fitlog-test, Android 14), fitlog-sc1-journey.apk sha256 24d1a689ac9e125762b6267c62ecf68ffe5ee4430b26099fb5ae513c3d21f439, commit 76732bbb, replay fitlog_sc1_replay
+07:36:46 signed in as sc1-624fefc6@example.invalid (synthetic)
+07:37:37 PASS  setup: Today opens with Choose a workout
+07:37:37 == J3a box 3: workout started offline while another device has one active; Finish not blocked; Keep mine
+07:37:38 airplane mode on
+07:37:53 Train: Empty workout
+07:38:49 tap 540,595 Add exercise
+07:38:55 picked Barbell bench press
+07:38:58 tap 540,2168 Log set
+07:39:01 server other-start: {"id":"6d612a88-1ef3-450c-bfed-2e4732060ddb","revision":1}
+07:39:01 airplane mode off
+07:39:16 screenshot journeys/j3a-01-review-line.png
+07:39:21 captured E-03-logger-review (dark and light)
+07:39:23 tap 540,2168 End rest
+07:39:25 screenshot journeys/j3a-02-finish-not-blocked.png
+07:39:28 tap 540,1956 Finish workout
+07:40:23 Confirm
+07:41:20 FAIL  J3a: Finish works while the review waits
+07:48:14 screenshot journeys/j3a-03-sync-centre.png
+07:48:21 captured L-07-sync-review (dark and light)
+07:48:24 FAIL  J3a: the item offers Keep mine and Keep server
+07:48:25 server other-set: {"id":"6d612a88-1ef3-450c-bfed-2e4732060ddb","revision":2}
+07:48:26 server other-finish: {"id":"6d612a88-1ef3-450c-bfed-2e4732060ddb","revision":3}
+07:48:30 tap Keep mine
+07:48:43 screenshot journeys/j3a-04-after-keep-mine.png
+07:49:20 FAIL  J3a: the item cleared
+07:49:21 server sets: [{"id":"6d612a88-1ef3-450c-bfed-2e4732060ddb","name":"Other device workout","status":"completed","revision":3,"deleted_at":null,"sets":1,"distinctMutations":1,"loads":"70x5"}]
+07:49:21 FAIL  J3a (Keep mine): the phone's workout is on the server, completed 1 1
+07:49:31 == J3c box 3: a set logged offline while another device changed the same workout; Keep server only, with a hint
+07:50:19 screenshot journeys/fail-train-not-open.png
+07:50:19 FAIL: Train did not open
+07:50:36 07:36 rerun (setup, J3a, J3c on a new member): NOT ACCEPTED. J3a and J3c relied on the pad being prefilled from J1 and J2's history; on a member with no history the pad is empty, Log set rightly asked for the values, and every later step ran on the wrong screen. The driver now types 60 x 8 in J3a and J3c. The whole sequence is rerun below on a new member.

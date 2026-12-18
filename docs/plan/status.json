@@ -2,12 +2,12 @@
   "source": "docs/23 audit, 7 Oct 2026",
   "goals": {
     "PL-1": {
-      "status": "claimed",
-      "who": "S1",
-      "ref": "orchestrator",
-      "note": "attempt 2 (Claude coordinator session, 2 Dec 2026)",
-      "by": "session:S1",
-      "at": "2026-12-02T18:04:16.601Z"
+      "status": "done",
+      "who": "orchestrator",
+      "ref": "220ba249",
+      "note": "hosted green on b3e0956d, failing-check PR #1 blocked, ruleset 29911855 active (evidence docs/evidence/PL-1/hosted-2026-12-18.md)",
+      "by": "session:orchestrator",
+      "at": "2026-12-18T14:37:08.877Z"
     },
     "QA-1": {
       "status": "done",

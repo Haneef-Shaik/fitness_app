@@ -2141,5 +2141,17 @@
     "by": "session:S5",
     "at": "2026-12-18T14:03:08.835Z",
     "id": "a-1797602588835-7cak0z"
+  },
+  {
+    "kind": "update",
+    "goal": "PL-1",
+    "from": "claimed",
+    "to": "done",
+    "who": "orchestrator",
+    "ref": "220ba249",
+    "note": "hosted green on b3e0956d, failing-check PR #1 blocked, ruleset 29911855 active (evidence docs/evidence/PL-1/hosted-2026-12-18.md)",
+    "by": "session:orchestrator",
+    "at": "2026-12-18T14:37:08.877Z",
+    "id": "a-1797604628877-9k0o1j"
   }
 ]

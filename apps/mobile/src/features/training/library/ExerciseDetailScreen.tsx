@@ -1,16 +1,13 @@
-import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import * as Crypto from 'expo-crypto';
 import { previousPerformance, trainingRecords, type Exercise } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import { formatDate, formatMeasure, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Banner, Card, Chip, Dialog } from '@/ui';
+import { AppText, Banner, Card, Chip } from '@/ui';
 import { Ink } from '../parts/Ink';
 import { NotAvailable, TrainFrame } from '../parts/TrainFrame';
-import { ActionFailure, useAction } from '../parts/use-action';
-import { archiveExercise } from './exercise-commands';
+import { ExerciseManage } from '@/features/manage/ExerciseManage';
 import { latestVersions } from './library-model';
 
 export const basisNoteKey = {
@@ -46,28 +43,13 @@ function Muscles({ label, list }: { label: string; list: readonly string[] }) {
 /** D-02 exercise detail: what it is, how its load counts, instructions, and the member's own best and last time. */
 export function ExerciseDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, profile, store, operations } = useMember();
-  void operations;
+  const { data, profile } = useMember();
   const router = useRouter();
-  const { run, failure } = useAction();
-  const [confirm, setConfirm] = useState(false);
-  const operationId = useRef(Crypto.randomUUID());
   const exercise: Exercise | undefined = latestVersions(data.exercises).find((e) => e.id === id);
   if (!exercise) return <NotAvailable />;
   const own = exercise.ownerId === profile.id;
   const best = trainingRecords(data.sessions).find((r) => r.exerciseId === exercise.id);
   const last = previousPerformance(data.sessions, exercise, new Date().toISOString());
-  const archiveNow = () => {
-    setConfirm(false);
-    void run(async () => {
-      await archiveExercise(exercise, profile.id, !exercise.archived, {
-        operationId: operationId.current,
-      });
-      operationId.current = Crypto.randomUUID();
-      await store.sync();
-      router.back();
-    });
-  };
   return (
     <TrainFrame
       title={exercise.name}
@@ -120,23 +102,7 @@ export function ExerciseDetailScreen() {
           {t('trainDetailCatalogue')}
         </AppText>
       )}
-      <ActionFailure failure={failure} />
-      {own && (
-        <AppButton
-          label={t(exercise.archived ? 'restore' : 'archive')}
-          variant="secondary"
-          onPress={() => setConfirm(true)}
-        />
-      )}
-      <Dialog
-        visible={confirm}
-        title={t(exercise.archived ? 'trainDetailRestoreTitle' : 'trainDetailArchiveTitle')}
-        message={t(exercise.archived ? 'trainDetailRestoreBody' : 'trainDetailArchiveBody')}
-        confirmLabel={t('confirm')}
-        cancelLabel={t('cancel')}
-        onCancel={() => setConfirm(false)}
-        onConfirm={archiveNow}
-      />
+      {own && <ExerciseManage exercise={exercise} />}
     </TrainFrame>
   );
 }

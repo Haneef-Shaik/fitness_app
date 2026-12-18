@@ -268,6 +268,7 @@ describe('D-02 Exercise detail', () => {
     await renderKit(<ExerciseDetailScreen />);
     fireEvent.press(screen.getByText('Edit'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/exercise-new', params: { id: mine.id } });
+    fireEvent.press(screen.getByText('Manage'));
     fireEvent.press(screen.getByText('Archive'));
     expect(mockArchive).not.toHaveBeenCalled();
     await act(async () => {
@@ -295,7 +296,7 @@ describe('D-03 and D-04 Custom exercise', () => {
     fireEvent.changeText(screen.getByLabelText('Exercise name'), 'bench PRESS');
     expect(
       screen.getByText(
-        'You already have an exercise with a similar name. You can still save this one.',
+        'You already have an exercise called “Bench press”. You can still save this one.',
       ),
     ).toBeOnTheScreen();
     fireEvent.changeText(screen.getByLabelText('Equipment'), 'Barbell');

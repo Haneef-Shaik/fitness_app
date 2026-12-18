@@ -28,6 +28,7 @@ open_workout() { to_train; scroll_tap "Workout history"; D wait "Journey chest d
 case $STEP in
 setup)
   ax shell cmd uimode night yes >/dev/null
+  ax uninstall $PKG >/dev/null 2>&1   # a fresh install: this app id is this run's own, the owner's app is never touched
   ax install -r $APK >/dev/null; sleep 6; D tap "Don’t send" 2>/dev/null; D tap "Don't send" 2>/dev/null
   note "== run: $(date -u +%Y-%m-%d), f24d6dbc (OnePlus CPH2381, Android $(ax shell getprop ro.build.version.release | tr -d '\r')), $(basename $APK) sha256 $(shasum -a 256 $APK | cut -d' ' -f1), commit $(git -C $HERE rev-parse --short HEAD), replay fitlog_ap2_replay, load $(uptime | sed 's/.*averages: //')"
   ax shell am start -W -n $PKG/com.fitlog.app.MainActivity >/dev/null; sleep 8

@@ -34,6 +34,12 @@ setup)
   E=$(node -pe "require('$CREDS').email"); P=$(node -pe "require('$CREDS').password")
   D wait "I already have an account" 40 --contains || D has "Welcome back"; D has "I already have an account" && D tap "I already have an account"; D wait "Use a password" 25 || { note "FAIL  the sign-in form did not open"; exit 1; }; D tap "Use email"; D tap "Use a password"; D fill Email "$E"; hide; D fill Password "$P"; hide; sleep 1
   D tap "Log in" --last; sleep 10; note "signed in as $E (synthetic)"
+ D wait "Not now" 10 && D tap "Not now"; sleep 3   # Google's save-password prompt: never save the synthetic password
+  D wait "Units and time" 20; D tap Next --last; D wait "How much have you trained?" 20 && D tap "New to training" --contains; D tap Next --last
+  D wait "Which days do you train?" 20; D scroll down; D tap "Full gym" --last; sleep 1; D tap Next --last
+  D wait "What is the goal?" 20 && D tap "Get stronger" --last; sleep 1; D tap Next --last
+  D wait "About your body" 20 && D tap Finish --last; D wait "Your starting targets" 25 && D tap "No food targets for now" --last; sleep 4
+  D wait "Start with a plan" 20 && D tap "I will choose later" --last; sleep 4; D tap "Open Today" --last; sleep 5
   check "setup: Today opens" 'D wait "Choose a workout" 40 || D has "Start workout" || D has "Resume workout"' ;;
 ac17)
   note "== AC17: edit a workout from three days ago through the UI"

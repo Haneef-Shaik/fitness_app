@@ -32,7 +32,7 @@ function NumberBox({
     <View
       style={{
         flex: 1,
-        minWidth: 120,
+        minWidth: 96,
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.sm,

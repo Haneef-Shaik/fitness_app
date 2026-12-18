@@ -1,0 +1,3 @@
+18:37:49 == run: 2026-12-18, f24d6dbc (OnePlus CPH2381, Android 14), fitlog-ap2-journey.apk sha256 c6b93fdb8981bbb960153546dd4c0bdc904c7cfefdf0e53502d5b9bc1c42fe16, commit 5e079d51, replay fitlog_ap2_replay, load 4.38 4.71 6.92
+18:38:50 signed in as ap2-a341a397@example.invalid (synthetic)
+18:39:36 FAIL  setup: Today opens

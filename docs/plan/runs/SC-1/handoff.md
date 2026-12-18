@@ -5,20 +5,26 @@ store, with a durable write before any feedback and one set per double tap. The 
 everywhere, and with Keep mine only where the MB-3 review API can honour it (otherwise a hint). Finish is never blocked.
 The tap-to-durable p95 (now SC-1.perf) and full conflict choices (SC-1.review) are out of scope by D20 to D22.
 
-**Final build.** The release APK was built at f66dfe8f from a clean tree. The app code is unchanged since then:
-`git diff f66dfe8f HEAD -- apps` is empty, and later commits touch only evidence tools and docs. All six journeys passed in one
-run on that APK: the 07:50 run on 18 Dec, `docs/evidence/SC-1/journeys/run.log` from line 613. Load stayed below 4 and no tap
-was lost.
+**Final build.** After the verifier's pass, main brought MB-3.merge: on the server, a new set now merges onto a workout that
+changed elsewhere instead of raising a review. That change, the Metro cache key and the backwards-clock guard changed the
+build, so the release APK was rebuilt from a clean tree at 0d91a44e and J3a and the retargeted J3c were run again on it.
+Later commits touch only docs: `git diff 0d91a44e HEAD -- apps` is empty.
+- J3a and J3c are the 08:49 run on 18 Dec, `run.log` from line 788, against a fresh replay with all 46 migrations including
+  20261218090000_mb3_set_merge. Each journey started below load 8, and no tap was lost.
+- J1, J2, J2b and J2c are the 07:50 run, from line 613, on the f66dfe8f APK. The app code they drive has not changed since
+  then, apart from the backwards-clock guard (a gap below 0 no longer holds the footer) and the Metro cache key; neither
+  touches their path.
+- The 08:39 run was not accepted: other agents pushed the load to 28 and a tap was lost. Its reason is in the log.
 
 **Merge prerequisites (other lanes' files in this diff, see the requests below):** S4 i18n spread (`en.ts`, `hi.ts`), S5
-`SyncScreen.tsx` wiring, DS-3 test selectors, and the Platform `metro.config.js` cacheVersion (requested, not in the diff).
+`SyncScreen.tsx` wiring, DS-3 test selectors, and the Platform `metro.config.js` cacheVersion (now in the diff).
 
 ## Done when
 | Box | Met | Evidence |
 |-----|-----|----------|
 | Screen tests cover data, empty, offline, pending, durable, synced and rejected states, and every string goes through `t()` | yes | `apps/mobile/src/features/training/logger/__tests__/logger-screen.test.tsx` has 24 tests. They cover the seven states plus rest, a double tap in flight, a superset double tap, retry with the same mutation id, a second set with a new id, a double tap on End rest, the footer window edges (999 ms ignored, 1000 ms acts), Keep going's double tap, records, finish, discarded, Hindi and not found. Also the `logger-model`, `live-record`, `set-draft` and `tap-timing` tests, and `apps/mobile/src/states/__tests__/sync-review*.ts(x)`. All copy is in `lib/i18n/logger-copy.ts`; the copy-literal scan in `pnpm check` passes. The Hindi is unreviewed (OW-13). |
-| AC01 and AC14 pass through the UI on an Android release build (journey runs linked in the handoff) | yes | `docs/evidence/SC-1/journeys/run.log`, the 07:50 run (18 Dec) from line 613. Release APK `fitlog-sc1-journey.apk` sha256 `24d1a689…f439`, built at f66dfe8f with `tools/build-journey-apk.sh`, on emulator-5590 (AVD fitlog-test, Android 14), against a fresh disposable replay `fitlog_sc1_replay` (58521) and a new synthetic member. **J1 (AC01):** the first set reaches the server; the finished screen shows; the server holds `completed 2 2` with the typed `60x8 62.5x8`. **J2, J2b, J2c (AC14):** an offline double tap then a kill and relaunch gives `in_progress 1 1`. A lost response (force-stop 0.3 s after an online double tap) gives `2 2`. An online double tap gives `3 3`, and the finish reaches the server as `completed 3 3`. Every PASS line is a server check; the screenshots are beside the log. The first attempt's runs are kept in `journeys-earlier-build/`. |
-| A set the server rejects, or a conflict from another device, is listed in the sync centre with Keep server, and with Keep mine wherever the MB-3 review API can honour it (otherwise a hint); it never silently blocks Finish and clears once decided (journey on an Android release build) | yes | The same 07:50 run. **J3a:** a workout is started offline while another device has one active. Finish works while the item waits ("Saved on this device…"). The sync centre offers Keep mine and Keep server; Keep mine clears the item ("All caught up.") and the server holds the phone's workout as `completed 1`. **J3c:** a set is made stale by the other device's set. It gets Keep server and the hint, not Keep mine, and confirming Keep server clears it (`in_progress 2 2` on the server). Rejected items are covered by `sync-review-screen.test.tsx`. |
+| AC01 and AC14 pass through the UI on an Android release build (journey runs linked in the handoff) | yes | `docs/evidence/SC-1/journeys/run.log`, the 07:50 run (18 Dec) from line 613. Release APK `fitlog-sc1-journey.apk` sha256 `24d1a689…f439`, built at f66dfe8f with `tools/build-journey-apk.sh`, on emulator-5590 (AVD fitlog-test, Android 14), against a fresh disposable replay `fitlog_sc1_replay` (58521) and a new synthetic member. J3a and J3c were rerun on the 0d91a44e APK; see "Final build". **J1 (AC01):** the first set reaches the server; the finished screen shows; the server holds `completed 2 2` with the typed `60x8 62.5x8`. **J2, J2b, J2c (AC14):** an offline double tap then a kill and relaunch gives `in_progress 1 1`. A lost response (force-stop 0.3 s after an online double tap) gives `2 2`. An online double tap gives `3 3`, and the finish reaches the server as `completed 3 3`. Every PASS line is a server check; the screenshots are beside the log. The first attempt's runs are kept in `journeys-earlier-build/`. |
+| A set the server rejects, or a conflict from another device, is listed in the sync centre with Keep server, and with Keep mine wherever the MB-3 review API can honour it (otherwise a hint); it never silently blocks Finish and clears once decided (journey on an Android release build) | yes | The 08:49 run (18 Dec, `run.log` from line 788), on the 0d91a44e APK against a replay with all 46 migrations. **J3a:** a workout is started offline while another device has one active. Finish works while the item waits ("Saved on this device…"). The sync centre offers Keep mine and Keep server; Keep mine clears the item ("All caught up.") and the server holds the phone's workout as `completed 1`. **J3c**, retargeted for MB-3.merge: on main's server an offline new set now merges, so J3c finishes the workout offline after another device has added a set. Finish works offline. The sync centre lists the item with Keep server and the hint, not Keep mine. Confirming clears it, and the server's copy stands (`in_progress 2 2`). The screen test does the same with a stale set edit (`sync-review-screen.test.tsx`). Rejected items are covered by `sync-review-screen.test.tsx`. |
 | Each screen sits beside its Figma Dark frame in `docs/evidence/SC-1/` with Build Dark and Build Light, and the Light build is checked against the Momentum Light tokens (owner-accepted method, as SC-5) | yes | `docs/evidence/SC-1/sheets/*.png` (E-03, E-03 offline, E-03 review, E-04, E-11, E-08, L-07) show the Figma Dark archive frame, Build Dark and Build Light. All were recaptured in the 07:50 run, with every capture checked to be in its theme. `docs/evidence/SC-1/light-token-check.txt` comes from `python3 -I docs/evidence/SC-1/tools/light-token-check.py`: 0 token-chain differences, 0 pixel failures, exit 0. The Dark captures used as a negative control exit 1, as they should. The earlier E-03 finding (surfaceHigh delta 5, 12 Dec) was not a screen deviation: that "light" capture was a Dark frame taken before the theme flip landed on a loaded machine. `cap.sh` now retakes a shot until the wanted theme shows. The method was not loosened. |
 
 ## Acceptance evidence
@@ -31,8 +37,8 @@ was lost.
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| check | `pnpm check` | exit 0 at f66dfe8f: 3972 tests passed (one earlier run on a loaded Mac timed out a gym owner-screen test, which passes alone; see Found for other goals) |
-| native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | "Exported: .expo/export-native", exit 0, at 5f669e9a (app code as f66dfe8f) |
+| check | `pnpm check` | exit 0 at 0d91a44e (after main's MB-3.merge): 4011 tests passed (one earlier run on a loaded Mac timed out a gym owner-screen test, which passes alone; see Found for other goals) |
+| native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir .expo/export-native` | "Exported: .expo/export-native", exit 0, after the Metro change (app code as 0d91a44e) |
 | SQL lint | `supabase db lint` | not applicable: no SQL in this diff |
 | backend:test | not run | no change in `supabase/`, `packages/domain/`, `scripts/backend/` or `src/data/` |
 | tool tests | `node --test docs/evidence/SC-1/tools/tap-p95-lib.test.mjs` | 6 pass (evidence-only) |
@@ -45,7 +51,7 @@ was lost.
 | MB-4 | history and records | yes |
 
 ## Mutation checks
-`docs/evidence/SC-1/mutations.txt` (`tools/mutate.sh`): 21 of 21 killed. They cover:
+`docs/evidence/SC-1/mutations.txt` (`tools/mutate.sh`): 23 of 23 killed. They cover:
 - the ref double-tap guard;
 - the mutation id reused on a retry and renewed after a write;
 - durable-before-feedback;
@@ -62,18 +68,18 @@ was lost.
 - the record bar measure;
 - End rest opening the footer window;
 - Keep going's double tap;
-- the window boundary (`<` to `<=`) and its length (1000 to 300 ms).
+- the window boundary (`<` to `<=`) and its length (1000 to 300 ms);
+- a backwards clock step;
+- the benchmark flag taken out of the Metro cache key.
 
-Red runs: `red-journey-findings.txt`, `red-superset-double-tap.txt`, `red-medium-findings.txt`, `red-endrest-double-tap.txt`.
+Red runs: `red-journey-findings.txt`, `red-superset-double-tap.txt`, `red-medium-findings.txt`, `red-endrest-double-tap.txt`, `red-metro-cache-key.txt`, `red-clock-backwards.txt`.
 
 ## Review findings left open
 - tdd-guide, high (process): the screens (8fc1f87) came before their screen tests (fc87582). Only cb78c6d, ef4087c, eb07b71, bbb1c357 and 528a9924 (then b81a5761) are test-first. This is stated here, not claimed otherwise.
-- security, medium: `apps/mobile/metro.config.js` `cacheVersion` lacks `EXPO_PUBLIC_TAP_BENCHMARK` (and the older `EXPO_PUBLIC_COMMIT_BENCHMARK`). That file is not in this lane; see the requests below. Clean builds drop the benchmark.
 - tdd-guide, medium (18 Dec round): a rest that runs out on its own swaps the footer to Log set without opening the double-tap window. A tap meant for End rest at that moment can log a set. This is an inherent race, accepted for now and not tested.
 - tdd-guide, medium: some error and destructive paths have no screen test (action failure, delete or undo, pause, offline→synced, a failed End rest retried after the window).
 - Low:
   - A Log set within 1 s of End rest is dropped without feedback; this is the accepted double-tap trade-off.
-  - The window uses wall-clock `Date.now()`, so a clock stepping backwards holds the footer until it catches up.
   - lb prefill drifts by about 0.0002 kg.
   - A double tap on Keep mine shows a failure.
   - The exercise index is not clamped after Keep server.
@@ -86,6 +92,8 @@ Fixed in this round, test-first:
 - A discarded workout no longer shows as finished.
 - A max-load record never shows a negative e1RM gain; its bars compare loads.
 - A double tap on End rest no longer logs a set. The journey J2c found this one.
+- A wall clock stepped backwards no longer holds the footer: a negative gap is outside the window (`use-set-commit.ts`).
+- The Metro transform cache is keyed on `EXPO_PUBLIC_TAP_BENCHMARK` and `EXPO_PUBLIC_COMMIT_BENCHMARK` (`apps/mobile/metro.config.js`, test `metro-cache-key.test.ts`). The verifier flagged it, and the coordinator folded it into this goal.
 
 ## Left undone, and why
 - Tap-to-durable p95: moved to SC-1.perf (D20). The first-attempt figure and tools stay in `docs/evidence/SC-1/`.
@@ -104,7 +112,7 @@ Fixed in this round, test-first:
 1. **S4** (`apps/mobile/src/lib/i18n/en.ts`, `hi.ts`): spread `loggerEn` and `loggerHi` from `logger-copy.ts`. Both are additive, and the merge with main kept both sides. `plurals.ts` now equals main (main already has `repCount`).
 2. **S5** (`apps/mobile/src/features/settings/SyncScreen.tsx`): Keep mine and Keep server wiring, with the Keep server confirm dialog.
 3. **DS-3** (`apps/mobile/src/motion/__tests__/set-commit-feedback.test.tsx`): selectors moved to the new chip label and the catalog error. The assertions are stricter.
-4. **Platform** (`apps/mobile/metro.config.js`): add `EXPO_PUBLIC_TAP_BENCHMARK` (and `EXPO_PUBLIC_COMMIT_BENCHMARK`) to `cacheVersion`. Not in this diff.
+4. **Platform** (`apps/mobile/metro.config.js`): `EXPO_PUBLIC_TAP_BENCHMARK` and `EXPO_PUBLIC_COMMIT_BENCHMARK` added to `cacheVersion`. This is now in the diff, with the coordinator's approval (18 Dec); Platform should see it at merge.
 
 This change also reads S8's `data/commit-benchmark-seed.ts` and the `data/__tests__/outbox-world` helper, read-only.
 

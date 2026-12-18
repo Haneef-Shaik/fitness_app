@@ -49,11 +49,11 @@ PART 2  Light captures against the Light tokens (tolerance 2 per channel, at lea
   E-03-logger-offline | input or card fill | surfaceHigh | #EFEEE4 | #EFEEE4 | 0 | 12693 | PASS
   E-03-logger-offline | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 6981 | PASS
   E-03-logger-offline | progress meter or toggle | primary | #556D00 | #556D00 | 0 | 25503 | PASS
-  E-03-logger-review | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1533078 | PASS
-  E-03-logger-review | heading text | onSurface | #383833 | #383833 | 0 | 29411 | PASS
+  E-03-logger-review | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1534556 | PASS
+  E-03-logger-review | heading text | onSurface | #383833 | #383833 | 0 | 28157 | PASS
   E-03-logger-review | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 228670 | PASS
   E-03-logger-review | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 2979 | PASS
-  E-03-logger-review | progress meter or toggle | primary | #556D00 | #556D00 | 0 | 24664 | PASS
+  E-03-logger-review | progress meter or toggle | primary | #556D00 | #556D00 | 0 | 24878 | PASS
   E-04-rest | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1568498 | PASS
   E-04-rest | heading text | onSurface | #383833 | #383833 | 0 | 28672 | PASS
   E-04-rest | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 228670 | PASS
@@ -70,11 +70,11 @@ PART 2  Light captures against the Light tokens (tolerance 2 per channel, at lea
   E-08-complete | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 233457 | PASS
   E-08-complete | tile fill | surfaceContainer | #F5F4EA | #F5F4EA | 0 | 588153 | PASS
   E-08-complete | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 11809 | PASS
-  L-07-sync-review | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1424126 | PASS
+  L-07-sync-review | page background (5 margin points) | surface | #FEFCF4 | #FEFCF4 | 0 | 1424168 | PASS
   L-07-sync-review | heading text | onSurface | #383833 | #383833 | 0 | 22093 | PASS
   L-07-sync-review | lime button | primaryContainer | #CAFD00 | #CAFD00 | 0 | 179733 | PASS
   L-07-sync-review | tonal button | secondaryContainer | #DCE8B4 | #DCE8B4 | 0 | 43326 | PASS
-  L-07-sync-review | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 17893 | PASS
+  L-07-sync-review | secondary text | onSurfaceVariant | #65655E | #65655E | 0 | 18141 | PASS
 
 Other colours covering 2,000 pixels or more that match no Light token (translucent tints, system bars, anti-aliasing); informational, not checked:
   #666562: 7 captures, for example E-03-logger (4833)

@@ -70,6 +70,14 @@ Branch `plan/sc-1-logger-loop` (worktree `agent-a3d496f096f79fcf5`), lane S3 Des
 - The 07:50 run (18 Dec) on a fresh replay and member passed all journeys; recaptures, sheets, Light check exit 0.
 - Native export exit 0. Emulator-5590 killed; replay stopped by project id.
 
+## After the verifier's pass (18 Dec)
+
+- Merged main at ee1f55ae, which brings MB-3.merge.
+- The review fixture now uses a stale set edit, and J3c an offline finish.
+- Metro cache key and backwards-clock guard, both test-first; mutants 23/23; `pnpm check` 4011 tests pass.
+- APK rebuilt at 0d91a44e. The 08:49 run passed J3a and J3c against a fresh replay with all 46 migrations.
+- Emulator and replay stopped.
+
 ## Next step
 
 None. Ready for verification.

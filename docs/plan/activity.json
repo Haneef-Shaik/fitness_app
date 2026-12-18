@@ -2069,5 +2069,53 @@
     "by": "session:orchestrator",
     "at": "2026-12-18T12:53:32.805Z",
     "id": "a-1797598412805-iykm9s"
+  },
+  {
+    "kind": "update",
+    "goal": "G17.owner",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S2",
+    "ref": "plan/g17-owner",
+    "note": "attempt 1, D16 (owner id on gym commands)",
+    "by": "session:S2",
+    "at": "2026-12-18T13:02:34.529Z",
+    "id": "a-1797598954529-vdqa0e"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-2",
+    "from": "claimed",
+    "to": "in review",
+    "who": "orchestrator",
+    "ref": "2ba172d5",
+    "note": "verifier pass attempt 1; 4/4 boxes; relink not required by card, unowned gap noted",
+    "by": "session:orchestrator",
+    "at": "2026-12-18T13:09:14.432Z",
+    "id": "a-1797599354432-gollqu"
+  },
+  {
+    "kind": "update",
+    "goal": "SC-2",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "2a8aad93",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-18T13:14:39.785Z",
+    "id": "a-1797599679785-n0i53c"
+  },
+  {
+    "kind": "update",
+    "goal": "G17.owner",
+    "from": "claimed",
+    "to": "in review",
+    "who": "orchestrator",
+    "ref": "1735e7a1",
+    "note": "verifier pass attempt 1; 2/2 boxes",
+    "by": "session:orchestrator",
+    "at": "2026-12-18T13:49:58.557Z",
+    "id": "a-1797601798557-z63fw5"
   }
 ]

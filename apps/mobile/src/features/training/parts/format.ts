@@ -1,0 +1,34 @@
+import {
+  completedLate,
+  sessionSummary,
+  type Occurrence,
+  type WorkoutSession,
+} from '@fitlog/domain';
+import { formatCount, formatMeasure, formatNumber, t, tf } from '@/lib/i18n';
+
+/** A change with its sign, using a true minus so a screen reader and the eye both read it as a decrease. */
+export function signed(value: number): string {
+  if (value === 0) return formatNumber(0);
+  return `${value > 0 ? '+' : '\u2212'}${formatNumber(Math.abs(value))}`;
+}
+
+/** "5 working sets · 52 min": what a finished workout shows on a row and at the top of its page. */
+export function summaryLine(session: WorkoutSession): string {
+  const summary = sessionSummary(session);
+  return tf('trainSessionSummary', {
+    sets: formatCount('workingSetCount', summary.workingSets),
+    duration: formatMeasure(Math.round(summary.durationSeconds / 60), 'min'),
+  });
+}
+
+export function volumeText(session: WorkoutSession): string | null {
+  const { volume } = sessionSummary(session);
+  return volume === null ? null : formatMeasure(volume, 'kgReps');
+}
+
+/** The occurrence a session counted toward and whether that was later than planned (PRD 6.3). */
+export function lateNote(session: WorkoutSession, occurrences: readonly Occurrence[]) {
+  const occurrence = occurrences.find((o) => o.sessionId === session.id);
+  if (!occurrence || !completedLate(occurrence, session.localDate)) return null;
+  return { occurrence, label: t('trainSessionLate') };
+}

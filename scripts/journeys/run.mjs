@@ -201,6 +201,7 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
   process.stdout.write(`  ${id}: ${journey.title}\n`);
   try {
     const account = await deps.seed(keys, id);
+    if (journey.prepare) await (deps.prepare ?? journey.prepare)({ keys, account });
     resetApp(options.serial, apk, deps);
     for (const step of journey.steps) {
       if (step.proxy) proxy.setMode(step.proxy);

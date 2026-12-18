@@ -1,0 +1,9 @@
+seeded {"programmeId":"80739aee-9b18-48b4-9ac4-17fea426fc90","workoutId":"a098be5d-0426-41b5-ae16-0bf87d74cf8d","held":"9df03e10-ec8c-4b55-bf18-2fd4729545ed","target":"7d5d1040-6093-4699-9f3f-7fc1f4647f86","heldDate":"2026-12-17","targetDate":"2026-12-14"}
+check on the untouched seed (must name problems):
+  - the workout counts toward 9df03e10-ec8c-4b55-bf18-2fd4729545ed, not the earlier day 2026-12-14
+  - the earlier day is missed with session null, expected completed by the workout
+  - the later day is completed with session a098be5d-0426-41b5-ae16-0bf87d74cf8d, expected missed and free
+  - the app should send one accepted session.relink, it sent 0 and 0 were accepted
+relink outcome {"id":"a098be5d-0426-41b5-ae16-0bf87d74cf8d","weeks":[{"to":"2026-12-20","from":"2026-12-14","adherence":{"due":2,"percent":"50","completed":1}}],"revision":4,"toOccurrenceId":"7d5d1040-6093-4699-9f3f-7fc1f4647f86","fromOccurrenceId":"9df03e10-ec8c-4b55-bf18-2fd4729545ed"}
+check passed on the moved copy
+occurrences after [{"id":"7d5d1040-6093-4699-9f3f-7fc1f4647f86","local_date":"2026-12-14","status":"completed","session_id":"a098be5d-0426-41b5-ae16-0bf87d74cf8d","revision":2},{"id":"9df03e10-ec8c-4b55-bf18-2fd4729545ed","local_date":"2026-12-17","status":"missed","session_id":null,"revision":4}]

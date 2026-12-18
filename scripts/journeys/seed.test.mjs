@@ -91,6 +91,8 @@ test('the server read takes a uuid owner id only and uses the secret key', async
     return new Response('[]', { status: 200 });
   };
   const read = await readServer(keys, '11111111-1111-4111-8111-111111111111', send);
-  assert.deepEqual(read, { sessions: [], sets: [] });
+  assert.deepEqual(read, { sessions: [], sets: [], occurrences: [] });
+  assert.equal(seen.length, 3, 'sessions, sets and planned days');
+  assert.ok(seen.some((s) => s.url.includes('/schedule_occurrences?owner_id=eq.1111')));
   assert.ok(seen.every((s) => s.key === 'sb_secret_s' && s.url.startsWith(JOURNEY_API_URL)));
 });

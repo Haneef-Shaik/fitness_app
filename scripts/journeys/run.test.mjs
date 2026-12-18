@@ -29,13 +29,14 @@ test('options: one of --build or --apk, a serial, a known network, and --break o
   );
   assert.throws(() => parseOptions(['--serial', 's', '--build', '--bogus']), /bogus/);
   const options = parseOptions(['--serial', 's', '--build']);
-  assert.deepEqual(options.journeys, ['AC01', 'AC14']);
+  assert.deepEqual(options.journeys, ['AC01', 'AC14', 'AC38']);
   assert.equal(options.network, 'reference', 'the fixed profile is the default');
 });
 
 test('journeys are selected in suite order, case-insensitively, and an unknown one is refused', () => {
   assert.deepEqual(selectJourneys('ac14, AC01'), ['AC01', 'AC14']);
-  assert.deepEqual(selectJourneys(undefined), ['AC01', 'AC14']);
+  assert.deepEqual(selectJourneys(undefined), ['AC01', 'AC14', 'AC38']);
+  assert.deepEqual(selectJourneys('AC38'), ['AC38']);
   assert.throws(() => selectJourneys('AC01,AC99'), /Unknown journey AC99/);
 });
 
@@ -128,6 +129,28 @@ test('every AC14 step runs, with the force-stop between part 1 and part 2', asyn
     assert.equal(calls.filter((c) => c.startsWith('flow')).length, 4);
     assert.deepEqual(proxy.modes, ['lose-response', 'offline', 'pass', 'pass']);
     assert.equal(result.error, undefined);
+  }));
+
+test('AC38 seeds its data after the account and before the app is touched, then runs its one flow', async () =>
+  inTemp(async (out) => {
+    const calls = [];
+    const proxy = fakeProxy();
+    const real = deps(() => 0, calls);
+    const seen = [];
+    const result = await runJourney(
+      { id: 'AC38', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy, out },
+      {
+        ...real,
+        prepare: async ({ keys, account }) => {
+          seen.push({ keys, account: account.id });
+          calls.push('prepare');
+        },
+        readServer: async () => ({ sessions: [], sets: [], occurrences: [] }),
+      },
+    );
+    assert.deepEqual(calls, ['prepare', `adb shell pm clear ${APP_ID}`, 'flow ac38-relink.yaml']);
+    assert.deepEqual(seen, [{ keys: { k: 1 }, account: '11111111-1111-4111-8111-111111111111' }]);
+    assert.ok(result.problems.length > 0, 'an empty server copy fails the AC38 check');
   }));
 
 test('a thrown step is recorded as the journey error, never as a pass', async () =>

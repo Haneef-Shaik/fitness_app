@@ -8,6 +8,7 @@ tool choice and the shape of a run are in `docs/evidence/QA-11/tool-choice.md`; 
 |---|---|---|
 | AC01 Chest day planned, logged, finished and reloaded | `flows/ac01-chest-day.yaml` | one completed "Chest day" on its start-local date with exactly the three logged sets (8 × 60, 8 × 60, 8 × 20); no pending prescribed set invented |
 | AC14 Double tap, lost response, kill after local feedback | `flows/ac14-1…4-*.yaml`, with proxy steps between them (`scripts/journeys/journeys.mjs`) | exactly two sets; one row per operation; the lost reply's operation was replayed; the app really was offline in part 2 |
+| AC38 (relink half) A finished workout moves to the planned day it belonged to | `flows/ac38-relink.yaml`, data seeded first by `scripts/journeys/seed-relink.mjs` | the workout counts toward the earlier free day it was moved to; the later day is Missed and free; the workout's own date did not move; the app sent exactly one accepted `session.relink` |
 
 ## Run it
 
@@ -15,9 +16,10 @@ Needs: Node and pnpm as for the repo, Docker (for the disposable Supabase replay
 2.10.0 (`~/.maestro/bin` or on `PATH`), and one attached device or emulator (`adb devices`).
 
 ```sh
-pnpm journeys --serial <serial> --build                       # build the release APK, then run AC01 and AC14
+pnpm journeys --serial <serial> --build                       # build the release APK, then run AC01, AC14 and AC38
 pnpm journeys --serial <serial> --apk <dir>/fitlog-journeys-arm64-v8a.apk   # reuse a build (its .json is checked)
 pnpm journeys --serial <serial> --build --only AC14 --network none
+pnpm journeys --serial <serial> --apk <apk> --only AC38    # the relink journey alone
 pnpm journeys:test                                            # the runner's own unit tests
 ```
 

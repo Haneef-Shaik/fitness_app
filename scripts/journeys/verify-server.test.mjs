@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkAc01, checkAc14, localDateOf } from './verify-server.mjs';
+import { checkAc01, checkAc14, checkAc38, localDateOf } from './verify-server.mjs';
 
 const session = (patch = {}) => ({
   id: 's1',
@@ -181,4 +181,96 @@ test('AC14 refuses every kind of duplicate or loss on the server', () => {
   assert.match(ac14({ proxyLog: [] }), /never offline/);
   // The --break server self-test: the same good run fails when three sets are expected.
   assert.match(ac14({ expectedSets: 3 }), /exactly 3 sets, found 2/);
+});
+
+// AC38: the workout (dated on the later day) now counts toward the earlier, free day the member picked.
+const day = (id, date, patch = {}) => ({
+  id,
+  local_date: date,
+  status: 'missed',
+  session_id: null,
+  revision: 2,
+  ...patch,
+});
+const relinked = (patch = {}) => ({
+  sessions: [
+    session({ id: 'w1', local_date: '2026-12-17', occurrence_id: 'early', ...patch.session }),
+  ],
+  occurrences: patch.occurrences ?? [
+    day('early', '2026-12-14', { status: 'completed', session_id: 'w1' }),
+    day('late', '2026-12-17'),
+  ],
+  proxyLog: patch.proxyLog ?? [
+    {
+      operation: { kind: 'session.relink', entityId: 'w1', id: 'op1' },
+      outcome: 'passed',
+      status: 200,
+    },
+  ],
+});
+
+test('AC38 passes when the workout moved to the earlier day, the later day is Missed and free, and one relink was accepted', () => {
+  assert.deepEqual(checkAc38(relinked()), []);
+});
+
+test('AC38 names every way the move can be wrong', () => {
+  const problems = (patch) => checkAc38(relinked(patch)).join('\n');
+  assert.match(
+    checkAc38({ sessions: [], occurrences: [], proxyLog: [] }).join(),
+    /exactly one workout, found 0/,
+  );
+  assert.match(problems({ session: { occurrence_id: 'late' } }), /not the earlier day 2026-12-14/);
+  assert.match(
+    problems({
+      occurrences: [
+        day('early', '2026-12-14'),
+        day('late', '2026-12-17', { status: 'completed', session_id: 'w1' }),
+      ],
+      session: { occurrence_id: 'late' },
+    }),
+    /earlier day is missed/,
+  );
+  assert.match(
+    problems({
+      occurrences: [
+        day('early', '2026-12-14', { status: 'completed', session_id: 'w1' }),
+        day('late', '2026-12-17', { status: 'completed', session_id: 'w1' }),
+      ],
+    }),
+    /later day is completed/,
+  );
+  assert.match(problems({ session: { local_date: '2026-12-14' } }), /date moved to 2026-12-14/);
+  assert.match(problems({ session: { status: 'in_progress' } }), /expected completed/);
+  assert.match(
+    problems({ occurrences: [day('early', '2026-12-14')] }),
+    /exactly two planned days, found 1/,
+  );
+  assert.match(problems({ proxyLog: [] }), /sent 0 and 0 were accepted/);
+  const relink = (outcome, status, entityId = 'w1') => ({
+    operation: { kind: 'session.relink', entityId, id: 'x' },
+    outcome,
+    status,
+  });
+  assert.match(
+    problems({ proxyLog: [relink('passed', 200), relink('passed', 200)] }),
+    /sent 2 and 2 were accepted/,
+  );
+  assert.match(problems({ proxyLog: [relink('passed', 500)] }), /sent 1 and 0 were accepted/);
+  assert.match(
+    problems({ proxyLog: [relink('passed', 200, 'other')] }),
+    /sent 0/,
+    "another workout's relink does not count",
+  );
+  assert.match(
+    problems({
+      proxyLog: [
+        {
+          operation: { kind: 'set.commit', entityId: 'w1', id: 'x' },
+          outcome: 'passed',
+          status: 200,
+        },
+      ],
+    }),
+    /sent 0 and 0/,
+  );
 });

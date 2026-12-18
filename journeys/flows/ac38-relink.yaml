@@ -1,0 +1,60 @@
+# AC38, the relink half (PRD 6.3): a finished workout is moved to the planned day it really belonged to, from the workout's own page.
+# The runner seeds the account first (scripts/journeys/seed-relink.mjs): the workout "Journey chest day" counts toward a planned day two
+# days ago, and a free planned day three days before that is Missed and inside the 7-day window. This flow opens the workout, chooses
+# the free day, reads the preview (the old day goes back to Missed, the new one is marked done late), confirms, waits until the move
+# has reached the account (the "Move waiting to sync" panel goes away) and opens the sheet again: the day the workout left is now offered
+# as Missed. The runner then checks the server copy: the workout counts toward the earlier day, the later day is Missed and free,
+# the workout's own date did not move, and the app sent exactly one accepted session.relink.
+appId: ${APP_ID}
+name: AC38 Relink a finished workout to its planned day
+---
+- runFlow: common/sign-in.yaml
+- tapOn: 'Train'
+- scrollUntilVisible:
+    element: 'Workout history'
+- tapOn: 'Workout history'
+- extendedWaitUntil:
+    visible: 'Journey chest day.*'
+    timeout: 30000
+- tapOn: 'Journey chest day.*'
+- extendedWaitUntil:
+    visible: 'Move to another day'
+    timeout: 20000
+- tapOn: 'Move to another day'
+- extendedWaitUntil:
+    visible: 'Move this workout to another day'
+    timeout: 15000
+# The workout counts toward its own day now; exactly one other day is free and inside the window.
+- assertVisible: 'Counts toward Chest day, .*'
+- scrollUntilVisible:
+    element: 'Chest day, .*, Missed'
+- takeScreenshot: ac38-choices
+- tapOn: 'Chest day, .*, Missed'
+# The preview comes before anything is saved: both days and the week's adherence.
+- scrollUntilVisible:
+    element: 'What changes'
+- assertVisible: '.* goes back to Missed\.'
+- assertVisible: '.* is marked done late\.'
+- takeScreenshot: ac38-preview
+- scrollUntilVisible:
+    element: 'Move workout'
+- tapOn: 'Move workout'
+# The sheet closes; the move is applied on the phone at once and goes to the account. Wait for the pending panel to go away.
+- extendedWaitUntil:
+    visible: 'Move to another day|Move waiting to sync'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible: 'Move waiting to sync'
+    timeout: 90000
+- extendedWaitUntil:
+    visible: 'Move to another day'
+    timeout: 20000
+- takeScreenshot: ac38-moved
+# Open the sheet again: the day the workout left is now free and Missed, so it is offered; the day it moved to is not.
+- tapOn: 'Move to another day'
+- extendedWaitUntil:
+    visible: 'Move this workout to another day'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Chest day, .*, Missed'
+- takeScreenshot: ac38-after

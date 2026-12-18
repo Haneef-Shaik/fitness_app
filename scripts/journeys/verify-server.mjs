@@ -134,7 +134,54 @@ export function faultProblems(proxyLog, live) {
   return problems;
 }
 
-/** Reads the account's sessions and sets from the replay with the service key. */
+/**
+ * AC38 (relink half, PRD 6.3): the workout that counted toward the later planned day now counts toward the free earlier one the member
+ * picked on the phone; the later day went back to Missed (it is past); the workout's own date and time did not move; and the move was
+ * sent by the app as exactly one session.relink that the server accepted.
+ */
+export function checkAc38({ sessions, occurrences, proxyLog }) {
+  const live = alive(sessions);
+  const problems = [];
+  if (live.length !== 1) return [`expected exactly one workout, found ${live.length}`];
+  const [session] = live;
+  if (session.status !== 'completed')
+    problems.push(`the workout is ${session.status}, expected completed`);
+  if (occurrences.length !== 2)
+    return [...problems, `expected exactly two planned days, found ${occurrences.length}`];
+  const [earlier, later] = [...occurrences].sort((a, b) =>
+    a.local_date.localeCompare(b.local_date),
+  );
+  if (session.occurrence_id !== earlier.id)
+    problems.push(
+      `the workout counts toward ${session.occurrence_id}, not the earlier day ${earlier.local_date}`,
+    );
+  if (earlier.status !== 'completed' || earlier.session_id !== session.id)
+    problems.push(
+      `the earlier day is ${earlier.status} with session ${earlier.session_id}, expected completed by the workout`,
+    );
+  if (later.status !== 'missed' || later.session_id !== null)
+    problems.push(
+      `the later day is ${later.status} with session ${later.session_id}, expected missed and free`,
+    );
+  if (session.local_date !== later.local_date)
+    problems.push(
+      `the workout's date moved to ${session.local_date}; a relink never changes it (${later.local_date})`,
+    );
+  const sent = proxyLog.filter(
+    (entry) =>
+      entry.operation?.kind === 'session.relink' && entry.operation.entityId === session.id,
+  );
+  const accepted = sent.filter(
+    (entry) => entry.outcome === 'passed' && entry.status >= 200 && entry.status < 300,
+  );
+  if (accepted.length !== 1)
+    problems.push(
+      `the app should send one accepted session.relink, it sent ${sent.length} and ${accepted.length} were accepted`,
+    );
+  return problems;
+}
+
+/** Reads the account's sessions, sets and planned days from the replay with the service key. */
 export async function readServer({ apiUrl, secretKey }, ownerId, send = globalThis.fetch) {
   if (apiUrl !== JOURNEY_API_URL) throw new Error(`Reading only from ${JOURNEY_API_URL}; refusing`);
   if (!/^[0-9a-f-]{36}$/.test(ownerId)) throw new Error('owner id must be a uuid');
@@ -145,13 +192,16 @@ export async function readServer({ apiUrl, secretKey }, ownerId, send = globalTh
     if (!response.ok) throw new Error(`GET ${path.split('?')[0]} failed with ${response.status}`);
     return response.json();
   };
-  const [sessions, sets] = await Promise.all([
+  const [sessions, sets, occurrences] = await Promise.all([
     get(
-      `/rest/v1/workout_sessions?owner_id=eq.${ownerId}&select=id,name,status,started_at,ended_at,local_date,timezone,deleted_at`,
+      `/rest/v1/workout_sessions?owner_id=eq.${ownerId}&select=id,name,status,started_at,ended_at,local_date,timezone,deleted_at,occurrence_id,revision`,
     ),
     get(
       `/rest/v1/performed_sets?owner_id=eq.${ownerId}&select=id,session_id,instance_id,mutation_id,reps,load_kg,deleted_at`,
     ),
+    get(
+      `/rest/v1/schedule_occurrences?owner_id=eq.${ownerId}&select=id,local_date,status,session_id,revision&order=local_date`,
+    ),
   ]);
-  return { sessions, sets };
+  return { sessions, sets, occurrences };
 }

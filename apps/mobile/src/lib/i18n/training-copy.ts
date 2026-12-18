@@ -197,6 +197,16 @@ export const trainingEn = {
   trainEditorType: 'What you log',
   trainEditorBasis: 'How the load counts',
   trainEditorEditNote: 'Saving makes a new version. Past workouts keep the version they used.',
+  // Session list, supersets and finish (E-02, E-13, E-07)
+  trainSessionList: 'All exercises',
+  trainRowAction: '{name}: {action}',
+  trainSkip: 'Skip',
+  trainUnskip: 'Unskip',
+  trainSwap: 'Swap',
+  trainSkipped: 'Skipped',
+  trainSupersetBadge: 'Superset',
+  trainRemoveHint: 'An exercise with logged sets can be skipped, not removed.',
+  trainSessionListEmpty: 'No exercises in this workout yet.',
 } as const;
 
 export const trainingHi: Record<keyof typeof trainingEn, string> = {
@@ -385,4 +395,13 @@ export const trainingHi: Record<keyof typeof trainingEn, string> = {
   trainEditorType: 'आप क्या दर्ज करते हैं',
   trainEditorBasis: 'वज़न कैसे गिना जाए',
   trainEditorEditNote: 'सेव करने से नया वर्ज़न बनता है। पुराने वर्कआउट अपना वर्ज़न रखते हैं।',
+  trainSessionList: 'सभी व्यायाम',
+  trainRowAction: '{name}: {action}',
+  trainSkip: 'छोड़ें',
+  trainUnskip: 'वापस जोड़ें',
+  trainSwap: 'बदलें',
+  trainSkipped: 'छोड़ा गया',
+  trainSupersetBadge: 'सुपरसेट',
+  trainRemoveHint: 'जिस व्यायाम के सेट दर्ज हैं उसे छोड़ा जा सकता है, हटाया नहीं।',
+  trainSessionListEmpty: 'इस वर्कआउट में अभी कोई व्यायाम नहीं।',
 };

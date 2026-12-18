@@ -45,6 +45,8 @@ import { draftFrom, draftPreview, type SetDraft } from './set-draft';
 import { ExerciseHero, SetChips, SetPad } from './SetPad';
 import { useSetCommit } from './use-set-commit';
 import { WorkoutComplete } from './WorkoutComplete';
+import { FinishSheet } from '../session/FinishSheet';
+import { SessionListSheet } from '../session/SessionListSheet';
 
 /** What the logger reads from the member workspace (`useMember()` gives all of it). */
 export interface LoggerMember {
@@ -61,6 +63,8 @@ export interface LoggerNav {
   toSync: () => void;
   toEditSet: (setId: string) => void;
   toAddExercise: () => void;
+  /** Opens the exercise library to replace one exercise of this workout (E-05). */
+  toSwap?: (instanceId: string) => void;
   toPlates: () => void;
   toToday: () => void;
   toHistory: () => void;
@@ -122,6 +126,7 @@ export function LoggerView({
   const [index, setIndex] = useState(0);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [actions, setActions] = useState(false);
+  const [list, setList] = useState(false);
   const [failed, setFailed] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const [logged, setLogged] = useState<LoggedSummary | null>(null);
@@ -416,6 +421,13 @@ export function LoggerView({
         onDismiss={() => setActions(false)}
       >
         <ListRow
+          title={t('trainSessionList')}
+          onPress={() => {
+            setActions(false);
+            setList(true);
+          }}
+        />
+        <ListRow
           title={t('addExercise')}
           onPress={() => {
             setActions(false);
@@ -444,15 +456,34 @@ export function LoggerView({
           }}
         />
       </Sheet>
+      <SessionListSheet
+        visible={list}
+        workout={workout}
+        index={index}
+        onSelect={setIndex}
+        onSwap={(instanceId) => {
+          setList(false);
+          nav.toSwap?.(instanceId);
+        }}
+        onChange={(change) => store.updateWorkout(workout.id, change).then(() => store.sync())}
+        onDismiss={() => setList(false)}
+      />
+      <FinishSheet
+        visible={confirm === 'finish'}
+        onCancel={() => setConfirm(null)}
+        onConfirm={(notes) => {
+          setConfirm(null);
+          run(() => store.finishWorkout(workout.id, false, notes));
+        }}
+      />
       <ConfirmDialog
-        confirm={confirm}
+        confirm={confirm === 'finish' ? null : confirm}
         onCancel={() => setConfirm(null)}
         onConfirm={() => {
-          const discard = confirm === 'discard';
           setConfirm(null);
           run(async () => {
-            await store.finishWorkout(workout.id, discard);
-            if (discard) nav.toToday();
+            await store.finishWorkout(workout.id, true);
+            nav.toToday();
           });
         }}
       />

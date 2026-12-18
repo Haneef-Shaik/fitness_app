@@ -7,6 +7,7 @@ import {
   relinkPayloadSchema,
   relinkPreview,
   relinkProblem,
+  relinkReasonOf,
   weekBounds,
   type RelinkOccurrence,
 } from './relink.ts';
@@ -209,4 +210,23 @@ test('session.relink is a queued command kind', () => {
     error: null,
   };
   assert.ok(operationSchema.safeParse(op).success);
+});
+
+test('relinkReasonOf names the refusal from the words the server gives (the screen shows its own, translated)', () => {
+  // These are the messages private.apply_session_relink raises (supabase/migrations/20261221090000_ap2_session_relink.sql).
+  const cases: [string | null, string][] = [
+    ['That planned day already has a workout; review the choices', 'occupied'],
+    ['The planned day changed; review the days', 'changed'],
+    ['Workout changed; review current version', 'changed'],
+    ['A cancelled day cannot take a workout', 'cancelled'],
+    ["The workout is outside that planned day's window", 'outside-window'],
+    ['The workout is already on that day', 'same'],
+    ['Completed workout required', 'not-completed'],
+    ['Workout not found', 'not-found'],
+    ['Planned day not found', 'not-found'],
+    ['Invalid payload', 'unknown'],
+    [null, 'unknown'],
+    ['', 'unknown'],
+  ];
+  for (const [text, reason] of cases) assert.equal(relinkReasonOf(text), reason, String(text));
 });

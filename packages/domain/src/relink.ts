@@ -118,3 +118,26 @@ export function relinkPreview(
   const from = current ? change(current.date) : null;
   return { from, to, sameWeek: from !== null && from.week.from === to.week.from };
 }
+
+export type RelinkReason =
+  | 'occupied'
+  | 'changed'
+  | 'cancelled'
+  | 'outside-window'
+  | 'same'
+  | 'not-completed'
+  | 'not-found'
+  | 'unknown';
+const REASONS: readonly (readonly [RegExp, RelinkReason])[] = [
+  [/already has a workout/i, 'occupied'],
+  [/changed; review/i, 'changed'],
+  [/cancelled day/i, 'cancelled'],
+  [/outside that planned day/i, 'outside-window'],
+  [/already on that day/i, 'same'],
+  [/completed workout required/i, 'not-completed'],
+  [/(workout|planned day) not found/i, 'not-found'],
+];
+/** Why the server refused a relink, from the message it stored on the operation; the screen words each reason itself. */
+export function relinkReasonOf(message: string | null): RelinkReason {
+  return REASONS.find(([pattern]) => pattern.test(message ?? ''))?.[1] ?? 'unknown';
+}

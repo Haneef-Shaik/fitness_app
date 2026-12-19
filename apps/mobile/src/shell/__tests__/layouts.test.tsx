@@ -11,6 +11,10 @@ import StaffTabsNative from '@/app/gym/[gymId]/(tabs)/_layout.native.tsx';
 import { tabsFor, type ShellTab } from '../tabs';
 import type { GymTabState } from '../workspace';
 
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
 );

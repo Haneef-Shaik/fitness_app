@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { APP_ID, PROXY_PORT } from './config.mjs';
-import { adbArgs, describeDevice, deviceLabel, parseDevices } from './device.mjs';
+import { adbArgs, describeDevice, deviceLabel, parseDevices, parseImeTop } from './device.mjs';
 
 const listing = `List of devices attached
 emulator-5580\tdevice product:sdk_gphone64_arm64 model:sdk_gphone64_arm64
@@ -68,6 +68,9 @@ test('every adb call names the serial, and only the journey app or the proxy por
     ['exec-out', 'uiautomator', 'dump', '--windows'],
     ['exec-out', 'uiautomator', 'dump', '--windows', '/sdcard/x'],
     ['exec-out', 'uiautomator', 'dump', '/dev/tty', '--windows'],
+    ['shell', 'dumpsys', 'window', 'windows'],
+    ['shell', 'dumpsys', 'package', 'com.fitlog.app'],
+    ['shell', 'dumpsys', 'window; pm clear com.fitlog.app'],
     ['exec-out', 'screencap', '/sdcard/x.png'],
     ['exec-out', 'screencap', '-p', '/sdcard/x.png'],
     ['shell', 'screencap', '-p'],
@@ -157,4 +160,15 @@ test('a timed cold start is allowed for the suite app and its launch activity on
     ['shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW'],
   ])
     assert.throws(() => adbArgs('s1', bad), /refusing/);
+});
+
+test('the keyboard top is read from the window manager inset, only while it is shown', () => {
+  const shown =
+    '  InsetsSource id=3 type=ime frame=[0,1428][1080,2412] visibleFrame=[0,1428][1080,2412] visible=true flags=\n';
+  const hidden =
+    '  InsetsSource id=3 type=ime frame=[0,0][0,0] visibleFrame=[0,2280][1080,2412] visible=false flags=\n';
+  assert.equal(parseImeTop(`x\n${shown}`), 1428);
+  assert.equal(parseImeTop(hidden), null);
+  assert.equal(parseImeTop('nothing here'), null);
+  assert.equal(parseImeTop(`${hidden}${shown}`), 1428);
 });

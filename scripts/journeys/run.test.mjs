@@ -402,7 +402,7 @@ test('a keyboardCheck step fails the journey when the focused input is under the
     const run = (xml) =>
       runJourney(
         { id: 'KB', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy: fakeProxy(), out },
-        { ...deps(() => 0, []), dumpUi: () => xml },
+        { ...deps(() => 0, []), dumpUi: () => xml, imeTop: () => null },
       );
     const original = JOURNEYS.KB.steps;
     JOURNEYS.KB.steps = [{ keyboardCheck: { name: 'log in, email', action: 'Log in' } }];

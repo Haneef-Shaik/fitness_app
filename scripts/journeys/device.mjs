@@ -40,6 +40,8 @@ const ALLOWED = [
     a[2] === 'dump' &&
     a[3] === '--windows' &&
     a[4] === '/dev/tty',
+  // QA-3: the window manager's state, read only to find where the soft keyboard starts (its inset frame).
+  (a) => a.length === 3 && a[0] === 'shell' && a[1] === 'dumpsys' && a[2] === 'window',
   // QA-3: one screenshot, only to see how much is drawn (its size), for the cold start timing; nothing is stored.
   (a) => a.length === 3 && a[0] === 'exec-out' && a[1] === 'screencap' && a[2] === '-p',
   // QA-3: a timed cold start of the suite's own app only (`am start -W` waits for the first frame and prints TotalTime).
@@ -145,3 +147,11 @@ export function screenBytes(serial) {
   });
   return run.status === 0 && run.stdout ? run.stdout.length : 0;
 }
+
+/** The window manager's inset frame of the soft keyboard: its top edge in pixels while it is shown, null when it is hidden. */
+export function parseImeTop(text) {
+  const shown = [...text.matchAll(/type=ime frame=\[\d+,(\d+)\]\[\d+,\d+\][^\n]*?visible=true/g)];
+  return shown.length ? Math.min(...shown.map((m) => Number(m[1]))) : null;
+}
+
+export const imeTop = (serial) => parseImeTop(adb(serial, ['shell', 'dumpsys', 'window']));

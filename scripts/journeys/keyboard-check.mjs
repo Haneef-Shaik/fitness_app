@@ -23,9 +23,11 @@ export function parseNodes(xml) {
 /**
  * Where the keyboard's top edge is, or null when it is not on screen. A dump of every window names the keyboard's window
  * (TYPE_INPUT_METHOD) with its own bounds, which is the keyboard itself; the input method's root view inside it is as tall as the
- * whole screen. A dump without windows has only the nodes of the keyboard package, which is the fallback.
+ * whole screen. A dump without windows has only the nodes of the keyboard package, which is the fallback. `known` is the keyboard's
+ * top read from the window manager's own insets (see `imeTop` in device.mjs), which wins when given.
  */
-export function keyboardTopOf(xml, nodes = parseNodes(xml)) {
+export function keyboardTopOf(xml, nodes = parseNodes(xml), known = null) {
+  if (known !== null && known !== undefined) return known;
   const windows = [...xml.matchAll(/<window\b([^>]*)>/g)]
     .map(([, attrs]) => Object.fromEntries([...attrs.matchAll(ATTR)].map(([, k, v]) => [k, v])))
     .filter((w) => w.type === 'TYPE_INPUT_METHOD' && BOUNDS.test(w.bounds ?? ''))
@@ -42,9 +44,9 @@ const labelOf = (node) => node['content-desc'] || node.text || '';
  * action button is either wholly above it or can be scrolled to (not on screen is reported separately: the flow that follows
  * scrolls to it and taps it, and that is the proof it is reachable).
  */
-export function keyboardProblems(xml, { action } = {}) {
+export function keyboardProblems(xml, { action, keyboardTop } = {}) {
   const nodes = parseNodes(xml);
-  const top = keyboardTopOf(xml, nodes);
+  const top = keyboardTopOf(xml, nodes, keyboardTop);
   if (top === null) return ['the soft keyboard is not open'];
   const problems = [];
   const app = nodes.filter((n) => !IME.test(n.package ?? ''));
@@ -66,9 +68,9 @@ export function keyboardProblems(xml, { action } = {}) {
 }
 
 /** What a capture of the check records: where the keyboard, the input and the button are, in pixels. */
-export function keyboardGeometry(xml, { action } = {}) {
+export function keyboardGeometry(xml, { action, keyboardTop: known } = {}) {
   const nodes = parseNodes(xml);
-  const keyboardTop = keyboardTopOf(xml, nodes);
+  const keyboardTop = keyboardTopOf(xml, nodes, known);
   const app = nodes.filter((n) => !IME.test(n.package ?? ''));
   const focused = app.find((n) => n.focused === 'true' && /EditText/.test(n.class ?? ''));
   const button = action

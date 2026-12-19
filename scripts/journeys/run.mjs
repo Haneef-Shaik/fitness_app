@@ -269,10 +269,16 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
         stepProblems.push(...audit.problems.map((p) => `${step.a11yTree.name}: ${p}`));
       } else if (step.coldStart) {
         const adbOf = (args) => deps.adb(options.serial, args, { allowFailure: true });
+        // What the first start showed, as (ms after the start, screenshot bytes): it says what the screen was doing while it waited.
+        const trace = [];
+        let starts = 0;
+        let startedAt = 0;
         const measured = await (deps.coldStart ?? measureColdStarts)({
           runs: step.coldStart.runs,
           start: () => {
+            starts += 1;
             adbOf(['shell', 'am', 'force-stop', APP_ID]);
+            startedAt = Date.now();
             return adbOf([
               'shell',
               'am',
@@ -282,18 +288,24 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
               `${APP_ID}/com.fitlog.app.MainActivity`,
             ]);
           },
-          probe: () => (deps.screenBytes ?? screenBytes)(options.serial) >= DRAWN_MIN_BYTES,
+          probe: () => {
+            const bytes = (deps.screenBytes ?? screenBytes)(options.serial);
+            if (starts === 1) trace.push({ ms: Date.now() - startedAt, bytes });
+            return bytes >= DRAWN_MIN_BYTES;
+          },
           settle: () => new Promise((done) => setTimeout(done, 3000)),
         });
-        coldStarts.push(measured);
+        coldStarts.push({ ...measured, firstStartTrace: trace });
         if (measured.failures)
           stepProblems.push(`${measured.failures} cold start(s) never drew the screen`);
       } else if (step.keyboardCheck) {
-        const xml = deps.dumpUi(options.serial, { windows: true });
-        const found = keyboardProblems(xml, step.keyboardCheck);
+        const xml = deps.dumpUi(options.serial);
+        const keyboardTop = (deps.imeTop ?? imeTop)(options.serial);
+        const check = { ...step.keyboardCheck, keyboardTop };
+        const found = keyboardProblems(xml, check);
         keyboard.push({
           name: step.keyboardCheck.name,
-          ...keyboardGeometry(xml, step.keyboardCheck),
+          ...keyboardGeometry(xml, check),
           problems: found,
         });
         stepProblems.push(...found.map((p) => `${step.keyboardCheck.name}: ${p}`));

@@ -92,3 +92,15 @@ test('a dump of every window gives the keyboard window top, not the top of the i
     null,
   );
 });
+
+test('a keyboard top read from the window manager wins over the dump', () => {
+  const xml =
+    '<node package="com.fitlog.app.journeys" class="android.widget.EditText" focused="true" bounds="[48,1104][1032,1275]"/>';
+  assert.deepEqual(keyboardProblems(xml, { keyboardTop: 1428 }), []);
+  assert.match(
+    keyboardProblems(xml, { keyboardTop: 1200 }).join(),
+    /covered by the keyboard \(top 1200\)/,
+  );
+  assert.deepEqual(keyboardProblems(xml, { keyboardTop: null }), ['the soft keyboard is not open']);
+  assert.equal(keyboardGeometry(xml, { keyboardTop: 1428 }).keyboardTop, 1428);
+});

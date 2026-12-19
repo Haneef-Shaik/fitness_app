@@ -121,7 +121,10 @@ export function build({ out, publishableKey, abi = 'arm64-v8a', env = process.en
   writeFileSync(join(xmlDir, 'journey_network_security.xml'), NETWORK_SECURITY_XML);
   step('./gradlew', gradleArgs(abi), { cwd: join(MOBILE, 'android'), env: buildEnvironment });
   mkdirSync(resolve(out), { recursive: true });
-  const apk = join(resolve(out), `fitlog-journeys-${abi}${fontScale ? `-text${fontScale}` : ''}.apk`);
+  const apk = join(
+    resolve(out),
+    `fitlog-journeys-${abi}${fontScale ? `-text${fontScale}` : ''}.apk`,
+  );
   copyFileSync(join(MOBILE, 'android/app/build/outputs/apk/release/app-release.apk'), apk);
   const meta = {
     apk,

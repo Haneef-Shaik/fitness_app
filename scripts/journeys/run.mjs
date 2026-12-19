@@ -157,7 +157,8 @@ export async function waitForLost(proxy, from, count, timeoutMs, pollMs = 250) {
 
 /** Takes the account off or puts it back on the replay, as support would (profiles.status); the app learns it from the server. */
 async function setAccountStatus(keys, accountId, status) {
-  if (!['active', 'disabled'].includes(status)) throw new Error('status must be active or disabled');
+  if (!['active', 'disabled'].includes(status))
+    throw new Error('status must be active or disabled');
   await seeder(keys).call(`/rest/v1/profiles?id=eq.${accountId}`, {
     method: 'PATCH',
     admin: true,

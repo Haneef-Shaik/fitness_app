@@ -58,6 +58,29 @@ test('every adb call names the serial, and only the journey app or the proxy por
     ['install', '-r', '/tmp/a b.apk'],
     ['install', '-r', '/tmp/x.apk;rm'],
     ['uninstall', 'com.fitlog.app'],
+    // QA-3: the view-tree dump and the timed start are each one exact call and nothing else.
+    ['exec-out', 'uiautomator', 'dump', '/sdcard/x.xml'],
+    ['exec-out', 'uiautomator', 'dump', '/dev/tty', '--compressed'],
+    ['exec-out', 'uiautomator', 'dump', '/dev/tty; pm clear com.fitlog.app'],
+    ['shell', 'uiautomator', 'dump', '/dev/tty'],
+    ['exec-out', 'uiautomator', 'runtest', '/dev/tty'],
+    ['exec-out', 'pm', 'list', 'packages'],
+    [
+      'shell',
+      'am',
+      'start',
+      '-W',
+      '-n',
+      `${APP_ID}/com.fitlog.app.MainActivity`,
+      ';',
+      'pm',
+      'clear',
+      'com.fitlog.app',
+    ],
+    ['shell', 'am', 'start', '-S', '-n', `${APP_ID}/com.fitlog.app.MainActivity`],
+    ['shell', 'am', 'start', '-W', '-n', 'com.fitlog.app/com.fitlog.app.MainActivity'],
+    ['shell', 'am', 'start', '-W', '-n', `${APP_ID}/com.fitlog.app.OtherActivity`],
+    ['shell', 'am', 'start', '-W', `${APP_ID}/com.fitlog.app.MainActivity`],
   ])
     assert.throws(() => adbArgs('abc123', forbidden), /refus/, forbidden.join(' '));
   assert.deepEqual(
@@ -68,6 +91,15 @@ test('every adb call names the serial, and only the journey app or the proxy por
   assert.equal(adbArgs('abc123', ['uninstall', APP_ID]).at(-1), APP_ID);
   assert.equal(adbArgs('abc123', ['shell', 'cat', '/proc/meminfo']).length, 5);
   assert.deepEqual(adbArgs('abc123', ['reverse', '--remove', `tcp:${PROXY_PORT}`]).length, 5);
+  assert.equal(
+    adbArgs('abc123', ['exec-out', 'uiautomator', 'dump', '/dev/tty']).at(-1),
+    '/dev/tty',
+  );
+  assert.equal(
+    adbArgs('abc123', ['shell', 'am', 'start', '-W', '-n', `${APP_ID}/com.fitlog.app.MainActivity`])
+      .length,
+    8,
+  );
   assert.throws(() => adbArgs('', ['devices']), /serial/);
   assert.throws(() => adbArgs('a b', ['devices']), /serial/);
 });

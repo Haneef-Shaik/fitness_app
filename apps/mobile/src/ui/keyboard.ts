@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
   Platform,
@@ -64,17 +64,27 @@ export function useKeyboardScroll() {
   const bottomRoom = Math.max(0, keyboard - bottom);
   // One step of room for the control under the input (its button, or the next field's label).
   const margin = theme.spacing.section + theme.dimensions.touchTarget;
-  useEffect(() => {
-    if (keyboard === 0) return undefined;
-    const timer = setTimeout(() => {
-      const focused = TextInput.State.currentlyFocusedInput?.();
-      focused?.measureInWindow((_x, y, _width, height) => {
-        const delta = revealDelta({ top: y, bottom: y + height }, windowHeight - keyboard, margin);
-        if (delta > 0) scroller.current?.scrollTo({ y: offset.current + delta, animated: true });
-      });
-    }, REVEAL_AFTER_MS);
-    return () => clearTimeout(timer);
+  // The input the last reveal looked at, so a tap that moves the focus to another field with the keyboard still open is
+  // revealed too, while a scroll gesture with the same field focused is left alone.
+  const revealed = useRef<unknown>(null);
+  const reveal = useCallback(() => {
+    const focused = TextInput.State.currentlyFocusedInput?.();
+    revealed.current = focused ?? null;
+    focused?.measureInWindow((_x, y, _width, height) => {
+      const delta = revealDelta({ top: y, bottom: y + height }, windowHeight - keyboard, margin);
+      if (delta > 0) scroller.current?.scrollTo({ y: offset.current + delta, animated: true });
+    });
   }, [keyboard, windowHeight, margin]);
+  useEffect(() => {
+    if (keyboard === 0) {
+      revealed.current = null;
+      return undefined;
+    }
+    const timer = setTimeout(reveal, REVEAL_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [keyboard, reveal]);
+  const afterTouch = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(afterTouch.current), []);
   const scrollProps = {
     ref: scroller,
     keyboardShouldPersistTaps: 'handled' as const,
@@ -82,6 +92,14 @@ export function useKeyboardScroll() {
       offset.current = event.nativeEvent.contentOffset.y;
     },
     scrollEventThrottle: 16,
+    onTouchEnd: () => {
+      if (keyboard === 0) return;
+      clearTimeout(afterTouch.current);
+      afterTouch.current = setTimeout(() => {
+        const focused = TextInput.State.currentlyFocusedInput?.();
+        if (focused && focused !== revealed.current) reveal();
+      }, REVEAL_AFTER_MS);
+    },
   };
   return { scrollProps, bottomRoom };
 }

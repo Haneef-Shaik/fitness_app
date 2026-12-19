@@ -107,6 +107,7 @@ export const JOURNEYS = Object.freeze({
   },
   LT: {
     onRequest: true,
+    needsFontScale: 2,
     title:
       'AC31 Large text (200%): a set is logged and every main screen has named, 48 dp controls',
     steps: [

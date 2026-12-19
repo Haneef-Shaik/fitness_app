@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Keyboard, ScrollView, StyleSheet, TextInput, type KeyboardEvent } from 'react-native';
 import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
@@ -188,6 +188,66 @@ describe('the Screen with a system bar under the content', () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 60));
     });
+    expect(scrolls).toEqual([]);
+  });
+});
+
+describe('the Screen when the focus moves while the keyboard stays open', () => {
+  const settle = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+  /** A focused input object that reports `y`; a new object each call stands for a different input. */
+  const inputAt = (y: number) =>
+    ({
+      measureInWindow: (done: (x: number, y: number, w: number, h: number) => void) =>
+        done(0, y, 300, 56),
+    }) as never;
+
+  it('scrolls the newly focused input above the keyboard after a tap, without the keyboard closing', async () => {
+    await mount();
+    const email = inputAt(200);
+    const password = inputAt(700);
+    const focused = jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue(email);
+    show(300);
+    await settle();
+    expect(scrolls).toEqual([]);
+    focused.mockReturnValue(password);
+    fireEvent(screen.UNSAFE_getByType(ScrollView), 'touchEnd');
+    await settle();
+    expect(scrolls).toHaveLength(1);
+    expect(756 - (scrolls[0]?.y ?? 0) + 48).toBeLessThanOrEqual(WINDOW - 300);
+  });
+
+  it('does not pull the field back when the member scrolls away with the same input still focused', async () => {
+    await mount();
+    jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue(inputAt(700));
+    show(300);
+    await settle();
+    expect(scrolls).toHaveLength(1);
+    fireEvent(screen.UNSAFE_getByType(ScrollView), 'touchEnd');
+    await settle();
+    expect(scrolls).toHaveLength(1);
+  });
+
+  it('adds the current scroll position to the distance, so the move is from where the content is', async () => {
+    await mount();
+    fireEvent.scroll(screen.UNSAFE_getByType(ScrollView), {
+      nativeEvent: { contentOffset: { y: 1000 } },
+    });
+    focusPasswordAt(700);
+    show(300);
+    await settle();
+    expect(scrolls).toHaveLength(1);
+    expect((scrolls[0]?.y ?? 0) > 1000).toBe(true);
+  });
+
+  it('ignores a touch while the keyboard is closed', async () => {
+    await mount();
+    // Hidden even without a keyboard (the window ends at 914), so only the closed keyboard keeps the touch from scrolling.
+    jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue(inputAt(900));
+    fireEvent(screen.UNSAFE_getByType(ScrollView), 'touchEnd');
+    await settle();
     expect(scrolls).toEqual([]);
   });
 });

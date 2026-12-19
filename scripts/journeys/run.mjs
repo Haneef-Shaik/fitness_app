@@ -124,10 +124,13 @@ export function scrubMarks(flowEnv) {
 }
 
 /** Runs one Maestro flow, then scrubs its output folder of the password, email and device id. */
-async function runFlow({ serial, device, flow, account, broken, out, flowEnv = {} }) {
+export async function runFlow(
+  { serial, device, flow, account, broken, out, flowEnv = {} },
+  { run: execute = runAsync, scrub = scrubDirectory } = {},
+) {
   const name = flow.replace(/\.yaml$/, '');
   const started = Date.now();
-  const run = await runAsync(
+  const run = await execute(
     maestroCommand(),
     [
       ...['--device', serial, 'test', '-e', `APP_ID=${APP_ID}`, '-e', `EMAIL=${account.email}`],
@@ -139,7 +142,7 @@ async function runFlow({ serial, device, flow, account, broken, out, flowEnv = {
     { env: maestroEnv(), timeout: 900_000 },
   );
   writeFileSync(join(out, `${name}.log`), run.output);
-  scrubDirectory(
+  scrub(
     out,
     {
       ...scrubMarks(flowEnv),
@@ -240,6 +243,12 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
   });
   process.stdout.write(`  ${id}: ${journey.title}\n`);
   try {
+    // A journey that is about text size needs the build that makes the text that size; on any other it would pass by testing nothing.
+    if (journey.needsFontScale && !(Number(apk?.fontScale) >= journey.needsFontScale)) {
+      const problem = `${id} needs a journey build made with --font-scale ${journey.needsFontScale} or more (this one has ${apk?.fontScale ?? 'none'})`;
+      process.stdout.write(`    server: ${problem}\n`);
+      return result({ problems: [problem] });
+    }
     const account = await deps.seed(keys, id);
     // What `prepare` returns as `flowEnv` (the dates and ids it seeded) reaches the flows as Maestro `-e NAME=value`.
     const prepared = journey.prepare

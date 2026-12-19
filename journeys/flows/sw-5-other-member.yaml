@@ -19,7 +19,7 @@ name: AC29 part 5, the next member sees nothing of the first
     visibilityPercentage: 50
 - tapOn: 'Workout history'
 - extendedWaitUntil:
-    visible: 'Your first session starts the story\\.'
+    visible: 'Your first session starts the story\.'
     timeout: 30000
 - assertNotVisible: 'Barbell bench press.*'
 - takeScreenshot: sw-other-history

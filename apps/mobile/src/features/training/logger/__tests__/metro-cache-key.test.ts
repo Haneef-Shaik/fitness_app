@@ -31,6 +31,14 @@ const flags: Record<string, Flag> = {
       else process.env.EXPO_PUBLIC_COMMIT_BENCHMARK = value;
     },
   },
+  // QA-3: the journey build's text-size override is inlined into ThemeProvider the same way.
+  EXPO_PUBLIC_JOURNEY_FONT_SCALE: {
+    read: () => process.env.EXPO_PUBLIC_JOURNEY_FONT_SCALE,
+    write: (value) => {
+      if (value === undefined) delete process.env.EXPO_PUBLIC_JOURNEY_FONT_SCALE;
+      else process.env.EXPO_PUBLIC_JOURNEY_FONT_SCALE = value;
+    },
+  },
 };
 
 function cacheVersionWith(flag: Flag, value: string | undefined): string | undefined {

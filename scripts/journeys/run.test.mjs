@@ -10,6 +10,7 @@ import {
   journeyContext,
   parseOptions,
   resetApp,
+  runFlow,
   runJourney,
   scrubMarks,
   uninstallAtEnd,
@@ -365,3 +366,132 @@ test('waiting for a lost reply counts only this journey, and times out with the 
   setTimeout(() => proxy.entries.push({ outcome: 'lost' }), 20);
   await waitForLost(proxy, 1, 1, 500, 5);
 });
+
+test('the 200% text journey refuses a build that is not a 200% build, and runs on one', async () =>
+  inTemp(async (out) => {
+    const calls = [];
+    const run = (apk) =>
+      runJourney(
+        {
+          id: 'LT',
+          options: { serial: 's' },
+          device: {},
+          keys: { k: 1 },
+          proxy: fakeProxy(),
+          out,
+          apk,
+        },
+        { ...deps(() => 0, calls), dumpUi: () => '', setAccountStatus: async () => {} },
+      );
+    const plain = await run({ apk: '/tmp/a.apk', sha256: 'aa11', fontScale: null });
+    assert.match(plain.problems.join('\n'), /LT needs a journey build made with --font-scale 2/);
+    assert.deepEqual(calls, [], 'nothing ran: no seed, no install, no flow');
+    const unknown = await run({ apk: '/tmp/a.apk', sha256: 'aa11' });
+    assert.match(unknown.problems.join('\n'), /needs a journey build/);
+    const double = await run({ apk: '/tmp/a.apk', sha256: 'aa11', fontScale: '2' });
+    assert.ok(!double.problems.some((p) => /needs a journey build/.test(p)));
+    assert.ok(calls.some((c) => /flow ac14-1/.test(c)));
+  }));
+
+test('a keyboardCheck step fails the journey when the focused input is under the keyboard, and passes when it is clear', async () =>
+  inTemp(async (out) => {
+    const tree = (inputBottom) =>
+      `<node package="com.fitlog.app.journeys" class="android.widget.EditText" focused="true" bounds="[0,${inputBottom - 100}][1000,${inputBottom}]"/>` +
+      '<node package="com.google.android.inputmethod.latin" bounds="[0,1500][1080,2400]"/>';
+    const run = (xml) =>
+      runJourney(
+        { id: 'KB', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy: fakeProxy(), out },
+        { ...deps(() => 0, []), dumpUi: () => xml },
+      );
+    const original = JOURNEYS.KB.steps;
+    JOURNEYS.KB.steps = [{ keyboardCheck: { name: 'log in, email', action: 'Log in' } }];
+    try {
+      const clear = await run(tree(1200));
+      assert.ok(!clear.problems.some((p) => /log in, email/.test(p)));
+      const covered = await run(tree(1700));
+      assert.match(covered.problems.join('\n'), /log in, email: the focused input .* is covered/);
+    } finally {
+      JOURNEYS.KB.steps = original;
+    }
+  }));
+
+test('the keyboard journey needs all six captures', () => {
+  const capture = { problems: [] };
+  assert.deepEqual(JOURNEYS.KB.check({ keyboard: Array(6).fill(capture) }), []);
+  assert.match(
+    JOURNEYS.KB.check({ keyboard: Array(5).fill(capture) }).join(),
+    /six keyboard captures/,
+  );
+  assert.match(JOURNEYS.KB.check({ keyboard: [] }).join(), /six keyboard captures/);
+});
+
+test('the D17 journey disables the account, then re-admits it, in that order, and the check is given both in the record', async () =>
+  inTemp(async (out) => {
+    const statuses = [];
+    let seen = [];
+    const original = JOURNEYS.D17.check;
+    JOURNEYS.D17.check = ({ actions }) => {
+      seen = actions.map((a) => a.action);
+      return [];
+    };
+    try {
+      await runJourney(
+        {
+          id: 'D17',
+          options: { serial: 's' },
+          device: {},
+          keys: { k: 1 },
+          proxy: fakeProxy(),
+          out,
+        },
+        {
+          ...deps(() => 0, []),
+          setAccountStatus: async (_keys, _id, status) => statuses.push(status),
+        },
+      );
+    } finally {
+      JOURNEYS.D17.check = original;
+    }
+    assert.deepEqual(statuses, ['disabled', 'active']);
+    assert.deepEqual(seen, ['account disabled', 'account active']);
+  }));
+
+test('a flow run hands the flow variables to Maestro and scrubs a second member credentials, the first member and the device from the output', async () =>
+  inTemp(async (out) => {
+    let maestroArgs = [];
+    let marks = {};
+    const result = await runFlow(
+      {
+        serial: 'SER123',
+        device: { kind: 'phone' },
+        flow: 'sw-5-other-member.yaml',
+        account: { email: 'a@example.invalid', password: 'first-pass' },
+        out,
+        flowEnv: {
+          B_EMAIL: 'b@example.invalid',
+          B_PASSWORD: 'second-pass',
+          OLD_DATE: '4 Nov 2026',
+        },
+      },
+      {
+        run: async (_command, args) => {
+          maestroArgs = args;
+          return { status: 0, output: '' };
+        },
+        scrub: (_dir, replacements) => {
+          marks = replacements;
+        },
+      },
+    );
+    assert.equal(result.status, 0);
+    const pairs = maestroArgs.flatMap((arg, i) => (maestroArgs[i - 1] === '-e' ? [arg] : []));
+    assert.ok(pairs.includes('B_PASSWORD=second-pass'));
+    assert.ok(pairs.includes('B_EMAIL=b@example.invalid'));
+    assert.ok(pairs.includes('OLD_DATE=4 Nov 2026'));
+    assert.equal(marks['second-pass'], '<b_password>');
+    assert.equal(marks['b@example.invalid'], '<b_email>');
+    assert.equal(marks['first-pass'], '<password>');
+    assert.equal(marks['a@example.invalid'], '<email>');
+    assert.equal(marks.SER123, '<device>');
+    assert.equal(marks['4 Nov 2026'], undefined, 'dates are evidence, not secrets');
+  }));

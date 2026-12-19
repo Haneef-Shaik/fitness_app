@@ -70,3 +70,42 @@ test('a run that never shows the tab bar, or never starts, is a failure and not 
   assert.equal(result.actionable.n, 0);
   assert.equal(result.actionable.p95, null);
 });
+
+test('p95 is the nearest rank of the sorted samples, however the samples arrive', () => {
+  assert.equal(percentile([9, 1, 5, 3, 7, 2, 8, 4, 6, 10, 11], 95), 11);
+  assert.equal(percentile([30, 10, 20], 50), 20);
+  assert.equal(
+    percentile(
+      Array.from({ length: 11 }, (_, i) => 11 - i),
+      95,
+    ),
+    11,
+  );
+});
+
+test('a start without a TotalTime and a start whose tab bar never shows are told apart, and both count as failures', async () => {
+  const run = async (start, dump) => {
+    let clock = 0;
+    return measureColdStarts({
+      runs: 1,
+      now: () => clock,
+      limitMs: 3000,
+      start: () => {
+        clock += 10;
+        return start;
+      },
+      dump: () => {
+        clock += 1000;
+        return dump;
+      },
+    });
+  };
+  const noTotal = await run('Error type 3', '<node text="Train"/>');
+  assert.equal(noTotal.failures, 1);
+  assert.equal(noTotal.totalTime.n, 0);
+  assert.equal(noTotal.actionable.n, 1);
+  const noTabs = await run('TotalTime: 700', '<node text="splash"/>');
+  assert.equal(noTabs.failures, 1);
+  assert.equal(noTabs.totalTime.n, 1);
+  assert.equal(noTabs.actionable.n, 0);
+});

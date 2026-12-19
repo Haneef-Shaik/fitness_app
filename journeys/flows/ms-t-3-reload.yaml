@@ -1,0 +1,17 @@
+# AC03, after a relaunch: the same totals from what the phone kept and the account returned.
+appId: ${APP_ID}
+name: AC03 Same numbers after reload
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000
+- runFlow: common/open-analytics.yaml
+- assertVisible: '1,920'
+- assertVisible: 'kg·reps'
+- back
+- extendedWaitUntil:
+    visible: 'e1RM · 101.33 kg'
+    timeout: 15000
+- takeScreenshot: ms-t-strength-reloaded

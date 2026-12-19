@@ -1,0 +1,44 @@
+# AC19, AC42 and AC05 (the sources side) on the release build. The runner seeded (scripts/journeys/seed-scenarios.mjs): weights of 80 and
+# then 80.6 on one day five days ago, 79 three days ago and 78 yesterday; a goal "Cut to 75" (80 to 75); and the PRD 11.2 strength-goal
+# fixture "Bench strength" (baseline 80 x 6, a 90 kg set in its window, a 100 kg set after its deadline, a 100 kg set before the baseline).
+# Expected: the latest of the day is used, the mean counts the three measured days and not the days between, the weight goal is 40%,
+# the strength goal is 50% from the 90 kg (not the 100s) and says why the later 100 kg does not count. Today agrees.
+appId: ${APP_ID}
+name: AC19 AC42 Body trend and goals
+---
+- runFlow: common/sign-in.yaml
+# Today first: the same weight figures as the source screens (AC05).
+- scrollUntilVisible:
+    element: 'Latest on ${LATEST_DATE}'
+- assertVisible: '7-day average 79.2 kg · 3 days measured'
+- takeScreenshot: ms-g-today
+- tapOn: 'Progress'
+- extendedWaitUntil:
+    visible: 'Body'
+    timeout: 20000
+- tapOn: 'Body'
+- extendedWaitUntil:
+    visible: 'Latest on ${LATEST_DATE}'
+    timeout: 20000
+- assertVisible: '7-day average 79.2 kg · 3 days measured'
+- takeScreenshot: ms-g-progress-body
+- tapOn: 'Body weight'
+- extendedWaitUntil:
+    visible: 'Entries'
+    timeout: 20000
+- takeScreenshot: ms-g-trend
+- back
+- tapOn: 'Goals'
+- extendedWaitUntil:
+    visible: 'Cut to 75.*'
+    timeout: 20000
+- assertVisible: '.*40% · 78 kg on ${LATEST_DATE}.*'
+- takeScreenshot: ms-g-goals
+- tapOn: 'Bench strength.*'
+- extendedWaitUntil:
+    visible: '50%'
+    timeout: 20000
+- assertVisible: '90 kg now · 80 kg baseline → 100 kg target'
+- assertVisible: 'Window · .*'
+- assertVisible: '.*100 kg on .* is outside this goal’s window and does not count.*'
+- takeScreenshot: ms-g-strength-goal

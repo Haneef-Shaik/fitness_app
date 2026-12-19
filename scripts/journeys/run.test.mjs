@@ -37,6 +37,7 @@ test('journeys are selected in suite order, case-insensitively, and an unknown o
   assert.deepEqual(selectJourneys('ac14, AC01'), ['AC01', 'AC14']);
   assert.deepEqual(selectJourneys(undefined), ['AC01', 'AC14', 'AC38']);
   assert.deepEqual(selectJourneys('AC38'), ['AC38']);
+  assert.deepEqual(selectJourneys('msg,MST'), ['MST', 'MSG']);
   assert.throws(() => selectJourneys('AC01,AC99'), /Unknown journey AC99/);
 });
 
@@ -151,6 +152,26 @@ test('AC38 seeds its data after the account and before the app is touched, then 
     assert.deepEqual(calls, ['prepare', `adb shell pm clear ${APP_ID}`, 'flow ac38-relink.yaml']);
     assert.deepEqual(seen, [{ keys: { k: 1 }, account: '11111111-1111-4111-8111-111111111111' }]);
     assert.ok(result.problems.length > 0, 'an empty server copy fails the AC38 check');
+  }));
+
+test('what prepare seeds as flowEnv reaches every flow as its own values', async () =>
+  inTemp(async (out) => {
+    const calls = [];
+    const proxy = fakeProxy();
+    const seen = [];
+    await runJourney(
+      { id: 'AC38', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy, out },
+      {
+        ...deps(() => 0, calls),
+        runFlow: async (args) => {
+          seen.push(args.flowEnv);
+          return { flow: args.flow, status: 0, ms: 1 };
+        },
+        prepare: async () => ({ flowEnv: { OLD_DATE: '4 Nov 2026' } }),
+        readServer: async () => ({ sessions: [], sets: [], occurrences: [] }),
+      },
+    );
+    assert.deepEqual(seen, [{ OLD_DATE: '4 Nov 2026' }]);
   }));
 
 test('a thrown step is recorded as the journey error, never as a pass', async () =>

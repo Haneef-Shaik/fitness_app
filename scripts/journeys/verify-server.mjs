@@ -192,16 +192,142 @@ export async function readServer({ apiUrl, secretKey }, ownerId, send = globalTh
     if (!response.ok) throw new Error(`GET ${path.split('?')[0]} failed with ${response.status}`);
     return response.json();
   };
-  const [sessions, sets, occurrences] = await Promise.all([
+  const [sessions, sets, occurrences, bodyEntries, goals, mealItems, profiles] = await Promise.all([
     get(
       `/rest/v1/workout_sessions?owner_id=eq.${ownerId}&select=id,name,status,started_at,ended_at,local_date,timezone,deleted_at,occurrence_id,revision`,
     ),
     get(
-      `/rest/v1/performed_sets?owner_id=eq.${ownerId}&select=id,session_id,instance_id,mutation_id,reps,load_kg,deleted_at`,
+      `/rest/v1/performed_sets?owner_id=eq.${ownerId}&select=id,session_id,instance_id,mutation_id,reps,load_kg,set_type,deleted_at`,
     ),
     get(
       `/rest/v1/schedule_occurrences?owner_id=eq.${ownerId}&select=id,local_date,status,session_id,revision&order=local_date`,
     ),
+    get(
+      `/rest/v1/body_entries?owner_id=eq.${ownerId}&select=id,measured_at,local_date,timezone,weight_kg,deleted_at,revision&order=measured_at`,
+    ),
+    get(
+      `/rest/v1/goals?owner_id=eq.${ownerId}&select=id,name,goal_type,metric,baseline,target,status,start_date,deadline`,
+    ),
+    get(
+      `/rest/v1/meal_items?owner_id=eq.${ownerId}&select=id,label,kcal,protein,category,local_date,source,deleted_at&order=consumed_at`,
+    ),
+    get(`/rest/v1/profiles?id=eq.${ownerId}&select=id,weight_unit,length_unit,timezone`),
   ]);
-  return { sessions, sets, occurrences };
+  return { sessions, sets, occurrences, bodyEntries, goals, mealItems, profiles };
+}
+
+const HOUR = 3_600_000;
+/** The operations the app sent for one entity that the server accepted (2xx, passed through the proxy). */
+const accepted = (proxyLog, entityId, kinds) =>
+  proxyLog.filter(
+    (entry) =>
+      entry.operation?.entityId === entityId &&
+      kinds.test(entry.operation.kind) &&
+      entry.outcome === 'passed' &&
+      entry.status >= 200 &&
+      entry.status < 300,
+  );
+
+/**
+ * AC02, AC03, AC17 (member scenarios, training). Seeded: an old "Chest day" (10 x 50 and the strongest set 5 x 100), the AC03 session
+ * (40 x 10 warm-up and three 80 x 8) and a draft (5 x 60). The phone removed the old session's strongest set. The set is deleted but
+ * kept, the session's start and end did not move, and the other two workouts are exactly as seeded.
+ */
+export function checkTraining({ sessions, sets, proxyLog }) {
+  const live = alive(sessions);
+  if (live.length !== 3) return [`expected three workouts, found ${live.length}`];
+  const byStart = [...live].sort((a, b) => a.started_at.localeCompare(b.started_at));
+  const [old, ac03, draft] = byStart;
+  const problems = [];
+  for (const [label, row, status] of [
+    ['old', old, 'completed'],
+    ['AC03', ac03, 'completed'],
+    ['draft', draft, 'in_progress'],
+  ])
+    if (row.status !== status)
+      problems.push(`the ${label} workout is ${row.status}, not ${status}`);
+  for (const row of live)
+    if (row.local_date !== localDateOf(row.started_at, row.timezone))
+      problems.push(`workout ${row.id} is not on its start-local date`);
+  if (Date.parse(old.ended_at) - Date.parse(old.started_at) !== HOUR)
+    problems.push('the old workout start and end moved: an edit must keep its times');
+  const of = (session) => alive(sets).filter((row) => row.session_id === session.id);
+  const shapes = (rows) =>
+    rows.map((row) => `${shape(row)}${row.set_type === 'warmup' ? 'w' : ''}`);
+  if (!sameMultiset(shapes(of(old)), ['10x50']))
+    problems.push(`the old workout should keep only 10x50, found ${shapes(of(old)).join(', ')}`);
+  const strongest = sets.filter((row) => row.session_id === old.id && shape(row) === '5x100');
+  if (strongest.length !== 1 || !strongest[0].deleted_at)
+    problems.push(
+      'the strongest set 5x100 should be deleted (kept as history), not erased or live',
+    );
+  if (!sameMultiset(shapes(of(ac03)), ['10x40w', '8x80', '8x80', '8x80']))
+    problems.push(`the AC03 workout changed: ${shapes(of(ac03)).join(', ')}`);
+  if (!sameMultiset(shapes(of(draft)), ['5x60']))
+    problems.push(`the draft changed: ${shapes(of(draft)).join(', ')}`);
+  if (!accepted(proxyLog, old.id, /^(session|set)\./).length)
+    problems.push('the app never sent an accepted edit for the old workout');
+  return problems;
+}
+
+/**
+ * AC05, AC16, AC19, AC42 (member scenarios, body and goals). Seeded: weights 80, 80.6 (same day), 79 and 78. The phone deleted the 78
+ * from its edit screen and changed the weight unit to pounds. The entry is deleted but kept, the others hold their kilograms and
+ * dates, both goals still exist, the unit is pounds and nothing converted what is stored.
+ */
+export function checkBody({ bodyEntries, goals, profiles, proxyLog }) {
+  const problems = [];
+  const weights = bodyEntries.map((row) => `${Number(row.weight_kg)}${row.deleted_at ? 'x' : ''}`);
+  if (!sameMultiset(weights, ['80', '80.6', '79', '78x']))
+    problems.push(`expected weights 80, 80.6, 79 and a deleted 78, found ${weights.join(', ')}`);
+  for (const row of bodyEntries)
+    if (row.local_date !== localDateOf(row.measured_at, row.timezone))
+      problems.push(`entry ${row.id} is not on its measured-local date`);
+  const [first, second] = bodyEntries.filter((row) => [80, 80.6].includes(Number(row.weight_kg)));
+  if (!first || !second || first.local_date !== second.local_date)
+    problems.push('the two weights of one day should still share their date');
+  if (
+    !sameMultiset(
+      goals.map((g) => g.name),
+      ['Cut to 75', 'Bench strength'],
+    )
+  )
+    problems.push(`expected the two seeded goals, found ${goals.map((g) => g.name).join(', ')}`);
+  if (goals.some((g) => g.status !== 'active')) problems.push('a goal changed status');
+  const weight = goals.find((g) => g.metric === 'weight');
+  if (weight && (Number(weight.baseline) !== 80 || Number(weight.target) !== 75))
+    problems.push('the weight goal baseline or target moved');
+  if (profiles[0]?.weight_unit !== 'lb')
+    problems.push(`the weight unit is ${profiles[0]?.weight_unit}, expected lb`);
+  const deleted = bodyEntries.find((row) => row.deleted_at);
+  if (deleted && !accepted(proxyLog, deleted.id, /^body\.delete$/).length)
+    problems.push('the app never sent an accepted body.delete');
+  return problems;
+}
+
+/**
+ * AC04 (manual meal), AC18 (member scenarios, food). Seeded: "Journey toast" 500 kcal with no protein stated and "Journey dal" 300 kcal
+ * 20 g protein. The phone added a quick add of 2,000 kcal. A macro nobody stated stays null on the server (unknown, not zero), and the
+ * manual meal was sent once and stored once.
+ */
+export function checkFood({ mealItems, proxyLog }) {
+  const live = alive(mealItems);
+  const problems = [];
+  const shapeOf = (row) =>
+    `${Number(row.kcal)}/${row.protein === null ? 'null' : Number(row.protein)}`;
+  if (!sameMultiset(live.map(shapeOf), ['500/null', '300/20', '2000/null']))
+    problems.push(
+      `expected meals 500/null, 300/20 and 2000/null (kcal/protein), found ${live.map(shapeOf).join(', ') || 'none'}`,
+    );
+  const manual = live.find((row) => Number(row.kcal) === 2000);
+  if (manual) {
+    const sent = proxyLog.filter(
+      (entry) => entry.operation?.kind === 'meal.log' && entry.operation.entityId === manual.id,
+    );
+    if (accepted(proxyLog, manual.id, /^meal\.log$/).length < 1)
+      problems.push('the app never sent an accepted meal.log for the manual meal');
+    if (new Set(sent.map((entry) => entry.operation.id)).size !== 1)
+      problems.push('the manual meal was sent under more than one operation id');
+  }
+  return problems;
 }

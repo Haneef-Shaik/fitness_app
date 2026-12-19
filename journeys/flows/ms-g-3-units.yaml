@@ -1,0 +1,36 @@
+# AC16 on the release build: change the weight unit to pounds. The figures are shown converted (79 kg is 174.16 lb, the mean 79.8 kg is
+# 175.93 lb), and the stored kilograms and the entries' own dates do not move (the runner reads them from the account afterwards).
+appId: ${APP_ID}
+name: AC16 Weight unit change keeps the records
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000
+- tapOn: 'Settings'
+- extendedWaitUntil:
+    visible: 'Units and language.*'
+    timeout: 20000
+- tapOn: 'Units and language.*'
+- extendedWaitUntil:
+    visible: 'Save preferences'
+    timeout: 15000
+- tapOn: 'lb'
+- scrollUntilVisible:
+    element: 'Save preferences'
+- tapOn: 'Save preferences'
+- extendedWaitUntil:
+    visible: 'Saved\.'
+    timeout: 30000
+- takeScreenshot: ms-g-units-saved
+- back
+- back
+- tapOn: 'Progress'
+- tapOn: 'Body'
+- extendedWaitUntil:
+    visible: 'Latest on ${PREV_DATE}'
+    timeout: 20000
+- assertVisible: '174\.1.*'
+- assertVisible: '7-day average 175\.9.* lb · 2 days measured'
+- takeScreenshot: ms-g-pounds

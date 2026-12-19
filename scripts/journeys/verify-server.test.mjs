@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkAc01, checkAc14, checkAc38, localDateOf } from './verify-server.mjs';
+import {
+  checkAc01,
+  checkAc14,
+  checkAc38,
+  checkBody,
+  checkFood,
+  checkTraining,
+  localDateOf,
+} from './verify-server.mjs';
 
 const session = (patch = {}) => ({
   id: 's1',
@@ -273,4 +281,160 @@ test('AC38 names every way the move can be wrong', () => {
     }),
     /sent 0 and 0/,
   );
+});
+
+// ---- QA-3 member scenarios
+
+const ws = (id, patch) => ({
+  id,
+  name: 'Chest day',
+  status: 'completed',
+  started_at: `2026-12-1${id}T12:30:00+00:00`,
+  ended_at: `2026-12-1${id}T13:30:00+00:00`,
+  local_date: `2026-12-1${id}`,
+  timezone: 'Asia/Kolkata',
+  deleted_at: null,
+  ...patch,
+});
+const ps = (id, session, reps, load, patch = {}) => ({
+  id,
+  session_id: session,
+  reps,
+  load_kg: load,
+  set_type: 'working',
+  deleted_at: null,
+  ...patch,
+});
+const trainingServer = () => ({
+  sessions: [ws('1'), ws('2'), ws('3', { status: 'in_progress', ended_at: null })],
+  sets: [
+    ps('a', '1', 10, 50),
+    ps('b', '1', 5, 100, { deleted_at: '2026-12-19T01:00:00Z' }),
+    ps('c', '2', 10, 40, { set_type: 'warmup' }),
+    ps('d', '2', 8, 80),
+    ps('e', '2', 8, 80),
+    ps('f', '2', 8, 80),
+    ps('g', '3', 5, 60),
+  ],
+  proxyLog: [
+    {
+      outcome: 'passed',
+      status: 200,
+      operation: { kind: 'session.correct', entityId: '1', id: 'op1' },
+    },
+  ],
+});
+
+test('training: the strongest set removed, times kept, the other workouts as seeded, passes', () => {
+  assert.deepEqual(checkTraining(trainingServer()), []);
+});
+
+test('training: an erased or still-live strongest set, a moved time, a changed workout or no accepted edit fail', () => {
+  const erased = trainingServer();
+  erased.sets = erased.sets.filter((row) => row.id !== 'b');
+  assert.match(checkTraining(erased).join('\n'), /5x100 should be deleted/);
+  const live = trainingServer();
+  live.sets[1].deleted_at = null;
+  assert.match(checkTraining(live).join('\n'), /should keep only 10x50/);
+  const moved = trainingServer();
+  moved.sessions[0].ended_at = '2026-12-11T14:30:00+00:00';
+  assert.match(checkTraining(moved).join('\n'), /start and end moved/);
+  const changed = trainingServer();
+  changed.sets.pop();
+  assert.match(checkTraining(changed).join('\n'), /draft changed/);
+  const edited = trainingServer();
+  edited.sets[3].reps = 7;
+  assert.match(checkTraining(edited).join('\n'), /AC03 workout changed/);
+  const silent = trainingServer();
+  silent.proxyLog = [];
+  assert.match(checkTraining(silent).join('\n'), /never sent an accepted edit/);
+  const fewer = trainingServer();
+  fewer.sessions.pop();
+  assert.match(checkTraining(fewer).join('\n'), /three workouts/);
+});
+
+const body = (id, kg, date, patch = {}) => ({
+  id,
+  weight_kg: kg,
+  measured_at: `${date}T02:00:00+00:00`,
+  local_date: date,
+  timezone: 'Asia/Kolkata',
+  deleted_at: null,
+  ...patch,
+});
+const bodyServer = () => ({
+  bodyEntries: [
+    body('w1', '80', '2026-12-14'),
+    body('w2', '80.6', '2026-12-14'),
+    body('w3', '79', '2026-12-16'),
+    body('w4', '78', '2026-12-18', { deleted_at: '2026-12-19T01:00:00Z' }),
+  ],
+  goals: [
+    { name: 'Cut to 75', metric: 'weight', baseline: '80', target: '75', status: 'active' },
+    { name: 'Bench strength', metric: 'max_load', baseline: '80', target: '100', status: 'active' },
+  ],
+  profiles: [{ weight_unit: 'lb' }],
+  proxyLog: [
+    { outcome: 'passed', status: 200, operation: { kind: 'body.delete', entityId: 'w4', id: 'o' } },
+  ],
+});
+
+test('body: the 78 deleted but kept, the others as seeded, both goals, pounds, passes', () => {
+  assert.deepEqual(checkBody(bodyServer()), []);
+});
+
+test('body: an erased entry, a converted weight, a lost goal, a wrong unit or no delete operation fail', () => {
+  const erased = bodyServer();
+  erased.bodyEntries.pop();
+  assert.match(checkBody(erased).join('\n'), /expected weights/);
+  const converted = bodyServer();
+  converted.bodyEntries[2].weight_kg = '174.2';
+  assert.match(checkBody(converted).join('\n'), /expected weights/);
+  const noGoal = bodyServer();
+  noGoal.goals.pop();
+  assert.match(checkBody(noGoal).join('\n'), /two seeded goals/);
+  const unit = bodyServer();
+  unit.profiles = [{ weight_unit: 'kg' }];
+  assert.match(checkBody(unit).join('\n'), /expected lb/);
+  const silent = bodyServer();
+  silent.proxyLog = [];
+  assert.match(checkBody(silent).join('\n'), /never sent an accepted body.delete/);
+  const dates = bodyServer();
+  dates.bodyEntries[1].local_date = '2026-12-15';
+  assert.match(checkBody(dates).join('\n'), /measured-local date/);
+});
+
+const meal = (id, kcal, protein, label) => ({ id, label, kcal, protein, deleted_at: null });
+const foodServer = () => ({
+  mealItems: [
+    meal('m1', '500', null, 'Journey toast'),
+    meal('m2', '300', '20', 'Journey dal'),
+    meal('m3', '2000', null, 'Quick add'),
+  ],
+  proxyLog: [
+    { outcome: 'passed', status: 200, operation: { kind: 'meal.log', entityId: 'm3', id: 'op' } },
+  ],
+});
+
+test('food: the stated and unstated macros kept as seeded, and the manual meal sent once, passes', () => {
+  assert.deepEqual(checkFood(foodServer()), []);
+});
+
+test('food: an unknown macro stored as zero, a missing or twice-sent manual meal fail', () => {
+  const zero = foodServer();
+  zero.mealItems[0].protein = '0';
+  assert.match(checkFood(zero).join('\n'), /expected meals/);
+  const missing = foodServer();
+  missing.mealItems.pop();
+  assert.match(checkFood(missing).join('\n'), /expected meals/);
+  const twice = foodServer();
+  twice.proxyLog.push({
+    outcome: 'passed',
+    status: 200,
+    operation: { kind: 'meal.log', entityId: 'm3', id: 'op2' },
+  });
+  assert.match(checkFood(twice).join('\n'), /more than one operation id/);
+  const silent = foodServer();
+  silent.proxyLog = [];
+  assert.match(checkFood(silent).join('\n'), /never sent an accepted meal.log/);
 });

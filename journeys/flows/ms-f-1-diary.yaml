@@ -1,0 +1,46 @@
+# AC18 and AC04 (the manual meal part) on the release build. The runner seeded a day with a quick-added "Journey toast" (500 kcal, protein
+# not stated) and a "Journey dal" (300 kcal, 20 g protein) against a target of 2,300 kcal. Expected: kcal is a known 800 of 2,300, protein is
+# a known subtotal marked incomplete with its coverage ("Known for 1 of 2 logged"), never a zero. Then a manual quick add of 2,000 kcal
+# updates the totals at once and the day goes over target, which is allowed and stated.
+appId: ${APP_ID}
+name: AC18 AC04 Diary with unknown macros and a manual meal
+---
+- runFlow: common/sign-in.yaml
+- tapOn: 'Food'
+- extendedWaitUntil:
+    visible: '800 of 2,300.*'
+    timeout: 30000
+- assertVisible: 'Known subtotal · some values unknown'
+- assertVisible: 'Known for 1 of 2 logged'
+- assertNotVisible: '0 kcal'
+- takeScreenshot: ms-f-diary
+- tapOn: 'Add food'
+- extendedWaitUntil:
+    visible: 'Quick add'
+    timeout: 15000
+- tapOn: 'Quick add'
+- extendedWaitUntil:
+    visible: 'Calories'
+    timeout: 15000
+- tapOn: 'Calories'
+- waitForAnimationToEnd:
+    timeout: 1500
+- inputText: '2000'
+- waitForAnimationToEnd:
+    timeout: 1000
+# The first key after a tap can be lost on this phone (QA-3 README): type it again only when it is not shown.
+- runFlow:
+    when:
+      notVisible: '2000'
+    commands:
+      - eraseText
+      - inputText: '2000'
+- assertVisible: '2000'
+- hideKeyboard
+- takeScreenshot: ms-f-quick-add
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: '2,800 of 2,300.*'
+    timeout: 60000
+- assertVisible: '500 kcal over target'
+- takeScreenshot: ms-f-over-target

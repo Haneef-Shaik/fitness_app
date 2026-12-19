@@ -1,0 +1,38 @@
+# AC02 on the release build (PRD 8.1). The runner seeded "Chest day" three times (scripts/journeys/seed-scenarios.mjs): one 40 days ago, one
+# three days ago (the AC03 session) and a draft started minutes ago that was never finished. Without knowing a date, find the last chest
+# workout: it must be the one three days ago, never the draft, and "Repeat this workout" must show each set with its source date.
+appId: ${APP_ID}
+name: AC02 Previous chest workout and repeat plan
+---
+- runFlow: common/sign-in.yaml
+- tapOn: 'Train'
+- scrollUntilVisible:
+    element: 'Workout history'
+- tapOn: 'Workout history'
+- extendedWaitUntil:
+    visible: 'Chest day.*'
+    timeout: 30000
+- takeScreenshot: ms-t-history
+# The draft is not a finished workout: the history lists the two completed ones only.
+- assertVisible: 'Chest day.*${AC03_DATE}.*'
+- assertVisible: 'Chest day.*${OLD_DATE}.*'
+- tapOn: 'Previous workout'
+- extendedWaitUntil:
+    visible: 'Find the last time you did'
+    timeout: 15000
+- tapOn: 'A muscle'
+- tapOn: 'Chest'
+- extendedWaitUntil:
+    visible: 'Last time'
+    timeout: 15000
+- assertVisible: '${AC03_DATE}'
+- assertNotVisible: '${OLD_DATE}'
+- takeScreenshot: ms-t-previous
+- tapOn: 'Repeat this workout'
+- extendedWaitUntil:
+    visible: 'These are plans, not logged sets.*'
+    timeout: 15000
+- assertVisible: '80 kg × 8.*'
+- assertVisible: 'From ${AC03_DATE}, set .*'
+- assertNotVisible: 'From ${OLD_DATE}.*'
+- takeScreenshot: ms-t-repeat

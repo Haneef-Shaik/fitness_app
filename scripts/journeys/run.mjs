@@ -113,7 +113,7 @@ function runAsync(command, args, options) {
 }
 
 /** Runs one Maestro flow, then scrubs its output folder of the password, email and device id. */
-async function runFlow({ serial, device, flow, account, broken, out }) {
+async function runFlow({ serial, device, flow, account, broken, out, flowEnv = {} }) {
   const name = flow.replace(/\.yaml$/, '');
   const started = Date.now();
   const run = await runAsync(
@@ -121,6 +121,7 @@ async function runFlow({ serial, device, flow, account, broken, out }) {
     [
       ...['--device', serial, 'test', '-e', `APP_ID=${APP_ID}`, '-e', `EMAIL=${account.email}`],
       ...['-e', `PASSWORD=${account.password}`, '-e', `BREAK=${broken ?? 'none'}`],
+      ...Object.entries(flowEnv).flatMap(([name, value]) => ['-e', `${name}=${value}`]),
       ...['--format', 'junit', '--output', join(out, `${name}.xml`)],
       ...['--test-output-dir', join(out, name), join(FLOWS, flow)],
     ],
@@ -222,7 +223,11 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
   process.stdout.write(`  ${id}: ${journey.title}\n`);
   try {
     const account = await deps.seed(keys, id);
-    if (journey.prepare) await (deps.prepare ?? journey.prepare)({ keys, account });
+    // What `prepare` returns as `flowEnv` (the dates and ids it seeded) reaches the flows as Maestro `-e NAME=value`.
+    const prepared = journey.prepare
+      ? await (deps.prepare ?? journey.prepare)({ keys, account })
+      : null;
+    const flowEnv = prepared?.flowEnv ?? {};
     resetApp(options.serial, apk, deps);
     for (const step of journey.steps) {
       if (step.proxy) proxy.setMode(step.proxy);
@@ -243,7 +248,7 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
       } else if (step.flow) {
         const ran = await deps.runFlow({
           ...{ serial: options.serial, device, flow: step.flow, account },
-          ...{ broken: options.break, out: dir },
+          ...{ broken: options.break, out: dir, flowEnv },
         });
         flows.push(ran);
         if (ran.status !== 0) break;

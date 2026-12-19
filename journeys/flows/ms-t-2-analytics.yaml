@@ -1,0 +1,17 @@
+# AC03 on the release build: the AC03 session (a 40 kg warm-up and three 80 x 8 working sets) gives a total volume of 1,920 kg·reps, one
+# session, and a best e1RM of 101.33 kg (80 x (1 + 8 / 30)); the draft and the warm-up add nothing. Then the same numbers after the app
+# is killed and relaunched (the runner force-stops the app between this flow and the next).
+appId: ${APP_ID}
+name: AC03 Volume and e1RM
+---
+- runFlow: common/sign-in.yaml
+- runFlow: common/open-analytics.yaml
+- assertVisible: '1,920'
+- assertVisible: 'kg·reps'
+- takeScreenshot: ms-t-analytics
+- back
+- extendedWaitUntil:
+    visible: 'e1RM · 101.33 kg'
+    timeout: 15000
+- assertVisible: 'Bench press'
+- takeScreenshot: ms-t-strength

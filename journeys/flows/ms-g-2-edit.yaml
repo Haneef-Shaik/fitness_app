@@ -1,0 +1,55 @@
+# AC05 and AC19, after a change to a source entry: delete the latest weight (78 kg, yesterday) from its own edit screen. The trend, the
+# goal and Today recompute (latest 79 kg three days ago, mean of 80.6 and 79 = 79.8 over two measured days, goal 20%), the older entries
+# keep their values and dates, and the deleted entry is kept as history on the server (the runner checks).
+appId: ${APP_ID}
+name: AC05 Delete a weight and see every screen agree
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000
+- tapOn: 'Progress'
+- extendedWaitUntil:
+    visible: 'Body'
+    timeout: 20000
+- tapOn: 'Body'
+- tapOn: 'Body weight'
+- extendedWaitUntil:
+    visible: 'Entries'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: 'entry-${LATEST_ID}'
+- tapOn:
+    id: 'entry-${LATEST_ID}'
+- scrollUntilVisible:
+    element: 'Delete entry'
+- tapOn: 'Delete entry'
+- extendedWaitUntil:
+    visible: 'Delete this entry\?'
+    timeout: 15000
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    visible: 'Entries'
+    timeout: 30000
+- assertNotVisible:
+    id: 'entry-${LATEST_ID}'
+- takeScreenshot: ms-g-trend-after-delete
+- back
+- extendedWaitUntil:
+    visible: 'Latest on ${PREV_DATE}'
+    timeout: 20000
+- assertVisible: '7-day average 79.8 kg · 2 days measured'
+- tapOn: 'Goals'
+- extendedWaitUntil:
+    visible: 'Cut to 75.*'
+    timeout: 20000
+- assertVisible: '.*20% · 79 kg on ${PREV_DATE}.*'
+- takeScreenshot: ms-g-goals-after-delete
+- back
+- tapOn: 'Today'
+- scrollUntilVisible:
+    element: 'Latest on ${PREV_DATE}'
+- assertVisible: '7-day average 79.8 kg · 2 days measured'
+- takeScreenshot: ms-g-today-after-delete

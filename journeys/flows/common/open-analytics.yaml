@@ -1,0 +1,14 @@
+# From any tab bar screen: Progress, then Strength, then Analytics, and wait for the overview.
+appId: ${APP_ID}
+---
+- tapOn: 'Progress'
+- extendedWaitUntil:
+    visible: 'Strength'
+    timeout: 20000
+- tapOn: 'Strength'
+- scrollUntilVisible:
+    element: 'Analytics'
+- tapOn: 'Analytics'
+- extendedWaitUntil:
+    visible: 'Total volume'
+    timeout: 20000

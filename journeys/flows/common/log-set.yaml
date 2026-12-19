@@ -11,10 +11,11 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: 'Weight \(kg\)'
     direction: UP
-# Typed with short pauses so the field has focus before the keys arrive. There is no retype fallback any more: on the first
-# set of a fresh exercise the typed weight was once lost (QA-11 runs, 18 Dec 2026). A lost update in the pad (a tap, or a
-# second field typed, before React had rendered the last keystroke) was found and fixed in QA-3, and a retry here would
-# hide a return of the fault. The chip's own text below (and the server check after the run) must show the typed weight.
+# Typed with short pauses so the field has focus before the keys arrive. On the OnePlus CPH2381 the driver's first key after
+# a tap is sometimes dropped (QA-3, AC01 on 19 Dec 2026: "60" arrived as "0", the field itself held "0" with the cursor
+# after it, and the pad now keeps exactly what the keyboard hands it). So the figure is typed once more, only when the field
+# does not show it. The assertions after it are not a retry: what is shown must be what was typed, before and after the
+# keyboard closes, and the chip's own text below (and the server check after the run) must show it too.
 - tapOn: 'Weight \(kg\)'
 - waitForAnimationToEnd:
     timeout: 2000
@@ -24,7 +25,16 @@ appId: ${APP_ID}
 - inputText: ${WEIGHT}
 - waitForAnimationToEnd:
     timeout: 1000
-# What was typed must be what the field shows before anything else happens (QA-3 diagnosis of the lost first-set weight).
+- runFlow:
+    when:
+      notVisible: ${WEIGHT}
+    commands:
+      - eraseText
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - inputText: ${WEIGHT}
+      - waitForAnimationToEnd:
+          timeout: 1000
 - assertVisible: ${WEIGHT}
 - runFlow:
     when:

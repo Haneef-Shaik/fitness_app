@@ -2501,5 +2501,17 @@
     "by": "session:implementer",
     "at": "2026-12-19T16:47:47.258Z",
     "id": "a-1797698867258-nvqntb"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-6",
+    "from": "claimed",
+    "to": "in review",
+    "who": "implementer",
+    "ref": "plan/ds-6@02ac3df2",
+    "note": "attempt 1 ready for verification",
+    "by": "session:implementer",
+    "at": "2026-12-19T17:22:57.421Z",
+    "id": "a-1797700977421-1jxuvo"
   }
 ]

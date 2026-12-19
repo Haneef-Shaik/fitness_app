@@ -1,0 +1,18 @@
+# verify-set-merge on fitlog_qa3rest_replay (http://127.0.0.1:63221), 2026-12-19T16:38:15Z, HEAD 374b2abf
+ok - AC29: two devices log new sets from the same revision; both sets merge with no conflict
+ok - AC14: a merged set committed twice returns its original outcome and writes nothing twice
+ok - AC29: a queue of new sets from a device that fell behind merges in order, one revision each
+ok - AC29: the merged commit keeps the history snapshot of the revision it landed on
+ok - AC29: a merged set that the server already holds under another operation id is a conflict, not a second set
+ok - AC29: a stale set commit on a finished workout is still refused, and nothing is written
+ok - AC29: a commit written against a revision the workout never reached is refused
+ok - AC29: a merged set for an exercise the other device removed is refused as invalid, not stored
+ok - AC29: a commit written one revision ahead of the workout is refused too
+ok - a merged set must carry its own operation id, a live state and well-formed values
+ok - AC29: a commit for a workout that does not exist, or from an account that is not active, is refused
+ok - AC29: B replaying A’s applied merged commit gets neither A’s outcome nor a second set
+ok - AC29: after sets merge, the device’s queued finish is stale and conflicts; the reviewed correction on the current revision applies
+ok - AC29: a same-set edit and delete need both revisions: a changed set conflicts even on the right workout revision
+ok - AC29: a merged commit never crosses accounts: B cannot apply or replay A’s stale-base commit
+
+set-merge passed, 15 checks on http://127.0.0.1:63221

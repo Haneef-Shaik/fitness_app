@@ -1,0 +1,10 @@
+# verify-timezone on fitlog_qa3rest_replay (http://127.0.0.1:63221), 2026-12-19T16:38:06Z, HEAD 374b2abf
+ok - the rows start on the Kolkata date, with their instants and the zone they were saved in
+ok - after the member's zone is changed to Pacific/Auckland, every stored instant, local date and zone is unchanged
+ok - through the member's own reads in Pacific/Auckland, history and the diary still show the Kolkata date
+ok - after the member's zone is changed to America/Los_Angeles, every stored instant, local date and zone is unchanged
+ok - through the member's own reads in America/Los_Angeles, history and the diary still show the Kolkata date
+ok - a row saved after the change takes the new zone and its own date, and the old rows still do not move
+ok - one member's zone change leaves another member's rows and zone alone
+
+timezone passed, 7 checks on http://127.0.0.1:63221

@@ -1,0 +1,20 @@
+# worker crash mutation checks, 2026-12-19T16:36:44Z
+## A (database): the one-bundle-per-job constraint is dropped and every bundle is written twice
+not ok - AC32 export: a worker killed (kill -9) while it holds an export job, then restarted, builds exactly one bundle
+  exactly one bundle
+ok - AC32 erasure: a worker killed at the object step and again at the last step, then restarted, erases once, in order, and touches nobody else
+1 of 2 worker-crash checks failed: AC32 export: a worker killed (kill -9) while it holds an export job, then restarted, builds exactly one bundle
+## B (database): completing an erasure also deletes every other member's body entries
+ok - AC32 export: a worker killed (kill -9) while it holds an export job, then restarted, builds exactly one bundle
+not ok - AC32 erasure: a worker killed at the object step and again at the last step, then restarted, erases once, in order, and touches nobody else
+  timed out waiting for the erasure to complete
+1 of 2 worker-crash checks failed: AC32 erasure: a worker killed at the object step and again at the last step, then restarted, erases once, in order, and touches nobody else
+## C (worker): the step hook runs after the step instead of before it (the kill lands after the objects are gone)
+ok - AC32 export: a worker killed (kill -9) while it holds an export job, then restarted, builds exactly one bundle
+not ok - AC32 erasure: a worker killed at the object step and again at the last step, then restarted, erases once, in order, and touches nobody else
+  objects not yet deleted
+1 of 2 worker-crash checks failed: AC32 erasure: a worker killed at the object step and again at the last step, then restarted, erases once, in order, and touches nobody else
+## no mutant (restored)
+ok - AC32 export: a worker killed (kill -9) while it holds an export job, then restarted, builds exactly one bundle
+ok - AC32 erasure: a worker killed at the object step and again at the last step, then restarted, erases once, in order, and touches nobody else
+worker-crash passed, 2 checks on http://127.0.0.1:63221

@@ -1,0 +1,5 @@
+# verify-worker-crash on fitlog_qa3rest_replay (http://127.0.0.1:63221), 2026-12-19T16:38:07Z, HEAD 374b2abf
+ok - AC32 export: a worker killed (kill -9) while it holds an export job, then restarted, builds exactly one bundle
+ok - AC32 erasure: a worker killed at the object step and again at the last step, then restarted, erases once, in order, and touches nobody else
+
+worker-crash passed, 2 checks on http://127.0.0.1:63221

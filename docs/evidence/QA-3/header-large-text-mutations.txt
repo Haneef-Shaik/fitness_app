@@ -1,0 +1,4 @@
+Mutation checks for the large-text header (src/ui/Header.tsx), 19 Dec 2026. Test: src/ui/__tests__/header-large-text.test.tsx
+threshold never reached: Tests:       2 failed, 1 passed, 3 total
+never stacks: Tests:       2 failed, 1 passed, 3 total
+action centred when stacked: Tests:       2 failed, 1 passed, 3 total

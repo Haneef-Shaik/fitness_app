@@ -70,3 +70,22 @@ test('the audit lists each problem with what and where, and counts the controls'
   assert.match(result.problems[0], /no name: ViewGroup "" 100x100px/);
   assert.match(result.problems[1], /under 48 dp/);
 });
+
+test('a control cut off by the edge of its scrolling area is not measured by its visible part, one in the middle is', () => {
+  const tree = (top, bottom) =>
+    '<node scrollable="true" bounds="[0,0][1080,2000]">' +
+    `<node clickable="true" enabled="true" package="x" content-desc="Discard workout" bounds="[96,${top}][984,${bottom}]"/>` +
+    '</node>';
+  assert.deepEqual(smallControls(tree(1975, 2000), 144), [], 'cut off at the bottom edge');
+  assert.deepEqual(smallControls(tree(0, 30), 144), [], 'cut off at the top edge');
+  assert.equal(
+    smallControls(tree(900, 925), 144).length,
+    1,
+    'a small control in the middle is flagged',
+  );
+  assert.equal(
+    smallControls(tree(1500, 1700).replace('96,', '900,'), 144).length,
+    1,
+    'too narrow is flagged wherever it is',
+  );
+});

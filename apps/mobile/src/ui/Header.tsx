@@ -25,6 +25,9 @@ function BackButton() {
   );
 }
 
+/** From this system text size up, a header puts its action under the title. */
+const LARGE_TEXT = 1.5;
+
 export function Header({
   title,
   back = false,
@@ -36,19 +39,26 @@ export function Header({
   action?: string;
   onAction?: () => void;
 }) {
-  const { theme } = useTheme();
+  const { theme, fontScale } = useTheme();
+  // At large text the action goes under the title: side by side it leaves the title half the row and splits words (QA-3, 200%).
+  const stacked = fontScale >= LARGE_TEXT;
   return (
     <View style={{ gap: theme.spacing.md }}>
       {back && <BackButton />}
       <View
+        testID="header-row"
         style={{
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: stacked ? 'column' : 'row',
+          alignItems: stacked ? 'flex-start' : 'center',
           justifyContent: 'space-between',
           gap: theme.spacing.md,
         }}
       >
-        <AppText variant="headline" accessibilityRole="header" style={{ flex: 1 }}>
+        <AppText
+          variant="headline"
+          accessibilityRole="header"
+          style={stacked ? undefined : { flex: 1 }}
+        >
           {title}
         </AppText>
         {action && (

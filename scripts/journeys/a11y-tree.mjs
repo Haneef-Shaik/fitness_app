@@ -34,10 +34,12 @@ export function parseTree(xml) {
   return roots;
 }
 
-function* walk(nodes) {
+function* walk(nodes, scroller = null) {
   for (const node of nodes) {
-    yield node;
-    yield* walk(node.children);
+    // A node cut off by the edge of the scrolling area it sits in is only partly on screen: its bounds are the visible part.
+    const edge = scroller && (node.top <= scroller.top || node.bottom >= scroller.bottom);
+    yield Object.assign(node, { clipped: Boolean(edge) });
+    yield* walk(node.children, node.scrollable === 'true' ? node : scroller);
   }
 }
 
@@ -66,10 +68,13 @@ export function unnamedControls(xml) {
   return controls(xml).filter((node) => !nameOf(node).trim());
 }
 
-/** Controls smaller than `minPx` in either direction (48 dp at the phone's density). */
+/**
+ * Controls smaller than `minPx` in either direction (48 dp at the phone's density). A control that the edge of its scrolling area
+ * cuts off (half scrolled out under the tab bar, say) shows only the part that is on screen, so it is not measured by that part.
+ */
 export function smallControls(xml, minPx) {
   return controls(xml).filter(
-    (node) => node.right - node.left < minPx || node.bottom - node.top < minPx,
+    (node) => node.right - node.left < minPx || (node.bottom - node.top < minPx && !node.clipped),
   );
 }
 

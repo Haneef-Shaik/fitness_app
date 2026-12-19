@@ -27,6 +27,13 @@
       "from": "        testID={testID}\n        accessibilityRole=\"button\"\n        accessibilityLabel={label}",
       "to": "        testID={testID}\n        accessibilityLabel={label}",
       "expect": "gives a screen reader a role and a name on every control"
+    },
+    {
+      "name": "buttons declare no minimum height at all",
+      "file": "src/ui/AppButton.tsx",
+      "from": "minHeight: logger ? dimensions.loggerButtonHeight : dimensions.buttonHeight,\n          minWidth: dimensions.touchTarget,",
+      "to": "minWidth: dimensions.touchTarget,",
+      "expect": "gives a screen reader a role and a name on every control"
     }
   ]
 }

@@ -42,12 +42,20 @@ export function unnamedControls(): string[] {
     .map((node) => `${String(node.props.accessibilityRole)}#${String(node.props.testID ?? '?')}`);
 }
 
-/** Controls whose pressable area is under `min` dp, by a fixed or minimum height or width in the style. */
+/**
+ * Controls whose pressable area is under `min` dp, by a fixed or minimum height or width in the style. A button must declare its
+ * height (a button with no minimum is read as 0); a link or card that takes its height from its content, and a control that fills
+ * the row's width, is not held to a declared size.
+ */
 export function smallControls(min: number): string[] {
   return controls()
     .filter((node) => {
       const style = flat(node.props.style);
-      const height = Number(style.minHeight ?? style.height ?? Infinity);
+      const height = Number(
+        style.minHeight ??
+          style.height ??
+          (node.props.accessibilityRole === 'button' ? 0 : Infinity),
+      );
       const width = Number(style.minWidth ?? style.width ?? Infinity);
       const slop = node.props.hitSlop as number | { top?: number; bottom?: number } | undefined;
       const extra = typeof slop === 'number' ? slop * 2 : (slop?.top ?? 0) + (slop?.bottom ?? 0);

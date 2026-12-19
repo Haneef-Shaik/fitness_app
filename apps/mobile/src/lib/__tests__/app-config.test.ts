@@ -39,4 +39,31 @@ describe('app.config native identity and splash', () => {
     expect(splash?.backgroundColor).toBe(momentum.colors.light.surface);
     expect(splash?.dark?.backgroundColor).toBe(momentum.colors.dark.surface);
   });
+
+  it('wires the generated Momentum icon set, every file present (DS-6)', () => {
+    const iosIcon = config.ios?.icon;
+    const paths = [
+      config.icon,
+      typeof iosIcon === 'object' ? iosIcon.light : undefined,
+      typeof iosIcon === 'object' ? iosIcon.dark : undefined,
+      typeof iosIcon === 'object' ? iosIcon.tinted : undefined,
+      config.android?.adaptiveIcon?.foregroundImage,
+      config.android?.adaptiveIcon?.backgroundImage,
+      config.android?.adaptiveIcon?.monochromeImage,
+      config.web?.favicon,
+    ];
+    for (const path of paths) {
+      expect(path).toBeDefined();
+      expect(existsSync(join(appRoot, path ?? 'missing'))).toBe(true);
+    }
+  });
+
+  it('gives notifications the white status-bar icon and the volt lime accent', () => {
+    const options = config.plugins?.find(
+      (plugin): plugin is [string, { icon?: string; color?: string }] =>
+        Array.isArray(plugin) && plugin[0] === 'expo-notifications',
+    )?.[1];
+    expect(existsSync(join(appRoot, options?.icon ?? 'missing'))).toBe(true);
+    expect(options?.color).toBe(momentum.colors.dark.primary);
+  });
 });

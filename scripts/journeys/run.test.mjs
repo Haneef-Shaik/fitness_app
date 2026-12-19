@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -600,6 +600,139 @@ test('an a11yTree step whose screen cannot be read fails that screen and the jou
       assert.equal(reads, 2);
       assert.match(result.problems.join('\n'), /Today: uiautomator did not return a view tree/);
       assert.ok(!result.problems.some((p) => /^Train:/.test(p)));
+    } finally {
+      JOURNEYS.CS.steps = original;
+    }
+  }));
+
+test('a contrast step measures the screen from a screenshot and the view tree and reports text under its ratio', async () =>
+  inTemp(async (out) => {
+    const original = JOURNEYS.CS.steps;
+    JOURNEYS.CS.steps = [{ contrast: { name: 'Today (light)', density: 3 } }];
+    try {
+      const calls = [];
+      const result = await runJourney(
+        { id: 'CS', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy: fakeProxy(), out },
+        {
+          ...deps(() => 0, []),
+          screenshot: () => Buffer.from('not a png at all'),
+          dumpUi: () => {
+            calls.push('dump');
+            return '<node text="Hi" bounds="[0,0][10,10]"/>';
+          },
+        },
+      );
+      // an unreadable capture fails that screen, with its name; it does not end the journey
+      assert.match(result.problems.join('\n'), /Today \(light\): not a PNG/);
+      assert.deepEqual(calls, ['dump']);
+    } finally {
+      JOURNEYS.CS.steps = original;
+    }
+  }));
+
+test('a contrast step that sees the screen still changing reads it again, and says so if it never settles', async () =>
+  inTemp(async (out) => {
+    const original = JOURNEYS.CS.steps;
+    JOURNEYS.CS.steps = [{ contrast: { name: 'Moving', density: 3 } }];
+    try {
+      let shots = 0;
+      let dumps = 0;
+      const result = await runJourney(
+        { id: 'CS', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy: fakeProxy(), out },
+        {
+          ...deps(() => 0, []),
+          // a different picture every time: never steady
+          screenshot: () => Buffer.from(`picture ${(shots += 1)}`),
+          dumpUi: () => {
+            dumps += 1;
+            return '<node text="Hi" bounds="[0,0][10,10]"/>';
+          },
+        },
+      );
+      assert.equal(dumps, 5, 'five tries, then it stops');
+      assert.match(
+        result.problems.join('\n'),
+        /Moving: not a PNG|Moving: the screen kept changing/,
+      );
+    } finally {
+      JOURNEYS.CS.steps = original;
+    }
+  }));
+
+test('a module step runs a file of scripts/journeys/steps and reports its problems and data under its name', async () =>
+  inTemp(async (out) => {
+    const original = JOURNEYS.CS.steps;
+    JOURNEYS.CS.steps = [{ module: 'talkback-tour' }, { module: 'broken-one' }];
+    try {
+      const seen = [];
+      const result = await runJourney(
+        { id: 'CS', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy: fakeProxy(), out },
+        {
+          ...deps(() => 0, []),
+          stepModule: async (name) => {
+            if (name === 'broken-one') throw new Error('cannot load');
+            return {
+              run: async (args) => {
+                seen.push(args);
+                return { problems: ['a control has no name'], stages: [{ name: 'Today' }] };
+              },
+            };
+          },
+        },
+      );
+      assert.equal(seen[0].serial, 's');
+      assert.match(result.problems.join('\n'), /talkback-tour: a control has no name/);
+      assert.match(result.problems.join('\n'), /broken-one: cannot load/);
+      const actions = JSON.parse(readFileSync(join(out, 'CS', 'actions.json'), 'utf8'));
+      assert.deepEqual(actions.modules[0], { name: 'talkback-tour', stages: [{ name: 'Today' }] });
+    } finally {
+      JOURNEYS.CS.steps = original;
+    }
+  }));
+
+test('a module step cannot name a path: only lower-case words and hyphens load', async () =>
+  inTemp(async (out) => {
+    const original = JOURNEYS.CS.steps;
+    JOURNEYS.CS.steps = [{ module: '../run' }, { module: 'does-not-exist' }];
+    try {
+      const result = await runJourney(
+        { id: 'CS', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy: fakeProxy(), out },
+        deps(() => 0, []),
+      );
+      assert.match(result.problems.join('\n'), /\.\.\/run: not a step module name/);
+      assert.match(result.problems.join('\n'), /does-not-exist: /);
+    } finally {
+      JOURNEYS.CS.steps = original;
+    }
+  }));
+
+test('a recoveryLink step opens the link the replay mailed in the suite app and records it', async () =>
+  inTemp(async (out) => {
+    const original = JOURNEYS.CS.steps;
+    JOURNEYS.CS.steps = [{ recoveryLink: true }];
+    try {
+      const adbCalls = [];
+      const link = 'fitlog://auth/callback?code=abcdefgh-1234';
+      let asked = null;
+      const result = await runJourney(
+        { id: 'CS', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy: fakeProxy(), out },
+        {
+          ...deps(() => 0, adbCalls),
+          recoveryLink: async (email) => {
+            asked = email;
+            return link;
+          },
+        },
+      );
+      assert.equal(asked, 'e');
+      assert.ok(
+        adbCalls.some((c) => c.includes(`-a android.intent.action.VIEW -d ${link} -p ${APP_ID}`)),
+      );
+      assert.ok(!result.error);
+      const actions = JSON.parse(readFileSync(join(out, 'CS', 'actions.json'), 'utf8'));
+      assert.ok(actions.actions.some((a) => a.action === 'recovery link opened'));
+      // the code is a one-time secret of a replay account; the record says that it was opened, not what it was
+      assert.ok(!JSON.stringify(actions).includes('abcdefgh-1234'));
     } finally {
       JOURNEYS.CS.steps = original;
     }

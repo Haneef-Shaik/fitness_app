@@ -11,11 +11,14 @@ import {
   APP_ID,
   CONTROL_PORT,
   JOURNEY_API_URL,
+  JOURNEY_PORT_BLOCK,
   JOURNEY_PROJECT_ID,
   NETWORK_PROFILES,
   PROXY_PORT,
 } from './config.mjs';
 import { auditScreen } from './a11y-tree.mjs';
+import { measureScreen, sameScreen } from './contrast.mjs';
+import { fetchRecoveryDeepLink } from './recovery-link.mjs';
 import { DRAWN_MIN_BYTES, measureColdStarts } from './cold-start.mjs';
 import {
   adb,
@@ -212,6 +215,20 @@ async function setAccountStatus(keys, accountId, status) {
   });
 }
 
+/** The step modules are the files of scripts/journeys/steps, named by lower-case words only: a journey cannot import any other path. */
+async function loadStepModule(name) {
+  if (!/^[a-z0-9-]+$/.test(name)) throw new Error(`not a step module name: ${name}`);
+  return import(`./steps/${name}.mjs`);
+}
+
+/** The replay's mail server is on its own port (the Supabase Inbucket port 55324 in this suite's block). */
+const replayRecoveryLink = (email) =>
+  fetchRecoveryDeepLink({
+    email,
+    apiUrl: JOURNEY_API_URL,
+    mailUrl: `http://127.0.0.1:${Number(`${JOURNEY_PORT_BLOCK}24`)}`,
+  });
+
 const realDeps = {
   seed: (keys, id) => seeder(keys).adult(randomUUID().slice(0, 8), id.toLowerCase()),
   adb,
@@ -262,6 +279,8 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
   const keyboard = [];
   const coldStarts = [];
   const screens = [];
+  const contrasts = [];
+  const modules = [];
   const stepProblems = [];
   const result = (extra) => ({
     id,
@@ -306,6 +325,65 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
           screens.push({ name: step.a11yTree.name, error: message });
           stepProblems.push(`${step.a11yTree.name}: ${message}`);
         }
+      } else if (step.contrast) {
+        try {
+          // The picture and the view tree must show the same screen: both are read again until two pictures around the tree match
+          // (a card or a ring still moving makes the tree's boxes differ from the picture's pixels).
+          let shot;
+          let xml;
+          let settled = false;
+          for (let attempt = 1; attempt <= 5 && !settled; attempt += 1) {
+            shot = (deps.screenshot ?? screenshot)(options.serial);
+            xml = deps.dumpUi(options.serial);
+            settled = sameScreen((deps.screenshot ?? screenshot)(options.serial), shot);
+            if (!settled) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);
+          }
+          const measured = measureScreen(step.contrast.name, shot, xml, {
+            density: step.contrast.density ?? 3,
+          });
+          const file = `contrast-${step.contrast.name.replace(/[^A-Za-z0-9]+/g, '-')}.png`;
+          writeFileSync(join(dir, file), shot);
+          contrasts.push({ ...measured, file, settled });
+          if (!settled)
+            stepProblems.push(`${step.contrast.name}: the screen kept changing; no steady capture`);
+          stepProblems.push(...measured.problems);
+        } catch (error) {
+          // A screen that cannot be read or decoded fails that screen, not the journey.
+          const message = error instanceof Error ? error.message : String(error);
+          contrasts.push({ name: step.contrast.name, error: message });
+          stepProblems.push(`${step.contrast.name}: ${message}`);
+        }
+      } else if (step.module) {
+        // A step that is code instead of a flow (TalkBack cannot be driven by Maestro's plain taps): a module of scripts/journeys/steps.
+        try {
+          const mod = await (deps.stepModule ?? loadStepModule)(step.module);
+          const { problems: found = [], ...rest } = await mod.run({
+            serial: options.serial,
+            dir,
+            account,
+          });
+          modules.push({ name: step.module, ...rest });
+          stepProblems.push(...found.map((p) => `${step.module}: ${p}`));
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          modules.push({ name: step.module, error: message });
+          stepProblems.push(`${step.module}: ${message}`);
+        }
+      } else if (step.recoveryLink) {
+        // The code in the link is a one-time secret of a replay account: it is used, never written to the results.
+        const link = await (deps.recoveryLink ?? replayRecoveryLink)(account.email);
+        deps.adb(options.serial, [
+          'shell',
+          'am',
+          'start',
+          '-a',
+          'android.intent.action.VIEW',
+          '-d',
+          link,
+          '-p',
+          APP_ID,
+        ]);
+        actions.push({ at: new Date().toISOString(), action: 'recovery link opened' });
       } else if (step.coldStart) {
         // Not blocking: the fault proxy is served by this process, and a blocked loop made the app wait out its own deadline (QA-3.rest).
         const adbOf = (args) =>
@@ -388,7 +466,7 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
     writeFileSync(join(dir, 'proxy-log.json'), `${JSON.stringify(proxyLog, null, 2)}\n`);
     writeFileSync(
       join(dir, 'actions.json'),
-      `${JSON.stringify({ actions, keyboard, coldStarts, screens }, null, 2)}\n`,
+      `${JSON.stringify({ actions, keyboard, coldStarts, screens, contrasts, modules }, null, 2)}\n`,
     );
     const problems = [
       ...stepProblems,

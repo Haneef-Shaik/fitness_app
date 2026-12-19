@@ -1,0 +1,60 @@
+# AC31 / box 2 (QA-3.rest): notifications denied on the phone. Switching the workout reminder on shows the app's own primer, Continue
+# opens Android's permission prompt, and "Don't allow" leaves the app on a plain "Reminders are off" panel that still saves the choices.
+# Every other screen keeps working with push off: Today and the notification settings are opened again at the end.
+appId: ${APP_ID}
+name: PERM Notifications denied
+---
+- runFlow: common/sign-in.yaml
+- tapOn: 'Settings'
+- extendedWaitUntil:
+    visible: 'Edit profile'
+    timeout: 20000
+- scrollUntilVisible:
+    element: 'Notifications.*'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Notifications.*'
+- extendedWaitUntil:
+    visible: 'Workout reminder'
+    timeout: 20000
+- takeScreenshot: perm-1-before
+- tapOn: 'Workout reminder'
+- extendedWaitUntil:
+    visible: 'Turn on workout reminders\?'
+    timeout: 20000
+- takeScreenshot: perm-2-primer
+- tapOn: 'Continue'
+- extendedWaitUntil:
+    visible: '(Don.t allow|Don’t allow|Deny)'
+    timeout: 20000
+- takeScreenshot: perm-3-system-prompt
+- tapOn: '(Don.t allow|Don’t allow|Deny)'
+- extendedWaitUntil:
+    visible: 'Reminders are off'
+    timeout: 20000
+- takeScreenshot: perm-4-denied
+- assertVisible: 'Notifications are off for FitLog.*'
+- assertVisible: 'Open Settings'
+# The choice is still saved, and the app carries on: back out to Today, then open the notification settings again.
+- scrollUntilVisible:
+    element: 'Mon'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Mon'
+- scrollUntilVisible:
+    element: 'Save preferences'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Save preferences'
+- extendedWaitUntil:
+    visible: 'Saved.*'
+    timeout: 30000
+- takeScreenshot: perm-5-saved
+- launchApp
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000
+- tapOn: 'Today'
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: perm-6-today-after

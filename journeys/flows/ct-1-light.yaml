@@ -1,0 +1,29 @@
+# Box 2 (QA-3.rest): daylight contrast. Signs in, chooses the Light colour theme under Settings, Appearance, and ends on Today; the
+# runner then captures this and the other main screens and measures the contrast of their text.
+appId: ${APP_ID}
+name: CT choose the light theme
+---
+- runFlow: common/sign-in.yaml
+- tapOn: 'Settings'
+- extendedWaitUntil:
+    visible: 'Edit profile'
+    timeout: 20000
+- scrollUntilVisible:
+    element: 'Appearance.*'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Appearance.*'
+- extendedWaitUntil:
+    visible: 'Color theme'
+    timeout: 20000
+- tapOn: 'Light.*'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ct-appearance-light
+- launchApp
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000
+- tapOn: 'Today'
+- waitForAnimationToEnd:
+    timeout: 4000

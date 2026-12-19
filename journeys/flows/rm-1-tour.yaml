@@ -1,0 +1,28 @@
+# Box 2 (QA-3.rest): Reduce Motion. With the phone's animations removed (all three animation scales 0), the member signs in, goes
+# through every tab, opens Settings and logs a set; nothing waits for an animation that never plays, and the screens end on their content.
+appId: ${APP_ID}
+name: RM tour with animations removed
+---
+- runFlow: common/sign-in.yaml
+- takeScreenshot: rm-today
+- tapOn: 'Food'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rm-food
+- tapOn: 'Progress'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rm-progress
+- runFlow:
+    file: common/open-train.yaml
+    env:
+      WAITFOR: 'History'
+- takeScreenshot: rm-train
+- tapOn: 'Today'
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: 'Settings'
+- extendedWaitUntil:
+    visible: 'Edit profile'
+    timeout: 20000
+- takeScreenshot: rm-settings

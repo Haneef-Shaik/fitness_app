@@ -1,0 +1,14 @@
+# Part 4: save the new password; the member is signed in and Today is shown.
+appId: ${APP_ID}
+name: RC save and log in
+---
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Save and log in'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Save and log in'
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000
+- takeScreenshot: rc-4-signed-in

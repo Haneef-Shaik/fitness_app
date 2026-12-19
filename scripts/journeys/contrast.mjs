@@ -1,0 +1,165 @@
+// QA-3.rest box 2, daylight contrast: the contrast of the text on a light-theme capture, measured from the phone's own screenshot and
+// view tree. For each text node the background is the most common colour inside its bounds and the text colour is the pixel furthest
+// from it (anti-aliasing blends the edges of a glyph with the background, so the furthest pixel is the nearest to the true text colour).
+// Ratios are WCAG 2.x. Text 24 dp (72 px at 3x) or taller counts as large text and needs 3:1; the rest needs 4.5:1.
+import { inflateSync } from 'node:zlib';
+import { parseTree } from './a11y-tree.mjs';
+
+const channel = (v) => {
+  const s = v / 255;
+  return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+};
+const luminance = ([r, g, b]) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+
+/** WCAG 2.x contrast ratio of two [r, g, b] colours, 1 to 21. */
+export function contrastRatio(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+/** A PNG (8-bit RGB or RGBA, not interlaced: what `screencap -p` writes) as `{ width, height, at(x, y) }`. */
+export function decodePng(bytes) {
+  if (bytes.length < 8 || !bytes.subarray(0, 8).equals(SIGNATURE)) throw new Error('not a PNG');
+  let width = 0;
+  let height = 0;
+  let colorType = 0;
+  const data = [];
+  for (let at = 8; at + 8 <= bytes.length; ) {
+    const length = bytes.readUInt32BE(at);
+    const type = bytes.toString('latin1', at + 4, at + 8);
+    const body = bytes.subarray(at + 8, at + 8 + length);
+    if (type === 'IHDR') {
+      width = body.readUInt32BE(0);
+      height = body.readUInt32BE(4);
+      colorType = body[9];
+      if (body[8] !== 8 || ![2, 6].includes(colorType) || body[12] !== 0)
+        throw new Error('unsupported PNG (need 8-bit RGB or RGBA, not interlaced)');
+    } else if (type === 'IDAT') data.push(body);
+    at += 12 + length;
+  }
+  const bpp = colorType === 6 ? 4 : 3;
+  const stride = width * bpp;
+  const raw = inflateSync(Buffer.concat(data));
+  const pixels = Buffer.alloc(stride * height);
+  for (let y = 0; y < height; y += 1) {
+    const filter = raw[y * (stride + 1)];
+    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    for (let i = 0; i < stride; i += 1) {
+      const left = i >= bpp ? pixels[y * stride + i - bpp] : 0;
+      const up = y > 0 ? pixels[(y - 1) * stride + i] : 0;
+      const upLeft = y > 0 && i >= bpp ? pixels[(y - 1) * stride + i - bpp] : 0;
+      let add = 0;
+      if (filter === 1) add = left;
+      else if (filter === 2) add = up;
+      else if (filter === 3) add = (left + up) >> 1;
+      else if (filter === 4) {
+        const p = left + up - upLeft;
+        const [pa, pb, pc] = [Math.abs(p - left), Math.abs(p - up), Math.abs(p - upLeft)];
+        add = pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft;
+      }
+      pixels[y * stride + i] = (line[i] + add) & 0xff;
+    }
+  }
+  return {
+    width,
+    height,
+    at: (x, y) => {
+      const o = y * stride + x * bpp;
+      return [pixels[o], pixels[o + 1], pixels[o + 2]];
+    },
+  };
+}
+
+const key = ([r, g, b]) => (r << 16) | (g << 8) | b;
+const LARGE_PX = 72;
+
+/** The text nodes of a view tree with the contrast of their text against their background, lowest first. */
+export function textContrasts(image, xml) {
+  const found = [];
+  const visit = (nodes) => {
+    for (const n of nodes) {
+      const text = (n.text || '').trim();
+      const left = Math.max(0, n.left);
+      const top = Math.max(0, n.top);
+      const right = Math.min(image.width, n.right);
+      const bottom = Math.min(image.height, n.bottom);
+      if (text && right - left >= 2 && bottom - top >= 2) {
+        const counts = new Map();
+        for (let y = top; y < bottom; y += 1)
+          for (let x = left; x < right; x += 1) {
+            const k = key(image.at(x, y));
+            counts.set(k, (counts.get(k) ?? 0) + 1);
+          }
+        const [background] = [...counts].sort((a, b) => b[1] - a[1])[0];
+        const bg = [(background >> 16) & 255, (background >> 8) & 255, background & 255];
+        let best = { ratio: 1, colour: bg };
+        for (const [k] of counts) {
+          const colour = [(k >> 16) & 255, (k >> 8) & 255, k & 255];
+          const ratio = contrastRatio(colour, bg);
+          if (ratio > best.ratio) best = { ratio, colour };
+        }
+        found.push({
+          text,
+          ratio: best.ratio,
+          large: bottom - top >= LARGE_PX,
+          text_rgb: best.colour,
+          background_rgb: bg,
+          bounds: [left, top, right, bottom],
+        });
+      }
+      visit(n.children);
+    }
+  };
+  visit(parseTree(xml));
+  return found.sort((a, b) => a.ratio - b.ratio);
+}
+
+/** One captured screen: the problems (text under its WCAG AA ratio) and the ten lowest ratios for the evidence file. */
+export function measureScreen(name, pngBytes, xml, { density = 3 } = {}) {
+  const found = textContrasts(decodePng(pngBytes), xml).map((f) => ({
+    ...f,
+    large: f.bounds[3] - f.bounds[1] >= 24 * density,
+  }));
+  const problems = found
+    .filter((f) => f.ratio < (f.large ? 3 : 4.5))
+    .map(
+      (f) =>
+        `${name}: "${f.text.slice(0, 40)}" has contrast ${f.ratio.toFixed(2)}:1, under ${f.large ? 3 : 4.5}:1`,
+    );
+  return {
+    name,
+    measured: found.length,
+    lowest: found.slice(0, 10).map((f) => ({ ...f, ratio: Number(f.ratio.toFixed(2)) })),
+    problems,
+  };
+}
+
+/**
+ * Whether two pictures show the same screen: at most `tolerance` of a grid of sampled pixels differ. An element that keeps moving
+ * (a progress ring) changes a few pixels in every picture and must not stop a steady screen from being measured; a card still sliding in
+ * changes a great many.
+ */
+export function sameScreen(a, b, { tolerance = 0.01, step = 6 } = {}) {
+  if (a.equals(b)) return true;
+  let first;
+  let second;
+  try {
+    first = decodePng(a);
+    second = decodePng(b);
+  } catch {
+    return false;
+  }
+  if (first.width !== second.width || first.height !== second.height) return false;
+  let sampled = 0;
+  let different = 0;
+  for (let y = 0; y < first.height; y += step)
+    for (let x = 0; x < first.width; x += step) {
+      sampled += 1;
+      const [p, q] = [first.at(x, y), second.at(x, y)];
+      if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) > 24)
+        different += 1;
+    }
+  return different / sampled <= tolerance;
+}

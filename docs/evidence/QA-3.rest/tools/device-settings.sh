@@ -8,7 +8,7 @@
 # same way; only the system time zone can be changed from the shell (`service call alarm 3`). Every value is read with `settings get`
 # before and after, so the log shows what really changed. An unset animator scale (null) is the 1x default: the screen can only put
 # back 1.0, and null and 1.0 are compared as equal.
-#   DS_MODES: a comma list of reduce-motion, timezone=<IANA zone>, talkback, light-theme is an app setting, not a device one.
+#   DS_MODES: a comma list of watch (change nothing, only restore what a step switches itself), reduce-motion, timezone=<IANA zone>, talkback, light-theme is an app setting, not a device one.
 # Only these settings are touched: the three global animation scales, auto_time_zone with the system time zone, and the two secure
 # accessibility keys for TalkBack. Never a lock, a security or a verification setting.
 DS_FILE=/private/tmp/fitlog-qa3rest/device-settings.pending
@@ -90,6 +90,7 @@ ds_apply() {
         adb -s $S shell service call alarm 3 s16 "${mode#timezone=}" >/dev/null 2>&1
         ds_log "timezone: system zone now $(ds_tz) (asked for ${mode#timezone=}; auto_time_zone stays $(ds_get global auto_time_zone), the shell may not change it)"
         [[ $(ds_tz) == ${mode#timezone=} ]] || { ds_log "the time zone did not change"; return 2; } ;;
+      watch) ds_log "watch: nothing changed now; whatever the run switches (TalkBack, animations) is put back and checked at the end" ;;
       talkback)
         ds_vision; ${=DRIVE} tap "TalkBack" >/dev/null 2>&1; sleep 2
         ${=DRIVE} tap "Off" --last >/dev/null 2>&1; sleep 4

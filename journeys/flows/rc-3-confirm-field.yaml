@@ -1,0 +1,16 @@
+# Part 3: the confirmation field focused with the keyboard open.
+appId: ${APP_ID}
+name: RC new password, confirmation focused
+---
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Confirm password'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Confirm password'
+- waitForAnimationToEnd:
+    timeout: 2000
+- inputText: ${NEW_PASSWORD}
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: rc-3-confirm

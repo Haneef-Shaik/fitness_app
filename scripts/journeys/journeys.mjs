@@ -100,6 +100,112 @@ export const JOURNEYS = Object.freeze({
     check: async ({ server, proxyLog, prepared, readServerFor }) =>
       checkSwitchUser({ server, other: await readServerFor(prepared.second.id), proxyLog }),
   },
+  // QA-3.rest box 2: accessibility on the phone. Reduce Motion and TalkBack are device settings the wrapper switches (DS_MODES in
+  // docs/evidence/QA-3.rest/tools/phone-run.sh) and puts back; these journeys are what runs while they are on.
+  RM: {
+    onRequest: true,
+    title: 'Reduce Motion: every tab, Settings and a set, with all three animation scales at 0',
+    steps: [{ proxy: { mode: 'pass' } }, { flow: 'rm-1-tour.yaml' }],
+    check: ({ server }) =>
+      server.sessions.length === 0 ? [] : ['the Reduce Motion tour logged workout data'],
+  },
+  TB: {
+    onRequest: true,
+    title: 'TalkBack: the main screens and a switch, operated by double taps on named controls',
+    steps: [
+      { proxy: { mode: 'pass' } },
+      { flow: 'cs-1-sign-in.yaml' },
+      { module: 'talkback-tour' },
+    ],
+    check: ({ server }) => (server.sessions.length === 0 ? [] : ['the TalkBack tour logged data']),
+  },
+  PERM: {
+    onRequest: true,
+    title:
+      'AC31 Notifications denied: the primer, the system prompt, "Reminders are off", and the app carries on',
+    steps: [{ proxy: { mode: 'pass' } }, { flow: 'perm-1-notifications-denied.yaml' }],
+    check: ({ server }) =>
+      server.sessions.length === 0 ? [] : ['the notifications journey logged workout data'],
+  },
+  CT: {
+    onRequest: true,
+    title: 'Daylight contrast: the light theme, five main screens captured and their text measured',
+    steps: [
+      { proxy: { mode: 'pass' } },
+      { flow: 'ct-1-light.yaml' },
+      { contrast: { name: 'Today', density: 3 } },
+      { flow: 'lt-train.yaml' },
+      { contrast: { name: 'Train', density: 3 } },
+      { flow: 'lt-food.yaml' },
+      { contrast: { name: 'Food', density: 3 } },
+      { flow: 'lt-progress.yaml' },
+      { contrast: { name: 'Progress', density: 3 } },
+      { flow: 'lt-settings.yaml' },
+      { contrast: { name: 'Settings', density: 3 } },
+    ],
+    check: ({ server }) => (server.sessions.length === 0 ? [] : ['the contrast tour logged data']),
+  },
+  RC: {
+    onRequest: true,
+    title:
+      'The new-password keyboard: reset link asked for, opened on the phone, both fields typed, and the new password signs in',
+    // A password of its own; never the seeded one. The reset is the app's own: its mail is read from the replay's mail server.
+    prepare: ({ keys, account }) => {
+      const newPassword = `Qa3-${randomUUID().slice(0, 12)}-new`;
+      return {
+        flowEnv: { NEW_PASSWORD: newPassword },
+        signsIn: async () => {
+          await seeder(keys).call('/auth/v1/token?grant_type=password', {
+            method: 'POST',
+            body: { email: account.email, password: newPassword },
+          });
+          return true;
+        },
+      };
+    },
+    steps: [
+      { proxy: { mode: 'pass' } },
+      { flow: 'rc-1-forgot.yaml' },
+      { recoveryLink: true },
+      { flow: 'rc-2-new-password-field.yaml' },
+      {
+        keyboardCheck: {
+          name: 'new password, first field',
+          action: 'Save and log in',
+          check: 'input',
+        },
+      },
+      { flow: 'rc-3-confirm-field.yaml' },
+      {
+        keyboardCheck: {
+          name: 'new password, confirmation',
+          action: 'Save and log in',
+          check: 'input',
+        },
+      },
+      { flow: 'kb-reach-action.yaml' },
+      {
+        keyboardCheck: {
+          name: 'new password, action reached',
+          action: 'Save and log in',
+          check: 'action',
+        },
+      },
+      { flow: 'rc-4-save.yaml' },
+    ],
+    check: async ({ prepared, keyboard }) => {
+      const problems =
+        keyboard.length === 3 ? [] : [`expected three keyboard captures, found ${keyboard.length}`];
+      try {
+        await prepared.signsIn();
+      } catch (error) {
+        problems.push(
+          `the new password does not sign the member in: ${error instanceof Error ? error.message : error}`,
+        );
+      }
+      return problems;
+    },
+  },
   CS: {
     onRequest: true,
     title: 'Box 3: cold start of the signed-in release build, 30 runs',

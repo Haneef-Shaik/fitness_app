@@ -12,6 +12,8 @@ const PORT = `tcp:${PROXY_PORT}`;
 const REPLAY_API = `tcp:${new URL(JOURNEY_API_URL).port}`;
 /** An APK path: no shell metacharacters or spaces, ending .apk (install runs on the host, not in a device shell). */
 const APK_PATH = /^[A-Za-z0-9._/+-]+\.apk$/;
+/** The one link the suite may open: the app's auth callback with a code (the reset flow), nothing after it. */
+const CALLBACK_LINK = /^fitlog:\/\/\/?auth\/callback\?code=[A-Za-z0-9_-]{8,128}$/;
 const PROPERTY = /^ro\.[a-z0-9._]+$/;
 
 /**
@@ -58,6 +60,18 @@ const ALLOWED = [
   (a) =>
     a.length === 3 && a[0] === 'reverse' && a[1] === PORT && (a[2] === PORT || a[2] === REPLAY_API),
   (a) => a.length === 3 && a[0] === 'reverse' && a[1] === '--remove' && a[2] === PORT,
+  // QA-3.rest: the reset link opened in the suite app only (the app's callback with a code and nothing else).
+  (a) =>
+    a.length === 9 &&
+    a[0] === 'shell' &&
+    a[1] === 'am' &&
+    a[2] === 'start' &&
+    a[3] === '-a' &&
+    a[4] === 'android.intent.action.VIEW' &&
+    a[5] === '-d' &&
+    CALLBACK_LINK.test(a[6]) &&
+    a[7] === '-p' &&
+    a[8] === APP_ID,
 ];
 
 /** Serials of the attached devices adb may use (state `device`). */

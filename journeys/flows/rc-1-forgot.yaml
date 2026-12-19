@@ -1,0 +1,41 @@
+# Box 2 (QA-3.rest): the new-password keyboard. Part 1: from the log-in screen, ask for a reset link for the seeded member.
+appId: ${APP_ID}
+name: RC ask for a reset link
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- scrollUntilVisible:
+    element: 'I already have an account'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'I already have an account'
+- extendedWaitUntil:
+    visible: 'Welcome back'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Forgot password\?'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Forgot password\?'
+- extendedWaitUntil:
+    visible: 'Reset your password'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Email'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Email'
+- waitForAnimationToEnd:
+    timeout: 1500
+- eraseText
+- inputText: ${EMAIL}
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Send reset link'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Send reset link'
+- extendedWaitUntil:
+    visible: 'Check your inbox'
+    timeout: 60000
+- takeScreenshot: rc-1-sent

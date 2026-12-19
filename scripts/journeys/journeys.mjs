@@ -133,20 +133,58 @@ export const JOURNEYS = Object.freeze({
     steps: [
       { proxy: { mode: 'pass' } },
       { flow: 'kb-1-signin-email.yaml' },
-      { keyboardCheck: { name: 'log in, email', action: 'Log in' } },
+      { keyboardCheck: { name: 'log in, email', action: 'Log in', check: 'input' } },
+      { flow: 'kb-reach-action.yaml' },
+      {
+        keyboardCheck: { name: 'log in, email, action reached', action: 'Log in', check: 'action' },
+      },
       { flow: 'kb-2-signin-password.yaml' },
-      { keyboardCheck: { name: 'log in, password', action: 'Log in' } },
+      { keyboardCheck: { name: 'log in, password', action: 'Log in', check: 'input' } },
+      { flow: 'kb-reach-action.yaml' },
+      {
+        keyboardCheck: {
+          name: 'log in, password, action reached',
+          action: 'Log in',
+          check: 'action',
+        },
+      },
       { flow: 'kb-3-signup-email.yaml' },
-      { keyboardCheck: { name: 'sign up, email', action: 'Create account' } },
+      { keyboardCheck: { name: 'sign up, email', action: 'Create account', check: 'input' } },
+      { flow: 'kb-reach-action.yaml' },
+      {
+        keyboardCheck: {
+          name: 'sign up, email, action reached',
+          action: 'Create account',
+          check: 'action',
+        },
+      },
       { flow: 'kb-4-signup-password.yaml' },
-      { keyboardCheck: { name: 'sign up, password', action: 'Create account' } },
+      { keyboardCheck: { name: 'sign up, password', action: 'Create account', check: 'input' } },
+      { flow: 'kb-reach-action.yaml' },
+      {
+        keyboardCheck: {
+          name: 'sign up, password, action reached',
+          action: 'Create account',
+          check: 'action',
+        },
+      },
       { flow: 'kb-5-phone.yaml' },
-      { keyboardCheck: { name: 'A-11 phone number', action: 'Send me a code' } },
+      { keyboardCheck: { name: 'A-11 phone number', action: 'Send me a code', check: 'input' } },
+      { flow: 'kb-reach-action.yaml' },
+      {
+        keyboardCheck: {
+          name: 'A-11 phone number, action reached',
+          action: 'Send me a code',
+          check: 'action',
+        },
+      },
       { flow: 'kb-6-code.yaml' },
-      { keyboardCheck: { name: 'A-12 code', action: 'Verify' } },
+      { keyboardCheck: { name: 'A-12 code', action: 'Verify', check: 'input' } },
+      { flow: 'kb-reach-action.yaml' },
+      { keyboardCheck: { name: 'A-12 code, action reached', action: 'Verify', check: 'action' } },
     ],
     check: ({ keyboard }) =>
-      keyboard.length === 6 ? [] : [`expected six keyboard captures, found ${keyboard.length}`],
+      keyboard.length === 12 ? [] : [`expected twelve keyboard captures, found ${keyboard.length}`],
   },
   MST: {
     onRequest: true,

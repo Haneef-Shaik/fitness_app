@@ -416,14 +416,14 @@ test('a keyboardCheck step fails the journey when the focused input is under the
     }
   }));
 
-test('the keyboard journey needs all six captures', () => {
+test('the keyboard journey needs all twelve captures', () => {
   const capture = { problems: [] };
-  assert.deepEqual(JOURNEYS.KB.check({ keyboard: Array(6).fill(capture) }), []);
+  assert.deepEqual(JOURNEYS.KB.check({ keyboard: Array(12).fill(capture) }), []);
   assert.match(
-    JOURNEYS.KB.check({ keyboard: Array(5).fill(capture) }).join(),
-    /six keyboard captures/,
+    JOURNEYS.KB.check({ keyboard: Array(11).fill(capture) }).join(),
+    /twelve keyboard captures/,
   );
-  assert.match(JOURNEYS.KB.check({ keyboard: [] }).join(), /six keyboard captures/);
+  assert.match(JOURNEYS.KB.check({ keyboard: [] }).join(), /twelve keyboard captures/);
 });
 
 test('the D17 journey disables the account, then re-admits it, in that order, and the check is given both in the record', async () =>

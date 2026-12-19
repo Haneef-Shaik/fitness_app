@@ -1,0 +1,12 @@
+# Part of the keyboard journey (QA-3 box 8): with the keyboard still open, scrolls the screen to its end, so the runner can read where the
+# action button ended up. The content has room under it as tall as the keyboard, which is what lets the button come above the keys.
+appId: ${APP_ID}
+name: KB scroll to the action button, keyboard open
+---
+- scroll
+- waitForAnimationToEnd:
+    timeout: 2000
+- scroll
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: kb-action-reached

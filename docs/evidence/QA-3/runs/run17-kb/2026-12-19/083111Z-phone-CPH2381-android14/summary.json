@@ -1,0 +1,83 @@
+{
+  "startedAt": "2026-12-19T08:31:11.532Z",
+  "finishedAt": "2026-12-19T08:35:34.344Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 55291831,
+    "sha256": "2a63d8f6bd63581ca438c7d7489d60a0077033397b6461da59008e832feb683f",
+    "commit": "500ca789dff6827f710809e1fb1aa34cb77bfb7b",
+    "dirty": true,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:62931",
+    "fontScale": null
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 1,
+  "journeys": [
+    {
+      "id": "KB",
+      "title": "Box 8: the soft keyboard never covers a sign-in or sign-up input or its action button",
+      "flows": [
+        {
+          "flow": "kb-1-signin-email.yaml",
+          "status": 0,
+          "ms": 33845
+        },
+        {
+          "flow": "kb-2-signin-password.yaml",
+          "status": 0,
+          "ms": 17612
+        },
+        {
+          "flow": "kb-3-signup-email.yaml",
+          "status": 0,
+          "ms": 30633
+        },
+        {
+          "flow": "kb-4-signup-password.yaml",
+          "status": 0,
+          "ms": 18280
+        },
+        {
+          "flow": "kb-5-phone.yaml",
+          "status": 0,
+          "ms": 44198
+        },
+        {
+          "flow": "kb-6-code.yaml",
+          "status": 0,
+          "ms": 43218
+        }
+      ],
+      "ms": 256346,
+      "problems": [
+        "log in, email: the \"Log in\" button (bottom 2010) is covered by the keyboard (top 1515)",
+        "log in, password: the \"Log in\" button (bottom 1596) is covered by the keyboard (top 1428)",
+        "sign up, email: the \"Create account\" button (bottom 2346) is covered by the keyboard (top 1515)",
+        "sign up, password: the \"Create account\" button (bottom 1932) is covered by the keyboard (top 1428)",
+        "A-11 phone number: the \"Send me a code\" button (bottom 1803) is covered by the keyboard (top 1515)"
+      ],
+      "passed": false
+    }
+  ],
+  "passed": [],
+  "failed": [
+    "KB"
+  ]
+}

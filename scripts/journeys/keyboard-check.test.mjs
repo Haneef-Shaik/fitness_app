@@ -104,3 +104,34 @@ test('a keyboard top read from the window manager wins over the dump', () => {
   assert.deepEqual(keyboardProblems(xml, { keyboardTop: null }), ['the soft keyboard is not open']);
   assert.equal(keyboardGeometry(xml, { keyboardTop: 1428 }).keyboardTop, 1428);
 });
+
+test('the input check ignores a button under the keyboard; the action check needs the button on screen and above it', () => {
+  const tree = (buttonBottom) =>
+    '<node package="x" class="android.widget.EditText" focused="true" bounds="[48,1000][1032,1100]"/>' +
+    (buttonBottom
+      ? `<node package="x" content-desc="Log in" clickable="true" bounds="[48,${buttonBottom - 168}][1032,${buttonBottom}]"/>`
+      : '');
+  const base = { action: 'Log in', keyboardTop: 1500 };
+  assert.deepEqual(keyboardProblems(tree(2000), { ...base, check: 'input' }), []);
+  assert.match(
+    keyboardProblems(tree(2000), { ...base, check: 'action' }).join(),
+    /"Log in" button \(bottom 2000\) is covered/,
+  );
+  assert.deepEqual(keyboardProblems(tree(1400), { ...base, check: 'action' }), []);
+  assert.match(
+    keyboardProblems(tree(null), { ...base, check: 'action' }).join(),
+    /not on screen with the keyboard open/,
+  );
+  assert.deepEqual(keyboardProblems(tree(null), { ...base, check: 'input' }), []);
+  // The action check does not need a focused input (it may have scrolled out of view).
+  assert.deepEqual(
+    keyboardProblems(
+      '<node package="x" content-desc="Log in" clickable="true" bounds="[0,1200][900,1368]"/>',
+      {
+        ...base,
+        check: 'action',
+      },
+    ),
+    [],
+  );
+});

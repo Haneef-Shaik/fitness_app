@@ -40,26 +40,32 @@ export function keyboardTopOf(xml, nodes = parseNodes(xml), known = null) {
 const labelOf = (node) => node['content-desc'] || node.text || '';
 
 /**
- * The problems with how the keyboard sits on the screen: none when it is open, the focused input is wholly above it, and the
- * action button is either wholly above it or can be scrolled to (not on screen is reported separately: the flow that follows
- * scrolls to it and taps it, and that is the proof it is reachable).
+ * The problems with how the keyboard sits on the screen: it is open and the focused input is wholly above it (`check: 'input'`),
+ * and, after the screen has been scrolled with the keyboard still open, the action button is wholly above it (`check: 'action'`;
+ * `both` is the two together). A button under the keyboard before that scroll is only reachable by scrolling, so it is not a
+ * problem by itself: the second capture is the proof that it can be reached without closing the keyboard.
  */
-export function keyboardProblems(xml, { action, keyboardTop } = {}) {
+export function keyboardProblems(xml, { action, keyboardTop, check = 'both' } = {}) {
   const nodes = parseNodes(xml);
   const top = keyboardTopOf(xml, nodes, keyboardTop);
   if (top === null) return ['the soft keyboard is not open'];
   const problems = [];
   const app = nodes.filter((n) => !IME.test(n.package ?? ''));
-  const focused = app.find((n) => n.focused === 'true' && /EditText/.test(n.class ?? ''));
-  if (!focused) problems.push('no input has the focus');
-  else if (focused.bottom > top)
-    problems.push(
-      `the focused input (bottom ${focused.bottom}) is covered by the keyboard (top ${top})`,
-    );
-  else if (focused.top >= top) problems.push('the focused input is below the top of the keyboard');
-  if (action) {
+  if (check !== 'action') {
+    const focused = app.find((n) => n.focused === 'true' && /EditText/.test(n.class ?? ''));
+    if (!focused) problems.push('no input has the focus');
+    else if (focused.bottom > top)
+      problems.push(
+        `the focused input (bottom ${focused.bottom}) is covered by the keyboard (top ${top})`,
+      );
+    else if (focused.top >= top)
+      problems.push('the focused input is below the top of the keyboard');
+  }
+  if (action && check !== 'input') {
     const button = app.find((n) => labelOf(n) === action && n.clickable === 'true');
-    if (button && button.bottom > top)
+    if (!button && check === 'action')
+      problems.push(`the "${action}" button is not on screen with the keyboard open`);
+    else if (button && button.bottom > top)
       problems.push(
         `the "${action}" button (bottom ${button.bottom}) is covered by the keyboard (top ${top})`,
       );

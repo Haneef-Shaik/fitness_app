@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="1">
+  <testcase name="Box 8: the soft keyboard never covers a sign-in or sign-up input or its action button" classname="journeys" time="256.3">
+    <failure message="KB failed">server: log in, email: the &quot;Log in&quot; button (bottom 2010) is covered by the keyboard (top 1515)
+server: log in, password: the &quot;Log in&quot; button (bottom 1596) is covered by the keyboard (top 1428)
+server: sign up, email: the &quot;Create account&quot; button (bottom 2346) is covered by the keyboard (top 1515)
+server: sign up, password: the &quot;Create account&quot; button (bottom 1932) is covered by the keyboard (top 1428)
+server: A-11 phone number: the &quot;Send me a code&quot; button (bottom 1803) is covered by the keyboard (top 1515)</failure>
+  </testcase>
+</testsuite>

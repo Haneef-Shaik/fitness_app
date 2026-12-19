@@ -847,12 +847,25 @@
       "doc": "docs/plan/GOALS.md#qa-3rest--member-core-the-scenarios-an-agent-could-not-finish-in-qa-3-new-19-dec"
     },
     {
+      "id": "QA-3.cold",
+      "title": "Cold start to Today within budget *(new 20 Dec)*",
+      "owner": "S4 Member app",
+      "needs": [
+        "QA-3.rest"
+      ],
+      "size": "M",
+      "track": "M3",
+      "label": "cold start budget",
+      "doc": "docs/plan/GOALS.md#qa-3cold--cold-start-to-today-within-budget-new-20-dec"
+    },
+    {
       "id": "MS-3",
       "title": "Member core",
       "owner": "Milestones",
       "needs": [
         "QA-3",
-        "QA-3.rest"
+        "QA-3.rest",
+        "QA-3.cold"
       ],
       "size": "S",
       "track": "M3",

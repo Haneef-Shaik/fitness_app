@@ -18,3 +18,7 @@ Environment: JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents
 Replay: `node docs/evidence/QA-3/tools/replay.mjs create|start|keys|stop /private/tmp/fitlog-qa3-replay` (project fitlog_qa3_replay, 629xx). Stop it at the end.
 Run the suite with `JOURNEY_PORT_BLOCK=629 JOURNEY_PROJECT_ID=fitlog_qa3_replay pnpm journeys ...`.
 Phone lock: not held. APK: none built yet.
+
+## 19 Dec, session 1: phone state
+APK built (journey, text 100%): /private/tmp/fitlog-qa3-apk/fitlog-journeys-arm64-v8a.apk, built at 8ef5e2e1 (rebuild after any later app change). Replay fitlog_qa3_replay up on 629xx at /private/tmp/fitlog-qa3-replay.
+First phone attempt (07:29): the phone shows a secure lock screen (keyguard, screencap blank = PIN bouncer). `phone-run.sh` exits 3 "phone is locked: not ready". Needs the owner to unlock; swipe does not dismiss. Re-check with `adb -s f24d6dbc shell dumpsys window | grep isKeyguardShowing` before each phone run.

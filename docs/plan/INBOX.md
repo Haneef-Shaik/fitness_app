@@ -71,11 +71,7 @@ You said on 18 Dec that agents should apply the recommended defaults and not wai
 - The 3.5 s cold-start budget for the member's Today screen is borrowed from the gym app.
 - PL-5 (backups and restore drill) grew to size M, because it now also builds the erasure signal.
 
-**Still open: D10 final name.** The default was "FitLog if the trademark search is clear". It is not clear: at least four apps on Google Play and two or three on the App Store already use exactly FitLog or Fitlog for workout logging, and a coaching platform (fitlog.io, Fitlog Inc.) claims the name as its trademark. The India register could not be searched directly. DS-6 therefore cannot start yet. Details and sources: `docs/evidence/DS-6/name-check.md` (not legal advice).
-
-| # | Decision | Pick one | If you say nothing |
-|---|---|---|---|
-| D10 | Final name | **FitLog** (keep, accept the risk), **LiftLoop**, or **Repnest** (neither has an exact-name app in a quick search; neither is cleared) | DS-6 waits. Counsel (OW-9) still has to run the real India register search for the name you pick |
+**Decided 19 Dec 2026 - D10 final name: FitLog.** The owner chose to keep FitLog and accept the risk. The trademark search was not clear (at least four Google Play apps and two or three App Store apps use FitLog or Fitlog for workout logging, and a coaching platform, fitlog.io / Fitlog Inc., claims the name; the India register could not be searched directly). Details and sources: `docs/evidence/DS-6/name-check.md` (not legal advice). DS-6 can now generate the Momentum icon, splash and store art. A real clearance (the India register search) stays with counsel under OW-9, so DEC-01 is not marked pass until then.
 
 ## C. Needs your identity, money or a real outside party
 

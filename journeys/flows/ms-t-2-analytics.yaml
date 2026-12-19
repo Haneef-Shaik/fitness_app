@@ -4,7 +4,11 @@
 appId: ${APP_ID}
 name: AC03 Volume and e1RM
 ---
-- runFlow: common/sign-in.yaml
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000
 - runFlow: common/open-analytics.yaml
 - assertVisible: '1,920'
 - assertVisible: 'kg·reps'

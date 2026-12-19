@@ -1,0 +1,23 @@
+# AC29, part 5: a second member signs in on the same phone. Nothing of the first member is on screen: no workout to resume, no history, no
+# weights, and the first member's synced sets are not in this member's analytics. The runner then checks that the second account holds no
+# workout or set, and the first holds exactly its two.
+appId: ${APP_ID}
+name: AC29 part 5, the next member sees nothing of the first
+---
+- launchApp
+- runFlow:
+    file: common/sign-in.yaml
+    env:
+      EMAIL: ${B_EMAIL}
+      PASSWORD: ${B_PASSWORD}
+- assertNotVisible: 'Resume workout'
+- takeScreenshot: sw-other-today
+- tapOn: 'Train'
+- scrollUntilVisible:
+    element: 'Workout history'
+- tapOn: 'Workout history'
+- extendedWaitUntil:
+    visible: 'Your first session starts the story\\.'
+    timeout: 30000
+- assertNotVisible: 'Barbell bench press.*'
+- takeScreenshot: sw-other-history

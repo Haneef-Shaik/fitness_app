@@ -1,0 +1,22 @@
+# AC29, the member part (QA-3), part 3: a set is logged and still waiting to sync (the phone is offline). Signing out must be refused with
+# the reason, so the queue stays with its account and can never be sent as, or seen by, the next person who signs in.
+appId: ${APP_ID}
+name: AC29 part 3, sign out is refused while work is waiting to sync
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'Resume workout'
+    timeout: 60000
+- tapOn: 'Settings'
+- extendedWaitUntil:
+    visible: 'Units and language.*'
+    timeout: 20000
+- scrollUntilVisible:
+    element: 'Sign out'
+- tapOn: 'Sign out'
+- extendedWaitUntil:
+    visible: 'There is work waiting to sync or review. Resolve it before signing out.'
+    timeout: 15000
+- takeScreenshot: sw-signout-refused
+- assertNotVisible: 'I already have an account'

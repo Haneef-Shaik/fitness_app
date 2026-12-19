@@ -1,0 +1,24 @@
+# AC29, part 4: back online the queue drains (both sets Synced) and only then signing out works; the phone returns to the welcome screen.
+appId: ${APP_ID}
+name: AC29 part 4, synced, then sign out
+---
+- launchApp
+- runFlow: common/open-active-workout.yaml
+- scrollUntilVisible:
+    element: 'Synced'
+    timeout: 90000
+- scrollUntilVisible:
+    element: 'Set 2, 60 kg × 5\. Edit'
+    direction: UP
+- tapOn: 'Today'
+- extendedWaitUntil:
+    visible: 'Resume workout'
+    timeout: 20000
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element: 'Sign out'
+- tapOn: 'Sign out'
+- extendedWaitUntil:
+    visible: 'I already have an account'
+    timeout: 60000
+- takeScreenshot: sw-signed-out

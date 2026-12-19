@@ -5,6 +5,8 @@ import {
   checkAc14,
   checkAc38,
   checkBody,
+  checkD17,
+  checkSwitchUser,
   checkFood,
   checkTraining,
   localDateOf,
@@ -437,4 +439,97 @@ test('food: an unknown macro stored as zero, a missing or twice-sent manual meal
   const silent = foodServer();
   silent.proxyLog = [];
   assert.match(checkFood(silent).join('\n'), /never sent an accepted meal.log/);
+});
+
+// ---- D17 on the phone
+
+const d17Server = () => ({
+  sessions: [ws('1', { status: 'in_progress', ended_at: null })],
+  sets: [set('m1', 60, 5, { session_id: '1' }), set('m2', 60, 5, { session_id: '1' })],
+  actions: [
+    { at: '2026-12-19T10:00:00.000Z', action: 'account disable' },
+    { at: '2026-12-19T10:05:00.000Z', action: 'account active' },
+  ],
+  proxyLog: [
+    {
+      at: '2026-12-19T09:50:00.000Z',
+      outcome: 'passed',
+      status: 200,
+      operation: { kind: 'set.commit', id: 'm1' },
+    },
+    {
+      at: '2026-12-19T09:55:00.000Z',
+      outcome: 'refused',
+      operation: { kind: 'set.commit', id: 'm2' },
+    },
+    {
+      at: '2026-12-19T10:06:00.000Z',
+      outcome: 'passed',
+      status: 200,
+      operation: { kind: 'set.commit', id: 'm2' },
+    },
+  ],
+});
+
+test('D17: nothing sent while disabled, the synced and the parked set each once, passes', () => {
+  assert.deepEqual(checkD17(d17Server()), []);
+});
+
+test('D17: a set sent while disabled, a parked set that never arrived, a duplicate or a missing disable fail', () => {
+  const sent = d17Server();
+  sent.proxyLog.splice(2, 0, {
+    at: '2026-12-19T10:02:00.000Z',
+    outcome: 'passed',
+    status: 400,
+    operation: { kind: 'set.commit', id: 'm2' },
+  });
+  assert.match(checkD17(sent).join('\n'), /while the account was disabled/);
+  const lost = d17Server();
+  lost.proxyLog.pop();
+  lost.sets.pop();
+  assert.match(checkD17(lost).join('\n'), /expected sets 5x60, 5x60/);
+  const noParked = d17Server();
+  noParked.proxyLog.pop();
+  assert.match(checkD17(noParked).join('\n'), /first reach the server after/);
+  const twice = d17Server();
+  twice.sets.push(set('m2', 60, 5, { session_id: '1', id: 'dup' }));
+  assert.match(checkD17(twice).join('\n'), /share a mutation id/);
+  assert.match(checkD17({ ...d17Server(), actions: [] }).join('\n'), /never disabled/);
+});
+
+// ---- AC29 on the phone: a second member on the same phone
+
+const switchServer = () => ({
+  server: {
+    sessions: [ws('1', { status: 'in_progress', ended_at: null })],
+    sets: [set('m1', 60, 5, { session_id: '1' }), set('m2', 60, 5, { session_id: '1' })],
+  },
+  other: { sessions: [], sets: [], bodyEntries: [], mealItems: [] },
+  proxyLog: [
+    { outcome: 'passed', status: 200, operation: { kind: 'set.commit', id: 'm1' } },
+    { outcome: 'passed', status: 200, operation: { kind: 'set.commit', id: 'm2' } },
+  ],
+});
+
+test('AC29: the first member holds its two sets once, the second holds nothing, no foreign operation, passes', () => {
+  assert.deepEqual(checkSwitchUser(switchServer()), []);
+});
+
+test('AC29: data on the second account, a foreign set operation or a missing set fail', () => {
+  const crossed = switchServer();
+  crossed.other.sets = [set('m2', 60, 5, { session_id: 'x' })];
+  assert.match(checkSwitchUser(crossed).join('\n'), /second member holds 1 sets/);
+  const meals = switchServer();
+  meals.other.mealItems = [meal('m1', '500', null, 'x')];
+  assert.match(checkSwitchUser(meals).join('\n'), /1 meals/);
+  const foreign = switchServer();
+  foreign.proxyLog.push({
+    outcome: 'passed',
+    status: 200,
+    operation: { kind: 'set.commit', id: 'zzz' },
+  });
+  assert.match(checkSwitchUser(foreign).join('\n'), /not the first member's two/);
+  const lost = switchServer();
+  lost.server.sets.pop();
+  assert.match(checkSwitchUser(lost).join('\n'), /expected sets 5x60, 5x60/);
 });

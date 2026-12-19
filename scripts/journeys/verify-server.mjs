@@ -331,3 +331,77 @@ export function checkFood({ mealItems, proxyLog }) {
   }
   return problems;
 }
+
+/**
+ * D17 (QA-3): a set logged offline, the account disabled before it synced, the app relaunched online. The refused session must park the
+ * set, not send it: no set operation reaches the server between the account being disabled and re-enabled; after the member signs in
+ * again the parked set is restored and delivered, and the account holds exactly two sets (the synced one and the parked one), each
+ * once, with their own mutation ids.
+ */
+export function checkD17({ sessions, sets, proxyLog, actions }) {
+  const problems = [];
+  const disabledAt = actions.find((a) => a.action === 'account disable')?.at;
+  const activeAt = actions.find((a) => a.action === 'account active')?.at;
+  if (!disabledAt || !activeAt) return ['the journey never disabled and re-enabled the account'];
+  const { session, problems: sessionProblems } = oneSession(sessions, { status: 'in_progress' });
+  problems.push(...sessionProblems);
+  const live = alive(sets);
+  problems.push(...setProblems(sets, session, ['5x60', '5x60']));
+  const commits = proxyLog.filter((entry) => entry.operation?.kind === 'set.commit');
+  const during = commits.filter((entry) => entry.at > disabledAt && entry.at < activeAt);
+  if (during.length)
+    problems.push(
+      `${during.length} set operation(s) were sent while the account was disabled: a refused session must park them`,
+    );
+  const firstOk = (id) =>
+    commits.find(
+      (entry) => entry.operation.id === id && entry.outcome === 'passed' && succeeded(entry),
+    );
+  const late = live.filter((row) => {
+    const first = firstOk(row.mutation_id);
+    return first && first.at > activeAt;
+  });
+  if (late.length !== 1)
+    problems.push(
+      `exactly one set must first reach the server after the account is re-enabled (the parked one), ${late.length} did`,
+    );
+  const early = live.filter((row) => {
+    const first = firstOk(row.mutation_id);
+    return first && first.at < disabledAt;
+  });
+  if (early.length !== 1)
+    problems.push(`exactly one set must have synced before the disable, ${early.length} did`);
+  for (const row of live) {
+    const sent = commits.filter(
+      (entry) => entry.operation.id === row.mutation_id && succeeded(entry),
+    ).length;
+    if (sent < 1) problems.push(`the set ${row.mutation_id} never had an accepted operation`);
+  }
+  return [...new Set(problems)];
+}
+
+/**
+ * AC29, the member part (QA-3): a set was logged offline and left in the queue, signing out was refused, the queue drained once back
+ * online, then a second member signed in on the same phone. The first account holds exactly its two sets, once each; the second holds
+ * nothing at all; and every set operation the app sent is one of the first member's two (none was sent as, or copied to, anyone else).
+ */
+export function checkSwitchUser({ server, other, proxyLog }) {
+  const { session, problems } = oneSession(server.sessions, { status: 'in_progress' });
+  problems.push(...setProblems(server.sets, session, ['5x60', '5x60']));
+  const mine = new Set(alive(server.sets).map((row) => row.mutation_id));
+  const foreign = proxyLog.filter(
+    (entry) => entry.operation?.kind === 'set.commit' && !mine.has(entry.operation.id),
+  );
+  if (foreign.length)
+    problems.push(
+      `${foreign.length} set operation(s) were sent that are not the first member's two`,
+    );
+  for (const [name, rows] of Object.entries({
+    sessions: alive(other.sessions),
+    sets: alive(other.sets),
+    'body entries': alive(other.bodyEntries ?? []),
+    meals: alive(other.mealItems ?? []),
+  }))
+    if (rows.length) problems.push(`the second member holds ${rows.length} ${name}, expected none`);
+  return [...new Set(problems)];
+}

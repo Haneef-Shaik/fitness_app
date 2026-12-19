@@ -1,0 +1,21 @@
+# Part 5 (A-11): sign up by phone with a one-time code, Phone number focused.
+appId: ${APP_ID}
+name: KB part 5, A-11 phone number focused
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'Get started'
+    timeout: 60000
+- tapOn: 'Get started'
+- extendedWaitUntil:
+    visible: 'Create your account'
+    timeout: 15000
+- tapOn: 'Use phone'
+- tapOn: 'Use a one-time code'
+- scrollUntilVisible:
+    element: 'Phone number'
+- tapOn: 'Phone number'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: kb-a11-phone

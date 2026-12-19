@@ -262,7 +262,10 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
     writeFileSync(join(dir, 'actions.json'), `${JSON.stringify({ actions, keyboard }, null, 2)}\n`);
     const problems = [
       ...stepProblems,
-      ...journey.check({ server, proxyLog, broken: options.break, actions, keyboard }),
+      ...(await journey.check({
+        ...{ server, proxyLog, broken: options.break, actions, keyboard },
+        ...{ prepared, readServerFor: (ownerId) => deps.readServer(keys, ownerId) },
+      })),
     ];
     for (const problem of problems) process.stdout.write(`    server: ${problem}\n`);
     return result({ problems });

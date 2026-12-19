@@ -1,0 +1,19 @@
+# Box 8 (QA-3): the soft keyboard against the sign-in fields. Each kb flow ends with a field focused and the keyboard open; the runner then
+# reads the phone's view tree (uiautomator) and fails if the keyboard covers the focused input or the screen's action button.
+# Part 1: log-in screen, Email field focused.
+appId: ${APP_ID}
+name: KB part 1, log in, email focused
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'I already have an account'
+    timeout: 60000
+- tapOn: 'I already have an account'
+- extendedWaitUntil:
+    visible: 'Welcome back'
+    timeout: 15000
+- tapOn: 'Email'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: kb-signin-email

@@ -1,10 +1,14 @@
+import { randomUUID } from 'node:crypto';
 import { seedRelink } from './seed-relink.mjs';
+import { seeder } from './seed.mjs';
 import { seedBody, seedFood, seedTraining } from './seed-scenarios.mjs';
 import {
   checkAc01,
   checkAc14,
   checkAc38,
   checkBody,
+  checkD17,
+  checkSwitchUser,
   checkFood,
   checkTraining,
 } from './verify-server.mjs';
@@ -49,6 +53,67 @@ export const JOURNEYS = Object.freeze({
     check: ({ server, proxyLog }) => checkAc38({ ...server, proxyLog }),
   },
   // QA-3 member scenarios: each seeds one member (scripts/journeys/seed-scenarios.mjs), then the phone reads and changes it.
+  D17: {
+    onRequest: true,
+    title:
+      'D17 A set logged offline survives a refused session and is delivered once after sign-in',
+    steps: [
+      { proxy: { mode: 'pass' } },
+      { flow: 'ac14-1-lost-response.yaml' },
+      { proxy: { mode: 'offline' } },
+      { flow: 'ac14-2-kill-after-feedback.yaml' },
+      { account: 'disable' },
+      { proxy: { mode: 'pass' } },
+      { flow: 'd17-3-refused.yaml' },
+      { account: 'active' },
+      { flow: 'd17-4-readmitted.yaml' },
+    ],
+    check: ({ server, proxyLog, actions }) => checkD17({ ...server, proxyLog, actions }),
+  },
+  SW: {
+    onRequest: true,
+    title:
+      'AC29 Queued work stays with its account: sign out is refused, then a second member sees nothing of it',
+    // A second member on the same replay; their sign-in goes to the flows as B_EMAIL and B_PASSWORD.
+    prepare: async ({ keys }) => {
+      const run = `sw${randomUUID().slice(0, 8)}`;
+      const second = await seeder(keys).adult(run, 'second', 'QA3 Second Member');
+      return { second, flowEnv: { B_EMAIL: second.email, B_PASSWORD: second.password } };
+    },
+    steps: [
+      { proxy: { mode: 'pass' } },
+      { flow: 'ac14-1-lost-response.yaml' },
+      { proxy: { mode: 'offline' } },
+      { flow: 'ac14-2-kill-after-feedback.yaml' },
+      { flow: 'sw-3-signout-blocked.yaml' },
+      { proxy: { mode: 'pass' } },
+      { flow: 'sw-4-synced-signout.yaml' },
+      { flow: 'sw-5-other-member.yaml' },
+    ],
+    check: async ({ server, proxyLog, prepared, readServerFor }) =>
+      checkSwitchUser({ server, other: await readServerFor(prepared.second.id), proxyLog }),
+  },
+  KB: {
+    onRequest: true,
+    title: 'Box 8: the soft keyboard never covers a sign-in or sign-up input or its action button',
+    steps: [
+      { proxy: { mode: 'pass' } },
+      { flow: 'kb-1-signin-email.yaml' },
+      { keyboardCheck: { name: 'log in, email', action: 'Log in' } },
+      { flow: 'kb-2-signin-password.yaml' },
+      { keyboardCheck: { name: 'log in, password', action: 'Log in' } },
+      { flow: 'kb-3-signup-email.yaml' },
+      { keyboardCheck: { name: 'sign up, email', action: 'Create account' } },
+      { flow: 'kb-4-signup-password.yaml' },
+      { keyboardCheck: { name: 'sign up, password', action: 'Create account' } },
+      { flow: 'kb-5-phone.yaml' },
+      { keyboardCheck: { name: 'A-11 phone number', action: 'Send me a code' } },
+      { flow: 'kb-6-code.yaml' },
+      { keyboardCheck: { name: 'A-12 code', action: 'Verify' } },
+    ],
+    check: ({ keyboard }) =>
+      keyboard.length === 6 ? [] : [`expected six keyboard captures, found ${keyboard.length}`],
+  },
   MST: {
     onRequest: true,
     title: 'AC02 AC03 AC17 Previous workout, volume and e1RM, and a past workout edited',

@@ -1,0 +1,17 @@
+# D17 (QA-3), part 3: the account was disabled while a set logged offline had not synced. Back online, relaunch: the server refuses the
+# session, so the app says the account is no longer available and keeps the unsent set (encrypted, hidden, never sent). The runner checks
+# that no set operation reaches the server while the account is disabled.
+appId: ${APP_ID}
+name: D17 part 3, the refused session
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'This account is no longer available'
+    timeout: 90000
+- assertVisible: 'Go to sign in'
+- takeScreenshot: d17-refused
+# Give the app time to do anything it should not: a refused session must not retry the set.
+- waitForAnimationToEnd:
+    timeout: 20000
+- assertVisible: 'This account is no longer available'

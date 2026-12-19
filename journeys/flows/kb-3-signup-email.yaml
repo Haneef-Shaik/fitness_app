@@ -1,0 +1,17 @@
+# Part 3: sign-up screen, Email field focused.
+appId: ${APP_ID}
+name: KB part 3, sign up, email focused
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'Get started'
+    timeout: 60000
+- tapOn: 'Get started'
+- extendedWaitUntil:
+    visible: 'Create your account'
+    timeout: 15000
+- tapOn: 'Email'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: kb-signup-email

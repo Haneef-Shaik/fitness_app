@@ -1,0 +1,25 @@
+# Part 6 (A-12): send the code to the replay's fixed test phone (+91 5550100001, code 482913, supabase/config.toml), then focus the Code field.
+appId: ${APP_ID}
+name: KB part 6, A-12 code focused
+---
+- eraseText
+- inputText: '5550100001'
+- waitForAnimationToEnd:
+    timeout: 1000
+- runFlow:
+    when:
+      notVisible: '5550100001|555 010 0001.*'
+    commands:
+      - eraseText
+      - inputText: '5550100001'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Send me a code'
+- tapOn: 'Send me a code'
+- extendedWaitUntil:
+    visible: 'Enter your code'
+    timeout: 60000
+- tapOn: 'Code'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: kb-a12-code

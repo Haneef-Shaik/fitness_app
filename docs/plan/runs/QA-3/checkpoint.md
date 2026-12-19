@@ -11,3 +11,5 @@ State when written:
 - Gates on the tree before runs 28/29: pnpm check 277 suites 5046 tests green; native export ok; `node --test scripts/journeys` 126 pass.
 
 Next: when run28 and run29 finish, prune (`tools/prune-run.sh`), commit, fill README `TBD-LT`, fill handoff `GATES_PLACEHOLDER`, stop replay, SubagentHandback.
+
+FINAL (end of this stretch): all device runs done (27 suite, 30 LT, 29 SW, 31 MST pass), gates green, replay stopped, phone lock released, no app on the phone. Only the handoff report remains (delivered through SubagentHandback).

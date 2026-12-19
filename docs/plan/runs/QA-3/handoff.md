@@ -20,7 +20,7 @@ Index of runs, what each proves and what it found: `docs/evidence/QA-3/README.md
 | 6 SC-1 first-set weight | **yes** | Test first: `logger-first-set-weight.test.tsx` (red `sc1-weight-red.txt`, 7/7 mutants), `set-pad-typing.test.tsx` (red `set-pad-typing-red.txt`, 2/2). On the phone AC01 passes with 8x60, 8x60, 8x20 on the server (run2, run27). See "Traps hit": the first key after a tap is sometimes lost between the driver and the keyboard, the flow retypes it |
 | 7 D17 park unsynced sets on a refused session | **yes** | Jest: `refusal-parking.test.ts`, `cache-native.test.ts`, `cache-web.test.ts`, `use-account-session-erasure.test.tsx`; mutants 10/10, 3/3, 4/4 (`d17-*.txt`, `cache-web-mutations.txt`, `erasure-wiring-mutations.txt`). **On the phone** the D17 journey (run9): a set logged offline survives a refused session, is parked, and is delivered once after re-admission. Erasure default as the coordinator set: see "Decisions forced" |
 | 8 Soft keyboard never covers the focused input or its action, every sign-in/sign-up screen, normal and 200% text | **partial** | On the phone, **five of six screens** (log in and sign up each with email and with password, A-11 phone number, A-12 code), 12 captures at normal text (run18) and 12 at 200% text (run19), all clean: the focused input ends above the keyboard and every action button reaches above it after one scroll with the keyboard open. **New-password screen: jest only** (`auth-keyboard.test.tsx`; it needs a recovery link the replay cannot send). Jest: 5/5 and 4/4 mutants (`keyboard-mutations.txt`, `keyboard-focus-mutations.txt`) |
-| 9 Journey flows match the screens; drift listed and fixed; one full journey run passes | **yes** | `journey-drift.md` (19 rows). **Run27**: the default suite AC01, AC14 (4 flows) and AC38 passed 3 of 3, clean tree, commit d99f03a9 build, `runs/run27-suite`. It took four attempts (runs 23 to 26): each failure was a swallowed Train tab tap or a scroll budget in the flows (rows 16, 17), fixed in the flows, not the app. The flows changed after run27 (the wait target of the repeated tab tap) were re-run: see below |
+| 9 Journey flows match the screens; drift listed and fixed; one full journey run passes | **yes** | `journey-drift.md` (19 rows). **Run27**: the default suite AC01, AC14 (4 flows) and AC38 passed 3 of 3, clean tree, commit d99f03a9 build, `runs/run27-suite`. It took four attempts (runs 23 to 26): each failure was a swallowed Train tab tap or a scroll budget in the flows (rows 16, 17), fixed in the flows, not the app. The flows changed after run27 (the wait target of the repeated tab tap, an MST sync wait, the LT Settings wait) were re-run on the phone: SW run29, MST run31, LT run30, all pass |
 
 ## Acceptance evidence
 | Ledger row | Run | Result | Evidence | Row written here? |
@@ -33,7 +33,13 @@ Index of runs, what each proves and what it found: `docs/evidence/QA-3/README.md
 | NF rows (p95, download size, cold start) | tapbench, bundletool, CS journey | p95 36.8 ms; 30.8 MB; cold start first frame 1.1 s p95, Today at 19 s | `set-commit-p95.md`, `download-size.md`, `README.md` | no |
 
 ## Gates
-GATES_PLACEHOLDER
+| Gate | Command | Result |
+|------|---------|--------|
+| Everything | `pnpm check` (final tree) | exit 0: 277 suites, 5046 tests passed; ratchet verified; `plan:build --check` ok |
+| Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir /private/tmp/fitlog-qa3-export` | `Exported: /private/tmp/fitlog-qa3-export` (run after the last app-code commit d99f03a9 and the SetPad comment; later commits are flows and docs only) |
+| Journey harness | `node --test scripts/journeys/*.test.mjs` | 126 pass, 0 fail |
+| Device | `docs/evidence/QA-3/tools/phone-run.sh` (lock, Play Protect, restore) | run27 default suite AC01, AC14, AC38 pass; run30 LT pass; run31 MST pass; run29 SW pass; earlier runs in `README.md` |
+| Backend | `pnpm backend:test` | **not run**: it defaults to the shared 55321 stack, which this goal must not touch; no migration or domain change. `apps/mobile/src/data` changed (parking, jest-covered). The integrator should run it |
 
 ## Inherited and used
 | From | Claim | Held? |

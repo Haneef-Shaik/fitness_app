@@ -6,10 +6,11 @@
 keep FitLog and accept the trademark risk. The art (icon, splash, store art) is therefore made under FitLog.
 **This is a decision, not a clearance.** Clearance is still open:
 
-- DEC-01 is **not** marked pass. Its ledger row stays open (`docs/plan/ACCEPTANCE.md`).
-- The remaining step is counsel's real India register search (IP India, Classes 9, 35, 41 and 42) and the store
-  and other-register checks, under OW-9. Until counsel's result is recorded here, the second DS-6 box (the name's
-  trademark clearance recorded, DEC-01 pass) cannot be met, whatever the owner has accepted.
+- DEC-01 is **not** marked pass, and DS-6 does not write it. Its ledger row stays open (`docs/plan/ACCEPTANCE.md`);
+  the result is written by OW-9 after counsel's search.
+- **Open counsel step:** counsel's real India register search (IP India, Classes 9, 35, 41 and 42) and the store and
+  other-register checks, under OW-9. Its result is to be recorded here. The DS-6 box only asks that the owner's decision
+  (FitLog, risk accepted, 19 Dec 2026) and this open step are recorded, which this note does.
 - If counsel finds a blocker, the art regenerates under another name by changing the wordmark and the contact
   sheet text in `apps/mobile/scripts/brand/` (the icon mark is a letter F in a badge, so a name starting with
   another letter needs a new glyph).

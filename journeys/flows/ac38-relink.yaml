@@ -12,7 +12,7 @@ name: AC38 Relink a finished workout to its planned day
 - runFlow:
     file: common/open-train.yaml
     env:
-      WAITFOR: 'Programmes'
+      WAITFOR: 'History'
 - scrollUntilVisible:
     element: 'Workout history'
 - tapOn: 'Workout history'

@@ -21,7 +21,8 @@ Passing runs that prove a box are in bold. A failed run is kept when it shows a 
 | **run10 (06:59Z)** | SW | **SW passes** | AC29: sign-out refused while work waits (with the reason), second member sees nothing of the first, the first member's two sets are intact |
 | **run13 (07:31Z)** | MST | **pass** | AC02 (previous workout, draft excluded), AC03 (1,920 kg·reps, 3 working sets counted, same after relaunch), AC17 (remove the strongest set of a 40-day-old workout: e1RM 116.67 to 101.33 kg, "Kept" times, set deleted not erased, other sessions untouched) |
 | **run18 (08:37Z)** | KB | **pass**, 12 captures | box 8 at normal text: see "Keyboard" |
-TBD-ROWS
+| run20 to run26 | LT (run21, run22), the default suite (runs 23 to 26) | see "200% text" and "Full journey run" | each failure was a harness or flow fault, kept for the finding |
+| **run27 (11:06Z)** | the default suite AC01, AC14, AC38 | **pass, 3 of 3** | box 9, see "Full journey run" |
 | tapbench | set-commit p95 | see "Set commit" | box 3 |
 
 Runs 10 to 12 and 14 to 17 failed for harness reasons recorded in `journey-drift.md` (a flow regex, the keyboard dump being killed on this
@@ -60,7 +61,7 @@ action button can be brought above the keys without closing the keyboard (log in
 are in `runs/run18-kb/*/*/KB/actions.json`, the screenshots next to them. The first captures, before the scroll, show the button
 under the keyboard on the four longer screens: that is expected (the screen has room under its content as tall as the keyboard, so it
 scrolls) and is why the check is made after a scroll. The new-password screen needs a password-recovery link and is covered by jest
-only (`auth-keyboard.test.tsx`, `keyboard-avoidance.test.tsx`, 5 of 5 and 4 of 4 mutants caught: `keyboard-mutations.txt`,
+only (`auth-keyboard.test.tsx`, `keyboard-avoidance.test.tsx`, 7 of 7 and 4 of 4 mutants caught: `keyboard-mutations.txt`,
 `keyboard-focus-mutations.txt`).
 
 A review found that the first version reacted only to the keyboard opening, not to a tap that moves the focus to another field while
@@ -102,7 +103,19 @@ journey APK is 55.3 MB; the bar is 60 MB.
 
 ## Full journey run (box 9)
 
-TBD-SUITE
+**Run27 (`runs/run27-suite`, 19 Dec 2026, 11:06 to 11:34Z)**: the default suite, AC01, AC14 (four flows) and AC38, passed, 3 of 3, on the journey
+release APK built at commit d99f03a9 (clean tree, `assembleRelease`, own application id) on the CPH2381, against the disposable replay
+with the reference network (1 Mbps down, 256 kbps up, 300 ms RTT), and the server copy of each journey was checked by the runner
+(AC01: one session, sets 8x60, 8x60, 8x20; AC14: exactly one durable set; AC38: the workout counts toward the earlier day, the later day
+is Missed and free, one accepted `session.relink`). Together with the passes in the table above, every member flow in `journeys/flows` has
+run on the release build.
+
+It took four attempts to get one clean run (run23 to run26). All four failures were flow timing on this phone, not the app: a Train tab
+tap swallowed after a cold start or after Done (run23 AC14, run25 AC01, run26 AC38: the screen stayed on Today; `journey-drift.md` row 16)
+and a 10 s scroll budget that ran out with the exercise already on screen (run24 AC01, row 17). The flows now repeat the tab tap until the hub
+shows, and scroll for 30 s. I did not find out why the first tap is swallowed; it is plausibly the same settling that makes the app
+show "Checking your account" for a long time after a cold start (see "Cold start"), so it is a finding for the goal that owns launch
+speed, not something the flows should hide for ever.
 
 ## What the weight fault was
 

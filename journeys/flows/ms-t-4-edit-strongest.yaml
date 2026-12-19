@@ -13,7 +13,7 @@ name: AC17 Remove the strongest set of a past workout
 - runFlow:
     file: common/open-train.yaml
     env:
-      WAITFOR: 'Programmes'
+      WAITFOR: 'History'
 - scrollUntilVisible:
     element: 'Workout history'
     timeout: 60000

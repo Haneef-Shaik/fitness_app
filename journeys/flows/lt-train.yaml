@@ -6,7 +6,7 @@ name: LT Train at 200% text
 - runFlow:
     file: common/open-train.yaml
     env:
-      WAITFOR: 'Programmes'
+      WAITFOR: 'History'
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: lt-train

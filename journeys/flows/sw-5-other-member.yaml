@@ -15,7 +15,7 @@ name: AC29 part 5, the next member sees nothing of the first
 - runFlow:
     file: common/open-train.yaml
     env:
-      WAITFOR: 'Programmes'
+      WAITFOR: 'History'
 - scrollUntilVisible:
     element: 'Workout history'
     timeout: 60000

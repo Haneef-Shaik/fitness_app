@@ -8,7 +8,7 @@ name: AC02 Previous chest workout and repeat plan
 - runFlow:
     file: common/open-train.yaml
     env:
-      WAITFOR: 'Programmes'
+      WAITFOR: 'History'
 - scrollUntilVisible:
     element: 'Workout history'
     timeout: 60000

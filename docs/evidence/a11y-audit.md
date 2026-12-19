@@ -39,7 +39,7 @@ Everything marked "jest" below says what that does and does not prove.
 
 | # | Area | Finding | Settled |
 | --- | --- | --- | --- |
-| 1 | Soft keyboard (200% text) | On the sign-in and sign-up screens the keyboard covered the lower input and its button (found by MB-1.offline on this phone) | **Fixed** in the shared `Screen`: room under the content as tall as the keyboard, and the focused input is scrolled into view. Tested at 100% and 200% on all five screens (`auth-keyboard.test.tsx`, `keyboard-avoidance.test.tsx`; 5 of 5 mutants caught). |
+| 1 | Soft keyboard (200% text) | On the sign-in and sign-up screens the keyboard covered the lower input and its button (found by MB-1.offline on this phone) | **Fixed** in the shared `Screen`: room under the content as tall as the keyboard, and the focused input is scrolled into view. Tested at 100% and 200% on all five screens (`auth-keyboard.test.tsx`, `keyboard-avoidance.test.tsx`; 7 of 7 mutants caught). |
 | 2 | TalkBack names and roles | Not measured before on these screens | **Checked, no finding.** `auth-a11y.test.tsx` (20 tests), `today-a11y.test.tsx` and `logger-a11y.test.tsx` (6 tests): every control on the screen has a role and an accessible name (a label, or the words drawn inside it, with decorative glyphs ignored), and no pressable is missing a role. |
 | 3 | Touch targets | Not measured before on these screens | **Checked, no finding.** Every control is at least `theme.dimensions.touchTarget` (48 dp) high and wide, counting `hitSlop`, at 100% and 200% text, in English and Hindi. |
 | 4 | 200% text | Not measured before on these screens | **Checked, no finding in jest.** Body text is drawn at exactly twice its size, no text becomes smaller, no line height is below its font size (a line box that would clip), and the controls stay named and 48 dp. Display sizes grow less on purpose (the per-variant cap, PRD section 23.1). Jest cannot lay text out, so whether a long Hindi label wraps cleanly is **not** proved by it. |
@@ -49,7 +49,7 @@ Everything marked "jest" below says what that does and does not prove.
 
 ### The checks stand on mutation tests
 
-`a11y-mutations.txt` (4 of 4), `a11y-auth-mutations.txt` (3 of 3), `a11y-today-mutations.txt` (3 of 3): a control that loses its
+`a11y-mutations.txt` (4 of 4), `a11y-auth-mutations.txt` (3 of 3), `a11y-today-mutations.txt` (4 of 4): a control that loses its
 label, role or 48 dp size, and text that stops scaling, each fail the tests. The specs are in `QA-3/tools/a11y-*.json`.
 
 ### Still open on the device

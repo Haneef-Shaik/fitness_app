@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="747.634" timestamp="2026-12-20T01:52:06">
+    <testcase id="AC01 Chest day planned, logged, finished and reloaded" name="AC01 Chest day planned, logged, finished and reloaded" classname="AC01 Chest day planned, logged, finished and reloaded" file="journeys/flows/ac01-chest-day.yaml" time="747.607" timestamp="2026-12-20T01:52:06" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

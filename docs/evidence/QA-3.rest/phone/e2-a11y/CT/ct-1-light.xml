@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="128.871" timestamp="2026-12-20T02:14:32">
+    <testcase id="CT choose the light theme" name="CT choose the light theme" classname="CT choose the light theme" file="journeys/flows/ct-1-light.yaml" time="128.854" timestamp="2026-12-20T02:14:32" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

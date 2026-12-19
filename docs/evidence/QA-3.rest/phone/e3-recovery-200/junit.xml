@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="0">
+  <testcase name="The new-password keyboard: reset link asked for, opened on the phone, both fields typed, and the new password signs in" classname="journeys" time="174.3" />
+</testsuite>

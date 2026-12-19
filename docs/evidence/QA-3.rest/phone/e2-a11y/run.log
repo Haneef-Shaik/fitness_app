@@ -1,0 +1,30 @@
+2026-12-19T20:37:34Z saved device settings: global window_animation_scale 1.0;global transition_animation_scale 1.0;global animator_duration_scale 1.0;global auto_time_zone 1;secure enabled_accessibility_services ;secure accessibility_enabled 0;secure touch_exploration_enabled 0;tz tz Asia/Kolkata;
+2026-12-19T20:37:34Z watch: nothing changed now; whatever the run switches (TalkBack, animations) is put back and checked at the end
+journeys TB, PERM, CT, RC on phone-CPH2381-android14; results in /private/tmp/fitlog-qa3rest/evidence/e2-a11y/2026-12-19/203735Z-phone-CPH2381-android14
+  TB: TalkBack: the main screens, operated by double taps on named controls
+    cs-1-sign-in.yaml: passed
+Warning: Activity not started, its current task has been brought to the front
+  PERM: AC31 Notifications denied: the primer, the system prompt, "Reminders are off", and the app carries on
+    perm-1-notifications-denied.yaml: passed
+  CT: Daylight contrast: the light theme, five main screens captured and their text measured
+    ct-1-light.yaml: passed
+    lt-train.yaml: passed
+    lt-food.yaml: passed
+    lt-progress.yaml: passed
+    lt-settings.yaml: passed
+  RC: The new-password keyboard: reset link asked for, opened on the phone, both fields typed, and the new password signs in
+    rc-1-forgot.yaml: passed
+    rc-2-new-password-field.yaml: passed
+    rc-3-confirm-field.yaml: passed
+    kb-reach-action.yaml: passed
+    rc-4-save.yaml: passed
+PASS: 4 passed, 0 failed; /private/tmp/fitlog-qa3rest/evidence/e2-a11y/2026-12-19/203735Z-phone-CPH2381-android14
+2026-12-19T20:51:04Z restored global window_animation_scale = '1.0' (saved '1.0')
+2026-12-19T20:51:04Z restored global transition_animation_scale = '1.0' (saved '1.0')
+2026-12-19T20:51:04Z restored global animator_duration_scale = '1.0' (saved '1.0')
+2026-12-19T20:51:04Z restored global auto_time_zone = '1' (saved '1')
+2026-12-19T20:51:04Z restored secure enabled_accessibility_services = '' (saved '')
+2026-12-19T20:51:04Z restored secure accessibility_enabled = '0' (saved '0')
+2026-12-19T20:51:05Z restored secure touch_exploration_enabled = '0' (saved '0')
+2026-12-19T20:51:05Z restored tz tz = 'Asia/Kolkata' (saved 'Asia/Kolkata')
+phone settings restored (stay_on 0); app removed; lock released

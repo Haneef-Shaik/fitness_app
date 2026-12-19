@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="0">
+  <testcase name="AC05 AC16 AC19 AC42 Body trend, goals, a deleted weight and a unit change" classname="journeys" time="326.2" />
+</testsuite>

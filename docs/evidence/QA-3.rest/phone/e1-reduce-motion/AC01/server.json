@@ -1,0 +1,60 @@
+{
+  "sessions": [
+    {
+      "id": "1c2bf6a1-56d8-4149-b312-7b3e05300923",
+      "name": "Chest day",
+      "status": "completed",
+      "started_at": "2026-12-19T20:27:20.548+00:00",
+      "ended_at": "2026-12-19T20:33:44.233+00:00",
+      "local_date": "2026-12-20",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": null,
+      "revision": 5
+    }
+  ],
+  "sets": [
+    {
+      "id": "97505da7-a092-4c7c-bd3a-3d1ec8a60963",
+      "session_id": "1c2bf6a1-56d8-4149-b312-7b3e05300923",
+      "instance_id": "54c41f17-aed9-4534-be63-799bcc19ed49",
+      "mutation_id": "bdc5356a-71eb-451e-bb66-e4bf41309d87",
+      "reps": 8,
+      "load_kg": 60,
+      "set_type": "working",
+      "deleted_at": null
+    },
+    {
+      "id": "568da1aa-694d-4adf-bb16-99fe2528907d",
+      "session_id": "1c2bf6a1-56d8-4149-b312-7b3e05300923",
+      "instance_id": "54c41f17-aed9-4534-be63-799bcc19ed49",
+      "mutation_id": "467f56ad-a82d-426e-84cf-f0ca5507904b",
+      "reps": 8,
+      "load_kg": 60,
+      "set_type": "working",
+      "deleted_at": null
+    },
+    {
+      "id": "545a88fc-f217-41a6-ab17-ca1a69186669",
+      "session_id": "1c2bf6a1-56d8-4149-b312-7b3e05300923",
+      "instance_id": "40c2d6df-77be-4e8b-be14-ad9f9eaaf493",
+      "mutation_id": "c04b5f72-e9f4-46e0-bf47-e15bc57563da",
+      "reps": 8,
+      "load_kg": 20,
+      "set_type": "working",
+      "deleted_at": null
+    }
+  ],
+  "occurrences": [],
+  "bodyEntries": [],
+  "goals": [],
+  "mealItems": [],
+  "profiles": [
+    {
+      "id": "5df2d25c-bbe8-455c-9c8e-9ead194dcaf8",
+      "weight_unit": "kg",
+      "length_unit": "cm",
+      "timezone": "Asia/Kolkata"
+    }
+  ]
+}

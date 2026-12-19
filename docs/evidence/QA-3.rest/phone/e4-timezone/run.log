@@ -1,0 +1,25 @@
+2026-12-19T20:54:10Z saved device settings: global window_animation_scale 1.0;global transition_animation_scale 1.0;global animator_duration_scale 1.0;global auto_time_zone 1;secure enabled_accessibility_services ;secure accessibility_enabled 0;secure touch_exploration_enabled 0;tz tz Asia/Kolkata;
+2026-12-19T20:54:10Z timezone: system zone now Pacific/Kiritimati (asked for Pacific/Kiritimati; auto_time_zone stays 1, the shell may not change it)
+journeys MST, MSG, MSF on phone-CPH2381-android14; results in /private/tmp/fitlog-qa3rest/evidence/e4-timezone/2026-12-19/205410Z-phone-CPH2381-android14
+  MST: AC02 AC03 AC17 Previous workout, volume and e1RM, and a past workout edited
+    ms-t-1-previous.yaml: passed
+    ms-t-2-analytics.yaml: passed
+    ms-t-3-reload.yaml: passed
+    ms-t-4-edit-strongest.yaml: passed
+  MSG: AC05 AC16 AC19 AC42 Body trend, goals, a deleted weight and a unit change
+    ms-g-1-goals.yaml: passed
+    ms-g-2-edit.yaml: passed
+    ms-g-3-units.yaml: FAILED (exit 1)
+    server: the weight unit is kg, expected lb
+  MSF: AC04 AC18 A diary with unknown macros and a manual meal over target
+    ms-f-1-diary.yaml: passed
+FAIL: 2 passed, 1 failed (MSG); /private/tmp/fitlog-qa3rest/evidence/e4-timezone/2026-12-19/205410Z-phone-CPH2381-android14
+2026-12-19T21:09:03Z restored global window_animation_scale = '1.0' (saved '1.0')
+2026-12-19T21:09:04Z restored global transition_animation_scale = '1.0' (saved '1.0')
+2026-12-19T21:09:04Z restored global animator_duration_scale = '1.0' (saved '1.0')
+2026-12-19T21:09:04Z restored global auto_time_zone = '1' (saved '1')
+2026-12-19T21:09:04Z restored secure enabled_accessibility_services = '' (saved '')
+2026-12-19T21:09:04Z restored secure accessibility_enabled = '0' (saved '0')
+2026-12-19T21:09:04Z restored secure touch_exploration_enabled = '0' (saved '0')
+2026-12-19T21:09:04Z restored tz tz = 'Asia/Kolkata' (saved 'Asia/Kolkata')
+phone settings restored (stay_on 0); app removed; lock released

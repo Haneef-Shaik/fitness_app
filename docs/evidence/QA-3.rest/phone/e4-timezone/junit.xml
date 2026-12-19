@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="3" failures="1">
+  <testcase name="AC02 AC03 AC17 Previous workout, volume and e1RM, and a past workout edited" classname="journeys" time="364.8" />
+  <testcase name="AC05 AC16 AC19 AC42 Body trend, goals, a deleted weight and a unit change" classname="journeys" time="314.5">
+    <failure message="MSG failed">flow ms-g-3-units.yaml exited 1
+server: the weight unit is kg, expected lb</failure>
+  </testcase>
+  <testcase name="AC04 AC18 A diary with unknown macros and a manual meal over target" classname="journeys" time="203.2" />
+</testsuite>

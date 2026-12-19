@@ -1,0 +1,176 @@
+{
+  "sessions": [
+    {
+      "id": "a274531c-e716-47d4-b79e-44cc0b4bf125",
+      "name": "Bench day",
+      "status": "completed",
+      "started_at": "2026-12-08T01:30:00+00:00",
+      "ended_at": "2026-12-08T02:30:00+00:00",
+      "local_date": "2026-12-08",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": null,
+      "revision": 3
+    },
+    {
+      "id": "ba7b7b80-7e3c-4857-a1a3-0470cae7421b",
+      "name": "Bench day",
+      "status": "completed",
+      "started_at": "2026-12-09T01:30:00+00:00",
+      "ended_at": "2026-12-09T02:30:00+00:00",
+      "local_date": "2026-12-09",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": null,
+      "revision": 3
+    },
+    {
+      "id": "1cb06882-8318-47e5-b0cb-65ec096dd527",
+      "name": "Bench day",
+      "status": "completed",
+      "started_at": "2026-12-18T01:30:00+00:00",
+      "ended_at": "2026-12-18T02:30:00+00:00",
+      "local_date": "2026-12-18",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": null,
+      "revision": 3
+    },
+    {
+      "id": "0a5d6b17-8b94-4e75-9ccb-6b59efa104b3",
+      "name": "Bench day",
+      "status": "completed",
+      "started_at": "2026-12-11T01:30:00+00:00",
+      "ended_at": "2026-12-11T02:30:00+00:00",
+      "local_date": "2026-12-11",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": null,
+      "revision": 4
+    }
+  ],
+  "sets": [
+    {
+      "id": "3beee2bc-e38f-4434-a2d1-fc6efd851209",
+      "session_id": "a274531c-e716-47d4-b79e-44cc0b4bf125",
+      "instance_id": "4694eaa4-6c5f-4e7a-8e4e-ed638953ebb5",
+      "mutation_id": "241886a2-fe73-4703-9c6e-32136cd4eebc",
+      "reps": 3,
+      "load_kg": 100,
+      "set_type": "working",
+      "deleted_at": null
+    },
+    {
+      "id": "7b58e563-80ec-4603-a0f6-95eee4cf911d",
+      "session_id": "ba7b7b80-7e3c-4857-a1a3-0470cae7421b",
+      "instance_id": "24463078-88d1-4839-b1e6-0efbb1711e2d",
+      "mutation_id": "71bd0aa1-d22b-4772-a566-3971d14d6e47",
+      "reps": 6,
+      "load_kg": 80,
+      "set_type": "working",
+      "deleted_at": null
+    },
+    {
+      "id": "67b11488-603a-465d-aa53-6326e70442b6",
+      "session_id": "0a5d6b17-8b94-4e75-9ccb-6b59efa104b3",
+      "instance_id": "beda2d5d-b3c5-4d06-bab4-ca740447d5ac",
+      "mutation_id": "fc8ac577-afca-4b11-b8a7-e31afefb431b",
+      "reps": 1,
+      "load_kg": 95,
+      "set_type": "warmup",
+      "deleted_at": null
+    },
+    {
+      "id": "c4c0debc-661f-4d04-86bf-4098f71d41cd",
+      "session_id": "0a5d6b17-8b94-4e75-9ccb-6b59efa104b3",
+      "instance_id": "beda2d5d-b3c5-4d06-bab4-ca740447d5ac",
+      "mutation_id": "6ad14b91-893b-42fd-bc4f-03642ac46abd",
+      "reps": 5,
+      "load_kg": 90,
+      "set_type": "working",
+      "deleted_at": null
+    },
+    {
+      "id": "e5f12fc3-04df-4c8b-9461-571959c564f4",
+      "session_id": "1cb06882-8318-47e5-b0cb-65ec096dd527",
+      "instance_id": "343d985e-50ff-4e94-bcc7-0f6fccefe5a9",
+      "mutation_id": "cbb68a36-398a-4260-936a-3b4d61296f13",
+      "reps": 2,
+      "load_kg": 100,
+      "set_type": "working",
+      "deleted_at": null
+    }
+  ],
+  "occurrences": [],
+  "bodyEntries": [
+    {
+      "id": "ab207c15-b8f7-470f-978b-76fe1096f8c3",
+      "measured_at": "2026-12-15T01:30:00+00:00",
+      "local_date": "2026-12-15",
+      "timezone": "Asia/Kolkata",
+      "weight_kg": 80,
+      "deleted_at": null,
+      "revision": 1
+    },
+    {
+      "id": "90261ad6-1240-4fc1-84d7-383f0979daf2",
+      "measured_at": "2026-12-15T15:30:00+00:00",
+      "local_date": "2026-12-15",
+      "timezone": "Asia/Kolkata",
+      "weight_kg": 80.6,
+      "deleted_at": null,
+      "revision": 1
+    },
+    {
+      "id": "b4df430a-f8be-4221-bea0-14e0a79833a9",
+      "measured_at": "2026-12-17T01:30:00+00:00",
+      "local_date": "2026-12-17",
+      "timezone": "Asia/Kolkata",
+      "weight_kg": 79,
+      "deleted_at": null,
+      "revision": 1
+    },
+    {
+      "id": "fe845906-8078-4bb6-8764-87bc7317c5cf",
+      "measured_at": "2026-12-19T01:30:00+00:00",
+      "local_date": "2026-12-19",
+      "timezone": "Asia/Kolkata",
+      "weight_kg": 78,
+      "deleted_at": "2026-12-19T21:04:17.947739+00:00",
+      "revision": 2
+    }
+  ],
+  "goals": [
+    {
+      "id": "59729979-141a-4aa8-aa33-98bc7ba2ad68",
+      "name": "Cut to 75",
+      "goal_type": "loss",
+      "metric": "weight",
+      "baseline": 80,
+      "target": 75,
+      "status": "active",
+      "start_date": "2026-11-30",
+      "deadline": null
+    },
+    {
+      "id": "ccf0d8ab-51f7-4adc-b07a-bc695da2600b",
+      "name": "Bench strength",
+      "goal_type": "strength",
+      "metric": "max_load",
+      "baseline": 80,
+      "target": 100,
+      "status": "active",
+      "start_date": "2026-12-10",
+      "deadline": "2026-12-17"
+    }
+  ],
+  "mealItems": [],
+  "profiles": [
+    {
+      "id": "b1716147-1f5e-4989-9ce1-3f4a729bd0d3",
+      "weight_unit": "kg",
+      "length_unit": "cm",
+      "timezone": "Asia/Kolkata"
+    }
+  ]
+}

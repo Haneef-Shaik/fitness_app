@@ -1,0 +1,17 @@
+2026-12-19T21:20:56Z saved device settings: global window_animation_scale 1.0;global transition_animation_scale 1.0;global animator_duration_scale 1.0;global auto_time_zone 1;secure enabled_accessibility_services ;secure accessibility_enabled 0;secure touch_exploration_enabled 0;tz tz Asia/Kolkata;
+2026-12-19T21:20:56Z timezone: system zone now Pacific/Kiritimati (asked for Pacific/Kiritimati; auto_time_zone stays 1, the shell may not change it)
+journeys MSG on phone-CPH2381-android14; results in /private/tmp/fitlog-qa3rest/evidence/e7-timezone-msg/2026-12-19/212056Z-phone-CPH2381-android14
+  MSG: AC05 AC16 AC19 AC42 Body trend, goals, a deleted weight and a unit change
+    ms-g-1-goals.yaml: passed
+    ms-g-2-edit.yaml: passed
+    ms-g-3-units.yaml: passed
+PASS: 1 passed, 0 failed; /private/tmp/fitlog-qa3rest/evidence/e7-timezone-msg/2026-12-19/212056Z-phone-CPH2381-android14
+2026-12-19T21:26:34Z restored global window_animation_scale = '1.0' (saved '1.0')
+2026-12-19T21:26:34Z restored global transition_animation_scale = '1.0' (saved '1.0')
+2026-12-19T21:26:34Z restored global animator_duration_scale = '1.0' (saved '1.0')
+2026-12-19T21:26:34Z restored global auto_time_zone = '1' (saved '1')
+2026-12-19T21:26:34Z restored secure enabled_accessibility_services = '' (saved '')
+2026-12-19T21:26:34Z restored secure accessibility_enabled = '0' (saved '0')
+2026-12-19T21:26:34Z restored secure touch_exploration_enabled = '0' (saved '0')
+2026-12-19T21:26:34Z restored tz tz = 'Asia/Kolkata' (saved 'Asia/Kolkata')
+phone settings restored (stay_on 0); app removed; lock released

@@ -1,0 +1,38 @@
+{
+  "actions": [
+    {
+      "at": "2026-12-19T20:49:35.542Z",
+      "action": "recovery link opened"
+    }
+  ],
+  "keyboard": [
+    {
+      "name": "new password, first field",
+      "keyboardTop": 1428,
+      "focusedBottom": 968,
+      "buttonBottom": 1967,
+      "screenBottom": 2412,
+      "problems": []
+    },
+    {
+      "name": "new password, confirmation",
+      "keyboardTop": 1428,
+      "focusedBottom": 1191,
+      "buttonBottom": 1743,
+      "screenBottom": 2412,
+      "problems": []
+    },
+    {
+      "name": "new password, action reached",
+      "keyboardTop": 1428,
+      "focusedBottom": 540,
+      "buttonBottom": 1092,
+      "screenBottom": 2412,
+      "problems": []
+    }
+  ],
+  "coldStarts": [],
+  "screens": [],
+  "contrasts": [],
+  "modules": []
+}

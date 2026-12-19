@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="1" time="41.397" timestamp="2026-12-20T02:34:56">
+    <testcase id="AC16 Weight unit change keeps the records" name="AC16 Weight unit change keeps the records" classname="AC16 Weight unit change keeps the records" file="journeys/flows/ms-g-3-units.yaml" time="41.386" timestamp="2026-12-20T02:34:56" status="ERROR">
+      <failure>Assertion is false: "Save preferences" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

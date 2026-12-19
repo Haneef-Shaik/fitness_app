@@ -1,0 +1,9 @@
+journeys RC on phone-CPH2381-android14; results in /private/tmp/fitlog-qa3rest/evidence/e3-recovery-200/2026-12-19/205106Z-phone-CPH2381-android14
+  RC: The new-password keyboard: reset link asked for, opened on the phone, both fields typed, and the new password signs in
+    rc-1-forgot.yaml: passed
+    rc-2-new-password-field.yaml: passed
+    rc-3-confirm-field.yaml: passed
+    kb-reach-action.yaml: passed
+    rc-4-save.yaml: passed
+PASS: 1 passed, 0 failed; /private/tmp/fitlog-qa3rest/evidence/e3-recovery-200/2026-12-19/205106Z-phone-CPH2381-android14
+phone settings restored (stay_on 0); app removed; lock released

@@ -1,0 +1,7 @@
+journeys MSG on phone-CPH2381-android14; results in /private/tmp/fitlog-qa3rest/evidence/e8-msg-normal-zone/2026-12-19/212636Z-phone-CPH2381-android14
+  MSG: AC05 AC16 AC19 AC42 Body trend, goals, a deleted weight and a unit change
+    ms-g-1-goals.yaml: passed
+    ms-g-2-edit.yaml: passed
+    ms-g-3-units.yaml: passed
+PASS: 1 passed, 0 failed; /private/tmp/fitlog-qa3rest/evidence/e8-msg-normal-zone/2026-12-19/212636Z-phone-CPH2381-android14
+phone settings restored (stay_on 0); app removed; lock released

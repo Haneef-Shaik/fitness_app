@@ -1,0 +1,212 @@
+{
+  "actions": [],
+  "keyboard": [],
+  "coldStarts": [
+    {
+      "samples": [
+        {
+          "run": 1,
+          "totalTimeMs": 1099,
+          "actionableMs": 4719
+        },
+        {
+          "run": 2,
+          "totalTimeMs": 1057,
+          "actionableMs": 4569
+        },
+        {
+          "run": 3,
+          "totalTimeMs": 1136,
+          "actionableMs": 4613
+        },
+        {
+          "run": 4,
+          "totalTimeMs": 1045,
+          "actionableMs": 4517
+        },
+        {
+          "run": 5,
+          "totalTimeMs": 1035,
+          "actionableMs": 4469
+        },
+        {
+          "run": 6,
+          "totalTimeMs": 1107,
+          "actionableMs": 4636
+        },
+        {
+          "run": 7,
+          "totalTimeMs": 1053,
+          "actionableMs": 4617
+        },
+        {
+          "run": 8,
+          "totalTimeMs": 1028,
+          "actionableMs": 4440
+        },
+        {
+          "run": 9,
+          "totalTimeMs": 1135,
+          "actionableMs": 4682
+        },
+        {
+          "run": 10,
+          "totalTimeMs": 1030,
+          "actionableMs": 4477
+        },
+        {
+          "run": 11,
+          "totalTimeMs": 1042,
+          "actionableMs": 4529
+        },
+        {
+          "run": 12,
+          "totalTimeMs": 1051,
+          "actionableMs": 4544
+        },
+        {
+          "run": 13,
+          "totalTimeMs": 1037,
+          "actionableMs": 4169
+        },
+        {
+          "run": 14,
+          "totalTimeMs": 1038,
+          "actionableMs": 4568
+        },
+        {
+          "run": 15,
+          "totalTimeMs": 1060,
+          "actionableMs": 4507
+        },
+        {
+          "run": 16,
+          "totalTimeMs": 1030,
+          "actionableMs": 4466
+        },
+        {
+          "run": 17,
+          "totalTimeMs": 1104,
+          "actionableMs": 4671
+        },
+        {
+          "run": 18,
+          "totalTimeMs": 1206,
+          "actionableMs": 4648
+        },
+        {
+          "run": 19,
+          "totalTimeMs": 1121,
+          "actionableMs": 4686
+        },
+        {
+          "run": 20,
+          "totalTimeMs": 1104,
+          "actionableMs": 4496
+        },
+        {
+          "run": 21,
+          "totalTimeMs": 1046,
+          "actionableMs": 4577
+        },
+        {
+          "run": 22,
+          "totalTimeMs": 1033,
+          "actionableMs": 4504
+        },
+        {
+          "run": 23,
+          "totalTimeMs": 1017,
+          "actionableMs": 4541
+        },
+        {
+          "run": 24,
+          "totalTimeMs": 1080,
+          "actionableMs": 4572
+        },
+        {
+          "run": 25,
+          "totalTimeMs": 1046,
+          "actionableMs": 4557
+        },
+        {
+          "run": 26,
+          "totalTimeMs": 1146,
+          "actionableMs": 4663
+        },
+        {
+          "run": 27,
+          "totalTimeMs": 1026,
+          "actionableMs": 4450
+        },
+        {
+          "run": 28,
+          "totalTimeMs": 1010,
+          "actionableMs": 4513
+        },
+        {
+          "run": 29,
+          "totalTimeMs": 1105,
+          "actionableMs": 4569
+        },
+        {
+          "run": 30,
+          "totalTimeMs": 1047,
+          "actionableMs": 4542
+        }
+      ],
+      "failures": 0,
+      "totalTime": {
+        "n": 30,
+        "min": 1010,
+        "p50": 1047,
+        "p95": 1146,
+        "max": 1206
+      },
+      "actionable": {
+        "n": 30,
+        "min": 4169,
+        "p50": 4544,
+        "p95": 4686,
+        "max": 4719
+      },
+      "firstStartTrace": [
+        {
+          "ms": 1641,
+          "bytes": 28924,
+          "file": "cold-start-first-run-1.png"
+        },
+        {
+          "ms": 2500,
+          "bytes": 46809,
+          "file": "cold-start-first-run-2.png"
+        },
+        {
+          "ms": 2948,
+          "bytes": 46804
+        },
+        {
+          "ms": 3334,
+          "bytes": 29485,
+          "file": "cold-start-first-run-4.png"
+        },
+        {
+          "ms": 3715,
+          "bytes": 29613
+        },
+        {
+          "ms": 4124,
+          "bytes": 28379
+        },
+        {
+          "ms": 4588,
+          "bytes": 170381,
+          "file": "cold-start-first-run-7.png"
+        }
+      ]
+    }
+  ],
+  "screens": [],
+  "contrasts": [],
+  "modules": []
+}

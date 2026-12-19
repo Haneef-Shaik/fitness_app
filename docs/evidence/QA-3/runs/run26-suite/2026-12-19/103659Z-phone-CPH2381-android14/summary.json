@@ -1,0 +1,103 @@
+{
+  "startedAt": "2026-12-19T10:36:59.194Z",
+  "finishedAt": "2026-12-19T11:03:26.562Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 55291899,
+    "sha256": "698f46d4dc3ba6d6a071696021b456c8aba9521a216b48c3c2ec0e4c68a62556",
+    "commit": "d99f03a96aa64f619f7ad9d8fb686d29d240ebc0",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:62931",
+    "fontScale": null
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 1,
+  "journeys": [
+    {
+      "id": "AC01",
+      "title": "AC01 Chest day planned, logged, finished and reloaded",
+      "flows": [
+        {
+          "flow": "ac01-chest-day.yaml",
+          "status": 0,
+          "ms": 799604
+        }
+      ],
+      "ms": 804778,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "AC14",
+      "title": "AC14 Double tap, lost response and kill after feedback leave exactly one durable set",
+      "flows": [
+        {
+          "flow": "ac14-1-lost-response.yaml",
+          "status": 0,
+          "ms": 313436
+        },
+        {
+          "flow": "ac14-2-kill-after-feedback.yaml",
+          "status": 0,
+          "ms": 199396
+        },
+        {
+          "flow": "ac14-3-relaunch-offline.yaml",
+          "status": 0,
+          "ms": 39472
+        },
+        {
+          "flow": "ac14-4-replay.yaml",
+          "status": 0,
+          "ms": 41900
+        }
+      ],
+      "ms": 600379,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "AC38",
+      "title": "AC38 A finished workout moves to the planned day it belonged to, with the old day reset",
+      "flows": [
+        {
+          "flow": "ac38-relink.yaml",
+          "status": 1,
+          "ms": 169706
+        }
+      ],
+      "ms": 175885,
+      "problems": [
+        "the workout counts toward f50499b9-6918-4b20-9012-b681db0f374f, not the earlier day 2026-12-14",
+        "the earlier day is missed with session null, expected completed by the workout",
+        "the later day is completed with session c2eefa9e-8a1f-4ed5-bd93-b314dabfb6a2, expected missed and free",
+        "the app should send one accepted session.relink, it sent 0 and 0 were accepted"
+      ],
+      "passed": false
+    }
+  ],
+  "passed": [
+    "AC01",
+    "AC14"
+  ],
+  "failed": [
+    "AC38"
+  ]
+}

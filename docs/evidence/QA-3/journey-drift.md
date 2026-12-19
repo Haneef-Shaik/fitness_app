@@ -26,7 +26,8 @@ The default suite is AC01, AC14, AC38 (result in README.md, "Full journey run");
 | 13 | all `ms-*`, `sw-*`, `d17-*`, `kb-*`, `lt-*` flows | `scrollUntilVisible` with its default 20 s timeout and 20% visibility timed out against the animated live-workout card. | `timeout: 60000`, `visibilityPercentage: 50` everywhere. | Yes |
 | 14 | `lt-today.yaml` | Tapped the Today tab from the logger, which has no tab bar. | Starts with a relaunch. | Yes: LT run22 |
 | 15 | Runner | `uiautomator dump` omits the keyboard window, is killed or answers "could not get idle state" on some screens, and on animated screens (Today with a workout, the logger) never idles. | The keyboard top comes from the window manager's inset (`dumpsys window`), reads are retried, and a screen that cannot be read fails only that capture or audit. The logger is not audited by view tree (its running clock). | Yes |
-
+| 16 | `ac01-chest-day`, `ac14-1`, `ac38-relink`, `ms-t-1`, `ms-t-4`, `sw-5`, `lt-log-set`, `lt-train` (Train tab) | A tap on the Train tab right after a cold start or after Done is swallowed on this phone (run23 AC14, run25 AC01 and run26 AC38: the screen stayed on Today), so the next tap found nothing. | `common/open-train.yaml` repeats the tab tap (up to 3 retries) until the hub shows the expected text. | Yes: run27 |
+| 17 | `common/add-planned-exercise.yaml` | The 10 s scroll budget for the second planned exercise ran out although the exercise was on the screen (run24, each scroll waits for a slow view-tree read). | 30 s. | Yes: run27 |
 
 Flows read and found consistent with the screens (labels, routes and order unchanged since they were written): `ac14-2`,
 `ac14-3`, `ac14-4`, `ac38-relink`, `open-active-workout`.

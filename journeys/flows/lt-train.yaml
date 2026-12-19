@@ -3,7 +3,10 @@
 appId: ${APP_ID}
 name: LT Train at 200% text
 ---
-- tapOn: 'Train'
+- runFlow:
+    file: common/open-train.yaml
+    env:
+      WAITFOR: 'Programmes'
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: lt-train

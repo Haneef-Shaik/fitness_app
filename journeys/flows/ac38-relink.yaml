@@ -9,7 +9,10 @@ appId: ${APP_ID}
 name: AC38 Relink a finished workout to its planned day
 ---
 - runFlow: common/sign-in.yaml
-- tapOn: 'Train'
+- runFlow:
+    file: common/open-train.yaml
+    env:
+      WAITFOR: 'Programmes'
 - scrollUntilVisible:
     element: 'Workout history'
 - tapOn: 'Workout history'

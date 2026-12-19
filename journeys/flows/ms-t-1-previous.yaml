@@ -5,7 +5,10 @@ appId: ${APP_ID}
 name: AC02 Previous chest workout and repeat plan
 ---
 - runFlow: common/sign-in.yaml
-- tapOn: 'Train'
+- runFlow:
+    file: common/open-train.yaml
+    env:
+      WAITFOR: 'Programmes'
 - scrollUntilVisible:
     element: 'Workout history'
     timeout: 60000

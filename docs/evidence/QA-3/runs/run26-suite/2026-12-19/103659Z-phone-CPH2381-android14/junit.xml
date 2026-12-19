@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="3" failures="1">
+  <testcase name="AC01 Chest day planned, logged, finished and reloaded" classname="journeys" time="804.8" />
+  <testcase name="AC14 Double tap, lost response and kill after feedback leave exactly one durable set" classname="journeys" time="600.4" />
+  <testcase name="AC38 A finished workout moves to the planned day it belonged to, with the old day reset" classname="journeys" time="175.9">
+    <failure message="AC38 failed">flow ac38-relink.yaml exited 1
+server: the workout counts toward f50499b9-6918-4b20-9012-b681db0f374f, not the earlier day 2026-12-14
+server: the earlier day is missed with session null, expected completed by the workout
+server: the later day is completed with session c2eefa9e-8a1f-4ed5-bd93-b314dabfb6a2, expected missed and free
+server: the app should send one accepted session.relink, it sent 0 and 0 were accepted</failure>
+  </testcase>
+</testsuite>

@@ -12,7 +12,10 @@ name: AC29 part 5, the next member sees nothing of the first
       PASSWORD: ${B_PASSWORD}
 - assertNotVisible: 'Resume workout'
 - takeScreenshot: sw-other-today
-- tapOn: 'Train'
+- runFlow:
+    file: common/open-train.yaml
+    env:
+      WAITFOR: 'Programmes'
 - scrollUntilVisible:
     element: 'Workout history'
     timeout: 60000

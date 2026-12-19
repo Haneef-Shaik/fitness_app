@@ -3,6 +3,11 @@
 # Every setting is read first and the value written to the run log; the run restores it in the wrapper's trap (which also runs on a
 # failure or an interruption); the log shows both values and "restored" or "MISMATCH". The saved values also go to a file outside the
 # repo, and a run that finds that file (an earlier run was killed) restores them before it does anything else.
+# This phone (OnePlus CPH2381, Android 14) refuses `settings put global|secure` from the shell (WRITE_SECURE_SETTINGS), so Reduce Motion
+# ("Remove animations") and TalkBack are switched through the system Settings screens with the AP-2 view-tree driver and put back the
+# same way; only the system time zone can be changed from the shell (`service call alarm 3`). Every value is read with `settings get`
+# before and after, so the log shows what really changed. An unset animator scale (null) is the 1x default: the screen can only put
+# back 1.0, and null and 1.0 are compared as equal.
 #   DS_MODES: a comma list of reduce-motion, timezone=<IANA zone>, talkback, light-theme is an app setting, not a device one.
 # Only these settings are touched: the three global animation scales, auto_time_zone with the system time zone, and the two secure
 # accessibility keys for TalkBack. Never a lock, a security or a verification setting.
@@ -12,9 +17,29 @@ DS_KEYS_SECURE=(enabled_accessibility_services accessibility_enabled touch_explo
 TALKBACK=com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService
 
 ds_log() { print -r -- "$(date -u +%FT%TZ) $*" | tee -a "${DS_LOG:-/dev/null}"; }
-ds_get() { adb -s $S shell settings get $1 $2 | tr -d '\r'; }                       # namespace key
-ds_set() { if [[ $3 == null ]]; then adb -s $S shell settings delete $1 $2 >/dev/null; else adb -s $S shell settings put $1 $2 "$3" >/dev/null; fi; }
-ds_tz() { adb -s $S shell getprop persist.sys.timezone | tr -d '\r'; }
+ds_get() { adb -s $S shell settings get $1 $2 </dev/null | tr -d '\r'; }                       # namespace key
+ds_set() { if [[ $3 == null ]]; then adb -s $S shell settings delete $1 $2 >/dev/null 2>&1 </dev/null; else adb -s $S shell settings put $1 $2 "$3" >/dev/null 2>&1 </dev/null; fi; }
+ds_tz() { adb -s $S shell getprop persist.sys.timezone </dev/null | tr -d '\r'; }
+
+DRIVE="node $REPO/docs/evidence/AP-2/tools/drive.mjs"
+DTAP="node $REPO/docs/evidence/QA-3.rest/tools/double-tap.mjs"
+ds_home() { adb -s $S shell input keyevent KEYCODE_HOME; sleep 1; }
+ds_scales() { local k; for k in window_animation_scale transition_animation_scale animator_duration_scale; do print -rn -- "$k=$(ds_get global $k) "; done; }
+# Settings > Accessibility > Vision, then the named row (a plain tap: it is used while TalkBack is off).
+ds_vision() { adb -s $S shell am start -a android.settings.ACCESSIBILITY_SETTINGS >/dev/null 2>&1; sleep 2; ${=DRIVE} tap "Vision" >/dev/null 2>&1; sleep 2; }
+ds_remove_animations_toggle() { ds_vision; ${=DRIVE} tap "Remove animations" >/dev/null 2>&1; sleep 2; ds_home; }
+# TalkBack is turned off by a double tap on "Turn off TalkBack" (its own instruction); the screen is read each time, so it is retried.
+ds_talkback_off() {
+  local i
+  for i in {1..6}; do
+    [[ $(ds_get secure enabled_accessibility_services) != *talkback* ]] && return 0
+    ${=DTAP} "Turn off TalkBack" >/dev/null 2>&1; sleep 3
+  done
+  # Last resort, and logged: stop the service from the package manager, then allow it again; the setting then reads as before.
+  ds_log "TalkBack would not turn off from the screen; disabling and re-enabling the package"
+  adb -s $S shell pm disable-user --user 0 com.google.android.marvin.talkback >/dev/null 2>&1; sleep 2
+  adb -s $S shell pm enable --user 0 com.google.android.marvin.talkback >/dev/null 2>&1
+}
 
 ds_save() {
   mkdir -p /private/tmp/fitlog-qa3rest
@@ -25,20 +50,25 @@ ds_save() {
   ds_log "saved device settings: $(tr '\n' ';' < $DS_FILE)"
 }
 
+ds_same() { # <saved> <now>: an unset animation scale is the 1x default
+  [[ $1 == $2 || ( $1 == null && $2 == 1.0 ) ]]
+}
+
 ds_restore() {
   [[ -f $DS_FILE ]] || return 0
-  while read -r ns key value; do
-    case $ns in
-      tz) [[ -n $value ]] && adb -s $S shell service call alarm 3 s16 "$value" >/dev/null 2>&1 ;;
-      *) ds_set $ns $key "$value" ;;
-    esac
-  done < $DS_FILE
-  local bad=0
-  while read -r ns key value; do
-    local now
+  local ns key value now bad=0 scales_were="$(ds_scales)"
+  # The zone is the one thing the shell can set; the screens are put back the way they were found.
+  while read -r -u3 ns key value; do
+    [[ $ns == tz && -n $value ]] && adb -s $S shell service call alarm 3 s16 "$value" >/dev/null 2>&1
+  done 3< $DS_FILE
+  [[ $(ds_get secure enabled_accessibility_services) == *talkback* ]] && ds_talkback_off
+  if [[ $(ds_get global transition_animation_scale) == 0* || $(ds_get global window_animation_scale) == 0* || $(ds_get global animator_duration_scale) == 0* ]]; then
+    ds_remove_animations_toggle
+  fi
+  while read -r -u3 ns key value; do
     case $ns in tz) now=$(ds_tz) ;; *) now=$(ds_get $ns $key) ;; esac
-    if [[ $now != $value ]]; then bad=1; ds_log "MISMATCH $ns $key: saved '$value', now '$now'"; else ds_log "restored $ns $key = '$now'"; fi
-  done < $DS_FILE
+    if ds_same "$value" "$now"; then ds_log "restored $ns $key = '$now' (saved '$value')"; else bad=1; ds_log "MISMATCH $ns $key: saved '$value', now '$now'"; fi
+  done 3< $DS_FILE
   (( bad == 0 )) && rm -f $DS_FILE
   return $bad
 }
@@ -47,24 +77,26 @@ ds_restore() {
 ds_recover() { [[ -f $DS_FILE ]] && { ds_log "an earlier run left device settings changed; restoring them first"; ds_restore; } }
 
 ds_apply() {
-  local modes=${1:-}
+  local modes=${1:-} mode
   [[ -z $modes ]] && return 0
   ds_save
   for mode in ${(s:,:)modes}; do
     case $mode in
       reduce-motion)
-        for k in window_animation_scale transition_animation_scale animator_duration_scale; do ds_set global $k 0; done
-        ds_log "reduce-motion: animation scales set to 0 (window $(ds_get global window_animation_scale), transition $(ds_get global transition_animation_scale), animator $(ds_get global animator_duration_scale))" ;;
+        ds_remove_animations_toggle
+        ds_log "reduce-motion: Settings > Accessibility > Vision > Remove animations switched on: $(ds_scales)"
+        [[ $(ds_get global window_animation_scale) == 0* ]] || { ds_log "reduce-motion did not take effect"; return 2; } ;;
       timezone=*)
-        ds_set global auto_time_zone 0
         adb -s $S shell service call alarm 3 s16 "${mode#timezone=}" >/dev/null 2>&1
-        ds_log "timezone: auto_time_zone $(ds_get global auto_time_zone), system zone now $(ds_tz) (asked for ${mode#timezone=})" ;;
+        ds_log "timezone: system zone now $(ds_tz) (asked for ${mode#timezone=}; auto_time_zone stays $(ds_get global auto_time_zone), the shell may not change it)"
+        [[ $(ds_tz) == ${mode#timezone=} ]] || { ds_log "the time zone did not change"; return 2; } ;;
       talkback)
-        local cur=$(ds_get secure enabled_accessibility_services)
-        [[ $cur == null || -z $cur ]] && cur= || cur="$cur:"
-        ds_set secure enabled_accessibility_services "${cur}${TALKBACK}"
-        ds_set secure accessibility_enabled 1
-        ds_log "talkback: enabled_accessibility_services now $(ds_get secure enabled_accessibility_services)" ;;
+        ds_vision; ${=DRIVE} tap "TalkBack" >/dev/null 2>&1; sleep 2
+        ${=DRIVE} tap "Off" --last >/dev/null 2>&1; sleep 4
+        ds_log "talkback: enabled_accessibility_services now $(ds_get secure enabled_accessibility_services), touch_exploration $(ds_get secure touch_exploration_enabled)"
+        [[ $(ds_get secure enabled_accessibility_services) == *talkback* ]] || { ds_log "TalkBack did not turn on"; return 2; }
+        # The first run of TalkBack shows its tutorial over everything: leave it.
+        ds_home ;;
       *) ds_log "unknown device setting mode $mode"; return 2 ;;
     esac
   done

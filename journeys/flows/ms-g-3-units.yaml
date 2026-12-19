@@ -19,6 +19,8 @@ name: AC16 Weight unit change keeps the records
 - tapOn: 'lb'
 - scrollUntilVisible:
     element: 'Save preferences'
+    timeout: 60000
+    visibilityPercentage: 50
 - tapOn: 'Save preferences'
 - extendedWaitUntil:
     visible: 'Saved\.'

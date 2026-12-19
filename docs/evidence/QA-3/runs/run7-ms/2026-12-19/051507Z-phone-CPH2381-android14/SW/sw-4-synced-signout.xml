@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="1" time="41.166" timestamp="2026-12-19T11:06:27">
+    <testcase id="AC29 part 4, synced, then sign out" name="AC29 part 4, synced, then sign out" classname="AC29 part 4, synced, then sign out" file="journeys/flows/sw-4-synced-signout.yaml" time="41.154" timestamp="2026-12-19T11:06:27" status="ERROR">
+      <failure>Element not found: Text matching regex: Today</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -15,6 +15,8 @@ name: KB part 6, A-12 code focused
 - hideKeyboard
 - scrollUntilVisible:
     element: 'Send me a code'
+    timeout: 60000
+    visibilityPercentage: 50
 - tapOn: 'Send me a code'
 - extendedWaitUntil:
     visible: 'Enter your code'

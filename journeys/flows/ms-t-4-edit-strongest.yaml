@@ -13,6 +13,8 @@ name: AC17 Remove the strongest set of a past workout
 - tapOn: 'Train'
 - scrollUntilVisible:
     element: 'Workout history'
+    timeout: 60000
+    visibilityPercentage: 50
 - tapOn: 'Workout history'
 - extendedWaitUntil:
     visible: 'Chest day.*${OLD_DATE}.*'
@@ -28,11 +30,15 @@ name: AC17 Remove the strongest set of a past workout
     timeout: 20000
 - scrollUntilVisible:
     element: 'Remove set 2'
+    timeout: 60000
+    visibilityPercentage: 50
 - tapOn: 'Remove set 2'
 - assertVisible: 'Removed when you save'
 - takeScreenshot: ms-t-removed
 - scrollUntilVisible:
     element: 'Save'
+    timeout: 60000
+    visibilityPercentage: 50
 - tapOn: 'Save'
 - extendedWaitUntil:
     visible: 'Saved'

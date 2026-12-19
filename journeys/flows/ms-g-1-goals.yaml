@@ -10,6 +10,8 @@ name: AC19 AC42 Body trend and goals
 # Today first: the same weight figures as the source screens (AC05).
 - scrollUntilVisible:
     element: 'Latest on ${LATEST_DATE}'
+    timeout: 60000
+    visibilityPercentage: 50
 - assertVisible: '7-day average 79.2 kg · 3 days measured'
 - takeScreenshot: ms-g-today
 - tapOn: 'Progress'

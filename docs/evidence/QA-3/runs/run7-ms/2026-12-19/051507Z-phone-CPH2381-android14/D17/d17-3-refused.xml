@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="1" time="100.64" timestamp="2026-12-19T10:54:31">
+    <testcase id="D17 part 3, the refused session" name="D17 part 3, the refused session" classname="D17 part 3, the refused session" file="journeys/flows/d17-3-refused.yaml" time="100.63" timestamp="2026-12-19T10:54:31" status="ERROR">
+      <failure>Assertion is false: "This account is no longer available" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

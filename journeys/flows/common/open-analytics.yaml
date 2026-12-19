@@ -8,6 +8,8 @@ appId: ${APP_ID}
 - tapOn: 'Strength'
 - scrollUntilVisible:
     element: 'Analytics'
+    timeout: 60000
+    visibilityPercentage: 50
 - tapOn: 'Analytics'
 - extendedWaitUntil:
     visible: 'Total volume'

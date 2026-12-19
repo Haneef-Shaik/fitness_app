@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="53.938" timestamp="2026-12-19T11:05:26">
+    <testcase id="AC29 part 3, sign out is refused while work is waiting to sync" name="AC29 part 3, sign out is refused while work is waiting to sync" classname="AC29 part 3, sign out is refused while work is waiting to sync" file="journeys/flows/sw-3-signout-blocked.yaml" time="53.929" timestamp="2026-12-19T11:05:26" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

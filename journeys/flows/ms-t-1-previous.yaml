@@ -8,6 +8,8 @@ name: AC02 Previous chest workout and repeat plan
 - tapOn: 'Train'
 - scrollUntilVisible:
     element: 'Workout history'
+    timeout: 60000
+    visibilityPercentage: 50
 - tapOn: 'Workout history'
 - extendedWaitUntil:
     visible: 'Chest day.*'

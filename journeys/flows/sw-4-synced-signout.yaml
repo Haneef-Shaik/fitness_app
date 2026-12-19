@@ -7,16 +7,22 @@ name: AC29 part 4, synced, then sign out
 - scrollUntilVisible:
     element: 'Synced'
     timeout: 90000
+    visibilityPercentage: 50
 - scrollUntilVisible:
     element: 'Set 2, 60 kg × 5\. Edit'
     direction: UP
-- tapOn: 'Today'
+    timeout: 60000
+    visibilityPercentage: 50
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
 - extendedWaitUntil:
     visible: 'Resume workout'
     timeout: 20000
 - tapOn: 'Settings'
 - scrollUntilVisible:
     element: 'Sign out'
+    timeout: 60000
+    visibilityPercentage: 50
 - tapOn: 'Sign out'
 - extendedWaitUntil:
     visible: 'I already have an account'

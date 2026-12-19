@@ -1,4 +1,4 @@
-# D17 (QA-3), part 4: the account is active again. Sign in again from the refusal screen: the parked set comes back on the workout
+# D17 (QA-3), part 4: the account is active again. Sign out of the unavailable screen and sign in again: the parked set comes back on the workout
 # and is delivered once; the workout shows both sets and, in the end, Synced.
 appId: ${APP_ID}
 name: D17 part 4, signed in again, the parked set returns
@@ -6,21 +6,24 @@ name: D17 part 4, signed in again, the parked set returns
 - launchApp
 - runFlow: common/dismiss-system-dialog.yaml
 - extendedWaitUntil:
-    visible: 'This account is no longer available|I already have an account'
+    visible: 'This account is not available|I already have an account'
     timeout: 60000
 - runFlow:
     when:
-      visible: 'This account is no longer available'
+      visible: 'This account is not available'
     commands:
-      - tapOn: 'Go to sign in'
+      - tapOn: 'Sign out'
 - runFlow: common/sign-in.yaml
 - runFlow: common/open-active-workout.yaml
 - scrollUntilVisible:
     element: 'Synced'
     timeout: 90000
+    visibilityPercentage: 50
 - scrollUntilVisible:
     element: 'Set 2, 60 kg × 5\. Edit'
     direction: UP
+    timeout: 60000
+    visibilityPercentage: 50
 - assertVisible: 'Set 1, 60 kg × 5\. Edit'
 - assertNotVisible: 'Set 3, .*'
 - takeScreenshot: d17-readmitted

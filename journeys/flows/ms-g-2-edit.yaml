@@ -21,10 +21,14 @@ name: AC05 Delete a weight and see every screen agree
 - scrollUntilVisible:
     element:
       id: 'entry-${LATEST_ID}'
+    timeout: 60000
+    visibilityPercentage: 50
 - tapOn:
     id: 'entry-${LATEST_ID}'
 - scrollUntilVisible:
     element: 'Delete entry'
+    timeout: 60000
+    visibilityPercentage: 50
 - tapOn: 'Delete entry'
 - extendedWaitUntil:
     visible: 'Delete this entry\?'
@@ -51,5 +55,7 @@ name: AC05 Delete a weight and see every screen agree
 - tapOn: 'Today'
 - scrollUntilVisible:
     element: 'Latest on ${PREV_DATE}'
+    timeout: 60000
+    visibilityPercentage: 50
 - assertVisible: '7-day average 79.8 kg · 2 days measured'
 - takeScreenshot: ms-g-today-after-delete

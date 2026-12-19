@@ -42,8 +42,16 @@ const outcome = await call('/rest/v1/rpc/apply_operation_v1', {
 });
 console.log('relink outcome', JSON.stringify(outcome));
 const after = await readServer(keys, account.id);
-const proxyLog = [{ operation: { kind: op.kind, id: op.id, entityId: op.entityId }, outcome: 'passed', status: 200 }];
+const proxyLog = [
+  {
+    operation: { kind: op.kind, id: op.id, entityId: op.entityId },
+    outcome: 'passed',
+    status: 200,
+  },
+];
 const problems = checkAc38({ ...after, proxyLog });
-console.log(problems.length ? `check FAILED: ${problems.join('; ')}` : 'check passed on the moved copy');
+console.log(
+  problems.length ? `check FAILED: ${problems.join('; ')}` : 'check passed on the moved copy',
+);
 console.log('occurrences after', JSON.stringify(after.occurrences));
 process.exitCode = problems.length ? 1 : 0;

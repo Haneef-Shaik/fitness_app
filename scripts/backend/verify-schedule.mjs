@@ -152,7 +152,9 @@ export async function suite({ h, check, ids }) {
     await check(`AC38 fixture: ${scenario.id}`, async () => {
       const zone = scenario.zone;
       // Adherence counts every occurrence of the member, so a relink scenario (which asserts week counts) gets a member of its own.
-      const m = scenario.id.startsWith('relink-') ? await activeMember(h, `relink-${scenario.id}`.slice(0, 40), ids) : a;
+      const m = scenario.id.startsWith('relink-')
+        ? await activeMember(h, `relink-${scenario.id}`.slice(0, 40), ids)
+        : a;
       const plan = await planFor(m);
       const occurrences = new Map();
       for (const o of scenario.occurrences)
@@ -200,7 +202,8 @@ export async function suite({ h, check, ids }) {
         if (step.do === 'relink') {
           // AP-2.relink: a conflict is 40001 (HTTP 409), a refusal 22023 or 42501; the weeks are the server's own recomputation.
           if (step.expect === 'conflict') assertRefusal(out, '40001', 'occurrence-occupied', where);
-          if (step.expect === 'refused') assert.ok(['22023', '42501'].includes(code(out)), `${where}: ${code(out)}`);
+          if (step.expect === 'refused')
+            assert.ok(['22023', '42501'].includes(code(out)), `${where}: ${code(out)}`);
           for (const want of step.weeks ?? []) {
             const day = resolveDate(scenario.occurrences.find((o) => o.key === want.of).date, zone);
             const week = weekHolding(out.data, day);

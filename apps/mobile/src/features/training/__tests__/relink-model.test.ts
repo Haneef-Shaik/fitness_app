@@ -31,7 +31,7 @@ describe('relinkChoices', () => {
   });
   it('previews each choice against the same workout', () => {
     const { choices } = relinkChoices(data, w, TODAY);
-    expect(choices[0].preview).toEqual(relinkPreview(data.occurrences, w.id, tue.id, TODAY));
+    expect(choices[0]?.preview).toEqual(relinkPreview(data.occurrences, w.id, tue.id, TODAY));
   });
 });
 

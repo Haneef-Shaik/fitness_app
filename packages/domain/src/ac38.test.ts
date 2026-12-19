@@ -45,9 +45,7 @@ const step = z.discriminatedUnion('do', [
     expect: expectation,
     after: afterMap,
     weeks: z
-      .array(
-        z.strictObject({ of: key, completed: z.number().int(), due: z.number().int() }),
-      )
+      .array(z.strictObject({ of: key, completed: z.number().int(), due: z.number().int() }))
       .optional(),
   }),
 ]);

@@ -76,7 +76,12 @@ export function applyRelink<T extends RelinkOccurrence>(
     if (o.id === targetId)
       return { ...o, status: 'completed' as const, sessionId, revision: o.revision + 1 };
     if (o.sessionId === sessionId)
-      return { ...o, status: statusAfterRelease(o, today), sessionId: null, revision: o.revision + 1 };
+      return {
+        ...o,
+        status: statusAfterRelease(o, today),
+        sessionId: null,
+        revision: o.revision + 1,
+      };
     return o;
   });
 }

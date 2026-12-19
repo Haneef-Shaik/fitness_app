@@ -3,7 +3,13 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { RELINK_API_URL, RELINK_PROJECT_ID, RELINK_SUITES, relinkConfig, verify } from './replay-relink.mjs';
+import {
+  RELINK_API_URL,
+  RELINK_PROJECT_ID,
+  RELINK_SUITES,
+  relinkConfig,
+  verify,
+} from './replay-relink.mjs';
 import { MUTATIONS } from './mutate-relink.mjs';
 import { REPO_ROOT } from './local-stack.mjs';
 
@@ -23,8 +29,13 @@ test('the replay config has its own project id, the 627xx ports and no shared-st
 
 test('the replay refuses a config that keeps a shared-stack port or uses another replay port', () => {
   assert.throws(() => relinkConfig(`${shared}\n[extra]\nport = 55399\n`), /shared-stack port/);
-  for (const port of [56821, 57021, 59021, 60021, 61021, 61519, 62421, 62621, 62701, 62711, 62731, 62799])
-    assert.throws(() => relinkConfig(`${shared}\n[extra]\nport = ${port}\n`), /another replay's port/);
+  for (const port of [
+    56821, 57021, 59021, 60021, 61021, 61519, 62421, 62621, 62701, 62711, 62731, 62799,
+  ])
+    assert.throws(
+      () => relinkConfig(`${shared}\n[extra]\nport = ${port}\n`),
+      /another replay's port/,
+    );
 });
 
 test('the suite list holds every suite whose route goes through the recreated router, bound to this replay, and the relink suite', () => {

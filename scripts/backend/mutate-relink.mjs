@@ -60,14 +60,26 @@ export const MUTATIONS = [
     'from public.workout_sessions where id = eid and owner_id = uid for update;',
     'from public.workout_sessions where id = eid for update;',
   ]),
-  fn('the target day is found whoever owns it', 'relink', "another member's workout or day", RELINK, [
-    'from public.schedule_occurrences where id = target and owner_id = uid for update;',
-    'from public.schedule_occurrences where id = target for update;',
-  ]),
-  fn('the envelope owner is not checked against the caller', 'relink', "another member's workout or day", RELINK, [
-    "if (p_operation ->> 'ownerId')::uuid is distinct from uid then",
-    "if (p_operation ->> 'ownerId')::uuid is distinct from (p_operation ->> 'ownerId')::uuid then",
-  ]),
+  fn(
+    'the target day is found whoever owns it',
+    'relink',
+    "another member's workout or day",
+    RELINK,
+    [
+      'from public.schedule_occurrences where id = target and owner_id = uid for update;',
+      'from public.schedule_occurrences where id = target for update;',
+    ],
+  ),
+  fn(
+    'the envelope owner is not checked against the caller',
+    'relink',
+    "another member's workout or day",
+    RELINK,
+    [
+      "if (p_operation ->> 'ownerId')::uuid is distinct from uid then",
+      "if (p_operation ->> 'ownerId')::uuid is distinct from (p_operation ->> 'ownerId')::uuid then",
+    ],
+  ),
   fn('a stale workout revision goes through', 'relink', 'a stale workout revision', RELINK, [
     'if w.revision <> base then',
     'if false then',
@@ -76,10 +88,13 @@ export const MUTATIONS = [
     'if new_occ.revision <> target_rev then',
     'if false then',
   ]),
-  fn('an unfinished or deleted workout can be moved', 'relink', 'only a finished, undeleted workout', RELINK, [
-    "if w.status <> 'completed' or w.deleted_at is not null then",
-    'if false then',
-  ]),
+  fn(
+    'an unfinished or deleted workout can be moved',
+    'relink',
+    'only a finished, undeleted workout',
+    RELINK,
+    ["if w.status <> 'completed' or w.deleted_at is not null then", 'if false then'],
+  ),
   fn('moving to the day it is already on is allowed', 'relink', INELIGIBLE, RELINK, [
     'if new_occ.session_id = eid then',
     'if false then',
@@ -96,10 +111,16 @@ export const MUTATIONS = [
     'not between new_occ.local_date and new_occ.local_date + 7',
     'not between new_occ.local_date - 365 and new_occ.local_date + 7',
   ]),
-  fn('the window is measured in UTC, not the occurrence zone', 'relink', 'the window follows the occurrence zone', RELINK, [
-    '(w.started_at at time zone new_occ.timezone)::date not between',
-    "(w.started_at at time zone 'UTC')::date not between",
-  ]),
+  fn(
+    'the window is measured in UTC, not the occurrence zone',
+    'relink',
+    'the window follows the occurrence zone',
+    RELINK,
+    [
+      '(w.started_at at time zone new_occ.timezone)::date not between',
+      "(w.started_at at time zone 'UTC')::date not between",
+    ],
+  ),
   fn('the window is measured from today, not from the workout', 'relink', VALID, RELINK, [
     '(w.started_at at time zone new_occ.timezone)::date not between',
     '(now() at time zone new_occ.timezone)::date not between',
@@ -108,33 +129,54 @@ export const MUTATIONS = [
     'if new_occ.session_id is not null then',
     'if false then',
   ]),
-  fn('the fixture: an occupied day is overwritten', 'schedule', 'AC38 fixture: relink-an-occupied-day-is-a-conflict', RELINK, [
-    'if new_occ.session_id is not null then',
-    'if false then',
-  ]),
-  fn('the fixture: a cancelled day takes a workout', 'schedule', 'AC38 fixture: relink-refuses-an-ineligible-day', RELINK, [
-    "if new_occ.status = 'cancelled' then",
-    'if false then',
-  ]),
+  fn(
+    'the fixture: an occupied day is overwritten',
+    'schedule',
+    'AC38 fixture: relink-an-occupied-day-is-a-conflict',
+    RELINK,
+    ['if new_occ.session_id is not null then', 'if false then'],
+  ),
+  fn(
+    'the fixture: a cancelled day takes a workout',
+    'schedule',
+    'AC38 fixture: relink-refuses-an-ineligible-day',
+    RELINK,
+    ["if new_occ.status = 'cancelled' then", 'if false then'],
+  ),
   fn('the old day is not released', 'relink', VALID, RELINK, [
     'set session_id = null, revision = revision + 1,',
     'set session_id = session_id, revision = revision + 1,',
   ]),
-  fn('the old day goes back to Missed even when due today', 'relink', 'the old day returns to Pending', RELINK, [
-    "else 'pending' end",
-    "else 'missed' end",
-  ]),
-  fn('the old day goes back to Pending even when past', 'relink', 'the old day returns to Pending', RELINK, [
-    "when local_date < (now() at time zone timezone)::date then 'missed' else 'pending' end",
-    "when local_date < (now() at time zone timezone)::date then 'pending' else 'pending' end",
-  ]),
-  fn('the fixture: the old day is left as it was', 'schedule', 'AC38 fixture: relink-within-a-week', RELINK, [
-    'set session_id = null, revision = revision + 1,',
-    'set session_id = session_id, revision = revision + 1,',
-  ]),
+  fn(
+    'the old day goes back to Missed even when due today',
+    'relink',
+    'the old day returns to Pending',
+    RELINK,
+    ["else 'pending' end", "else 'missed' end"],
+  ),
+  fn(
+    'the old day goes back to Pending even when past',
+    'relink',
+    'the old day returns to Pending',
+    RELINK,
+    [
+      "when local_date < (now() at time zone timezone)::date then 'missed' else 'pending' end",
+      "when local_date < (now() at time zone timezone)::date then 'pending' else 'pending' end",
+    ],
+  ),
+  fn(
+    'the fixture: the old day is left as it was',
+    'schedule',
+    'AC38 fixture: relink-within-a-week',
+    RELINK,
+    [
+      'set session_id = null, revision = revision + 1,',
+      'set session_id = session_id, revision = revision + 1,',
+    ],
+  ),
   fn('the new day is not completed', 'relink', VALID, RELINK, [
     "update public.schedule_occurrences set status = 'completed', session_id = eid, revision = revision + 1 where id = new_occ.id;",
-    "update public.schedule_occurrences set session_id = eid, revision = revision + 1 where id = new_occ.id;",
+    'update public.schedule_occurrences set session_id = eid, revision = revision + 1 where id = new_occ.id;',
   ]),
   fn('the workout keeps its old programme and day', 'relink', VALID, RELINK, [
     'programme_id = new_occ.programme_id, day_id = new_occ.day_id,',
@@ -148,7 +190,7 @@ export const MUTATIONS = [
     'values (uid, eid, w.revision, oid, to_jsonb(w)) on conflict (session_id, revision) do nothing;',
     'select uid, eid, w.revision, oid, to_jsonb(w) where false;',
   ]),
-  fn('only the new day\'s week is recomputed', 'relink', VALID, RELINK, [
+  fn("only the new day's week is recomputed", 'relink', VALID, RELINK, [
     'array[old_date, new_occ.local_date]',
     'array[new_occ.local_date]',
   ]),
@@ -160,10 +202,13 @@ export const MUTATIONS = [
     'insert into public.mutation_outcomes(id, owner_id, entity_id, kind, result, request_hash) values (oid, uid, eid, kind, result, fingerprint);',
     'perform 1;',
   ]),
-  fn('a reused operation id is answered whoever sends it and whatever it says', 'relink', 'a replayed command returns', RELINK, [
-    'if previous.owner_id <> uid or previous.request_hash <> fingerprint then',
-    'if false then',
-  ]),
+  fn(
+    'a reused operation id is answered whoever sends it and whatever it says',
+    'relink',
+    'a replayed command returns',
+    RELINK,
+    ['if previous.owner_id <> uid or previous.request_hash <> fingerprint then', 'if false then'],
+  ),
   fn('extra payload keys are accepted', 'relink', MALFORMED, RELINK, [
     'if (select count(*) from jsonb_object_keys(payload)) <> 2 or',
     'if (select count(*) from jsonb_object_keys(payload)) < 2 or',
@@ -180,11 +225,23 @@ export const MUTATIONS = [
     "if not exists (select 1 from public.mutation_outcomes where id = dep::uuid and owner_id = uid) then raise exception 'Operation dependency pending' using errcode = '40001'; end if;",
     '',
   ]),
-  fn('nothing serialises two relinks: no advisory lock, no row locks, a pause after the reads', 'relink', 'concurrency: two workouts racing', RELINK, [
-    ['perform pg_advisory_xact_lock(hashtextextended(uid::text, 0));', 'perform 1;'],
-    ['from public.workout_sessions where id = eid and owner_id = uid for update;', 'from public.workout_sessions where id = eid and owner_id = uid;'],
-    ['from public.schedule_occurrences where id = target and owner_id = uid for update;', 'from public.schedule_occurrences where id = target and owner_id = uid; perform pg_sleep(1);'],
-  ]),
+  fn(
+    'nothing serialises two relinks: no advisory lock, no row locks, a pause after the reads',
+    'relink',
+    'concurrency: two workouts racing',
+    RELINK,
+    [
+      ['perform pg_advisory_xact_lock(hashtextextended(uid::text, 0));', 'perform 1;'],
+      [
+        'from public.workout_sessions where id = eid and owner_id = uid for update;',
+        'from public.workout_sessions where id = eid and owner_id = uid;',
+      ],
+      [
+        'from public.schedule_occurrences where id = target and owner_id = uid for update;',
+        'from public.schedule_occurrences where id = target and owner_id = uid; perform pg_sleep(1);',
+      ],
+    ],
+  ),
 ];
 
 const runSuite = (dir, suite) => {
@@ -201,11 +258,15 @@ const runSuite = (dir, suite) => {
 
 function main(dir, only) {
   if (!dir)
-    throw new Error('usage: node scripts/backend/mutate-relink.mjs <replay directory> [names joined by |]');
+    throw new Error(
+      'usage: node scripts/backend/mutate-relink.mjs <replay directory> [names joined by |]',
+    );
   for (const suite of Object.keys(SUITES)) {
     const baseline = runSuite(dir, suite);
     if (baseline.status !== 0)
-      throw new Error(`the ${suite} suite is not green before any mutation: ${baseline.lines.join(' | ')}`);
+      throw new Error(
+        `the ${suite} suite is not green before any mutation: ${baseline.lines.join(' | ')}`,
+      );
   }
   process.stdout.write(`baseline: the relink and schedule suites pass on ${RELINK_API_URL}\n`);
   const rows = [];

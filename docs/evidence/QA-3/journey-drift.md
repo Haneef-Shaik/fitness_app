@@ -8,6 +8,8 @@ OnePlus CPH2381.
 The default suite is AC01, AC14, AC38 (result in README.md, "Full journey run"); the on-request journeys written in this goal
 (D17, SW, MST, MSG, MSF, KB, LT, CS) were run through `--only` and their results are listed in README.md.
 
+**Builds.** The journey APKs for the keyboard evidence (run32 normal text, run33 200% text) were built from a clean tree at commit 01c2d7e8 (`dirty: false`). The default suite (run27) ran on a clean build of d99f03a9; the app code of the two commits differs only by a comment in `SetPad.tsx`, so the suite was not re-run. Earlier runs from dirty builds are kept as history only.
+
 | # | Flow | Drift | Fix | Verified |
 | --- | --- | --- | --- | --- |
 | 1 | `common/add-planned-exercise.yaml` | After the first exercise is added, the editor lists it above its "Add exercise" button, so the second exercise ("Dumbbell bench press") is below the fold and `extendedWaitUntil: visible` failed (AC01 on the phone). | The wait is now a `scrollUntilVisible` on the exercise. | Yes: AC01 run2 |
@@ -30,6 +32,7 @@ The default suite is AC01, AC14, AC38 (result in README.md, "Full journey run");
 | 17 | `common/add-planned-exercise.yaml` | The 10 s scroll budget for the second planned exercise ran out although the exercise was on the screen (run24, each scroll waits for a slow view-tree read). | 30 s. | Yes: run27 |
 | 18 | `ms-t-4-edit-strongest.yaml` | Ended at the local "Saved" while the edit was still waiting to sync, so the runner's server check (run29) read the server too early. | Waits until "Saved on this device · waiting to sync" is gone. | Yes: run31 |
 | 19 | `lt-settings.yaml` | Waited for "Units and language", which is below the fold at 200% text (run28). | Waits for the header action "Edit profile" (proves the stacked header), then scrolls to the rows. | Yes: run30 |
+| 20 | `kb-6-code.yaml` | Held the local test phone number and code in its text (a verifier found it: `check-auth-config.mjs` refuses them in tracked files). | The flow types `${TEST_PHONE}` and matches `${TEST_PHONE_GROUPED}`; the runner reads both from `supabase/config.toml` at run time; the scrub covers the number, its forms and the code. | Yes: run32, run33 |
 
 Flows read and found consistent with the screens (labels, routes and order unchanged since they were written): `ac14-2`,
 `ac14-3`, `ac14-4`, `ac38-relink`, `open-active-workout`.

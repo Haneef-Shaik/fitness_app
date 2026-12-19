@@ -20,8 +20,10 @@ Passing runs that prove a box are in bold. A failed run is kept when it shows a 
 | **run9 (06:13Z)** | D17, CS | **D17 passes**, CS passes (TotalTime) | D17: a set logged offline survives a refused session, is parked, and is delivered once after re-admission; AC14 flows inside it |
 | **run10 (06:59Z)** | SW | **SW passes** | AC29: sign-out refused while work waits (with the reason), second member sees nothing of the first, the first member's two sets are intact |
 | **run13 (07:31Z)** | MST | **pass** | AC02 (previous workout, draft excluded), AC03 (1,920 kg·reps, 3 working sets counted, same after relaunch), AC17 (remove the strongest set of a 40-day-old workout: e1RM 116.67 to 101.33 kg, "Kept" times, set deleted not erased, other sessions untouched) |
-| **run18 (08:37Z)** | KB | **pass**, 12 captures | box 8 at normal text: see "Keyboard" |
+| run18 (08:37Z) | KB | pass, 12 captures | superseded by run32: built from a dirty tree at 500ca789, before `ui/keyboard.ts` last changed |
 | run20 to run26 | LT (run21, run22, run28), the default suite (runs 23 to 26) | see "200% text" and "Full journey run" | each failure was a harness or flow fault, kept for the finding |
+| **run32 (13:38Z)** | KB at normal text | **pass**, 12 captures | box 8 at normal text, clean build 01c2d7e8: see "Keyboard" |
+| **run33 (13:44Z)** | KB at 200% text | **pass**, 12 captures | box 8 at 200% text, clean build 01c2d7e8: see "Keyboard" |
 | **run30** | LT at 200% text | **pass** | box 2 and 8 at 200%: see "200% text" |
 | **run29, run31** | SW (run29), MST (run31) after the flows' tab-tap change | **both pass** | the flows changed after run10 and run13 were re-run; run29's MST failed only because the runner read the server before the edit had synced (the flow now waits for the sync chip to go) |
 | **run27 (11:06Z)** | the default suite AC01, AC14, AC38 | **pass, 3 of 3** | box 9, see "Full journey run" |
@@ -55,15 +57,23 @@ phone, a lost keystroke in the email, the welcome screen scrolling at 200%). The
 
 ## Keyboard (box 8)
 
-`runs/run18-kb`: for each of log in (email, password), sign up (email, password), A-11 (phone number) and A-12 (code), the runner
+**Builds.** The box 8 evidence is **run32 (normal text) and run33 (200% text)**, both on journey release APKs built from a **clean tree at
+commit 01c2d7e8** (the build record beside each APK: `dirty: false`; normal APK sha256 457efe5b…, 200% APK sha256 9c7df24e…; the app code is the same as
+at d99f03a9 apart from a comment in `SetPad.tsx`). The earlier KB runs (run10, 13, 18, 19) came from dirty builds at 500ca789, before
+`ui/keyboard.ts` last changed, and are kept only as history. The KB journey's A-12 flow no longer holds the local test phone number or
+code: the runner reads them from `supabase/config.toml` at run time and gives the flow `TEST_PHONE` and `TEST_PHONE_GROUPED`
+(`scripts/journeys/scrub.mjs`), and the scrub replaces the number (every written form) and the code in the results.
+
+
+`runs/run32-kb` (and run18, the same journey on the earlier build): for each of log in (email, password), sign up (email, password), A-11 (phone number) and A-12 (code), the runner
 focuses the field, reads where the keyboard starts (the window manager's input inset), the focused input and the action button
 from the phone, and then scrolls with the keyboard still open and reads the button again. Normal text, all twelve captures clean:
 the focused input ends above the keyboard (for example log in, password: input bottom 1,188 px, keyboard top 1,428 px) and every
-action button can be brought above the keys without closing the keyboard (log in, password: button bottom 852 px). The numbers
-are in `runs/run18-kb/*/*/KB/actions.json`, the screenshots next to them. The first captures, before the scroll, show the button
+action button can be brought above the keys without closing the keyboard (log in, password: button bottom 852 px; sign up, password: 1,092 px). At 200% text (run33) the same: log in, password input bottom 972 px and button bottom 612 px after the scroll; sign up, password button bottom 912 px; all twelve captures clean. The numbers
+are in `runs/run32-kb/*/*/KB/actions.json` and `runs/run33-kb200/*/*/KB/actions.json`, the screenshots next to them. The first captures, before the scroll, show the button
 under the keyboard on the four longer screens: that is expected (the screen has room under its content as tall as the keyboard, so it
 scrolls) and is why the check is made after a scroll. The new-password screen needs a password-recovery link and is covered by jest
-only (`auth-keyboard.test.tsx`, `keyboard-avoidance.test.tsx`, 7 of 7 and 4 of 4 mutants caught: `keyboard-mutations.txt`,
+only (`auth-keyboard.test.tsx`, `keyboard-avoidance.test.tsx`, 8 of 8 and 4 of 4 mutants caught, specs `tools/keyboard-mutants.json` and `tools/keyboard-focus-mutants.json`: `keyboard-mutations.txt`,
 `keyboard-focus-mutations.txt`).
 
 A review found that the first version reacted only to the keyboard opening, not to a tap that moves the focus to another field while

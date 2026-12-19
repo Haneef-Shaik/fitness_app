@@ -442,12 +442,12 @@
       "at": "2026-12-19T01:26:44.601Z"
     },
     "QA-3": {
-      "status": "in review",
-      "who": "orchestrator",
-      "ref": "c5deffa3",
+      "status": "done",
+      "who": "integrator",
+      "ref": "1ab41089",
       "note": "verifier pass attempt 2 (attempt 1 failed on kb-6 test number + box 8 provenance); remainders in QA-3.rest",
-      "by": "session:orchestrator",
-      "at": "2026-12-19T14:49:12.238Z"
+      "by": "session:integrator",
+      "at": "2026-12-19T16:03:42.798Z"
     }
   }
 }

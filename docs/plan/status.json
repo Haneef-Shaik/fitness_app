@@ -434,12 +434,12 @@
       "at": "2026-12-18T21:44:05.057Z"
     },
     "AP-2.relink": {
-      "status": "in review",
-      "who": "orchestrator",
-      "ref": "ebc70483",
+      "status": "done",
+      "who": "integrator",
+      "ref": "96e75359",
       "note": "verifier pass attempt 1; AC38 and AC14 pass on CPH2381; AC01 fails later at add-planned-exercise (unrelated, risk noted for QA-3)",
-      "by": "session:orchestrator",
-      "at": "2026-12-19T01:21:29.349Z"
+      "by": "session:integrator",
+      "at": "2026-12-19T01:26:44.601Z"
     }
   }
 }

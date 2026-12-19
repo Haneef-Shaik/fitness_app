@@ -1,5 +1,6 @@
-CAUGHT   Log set reads the draft of the last render, not the typed one  ->  ✕ a Log set tap that lands before the typed figures have rendered logs the typed weight and reps (1064 ms)
-CAUGHT   an edit is applied to the last render's draft, so the second figure replaces the first  ->  ✕ two figures typed back to back both reach the pad (the second does not replace the first) (25 ms)
-CAUGHT   an edit does not update the newest draft before React renders  ->  ✕ a Log set tap that lands before the typed figures have rendered logs the typed weight and reps (1060 ms)
-CAUGHT   the typed weight is never read into the commit (weight forced to nothing)  ->  ✕ typing then tapping in separate steps logs the typed weight (the ordinary path) (1041 ms)
-4 of 4 mutants caught
+CAUGHT   Log set reads the draft of the last render, not the typed one  ->  ✕ a Log set tap that lands before the typed figures have rendered logs the typed weight and reps (1059 ms)
+CAUGHT   an edit is applied to the last render's draft, so the second figure replaces the first  ->  ✕ two figures typed back to back both reach the pad (the second does not replace the first) (27 ms)
+CAUGHT   an edit does not update the newest draft before React renders  ->  ✕ a Log set tap that lands before the typed figures have rendered logs the typed weight and reps (1059 ms)
+CAUGHT   the typed weight is never read into the commit (weight forced to nothing)  ->  ✕ typing then tapping in separate steps logs the typed weight (the ordinary path) (1045 ms)
+CAUGHT   the newest draft is not brought in line with what React rendered (stale after the exercise changes)  ->  ✕ the figures of the exercise the member switches to are the ones logged, not the previous exercise’s (69 ms)
+5 of 5 mutants caught

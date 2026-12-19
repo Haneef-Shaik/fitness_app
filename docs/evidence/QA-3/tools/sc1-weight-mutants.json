@@ -1,10 +1,46 @@
 {
   "cwd": "apps/mobile",
-  "test": ["pnpm", "exec", "jest", "src/features/training/logger/__tests__/logger-first-set-weight.test.tsx"],
+  "test": [
+    "pnpm",
+    "exec",
+    "jest",
+    "src/features/training/logger/__tests__/logger-first-set-weight.test.tsx"
+  ],
   "mutants": [
-    { "name": "Log set reads the draft of the last render, not the typed one", "file": "src/features/training/logger/LoggerView.tsx", "from": "readDraft: () => latestDraft.current,", "to": "readDraft: () => draft,", "expect": "a Log set tap that lands before" },
-    { "name": "an edit is applied to the last render's draft, so the second figure replaces the first", "file": "src/features/training/logger/LoggerView.tsx", "from": "const next = update(latestDraft.current);", "to": "const next = update(draft);", "expect": "two figures typed back to back" },
-    { "name": "an edit does not update the newest draft before React renders", "file": "src/features/training/logger/LoggerView.tsx", "from": "    latestDraft.current = next;\n    setEdited", "to": "    setEdited", "expect": "a Log set tap that lands before" },
-    { "name": "the typed weight is never read into the commit (weight forced to nothing)", "file": "src/features/training/logger/set-draft.ts", "from": "const load = lifts ? parse(draft.load) : null;", "to": "const load = lifts ? parse('') : null;", "expect": "typing then tapping in separate steps" }
+    {
+      "name": "Log set reads the draft of the last render, not the typed one",
+      "file": "src/features/training/logger/LoggerView.tsx",
+      "from": "readDraft: () => latestDraft.current,",
+      "to": "readDraft: () => draft,",
+      "expect": "a Log set tap that lands before"
+    },
+    {
+      "name": "an edit is applied to the last render's draft, so the second figure replaces the first",
+      "file": "src/features/training/logger/LoggerView.tsx",
+      "from": "const next = update(latestDraft.current);",
+      "to": "const next = update(draft);",
+      "expect": "two figures typed back to back"
+    },
+    {
+      "name": "an edit does not update the newest draft before React renders",
+      "file": "src/features/training/logger/LoggerView.tsx",
+      "from": "    latestDraft.current = next;\n    setEdited",
+      "to": "    setEdited",
+      "expect": "a Log set tap that lands before"
+    },
+    {
+      "name": "the typed weight is never read into the commit (weight forced to nothing)",
+      "file": "src/features/training/logger/set-draft.ts",
+      "from": "const load = lifts ? parse(draft.load) : null;",
+      "to": "const load = lifts ? parse('') : null;",
+      "expect": "typing then tapping in separate steps"
+    },
+    {
+      "name": "the newest draft is not brought in line with what React rendered (stale after the exercise changes)",
+      "file": "src/features/training/logger/LoggerView.tsx",
+      "from": "  useLayoutEffect(() => {\n    latestDraft.current = draft;\n  });",
+      "to": "  useLayoutEffect(() => {});",
+      "expect": "the figures of the exercise the member switches to are the ones logged"
+    }
   ]
 }

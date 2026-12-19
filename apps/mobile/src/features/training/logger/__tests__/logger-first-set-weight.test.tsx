@@ -99,6 +99,41 @@ async function freshExercise() {
   return store;
 }
 
+/** Bench prescribed 60 kg x 8 and Squat prescribed 100 kg x 5: each opens with its own prefill. */
+async function twoExercises() {
+  const w = world({ start: Date.now() });
+  const store = w.open(offline);
+  const sessionId = await store.startWorkout('Two');
+  const squat = { ...bench, id: '00000000-0000-4000-8000-0000000000e3', name: 'Squat' };
+  const planned = (exercise: typeof bench, loadKg: number, reps: number) => ({
+    id: w.uuid(),
+    exercise,
+    sets: 3,
+    repsMin: reps,
+    repsMax: reps,
+    loadKg,
+    durationSeconds: null,
+    distanceMetres: null,
+    restSeconds: 120,
+    supersetId: null,
+  });
+  await store.updateWorkout(sessionId, (s) => ({
+    ...s,
+    instances: [
+      { id: w.uuid(), exercise: bench, prescription: planned(bench, 60, 8), skipped: false },
+      { id: w.uuid(), exercise: squat, prescription: planned(squat, 100, 5), skipped: false },
+    ],
+  }));
+  const themes = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
+  await themes.hydrate();
+  render(
+    <ThemeProvider store={themes}>
+      <Harness store={store} sessionId={sessionId} />
+    </ThemeProvider>,
+  );
+  return store;
+}
+
 const field = (label: string) => screen.getByLabelText(label);
 const logButton = () => screen.getByRole('button', { name: t('logSet') });
 const committed = (store: Store) => store.getSnapshot().data.sessions[0]?.sets ?? [];
@@ -156,5 +191,17 @@ describe('first set of a freshly added exercise keeps the typed weight', () => {
       }));
     });
     expect(field('Weight (kg)').props.value).toBe('62.5');
+  });
+});
+
+describe('the pad follows the exercise on show', () => {
+  it('the figures of the exercise the member switches to are the ones logged, not the previous exercise’s', async () => {
+    const store = await twoExercises();
+    expect(field('Weight (kg)').props.value).toBe('60');
+    fireEvent.press(screen.getByText('Squat'));
+    expect(field('Weight (kg)').props.value).toBe('100');
+    fireEvent.press(logButton());
+    await waitFor(() => expect(committed(store)).toHaveLength(1));
+    expect(committed(store)[0]).toMatchObject({ loadKg: 100, reps: 5 });
   });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import {
   epley,
@@ -151,7 +151,10 @@ export function LoggerView({
   const draft = edited?.key === draftKey ? edited.draft : fresh();
   // The newest draft, written by every edit before React renders it, so Log set never acts on a render the member has already typed past.
   const latestDraft = useRef(draft);
-  latestDraft.current = draft;
+  // Brought in line with what React rendered after every commit (a new prefill, a different exercise), before the next tap.
+  useLayoutEffect(() => {
+    latestDraft.current = draft;
+  });
   const editDraft = (update: (current: SetDraft) => SetDraft) => {
     const next = update(latestDraft.current);
     latestDraft.current = next;

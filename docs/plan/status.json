@@ -130,12 +130,12 @@
       "at": "2026-12-02T18:57:47.356Z"
     },
     "DS-6": {
-      "status": "in review",
-      "who": "implementer",
-      "ref": "plan/ds-6@02ac3df2",
+      "status": "done",
+      "who": "integrator",
+      "ref": "7415baca",
       "note": "attempt 1 ready for verification",
-      "by": "session:implementer",
-      "at": "2026-12-19T17:22:57.421Z"
+      "by": "session:integrator",
+      "at": "2026-12-19T17:33:06.184Z"
     },
     "DS-4": {
       "status": "done",

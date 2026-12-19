@@ -2513,5 +2513,17 @@
     "by": "session:implementer",
     "at": "2026-12-19T17:22:57.421Z",
     "id": "a-1797700977421-1jxuvo"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-6",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "7415baca",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-19T17:33:06.184Z",
+    "id": "a-1797701586184-5rm3fs"
   }
 ]

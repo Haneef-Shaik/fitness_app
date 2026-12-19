@@ -442,12 +442,12 @@
       "at": "2026-12-19T01:26:44.601Z"
     },
     "QA-3": {
-      "status": "claimed",
-      "who": "S7",
-      "ref": "plan/qa-3",
-      "note": "attempt 1; phone only via lock, no emulators; fixes first, then sweeps; owner: no handoffs",
-      "by": "session:S7",
-      "at": "2026-12-19T01:34:52.771Z"
+      "status": "in review",
+      "who": "orchestrator",
+      "ref": "c5deffa3",
+      "note": "verifier pass attempt 2 (attempt 1 failed on kb-6 test number + box 8 provenance); remainders in QA-3.rest",
+      "by": "session:orchestrator",
+      "at": "2026-12-19T14:49:12.238Z"
     }
   }
 }

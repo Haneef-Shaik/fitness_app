@@ -34,7 +34,7 @@ import { readServer } from './verify-server.mjs';
 
 const USAGE = `usage: pnpm journeys --serial <serial> (--build | --apk <path>) [--abi arm64-v8a|x86_64]
   [--only AC01,AC14] [--network reference|none] [--results <dir>] [--stack-dir <running replay dir>]
-  [--keep-stack] [--keep-app] [--break ui|server]`;
+  [--keep-stack] [--keep-app] [--break ui|server] [--font-scale 1..3 (a build with this text size, with --build)]`;
 const FLOWS = join(REPO_ROOT, 'journeys/flows');
 
 export function parseOptions(argv) {
@@ -52,6 +52,7 @@ export function parseOptions(argv) {
       'keep-stack': { type: 'boolean', default: false },
       'keep-app': { type: 'boolean', default: false },
       break: { type: 'string' },
+      'font-scale': { type: 'string' },
     },
     strict: true,
     allowPositionals: false,
@@ -61,6 +62,8 @@ export function parseOptions(argv) {
   if (!NETWORK_PROFILES[values.network])
     throw new Error(`--network must be one of ${Object.keys(NETWORK_PROFILES).join(', ')}`);
   const journeys = selectJourneys(values.only);
+  if (values['font-scale'] && !values.build)
+    throw new Error('--font-scale is baked into a build, so it needs --build');
   if (values.break && !BREAKS.includes(values.break))
     throw new Error(`--break must be one of ${BREAKS.join(', ')}`);
   if (values.break && !journeys.includes('AC14'))
@@ -276,6 +279,7 @@ function apkFor(options, keys, out) {
     out: join(out, 'apk'),
     publishableKey: keys.publishableKey,
     abi: options.abi,
+    fontScale: options['font-scale'],
   });
   return checkApk(built.apk);
 }

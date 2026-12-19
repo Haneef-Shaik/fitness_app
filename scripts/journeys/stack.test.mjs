@@ -66,3 +66,36 @@ test('keys are read only from the replay API URL, and a status for another stack
     (error) => !error.message.includes('sb_secret_leak'),
   );
 });
+
+// QA-3: a second run of the suite on its own port block, so two goals never share a replay, a proxy or a port.
+import { spawnSync } from 'node:child_process';
+const configWith = (env) =>
+  spawnSync(
+    process.execPath,
+    [
+      '-e',
+      "import('./scripts/journeys/config.mjs').then((c)=>console.log(JSON.stringify([c.JOURNEY_API_URL,c.PROXY_PORT,c.CONTROL_PORT,c.JOURNEY_PROJECT_ID])))",
+    ],
+    { env: { ...process.env, ...env }, encoding: 'utf8' },
+  );
+
+test('JOURNEY_PORT_BLOCK and JOURNEY_PROJECT_ID move the whole suite to another block', () => {
+  const run = configWith({ JOURNEY_PORT_BLOCK: '629', JOURNEY_PROJECT_ID: 'fitlog_qa3_replay' });
+  assert.equal(run.status, 0);
+  assert.deepEqual(JSON.parse(run.stdout), [
+    'http://127.0.0.1:62921',
+    62931,
+    62932,
+    'fitlog_qa3_replay',
+  ]);
+});
+
+test('the shared stack block and a malformed block or project id are refused', () => {
+  for (const env of [
+    { JOURNEY_PORT_BLOCK: '553' },
+    { JOURNEY_PORT_BLOCK: '62' },
+    { JOURNEY_PROJECT_ID: 'fitlog_qa3' },
+    { JOURNEY_PROJECT_ID: 'supabase_replay' },
+  ])
+    assert.notEqual(configWith(env).status, 0, JSON.stringify(env));
+});

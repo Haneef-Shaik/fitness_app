@@ -27,6 +27,17 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
+/**
+ * The text size to render at. A journey build (scripts/journeys/build-apk.mjs --font-scale 2) sets
+ * EXPO_PUBLIC_JOURNEY_FONT_SCALE so the 200% text check (QA-3) can run on a phone whose text size the test cannot change
+ * (a shared phone: no permission or setting is touched). Every other build leaves it unset and follows the system size.
+ */
+export function resolveFontScale(system: number, override: string | undefined): number {
+  const forced = Number(override);
+  return Number.isFinite(forced) && forced >= 1 && forced <= 3 ? forced : system;
+}
+const JOURNEY_FONT_SCALE = process.env.EXPO_PUBLIC_JOURNEY_FONT_SCALE;
+
 export function ThemeProvider({
   children,
   definition = momentum,
@@ -35,7 +46,8 @@ export function ThemeProvider({
   const [store] = useState(() => providedStore ?? createPreferenceStore(AsyncStorage));
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const systemScheme = useColorScheme();
-  const { fontScale } = useWindowDimensions();
+  const { fontScale: systemFontScale } = useWindowDimensions();
+  const fontScale = resolveFontScale(systemFontScale, JOURNEY_FONT_SCALE);
   const scheme = resolveColorScheme(
     snapshot.preference,
     systemScheme === 'dark' ? 'dark' : 'light',

@@ -10,7 +10,7 @@ import { invokedDirectly, REPO_ROOT } from '../backend/local-stack.mjs';
 
 const DIR = join(REPO_ROOT, 'scripts/journeys');
 export const MUTANTS = [
-  ['stack.mjs', 'outside 586xx port guard', 'if (!/^586\\d\\d$/.test(port))', 'if (false)'],
+  ['stack.mjs', 'outside 586xx port guard', 'if (!JOURNEY_PORT_PATTERN.test(port))', 'if (false)'],
   ['stack.mjs', 'replay directory guard', 'if (!same) throw', 'if (false) throw'],
   ['stack.mjs', 'status API URL guard', 'if (status?.API_URL !== JOURNEY_API_URL)', 'if (false)'],
   ['seed.mjs', 'seed target guard', 'if (apiUrl !== JOURNEY_API_URL) throw', 'if (false) throw'],

@@ -85,3 +85,15 @@ test('the gradle task is the release variant for one named ABI', () => {
   assert.deepEqual(gradleArgs('x86_64'), ['assembleRelease', '-PreactNativeArchitectures=x86_64']);
   assert.throws(() => gradleArgs('mips'), /ABI/);
 });
+
+test('a journey build takes a text size only when asked, and only from 100% to 300% (QA-3)', () => {
+  const key = 'sb_publishable_x';
+  assert.equal(buildEnv({}, key).EXPO_PUBLIC_JOURNEY_FONT_SCALE, undefined);
+  assert.equal(buildEnv({}, key, 2).EXPO_PUBLIC_JOURNEY_FONT_SCALE, '2');
+  // A text size from the caller's own environment never gets into the build.
+  assert.equal(
+    buildEnv({ EXPO_PUBLIC_JOURNEY_FONT_SCALE: '2' }, key).EXPO_PUBLIC_JOURNEY_FONT_SCALE,
+    undefined,
+  );
+  for (const bad of [0, 0.5, 4, 'abc']) assert.throws(() => buildEnv({}, key, bad), /font scale/);
+});

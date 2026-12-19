@@ -57,8 +57,14 @@ export function patchManifest(text) {
   );
 }
 
-/** The build environment: the caller's, without any EXPO_PUBLIC_ flag, plus the proxy URL and the replay key. */
-export function buildEnv(base, publishableKey) {
+/**
+ * The build environment: the caller's, without any EXPO_PUBLIC_ flag, plus the proxy URL and the replay key. `fontScale`
+ * (QA-3) bakes a fixed text size into this journey build only, for the 200% text check on a phone whose setting cannot be
+ * changed; a build without it follows the phone's text size.
+ */
+export function buildEnv(base, publishableKey, fontScale) {
+  if (fontScale !== undefined && !(Number(fontScale) >= 1 && Number(fontScale) <= 3))
+    throw new Error('The journey font scale must be from 1 to 3');
   if (!/^sb_publishable_/.test(publishableKey ?? ''))
     throw new Error('The journey build takes a publishable key only');
   const env = Object.fromEntries(
@@ -68,6 +74,7 @@ export function buildEnv(base, publishableKey) {
     ...env,
     EXPO_PUBLIC_SUPABASE_URL: APP_API_URL,
     EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey,
+    ...(fontScale === undefined ? {} : { EXPO_PUBLIC_JOURNEY_FONT_SCALE: String(fontScale) }),
     NODE_ENV: 'production',
     // Expo would otherwise load apps/mobile/.env* files and bring EXPO_PUBLIC_ flags back into the bundle.
     EXPO_NO_DOTENV: '1',
@@ -86,8 +93,8 @@ function step(command, args, options) {
 }
 
 /** Builds the release APK into `out` and returns its path, size, hash and the commit it was built from. */
-export function build({ out, publishableKey, abi = 'arm64-v8a', env = process.env }) {
-  const buildEnvironment = buildEnv(env, publishableKey);
+export function build({ out, publishableKey, abi = 'arm64-v8a', env = process.env, fontScale }) {
+  const buildEnvironment = buildEnv(env, publishableKey, fontScale);
   // The commit and whether app files differ from it, read before anything is generated or compiled.
   const commit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: REPO_ROOT, encoding: 'utf8' });
   // Any change under the app or the shared packages, untracked files included, marks the build as not of `commit`.
@@ -114,7 +121,7 @@ export function build({ out, publishableKey, abi = 'arm64-v8a', env = process.en
   writeFileSync(join(xmlDir, 'journey_network_security.xml'), NETWORK_SECURITY_XML);
   step('./gradlew', gradleArgs(abi), { cwd: join(MOBILE, 'android'), env: buildEnvironment });
   mkdirSync(resolve(out), { recursive: true });
-  const apk = join(resolve(out), `fitlog-journeys-${abi}.apk`);
+  const apk = join(resolve(out), `fitlog-journeys-${abi}${fontScale ? `-text${fontScale}` : ''}.apk`);
   copyFileSync(join(MOBILE, 'android/app/build/outputs/apk/release/app-release.apk'), apk);
   const meta = {
     apk,
@@ -126,6 +133,7 @@ export function build({ out, publishableKey, abi = 'arm64-v8a', env = process.en
     applicationId: APP_ID,
     variant: 'release',
     apiUrl: APP_API_URL,
+    fontScale: fontScale ?? null,
   };
   writeFileSync(`${apk}.json`, `${JSON.stringify(meta, null, 2)}\n`);
   return meta;

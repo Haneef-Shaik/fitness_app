@@ -5,6 +5,8 @@ import { projectId, REPO_ROOT } from '../backend/local-stack.mjs';
 import {
   EXCLUDED_SERVICES,
   JOURNEY_API_URL,
+  JOURNEY_PORT_BLOCK,
+  JOURNEY_PORT_PATTERN,
   JOURNEY_PORTS,
   JOURNEY_PROJECT_ID,
 } from './config.mjs';
@@ -26,8 +28,8 @@ export function journeyConfig(text) {
   if (projectId(out) !== JOURNEY_PROJECT_ID)
     throw new Error('The replay must name its own project_id');
   for (const [, , port] of out.matchAll(PORT_LINE))
-    if (!/^586\d\d$/.test(port))
-      throw new Error(`The replay config has port ${port}, outside 586xx`);
+    if (!JOURNEY_PORT_PATTERN.test(port))
+      throw new Error(`The replay config has port ${port}, outside ${JOURNEY_PORT_BLOCK}xx`);
   if (!out.includes(`port = ${new URL(JOURNEY_API_URL).port}`))
     throw new Error('The replay API port was not applied');
   return out;

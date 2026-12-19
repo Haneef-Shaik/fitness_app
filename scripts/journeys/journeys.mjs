@@ -24,6 +24,12 @@ import {
 // `--break` (a self-test that proves the suite can fail) changes one expectation on purpose: `ui` makes the AC14
 // relaunch flow look for a third set that was never logged, `server` makes the AC14 server check expect three sets.
 
+/** 30 cold starts (the budget's sample); JOURNEY_CS_RUNS lowers it for a trial run only, never for evidence. */
+export function coldStartRuns(env = process.env) {
+  const asked = Number(env.JOURNEY_CS_RUNS ?? 30);
+  return Number.isInteger(asked) && asked >= 1 ? asked : 30;
+}
+
 export const JOURNEYS = Object.freeze({
   AC01: {
     title: 'AC01 Chest day planned, logged, finished and reloaded',
@@ -100,7 +106,7 @@ export const JOURNEYS = Object.freeze({
     steps: [
       { proxy: { mode: 'pass' } },
       { flow: 'cs-1-sign-in.yaml' },
-      { coldStart: { runs: 30 } },
+      { coldStart: { runs: coldStartRuns() } },
     ],
     check: ({ server }) =>
       server.sessions.length === 0 ? [] : ['the cold start journey logged data'],

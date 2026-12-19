@@ -42,17 +42,25 @@ async function rows<T extends Table>(table: T) {
   }
 }
 export async function loadProfile(): Promise<Profile | null> {
+  const backend = requireBackend();
+  // The session's user is known on the device, so the account check and the profile read go out together (one round trip on a
+  // cold start). The check still decides: its failure is thrown, no user is no profile, and another user than the session's is none.
+  const {
+    data: { session },
+    error: sessionError,
+  } = await backend.auth.getSession();
+  if (sessionError) throw sessionError;
+  if (!session) return null;
+  const read = (async () =>
+    backend.from('profiles').select('*').eq('id', session.user.id).maybeSingle())();
+  read.catch(() => undefined);
   const {
     data: { user },
     error: authError,
-  } = await requireBackend().auth.getUser();
+  } = await backend.auth.getUser();
   if (authError) throw authError;
-  if (!user) return null;
-  const { data, error } = await requireBackend()
-    .from('profiles')
-    .select('*')
-    .eq('id', user.id)
-    .maybeSingle();
+  if (!user || user.id !== session.user.id) return null;
+  const { data, error } = await read;
   if (error) throw error;
   return data
     ? {

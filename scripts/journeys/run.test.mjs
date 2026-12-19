@@ -632,3 +632,11 @@ test('the direct stand-in proxy logs nothing, takes no mode and closes at once',
   assert.deepEqual(proxy.log(), []);
   await proxy.close();
 });
+
+test('the cold-start journey takes 30 starts unless a trial run lowers it; a bad value falls back to 30', async () => {
+  const { coldStartRuns } = await import('./journeys.mjs');
+  assert.equal(coldStartRuns({}), 30);
+  assert.equal(coldStartRuns({ JOURNEY_CS_RUNS: '5' }), 5);
+  for (const bad of ['0', '-3', '2.5', 'abc', ''])
+    assert.equal(coldStartRuns({ JOURNEY_CS_RUNS: bad }), bad === '' ? 0 || 30 : 30, bad);
+});

@@ -84,16 +84,22 @@ export async function loadAccountSnapshot(session: {
   readonly emailVerified: boolean;
 }): Promise<AccountSnapshot> {
   const client = requireBackend();
-  const status = await client.rpc('account_status_v1');
+  // Both reads need only the session, so they go out together: a cold start waits one round trip, not two. The status stays the
+  // answer that decides (its failure is thrown first); a profile read that fails after it is never left unhandled.
+  const statusCall = Promise.resolve(client.rpc('account_status_v1'));
+  const profileCall = (async () =>
+    client
+      .from('profiles')
+      .select('setup_step, setup_answers, display_name, date_of_birth')
+      .eq('id', session.userId)
+      // the gate's own wait (deadline.ts) is the only waiting policy: no hidden retries with their own back-off
+      .retry(false)
+      .maybeSingle())();
+  profileCall.catch(() => undefined);
+  const status = await statusCall;
   if (status.error) throw withStatus(status.error, status.status);
   const accountStatus = parsed(() => accountStatusSchema.parse(status.data));
-  const profile = await client
-    .from('profiles')
-    .select('setup_step, setup_answers, display_name, date_of_birth')
-    .eq('id', session.userId)
-    // the gate's own wait (deadline.ts) is the only waiting policy: no hidden retries with their own back-off
-    .retry(false)
-    .maybeSingle();
+  const profile = await profileCall;
   if (profile.error) throw withStatus(profile.error, profile.status);
   const row = profile.data;
   return {

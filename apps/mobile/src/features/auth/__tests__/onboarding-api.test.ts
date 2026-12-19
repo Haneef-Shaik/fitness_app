@@ -123,6 +123,33 @@ describe('loadAccountSnapshot', () => {
     expect(snapshot.displayName).toBe('Arjun');
   });
 
+  it('asks the status and the profile at the same time, not one after the other (cold start: one round trip less)', async () => {
+    let answerStatus: (value: object) => void = () => {};
+    mockClient.rpc.mockReturnValue(
+      new Promise((resolve) => {
+        answerStatus = resolve;
+      }),
+    );
+    mockClient.from.mockReturnValue(
+      query({
+        data: { setup_step: 'done', setup_answers: {}, display_name: 'A', date_of_birth: null },
+        error: null,
+      }),
+    );
+    const pending = loadAccountSnapshot(session);
+    // The status has not answered yet; the profile read must already be on its way.
+    await Promise.resolve();
+    expect(mockClient.from).toHaveBeenCalledWith('profiles');
+    answerStatus({ data: 'active', error: null });
+    await expect(pending).resolves.toMatchObject({ state: { accountStatus: 'active' } });
+  });
+
+  it('a refused status is the failure even when the profile read fails too, and nothing is left unhandled', async () => {
+    mockClient.rpc.mockResolvedValue({ data: null, error: { message: 'revoked' }, status: 401 });
+    mockClient.from.mockReturnValue(query({ data: null, error: { message: 'also' }, status: 500 }));
+    await expect(loadAccountSnapshot(session)).rejects.toMatchObject({ status: 401 });
+  });
+
   it('an account with no profile row has no setup step and no answers', async () => {
     mockClient.rpc.mockResolvedValue({ data: 'none', error: null });
     mockClient.from.mockReturnValue(query({ data: null, error: null }));

@@ -5,6 +5,7 @@
 # "Don't send" while the runner installs. The stay-awake setting is restored afterwards, the app is uninstalled, the lock is released.
 #   zsh phone-run.sh <results dir> <run.mjs arguments...>      (give --apk <apk> --stack-dir <replay dir> and --only ...)
 RESULTS=$1; shift
+mkdir -p $RESULTS; DS_LOG=$RESULTS/device-settings.log
 S=f24d6dbc
 ME=qa-3-rest-implementer-a5e4516d4cf4c5f6e
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -16,6 +17,7 @@ echo $ME > /private/tmp/fitlog-phone.lock/owner
 WATCH=
 STAY=$(adb -s $S shell settings get global stay_on_while_plugged_in | tr -d '\r')
 restore() {
+  ds_restore
   [[ -n $WATCH ]] && kill $WATCH 2>/dev/null
   adb -s $S shell svc power stayon false 2>/dev/null
   [[ $STAY != 0 && $STAY != null ]] && adb -s $S shell settings put global stay_on_while_plugged_in $STAY
@@ -23,10 +25,12 @@ restore() {
   [[ $(cat /private/tmp/fitlog-phone.lock/owner 2>/dev/null) == $ME ]] && rm -rf /private/tmp/fitlog-phone.lock
   echo "phone settings restored (stay_on $STAY); app removed; lock released"
 }
+source $HERE/device-settings.sh
 trap restore EXIT INT TERM
 while (( $(echo "$(uptime | sed 's/.*averages: //' | cut -d' ' -f1 | tr -d ',') >= 8" | bc) )); do echo "host load too high; waiting"; sleep 20; done
 adb -s $S shell svc power stayon usb; adb -s $S shell input keyevent KEYCODE_WAKEUP
 adb -s $S shell dumpsys window | grep -q "mDreamingLockscreen=true\|isKeyguardShowing=true" && { echo "phone is locked: not ready"; exit 3; }
 ( until adb -s $S shell pm list packages com.fitlog.app.journeys 2>/dev/null | grep -q 'package:com.fitlog.app.journeys'; do node $HERE/../../AP-2/tools/drive.mjs tap "Don’t send" >/dev/null 2>&1 || node $HERE/../../AP-2/tools/drive.mjs tap "Don't send" >/dev/null 2>&1; sleep 4; done ) &
 WATCH=$!
+ds_recover; ds_apply "$DS_MODES" || exit 2
 cd $REPO && node scripts/journeys/run.mjs --serial $S --results $RESULTS "$@"

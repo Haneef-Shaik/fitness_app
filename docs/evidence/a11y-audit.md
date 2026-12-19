@@ -17,7 +17,7 @@ limits below.
   `font-scale-mutations.txt`; never in a release build). Android refuses `settings put system font_scale` on this phone, and a security or
   verification setting is not for an agent to change. The sign-in and sign-up screens (twelve keyboard captures, `QA-3/runs/run19-lt`),
   Today, Train, Food, Progress and Settings (a view-tree audit per screen: every control named, at least 48 dp = 144 px, no text
-  control cut off; `QA-3/runs/run21-lt`, `run22-lt`) and one logged set (`lt-log-set`) were walked at 200%.
+  control cut off; `QA-3/runs/run21-lt`, `run28-lt`, `run30-lt`) and one logged set (`lt-log-set`) were walked at 200%.
 - **TalkBack: not done on the phone.** Turning TalkBack on means enabling an accessibility service, which is a secure setting; the
   standing rule is that an agent changes no security setting. The substitute is the view-tree audit above (the same names, roles
   and sizes TalkBack reads) plus the jest audits below. This is the one scenario of AC31 that stays open (see the last table).
@@ -30,7 +30,7 @@ Everything marked "jest" below says what that does and does not prove.
 
 | # | Area | Finding | Settled |
 | --- | --- | --- | --- |
-| P1 | 200% text, Settings header | The Settings title was split mid-word ("Setti" / "ngs") beside the "Edit profile" action, found in `run21-lt` | **Fixed** in the shared `Header`: at a font scale of 1.5 or more the action goes under the title (`header-large-text.test.tsx`, 3 tests, 3 of 3 mutants caught: `header-large-text-mutations.txt`). Re-checked in `run22-lt`. |
+| P1 | 200% text, Settings header | The Settings title was split mid-word ("Setti" / "ngs") beside the "Edit profile" action, found in `run21-lt` | **Fixed** in the shared `Header`: at a font scale of 1.5 or more the action goes under the title (`header-large-text.test.tsx`, 3 tests, 3 of 3 mutants caught: `header-large-text-mutations.txt`). Re-checked in `run30-lt`. |
 | P2 | 200% text, welcome and sign-in screens | The screens are taller than the window, so the buttons and the email field sit below the fold | **Accepted, with a reason**: the screens scroll, the keyboard check reaches each action button after one scroll with the keyboard open (twelve captures, `run19-lt`), and the journey flows scroll to them. No control is hidden for good. |
 | P3 | View-tree audit, Train and Progress | "Discard workout" (25 px high) and "Analytics" (24 px high) were reported under 48 dp | **Audit artefact, fixed in the audit**, not in the app: both are cut off by the tab bar at the scroll edge, so the bounds reported are the visible slice; the audit now skips a control clipped by its scrolling parent (`a11y-tree.mjs`, unit-tested). The full controls are taller than 48 dp. |
 | P4 | The live logger at 200% | The logger's running clock keeps `uiautomator` from reaching an idle state, so the logger itself cannot be dumped | **Accepted, with a reason**: the logger is covered by `logger-a11y.test.tsx` and by the 200% set log on the phone (`lt-log-set`: the weight and reps fields, Log set and the set chip were all reachable and typed into). |

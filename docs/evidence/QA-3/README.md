@@ -21,7 +21,9 @@ Passing runs that prove a box are in bold. A failed run is kept when it shows a 
 | **run10 (06:59Z)** | SW | **SW passes** | AC29: sign-out refused while work waits (with the reason), second member sees nothing of the first, the first member's two sets are intact |
 | **run13 (07:31Z)** | MST | **pass** | AC02 (previous workout, draft excluded), AC03 (1,920 kg·reps, 3 working sets counted, same after relaunch), AC17 (remove the strongest set of a 40-day-old workout: e1RM 116.67 to 101.33 kg, "Kept" times, set deleted not erased, other sessions untouched) |
 | **run18 (08:37Z)** | KB | **pass**, 12 captures | box 8 at normal text: see "Keyboard" |
-| run20 to run26 | LT (run21, run22), the default suite (runs 23 to 26) | see "200% text" and "Full journey run" | each failure was a harness or flow fault, kept for the finding |
+| run20 to run26 | LT (run21, run22, run28), the default suite (runs 23 to 26) | see "200% text" and "Full journey run" | each failure was a harness or flow fault, kept for the finding |
+| **run30** | LT at 200% text | **pass** | box 2 and 8 at 200%: see "200% text" |
+| **run29, run31** | SW (run29), MST (run31) after the flows' tab-tap change | **both pass** | the flows changed after run10 and run13 were re-run; run29's MST failed only because the runner read the server before the edit had synced (the flow now waits for the sync chip to go) |
 | **run27 (11:06Z)** | the default suite AC01, AC14, AC38 | **pass, 3 of 3** | box 9, see "Full journey run" |
 | tapbench | set-commit p95 | see "Set commit" | box 3 |
 
@@ -70,7 +72,20 @@ mutation checks.
 
 ## 200% text (boxes 2 and 8)
 
-TBD-LT
+The journey build with the font scale override (`build-apk.mjs --font-scale 2`, never in a release build; the LT journey refuses a build that is
+not at 200%). Nothing here changes the phone's own font setting.
+- **Sign-in and sign-up screens**: twelve keyboard captures at 200% text, all clean (`runs/run19-lt`, KB part). The welcome and sign-in
+  screens are taller than the window at 200%, so the flows scroll to the first button and field; no control is hidden for good.
+- **LT, run30 (`runs/run30-lt`, passes)**: a set logged at 200% (weight and reps typed, Log set, chip shown, server copy checked), then
+  Today, Train, Food, Progress and Settings each opened and their view tree read: every control named, none under 48 dp (144 px at 3 px
+  per dp), none cut off at the screen edge. Controls counted: Today 7, Train 6, Food 6, Progress 8, Settings 2 (the part of Settings in view).
+- **Found on the way** (`a11y-audit.md`, P1 to P4): in run21 the Settings title was split mid-word beside "Edit profile": a real defect, fixed
+  in `Header` (stacks the action under the title at a font scale of 1.5 or more; `header-large-text.test.tsx`, 3 of 3 mutants caught); the screenshot
+  in run28 and run30 shows "Settings" whole with "Edit profile" under it. Train "Discard workout" (25 px) and Progress "Analytics" (24 px)
+  were slices cut by the tab bar, so the audit now skips a control clipped by its scrolling parent. The logger cannot be dumped (its clock keeps
+  uiautomator from idling), so only the set log was driven there.
+- Failed attempts kept for the record: `run22-lt-programmes-below-fold` (my wait for a row that is below the fold at 200%), run28 (Settings flow
+  waited for a row below the fold; the header itself was fine).
 
 ## Set commit (box 3)
 

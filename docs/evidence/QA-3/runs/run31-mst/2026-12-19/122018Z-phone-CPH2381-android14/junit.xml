@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="0">
+  <testcase name="AC02 AC03 AC17 Previous workout, volume and e1RM, and a past workout edited" classname="journeys" time="307.6" />
+</testsuite>

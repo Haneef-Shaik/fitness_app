@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
+import { useKeyboardScroll } from '@/ui/keyboard';
 import { AppText, Icon } from '@/ui';
 import type { IconName } from '@/ui/icon-glyphs';
 import type { SyncLine } from './logger-model';
@@ -17,6 +18,7 @@ export function LoggerFrame({
   children,
 }: PropsWithChildren<{ header: ReactNode; footer?: ReactNode }>) {
   const { theme } = useTheme();
+  const { scrollProps, bottomRoom } = useKeyboardScroll();
   return (
     <SafeAreaView
       style={{ flex: 1, backgroundColor: theme.colors.surface }}
@@ -25,7 +27,10 @@ export function LoggerFrame({
       <View style={{ paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.sm }}>
         {header}
       </View>
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        {...scrollProps}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: bottomRoom }}
+      >
         <View
           style={{
             width: '100%',

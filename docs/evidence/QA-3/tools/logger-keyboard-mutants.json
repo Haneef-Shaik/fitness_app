@@ -1,0 +1,25 @@
+{
+  "cwd": "apps/mobile",
+  "test": [
+    "pnpm",
+    "exec",
+    "jest",
+    "src/features/training/logger/__tests__/logger-a11y.test.tsx"
+  ],
+  "mutants": [
+    {
+      "name": "the logger leaves no room under its content for the keyboard",
+      "file": "src/features/training/logger/LoggerFrame.tsx",
+      "from": "contentContainerStyle={{ flexGrow: 1, paddingBottom: bottomRoom }}",
+      "to": "contentContainerStyle={{ flexGrow: 1 }}",
+      "expect": "scrolls the Weight field above the keyboard"
+    },
+    {
+      "name": "the logger never scrolls the focused field into view",
+      "file": "src/features/training/logger/LoggerFrame.tsx",
+      "from": "{...scrollProps}",
+      "to": "keyboardShouldPersistTaps=\"handled\"",
+      "expect": "scrolls the Weight field above the keyboard"
+    }
+  ]
+}

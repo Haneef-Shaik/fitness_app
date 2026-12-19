@@ -1,0 +1,3 @@
+CAUGHT   the logger leaves no room under its content for the keyboard  ->  ✕ scrolls the Weight field above the keyboard and leaves room under the content for it (68 ms)
+CAUGHT   the logger never scrolls the focused field into view  ->  ✕ scrolls the Weight field above the keyboard and leaves room under the content for it (70 ms)
+2 of 2 mutants caught

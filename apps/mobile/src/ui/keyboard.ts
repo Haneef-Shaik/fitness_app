@@ -1,5 +1,16 @@
-import { useEffect, useState } from 'react';
-import { Keyboard, Platform, type KeyboardEvent } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Keyboard,
+  Platform,
+  ScrollView,
+  TextInput,
+  useWindowDimensions,
+  type KeyboardEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '@/theme';
 
 /**
  * How far an input must scroll up to sit clear above the soft keyboard (QA-3). `visibleBottom` is the keyboard's top edge in
@@ -32,4 +43,45 @@ export function useKeyboardHeight(): number {
     };
   }, []);
   return height;
+}
+
+/** Waits for the room under the content to be laid out before the focused input is scrolled into view. */
+const REVEAL_AFTER_MS = 32;
+
+/**
+ * Keeps the focused input and the control under it clear of the soft keyboard in a scroll view (QA-3). The window is not
+ * resized by the keyboard (edge-to-edge), so the content gets room as tall as the part of the keyboard that is not already the
+ * system bar, and the focused input is scrolled above the keyboard once that room is laid out. Spread `scrollProps` on the
+ * ScrollView and add `bottomRoom` to the bottom padding of its content.
+ */
+export function useKeyboardScroll() {
+  const { theme } = useTheme();
+  const scroller = useRef<ScrollView>(null);
+  const offset = useRef(0);
+  const keyboard = useKeyboardHeight();
+  const { bottom } = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const bottomRoom = Math.max(0, keyboard - bottom);
+  // One step of room for the control under the input (its button, or the next field's label).
+  const margin = theme.spacing.section + theme.dimensions.touchTarget;
+  useEffect(() => {
+    if (keyboard === 0) return undefined;
+    const timer = setTimeout(() => {
+      const focused = TextInput.State.currentlyFocusedInput?.();
+      focused?.measureInWindow((_x, y, _width, height) => {
+        const delta = revealDelta({ top: y, bottom: y + height }, windowHeight - keyboard, margin);
+        if (delta > 0) scroller.current?.scrollTo({ y: offset.current + delta, animated: true });
+      });
+    }, REVEAL_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [keyboard, windowHeight, margin]);
+  const scrollProps = {
+    ref: scroller,
+    keyboardShouldPersistTaps: 'handled' as const,
+    onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      offset.current = event.nativeEvent.contentOffset.y;
+    },
+    scrollEventThrottle: 16,
+  };
+  return { scrollProps, bottomRoom };
 }

@@ -24,6 +24,8 @@ appId: ${APP_ID}
 - inputText: ${WEIGHT}
 - waitForAnimationToEnd:
     timeout: 1000
+# What was typed must be what the field shows before anything else happens (QA-3 diagnosis of the lost first-set weight).
+- assertVisible: ${WEIGHT}
 - runFlow:
     when:
       true: ${typeof REPS !== 'undefined' && REPS !== ''}
@@ -39,6 +41,7 @@ appId: ${APP_ID}
       - waitForAnimationToEnd:
           timeout: 1000
 - hideKeyboard
+- assertVisible: ${WEIGHT}
 - scrollUntilVisible:
     element: 'Log set'
 - tapOn: 'Log set'

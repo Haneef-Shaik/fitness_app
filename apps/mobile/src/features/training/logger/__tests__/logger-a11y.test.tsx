@@ -3,7 +3,8 @@
  * role and a name, 48 dp to press). See docs/evidence/a11y-audit.md for what jest cannot show and the device notes.
  */
 import { useSyncExternalStore } from 'react';
-import { render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
+import { Keyboard, ScrollView, StyleSheet, TextInput, type KeyboardEvent } from 'react-native';
 import { setCurrentLocale } from '@/lib/i18n';
 import { fixedReducedMotionStore, ReducedMotionProvider } from '@/motion';
 import { ThemeProvider } from '@/theme';
@@ -157,5 +158,53 @@ describe.each([
     await showLogger(1, true);
     expect(controls().length).toBeGreaterThan(4);
     expect(unnamedControls()).toEqual([]);
+  });
+});
+
+/**
+ * QA-3, found by the AC01 journey on the OnePlus CPH2381: with the soft keyboard open the Weight and Reps fields of the live
+ * logger sat behind it, so the journey could not see what it had typed. The logger's own scroll view now keeps the focused
+ * field above the keyboard, the same way the shared Screen does.
+ */
+describe('the live logger with the soft keyboard open', () => {
+  const handlers = new Map<string, (event: KeyboardEvent) => void>();
+  const scrolls: { y?: number }[] = [];
+  beforeEach(() => {
+    handlers.clear();
+    scrolls.length = 0;
+    jest.spyOn(Keyboard, 'addListener').mockImplementation(((
+      name: string,
+      handler: (event: KeyboardEvent) => void,
+    ) => {
+      handlers.set(name, handler);
+      return { remove: () => handlers.delete(name) };
+    }) as never);
+    jest
+      .spyOn(ScrollView.prototype as unknown as { scrollTo: () => void }, 'scrollTo')
+      .mockImplementation(((options: { y?: number }) => void scrolls.push(options)) as never);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('scrolls the Weight field above the keyboard and leaves room under the content for it', async () => {
+    await showLogger(1, false);
+    jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue({
+      measureInWindow: (done: (x: number, y: number, w: number, h: number) => void) =>
+        done(0, 700, 300, 90),
+    } as never);
+    act(() => {
+      (handlers.get('keyboardDidShow') ?? handlers.get('keyboardWillShow'))?.({
+        endCoordinates: { height: 320, screenY: 914 - 320, width: 411, screenX: 0 },
+      } as KeyboardEvent);
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+    const view = screen.UNSAFE_getAllByType(ScrollView)[0]!;
+    expect(
+      Number(StyleSheet.flatten(view.props.contentContainerStyle).paddingBottom),
+    ).toBeGreaterThan(0);
+    expect(scrolls).toHaveLength(1);
+    // The field's bottom edge (790) and the room for the control under it end above the keyboard's top edge (594).
+    expect(790 - (scrolls[0]?.y ?? 0)).toBeLessThan(914 - 320);
   });
 });

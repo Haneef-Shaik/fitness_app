@@ -1,0 +1,43 @@
+{
+  "sessions": [
+    {
+      "id": "177e9c84-5513-407c-8676-36339fc42dfe",
+      "name": "Journey chest day",
+      "status": "completed",
+      "started_at": "2026-12-16T23:26:26.836+00:00",
+      "ended_at": "2026-12-16T23:56:26.836+00:00",
+      "local_date": "2026-12-17",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": "abb2fab6-91ec-4aba-b454-1870fbd984a9",
+      "revision": 4
+    }
+  ],
+  "sets": [
+    {
+      "id": "79725b5c-12cd-49f1-b647-f1e0f1b18d26",
+      "session_id": "177e9c84-5513-407c-8676-36339fc42dfe",
+      "instance_id": "9ee95ae3-dd4d-4e07-a375-f0ab0907dcd1",
+      "mutation_id": "fdaa34f1-6479-414d-a14c-b19dc6faace8",
+      "reps": 8,
+      "load_kg": 60,
+      "deleted_at": null
+    }
+  ],
+  "occurrences": [
+    {
+      "id": "abb2fab6-91ec-4aba-b454-1870fbd984a9",
+      "local_date": "2026-12-14",
+      "status": "completed",
+      "session_id": "177e9c84-5513-407c-8676-36339fc42dfe",
+      "revision": 2
+    },
+    {
+      "id": "379a9033-b04a-4342-9116-d1e30e0fda7c",
+      "local_date": "2026-12-17",
+      "status": "missed",
+      "session_id": null,
+      "revision": 4
+    }
+  ]
+}

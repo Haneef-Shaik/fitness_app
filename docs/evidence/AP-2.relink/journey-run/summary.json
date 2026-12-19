@@ -1,0 +1,51 @@
+{
+  "startedAt": "2026-12-19T00:26:20.398Z",
+  "finishedAt": "2026-12-19T00:30:13.258Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 55281491,
+    "sha256": "dc71cf0627d74a9ba793f641307845caa041934d7213910654385b42906d7890",
+    "commit": "be6cd1f4d68865536f9cfb613127eeca0ce5ba0b",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:58631"
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 0,
+  "journeys": [
+    {
+      "id": "AC38",
+      "title": "AC38 A finished workout moves to the planned day it belonged to, with the old day reset",
+      "flows": [
+        {
+          "flow": "ac38-relink.yaml",
+          "status": 0,
+          "ms": 220717
+        }
+      ],
+      "ms": 226234,
+      "problems": [],
+      "passed": true
+    }
+  ],
+  "passed": [
+    "AC38"
+  ],
+  "failed": []
+}

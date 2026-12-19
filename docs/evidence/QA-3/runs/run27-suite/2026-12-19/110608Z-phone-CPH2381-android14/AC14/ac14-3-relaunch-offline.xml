@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="32.675" timestamp="2026-12-19T16:59:51">
+    <testcase id="AC14 part 3, relaunch offline" name="AC14 part 3, relaunch offline" classname="AC14 part 3, relaunch offline" file="journeys/flows/ac14-3-relaunch-offline.yaml" time="32.665" timestamp="2026-12-19T16:59:51" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

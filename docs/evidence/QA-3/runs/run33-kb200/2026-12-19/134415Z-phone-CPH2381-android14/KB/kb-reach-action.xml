@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="8.688" timestamp="2026-12-19T19:20:48">
+    <testcase id="KB scroll to the action button, keyboard open" name="KB scroll to the action button, keyboard open" classname="KB scroll to the action button, keyboard open" file="journeys/flows/kb-reach-action.yaml" time="8.681" timestamp="2026-12-19T19:20:48" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

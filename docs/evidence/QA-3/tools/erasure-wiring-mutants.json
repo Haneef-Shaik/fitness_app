@@ -1,0 +1,10 @@
+{
+  "cwd": "apps/mobile",
+  "test": ["pnpm", "exec", "jest", "src/data/__tests__/use-account-session-erasure.test.tsx"],
+  "mutants": [
+    { "name": "forgetAccount is never told the account was erased", "file": "src/data/use-account-session.ts", "from": "forgetAccount(refusedUser, { erased: refusedErased })", "to": "forgetAccount(refusedUser, { erased: false })", "expect": "a refusal found at a cold start (erased true)" },
+    { "name": "a sign-out after a refused renewal drops the erasure word", "file": "src/data/use-account-session.ts", "from": "else refuseNow(userId, erased);", "to": "else refuseNow(userId);", "expect": "a sign-out that follows a refused renewal (erased true)" },
+    { "name": "a cold start drops the erasure word", "file": "src/data/use-account-session.ts", "from": "refuseNow(result.userId, result.erased);", "to": "refuseNow(result.userId);", "expect": "a refusal found at a cold start (erased true)" },
+    { "name": "a workspace refusal drops the erasure word", "file": "src/data/use-account-session.ts", "from": "refusing.current = (userId, erased) => ifCurrent(userId, () => refuseNow(userId, erased));", "to": "refusing.current = (userId) => ifCurrent(userId, () => refuseNow(userId));", "expect": "a refusal reported by the open workspace (erased true)" }
+  ]
+}

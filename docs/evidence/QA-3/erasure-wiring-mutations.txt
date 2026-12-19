@@ -1,0 +1,5 @@
+CAUGHT   forgetAccount is never told the account was erased  ->  ✕ a refusal found at a cold start (erased true) (55 ms)
+CAUGHT   a sign-out after a refused renewal drops the erasure word  ->  ✕ a sign-out that follows a refused renewal (erased true) (52 ms)
+CAUGHT   a cold start drops the erasure word  ->  ✕ a refusal found at a cold start (erased true) (67 ms)
+CAUGHT   a workspace refusal drops the erasure word  ->  ✕ a refusal reported by the open workspace (erased true) (52 ms)
+4 of 4 mutants caught

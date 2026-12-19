@@ -25,6 +25,13 @@ const ALLOWED = [
     a.length === 4 && a[0] === 'shell' && a[1] === 'am' && a[2] === 'force-stop' && a[3] === APP_ID,
   (a) => a.length === 3 && a[0] === 'shell' && a[1] === 'getprop' && PROPERTY.test(a[2]),
   (a) => a.length === 3 && a[0] === 'shell' && a[1] === 'cat' && a[2] === '/proc/meminfo',
+  // QA-3: reads the screen's view tree (to find the soft keyboard and the focused input); it changes nothing on the phone.
+  (a) =>
+    a.length === 4 &&
+    a[0] === 'exec-out' &&
+    a[1] === 'uiautomator' &&
+    a[2] === 'dump' &&
+    a[3] === '/dev/tty',
   (a) => a.length === 3 && a[0] === 'reverse' && a[1] === PORT && a[2] === PORT,
   (a) => a.length === 3 && a[0] === 'reverse' && a[1] === '--remove' && a[2] === PORT,
 ];
@@ -95,4 +102,12 @@ export function readDevice(serial) {
     /MemTotal:\s+(\d+)/.exec(adb(serial, ['shell', 'cat', '/proc/meminfo']))?.[1] ?? 0,
   );
   return describeDevice(serial, props, memKb);
+}
+
+/** The view tree on screen right now, as uiautomator's XML. Not while Maestro is running a flow (two drivers of the phone's accessibility service break each other). */
+export function dumpUi(serial) {
+  const text = adb(serial, ['exec-out', 'uiautomator', 'dump', '/dev/tty'], { timeout: 60_000 });
+  const start = text.indexOf('<?xml');
+  if (start < 0) throw new Error('uiautomator did not return a view tree');
+  return text.slice(start);
 }

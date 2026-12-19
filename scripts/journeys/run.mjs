@@ -15,7 +15,8 @@ import {
   NETWORK_PROFILES,
   PROXY_PORT,
 } from './config.mjs';
-import { adb, attachedDevices, deviceLabel, readDevice } from './device.mjs';
+import { adb, attachedDevices, deviceLabel, dumpUi, readDevice } from './device.mjs';
+import { keyboardGeometry, keyboardProblems } from './keyboard-check.mjs';
 import { createFaultProxy } from './fault-proxy.mjs';
 import { BREAKS, JOURNEYS, selectJourneys } from './journeys.mjs';
 import { exitCode, junitXml, runDirectory, summarize } from './results.mjs';
@@ -154,9 +155,21 @@ export async function waitForLost(proxy, from, count, timeoutMs, pollMs = 250) {
   );
 }
 
+/** Takes the account off or puts it back on the replay, as support would (profiles.status); the app learns it from the server. */
+async function setAccountStatus(keys, accountId, status) {
+  if (!['active', 'disabled'].includes(status)) throw new Error('status must be active or disabled');
+  await seeder(keys).call(`/rest/v1/profiles?id=eq.${accountId}`, {
+    method: 'PATCH',
+    admin: true,
+    body: { status },
+  });
+}
+
 const realDeps = {
   seed: (keys, id) => seeder(keys).adult(randomUUID().slice(0, 8), id.toLowerCase()),
   adb,
+  dumpUi,
+  setAccountStatus,
   checkApk,
   runFlow,
   readServer,
@@ -194,6 +207,10 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
   const dir = join(out, id);
   mkdirSync(dir, { recursive: true });
   const from = proxy.log().length;
+  /** What the steps that are not flows did, with the time: the server checks read it (D17 needs the order of events). */
+  const actions = [];
+  const keyboard = [];
+  const stepProblems = [];
   const result = (extra) => ({
     id,
     title: journey.title,
@@ -210,7 +227,19 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
       if (step.proxy) proxy.setMode(step.proxy);
       else if (step.waitForLost) await waitForLost(proxy, from, step.waitForLost, step.timeoutMs);
       else if (step.forceStop) deps.adb(options.serial, ['shell', 'am', 'force-stop', APP_ID]);
-      else if (step.flow) {
+      else if (step.account) {
+        await deps.setAccountStatus(keys, account.id, step.account);
+        actions.push({ at: new Date().toISOString(), action: `account ${step.account}` });
+      } else if (step.keyboardCheck) {
+        const xml = deps.dumpUi(options.serial);
+        const found = keyboardProblems(xml, step.keyboardCheck);
+        keyboard.push({
+          name: step.keyboardCheck.name,
+          ...keyboardGeometry(xml, step.keyboardCheck),
+          problems: found,
+        });
+        stepProblems.push(...found.map((p) => `${step.keyboardCheck.name}: ${p}`));
+      } else if (step.flow) {
         const ran = await deps.runFlow({
           ...{ serial: options.serial, device, flow: step.flow, account },
           ...{ broken: options.break, out: dir },
@@ -224,7 +253,11 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
     const server = await deps.readServer(keys, account.id);
     writeFileSync(join(dir, 'server.json'), `${JSON.stringify(server, null, 2)}\n`);
     writeFileSync(join(dir, 'proxy-log.json'), `${JSON.stringify(proxyLog, null, 2)}\n`);
-    const problems = journey.check({ server, proxyLog, broken: options.break });
+    writeFileSync(join(dir, 'actions.json'), `${JSON.stringify({ actions, keyboard }, null, 2)}\n`);
+    const problems = [
+      ...stepProblems,
+      ...journey.check({ server, proxyLog, broken: options.break, actions, keyboard }),
+    ];
     for (const problem of problems) process.stdout.write(`    server: ${problem}\n`);
     return result({ problems });
   } catch (error) {

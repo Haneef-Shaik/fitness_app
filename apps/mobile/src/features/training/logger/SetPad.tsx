@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import type { PerformedSet, SessionInstance, WorkoutSession } from '@fitlog/domain';
 import {
@@ -153,6 +153,23 @@ function Dial({
   const { theme } = useTheme();
   const figure = useTextStyle('numberXL');
   const name = unit ? labelWithUnit(label, unit) : label;
+  // What the field shows is its own: a keystroke is kept in the field at once, whatever the screen around it is doing, and the
+  // screen is told. (A controlled field that waits for the screen to hand its value back drops a key that arrives first, on a
+  // phone where the screen is slow to render: the typed 60 showed as 0 on the CPH2381.) A value the screen changes by itself (a
+  // step, a new prefill) replaces the text; the echo of what was typed does not.
+  const [text, setText] = useState(value);
+  const typed = useRef(value);
+  useEffect(() => {
+    if (value !== typed.current) {
+      typed.current = value;
+      setText(value);
+    }
+  }, [value]);
+  const type = (next: string) => {
+    typed.current = next;
+    setText(next);
+    onChange(next);
+  };
   return (
     <View
       style={{
@@ -172,8 +189,8 @@ function Dial({
         <TextInput
           testID={testID}
           accessibilityLabel={name}
-          value={value}
-          onChangeText={onChange}
+          value={text}
+          onChangeText={type}
           inputMode="decimal"
           allowFontScaling={false}
           selectTextOnFocus

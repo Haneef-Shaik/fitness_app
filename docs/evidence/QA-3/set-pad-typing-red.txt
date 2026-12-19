@@ -1,0 +1,5 @@
+Run before SetPad.tsx kept its own text (jest src/features/training/logger/__tests__/set-pad-typing.test.tsx, 19 Dec 2026):
+  x two keystrokes before the parent has handed the first back both stay in the field
+    Expected: "60"   Received: ""
+  Tests: 1 failed, 1 passed, 2 total
+Phone evidence of the fault: AC01 run 03:05Z, step 95 screenshot: typed 60 showed as 0 in the Weight field (results kept in the run folder summarised in handoff).

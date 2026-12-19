@@ -1,0 +1,3 @@
+CAUGHT   the figure shows only what the screen hands back (controlled by the parent again)  ->  ✕ two keystrokes before the parent has handed the first back both stay in the field (22 ms)
+CAUGHT   a value the screen changes by itself never reaches the field  ->  ✕ a value the parent changes (a step, a new prefill) replaces what is shown (5 ms)
+2 of 2 mutants caught

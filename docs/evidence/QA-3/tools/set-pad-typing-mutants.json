@@ -1,0 +1,8 @@
+{
+  "cwd": "apps/mobile",
+  "test": ["pnpm", "exec", "jest", "src/features/training/logger/__tests__/set-pad-typing.test.tsx"],
+  "mutants": [
+    { "name": "the figure shows only what the screen hands back (controlled by the parent again)", "file": "src/features/training/logger/SetPad.tsx", "from": "          value={text}\n          onChangeText={type}", "to": "          value={value}\n          onChangeText={onChange}", "expect": "two keystrokes before the parent has handed the first back both stay in the field" },
+    { "name": "a value the screen changes by itself never reaches the field", "file": "src/features/training/logger/SetPad.tsx", "from": "    if (value !== typed.current) {", "to": "    if (value === '\\u0000') {", "expect": "a value the parent changes (a step, a new prefill) replaces what is shown" }
+  ]
+}

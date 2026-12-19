@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="61.064" timestamp="2026-12-19T10:05:55">
+    <testcase id="AC16 Weight unit change keeps the records" name="AC16 Weight unit change keeps the records" classname="AC16 Weight unit change keeps the records" file="journeys/flows/ms-g-3-units.yaml" time="61.053" timestamp="2026-12-19T10:05:55" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

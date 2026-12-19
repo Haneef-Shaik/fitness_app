@@ -340,7 +340,7 @@ export function checkFood({ mealItems, proxyLog }) {
  */
 export function checkD17({ sessions, sets, proxyLog, actions }) {
   const problems = [];
-  const disabledAt = actions.find((a) => a.action === 'account disable')?.at;
+  const disabledAt = actions.find((a) => a.action === 'account disabled')?.at;
   const activeAt = actions.find((a) => a.action === 'account active')?.at;
   if (!disabledAt || !activeAt) return ['the journey never disabled and re-enabled the account'];
   const { session, problems: sessionProblems } = oneSession(sessions, { status: 'in_progress' });

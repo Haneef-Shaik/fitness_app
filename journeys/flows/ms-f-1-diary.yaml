@@ -49,7 +49,13 @@ name: AC18 AC04 Diary with unknown macros and a manual meal
     visibilityPercentage: 50
 - tapOn: 'Save'
 - extendedWaitUntil:
-    visible: '2,800 of 2,300.*'
+    visible: 'Meals'
     timeout: 60000
+- scrollUntilVisible:
+    element: '2,800 of 2,300.*'
+    direction: UP
+    timeout: 60000
+    visibilityPercentage: 50
 - assertVisible: '500 kcal over target'
+- assertVisible: 'Known for 3 of 3 logged'
 - takeScreenshot: ms-f-over-target

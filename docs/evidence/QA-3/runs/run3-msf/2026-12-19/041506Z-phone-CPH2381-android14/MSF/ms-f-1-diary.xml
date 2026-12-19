@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="1" time="142.605" timestamp="2026-12-19T09:45:27">
+    <testcase id="AC18 AC04 Diary with unknown macros and a manual meal" name="AC18 AC04 Diary with unknown macros and a manual meal" classname="AC18 AC04 Diary with unknown macros and a manual meal" file="journeys/flows/ms-f-1-diary.yaml" time="142.588" timestamp="2026-12-19T09:45:27" status="ERROR">
+      <failure>Element not found: Text matching regex: Add food</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

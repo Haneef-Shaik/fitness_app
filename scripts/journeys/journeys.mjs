@@ -63,7 +63,7 @@ export const JOURNEYS = Object.freeze({
       { flow: 'ac14-1-lost-response.yaml' },
       { proxy: { mode: 'offline' } },
       { flow: 'ac14-2-kill-after-feedback.yaml' },
-      { account: 'disable' },
+      { account: 'disabled' },
       { proxy: { mode: 'pass' } },
       { flow: 'd17-3-refused.yaml' },
       { account: 'active' },

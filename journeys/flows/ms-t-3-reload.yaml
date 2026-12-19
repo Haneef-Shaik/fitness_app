@@ -9,7 +9,9 @@ name: AC03 Same numbers after reload
     timeout: 60000
 - runFlow: common/open-analytics.yaml
 - assertVisible: '1,920'
-- assertVisible: 'kg·reps'
+- assertVisible: '.*kg·reps.*'
+- assertVisible: '3 working sets counted'
+- assertVisible: 'Not scheduled'
 - back
 - extendedWaitUntil:
     visible: 'e1RM · 101.33 kg'

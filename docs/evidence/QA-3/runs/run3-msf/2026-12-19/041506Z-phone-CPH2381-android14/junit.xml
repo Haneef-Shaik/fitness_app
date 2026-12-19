@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="1">
+  <testcase name="AC04 AC18 A diary with unknown macros and a manual meal over target" classname="journeys" time="158.0">
+    <failure message="MSF failed">flow ms-f-1-diary.yaml exited 1
+server: expected meals 500/null, 300/20 and 2000/null (kcal/protein), found 500/null, 300/20</failure>
+  </testcase>
+</testsuite>

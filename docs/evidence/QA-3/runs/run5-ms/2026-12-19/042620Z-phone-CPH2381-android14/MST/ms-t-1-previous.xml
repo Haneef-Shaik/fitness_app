@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="186.336" timestamp="2026-12-19T09:56:39">
+    <testcase id="AC02 Previous chest workout and repeat plan" name="AC02 Previous chest workout and repeat plan" classname="AC02 Previous chest workout and repeat plan" file="journeys/flows/ms-t-1-previous.yaml" time="186.32" timestamp="2026-12-19T09:56:39" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

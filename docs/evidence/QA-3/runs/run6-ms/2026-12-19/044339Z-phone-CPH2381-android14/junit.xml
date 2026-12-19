@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="4" failures="4">
+  <testcase name="D17 A set logged offline survives a refused session and is delivered once after sign-in" classname="journeys" time="628.5">
+    <failure message="D17 failed">error: status must be active or disabled</failure>
+  </testcase>
+  <testcase name="AC29 Queued work stays with its account: sign out is refused, then a second member sees nothing of it" classname="journeys" time="601.9">
+    <failure message="SW failed">flow sw-3-signout-blocked.yaml exited 1
+server: expected sets 5x60, 5x60, found 5x60
+server: 5 set operation(s) were sent that are not the first member's two</failure>
+  </testcase>
+  <testcase name="AC02 AC03 AC17 Previous workout, volume and e1RM, and a past workout edited" classname="journeys" time="254.3">
+    <failure message="MST failed">flow ms-t-2-analytics.yaml exited 1
+server: the old workout should keep only 10x50, found 10x50, 5x100
+server: the strongest set 5x100 should be deleted (kept as history), not erased or live
+server: the app never sent an accepted edit for the old workout</failure>
+  </testcase>
+  <testcase name="AC04 AC18 A diary with unknown macros and a manual meal over target" classname="journeys" time="271.9">
+    <failure message="MSF failed">flow ms-f-1-diary.yaml exited 1</failure>
+  </testcase>
+</testsuite>

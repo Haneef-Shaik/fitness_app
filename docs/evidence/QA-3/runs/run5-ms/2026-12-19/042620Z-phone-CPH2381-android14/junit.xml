@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="3" failures="2">
+  <testcase name="AC02 AC03 AC17 Previous workout, volume and e1RM, and a past workout edited" classname="journeys" time="278.9">
+    <failure message="MST failed">flow ms-t-2-analytics.yaml exited 1
+server: the old workout should keep only 10x50, found 10x50, 5x100
+server: the strongest set 5x100 should be deleted (kept as history), not erased or live
+server: the app never sent an accepted edit for the old workout</failure>
+  </testcase>
+  <testcase name="AC05 AC16 AC19 AC42 Body trend, goals, a deleted weight and a unit change" classname="journeys" time="351.1" />
+  <testcase name="AC04 AC18 A diary with unknown macros and a manual meal over target" classname="journeys" time="237.7">
+    <failure message="MSF failed">flow ms-f-1-diary.yaml exited 1
+server: expected meals 500/null, 300/20 and 2000/null (kcal/protein), found 500/null, 300/20</failure>
+  </testcase>
+</testsuite>

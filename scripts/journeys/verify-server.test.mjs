@@ -448,7 +448,7 @@ const d17Server = () => ({
   sessions: [ws('1', { status: 'in_progress', ended_at: null })],
   sets: [set('m1', 60, 5, { session_id: '1' }), set('m2', 60, 5, { session_id: '1' })],
   actions: [
-    { at: '2026-12-19T10:00:00.000Z', action: 'account disable' },
+    { at: '2026-12-19T10:00:00.000Z', action: 'account disabled' },
     { at: '2026-12-19T10:05:00.000Z', action: 'account active' },
   ],
   proxyLog: [

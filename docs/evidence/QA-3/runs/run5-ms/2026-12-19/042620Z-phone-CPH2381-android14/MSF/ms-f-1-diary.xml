@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="1" time="225.249" timestamp="2026-12-19T10:07:08">
+    <testcase id="AC18 AC04 Diary with unknown macros and a manual meal" name="AC18 AC04 Diary with unknown macros and a manual meal" classname="AC18 AC04 Diary with unknown macros and a manual meal" file="journeys/flows/ms-f-1-diary.yaml" time="225.232" timestamp="2026-12-19T10:07:08" status="ERROR">
+      <failure>Element not found: Text matching regex: Save</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

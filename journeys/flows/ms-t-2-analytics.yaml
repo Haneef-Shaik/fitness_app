@@ -11,7 +11,9 @@ name: AC03 Volume and e1RM
     timeout: 60000
 - runFlow: common/open-analytics.yaml
 - assertVisible: '1,920'
-- assertVisible: 'kg·reps'
+- assertVisible: '.*kg·reps.*'
+- assertVisible: '3 working sets counted'
+- assertVisible: 'Not scheduled'
 - takeScreenshot: ms-t-analytics
 - back
 - extendedWaitUntil:

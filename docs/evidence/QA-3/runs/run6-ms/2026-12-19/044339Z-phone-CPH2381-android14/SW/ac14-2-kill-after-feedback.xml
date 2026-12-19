@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="182.553" timestamp="2026-12-19T10:30:04">
+    <testcase id="AC14 part 2, kill right after local feedback" name="AC14 part 2, kill right after local feedback" classname="AC14 part 2, kill right after local feedback" file="journeys/flows/ac14-2-kill-after-feedback.yaml" time="182.538" timestamp="2026-12-19T10:30:04" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

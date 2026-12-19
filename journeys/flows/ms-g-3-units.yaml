@@ -13,8 +13,10 @@ name: AC16 Weight unit change keeps the records
     visible: 'Units and language.*'
     timeout: 20000
 - tapOn: 'Units and language.*'
+# Wait for the weight chips, not for the Save button: when the phone's zone differs from the account's, the page
+# shows a longer "Use this phone's time zone" button and Save is below the fold until the scroll below.
 - extendedWaitUntil:
-    visible: 'Save preferences'
+    visible: 'App language'
     timeout: 15000
 - tapOn: 'lb'
 - scrollUntilVisible:

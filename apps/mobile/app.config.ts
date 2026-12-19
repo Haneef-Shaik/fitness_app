@@ -4,6 +4,10 @@ import momentum from './src/theme/themes/momentum.json';
 const config: ExpoConfig = {
   name: 'FitLog',
   slug: 'fitlog',
+  // The Expo account that owns the EAS project (OW-3 step 7); EXPO_TOKEN in .env.ops is a robot on it.
+  owner: 'itsmehaneef',
+  // Public id of the EAS project @itsmehaneef/fitlog (created 16 Dec 2026).
+  extra: { eas: { projectId: '1b63a359-645c-42b4-a0a6-e10ee75f2ecd' } },
   scheme: 'fitlog',
   version: '0.1.0',
   userInterfaceStyle: 'automatic',

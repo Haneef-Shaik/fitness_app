@@ -2,7 +2,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { RelinkRefusedError } from '@/data/member-store-relink';
 import { setCurrentLocale } from '@/lib/i18n';
-import { renderKit } from '@/ui/__tests__/kit-harness';
+import { iconNames, renderKit } from '@/ui/__tests__/kit-harness';
 import { SessionDetailScreen } from '../history/SessionDetailScreen';
 import { occurrence, programme, session, trainMember, type TrainMember } from './train-fixtures';
 
@@ -271,6 +271,9 @@ describe('conflict: the day was taken or changed (the 409 choices)', () => {
       ),
     ).toBeOnTheScreen();
     expect(screen.queryByText('Move to another day')).toBeNull();
+    // A taken day is a warning (the member can fix it), not an error: its own icon says so as well as the words.
+    expect(iconNames()).toContain('warning');
+    expect(iconNames()).not.toContain('error');
     await tap('Keep it where it was');
     expect(mockMember.store.discardLocal).toHaveBeenCalledWith(
       '00000000-0000-4000-8000-0000000007a1',
@@ -311,6 +314,7 @@ describe('rejected: a move that is not allowed', () => {
     });
     await open();
     expect(screen.getByText('This move is not allowed')).toBeOnTheScreen();
+    expect(iconNames()).toContain('error');
     expect(screen.getByText(shown)).toBeOnTheScreen();
     expect(screen.queryByText(server)).toBeNull();
     expect(screen.getByText('Choose another day')).toBeOnTheScreen();

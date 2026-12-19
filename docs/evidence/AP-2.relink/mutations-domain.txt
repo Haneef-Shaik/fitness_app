@@ -1,0 +1,37 @@
+killed    a day before the planned day is accepted
+            -> not ok 17 - AC38 fixture: relink-refuses-an-ineligible-day (2 failing)
+killed    the window is eight days
+            -> not ok 17 - AC38 fixture: relink-refuses-an-ineligible-day (2 failing)
+killed    the window is read in UTC, not the day's own zone
+            -> not ok 23 - relinkProblem: the window is the occurrence date to seven days later, in the occurrence zone (1 failing)
+killed    a cancelled day is accepted
+            -> not ok 17 - AC38 fixture: relink-refuses-an-ineligible-day (2 failing)
+killed    the same day is not recognised
+            -> not ok 17 - AC38 fixture: relink-refuses-an-ineligible-day (2 failing)
+killed    an occupied day is accepted
+            -> not ok 16 - AC38 fixture: relink-an-occupied-day-is-a-conflict (2 failing)
+killed    the old day goes back to Pending even when past
+            -> not ok 25 - applyRelink frees the old occurrence by the delete rule and holds the new one (2 failing)
+killed    the old day keeps its revision
+            -> not ok 25 - applyRelink frees the old occurrence by the delete rule and holds the new one (1 failing)
+killed    the new day is not completed
+            -> not ok 25 - applyRelink frees the old occurrence by the delete rule and holds the new one (4 failing)
+killed    the new day keeps its revision
+            -> not ok 25 - applyRelink frees the old occurrence by the delete rule and holds the new one (1 failing)
+killed    a same-week move is not recognised
+            -> not ok 28 - relinkPreview: within one week the one week is reported once, and a workout with no day has no source (1 failing)
+killed    the preview shows the same adherence before and after
+            -> not ok 27 - relinkPreview: moving between two weeks changes both weeks, and says so (1 failing)
+killed    a week ends on Saturday
+            -> not ok 20 - weekBounds is Monday to Sunday (PRD 1.x: week = Monday-Sunday) (2 failing)
+killed    the occupied message is not recognised
+            -> not ok 34 - relinkReasonOf names the refusal from the words the server gives (the screen shows its own, translated) (1 failing)
+killed    the outside-window message is not recognised
+            -> not ok 34 - relinkReasonOf names the refusal from the words the server gives (the screen shows its own, translated) (1 failing)
+killed    a third week is accepted in the outcome
+            -> not ok 32 - the outcome carries both weeks as the server recomputed them (1 failing)
+killed    an extra payload key is accepted
+            -> not ok 31 - the payload takes the occurrence and its revision and nothing else (1 failing)
+restored: byte for byte; suite green
+17 of 17 mutants killed
+EXIT 0

@@ -1,0 +1,58 @@
+baseline: suites green
+killed    a day outside the window is accepted on the phone
+            -> ✕ refuses before anything is saved: cancelled (1 ms) (4 failing)
+killed    a workout that is not finished may move
+            -> ✕ refuses before anything is saved: not-completed (2 failing)
+killed    the old day is not released
+            -> ✕ queues session.relink at the revisions the member saw and applies it on the phone first (14 ms) (3 failing)
+killed    the day revision sent is not the one seen
+            -> ✕ queues session.relink at the revisions the member saw and applies it on the phone first (13 ms) (1 failing)
+killed    the workout revision sent is not the one seen
+            -> ✕ queues session.relink at the revisions the member saw and applies it on the phone first (13 ms) (2 failing)
+killed    the workout keeps its old programme
+            -> ✕ follows the day it is moved to: the workout takes that programme and day (2 ms) (1 failing)
+killed    the moved workout is shown as already synced
+            -> ✕ queues session.relink at the revisions the member saw and applies it on the phone first (13 ms) (1 failing)
+killed    the move is not queued for the server
+            -> ✕ queues session.relink at the revisions the member saw and applies it on the phone first (14 ms) (2 failing)
+killed    days that are not eligible are offered
+            -> ✕ offers only free, uncancelled days inside the window, newest first, and says what it counts toward now (253 ms) (3 failing)
+killed    the held days are not counted
+            -> ✕ offers only free, uncancelled days inside the window, newest first, and says what it counts toward now (100 ms) (2 failing)
+killed    the days are listed oldest first
+            -> ✕ lists the free days inside the window newest first, and counts the held ones without offering them (2 ms) (2 failing)
+killed    a finished move still counts as open
+            -> ✕ is the newest move of this workout that has not finished, and nothing once it synced (1 ms) (1 failing)
+killed    the same week is listed twice
+            -> ✕ is one line when the move stays inside a week, and two when it crosses weeks (1 ms) (1 failing)
+killed    a past day is said to go back to Planned
+            -> ✕ previews both days and both weeks before confirming, then queues the move and syncs (11 ms) (1 failing)
+killed    a late completion is not said to be late
+            -> ✕ previews both days and both weeks before confirming, then queues the move and syncs (12 ms) (2 failing)
+killed    the rejected reason is not read from the server message
+            -> ✕ a taken day: nothing overwritten, and the member chooses (5 ms) (6 failing)
+killed    the offline note is never shown
+            -> ✕ says so before confirming, and still queues it (10 ms) (1 failing)
+killed    Move workout works with no day chosen
+            -> ✕ offers only free, uncancelled days inside the window, newest first, and says what it counts toward now (101 ms) (2 failing)
+killed    the move is not sent after confirming
+            -> ✕ previews both days and both weeks before confirming, then queues the move and syncs (16 ms) (1 failing)
+killed    a refusal on the phone is not shown
+            -> ✕ shows a refusal the phone found, and keeps the sheet open with nothing queued (12 ms) (1 failing)
+killed    the empty state is not shown when no day fits
+            -> ✕ says why and keeps the confirm button off (7 ms) (1 failing)
+killed    a conflict shows the pending panel and no choices
+            -> ✕ a taken day: nothing overwritten, and the member chooses (5 ms) (3 failing)
+killed    a conflict is worded as an error
+            -> ✕ a taken day: nothing overwritten, and the member chooses (5 ms) (1 failing)
+killed    the offline pending note is never shown
+            -> ✕ names the day it will count toward, hides the move button, and says it is kept when offline (6 ms) (1 failing)
+killed    the move button stays while a move is open
+            -> ✕ names the day it will count toward, hides the move button, and says it is kept when offline (63 ms) (2 failing)
+killed    choosing another day keeps the conflicted move queued
+            -> ✕ choosing another day first lets go of the conflicted move, then opens the days (8 ms) (1 failing)
+killed    keeping the workout where it was leaves the move queued
+            -> ✕ a taken day: nothing overwritten, and the member chooses (5 ms) (1 failing)
+restored: byte for byte; suites green
+27 of 27 mutants killed
+EXIT 0

@@ -39,18 +39,33 @@ test('relinkProblem: a free, in-window, non-cancelled occurrence is eligible', (
 });
 
 test('relinkProblem: each refusal is named, and cancelled outranks the window', () => {
-  assert.equal(relinkProblem(occ(1, '2026-10-12', { status: 'cancelled' }), STARTED, SESSION), 'cancelled');
   assert.equal(
-    relinkProblem(occ(1, '2026-10-12', { status: 'completed', sessionId: uuid(901) }), STARTED, SESSION),
+    relinkProblem(occ(1, '2026-10-12', { status: 'cancelled' }), STARTED, SESSION),
+    'cancelled',
+  );
+  assert.equal(
+    relinkProblem(
+      occ(1, '2026-10-12', { status: 'completed', sessionId: uuid(901) }),
+      STARTED,
+      SESSION,
+    ),
     'occupied',
   );
   assert.equal(
-    relinkProblem(occ(1, '2026-10-12', { status: 'completed', sessionId: SESSION }), STARTED, SESSION),
+    relinkProblem(
+      occ(1, '2026-10-12', { status: 'completed', sessionId: SESSION }),
+      STARTED,
+      SESSION,
+    ),
     'same',
   );
   // An occurrence reserved by an active workout is occupied too.
   assert.equal(
-    relinkProblem(occ(1, '2026-10-12', { status: 'pending', sessionId: uuid(902) }), STARTED, SESSION),
+    relinkProblem(
+      occ(1, '2026-10-12', { status: 'pending', sessionId: uuid(902) }),
+      STARTED,
+      SESSION,
+    ),
     'occupied',
   );
 });
@@ -58,12 +73,24 @@ test('relinkProblem: each refusal is named, and cancelled outranks the window', 
 test('relinkProblem: the window is the occurrence date to seven days later, in the occurrence zone', () => {
   // Session date is Tuesday 13th.
   assert.equal(relinkProblem(occ(1, '2026-10-06'), STARTED, SESSION), null, '7 days late');
-  assert.equal(relinkProblem(occ(1, '2026-10-05'), STARTED, SESSION), 'outside-window', '8 days late');
-  assert.equal(relinkProblem(occ(1, '2026-10-14'), STARTED, SESSION), 'outside-window', 'a later day');
+  assert.equal(
+    relinkProblem(occ(1, '2026-10-05'), STARTED, SESSION),
+    'outside-window',
+    '8 days late',
+  );
+  assert.equal(
+    relinkProblem(occ(1, '2026-10-14'), STARTED, SESSION),
+    'outside-window',
+    'a later day',
+  );
   // 23:30 UTC on the 12th is already the 13th in Kolkata: the zone decides, not UTC.
   assert.equal(relinkProblem(occ(1, '2026-10-13'), '2026-10-12T20:30:00.000Z', SESSION), null);
   assert.equal(
-    relinkProblem(occ(1, '2026-10-13', { timezone: 'Pacific/Honolulu' }), '2026-10-13T02:00:00.000Z', SESSION),
+    relinkProblem(
+      occ(1, '2026-10-13', { timezone: 'Pacific/Honolulu' }),
+      '2026-10-13T02:00:00.000Z',
+      SESSION,
+    ),
     'outside-window',
     'in Honolulu the session is still on the 12th',
   );
@@ -71,7 +98,11 @@ test('relinkProblem: the window is the occurrence date to seven days later, in t
 
 test('relinkProblem: outside the window outranks occupied (the choices could not help)', () => {
   assert.equal(
-    relinkProblem(occ(1, '2026-10-01', { status: 'completed', sessionId: uuid(901) }), STARTED, SESSION),
+    relinkProblem(
+      occ(1, '2026-10-01', { status: 'completed', sessionId: uuid(901) }),
+      STARTED,
+      SESSION,
+    ),
     'outside-window',
   );
 });
@@ -159,11 +190,16 @@ test('relinkPreview: a week with nothing due reads null, and a future week does 
 });
 
 test('relinkPreview refuses a target the workout may not take', () => {
-  assert.throws(() => relinkPreview([occ(1, '2026-10-12')], SESSION, uuid(404), '2026-10-20'), /not found/i);
+  assert.throws(
+    () => relinkPreview([occ(1, '2026-10-12')], SESSION, uuid(404), '2026-10-20'),
+    /not found/i,
+  );
 });
 
 test('the payload takes the occurrence and its revision and nothing else', () => {
-  assert.ok(relinkPayloadSchema.safeParse({ occurrenceId: uuid(2), occurrenceRevision: 3 }).success);
+  assert.ok(
+    relinkPayloadSchema.safeParse({ occurrenceId: uuid(2), occurrenceRevision: 3 }).success,
+  );
   for (const bad of [
     {},
     { occurrenceId: uuid(2) },
@@ -188,6 +224,12 @@ test('the outcome carries both weeks as the server recomputed them', () => {
   };
   assert.ok(relinkOutcomeSchema.safeParse(outcome).success);
   assert.equal(relinkOutcomeSchema.safeParse({ ...outcome, weeks: [] }).success, false);
+  assert.equal(
+    relinkOutcomeSchema.safeParse({ ...outcome, weeks: [...outcome.weeks, outcome.weeks[0]] })
+      .success,
+    false,
+    'at most two weeks are affected',
+  );
   assert.equal(
     relinkOutcomeSchema.safeParse({ ...outcome, fromOccurrenceId: null }).success,
     true,

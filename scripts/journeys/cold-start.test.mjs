@@ -136,3 +136,35 @@ test('a probe can replace the view-tree read: the start counts as drawn when the
   assert.equal(result.actionable.p95, 900 + 3 * 400);
   assert.equal(DRAWN_MIN_BYTES, 100_000);
 });
+
+test('the loop yields to the event loop between probes, so a proxy served by this same process can answer the app (QA-3.rest)', async () => {
+  // The in-process fault proxy needs event-loop turns. A synchronous probe loop starved it in QA-3: the app's requests waited until the
+  // 10 s gate deadline and Today was drawn from the cache at about 19 s, whatever the network profile. Here a timer stands for the proxy.
+  let served = false;
+  setTimeout(() => {
+    served = true;
+  }, 20);
+  const result = await measureColdStarts({
+    runs: 1,
+    limitMs: 2000,
+    start: () => 'TotalTime: 900',
+    probe: () => served,
+  });
+  assert.equal(result.failures, 0, 'the timer fired while the loop was probing');
+  assert.ok(result.actionable.max < 1500);
+});
+
+test('start and probe may be asynchronous: each is awaited', async () => {
+  let probes = 0;
+  const result = await measureColdStarts({
+    runs: 1,
+    start: async () => 'TotalTime: 800',
+    probe: async () => {
+      probes += 1;
+      return probes >= 3;
+    },
+  });
+  assert.equal(result.totalTime.p50, 800);
+  assert.equal(probes, 3);
+  assert.equal(result.failures, 0);
+});

@@ -19,6 +19,7 @@ import { auditScreen } from './a11y-tree.mjs';
 import { DRAWN_MIN_BYTES, measureColdStarts } from './cold-start.mjs';
 import {
   adb,
+  adbAsync,
   attachedDevices,
   deviceLabel,
   dumpUi,
@@ -26,6 +27,7 @@ import {
   readDevice,
   screenBytes,
   screenshot,
+  screenshotAsync,
 } from './device.mjs';
 import { keyboardGeometry, keyboardProblems } from './keyboard-check.mjs';
 import { createFaultProxy } from './fault-proxy.mjs';
@@ -213,6 +215,8 @@ async function setAccountStatus(keys, accountId, status) {
 const realDeps = {
   seed: (keys, id) => seeder(keys).adult(randomUUID().slice(0, 8), id.toLowerCase()),
   adb,
+  adbAsync,
+  screenshotAsync,
   dumpUi,
   setAccountStatus,
   checkApk,
@@ -303,16 +307,18 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
           stepProblems.push(`${step.a11yTree.name}: ${message}`);
         }
       } else if (step.coldStart) {
-        const adbOf = (args) => deps.adb(options.serial, args, { allowFailure: true });
+        // Not blocking: the fault proxy is served by this process, and a blocked loop made the app wait out its own deadline (QA-3.rest).
+        const adbOf = (args) =>
+          (deps.adbAsync ?? deps.adb)(options.serial, args, { allowFailure: true });
         // What the first start showed, as (ms after the start, screenshot bytes): it says what the screen was doing while it waited.
         const trace = [];
         let starts = 0;
         let startedAt = 0;
         const measured = await (deps.coldStart ?? measureColdStarts)({
           runs: step.coldStart.runs,
-          start: () => {
+          start: async () => {
             starts += 1;
-            adbOf(['shell', 'am', 'force-stop', APP_ID]);
+            await adbOf(['shell', 'am', 'force-stop', APP_ID]);
             startedAt = Date.now();
             return adbOf([
               'shell',
@@ -323,8 +329,10 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
               `${APP_ID}/com.fitlog.app.MainActivity`,
             ]);
           },
-          probe: () => {
-            const shot = deps.screenBytes ? null : screenshot(options.serial);
+          probe: async () => {
+            const shot = deps.screenBytes
+              ? null
+              : await (deps.screenshotAsync ?? screenshot)(options.serial);
             const bytes = shot ? shot.length : deps.screenBytes(options.serial);
             if (starts === 1) {
               const ms = Date.now() - startedAt;

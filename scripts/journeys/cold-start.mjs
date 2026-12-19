@@ -10,6 +10,8 @@ export function parseTotalTime(text) {
   return match ? Number(match[1]) : null;
 }
 
+const yieldToLoop = () => new Promise((done) => setImmediate(done));
+
 /** Nearest-rank percentile (the same definition as the commit benchmarks use), or null for no samples. */
 export function percentile(values, p) {
   if (!values.length) return null;
@@ -48,13 +50,15 @@ export async function measureColdStarts({
   for (let n = 0; n < runs; n += 1) {
     await settle();
     const begun = now();
-    const total = parseTotalTime(start());
+    const total = parseTotalTime(await start());
     let shown = null;
     while (now() - begun < limitMs) {
-      if (probe()) {
+      if (await probe()) {
         shown = now() - begun;
         break;
       }
+      // The fault proxy runs in this same process: give it event-loop turns, or the app's requests wait until its own deadline.
+      await yieldToLoop();
     }
     samples.push({ run: n + 1, totalTimeMs: total, actionableMs: shown });
   }

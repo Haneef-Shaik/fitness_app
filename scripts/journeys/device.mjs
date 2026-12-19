@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { APP_ID, JOURNEY_API_URL, PROXY_PORT } from './config.mjs';
 
 // adb for the journeys. Every call names its serial, and the argument list must match one allowed shape exactly: the
@@ -162,3 +162,31 @@ export function parseImeTop(text) {
 }
 
 export const imeTop = (serial) => parseImeTop(adb(serial, ['shell', 'dumpsys', 'window']));
+
+/** Like `adb`, but does not block the event loop: the fault proxy is served by this same process (QA-3.rest, cold start). */
+export function adbAsync(serial, args, { allowFailure = false, timeout = 180_000 } = {}) {
+  return new Promise((resolve, reject) => {
+    execFile(
+      'adb',
+      adbArgs(serial, args),
+      { encoding: 'utf8', timeout, maxBuffer: 32 * 1024 * 1024 },
+      (error, stdout) => {
+        if (error && !allowFailure)
+          reject(new Error(`adb ${args.slice(0, 3).join(' ')} failed (${error.message})`));
+        else resolve(stdout ?? '');
+      },
+    );
+  });
+}
+
+/** Like `screenshot`, without blocking the event loop. */
+export function screenshotAsync(serial) {
+  return new Promise((resolve) => {
+    execFile(
+      'adb',
+      adbArgs(serial, ['exec-out', 'screencap', '-p']),
+      { encoding: 'buffer', timeout: 30_000, maxBuffer: 32 * 1024 * 1024 },
+      (error, stdout) => resolve(!error && stdout ? stdout : Buffer.alloc(0)),
+    );
+  });
+}

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="0">
+  <testcase name="AC31 Large text (200%): a set is logged and every main screen has named, 48 dp controls (the logger itself cannot be dumped: its running clock keeps uiautomator from idling)" classname="journeys" time="455.6" />
+</testsuite>

@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="5.264" timestamp="2026-12-19T17:48:53">
+    <testcase id="LT Food at 200% text" name="LT Food at 200% text" classname="LT Food at 200% text" file="journeys/flows/lt-food.yaml" time="5.258" timestamp="2026-12-19T17:48:53" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

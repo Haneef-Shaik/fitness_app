@@ -11,6 +11,8 @@ appId: ${APP_ID}
 - inputText: ${SEARCH}
 - hideKeyboard
 - tapOn: ${EXERCISE}
-- extendedWaitUntil:
-    visible: ${EXERCISE}
+# The editor lists every planned exercise above its Add exercise button, so the second one sits below the fold on a
+# phone: scroll to it instead of waiting for it to be visible where the screen first opens.
+- scrollUntilVisible:
+    element: ${EXERCISE}
     timeout: 10000

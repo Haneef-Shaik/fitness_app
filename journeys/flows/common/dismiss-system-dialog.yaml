@@ -15,3 +15,12 @@ appId: ${APP_ID}
       visible: '(Pixel Launcher|System UI|Google) isn.t responding'
     commands:
       - tapOn: 'Wait'
+# The Google Password Manager "Save password?" sheet can cover the app right after a sign-in. Dismiss it with Back (never
+# tap Never or Save: that would change what the phone remembers). It is a system sheet, not an app screen.
+- runFlow:
+    when:
+      visible: '.*Save password.*'
+    commands:
+      - back
+      - waitForAnimationToEnd:
+          timeout: 2000

@@ -20,7 +20,8 @@ appId: ${APP_ID}
 - inputText: ${EMAIL}
 - waitForAnimationToEnd:
     timeout: 1000
-# On a tall phone the soft keyboard covers the Password field (OnePlus CPH2381, AP-2.relink run): close it and scroll to the field first.
+# The shared Screen now keeps the focused input clear of the soft keyboard (QA-3), so Password is reachable with the keyboard
+# open. Closing the keyboard here is only so the next tap lands on the field and not on the key row.
 - hideKeyboard
 - scrollUntilVisible:
     element: 'Password'
@@ -58,3 +59,8 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Train'
     timeout: 60000
+# A password-manager sheet can cover Today after a sign-in: dismiss it, then see Today again.
+- runFlow: dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 30000

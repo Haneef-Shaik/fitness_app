@@ -139,14 +139,17 @@ export function dumpUi(serial, { windows = false, attempts = 3 } = {}) {
   throw new Error('uiautomator did not return a view tree');
 }
 
-/** The size in bytes of a screenshot of the phone right now: a splash screen compresses to far fewer bytes than a drawn screen. */
-export function screenBytes(serial) {
+/** A screenshot of the phone right now (PNG bytes), or an empty buffer when it could not be taken. */
+export function screenshot(serial) {
   const run = spawnSync('adb', adbArgs(serial, ['exec-out', 'screencap', '-p']), {
     timeout: 30_000,
     maxBuffer: 32 * 1024 * 1024,
   });
-  return run.status === 0 && run.stdout ? run.stdout.length : 0;
+  return run.status === 0 && run.stdout ? run.stdout : Buffer.alloc(0);
 }
+
+/** The size in bytes of a screenshot: a splash screen compresses to far fewer bytes than a drawn screen. */
+export const screenBytes = (serial) => screenshot(serial).length;
 
 /** The window manager's inset frame of the soft keyboard: its top edge in pixels while it is shown, null when it is hidden. */
 export function parseImeTop(text) {

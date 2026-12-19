@@ -17,7 +17,16 @@ import {
 } from './config.mjs';
 import { auditScreen } from './a11y-tree.mjs';
 import { DRAWN_MIN_BYTES, measureColdStarts } from './cold-start.mjs';
-import { adb, attachedDevices, deviceLabel, dumpUi, readDevice, screenBytes } from './device.mjs';
+import {
+  adb,
+  attachedDevices,
+  deviceLabel,
+  dumpUi,
+  imeTop,
+  readDevice,
+  screenBytes,
+  screenshot,
+} from './device.mjs';
 import { keyboardGeometry, keyboardProblems } from './keyboard-check.mjs';
 import { createFaultProxy } from './fault-proxy.mjs';
 import { BREAKS, JOURNEYS, selectJourneys } from './journeys.mjs';
@@ -289,8 +298,19 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
             ]);
           },
           probe: () => {
-            const bytes = (deps.screenBytes ?? screenBytes)(options.serial);
-            if (starts === 1) trace.push({ ms: Date.now() - startedAt, bytes });
+            const shot = deps.screenBytes ? null : screenshot(options.serial);
+            const bytes = shot ? shot.length : deps.screenBytes(options.serial);
+            if (starts === 1) {
+              const ms = Date.now() - startedAt;
+              // A new picture is kept when the screen changed a lot since the last one kept: what the start was waiting on.
+              const last = trace.filter((t) => t.file).at(-1);
+              const file =
+                shot && (!last || Math.abs(bytes - last.bytes) > last.bytes * 0.25)
+                  ? `cold-start-first-run-${trace.length + 1}.png`
+                  : undefined;
+              if (file) writeFileSync(join(dir, file), shot);
+              trace.push({ ms, bytes, ...(file ? { file } : {}) });
+            }
             return bytes >= DRAWN_MIN_BYTES;
           },
           settle: () => new Promise((done) => setTimeout(done, 3000)),

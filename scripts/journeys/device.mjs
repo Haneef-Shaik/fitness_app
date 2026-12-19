@@ -32,6 +32,16 @@ const ALLOWED = [
     a[1] === 'uiautomator' &&
     a[2] === 'dump' &&
     a[3] === '/dev/tty',
+  // QA-3: the same read with every window (the soft keyboard is a window of its own, which the plain dump leaves out).
+  (a) =>
+    a.length === 5 &&
+    a[0] === 'exec-out' &&
+    a[1] === 'uiautomator' &&
+    a[2] === 'dump' &&
+    a[3] === '--windows' &&
+    a[4] === '/dev/tty',
+  // QA-3: one screenshot, only to see how much is drawn (its size), for the cold start timing; nothing is stored.
+  (a) => a.length === 3 && a[0] === 'exec-out' && a[1] === 'screencap' && a[2] === '-p',
   // QA-3: a timed cold start of the suite's own app only (`am start -W` waits for the first frame and prints TotalTime).
   (a) =>
     a.length === 6 &&
@@ -114,9 +124,21 @@ export function readDevice(serial) {
 }
 
 /** The view tree on screen right now, as uiautomator's XML. Not while Maestro is running a flow (two drivers of the phone's accessibility service break each other). */
-export function dumpUi(serial) {
-  const text = adb(serial, ['exec-out', 'uiautomator', 'dump', '/dev/tty'], { timeout: 60_000 });
+export function dumpUi(serial, { windows = false } = {}) {
+  const args = windows
+    ? ['exec-out', 'uiautomator', 'dump', '--windows', '/dev/tty']
+    : ['exec-out', 'uiautomator', 'dump', '/dev/tty'];
+  const text = adb(serial, args, { timeout: 60_000 });
   const start = text.indexOf('<?xml');
   if (start < 0) throw new Error('uiautomator did not return a view tree');
   return text.slice(start);
+}
+
+/** The size in bytes of a screenshot of the phone right now: a splash screen compresses to far fewer bytes than a drawn screen. */
+export function screenBytes(serial) {
+  const run = spawnSync('adb', adbArgs(serial, ['exec-out', 'screencap', '-p']), {
+    timeout: 30_000,
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  return run.status === 0 && run.stdout ? run.stdout.length : 0;
 }

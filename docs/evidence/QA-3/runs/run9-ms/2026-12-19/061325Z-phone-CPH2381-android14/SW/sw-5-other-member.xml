@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="1" time="171.548" timestamp="2026-12-19T12:05:08">
+    <testcase id="AC29 part 5, the next member sees nothing of the first" name="AC29 part 5, the next member sees nothing of the first" classname="AC29 part 5, the next member sees nothing of the first" file="journeys/flows/sw-5-other-member.yaml" time="171.531" timestamp="2026-12-19T12:05:08" status="ERROR">
+      <failure>Assertion is false: "Your first session starts the story\\." is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

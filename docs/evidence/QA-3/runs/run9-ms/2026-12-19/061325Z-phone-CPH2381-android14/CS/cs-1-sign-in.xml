@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="86.952" timestamp="2026-12-19T12:08:13">
+    <testcase id="CS sign in once" name="CS sign in once" classname="CS sign in once" file="journeys/flows/cs-1-sign-in.yaml" time="86.935" timestamp="2026-12-19T12:08:13" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

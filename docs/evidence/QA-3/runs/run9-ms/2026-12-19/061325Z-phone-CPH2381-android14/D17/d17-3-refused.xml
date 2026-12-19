@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="15.921" timestamp="2026-12-19T11:53:26">
+    <testcase id="D17 part 3, the refused session" name="D17 part 3, the refused session" classname="D17 part 3, the refused session" file="journeys/flows/d17-3-refused.yaml" time="15.911" timestamp="2026-12-19T11:53:26" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,50 @@
+{
+  "sessions": [
+    {
+      "id": "2b322216-cbed-4b5f-b6d6-a3ecec9a897d",
+      "name": "Empty workout",
+      "status": "in_progress",
+      "started_at": "2026-12-19T06:26:39.829+00:00",
+      "ended_at": null,
+      "local_date": "2026-12-19",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": null,
+      "revision": 4
+    }
+  ],
+  "sets": [
+    {
+      "id": "8f99864e-26dc-401f-84f8-6557592e7565",
+      "session_id": "2b322216-cbed-4b5f-b6d6-a3ecec9a897d",
+      "instance_id": "0beb85f2-5380-4882-a83e-592ef859698a",
+      "mutation_id": "15100b90-bc77-4ec5-8dc3-5ff636c11b8e",
+      "reps": 5,
+      "load_kg": 60,
+      "set_type": "working",
+      "deleted_at": null
+    },
+    {
+      "id": "705fc691-f9ff-4a71-9267-684a992a66c1",
+      "session_id": "2b322216-cbed-4b5f-b6d6-a3ecec9a897d",
+      "instance_id": "0beb85f2-5380-4882-a83e-592ef859698a",
+      "mutation_id": "b5f5f32f-b0da-4b01-a1e5-c307e682a08e",
+      "reps": 5,
+      "load_kg": 60,
+      "set_type": "working",
+      "deleted_at": null
+    }
+  ],
+  "occurrences": [],
+  "bodyEntries": [],
+  "goals": [],
+  "mealItems": [],
+  "profiles": [
+    {
+      "id": "f39f1a3e-a8c6-4951-b226-64f390efc804",
+      "weight_unit": "kg",
+      "length_unit": "cm",
+      "timezone": "Asia/Kolkata"
+    }
+  ]
+}

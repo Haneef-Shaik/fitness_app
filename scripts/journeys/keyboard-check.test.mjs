@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { keyboardGeometry, keyboardProblems, parseNodes } from './keyboard-check.mjs';
+import {
+  keyboardGeometry,
+  keyboardProblems,
+  keyboardTopOf,
+  parseNodes,
+} from './keyboard-check.mjs';
 
 const node = (pkg, cls, bounds, extra = '') =>
   `<node index="0" text="" resource-id="" class="${cls}" package="${pkg}" content-desc="" ${extra} bounds="${bounds}" />`;
@@ -65,5 +70,25 @@ test('the geometry names where the keyboard, the input and the button are', () =
       buttonBottom: 1300,
       screenBottom: 2400,
     },
+  );
+});
+
+test('a dump of every window gives the keyboard window top, not the top of the input method root view inside it', () => {
+  const xml =
+    '<displays><display id="0">' +
+    '<window type="TYPE_INPUT_METHOD" bounds="[0,1515][1080,2412]"><hierarchy>' +
+    '<node package="com.google.android.inputmethod.latin" bounds="[0,110][1080,2412]"/></hierarchy></window>' +
+    '<window type="TYPE_APPLICATION" bounds="[0,0][1080,2412]"><hierarchy>' +
+    '<node package="com.fitlog.app.journeys" class="android.widget.EditText" focused="true" bounds="[48,1104][1032,1275]"/>' +
+    '<node package="com.fitlog.app.journeys" content-desc="Log in" clickable="true" bounds="[48,1900][1032,2068]"/>' +
+    '</hierarchy></window></display></displays>';
+  assert.equal(keyboardTopOf(xml), 1515);
+  assert.deepEqual(keyboardGeometry(xml, { action: 'Log in' }).keyboardTop, 1515);
+  const found = keyboardProblems(xml, { action: 'Log in' });
+  assert.equal(found.length, 1);
+  assert.match(found[0], /"Log in" button \(bottom 2068\) is covered by the keyboard \(top 1515\)/);
+  assert.equal(
+    keyboardTopOf('<node package="com.fitlog.app.journeys" bounds="[0,0][1080,2412]"/>'),
+    null,
   );
 });

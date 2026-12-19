@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { actionable, measureColdStarts, parseTotalTime, percentile } from './cold-start.mjs';
+import {
+  DRAWN_MIN_BYTES,
+  actionable,
+  measureColdStarts,
+  parseTotalTime,
+  percentile,
+} from './cold-start.mjs';
 
 test('TotalTime is read from am start -W output, and a failed start has none', () => {
   assert.equal(parseTotalTime('Status: ok\nTotalTime: 812\nWaitTime: 820\nComplete'), 812);
@@ -108,4 +114,25 @@ test('a start without a TotalTime and a start whose tab bar never shows are told
   assert.equal(noTabs.failures, 1);
   assert.equal(noTabs.totalTime.n, 1);
   assert.equal(noTabs.actionable.n, 0);
+});
+
+test('a probe can replace the view-tree read: the start counts as drawn when the probe says so', async () => {
+  let clock = 0;
+  let calls = 0;
+  const result = await measureColdStarts({
+    runs: 1,
+    now: () => clock,
+    start: () => {
+      clock += 900;
+      return 'TotalTime: 900';
+    },
+    probe: () => {
+      clock += 400;
+      calls += 1;
+      return calls >= 3;
+    },
+  });
+  assert.equal(result.failures, 0);
+  assert.equal(result.actionable.p95, 900 + 3 * 400);
+  assert.equal(DRAWN_MIN_BYTES, 100_000);
 });

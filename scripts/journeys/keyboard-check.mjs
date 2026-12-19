@@ -20,6 +20,21 @@ export function parseNodes(xml) {
   return nodes;
 }
 
+/**
+ * Where the keyboard's top edge is, or null when it is not on screen. A dump of every window names the keyboard's window
+ * (TYPE_INPUT_METHOD) with its own bounds, which is the keyboard itself; the input method's root view inside it is as tall as the
+ * whole screen. A dump without windows has only the nodes of the keyboard package, which is the fallback.
+ */
+export function keyboardTopOf(xml, nodes = parseNodes(xml)) {
+  const windows = [...xml.matchAll(/<window\b([^>]*)>/g)]
+    .map(([, attrs]) => Object.fromEntries([...attrs.matchAll(ATTR)].map(([, k, v]) => [k, v])))
+    .filter((w) => w.type === 'TYPE_INPUT_METHOD' && BOUNDS.test(w.bounds ?? ''))
+    .map((w) => Number(BOUNDS.exec(w.bounds)[2]));
+  if (windows.length) return Math.min(...windows);
+  const keyboard = nodes.filter((n) => IME.test(n.package ?? ''));
+  return keyboard.length ? Math.min(...keyboard.map((n) => n.top)) : null;
+}
+
 const labelOf = (node) => node['content-desc'] || node.text || '';
 
 /**
@@ -29,9 +44,8 @@ const labelOf = (node) => node['content-desc'] || node.text || '';
  */
 export function keyboardProblems(xml, { action } = {}) {
   const nodes = parseNodes(xml);
-  const keyboard = nodes.filter((n) => IME.test(n.package ?? ''));
-  if (keyboard.length === 0) return ['the soft keyboard is not open'];
-  const top = Math.min(...keyboard.map((n) => n.top));
+  const top = keyboardTopOf(xml, nodes);
+  if (top === null) return ['the soft keyboard is not open'];
   const problems = [];
   const app = nodes.filter((n) => !IME.test(n.package ?? ''));
   const focused = app.find((n) => n.focused === 'true' && /EditText/.test(n.class ?? ''));
@@ -54,14 +68,14 @@ export function keyboardProblems(xml, { action } = {}) {
 /** What a capture of the check records: where the keyboard, the input and the button are, in pixels. */
 export function keyboardGeometry(xml, { action } = {}) {
   const nodes = parseNodes(xml);
-  const keyboard = nodes.filter((n) => IME.test(n.package ?? ''));
+  const keyboardTop = keyboardTopOf(xml, nodes);
   const app = nodes.filter((n) => !IME.test(n.package ?? ''));
   const focused = app.find((n) => n.focused === 'true' && /EditText/.test(n.class ?? ''));
   const button = action
     ? app.find((n) => labelOf(n) === action && n.clickable === 'true')
     : undefined;
   return {
-    keyboardTop: keyboard.length ? Math.min(...keyboard.map((n) => n.top)) : null,
+    keyboardTop,
     focusedBottom: focused?.bottom ?? null,
     buttonBottom: button?.bottom ?? null,
     screenBottom: Math.max(...nodes.map((n) => n.bottom), 0),

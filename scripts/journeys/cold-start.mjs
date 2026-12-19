@@ -25,6 +25,9 @@ const summary = (values) => ({
   max: values.length ? Math.max(...values) : null,
 });
 
+/** A screen counts as drawn when its screenshot is at least this many bytes: the splash is about 75 KB, a drawn screen over 140 KB. */
+export const DRAWN_MIN_BYTES = 100_000;
+
 /** True when the view tree shows the member's tab bar. */
 export const actionable = (xml) => /(?:text|content-desc)="Train"/.test(xml);
 
@@ -36,6 +39,7 @@ export async function measureColdStarts({
   runs,
   start,
   dump,
+  probe = () => actionable(dump()),
   now = Date.now,
   limitMs = 30_000,
   settle = async () => {},
@@ -47,7 +51,7 @@ export async function measureColdStarts({
     const total = parseTotalTime(start());
     let shown = null;
     while (now() - begun < limitMs) {
-      if (actionable(dump())) {
+      if (probe()) {
         shown = now() - begun;
         break;
       }

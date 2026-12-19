@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="4" failures="2">
+  <testcase name="D17 A set logged offline survives a refused session and is delivered once after sign-in" classname="journeys" time="649.1" />
+  <testcase name="AC29 Queued work stays with its account: sign out is refused, then a second member sees nothing of it" classname="journeys" time="820.8">
+    <failure message="SW failed">flow sw-5-other-member.yaml exited 1</failure>
+  </testcase>
+  <testcase name="Box 3: cold start of the signed-in release build, 30 runs" classname="journeys" time="809.5" />
+  <testcase name="AC02 AC03 AC17 Previous workout, volume and e1RM, and a past workout edited" classname="journeys" time="228.9">
+    <failure message="MST failed">flow ms-t-2-analytics.yaml exited 1
+server: the old workout should keep only 10x50, found 10x50, 5x100
+server: the strongest set 5x100 should be deleted (kept as history), not erased or live
+server: the app never sent an accepted edit for the old workout</failure>
+  </testcase>
+</testsuite>

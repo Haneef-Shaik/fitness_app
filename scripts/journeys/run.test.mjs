@@ -190,10 +190,11 @@ test('a coldStart step measures through the allowed adb calls and records the sa
         coldStart: async (args) => {
           asked.push(args.runs);
           args.start();
-          args.dump();
+          args.probe();
           return { samples: [], failures: 1, totalTime: {}, actionable: {} };
         },
         dumpUi: () => '<node text="Train"/>',
+        screenBytes: () => 150_000,
         readServer: async () => ({ sessions: [], sets: [], occurrences: [] }),
       },
     );
@@ -201,7 +202,7 @@ test('a coldStart step measures through the allowed adb calls and records the sa
     assert.ok(journey.steps.some((step) => step.coldStart));
     assert.ok(calls.some((call) => /am start -W -n .*MainActivity/.test(call)));
     assert.ok(calls.some((call) => /am force-stop/.test(call)));
-    assert.match(result.problems.join('\n'), /never showed the tab bar/);
+    assert.match(result.problems.join('\n'), /never drew the screen/);
   }));
 
 test('an a11yTree step audits the screen on the phone and fails the journey on an unnamed or small control', async () =>

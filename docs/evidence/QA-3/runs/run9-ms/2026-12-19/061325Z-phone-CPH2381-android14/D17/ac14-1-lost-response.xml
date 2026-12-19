@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="371.912" timestamp="2026-12-19T11:43:43">
+    <testcase id="AC14 part 1, double tap with a lost response" name="AC14 part 1, double tap with a lost response" classname="AC14 part 1, double tap with a lost response" file="journeys/flows/ac14-1-lost-response.yaml" time="371.894" timestamp="2026-12-19T11:43:43" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

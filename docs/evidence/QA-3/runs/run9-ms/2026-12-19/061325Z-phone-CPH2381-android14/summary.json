@@ -1,0 +1,142 @@
+{
+  "startedAt": "2026-12-19T06:13:25.631Z",
+  "finishedAt": "2026-12-19T06:55:20.314Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 55291311,
+    "sha256": "d25dd6ca92647f5ad341f48c52b4e136f0ee6dd1afbf9dcd553dfd18cfc529ec",
+    "commit": "4657714bdd729af637106bac12692b877f004c54",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:62931",
+    "fontScale": null
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 1,
+  "journeys": [
+    {
+      "id": "D17",
+      "title": "D17 A set logged offline survives a refused session and is delivered once after sign-in",
+      "flows": [
+        {
+          "flow": "ac14-1-lost-response.yaml",
+          "status": 0,
+          "ms": 380091
+        },
+        {
+          "flow": "ac14-2-kill-after-feedback.yaml",
+          "status": 0,
+          "ms": 203113
+        },
+        {
+          "flow": "d17-3-refused.yaml",
+          "status": 0,
+          "ms": 23213
+        },
+        {
+          "flow": "d17-4-readmitted.yaml",
+          "status": 0,
+          "ms": 37189
+        }
+      ],
+      "ms": 649114,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "SW",
+      "title": "AC29 Queued work stays with its account: sign out is refused, then a second member sees nothing of it",
+      "flows": [
+        {
+          "flow": "ac14-1-lost-response.yaml",
+          "status": 0,
+          "ms": 327283
+        },
+        {
+          "flow": "ac14-2-kill-after-feedback.yaml",
+          "status": 0,
+          "ms": 195778
+        },
+        {
+          "flow": "sw-3-signout-blocked.yaml",
+          "status": 0,
+          "ms": 45920
+        },
+        {
+          "flow": "sw-4-synced-signout.yaml",
+          "status": 0,
+          "ms": 67246
+        },
+        {
+          "flow": "sw-5-other-member.yaml",
+          "status": 1,
+          "ms": 178799
+        }
+      ],
+      "ms": 820766,
+      "problems": [],
+      "passed": false
+    },
+    {
+      "id": "CS",
+      "title": "Box 3: cold start of the signed-in release build, 30 runs",
+      "flows": [
+        {
+          "flow": "cs-1-sign-in.yaml",
+          "status": 0,
+          "ms": 93977
+        }
+      ],
+      "ms": 809529,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "MST",
+      "title": "AC02 AC03 AC17 Previous workout, volume and e1RM, and a past workout edited",
+      "flows": [
+        {
+          "flow": "ms-t-1-previous.yaml",
+          "status": 0,
+          "ms": 145353
+        },
+        {
+          "flow": "ms-t-2-analytics.yaml",
+          "status": 1,
+          "ms": 77371
+        }
+      ],
+      "ms": 228879,
+      "problems": [
+        "the old workout should keep only 10x50, found 10x50, 5x100",
+        "the strongest set 5x100 should be deleted (kept as history), not erased or live",
+        "the app never sent an accepted edit for the old workout"
+      ],
+      "passed": false
+    }
+  ],
+  "passed": [
+    "D17",
+    "CS"
+  ],
+  "failed": [
+    "SW",
+    "MST"
+  ]
+}

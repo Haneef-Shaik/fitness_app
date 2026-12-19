@@ -16,8 +16,8 @@ import {
   PROXY_PORT,
 } from './config.mjs';
 import { auditScreen } from './a11y-tree.mjs';
-import { measureColdStarts } from './cold-start.mjs';
-import { adb, attachedDevices, deviceLabel, dumpUi, readDevice } from './device.mjs';
+import { DRAWN_MIN_BYTES, measureColdStarts } from './cold-start.mjs';
+import { adb, attachedDevices, deviceLabel, dumpUi, readDevice, screenBytes } from './device.mjs';
 import { keyboardGeometry, keyboardProblems } from './keyboard-check.mjs';
 import { createFaultProxy } from './fault-proxy.mjs';
 import { BREAKS, JOURNEYS, selectJourneys } from './journeys.mjs';
@@ -282,20 +282,14 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
               `${APP_ID}/com.fitlog.app.MainActivity`,
             ]);
           },
-          dump: () => {
-            try {
-              return deps.dumpUi(options.serial);
-            } catch {
-              return '';
-            }
-          },
+          probe: () => (deps.screenBytes ?? screenBytes)(options.serial) >= DRAWN_MIN_BYTES,
           settle: () => new Promise((done) => setTimeout(done, 3000)),
         });
         coldStarts.push(measured);
         if (measured.failures)
-          stepProblems.push(`${measured.failures} cold start(s) never showed the tab bar`);
+          stepProblems.push(`${measured.failures} cold start(s) never drew the screen`);
       } else if (step.keyboardCheck) {
-        const xml = deps.dumpUi(options.serial);
+        const xml = deps.dumpUi(options.serial, { windows: true });
         const found = keyboardProblems(xml, step.keyboardCheck);
         keyboard.push({
           name: step.keyboardCheck.name,

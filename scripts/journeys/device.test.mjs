@@ -65,6 +65,13 @@ test('every adb call names the serial, and only the journey app or the proxy por
     ['shell', 'uiautomator', 'dump', '/dev/tty'],
     ['exec-out', 'uiautomator', 'runtest', '/dev/tty'],
     ['exec-out', 'pm', 'list', 'packages'],
+    ['exec-out', 'uiautomator', 'dump', '--windows'],
+    ['exec-out', 'uiautomator', 'dump', '--windows', '/sdcard/x'],
+    ['exec-out', 'uiautomator', 'dump', '/dev/tty', '--windows'],
+    ['exec-out', 'screencap', '/sdcard/x.png'],
+    ['exec-out', 'screencap', '-p', '/sdcard/x.png'],
+    ['shell', 'screencap', '-p'],
+    ['exec-out', 'screenrecord', '/sdcard/x.mp4'],
     [
       'shell',
       'am',
@@ -100,6 +107,11 @@ test('every adb call names the serial, and only the journey app or the proxy por
       .length,
     8,
   );
+  assert.equal(
+    adbArgs('abc123', ['exec-out', 'uiautomator', 'dump', '--windows', '/dev/tty']).at(-2),
+    '--windows',
+  );
+  assert.equal(adbArgs('abc123', ['exec-out', 'screencap', '-p']).at(-1), '-p');
   assert.throws(() => adbArgs('', ['devices']), /serial/);
   assert.throws(() => adbArgs('a b', ['devices']), /serial/);
 });

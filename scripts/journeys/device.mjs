@@ -55,7 +55,8 @@ const ALLOWED = [
     a[3] === '-W' &&
     a[4] === '-n' &&
     a[5] === `${APP_ID}/com.fitlog.app.MainActivity`,
-  (a) => a.length === 3 && a[0] === 'reverse' && a[1] === PORT && (a[2] === PORT || a[2] === REPLAY_API),
+  (a) =>
+    a.length === 3 && a[0] === 'reverse' && a[1] === PORT && (a[2] === PORT || a[2] === REPLAY_API),
   (a) => a.length === 3 && a[0] === 'reverse' && a[1] === '--remove' && a[2] === PORT,
 ];
 

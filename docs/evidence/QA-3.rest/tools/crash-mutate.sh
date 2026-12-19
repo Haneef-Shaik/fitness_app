@@ -15,24 +15,28 @@ create trigger qa3rest_a after insert on private.account_exports for each row ex
 SQL
 run
 P -c "drop trigger qa3rest_a on private.account_exports; drop function public.qa3rest_a2(); delete from private.account_exports a using private.account_exports b where a.job_id = b.job_id and a.id > b.id; alter table private.account_exports add constraint account_exports_job_id_key unique (job_id);"
-echo "## B (database): completing an erasure also deletes every other member's body entries"
+echo "## B (database): completing an erasure also deletes every other member's food favourites"
 P <<SQL
 create function public.qa3rest_b() returns trigger language plpgsql security definer as \$\$ begin
- delete from public.body_entries where owner_id <> new.actor_id; return new; end \$\$;
+ delete from public.food_favourites where owner_id <> new.actor_id; return new; end \$\$;
 create trigger qa3rest_b after update of completed_at on private.account_erasures for each row when (new.completed_at is not null) execute function public.qa3rest_b();
 SQL
 run
 P -c "drop trigger qa3rest_b on private.account_erasures; drop function public.qa3rest_b();"
 echo "## C (worker): the step hook runs after the step instead of before it (the kill lands after the objects are gone)"
-cp scripts/backend/account-worker.mjs /tmp/qa3rest-worker.orig
+SAVED=$(mktemp -d)/account-worker.mjs.orig
+cp scripts/backend/account-worker.mjs "$SAVED"
+trap 'cp "$SAVED" scripts/backend/account-worker.mjs' EXIT
 python3 - <<'PY'
 p='scripts/backend/account-worker.mjs'
 s=open(p).read()
+o=s
 s=s.replace("    await onStep?.({ job, step: `erase:${state.next}` });\n","",1)
 s=s.replace("      for (const bucket of state.buckets) await storage.deletePrefix(bucket, state.actorId);","      for (const bucket of state.buckets) await storage.deletePrefix(bucket, state.actorId);\n      await onStep?.({ job, step: 'erase:objects' });",1)
+assert s != o, 'the mutant anchor no longer matches'
 open(p,'w').write(s)
 PY
 run
-cp /tmp/qa3rest-worker.orig scripts/backend/account-worker.mjs; rm /tmp/qa3rest-worker.orig
+cp "$SAVED" scripts/backend/account-worker.mjs
 echo "## no mutant (restored)"; run
 git diff --stat scripts/backend/account-worker.mjs

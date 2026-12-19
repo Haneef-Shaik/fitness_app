@@ -33,7 +33,9 @@ test('every adb call names the serial, and only the journey app or the proxy por
   );
   // QA-3.rest: the direct cold-start run reverses the proxy port to the replay's own API port, never to the shared stack.
   assert.deepEqual(
-    adbArgs('abc123', ['reverse', `tcp:${PROXY_PORT}`, `tcp:${new URL(JOURNEY_API_URL).port}`]).at(-1),
+    adbArgs('abc123', ['reverse', `tcp:${PROXY_PORT}`, `tcp:${new URL(JOURNEY_API_URL).port}`]).at(
+      -1,
+    ),
     `tcp:${new URL(JOURNEY_API_URL).port}`,
   );
   for (const forbidden of [

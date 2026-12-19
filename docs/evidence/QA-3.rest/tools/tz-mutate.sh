@@ -22,4 +22,8 @@ mutant m2 "a zone change shifts every body entry's instant" \
  "update public.body_entries set measured_at = measured_at + interval '1 hour' where owner_id = new.id;"
 mutant m3 "a zone change rewrites the zone of every body entry (and so, for a reader, its date)" \
  "update public.body_entries set timezone = new.timezone where owner_id = new.id;"
+mutant m4 "a zone change recomputes every body entry's local_date" \
+ "update public.body_entries set local_date = (measured_at at time zone new.timezone)::date where owner_id = new.id;"
+mutant m5 "a zone change moves every set's performed_at by an hour" \
+ "update public.performed_sets set performed_at = performed_at + interval '1 hour' where session_id in (select id from public.workout_sessions where owner_id = new.id);"
 echo "## no mutant (restored)"; run

@@ -114,6 +114,7 @@ async function runErasure(call, job, { worker, register, storage, stopBefore, on
         erasedAt: new Date().toISOString(),
         jobId: job.id,
       });
+      await onStep?.({ job, step: 'erase:tombstone-appended' });
       state = await rpcData(call, 'account_erasure_tombstoned_v1', { ...args, p_receipt: receipt });
     } else if (state.next === 'wait') {
       await rpcData(call, 'account_job_defer_v1', { ...args, p_after: state.waitUntil });
@@ -160,11 +161,16 @@ export async function runAccountJobs(
     try {
       if (job.kind === 'account.export') {
         await onStep?.({ job, step: 'export:claimed' });
-        const built = await rpcData(call, 'account_export_run_v1', { p_job: job.id, p_worker: worker });
+        const built = await rpcData(call, 'account_export_run_v1', {
+          p_job: job.id,
+          p_worker: worker,
+        });
         await onStep?.({ job, step: 'export:built' });
         results.push(built);
       } else
-        results.push(await runErasure(call, job, { worker, register, storage, stopBefore, onStep }));
+        results.push(
+          await runErasure(call, job, { worker, register, storage, stopBefore, onStep }),
+        );
     } catch (error) {
       // An erasure backs off (doubling, at most an hour), since it is retried until it completes.
       const retry =

@@ -326,8 +326,8 @@ E-03/E-04, E-11 and N-01 first, behind the motion tokens above.
 
 **The app icon and store art must follow the accent.** The pre-reset app's icon and listing art were
 Iris violet (decision D9, historical), and in Momentum violet means "the coach". They were removed
-with that app on 11 October. The rebuild has no app icon yet: `apps/mobile/app.config.ts` sets none,
-and `apps/mobile/assets/` holds only font licences and Momentum icon and shape SVGs. DS-6 creates the icon, adaptive
-icon, splash and store art in volt lime on the near-black ground and records the change in the
-[project tracker](09-PROJECT-TRACKER.md). Keep three rules with it: no green "success" colour, no
+with that app on 11 October. DS-6 (19 Dec 2026) generated the new set by script: `apps/mobile/scripts/brand/generate_brand_assets.py` writes the icon,
+the iOS light, dark and tinted icons, the Android adaptive and monochrome layers, the notification icon, the splash
+badge and the Play store art into `apps/mobile/assets/` (a lime Cookie 12 badge with an F on the near-black ground).
+The owner's contact sheet is `docs/evidence/DS-6/contact-sheet.png`. Keep three rules with it: no green "success" colour, no
 green chart series, and lime never as a thin line or small text on Light surfaces.

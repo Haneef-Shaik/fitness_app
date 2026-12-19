@@ -1,6 +1,19 @@
 # DS-6 name check: "FitLog" (D10)
 
-**Date:** 18 December 2026. **Status: NOT CLEAR. D10 was not applied by default.**
+**Search date:** 18 December 2026. **Search result: NOT CLEAR.**
+
+**Owner decision, 19 December 2026 (D10): the product name is FitLog.** The owner read this note and chose to
+keep FitLog and accept the trademark risk. The art (icon, splash, store art) is therefore made under FitLog.
+**This is a decision, not a clearance.** Clearance is still open:
+
+- DEC-01 is **not** marked pass. Its ledger row stays open (`docs/plan/ACCEPTANCE.md`).
+- The remaining step is counsel's real India register search (IP India, Classes 9, 35, 41 and 42) and the store
+  and other-register checks, under OW-9. Until counsel's result is recorded here, the second DS-6 box (the name's
+  trademark clearance recorded, DEC-01 pass) cannot be met, whatever the owner has accepted.
+- If counsel finds a blocker, the art regenerates under another name by changing the wordmark and the contact
+  sheet text in `apps/mobile/scripts/brand/` (the icon mark is a letter F in a badge, so a name starting with
+  another letter needs a new glyph).
+
 This is a desk search with a web search tool. It is not legal advice and not a trademark clearance.
 A trademark attorney (OW-9 counsel) must run the real register search before the name is final.
 
@@ -19,8 +32,7 @@ The default for D10 was "FitLog if the trademark search is clear". It is not cle
   aggregator that was reachable showed only a Class 5 (pharmaceutical) FITLOG, not a Class 9, 41 or 42 record. A
   full India Class 9, 41, 42 and 35 search remains to be done by counsel.
 
-The package id `com.fitlog.app` stays provisional until a name is final. DS-6 must not start until the owner
-picks a name (see "Alternatives").
+The package id `com.fitlog.app` stays provisional until a name is final. The owner picked FitLog on 19 Dec 2026 (see above), so DS-6 started.
 
 ## Sources (all accessed 18 Dec 2026)
 
@@ -53,6 +65,7 @@ Names rejected on the same search: **Repwise** (several fitness apps already use
 
 ## Next steps
 
-1. Owner picks a name: keep FitLog and accept the risk (a counsel search first), or choose LiftLoop or Repnest.
-2. Counsel (OW-9) runs the real IP India search, Classes 9, 35, 41 and 42, plus the stores, for the chosen name.
-3. Then DS-6 and the DEC-01 ledger row can proceed. Until then DS-6 stays waiting on D10.
+1. ~~Owner picks a name~~ Done 19 Dec 2026: FitLog, risk accepted (D10).
+2. **Open.** Counsel (OW-9) runs the real IP India search, Classes 9, 35, 41 and 42, plus the stores, for FitLog,
+   and records the result in this file.
+3. **Open.** Only then can the DEC-01 ledger row get a pass result.

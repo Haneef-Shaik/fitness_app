@@ -27,7 +27,7 @@ function readPng(relative: string): Png {
   const width = buf.readUInt32BE(16);
   const height = buf.readUInt32BE(20);
   expect(buf[24]).toBe(8);
-  const colorType = buf[25];
+  const colorType = buf[25] ?? 0;
   expect([COLOR_RGB, COLOR_RGBA]).toContain(colorType);
   expect(buf[28]).toBe(0);
   const parts: Buffer[] = [];
@@ -42,13 +42,15 @@ function readPng(relative: string): Png {
   const bpp = colorType === COLOR_RGBA ? 4 : 3;
   const stride = width * bpp;
   const px = new Uint8Array(stride * height);
+  const at = (index: number) => px[index] ?? 0;
+  const byte = (index: number) => raw[index] ?? 0;
   for (let y = 0; y < height; y += 1) {
-    const filter = raw[y * (stride + 1)];
+    const filter = byte(y * (stride + 1));
     for (let i = 0; i < stride; i += 1) {
-      const x = raw[y * (stride + 1) + 1 + i];
-      const a = i >= bpp ? px[y * stride + i - bpp] : 0;
-      const b = y > 0 ? px[(y - 1) * stride + i] : 0;
-      const c = y > 0 && i >= bpp ? px[(y - 1) * stride + i - bpp] : 0;
+      const x = byte(y * (stride + 1) + 1 + i);
+      const a = i >= bpp ? at(y * stride + i - bpp) : 0;
+      const b = y > 0 ? at((y - 1) * stride + i) : 0;
+      const c = y > 0 && i >= bpp ? at((y - 1) * stride + i - bpp) : 0;
       const p = a + b - c;
       const paeth =
         Math.abs(p - a) <= Math.abs(p - b) && Math.abs(p - a) <= Math.abs(p - c)
@@ -56,7 +58,7 @@ function readPng(relative: string): Png {
           : Math.abs(p - b) <= Math.abs(p - c)
             ? b
             : c;
-      const predictor = [0, a, b, (a + b) >> 1, paeth][filter];
+      const predictor = [0, a, b, (a + b) >> 1, paeth][filter] ?? 0;
       px[y * stride + i] = (x + predictor) & 255;
     }
   }
@@ -68,12 +70,8 @@ function readPng(relative: string): Png {
 const pixel = (png: Png, x: number, y: number) => {
   const bpp = png.colorType === COLOR_RGBA ? 4 : 3;
   const at = (y * png.width + x) * bpp;
-  return {
-    r: png.px[at],
-    g: png.px[at + 1],
-    b: png.px[at + 2],
-    a: bpp === 4 ? png.px[at + 3] : 255,
-  };
+  const read = (offset: number) => png.px[at + offset] ?? 0;
+  return { r: read(0), g: read(1), b: read(2), a: bpp === 4 ? read(3) : 255 };
 };
 const forEachPixel = (
   png: Png,
@@ -93,7 +91,8 @@ const luminance = (value: string) => {
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 };
 const contrast = (a: string, b: string) => {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+  const hi = Math.max(luminance(a), luminance(b));
+  const lo = Math.min(luminance(a), luminance(b));
   return (hi + 0.05) / (lo + 0.05);
 };
 const same = (p: { r: number; g: number; b: number }, value: string) => {

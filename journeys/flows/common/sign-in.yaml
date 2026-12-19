@@ -15,6 +15,10 @@ appId: ${APP_ID}
 - tapOn: 'I already have an account'
 # Each field is typed with pauses and an erase first: on the slow hosted emulator the first keystrokes after a tap were
 # lost (hosted run 50329038688: the email arrived, the password stayed empty and the app answered "do not match").
+- scrollUntilVisible:
+    element: 'Email'
+    timeout: 60000
+    visibilityPercentage: 50
 - tapOn: 'Email'
 - waitForAnimationToEnd:
     timeout: 1500
@@ -51,6 +55,10 @@ appId: ${APP_ID}
           element: 'Email'
           direction: UP
           timeout: 30000
+      - scrollUntilVisible:
+          element: 'Email'
+          timeout: 60000
+          visibilityPercentage: 50
       - tapOn: 'Email'
       - waitForAnimationToEnd:
           timeout: 1500

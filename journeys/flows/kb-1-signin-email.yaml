@@ -15,6 +15,10 @@ name: KB part 1, log in, email focused
 - extendedWaitUntil:
     visible: 'Welcome back'
     timeout: 15000
+- scrollUntilVisible:
+    element: 'Email'
+    timeout: 60000
+    visibilityPercentage: 50
 - tapOn: 'Email'
 - waitForAnimationToEnd:
     timeout: 3000

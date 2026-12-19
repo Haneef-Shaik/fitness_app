@@ -21,6 +21,10 @@ name: KB part 6, A-12 code focused
 - extendedWaitUntil:
     visible: 'Enter your code'
     timeout: 60000
+- scrollUntilVisible:
+    element: 'Code'
+    timeout: 60000
+    visibilityPercentage: 50
 - tapOn: 'Code'
 - waitForAnimationToEnd:
     timeout: 3000

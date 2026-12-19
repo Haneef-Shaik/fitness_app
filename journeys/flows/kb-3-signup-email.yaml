@@ -13,6 +13,10 @@ name: KB part 3, sign up, email focused
 - extendedWaitUntil:
     visible: 'Create your account'
     timeout: 15000
+- scrollUntilVisible:
+    element: 'Email'
+    timeout: 60000
+    visibilityPercentage: 50
 - tapOn: 'Email'
 - waitForAnimationToEnd:
     timeout: 3000

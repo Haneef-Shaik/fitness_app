@@ -1553,9 +1553,11 @@ backup/PITR choice must be explicit before production; no assumption database ba
 | Backup recovery | Selected production RPO ≤15 min database, RTO ≤4 h; photo policy/accepted gap separately recorded |
 | Accessibility | WCAG 2.2 AA principles, ≥48 dp target, logger ≥56 dp secondary actions/96 dp primary, screen readers/large text |
 
-Reference low-end Android default: 4 GB RAM Android 12-class ₹8–10k device, exact model/OS recorded
-before performance acceptance. Also test current Android and an older supported real iPhone. Selected
-minimum OS Android 10/iOS 16 pending dependency/native feasibility decision (DEC-12). No claim these
+Reference phone (owner decision of 18 Dec 2026, OD18-D20): the OnePlus CPH2381 (Android 14) alone is the
+reference Android device, and no second phone is required. A low-end emulator profile stands in for the
+4 GB RAM Android 12-class ₹8–10k device; it is a proxy and its numbers are reported as such. Also test an
+older supported real iPhone. Minimum OS (OD18-D2, OD18-D3, recorded in `docs/architecture/004-minimum-os-and-native-versions.md`):
+iOS 16.4 and later, and Android 10 and later (build floor API 24). No claim these
 budgets were measured. Fix a test network profile (e.g. 1 Mbps down/256 kbps up/300 ms RTT) for 3G
 reproducibility; report actual radio tests separately. Use release builds, never debug timing as proof.
 
@@ -1901,7 +1903,7 @@ can continue, but the stated release gate remains closed until the decision is r
 | DEC-09 | RPO/RTO/lifecycle targets selected; infrastructure proof open | Technical lead + owner / M1 | Backup/PITR/object recovery provisioning and verified restore drill; no unstated photo gap |
 | DEC-10 | Direct-to-gym P2 collection only; vendor approval open | Owner + counsel / M7 | Payment-provider/submerchant/autopay contract and authenticated reconciliation proof |
 | DEC-11 | Calling closed until approvals | Owner + counsel / M7 | Vendor/counsel/disclosure/recording/retention/consent approvals and pilot Scale |
-| DEC-12 | Android10/iOS16 target and device class selected; proof open | Technical lead / M2/M5 | Exact supported dependency versions/reference devices and actual performance/accessibility evidence |
+| DEC-12 | Minimum OS selected: iOS 16.4 and Android 10 and later (build floor API 24); reference phone is the OnePlus CPH2381, with a low-end emulator profile standing in for the 4 GB Android 12 class (18 Dec 2026); proof open | Technical lead / M2/M5 | Exact supported dependency versions/reference devices and actual performance/accessibility evidence |
 | DEC-13 | Resolved product scope | Product decision / M3/M6 | Supersets MVP; health/imports P2; Gym Join state; no dedicated trainer/private-sharing/PT scope |
 | DEC-14 | Editable estimate behavior selected; qualified review open | Qualified reviewer + owner / M3/M5 | Formula suitability and explanation review before enabling estimates; manual targets available |
 | DEC-15 | Fresh build/no automatic old-data migration selected | Owner + technical lead / before any legacy-user cutover | Only if redirecting actual existing users: approve and verify migration; otherwise not a launch blocker |

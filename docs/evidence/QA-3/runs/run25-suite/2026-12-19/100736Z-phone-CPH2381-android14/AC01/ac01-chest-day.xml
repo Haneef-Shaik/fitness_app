@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="1" time="822.311" timestamp="2026-12-19T15:37:55">
+    <testcase id="AC01 Chest day planned, logged, finished and reloaded" name="AC01 Chest day planned, logged, finished and reloaded" classname="AC01 Chest day planned, logged, finished and reloaded" file="journeys/flows/ac01-chest-day.yaml" time="822.284" timestamp="2026-12-19T15:37:55" status="ERROR">
+      <failure>Element not found: Text matching regex: History</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

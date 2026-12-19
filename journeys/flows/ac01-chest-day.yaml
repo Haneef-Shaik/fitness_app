@@ -5,7 +5,10 @@ appId: ${APP_ID}
 name: AC01 Chest day planned, logged, finished and reloaded
 ---
 - runFlow: common/sign-in.yaml
-- tapOn: 'Train'
+- runFlow:
+    file: common/open-train.yaml
+    env:
+      WAITFOR: 'New programme'
 - tapOn: 'New programme'
 - tapOn: 'Programme name'
 - waitForAnimationToEnd:
@@ -85,7 +88,10 @@ name: AC01 Chest day planned, logged, finished and reloaded
 - extendedWaitUntil:
     visible: 'Train'
     timeout: 60000
-- tapOn: 'Train'
+- runFlow:
+    file: common/open-train.yaml
+    env:
+      WAITFOR: 'History'
 - tapOn: 'History'
 - assertVisible: '.*3 working sets.*'
 - tapOn: 'Chest day'

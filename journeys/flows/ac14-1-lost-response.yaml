@@ -5,7 +5,10 @@ appId: ${APP_ID}
 name: AC14 part 1, double tap with a lost response
 ---
 - runFlow: common/sign-in.yaml
-- tapOn: 'Train'
+- runFlow:
+    file: common/open-train.yaml
+    env:
+      WAITFOR: 'Start a workout'
 # The new account has no programme and no workout, so the Train hub offers "Start a workout"; with no programme the
 # start screen offers "Start from scratch".
 - tapOn: 'Start a workout'

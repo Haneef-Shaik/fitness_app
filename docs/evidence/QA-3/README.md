@@ -21,8 +21,7 @@ Passing runs that prove a box are in bold. A failed run is kept when it shows a 
 | **run10 (06:59Z)** | SW | **SW passes** | AC29: sign-out refused while work waits (with the reason), second member sees nothing of the first, the first member's two sets are intact |
 | **run13 (07:31Z)** | MST | **pass** | AC02 (previous workout, draft excluded), AC03 (1,920 kg·reps, 3 working sets counted, same after relaunch), AC17 (remove the strongest set of a 40-day-old workout: e1RM 116.67 to 101.33 kg, "Kept" times, set deleted not erased, other sessions untouched) |
 | **run18 (08:37Z)** | KB | **pass**, 12 captures | box 8 at normal text: see "Keyboard" |
-| run19 | LT, KB at 200% text | see "200% text" | box 2 and 8 at 200% |
-| run20 | the default suite AC01, AC14, AC38 | see "Full journey run" | box 9 |
+TBD-ROWS
 | tapbench | set-commit p95 | see "Set commit" | box 3 |
 
 Runs 10 to 12 and 14 to 17 failed for harness reasons recorded in `journey-drift.md` (a flow regex, the keyboard dump being killed on this
@@ -74,7 +73,11 @@ TBD-LT
 
 ## Set commit (box 3)
 
-TBD-P95
+`set-commit-p95.md`: the SC-1 tapbench build (release, `com.fitlog.app.tapbench`, commit 500ca789) on the CPH2381, 200 set commits in 20
+sessions over the heavy MB-3 history, real SQLCipher cache, offline, taps by `adb shell input tap`. Touch to durable
+acknowledgement: **p50 24.7 ms, p95 36.8 ms, p99 41.5 ms, max 62.5 ms**, under the 100 ms bar (PRD 23.1). One run of 200, not three
+(the SC-1 procedure keeps the worst of three runs). The interval that also waits for the re-render after the commit (the chip appears) was
+p95 80.7 ms, max 104.7 ms: that is not the durable path and not the bar, but it is close to 100 ms and worth watching.
 
 ## Cold start (box 3)
 

@@ -1,0 +1,11 @@
+# Opens the Train tab and waits for ${WAITFOR} on the hub. A tab tap that lands while the app is still settling after a cold
+# start is swallowed on this phone (run23 and run25: the screen stayed on Today), so the tap is repeated until the hub shows.
+appId: ${APP_ID}
+---
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn: 'Train'
+      - extendedWaitUntil:
+          visible: ${WAITFOR}
+          timeout: 8000

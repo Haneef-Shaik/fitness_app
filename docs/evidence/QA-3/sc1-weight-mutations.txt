@@ -1,6 +1,8 @@
-CAUGHT   Log set reads the draft of the last render, not the typed one  ->  ✕ a Log set tap that lands before the typed figures have rendered logs the typed weight and reps (1059 ms)
-CAUGHT   an edit is applied to the last render's draft, so the second figure replaces the first  ->  ✕ two figures typed back to back both reach the pad (the second does not replace the first) (27 ms)
-CAUGHT   an edit does not update the newest draft before React renders  ->  ✕ a Log set tap that lands before the typed figures have rendered logs the typed weight and reps (1059 ms)
-CAUGHT   the typed weight is never read into the commit (weight forced to nothing)  ->  ✕ typing then tapping in separate steps logs the typed weight (the ordinary path) (1045 ms)
-CAUGHT   the newest draft is not brought in line with what React rendered (stale after the exercise changes)  ->  ✕ the figures of the exercise the member switches to are the ones logged, not the previous exercise’s (69 ms)
-5 of 5 mutants caught
+CAUGHT   Log set reads the draft of the last render, not the typed one  ->  ✕ a Log set tap that lands before the typed figures have rendered logs the typed weight and reps (1060 ms)
+CAUGHT   an edit is applied to the last render's draft, so the second figure replaces the first  ->  ✕ two figures typed back to back both reach the pad (the second does not replace the first) (26 ms)
+CAUGHT   an edit does not update the newest draft before React renders  ->  ✕ a Log set tap that lands before the typed figures have rendered logs the typed weight and reps (1062 ms)
+CAUGHT   the typed weight is never read into the commit (weight forced to nothing)  ->  ✕ typing then tapping in separate steps logs the typed weight (the ordinary path) (1042 ms)
+CAUGHT   the newest draft is not brought in line with what React rendered (stale after the exercise changes)  ->  ✕ the figures of the exercise the member switches to are the ones logged, not the previous exercise’s (67 ms)
+CAUGHT   the steppers step the last render's draft  ->  ✕ two taps on Increase weight in one instant add two steps, not one (17 ms)
+CAUGHT   the set type is chosen on the last render's draft  ->  ✕ choosing a set type after typing the weight keeps the weight (1018 ms)
+7 of 7 mutants caught

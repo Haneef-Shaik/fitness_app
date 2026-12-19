@@ -41,6 +41,20 @@
       "from": "  useLayoutEffect(() => {\n    latestDraft.current = draft;\n  });",
       "to": "  useLayoutEffect(() => {});",
       "expect": "the figures of the exercise the member switches to are the ones logged"
+    },
+    {
+      "name": "the steppers step the last render's draft",
+      "file": "src/features/training/logger/SetPad.tsx",
+      "from": "onEdit((current) => stepDraft(current, field, direction, unit));",
+      "to": "onEdit(() => stepDraft(draft, field, direction, unit));",
+      "expect": "two taps on Increase weight in one instant add two steps"
+    },
+    {
+      "name": "the set type is chosen on the last render's draft",
+      "file": "src/features/training/logger/SetPad.tsx",
+      "from": "onPress={() => onEdit((current) => ({ ...current, type: v }))}",
+      "to": "onPress={() => onEdit(() => ({ ...draft, type: v }))}",
+      "expect": "choosing a set type after typing the weight keeps the weight"
     }
   ]
 }

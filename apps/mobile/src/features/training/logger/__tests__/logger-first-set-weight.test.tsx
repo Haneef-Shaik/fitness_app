@@ -11,6 +11,9 @@ import { ThemeProvider } from '@/theme';
 import { createPreferenceStore } from '@/theme/preference-store';
 import { exercise as bench, world } from '@/data/__tests__/outbox-world';
 import { LoggerView, type LoggerNav } from '../LoggerView';
+import { draftFrom, stepDraft } from '../set-draft';
+
+const NOTHING = { loadKg: null, reps: null, durationSeconds: null, distanceMetres: null };
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -203,5 +206,36 @@ describe('the pad follows the exercise on show', () => {
     fireEvent.press(logButton());
     await waitFor(() => expect(committed(store)).toHaveLength(1));
     expect(committed(store)[0]).toMatchObject({ loadKg: 100, reps: 5 });
+  });
+});
+
+describe('the steppers and the set type act on the newest draft too', () => {
+  it('two taps on Increase weight in one instant add two steps, not one', async () => {
+    await freshExercise();
+    fireEvent.changeText(field('Weight (kg)'), '60');
+    const increase = screen.getByRole('button', {
+      name: tf('loggerIncrease', { field: t('loggerWeight') }),
+    });
+    await act(async () => {
+      fireEvent.press(increase);
+      fireEvent.press(increase);
+    });
+    const once = stepDraft(draftFrom({ ...NOTHING, loadKg: 60 }, 'kg'), 'load', 1, 'kg');
+    const twice = stepDraft(once, 'load', 1, 'kg');
+    expect(field('Weight (kg)').props.value).toBe(twice.load);
+    expect(twice.load).not.toBe(once.load);
+  });
+
+  it('choosing a set type after typing the weight keeps the weight', async () => {
+    const store = await freshExercise();
+    fireEvent.press(screen.getByRole('button', { name: t('loggerDetails') }));
+    await act(async () => {
+      fireEvent.changeText(field('Weight (kg)'), '55');
+      fireEvent.changeText(field(t('loggerReps')), '6');
+      fireEvent.press(screen.getByText(t('warmup')));
+      fireEvent.press(logButton());
+    });
+    await waitFor(() => expect(committed(store)).toHaveLength(1));
+    expect(committed(store)[0]).toMatchObject({ loadKg: 55, reps: 6, type: 'warmup' });
   });
 });

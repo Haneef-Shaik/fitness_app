@@ -525,3 +525,31 @@ test('a keyboard capture whose view tree cannot be read fails that capture and t
       JOURNEYS.KB.steps = original;
     }
   }));
+
+test('an a11yTree step whose screen cannot be read fails that screen and the journey goes on', async () =>
+  inTemp(async (out) => {
+    let reads = 0;
+    const original = JOURNEYS.CS.steps;
+    JOURNEYS.CS.steps = [
+      { a11yTree: { name: 'Today', density: 3 } },
+      { a11yTree: { name: 'Train', density: 3 } },
+    ];
+    try {
+      const result = await runJourney(
+        { id: 'CS', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy: fakeProxy(), out },
+        {
+          ...deps(() => 0, []),
+          dumpUi: () => {
+            reads += 1;
+            if (reads === 1) throw new Error('uiautomator did not return a view tree');
+            return '<node package="x" content-desc="Log set" clickable="true" bounds="[0,0][300,300]"/>';
+          },
+        },
+      );
+      assert.equal(reads, 2);
+      assert.match(result.problems.join('\n'), /Today: uiautomator did not return a view tree/);
+      assert.ok(!result.problems.some((p) => /^Train:/.test(p)));
+    } finally {
+      JOURNEYS.CS.steps = original;
+    }
+  }));

@@ -3,6 +3,12 @@
 appId: ${APP_ID}
 name: LT Today at 200% text
 ---
+# The logger the last flow ended on has no tab bar: start the app again and go to Today from the tab bar.
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000
 - tapOn: 'Today'
 - waitForAnimationToEnd:
     timeout: 4000

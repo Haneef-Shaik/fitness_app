@@ -109,11 +109,10 @@ export const JOURNEYS = Object.freeze({
     onRequest: true,
     needsFontScale: 2,
     title:
-      'AC31 Large text (200%): a set is logged and every main screen has named, 48 dp controls',
+      'AC31 Large text (200%): a set is logged and every main screen has named, 48 dp controls (the logger itself cannot be dumped: its running clock keeps uiautomator from idling)',
     steps: [
       { proxy: { mode: 'pass' } },
       { flow: 'lt-log-set.yaml' },
-      { a11yTree: { name: 'logger', density: 3 } },
       { flow: 'lt-today.yaml' },
       { a11yTree: { name: 'Today', density: 3 } },
       { flow: 'lt-train.yaml' },

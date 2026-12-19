@@ -1,0 +1,124 @@
+{
+  "startedAt": "2026-12-19T08:48:36.430Z",
+  "finishedAt": "2026-12-19T09:01:48.043Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 55291843,
+    "sha256": "1cbc2a4d1ffa64c12c6742fee91b64775fd5718fc48467c661df3d31fffc2843",
+    "commit": "500ca789dff6827f710809e1fb1aa34cb77bfb7b",
+    "dirty": true,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:62931",
+    "fontScale": "2"
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 1,
+  "journeys": [
+    {
+      "id": "LT",
+      "title": "AC31 Large text (200%): a set is logged and every main screen has named, 48 dp controls",
+      "flows": [
+        {
+          "flow": "lt-log-set.yaml",
+          "status": 0,
+          "ms": 320742
+        }
+      ],
+      "ms": 392896,
+      "problems": [],
+      "error": "uiautomator did not return a view tree",
+      "passed": false
+    },
+    {
+      "id": "KB",
+      "title": "Box 8: the soft keyboard never covers a sign-in or sign-up input or its action button",
+      "flows": [
+        {
+          "flow": "kb-1-signin-email.yaml",
+          "status": 0,
+          "ms": 37453
+        },
+        {
+          "flow": "kb-reach-action.yaml",
+          "status": 0,
+          "ms": 15489
+        },
+        {
+          "flow": "kb-2-signin-password.yaml",
+          "status": 0,
+          "ms": 16233
+        },
+        {
+          "flow": "kb-reach-action.yaml",
+          "status": 0,
+          "ms": 14652
+        },
+        {
+          "flow": "kb-3-signup-email.yaml",
+          "status": 0,
+          "ms": 47289
+        },
+        {
+          "flow": "kb-reach-action.yaml",
+          "status": 0,
+          "ms": 14932
+        },
+        {
+          "flow": "kb-4-signup-password.yaml",
+          "status": 0,
+          "ms": 17199
+        },
+        {
+          "flow": "kb-reach-action.yaml",
+          "status": 0,
+          "ms": 15069
+        },
+        {
+          "flow": "kb-5-phone.yaml",
+          "status": 0,
+          "ms": 58837
+        },
+        {
+          "flow": "kb-reach-action.yaml",
+          "status": 0,
+          "ms": 14348
+        },
+        {
+          "flow": "kb-6-code.yaml",
+          "status": 0,
+          "ms": 36730
+        },
+        {
+          "flow": "kb-reach-action.yaml",
+          "status": 0,
+          "ms": 15338
+        }
+      ],
+      "ms": 392358,
+      "problems": [],
+      "passed": true
+    }
+  ],
+  "passed": [
+    "KB"
+  ],
+  "failed": [
+    "LT"
+  ]
+}

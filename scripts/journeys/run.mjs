@@ -273,9 +273,16 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
         await deps.setAccountStatus(keys, account.id, step.account);
         actions.push({ at: new Date().toISOString(), action: `account ${step.account}` });
       } else if (step.a11yTree) {
-        const audit = auditScreen(deps.dumpUi(options.serial), step.a11yTree);
-        screens.push({ name: step.a11yTree.name, ...audit });
-        stepProblems.push(...audit.problems.map((p) => `${step.a11yTree.name}: ${p}`));
+        try {
+          const audit = auditScreen(deps.dumpUi(options.serial), step.a11yTree);
+          screens.push({ name: step.a11yTree.name, ...audit });
+          stepProblems.push(...audit.problems.map((p) => `${step.a11yTree.name}: ${p}`));
+        } catch (error) {
+          // A screen that cannot be read (an animation keeps it from idling) fails that screen, not the journey.
+          const message = error instanceof Error ? error.message : String(error);
+          screens.push({ name: step.a11yTree.name, error: message });
+          stepProblems.push(`${step.a11yTree.name}: ${message}`);
+        }
       } else if (step.coldStart) {
         const adbOf = (args) => deps.adb(options.serial, args, { allowFailure: true });
         // What the first start showed, as (ms after the start, screenshot bytes): it says what the screen was doing while it waited.

@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="29.631" timestamp="2026-12-19T14:30:06">
+    <testcase id="KB part 6, A-12 code focused" name="KB part 6, A-12 code focused" classname="KB part 6, A-12 code focused" file="journeys/flows/kb-6-code.yaml" time="29.623" timestamp="2026-12-19T14:30:06" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

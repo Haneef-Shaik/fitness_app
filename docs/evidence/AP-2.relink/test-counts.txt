@@ -2,7 +2,7 @@ Mobile jest (pnpm --filter @fitlog/mobile test:ci, run inside `pnpm check`), AP-
 
 before the split (main, a1fa7227):      Test Suites: 261 passed, 261 total   Tests: 4861 passed, 4861 total
 after the split (commit 4fb44928):      Test Suites: 261 passed, 261 total   Tests: 4861 passed, 4861 total   (no test edited, deleted or skipped; git show --stat 4fb44928 lists non-test files only)
-after the goal (pnpm check, b7d75645):  Test Suites: 264 passed, 264 total   Tests: 4898 passed, 4898 total   (+3 suites: member-store-relink, relink-screens, relink-model; +37 tests)
+after the goal (pnpm check, 2a2a92d4):  Test Suites: 264 passed, 264 total   Tests: 4902 passed, 4902 total   (+3 suites: member-store-relink, relink-screens, relink-model; +41 tests)
 member-store.ts: 924 lines before, 775 after the split, 792 now (limit 800).
 Coverage thresholds (apps/mobile/coverage-thresholds.json, packages/domain/package.json, scripts/quality/coverage-floor.json): no diff against main.
 Domain (node --test, with coverage): 289 tests; exact lines 97.2551%, branches 94.2128%, functions 97.6623% against 91.42 / 87.22 / 90.59.

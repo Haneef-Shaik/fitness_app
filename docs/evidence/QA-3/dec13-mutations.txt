@@ -1,0 +1,5 @@
+CAUGHT   the commit benchmark replaces the app in every build  ->  ✕ CommitBenchmarkScreen is imported only by another inventor or a gated entry (1 ms)
+CAUGHT   the tap benchmark loads in every build  ->  ✕ the build-time modes are off unless their flag is set: the require sits inside the flag test
+CAUGHT   a member screen draws a random figure  ->  ✕ no member screen draws a random figure (3 ms)
+CAUGHT   a member tab named coach appears  ->  ✕ DEC-13 scope: the member tabs offer Today, Train, Food, Progress and the Gym card only
+4 of 4 mutants caught

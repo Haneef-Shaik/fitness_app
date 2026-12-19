@@ -128,7 +128,7 @@ lists what still stands between a gate and its declaration.
 | DEC-11 | — | Calling vendor, counsel, disclosure, recording and consent approvals (P2) | G26 | MS-7 | open |
 | DEC-12 | — | Minimum OS and native dependency versions recorded | DS-5 | MS-2 | pass · 2026-12-05 · installed packages at lockfile versions (Expo 57.0.34, React Native 0.86.3), Android release manifest merge on JDK 17 and SDK 36, iOS prebuild: iOS 16.4, Android 10 supported on a build floor of API 24 · docs/evidence/DS-5/README.md, docs/architecture/004-minimum-os-and-native-versions.md |
 | DEC-12 | — | Reference-device performance and accessibility evidence | QA-3, QA-3.rest, QA-4 | MS-5 | open |
-| DEC-13 | — | Member scope holds: supersets MVP, health and imports P2, no trainer or coaching | OW-1, QA-3 | MS-3 | open |
+| DEC-13 | — | Member scope holds: supersets MVP, health and imports P2, no trainer or coaching | OW-1, QA-3 | MS-3 | pass · 2026-12-19 · source scan and screen tests on the QA-3 branch (jest): no member route, tab or screen is a trainer, coaching, connected-health or import surface, superset is in the logger, and no screen renders sample data · docs/evidence/QA-3/no-invented-data.md |
 | DEC-13 | — | Gym scope holds: Join state, no trainer, private sharing or PT | G23 | MS-6 | open |
 | DEC-14 | — | Estimate formula suitability reviewed before estimates are enabled | SC-5, OW-6 | MS-5 | open |
 | DEC-15 | — | Legacy-user migration approved and verified, only if existing users are redirected | OW-2 | MS-5 | n/a · no legacy-user cutover; owner confirmed fresh launch with no existing users or data redirected on 2026-10-25 (tracker MIG-01) |

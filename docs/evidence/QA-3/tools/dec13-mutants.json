@@ -1,0 +1,10 @@
+{
+  "cwd": "apps/mobile",
+  "test": ["pnpm", "exec", "jest", "src/data/__tests__/no-invented-data.test.ts"],
+  "mutants": [
+    { "name": "the commit benchmark replaces the app in every build", "file": "src/data/MemberProvider.tsx", "from": "const COMMIT_BENCHMARK = process.env.EXPO_PUBLIC_COMMIT_BENCHMARK === '1';", "to": "const COMMIT_BENCHMARK = true;", "expect": "CommitBenchmarkScreen is imported only by another inventor or a gated entry" },
+    { "name": "the tap benchmark loads in every build", "file": "src/app/_layout.tsx", "from": "process.env.EXPO_PUBLIC_TAP_BENCHMARK === '1'\n      ? (() => {", "to": "true\n      ? (() => {", "expect": "the build-time modes are off unless their flag is set" },
+    { "name": "a member screen draws a random figure", "file": "src/features/today/TodayScreen.tsx", "from": "export function TodayScreen", "to": "const invented = Math.random();\nexport function TodayScreen", "expect": "no member screen draws a random figure" },
+    { "name": "a member tab named coach appears", "file": "src/shell/tabs.ts", "from": "const joinGym: ShellTab = { ...gym, labelKey: 'joinGym' };", "to": "const joinGym: ShellTab = { ...gym, labelKey: 'joinGym' };\nconst coach = define({ id: 'coach' as never, labelKey: 'gym', sf: 'house', md: 'home', asset: 'imgIconHomeFill' });", "expect": "the member tabs offer Today, Train, Food, Progress and the Gym card only" }
+  ]
+}

@@ -8,6 +8,7 @@ import {
   checkAc38,
   checkBody,
   checkD17,
+  checkLargeText,
   checkSwitchUser,
   checkFood,
   checkTraining,
@@ -92,6 +93,38 @@ export const JOURNEYS = Object.freeze({
     ],
     check: async ({ server, proxyLog, prepared, readServerFor }) =>
       checkSwitchUser({ server, other: await readServerFor(prepared.second.id), proxyLog }),
+  },
+  CS: {
+    onRequest: true,
+    title: 'Box 3: cold start of the signed-in release build, 30 runs',
+    steps: [
+      { proxy: { mode: 'pass' } },
+      { flow: 'cs-1-sign-in.yaml' },
+      { coldStart: { runs: 30 } },
+    ],
+    check: ({ server }) =>
+      server.sessions.length === 0 ? [] : ['the cold start journey logged data'],
+  },
+  LT: {
+    onRequest: true,
+    title:
+      'AC31 Large text (200%): a set is logged and every main screen has named, 48 dp controls',
+    steps: [
+      { proxy: { mode: 'pass' } },
+      { flow: 'ac14-1-lost-response.yaml' },
+      { a11yTree: { name: 'logger', density: 3 } },
+      { flow: 'lt-today.yaml' },
+      { a11yTree: { name: 'Today', density: 3 } },
+      { flow: 'lt-train.yaml' },
+      { a11yTree: { name: 'Train', density: 3 } },
+      { flow: 'lt-food.yaml' },
+      { a11yTree: { name: 'Food', density: 3 } },
+      { flow: 'lt-progress.yaml' },
+      { a11yTree: { name: 'Progress', density: 3 } },
+      { flow: 'lt-settings.yaml' },
+      { a11yTree: { name: 'Settings', density: 3 } },
+    ],
+    check: ({ server }) => checkLargeText(server),
   },
   KB: {
     onRequest: true,

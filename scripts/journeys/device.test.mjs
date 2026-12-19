@@ -101,3 +101,16 @@ test('a device is described from its properties, and a phone is labelled by mode
   assert.equal(deviceLabel(emulator), 'emulator-sdk_gphone64_arm64-android14');
   assert.ok(!JSON.stringify(phone).includes('abc123'));
 });
+
+test('a timed cold start is allowed for the suite app and its launch activity only', () => {
+  const start = ['shell', 'am', 'start', '-W', '-n', `${APP_ID}/com.fitlog.app.MainActivity`];
+  assert.deepEqual(adbArgs('s1', start), ['-s', 's1', ...start]);
+  for (const bad of [
+    ['shell', 'am', 'start', '-W', '-n', 'com.fitlog.app/com.fitlog.app.MainActivity'],
+    ['shell', 'am', 'start', '-W', '-n', 'com.fitlog.app.bench/com.fitlog.app.MainActivity'],
+    ['shell', 'am', 'start', '-W', '-n', `${APP_ID}/com.fitlog.app.MainActivity; pm clear x`],
+    ['shell', 'am', 'start', '-n', `${APP_ID}/com.fitlog.app.MainActivity`],
+    ['shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW'],
+  ])
+    assert.throws(() => adbArgs('s1', bad), /refusing/);
+});

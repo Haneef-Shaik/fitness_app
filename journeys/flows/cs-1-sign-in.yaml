@@ -1,0 +1,7 @@
+# Box 3 (QA-3), cold start: sign the member in once; the runner then force-stops and starts the app 30 times and times each start.
+appId: ${APP_ID}
+name: CS sign in once
+---
+- runFlow: common/sign-in.yaml
+- waitForAnimationToEnd:
+    timeout: 5000

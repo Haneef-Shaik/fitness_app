@@ -32,6 +32,15 @@ const ALLOWED = [
     a[1] === 'uiautomator' &&
     a[2] === 'dump' &&
     a[3] === '/dev/tty',
+  // QA-3: a timed cold start of the suite's own app only (`am start -W` waits for the first frame and prints TotalTime).
+  (a) =>
+    a.length === 6 &&
+    a[0] === 'shell' &&
+    a[1] === 'am' &&
+    a[2] === 'start' &&
+    a[3] === '-W' &&
+    a[4] === '-n' &&
+    a[5] === `${APP_ID}/com.fitlog.app.MainActivity`,
   (a) => a.length === 3 && a[0] === 'reverse' && a[1] === PORT && a[2] === PORT,
   (a) => a.length === 3 && a[0] === 'reverse' && a[1] === '--remove' && a[2] === PORT,
 ];

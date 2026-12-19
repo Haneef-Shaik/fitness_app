@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { actionable, measureColdStarts, parseTotalTime, percentile } from './cold-start.mjs';
+
+test('TotalTime is read from am start -W output, and a failed start has none', () => {
+  assert.equal(parseTotalTime('Status: ok\nTotalTime: 812\nWaitTime: 820\nComplete'), 812);
+  assert.equal(parseTotalTime('Error type 3\nError: Activity class does not exist'), null);
+});
+
+test('percentiles are nearest rank: p95 of 30 samples is the 29th, of 20 the 19th', () => {
+  const thirty = Array.from({ length: 30 }, (_, i) => i + 1);
+  assert.equal(percentile(thirty, 95), 29);
+  assert.equal(percentile(thirty, 50), 15);
+  assert.equal(percentile(thirty.slice(0, 20), 95), 19);
+  assert.equal(percentile([], 95), null);
+  assert.equal(percentile([7], 95), 7);
+});
+
+test('the member is ready when the tab bar is drawn, not on a splash or a log-in screen', () => {
+  assert.equal(actionable('<node text="Train" class="android.widget.TextView"/>'), true);
+  assert.equal(actionable('<node content-desc="Train"/>'), true);
+  assert.equal(actionable('<node text="I already have an account"/>'), false);
+  assert.equal(actionable('<node text="Train your best self"/>'), false);
+});
+
+test('each run starts the app, polls the tree until the tab bar shows, and reports both figures', async () => {
+  let clock = 0;
+  const now = () => clock;
+  let run = 0;
+  const result = await measureColdStarts({
+    runs: 3,
+    now,
+    start: () => {
+      run += 1;
+      clock += 100;
+      return `TotalTime: ${700 + run * 10}`;
+    },
+    dump: () => {
+      clock += 1000;
+      return clock % 3000 < 1000 ? '<node text="Train"/>' : '<node text="splash"/>';
+    },
+  });
+  assert.deepEqual(
+    result.samples.map((s) => s.totalTimeMs),
+    [710, 720, 730],
+  );
+  assert.equal(result.samples.length, 3);
+  assert.equal(result.failures, 0);
+  assert.equal(result.totalTime.p95, 730);
+  assert.ok(result.actionable.p95 >= 1000);
+});
+
+test('a run that never shows the tab bar, or never starts, is a failure and not a fast sample', async () => {
+  let clock = 0;
+  const result = await measureColdStarts({
+    runs: 2,
+    now: () => clock,
+    limitMs: 5000,
+    start: () => {
+      clock += 10;
+      return 'Error type 3';
+    },
+    dump: () => {
+      clock += 1000;
+      return '<node text="splash"/>';
+    },
+  });
+  assert.equal(result.failures, 2);
+  assert.equal(result.totalTime.n, 0);
+  assert.equal(result.actionable.n, 0);
+  assert.equal(result.actionable.p95, null);
+});

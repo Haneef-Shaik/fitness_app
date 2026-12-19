@@ -174,6 +174,62 @@ test('what prepare seeds as flowEnv reaches every flow as its own values', async
     assert.deepEqual(seen, [{ OLD_DATE: '4 Nov 2026' }]);
   }));
 
+test('a coldStart step measures through the allowed adb calls and records the samples; a run that never shows the tab bar fails the journey', async () =>
+  inTemp(async (out) => {
+    const calls = [];
+    const proxy = fakeProxy();
+    const asked = [];
+    const real = deps(() => 0, calls);
+    const journey = JOURNEYS.CS;
+    const result = await runJourney(
+      { id: 'CS', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy, out },
+      {
+        ...real,
+        coldStart: async (args) => {
+          asked.push(args.runs);
+          args.start();
+          args.dump();
+          return { samples: [], failures: 1, totalTime: {}, actionable: {} };
+        },
+        dumpUi: () => '<node text="Train"/>',
+        readServer: async () => ({ sessions: [], sets: [], occurrences: [] }),
+      },
+    );
+    assert.deepEqual(asked, [30]);
+    assert.ok(journey.steps.some((step) => step.coldStart));
+    assert.ok(calls.some((call) => /am start -W -n .*MainActivity/.test(call)));
+    assert.ok(calls.some((call) => /am force-stop/.test(call)));
+    assert.match(result.problems.join('\n'), /never showed the tab bar/);
+  }));
+
+test('an a11yTree step audits the screen on the phone and fails the journey on an unnamed or small control', async () =>
+  inTemp(async (out) => {
+    const proxy = fakeProxy();
+    const node = (attrs) => `<node clickable="true" enabled="true" package="x" ${attrs}></node>`;
+    const run = (xml) =>
+      runJourney(
+        { id: 'CS', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy, out },
+        {
+          ...deps(() => 0, []),
+          coldStart: async () => ({ samples: [], failures: 0 }),
+          dumpUi: () => xml,
+          readServer: async () => ({ sessions: [], sets: [], occurrences: [] }),
+        },
+      );
+    const journey = JOURNEYS.CS;
+    const original = journey.steps;
+    journey.steps = [{ a11yTree: { name: 'Today', density: 3 } }];
+    try {
+      const good = await run(node('content-desc="Log set" bounds="[0,0][300,300]"'));
+      assert.deepEqual(good.problems, []);
+      const bad = await run(node('bounds="[0,0][100,100]"'));
+      assert.match(bad.problems.join('\n'), /Today: a control has no name/);
+      assert.match(bad.problems.join('\n'), /Today: a control is under 48 dp/);
+    } finally {
+      journey.steps = original;
+    }
+  }));
+
 test('a thrown step is recorded as the journey error, never as a pass', async () =>
   inTemp(async (out) => {
     const proxy = fakeProxy();

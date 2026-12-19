@@ -405,3 +405,10 @@ export function checkSwitchUser({ server, other, proxyLog }) {
     if (rows.length) problems.push(`the second member holds ${rows.length} ${name}, expected none`);
   return [...new Set(problems)];
 }
+
+/** AC31 at 200% text: the one set logged on the large-text build reached the account once, as typed (5 x 60), in an open workout. */
+export function checkLargeText({ sessions, sets }) {
+  const { session, problems } = oneSession(sessions, { status: 'in_progress' });
+  problems.push(...setProblems(sets, session, ['5x60']));
+  return problems;
+}

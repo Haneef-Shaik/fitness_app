@@ -1,0 +1,12 @@
+# AC31 / box 2 (QA-3): Settings on the 200% text build (opened from Today's Settings button).
+appId: ${APP_ID}
+name: LT Settings at 200% text
+---
+- tapOn: 'Today'
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: 'Settings'
+- extendedWaitUntil:
+    visible: 'Units and language.*'
+    timeout: 20000
+- takeScreenshot: lt-settings

@@ -15,6 +15,8 @@ import {
   NETWORK_PROFILES,
   PROXY_PORT,
 } from './config.mjs';
+import { auditScreen } from './a11y-tree.mjs';
+import { measureColdStarts } from './cold-start.mjs';
 import { adb, attachedDevices, deviceLabel, dumpUi, readDevice } from './device.mjs';
 import { keyboardGeometry, keyboardProblems } from './keyboard-check.mjs';
 import { createFaultProxy } from './fault-proxy.mjs';
@@ -212,6 +214,8 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
   /** What the steps that are not flows did, with the time: the server checks read it (D17 needs the order of events). */
   const actions = [];
   const keyboard = [];
+  const coldStarts = [];
+  const screens = [];
   const stepProblems = [];
   const result = (extra) => ({
     id,
@@ -236,6 +240,37 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
       else if (step.account) {
         await deps.setAccountStatus(keys, account.id, step.account);
         actions.push({ at: new Date().toISOString(), action: `account ${step.account}` });
+      } else if (step.a11yTree) {
+        const audit = auditScreen(deps.dumpUi(options.serial), step.a11yTree);
+        screens.push({ name: step.a11yTree.name, ...audit });
+        stepProblems.push(...audit.problems.map((p) => `${step.a11yTree.name}: ${p}`));
+      } else if (step.coldStart) {
+        const adbOf = (args) => deps.adb(options.serial, args, { allowFailure: true });
+        const measured = await (deps.coldStart ?? measureColdStarts)({
+          runs: step.coldStart.runs,
+          start: () => {
+            adbOf(['shell', 'am', 'force-stop', APP_ID]);
+            return adbOf([
+              'shell',
+              'am',
+              'start',
+              '-W',
+              '-n',
+              `${APP_ID}/com.fitlog.app.MainActivity`,
+            ]);
+          },
+          dump: () => {
+            try {
+              return deps.dumpUi(options.serial);
+            } catch {
+              return '';
+            }
+          },
+          settle: () => new Promise((done) => setTimeout(done, 3000)),
+        });
+        coldStarts.push(measured);
+        if (measured.failures)
+          stepProblems.push(`${measured.failures} cold start(s) never showed the tab bar`);
       } else if (step.keyboardCheck) {
         const xml = deps.dumpUi(options.serial);
         const found = keyboardProblems(xml, step.keyboardCheck);
@@ -259,7 +294,10 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
     const server = await deps.readServer(keys, account.id);
     writeFileSync(join(dir, 'server.json'), `${JSON.stringify(server, null, 2)}\n`);
     writeFileSync(join(dir, 'proxy-log.json'), `${JSON.stringify(proxyLog, null, 2)}\n`);
-    writeFileSync(join(dir, 'actions.json'), `${JSON.stringify({ actions, keyboard }, null, 2)}\n`);
+    writeFileSync(
+      join(dir, 'actions.json'),
+      `${JSON.stringify({ actions, keyboard, coldStarts, screens }, null, 2)}\n`,
+    );
     const problems = [
       ...stepProblems,
       ...(await journey.check({

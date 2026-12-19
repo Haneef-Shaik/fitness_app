@@ -1,0 +1,9 @@
+# AC31 / box 2 (QA-3): the "Train" screen on the 200% text build. The runner reads the screen's view tree afterwards (every control named,
+# every control at least 48 dp) and the screenshot is the evidence that nothing critical is clipped.
+appId: ${APP_ID}
+name: LT Train at 200% text
+---
+- tapOn: 'Train'
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: lt-train

@@ -6,6 +6,7 @@ import {
   checkAc38,
   checkBody,
   checkD17,
+  checkLargeText,
   checkSwitchUser,
   checkFood,
   checkTraining,
@@ -532,4 +533,24 @@ test('AC29: data on the second account, a foreign set operation or a missing set
   const lost = switchServer();
   lost.server.sets.pop();
   assert.match(checkSwitchUser(lost).join('\n'), /expected sets 5x60, 5x60/);
+});
+
+test('large text: one 5 x 60 set in an open workout passes; two sets, another figure or a finished workout fail', () => {
+  const ok = {
+    sessions: [ws('1', { status: 'in_progress' })],
+    sets: [set('m1', 60, 5, { session_id: '1' })],
+  };
+  assert.deepEqual(checkLargeText(ok), []);
+  assert.match(
+    checkLargeText({ ...ok, sets: [...ok.sets, set('m2', 60, 5, { session_id: '1' })] }).join('\n'),
+    /expected sets 5x60/,
+  );
+  assert.match(
+    checkLargeText({ ...ok, sets: [set('m1', 0, 5, { session_id: '1' })] }).join('\n'),
+    /found 5x0/,
+  );
+  assert.match(
+    checkLargeText({ ...ok, sessions: [ws('1')] }).join('\n'),
+    /completed, expected in_progress|is completed/,
+  );
 });

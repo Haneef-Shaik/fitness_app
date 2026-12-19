@@ -112,7 +112,7 @@ lists what still stands between a gate and its declaration.
 
 | ID | Release | Requirement | Proved by | Gate | Result |
 |---|---|---|---|---|---|
-| DEC-01 | — | Final name, trademark and brand assets cleared | OW-1, DS-6 | MS-5 | open |
+| DEC-01 | — | Final name, trademark and brand assets cleared | OW-1, DS-6, OW-9 | MS-5 | open |
 | DEC-02 | — | Architecture, provider accounts, India region and contracts frozen | AR-1, OW-2, OW-3 | MS-1 | open |
 | DEC-03 | — | Statutory receipt and tax setup reviewed; taxes off until approved | OW-6, G23 | MS-6 | open |
 | DEC-04 | — | Member terms, privacy and notices reviewed (adult only, private personal data) | OW-6 | MS-5 | open |

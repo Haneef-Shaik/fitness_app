@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="2" failures="2">
+  <testcase name="AC31 Large text (200%): a set is logged and every main screen has named, 48 dp controls" classname="journeys" time="88.2">
+    <failure message="LT failed">flow ac14-1-lost-response.yaml exited 1
+server: expected exactly one session, found 0
+server: expected sets 5x60, found none</failure>
+  </testcase>
+  <testcase name="Box 8: the soft keyboard never covers a sign-in or sign-up input or its action button" classname="journeys" time="87.2">
+    <failure message="KB failed">flow kb-1-signin-email.yaml exited 1
+server: expected six keyboard captures, found 0</failure>
+  </testcase>
+</testsuite>

@@ -1,0 +1,72 @@
+{
+  "startedAt": "2026-12-19T07:22:51.917Z",
+  "finishedAt": "2026-12-19T07:25:53.676Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 55291843,
+    "sha256": "1cbc2a4d1ffa64c12c6742fee91b64775fd5718fc48467c661df3d31fffc2843",
+    "commit": "500ca789dff6827f710809e1fb1aa34cb77bfb7b",
+    "dirty": true,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:62931",
+    "fontScale": "2"
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 1,
+  "journeys": [
+    {
+      "id": "LT",
+      "title": "AC31 Large text (200%): a set is logged and every main screen has named, 48 dp controls",
+      "flows": [
+        {
+          "flow": "ac14-1-lost-response.yaml",
+          "status": 1,
+          "ms": 82766
+        }
+      ],
+      "ms": 88216,
+      "problems": [
+        "expected exactly one session, found 0",
+        "expected sets 5x60, found none"
+      ],
+      "passed": false
+    },
+    {
+      "id": "KB",
+      "title": "Box 8: the soft keyboard never covers a sign-in or sign-up input or its action button",
+      "flows": [
+        {
+          "flow": "kb-1-signin-email.yaml",
+          "status": 1,
+          "ms": 81143
+        }
+      ],
+      "ms": 87156,
+      "problems": [
+        "expected six keyboard captures, found 0"
+      ],
+      "passed": false
+    }
+  ],
+  "passed": [],
+  "failed": [
+    "LT",
+    "KB"
+  ]
+}

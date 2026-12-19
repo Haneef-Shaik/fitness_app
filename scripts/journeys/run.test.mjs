@@ -391,7 +391,7 @@ test('the 200% text journey refuses a build that is not a 200% build, and runs o
     assert.match(unknown.problems.join('\n'), /needs a journey build/);
     const double = await run({ apk: '/tmp/a.apk', sha256: 'aa11', fontScale: '2' });
     assert.ok(!double.problems.some((p) => /needs a journey build/.test(p)));
-    assert.ok(calls.some((c) => /flow ac14-1/.test(c)));
+    assert.ok(calls.some((c) => /flow lt-log-set/.test(c)));
   }));
 
 test('a keyboardCheck step fails the journey when the focused input is under the keyboard, and passes when it is clear', async () =>

@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="1" time="74.163" timestamp="2026-12-19T12:53:10">
+    <testcase id="AC14 part 1, double tap with a lost response" name="AC14 part 1, double tap with a lost response" classname="AC14 part 1, double tap with a lost response" file="journeys/flows/ac14-1-lost-response.yaml" time="74.145" timestamp="2026-12-19T12:53:10" status="ERROR">
+      <failure>Assertion is false: "I already have an account" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

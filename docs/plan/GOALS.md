@@ -352,11 +352,13 @@ domain, and deploys only through a required reviewer.
 - [ ] Staging and production share no key, bucket or user pool (settings evidence in `docs/evidence/PL-4/`)
 
 ### PL-5 · Backups and the restore drill
-- **Lane:** S1 Platform · **Size:** S · **Milestone:** M1 · **Label:** restore drill
+- **Lane:** S1 Platform · **Size:** M · **Milestone:** M1 · **Label:** restore drill + erasure signal
 - **Needs:** PL-4
 
 **Outcome.** A restore has been done once, within the selected RPO of 15 minutes and RTO of 4 hours,
-so backups are proven rather than assumed.
+so backups are proven rather than assumed. The goal also builds the server's erasure signal, so a
+phone can tell "this account was erased" from "this token was revoked" (added 19 Dec 2026 from QA-3's
+review; it owns the tombstone register).
 
 **PRD.** §§22.3, 23.1 (backup row), 23.2; NF-11; DEC-09.
 
@@ -364,6 +366,7 @@ so backups are proven rather than assumed.
 - [ ] `docs/evidence/PL-5/restore-drill-<date>.md` records a point-in-time restore into an isolated project, the measured RPO and RTO, and yesterday's data found
 - [ ] The object and photo backup policy is in the architecture record: a nightly copy, or an explicitly accepted gap (DEC-09)
 - [ ] The NF-11 and DEC-09 ledger rows have pass results pointing at the drill
+- [ ] An erased account is told so (D17 follow-up, tracker OD19-ER; **needs a migration**: MB-7's erasure functions are all `service_role` only, so no call a phone with a revoked token can make exists today, and a deleted account usually reads `refresh_token_not_found`, not `user_not_found`). A versioned RPC `account_erasure_status_v1(p_user)` that works without a session returns `erased` only for an account whose erasure the tombstone register has confirmed, and `unknown` for every other id (live, revoked, never existing) with the same reply shape, is rate-limited and returns nothing else. It ships with the contract version bump and snapshot, regenerated `database.types.ts` and a row in `docs/evidence/QA-9/rpc-test-inventory.md`, and the retention rule (the signal lasts as long as the tombstone) is written in the architecture record. Integration tests on a disposable replay cover a live account, a revoked token, a never-existing id and a completed erasure, and every guard is mutation-checked. On the phone, a refused session whose refresh reads `refresh_token_not_found` asks it, and the parked sets are deleted only on `erased`; tests with pending sets cover erased, not erased and offline, are mutation-checked, and every other case keeps QA-3's parking rules (encrypted, hidden, never sent until the same account is admitted again)
 
 ### PL-6 · Push notifications switched on
 - **Lane:** S1 Platform · **Size:** S · **Milestone:** M1 · **Label:** push on
@@ -1031,24 +1034,71 @@ AP-2's session detail and edit screens (F-03, F-04).
 - **Needs:** SC-1, SC-2, SC-3, SC-4, SC-5, SC-6, SC-7, AP-1, AP-2, AP-2.relink, QA-11, MB-3.perf, SC-1.perf, SC-1.review, MB-1.offline
 
 **Outcome.** The member core is proven on the reference Android device: acceptance journeys, both
-themes, large text, the screen reader and the performance budgets.
+themes, large text and the performance budgets. The scenarios and checks an agent could not finish in
+QA-3's three sessions (the rest of AC15, AC16, AC29, AC30, AC31 and AC32, TalkBack, Reduce Motion and
+daylight contrast on the phone, the new-password keyboard check, and the cold-start delay it found)
+moved on 19 Dec 2026 to QA-3.rest. QA-3 holds only what is met.
 
 **PRD.** §§23.1, 25; NF-01, NF-07, NF-10, NF-12; DEC-13.
 
 **Done when.**
-- [ ] Every member scenario M3 owns passes on an Android release build, with results and run links in `docs/evidence/QA-3/`: AC01–AC03, AC05, AC14–AC19, AC38, AC42, AC04's manual part, and the member parts of AC29–AC32
-- [ ] `docs/evidence/a11y-audit.md` has a dated section (TalkBack, 200% text, Reduce Motion, contrast) with every finding fixed or accepted with a reason
+- [ ] These member scenarios pass on an Android release build, with results and run links in `docs/evidence/QA-3/`: AC01–AC03, AC04's manual part, AC05's weight, goal and trend part (the export, deletion and recovery deadlines are QA-3.rest's), AC14, AC16's unit change (kg to lb keeps the stored kg and the dates), AC17, AC18, AC19, AC38 and AC42, plus these member parts: AC29's refusal to sign out while work waits and a second member seeing nothing of the first, AC31 at 200% text, and AC32's local logging and replay through a lost reply and an offline start. The rest of AC15, AC16, AC29, AC30, AC31 and AC32 is QA-3.rest's
+- [ ] `docs/evidence/a11y-audit.md` has a dated 19 Dec 2026 section with the jest audits (roles, names, 48 dp targets, 200% text, Hindi, Reduce Motion, contrast tokens) and a phone pass at 200% text over Today, Train, Food, Progress, Settings and a logged set (every control named, none under 48 dp), with every finding fixed or accepted with a reason. TalkBack, Reduce Motion on the phone and daylight contrast are QA-3.rest's
 - [ ] Set-commit p95, cold start and the Android download size (60 MB or less) are measured on the reference device in `docs/evidence/QA-3/`
 - [ ] No member screen renders sample or invented data (the search and the screen tests are listed), and the DEC-13 (MS-3) ledger row has a pass result
 - [ ] `docs/PRD.md` matches the 18 Dec 2026 defaults (OD18-D2, OD18-D3, OD18-D20 in the tracker decision log): the minimum-OS line in §23.1 (now "Android 10/iOS 16 pending") says iOS 16.4 and Android 10 and later (build floor API 24), and §23.1 and the DEC-12 row also record that the OnePlus CPH2381 is the reference phone, with a low-end emulator profile standing in for the 4 GB Android 12 class (an agent makes this edit on a clean `docs/PRD.md`)
 - [ ] SC-1 bug, found by the QA-11 journeys: the weight typed for the first set of a freshly added exercise is sometimes lost and the set saves at 0 kg. A failing regression test comes first (type a weight, log the first set of a fresh exercise, including a quick tap straight after typing; the committed set carries the typed weight), it is mutation-checked, and the AC01 journey asserts that the first set's chip shows the typed weight and that the stored row has it (run linked in `docs/evidence/QA-3/`)
 - [ ] D17 follow-up (default applied 19 Dec, tracker OD19-D17, reversible): when the server refuses a session, the sets logged on the phone and not yet synced are never wiped. They are parked in the phone's encrypted local store, hidden from every screen, never sent while the account is refused, and never seen or sent under another account; if the same account is admitted again they return to its outbox and sync exactly once; if the server confirms the account was erased they are deleted then (AC30). Tests with pending sets cover the refusal, a relaunch, re-admission, a different account signing in and the erased case, and are mutation-checked (removing the parking fails a named test); a phone journey logs offline, has the test account disabled, sees the refusal, re-enables it, and the sets reach the server once (AC14, AC29 member part; docs/23 §9 rule 6)
-- [ ] On the reference Android phone, the soft keyboard never covers the focused input or its action button on any sign-in or sign-up screen (email and password, A-11, A-12 and the new-password screen): the lower inputs, Password included, can be reached and typed into with the keyboard open, at normal and at 200% text; a screen test covers the avoidance and a phone journey check is captured in `docs/evidence/QA-3/` (found by MB-1.offline)
+- [ ] On the reference Android phone, the soft keyboard never covers the focused input or its action button on log in and sign up (each with email and with password), A-11 and A-12: the lower inputs, Password included, can be reached and typed into with the keyboard open, at normal and at 200% text; a screen test covers the avoidance, for the new-password screen too, and the phone captures are in `docs/evidence/QA-3/` (found by MB-1.offline). The new-password screen's phone check is QA-3.rest's
 - [ ] The journey flows match the screens: every flow in `journeys/flows/` runs against the current screens (the screens SC-2 changed included), the flows that had drifted since QA-11 are listed in `docs/evidence/QA-3/` and fixed, and one full journey run on the release build passes (run linked). From here the standing rule in docs/23 §9 rule 11 holds: a goal that changes a screen updates its journey flows in the same change
+
+### QA-3.rest · Member core: the scenarios an agent could not finish in QA-3 *(new 19 Dec)*
+- **Lane:** S7 Quality · **Size:** M · **Milestone:** M3 · **Label:** member core, the rest
+- **Needs:** QA-3
+
+**Outcome.** Everything QA-3 could not prove on the reference phone is proven or honestly recorded:
+the member scenarios that need a worker, a second client or a time-zone change, the Android
+accessibility checks (Reduce Motion, daylight contrast, the new-password keyboard, TalkBack), and the
+slow cold start QA-3 found. Agents do everything they can; no step hands work to the owner. Split out
+of QA-3 on 19 Dec 2026 (its handoff, `docs/plan/runs/QA-3/handoff.md`, and `docs/evidence/QA-3/README.md`
+list what was met and what was left). QA-3 holds only what is met, so this goal waits for it, and MS-3
+waits for both.
+
+**PRD.** §§5.3, 19.3, 22.3, 23.1, 25; AC05 (export and deletion deadlines), AC15, AC16, AC29, AC30,
+AC31, AC32; NF-12; DEC-12.
+
+**Existing work.** QA-3's journey harness (`journeys/flows/`, `scripts/journeys/`, the phone lock and
+run wrapper under `docs/evidence/QA-3/tools/`), its disposable-replay setup (`fitlog_qa3_replay`, ports
+629xx, never the shared 55321 stack), its a11y audit tools and keyboard capture, and the backend suites
+`scripts/backend/verify-snapshots.mjs`, `verify-ac16.mjs`, `verify-account.mjs`, `verify-erasure.mjs`
+and `account-worker.mjs`.
+
+**Standing rules for every run here.** Only the attached phone, no emulators. Backends are disposable
+replays, never the shared 55321 stack. Before a run changes any device setting (animation scales, time
+zone, an accessibility service) it reads the current value and writes it to the run log; the run
+restores it in a trap that also runs on failure and an interruption, and the log shows both values.
+A run that finds a setting not at its saved value restores it before doing anything else.
+
+**Done when.**
+- [ ] AC15, AC16's time-zone change, AC30's export and erasure lifecycle, AC32's worker crash and AC29 on two devices offline at once each pass on a disposable replay and, where a member screen shows the behaviour, on the phone, with results and run links in `docs/evidence/QA-3.rest/`:
+  - AC15: `verify-snapshots.mjs` re-run; the phone journey edits an exercise and a food after use and checks that the session detail and the diary still show the old prescription, load and nutrition (a part no screen shows is named in the evidence and carried by the replay test)
+  - AC16 time zone: a replay test saves entries, changes the member's time zone and finds every stored instant and every start-local date unchanged; on the phone the time zone is changed for the run and restored, and Today, history and the diary keep their dates
+  - AC30 export: the account worker runs on the replay, the phone requests the export from Settings, the worker builds it, and the member downloads a file inside the 24 h deadline (measured on the test clock) that holds their data and none of another member's
+  - AC30 erasure: the phone requests erasure, the worker erases in the §22.3 order, the phone is refused and shows the signed-out state, and no personal row or object of the member remains while another member's data is untouched
+  - AC32 worker crash: the worker is killed (`kill -9`) in the middle of an export job and of an erasure job and started again; each job completes exactly once with no duplicate file or double erase, a set logged on the phone while the worker was down syncs once, and the member sees an accurate state meanwhile
+  - AC29 on two devices: the phone and a second client session on the same replay (no second phone, no emulator) both go offline, edit the same set and add to the same workout, then reconnect; each sees an explicit conflict with the review choices, nothing is silently overwritten, each choice reaches its stated end state, and the queue of one account never reaches another
+- [ ] Android accessibility on the reference phone, each result in a dated section of `docs/evidence/a11y-audit.md` with every finding fixed or accepted with a reason:
+  - Reduce Motion: with the global animator, transition and window animation scales set to 0 for the run (restored after), the journey screens show no looping or large moving animation and every flow still passes
+  - AC31 denied permissions and push off: on a fresh install of the journey app each permission prompt (notifications, photos, camera) is denied, and sign-in, logging a set, logging food and Settings still work, a feature that needs a denied permission says so and offers a way on, and in-app notices still appear
+  - Daylight contrast: from phone captures of the light theme (Today, Train, the logger, Food, Progress, Settings, sign-in) the WCAG contrast ratio of every text and control colour pair is computed and listed lowest first; each is at least 4.5:1 (3:1 for large text and control borders), or is a finding fixed or accepted with a reason
+  - New-password keyboard: a recovery link is generated by the replay's auth admin API (`generate_link`, type recovery) and opened on the phone with an `adb` view intent; with the keyboard open the focused input ends above it and the action button reaches above it after one scroll, at normal and at 200% text (captures in `docs/evidence/QA-3.rest/`), and signing in with the new password works
+  - TalkBack: with TalkBack on, sign-in, Today, logging a set, the rest timer, Food and Settings can each be completed by swipe and double tap, every control is announced with a name and role, and the focus order follows the screen; recorded with the phone's accessibility event log and screenshots. Enabling TalkBack means switching an accessibility service, a secure setting on the owner's phone, for the run and restoring it afterwards. That needs the owner's decision recorded in the tracker, OD19-TB ("allow agents to switch TalkBack on during a run and restore it", recommended default allow, reversible, status awaiting owner). **Until OD19-TB reads allowed, this TalkBack item is the only part of the goal that waits**; everything else here runs. If the owner records "not allowed", or the phone refuses the setting from `adb`, the TalkBack pass is recorded in the audit as an accepted finding with that reason and carried by QA-4's device pass
+- [ ] Cold start: the time from tapping the app to Today drawn is measured on the phone (n of at least 30 cold starts each) with the harness's artificial 300 ms RTT proxy removed, so the app talks straight to the disposable replay, and with it present, and the figures are in `docs/evidence/QA-3.rest/` with the method; this says whether the about 19 s to Today seen in QA-3 comes from the app or the harness. If it is the app, it is fixed (test first, mutation-checked) so that "Checking your account" never shows longer than its 10 s bound (`features/auth/deadline.ts`) in any measured start, and Today is drawn with p95 at most 3.5 s on the reference network profile (the PRD has no member cold-start budget; this goal borrows the gym app's 3.5 s from NF-04 and records it here), with the first tab tap after launch registering in the same runs (QA-3's flows repeat it because it was swallowed); if it is the harness, the harness is fixed or its figure is restated and the same Today budget is shown to hold on the corrected measurement
+- [ ] `docs/evidence/QA-3.rest/README.md` lists every scenario and check this goal took from QA-3 with its result and run link (passed, or accepted with its reason), so that this folder and `docs/evidence/QA-3/` together show a result for each M3-owned scenario; no ledger result is written here (QA-4 is the last prover)
 
 ### MS-3 · Member core
 - **Lane:** Milestones · **Size:** S · **Milestone:** M3 · **Label:** M3 member core
-- **Needs:** QA-3
+- **Needs:** QA-3, QA-3.rest
 
 **Exit.** On an Android release build, a member can sign up, plan, log, review history and analytics,
 log food by hand, track body and goals, and manage their account. Every M3 acceptance scenario
@@ -1056,7 +1106,7 @@ passes.
 
 **Exit checks.**
 - [ ] Every goal this gate needs is Done, with its handoff in the tracker
-- [ ] QA-3's evidence shows each M3-owned scenario passing on an Android release build made from `main` after the last M3 merge
+- [ ] QA-3's and QA-3.rest's evidence together show each M3-owned scenario passing on an Android release build made from `main` after the last M3 merge
 - [ ] Set-commit p95 is under 100 ms, the Android download is 60 MB or less, and every open accessibility finding is within budget or accepted
 - [ ] Every member table has RLS with cross-user tests, and the client's contract version matches the server's
 - [ ] `node scripts/plan/status.mjs gate MS-3` shows no open ledger row (DEC-13 scope)
@@ -2032,7 +2082,7 @@ explained and approved.
 **Outcome.** No accessibility finding accepted for launch stays open indefinitely.
 
 **Done when.**
-- [ ] Every a11y finding accepted at QA-3, QA-4 or QA-6 is closed or re-dated in the a11y audit, each with a device recording
+- [ ] Every a11y finding accepted at QA-3, QA-3.rest, QA-4 or QA-6 is closed or re-dated in the a11y audit, each with a device recording
 
 ### QA-10 · Client coverage to 80%
 - **Lane:** S7 Quality · **Size:** L · **Milestone:** M8 · **Label:** coverage 80%

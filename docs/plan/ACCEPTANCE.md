@@ -46,7 +46,7 @@ lists what still stands between a gate and its declaration.
 | AC02 | M | Previous occurrence found without knowing the date; draft excluded; repeat shows per-set source | MB-4, SC-2, QA-3, QA-4 | MS-5 | open |
 | AC03 | M | Volume 1,920 kg·reps, e1RM 101.333…, frequency one, adherence, same after reload | MB-4, SC-3, QA-3, QA-4 | MS-5 | open |
 | AC04 | M | Manual meal plus text/photo AI; proposals never count; corrected confirmation counts once | MB-5, SC-4, AI-3, QA-4 | MS-5 | open |
-| AC05 | M | Today agrees with sources; edits recalculate; export, deletion and recovery deadlines met | MB-6, MB-7, SC-3, SC-6, QA-3, QA-4 | MS-5 | open |
+| AC05 | M | Today agrees with sources; edits recalculate; export, deletion and recovery deadlines met | MB-6, MB-7, SC-3, SC-6, QA-3, QA-3.rest, QA-4 | MS-5 | open |
 | AC06 | G | 150+ rows imported and configured in ≤90 minutes; only selected rows saved | G17.api, G17.app, G17.app.timed, G23 | MS-6 | open |
 | AC07 | G | Invited adult verifies phone and reaches the right gym card; minor and wrong phone refused | G13, G18.api, G18.app, G23 | MS-6 | open |
 | AC08 | G | QR check-in online and offline, durable p95 <3 s, one counting visit | G19.api, G19.app, G23 | MS-6 | open |
@@ -56,8 +56,8 @@ lists what still stands between a gate and its declaration.
 | AC12 | M | Free user AI route gets PRO_REQUIRED with zero model calls; expiry keeps data and confirmation | G15.api, G15.app, QA-4 | MS-5 | open |
 | AC13 | G | Every owner, manager, front-desk and member-gym flow complete in Hindi on low-end Android | G14.hi, G16.app, G17.app, G18.app, G19.app, G23 | MS-6 | open |
 | AC14 | M | Double tap, lost response and kill after feedback leave exactly one durable set | MB-3, MB-3.merge, SC-1, SC-1.review, QA-11, QA-3, QA-4 | MS-5 | open |
-| AC15 | M | Edits after use leave historical prescriptions, muscles, loads and nutrition unchanged | MB-2, MB-5, SC-2, SC-4, QA-3, QA-4 | MS-5 | open |
-| AC16 | M | Timezone and unit changes keep canonical values and historic local dates | MB-1, SC-5, QA-3, QA-4 | MS-5 | open |
+| AC15 | M | Edits after use leave historical prescriptions, muscles, loads and nutrition unchanged | MB-2, MB-5, SC-2, SC-4, QA-3, QA-3.rest, QA-4 | MS-5 | open |
+| AC16 | M | Timezone and unit changes keep canonical values and historic local dates | MB-1, SC-5, QA-3, QA-3.rest, QA-4 | MS-5 | open |
 | AC17 | M | Deleting the strongest set and editing a past session recompute without moving timestamps | MB-4, AP-2, QA-3, QA-4 | MS-5 | open |
 | AC18 | M | Null-macro quick add and unlogged days are unknown, not zero; over-target allowed | MB-5, SC-4, QA-3, QA-4 | MS-5 | open |
 | AC19 | M | Latest daily weight, measured-day means, 80→75 goal at 78 is 40%, no interpolation | MB-6, SC-3, QA-3, QA-4 | MS-5 | open |
@@ -70,13 +70,13 @@ lists what still stands between a gate and its declaration.
 | AC26 | G | Template v1 offer stays v1 after v2; one owned copy; gym sees status only | G21.api, G21.app, G23 | MS-6 | open |
 | AC27 | M | Purchase, restore, webhook replay and refund keep entitlement equal to verified store state | G15.api, G15.app, QA-4 | MS-5 | open |
 | AC28 | M | Malformed AI output, timeout, cap, offline input and double confirmation handled safely | AI-3, G15.api, QA-4 | MS-5 | open |
-| AC29 | M | Two devices offline and user switch with queued work: explicit conflicts, queue never crosses accounts | MB-3, MB-3.merge, SC-1.review, QA-11, QA-3, QA-4 | MS-5 | open |
+| AC29 | M | Two devices offline and user switch with queued work: explicit conflicts, queue never crosses accounts | MB-3, MB-3.merge, SC-1.review, QA-11, QA-3, QA-3.rest, QA-4 | MS-5 | open |
 | AC29 | G | Gym queues never cross tenants; conflicts explicit | G17.app, G19.app, G23 | MS-6 | open |
-| AC30 | M | Personal export ≤24 h, erasure lifecycle, restore without resurrection | MB-7, PL-5, SC-6, QA-3, QA-4 | MS-5 | open |
+| AC30 | M | Personal export ≤24 h, erasure lifecycle, restore without resurrection | MB-7, PL-5, SC-6, QA-3, QA-3.rest, QA-4 | MS-5 | open |
 | AC30 | G | Gym export and member erasure; ledger kept only by policy | G17.api, G23 | MS-6 | open |
-| AC31 | M | Denied permissions, push off, large text, Reduce Motion and screen reader keep member flows usable | SC-6, SC-7, QA-3, QA-4 | MS-5 | open |
+| AC31 | M | Denied permissions, push off, large text, Reduce Motion and screen reader keep member flows usable | SC-6, SC-7, QA-3, QA-3.rest, QA-4 | MS-5 | open |
 | AC31 | G | The same for gym flows | G17.app, G19.app, G23 | MS-6 | open |
-| AC32 | M | Outage and worker crash: local logging works, safe replay, accurate degraded state, alerts | MB-3, PL-9, QA-3, QA-4 | MS-5 | open |
+| AC32 | M | Outage and worker crash: local logging works, safe replay, accurate degraded state, alerts | MB-3, PL-9, QA-3, QA-3.rest, QA-4 | MS-5 | open |
 | AC32 | G | The same for gym operations | G17.api, G19.api, G23 | MS-6 | open |
 | AC33 | G | Offboarded gym read-only, sends stopped, export available; members' histories continue | G17.api, G23 | MS-6 | open |
 | AC34 | G | Ten-week, five-gym pilot memo with stable denominators, costs and incidents | G23, OW-12 | MS-7 | open |
@@ -106,7 +106,7 @@ lists what still stands between a gate and its declaration.
 | NF-09 | M | AI status accepted <1 s server time; ready p95 <60 s; terminal within five minutes | AI-3, QA-4 | MS-5 | open |
 | NF-10 | M | Android download ≤60 MB, excluding optional exercise media | QA-3, QA-4 | MS-5 | open |
 | NF-11 | M | Database RPO ≤15 min and RTO ≤4 h, proven by a restore; object policy recorded | PL-5 | MS-1 | open |
-| NF-12 | M | WCAG 2.2 AA principles, ≥48 dp targets, logger 56/96 dp, screen readers, 200% text | DS-4, QA-3, QA-4 | MS-5 | open |
+| NF-12 | M | WCAG 2.2 AA principles, ≥48 dp targets, logger 56/96 dp, screen readers, 200% text | DS-4, QA-3, QA-3.rest, QA-4 | MS-5 | open |
 
 ## External decisions (PRD §27)
 
@@ -127,7 +127,7 @@ lists what still stands between a gate and its declaration.
 | DEC-10 | — | Payment provider, submerchant and autopay contract with reconciliation proof (P2) | G27 | MS-7 | open |
 | DEC-11 | — | Calling vendor, counsel, disclosure, recording and consent approvals (P2) | G26 | MS-7 | open |
 | DEC-12 | — | Minimum OS and native dependency versions recorded | DS-5 | MS-2 | pass · 2026-12-05 · installed packages at lockfile versions (Expo 57.0.34, React Native 0.86.3), Android release manifest merge on JDK 17 and SDK 36, iOS prebuild: iOS 16.4, Android 10 supported on a build floor of API 24 · docs/evidence/DS-5/README.md, docs/architecture/004-minimum-os-and-native-versions.md |
-| DEC-12 | — | Reference-device performance and accessibility evidence | QA-3, QA-4 | MS-5 | open |
+| DEC-12 | — | Reference-device performance and accessibility evidence | QA-3, QA-3.rest, QA-4 | MS-5 | open |
 | DEC-13 | — | Member scope holds: supersets MVP, health and imports P2, no trainer or coaching | OW-1, QA-3 | MS-3 | open |
 | DEC-13 | — | Gym scope holds: Join state, no trainer, private sharing or PT | G23 | MS-6 | open |
 | DEC-14 | — | Estimate formula suitability reviewed before estimates are enabled | SC-5, OW-6 | MS-5 | open |
@@ -144,7 +144,7 @@ lists what still stands between a gate and its declaration.
 |---|---|---|---|---|---|
 | PD-01 | — | Source, dependency and licence inventory; reproducible startup, builds, migrations, seeds and env examples | QA-1, PL-2, QA-12, QA-5 | MS-5 | open |
 | PD-02 | — | Versioned interfaces, database dictionary, constraints and retention matrix, fixtures, event catalog, permission and consent test inventory | AR-1, PL-10, QA-12, G23 | MS-6 | open |
-| PD-03 | — | Screen and state inventory matched to Momentum with live data, both languages and themes, deep links, permission and offline states | QA-3, QA-4, G23 | MS-6 | open |
+| PD-03 | — | Screen and state inventory matched to Momentum with live data, both languages and themes, deep links, permission and offline states | QA-3, QA-3.rest, QA-4, G23 | MS-6 | open |
 | PD-04 | — | Automated unit, integration and journey results and device recordings linked to each scenario | QA-11, QA-4, G23 | MS-6 | open |
 | PD-05 | — | Deployable staging and production, workers, backup and restore, runbooks, alerts, flags, support, export and erasure tools | PL-4, PL-5, PL-9, MB-7, QA-7 | MS-5 | open |
 | PD-06 | — | Store-ready artifacts, signing custody, reviewer credentials, listings and privacy disclosures, subscription test evidence | PL-7, PL-8, G15.app, QA-5 | MS-5 | open |

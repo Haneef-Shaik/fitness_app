@@ -320,9 +320,9 @@
       "needs": [
         "PL-4"
       ],
-      "size": "S",
+      "size": "M",
       "track": "M1",
-      "label": "restore drill",
+      "label": "restore drill + erasure signal",
       "doc": "docs/plan/GOALS.md#pl-5--backups-and-the-restore-drill"
     },
     {
@@ -835,11 +835,24 @@
       "doc": "docs/plan/GOALS.md#qa-3--member-core-verified-on-android-release-builds"
     },
     {
+      "id": "QA-3.rest",
+      "title": "Member core: the scenarios an agent could not finish in QA-3 *(new 19 Dec)*",
+      "owner": "S7 Quality",
+      "needs": [
+        "QA-3"
+      ],
+      "size": "M",
+      "track": "M3",
+      "label": "member core, the rest",
+      "doc": "docs/plan/GOALS.md#qa-3rest--member-core-the-scenarios-an-agent-could-not-finish-in-qa-3-new-19-dec"
+    },
+    {
       "id": "MS-3",
       "title": "Member core",
       "owner": "Milestones",
       "needs": [
-        "QA-3"
+        "QA-3",
+        "QA-3.rest"
       ],
       "size": "S",
       "track": "M3",

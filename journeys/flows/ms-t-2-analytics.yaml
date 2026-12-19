@@ -20,5 +20,5 @@ name: AC03 Volume and e1RM
 - extendedWaitUntil:
     visible: 'e1RM · 116.67 kg'
     timeout: 15000
-- assertVisible: 'Bench press'
+- assertVisible: 'Barbell bench press'
 - takeScreenshot: ms-t-strength

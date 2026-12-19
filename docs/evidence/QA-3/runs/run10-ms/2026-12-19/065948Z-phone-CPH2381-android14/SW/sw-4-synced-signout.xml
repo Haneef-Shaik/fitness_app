@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="71.279" timestamp="2026-12-19T12:39:12">
+    <testcase id="AC29 part 4, synced, then sign out" name="AC29 part 4, synced, then sign out" classname="AC29 part 4, synced, then sign out" file="journeys/flows/sw-4-synced-signout.yaml" time="71.266" timestamp="2026-12-19T12:39:12" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

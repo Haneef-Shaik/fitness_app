@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="1" time="214.101" timestamp="2026-12-19T12:43:46">
+    <testcase id="CS sign in once" name="CS sign in once" classname="CS sign in once" file="journeys/flows/cs-1-sign-in.yaml" time="214.087" timestamp="2026-12-19T12:43:46" status="ERROR">
+      <failure>Assertion is false: "Train" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

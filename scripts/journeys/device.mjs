@@ -124,14 +124,17 @@ export function readDevice(serial) {
 }
 
 /** The view tree on screen right now, as uiautomator's XML. Not while Maestro is running a flow (two drivers of the phone's accessibility service break each other). */
-export function dumpUi(serial, { windows = false } = {}) {
+export function dumpUi(serial, { windows = false, attempts = 3 } = {}) {
   const args = windows
     ? ['exec-out', 'uiautomator', 'dump', '--windows', '/dev/tty']
     : ['exec-out', 'uiautomator', 'dump', '/dev/tty'];
-  const text = adb(serial, args, { timeout: 60_000 });
-  const start = text.indexOf('<?xml');
-  if (start < 0) throw new Error('uiautomator did not return a view tree');
-  return text.slice(start);
+  // uiautomator now and then answers with an error instead of a tree (the screen was busy): a few tries before giving up.
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    const text = adb(serial, args, { timeout: 60_000, allowFailure: attempt < attempts });
+    const start = text.indexOf('<?xml');
+    if (start >= 0) return text.slice(start);
+  }
+  throw new Error('uiautomator did not return a view tree');
 }
 
 /** The size in bytes of a screenshot of the phone right now: a splash screen compresses to far fewer bytes than a drawn screen. */

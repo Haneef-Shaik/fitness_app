@@ -43,6 +43,6 @@ name: AC17 Remove the strongest set of a past workout
 - extendedWaitUntil:
     visible: 'Saved'
     timeout: 30000
-- assertVisible: 'Bench press best e1RM 116.67 kg to 101.33 kg'
+- assertVisible: 'Barbell bench press best e1RM 116.67 kg to 101.33 kg'
 - assertVisible: 'Kept: .*'
 - takeScreenshot: ms-t-saved

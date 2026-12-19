@@ -39,12 +39,27 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Train|That email and password do not match.*'
     timeout: 60000
-# A lost password keystroke shows as a refusal on the log-in screen: type the password once more and log in again.
+# A lost keystroke (in the email or the password) shows as a refusal on the log-in screen: type both once more and log in again.
 # A real wrong password would be refused again and the wait below would fail, so a bad account still fails the run.
 - runFlow:
     when:
       visible: 'That email and password do not match.*'
     commands:
+      - scrollUntilVisible:
+          element: 'Email'
+          direction: UP
+          timeout: 30000
+      - tapOn: 'Email'
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - eraseText
+      - inputText: ${EMAIL}
+      - waitForAnimationToEnd:
+          timeout: 1000
+      - hideKeyboard
+      - scrollUntilVisible:
+          element: 'Password'
+          timeout: 30000
       - tapOn: 'Password'
       - waitForAnimationToEnd:
           timeout: 2000

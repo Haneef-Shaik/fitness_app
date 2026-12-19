@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="4" failures="3">
+  <testcase name="AC29 Queued work stays with its account: sign out is refused, then a second member sees nothing of it" classname="journeys" time="820.2" />
+  <testcase name="Box 3: cold start of the signed-in release build, 30 runs" classname="journeys" time="227.3">
+    <failure message="CS failed">flow cs-1-sign-in.yaml exited 1</failure>
+  </testcase>
+  <testcase name="Box 8: the soft keyboard never covers a sign-in or sign-up input or its action button" classname="journeys" time="65.1">
+    <failure message="KB failed">error: uiautomator did not return a view tree</failure>
+  </testcase>
+  <testcase name="AC02 AC03 AC17 Previous workout, volume and e1RM, and a past workout edited" classname="journeys" time="262.2">
+    <failure message="MST failed">flow ms-t-2-analytics.yaml exited 1
+server: the old workout should keep only 10x50, found 10x50, 5x100
+server: the strongest set 5x100 should be deleted (kept as history), not erased or live
+server: the app never sent an accepted edit for the old workout</failure>
+  </testcase>
+</testsuite>

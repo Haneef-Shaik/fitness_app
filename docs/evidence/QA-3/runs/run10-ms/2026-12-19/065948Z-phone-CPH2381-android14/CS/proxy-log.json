@@ -1,0 +1,18 @@
+[
+  {
+    "at": "2026-12-19T07:15:32.315Z",
+    "method": "POST",
+    "path": "/auth/v1/token",
+    "operation": null,
+    "status": 400,
+    "outcome": "passed"
+  },
+  {
+    "at": "2026-12-19T07:16:10.933Z",
+    "method": "POST",
+    "path": "/auth/v1/token",
+    "operation": null,
+    "status": 400,
+    "outcome": "passed"
+  }
+]

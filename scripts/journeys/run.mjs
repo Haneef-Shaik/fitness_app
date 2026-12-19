@@ -114,6 +114,15 @@ function runAsync(command, args, options) {
   });
 }
 
+/** The flow variables that are credentials (a second member's email or password), each mapped to its placeholder. */
+export function scrubMarks(flowEnv) {
+  return Object.fromEntries(
+    Object.entries(flowEnv)
+      .filter(([name]) => /PASSWORD|EMAIL/.test(name))
+      .map(([name, value]) => [value, `<${name.toLowerCase()}>`]),
+  );
+}
+
 /** Runs one Maestro flow, then scrubs its output folder of the password, email and device id. */
 async function runFlow({ serial, device, flow, account, broken, out, flowEnv = {} }) {
   const name = flow.replace(/\.yaml$/, '');
@@ -132,7 +141,12 @@ async function runFlow({ serial, device, flow, account, broken, out, flowEnv = {
   writeFileSync(join(out, `${name}.log`), run.output);
   scrubDirectory(
     out,
-    { [account.password]: '<password>', [account.email]: '<email>', [serial]: '<device>' },
+    {
+      ...scrubMarks(flowEnv),
+      [account.password]: '<password>',
+      [account.email]: '<email>',
+      [serial]: '<device>',
+    },
     { dropLogcat: device.kind === 'phone' },
   );
   process.stdout.write(

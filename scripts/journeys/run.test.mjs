@@ -11,6 +11,7 @@ import {
   parseOptions,
   resetApp,
   runJourney,
+  scrubMarks,
   uninstallAtEnd,
   waitForLost,
 } from './run.mjs';
@@ -229,6 +230,14 @@ test('an a11yTree step audits the screen on the phone and fails the journey on a
       journey.steps = original;
     }
   }));
+
+test('flow variables that are credentials are scrubbed from the results; dates and ids are not', () => {
+  assert.deepEqual(
+    scrubMarks({ B_EMAIL: 'b@example.invalid', B_PASSWORD: 'secret1234', OLD_DATE: '4 Nov 2026' }),
+    { 'b@example.invalid': '<b_email>', secret1234: '<b_password>' },
+  );
+  assert.deepEqual(scrubMarks({}), {});
+});
 
 test('a thrown step is recorded as the journey error, never as a pass', async () =>
   inTemp(async (out) => {

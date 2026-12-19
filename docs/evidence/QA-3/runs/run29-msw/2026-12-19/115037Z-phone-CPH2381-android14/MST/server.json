@@ -1,0 +1,124 @@
+{
+  "sessions": [
+    {
+      "id": "ea7c9f90-b4d6-4f43-bf8d-387c1e76901a",
+      "name": "Chest day",
+      "status": "in_progress",
+      "started_at": "2026-12-19T11:54:55.841+00:00",
+      "ended_at": null,
+      "local_date": "2026-12-19",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": null,
+      "revision": 2
+    },
+    {
+      "id": "e65e35b9-a53f-43aa-8b9e-7f8fedfeb110",
+      "name": "Chest day",
+      "status": "completed",
+      "started_at": "2026-11-09T12:30:00+00:00",
+      "ended_at": "2026-11-09T13:30:00+00:00",
+      "local_date": "2026-11-09",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": null,
+      "revision": 4
+    },
+    {
+      "id": "5c3d2d26-266f-4cd2-859d-60ee37125127",
+      "name": "Chest day",
+      "status": "completed",
+      "started_at": "2026-12-16T12:30:00+00:00",
+      "ended_at": "2026-12-16T13:30:00+00:00",
+      "local_date": "2026-12-16",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": null,
+      "revision": 6
+    }
+  ],
+  "sets": [
+    {
+      "id": "22ec6d2f-23d2-4b46-8e25-57e8111af504",
+      "session_id": "e65e35b9-a53f-43aa-8b9e-7f8fedfeb110",
+      "instance_id": "0bbb1a36-5e46-4bcb-b610-604b8c2792ed",
+      "mutation_id": "ce7176ce-5791-4274-8c55-b7aa6d9c8bba",
+      "reps": 10,
+      "load_kg": 50,
+      "set_type": "working",
+      "deleted_at": null
+    },
+    {
+      "id": "432d2a9a-abb8-4c95-b9ac-219dfcf8d299",
+      "session_id": "e65e35b9-a53f-43aa-8b9e-7f8fedfeb110",
+      "instance_id": "0bbb1a36-5e46-4bcb-b610-604b8c2792ed",
+      "mutation_id": "45a2ed2c-e22a-4f63-832e-dc3ed7526b23",
+      "reps": 5,
+      "load_kg": 100,
+      "set_type": "working",
+      "deleted_at": null
+    },
+    {
+      "id": "3dd37858-0787-47a9-a734-452d27d9421b",
+      "session_id": "5c3d2d26-266f-4cd2-859d-60ee37125127",
+      "instance_id": "eb2918a1-04f8-4004-a2eb-6de82fec2115",
+      "mutation_id": "f4d62949-24ba-40b7-b728-26771fd3ae22",
+      "reps": 10,
+      "load_kg": 40,
+      "set_type": "warmup",
+      "deleted_at": null
+    },
+    {
+      "id": "3a77889c-d77c-476e-a792-681e58df15e4",
+      "session_id": "5c3d2d26-266f-4cd2-859d-60ee37125127",
+      "instance_id": "eb2918a1-04f8-4004-a2eb-6de82fec2115",
+      "mutation_id": "4d0b1601-9555-40a3-b7f9-e233ff7f8cef",
+      "reps": 8,
+      "load_kg": 80,
+      "set_type": "working",
+      "deleted_at": null
+    },
+    {
+      "id": "f2afd7ce-22b6-4027-a020-afa7a84ca00e",
+      "session_id": "5c3d2d26-266f-4cd2-859d-60ee37125127",
+      "instance_id": "eb2918a1-04f8-4004-a2eb-6de82fec2115",
+      "mutation_id": "0213d416-b862-4925-b191-6980a7927d0d",
+      "reps": 8,
+      "load_kg": 80,
+      "set_type": "working",
+      "deleted_at": null
+    },
+    {
+      "id": "484a0c4a-45a8-46d9-9f89-84b441ede553",
+      "session_id": "5c3d2d26-266f-4cd2-859d-60ee37125127",
+      "instance_id": "eb2918a1-04f8-4004-a2eb-6de82fec2115",
+      "mutation_id": "c4b65b8c-8164-4a27-9b07-daa348af8201",
+      "reps": 8,
+      "load_kg": 80,
+      "set_type": "working",
+      "deleted_at": null
+    },
+    {
+      "id": "e6d2409d-e876-47f5-9757-5fc3aa5b0c77",
+      "session_id": "ea7c9f90-b4d6-4f43-bf8d-387c1e76901a",
+      "instance_id": "1874eb26-2d9e-47ef-bd1c-359a1ef342b9",
+      "mutation_id": "d3589a46-5834-4b1d-ae06-ef6174db3c92",
+      "reps": 5,
+      "load_kg": 60,
+      "set_type": "working",
+      "deleted_at": null
+    }
+  ],
+  "occurrences": [],
+  "bodyEntries": [],
+  "goals": [],
+  "mealItems": [],
+  "profiles": [
+    {
+      "id": "d2175c80-2869-4598-a9ea-06e4fa6a9e6c",
+      "weight_unit": "kg",
+      "length_unit": "cm",
+      "timezone": "Asia/Kolkata"
+    }
+  ]
+}

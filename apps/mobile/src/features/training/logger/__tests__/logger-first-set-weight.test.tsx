@@ -1,0 +1,161 @@
+/**
+ * SC-1 box 1: the live logger's states over the real member store (MB-3) and a fake server that
+ * behaves like apply_operation_v1: data, empty, offline, pending, durable, synced and rejected, plus
+ * the record celebration and the finished workout. Every string is looked up through t()/tf().
+ */
+import { useSyncExternalStore } from 'react';
+import { AccessibilityInfo } from 'react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import type { MemberTransport } from '@/data/member-store';
+import { setCurrentLocale, t, tf } from '@/lib/i18n';
+import { ThemeProvider } from '@/theme';
+import { createPreferenceStore } from '@/theme/preference-store';
+import { exercise as bench, world } from '@/data/__tests__/outbox-world';
+import { LoggerView, type LoggerNav } from '../LoggerView';
+
+jest.mock('react-native-reanimated', () =>
+  jest.requireActual('@/motion/__tests__/reanimated-fake'),
+);
+jest.mock('expo-crypto', () => {
+  let n = 5000;
+  return { randomUUID: () => `00000000-0000-4000-8000-${String(n++).padStart(12, '0')}` };
+});
+jest.mock('expo-haptics', () => ({
+  notificationAsync: jest.fn(async () => {}),
+  impactAsync: jest.fn(async () => {}),
+  performAndroidHapticsAsync: jest.fn(async () => {}),
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
+  ImpactFeedbackStyle: {
+    Light: 'light',
+    Medium: 'medium',
+    Heavy: 'heavy',
+    Soft: 'soft',
+    Rigid: 'rigid',
+  },
+  AndroidHaptics: { Confirm: 'confirm', Reject: 'reject' },
+}));
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
+}));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+
+/**
+ * QA-3 (SC-1 bug found by the QA-11 journeys): the weight typed for the first set of a freshly added exercise was
+ * sometimes lost and the set saved at 0 kg. The pad's handlers must act on what the member has typed, not on the last
+ * render: a tap that lands before React has re-rendered the typed figure (a quick tap straight after typing) used to log
+ * the old, empty draft, and a second field typed in the same instant replaced the first.
+ */
+type Store = ReturnType<ReturnType<typeof world>['open']>;
+
+const nav = (): LoggerNav => ({
+  back: jest.fn(),
+  toSync: jest.fn(),
+  toEditSet: jest.fn(),
+  toAddExercise: jest.fn(),
+  toPlates: jest.fn(),
+  toToday: jest.fn(),
+  toHistory: jest.fn(),
+});
+
+function Harness({ store, sessionId }: { store: Store; sessionId: string }) {
+  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+  return (
+    <LoggerView
+      member={{ store, profile: store.profile, ...snapshot }}
+      sessionId={sessionId}
+      nav={nav()}
+    />
+  );
+}
+
+const offline: MemberTransport = {
+  load: async () => {
+    throw new Error('Network request failed');
+  },
+  send: async () => {
+    throw new Error('Network request failed');
+  },
+};
+
+/** A workout whose only exercise was just added: no prescription, no earlier sets, so nothing is prefilled. */
+async function freshExercise() {
+  const w = world({ start: Date.now() });
+  const store = w.open(offline);
+  const sessionId = await store.startWorkout('Fresh');
+  await store.updateWorkout(sessionId, (s) => ({
+    ...s,
+    instances: [{ id: w.uuid(), exercise: bench, prescription: null, skipped: false }],
+  }));
+  const themes = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
+  await themes.hydrate();
+  render(
+    <ThemeProvider store={themes}>
+      <Harness store={store} sessionId={sessionId} />
+    </ThemeProvider>,
+  );
+  return store;
+}
+
+const field = (label: string) => screen.getByLabelText(label);
+const logButton = () => screen.getByRole('button', { name: t('logSet') });
+const committed = (store: Store) => store.getSnapshot().data.sessions[0]?.sets ?? [];
+
+afterEach(() => setCurrentLocale('en'));
+
+describe('first set of a freshly added exercise keeps the typed weight', () => {
+  it('a Log set tap that lands before the typed figures have rendered logs the typed weight and reps', async () => {
+    const store = await freshExercise();
+    expect(field('Weight (kg)').props.value).toBe('');
+    // One act: React renders only when it ends, so the tap meets the handlers of the render the member never saw change.
+    await act(async () => {
+      fireEvent.changeText(field('Weight (kg)'), '62.5');
+      fireEvent.changeText(field(t('loggerReps')), '8');
+      fireEvent.press(logButton());
+    });
+    await waitFor(() => expect(committed(store)).toHaveLength(1));
+    expect(committed(store)[0]).toMatchObject({ loadKg: 62.5, reps: 8 });
+  });
+
+  it('two figures typed back to back both reach the pad (the second does not replace the first)', async () => {
+    const store = await freshExercise();
+    await act(async () => {
+      fireEvent.changeText(field('Weight (kg)'), '62.5');
+      fireEvent.changeText(field(t('loggerReps')), '8');
+    });
+    expect(field('Weight (kg)').props.value).toBe('62.5');
+    expect(field(t('loggerReps')).props.value).toBe('8');
+    fireEvent.press(logButton());
+    await waitFor(() => expect(committed(store)).toHaveLength(1));
+    expect(committed(store)[0]).toMatchObject({ loadKg: 62.5, reps: 8 });
+  });
+
+  it('typing then tapping in separate steps logs the typed weight (the ordinary path)', async () => {
+    const store = await freshExercise();
+    fireEvent.changeText(field('Weight (kg)'), '70');
+    fireEvent.changeText(field(t('loggerReps')), '5');
+    fireEvent.press(logButton());
+    await waitFor(() => expect(committed(store)).toHaveLength(1));
+    expect(committed(store)[0]).toMatchObject({ loadKg: 70, reps: 5 });
+    expect(
+      await screen.findByRole('button', {
+        name: tf('loggerSetDone', { n: '1', value: '70 kg × 5' }),
+      }),
+    ).toBeTruthy();
+  });
+
+  it('a store change while the member is typing (a sync result) does not drop what was typed', async () => {
+    const store = await freshExercise();
+    fireEvent.changeText(field('Weight (kg)'), '62.5');
+    await act(async () => {
+      await store.updateWorkout(store.getSnapshot().data.sessions[0]!.id, (s) => ({
+        ...s,
+        notes: 'touched',
+      }));
+    });
+    expect(field('Weight (kg)').props.value).toBe('62.5');
+  });
+});

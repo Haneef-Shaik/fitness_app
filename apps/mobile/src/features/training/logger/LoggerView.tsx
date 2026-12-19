@@ -149,6 +149,14 @@ export function LoggerView({
       : draftFrom({ loadKg: null, reps: null, durationSeconds: null, distanceMetres: null }, unit);
   const [edited, setEdited] = useState<{ key: string; draft: SetDraft } | null>(null);
   const draft = edited?.key === draftKey ? edited.draft : fresh();
+  // The newest draft, written by every edit before React renders it, so Log set never acts on a render the member has already typed past.
+  const latestDraft = useRef(draft);
+  latestDraft.current = draft;
+  const editDraft = (update: (current: SetDraft) => SetDraft) => {
+    const next = update(latestDraft.current);
+    latestDraft.current = next;
+    setEdited({ key: draftKey, draft: next });
+  };
   const pace = usePace(data.sessions, workout, instance, draft, unit);
 
   useEffect(() => {
@@ -161,7 +169,7 @@ export function LoggerView({
     store,
     workout: workout ?? ({ id: sessionId } as WorkoutSession),
     instance,
-    draft,
+    readDraft: () => latestDraft.current,
     unit,
     onDurable: (setId) => {
       probeMark('onDurable.start');
@@ -350,7 +358,7 @@ export function LoggerView({
             <SetPad
               instance={instance}
               draft={draft}
-              onDraft={(d) => setEdited({ key: draftKey, draft: d })}
+              onEdit={editDraft}
               unit={unit}
               prior={prior ? { sets: prior.sets, localDate: prior.session.localDate } : null}
               recordPace={pace}

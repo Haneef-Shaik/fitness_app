@@ -212,7 +212,8 @@ function Dial({
 export interface SetPadProps {
   instance: SessionInstance;
   draft: SetDraft;
-  onDraft: (draft: SetDraft) => void;
+  /** Edits the draft as it stands now, not as it was at the last render: two edits in one instant both land. */
+  onEdit: (update: (draft: SetDraft) => SetDraft) => void;
   unit: WeightUnit;
   prior: { sets: readonly PerformedSet[]; localDate: string } | null;
   /** e1RM of the set being entered when it would beat the member's best; null otherwise. */
@@ -220,14 +221,15 @@ export interface SetPadProps {
 }
 
 /** E-03: the set being entered, big enough to hit one-handed. */
-export function SetPad({ instance, draft, onDraft, unit, prior, recordPace }: SetPadProps) {
+export function SetPad({ instance, draft, onEdit, unit, prior, recordPace }: SetPadProps) {
   const { theme } = useTheme();
   const [details, setDetails] = useState(false);
   const { type } = instance.exercise;
   const lifts = type === 'resistance' || type === 'bodyweight';
   const step = (field: StepField) => (direction: 1 | -1) =>
-    onDraft(stepDraft(draft, field, direction, unit));
-  const set = (field: keyof SetDraft) => (value: string) => onDraft({ ...draft, [field]: value });
+    onEdit((current) => stepDraft(current, field, direction, unit));
+  const set = (field: keyof SetDraft) => (value: string) =>
+    onEdit((current) => ({ ...current, [field]: value }));
   const first = prior?.sets[0];
   return (
     <View
@@ -332,7 +334,7 @@ export function SetPad({ instance, draft, onDraft, unit, prior, recordPace }: Se
                 key={v}
                 label={t(v)}
                 selected={draft.type === v}
-                onPress={() => onDraft({ ...draft, type: v })}
+                onPress={() => onEdit((current) => ({ ...current, type: v }))}
               />
             ))}
           </View>

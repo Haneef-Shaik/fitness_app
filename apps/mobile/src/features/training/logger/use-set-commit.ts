@@ -41,14 +41,15 @@ export function useSetCommit({
   store,
   workout,
   instance,
-  draft,
+  readDraft,
   unit,
   onDurable,
 }: {
   store: MemberStore;
   workout: WorkoutSession;
   instance: SessionInstance | undefined;
-  draft: SetDraft;
+  /** The draft as the member has typed it at this instant: a tap can land before React has rendered the last keystroke. */
+  readDraft: () => SetDraft;
   unit: WeightUnit;
   onDurable: (setId: string | null) => void;
 }) {
@@ -67,7 +68,7 @@ export function useSetCommit({
     const touchMs = event?.nativeEvent?.timestamp;
     const handlerMs = TAP_BENCHMARK ? nowMs() : 0;
     if (committing.current || !instance || justCommitted()) return;
-    const parsed = draftToInput(draft, instance, unit);
+    const parsed = draftToInput(readDraft(), instance, unit);
     if (!parsed.ok) {
       setProblem('loggerSetIncomplete');
       return;

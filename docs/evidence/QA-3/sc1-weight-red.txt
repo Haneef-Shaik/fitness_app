@@ -1,0 +1,6 @@
+# RED: the regression tests against the code before the fix (main at debd600a)
+    ✕ a Log set tap that lands before the typed figures have rendered logs the typed weight and reps (1059 ms)
+    ✕ two figures typed back to back both reach the pad (the second does not replace the first) (27 ms)
+    ✓ typing then tapping in separate steps logs the typed weight (the ordinary path) (74 ms)
+    ✓ a store change while the member is typing (a sync result) does not drop what was typed (18 ms)
+Tests:       2 failed, 2 passed, 4 total

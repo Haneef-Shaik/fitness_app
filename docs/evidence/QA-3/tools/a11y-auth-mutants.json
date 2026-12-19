@@ -1,0 +1,9 @@
+{
+  "cwd": "apps/mobile",
+  "test": ["pnpm", "exec", "jest", "src/features/auth/__tests__/auth-a11y.test.tsx"],
+  "mutants": [
+    { "name": "buttons are 20 dp high", "file": "src/ui/AppButton.tsx", "from": "minHeight: logger ? dimensions.loggerButtonHeight : dimensions.buttonHeight,\n          minWidth: dimensions.touchTarget,", "to": "minHeight: 20,\n          minWidth: dimensions.touchTarget,", "expect": "every control has a role and a name, and 48 dp to press" },
+    { "name": "buttons are 20 dp wide and 20 dp high", "file": "src/ui/AppButton.tsx", "from": "minHeight: logger ? dimensions.loggerButtonHeight : dimensions.buttonHeight,\n          minWidth: dimensions.touchTarget,", "to": "minHeight: 20,\n          minWidth: 20,", "expect": "every control has a role and a name, and 48 dp to press" },
+    { "name": "buttons carry no role", "file": "src/ui/AppButton.tsx", "from": "        testID={testID}\n        accessibilityRole=\"button\"\n        accessibilityLabel={label}", "to": "        testID={testID}\n        accessibilityLabel={label}", "expect": "every control has a role and a name, and 48 dp to press" }
+  ]
+}

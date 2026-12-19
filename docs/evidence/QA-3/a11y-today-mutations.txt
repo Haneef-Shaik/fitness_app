@@ -1,0 +1,4 @@
+CAUGHT   buttons are 20 dp high  ->  ✕ gives a screen reader a role and a name on every control, 48 dp to press, and room for every line (111 ms)
+CAUGHT   text is drawn at 100% whatever the system text size  ->  ✕ draws its smallest text twice as large at 200% and never makes any text smaller (17 ms)
+CAUGHT   buttons carry no role  ->  ✕ gives a screen reader a role and a name on every control, 48 dp to press, and room for every line (108 ms)
+3 of 3 mutants caught

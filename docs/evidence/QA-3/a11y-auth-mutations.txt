@@ -1,0 +1,4 @@
+CAUGHT   buttons are 20 dp high  ->  ✕ log in (email and password): every control has a role and a name, and 48 dp to press (33 ms)
+CAUGHT   buttons are 20 dp wide and 20 dp high  ->  ✕ log in (email and password): every control has a role and a name, and 48 dp to press (34 ms)
+CAUGHT   buttons carry no role  ->  ✕ log in (email and password): every control has a role and a name, and 48 dp to press (33 ms)
+3 of 3 mutants caught

@@ -1,0 +1,10 @@
+SURVIVED the Details control loses its name and its text
+CAUGHT   the Details control is smaller than 48 dp  ->  ✕ gives a screen reader a role and a name on every control, and 48 dp to press (52 ms)
+CAUGHT   text stops growing with the system text size  ->  ✕ at 200% text keeps every control named and pressable, and draws text twice the size with room for its lines (12 ms)
+CAUGHT   line height is smaller than the font size at large sizes  ->  ✕ at 200% text keeps every control named and pressable, and draws text twice the size with room for its lines (14 ms)
+3 of 4 mutants caught
+CAUGHT   the weight stepper buttons lose their name (the glyph is hidden from the reader)  ->  ✕ gives a screen reader a role and a name on every control, and 48 dp to press (61 ms)
+CAUGHT   the Details control is smaller than 48 dp  ->  ✕ gives a screen reader a role and a name on every control, and 48 dp to press (46 ms)
+CAUGHT   text stops growing with the system text size  ->  ✕ at 200% text keeps every control named and pressable, and draws text twice the size with room for its lines (12 ms)
+CAUGHT   line height is smaller than the font size at large sizes  ->  ✕ at 200% text keeps every control named and pressable, and draws text twice the size with room for its lines (14 ms)
+4 of 4 mutants caught

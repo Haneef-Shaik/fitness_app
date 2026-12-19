@@ -1,0 +1,10 @@
+{
+  "cwd": "apps/mobile",
+  "test": ["pnpm", "exec", "jest", "src/features/training/logger/__tests__/logger-a11y.test.tsx"],
+  "mutants": [
+    { "name": "the weight stepper buttons lose their name (the glyph is hidden from the reader)", "file": "src/features/training/logger/SetPad.tsx", "from": "      accessibilityLabel={label}\n      onPress={onPress}", "to": "      onPress={onPress}", "expect": "gives a screen reader a role and a name on every control" },
+    { "name": "the Details control is smaller than 48 dp", "file": "src/features/training/logger/SetPad.tsx", "from": "        onPress={() => setDetails((d) => !d)}\n        style={{ minHeight: theme.dimensions.touchTarget, justifyContent: 'center' }}", "to": "        onPress={() => setDetails((d) => !d)}\n        style={{ minHeight: 30, justifyContent: 'center' }}", "expect": "gives a screen reader a role and a name on every control, and 48 dp to press" },
+    { "name": "text stops growing with the system text size", "file": "src/ui/text-style.ts", "from": "allowFontScaling ? fontScale : 1,", "to": "1,", "expect": "at 200% text keeps every control named and pressable" },
+    { "name": "line height is smaller than the font size at large sizes", "file": "src/theme/typography.ts", "from": "{ ...base, fontSize: base.fontSize * scale, lineHeight: base.lineHeight * scale }", "to": "{ ...base, fontSize: base.fontSize * scale, lineHeight: base.lineHeight }", "expect": "at 200% text keeps every control named and pressable" }
+  ]
+}

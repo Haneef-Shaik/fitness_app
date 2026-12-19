@@ -21,7 +21,7 @@ declare
   uid uuid := auth.uid(); oid uuid; eid uuid; base integer; kind text; payload jsonb; fingerprint text;
   previous public.mutation_outcomes; dep text; w public.workout_sessions; old_occ public.schedule_occurrences;
   new_occ public.schedule_occurrences; target uuid; target_rev integer; today date; weeks jsonb := '[]'::jsonb; result jsonb;
-  d date; wk_from date; wk_to date; seen date[] := '{}'; old_id uuid; old_date date;
+  d date; wk_from date; wk_to date; seen date[] := array[]::date[]; old_id uuid; old_date date;
 begin
   if uid is null or not private.member_active() then raise exception 'Active verified account required' using errcode = '42501'; end if;
   begin

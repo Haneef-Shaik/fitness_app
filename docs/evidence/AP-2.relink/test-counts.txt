@@ -1,0 +1,10 @@
+Mobile jest (pnpm --filter @fitlog/mobile test:ci, run inside `pnpm check`), AP-2.relink, 19 Dec 2026
+
+before the split (main, a1fa7227):      Test Suites: 261 passed, 261 total   Tests: 4861 passed, 4861 total
+after the split (commit 4fb44928):      Test Suites: 261 passed, 261 total   Tests: 4861 passed, 4861 total   (no test edited, deleted or skipped; git show --stat 4fb44928 lists non-test files only)
+after the goal (pnpm check, b7d75645):  Test Suites: 264 passed, 264 total   Tests: 4898 passed, 4898 total   (+3 suites: member-store-relink, relink-screens, relink-model; +37 tests)
+member-store.ts: 924 lines before, 775 after the split, 792 now (limit 800).
+Coverage thresholds (apps/mobile/coverage-thresholds.json, packages/domain/package.json, scripts/quality/coverage-floor.json): no diff against main.
+Domain (node --test, with coverage): 289 tests; exact lines 97.2551%, branches 94.2128%, functions 97.6623% against 91.42 / 87.22 / 90.59.
+Journeys runner (node --test scripts/journeys/*.test.mjs): 68 pass (AC38 adds tests; the AC01 and AC14 tests are unchanged except that the default journey list now also names AC38).
+Backend unit tests (node --test scripts/backend/*.test.mjs): 233 pass.

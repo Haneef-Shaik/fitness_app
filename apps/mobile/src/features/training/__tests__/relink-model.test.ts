@@ -1,6 +1,14 @@
 /** AP-2.relink: the choices, the open move and the week lines, as plain functions (the screens are in relink-screens.test.tsx). */
 import { relinkPreview, type Operation } from '@fitlog/domain';
-import { relinkChoices, openRelink, weekLines } from '../history/relink-model';
+import {
+  adherenceText,
+  dayChangeLines,
+  dayNameOf,
+  openRelink,
+  relinkChoices,
+  relinkTarget,
+  weekLines,
+} from '../history/relink-model';
 import { occurrence, programme, session, trainMember } from './train-fixtures';
 
 const DAY = '30000000-0000-4000-8000-000000000011';
@@ -74,5 +82,43 @@ describe('weekLines', () => {
     const occurrences = [mon, tue, sat];
     expect(weekLines(relinkPreview(occurrences, w.id, mon.id, TODAY))).toHaveLength(1);
     expect(weekLines(relinkPreview(occurrences, w.id, sat.id, TODAY))).toHaveLength(2);
+  });
+});
+
+describe('names, targets and day changes', () => {
+  const w = session('2026-12-05', [[8, 60]], { name: 'Chest day' });
+  const today = occurrence('2026-12-05', { status: 'completed', sessionId: w.id });
+  const mon = occurrence('2026-11-30', { status: 'missed' });
+  const data = trainMember({
+    data: { sessions: [w], programmes: [plan], occurrences: [today, mon] },
+  }).data;
+
+  it('a day removed from its programme reads as removed, not as a blank', () => {
+    expect(dayNameOf(data, { ...mon, dayId: '30000000-0000-4000-8000-0000000000ff' })).toBe(
+      'Removed day',
+    );
+  });
+  it('nothing due yet is said in words', () => {
+    expect(adherenceText(null)).toBe('nothing due yet');
+    expect(adherenceText({ completed: 1, due: 3, percent: 33.33 })).toBe('33% (1 of 3 days)');
+  });
+  it('a queued move with a malformed payload names no day', () => {
+    const op = {
+      id: 'a',
+      entityId: w.id,
+      kind: 'session.relink',
+      payload: { occurrenceId: 7 },
+    } as unknown as Operation;
+    expect(relinkTarget(data, op)).toBeNull();
+    expect(
+      relinkTarget(data, { ...op, payload: { occurrenceId: mon.id } } as unknown as Operation)?.id,
+    ).toBe(mon.id);
+  });
+  it('the day the workout leaves goes back to Planned when it is today, to Missed when it is past', () => {
+    const choice = relinkChoices(data, w, '2026-12-05').choices[0];
+    expect(choice).toBeDefined();
+    if (!choice) return;
+    expect(dayChangeLines(data, w, choice, '2026-12-05').join('|')).toMatch(/goes back to Planned/);
+    expect(dayChangeLines(data, w, choice, '2026-12-06').join('|')).toMatch(/goes back to Missed/);
   });
 });

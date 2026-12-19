@@ -20,6 +20,10 @@ appId: ${APP_ID}
 - inputText: ${EMAIL}
 - waitForAnimationToEnd:
     timeout: 1000
+# On a tall phone the soft keyboard covers the Password field (OnePlus CPH2381, AP-2.relink run): close it and scroll to the field first.
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Password'
 - tapOn: 'Password'
 - waitForAnimationToEnd:
     timeout: 2000

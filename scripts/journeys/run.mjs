@@ -47,9 +47,23 @@ import { readServer } from './verify-server.mjs';
 // Exit 0 only when every requested journey passed; 1 when any failed; 2 for a usage or setup error.
 
 const USAGE = `usage: pnpm journeys --serial <serial> (--build | --apk <path>) [--abi arm64-v8a|x86_64]
-  [--only AC01,AC14] [--network reference|none] [--results <dir>] [--stack-dir <running replay dir>]
+  [--only AC01,AC14] [--network reference|none|direct (CS only)] [--results <dir>] [--stack-dir <running replay dir>]
   [--keep-stack] [--keep-app] [--break ui|server] [--font-scale 1..3 (a build with this text size, with --build)]`;
 const FLOWS = join(REPO_ROOT, 'journeys/flows');
+
+/** QA-3.rest: no fault proxy in the path at all, the device reaches the replay's API straight (cold-start measurement only). */
+export const DIRECT = 'direct';
+
+/** The host port the device's reversed port leads to: the replay API itself when direct, else the fault proxy. */
+export const reverseTarget = (options) =>
+  options.network === DIRECT ? Number(new URL(JOURNEY_API_URL).port) : PROXY_PORT;
+
+/** What a journey sees in place of the proxy when there is none: nothing to log, nothing to switch. */
+export const directProxy = () => ({
+  setMode: () => {},
+  log: () => [],
+  close: () => Promise.resolve(),
+});
 
 /** The local config that holds the fixed test number and code; read at run time so no flow or tracked file carries them. */
 const readLocalConfig = () => readFileSync(join(REPO_ROOT, 'supabase/config.toml'), 'utf8');
@@ -76,9 +90,13 @@ export function parseOptions(argv) {
   });
   if (!values.serial) throw new Error('--serial is required (see adb devices)');
   if (values.build === Boolean(values.apk)) throw new Error('give exactly one of --build or --apk');
-  if (!NETWORK_PROFILES[values.network])
-    throw new Error(`--network must be one of ${Object.keys(NETWORK_PROFILES).join(', ')}`);
+  if (values.network !== DIRECT && !NETWORK_PROFILES[values.network])
+    throw new Error(
+      `--network must be one of ${[...Object.keys(NETWORK_PROFILES), DIRECT].join(', ')}`,
+    );
   const journeys = selectJourneys(values.only);
+  if (values.network === DIRECT && !(journeys.length === 1 && journeys[0] === 'CS'))
+    throw new Error('--network direct has no proxy to inject faults, so only --only CS may use it');
   if (values['font-scale'] && !values.build)
     throw new Error('--font-scale is baked into a build, so it needs --build');
   if (values.break && !BREAKS.includes(values.break))
@@ -469,12 +487,15 @@ async function runAll(options, state, out) {
   state.replay = startStack(options);
   const keys = stack.keys(state.replay.dir);
   state.apk = apkFor(options, keys, out);
-  state.proxy = createFaultProxy({
-    upstream: JOURNEY_API_URL,
-    profile: NETWORK_PROFILES[options.network],
-  });
-  await state.proxy.listen(PROXY_PORT, CONTROL_PORT);
-  adb(options.serial, ['reverse', `tcp:${PROXY_PORT}`, `tcp:${PROXY_PORT}`]);
+  if (options.network === DIRECT) state.proxy = directProxy();
+  else {
+    state.proxy = createFaultProxy({
+      upstream: JOURNEY_API_URL,
+      profile: NETWORK_PROFILES[options.network],
+    });
+    await state.proxy.listen(PROXY_PORT, CONTROL_PORT);
+  }
+  adb(options.serial, ['reverse', `tcp:${PROXY_PORT}`, `tcp:${reverseTarget(options)}`]);
   installApp(options.serial, state.apk, state);
   const results = [];
   for (const id of options.journeys)
@@ -489,7 +510,7 @@ function report({ options, state, summary, startedAt, out }) {
     finishedAt: new Date().toISOString(),
     device: state.device,
     build: state.apk ? { ...state.apk, apk: undefined } : null,
-    network: { name: options.network, ...NETWORK_PROFILES[options.network] },
+    network: { name: options.network, ...(NETWORK_PROFILES[options.network] ?? { direct: true }) },
     broken: options.break ?? null,
     exitCode: code,
     ...summary,

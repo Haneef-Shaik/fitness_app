@@ -3,12 +3,14 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { APP_ID } from './config.mjs';
+import { APP_ID, JOURNEY_API_URL, PROXY_PORT } from './config.mjs';
 import { JOURNEYS, selectJourneys } from './journeys.mjs';
 import {
   installApp,
+  directProxy,
   journeyContext,
   parseOptions,
+  reverseTarget,
   resetApp,
   runFlow,
   runJourney,
@@ -602,3 +604,31 @@ test('an a11yTree step whose screen cannot be read fails that screen and the jou
       JOURNEYS.CS.steps = original;
     }
   }));
+
+test('--network direct (QA-3.rest cold start): no proxy at all, so only the CS journey may use it', () => {
+  assert.throws(
+    () => parseOptions(['--serial', 's', '--build', '--network', 'direct']),
+    /direct.*CS/,
+  );
+  assert.throws(
+    () => parseOptions(['--serial', 's', '--build', '--network', 'direct', '--only', 'CS,AC01']),
+    /direct.*CS/,
+  );
+  assert.equal(
+    parseOptions(['--serial', 's', '--build', '--network', 'direct', '--only', 'CS']).network,
+    'direct',
+  );
+});
+
+test('--network direct reverses the device port straight to the replay API; any other profile goes through the proxy', () => {
+  assert.equal(reverseTarget({ network: 'direct' }), Number(new URL(JOURNEY_API_URL).port));
+  assert.equal(reverseTarget({ network: 'reference' }), PROXY_PORT);
+  assert.equal(reverseTarget({ network: 'none' }), PROXY_PORT);
+});
+
+test('the direct stand-in proxy logs nothing, takes no mode and closes at once', async () => {
+  const proxy = directProxy();
+  proxy.setMode({ mode: 'drop-replies' });
+  assert.deepEqual(proxy.log(), []);
+  await proxy.close();
+});

@@ -102,11 +102,12 @@ const errorCode = (error) =>
     : 'STEP_FAILED';
 
 /** Runs one erasure job from where it stands. `stopBefore` (a step name) is for tests that look between steps. */
-async function runErasure(call, job, { worker, register, storage, stopBefore }) {
+async function runErasure(call, job, { worker, register, storage, stopBefore, onStep }) {
   const args = { p_job: job.id, p_worker: worker };
   let state = await rpcData(call, 'account_erasure_next_v1', args);
   while (state.next !== 'done') {
     if (state.next === stopBefore) return { jobId: job.id, stoppedBefore: state.next };
+    await onStep?.({ job, step: `erase:${state.next}` });
     if (state.next === 'tombstone') {
       const receipt = await register.append({
         actorId: state.actorId,
@@ -143,6 +144,8 @@ export async function runAccountJobs(
     stopBefore,
     retrySeconds = 60,
     limit = 10,
+    leaseSeconds = Math.min(3600, 120 * limit),
+    onStep,
   } = {},
 ) {
   // One lease covers the whole batch, so the batch is small and the lease sized to it.
@@ -150,16 +153,18 @@ export async function runAccountJobs(
     p_worker: worker,
     p_kinds: kinds,
     p_limit: limit,
-    p_lease_seconds: Math.min(3600, 120 * limit),
+    p_lease_seconds: leaseSeconds,
   });
   const results = [];
   for (const job of claimed) {
     try {
-      if (job.kind === 'account.export')
-        results.push(
-          await rpcData(call, 'account_export_run_v1', { p_job: job.id, p_worker: worker }),
-        );
-      else results.push(await runErasure(call, job, { worker, register, storage, stopBefore }));
+      if (job.kind === 'account.export') {
+        await onStep?.({ job, step: 'export:claimed' });
+        const built = await rpcData(call, 'account_export_run_v1', { p_job: job.id, p_worker: worker });
+        await onStep?.({ job, step: 'export:built' });
+        results.push(built);
+      } else
+        results.push(await runErasure(call, job, { worker, register, storage, stopBefore, onStep }));
     } catch (error) {
       // An erasure backs off (doubling, at most an hour), since it is retried until it completes.
       const retry =

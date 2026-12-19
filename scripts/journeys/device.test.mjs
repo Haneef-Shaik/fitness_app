@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { APP_ID, PROXY_PORT } from './config.mjs';
+import { APP_ID, JOURNEY_API_URL, PROXY_PORT } from './config.mjs';
 import { adbArgs, describeDevice, deviceLabel, parseDevices, parseImeTop } from './device.mjs';
 
 const listing = `List of devices attached
@@ -31,6 +31,11 @@ test('every adb call names the serial, and only the journey app or the proxy por
     adbArgs('abc123', ['reverse', `tcp:${PROXY_PORT}`, `tcp:${PROXY_PORT}`]).at(-1),
     `tcp:${PROXY_PORT}`,
   );
+  // QA-3.rest: the direct cold-start run reverses the proxy port to the replay's own API port, never to the shared stack.
+  assert.deepEqual(
+    adbArgs('abc123', ['reverse', `tcp:${PROXY_PORT}`, `tcp:${new URL(JOURNEY_API_URL).port}`]).at(-1),
+    `tcp:${new URL(JOURNEY_API_URL).port}`,
+  );
   for (const forbidden of [
     ['shell', 'pm', 'clear', 'com.fitlog.app'],
     ['uninstall', 'com.fitlog.app'],
@@ -38,6 +43,8 @@ test('every adb call names the serial, and only the journey app or the proxy por
     ['reverse', '--remove-all'],
     ['reverse', '--remove', 'tcp:55321'],
     ['reverse', 'tcp:55321', 'tcp:55321'],
+    ['reverse', `tcp:${PROXY_PORT}`, 'tcp:55321'],
+    ['reverse', 'tcp:55321', `tcp:${new URL(JOURNEY_API_URL).port}`],
     ['shell', 'pm', 'clear', 'com.other.app'],
     ['shell', 'am', 'start', '-n', 'com.fitlog.app/.MainActivity'],
     ['shell', 'rm', '-rf', '/sdcard'],

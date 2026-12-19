@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { APP_ID, PROXY_PORT } from './config.mjs';
+import { APP_ID, JOURNEY_API_URL, PROXY_PORT } from './config.mjs';
 
 // adb for the journeys. Every call names its serial, and the argument list must match one allowed shape exactly: the
 // suite may install, stop, clear or remove only its own application id, and reverse only the proxy port. A shared phone's real
@@ -8,6 +8,8 @@ import { APP_ID, PROXY_PORT } from './config.mjs';
 
 const SERIAL = /^[A-Za-z0-9._:-]{1,64}$/;
 const PORT = `tcp:${PROXY_PORT}`;
+/** The replay's own API port: the one other port the proxy port may lead to (the direct cold-start run, QA-3.rest). */
+const REPLAY_API = `tcp:${new URL(JOURNEY_API_URL).port}`;
 /** An APK path: no shell metacharacters or spaces, ending .apk (install runs on the host, not in a device shell). */
 const APK_PATH = /^[A-Za-z0-9._/+-]+\.apk$/;
 const PROPERTY = /^ro\.[a-z0-9._]+$/;
@@ -53,7 +55,7 @@ const ALLOWED = [
     a[3] === '-W' &&
     a[4] === '-n' &&
     a[5] === `${APP_ID}/com.fitlog.app.MainActivity`,
-  (a) => a.length === 3 && a[0] === 'reverse' && a[1] === PORT && a[2] === PORT,
+  (a) => a.length === 3 && a[0] === 'reverse' && a[1] === PORT && (a[2] === PORT || a[2] === REPLAY_API),
   (a) => a.length === 3 && a[0] === 'reverse' && a[1] === '--remove' && a[2] === PORT,
 ];
 

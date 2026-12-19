@@ -130,12 +130,12 @@
       "at": "2026-12-02T18:57:47.356Z"
     },
     "DS-6": {
-      "status": "not started",
-      "who": "Codex",
-      "ref": "codex/fitlog-ds6-art",
-      "note": "Owner-requested idle-state reconciliation: no active assigned worker; return to Ready. Existing implementation, accepted prerequisite evidence, branch and checkpoints retained. Remaining verification/integration and external gates still apply. Claim again only after a bounded worker is confirmed active.",
-      "by": "session:Codex",
-      "at": "2026-11-02T04:07:33.265Z"
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/ds-6",
+      "note": "claimed 19 Dec; D10 decided FitLog",
+      "by": "session:implementer",
+      "at": "2026-12-19T16:47:47.258Z"
     },
     "DS-4": {
       "status": "done",

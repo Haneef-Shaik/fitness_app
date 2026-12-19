@@ -2489,5 +2489,17 @@
     "by": "session:implementer",
     "at": "2026-12-19T16:11:52.787Z",
     "id": "a-1797696712787-23qwqe"
+  },
+  {
+    "kind": "update",
+    "goal": "DS-6",
+    "from": "not started",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/ds-6",
+    "note": "claimed 19 Dec; D10 decided FitLog",
+    "by": "session:implementer",
+    "at": "2026-12-19T16:47:47.258Z",
+    "id": "a-1797698867258-nvqntb"
   }
 ]

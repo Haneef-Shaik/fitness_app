@@ -1,12 +1,37 @@
-# Owner inbox · 18 December 2026
+# Owner inbox · 19 December 2026
 
 **DRAFT, for you to review. Not legal or financial advice.**
 
 You are the product owner. Agents do all development, all git and GitHub work, all measuring on the USB phone, and all tracker ticks. This page holds only two things: (A) what to look at and judge, and (B) the few things that need your identity, your money or a real outside person.
 
-**Where things stand.** Done since the last inbox: MB-3.merge, MB-3.fast, G14.data, SC-3.exif, SC-1, SC-1.review, SC-6, MB-6, MB-7, SC-3. Main is pushed and all three hosted checks are green (PL-1 box 1 met). Agents are running now: G13.test (attempt 2), SC-2, and QA-11 attempt 2. Exact counts: `node scripts/plan/status.mjs summary`.
+**Where things stand.** Done since the last inbox, in plain words:
+- MB-3.perf: the gym-import speed test on the phone passed.
+- SC-1.perf: a logged set is safely saved in 36.8 ms on the phone (the bar is 100 ms).
+- MB-1.offline: the app opens offline after an hour and still refuses a removed account once online.
+- AP-2: a member can edit a past session.
+- AP-2.relink: a member can move a workout to its planned day.
+- SC-5.staff: gym staff skip member onboarding.
+- AP-1: done.
 
-**One thing, maybe, right now.** An agent is logging into GitHub with a device code. If a code and a link appear, open the link in a browser and approve it. That is all. After that, agents set branch protection and run the failing-check demo themselves.
+Exact counts: `node scripts/plan/status.mjs summary`.
+
+**Agents now.** QA-3 (the member-app check on the phone) is verified and green but waiting on you, see the next box. After it: QA-3.rest (backend scenarios, accessibility, a cold-start check), then QA-4.
+
+## Do this first (one sitting, one word)
+
+**QA-3 is blocked by a note of yours.** QA-3 is verified and green on its own branch (`plan/qa-3`), but it cannot be merged. You have an uncommitted 3-line note in `docs/PRD.md` (around line 205, "Amended 16 Dec 2026 (owner decision D24)"). It says members choose email or phone, then a password or a one-time code, and phone codes work only for fixed test numbers until SMS is approved. Everything after QA-3 waits: QA-3.rest, QA-4, MS-3 and later.
+
+- **Question:** may the agent commit that note exactly as it stands, in its own commit?
+- **Recommended: yes.** Say "go". The note is not changed. It is just saved.
+- **Other option:** a "no-commit landing". Your note stays uncommitted and the agent changes only its working copy, additively. Slower and fiddlier, but your file stays yours.
+- Goals waiting: QA-3, QA-3.rest, QA-4, MS-3 and everything after.
+
+**One more yes or no (OD19-TB):** may agents switch TalkBack on in the test phone's accessibility settings during test runs, and switch it back after?
+- **Recommended: allow.** It is reversible and touches only the attached test phone.
+- **If not allowed:** the TalkBack check is recorded as a known gap. Only the TalkBack part of QA-3.rest waits; the rest of it runs.
+- Row: `docs/09-PROJECT-TRACKER.md`, OD19-TB.
+
+If you say nothing, QA-3 and everything after it stay stopped. The TalkBack part stays off.
 
 ## A. Look and judge (reply "good" or "not good, because ...")
 
@@ -39,7 +64,14 @@ You said on 18 Dec that agents should apply the recommended defaults and not wai
 - **D20** the OnePlus CPH2381 alone is the reference phone; QA-11 attempt 2 defines a low-end emulator profile as the stand-in for the second phone.
 - **H1** box added to G18.api and G18.app (a linked member cannot read staff-only notes). **MB-6** storage overrun left as is (50 MiB at most).
 
-**Not applied: D10 final name.** The default was "FitLog if the trademark search is clear". It is not clear: at least four apps on Google Play and two or three on the App Store already use exactly FitLog or Fitlog for workout logging, and a coaching platform (fitlog.io, Fitlog Inc.) claims the name as its trademark. The India register could not be searched directly. DS-6 therefore cannot start yet. Details and sources: `docs/evidence/DS-6/name-check.md` (not legal advice).
+**Applied by default on 19 Dec (you may reverse any).**
+
+- **OD19-D17:** if the server refuses an account, sets you logged but not yet synced are parked (hidden, encrypted, never sent), not wiped.
+- **OD19-ER:** parked sets stay until the same account is admitted again or the server confirms the account was erased.
+- The 3.5 s cold-start budget for the member's Today screen is borrowed from the gym app.
+- PL-5 (backups and restore drill) grew to size M, because it now also builds the erasure signal.
+
+**Still open: D10 final name.** The default was "FitLog if the trademark search is clear". It is not clear: at least four apps on Google Play and two or three on the App Store already use exactly FitLog or Fitlog for workout logging, and a coaching platform (fitlog.io, Fitlog Inc.) claims the name as its trademark. The India register could not be searched directly. DS-6 therefore cannot start yet. Details and sources: `docs/evidence/DS-6/name-check.md` (not legal advice).
 
 | # | Decision | Pick one | If you say nothing |
 |---|---|---|---|
@@ -63,9 +95,9 @@ The waits that start only when you act: counsel (2 to 4 weeks), DLT (1 to 2 week
 
 ## D. No longer yours (agents do these)
 
-- **PL-1 push, pull request, merge, ruleset, failing-check demo:** agents, through the GitHub CLI once login finishes. PL-1 boxes 2 and 3 are agent work. Box 1 is met.
-- **QA-11 attempt 2:** running. It moves the journeys workflow into `.github/workflows` and runs it hosted.
-- **MB-3.perf (phone speed test):** an agent measures on the USB phone once QA-11 is Done. MB-3.fast is Done. Play Protect may ask for one "Install" tap on the phone if a session asks.
+- **PL-1 push, pull request, merge, ruleset, failing-check demo:** done by agents (PL-1 is Done; hosted CI is green and the `main` branch is protected).
+- **QA-11:** Done; the hosted journeys run on a schedule and agents keep them green.
+- **Phone measurements and journeys:** MB-3.perf and SC-1.perf are Done; agents run every phone journey themselves on the attached phone, and handle any install prompt without involving you.
 - **Tracker ticks:** agents use `status.mjs`. Where the tool only allows you, the item shows "waiting on owner evidence" and an agent files the evidence for you.
 - **"Resume X" prompts:** the orchestrator resumes work itself.
 - **Applying `config.toml` to the shared stack:** an agent does it after a backup.

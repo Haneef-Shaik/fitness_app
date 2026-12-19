@@ -6,6 +6,7 @@ import { signOutIsDeliberate } from '@/lib/sign-out-intent';
 import { takeRefusalDetail } from '@/lib/refusal-evidence';
 import { loadAccountSnapshot } from '@/features/auth/onboarding-api';
 import { deviceAdmits, forgetAccount } from '@/features/auth/session-actions';
+import { prefetchShellAccess } from '@/shell/access-prefetch';
 import { resolveColdStart } from './cold-start';
 import { recheckAdmission } from './recheck-admission';
 import { createRenewal, type Renewal } from './renewal';
@@ -108,6 +109,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
           case 'online':
             handled = false;
             known.current = result.session.user.id;
+            prefetchShellAccess(result.session.user.id);
             setState({ phase: 'online', session: result.session });
             break;
           case 'signed_out':

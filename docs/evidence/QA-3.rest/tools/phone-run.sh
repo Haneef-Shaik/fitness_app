@@ -17,6 +17,7 @@ echo $ME > /private/tmp/fitlog-phone.lock/owner
 WATCH=
 STAY=$(adb -s $S shell settings get global stay_on_while_plugged_in | tr -d '\r')
 restore() {
+  [[ -n $LOGCAT ]] && kill $LOGCAT 2>/dev/null
   ds_restore
   [[ -n $WATCH ]] && kill $WATCH 2>/dev/null
   adb -s $S shell svc power stayon false 2>/dev/null
@@ -32,5 +33,6 @@ adb -s $S shell svc power stayon usb; adb -s $S shell input keyevent KEYCODE_WAK
 adb -s $S shell dumpsys window | grep -q "mDreamingLockscreen=true\|isKeyguardShowing=true" && { echo "phone is locked: not ready"; exit 3; }
 ( until adb -s $S shell pm list packages com.fitlog.app.journeys 2>/dev/null | grep -q 'package:com.fitlog.app.journeys'; do node $HERE/../../AP-2/tools/drive.mjs tap "Don’t send" >/dev/null 2>&1 || node $HERE/../../AP-2/tools/drive.mjs tap "Don't send" >/dev/null 2>&1; sleep 4; done ) &
 WATCH=$!
+[[ -n $PHONE_LOGCAT ]] && { adb -s $S logcat -c; adb -s $S logcat -v epoch ReactNativeJS:V ActivityTaskManager:I '*:S' > $PHONE_LOGCAT & LOGCAT=$!; }
 ds_recover; ds_apply "$DS_MODES" || exit 2
 cd $REPO && node scripts/journeys/run.mjs --serial $S --results $RESULTS "$@"

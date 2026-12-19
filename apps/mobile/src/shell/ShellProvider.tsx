@@ -12,6 +12,7 @@ import { AppState } from 'react-native';
 import { useMember } from '@/data/MemberProvider';
 import { isAuthFailure, loadAcceptedConsent, loadGymAccess } from './access';
 import type { GymAccess, Source } from './deep-link';
+import { takeShellAccess } from './access-prefetch';
 import { GYM_PILOT_ENABLED } from './gym-pilot';
 import type { ConsentPurpose, Entitlement } from './routes';
 import type { GymTabState } from './workspace';
@@ -71,7 +72,9 @@ export function ShellProvider({
   useEffect(() => {
     let active = true;
     let expiry: ReturnType<typeof setTimeout> | undefined;
-    void loadGymAccess(userId).then(
+    // The first look may be the one asked for early, beside the account check; any later look asks again.
+    const early = generation === 0 ? takeShellAccess(userId) : null;
+    void (early?.gyms ?? loadGymAccess(userId)).then(
       (value) => {
         if (!active) return;
         gymsVerifiedAt.current = Date.now();
@@ -87,7 +90,7 @@ export function ShellProvider({
         if (keep) expiry = setTimeout(() => setGyms(unavailable), STALE_ACCESS_MS - age);
       },
     );
-    void loadAcceptedConsent().then(
+    void (early?.consent ?? loadAcceptedConsent()).then(
       (value) => active && setConsent({ status: 'ready', value }),
       // Consent is never carried across a failure: a withdrawal must not be masked by an old acceptance.
       () => active && setConsent(unavailable),

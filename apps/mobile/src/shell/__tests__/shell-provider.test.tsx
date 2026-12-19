@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react-native';
 import { AppState, Text } from 'react-native';
 import { loadAcceptedConsent, loadGymAccess } from '../access';
+import { discardShellAccess, prefetchShellAccess } from '../access-prefetch';
 import { ShellProvider, STALE_ACCESS_MS, useShell } from '../ShellProvider';
 
 jest.mock('../access', () => ({
@@ -43,6 +44,41 @@ beforeEach(() => {
   }) as never);
   loadGyms.mockResolvedValue({ roles: new Map([[GYM, 'owner']]), linked: new Map() });
   loadConsent.mockResolvedValue(new Set(['terms']));
+});
+
+describe('ShellProvider with an early read', () => {
+  beforeEach(discardShellAccess);
+
+  it('takes the roles and consent asked for early on its first look, and asks again on a refresh', async () => {
+    prefetchShellAccess('user-1');
+    expect(loadGyms).toHaveBeenCalledTimes(1);
+    render(
+      <ShellProvider>
+        <Probe />
+      </ShellProvider>,
+    );
+    await flush();
+    expect(text('gyms')).toBe('ready');
+    expect(text('consent')).toBe('ready');
+    expect(loadGyms).toHaveBeenCalledTimes(1);
+    expect(loadConsent).toHaveBeenCalledTimes(1);
+    await act(async () => screen.getByTestId('refresh').props.onPress());
+    expect(loadGyms).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks for itself when nothing was asked for early or it was for another member', async () => {
+    prefetchShellAccess('someone-else');
+    loadGyms.mockClear();
+    loadConsent.mockClear();
+    render(
+      <ShellProvider>
+        <Probe />
+      </ShellProvider>,
+    );
+    await flush();
+    expect(loadGyms).toHaveBeenCalledTimes(1);
+    expect(loadConsent).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('ShellProvider', () => {

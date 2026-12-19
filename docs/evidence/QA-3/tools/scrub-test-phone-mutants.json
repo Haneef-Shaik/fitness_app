@@ -1,0 +1,41 @@
+{
+  "cwd": ".",
+  "test": ["node", "--test", "scripts/journeys/scrub.test.mjs", "scripts/journeys/run.test.mjs"],
+  "mutants": [
+    {
+      "name": "a PHONE flow variable is no longer a credential",
+      "file": "scripts/journeys/scrub.mjs",
+      "from": "/PASSWORD|EMAIL|PHONE|CODE|OTP/",
+      "to": "/PASSWORD|EMAIL|CODE|OTP/",
+      "expect": "flow variables named for a phone, code or one-time code are credentials too"
+    },
+    {
+      "name": "the test code is not scrubbed",
+      "file": "scripts/journeys/scrub.mjs",
+      "from": "    secrets[entry.code] = '<test-code>';\n",
+      "to": "",
+      "expect": "the test number (every written form) and the test code are scrubbed from results"
+    },
+    {
+      "name": "only the full number is scrubbed, not the national or grouped forms",
+      "file": "scripts/journeys/scrub.mjs",
+      "from": "[entry.number, national, grouped, `+91 ${grouped}`, `+91 ${national}`]",
+      "to": "[entry.number]",
+      "expect": "the test number (every written form) and the test code are scrubbed from results"
+    },
+    {
+      "name": "runFlow leaves the configured secrets out of the scrub",
+      "file": "scripts/journeys/run.mjs",
+      "from": "      ...secrets,\n",
+      "to": "",
+      "expect": "runFlow scrubs the configured test number and code"
+    },
+    {
+      "name": "the flows get no test phone",
+      "file": "scripts/journeys/run.mjs",
+      "from": "const flowEnv = { ...testPhoneEnv(configText), ...prepared?.flowEnv };",
+      "to": "const flowEnv = { ...prepared?.flowEnv };",
+      "expect": "every flow gets the test phone from the config text"
+    }
+  ]
+}

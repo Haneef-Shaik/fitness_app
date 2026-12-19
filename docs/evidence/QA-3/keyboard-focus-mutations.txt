@@ -1,5 +1,5 @@
-Mutation checks for the focus-move reveal in src/ui/keyboard.ts (19 Dec 2026). Test: src/ui/__tests__/keyboard-avoidance.test.tsx
-touch reveals even for the same input: Tests:       1 failed, 16 passed, 17 total
-touch reveals while the keyboard is closed: Tests:       1 failed, 16 passed, 17 total
-reveal does not remember the input: Tests:       1 failed, 16 passed, 17 total
-scroll position dropped: Tests:       1 failed, 16 passed, 17 total
+CAUGHT   touch reveals even for the same input  ->  ✕ does not pull the field back when the member scrolls away with the same input still focused (126 ms)
+CAUGHT   touch reveals while the keyboard is closed  ->  ✕ ignores a touch while the keyboard is closed (65 ms)
+CAUGHT   reveal does not remember the input  ->  ✕ does not pull the field back when the member scrolls away with the same input still focused (124 ms)
+CAUGHT   scroll position dropped  ->  ✕ adds the current scroll position to the distance, so the move is from where the content is (68 ms)
+4 of 4 mutants caught

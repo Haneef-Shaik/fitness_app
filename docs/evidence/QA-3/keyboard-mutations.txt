@@ -1,8 +1,9 @@
-CAUGHT   the screen adds no room under its content when the keyboard is open  ->  ● the Screen with the soft keyboard open › adds room under its content as tall as the keyboard, so the lowest input and its button can scroll above it
-CAUGHT   the focused input is never scrolled into view  ->  ● the Screen with the soft keyboard open › scrolls the focused input above the keyboard when it is hidden behind it
 CAUGHT   the keyboard's height is ignored (the keyboard is taken to be closed)  ->  ● the Screen with the soft keyboard open › adds room under its content as tall as the keyboard, so the lowest input and its button can scroll above it
 CAUGHT   the scroll distance is zero  ->  ● revealDelta: how far the focused input must move to clear the keyboard › is the distance the input and its margin are hidden by
-CAUGHT   the margin for the control under the input is dropped  ->  ● with the soft keyboard open, at normal text › the new-password screen: the lowest input is scrolled clear above the keyboard
+CAUGHT   an input too tall to fit is scrolled anyway  ->  ● revealDelta: how far the focused input must move to clear the keyboard › never scrolls an input off the top to show its margin: an input that cannot fit stays where its top is visible
+CAUGHT   the room under the content is never added  ->  ● the Screen with the soft keyboard open › adds room under its content as tall as the keyboard, so the lowest input and its button can scroll above it
 CAUGHT   the system bar is not taken out of the room  ->  ● the Screen with a system bar under the content › leaves out of the room the part of the keyboard that the system bar already covers
 CAUGHT   the room can go negative  ->  ● the Screen with a system bar under the content › adds no room for a keyboard that is no taller than the system bar
-7 of 7 mutants caught
+CAUGHT   the margin for the control under the input is dropped  ->  ● the Screen with the soft keyboard open › scrolls the focused input above the keyboard when it is hidden behind it
+CAUGHT   the focused input is never scrolled into view  ->  ● the Screen with the soft keyboard open › scrolls the focused input above the keyboard when it is hidden behind it
+8 of 8 mutants caught

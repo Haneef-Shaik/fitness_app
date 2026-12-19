@@ -1,0 +1,6 @@
+CAUGHT   a PHONE flow variable is no longer a credential  ->  
+CAUGHT   the test code is not scrubbed  ->  
+CAUGHT   only the full number is scrubbed, not the national or grouped forms  ->  
+CAUGHT   runFlow leaves the configured secrets out of the scrub  ->  
+CAUGHT   the flows get no test phone  ->  
+5 of 5 mutants caught

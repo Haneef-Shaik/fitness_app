@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -31,7 +31,9 @@ import { keyboardGeometry, keyboardProblems } from './keyboard-check.mjs';
 import { createFaultProxy } from './fault-proxy.mjs';
 import { BREAKS, JOURNEYS, selectJourneys } from './journeys.mjs';
 import { exitCode, junitXml, runDirectory, summarize } from './results.mjs';
-import { scrubDirectory } from './scrub.mjs';
+import { scrubDirectory, scrubMarks, testPhoneEnv, testSecrets } from './scrub.mjs';
+
+export { scrubMarks };
 import { seeder } from './seed.mjs';
 import * as stack from './stack.mjs';
 import { readServer } from './verify-server.mjs';
@@ -48,6 +50,9 @@ const USAGE = `usage: pnpm journeys --serial <serial> (--build | --apk <path>) [
   [--only AC01,AC14] [--network reference|none] [--results <dir>] [--stack-dir <running replay dir>]
   [--keep-stack] [--keep-app] [--break ui|server] [--font-scale 1..3 (a build with this text size, with --build)]`;
 const FLOWS = join(REPO_ROOT, 'journeys/flows');
+
+/** The local config that holds the fixed test number and code; read at run time so no flow or tracked file carries them. */
+const readLocalConfig = () => readFileSync(join(REPO_ROOT, 'supabase/config.toml'), 'utf8');
 
 export function parseOptions(argv) {
   const { values } = parseArgs({
@@ -123,18 +128,9 @@ function runAsync(command, args, options) {
   });
 }
 
-/** The flow variables that are credentials (a second member's email or password), each mapped to its placeholder. */
-export function scrubMarks(flowEnv) {
-  return Object.fromEntries(
-    Object.entries(flowEnv)
-      .filter(([name]) => /PASSWORD|EMAIL/.test(name))
-      .map(([name, value]) => [value, `<${name.toLowerCase()}>`]),
-  );
-}
-
 /** Runs one Maestro flow, then scrubs its output folder of the password, email and device id. */
 export async function runFlow(
-  { serial, device, flow, account, broken, out, flowEnv = {} },
+  { serial, device, flow, account, broken, out, flowEnv = {}, secrets = {} },
   { run: execute = runAsync, scrub = scrubDirectory } = {},
 ) {
   const name = flow.replace(/\.yaml$/, '');
@@ -154,6 +150,7 @@ export async function runFlow(
   scrub(
     out,
     {
+      ...secrets,
       ...scrubMarks(flowEnv),
       [account.password]: '<password>',
       [account.email]: '<email>',
@@ -203,6 +200,7 @@ const realDeps = {
   checkApk,
   runFlow,
   readServer,
+  readConfig: readLocalConfig,
 };
 
 /**
@@ -263,7 +261,10 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
     const prepared = journey.prepare
       ? await (deps.prepare ?? journey.prepare)({ keys, account })
       : null;
-    const flowEnv = prepared?.flowEnv ?? {};
+    const configText = deps.readConfig ? deps.readConfig() : '';
+    // The test phone reaches the flows as TEST_PHONE (from the config, never from a file in the repository).
+    const flowEnv = { ...testPhoneEnv(configText), ...prepared?.flowEnv };
+    const secrets = testSecrets(configText);
     resetApp(options.serial, apk, deps);
     for (const step of journey.steps) {
       if (step.proxy) proxy.setMode(step.proxy);
@@ -348,7 +349,7 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
       } else if (step.flow) {
         const ran = await deps.runFlow({
           ...{ serial: options.serial, device, flow: step.flow, account },
-          ...{ broken: options.break, out: dir, flowEnv },
+          ...{ broken: options.break, out: dir, flowEnv, secrets },
         });
         flows.push(ran);
         if (ran.status !== 0) break;

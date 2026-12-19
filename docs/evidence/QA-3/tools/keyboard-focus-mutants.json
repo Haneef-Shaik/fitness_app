@@ -1,0 +1,39 @@
+{
+  "cwd": "apps/mobile",
+  "test": [
+    "pnpm",
+    "exec",
+    "jest",
+    "src/ui/__tests__/keyboard-avoidance.test.tsx"
+  ],
+  "mutants": [
+    {
+      "name": "touch reveals even for the same input",
+      "file": "src/ui/keyboard.ts",
+      "from": "if (focused && focused !== revealed.current) reveal();",
+      "to": "if (focused) reveal();",
+      "expect": "does not pull the field back when the member scrolls away"
+    },
+    {
+      "name": "touch reveals while the keyboard is closed",
+      "file": "src/ui/keyboard.ts",
+      "from": "      if (keyboard === 0) return;\n      clearTimeout(afterTouch.current);",
+      "to": "      clearTimeout(afterTouch.current);",
+      "expect": "ignores a touch while the keyboard is closed"
+    },
+    {
+      "name": "reveal does not remember the input",
+      "file": "src/ui/keyboard.ts",
+      "from": "revealed.current = focused ?? null;",
+      "to": "revealed.current = null;",
+      "expect": "does not pull the field back when the member scrolls away"
+    },
+    {
+      "name": "scroll position dropped",
+      "file": "src/ui/keyboard.ts",
+      "from": "scrollTo({ y: offset.current + delta,",
+      "to": "scrollTo({ y: delta,",
+      "expect": "adds the current scroll position to the distance"
+    }
+  ]
+}

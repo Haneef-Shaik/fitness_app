@@ -1,0 +1,46 @@
+{
+  "cwd": "apps/mobile",
+  "test": [
+    "pnpm",
+    "exec",
+    "jest",
+    "src/ui/__tests__/header-large-text.test.tsx"
+  ],
+  "mutants": [
+    {
+      "name": "threshold never reached",
+      "file": "src/ui/Header.tsx",
+      "from": "fontScale >= LARGE_TEXT",
+      "to": "fontScale >= 99",
+      "expect": "puts the action under the title"
+    },
+    {
+      "name": "never stacks",
+      "file": "src/ui/Header.tsx",
+      "from": "flexDirection: stacked ? 'column' : 'row',",
+      "to": "flexDirection: 'row',",
+      "expect": "puts the action under the title"
+    },
+    {
+      "name": "action centred when stacked",
+      "file": "src/ui/Header.tsx",
+      "from": "alignItems: stacked ? 'flex-start' : 'center',",
+      "to": "alignItems: 'center',",
+      "expect": "puts the action under the title"
+    },
+    {
+      "name": "title keeps its flex share when stacked",
+      "file": "src/ui/Header.tsx",
+      "from": "style={stacked ? undefined : { flex: 1 }}",
+      "to": "style={{ flex: 1 }}",
+      "expect": "puts the action under the title"
+    },
+    {
+      "name": "title loses its flex share at normal text",
+      "file": "src/ui/Header.tsx",
+      "from": "style={stacked ? undefined : { flex: 1 }}",
+      "to": "style={undefined}",
+      "expect": "keeps the title and the action side by side at normal text"
+    }
+  ]
+}

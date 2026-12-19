@@ -1,4 +1,6 @@
-Mutation checks for the large-text header (src/ui/Header.tsx), 19 Dec 2026. Test: src/ui/__tests__/header-large-text.test.tsx
-threshold never reached: Tests:       2 failed, 1 passed, 3 total
-never stacks: Tests:       2 failed, 1 passed, 3 total
-action centred when stacked: Tests:       2 failed, 1 passed, 3 total
+CAUGHT   threshold never reached  ->  ✕ puts the action under the title at 1.5 x text, so the title is never split (2 ms)
+CAUGHT   never stacks  ->  ✕ puts the action under the title at 1.5 x text, so the title is never split (3 ms)
+CAUGHT   action centred when stacked  ->  ✕ puts the action under the title at 1.5 x text, so the title is never split (5 ms)
+CAUGHT   title keeps its flex share when stacked  ->  ✕ puts the action under the title at 1.5 x text, so the title is never split (3 ms)
+CAUGHT   title loses its flex share at normal text  ->  ✕ keeps the title and the action side by side at normal text (26 ms)
+5 of 5 mutants caught

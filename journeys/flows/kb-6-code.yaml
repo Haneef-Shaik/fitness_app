@@ -1,17 +1,18 @@
-# Part 6 (A-12): send the code to the replay's fixed test phone (+91 5550100001, code 482913, supabase/config.toml), then focus the Code field.
+# Part 6 (A-12): send the code to the replay's fixed test phone (${TEST_PHONE}, the first number in [auth.sms.test_otp] of
+# supabase/config.toml, supplied by the runner at run time; no number or code is written in this file), then focus the Code field.
 appId: ${APP_ID}
 name: KB part 6, A-12 code focused
 ---
 - eraseText
-- inputText: '5550100001'
+- inputText: '${TEST_PHONE}'
 - waitForAnimationToEnd:
     timeout: 1000
 - runFlow:
     when:
-      notVisible: '5550100001|555 010 0001.*'
+      notVisible: '${TEST_PHONE}|${TEST_PHONE_GROUPED}.*'
     commands:
       - eraseText
-      - inputText: '5550100001'
+      - inputText: '${TEST_PHONE}'
 - hideKeyboard
 - scrollUntilVisible:
     element: 'Send me a code'

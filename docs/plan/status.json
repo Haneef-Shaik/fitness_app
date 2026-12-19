@@ -448,6 +448,14 @@
       "note": "verifier pass attempt 2 (attempt 1 failed on kb-6 test number + box 8 provenance); remainders in QA-3.rest",
       "by": "session:integrator",
       "at": "2026-12-19T16:03:42.798Z"
+    },
+    "QA-3.rest": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/qa-3-rest",
+      "note": "claimed 19 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-19T16:11:52.787Z"
     }
   }
 }

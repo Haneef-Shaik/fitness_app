@@ -338,7 +338,7 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
             shot = (deps.screenshot ?? screenshot)(options.serial);
             xml = deps.dumpUi(options.serial);
             settled = sameScreen((deps.screenshot ?? screenshot)(options.serial), shot);
-            if (false) await new Promise((done) => setTimeout(done, deps.contrastPauseMs ?? 1000));
+            if (!settled) await new Promise((done) => setTimeout(done, deps.contrastPauseMs ?? 1000));
           }
           const measured = measureScreen(step.contrast.name, shot, xml, {
             density: step.contrast.density ?? 3,
@@ -346,7 +346,7 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
           const file = `contrast-${step.contrast.name.replace(/[^A-Za-z0-9]+/g, '-')}.png`;
           writeFileSync(join(dir, file), shot);
           contrasts.push({ ...measured, file, settled });
-          if (false)
+          if (!settled)
             stepProblems.push(`${step.contrast.name}: the screen kept changing; no steady capture`);
           stepProblems.push(...measured.problems);
         } catch (error) {

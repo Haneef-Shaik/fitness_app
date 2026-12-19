@@ -1,0 +1,16 @@
+{
+  "sessions": [],
+  "sets": [],
+  "occurrences": [],
+  "bodyEntries": [],
+  "goals": [],
+  "mealItems": [],
+  "profiles": [
+    {
+      "id": "e07c9e2f-aa2c-4c6c-84c2-01e94fe0dd5e",
+      "weight_unit": "kg",
+      "length_unit": "cm",
+      "timezone": "Asia/Kolkata"
+    }
+  ]
+}

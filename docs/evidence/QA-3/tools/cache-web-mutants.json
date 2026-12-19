@@ -1,0 +1,32 @@
+{
+  "cwd": "apps/mobile",
+  "test": [
+    "pnpm",
+    "exec",
+    "jest",
+    "src/data/__tests__/cache-web.test.ts"
+  ],
+  "mutants": [
+    {
+      "name": "park is the review-finding version: it seals only the current operations over what was parked",
+      "file": "src/data/cache.web.ts",
+      "from": "const parked = [...kept, ...operations.filter((o) => !known.has(o.id))];\n      const sealed = parked.length > 0 ? await seal(parked) : null;",
+      "to": "void kept; void known;\n      const parked = operations;\n      const sealed = await seal(parked);",
+      "expect": "a second refusal, with the cache already empty, keeps what was parked"
+    },
+    {
+      "name": "restore does not skip an operation the cache already holds",
+      "file": "src/data/cache.web.ts",
+      "from": "parked.filter((o) => !known.has(o.id))",
+      "to": "parked",
+      "expect": "restoring does not duplicate an operation the cache already holds"
+    },
+    {
+      "name": "clear leaves the parked record",
+      "file": "src/data/cache.web.ts",
+      "from": "tx.objectStore('data').clear();",
+      "to": "tx.objectStore('data').delete('cache');",
+      "expect": "clear removes the parked operations too"
+    }
+  ]
+}

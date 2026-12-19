@@ -85,10 +85,15 @@ export async function openCache(ownerId: string): Promise<LocalCache> {
     },
     async park() {
       const operations = (await read())?.operations ?? [];
-      const sealed = await seal(operations);
+      const earlier = await get<Sealed>('data', 'parked');
+      // A second refusal finds the cache already moved: what is parked stays, and only what is new is added to it.
+      const kept = earlier ? await unseal<Operation[]>(earlier) : [];
+      const known = new Set(kept.map((o) => o.id));
+      const parked = [...kept, ...operations.filter((o) => !known.has(o.id))];
+      const sealed = parked.length > 0 ? await seal(parked) : null;
       const tx = db.transaction('data', 'readwrite');
       const done = complete(tx);
-      tx.objectStore('data').put(sealed, 'parked');
+      if (sealed) tx.objectStore('data').put(sealed, 'parked');
       tx.objectStore('data').delete('cache');
       await done;
       return operations.length;

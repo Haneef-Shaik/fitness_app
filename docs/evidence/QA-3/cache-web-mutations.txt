@@ -1,0 +1,4 @@
+CAUGHT   park is the review-finding version: it seals only the current operations over what was parked  ->  ✕ a second refusal, with the cache already empty, keeps what was parked (1 ms)
+CAUGHT   restore does not skip an operation the cache already holds  ->  ✕ restoring does not duplicate an operation the cache already holds (1 ms)
+CAUGHT   clear leaves the parked record  ->  ✕ clear removes the parked operations too (erasure) (1 ms)
+3 of 3 mutants caught

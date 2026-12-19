@@ -126,7 +126,7 @@ export function readDevice(serial) {
 }
 
 /** The view tree on screen right now, as uiautomator's XML. Not while Maestro is running a flow (two drivers of the phone's accessibility service break each other). */
-export function dumpUi(serial, { windows = false, attempts = 3 } = {}) {
+export function dumpUi(serial, { windows = false, attempts = 5, pauseMs = 2000 } = {}) {
   const args = windows
     ? ['exec-out', 'uiautomator', 'dump', '--windows', '/dev/tty']
     : ['exec-out', 'uiautomator', 'dump', '/dev/tty'];
@@ -135,6 +135,7 @@ export function dumpUi(serial, { windows = false, attempts = 3 } = {}) {
     const text = adb(serial, args, { timeout: 60_000, allowFailure: attempt < attempts });
     const start = text.indexOf('<?xml');
     if (start >= 0) return text.slice(start);
+    if (attempt < attempts) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, pauseMs);
   }
   throw new Error('uiautomator did not return a view tree');
 }

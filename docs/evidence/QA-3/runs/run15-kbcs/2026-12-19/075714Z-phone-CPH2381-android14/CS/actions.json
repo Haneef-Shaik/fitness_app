@@ -1,0 +1,346 @@
+{
+  "actions": [],
+  "keyboard": [],
+  "coldStarts": [
+    {
+      "samples": [
+        {
+          "run": 1,
+          "totalTimeMs": 988,
+          "actionableMs": 18953
+        },
+        {
+          "run": 2,
+          "totalTimeMs": 973,
+          "actionableMs": 18812
+        },
+        {
+          "run": 3,
+          "totalTimeMs": 952,
+          "actionableMs": 18974
+        },
+        {
+          "run": 4,
+          "totalTimeMs": 928,
+          "actionableMs": 18931
+        },
+        {
+          "run": 5,
+          "totalTimeMs": 966,
+          "actionableMs": 19014
+        },
+        {
+          "run": 6,
+          "totalTimeMs": 942,
+          "actionableMs": 18885
+        },
+        {
+          "run": 7,
+          "totalTimeMs": 957,
+          "actionableMs": 18669
+        },
+        {
+          "run": 8,
+          "totalTimeMs": 944,
+          "actionableMs": 18918
+        },
+        {
+          "run": 9,
+          "totalTimeMs": 1047,
+          "actionableMs": 18800
+        },
+        {
+          "run": 10,
+          "totalTimeMs": 957,
+          "actionableMs": 18892
+        },
+        {
+          "run": 11,
+          "totalTimeMs": 992,
+          "actionableMs": 18970
+        },
+        {
+          "run": 12,
+          "totalTimeMs": 970,
+          "actionableMs": 18915
+        },
+        {
+          "run": 13,
+          "totalTimeMs": 959,
+          "actionableMs": 18815
+        },
+        {
+          "run": 14,
+          "totalTimeMs": 1014,
+          "actionableMs": 18763
+        },
+        {
+          "run": 15,
+          "totalTimeMs": 971,
+          "actionableMs": 19009
+        },
+        {
+          "run": 16,
+          "totalTimeMs": 977,
+          "actionableMs": 18938
+        },
+        {
+          "run": 17,
+          "totalTimeMs": 1007,
+          "actionableMs": 19222
+        },
+        {
+          "run": 18,
+          "totalTimeMs": 1003,
+          "actionableMs": 18860
+        },
+        {
+          "run": 19,
+          "totalTimeMs": 1054,
+          "actionableMs": 18924
+        },
+        {
+          "run": 20,
+          "totalTimeMs": 1023,
+          "actionableMs": 18774
+        },
+        {
+          "run": 21,
+          "totalTimeMs": 959,
+          "actionableMs": 18695
+        },
+        {
+          "run": 22,
+          "totalTimeMs": 958,
+          "actionableMs": 18860
+        },
+        {
+          "run": 23,
+          "totalTimeMs": 1005,
+          "actionableMs": 18834
+        },
+        {
+          "run": 24,
+          "totalTimeMs": 978,
+          "actionableMs": 19018
+        },
+        {
+          "run": 25,
+          "totalTimeMs": 1004,
+          "actionableMs": 19127
+        },
+        {
+          "run": 26,
+          "totalTimeMs": 1047,
+          "actionableMs": 18849
+        },
+        {
+          "run": 27,
+          "totalTimeMs": 1015,
+          "actionableMs": 18764
+        },
+        {
+          "run": 28,
+          "totalTimeMs": 1093,
+          "actionableMs": 18952
+        },
+        {
+          "run": 29,
+          "totalTimeMs": 980,
+          "actionableMs": 18769
+        },
+        {
+          "run": 30,
+          "totalTimeMs": 1008,
+          "actionableMs": 18758
+        }
+      ],
+      "failures": 0,
+      "totalTime": {
+        "n": 30,
+        "min": 928,
+        "p50": 978,
+        "p95": 1054,
+        "max": 1093
+      },
+      "actionable": {
+        "n": 30,
+        "min": 18669,
+        "p50": 18885,
+        "p95": 19127,
+        "max": 19222
+      },
+      "firstStartTrace": [
+        {
+          "ms": 1597,
+          "bytes": 29772
+        },
+        {
+          "ms": 1964,
+          "bytes": 47766
+        },
+        {
+          "ms": 2323,
+          "bytes": 47599
+        },
+        {
+          "ms": 2783,
+          "bytes": 47654
+        },
+        {
+          "ms": 3270,
+          "bytes": 47613
+        },
+        {
+          "ms": 3686,
+          "bytes": 47646
+        },
+        {
+          "ms": 4136,
+          "bytes": 47640
+        },
+        {
+          "ms": 4573,
+          "bytes": 47746
+        },
+        {
+          "ms": 5012,
+          "bytes": 47553
+        },
+        {
+          "ms": 5433,
+          "bytes": 47635
+        },
+        {
+          "ms": 5877,
+          "bytes": 47661
+        },
+        {
+          "ms": 6316,
+          "bytes": 47738
+        },
+        {
+          "ms": 6740,
+          "bytes": 47730
+        },
+        {
+          "ms": 7173,
+          "bytes": 47644
+        },
+        {
+          "ms": 7582,
+          "bytes": 47680
+        },
+        {
+          "ms": 8018,
+          "bytes": 47686
+        },
+        {
+          "ms": 8456,
+          "bytes": 47774
+        },
+        {
+          "ms": 8838,
+          "bytes": 47621
+        },
+        {
+          "ms": 9237,
+          "bytes": 47700
+        },
+        {
+          "ms": 9641,
+          "bytes": 47625
+        },
+        {
+          "ms": 10050,
+          "bytes": 47682
+        },
+        {
+          "ms": 10445,
+          "bytes": 47654
+        },
+        {
+          "ms": 10849,
+          "bytes": 47731
+        },
+        {
+          "ms": 11269,
+          "bytes": 47625
+        },
+        {
+          "ms": 11662,
+          "bytes": 47682
+        },
+        {
+          "ms": 12059,
+          "bytes": 29964
+        },
+        {
+          "ms": 12474,
+          "bytes": 30474
+        },
+        {
+          "ms": 12915,
+          "bytes": 29528
+        },
+        {
+          "ms": 13322,
+          "bytes": 29516
+        },
+        {
+          "ms": 13735,
+          "bytes": 30394
+        },
+        {
+          "ms": 14155,
+          "bytes": 29640
+        },
+        {
+          "ms": 14548,
+          "bytes": 29280
+        },
+        {
+          "ms": 15012,
+          "bytes": 44103
+        },
+        {
+          "ms": 15403,
+          "bytes": 44221
+        },
+        {
+          "ms": 15861,
+          "bytes": 44121
+        },
+        {
+          "ms": 16300,
+          "bytes": 44020
+        },
+        {
+          "ms": 16665,
+          "bytes": 44153
+        },
+        {
+          "ms": 17035,
+          "bytes": 43971
+        },
+        {
+          "ms": 17460,
+          "bytes": 44094
+        },
+        {
+          "ms": 17864,
+          "bytes": 44167
+        },
+        {
+          "ms": 18273,
+          "bytes": 29201
+        },
+        {
+          "ms": 18746,
+          "bytes": 172671
+        }
+      ]
+    }
+  ],
+  "screens": []
+}

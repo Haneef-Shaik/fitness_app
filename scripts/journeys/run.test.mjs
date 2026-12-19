@@ -496,3 +496,32 @@ test('a flow run hands the flow variables to Maestro and scrubs a second member 
     assert.equal(marks.SER123, '<device>');
     assert.equal(marks['4 Nov 2026'], undefined, 'dates are evidence, not secrets');
   }));
+
+test('a keyboard capture whose view tree cannot be read fails that capture and the journey goes on', async () =>
+  inTemp(async (out) => {
+    let reads = 0;
+    const original = JOURNEYS.KB.steps;
+    JOURNEYS.KB.steps = [
+      { keyboardCheck: { name: 'first', action: 'Log in' } },
+      { keyboardCheck: { name: 'second', action: 'Log in' } },
+    ];
+    try {
+      const result = await runJourney(
+        { id: 'KB', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy: fakeProxy(), out },
+        {
+          ...deps(() => 0, []),
+          imeTop: () => 1500,
+          dumpUi: () => {
+            reads += 1;
+            if (reads === 1) throw new Error('uiautomator did not return a view tree');
+            return '<node package="x" class="android.widget.EditText" focused="true" bounds="[0,1000][900,1100]"/>';
+          },
+        },
+      );
+      assert.equal(reads, 2, 'the second capture was still taken');
+      assert.match(result.problems.join('\n'), /first: uiautomator did not return a view tree/);
+      assert.ok(!result.problems.some((p) => /^second:/.test(p)));
+    } finally {
+      JOURNEYS.KB.steps = original;
+    }
+  }));

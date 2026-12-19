@@ -319,7 +319,16 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
         if (measured.failures)
           stepProblems.push(`${measured.failures} cold start(s) never drew the screen`);
       } else if (step.keyboardCheck) {
-        const xml = deps.dumpUi(options.serial);
+        let xml;
+        try {
+          xml = deps.dumpUi(options.serial);
+        } catch (error) {
+          // One capture that cannot be read is a failed capture, not the end of the journey.
+          const message = error instanceof Error ? error.message : String(error);
+          keyboard.push({ name: step.keyboardCheck.name, problems: [message] });
+          stepProblems.push(`${step.keyboardCheck.name}: ${message}`);
+          continue;
+        }
         const keyboardTop = (deps.imeTop ?? imeTop)(options.serial);
         const check = { ...step.keyboardCheck, keyboardTop };
         const found = keyboardProblems(xml, check);

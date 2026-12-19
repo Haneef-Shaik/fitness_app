@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="2" failures="1">
+  <testcase name="Box 3: cold start of the signed-in release build, 30 runs" classname="journeys" time="780.4" />
+  <testcase name="Box 8: the soft keyboard never covers a sign-in or sign-up input or its action button" classname="journeys" time="40.1">
+    <failure message="KB failed">error: imeTop is not defined</failure>
+  </testcase>
+</testsuite>

@@ -1,0 +1,352 @@
+{
+  "actions": [],
+  "keyboard": [],
+  "coldStarts": [
+    {
+      "samples": [
+        {
+          "run": 1,
+          "totalTimeMs": 964,
+          "actionableMs": 18864
+        },
+        {
+          "run": 2,
+          "totalTimeMs": 1094,
+          "actionableMs": 19177
+        },
+        {
+          "run": 3,
+          "totalTimeMs": 951,
+          "actionableMs": 18792
+        },
+        {
+          "run": 4,
+          "totalTimeMs": 999,
+          "actionableMs": 19028
+        },
+        {
+          "run": 5,
+          "totalTimeMs": 1023,
+          "actionableMs": 18952
+        },
+        {
+          "run": 6,
+          "totalTimeMs": 977,
+          "actionableMs": 18899
+        },
+        {
+          "run": 7,
+          "totalTimeMs": 980,
+          "actionableMs": 18668
+        },
+        {
+          "run": 8,
+          "totalTimeMs": 1020,
+          "actionableMs": 18741
+        },
+        {
+          "run": 9,
+          "totalTimeMs": 984,
+          "actionableMs": 19036
+        },
+        {
+          "run": 10,
+          "totalTimeMs": 964,
+          "actionableMs": 19119
+        },
+        {
+          "run": 11,
+          "totalTimeMs": 1003,
+          "actionableMs": 18754
+        },
+        {
+          "run": 12,
+          "totalTimeMs": 1000,
+          "actionableMs": 18979
+        },
+        {
+          "run": 13,
+          "totalTimeMs": 973,
+          "actionableMs": 18897
+        },
+        {
+          "run": 14,
+          "totalTimeMs": 1004,
+          "actionableMs": 18824
+        },
+        {
+          "run": 15,
+          "totalTimeMs": 1066,
+          "actionableMs": 19010
+        },
+        {
+          "run": 16,
+          "totalTimeMs": 1045,
+          "actionableMs": 19079
+        },
+        {
+          "run": 17,
+          "totalTimeMs": 1132,
+          "actionableMs": 18913
+        },
+        {
+          "run": 18,
+          "totalTimeMs": 1000,
+          "actionableMs": 19093
+        },
+        {
+          "run": 19,
+          "totalTimeMs": 975,
+          "actionableMs": 18912
+        },
+        {
+          "run": 20,
+          "totalTimeMs": 936,
+          "actionableMs": 18811
+        },
+        {
+          "run": 21,
+          "totalTimeMs": 1067,
+          "actionableMs": 18811
+        },
+        {
+          "run": 22,
+          "totalTimeMs": 989,
+          "actionableMs": 19023
+        },
+        {
+          "run": 23,
+          "totalTimeMs": 949,
+          "actionableMs": 18814
+        },
+        {
+          "run": 24,
+          "totalTimeMs": 971,
+          "actionableMs": 18962
+        },
+        {
+          "run": 25,
+          "totalTimeMs": 962,
+          "actionableMs": 19056
+        },
+        {
+          "run": 26,
+          "totalTimeMs": 971,
+          "actionableMs": 18735
+        },
+        {
+          "run": 27,
+          "totalTimeMs": 957,
+          "actionableMs": 18947
+        },
+        {
+          "run": 28,
+          "totalTimeMs": 986,
+          "actionableMs": 18740
+        },
+        {
+          "run": 29,
+          "totalTimeMs": 1001,
+          "actionableMs": 19162
+        },
+        {
+          "run": 30,
+          "totalTimeMs": 958,
+          "actionableMs": 18711
+        }
+      ],
+      "failures": 0,
+      "totalTime": {
+        "n": 30,
+        "min": 936,
+        "p50": 984,
+        "p95": 1094,
+        "max": 1132
+      },
+      "actionable": {
+        "n": 30,
+        "min": 18668,
+        "p50": 18912,
+        "p95": 19162,
+        "max": 19177
+      },
+      "firstStartTrace": [
+        {
+          "ms": 1545,
+          "bytes": 29494,
+          "file": "cold-start-first-run-1.png"
+        },
+        {
+          "ms": 1933,
+          "bytes": 47481,
+          "file": "cold-start-first-run-2.png"
+        },
+        {
+          "ms": 2287,
+          "bytes": 47328
+        },
+        {
+          "ms": 2740,
+          "bytes": 47427
+        },
+        {
+          "ms": 3210,
+          "bytes": 47371
+        },
+        {
+          "ms": 3610,
+          "bytes": 47494
+        },
+        {
+          "ms": 4032,
+          "bytes": 47339
+        },
+        {
+          "ms": 4450,
+          "bytes": 47478
+        },
+        {
+          "ms": 4895,
+          "bytes": 47167
+        },
+        {
+          "ms": 5317,
+          "bytes": 47343
+        },
+        {
+          "ms": 5769,
+          "bytes": 47219
+        },
+        {
+          "ms": 6215,
+          "bytes": 47356
+        },
+        {
+          "ms": 6652,
+          "bytes": 47410
+        },
+        {
+          "ms": 7076,
+          "bytes": 47235
+        },
+        {
+          "ms": 7500,
+          "bytes": 47412
+        },
+        {
+          "ms": 7937,
+          "bytes": 47320
+        },
+        {
+          "ms": 8385,
+          "bytes": 47498
+        },
+        {
+          "ms": 8803,
+          "bytes": 47366
+        },
+        {
+          "ms": 9190,
+          "bytes": 47378
+        },
+        {
+          "ms": 9589,
+          "bytes": 47398
+        },
+        {
+          "ms": 9949,
+          "bytes": 47363
+        },
+        {
+          "ms": 10367,
+          "bytes": 47330
+        },
+        {
+          "ms": 10804,
+          "bytes": 47337
+        },
+        {
+          "ms": 11209,
+          "bytes": 47317
+        },
+        {
+          "ms": 11611,
+          "bytes": 47471
+        },
+        {
+          "ms": 12042,
+          "bytes": 29598,
+          "file": "cold-start-first-run-26.png"
+        },
+        {
+          "ms": 12481,
+          "bytes": 30185
+        },
+        {
+          "ms": 12879,
+          "bytes": 29339
+        },
+        {
+          "ms": 13301,
+          "bytes": 29497
+        },
+        {
+          "ms": 13728,
+          "bytes": 30252
+        },
+        {
+          "ms": 14165,
+          "bytes": 29377
+        },
+        {
+          "ms": 14587,
+          "bytes": 29328
+        },
+        {
+          "ms": 15016,
+          "bytes": 43984,
+          "file": "cold-start-first-run-33.png"
+        },
+        {
+          "ms": 15420,
+          "bytes": 44019
+        },
+        {
+          "ms": 15874,
+          "bytes": 43878
+        },
+        {
+          "ms": 16262,
+          "bytes": 43894
+        },
+        {
+          "ms": 16631,
+          "bytes": 43963
+        },
+        {
+          "ms": 17041,
+          "bytes": 43974
+        },
+        {
+          "ms": 17415,
+          "bytes": 43900
+        },
+        {
+          "ms": 17822,
+          "bytes": 43849
+        },
+        {
+          "ms": 18217,
+          "bytes": 29036,
+          "file": "cold-start-first-run-41.png"
+        },
+        {
+          "ms": 18657,
+          "bytes": 168537,
+          "file": "cold-start-first-run-42.png"
+        }
+      ]
+    }
+  ],
+  "screens": []
+}

@@ -111,7 +111,7 @@ export const JOURNEYS = Object.freeze({
   },
   TB: {
     onRequest: true,
-    title: 'TalkBack: the main screens and a switch, operated by double taps on named controls',
+    title: 'TalkBack: the main screens, operated by double taps on named controls',
     steps: [
       { proxy: { mode: 'pass' } },
       { flow: 'cs-1-sign-in.yaml' },

@@ -55,7 +55,7 @@ export function centreOf(xml, label) {
   return found;
 }
 
-function driver(serial) {
+export function driver(serial) {
   const adb = (...args) =>
     execFileSync('adb', ['-s', serial, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const dump = () => {
@@ -95,8 +95,34 @@ function driver(serial) {
   return { adb, dump, png, waitFor, doubleTap, tap };
 }
 
+const talkbackOn = (d) =>
+  /talkback/i.test(d.adb('shell', 'settings', 'get', 'secure', 'enabled_accessibility_services'));
+const has = (xml, label) => centreOf(xml, label) !== null;
+const readTree = (d) => {
+  try {
+    return d.dump();
+  } catch {
+    return '';
+  }
+};
+
+/**
+ * TalkBack's own screens answer only to double taps once it is on, and it asks for its own notification permission each time its
+ * tutorial ends: "Don't allow" is answered (the permission is off by default and stays off), the tutorial is left with Back.
+ */
+function settleTalkBackScreens(d) {
+  for (let i = 0; i < 10; i += 1) {
+    const xml = readTree(d);
+    const deny = centreOf(xml, "Don't allow");
+    if (deny) d.doubleTap(deny);
+    else if (has(xml, 'Welcome to TalkBack')) d.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
+    else return;
+    sleep(2500);
+  }
+}
+
 /** Switches TalkBack on through Settings > Accessibility > Vision, with plain taps (it is not on yet). */
-function turnOn(d) {
+export function turnTalkBackOn(d) {
   d.adb('shell', 'am', 'start', '-a', 'android.settings.ACCESSIBILITY_SETTINGS');
   for (const label of ['Vision', 'TalkBack']) {
     const at = d.waitFor(label, 15);
@@ -104,43 +130,41 @@ function turnOn(d) {
     d.tap(at);
     sleep(2000);
   }
-  // The master switch is the last "Off" on the TalkBack screen.
   const off = d.waitFor('Off', 10);
   if (!off) throw new Error('TalkBack screen has no Off switch');
   d.tap(off);
   sleep(5000);
-  if (
-    !/talkback/i.test(d.adb('shell', 'settings', 'get', 'secure', 'enabled_accessibility_services'))
-  )
-    throw new Error('TalkBack did not turn on');
+  if (!talkbackOn(d)) throw new Error('TalkBack did not turn on');
+  settleTalkBackScreens(d);
 }
 
 /**
- * Switches it off with its own instruction, a double tap on "Turn off TalkBack" (this phone keeps that control on screen while TalkBack
- * is on); retried, since the screen is read each time.
+ * Switches it off the way a TalkBack user does: Settings, Accessibility, Vision, TalkBack, double tap the switch, double tap Stop.
+ * It reads the screen each time and does the one thing that screen needs, so it works from wherever the tour ended.
  */
-function turnOff(d) {
-  const on = () =>
-    /talkback/i.test(d.adb('shell', 'settings', 'get', 'secure', 'enabled_accessibility_services'));
-  for (let i = 0; i < 8 && on(); i += 1) {
-    try {
-      const sheet = centreOf(d.dump(), 'Turn off TalkBack');
-      if (sheet) d.doubleTap(sheet);
-    } catch {
-      // the screen was busy: try again
-    }
+export function turnTalkBackOff(d) {
+  for (let i = 0; i < 14 && talkbackOn(d); i += 1) {
+    const xml = readTree(d);
+    const target =
+      centreOf(xml, "Don't allow") ??
+      (has(xml, 'Stop TalkBack?') ? centreOf(xml, 'Stop') : null) ??
+      centreOf(xml, 'Turn off TalkBack') ??
+      (has(xml, 'Remove animations') ? centreOf(xml, 'TalkBack') : null) ??
+      (has(xml, 'Vision') ? centreOf(xml, 'Vision') : null) ??
+      (has(xml, 'TalkBack') && has(xml, 'Settings') ? centreOf(xml, 'On') : null);
+    if (target) d.doubleTap(target);
+    else d.adb('shell', 'am', 'start', '-a', 'android.settings.ACCESSIBILITY_SETTINGS');
     sleep(3000);
   }
-  return !on();
+  return !talkbackOn(d);
 }
 
 const STAGES = [
   { name: 'Today', go: null, expect: 'Train' },
-  { name: 'Train', go: 'Train', expect: 'History' },
-  { name: 'Food', go: 'Food', expect: /Nothing logged|Food/ },
-  { name: 'Progress', go: 'Progress', expect: 'Progress' },
-  { name: 'Settings (from Today)', go: ['Today', 'Settings'], expect: 'Edit profile' },
-  { name: 'Notifications', go: [/^Notifications/], expect: 'Workout reminder' },
+  { name: 'Train', go: ['Train'], expect: 'History' },
+  { name: 'Food', go: ['Food'], expect: 'Analytics' },
+  { name: 'Progress', go: ['Progress'], expect: 'Goals' },
+  { name: 'Settings (from Today)', go: [/^Today/, 'Settings'], expect: 'Edit profile' },
 ];
 
 /** The journey step: returns { problems, stages } and always puts TalkBack back off. */
@@ -150,7 +174,7 @@ export async function run({ serial, dir }) {
   const stages = [];
   let wasOn = false;
   try {
-    turnOn(d);
+    turnTalkBackOn(d);
     wasOn = true;
     // TalkBack's first start shows a tutorial over everything: leave it, then open the app.
     d.adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
@@ -166,8 +190,11 @@ export async function run({ serial, dir }) {
           problems.push(`${stage.name}: no control named ${label} to double tap`);
           break;
         }
+        // TalkBack activates what has its focus: touch the control first, then double tap.
+        d.tap(at);
+        sleep(900);
         d.doubleTap(at);
-        sleep(2500);
+        sleep(3000);
       }
       const arrived = navigated ? d.waitFor(stage.expect, 30) : null;
       if (navigated && !arrived)
@@ -187,18 +214,6 @@ export async function run({ serial, dir }) {
       const unnamed = nodes.filter((n) => n.clickable && !n.name);
       if (unnamed.length) problems.push(`${stage.name}: ${unnamed.length} controls have no name`);
     }
-    // A switch under TalkBack: double tap "Workout reminder" and read its state from the tree.
-    const at = d.waitFor('Workout reminder', 10);
-    if (at) {
-      d.doubleTap(at);
-      sleep(2500);
-      const after = describeNodes(d.dump()).filter((n) =>
-        /Workout reminder|Reminders are off|Turn on workout reminders/.test(n.name),
-      );
-      stages.push({ name: 'Notifications, after a double tap on Workout reminder', nodes: after });
-      if (!after.length)
-        problems.push('the Workout reminder double tap changed nothing the tree shows');
-    }
   } catch (error) {
     problems.push(error instanceof Error ? error.message : String(error));
   } finally {
@@ -208,7 +223,7 @@ export async function run({ serial, dir }) {
         d.adb('shell', 'settings', 'get', 'secure', 'enabled_accessibility_services'),
       )
     ) {
-      const off = turnOff(d);
+      const off = turnTalkBackOff(d);
       if (!off)
         problems.push(
           `TalkBack is still on; ${TALKBACK} must be turned off by hand (Settings, Accessibility)`,

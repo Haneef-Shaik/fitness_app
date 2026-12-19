@@ -28,15 +28,11 @@ ds_scales() { local k; for k in window_animation_scale transition_animation_scal
 # Settings > Accessibility > Vision, then the named row (a plain tap: it is used while TalkBack is off).
 ds_vision() { adb -s $S shell am start -a android.settings.ACCESSIBILITY_SETTINGS >/dev/null 2>&1; sleep 2; ${=DRIVE} tap "Vision" >/dev/null 2>&1; sleep 2; }
 ds_remove_animations_toggle() { ds_vision; ${=DRIVE} tap "Remove animations" >/dev/null 2>&1; sleep 2; ds_home; }
-# TalkBack is turned off by a double tap on "Turn off TalkBack" (its own instruction); the screen is read each time, so it is retried.
+# TalkBack is turned off the way a TalkBack user does it (see talkback-off.mjs); it reads the screen each time.
 ds_talkback_off() {
-  local i
-  for i in {1..6}; do
-    [[ $(ds_get secure enabled_accessibility_services) != *talkback* ]] && return 0
-    ${=DTAP} "Turn off TalkBack" >/dev/null 2>&1; sleep 3
-  done
+  node $REPO/docs/evidence/QA-3.rest/tools/talkback-off.mjs >/dev/null 2>&1 && return 0
   # Last resort, and logged: stop the service from the package manager, then allow it again; the setting then reads as before.
-  ds_log "TalkBack would not turn off from the screen; disabling and re-enabling the package"
+  ds_log "TalkBack would not turn off from the screens; disabling and re-enabling the package"
   adb -s $S shell pm disable-user --user 0 com.google.android.marvin.talkback >/dev/null 2>&1; sleep 2
   adb -s $S shell pm enable --user 0 com.google.android.marvin.talkback >/dev/null 2>&1
 }
@@ -50,8 +46,8 @@ ds_save() {
   ds_log "saved device settings: $(tr '\n' ';' < $DS_FILE)"
 }
 
-ds_same() { # <saved> <now>: an unset animation scale is the 1x default
-  [[ $1 == $2 || ( $1 == null && $2 == 1.0 ) ]]
+ds_same() { # <saved> <now>: an unset animation scale is the 1x default, and an empty list of services is an unset one
+  [[ $1 == $2 || ( $1 == null && ( $2 == 1.0 || -z $2 ) ) ]]
 }
 
 ds_restore() {
@@ -92,11 +88,9 @@ ds_apply() {
         [[ $(ds_tz) == ${mode#timezone=} ]] || { ds_log "the time zone did not change"; return 2; } ;;
       watch) ds_log "watch: nothing changed now; whatever the run switches (TalkBack, animations) is put back and checked at the end" ;;
       talkback)
-        ds_vision; ${=DRIVE} tap "TalkBack" >/dev/null 2>&1; sleep 2
-        ${=DRIVE} tap "Off" --last >/dev/null 2>&1; sleep 4
+        node -e "import('$REPO/scripts/journeys/steps/talkback-tour.mjs').then(m=>m.turnTalkBackOn(m.driver('$S')))" >/dev/null 2>&1
         ds_log "talkback: enabled_accessibility_services now $(ds_get secure enabled_accessibility_services), touch_exploration $(ds_get secure touch_exploration_enabled)"
         [[ $(ds_get secure enabled_accessibility_services) == *talkback* ]] || { ds_log "TalkBack did not turn on"; return 2; }
-        # The first run of TalkBack shows its tutorial over everything: leave it.
         ds_home ;;
       *) ds_log "unknown device setting mode $mode"; return 2 ;;
     esac

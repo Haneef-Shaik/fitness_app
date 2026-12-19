@@ -1,0 +1,14 @@
+# Daylight contrast, the sign-in screens (the phone's own light appearance): the welcome screen, captured by the runner after this flow.
+appId: ${APP_ID}
+name: CT welcome screen
+---
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow: common/dismiss-system-dialog.yaml
+- scrollUntilVisible:
+    element: 'I already have an account'
+    timeout: 60000
+    visibilityPercentage: 50
+- waitForAnimationToEnd:
+    timeout: 3000

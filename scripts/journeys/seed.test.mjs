@@ -109,5 +109,11 @@ test('the server read takes a uuid owner id only and uses the secret key', async
   );
   assert.ok(seen.some((s) => s.url.includes('/profiles?id=eq.11111111')));
   assert.ok(seen.some((s) => s.url.includes('/schedule_occurrences?owner_id=eq.1111')));
+  // every read is scoped to the member (the tenant guard), and the AC15 and AC29 checks read these columns
+  const owner = (path) => seen.find((s) => s.url.includes(path)).url;
+  assert.ok(owner('/exercises?').includes('owner_id=eq.11111111'));
+  assert.ok(owner('/foods?').includes('owner_id=eq.11111111'));
+  assert.ok(owner('/workout_sessions?').includes('instances'));
+  assert.ok(owner('/meal_items?').includes('food_id,food_version'));
   assert.ok(seen.every((s) => s.key === 'sb_secret_s' && s.url.startsWith(JOURNEY_API_URL)));
 });

@@ -1,0 +1,7 @@
+# Reduce Motion, steady check: open the Today tab and stop. The runner takes two captures a moment apart and fails if the screen is still moving.
+appId: ${APP_ID}
+name: RM Today tab, at rest
+---
+- tapOn: 'Today'
+- waitForAnimationToEnd:
+    timeout: 5000

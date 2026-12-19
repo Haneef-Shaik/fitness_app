@@ -1,0 +1,45 @@
+# AC31 (QA-3.rest): with notifications denied, logging food still works. A quick add of 400 kcal lands in the diary.
+appId: ${APP_ID}
+name: PERM Log food with notifications denied
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000
+- tapOn: 'Food'
+- scrollUntilVisible:
+    element: 'Add food'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Add food'
+- extendedWaitUntil:
+    visible: 'Quick add'
+    timeout: 15000
+- tapOn: 'Quick add'
+- extendedWaitUntil:
+    visible: 'Calories'
+    timeout: 15000
+- tapOn: 'Calories'
+- waitForAnimationToEnd:
+    timeout: 1500
+- inputText: '400'
+- waitForAnimationToEnd:
+    timeout: 1000
+- runFlow:
+    when:
+      notVisible: '400'
+    commands:
+      - eraseText
+      - inputText: '400'
+- assertVisible: '400'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Save'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: 'Meals'
+    timeout: 60000
+- takeScreenshot: perm-food-logged

@@ -162,6 +162,11 @@ test('snapshots: a custom exercise used in a finished workout, and a custom food
   assert.equal(meal.payload.meal.source, 'food');
   assert.equal(meal.payload.meal.foodId, food.payload.food.id);
   assert.equal(meal.payload.meal.localDate, '2026-12-19');
+  // the figures checkSnapshots expects: 120 kcal per 100 g, logged as 100 g, and no food version pinned yet
+  assert.equal(food.payload.food.nutrients.kcal, 120);
+  assert.equal(food.payload.food.referenceQuantity, 100);
+  assert.deepEqual(meal.payload.meal.amount, { kind: 'reference', quantity: 100, unit: 'g' });
+  assert.equal(meal.payload.meal.foodVersion, null);
   assert.equal(seeded.flowEnv.SESSION_DATE, '16 Dec 2026');
   assert.equal(seeded.flowEnv.EXERCISE, 'Journey cable press');
   assert.equal(seeded.flowEnv.FOOD, 'Journey oats');

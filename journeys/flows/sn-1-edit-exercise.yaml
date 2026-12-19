@@ -22,9 +22,10 @@ name: AC15 Edit an exercise after use; the old workout keeps its version
     timeout: 20000
 - tapOn: '${EXERCISE}.*'
 - extendedWaitUntil:
-    visible: 'Edit exercise'
+    visible: 'Edit'
     timeout: 20000
-- tapOn: 'Edit exercise'
+- takeScreenshot: sn-exercise-detail
+- tapOn: 'Edit'
 - extendedWaitUntil:
     visible: 'Saving makes a new version\. Past workouts keep the version they used\.'
     timeout: 20000

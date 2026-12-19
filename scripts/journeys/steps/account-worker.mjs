@@ -42,12 +42,25 @@ function workspace(state) {
   mkdirSync(tombstones);
   const worker = { dir, tombstones, children: new Map(), n: 0 };
   state.worker = worker;
+  const killAll = () => {
+    for (const w of worker.children.values()) if (alive(w)) w.child.kill('SIGKILL');
+  };
+  // A runner that is interrupted must not leave a worker that holds the replay's key and keeps claiming jobs.
+  process.once('exit', killAll);
   state.cleanups.push(() => {
-    for (const w of worker.children.values())
-      if (w.child.exitCode === null && w.child.signalCode === null) w.child.kill('SIGKILL');
+    killAll();
+    process.removeListener('exit', killAll);
     rmSync(dir, { recursive: true, force: true });
   });
   return worker;
+}
+
+const alive = (w) => w.child.exitCode === null && w.child.signalCode === null;
+
+/** kill -9 and wait for the exit; a finished worker must not stay behind and take the next job of the journey. */
+async function stopWorker(w) {
+  if (alive(w)) w.child.kill('SIGKILL');
+  return w.exited;
 }
 
 function startWorker(ws, keys, { name, hold, lease = 15 }) {
@@ -105,7 +118,7 @@ export async function run({ account, keys, args = {}, stackDir, state }) {
     );
     if (at.jobId !== job.id) problems.push('the held worker is on another job than the member’s');
     w.child.kill('SIGKILL');
-    const ended = await w.exited;
+    const ended = await stopWorker(w);
     if (ended.signal !== 'SIGKILL') problems.push(`the worker ended with ${JSON.stringify(ended)}`);
     events.push({
       killed: w.id,
@@ -125,6 +138,7 @@ export async function run({ account, keys, args = {}, stackDir, state }) {
       },
       args.waitMs ?? 120_000,
     );
+    await stopWorker(w);
     events.push({ finishedBy: w.id, attempts: done.attempts });
     if (args.attempts !== undefined && done.attempts !== args.attempts)
       problems.push(`the job was claimed ${done.attempts} times, expected ${args.attempts}`);
@@ -136,11 +150,20 @@ export async function run({ account, keys, args = {}, stackDir, state }) {
       if (files !== 1) problems.push(`${files} export bundles, expected exactly one`);
     }
   } else if (args.action === 'count') {
-    const sets = Number(
-      scalar(db, `select count(*) from public.performed_sets where owner_id = '${account.id}'`),
-    );
-    events.push({ sets });
-    if (sets !== args.sets) problems.push(`${sets} sets on the server, expected ${args.sets}`);
+    const read = () =>
+      Number(
+        scalar(db, `select count(*) from public.performed_sets where owner_id = '${account.id}'`),
+      );
+    // The set leaves the phone's outbox a moment after the screen shows it: wait for it, then look again to see it did not arrive twice.
+    const sets = await until(
+      `${args.sets} set(s) on the server`,
+      () => (read() === args.sets ? args.sets : null),
+      args.waitMs ?? 30_000,
+    ).catch(() => read());
+    await sleep(2000);
+    const after = read();
+    events.push({ sets, after });
+    if (after !== args.sets) problems.push(`${after} sets on the server, expected ${args.sets}`);
   } else if (args.action === 'backdate') {
     const job = jobOf(db, account.id, KINDS.erasure);
     if (!job) throw new Error('no erasure job to move');

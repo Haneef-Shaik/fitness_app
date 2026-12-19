@@ -1,4 +1,4 @@
-# AC30 export, on the phone, once the worker has built it: Refresh shows the one export "Ready to download" (one row, not two), it opens, shows
+# AC30 export, on the phone, once the worker has built it: Refresh shows an export "Ready to download" (that exactly one bundle exists is the journey's account-worker `finish` step), it opens, shows
 # its files and rows, and "Save a copy" downloads it and hands the zip to the share sheet. What the bundle holds, and that it holds none of another member's rows,
 # is proved on the replay (verify-account); the phone shows the member's counts.
 appId: ${APP_ID}

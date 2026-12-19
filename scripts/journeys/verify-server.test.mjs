@@ -7,6 +7,7 @@ import {
   checkBody,
   checkD17,
   checkLargeText,
+  checkPermissions,
   checkSwitchUser,
   checkFood,
   checkConflict,
@@ -642,4 +643,100 @@ test('snapshots: an edit that was not saved, or that changed the past, fails', (
   const load = snapshotsServer();
   load.sets = [ps('a', '1', 10, 35)];
   assert.match(checkSnapshots(load).join('\n'), /10x30/);
+});
+
+test('permissions: with notifications denied one workout with its one 5 x 60 set and one 400 kcal meal were still logged', () => {
+  const good = {
+    sessions: [ws('1', { status: 'in_progress', ended_at: null })],
+    sets: [ps('a', '1', 5, 60)],
+    mealItems: [{ id: 'm', kcal: 400, deleted_at: null }],
+  };
+  assert.deepEqual(checkPermissions(good), []);
+  assert.match(checkPermissions({ ...good, sets: [] }).join('\n'), /5x60/);
+  assert.match(checkPermissions({ ...good, mealItems: [] }).join('\n'), /400 kcal meal/);
+  assert.match(checkPermissions({ ...good, sessions: [] }).join('\n'), /one workout/);
+});
+
+// QA-3.rest review: each branch of the AC15, AC31 and AC29 checks fails on its own fixture.
+test('snapshots: every branch fails on its own fixture and a deleted meal does not count', () => {
+  const sameName = snapshotsServer();
+  sameName.exercises[1].name = 'Journey cable press';
+  assert.match(checkSnapshots(sameName).join('\n'), /still has the old name/);
+  const heldV2 = snapshotsServer();
+  heldV2.sessions[0].instances[0].exercise.version = 2;
+  assert.match(checkSnapshots(heldV2).join('\n'), /old workout.*exercise/);
+  const noWorkout = snapshotsServer();
+  noWorkout.sessions = [];
+  assert.deepEqual(checkSnapshots(noWorkout), ['expected one workout, found 0']);
+  const twoMeals = snapshotsServer();
+  twoMeals.mealItems.push({ id: 'n', kcal: 120, food_id: 'f', food_version: 1, deleted_at: null });
+  assert.match(checkSnapshots(twoMeals).join('\n'), /expected one meal, found 2/);
+  const newFoodVersion = snapshotsServer();
+  newFoodVersion.mealItems[0].food_version = 2;
+  assert.match(checkSnapshots(newFoodVersion).join('\n'), /food version 1/);
+  const wrongKcal = snapshotsServer();
+  wrongKcal.foods[1].nutrients.kcal = 250;
+  assert.match(checkSnapshots(wrongKcal).join('\n'), /200 kcal/);
+  const deletedOnly = snapshotsServer();
+  deletedOnly.mealItems[0].deleted_at = '2026-12-19T01:00:00Z';
+  assert.match(checkSnapshots(deletedOnly).join('\n'), /expected one meal, found 0/);
+  const deletedExtra = snapshotsServer();
+  deletedExtra.mealItems.push({
+    id: 'n',
+    kcal: 5,
+    food_version: 1,
+    deleted_at: '2026-12-19T01:00:00Z',
+  });
+  assert.deepEqual(checkSnapshots(deletedExtra), []);
+});
+
+test('permissions: a second meal, another figure, a second workout, a doubled set or a deleted row each fail or are ignored as they should', () => {
+  const good = {
+    sessions: [ws('1', { status: 'in_progress', ended_at: null })],
+    sets: [ps('a', '1', 5, 60)],
+    mealItems: [{ id: 'm', kcal: 400, deleted_at: null }],
+  };
+  const extraMeal = {
+    ...good,
+    mealItems: [...good.mealItems, { id: 'n', kcal: 250, deleted_at: null }],
+  };
+  assert.match(checkPermissions(extraMeal).join('\n'), /exactly one 400 kcal meal, found 2/);
+  const otherKcal = { ...good, mealItems: [{ id: 'm', kcal: 500, deleted_at: null }] };
+  assert.match(checkPermissions(otherKcal).join('\n'), /400 kcal meal/);
+  const twoWorkouts = { ...good, sessions: [...good.sessions, ws('2')] };
+  assert.match(checkPermissions(twoWorkouts).join('\n'), /expected one workout, found 2/);
+  const doubled = { ...good, sets: [...good.sets, ps('b', '1', 5, 60)] };
+  assert.match(checkPermissions(doubled).join('\n'), /5x60/);
+  const deleted = {
+    sessions: [...good.sessions, ws('2', { deleted_at: '2026-12-19T01:00:00Z' })],
+    sets: [...good.sets, ps('b', '1', 9, 9, { deleted_at: '2026-12-19T01:00:00Z' })],
+    mealItems: [...good.mealItems, { id: 'n', kcal: 1, deleted_at: '2026-12-19T01:00:00Z' }],
+  };
+  assert.deepEqual(checkPermissions(deleted), []);
+});
+
+test('conflict: a changed AC03 workout, a fourth workout, a deleted or doubled 10 x 50 and two 100 kg sets each fail; the order of the rows does not matter', () => {
+  const edited = ps('b', '1', 6, 100);
+  const base = () => conflictServer(edited);
+  const ac03 = base();
+  ac03.sets = ac03.sets.filter((row) => row.id !== 'd');
+  assert.match(checkConflict({ ...ac03, choice: 'server' }).join('\n'), /AC03 workout changed/);
+  const four = base();
+  four.sessions.push(ws('4'));
+  assert.match(
+    checkConflict({ ...four, choice: 'server' }).join('\n'),
+    /expected three workouts, found 4/,
+  );
+  const deleted = base();
+  deleted.sets[0] = ps('a', '1', 10, 50, { deleted_at: '2026-12-19T01:00:00Z' });
+  assert.match(checkConflict({ ...deleted, choice: 'server' }).join('\n'), /10x50/);
+  const doubled = base();
+  doubled.sets.push(ps('a2', '1', 10, 50));
+  assert.match(checkConflict({ ...doubled, choice: 'server' }).join('\n'), /10x50/);
+  const two = base();
+  two.sets.push(ps('b2', '1', 5, 100));
+  assert.match(checkConflict({ ...two, choice: 'server' }).join('\n'), /one 100 kg set.*found 2/);
+  const shuffled = base();
+  shuffled.sessions.reverse();
+  assert.deepEqual(checkConflict({ ...shuffled, choice: 'server' }), []);
 });

@@ -1,0 +1,10 @@
+# Daylight contrast, the sign-in screens: the log-in screen with its email and password fields, captured by the runner after this flow.
+appId: ${APP_ID}
+name: CT log-in screen
+---
+- tapOn: 'I already have an account'
+- extendedWaitUntil:
+    visible: 'Log in'
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000

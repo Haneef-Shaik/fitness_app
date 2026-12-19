@@ -11,6 +11,7 @@ import {
   checkSnapshots,
   checkD17,
   checkLargeText,
+  checkPermissions,
   checkSwitchUser,
   checkFood,
   checkTraining,
@@ -198,7 +199,18 @@ export const JOURNEYS = Object.freeze({
   RM: {
     onRequest: true,
     title: 'Reduce Motion: every tab, Settings and a set, with all three animation scales at 0',
-    steps: [{ proxy: { mode: 'pass' } }, { flow: 'rm-1-tour.yaml' }],
+    steps: [
+      { proxy: { mode: 'pass' } },
+      { flow: 'rm-1-tour.yaml' },
+      // Each screen, at rest: two captures a moment apart must match, or something is still looping or sliding.
+      { steady: { name: 'Settings' } },
+      { flow: 'rm-s-today.yaml' },
+      { steady: { name: 'Today' } },
+      { flow: 'rm-s-food.yaml' },
+      { steady: { name: 'Food' } },
+      { flow: 'rm-s-progress.yaml' },
+      { steady: { name: 'Progress' } },
+    ],
     check: ({ server }) =>
       server.sessions.length === 0 ? [] : ['the Reduce Motion tour logged workout data'],
   },
@@ -216,15 +228,26 @@ export const JOURNEYS = Object.freeze({
     onRequest: true,
     title:
       'AC31 Notifications denied: the primer, the system prompt, "Reminders are off", and the app carries on',
-    steps: [{ proxy: { mode: 'pass' } }, { flow: 'perm-1-notifications-denied.yaml' }],
-    check: ({ server }) =>
-      server.sessions.length === 0 ? [] : ['the notifications journey logged workout data'],
+    // After the denial the member still logs a set and food (the card's AC31: sign-in, logging a set, logging food and Settings still work).
+    steps: [
+      { proxy: { mode: 'pass' } },
+      { flow: 'perm-1-notifications-denied.yaml' },
+      { flow: 'wk-2-log-set.yaml' },
+      { flow: 'perm-2-log-food.yaml' },
+    ],
+    check: ({ server }) => checkPermissions(server),
   },
   CT: {
     onRequest: true,
-    title: 'Daylight contrast: the light theme, five main screens captured and their text measured',
+    title:
+      'Daylight contrast: the two sign-in screens and the five main screens in the light appearance, captured and their text measured',
     steps: [
       { proxy: { mode: 'pass' } },
+      // The sign-in screens first (signed out, as the phone's own appearance shows them: light), then the member screens after the app's Light theme is chosen.
+      { flow: 'ct-0-welcome.yaml' },
+      { contrast: { name: 'Welcome', density: 3 } },
+      { flow: 'ct-0b-login.yaml' },
+      { contrast: { name: 'Log in', density: 3 } },
       { flow: 'ct-1-light.yaml' },
       { contrast: { name: 'Today', density: 3 } },
       { flow: 'lt-train.yaml' },

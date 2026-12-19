@@ -25,10 +25,11 @@ name: AC29 Review the conflict in the Sync centre and choose
     visible: 'Keep the server’s version\?|Apply your version as a correction\?'
     timeout: 15000
 - takeScreenshot: ac29-dialog
-- tapOn:
-    text: ${CHOICE}
-    index: 1
+# The dialog is a modal: only its own button of that name is on the screen (index 1 found nothing on the phone).
+- tapOn: ${CHOICE}
 - extendedWaitUntil:
     notVisible: 'This changed on another device\..*'
     timeout: 60000
+# Still in the Sync centre, with the conflict gone (not navigated away).
+- assertVisible: 'Sync centre'
 - takeScreenshot: ac29-resolved

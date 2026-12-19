@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+import { JOURNEYS } from './journeys.mjs';
+
+// The wiring of the journeys: which flow runs, which choice is made and which check judges it. None of this runs on a phone in CI, so a
+// swapped choice or a check replaced by `() => []` would only show on the phone. These tests pin it.
+const FLOWS = join(import.meta.dirname, '../../journeys/flows');
+const modules = (id) => JOURNEYS[id].steps.filter((s) => s.module);
+const flows = (id) => JOURNEYS[id].steps.filter((s) => s.flow).map((s) => s.flow);
+
+test('every flow a journey names exists in journeys/flows', () => {
+  for (const [id, journey] of Object.entries(JOURNEYS))
+    for (const step of journey.steps)
+      if (step.flow)
+        assert.ok(existsSync(join(FLOWS, step.flow)), `${id}: ${step.flow} is missing`);
+});
+
+test('the two AC29 journeys are each judged by their own end state', () => {
+  // the check receives the server read; a fixture where the strongest set is live is right for Keep server and wrong for the correction
+  const fixture = (deleted) => ({
+    server: {
+      sessions: [1, 2, 3].map((n) => ({
+        id: `s${n}`,
+        status: n === 3 ? 'in_progress' : 'completed',
+        started_at: `2026-12-1${n}T12:00:00Z`,
+        deleted_at: null,
+      })),
+      sets: [
+        ['a', 's1', 10, 50],
+        ['b', 's1', 6, 100, deleted],
+        ['c', 's2', 10, 40, null, 'warmup'],
+        ['d', 's2', 8, 80],
+        ['e', 's2', 8, 80],
+        ['f', 's2', 8, 80],
+        ['g', 's3', 5, 60],
+      ].map(([id, session_id, reps, load_kg, deleted_at = null, set_type = 'working']) => ({
+        id,
+        session_id,
+        reps,
+        load_kg,
+        deleted_at,
+        set_type,
+      })),
+    },
+  });
+  assert.deepEqual(JOURNEYS.CK.check(fixture(null)), []);
+  assert.notDeepEqual(JOURNEYS.CK.check(fixture('2026-12-19T01:00:00Z')), []);
+  assert.deepEqual(JOURNEYS.CC.check(fixture('2026-12-19T01:00:00Z')), []);
+  assert.notDeepEqual(JOURNEYS.CC.check(fixture(null)), []);
+});
+
+test('CK and CC run the same steps in the order offline edit, second client, reconnect, review', () => {
+  assert.deepEqual(JOURNEYS.CK.steps, JOURNEYS.CC.steps);
+  assert.ok(JOURNEYS.CK.onRequest && JOURNEYS.CC.onRequest);
+  assert.deepEqual(flows('CK'), [
+    'ac29-1-open-editor.yaml',
+    'ac29-2-remove-offline.yaml',
+    'ac29-3-review.yaml',
+  ]);
+  const second = modules('CK').map((s) => s.module);
+  assert.deepEqual(second, ['second-client']);
+  const order = JOURNEYS.CK.steps.map((s) => s.flow ?? s.module ?? s.proxy?.mode);
+  // offline for the phone's edit, the second client while it is offline, online again before the review
+  assert.deepEqual(order, [
+    'pass',
+    'ac29-1-open-editor.yaml',
+    'offline',
+    'ac29-2-remove-offline.yaml',
+    'second-client',
+    'pass',
+    'ac29-3-review.yaml',
+  ]);
+});
+
+test('WK kills the worker in the middle of each job, in order, and checks what is left at the end', () => {
+  const steps = modules('WK').map(
+    (s) => `${s.args.action}:${s.args.name ?? ''}:${s.args.kind ?? ''}`,
+  );
+  const at = (what) => steps.indexOf(what);
+  for (const what of [
+    'start:export-1:',
+    'kill:export-1:export',
+    'finish:export-2:export',
+    'backdate::',
+    'start:erase-1:',
+    'kill:erase-1:erasure',
+    'finish:erase-2:erasure',
+    'gone::',
+  ])
+    assert.ok(at(what) >= 0, `WK has no ${what}`);
+  assert.ok(at('start:export-1:') < at('kill:export-1:export'));
+  assert.ok(at('kill:export-1:export') < at('finish:export-2:export'));
+  assert.ok(at('finish:export-2:export') < at('backdate::'));
+  assert.ok(at('backdate::') < at('start:erase-1:'));
+  assert.ok(at('start:erase-1:') < at('kill:erase-1:erasure'));
+  assert.ok(at('kill:erase-1:erasure') < at('finish:erase-2:erasure'));
+  assert.ok(at('finish:erase-2:erasure') < at('gone::'));
+  // a job killed in the middle is claimed again: two claims each
+  for (const s of modules('WK').filter((m) => m.args.action === 'finish'))
+    assert.equal(s.args.attempts, 2);
+  assert.ok(JOURNEYS.WK.onRequest);
+});
+
+test('SN and PERM are judged by the real checks, not by a pass-through', () => {
+  assert.notDeepEqual(JOURNEYS.SN.check({ server: { sessions: [], sets: [] } }), []);
+  assert.notDeepEqual(
+    JOURNEYS.PERM.check({ server: { sessions: [], sets: [], mealItems: [] } }),
+    [],
+  );
+});
+
+test('the Reduce Motion journey looks at each screen twice and the contrast journey starts signed out', () => {
+  const steady = JOURNEYS.RM.steps.filter((s) => s.steady).map((s) => s.steady.name);
+  assert.deepEqual(steady, ['Settings', 'Today', 'Food', 'Progress']);
+  const contrasts = JOURNEYS.CT.steps.filter((s) => s.contrast).map((s) => s.contrast.name);
+  assert.deepEqual(contrasts.slice(0, 2), ['Welcome', 'Log in']);
+});

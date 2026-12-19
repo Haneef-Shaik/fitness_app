@@ -49,4 +49,9 @@ name: AC30 Delete the account
     visible: 'Deletion requested'
     timeout: 60000
 - takeScreenshot: wk-delete-receipt
-- assertVisible: 'Your data will be erased by.*'
+- assertVisible: '.*Your data will be erased by.*'
+- tapOn: 'Close'
+- extendedWaitUntil:
+    visible: 'I already have an account'
+    timeout: 60000
+- takeScreenshot: wk-closed-signed-out

@@ -33,10 +33,14 @@ name: AC15 Edit a food after use; the diary keeps what was logged
 - extendedWaitUntil:
     visible: 'Journey oats.*'
     timeout: 30000
-- tapOn: 'Journey oats.*'
-- extendedWaitUntil:
-    visible: 'Edit food'
-    timeout: 20000
+# The first tap may only close the keyboard: the row is tapped again until the portion sheet shows.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn: 'Journey oats.*'
+      - extendedWaitUntil:
+          visible: 'Edit food'
+          timeout: 8000
 - tapOn: 'Edit food'
 - extendedWaitUntil:
     visible: 'Nutrition values are for'

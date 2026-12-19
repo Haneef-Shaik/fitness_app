@@ -268,6 +268,8 @@ export function resetApp(serial, record, deps = realDeps) {
 }
 
 /** Seeds an account, runs the journey's steps in order (stopping at the first failed flow) and checks the server. */
+const STEADY_TOLERANCE = 0.0005;
+
 export async function runJourney({ id, options, device, keys, proxy, out, apk }, deps = realDeps) {
   const journey = JOURNEYS[id];
   const started = Date.now();
@@ -281,6 +283,7 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
   const coldStarts = [];
   const screens = [];
   const contrasts = [];
+  const steady = [];
   const modules = [];
   /** Shared by the module steps of one journey: a module that starts a process leaves its clean-up here. */
   const moduleState = { cleanups: [] };
@@ -357,6 +360,31 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
           const message = error instanceof Error ? error.message : String(error);
           contrasts.push({ name: step.contrast.name, error: message });
           stepProblems.push(`${step.contrast.name}: ${message}`);
+        }
+      } else if (step.steady) {
+        // Reduce Motion: a screen that is still moving a second later is a loop or a long animation, which the setting should have removed.
+        try {
+          let shot;
+          let settled = false;
+          for (let attempt = 1; attempt <= 3 && !settled; attempt += 1) {
+            shot = (deps.screenshot ?? screenshot)(options.serial);
+            await new Promise((done) => setTimeout(done, deps.steadyPauseMs ?? 1500));
+            // Near zero on purpose: a spinner or a pulsing ring is a few pixels, and only the clock of the status bar may change.
+            settled = sameScreen((deps.screenshot ?? screenshot)(options.serial), shot, {
+              tolerance: STEADY_TOLERANCE,
+            });
+          }
+          const file = `steady-${step.steady.name.replace(/[^A-Za-z0-9]+/g, '-')}.png`;
+          writeFileSync(join(dir, file), shot);
+          steady.push({ name: step.steady.name, settled, file });
+          if (!settled)
+            stepProblems.push(
+              `${step.steady.name}: the screen keeps moving (a loop or a long animation)`,
+            );
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          steady.push({ name: step.steady.name, error: message });
+          stepProblems.push(`${step.steady.name}: ${message}`);
         }
       } else if (step.module) {
         // A step that is code instead of a flow (TalkBack cannot be driven by Maestro's plain taps): a module of scripts/journeys/steps.
@@ -470,7 +498,7 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
     writeFileSync(join(dir, 'proxy-log.json'), `${JSON.stringify(proxyLog, null, 2)}\n`);
     writeFileSync(
       join(dir, 'actions.json'),
-      `${JSON.stringify({ actions, keyboard, coldStarts, screens, contrasts, modules }, null, 2)}\n`,
+      `${JSON.stringify({ actions, keyboard, coldStarts, screens, contrasts, steady, modules }, null, 2)}\n`,
     );
     const problems = [
       ...stepProblems,

@@ -103,6 +103,6 @@ name: AC32 A set logged while the worker is down
     element: 'Set 1, 60 kg × 5\. Edit'
     direction: UP
     timeout: 10000
-# One set, never two, from the double tap: let the screen settle first, so a late second chip would be on it.
+# Let the screen settle. That one set arrived once is not asserted here: the journey's server check and the account-worker `count` step read the account.
 - waitForAnimationToEnd:
     timeout: 3000

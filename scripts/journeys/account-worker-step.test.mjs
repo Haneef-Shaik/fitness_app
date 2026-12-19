@@ -28,3 +28,10 @@ test('a kill or finish must name export or erasure', async () => {
     /export or erasure/,
   );
 });
+
+test('finish checks the kind too, before it starts anything', async () => {
+  await assert.rejects(
+    run({ ...base, stackDir: '/x', args: { action: 'finish', name: 'a', kind: 'nope' } }),
+    /export or erasure/,
+  );
+});

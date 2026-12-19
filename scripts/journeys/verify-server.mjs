@@ -311,6 +311,19 @@ export function checkSnapshots({ sessions, sets, exercises, foods, mealItems }) 
   return problems;
 }
 
+/** AC31 (QA-3.rest): with notifications denied the member still logged a set (5 x 60 kg) and a 400 kcal quick meal, each once. */
+export function checkPermissions({ sessions, sets, mealItems }) {
+  const live = alive(sessions);
+  const problems = [];
+  if (live.length !== 1) problems.push(`expected one workout, found ${live.length}`);
+  if (!sameMultiset(alive(sets).map(shape), ['5x60']))
+    problems.push(`expected one 5x60 set, found ${alive(sets).map(shape).join(', ') || 'none'}`);
+  const meals = alive(mealItems).filter((row) => row.kcal === 400);
+  if (meals.length !== 1 || alive(mealItems).length !== 1)
+    problems.push(`expected exactly one 400 kcal meal, found ${alive(mealItems).length} meals`);
+  return problems;
+}
+
 /**
  * AC29 on two devices. The oldest workout holds 10 x 50 and 5 x 100. The phone, offline, removed the 5 x 100; the second client, online, changed
  * it to 6 x 100; then the phone reconnected and the member chose in the Sync centre. `choice` 'server' (Keep server): the second client's

@@ -691,6 +691,72 @@ test('a module step runs a file of scripts/journeys/steps and reports its proble
     }
   }));
 
+test('a steady step passes on a screen that stays the same and fails on one that keeps moving', async () =>
+  inTemp(async (out) => {
+    const original = JOURNEYS.CS.steps;
+    JOURNEYS.CS.steps = [{ steady: { name: 'Calm' } }];
+    try {
+      const calm = png(100, 100, () => [255, 255, 255]);
+      const result = await runJourney(
+        { id: 'CS', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy: fakeProxy(), out },
+        { ...deps(() => 0, []), screenshot: () => calm, steadyPauseMs: 0 },
+      );
+      assert.deepEqual(result.problems, []);
+      const actions = JSON.parse(readFileSync(join(out, 'CS', 'actions.json'), 'utf8'));
+      assert.equal(actions.steady[0].name, 'Calm');
+      assert.equal(actions.steady[0].settled, true);
+      assert.ok(readFileSync(join(out, 'CS', actions.steady[0].file)).equals(calm));
+      JOURNEYS.CS.steps = [{ steady: { name: 'Loop' } }];
+      let n = 0;
+      const moving = await runJourney(
+        { id: 'CS', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy: fakeProxy(), out },
+        {
+          ...deps(() => 0, []),
+          // a block that is somewhere else every time: a loop that never rests
+          screenshot: () => {
+            n += 1;
+            return png(100, 100, (x, y) =>
+              y >= n * 7 && y < n * 7 + 40 ? [0, 0, 0] : [255, 255, 255],
+            );
+          },
+          steadyPauseMs: 0,
+        },
+      );
+      assert.match(moving.problems.join('\n'), /Loop: the screen keeps moving/);
+    } finally {
+      JOURNEYS.CS.steps = original;
+    }
+  }));
+
+test('a steady step also fails on a small element that keeps looping, such as a spinner', async () =>
+  inTemp(async (out) => {
+    const original = JOURNEYS.CS.steps;
+    JOURNEYS.CS.steps = [{ steady: { name: 'Spinner' } }];
+    try {
+      let n = 0;
+      const result = await runJourney(
+        { id: 'CS', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy: fakeProxy(), out },
+        {
+          ...deps(() => 0, []),
+          // a 24 px square (under 1% of the screen) that is somewhere else every time
+          screenshot: () => {
+            n += 1;
+            const at = n * 30;
+            return png(400, 400, (x, y) =>
+              x >= at % 360 && x < (at % 360) + 24 && y >= 100 && y < 124
+                ? [0, 0, 0]
+                : [255, 255, 255],
+            );
+          },
+          steadyPauseMs: 0,
+        },
+      );
+      assert.match(result.problems.join('\n'), /Spinner: the screen keeps moving/);
+    } finally {
+      JOURNEYS.CS.steps = original;
+    }
+  }));
+
 test('a module step gets its arguments, the replay keys and a state it can leave a clean-up in, which runs when the journey ends', async () =>
   inTemp(async (out) => {
     const original = JOURNEYS.CS.steps;

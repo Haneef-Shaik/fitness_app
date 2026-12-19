@@ -1,7 +1,7 @@
 """FitLog brand art: the mark and every app icon variant (DS-6).
 
 Everything is drawn from numbers: the Momentum theme tokens, the Momentum Cookie 12 polygon and a hand-built
-"F". Nothing is downloaded and no image is an input, so the same code on the same Pillow and FreeType gives the
+"F". Nothing is downloaded and no image is an input to the icons (store_art.py also reads four existing captures), so the same code on the same Pillow and FreeType gives the
 same bytes (see generate_brand_assets.py --check).
 
 Direction (docs/22): volt lime on the near-black ground, one loud shape. The mark is a lime Cookie 12 badge, the
@@ -9,6 +9,7 @@ shape family the app uses for its badges and stickers, with a dark, slightly til
 the coach's colour and is never used here; there is no green "success" tint, only the one accent.
 """
 
+import functools
 import json
 import math
 import re
@@ -45,29 +46,22 @@ def rgb(hex_colour, alpha=255):
     return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), alpha)
 
 
-def luminance(hex_colour):
-    def lin(c):
-        c /= 255
-        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-
-    r, g, b, _ = rgb(hex_colour)
-    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-
-
-def contrast(a, b):
-    la, lb = sorted((luminance(a), luminance(b)), reverse=True)
-    return (la + 0.05) / (lb + 0.05)
-
-
 def mix(a, b, t):
     ra, rb_ = rgb(a), rgb(b)
     return "#%02X%02X%02X" % tuple(round(ra[i] + (rb_[i] - ra[i]) * t) for i in range(3))
 
 
+@functools.cache
 def cookie_points():
-    """The Momentum Cookie 12 outline, from the app's own SVG, as unit-radius points centred on (0, 0)."""
+    """The Momentum Cookie 12 outline, from the app's own SVG, as unit-radius points centred on (0, 0).
+
+    Fails loudly if the SVG is re-exported with another viewBox or with curves: the shape would change silently."""
     svg = (MOBILE / "assets/momentum/imgCookie12.svg").read_text()
+    if 'viewBox="0 0 280 280"' not in svg:
+        raise SystemExit("imgCookie12.svg: expected viewBox 0 0 280 280")
     path = re.search(r' d="([^"]+)"', svg).group(1)
+    if set(re.findall(r"[A-Za-z]", path)) - set("MLZ"):
+        raise SystemExit("imgCookie12.svg: expected a polyline path (M, L, Z only)")
     pts = [tuple(map(float, p.split())) for p in re.findall(r"[ML]([\d. -]+)", path)]
     return [((x - 140) / 140, (y - 140) / 140) for x, y in pts]
 
@@ -113,9 +107,6 @@ class Scene:
     def poly(self, points, fill, cx, cy, radius):
         pts = [((cx + x * radius) * SS, (cy + y * radius) * SS) for x, y in points]
         ImageDraw.Draw(self.big).polygon(pts, fill=rgb(fill) if isinstance(fill, str) else fill)
-
-    def disc(self, cx, cy, r, fill):
-        self.poly(circle(0, 0, 1, 256), fill, cx, cy, r)
 
     def ring(self, cx, cy, r, width, fill):
         d = ImageDraw.Draw(self.big)
@@ -219,10 +210,11 @@ def splash_mark():
 
     One image serves both schemes (app.config: dark.image == image): on the near-black ground the rim melts away and
     the lime badge shows; on the light ground the rim gives the lime an edge, so lime is never left bare on light.
-    The badge fills 70% of the canvas, so Android 12's circular crop of the splash icon leaves it whole.
+    The rim is 66.3% of the canvas wide and the lime badge 62%, both inside the 66.7% circle that Android 12 crops the
+    splash icon to (two thirds of the 288 dp canvas), so the crop leaves the badge whole.
     """
     s = Scene(SIZE)
-    draw_mark(s, SIZE / 2, SIZE / 2, SIZE * 0.31, LIME, GROUND, rim=GROUND, rim_scale=1.12)
+    draw_mark(s, SIZE / 2, SIZE / 2, SIZE * 0.31, LIME, GROUND, rim=GROUND, rim_scale=1.07)
     return s.finish()
 
 

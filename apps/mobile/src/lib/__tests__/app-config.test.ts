@@ -12,6 +12,7 @@ import momentum from '../../theme/themes/momentum.json';
 const appRoot = join(__dirname, '..', '..', '..');
 type SplashOptions = {
   image?: string;
+  imageWidth?: number;
   backgroundColor?: string;
   dark?: { image?: string; backgroundColor?: string };
 };
@@ -35,6 +36,10 @@ describe('app.config native identity and splash', () => {
     expect(splash?.dark?.image).toBe(splash?.image);
   });
 
+  it('draws the splash badge across the 288 dp Android splash canvas (the badge itself is 62% of it)', () => {
+    expect(splash?.imageWidth).toBe(288);
+  });
+
   it('keeps the splash on the Momentum surface of each scheme', () => {
     expect(splash?.backgroundColor).toBe(momentum.colors.light.surface);
     expect(splash?.dark?.backgroundColor).toBe(momentum.colors.dark.surface);
@@ -42,6 +47,7 @@ describe('app.config native identity and splash', () => {
 
   it('wires the generated Momentum icon set, every file present (DS-6)', () => {
     const iosIcon = config.ios?.icon;
+    const brand = (file: string) => `./assets/brand/${file}`;
     const paths = [
       config.icon,
       typeof iosIcon === 'object' ? iosIcon.light : undefined,
@@ -52,6 +58,16 @@ describe('app.config native identity and splash', () => {
       config.android?.adaptiveIcon?.monochromeImage,
       config.web?.favicon,
     ];
+    expect(paths).toEqual([
+      brand('icon.png'),
+      brand('ios-icon-light.png'),
+      brand('icon.png'),
+      brand('ios-icon-tinted.png'),
+      brand('adaptive-foreground.png'),
+      brand('adaptive-background.png'),
+      brand('adaptive-monochrome.png'),
+      brand('favicon.png'),
+    ]);
     for (const path of paths) {
       expect(path).toBeDefined();
       expect(existsSync(join(appRoot, path ?? 'missing'))).toBe(true);

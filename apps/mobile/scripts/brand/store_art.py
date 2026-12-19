@@ -188,7 +188,7 @@ def contact_sheet(outputs):
     def title(y, text):
         d.text((M, y), text, font=label, fill=rgb(ON_SURFACE))
 
-    def caption(x, y, text, w=None):
+    def caption(x, y, text):
         d.text((x, y), text, font=small, fill=rgb(ON_SURFACE_VARIANT))
 
     # 1: iOS
@@ -215,10 +215,12 @@ def contact_sheet(outputs):
     title(y, "Android adaptive icon: circle, squircle, rounded square, teardrop, themed (monochrome), Play icon")
     x = M
     for name, fn in (("Circle", circle_mask), ("Squircle", squircle_mask), ("Rounded square", lambda s: rounded_mask((s, s), round(s * 0.28))), ("Teardrop", teardrop_mask)):
-        sheet.paste(android_icon(300, fn), (x, y + 56), android_icon(300, fn))
+        icon = android_icon(300, fn)
+        sheet.paste(icon, (x, y + 56), icon)
         caption(x, y + 372, name)
         x += 335
-    sheet.paste(themed_icon(300), (x, y + 56), themed_icon(300))
+    themed = themed_icon(300)
+    sheet.paste(themed, (x, y + 56), themed)
     caption(x, y + 372, "Themed (monochrome)")
     x += 335
     play = outputs["play_icon"].resize((300, 300), Image.LANCZOS)

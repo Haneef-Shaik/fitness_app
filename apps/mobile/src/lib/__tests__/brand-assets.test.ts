@@ -9,6 +9,7 @@ import momentum from '../../theme/themes/momentum.json';
  * Android safe zone, single-colour layers and contrast. Byte-for-byte reproducibility is the script's own
  * `--check` (recorded in docs/evidence/DS-6/).
  */
+jest.setTimeout(30000); // decoding a 1024 x 1024 PNG in JS takes about a second
 const assets = join(__dirname, '..', '..', '..', 'assets');
 const COLOR_RGB = 2;
 const COLOR_RGBA = 6;
@@ -118,16 +119,6 @@ describe('DS-6 icon files', () => {
     expect(png.colorType).toBe(colorType);
   });
 
-  it('keeps the iOS icons free of an alpha channel (the App Store rejects it)', () => {
-    for (const file of [
-      'brand/icon.png',
-      'brand/ios-icon-light.png',
-      'brand/ios-icon-tinted.png',
-    ]) {
-      expect(readPng(file).colorType).toBe(COLOR_RGB);
-    }
-  });
-
   it('draws the primary icon as volt lime on the Momentum ground, edge to edge', () => {
     const png = readPng('brand/icon.png');
     let limePixels = 0;
@@ -199,19 +190,19 @@ describe('DS-6 icon files', () => {
 });
 
 describe('DS-6 splash badge', () => {
-  const png = readPng('splash-mark.png');
-
-  it('is transparent around a badge that fills at most 72% of the canvas, so Android 12 never crops it', () => {
+  it('is transparent around a badge that fits the Android 12 circular crop (two thirds of the canvas), rim included', () => {
+    const png = readPng('splash-mark.png');
     let maxRadius = 0;
     forEachPixel(png, (p, x, y) => {
       if (p.a > 8) maxRadius = Math.max(maxRadius, Math.hypot(x - 512, y - 512));
     });
     expect(pixel(png, 0, 0).a).toBe(0);
-    expect(maxRadius).toBeLessThanOrEqual(1024 * 0.36);
+    expect(maxRadius).toBeLessThanOrEqual((1024 * 2) / 3 / 2);
     expect(maxRadius).toBeGreaterThan(1024 * 0.3);
   });
 
   it('is lime inside a near-black rim, so it reads on both splash grounds', () => {
+    const png = readPng('splash-mark.png');
     let limePixels = 0;
     let groundPixels = 0;
     forEachPixel(png, (p) => {
@@ -225,12 +216,56 @@ describe('DS-6 splash badge', () => {
   });
 });
 
-describe('DS-6 contrast, from the theme tokens', () => {
-  it('reads the F (ground) on the lime badge at 7:1 or better, and the lime on the ground', () => {
-    expect(contrast(ground, lime)).toBeGreaterThanOrEqual(7);
-    expect(contrast(lime, ground)).toBeGreaterThanOrEqual(7);
+const hexOf = (p: { r: number; g: number; b: number }) =>
+  `#${[p.r, p.g, p.b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+/** Sample points on the 1024 px icons: left of the F inside the badge, and inside the F's stem. */
+const BADGE = [300, 512] as const;
+const STEM = [421, 520] as const;
+
+describe('DS-6 contrast, sampled from the icons', () => {
+  it('reads the F on the lime badge at 7:1 or better in the primary icon, and in the light icon the other way', () => {
+    const dark = readPng('brand/icon.png');
+    const badge = pixel(dark, ...BADGE);
+    const stem = pixel(dark, ...STEM);
+    expect(same(badge, lime)).toBe(true);
+    expect(same(stem, ground)).toBe(true);
+    expect(contrast(hexOf(stem), hexOf(badge))).toBeGreaterThanOrEqual(7);
+    const light = readPng('brand/ios-icon-light.png');
+    expect(same(pixel(light, 0, 0), lime)).toBe(true);
+    expect(same(pixel(light, ...BADGE), ground)).toBe(true);
+    expect(same(pixel(light, ...STEM), lime)).toBe(true);
+  });
+
+  it('keeps the tinted icon a wide greyscale range (white badge, black F and ground)', () => {
+    const png = readPng('brand/ios-icon-tinted.png');
+    expect(pixel(png, 0, 0).r).toBeLessThan(10);
+    expect(pixel(png, ...BADGE).r).toBeGreaterThan(245);
+    expect(pixel(png, ...STEM).r).toBeLessThan(10);
+  });
+
+  it('puts the ground in the adaptive background corners and the lime badge in the Play icon', () => {
+    const background = readPng('brand/adaptive-background.png');
+    expect(same(pixel(background, 0, 0), ground)).toBe(true);
+    expect(same(pixel(background, 1023, 1023), ground)).toBe(true);
+    const play = readPng('store/play-icon-512.png');
+    expect(same(pixel(play, 0, 0), ground)).toBe(true);
+    expect(same(pixel(play, BADGE[0] / 2, BADGE[1] / 2), lime)).toBe(true);
+  });
+
+  it('keeps the favicon a lime badge on a transparent ground', () => {
+    const png = readPng('brand/favicon.png');
+    expect(pixel(png, 0, 0).a).toBe(0);
+    expect(same(pixel(png, 12, 24), lime)).toBe(true);
   });
 });
+
+const limeShare = (png: Png) => {
+  let count = 0;
+  forEachPixel(png, (p) => {
+    if (same(p, lime)) count += 1;
+  });
+  return count / (png.width * png.height);
+};
 
 describe('DS-6 store art', () => {
   it('has a 512 x 512 Play icon under 1 MB with no transparent pixel', () => {
@@ -248,6 +283,8 @@ describe('DS-6 store art', () => {
     const png = readPng('store/feature-graphic-1024x500.png');
     expect([png.width, png.height, png.colorType]).toEqual([1024, 500, COLOR_RGB]);
     expect(png.bytes).toBeLessThan(15 * 1024 * 1024);
+    expect(same(pixel(png, 0, 0), ground)).toBe(true);
+    expect(limeShare(png)).toBeGreaterThan(0.05);
   });
 
   it.each([1, 2, 3, 4])(
@@ -261,6 +298,11 @@ describe('DS-6 store art', () => {
       expect(Math.min(png.width, png.height)).toBeGreaterThanOrEqual(320);
       expect(Math.max(png.width, png.height)).toBeLessThanOrEqual(3840);
       expect(png.bytes).toBeLessThan(8 * 1024 * 1024);
+      // Odd screenshots sit on a lime ground, even ones on the near-black ground; every one carries lime in its capture.
+      // (the near-black ones carry faint rings, so their corner is only near the ground colour)
+      const corner = pixel(png, 0, 0);
+      expect(n % 2 === 1 ? same(corner, lime) : contrast(hexOf(corner), lime) > 10).toBe(true);
+      expect(limeShare(png)).toBeGreaterThan(0.005);
     },
   );
 });

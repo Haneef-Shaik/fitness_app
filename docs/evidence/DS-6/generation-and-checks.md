@@ -24,15 +24,18 @@ fetched. The owner judges them on `docs/evidence/DS-6/contact-sheet.png`.
 
 ## Tests (run by `pnpm check` through Jest)
 
-- `apps/mobile/src/lib/__tests__/brand-assets.test.ts`, 24 tests, reads the committed PNGs with Node only:
+- `apps/mobile/src/lib/__tests__/brand-assets.test.ts`, 26 tests, reads the committed PNGs with Node only:
   sizes and colour types; iOS icons have no alpha; primary icon is lime on the ground edge to edge; tinted icon is
   greyscale; adaptive foreground inside the 66 dp safe circle (33/108 of 1024 px); monochrome layer is one colour
-  with the F as a hole; notification icon 96 x 96, white with alpha only; splash badge at most 72% of the canvas,
+  with the F as a hole; notification icon 96 x 96, white with alpha only; splash badge, rim included, inside two thirds of the canvas (Android 12's circular crop),
   lime inside a near-black rim; contrast from theme tokens (F on the badge 16.1:1, near-black rim on the light ground 18.7:1); Play
   limits (icon 512 under 1 MB with no transparent pixel, feature graphic 1024 x 500 without alpha, screenshots
   1080 x 1920 with long side at most twice the short one).
-- `apps/mobile/src/lib/__tests__/app-config.test.ts`, 2 new tests: every icon path in the config exists; the
-  notification plugin has an existing icon and the lime colour.
+- `apps/mobile/src/lib/__tests__/app-config.test.ts`, 3 new tests (6 in the file): the exact icon paths in the config
+  exist; the splash `imageWidth` is 288; the notification plugin has an existing icon and the lime colour.
+- Icon files are also sampled: the F is the ground colour on the lime badge (16.1:1) in `icon.png`, the light icon is
+  the inverse, the tinted icon runs from black to white, corners and lime share of the store art are checked, so a
+  blank or swapped file fails. Total: 32 tests, about 17 s.
 
 ## Mutation checks (guard broken on purpose, a named test fails)
 
@@ -41,12 +44,18 @@ fetched. The owner judges them on `docs/evidence/DS-6/contact-sheet.png`.
 | No alpha on the iOS icon | `icon_dark()` returns RGBA | `brand/icon.png is 1024 x 1024 with the right colour type`; `keeps the iOS icons free of an alpha channel (the App Store rejects it)` (2 failed, 22 passed) |
 | Android safe zone | foreground badge radius x1.3 | `keeps the adaptive foreground inside the 66 dp safe circle and visible` |
 | Notification white only | badge drawn in lime | `makes the notification icon 96 x 96, white with alpha only` |
-| Splash badge fits Android 12's circle | badge radius 0.31 to 0.40 | `is transparent around a badge that fills at most 72% of the canvas, so Android 12 never crops it` |
+| Splash badge fits Android 12's circle | badge radius 0.31 to 0.40; later, rim scale 1.07 to 1.12 | `is transparent around a badge that fills at most 72% of the canvas, so Android 12 never crops it` |
 | Monochrome one colour with a hole | F drawn instead of cut out | `makes the themed monochrome layer one colour, with the F cut out as a hole` |
 | Config wires the monochrome layer | removed `monochromeImage` from app.config.ts | `wires the generated Momentum icon set, every file present (DS-6)` |
+| Splash size on the 288 dp canvas | `imageWidth` 288 to 96 | `draws the splash badge across the 288 dp Android splash canvas` |
 | Generated files match the script | any of the above | `--check`: `STALE ... adaptive-monochrome.png, contact-sheet.png` |
 
 Each mutation was reverted and the files regenerated; `--check` then reported ok.
+
+`--check` (byte-for-byte against a fresh generation) needs Python and Pillow, so it is a manual step, not part of
+`pnpm check`: run it after changing `momentum.json`, the Cookie 12 SVG, the script or the four source captures.
+Review follow-ups applied: dead helpers removed, the Cookie 12 parse is cached and refuses curves or another viewBox,
+the splash rim was shrunk (1.12 to 1.07) so the rim, not only the badge, survives Android 12's crop.
 
 ## Native checks
 
@@ -61,5 +70,7 @@ Each mutation was reverted and the files regenerated; `--check` then reported ok
 
 - No device or emulator run: the icon on a real launcher, Android 12+ splash and the themed icon with a real wallpaper
   are judged from the contact sheet's mask simulations only. An iOS prebuild was not run.
+- iOS: the `expo-notifications` plugin can add the push entitlement (`aps-environment`, development by default); confirm
+  its value and the Push Notifications capability before the first TestFlight build (PL-8).
 - Notification colour is the lime accent (`#CAFD00`); on a light notification shade a lime tint is the owner's call.
 - The Play listing needs Play Console to confirm the files; nothing was uploaded.

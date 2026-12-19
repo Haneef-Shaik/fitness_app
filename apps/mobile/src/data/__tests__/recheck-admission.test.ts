@@ -63,3 +63,19 @@ describe('the account check after an offline open', () => {
     expect(onRefused).not.toHaveBeenCalled();
   });
 });
+
+describe('what the account check tells the refusal (AC30)', () => {
+  it('a refusal that says the account no longer exists is passed on as erased', async () => {
+    const { onRefused } = await run(
+      jest.fn(async () => Promise.reject({ status: 403, code: 'user_not_found' })),
+    );
+    expect(onRefused).toHaveBeenCalledWith(true);
+  });
+
+  it('a banned account is not erased', async () => {
+    const { onRefused } = await run(
+      jest.fn(async () => Promise.reject({ status: 403, code: 'user_banned' })),
+    );
+    expect(onRefused).toHaveBeenCalledWith(false);
+  });
+});

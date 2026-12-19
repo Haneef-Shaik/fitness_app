@@ -21,6 +21,8 @@ export const profile: Profile = {
 export interface Disk {
   saved: { data: MemberData; operations: Operation[]; drafts: Record<string, unknown> } | null;
   writes: number;
+  /** Unsent operations a refusal set aside (D17): the file keeps them, no read shows them. */
+  parked?: Operation[];
 }
 /** A cache whose contents outlive the store that wrote them, like a file: a new store over the same Disk is a relaunch. */
 export function diskCache(disk: Disk): LocalCache {
@@ -33,6 +35,31 @@ export function diskCache(disk: Disk): LocalCache {
     close: jest.fn(async () => {}),
     clear: jest.fn(async () => {
       disk.saved = null;
+      disk.parked = [];
+    }),
+    park: jest.fn(async () => {
+      const unsent = disk.saved?.operations ?? [];
+      disk.parked = [
+        ...(disk.parked ?? []).filter((p) => !unsent.some((o) => o.id === p.id)),
+        ...unsent,
+      ];
+      disk.saved = null;
+      return unsent.length;
+    }),
+    restoreParked: jest.fn(async () => {
+      const parked = disk.parked ?? [];
+      if (parked.length === 0) return 0;
+      const base = disk.saved ?? { data: emptyMemberData(), operations: [], drafts: {} };
+      const known = new Set(base.operations.map((o) => o.id));
+      disk.saved = {
+        ...base,
+        operations: [
+          ...base.operations,
+          ...structuredClone(parked.filter((o) => !known.has(o.id))),
+        ],
+      };
+      disk.parked = [];
+      return parked.length;
     }),
   };
 }

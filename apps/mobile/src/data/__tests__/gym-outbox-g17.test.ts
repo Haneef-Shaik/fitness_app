@@ -37,6 +37,8 @@ function fixture() {
     write: jest.fn(async (data, operations, drafts) => {
       saved = structuredClone({ data, operations, drafts });
     }),
+    park: async () => 0,
+    restoreParked: async () => 0,
     clear: async () => {},
     close: async () => {},
   };

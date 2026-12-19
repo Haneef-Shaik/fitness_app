@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { authStorage } from '@/lib/auth-storage';
 import { authStorageKey, supabase } from '@/lib/supabase';
 import { signOutIsDeliberate } from '@/lib/sign-out-intent';
-import { takeRefusal } from '@/lib/refusal-evidence';
+import { takeRefusalDetail } from '@/lib/refusal-evidence';
 import { loadAccountSnapshot } from '@/features/auth/onboarding-api';
 import { deviceAdmits, forgetAccount } from '@/features/auth/session-actions';
 import { resolveColdStart } from './cold-start';
@@ -16,7 +16,7 @@ export type AccountSession =
   | { phase: 'starting' }
   | { phase: 'signed_out' }
   /** The server took the account back (D17): said once, then the welcome screen. `userId` is the account to forget. */
-  | { phase: 'refused'; userId: string | null }
+  | { phase: 'refused'; userId: string | null; erased?: boolean }
   | { phase: 'online'; session: Session }
   /** Opened from the member cache with the server out of reach (D15): no gate, a renewal still being asked for. */
   | { phase: 'offline'; userId: string; renewal: Renewal }
@@ -30,7 +30,7 @@ export interface AccountSessionControls {
   /** Starts again after `not_admitted`. */
   retry(): void;
   /** The server refused this account while its workspace opened. Ignored unless it is the account that is open. */
-  refuse(userId: string): void;
+  refuse(userId: string, erased?: boolean): void;
 }
 
 /**
@@ -47,7 +47,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
   });
   const [attempt, setAttempt] = useState(0);
   const known = useRef<string | null>(null);
-  const refusing = useRef<((userId: string) => void) | null>(null);
+  const refusing = useRef<((userId: string, erased?: boolean) => void) | null>(null);
 
   useEffect(() => {
     if (!supabase) return;
@@ -61,12 +61,12 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       // A refusal notice that is already showing stays until the member dismisses it.
       setState((now) => (now.phase === 'refused' ? now : { phase: 'signed_out' }));
     };
-    const refuseNow = (userId: string | null) => {
+    const refuseNow = (userId: string | null, erased = false) => {
       if (!active || handled) return;
       handled = true;
       known.current = null;
       onRecovery(false);
-      setState({ phase: 'refused', userId });
+      setState({ phase: 'refused', userId, ...(erased ? { erased: true } : {}) });
       // The client keeps the refused session until it is told to forget it, and would renew it again.
       void auth.signOut({ scope: 'local' }).catch(() => undefined);
     };
@@ -74,7 +74,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
     const ifCurrent = (userId: string, act: () => void) => {
       if (known.current === userId) act();
     };
-    refusing.current = (userId) => ifCurrent(userId, () => refuseNow(userId));
+    refusing.current = (userId, erased) => ifCurrent(userId, () => refuseNow(userId, erased));
     const {
       data: { subscription },
     } = auth.onAuthStateChange((event, next) => {
@@ -89,9 +89,9 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
         const userId = known.current;
         // Nobody was signed in, or the member asked, or the end of the session came with no word from the server about the
         // account: the welcome screen, and the cache stays. The evidence is read first so it is always used up.
-        const refused = takeRefusal();
+        const { refused, erased } = takeRefusalDetail();
         if (userId === null || signOutIsDeliberate() || !refused) signedOut();
-        else refuseNow(userId);
+        else refuseNow(userId, erased);
       }
       // Any other event without a session (the initial one, after a retry that found nothing) decides nothing: the start does.
     });
@@ -115,7 +115,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
             break;
           case 'refused':
             known.current = result.userId;
-            refuseNow(result.userId);
+            refuseNow(result.userId, result.erased);
             break;
           case 'not_admitted':
             setState({ phase: 'not_admitted' });
@@ -125,13 +125,15 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
             const renewal = createRenewal({
               settled: result.settled,
               retry: () => outcomeOf(auth.getSession()),
-              onRefused: () => ifCurrent(result.userId, () => refuseNow(result.userId)),
+              onRefused: (erased) =>
+                ifCurrent(result.userId, () => refuseNow(result.userId, erased)),
               onLost: () => ifCurrent(result.userId, signedOut),
               // The gate was skipped, and a disabled account still renews its token: ask the status now (D17).
               onOnline: () =>
                 void recheckAdmission({
                   check: () => accountCheck(result.userId),
-                  onRefused: () => ifCurrent(result.userId, () => refuseNow(result.userId)),
+                  onRefused: (erased) =>
+                    ifCurrent(result.userId, () => refuseNow(result.userId, erased)),
                   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
                   isWanted: () => active && !handled && known.current === result.userId,
                 }),
@@ -154,11 +156,13 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
 
   // The cache of a refused account goes once the screen that held it has closed its store (forgetAccount waits for that).
   const refusedUser = state.phase === 'refused' ? state.userId : null;
+  const refusedErased = state.phase === 'refused' && state.erased === true;
   useEffect(() => {
     // Fails soft on purpose: the refusal is written first (forgetAccount), so nothing opens from this account's cache even if
     // clearing failed; the next start tries again.
-    if (refusedUser) void forgetAccount(refusedUser).catch(() => undefined);
-  }, [refusedUser]);
+    if (refusedUser)
+      void forgetAccount(refusedUser, { erased: refusedErased }).catch(() => undefined);
+  }, [refusedUser, refusedErased]);
 
   return {
     state,
@@ -167,7 +171,10 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       setState({ phase: 'starting' });
       setAttempt((n) => n + 1);
     }, []),
-    refuse: useCallback((userId: string) => refusing.current?.(userId), []),
+    refuse: useCallback(
+      (userId: string, erased?: boolean) => refusing.current?.(userId, erased),
+      [],
+    ),
   };
 }
 

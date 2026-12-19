@@ -97,6 +97,8 @@ describe('a kill right after local feedback', () => {
         throw failure;
       },
       close: async () => {},
+      park: async () => 0,
+      restoreParked: async () => 0,
       clear: async () => {},
     };
     const broken = createMemberStore(profile, cache, w.server, w.uuid, {

@@ -27,6 +27,8 @@ interface FakeFile {
   rows: Map<number, string>;
   /** The rows table, by kind and id. */
   table?: Map<string, FakeRow>;
+  /** Unsent operations set aside by a refusal (D17), by id. */
+  parked?: Map<string, { id: string; seq: number; value: string }>;
 }
 const mockFiles = new Map<string, FakeFile>();
 const mockSecure = new Map<string, string>();
@@ -68,7 +70,11 @@ function mockConnection(name: string) {
     if (f.key !== key) throw new Error(NOT_A_DATABASE);
     return f;
   };
-  let snapshot: { table: Map<string, FakeRow>; rows: Map<number, string> } | null = null;
+  let snapshot: {
+    table: Map<string, FakeRow>;
+    rows: Map<number, string>;
+    parked: Map<string, { id: string; seq: number; value: string }>;
+  } | null = null;
   let rowWrites = 0;
   async function runStatement(sql: string, params: unknown[]) {
     const f = readable();
@@ -107,6 +113,11 @@ function mockConnection(name: string) {
         mockWrites.push(`delete ${pairs[i]}`);
       }
     } else if (sql === 'DELETE FROM member_rows') table.clear();
+    else if (sql.startsWith('INSERT OR REPLACE INTO member_parked')) {
+      const [id, seq, value] = params as [string, number, string];
+      (f.parked ??= new Map()).set(id, { id, seq, value });
+      mockWrites.push('park');
+    } else if (sql === 'DELETE FROM member_parked') (f.parked ??= new Map()).clear();
     else if (sql.startsWith('DELETE FROM member_cache')) f.rows.clear();
     else throw new Error(`unexpected statement ${sql}`);
     return { changes: 1, lastInsertRowId: 1 };
@@ -124,7 +135,11 @@ function mockConnection(name: string) {
         if (snapshot) throw new Error('cannot start a transaction within a transaction');
         const f = readable();
         f.table ??= new Map();
-        snapshot = { table: new Map(f.table), rows: new Map(f.rows) };
+        snapshot = {
+          table: new Map(f.table),
+          rows: new Map(f.rows),
+          parked: new Map(f.parked ?? []),
+        };
         rowWrites = 0;
         return;
       }
@@ -159,6 +174,8 @@ function mockConnection(name: string) {
     },
     async getAllAsync(sql: string) {
       const f = readable();
+      if (sql.startsWith('SELECT id,seq,value FROM member_parked'))
+        return [...(f.parked ??= new Map()).values()].map((row) => ({ ...row }));
       if (!sql.startsWith('SELECT kind,id,seq,value FROM member_rows'))
         throw new Error(`unexpected query ${sql}`);
       return [...(f.table ??= new Map()).values()].map((row) => ({ ...row }));
@@ -921,5 +938,116 @@ describe('the cache as rows (MB-3 durable commit)', () => {
         expect((await cache.read())?.operations).toHaveLength(2);
       });
     });
+  });
+});
+
+/**
+ * D17 follow-up (QA-3): when the server refuses the account, the sets not yet synced are parked, never wiped. They stay in
+ * the account's own encrypted file, in a table `read()` never looks at, until the same account is admitted again.
+ */
+describe('parked operations (a refused account keeps its unsent work)', () => {
+  const other = '00000000-0000-4000-8000-0000000000bb';
+  const op = (account: string, n: number) =>
+    ({
+      id: `00000000-0000-4000-8000-${String(700 + n).padStart(12, '0')}`,
+      ownerId: account,
+      entityId: '00000000-0000-4000-8000-000000000001',
+      kind: 'set.commit',
+      baseRevision: n,
+      payload: { n },
+      dependencies: [],
+      attempts: 0,
+      status: 'pending',
+      error: null,
+      createdAt: '2026-12-06T10:00:00.000Z',
+    }) as unknown as Operation;
+  const filled = async (account = owner) => {
+    const cache = await openCache(account);
+    const data = seedMemberData(account, {
+      exercises: 3,
+      foods: 2,
+      completedSessions: 2,
+      setsPerSession: 3,
+      meals: 2,
+      bodyEntries: 2,
+    });
+    await cache.write(data, [op(account, 1), op(account, 2)], { __profile: { id: account } });
+    return cache;
+  };
+
+  it('park clears the member data and hides the unsent operations from read()', async () => {
+    const cache = await filled();
+    await expect(cache.park()).resolves.toBe(2);
+    await expect(cache.read()).resolves.toBeNull();
+  });
+
+  it('restoreParked returns the operations, in order, to the outbox; the member data stays cleared', async () => {
+    const cache = await filled();
+    await cache.park();
+    await expect(cache.restoreParked()).resolves.toBe(2);
+    const back = await cache.read();
+    expect(back?.operations.map((o) => o.id)).toEqual([op(owner, 1).id, op(owner, 2).id]);
+    expect(back?.operations[0]).toEqual(op(owner, 1));
+    expect(back?.data.sessions).toEqual([]);
+    expect(back?.drafts).toEqual({});
+  });
+
+  it('survives a relaunch: a new connection to the same file still holds the parked operations', async () => {
+    const cache = await filled();
+    await cache.park();
+    await cache.close();
+    const again = await openCache(owner);
+    await expect(again.read()).resolves.toBeNull();
+    await expect(again.restoreParked()).resolves.toBe(2);
+  });
+
+  it('restoring twice returns the operations once (a second restore finds nothing)', async () => {
+    const cache = await filled();
+    await cache.park();
+    await cache.restoreParked();
+    await expect(cache.restoreParked()).resolves.toBe(0);
+    expect((await cache.read())?.operations).toHaveLength(2);
+  });
+
+  it('parking again after a restore does not duplicate an operation that is already in the outbox', async () => {
+    const cache = await filled();
+    await cache.park();
+    await cache.restoreParked();
+    await cache.park();
+    await cache.restoreParked();
+    expect((await cache.read())?.operations).toHaveLength(2);
+  });
+
+  it('clear() is the erasure: it removes the parked operations too', async () => {
+    const cache = await filled();
+    await cache.park();
+    await cache.clear();
+    await expect(cache.restoreParked()).resolves.toBe(0);
+    await expect(cache.read()).resolves.toBeNull();
+  });
+
+  it('a failed park changes nothing: the member data and the outbox are still there', async () => {
+    const cache = await filled();
+    mockFailCommit = true;
+    await expect(cache.park()).rejects.toThrow('commit failed');
+    expect((await cache.read())?.operations).toHaveLength(2);
+    await expect(cache.restoreParked()).resolves.toBe(0);
+  });
+
+  it("another account's file never holds or returns the first account's parked operations", async () => {
+    const first = await filled();
+    await first.park();
+    const second = await openCache(other);
+    await expect(second.restoreParked()).resolves.toBe(0);
+    await expect(second.read()).resolves.toBeNull();
+    expect(mockFiles.get(`fitlog_${other}.db`)?.parked?.size ?? 0).toBe(0);
+    expect(mockFiles.get(dbName)?.parked?.size).toBe(2);
+  });
+
+  it('parking an empty outbox parks nothing and still clears the member data', async () => {
+    const cache = await openCache(owner);
+    await cache.write(emptyMemberData(), [], { __profile: { id: owner } });
+    await expect(cache.park()).resolves.toBe(0);
+    await expect(cache.read()).resolves.toBeNull();
   });
 });

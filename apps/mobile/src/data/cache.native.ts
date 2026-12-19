@@ -2,7 +2,7 @@ import * as SQLite from 'expo-sqlite';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import type { LocalCache } from './types';
-import { fromRows, toRows, type Persisted, type Row } from './cache-rows';
+import { OPERATION_KIND, fromRows, toRows, type Persisted, type Row } from './cache-rows';
 import { createRowIndex, type RowIndex } from './row-index';
 import { createRowWriter } from './row-writer';
 
@@ -68,7 +68,7 @@ async function openSerially(ownerId: string): Promise<LocalCache> {
     db = await openKeyed(name, key);
   }
   await db.execAsync(
-    'PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON; CREATE TABLE IF NOT EXISTS member_cache (id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS member_rows (kind TEXT NOT NULL, id TEXT NOT NULL, seq INTEGER NOT NULL, value TEXT NOT NULL, PRIMARY KEY (kind, id));',
+    'PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON; CREATE TABLE IF NOT EXISTS member_cache (id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS member_rows (kind TEXT NOT NULL, id TEXT NOT NULL, seq INTEGER NOT NULL, value TEXT NOT NULL, PRIMARY KEY (kind, id)); CREATE TABLE IF NOT EXISTS member_parked (id TEXT PRIMARY KEY, seq INTEGER NOT NULL, value TEXT NOT NULL);',
   );
   // The new key is saved only once the file opens with it. If anything before this fails, the next launch
   // still sees no key and may recover again; the file then holds no member data, because nothing has been
@@ -92,6 +92,8 @@ async function openSerially(ownerId: string): Promise<LocalCache> {
 }
 
 const READ_ROWS = 'SELECT kind,id,seq,value FROM member_rows';
+/** Operations a refused account had not sent (D17). A table of its own, so no read and no row plan ever sees them. */
+const READ_PARKED = 'SELECT id,seq,value FROM member_parked';
 
 /**
  * The cache as rows on the one keyed connection. A write sends only the rows that changed (the row index finds them without
@@ -152,8 +154,47 @@ async function rowCache(db: SQLite.SQLiteDatabase): Promise<LocalCache> {
         await writer.transaction(async () => {
           await db.runAsync('DELETE FROM member_rows');
           await db.runAsync('DELETE FROM member_cache');
+          await db.runAsync('DELETE FROM member_parked');
         });
         index = createRowIndex([]);
+      }),
+    park: () =>
+      exclusive(async () => {
+        const unsent = (await db.getAllAsync<Row>(READ_ROWS)).filter(
+          (row) => row.kind === OPERATION_KIND,
+        );
+        // One transaction: the operations are in the parked table before the rows they came from are gone, or nothing moved.
+        await writer.transaction(async () => {
+          for (const row of unsent)
+            await db.runAsync(
+              'INSERT OR REPLACE INTO member_parked(id,seq,value) VALUES (?,?,?)',
+              row.id,
+              row.seq,
+              row.value,
+            );
+          await db.runAsync('DELETE FROM member_rows');
+          await db.runAsync('DELETE FROM member_cache');
+        });
+        index = createRowIndex([]);
+        return unsent.length;
+      }),
+    restoreParked: () =>
+      exclusive(async () => {
+        const parked = await db.getAllAsync<{ id: string; seq: number; value: string }>(
+          READ_PARKED,
+        );
+        if (parked.length === 0) return 0;
+        const rows: Row[] = [...parked]
+          .sort((a, b) => a.seq - b.seq)
+          .map((row) => ({ kind: OPERATION_KIND, id: row.id, seq: row.seq, value: row.value }));
+        // The upsert is keyed by operation id, so an operation already in the outbox is never doubled.
+        await writer.transaction(async () => {
+          await writer.upsertRows(rows);
+          await db.runAsync('DELETE FROM member_parked');
+        });
+        // The next write compares against what is really on disk.
+        index = undefined;
+        return rows.length;
       }),
   };
 }

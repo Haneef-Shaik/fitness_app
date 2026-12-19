@@ -1,9 +1,9 @@
-import { isServerRefusal } from './session-outcome';
+import { isErasure, isServerRefusal } from './session-outcome';
 
 export interface RecheckOptions {
   /** Asks the server for the account's status: 'refused' when it is disabled or deletion is pending. Throws when it cannot be asked. */
   check(): Promise<'ok' | 'refused'>;
-  onRefused(): void;
+  onRefused(erased?: boolean): void;
   sleep(ms: number): Promise<void>;
   /** False once the account is no longer open: the answer then decides nothing. */
   isWanted?(): boolean;
@@ -28,7 +28,7 @@ export async function recheckAdmission(options: RecheckOptions): Promise<void> {
       return;
     } catch (failure) {
       if (isServerRefusal(failure)) {
-        if (isWanted()) options.onRefused();
+        if (isWanted()) options.onRefused(isErasure(failure));
         return;
       }
       if (attempt < attempts - 1) await options.sleep(gapMs);

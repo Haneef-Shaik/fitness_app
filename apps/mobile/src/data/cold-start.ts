@@ -25,7 +25,7 @@ export type ColdStart =
   /** The server could not be asked. The account opens from its own cache; `settled` is the renewal still running. */
   | { kind: 'offline'; userId: string; settled: Promise<RenewalOutcome> }
   /** The server took the sign-in back (D17). `userId` is the stored account, whose cache must go. */
-  | { kind: 'refused'; userId: string }
+  | { kind: 'refused'; userId: string; erased?: boolean }
   /** Signed in, but this device never admitted the account: no cache is opened for it. */
   | { kind: 'not_admitted'; userId: string };
 
@@ -56,7 +56,9 @@ export async function resolveColdStart(deps: ColdStartDeps): Promise<ColdStart> 
   const outcome = first === WAITED ? undefined : first;
   if (outcome?.kind === 'session') return { kind: 'online', session: outcome.session };
   if (outcome?.kind === 'refused') {
-    return stored ? { kind: 'refused', userId: stored.userId } : { kind: 'signed_out' };
+    return stored
+      ? { kind: 'refused', userId: stored.userId, ...(outcome.erased ? { erased: true } : {}) }
+      : { kind: 'signed_out' };
   }
   if (!stored || outcome?.kind === 'signed_out') return { kind: 'signed_out' };
   const admitted = await deps.admits(stored.userId).catch(() => false);

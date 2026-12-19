@@ -1,4 +1,4 @@
-import { isServerRefusal } from '@/data/session-outcome';
+import { isErasure, isServerRefusal } from '@/data/session-outcome';
 
 /**
  * Whether the server has just refused a renewal of the sign-in. The auth client ends a session with the same SIGNED_OUT event
@@ -8,16 +8,25 @@ import { isServerRefusal } from '@/data/session-outcome';
  */
 export const REFUSAL_EVIDENCE_MS = 60_000;
 let noted = Number.NEGATIVE_INFINITY;
+let notedErased = false;
 
-export function noteRefusal(now: number = Date.now()): void {
+export function noteRefusal(now: number = Date.now(), erased = false): void {
   noted = now;
+  notedErased = erased;
 }
 
 /** True once for each noted refusal that is recent enough. */
 export function takeRefusal(now: number = Date.now()): boolean {
-  const recent = now - noted <= REFUSAL_EVIDENCE_MS;
+  return takeRefusalDetail(now).refused;
+}
+
+/** The same evidence, and whether the refusal said the account was erased (AC30). Used up by the call. */
+export function takeRefusalDetail(now: number = Date.now()): { refused: boolean; erased: boolean } {
+  const refused = now - noted <= REFUSAL_EVIDENCE_MS;
+  const erased = refused && notedErased;
   noted = Number.NEGATIVE_INFINITY;
-  return recent;
+  notedErased = false;
+  return { refused, erased };
 }
 
 const urlOf = (input: unknown): string =>
@@ -41,7 +50,8 @@ export function withRefusalEvidence(
       try {
         const body = (await response.clone().json()) as { error_code?: unknown; code?: unknown };
         const code = typeof body.error_code === 'string' ? body.error_code : body.code;
-        if (isServerRefusal({ status: response.status, code })) noteRefusal();
+        const answer = { status: response.status, code };
+        if (isServerRefusal(answer)) noteRefusal(Date.now(), isErasure(answer));
       } catch {
         // A reply that is not JSON is no refusal.
       }

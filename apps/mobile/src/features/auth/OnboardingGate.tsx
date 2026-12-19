@@ -8,7 +8,7 @@ import { AuthFrame } from './AuthParts';
 import { EligibilityScreen } from './EligibilityScreen';
 import { SetupStepScreen, type ActiveSetupStep } from './SetupStepScreen';
 import { loadAccountSnapshot, type AccountSnapshot } from './onboarding-api';
-import { isServerRefusal } from '@/data/session-outcome';
+import { isErasure, isServerRefusal } from '@/data/session-outcome';
 import { isNetworkFailure } from './auth-rules';
 import { withDeadline } from './deadline';
 import { deviceAdmits, firstRun, forgetAccount, signOutAndForget } from './session-actions';
@@ -67,7 +67,8 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
         // A superseded attempt (a Retry, a sign-out, another account) must not open that account's cache or its timer's result.
         if (!active) return;
         // A session the server refused (revoked, banned, deleted) takes the account's cache with it; the error panel stays.
-        if (isServerRefusal(failure)) await forgetAccount(userId).catch(() => undefined);
+        if (isServerRefusal(failure))
+          await forgetAccount(userId, { erased: isErasure(failure) }).catch(() => undefined);
         const admitted = isNetworkFailure(failure) && (await deviceAdmits(userId));
         const staffStart = admitted && (await firstRun.wasStaffSkip(userId).catch(() => false));
         if (active)

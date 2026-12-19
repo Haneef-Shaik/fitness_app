@@ -84,6 +84,8 @@ function fixtures(initial: MemberData = emptyMemberData()) {
       saved = structuredClone({ data, operations, drafts });
     }),
     close: jest.fn(async () => {}),
+    park: async () => 0,
+    restoreParked: async () => 0,
     clear: jest.fn(async () => {
       saved = null;
     }),

@@ -4,8 +4,7 @@
  * the record celebration and the finished workout. Every string is looked up through t()/tf().
  */
 import { useSyncExternalStore } from 'react';
-import { AccessibilityInfo } from 'react-native';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { MemberTransport } from '@/data/member-store';
 import { setCurrentLocale, t, tf } from '@/lib/i18n';
 import { ThemeProvider } from '@/theme';

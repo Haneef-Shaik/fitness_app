@@ -26,7 +26,7 @@ import { openMemberStore } from './member-session';
 import { syncGymOutbox } from './gym-outbox';
 import { gateSessionDeps, type Renewal } from './renewal';
 import { trackClose } from './store-closing';
-import { isServerRefusal } from './session-outcome';
+import { isErasure, isServerRefusal } from './session-outcome';
 import { useAccountSession } from './use-account-session';
 import { CommitBenchmarkScreen } from './CommitBenchmarkScreen';
 
@@ -124,7 +124,7 @@ function MemberWorkspace({
   /** Set when the account was opened offline: the server work waits for the renewal of its sign-in. */
   renewal?: Renewal;
   /** The server refused this account while its workspace opened (D17). */
-  onRefused(userId: string): void;
+  onRefused(userId: string, erased?: boolean): void;
 }>) {
   const [store, setStore] = useState<MemberStore | null>(null);
   const [error, setError] = useState('');
@@ -161,7 +161,7 @@ function MemberWorkspace({
       setStore(opened.store);
     })().catch((failure: unknown) => {
       // The server took the account back while its workspace opened: refused, never "could not load" (D17).
-      if (active && isServerRefusal(failure)) return onRefused(userId);
+      if (active && isServerRefusal(failure)) return onRefused(userId, isErasure(failure));
       // Fixed copy: a server or database message is never shown to the member.
       if (active) setError(t('loadFailed'));
     });

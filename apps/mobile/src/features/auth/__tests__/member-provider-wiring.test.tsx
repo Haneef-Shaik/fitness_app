@@ -149,6 +149,8 @@ function memoryCache(withProfile: boolean): LocalCache {
       saved = structuredClone({ data, operations, drafts });
     },
     close: async () => {},
+    park: async () => 0,
+    restoreParked: async () => 0,
     clear: async () => {
       saved = null;
     },

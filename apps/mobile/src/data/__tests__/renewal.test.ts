@@ -198,3 +198,17 @@ describe('the work an offline account asks of the server', () => {
     expect(unreachableError()).toMatchObject({ status: 0 });
   });
 });
+
+describe('what a refused renewal tells the account (AC30)', () => {
+  it('hands on that the server said the account is gone', async () => {
+    const { onRefused } = make(Promise.resolve({ kind: 'refused', erased: true }));
+    await flush();
+    expect(onRefused).toHaveBeenCalledWith(true);
+  });
+
+  it('a refusal that is not an erasure hands on nothing', async () => {
+    const { onRefused } = make(Promise.resolve({ kind: 'refused' }));
+    await flush();
+    expect(onRefused).toHaveBeenCalledWith(undefined);
+  });
+});

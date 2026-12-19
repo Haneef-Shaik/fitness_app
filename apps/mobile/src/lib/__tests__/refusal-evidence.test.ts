@@ -1,5 +1,10 @@
 import { createClient, type Session } from '@supabase/supabase-js';
-import { noteRefusal, takeRefusal, withRefusalEvidence } from '../refusal-evidence';
+import {
+  noteRefusal,
+  takeRefusal,
+  takeRefusalDetail,
+  withRefusalEvidence,
+} from '../refusal-evidence';
 
 // The real auth client ends a session with SIGNED_OUT for any renewal reply it does not retry, a refusal or not. Only a
 // refused renewal the wrapped fetch saw may wipe a member's cache (D17).
@@ -145,5 +150,29 @@ describe('the wrapper', () => {
     expect(takeRefusal(1_000 + 60_001)).toBe(false);
     noteRefusal(1_000);
     expect(takeRefusal(1_000 + 60_000)).toBe(true);
+  });
+});
+
+describe('the evidence says whether the account was erased (AC30)', () => {
+  const refused = (body: unknown) =>
+    withRefusalEvidence(
+      (async () => new Response(JSON.stringify(body), { status: 403 })) as unknown as typeof fetch,
+    )('http://backend.invalid/auth/v1/token?grant_type=refresh_token');
+
+  it('user_not_found is an erasure, used up with the refusal', async () => {
+    await refused({ error_code: 'user_not_found' });
+    expect(takeRefusalDetail()).toEqual({ refused: true, erased: true });
+    expect(takeRefusalDetail()).toEqual({ refused: false, erased: false });
+  });
+
+  it('a banned account is a refusal and not an erasure', async () => {
+    await refused({ error_code: 'user_banned' });
+    expect(takeRefusalDetail()).toEqual({ refused: true, erased: false });
+  });
+
+  it('an erasure noted earlier does not mark a later, different refusal', async () => {
+    await refused({ error_code: 'user_not_found' });
+    await refused({ error_code: 'session_not_found' });
+    expect(takeRefusalDetail()).toEqual({ refused: true, erased: false });
   });
 });

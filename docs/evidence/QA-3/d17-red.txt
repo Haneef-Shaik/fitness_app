@@ -1,0 +1,11 @@
+    ✕ parks the unsent operations and clears the rest: nothing is read back, nothing is sent (13 ms)
+    ✕ the parked sets are not wiped by a second refusal of the same account (2 ms)
+    ✕ a relaunch finds the account refused: nothing opens from the disk and the parked sets stay (1 ms)
+    ✕ the same account admitted again gets the sets back in its outbox, and they reach the server exactly once (2 ms)
+    ✕ another account signing in on this phone never sees or sends the first account's parked sets (2 ms)
+    ✕ a different account signing in with the first still refused is not given its sets, even on the same file name (1 ms)
+    ✕ an account the server confirms erased loses its parked sets then (AC30)
+    ✓ an erased account is wiped in one step: the sets are never parked on the way (2 ms)
+    ✓ a refusal while nothing is unsent parks nothing and still clears the cache
+    ✕ keeps the unsent sets even when the refusal could not be written down first (1 ms)
+Tests:       8 failed, 2 passed, 10 total

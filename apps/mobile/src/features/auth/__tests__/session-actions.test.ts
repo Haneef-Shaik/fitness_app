@@ -31,6 +31,8 @@ const cacheHolding = (drafts: Record<string, unknown> | null) => ({
   read: jest.fn(async () => (drafts ? { data: {}, operations: [], drafts } : null)),
   close: jest.fn(async () => {}),
   clear: jest.fn(async () => {}),
+  park: jest.fn(async () => 0),
+  restoreParked: jest.fn(async () => 0),
 });
 
 beforeEach(() => {
@@ -95,14 +97,24 @@ describe('forgetting an account the server took back (D17)', () => {
     const cache = cacheHolding({ __profile: { id: OWNER } });
     mockCache.open.mockResolvedValue(cache);
     await forgetAccount(OWNER);
-    expect(cache.clear).toHaveBeenCalledTimes(1);
+    // The unsent sets are parked, never wiped (D17 follow-up): the cache's park clears the rest.
+    expect(cache.park).toHaveBeenCalledTimes(1);
+    expect(cache.clear).not.toHaveBeenCalled();
     expect(cache.close).toHaveBeenCalled();
     expect(await firstRun.wasAdmitted(OWNER)).toBe(false);
   });
 
+  it('an account the server confirmed erased is cleared outright, parked sets included', async () => {
+    const cache = cacheHolding({ __profile: { id: OWNER } });
+    mockCache.open.mockResolvedValue(cache);
+    await forgetAccount(OWNER, { erased: true });
+    expect(cache.clear).toHaveBeenCalledTimes(1);
+    expect(cache.park).not.toHaveBeenCalled();
+  });
+
   it('the cached profile of a refused account admits nothing, even if the cache was never cleared', async () => {
     const cache = cacheHolding({ __profile: { id: OWNER } });
-    cache.clear.mockRejectedValue(new Error('disk full'));
+    cache.park.mockRejectedValue(new Error('disk full'));
     mockCache.open.mockResolvedValue(cache);
     await expect(forgetAccount(OWNER)).rejects.toThrow('disk full');
     expect(await deviceAdmits(OWNER)).toBe(false);
@@ -139,7 +151,10 @@ describe('the order of forgetting', () => {
       }),
     );
     const cache = cacheHolding(null);
-    cache.clear.mockImplementation(async () => void order.push('cache cleared'));
+    cache.park.mockImplementation(async () => {
+      order.push('cache cleared');
+      return 0;
+    });
     mockCache.open.mockResolvedValue(cache);
     const done = forgetAccount(OWNER);
     await new Promise((resolve) => setTimeout(resolve, 10));
@@ -156,7 +171,7 @@ describe('the order of forgetting', () => {
     const failing = jest.spyOn(firstRun, 'markRefused').mockRejectedValue(new Error('keychain'));
     try {
       await expect(forgetAccount(OWNER)).rejects.toThrow('keychain');
-      expect(cache.clear).toHaveBeenCalledTimes(1);
+      expect(cache.park).toHaveBeenCalledTimes(1);
     } finally {
       failing.mockRestore();
       expect(firstRun.markRefused).toBe(original);

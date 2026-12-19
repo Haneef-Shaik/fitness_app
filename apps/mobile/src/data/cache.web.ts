@@ -1,4 +1,4 @@
-import type { LocalCache, MemberData } from './types';
+import { emptyMemberData, type LocalCache, type MemberData } from './types';
 import type { Operation } from '@fitlog/domain';
 
 function request<T>(req: IDBRequest<T>) {
@@ -36,41 +36,79 @@ export async function openCache(ownerId: string): Promise<LocalCache> {
     await done;
   }
   const encryptionKey = key;
+  type Sealed = { iv: Uint8Array<ArrayBuffer>; bytes: ArrayBuffer };
+  type Saved = { data: MemberData; operations: Operation[]; drafts: Record<string, unknown> };
+  async function seal(value: unknown): Promise<Sealed> {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const bytes = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv },
+      encryptionKey,
+      new TextEncoder().encode(JSON.stringify(value)),
+    );
+    return { iv, bytes };
+  }
+  async function unseal<T>(saved: Sealed): Promise<T> {
+    const bytes = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: saved.iv },
+      encryptionKey,
+      saved.bytes,
+    );
+    return JSON.parse(new TextDecoder().decode(bytes)) as T;
+  }
+  async function read(): Promise<Saved | null> {
+    const saved = await get<Sealed>('data', 'cache');
+    return saved ? unseal<Saved>(saved) : null;
+  }
+  async function write(
+    data: MemberData,
+    operations: Operation[],
+    drafts: Record<string, unknown>,
+  ): Promise<void> {
+    const sealed = await seal({ data, operations, drafts });
+    const tx = db.transaction('data', 'readwrite');
+    const done = complete(tx);
+    tx.objectStore('data').put(sealed, 'cache');
+    await done;
+  }
   return {
-    async read() {
-      const saved = await get<{ iv: Uint8Array<ArrayBuffer>; bytes: ArrayBuffer }>('data', 'cache');
-      if (!saved) return null;
-      const bytes = await crypto.subtle.decrypt(
-        { name: 'AES-GCM', iv: saved.iv },
-        encryptionKey,
-        saved.bytes,
-      );
-      return JSON.parse(new TextDecoder().decode(bytes)) as {
-        data: MemberData;
-        operations: Operation[];
-        drafts: Record<string, unknown>;
-      };
-    },
-    async write(data, operations, drafts) {
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const bytes = await crypto.subtle.encrypt(
-        { name: 'AES-GCM', iv },
-        encryptionKey,
-        new TextEncoder().encode(JSON.stringify({ data, operations, drafts })),
-      );
-      const tx = db.transaction('data', 'readwrite');
-      const done = complete(tx);
-      tx.objectStore('data').put({ iv, bytes }, 'cache');
-      await done;
-    },
+    read,
+    write,
     async close() {
       db.close();
     },
     async clear() {
       const tx = db.transaction('data', 'readwrite');
       const done = complete(tx);
+      // The whole store: the parked operations are in it too.
       tx.objectStore('data').clear();
       await done;
+    },
+    async park() {
+      const operations = (await read())?.operations ?? [];
+      const sealed = await seal(operations);
+      const tx = db.transaction('data', 'readwrite');
+      const done = complete(tx);
+      tx.objectStore('data').put(sealed, 'parked');
+      tx.objectStore('data').delete('cache');
+      await done;
+      return operations.length;
+    },
+    async restoreParked() {
+      const sealed = await get<Sealed>('data', 'parked');
+      if (!sealed) return 0;
+      const parked = await unseal<Operation[]>(sealed);
+      const current = await read();
+      const known = new Set((current?.operations ?? []).map((o) => o.id));
+      await write(
+        current?.data ?? emptyMemberData(),
+        [...(current?.operations ?? []), ...parked.filter((o) => !known.has(o.id))],
+        current?.drafts ?? {},
+      );
+      const tx = db.transaction('data', 'readwrite');
+      const done = complete(tx);
+      tx.objectStore('data').delete('parked');
+      await done;
+      return parked.length;
     },
   };
 }

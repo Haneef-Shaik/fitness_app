@@ -165,7 +165,7 @@ export const authEn = {
     'Sign out and use another account, or contact support if you think this is a mistake.',
   authRefusedTitle: 'This account is no longer available',
   authRefusedBody:
-    'Your sign-in on this phone has ended and the data kept here for this account was removed. Sign in again, or contact support if you think this is a mistake.',
+    'Your sign-in on this phone has ended and the data shown here for this account was removed. Anything you logged on this phone that had not been sent yet is kept out of sight, and is sent only if this account is allowed back in (never if the account was deleted). Sign in again, or contact support if you think this is a mistake.',
   authRefusedAction: 'Go to sign in',
   authBackendOff: 'Sign-in is not set up in this build.',
   authCheckingAccount: 'Checking your account',
@@ -340,7 +340,7 @@ export const authHi = {
     'साइन आउट करके दूसरा खाता इस्तेमाल करें, या ग़लती लगे तो सपोर्ट से संपर्क करें।',
   authRefusedTitle: 'यह खाता अब उपलब्ध नहीं है',
   authRefusedBody:
-    'इस फ़ोन पर आपका साइन-इन समाप्त हो गया है और इस खाते का यहाँ रखा डेटा हटा दिया गया है। दोबारा साइन इन करें, या ग़लती लगे तो सपोर्ट से संपर्क करें।',
+    'इस फ़ोन पर आपका साइन-इन समाप्त हो गया है और इस खाते का यहाँ दिखने वाला डेटा हटा दिया गया है। इस फ़ोन पर आपने जो दर्ज किया था और जो अभी भेजा नहीं गया था, वह नज़र से दूर रखा गया है; वह तभी भेजा जाएगा जब यह खाता फिर से चालू होगा (खाता हटाया गया हो तो कभी नहीं)। दोबारा साइन इन करें, या ग़लती लगे तो सपोर्ट से संपर्क करें।',
   authRefusedAction: 'साइन-इन पर जाएँ',
   authBackendOff: 'इस बिल्ड में साइन-इन सेट नहीं है।',
   authCheckingAccount: 'आपका खाता जाँचा जा रहा है',

@@ -5,7 +5,7 @@ export type RenewalOutcome =
   | { kind: 'session'; session: Session }
   | { kind: 'signed_out' }
   /** The server answered and took the session back: the account was deleted, disabled or revoked (D17). */
-  | { kind: 'refused' }
+  | { kind: 'refused'; erased?: boolean }
   /** No answer: no network, a gateway error, a timeout or a reply nobody can read. The stored session stays (D15). */
   | { kind: 'unreachable' };
 
@@ -46,6 +46,16 @@ export function isServerRefusal(error: unknown): boolean {
   return status === 403 && code === '42501';
 }
 
+/**
+ * True when the server's answer says the account no longer exists (`user_not_found`), the one refusal that is a confirmed erasure
+ * (AC30). Every other refusal (a disabled or revoked sign-in, a deletion still pending) may be lifted, so what the phone holds
+ * for it is kept. A deleted user's refresh token reads `refresh_token_not_found`, the same as a revoked one, and is not this.
+ */
+export function isErasure(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  return (error as Failure).code === 'user_not_found';
+}
+
 export interface SessionAnswer {
   readonly data: { readonly session: Session | null };
   readonly error: unknown;
@@ -55,9 +65,14 @@ export interface SessionAnswer {
 export async function outcomeOf(answer: Promise<SessionAnswer>): Promise<RenewalOutcome> {
   try {
     const { data, error } = await answer;
-    if (error) return isServerRefusal(error) ? { kind: 'refused' } : { kind: 'unreachable' };
+    if (error) return refusalOutcome(error);
     return data.session ? { kind: 'session', session: data.session } : { kind: 'signed_out' };
   } catch (error) {
-    return isServerRefusal(error) ? { kind: 'refused' } : { kind: 'unreachable' };
+    return refusalOutcome(error);
   }
+}
+
+function refusalOutcome(error: unknown): RenewalOutcome {
+  if (!isServerRefusal(error)) return { kind: 'unreachable' };
+  return isErasure(error) ? { kind: 'refused', erased: true } : { kind: 'refused' };
 }

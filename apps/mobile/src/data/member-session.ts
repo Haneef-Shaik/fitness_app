@@ -30,6 +30,9 @@ export async function openMemberStore(
   isActive: () => boolean,
 ): Promise<OpenedMember | null> {
   try {
+    // Sets a refusal parked come back only here, after the gate admitted this account again (the server said `home`), and are
+    // in the outbox before the store reads it. An account that is still refused never reaches this call.
+    await cache.restoreParked();
     const cached = await cache.read();
     const profile = await resolveProfile(
       userId,

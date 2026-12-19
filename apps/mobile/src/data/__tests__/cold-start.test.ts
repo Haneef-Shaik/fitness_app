@@ -247,3 +247,16 @@ describe('stored session', () => {
     expect(isExpired({ userId: USER, expiresAt: NOW / 1000 - 1 }, NOW)).toBe(true);
   });
 });
+
+describe('a refusal that says the account was erased (AC30)', () => {
+  it('carries the erasure to the start decision, and only then', async () => {
+    const erased = await resolveColdStart(
+      deps({ getSession: async () => answer({ status: 403, code: 'user_not_found' }) }),
+    );
+    expect(erased).toEqual({ kind: 'refused', userId: USER, erased: true });
+    const banned = await resolveColdStart(
+      deps({ getSession: async () => answer({ status: 403, code: 'user_banned' }) }),
+    );
+    expect(banned).toEqual({ kind: 'refused', userId: USER });
+  });
+});

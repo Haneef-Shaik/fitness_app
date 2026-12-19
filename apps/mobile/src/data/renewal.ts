@@ -13,7 +13,7 @@ export interface RenewalOptions {
   settled: Promise<RenewalOutcome>;
   retry(): Promise<RenewalOutcome>;
   /** The server took the sign-in back, or it is gone (D17). Called once. */
-  onRefused(): void;
+  onRefused(erased?: boolean): void;
   /**
    * The client has no sign-in any more, and no refusal was seen: the reply that ended it was not an answer about this account.
    * Called once. The account closes to the sign-in screen with its cache kept.
@@ -41,7 +41,7 @@ export function createRenewal(options: RenewalOptions): Renewal {
       options.onOnline?.();
     } else if (outcome.kind === 'refused') {
       state = 'refused';
-      options.onRefused();
+      options.onRefused(outcome.erased);
     } else if (outcome.kind === 'signed_out') {
       // The stored sign-in is gone, but nothing says the server took it back (the client also drops a session for a reply it
       // did not understand): the member signs in again, and nothing is wiped.

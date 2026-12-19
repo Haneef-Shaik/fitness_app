@@ -1,0 +1,11 @@
+CAUGHT   the parking is removed: a refusal wipes the unsent sets again (MB-1.offline's behaviour)  ->  ● the server refuses the session while sets are unsynced (D17) › parks the unsent operations and clears the rest: nothing is read back, nothing is sent
+CAUGHT   an erased account is parked instead of deleted  ->  ● the server refuses the session while sets are unsynced (D17) › an account the server confirms erased loses its parked sets then (AC30)
+CAUGHT   re-admission does not bring the parked sets back  ->  ● the server refuses the session while sets are unsynced (D17) › the same account admitted again gets the sets back in its outbox, and they reach the server exactly once
+CAUGHT   park deletes the rows without keeping the operations  ->  ● parked operations (a refused account keeps its unsent work) › restoreParked returns the operations, in order, to the outbox; the member data stays cleared
+CAUGHT   park sets every row aside, the member data included, not only the unsent operations  ->  ● parked operations (a refused account keeps its unsent work) › restoreParked returns the operations, in order, to the outbox; the member data stays cleared
+CAUGHT   clear() leaves the parked operations behind (an erased account keeps its sets)  ->  ● parked operations (a refused account keeps its unsent work) › clear() is the erasure: it removes the parked operations too
+CAUGHT   restoring leaves the sets parked, so a second restore doubles them  ->  ● parked operations (a refused account keeps its unsent work) › restoring twice returns the operations once (a second restore finds nothing)
+CAUGHT   read() shows the parked operations  ->  ● parked operations (a refused account keeps its unsent work) › park clears the member data and hides the unsent operations from read()
+CAUGHT   the erasure is never recognised (user_not_found read as an ordinary refusal)  ->  ● isErasure (AC30): only user_not_found says the account no longer exists › user_not_found is an erasure
+CAUGHT   the gate forgets the erasure: user_not_found is parked  ->  ● a taken-back admission outranks the cached profile (D17) › an account the server says no longer exists (user_not_found) is the erasure: its cache is cleared outright, not parked (AC30)
+10 of 10 mutants caught

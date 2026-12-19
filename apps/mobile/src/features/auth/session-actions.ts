@@ -38,17 +38,28 @@ export async function signOutAndForget(userId: string): Promise<void> {
   if (result?.error) throw result.error;
 }
 
+/** Why the server took the account back: erased is the one case in which what this phone still holds for it must go. */
+export interface ForgetOptions {
+  /** The server confirmed the account was erased (AC30): its unsent sets are deleted too, never parked. */
+  readonly erased?: boolean;
+}
+
 /**
  * The server took this account back (deleted, disabled or revoked): this device stops admitting it and drops what it kept
  * for it, the member cache with its private data first among them (D17). The refusal is written before anything is cleared;
- * every clearing step is tried, and the first failure is reported after the rest ran. Unsynced work in the cache goes with
- * it: a refused account cannot send it.
+ * every clearing step is tried, and the first failure is reported after the rest ran.
+ *
+ * Sets logged on this phone and not yet synced are never wiped by a refusal (OD19-D17, docs/23 section 9 rule 6): they are
+ * parked in the account's own encrypted store, hidden from every screen and never sent, and come back to the outbox only if
+ * the same account is admitted again. Only an account the server confirms erased loses them.
  */
-export async function forgetAccount(userId: string): Promise<void> {
+export async function forgetAccount(userId: string, options: ForgetOptions = {}): Promise<void> {
   // The refusal is written first and alone: a failure to write it must not keep the rest from running.
   const marked = await Promise.allSettled([firstRun.markRefused(userId)]);
   const steps = await Promise.allSettled([
-    afterStoreClosed(userId).then(() => clearMemberCache(userId)),
+    afterStoreClosed(userId).then(() =>
+      options.erased ? clearMemberCache(userId) : parkMemberCache(userId),
+    ),
     eligibilityDrafts.clear(userId),
     firstRun.unmarkAdmitted(userId),
     firstRun.unmarkStaffSkip(userId),
@@ -63,6 +74,15 @@ async function clearMemberCache(userId: string): Promise<void> {
   const cache = await openCache(userId);
   try {
     await cache.clear();
+  } finally {
+    await cache.close().catch(() => undefined);
+  }
+}
+
+async function parkMemberCache(userId: string): Promise<void> {
+  const cache = await openCache(userId);
+  try {
+    await cache.park();
   } finally {
     await cache.close().catch(() => undefined);
   }

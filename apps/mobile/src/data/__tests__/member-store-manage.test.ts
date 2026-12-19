@@ -27,6 +27,8 @@ function world(data: MemberData) {
       saved = structuredClone({ data: d, operations: o, drafts: dr });
     }),
     close: jest.fn(async () => {}),
+    park: async () => 0,
+    restoreParked: async () => 0,
     clear: jest.fn(async () => {
       saved = null;
     }),

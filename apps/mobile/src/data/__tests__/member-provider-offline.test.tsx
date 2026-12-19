@@ -104,6 +104,13 @@ jest.mock('@/data/cache', () => ({
       close: async () => {
         await mock.holdClose;
       },
+      // A refusal parks the unsent operations and clears the rest (D17): to the member that is the same as a clear.
+      park: async () => {
+        state.cleared += 1;
+        state.saved = null;
+        return 0;
+      },
+      restoreParked: async () => 0,
       clear: async () => {
         state.cleared += 1;
         state.saved = null;

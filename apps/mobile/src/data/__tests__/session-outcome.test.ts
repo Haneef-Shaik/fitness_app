@@ -1,4 +1,4 @@
-import { isServerRefusal, outcomeOf } from '../session-outcome';
+import { isErasure, isServerRefusal, outcomeOf } from '../session-outcome';
 
 // What a failed renewal of the sign-in means (MB-1.offline, D15 and D17): only an answer from the server that takes the
 // session back is a refusal. Everything else (no answer, a gateway error, a timeout, a reply nobody can read) is "could not
@@ -98,5 +98,38 @@ describe('outcomeOf', () => {
     expect(await outcomeOf(Promise.reject({ code: 'session_not_found' }))).toEqual({
       kind: 'refused',
     });
+  });
+});
+
+describe('isErasure (AC30): only user_not_found says the account no longer exists', () => {
+  it('user_not_found is an erasure', () =>
+    expect(isErasure({ status: 403, code: 'user_not_found' })).toBe(true));
+  it.each([
+    ['a disabled account', { status: 403, code: 'user_banned' }],
+    ['a revoked session', { status: 400, code: 'session_not_found' }],
+    [
+      'a refresh token the server no longer knows (a deleted user and a revoked one read alike)',
+      { status: 400, code: 'refresh_token_not_found' },
+    ],
+    ['no answer', { status: 0 }],
+  ])('%s is not an erasure', (_, error) => expect(isErasure(error)).toBe(false));
+  it('is false for anything that is not an object', () => {
+    expect(isErasure(null)).toBe(false);
+    expect(isErasure('user_not_found')).toBe(false);
+  });
+  it('a renewal refused with user_not_found says so; any other refusal does not', async () => {
+    await expect(
+      outcomeOf(
+        Promise.resolve({
+          data: { session: null },
+          error: { status: 403, code: 'user_not_found' },
+        }),
+      ),
+    ).resolves.toEqual({ kind: 'refused', erased: true });
+    await expect(
+      outcomeOf(
+        Promise.resolve({ data: { session: null }, error: { status: 403, code: 'user_banned' } }),
+      ),
+    ).resolves.toEqual({ kind: 'refused' });
   });
 });

@@ -38,9 +38,11 @@ for (const mutant of spec.mutants) {
     });
     const text = `${run.stdout}\n${run.stderr}`;
     const caught = run.status !== 0 && text.includes(mutant.expect);
+    const lines = text.split('\n');
+    const key = mutant.expect.slice(0, 30);
     const failing =
-      text.split('\n').find((l) => l.includes('✕') && l.includes(mutant.expect.slice(0, 30))) ??
-      text.split('\n').find((l) => l.includes('✕')) ??
+      lines.find((l) => (l.includes('✕') || l.includes('●')) && l.includes(key)) ??
+      lines.find((l) => l.includes('✕') || l.includes('●')) ??
       '';
     if (!caught) survived += 1;
     log(

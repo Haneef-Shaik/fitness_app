@@ -27,6 +27,8 @@ const mockCaches = new Map<string, { __profile?: unknown } | null>();
 const mockOpened: string[] = [];
 const mockHold: { next: Promise<void> | null } = { next: null };
 const mockCacheClearFails = { on: false };
+/** How a refused account's cache was dealt with: parked (the unsent sets kept) or cleared outright (erased). */
+const mockCacheCalls: string[] = [];
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -64,7 +66,16 @@ jest.mock('@/data/cache', () => ({
         return drafts ? { data: {}, operations: [], drafts } : null;
       },
       close: async () => {},
+      // A refusal parks the unsent operations and clears the rest (D17): the member-visible cache is cleared either way.
+      park: async () => {
+        mockCacheCalls.push('park');
+        if (mockCacheClearFails.on) throw new Error('disk');
+        mockCaches.set(userId, null);
+        return 0;
+      },
+      restoreParked: async () => 0,
       clear: async () => {
+        mockCacheCalls.push('clear');
         if (mockCacheClearFails.on) throw new Error('disk');
         mockCaches.set(userId, null);
       },
@@ -121,6 +132,7 @@ beforeEach(() => {
   mockOpened.length = 0;
   mockHold.next = null;
   mockCacheClearFails.on = false;
+  mockCacheCalls.length = 0;
 });
 
 describe('a cold start with no HTTP answer, on an account this device has admitted', () => {
@@ -398,6 +410,25 @@ describe('a taken-back admission outranks the cached profile (D17)', () => {
     await open();
     expect(screen.queryByText('The app')).toBeNull();
     expect(mockCaches.get(OWNER)).toBeNull();
+    // Parked, not wiped: a revoked session may be lifted, and the unsent sets are the member's (OD19-D17).
+    expect(mockCacheCalls).toEqual(['park']);
+  });
+
+  it('an account the server says no longer exists (user_not_found) is the erasure: its cache is cleared outright, not parked (AC30)', async () => {
+    mockCaches.set(OWNER, { __profile: { id: OWNER } });
+    await admitted();
+    mockClient.rpc.mockResolvedValue({
+      data: null,
+      error: {
+        status: 403,
+        code: 'user_not_found',
+        message: 'User from sub claim in JWT does not exist',
+      },
+      status: 403,
+    });
+    await open();
+    expect(mockCaches.get(OWNER)).toBeNull();
+    expect(mockCacheCalls).toEqual(['clear']);
   });
 
   it('a gateway error is not a refusal: the cache and the admission stay', async () => {

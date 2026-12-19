@@ -101,6 +101,8 @@ async function workoutInProgress() {
     read: jest.fn(async () => null),
     write: jest.fn(async () => {}),
     close: jest.fn(async () => {}),
+    park: async () => 0,
+    restoreParked: async () => 0,
     clear: jest.fn(async () => {}),
   };
   const offline = async () => {

@@ -1,0 +1,31 @@
+{
+  "actions": [],
+  "keyboard": [],
+  "coldStarts": [],
+  "screens": [
+    {
+      "name": "Today",
+      "controls": 7,
+      "problems": []
+    },
+    {
+      "name": "Train",
+      "controls": 7,
+      "problems": [
+        "a control is under 48 dp: Button \"Discard workout\" 888x25px at [96,2051]"
+      ]
+    },
+    {
+      "name": "Food",
+      "controls": 6,
+      "problems": []
+    },
+    {
+      "name": "Progress",
+      "controls": 8,
+      "problems": [
+        "a control is under 48 dp: Button \"Analytics\" 984x24px at [48,2052]"
+      ]
+    }
+  ]
+}

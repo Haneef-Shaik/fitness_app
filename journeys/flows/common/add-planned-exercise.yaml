@@ -12,7 +12,8 @@ appId: ${APP_ID}
 - hideKeyboard
 - tapOn: ${EXERCISE}
 # The editor lists every planned exercise above its Add exercise button, so the second one sits below the fold on a
-# phone: scroll to it instead of waiting for it to be visible where the screen first opens.
+# phone: scroll to it instead of waiting for it to be visible where the screen first opens. Each scroll waits for a
+# view-tree read, which is slow on this phone, so the budget is 30 s (run24: the exercise was on screen when 10 s ran out).
 - scrollUntilVisible:
     element: ${EXERCISE}
-    timeout: 10000
+    timeout: 30000

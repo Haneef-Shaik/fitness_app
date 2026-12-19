@@ -1,0 +1,40 @@
+{
+  "sessions": [
+    {
+      "id": "aedc9361-484e-46ee-9250-94cf37fba4d3",
+      "name": "Empty workout",
+      "status": "in_progress",
+      "started_at": "2026-12-19T09:06:06.146+00:00",
+      "ended_at": null,
+      "local_date": "2026-12-19",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": null,
+      "revision": 3
+    }
+  ],
+  "sets": [
+    {
+      "id": "3509e3c7-b4cd-42af-ba09-5a8e80bb8673",
+      "session_id": "aedc9361-484e-46ee-9250-94cf37fba4d3",
+      "instance_id": "77e4fe48-3623-4941-af7d-419fda9345b2",
+      "mutation_id": "1d58e0f5-e8fe-4d4e-9341-95deee82bcb4",
+      "reps": 5,
+      "load_kg": 60,
+      "set_type": "working",
+      "deleted_at": null
+    }
+  ],
+  "occurrences": [],
+  "bodyEntries": [],
+  "goals": [],
+  "mealItems": [],
+  "profiles": [
+    {
+      "id": "4710729e-25c4-4cb4-adaa-0055099bded1",
+      "weight_unit": "kg",
+      "length_unit": "cm",
+      "timezone": "Asia/Kolkata"
+    }
+  ]
+}

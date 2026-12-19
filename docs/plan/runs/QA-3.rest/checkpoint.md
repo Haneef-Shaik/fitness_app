@@ -1,0 +1,5 @@
+# QA-3.rest checkpoint (attempt 1, 19 Dec 2026)
+
+Done: replay `fitlog_qa3rest_replay` (632xx, dir /private/tmp/fitlog-qa3rest/replay, may need `node docs/evidence/QA-3.rest/tools/replay.mjs start <dir>`); AC15, AC16 time zone, AC30, AC29 server rules and AC32 worker crash all pass on it, with mutants; `--network direct` for the CS journey (tested).
+Blocked: the phone (adb f24d6dbc) sits behind a six-digit PIN lock screen; nothing on the device ran.
+Next, when the phone is unlocked: (1) one clean build of the final HEAD, one chained script under one lock; (2) CS with `--network direct` and `--network reference`, n of 30 each; read the QA-3.rest README "Cold start" lead, then trace what the app waits on after the data pulls; (3) Reduce Motion, new-password (recovery link via `generate_link`), contrast, denied permissions, TalkBack; (4) phone flows for AC15 edits, time zone, export and erasure from Settings, worker kill while a set is logged, and the AC29 two-client conflict. Each device setting: read, log, restore in a trap, verify.

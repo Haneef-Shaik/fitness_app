@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="0">
+  <testcase name="Box 8: the soft keyboard never covers a sign-in or sign-up input or its action button" classname="journeys" time="365.0" />
+</testsuite>

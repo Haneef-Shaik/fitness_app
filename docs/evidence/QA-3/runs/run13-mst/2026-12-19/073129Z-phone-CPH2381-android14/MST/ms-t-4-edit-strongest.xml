@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="85.928" timestamp="2026-12-19T13:06:17">
+    <testcase id="AC17 Remove the strongest set of a past workout" name="AC17 Remove the strongest set of a past workout" classname="AC17 Remove the strongest set of a past workout" file="journeys/flows/ms-t-4-edit-strongest.yaml" time="85.918" timestamp="2026-12-19T13:06:17" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

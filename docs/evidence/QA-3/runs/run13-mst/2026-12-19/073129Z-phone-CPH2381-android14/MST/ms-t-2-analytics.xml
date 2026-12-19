@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="34.041" timestamp="2026-12-19T13:04:51">
+    <testcase id="AC03 Volume and e1RM" name="AC03 Volume and e1RM" classname="AC03 Volume and e1RM" file="journeys/flows/ms-t-2-analytics.yaml" time="34.031" timestamp="2026-12-19T13:04:51" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

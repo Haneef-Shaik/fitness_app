@@ -106,6 +106,9 @@ export const REPLAY_SUITES = [
   'verify-account',
   'verify-erasure',
   'verify-inbox',
+  // QA-3.rest: the time-zone rules (AC16) and the real worker-process crash and restart (AC32) on the same replay.
+  'verify-timezone',
+  'verify-worker-crash',
   'verify-body',
   'verify-photos',
   'verify-history',

@@ -105,6 +105,8 @@ test("the replay runs MB-7's suites first, then the member, identity and gym sui
     'scripts/backend/verify-inbox.mjs',
   ]);
   for (const name of [
+    'verify-timezone',
+    'verify-worker-crash',
     'verify-photos',
     'verify-body',
     'verify-identity',

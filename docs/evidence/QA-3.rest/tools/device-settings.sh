@@ -47,7 +47,7 @@ ds_save() {
 }
 
 ds_same() { # <saved> <now>: an unset animation scale is the 1x default, and an empty list of services is an unset one
-  [[ $1 == $2 || ( $1 == null && ( $2 == 1.0 || -z $2 ) ) ]]
+  [[ $1 == $2 || ( $1 == null && ( $2 == 1.0 || $2 == 0 || -z $2 ) ) ]]
 }
 
 ds_restore() {
@@ -75,7 +75,8 @@ ds_recover() { [[ -f $DS_FILE ]] && { ds_log "an earlier run left device setting
 ds_apply() {
   local modes=${1:-} mode
   [[ -z $modes ]] && return 0
-  ds_save
+  # A saved file that is still here means an earlier restore did not finish: keep its values, they are the originals.
+  [[ -f $DS_FILE ]] || ds_save
   for mode in ${(s:,:)modes}; do
     case $mode in
       reduce-motion)
@@ -83,6 +84,7 @@ ds_apply() {
         ds_log "reduce-motion: Settings > Accessibility > Vision > Remove animations switched on: $(ds_scales)"
         [[ $(ds_get global window_animation_scale) == 0* ]] || { ds_log "reduce-motion did not take effect"; return 2; } ;;
       timezone=*)
+        [[ ${mode#timezone=} =~ ^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$ ]] || { ds_log "not a time zone name: ${mode#timezone=}"; return 2; }
         adb -s $S shell service call alarm 3 s16 "${mode#timezone=}" >/dev/null 2>&1
         ds_log "timezone: system zone now $(ds_tz) (asked for ${mode#timezone=}; auto_time_zone stays $(ds_get global auto_time_zone), the shell may not change it)"
         [[ $(ds_tz) == ${mode#timezone=} ]] || { ds_log "the time zone did not change"; return 2; } ;;

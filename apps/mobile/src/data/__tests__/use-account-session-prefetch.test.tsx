@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react-native';
 import type { Session } from '@supabase/supabase-js';
 import { useAccountSession } from '../use-account-session';
-import { prefetchShellAccess } from '@/shell/access-prefetch';
+import { discardShellAccess, prefetchShellAccess } from '@/shell/access-prefetch';
 
 /**
  * QA-3.rest cold start: a start that finds the account signed in asks the gym roles and consent at once, beside the account
@@ -32,7 +32,10 @@ jest.mock('@/features/auth/session-actions', () => ({
   deviceAdmits: async () => true,
   forgetAccount: (...args: unknown[]) => mockForget(...(args as [])),
 }));
-jest.mock('@/shell/access-prefetch', () => ({ prefetchShellAccess: jest.fn() }));
+jest.mock('@/shell/access-prefetch', () => ({
+  prefetchShellAccess: jest.fn(),
+  discardShellAccess: jest.fn(),
+}));
 jest.mock('../cold-start', () => ({
   resolveColdStart: (...args: unknown[]) => mockResolve(...args),
 }));
@@ -41,6 +44,7 @@ const session = { user: { id: USER } } as unknown as Session;
 
 beforeEach(() => {
   jest.mocked(prefetchShellAccess).mockClear();
+  jest.mocked(discardShellAccess).mockClear();
   mockResolve.mockReset();
   mockDetail.mockReturnValue({ refused: false, erased: false });
 });
@@ -64,5 +68,30 @@ describe('the early gym roles and consent read', () => {
     const view = start();
     await waitFor(() => expect(view.result.current.state.phase).not.toBe('starting'));
     expect(prefetchShellAccess).not.toHaveBeenCalled();
+  });
+});
+
+describe('what was asked early is dropped when the member leaves', () => {
+  it('a start that finds nobody signed in drops it, and so does a refusal', async () => {
+    for (const result of [{ kind: 'signed_out' }, { kind: 'refused', userId: USER }]) {
+      jest.mocked(discardShellAccess).mockClear();
+      mockResolve.mockResolvedValue(result);
+      const view = start();
+      await waitFor(() => expect(view.result.current.state.phase).not.toBe('starting'));
+      if (result.kind === 'refused') expect(discardShellAccess).toHaveBeenCalled();
+      view.unmount();
+    }
+  });
+
+  it('is not asked for an account opened offline (the server cannot be asked)', async () => {
+    mockResolve.mockResolvedValue({
+      kind: 'offline',
+      userId: USER,
+      settled: new Promise(() => undefined),
+    });
+    const view = start();
+    await waitFor(() => expect(view.result.current.state.phase).not.toBe('starting'));
+    expect(prefetchShellAccess).not.toHaveBeenCalled();
+    view.unmount();
   });
 });

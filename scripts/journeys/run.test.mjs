@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { APP_ID, JOURNEY_API_URL, PROXY_PORT } from './config.mjs';
+import { png } from './png-fixture.mjs';
 import { JOURNEYS, selectJourneys } from './journeys.mjs';
 import {
   installApp,
@@ -706,6 +707,72 @@ test('a module step cannot name a path: only lower-case words and hyphens load',
     }
   }));
 
+const faintScreen = png(100, 60, (x, y) =>
+  y >= 5 && y < 15 && x >= 5 && x < 45 && (x + y) % 3 === 0 ? [230, 230, 230] : [255, 255, 255],
+);
+const faintTree =
+  '<?xml version="1.0"?><hierarchy><node text="Faint" class="android.widget.TextView" package="x" bounds="[5,5][45,15]"/></hierarchy>';
+
+test('a contrast step puts text under its ratio into the journey problems and keeps the picture and the numbers', async () =>
+  inTemp(async (out) => {
+    const original = JOURNEYS.CS.steps;
+    JOURNEYS.CS.steps = [{ contrast: { name: 'Faint screen', density: 3 } }];
+    try {
+      const result = await runJourney(
+        { id: 'CS', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy: fakeProxy(), out },
+        {
+          ...deps(() => 0, []),
+          screenshot: () => faintScreen,
+          dumpUi: () => faintTree,
+          contrastPauseMs: 0,
+        },
+      );
+      assert.match(
+        result.problems.join('\n'),
+        /Faint screen: "Faint" has contrast 1\.\d+:1, under 4\.5:1/,
+      );
+      const actions = JSON.parse(readFileSync(join(out, 'CS', 'actions.json'), 'utf8'));
+      assert.equal(actions.contrasts[0].settled, true);
+      assert.equal(actions.contrasts[0].lowest[0].text, 'Faint');
+      assert.ok(readFileSync(join(out, 'CS', actions.contrasts[0].file)).equals(faintScreen));
+    } finally {
+      JOURNEYS.CS.steps = original;
+    }
+  }));
+
+test('a contrast step on a real picture that is different every time says the screen kept changing', async () =>
+  inTemp(async (out) => {
+    const original = JOURNEYS.CS.steps;
+    JOURNEYS.CS.steps = [{ contrast: { name: 'Sliding', density: 3 } }];
+    try {
+      let n = 0;
+      const result = await runJourney(
+        { id: 'CS', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy: fakeProxy(), out },
+        {
+          ...deps(() => 0, []),
+          // a block of the picture that moves down a little each time: more than a tenth of the picture changes
+          screenshot: () => {
+            n += 1;
+            const top = n * 5;
+            return png(100, 100, (x, y) =>
+              y >= top && y < top + 40 ? [0, 0, 0] : [255, 255, 255],
+            );
+          },
+          dumpUi: () => '<node text="Hi" bounds="[0,0][10,10]"/>',
+          contrastPauseMs: 0,
+        },
+      );
+      assert.match(
+        result.problems.join('\n'),
+        /Sliding: the screen kept changing; no steady capture/,
+      );
+      const actions = JSON.parse(readFileSync(join(out, 'CS', 'actions.json'), 'utf8'));
+      assert.equal(actions.contrasts[0].settled, false);
+    } finally {
+      JOURNEYS.CS.steps = original;
+    }
+  }));
+
 test('a recoveryLink step opens the link the replay mailed in the suite app and records it', async () =>
   inTemp(async (out) => {
     const original = JOURNEYS.CS.steps;
@@ -714,17 +781,23 @@ test('a recoveryLink step opens the link the replay mailed in the suite app and 
       const adbCalls = [];
       const link = 'fitlog://auth/callback?code=abcdefgh-1234';
       let asked = null;
+      let sinceSeen = null;
       const result = await runJourney(
         { id: 'CS', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy: fakeProxy(), out },
         {
           ...deps(() => 0, adbCalls),
-          recoveryLink: async (email) => {
+          recoveryLink: async (email, since) => {
             asked = email;
+            sinceSeen = since;
             return link;
           },
         },
       );
       assert.equal(asked, 'e');
+      assert.ok(
+        typeof sinceSeen === 'number' && sinceSeen <= Date.now(),
+        'the step says when it began',
+      );
       assert.ok(
         adbCalls.some((c) => c.includes(`-a android.intent.action.VIEW -d ${link} -p ${APP_ID}`)),
       );

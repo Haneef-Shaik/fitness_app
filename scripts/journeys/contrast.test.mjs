@@ -1,61 +1,15 @@
 import assert from 'node:assert/strict';
 import { deflateSync } from 'node:zlib';
 import { test } from 'node:test';
-import { contrastRatio, decodePng, measureScreen, sameScreen, textContrasts } from './contrast.mjs';
-
-// A solid-colour PNG with rectangles painted on it, encoded here so the decoder is tested on bytes it did not produce.
-function crc(buf) {
-  let c;
-  let table = crc.table;
-  if (!table) {
-    table = crc.table = Array.from({ length: 256 }, (_, n) => {
-      c = n;
-      for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-      return c >>> 0;
-    });
-  }
-  let v = 0xffffffff;
-  for (const b of buf) v = table[(v ^ b) & 0xff] ^ (v >>> 8);
-  return (v ^ 0xffffffff) >>> 0;
-}
-const chunk = (type, data) => {
-  const body = Buffer.concat([Buffer.from(type), data]);
-  const out = Buffer.alloc(8 + data.length + 4);
-  out.writeUInt32BE(data.length, 0);
-  body.copy(out, 4);
-  out.writeUInt32BE(crc(body), 8 + data.length);
-  return out;
-};
-function png(width, height, pixel, { filter = 0, colorType = 6 } = {}) {
-  const bpp = colorType === 6 ? 4 : 3;
-  const rows = [];
-  let prev = Buffer.alloc(width * bpp);
-  for (let y = 0; y < height; y += 1) {
-    const raw = Buffer.alloc(width * bpp);
-    for (let x = 0; x < width; x += 1) {
-      const [r, g, b] = pixel(x, y);
-      raw.set(colorType === 6 ? [r, g, b, 255] : [r, g, b], x * bpp);
-    }
-    const line = Buffer.alloc(width * bpp);
-    for (let i = 0; i < raw.length; i += 1) {
-      const left = i >= bpp ? raw[i - bpp] : 0;
-      const up = prev[i];
-      line[i] = (raw[i] - (filter === 1 ? left : filter === 2 ? up : 0) + 256) & 0xff;
-    }
-    rows.push(Buffer.concat([Buffer.from([filter]), line]));
-    prev = raw;
-  }
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header.set([8, colorType, 0, 0, 0], 8);
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk('IHDR', header),
-    chunk('IDAT', deflateSync(Buffer.concat(rows))),
-    chunk('IEND', Buffer.alloc(0)),
-  ]);
-}
+import { chunk, png } from './png-fixture.mjs';
+import {
+  contrastRatio,
+  decodePng,
+  isLargeText,
+  measureScreen,
+  sameScreen,
+  textContrasts,
+} from './contrast.mjs';
 
 const WHITE = [255, 255, 255];
 const GREY = [119, 119, 119];
@@ -166,4 +120,87 @@ test('sameScreen: identical pictures match, a few moving pixels still match, a s
     false,
     'a different size is another screen',
   );
+});
+
+test('large text: 24 to 40 dp of one line needs 3:1; a taller box is a paragraph and a shorter one is body text, both 4.5:1', () => {
+  assert.equal(isLargeText(71, 3), false);
+  assert.equal(isLargeText(72, 3), true);
+  assert.equal(isLargeText(120, 3), true);
+  assert.equal(isLargeText(121, 3), false);
+  assert.equal(isLargeText(48, 2), true);
+  assert.equal(isLargeText(47, 2), false);
+  const grey = (h) =>
+    png(300, 200, (x, y) =>
+      y >= 10 && y < 10 + h && x >= 10 && x < 200 && (x + y) % 3 === 0 ? [166, 166, 166] : WHITE,
+    );
+  // 166 on white is about 2.4:1: under even the large-text ratio, so a single large line fails with "under 3:1"
+  const single = measureScreen('Big', grey(80), tree(node('Heading', [10, 10, 200, 90])), {
+    density: 3,
+  });
+  assert.match(single.problems[0], /under 3:1/);
+  // a mid-grey of about 3.4:1 passes as a large line but fails as a 150 px tall paragraph
+  const mid = (h) =>
+    png(300, 200, (x, y) =>
+      y >= 10 && y < 10 + h && x >= 10 && x < 200 && (x + y) % 3 === 0 ? [140, 140, 140] : WHITE,
+    );
+  assert.deepEqual(
+    measureScreen('One', mid(80), tree(node('Heading', [10, 10, 200, 90]))).problems,
+    [],
+  );
+  assert.match(
+    measureScreen('Para', mid(150), tree(node('A long paragraph', [10, 10, 200, 160]))).problems[0],
+    /under 4\.5:1/,
+  );
+});
+
+test('decodePng reads the average and Paeth filters, which a real screenshot uses', () => {
+  // Filtered by hand from a 3 x 2 RGB image, so the decoder is checked against bytes it did not produce.
+  const pixels = [
+    [
+      [10, 20, 30],
+      [40, 50, 60],
+      [70, 80, 90],
+    ],
+    [
+      [15, 25, 35],
+      [45, 55, 65],
+      [75, 85, 95],
+    ],
+  ];
+  for (const filter of [3, 4]) {
+    const rows = [];
+    for (let y = 0; y < 2; y += 1) {
+      const line = [];
+      for (let x = 0; x < 3; x += 1)
+        for (let c = 0; c < 3; c += 1) {
+          const cur = pixels[y][x][c];
+          const left = x > 0 ? pixels[y][x - 1][c] : 0;
+          const up = y > 0 ? pixels[y - 1][x][c] : 0;
+          const upLeft = x > 0 && y > 0 ? pixels[y - 1][x - 1][c] : 0;
+          let predict = 0;
+          if (filter === 3) predict = (left + up) >> 1;
+          else {
+            const p = left + up - upLeft;
+            const [pa, pb, pc] = [Math.abs(p - left), Math.abs(p - up), Math.abs(p - upLeft)];
+            predict = pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft;
+          }
+          line.push((cur - predict + 256) & 255);
+        }
+      rows.push(Buffer.from([filter, ...line]));
+    }
+    const header = Buffer.alloc(13);
+    header.writeUInt32BE(3, 0);
+    header.writeUInt32BE(2, 4);
+    header.set([8, 2, 0, 0, 0], 8);
+    const file = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      chunk('IHDR', header),
+      chunk('IDAT', deflateSync(Buffer.concat(rows))),
+      chunk('IEND', Buffer.alloc(0)),
+    ]);
+    const image = decodePng(file);
+    for (let y = 0; y < 2; y += 1)
+      for (let x = 0; x < 3; x += 1)
+        assert.deepEqual(image.at(x, y), pixels[y][x], `filter ${filter} at ${x},${y}`);
+  }
 });

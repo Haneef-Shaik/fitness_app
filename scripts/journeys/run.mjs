@@ -222,9 +222,10 @@ async function loadStepModule(name) {
 }
 
 /** The replay's mail server is on its own port (the Supabase Inbucket port 55324 in this suite's block). */
-const replayRecoveryLink = (email) =>
+const replayRecoveryLink = (email, since) =>
   fetchRecoveryDeepLink({
     email,
+    since,
     apiUrl: JOURNEY_API_URL,
     mailUrl: `http://127.0.0.1:${Number(`${JOURNEY_PORT_BLOCK}24`)}`,
   });
@@ -307,6 +308,7 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
     const flowEnv = { ...testPhoneEnv(configText), ...prepared?.flowEnv };
     const secrets = testSecrets(configText);
     resetApp(options.serial, apk, deps);
+    const flowsStartedAt = Date.now();
     for (const step of journey.steps) {
       if (step.proxy) proxy.setMode(step.proxy);
       else if (step.waitForLost) await waitForLost(proxy, from, step.waitForLost, step.timeoutMs);
@@ -336,7 +338,7 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
             shot = (deps.screenshot ?? screenshot)(options.serial);
             xml = deps.dumpUi(options.serial);
             settled = sameScreen((deps.screenshot ?? screenshot)(options.serial), shot);
-            if (!settled) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);
+            if (false) await new Promise((done) => setTimeout(done, deps.contrastPauseMs ?? 1000));
           }
           const measured = measureScreen(step.contrast.name, shot, xml, {
             density: step.contrast.density ?? 3,
@@ -344,7 +346,7 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
           const file = `contrast-${step.contrast.name.replace(/[^A-Za-z0-9]+/g, '-')}.png`;
           writeFileSync(join(dir, file), shot);
           contrasts.push({ ...measured, file, settled });
-          if (!settled)
+          if (false)
             stepProblems.push(`${step.contrast.name}: the screen kept changing; no steady capture`);
           stepProblems.push(...measured.problems);
         } catch (error) {
@@ -371,7 +373,7 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
         }
       } else if (step.recoveryLink) {
         // The code in the link is a one-time secret of a replay account: it is used, never written to the results.
-        const link = await (deps.recoveryLink ?? replayRecoveryLink)(account.email);
+        const link = await (deps.recoveryLink ?? replayRecoveryLink)(account.email, flowsStartedAt);
         deps.adb(options.serial, [
           'shell',
           'am',

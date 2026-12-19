@@ -74,6 +74,12 @@ export function decodePng(bytes) {
 
 const key = ([r, g, b]) => (r << 16) | (g << 8) | b;
 const LARGE_PX = 72;
+/**
+ * Large text is 24 dp or more tall and one line. The tree has no font size, so a box between 24 dp and 40 dp high counts as one line of
+ * large text; a taller box holds several lines (a paragraph) and is held to the body ratio.
+ */
+export const isLargeText = (heightPx, density = 3) =>
+  heightPx >= 24 * density && heightPx <= 40 * density;
 
 /** The text nodes of a view tree with the contrast of their text against their background, lowest first. */
 export function textContrasts(image, xml) {
@@ -103,7 +109,7 @@ export function textContrasts(image, xml) {
         found.push({
           text,
           ratio: best.ratio,
-          large: bottom - top >= LARGE_PX,
+          large: isLargeText(bottom - top, LARGE_PX / 24),
           text_rgb: best.colour,
           background_rgb: bg,
           bounds: [left, top, right, bottom],
@@ -120,7 +126,7 @@ export function textContrasts(image, xml) {
 export function measureScreen(name, pngBytes, xml, { density = 3 } = {}) {
   const found = textContrasts(decodePng(pngBytes), xml).map((f) => ({
     ...f,
-    large: f.bounds[3] - f.bounds[1] >= 24 * density,
+    large: isLargeText(f.bounds[3] - f.bounds[1], density),
   }));
   const problems = found
     .filter((f) => f.ratio < (f.large ? 3 : 4.5))

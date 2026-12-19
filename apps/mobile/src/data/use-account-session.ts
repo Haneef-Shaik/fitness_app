@@ -6,7 +6,7 @@ import { signOutIsDeliberate } from '@/lib/sign-out-intent';
 import { takeRefusalDetail } from '@/lib/refusal-evidence';
 import { loadAccountSnapshot } from '@/features/auth/onboarding-api';
 import { deviceAdmits, forgetAccount } from '@/features/auth/session-actions';
-import { prefetchShellAccess } from '@/shell/access-prefetch';
+import { discardShellAccess, prefetchShellAccess } from '@/shell/access-prefetch';
 import { resolveColdStart } from './cold-start';
 import { recheckAdmission } from './recheck-admission';
 import { createRenewal, type Renewal } from './renewal';
@@ -58,6 +58,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
     let handled = false;
     const signedOut = () => {
       known.current = null;
+      discardShellAccess();
       onRecovery(false);
       // A refusal notice that is already showing stays until the member dismisses it.
       setState((now) => (now.phase === 'refused' ? now : { phase: 'signed_out' }));
@@ -66,6 +67,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       if (!active || handled) return;
       handled = true;
       known.current = null;
+      discardShellAccess();
       onRecovery(false);
       setState({ phase: 'refused', userId, ...(erased ? { erased: true } : {}) });
       // The client keeps the refused session until it is told to forget it, and would renew it again.

@@ -19,7 +19,13 @@ export function describeNodes(xml) {
   const visit = (nodes) => {
     for (const n of nodes) {
       const name = nameOf(n).trim();
-      if (name && n.right > n.left && n.bottom > n.top && n.package === APP_ID)
+      // A control with no name is kept (with an empty name): it is the finding, the thing TalkBack would read as just "button".
+      if (
+        (name || n.clickable === 'true') &&
+        n.right > n.left &&
+        n.bottom > n.top &&
+        n.package === APP_ID
+      )
         out.push({
           name: name.slice(0, 80),
           role: n.class?.split('.').at(-1) ?? 'node',
@@ -35,8 +41,14 @@ export function describeNodes(xml) {
   return out;
 }
 
-/** The centre of the first node whose text or description is exactly `label` (or matches it as a regular expression). */
-export function centreOf(xml, label) {
+/** What the controls of a described screen that TalkBack would read with no name are. */
+export const unnamedControls = (nodes) => nodes.filter((n) => n.clickable && !n.name);
+
+/**
+ * The centre of the first node whose text or description is exactly `label` (or matches it as a regular expression). With `packages`,
+ * only nodes whose package starts with one of those count: the restore runs from a trap and the foreground app can be any app.
+ */
+export function centreOf(xml, label, packages = null) {
   const want = label instanceof RegExp ? label : null;
   let found = null;
   const visit = (nodes) => {
@@ -44,6 +56,7 @@ export function centreOf(xml, label) {
       const names = [n.text, n['content-desc']];
       if (
         !found &&
+        (!packages || packages.some((p) => (n.package ?? '').startsWith(p))) &&
         names.some((v) => (want ? want.test(v ?? '') : v === label)) &&
         n.right > n.left
       )
@@ -97,7 +110,16 @@ export function driver(serial) {
 
 const talkbackOn = (d) =>
   /talkback/i.test(d.adb('shell', 'settings', 'get', 'secure', 'enabled_accessibility_services'));
-const has = (xml, label) => centreOf(xml, label) !== null;
+/** The restore only ever touches these system screens (Settings, TalkBack, the permission prompt and the maker's overlays). */
+export const SYSTEM_PACKAGES = [
+  'com.android.settings',
+  'com.google.android.marvin',
+  'com.google.android.permissioncontroller',
+  'com.android.permissioncontroller',
+  'com.oplus',
+  'com.coloros',
+];
+const has = (xml, label) => centreOf(xml, label, SYSTEM_PACKAGES) !== null;
 const readTree = (d) => {
   try {
     return d.dump();
@@ -113,7 +135,7 @@ const readTree = (d) => {
 function settleTalkBackScreens(d) {
   for (let i = 0; i < 10; i += 1) {
     const xml = readTree(d);
-    const deny = centreOf(xml, "Don't allow");
+    const deny = centreOf(xml, "Don't allow", SYSTEM_PACKAGES);
     if (deny) d.doubleTap(deny);
     else if (has(xml, 'Welcome to TalkBack')) d.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
     else return;
@@ -146,12 +168,12 @@ export function turnTalkBackOff(d) {
   for (let i = 0; i < 14 && talkbackOn(d); i += 1) {
     const xml = readTree(d);
     const target =
-      centreOf(xml, "Don't allow") ??
-      (has(xml, 'Stop TalkBack?') ? centreOf(xml, 'Stop') : null) ??
-      centreOf(xml, 'Turn off TalkBack') ??
-      (has(xml, 'Remove animations') ? centreOf(xml, 'TalkBack') : null) ??
-      (has(xml, 'Vision') ? centreOf(xml, 'Vision') : null) ??
-      (has(xml, 'TalkBack') && has(xml, 'Settings') ? centreOf(xml, 'On') : null);
+      centreOf(xml, "Don't allow", SYSTEM_PACKAGES) ??
+      (has(xml, 'Stop TalkBack?') ? centreOf(xml, 'Stop', SYSTEM_PACKAGES) : null) ??
+      centreOf(xml, 'Turn off TalkBack', SYSTEM_PACKAGES) ??
+      (has(xml, 'Remove animations') ? centreOf(xml, 'TalkBack', SYSTEM_PACKAGES) : null) ??
+      (has(xml, 'Vision') ? centreOf(xml, 'Vision', SYSTEM_PACKAGES) : null) ??
+      (has(xml, 'TalkBack') && has(xml, 'Settings') ? centreOf(xml, 'On', SYSTEM_PACKAGES) : null);
     if (target) d.doubleTap(target);
     else d.adb('shell', 'am', 'start', '-a', 'android.settings.ACCESSIBILITY_SETTINGS');
     sleep(3000);
@@ -160,7 +182,7 @@ export function turnTalkBackOff(d) {
 }
 
 const STAGES = [
-  { name: 'Today', go: null, expect: 'Train' },
+  { name: 'Today', go: null, expect: 'Search' },
   { name: 'Train', go: ['Train'], expect: 'History' },
   { name: 'Food', go: ['Food'], expect: 'Analytics' },
   { name: 'Progress', go: ['Progress'], expect: 'Goals' },
@@ -211,7 +233,7 @@ export async function run({ serial, dir }) {
         controls: nodes.filter((n) => n.clickable).length,
         nodes,
       });
-      const unnamed = nodes.filter((n) => n.clickable && !n.name);
+      const unnamed = unnamedControls(nodes);
       if (unnamed.length) problems.push(`${stage.name}: ${unnamed.length} controls have no name`);
     }
   } catch (error) {

@@ -114,6 +114,30 @@ test('a verify link that points anywhere but the replay is refused, and no reque
   assert.ok(!calls.some((c) => c.url.includes('evil.example')));
 });
 
+test('mail made before the step began is not used, and a mail with no link yet is waited past', async () => {
+  const old = fakes({ messages: [{ ID: 'old', Created: '2026-12-20T09:00:00Z' }] });
+  await assert.rejects(
+    fetchRecoveryDeepLink({
+      email: 'a@example.test',
+      apiUrl: API,
+      mailUrl: MAIL,
+      fetch: old.fetch,
+      waitMs: 0,
+      since: Date.parse('2026-12-20T09:30:00Z'),
+    }),
+    /no recovery mail/,
+  );
+  const link = await fetchRecoveryDeepLink({
+    email: 'a@example.test',
+    apiUrl: API,
+    mailUrl: MAIL,
+    fetch: fakes().fetch,
+    waitMs: 0,
+    since: Date.parse('2026-12-20T09:30:00Z'),
+  });
+  assert.equal(link, `fitlog://auth/callback?code=${CODE}`);
+});
+
 test('no mail in time, no link in the mail, and a refused verify are each a clear error', async () => {
   const none = fakes({ messages: [] });
   await assert.rejects(

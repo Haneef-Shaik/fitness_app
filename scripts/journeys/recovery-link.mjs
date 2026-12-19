@@ -39,22 +39,38 @@ export async function fetchRecoveryDeepLink({
   mailUrl,
   fetch = globalThis.fetch,
   waitMs = 30_000,
+  since = 0,
 }) {
+  const json = async (url) => {
+    const answer = await fetch(url);
+    if (answer.ok === false) throw new Error(`the mail server answered ${answer.status}`);
+    return answer.json();
+  };
   const deadline = Date.now() + waitMs;
-  let newest = null;
+  let url = null;
+  let seen = false;
+  // Only mail made at or after `since` counts (an earlier reset mail for the same address holds a spent code), and the wait goes on
+  // until a mail with a verify link has arrived, newest first.
   for (;;) {
-    const found = await fetch(
-      `${mailUrl}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
-    ).then((r) => r.json());
-    newest =
-      [...(found.messages ?? [])].sort((a, b) => b.Created.localeCompare(a.Created))[0] ?? null;
-    if (newest || Date.now() >= deadline) break;
+    const found = await json(`${mailUrl}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`);
+    const fresh = [...(found.messages ?? [])]
+      .filter((m) => Date.parse(m.Created) >= since)
+      .sort((a, b) => b.Created.localeCompare(a.Created));
+    seen = seen || fresh.length > 0;
+    for (const mail of fresh) {
+      const message = await json(`${mailUrl}/api/v1/message/${mail.ID}`);
+      url = verifyUrlIn(`${message.Text ?? ''}\n${message.HTML ?? ''}`);
+      if (url) break;
+    }
+    if (url || Date.now() >= deadline) break;
     await sleep(1000);
   }
-  if (!newest) throw new Error(`no recovery mail for the member arrived within ${waitMs} ms`);
-  const message = await fetch(`${mailUrl}/api/v1/message/${newest.ID}`).then((r) => r.json());
-  const url = verifyUrlIn(`${message.Text ?? ''}\n${message.HTML ?? ''}`);
-  if (!url) throw new Error('the recovery mail has no verify link');
+  if (!url)
+    throw new Error(
+      seen
+        ? 'the recovery mail has no verify link'
+        : `no recovery mail for the member arrived within ${waitMs} ms`,
+    );
   if (new URL(url).origin !== new URL(apiUrl).origin)
     throw new Error(`the verify link is on ${new URL(url).origin}, not the replay ${apiUrl}`);
   const answer = await fetch(url, { redirect: 'manual' });

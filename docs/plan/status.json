@@ -434,12 +434,12 @@
       "at": "2026-12-18T21:44:05.057Z"
     },
     "AP-2.relink": {
-      "status": "claimed",
-      "who": "S8",
-      "ref": "plan/ap-2-relink",
-      "note": "attempt 1; split member-store first as its own commit; phone only via lock, no emulators; owner: no handoffs",
-      "by": "session:S8",
-      "at": "2026-12-18T23:20:44.552Z"
+      "status": "in review",
+      "who": "orchestrator",
+      "ref": "ebc70483",
+      "note": "verifier pass attempt 1; AC38 and AC14 pass on CPH2381; AC01 fails later at add-planned-exercise (unrelated, risk noted for QA-3)",
+      "by": "session:orchestrator",
+      "at": "2026-12-19T01:21:29.349Z"
     }
   }
 }

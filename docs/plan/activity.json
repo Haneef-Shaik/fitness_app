@@ -2417,5 +2417,17 @@
     "by": "session:S8",
     "at": "2026-12-18T23:20:44.552Z",
     "id": "a-1797636044552-dw6jci"
+  },
+  {
+    "kind": "update",
+    "goal": "AP-2.relink",
+    "from": "claimed",
+    "to": "in review",
+    "who": "orchestrator",
+    "ref": "ebc70483",
+    "note": "verifier pass attempt 1; AC38 and AC14 pass on CPH2381; AC01 fails later at add-planned-exercise (unrelated, risk noted for QA-3)",
+    "by": "session:orchestrator",
+    "at": "2026-12-19T01:21:29.349Z",
+    "id": "a-1797643289349-k6756s"
   }
 ]

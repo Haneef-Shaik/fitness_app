@@ -1,0 +1,16 @@
+# verify-account on fitlog_qa3rest_replay (http://127.0.0.1:63221), 2026-12-19T16:14:52Z, HEAD 14e3cb25
+ok - every profile has a member actor row, and onboarding creates one
+ok - actor references on gym and job records point at private.actors with RESTRICT; only the gym link and the offboarding marker still reference profiles
+ok - an erased actor is never active and can never onboard again, whatever a stale profile says
+ok - a gym owner with audit, command and role rows can lose their profile; the gym records keep the actor id
+ok - the registry classifies every table that refers to an account (catalogue sweep)
+ok - an export request queues one job due within 24 hours; a repeat or a second request returns it; another kind of operation ID is refused
+ok - the worker builds the bundle before the deadline; the manifest lists every exported registry entity with row counts that equal the database
+ok - every file downloads with its manifest checksum, carries only the member's own rows, and never another member's ids
+ok - another member and anon get nothing; the member gets an export-ready notice that points at the export
+ok - after 48 hours the link is gone (410) and a new export can be requested and built
+ok - an export queued for an account that has since asked for deletion builds nothing and is cancelled
+ok - an export that keeps failing ends failed, tells the member, and a missed 24-hour deadline raises one operator alert
+ok - the gym claim never takes an account job, and the account claim never takes a gym job
+
+account passed, 13 checks on http://127.0.0.1:63221

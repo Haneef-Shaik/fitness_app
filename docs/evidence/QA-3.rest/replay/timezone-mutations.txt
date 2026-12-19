@@ -1,0 +1,37 @@
+# AC16 time zone mutation checks, 2026-12-19T16:16:34Z
+## m1: a zone change recomputes every workout and meal local_date in the new zone
+ok - the rows start on the Kolkata date, with their instants and the zone they were saved in
+ok - after the member's zone is changed to Pacific/Auckland, every stored instant, local date and zone is unchanged
+ok - through the member's own reads in Pacific/Auckland, history and the diary still show the Kolkata date
+not ok - after the member's zone is changed to America/Los_Angeles, every stored instant, local date and zone is unchanged
+ok - through the member's own reads in America/Los_Angeles, history and the diary still show the Kolkata date
+ok - a row saved after the change takes the new zone and its own date, and the old rows still do not move
+ok - one member's zone change leaves another member's rows and zone alone
+1 of 7 timezone checks failed: after the member's zone is changed to America/Los_Angeles, every stored instant, local date and zone is unchanged
+## m2: a zone change shifts every body entry's instant
+ok - the rows start on the Kolkata date, with their instants and the zone they were saved in
+not ok - after the member's zone is changed to Pacific/Auckland, every stored instant, local date and zone is unchanged
+ok - through the member's own reads in Pacific/Auckland, history and the diary still show the Kolkata date
+not ok - after the member's zone is changed to America/Los_Angeles, every stored instant, local date and zone is unchanged
+ok - through the member's own reads in America/Los_Angeles, history and the diary still show the Kolkata date
+not ok - a row saved after the change takes the new zone and its own date, and the old rows still do not move
+ok - one member's zone change leaves another member's rows and zone alone
+3 of 7 timezone checks failed: after the member's zone is changed to Pacific/Auckland, every stored instant, local date and zone is unchanged; after the member's zone is changed to America/Los_Angeles, every stored instant, local date and zone is unchanged; a row saved after the change takes the new zone and its own date, and the old rows still do not move
+## m3: a zone change rewrites the zone of every body entry (and so, for a reader, its date)
+ok - the rows start on the Kolkata date, with their instants and the zone they were saved in
+not ok - after the member's zone is changed to Pacific/Auckland, every stored instant, local date and zone is unchanged
+ok - through the member's own reads in Pacific/Auckland, history and the diary still show the Kolkata date
+not ok - after the member's zone is changed to America/Los_Angeles, every stored instant, local date and zone is unchanged
+ok - through the member's own reads in America/Los_Angeles, history and the diary still show the Kolkata date
+not ok - a row saved after the change takes the new zone and its own date, and the old rows still do not move
+ok - one member's zone change leaves another member's rows and zone alone
+3 of 7 timezone checks failed: after the member's zone is changed to Pacific/Auckland, every stored instant, local date and zone is unchanged; after the member's zone is changed to America/Los_Angeles, every stored instant, local date and zone is unchanged; a row saved after the change takes the new zone and its own date, and the old rows still do not move
+## no mutant (restored)
+ok - the rows start on the Kolkata date, with their instants and the zone they were saved in
+ok - after the member's zone is changed to Pacific/Auckland, every stored instant, local date and zone is unchanged
+ok - through the member's own reads in Pacific/Auckland, history and the diary still show the Kolkata date
+ok - after the member's zone is changed to America/Los_Angeles, every stored instant, local date and zone is unchanged
+ok - through the member's own reads in America/Los_Angeles, history and the diary still show the Kolkata date
+ok - a row saved after the change takes the new zone and its own date, and the old rows still do not move
+ok - one member's zone change leaves another member's rows and zone alone
+timezone passed, 7 checks on http://127.0.0.1:63221

@@ -1,0 +1,14 @@
+# verify-erasure on fitlog_qa3rest_replay (http://127.0.0.1:63221), 2026-12-19T16:14:57Z, HEAD 14e3cb25
+ok - the preview shows the consequences, and a sole gym owner is told to transfer first
+ok - a request is refused without confirmation, from a sole gym owner, without a recent sign-in, and without a session
+ok - step 1 happens with the request: sessions end, sign-in is refused, roles are revoked, exports cancelled and bundles purged
+ok - steps called out of order are refused: no object step before the tombstone, no tombstone without a receipt
+ok - a failed tombstone append stops erasure before any object or row is deleted, alerts, and retries
+ok - the tombstone is appended and confirmed before erased_at is set; objects wait for upload URLs to die
+ok - steps 3 to 5 empty the prefix, the personal rows and the profile; between steps 5 and 6 the account can neither sign in nor onboard
+ok - after step 6 nothing in the database refers to the account except actor-keyed gym and job records; status reads completed
+ok - restoring the pre-erasure snapshot into a scratch database and replaying the register does not resurrect the account
+ok - the public web page: its origin passes the CORS preflight, and its own calls sign in, preview and request (source web); status is service-role only
+ok - an erasure past its 30 days is signalled once, and the job is still completed afterwards
+
+erasure passed, 11 checks on http://127.0.0.1:63221

@@ -5,6 +5,7 @@ import {
   NETWORK_SECURITY_XML,
   buildEnv,
   gradleArgs,
+  parseBuildArgs,
   patchGradle,
   patchManifest,
 } from './build-apk.mjs';
@@ -96,4 +97,23 @@ test('a journey build takes a text size only when asked, and only from 100% to 3
     undefined,
   );
   for (const bad of [0, 0.5, 4, 'abc']) assert.throws(() => buildEnv({}, key, bad), /font scale/);
+});
+
+test('the command line carries the font scale to the build, and a build without it follows the phone', () => {
+  assert.deepEqual(
+    parseBuildArgs([
+      '--out',
+      '/o',
+      '--key',
+      'sb_publishable_x',
+      '--abi',
+      'arm64-v8a',
+      '--font-scale',
+      '2',
+    ]),
+    { out: '/o', publishableKey: 'sb_publishable_x', abi: 'arm64-v8a', fontScale: '2' },
+  );
+  const plain = parseBuildArgs(['--out', '/o', '--key', 'sb_publishable_x']);
+  assert.equal(plain.abi, 'arm64-v8a');
+  assert.equal('fontScale' in plain, false);
 });

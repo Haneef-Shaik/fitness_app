@@ -147,17 +147,26 @@ function option(argv, name) {
   return at >= 0 ? argv[at + 1] : undefined;
 }
 
+/** The command line as build() takes it; `--font-scale` (1 to 3) is the QA-3 large-text build. */
+export function parseBuildArgs(argv) {
+  const fontScale = option(argv, '--font-scale');
+  return {
+    out: option(argv, '--out'),
+    publishableKey: option(argv, '--key'),
+    abi: option(argv, '--abi') ?? 'arm64-v8a',
+    ...(fontScale === undefined ? {} : { fontScale }),
+  };
+}
+
 if (invokedDirectly(import.meta.url)) {
-  const argv = process.argv.slice(2);
-  const out = option(argv, '--out');
-  const publishableKey = option(argv, '--key');
-  if (!out || !publishableKey) {
+  const args = parseBuildArgs(process.argv.slice(2));
+  if (!args.out || !args.publishableKey) {
     process.stderr.write(
-      'usage: node scripts/journeys/build-apk.mjs --out <dir> --key <publishable key> [--abi <abi>]\n',
+      'usage: node scripts/journeys/build-apk.mjs --out <dir> --key <publishable key> [--abi <abi>] [--font-scale 1..3]\n',
     );
     process.exitCode = 2;
   } else {
-    const meta = build({ out, publishableKey, abi: option(argv, '--abi') ?? 'arm64-v8a' });
+    const meta = build(args);
     process.stdout.write(
       `built ${meta.apk} (${meta.bytes} bytes, ${meta.sha256}) from ${meta.commit}\n`,
     );

@@ -1,19 +1,25 @@
-# D17 (QA-3), part 4: the account is active again. Sign out of the unavailable screen and sign in again: the parked set comes back on the workout
-# and is delivered once; the workout shows both sets and, in the end, Synced.
+# D17 (QA-3), part 4: the account is active again. The app is relaunched and admits it again (or signs in again): the parked set comes back on the
+# workout and is delivered once; the workout shows both sets and, in the end, Synced.
 appId: ${APP_ID}
 name: D17 part 4, signed in again, the parked set returns
 ---
 - launchApp
 - runFlow: common/dismiss-system-dialog.yaml
 - extendedWaitUntil:
-    visible: 'This account is not available|I already have an account'
+    visible: 'Resume workout|This account is not available|I already have an account'
     timeout: 60000
+# Admitted again on relaunch: the kept session goes straight to Today (the first branch needs nothing more). If the app still shows
+# the unavailable screen, or the sign-in screen, the account signs in again by hand.
 - runFlow:
     when:
       visible: 'This account is not available'
     commands:
       - tapOn: 'Sign out'
-- runFlow: common/sign-in.yaml
+- runFlow:
+    when:
+      visible: 'I already have an account'
+    commands:
+      - runFlow: common/sign-in.yaml
 - runFlow: common/open-active-workout.yaml
 - scrollUntilVisible:
     element: 'Synced'

@@ -1,0 +1,28 @@
+# AC15, the exercise half, continued: the finished workout of three days ago still names the exercise as it was and shows its set.
+appId: ${APP_ID}
+name: AC15 The old workout still shows the exercise as it was
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000
+- runFlow:
+    file: common/open-train.yaml
+    env:
+      WAITFOR: 'History'
+- scrollUntilVisible:
+    element: 'Workout history'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Workout history'
+- extendedWaitUntil:
+    visible: 'Cable day.*${SESSION_DATE}.*'
+    timeout: 30000
+- tapOn: 'Cable day.*${SESSION_DATE}.*'
+- extendedWaitUntil:
+    visible: '${EXERCISE}'
+    timeout: 20000
+- assertNotVisible: '${EXERCISE} 2.*'
+- assertVisible: '.*10 × 30.*'
+- takeScreenshot: sn-old-workout

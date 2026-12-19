@@ -1,0 +1,16 @@
+# AC15, the food half, continued: the diary still shows the meal with the 120 kcal it was logged with, not the edited 200.
+appId: ${APP_ID}
+name: AC15 The diary still shows the meal as logged
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000
+- tapOn: 'Food'
+- extendedWaitUntil:
+    visible: 'Journey oats.*'
+    timeout: 30000
+- assertVisible: '.*120 kcal.*'
+- assertNotVisible: '.*200 kcal.*'
+- takeScreenshot: sn-diary-after

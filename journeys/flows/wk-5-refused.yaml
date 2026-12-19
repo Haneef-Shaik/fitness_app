@@ -1,0 +1,33 @@
+# AC30 erasure, on the phone, after the worker has erased the account: the app starts signed out, and the old email and password are
+# refused on the log-in screen.
+appId: ${APP_ID}
+name: AC30 After erasure the phone is signed out and the old password is refused
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- scrollUntilVisible:
+    element: 'I already have an account'
+    timeout: 60000
+    visibilityPercentage: 50
+- takeScreenshot: wk-signed-out
+- tapOn: 'I already have an account'
+- scrollUntilVisible:
+    element: 'Email'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Email'
+- eraseText
+- inputText: ${EMAIL}
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Password'
+- tapOn: 'Password'
+- eraseText
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: 'Log in'
+- extendedWaitUntil:
+    visible: 'That email and password do not match.*'
+    timeout: 60000
+- takeScreenshot: wk-old-password-refused
+- assertNotVisible: 'Train'

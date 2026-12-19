@@ -1,0 +1,46 @@
+# AC15 on the phone, the exercise half: the custom exercise "Journey cable press" was used by last week's "Cable day". Rename it in the library
+# (saving makes version 2), then open the old workout: it still shows the exercise by the name it had, with its 10 x 30 kg set.
+appId: ${APP_ID}
+name: AC15 Edit an exercise after use; the old workout keeps its version
+---
+- runFlow: common/sign-in.yaml
+- runFlow:
+    file: common/open-train.yaml
+    env:
+      WAITFOR: 'Exercise library'
+- tapOn: 'Exercise library'
+- extendedWaitUntil:
+    visible: 'Search exercises'
+    timeout: 20000
+- tapOn: 'Search exercises'
+- waitForAnimationToEnd:
+    timeout: 1500
+- inputText: 'Journey cable'
+- hideKeyboard
+- extendedWaitUntil:
+    visible: '${EXERCISE}.*'
+    timeout: 20000
+- tapOn: '${EXERCISE}.*'
+- extendedWaitUntil:
+    visible: 'Edit exercise'
+    timeout: 20000
+- tapOn: 'Edit exercise'
+- extendedWaitUntil:
+    visible: 'Saving makes a new version\. Past workouts keep the version they used\.'
+    timeout: 20000
+- takeScreenshot: sn-exercise-editor
+- tapOn: 'Exercise name'
+- waitForAnimationToEnd:
+    timeout: 1500
+- eraseText
+- inputText: '${EXERCISE} 2'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Save'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: '${EXERCISE} 2.*'
+    timeout: 30000
+- takeScreenshot: sn-exercise-renamed

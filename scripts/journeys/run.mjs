@@ -282,6 +282,8 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
   const screens = [];
   const contrasts = [];
   const modules = [];
+  /** Shared by the module steps of one journey: a module that starts a process leaves its clean-up here. */
+  const moduleState = { cleanups: [] };
   const stepProblems = [];
   const result = (extra) => ({
     id,
@@ -361,9 +363,8 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
         try {
           const mod = await (deps.stepModule ?? loadStepModule)(step.module);
           const { problems: found = [], ...rest } = await mod.run({
-            serial: options.serial,
-            dir,
-            account,
+            ...{ serial: options.serial, dir, account, keys, state: moduleState },
+            ...{ args: step.args ?? {}, stackDir: options['stack-dir'] },
           });
           modules.push({ name: step.module, ...rest });
           stepProblems.push(...found.map((p) => `${step.module}: ${p}`));
@@ -485,6 +486,17 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
     const message = error instanceof Error ? error.message : String(error);
     process.stdout.write(`    error: ${message}\n`);
     return result({ problems: [], error: message });
+  } finally {
+    // A process a module started (the account worker) never outlives its journey, whatever the journey did.
+    for (const cleanup of moduleState.cleanups.splice(0).reverse()) {
+      try {
+        await cleanup();
+      } catch (error) {
+        process.stdout.write(
+          `    clean-up failed: ${error instanceof Error ? error.message : error}\n`,
+        );
+      }
+    }
   }
 }
 

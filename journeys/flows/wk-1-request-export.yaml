@@ -1,0 +1,31 @@
+# AC30 export, on the phone: sign in, open Settings > Data and privacy > Request or download an export, request one, and see it
+# "Preparing" with its deadline. The account worker is not running yet (the runner starts it later), so "Preparing" is what the member sees
+# meanwhile (AC32: an accurate state while the worker is down).
+appId: ${APP_ID}
+name: AC30 Request an export while the worker is down
+---
+- runFlow: common/sign-in.yaml
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element: 'Data and privacy.*'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Data and privacy.*'
+- extendedWaitUntil:
+    visible: 'Request or download an export'
+    timeout: 20000
+- tapOn: 'Request or download an export'
+- extendedWaitUntil:
+    visible: 'No exports yet'
+    timeout: 30000
+- takeScreenshot: wk-exports-empty
+- tapOn: 'Request export'
+- extendedWaitUntil:
+    visible: 'Export requested\. It will be ready by.*'
+    timeout: 30000
+- extendedWaitUntil:
+    visible: 'Preparing'
+    timeout: 15000
+- assertVisible: 'Ready by.*'
+- assertNotVisible: 'Ready to download'
+- takeScreenshot: wk-export-preparing

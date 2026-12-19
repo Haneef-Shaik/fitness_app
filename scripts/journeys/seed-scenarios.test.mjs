@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { JOURNEY_API_URL } from './config.mjs';
-import { seedBody, seedFood, seedTraining, shortDate } from './seed-scenarios.mjs';
+import { seedBody, seedFood, seedSnapshots, seedTraining, shortDate } from './seed-scenarios.mjs';
 
 const keys = {
   apiUrl: JOURNEY_API_URL,
@@ -143,4 +143,26 @@ test('seeding refuses any address but the journey replay', async () => {
       seedFood({ ...keys, apiUrl: 'http://127.0.0.1:55321' }, account, { send: async () => ({}) }),
     /Seeding only on/,
   );
+});
+
+test('snapshots: a custom exercise used in a finished workout, and a custom food logged today, in that order', async () => {
+  const { operations, send } = fakeReplay();
+  const seeded = await seedSnapshots(keys, account, { now: NOW, send });
+  assert.deepEqual(
+    operations.map((o) => o.kind),
+    ['exercise.save', 'session.create', 'set.commit', 'session.finish', 'food.save', 'meal.log'],
+  );
+  const [saved, created, committed, , food, meal] = operations;
+  assert.equal(saved.payload.exercise.name, 'Journey cable press');
+  const instance = created.payload.session.instances[0];
+  assert.equal(instance.exercise.id, saved.payload.exercise.id, 'the session holds that exercise');
+  assert.equal(instance.exercise.version, 1);
+  assert.equal(committed.payload.set.reps, 10);
+  assert.equal(committed.payload.set.loadKg, 30);
+  assert.equal(meal.payload.meal.source, 'food');
+  assert.equal(meal.payload.meal.foodId, food.payload.food.id);
+  assert.equal(meal.payload.meal.localDate, '2026-12-19');
+  assert.equal(seeded.flowEnv.SESSION_DATE, '16 Dec 2026');
+  assert.equal(seeded.flowEnv.EXERCISE, 'Journey cable press');
+  assert.equal(seeded.flowEnv.FOOD, 'Journey oats');
 });

@@ -1,0 +1,52 @@
+# AC30 erasure, on the phone: Settings > Data and privacy > Delete account, confirm with the password if asked, type DELETE and delete. The
+# server ends every session; the phone shows the receipt "Deletion requested ... You're signed out on every device".
+appId: ${APP_ID}
+name: AC30 Delete the account
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element: 'Data and privacy.*'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Data and privacy.*'
+- extendedWaitUntil:
+    visible: 'Delete account'
+    timeout: 20000
+- tapOn: 'Delete account'
+- extendedWaitUntil:
+    visible: 'Delete your account\?'
+    timeout: 30000
+- takeScreenshot: wk-delete-screen
+- runFlow:
+    when:
+      visible: 'Confirm it’s you'
+    commands:
+      - tapOn: 'Password'
+      - inputText: ${PASSWORD}
+      - hideKeyboard
+      - tapOn: 'Confirm'
+      - extendedWaitUntil:
+          notVisible: 'Confirm it’s you'
+          timeout: 30000
+- scrollUntilVisible:
+    element: 'Type DELETE to confirm'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Type DELETE to confirm'
+- inputText: 'DELETE'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Delete account'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Delete account'
+- extendedWaitUntil:
+    visible: 'Deletion requested'
+    timeout: 60000
+- takeScreenshot: wk-delete-receipt
+- assertVisible: 'Your data will be erased by.*'

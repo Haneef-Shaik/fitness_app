@@ -9,6 +9,8 @@ import {
   checkLargeText,
   checkSwitchUser,
   checkFood,
+  checkConflict,
+  checkSnapshots,
   checkTraining,
   localDateOf,
 } from './verify-server.mjs';
@@ -553,4 +555,91 @@ test('large text: one 5 x 60 set in an open workout passes; two sets, another fi
     checkLargeText({ ...ok, sessions: [ws('1')] }).join('\n'),
     /completed, expected in_progress|is completed/,
   );
+});
+
+// AC29: the phone removed the strongest set (5 x 100) of the old workout offline, and the second client had changed it to 6 x 100.
+const conflictServer = (strongest) => ({
+  sessions: [ws('1'), ws('2'), ws('3', { status: 'in_progress', ended_at: null })],
+  sets: [
+    ps('a', '1', 10, 50),
+    strongest,
+    ps('c', '2', 10, 40, { set_type: 'warmup' }),
+    ps('d', '2', 8, 80),
+    ps('e', '2', 8, 80),
+    ps('f', '2', 8, 80),
+    ps('g', '3', 5, 60),
+  ],
+});
+
+test("conflict: keeping the server leaves the second client's 6 x 100 live, applying as a correction deletes it, nothing else moves", () => {
+  const edited = ps('b', '1', 6, 100);
+  const removed = ps('b', '1', 6, 100, { deleted_at: '2026-12-19T01:00:00Z' });
+  assert.deepEqual(checkConflict({ ...conflictServer(edited), choice: 'server' }), []);
+  assert.deepEqual(checkConflict({ ...conflictServer(removed), choice: 'correction' }), []);
+});
+
+test('conflict: the wrong end state for the choice, an overwritten edit, a lost set or a changed workout each fail', () => {
+  const edited = ps('b', '1', 6, 100);
+  const removed = ps('b', '1', 6, 100, { deleted_at: '2026-12-19T01:00:00Z' });
+  assert.match(
+    checkConflict({ ...conflictServer(removed), choice: 'server' }).join('\n'),
+    /kept the server.*deleted/,
+  );
+  assert.match(
+    checkConflict({ ...conflictServer(edited), choice: 'correction' }).join('\n'),
+    /correction.*still live/,
+  );
+  const silent = ps('b', '1', 5, 100);
+  assert.match(
+    checkConflict({ ...conflictServer(silent), choice: 'server' }).join('\n'),
+    /second client's edit.*6 x 100|6x100/,
+  );
+  const lost = conflictServer(edited);
+  lost.sets = lost.sets.filter((row) => row.id !== 'a');
+  assert.match(checkConflict({ ...lost, choice: 'server' }).join('\n'), /10x50/);
+  const changed = conflictServer(edited);
+  changed.sets.push(ps('z', '3', 5, 60));
+  assert.match(checkConflict({ ...changed, choice: 'server' }).join('\n'), /draft/);
+  assert.throws(() => checkConflict({ ...conflictServer(edited), choice: 'other' }), /choice/);
+});
+
+// AC15: the phone renamed the custom exercise and raised the custom food from 120 to 200 kcal; the old workout and the diary kept version 1.
+const snapshotsServer = () => ({
+  sessions: [
+    ws('1', {
+      instances: [{ exercise: { name: 'Journey cable press', version: 1 } }],
+    }),
+  ],
+  sets: [ps('a', '1', 10, 30)],
+  exercises: [
+    { id: 'x', version: 1, name: 'Journey cable press' },
+    { id: 'x', version: 2, name: 'Journey cable press 2' },
+  ],
+  foods: [
+    { id: 'f', version: 1, nutrients: { kcal: 120 } },
+    { id: 'f', version: 2, nutrients: { kcal: 200 } },
+  ],
+  mealItems: [{ id: 'm', kcal: 120, food_id: 'f', food_version: 1, deleted_at: null }],
+});
+
+test('snapshots: new versions saved, the old workout and the logged meal keep version 1, passes', () => {
+  assert.deepEqual(checkSnapshots(snapshotsServer()), []);
+});
+
+test('snapshots: an edit that was not saved, or that changed the past, fails', () => {
+  const noEdit = snapshotsServer();
+  noEdit.exercises = noEdit.exercises.slice(0, 1);
+  assert.match(checkSnapshots(noEdit).join('\n'), /exercise.*version 2/);
+  const foodUnsaved = snapshotsServer();
+  foodUnsaved.foods = foodUnsaved.foods.slice(0, 1);
+  assert.match(checkSnapshots(foodUnsaved).join('\n'), /food.*version 2/);
+  const renamedPast = snapshotsServer();
+  renamedPast.sessions[0].instances[0].exercise.name = 'Journey cable press 2';
+  assert.match(checkSnapshots(renamedPast).join('\n'), /old workout.*exercise/);
+  const meal = snapshotsServer();
+  meal.mealItems[0].kcal = 200;
+  assert.match(checkSnapshots(meal).join('\n'), /meal.*120/);
+  const load = snapshotsServer();
+  load.sets = [ps('a', '1', 10, 35)];
+  assert.match(checkSnapshots(load).join('\n'), /10x30/);
 });

@@ -691,6 +691,76 @@ test('a module step runs a file of scripts/journeys/steps and reports its proble
     }
   }));
 
+test('a module step gets its arguments, the replay keys and a state it can leave a clean-up in, which runs when the journey ends', async () =>
+  inTemp(async (out) => {
+    const original = JOURNEYS.CS.steps;
+    JOURNEYS.CS.steps = [
+      { module: 'first', args: { action: 'start' } },
+      { module: 'second', args: { action: 'check' } },
+    ];
+    try {
+      const seen = [];
+      const cleaned = [];
+      const result = await runJourney(
+        {
+          id: 'CS',
+          options: { serial: 's', 'stack-dir': '/replay' },
+          device: {},
+          keys: { k: 1 },
+          proxy: fakeProxy(),
+          out,
+        },
+        {
+          ...deps(() => 0, []),
+          stepModule: async (name) => ({
+            run: async (args) => {
+              seen.push([name, args]);
+              if (name === 'first') args.state.cleanups.push(() => cleaned.push('first'));
+              if (name === 'second') throw new Error('stop here');
+              return {};
+            },
+          }),
+        },
+      );
+      assert.deepEqual(seen[0][1].args, { action: 'start' });
+      assert.deepEqual(seen[0][1].keys, { k: 1 });
+      assert.equal(seen[0][1].stackDir, '/replay');
+      assert.equal(seen[0][1].state, seen[1][1].state, 'one state for the whole journey');
+      assert.deepEqual(cleaned, ['first'], 'the clean-up ran after the last step');
+      assert.match(result.problems.join('\n'), /second: stop here/);
+    } finally {
+      JOURNEYS.CS.steps = original;
+    }
+  }));
+
+test('a clean-up registered by a module still runs when the journey fails before its end', async () =>
+  inTemp(async (out) => {
+    const original = JOURNEYS.CS.steps;
+    JOURNEYS.CS.steps = [{ module: 'first' }, { flow: 'x.yaml' }];
+    try {
+      const cleaned = [];
+      const result = await runJourney(
+        { id: 'CS', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy: fakeProxy(), out },
+        {
+          ...deps(() => 0, []),
+          stepModule: async () => ({
+            run: async ({ state }) => {
+              state.cleanups.push(() => cleaned.push('done'));
+              return {};
+            },
+          }),
+          readServer: async () => {
+            throw new Error('server read failed');
+          },
+        },
+      );
+      assert.deepEqual(cleaned, ['done']);
+      assert.equal(result.error, 'server read failed');
+    } finally {
+      JOURNEYS.CS.steps = original;
+    }
+  }));
+
 test('a module step cannot name a path: only lower-case words and hyphens load', async () =>
   inTemp(async (out) => {
     const original = JOURNEYS.CS.steps;

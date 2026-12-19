@@ -78,7 +78,10 @@ export async function memberApplier(keys, account, send = globalThis.fetch) {
  * A workout of bench sets at given instants. `sets` are `{reps, loadKg, type?}`; `finished: false` leaves a draft.
  * Returns the session id, the set ids in order and the final revision.
  */
-async function workout({ apply, account }, { name, startedAt, sets, finished = true }) {
+async function workout(
+  { apply, account },
+  { name, startedAt, sets, finished = true, exercise = bench },
+) {
   const id = randomUUID();
   const instanceId = randomUUID();
   const session = {
@@ -93,7 +96,7 @@ async function workout({ apply, account }, { name, startedAt, sets, finished = t
     localDate: localDate(startedAt),
     timezone: ZONE,
     sets: [],
-    instances: [{ id: instanceId, exercise: bench, prescription: null, skipped: false }],
+    instances: [{ id: instanceId, exercise, prescription: null, skipped: false }],
     pauses: [],
   };
   let { revision } = await apply('session.create', id, 0, { session });
@@ -335,4 +338,79 @@ export async function seedFood(keys, account, { now = new Date(), send } = {}) {
     meals.push({ id, label });
   }
   return { targetId, meals };
+}
+
+/**
+ * AC15 (QA-3.rest). A custom exercise "Journey cable press" (version 1) used by a finished workout three days ago (one set, 10 x 30 kg), and a
+ * custom food "Journey oats" (120 kcal per 100 g) logged today as 100 g. The phone edits the exercise and the food; the old workout and the diary
+ * keep the version they used.
+ */
+export async function seedSnapshots(keys, account, { now = new Date(), send } = {}) {
+  const ctx = await memberApplier(keys, account, send);
+  const { apply } = ctx;
+  const today = localDate(now);
+  const exerciseId = randomUUID();
+  const draft = {
+    id: exerciseId,
+    name: 'Journey cable press',
+    type: 'resistance',
+    loadBasis: 'total',
+    multiplier: 1,
+    equipment: 'Cable',
+    primaryMuscles: ['Chest'],
+    secondaryMuscles: ['Triceps'],
+    instructions: '',
+    aliases: [],
+  };
+  await apply('exercise.save', exerciseId, 0, { exercise: draft });
+  const exercise = { ...draft, version: 1, ownerId: account.id, archived: false };
+  const sessionDate = addDays(today, -3);
+  const session = await workout(
+    { apply, account },
+    {
+      name: 'Cable day',
+      startedAt: at(sessionDate, 18),
+      sets: [{ reps: 10, loadKg: 30 }],
+      exercise,
+    },
+  );
+  const foodId = randomUUID();
+  await apply('food.save', foodId, 0, {
+    food: {
+      id: foodId,
+      name: 'Journey oats',
+      aliases: [],
+      brand: '',
+      referenceQuantity: 100,
+      referenceUnit: 'g',
+      nutrients: nutrients(120, 6, 20, 2),
+      servings: [],
+      source: 'QA-3.rest',
+    },
+  });
+  const mealId = randomUUID();
+  await apply('meal.log', mealId, 0, {
+    meal: {
+      id: mealId,
+      category: 'breakfast',
+      consumedAt: new Date(now.getTime() - 5 * 60_000).toISOString(),
+      localDate: today,
+      timezone: ZONE,
+      source: 'food',
+      foodId,
+      foodVersion: null,
+      amount: { kind: 'reference', quantity: 100, unit: 'g' },
+    },
+  });
+  return {
+    exerciseId,
+    foodId,
+    mealId,
+    session,
+    flowEnv: {
+      SESSION_DATE: shortDate(sessionDate),
+      EXERCISE: draft.name,
+      FOOD: 'Journey oats',
+    },
+  };
 }

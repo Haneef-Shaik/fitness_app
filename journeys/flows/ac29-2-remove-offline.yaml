@@ -1,0 +1,17 @@
+# AC29 on two devices, part 2 (the phone is offline; the app is still on the editor): remove the strongest set (set 2, 5 x 100) and save.
+# The phone keeps it and says it is waiting to sync. The second client changes the same set meanwhile (the runner, straight to the replay).
+appId: ${APP_ID}
+name: AC29 Remove the strongest set while offline
+---
+- tapOn: 'Remove set 2'
+- assertVisible: 'Removed when you save'
+- scrollUntilVisible:
+    element: 'Save'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: 'Saved'
+    timeout: 30000
+- assertVisible: 'Saved on this device · waiting to sync.*'
+- takeScreenshot: ac29-saved-offline

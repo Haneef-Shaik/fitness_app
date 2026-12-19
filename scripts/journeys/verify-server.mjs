@@ -192,28 +192,33 @@ export async function readServer({ apiUrl, secretKey }, ownerId, send = globalTh
     if (!response.ok) throw new Error(`GET ${path.split('?')[0]} failed with ${response.status}`);
     return response.json();
   };
-  const [sessions, sets, occurrences, bodyEntries, goals, mealItems, profiles] = await Promise.all([
-    get(
-      `/rest/v1/workout_sessions?owner_id=eq.${ownerId}&select=id,name,status,started_at,ended_at,local_date,timezone,deleted_at,occurrence_id,revision`,
-    ),
-    get(
-      `/rest/v1/performed_sets?owner_id=eq.${ownerId}&select=id,session_id,instance_id,mutation_id,reps,load_kg,set_type,deleted_at`,
-    ),
-    get(
-      `/rest/v1/schedule_occurrences?owner_id=eq.${ownerId}&select=id,local_date,status,session_id,revision&order=local_date`,
-    ),
-    get(
-      `/rest/v1/body_entries?owner_id=eq.${ownerId}&select=id,measured_at,local_date,timezone,weight_kg,deleted_at,revision&order=measured_at`,
-    ),
-    get(
-      `/rest/v1/goals?owner_id=eq.${ownerId}&select=id,name,goal_type,metric,baseline,target,status,start_date,deadline`,
-    ),
-    get(
-      `/rest/v1/meal_items?owner_id=eq.${ownerId}&select=id,label,kcal,protein,category,local_date,source,deleted_at&order=consumed_at`,
-    ),
-    get(`/rest/v1/profiles?id=eq.${ownerId}&select=id,weight_unit,length_unit,timezone`),
-  ]);
-  return { sessions, sets, occurrences, bodyEntries, goals, mealItems, profiles };
+  const [sessions, sets, occurrences, bodyEntries, goals, mealItems, profiles, exercises, foods] =
+    await Promise.all([
+      get(
+        `/rest/v1/workout_sessions?owner_id=eq.${ownerId}&select=id,name,status,started_at,ended_at,local_date,timezone,deleted_at,occurrence_id,revision,instances`,
+      ),
+      get(
+        `/rest/v1/performed_sets?owner_id=eq.${ownerId}&select=id,session_id,instance_id,mutation_id,reps,load_kg,set_type,deleted_at`,
+      ),
+      get(
+        `/rest/v1/schedule_occurrences?owner_id=eq.${ownerId}&select=id,local_date,status,session_id,revision&order=local_date`,
+      ),
+      get(
+        `/rest/v1/body_entries?owner_id=eq.${ownerId}&select=id,measured_at,local_date,timezone,weight_kg,deleted_at,revision&order=measured_at`,
+      ),
+      get(
+        `/rest/v1/goals?owner_id=eq.${ownerId}&select=id,name,goal_type,metric,baseline,target,status,start_date,deadline`,
+      ),
+      get(
+        `/rest/v1/meal_items?owner_id=eq.${ownerId}&select=id,label,kcal,protein,category,local_date,source,deleted_at,food_id,food_version&order=consumed_at`,
+      ),
+      get(`/rest/v1/profiles?id=eq.${ownerId}&select=id,weight_unit,length_unit,timezone`),
+      get(
+        `/rest/v1/exercises?owner_id=eq.${ownerId}&select=id,version,name,multiplier&order=version`,
+      ),
+      get(`/rest/v1/foods?owner_id=eq.${ownerId}&select=id,version,name,nutrients`),
+    ]);
+  return { sessions, sets, occurrences, bodyEntries, goals, mealItems, profiles, exercises, foods };
 }
 
 const HOUR = 3_600_000;
@@ -267,6 +272,83 @@ export function checkTraining({ sessions, sets, proxyLog }) {
     problems.push(`the draft changed: ${shapes(of(draft)).join(', ')}`);
   if (!accepted(proxyLog, old.id, /^(session|set)\./).length)
     problems.push('the app never sent an accepted edit for the old workout');
+  return problems;
+}
+
+/**
+ * AC15 (QA-3.rest). Seeded: a custom exercise "Journey cable press" used by a finished workout (10 x 30 kg), and a custom food "Journey oats"
+ * (120 kcal per 100 g) logged as 100 g. The phone renamed the exercise and raised the food to 200 kcal: each is a new version 2, while the old
+ * workout still holds the exercise as it was (name, version 1, its set), and the meal still holds 120 kcal from food version 1.
+ */
+export function checkSnapshots({ sessions, sets, exercises, foods, mealItems }) {
+  const problems = [];
+  const live = alive(sessions);
+  if (live.length !== 1) return [`expected one workout, found ${live.length}`];
+  const versions = (rows) => rows.map((row) => row.version).sort((a, b) => a - b);
+  if (!versions(exercises).includes(2))
+    problems.push('the edited exercise was not saved as version 2');
+  else if (exercises.find((row) => row.version === 2).name === exercises[0].name)
+    problems.push('exercise version 2 still has the old name');
+  if (!versions(foods).includes(2)) problems.push('the edited food was not saved as version 2');
+  else if (foods.find((row) => row.version === 2)?.nutrients?.kcal !== 200)
+    problems.push('food version 2 does not hold the new 200 kcal');
+  const held = live[0].instances?.[0]?.exercise;
+  const first = exercises.find((row) => row.version === 1);
+  if (!held || held.version !== 1 || held.name !== first?.name)
+    problems.push(
+      `the old workout's exercise changed: it holds ${JSON.stringify(held?.name)} version ${held?.version}`,
+    );
+  if (!sameMultiset(alive(sets).map(shape), ['10x30']))
+    problems.push(
+      `the old workout's set should be 10x30, found ${alive(sets).map(shape).join(', ')}`,
+    );
+  const meals = alive(mealItems);
+  if (meals.length !== 1) problems.push(`expected one meal, found ${meals.length}`);
+  else if (meals[0].kcal !== 120 || meals[0].food_version !== 1)
+    problems.push(
+      `the logged meal should keep 120 kcal from food version 1, found ${meals[0].kcal} from ${meals[0].food_version}`,
+    );
+  return problems;
+}
+
+/**
+ * AC29 on two devices. The oldest workout holds 10 x 50 and 5 x 100. The phone, offline, removed the 5 x 100; the second client, online, changed
+ * it to 6 x 100; then the phone reconnected and the member chose in the Sync centre. `choice` 'server' (Keep server): the second client's
+ * 6 x 100 stays live. 'correction' (Apply as correction): the phone's removal is applied on top, so that set is deleted (kept as history).
+ * Either way the 10 x 50 stays and the other two workouts are as seeded: nothing is silently overwritten and nothing else moves.
+ */
+export function checkConflict({ sessions, sets, choice }) {
+  if (!['server', 'correction'].includes(choice))
+    throw new Error('the choice is server or correction');
+  const live = alive(sessions);
+  if (live.length !== 3) return [`expected three workouts, found ${live.length}`];
+  const [old, ac03, draft] = [...live].sort((a, b) => a.started_at.localeCompare(b.started_at));
+  const problems = [];
+  const of = (session) => sets.filter((row) => row.session_id === session.id);
+  const shapes = (rows) =>
+    rows.map((row) => `${shape(row)}${row.set_type === 'warmup' ? 'w' : ''}`);
+  if (
+    !sameMultiset(
+      shapes(alive(of(old))).filter((x) => x === '10x50'),
+      ['10x50'],
+    )
+  )
+    problems.push('the 10x50 set of the old workout is missing or doubled');
+  const strongest = of(old).filter((row) => row.load_kg !== null && Number(row.load_kg) === 100);
+  if (strongest.length !== 1)
+    problems.push(`expected one 100 kg set in the old workout, found ${strongest.length}`);
+  else if (shape(strongest[0]) !== '6x100')
+    problems.push(
+      `the second client's edit (6 x 100) was overwritten: the set is ${shape(strongest[0])}`,
+    );
+  else if (choice === 'server' && strongest[0].deleted_at)
+    problems.push('the member kept the server version, but the set is deleted');
+  else if (choice === 'correction' && !strongest[0].deleted_at)
+    problems.push('the member applied the correction, but the set is still live');
+  if (!sameMultiset(shapes(alive(of(ac03))), ['10x40w', '8x80', '8x80', '8x80']))
+    problems.push(`the AC03 workout changed: ${shapes(alive(of(ac03))).join(', ')}`);
+  if (!sameMultiset(shapes(alive(of(draft))), ['5x60']))
+    problems.push(`the draft changed: ${shapes(alive(of(draft))).join(', ')}`);
   return problems;
 }
 

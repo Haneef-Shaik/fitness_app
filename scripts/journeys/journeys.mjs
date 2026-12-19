@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { seedRelink } from './seed-relink.mjs';
 import { seeder } from './seed.mjs';
-import { seedBody, seedFood, seedTraining } from './seed-scenarios.mjs';
+import { seedBody, seedFood, seedSnapshots, seedTraining } from './seed-scenarios.mjs';
 import {
   checkAc01,
   checkAc14,
   checkAc38,
   checkBody,
+  checkConflict,
+  checkSnapshots,
   checkD17,
   checkLargeText,
   checkSwitchUser,
@@ -28,6 +30,19 @@ import {
 export function coldStartRuns(env = process.env) {
   const asked = Number(env.JOURNEY_CS_RUNS ?? 30);
   return Number.isInteger(asked) && asked >= 1 ? asked : 30;
+}
+
+/** The steps both AC29 journeys share: edit offline, the second client edits the same set online, reconnect, review. */
+function conflictSteps() {
+  return [
+    { proxy: { mode: 'pass' } },
+    { flow: 'ac29-1-open-editor.yaml' },
+    { proxy: { mode: 'offline' } },
+    { flow: 'ac29-2-remove-offline.yaml' },
+    { module: 'second-client', args: { action: 'edit-set', shape: '5x100', reps: 6 } },
+    { proxy: { mode: 'pass' } },
+    { flow: 'ac29-3-review.yaml' },
+  ];
 }
 
 export const JOURNEYS = Object.freeze({
@@ -99,6 +114,84 @@ export const JOURNEYS = Object.freeze({
     ],
     check: async ({ server, proxyLog, prepared, readServerFor }) =>
       checkSwitchUser({ server, other: await readServerFor(prepared.second.id), proxyLog }),
+  },
+  // QA-3.rest box 1: AC30 (export and erasure from Settings) and AC32 (the worker killed in the middle of each job) on the phone, with the
+  // account worker as a real process beside the run (steps/account-worker.mjs).
+  WK: {
+    onRequest: true,
+    title:
+      'AC30 AC32 Export and erasure from Settings with the worker killed (kill -9) in the middle of each job and started again',
+    steps: [
+      { proxy: { mode: 'pass' } },
+      { flow: 'wk-1-request-export.yaml' },
+      // The worker is down: the export waits ("Preparing"), and a set logged now reaches the account once.
+      { flow: 'wk-2-log-set.yaml' },
+      { module: 'account-worker', args: { action: 'count', sets: 1 } },
+      {
+        module: 'account-worker',
+        args: { action: 'start', name: 'export-1', hold: 'export:claimed', lease: 15 },
+      },
+      { module: 'account-worker', args: { action: 'kill', name: 'export-1', kind: 'export' } },
+      {
+        module: 'account-worker',
+        args: { action: 'finish', name: 'export-2', kind: 'export', attempts: 2 },
+      },
+      { flow: 'wk-3-export-ready.yaml' },
+      { flow: 'wk-4-delete.yaml' },
+      { module: 'account-worker', args: { action: 'backdate' } },
+      {
+        module: 'account-worker',
+        args: { action: 'start', name: 'erase-1', hold: 'erase:objects', lease: 15 },
+      },
+      { module: 'account-worker', args: { action: 'kill', name: 'erase-1', kind: 'erasure' } },
+      {
+        module: 'account-worker',
+        args: { action: 'finish', name: 'erase-2', kind: 'erasure', attempts: 2 },
+      },
+      { module: 'account-worker', args: { action: 'gone' } },
+      { flow: 'wk-5-refused.yaml' },
+    ],
+    check: () => [],
+  },
+  // QA-3.rest box 1: AC15 on the phone. A custom exercise and a custom food, both used, are edited; the old workout and the diary keep
+  // the version they used (the replay half is verify-snapshots, and the food half verify-food).
+  SN: {
+    onRequest: true,
+    title:
+      'AC15 An exercise and a food edited after use leave the old workout and the diary as they were',
+    prepare: ({ keys, account }) => seedSnapshots(keys, account),
+    steps: [
+      { proxy: { mode: 'pass' } },
+      { flow: 'sn-1-edit-exercise.yaml' },
+      { flow: 'sn-2-old-workout.yaml' },
+      { flow: 'sn-3-edit-food.yaml' },
+      { flow: 'sn-4-diary-after.yaml' },
+    ],
+    check: ({ server }) => checkSnapshots(server),
+  },
+  // QA-3.rest box 1: AC29 on two devices. The phone and a second client (steps/second-client.mjs, the same member straight to the replay)
+  // change the same set of the old workout, the phone while offline; on reconnect the member reviews the conflict and picks one choice.
+  // Two journeys, one per choice, so each choice's end state is shown. New sets from two devices merge by design and are the replay's
+  // verify-set-merge; queues of different accounts never meet in the SW journey.
+  CK: {
+    onRequest: true,
+    title: 'AC29 Two devices change the same set: the member keeps the server version',
+    prepare: async ({ keys, account }) => {
+      const seeded = await seedTraining(keys, account);
+      return { ...seeded, flowEnv: { ...seeded.flowEnv, CHOICE: 'Keep server' } };
+    },
+    steps: conflictSteps(),
+    check: ({ server }) => checkConflict({ ...server, choice: 'server' }),
+  },
+  CC: {
+    onRequest: true,
+    title: 'AC29 Two devices change the same set: the member applies theirs as a correction',
+    prepare: async ({ keys, account }) => {
+      const seeded = await seedTraining(keys, account);
+      return { ...seeded, flowEnv: { ...seeded.flowEnv, CHOICE: 'Apply as correction' } };
+    },
+    steps: conflictSteps(),
+    check: ({ server }) => checkConflict({ ...server, choice: 'correction' }),
   },
   // QA-3.rest box 2: accessibility on the phone. Reduce Motion and TalkBack are device settings the wrapper switches (DS_MODES in
   // docs/evidence/QA-3.rest/tools/phone-run.sh) and puts back; these journeys are what runs while they are on.

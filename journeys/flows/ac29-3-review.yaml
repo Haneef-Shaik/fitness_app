@@ -1,0 +1,34 @@
+# AC29 on two devices, part 3 (back online): the phone's removal reaches a set the second client changed. The Sync centre says so
+# and offers the choices (Keep server, Apply as correction); the member picks ${CHOICE} and confirms in the dialog. Nothing is applied before.
+appId: ${APP_ID}
+name: AC29 Review the conflict in the Sync centre and choose
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element: 'Sync centre'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Sync centre'
+- extendedWaitUntil:
+    visible: 'This changed on another device\..*'
+    timeout: 90000
+- assertVisible: 'Keep server'
+- assertVisible: 'Apply as correction'
+- takeScreenshot: ac29-conflict
+- tapOn: ${CHOICE}
+- extendedWaitUntil:
+    visible: 'Keep the server’s version\?|Apply your version as a correction\?'
+    timeout: 15000
+- takeScreenshot: ac29-dialog
+- tapOn:
+    text: ${CHOICE}
+    index: 1
+- extendedWaitUntil:
+    notVisible: 'This changed on another device\..*'
+    timeout: 60000
+- takeScreenshot: ac29-resolved

@@ -1,0 +1,48 @@
+# AC30 export, on the phone, once the worker has built it: Refresh shows the one export "Ready to download" (one row, not two), it opens, shows
+# its files and rows, and "Save a copy" downloads it and hands the zip to the share sheet. What the bundle holds, and that it holds none of another member's rows,
+# is proved on the replay (verify-account); the phone shows the member's counts.
+appId: ${APP_ID}
+name: AC30 The export is ready, opens and is handed to the share sheet
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element: 'Data and privacy.*'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Data and privacy.*'
+- extendedWaitUntil:
+    visible: 'Request or download an export'
+    timeout: 20000
+- tapOn: 'Request or download an export'
+- extendedWaitUntil:
+    visible: 'Ready to download'
+    timeout: 60000
+- assertNotVisible: 'Preparing'
+- takeScreenshot: wk-export-ready
+- tapOn: 'Ready to download'
+- extendedWaitUntil:
+    visible: 'Files: .*'
+    timeout: 30000
+- assertVisible: 'Rows: .*'
+- takeScreenshot: wk-export-detail
+# The 27 file rows come first; the button is at the end of the list.
+- scrollUntilVisible:
+    element: 'Save a copy'
+    timeout: 90000
+    visibilityPercentage: 50
+- tapOn: 'Save a copy'
+# The app downloaded the bundle from the account and handed the zip to Android's share sheet (the file is named for the day).
+- extendedWaitUntil:
+    visible: 'fitlog-export-.*\.zip'
+    timeout: 60000
+- takeScreenshot: wk-export-share-sheet
+- tapOn: 'Cancel'
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible: 'Couldn’t save your export.*'
+- takeScreenshot: wk-export-after-share

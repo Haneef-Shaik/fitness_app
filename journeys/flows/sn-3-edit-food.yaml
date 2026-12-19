@@ -1,0 +1,63 @@
+# AC15 on the phone, the food half: "Journey oats" (120 kcal per 100 g) is logged today as 100 g. Edit the food to 200 kcal (the app saves
+# version 2 and says meals already logged are unchanged); the diary still shows 120 kcal for that meal.
+appId: ${APP_ID}
+name: AC15 Edit a food after use; the diary keeps what was logged
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000
+- tapOn: 'Food'
+- extendedWaitUntil:
+    visible: 'Journey oats.*'
+    timeout: 30000
+- takeScreenshot: sn-diary-before
+- scrollUntilVisible:
+    element: 'Add food'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Add food'
+- extendedWaitUntil:
+    visible: 'Launch foods and yours'
+    timeout: 15000
+- tapOn: 'Launch foods and yours'
+- extendedWaitUntil:
+    visible: 'Search.*'
+    timeout: 15000
+- tapOn: 'Search.*'
+- waitForAnimationToEnd:
+    timeout: 1500
+- inputText: 'Journey oats'
+- hideKeyboard
+- extendedWaitUntil:
+    visible: 'Journey oats.*'
+    timeout: 30000
+- tapOn: 'Journey oats.*'
+- extendedWaitUntil:
+    visible: 'Edit food'
+    timeout: 20000
+- tapOn: 'Edit food'
+- extendedWaitUntil:
+    visible: 'Nutrition values are for'
+    timeout: 20000
+- takeScreenshot: sn-food-editor
+- scrollUntilVisible:
+    element: 'Calories'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Calories'
+- waitForAnimationToEnd:
+    timeout: 1500
+- eraseText
+- inputText: '200'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Save'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: 'Saved as version 2\. Meals you already logged are unchanged\.'
+    timeout: 30000
+- takeScreenshot: sn-food-saved

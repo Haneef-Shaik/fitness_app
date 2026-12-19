@@ -99,8 +99,14 @@ test('the server read takes a uuid owner id only and uses the secret key', async
     goals: [],
     mealItems: [],
     profiles: [],
+    exercises: [],
+    foods: [],
   });
-  assert.equal(seen.length, 7, 'sessions, sets, planned days, body entries, goals, meals, profile');
+  assert.equal(
+    seen.length,
+    9,
+    'sessions, sets, planned days, body entries, goals, meals, profile, exercises, foods',
+  );
   assert.ok(seen.some((s) => s.url.includes('/profiles?id=eq.11111111')));
   assert.ok(seen.some((s) => s.url.includes('/schedule_occurrences?owner_id=eq.1111')));
   assert.ok(seen.every((s) => s.key === 'sb_secret_s' && s.url.startsWith(JOURNEY_API_URL)));

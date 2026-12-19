@@ -15,3 +15,11 @@ Phone: unlocked by the owner; always take `/private/tmp/fitlog-phone.lock` (owne
 
 ## Next
 Nothing runs. All evidence is copied into docs/evidence/QA-3.rest/phone. Remaining (not done): cold start budget work, phone halves of AC15, AC30, AC32, AC29. Replay stopped, lock released.
+
+## Attempt 1 continued (20 Dec, after merge of main c89cb45b)
+Coordinator: box 3 is now measurement + cause (met); budget is QA-3.cold. Remaining: box 1 phone halves. Plan:
+1. WK journey (AC30 + AC32): worker down -> export requested from Settings (pending state) -> set logged -> worker (account-worker-cli, hold hook) started, kill -9 mid job, restart -> export ready once; same for erasure -> refused, signed out. Worker as a `{ module }` step.
+2. AC15 journey: reuse MST/MSF seeds; edit exercise + food, old values stay.
+3. AC29 journey: phone offline through proxy; device B = node client direct to the replay with the member token; same-set edit conflicts (Keep server run, Apply as correction run); new sets merge by design; SW covers queues across accounts.
+4. Box 2 gaps vs card wording: sign-in contrast capture, logger contrast accepted (P4), AC31 chain log set/food after denial, RM steady-screen steps, TalkBack unrun parts as accepted findings carried by QA-4.
+5. App assets changed by the merge (DS-6): rebuild clean APKs of final HEAD, rerun e1/e2/e3/e9 + new journeys; gates; reviewers; stop replay; restore checks.

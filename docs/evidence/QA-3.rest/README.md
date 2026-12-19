@@ -1,8 +1,8 @@
 # QA-3.rest evidence: what QA-3 left, attempt 1 (19 to 20 Dec 2026)
 
-**Status: partial.** All replay halves pass with mutants caught. On the phone (OnePlus CPH2381, adb `f24d6dbc`, Android 14) the five
+**Status: partial (box 1 phone halves in progress).** All replay halves pass with mutants caught. On the phone (OnePlus CPH2381, adb `f24d6dbc`, Android 14) the five
 accessibility checks, the time zone journeys and the cold start measurement were run on clean builds of commit `3a472a9e` and pass,
-**except that the cold start budget is not met** (below). The phone halves of AC15, AC30, AC32 and AC29 (screens driven on the phone) are **not run**.
+and the cold start is measured and its cause settled (below; the app-side 3.5 s budget is now QA-3.cold's). The phone halves of AC15, AC30, AC32 and AC29 (screens driven on the phone) are **not run**.
 
 Replay: `fitlog_qa3rest_replay`, ports 632xx (API 63221), made by `tools/replay.mjs`. The shared 55321 stack was never used. Results
 are in `replay/` (each file starts with the replay URL, time and commit). Phone results are in `phone/<run>/`: `summary.json`,
@@ -33,7 +33,7 @@ The device settings the runs changed (Remove animations, TalkBack, system time z
 | Daylight contrast from light-theme phone captures | **pass**: 5 screens, lowest text 5.04:1 (Settings), none under AA; not direct sunlight | `phone/e9-contrast-rerun/CT/contrast-*.png`, `CT/actions.json` (rerun on the final harness: the first run, `phone/e2-a11y/CT`, ran while a mutation check had left the contrast step's retry pause and its "kept changing" failure switched off in `run.mjs`; it measured the same numbers, all five screens settled, but the rerun is the evidence); table in `docs/evidence/a11y-audit.md` |
 | New-password keyboard through a recovery link, normal and 200% text | **pass** both; the new password signs in. The link is the replay's reset mail (the app's own PKCE request), not an admin-generated link | `phone/e2-a11y/RC/`, `phone/e3-recovery-200/RC/` |
 | TalkBack | **pass for operation by double tap** over Today, Train, Food, Progress, Settings, every control named; the spoken text is **not captured** (no log on this phone); TalkBack turned off and the setting read back as before | `phone/e2-a11y/TB/` (`talkback-*.png`, node names in `actions.json`) |
-| Cold start, reference profile (1024/256 kbps, 300 ms RTT), n=30 | **budget NOT met**: Today usable p50 4.54 s, p95 4.69 s (budget p95 3.5 s). 0 failures of 30. "Checking your account" shows in the early frames and Today was usable in all 30 within 4.72 s (limit 10 s) | `phone/e5-cold-start-reference/CS/actions.json` |
+| Cold start, reference profile (1024/256 kbps, 300 ms RTT), n=30 | Today usable p50 4.54 s, p95 4.69 s (the 3.5 s app budget moved to QA-3.cold on 20 Dec). 0 failures of 30. "Checking your account" shows in the early frames and Today was usable in all 30 within 4.72 s (limit 10 s) | `phone/e5-cold-start-reference/CS/actions.json` |
 | Cold start, direct (no proxy), n=30 | Today usable p50 3.91 s, p95 4.26 s, max 4.56 s; 0 failures | `phone/e6-cold-start-direct/CS/actions.json` |
 | First tab tap after launch registers | not measured on its own; every journey flow launches, waits for the tab bar and taps a tab first, and none lost a tap in the runs above | indirect only |
 
@@ -55,11 +55,11 @@ Fixed in `scripts/journeys/cold-start.mjs` and `run.mjs` (async probe); `--netwo
 lookup and its read go together; the gym roles and the consent are asked at sign-in so the shell does not wait for a network call before
 it shows the tabs (`shell/access-prefetch.ts`). Reference p50 went from about 5.56 s to about 4.4 s on trial builds.
 
-**What is left, so the budget (p95 3.5 s at the reference profile) is not met.** From traces: the first Today render commits about 2.2 s after
+**What is left (for QA-3.cold: budget p95 3.5 s at the reference profile, not met here).** From traces: the first Today render commits about 2.2 s after
 the JS bundle loads (module load is about 0.8 s after process start), and about 1 s more passes before the first visible Today frame (the
 native tab bar mounting and its first paint). Drawing fewer cards did not help (a staged-render trial changed nothing). The direct figure
 (p95 4.26 s) is already above 3.5 s, so this is app start-up cost, not the network. It needs start-up work in the shell (native tabs and
-bundle size) or a changed budget; that is one follow-up box in the handoff, not a claim of success.
+bundle size) or a changed budget. That is QA-3.cold, not a claim that the budget is met.
 
 ## Tools
 

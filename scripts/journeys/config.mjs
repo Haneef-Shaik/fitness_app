@@ -5,10 +5,11 @@
 
 // Another goal that runs the journeys at the same time as this suite's own run sets JOURNEY_PORT_BLOCK (three digits, for
 // example 629) and JOURNEY_PROJECT_ID (fitlog_<name>_replay), so its replay, proxy and ports never meet the default ones.
-// The shared stack's block (553) is refused.
+// The block must sit in 560 to 654, so every port (block plus two digits) is a valid, unprivileged port, and the shared stack's
+// block (553) and Supabase's own defaults (543 to 546) can never be chosen.
 const BLOCK = process.env.JOURNEY_PORT_BLOCK ?? '586';
-if (!/^\d{3}$/.test(BLOCK) || BLOCK === '553')
-  throw new Error('JOURNEY_PORT_BLOCK must be three digits and not 553 (the shared stack)');
+if (!/^(5[6-9]\d|6[0-4]\d|65[0-4])$/.test(BLOCK))
+  throw new Error('JOURNEY_PORT_BLOCK must be a block from 560 to 654 (not the shared stack 553)');
 const PROJECT = process.env.JOURNEY_PROJECT_ID ?? 'fitlog_qa11_replay';
 if (!/^fitlog_[a-z0-9]+_replay$/.test(PROJECT))
   throw new Error('JOURNEY_PROJECT_ID must look like fitlog_<name>_replay');

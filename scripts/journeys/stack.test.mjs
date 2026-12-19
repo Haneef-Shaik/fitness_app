@@ -79,6 +79,13 @@ const configWith = (env) =>
     { env: { ...process.env, ...env }, encoding: 'utf8' },
   );
 
+test('a block at either end of the allowed range works', () => {
+  for (const block of ['560', '654']) {
+    const run = configWith({ JOURNEY_PORT_BLOCK: block });
+    assert.equal(run.status, 0, block);
+  }
+});
+
 test('JOURNEY_PORT_BLOCK and JOURNEY_PROJECT_ID move the whole suite to another block', () => {
   const run = configWith({ JOURNEY_PORT_BLOCK: '629', JOURNEY_PROJECT_ID: 'fitlog_qa3_replay' });
   assert.equal(run.status, 0);
@@ -94,6 +101,11 @@ test('the shared stack block and a malformed block or project id are refused', (
   for (const env of [
     { JOURNEY_PORT_BLOCK: '553' },
     { JOURNEY_PORT_BLOCK: '62' },
+    { JOURNEY_PORT_BLOCK: '543' },
+    { JOURNEY_PORT_BLOCK: '546' },
+    { JOURNEY_PORT_BLOCK: '559' },
+    { JOURNEY_PORT_BLOCK: '655' },
+    { JOURNEY_PORT_BLOCK: '999' },
     { JOURNEY_PROJECT_ID: 'fitlog_qa3' },
     { JOURNEY_PROJECT_ID: 'supabase_replay' },
   ])

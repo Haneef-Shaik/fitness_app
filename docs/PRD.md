@@ -202,6 +202,9 @@ An empty filtered result differs from an account with no data.
 ### 5.1 Identity
 
 Phone OTP, email/password, Google and Apple must be supported where the platform/provider permits.
+Amended 16 Dec 2026 (owner decision D24): the member chooses email or phone, then a password or a
+one-time code, so email OTP and phone/password are supported too. Until SMS delivery is approved,
+phone codes work only for fixed test numbers, which never reach production.
 Phone is required to claim a phone-addressed invite, not for personal email signup. Email may be null.
 Store phone as E.164; default country India, with only enabled delivery countries selectable at launch. Never automatically merge accounts
 because names/emails match. Linking identity methods requires authentication of the existing account

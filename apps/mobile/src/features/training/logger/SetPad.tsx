@@ -154,8 +154,9 @@ function Dial({
   const figure = useTextStyle('numberXL');
   const name = unit ? labelWithUnit(label, unit) : label;
   // What the field shows is its own: a keystroke is kept in the field at once, whatever the screen around it is doing, and the
-  // screen is told. (A controlled field that waits for the screen to hand its value back drops a key that arrives first, on a
-  // phone where the screen is slow to render: the typed 60 showed as 0 on the CPH2381.) A value the screen changes by itself (a
+  // screen is told. (A controlled field that waits for the screen to hand its value back can drop a key that arrives first when the
+  // screen is slow to render. On the CPH2381 the typed 60 also showed as 0 with this fix in place, so a first key lost on the way
+  // from the test driver to the keyboard is the likelier cause there; that is not proven, see docs/evidence/QA-3/README.md.) A value the screen changes by itself (a
   // step, a new prefill) replaces the text; the echo of what was typed does not.
   const [text, setText] = useState(value);
   const typed = useRef(value);

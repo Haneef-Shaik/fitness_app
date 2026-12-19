@@ -1,0 +1,55 @@
+{
+  "sessions": [
+    {
+      "id": "f96d4a25-1a66-45e3-8369-52d5c95b91c7",
+      "name": "Journey chest day",
+      "status": "completed",
+      "started_at": "2026-12-17T08:44:57.434+00:00",
+      "ended_at": "2026-12-17T09:14:57.434+00:00",
+      "local_date": "2026-12-17",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": "7b990df0-f542-43a7-ba53-2b8250b4810a",
+      "revision": 4
+    }
+  ],
+  "sets": [
+    {
+      "id": "1a3ab969-b032-4331-8593-ead1f170a4a6",
+      "session_id": "f96d4a25-1a66-45e3-8369-52d5c95b91c7",
+      "instance_id": "9ca8c61b-6dd2-4669-a1f7-e9324cddc85f",
+      "mutation_id": "89b9e8c7-e033-49a5-b75d-aebeb93ac2d0",
+      "reps": 8,
+      "load_kg": 60,
+      "set_type": "working",
+      "deleted_at": null
+    }
+  ],
+  "occurrences": [
+    {
+      "id": "7b990df0-f542-43a7-ba53-2b8250b4810a",
+      "local_date": "2026-12-14",
+      "status": "completed",
+      "session_id": "f96d4a25-1a66-45e3-8369-52d5c95b91c7",
+      "revision": 2
+    },
+    {
+      "id": "ec43c1ad-380f-4bc0-9813-392e93ece64d",
+      "local_date": "2026-12-17",
+      "status": "missed",
+      "session_id": null,
+      "revision": 4
+    }
+  ],
+  "bodyEntries": [],
+  "goals": [],
+  "mealItems": [],
+  "profiles": [
+    {
+      "id": "ec5451b2-a157-4edd-913a-6388100e44e5",
+      "weight_unit": "kg",
+      "length_unit": "cm",
+      "timezone": "Asia/Kolkata"
+    }
+  ]
+}

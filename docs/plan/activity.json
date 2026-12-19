@@ -2441,5 +2441,17 @@
     "by": "session:integrator",
     "at": "2026-12-19T01:26:44.601Z",
     "id": "a-1797643604601-q3dxcc"
+  },
+  {
+    "kind": "update",
+    "goal": "QA-3",
+    "from": "not started",
+    "to": "claimed",
+    "who": "S7",
+    "ref": "plan/qa-3",
+    "note": "attempt 1; phone only via lock, no emulators; fixes first, then sweeps; owner: no handoffs",
+    "by": "session:S7",
+    "at": "2026-12-19T01:34:52.771Z",
+    "id": "a-1797644092771-ayakr1"
   }
 ]

@@ -440,6 +440,14 @@
       "note": "verifier pass attempt 1; AC38 and AC14 pass on CPH2381; AC01 fails later at add-planned-exercise (unrelated, risk noted for QA-3)",
       "by": "session:integrator",
       "at": "2026-12-19T01:26:44.601Z"
+    },
+    "QA-3": {
+      "status": "claimed",
+      "who": "S7",
+      "ref": "plan/qa-3",
+      "note": "attempt 1; phone only via lock, no emulators; fixes first, then sweeps; owner: no handoffs",
+      "by": "session:S7",
+      "at": "2026-12-19T01:34:52.771Z"
     }
   }
 }

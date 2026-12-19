@@ -1,0 +1,32 @@
+{
+  "cwd": "apps/mobile",
+  "test": [
+    "pnpm",
+    "exec",
+    "jest",
+    "src/theme/__tests__/font-scale-override.test.ts"
+  ],
+  "mutants": [
+    {
+      "name": "the provider ignores the journey override",
+      "file": "src/theme/ThemeProvider.tsx",
+      "from": "resolveFontScale(systemFontScale, JOURNEY_FONT_SCALE)",
+      "to": "systemFontScale",
+      "expect": "a journey build renders at the text size it was built with"
+    },
+    {
+      "name": "the lower bound excludes 100%",
+      "file": "src/theme/ThemeProvider.tsx",
+      "from": "forced >= 1 &&",
+      "to": "forced > 1 &&",
+      "expect": "takes both ends of the range"
+    },
+    {
+      "name": "the upper bound excludes 300%",
+      "file": "src/theme/ThemeProvider.tsx",
+      "from": "forced <= 3 ?",
+      "to": "forced < 3 ?",
+      "expect": "takes both ends of the range"
+    }
+  ]
+}

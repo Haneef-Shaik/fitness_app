@@ -1,11 +1,61 @@
 {
   "cwd": "apps/mobile",
-  "test": ["pnpm", "exec", "jest", "src/ui/__tests__/keyboard-avoidance.test.tsx", "src/features/auth/__tests__/auth-keyboard.test.tsx"],
+  "test": [
+    "pnpm",
+    "exec",
+    "jest",
+    "src/ui/__tests__/keyboard-avoidance.test.tsx",
+    "src/features/auth/__tests__/auth-keyboard.test.tsx"
+  ],
   "mutants": [
-    { "name": "the screen adds no room under its content when the keyboard is open", "file": "src/ui/Screen.tsx", "from": "paddingBottom: room }", "to": "paddingBottom: 0 }", "expect": "adds room under its content as tall as the keyboard" },
-    { "name": "the focused input is never scrolled into view", "file": "src/ui/Screen.tsx", "from": "if (delta > 0) scroller.current?.scrollTo(", "to": "if (delta > 1e9) scroller.current?.scrollTo(", "expect": "scrolls the focused input above the keyboard" },
-    { "name": "the keyboard's height is ignored (the keyboard is taken to be closed)", "file": "src/ui/keyboard.ts", "from": "setHeight(event.endCoordinates.height),", "to": "setHeight(0),", "expect": "adds room under its content as tall as the keyboard" },
-    { "name": "the scroll distance is zero", "file": "src/ui/keyboard.ts", "from": "return Math.max(0, input.bottom + margin - visibleBottom);", "to": "return 0;", "expect": "is the distance the input and its margin are hidden by" },
-    { "name": "the margin for the control under the input is dropped", "file": "src/ui/Screen.tsx", "from": "const margin = theme.spacing.section + theme.dimensions.touchTarget;", "to": "const margin = 0;", "expect": "the new-password screen" }
+    {
+      "name": "the screen adds no room under its content when the keyboard is open",
+      "file": "src/ui/Screen.tsx",
+      "from": "paddingBottom: room }",
+      "to": "paddingBottom: 0 }",
+      "expect": "adds room under its content as tall as the keyboard"
+    },
+    {
+      "name": "the focused input is never scrolled into view",
+      "file": "src/ui/Screen.tsx",
+      "from": "if (delta > 0) scroller.current?.scrollTo(",
+      "to": "if (delta > 1e9) scroller.current?.scrollTo(",
+      "expect": "scrolls the focused input above the keyboard"
+    },
+    {
+      "name": "the keyboard's height is ignored (the keyboard is taken to be closed)",
+      "file": "src/ui/keyboard.ts",
+      "from": "setHeight(event.endCoordinates.height),",
+      "to": "setHeight(0),",
+      "expect": "adds room under its content as tall as the keyboard"
+    },
+    {
+      "name": "the scroll distance is zero",
+      "file": "src/ui/keyboard.ts",
+      "from": "return Math.max(0, input.bottom + margin - visibleBottom);",
+      "to": "return 0;",
+      "expect": "is the distance the input and its margin are hidden by"
+    },
+    {
+      "name": "the margin for the control under the input is dropped",
+      "file": "src/ui/Screen.tsx",
+      "from": "const margin = theme.spacing.section + theme.dimensions.touchTarget;",
+      "to": "const margin = 0;",
+      "expect": "the new-password screen"
+    },
+    {
+      "name": "the system bar is not taken out of the room",
+      "file": "src/ui/Screen.tsx",
+      "from": "const room = Math.max(0, keyboard - bottom);",
+      "to": "const room = Math.max(0, keyboard);",
+      "expect": "leaves out of the room the part of the keyboard that the system bar already covers"
+    },
+    {
+      "name": "the room can go negative",
+      "file": "src/ui/Screen.tsx",
+      "from": "const room = Math.max(0, keyboard - bottom);",
+      "to": "const room = keyboard - bottom;",
+      "expect": "adds no room for a keyboard that is no taller than the system bar"
+    }
   ]
 }

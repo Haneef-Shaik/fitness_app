@@ -15,10 +15,11 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
   setItem: jest.fn(async () => {}),
 }));
-jest.mock(
-  'react-native-safe-area-context',
-  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
-);
+const mockInsets = { top: 0, bottom: 0, left: 0, right: 0 };
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual('react-native-safe-area-context/jest/mock').default,
+  useSafeAreaInsets: () => mockInsets,
+}));
 
 const WINDOW = 914;
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -46,6 +47,7 @@ const handlers = new Map<string, Handler>();
 const scrolls: { x?: number; y?: number; animated?: boolean }[] = [];
 
 beforeEach(() => {
+  mockInsets.bottom = 0;
   handlers.clear();
   scrolls.length = 0;
   jest.spyOn(Keyboard, 'addListener').mockImplementation(((name: string, handler: Handler) => {
@@ -72,6 +74,7 @@ async function mount() {
       </Screen>
     </ThemeProvider>,
   );
+  restingPadding = bottomPadding();
 }
 const keyboard = (height: number) =>
   ({
@@ -85,6 +88,7 @@ const hide = () =>
   act(() => {
     (handlers.get('keyboardDidHide') ?? handlers.get('keyboardWillHide'))?.(keyboard(0));
   });
+let restingPadding = 0;
 const bottomPadding = () => {
   const view = screen.UNSAFE_getByType(ScrollView);
   return Number(StyleSheet.flatten(view.props.contentContainerStyle).paddingBottom ?? 0);
@@ -143,6 +147,44 @@ describe('the Screen with the soft keyboard open', () => {
     await mount();
     jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue(null as never);
     show(300);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+    expect(scrolls).toEqual([]);
+  });
+});
+
+describe('the Screen with a system bar under the content', () => {
+  it('leaves out of the room the part of the keyboard that the system bar already covers', async () => {
+    mockInsets.bottom = 48;
+    await mount();
+    show(300);
+    expect(bottomPadding() - restingPadding).toBe(252);
+  });
+
+  it('adds no room for a keyboard that is no taller than the system bar', async () => {
+    mockInsets.bottom = 48;
+    await mount();
+    show(40);
+    expect(bottomPadding() - restingPadding).toBe(0);
+  });
+
+  it('does not scroll if the screen goes away before the keyboard has settled', async () => {
+    await mount();
+    focusPasswordAt(700);
+    show(300);
+    screen.unmount();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+    expect(scrolls).toEqual([]);
+  });
+
+  it('does not scroll if the keyboard closes before the focused input is measured', async () => {
+    await mount();
+    focusPasswordAt(700);
+    show(300);
+    hide();
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 60));
     });

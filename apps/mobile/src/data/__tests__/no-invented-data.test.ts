@@ -117,4 +117,11 @@ describe('no member screen renders sample or invented data', () => {
     expect(memberIds).toEqual(['today', 'train', 'food', 'progress', 'gym', 'joinGym']);
     expect(tabs).not.toMatch(/id: '(trainer|coach|health|clients|pt)/);
   });
+
+  it('the journey text-size override is read in one place, the theme provider, and only a journey build sets it', () => {
+    const readers = files
+      .filter((f) => f.text.includes('EXPO_PUBLIC_JOURNEY_FONT_SCALE'))
+      .map((f) => f.path);
+    expect(readers).toEqual(['theme/ThemeProvider.tsx']);
+  });
 });

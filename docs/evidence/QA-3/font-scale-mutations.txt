@@ -1,0 +1,4 @@
+CAUGHT   the provider ignores the journey override  ->  ✕ a journey build renders at the text size it was built with (47 ms)
+CAUGHT   the lower bound excludes 100%  ->  ✕ takes both ends of the range: 100% and 300% (1 ms)
+CAUGHT   the upper bound excludes 300%  ->  ✕ takes both ends of the range: 100% and 300%
+3 of 3 mutants caught

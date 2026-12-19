@@ -6,7 +6,14 @@ name: LT Settings at 200% text
 - waitForAnimationToEnd:
     timeout: 3000
 - tapOn: 'Settings'
+# At 200% text the screen is long: the header (title, then the action under it) is on the first screen, and the settings rows
+# are below the fold. Nothing is hidden for good: the screen scrolls.
 - extendedWaitUntil:
-    visible: 'Units and language.*'
+    visible: 'Edit profile'
     timeout: 20000
 - takeScreenshot: lt-settings
+- scrollUntilVisible:
+    element: 'Units and language.*'
+    timeout: 60000
+    visibilityPercentage: 50
+- takeScreenshot: lt-settings-rows

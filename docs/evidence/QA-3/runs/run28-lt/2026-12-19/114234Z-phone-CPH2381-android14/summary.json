@@ -1,0 +1,77 @@
+{
+  "startedAt": "2026-12-19T11:42:34.299Z",
+  "finishedAt": "2026-12-19T11:50:34.920Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 55291911,
+    "sha256": "02eeb9f424eaab5bcaa56b9c47de29da96539a3c6ef7037df4674efac7c581fa",
+    "commit": "d99f03a96aa64f619f7ad9d8fb686d29d240ebc0",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:62931",
+    "fontScale": "2"
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 1,
+  "journeys": [
+    {
+      "id": "LT",
+      "title": "AC31 Large text (200%): a set is logged and every main screen has named, 48 dp controls (the logger itself cannot be dumped: its running clock keeps uiautomator from idling)",
+      "flows": [
+        {
+          "flow": "lt-log-set.yaml",
+          "status": 0,
+          "ms": 355165
+        },
+        {
+          "flow": "lt-today.yaml",
+          "status": 0,
+          "ms": 29730
+        },
+        {
+          "flow": "lt-train.yaml",
+          "status": 0,
+          "ms": 12193
+        },
+        {
+          "flow": "lt-food.yaml",
+          "status": 0,
+          "ms": 11300
+        },
+        {
+          "flow": "lt-progress.yaml",
+          "status": 0,
+          "ms": 12036
+        },
+        {
+          "flow": "lt-settings.yaml",
+          "status": 1,
+          "ms": 35865
+        }
+      ],
+      "ms": 474327,
+      "problems": [],
+      "passed": false
+    }
+  ],
+  "passed": [],
+  "failed": [
+    "LT"
+  ]
+}

@@ -1,0 +1,6 @@
+CAUGHT   the screen adds no room under its content when the keyboard is open  ->  ● the Screen with the soft keyboard open › adds room under its content as tall as the keyboard, so the lowest input and its button can scroll above it
+CAUGHT   the focused input is never scrolled into view  ->  ● the Screen with the soft keyboard open › scrolls the focused input above the keyboard when it is hidden behind it
+CAUGHT   the keyboard's height is ignored (the keyboard is taken to be closed)  ->  ● the Screen with the soft keyboard open › adds room under its content as tall as the keyboard, so the lowest input and its button can scroll above it
+CAUGHT   the scroll distance is zero  ->  ● revealDelta: how far the focused input must move to clear the keyboard › is the distance the input and its margin are hidden by
+CAUGHT   the margin for the control under the input is dropped  ->  ● with the soft keyboard open, at normal text › the new-password screen: the lowest input is scrolled clear above the keyboard
+5 of 5 mutants caught

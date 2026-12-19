@@ -1,0 +1,151 @@
+import { act, render, screen } from '@testing-library/react-native';
+import { Keyboard, ScrollView, StyleSheet, TextInput, type KeyboardEvent } from 'react-native';
+import { ThemeProvider } from '@/theme';
+import { createPreferenceStore } from '@/theme/preference-store';
+import { Field } from '../Field';
+import { revealDelta } from '../keyboard';
+import { Screen } from '../Screen';
+
+/**
+ * QA-3 (found by MB-1.offline on the OnePlus CPH2381): on a sign-in or sign-up screen the soft keyboard covered the lower
+ * inputs, Password included, and the action button. The shared Screen now keeps its content clear of the keyboard and
+ * scrolls the focused input into view, at any text size.
+ */
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => {}),
+}));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+
+const WINDOW = 914;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({ width: 411, height: 914, scale: 2.625, fontScale: 1 })),
+}));
+
+describe('revealDelta: how far the focused input must move to clear the keyboard', () => {
+  it('is zero when the input and the room under it are already above the keyboard', () => {
+    expect(revealDelta({ top: 300, bottom: 380 }, 600, 48)).toBe(0);
+  });
+  it('is the distance the input and its margin are hidden by', () => {
+    expect(revealDelta({ top: 560, bottom: 640 }, 600, 48)).toBe(88);
+  });
+  it('never scrolls an input off the top to show its margin: an input that cannot fit stays where its top is visible', () => {
+    expect(revealDelta({ top: 100, bottom: 700 }, 600, 48)).toBe(0);
+  });
+  it('is never negative (an input higher than the keyboard is not pulled down)', () => {
+    expect(revealDelta({ top: 0, bottom: 40 }, 600, 48)).toBe(0);
+  });
+});
+
+type Handler = (event: KeyboardEvent) => void;
+const handlers = new Map<string, Handler>();
+const scrolls: { x?: number; y?: number; animated?: boolean }[] = [];
+
+beforeEach(() => {
+  handlers.clear();
+  scrolls.length = 0;
+  jest.spyOn(Keyboard, 'addListener').mockImplementation(((name: string, handler: Handler) => {
+    handlers.set(name, handler);
+    return { remove: () => handlers.delete(name) };
+  }) as never);
+  jest
+    .spyOn(ScrollView.prototype as unknown as { scrollTo: () => void }, 'scrollTo')
+    .mockImplementation(
+      ((options: { x?: number; y?: number; animated?: boolean }) =>
+        void scrolls.push(options)) as never,
+    );
+});
+afterEach(() => jest.restoreAllMocks());
+
+async function mount() {
+  const store = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
+  await store.hydrate();
+  render(
+    <ThemeProvider store={store}>
+      <Screen>
+        <Field label="Email" testID="email" />
+        <Field label="Password" testID="password" />
+      </Screen>
+    </ThemeProvider>,
+  );
+}
+const keyboard = (height: number) =>
+  ({
+    endCoordinates: { height, screenY: WINDOW - height, width: 411, screenX: 0 },
+  }) as KeyboardEvent;
+const show = (height: number) =>
+  act(() => {
+    (handlers.get('keyboardDidShow') ?? handlers.get('keyboardWillShow'))?.(keyboard(height));
+  });
+const hide = () =>
+  act(() => {
+    (handlers.get('keyboardDidHide') ?? handlers.get('keyboardWillHide'))?.(keyboard(0));
+  });
+const bottomPadding = () => {
+  const view = screen.UNSAFE_getByType(ScrollView);
+  return Number(StyleSheet.flatten(view.props.contentContainerStyle).paddingBottom ?? 0);
+};
+/** Makes the Password field report that it sits at `y` (window coordinates) when it has the focus. */
+function focusPasswordAt(y: number, height = 56) {
+  const input = screen.getByTestId('password');
+  jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue({
+    measureInWindow: (done: (x: number, y: number, w: number, h: number) => void) =>
+      done(0, y, 300, height),
+  } as never);
+  return input;
+}
+
+describe('the Screen with the soft keyboard open', () => {
+  it('adds room under its content as tall as the keyboard, so the lowest input and its button can scroll above it', async () => {
+    await mount();
+    const resting = bottomPadding();
+    show(300);
+    expect(bottomPadding()).toBeGreaterThanOrEqual(resting + 300 - 48);
+    expect(bottomPadding()).toBeGreaterThan(resting);
+  });
+
+  it('gives the room back when the keyboard closes', async () => {
+    await mount();
+    const resting = bottomPadding();
+    show(300);
+    hide();
+    expect(bottomPadding()).toBe(resting);
+  });
+
+  it('scrolls the focused input above the keyboard when it is hidden behind it', async () => {
+    await mount();
+    focusPasswordAt(700);
+    show(300);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+    expect(scrolls).toHaveLength(1);
+    expect((scrolls[0]?.y ?? 0) > 0).toBe(true);
+    // The input's bottom edge (756) plus its margin must end above the keyboard's top edge (614) after the scroll.
+    expect(756 - (scrolls[0]?.y ?? 0) + 48).toBeLessThanOrEqual(WINDOW - 300);
+  });
+
+  it('does not scroll when the focused input is already above the keyboard', async () => {
+    await mount();
+    focusPasswordAt(200);
+    show(300);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+    expect(scrolls).toEqual([]);
+  });
+
+  it('does nothing about the keyboard when no input has the focus', async () => {
+    await mount();
+    jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue(null as never);
+    show(300);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+    expect(scrolls).toEqual([]);
+  });
+});

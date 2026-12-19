@@ -2,6 +2,7 @@
  * QA-3 box 2: the Today screen (B-01) at 200% text, in Hindi, and with Reduce Motion: every control has a role and a name and
  * 48 dp to press. Device notes are in docs/evidence/a11y-audit.md.
  */
+import { act } from '@testing-library/react-native';
 import { setCurrentLocale } from '@/lib/i18n';
 import { createTheme } from '@/theme/theme';
 import { momentum } from '@/theme/themes/momentum';
@@ -63,7 +64,9 @@ beforeEach(() => {
     },
   });
 });
-afterEach(() => {
+afterEach(async () => {
+  // Let the device-preference reads that the screen started settle inside act, before the test environment goes.
+  await act(async () => {});
   jest.useRealTimers();
   setCurrentLocale('en');
 });

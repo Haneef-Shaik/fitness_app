@@ -36,12 +36,12 @@ describe('the provider reads the override', () => {
     jest.resetModules();
   });
 
-  const fontScaleWith = (value: string | undefined) => {
+  const fontScaleWith = async (value: string | undefined) => {
     if (value === undefined) delete process.env.EXPO_PUBLIC_JOURNEY_FONT_SCALE;
     else process.env.EXPO_PUBLIC_JOURNEY_FONT_SCALE = value;
     let seen = 0;
     /* eslint-disable @typescript-eslint/no-require-imports -- the module reads the variable once, when it loads, so each case needs its own copy of it and of React */
-    jest.isolateModules(() => {
+    await jest.isolateModulesAsync(async () => {
       const { ThemeProvider, useTheme } =
         require('../ThemeProvider') as typeof import('../ThemeProvider');
       const renderer = require('react-test-renderer') as typeof import('react-test-renderer');
@@ -50,19 +50,23 @@ describe('the provider reads the override', () => {
         seen = useTheme().fontScale;
         return null;
       };
+      let tree!: ReturnType<typeof renderer.create>;
       renderer.act(() => {
-        renderer.create(createElement(ThemeProvider, null, createElement(Probe)));
+        tree = renderer.create(createElement(ThemeProvider, null, createElement(Probe)));
       });
+      // The provider reads its stored preference once it has mounted: let that settle inside act, then unmount.
+      await renderer.act(async () => {});
+      renderer.act(() => tree.unmount());
     });
     /* eslint-enable @typescript-eslint/no-require-imports */
     return seen;
   };
 
-  it('a journey build renders at the text size it was built with', () => {
-    expect(fontScaleWith('1.5')).toBe(1.5);
+  it('a journey build renders at the text size it was built with', async () => {
+    expect(await fontScaleWith('1.5')).toBe(1.5);
   });
 
-  it('every other build renders at the system text size', () => {
-    expect(fontScaleWith(undefined)).toBe(Dimensions.get('window').fontScale);
+  it('every other build renders at the system text size', async () => {
+    expect(await fontScaleWith(undefined)).toBe(Dimensions.get('window').fontScale);
   });
 });

@@ -1,0 +1,102 @@
+{
+  "startedAt": "2026-12-19T03:05:19.768Z",
+  "finishedAt": "2026-12-19T03:25:44.354Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 55291027,
+    "sha256": "fbdba180187d8b03dc1b20c71eb9b75342821fc890e3a9c8c2ef564affd0e811",
+    "commit": "799ffae38f3ba1b8af0ffd4682588e62d5f0c507",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:62931",
+    "fontScale": null
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 1,
+  "journeys": [
+    {
+      "id": "AC01",
+      "title": "AC01 Chest day planned, logged, finished and reloaded",
+      "flows": [
+        {
+          "flow": "ac01-chest-day.yaml",
+          "status": 1,
+          "ms": 399304
+        }
+      ],
+      "ms": 405368,
+      "problems": [
+        "the session is in_progress, expected completed",
+        "expected sets 8x60, 8x60, 8x20, found none",
+        "expected 8x60+8x60 and 8x20 on two exercises, found "
+      ],
+      "passed": false
+    },
+    {
+      "id": "AC14",
+      "title": "AC14 Double tap, lost response and kill after feedback leave exactly one durable set",
+      "flows": [
+        {
+          "flow": "ac14-1-lost-response.yaml",
+          "status": 0,
+          "ms": 354023
+        },
+        {
+          "flow": "ac14-2-kill-after-feedback.yaml",
+          "status": 0,
+          "ms": 196040
+        },
+        {
+          "flow": "ac14-3-relaunch-offline.yaml",
+          "status": 0,
+          "ms": 41362
+        },
+        {
+          "flow": "ac14-4-replay.yaml",
+          "status": 0,
+          "ms": 41712
+        }
+      ],
+      "ms": 639360,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "AC38",
+      "title": "AC38 A finished workout moves to the planned day it belonged to, with the old day reset",
+      "flows": [
+        {
+          "flow": "ac38-relink.yaml",
+          "status": 0,
+          "ms": 166273
+        }
+      ],
+      "ms": 172624,
+      "problems": [],
+      "passed": true
+    }
+  ],
+  "passed": [
+    "AC14",
+    "AC38"
+  ],
+  "failed": [
+    "AC01"
+  ]
+}

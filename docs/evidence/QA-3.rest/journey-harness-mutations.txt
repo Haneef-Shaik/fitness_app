@@ -1,0 +1,16 @@
+# QA-3.rest journey harness mutation checks, 2026-12-19T16:51:05Z
+## M1 device.mjs: any reverse target allowed for the proxy port
+not ok 2 - every adb call names the serial, and only the journey app or the proxy port may be touched
+# pass 4
+# fail 1
+## M2 run.mjs: direct allowed with any journeys
+not ok 27 - --network direct (QA-3.rest cold start): no proxy at all, so only the CS journey may use it
+# pass 28
+# fail 1
+## M3 run.mjs: direct still reverses to the proxy port
+not ok 28 - --network direct reverses the device port straight to the replay API; any other profile goes through the proxy
+# pass 28
+# fail 1
+## restored
+# pass 134
+# fail 0

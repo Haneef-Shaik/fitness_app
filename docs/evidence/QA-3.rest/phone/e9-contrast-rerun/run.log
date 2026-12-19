@@ -1,0 +1,9 @@
+journeys CT on phone-CPH2381-android14; results in /private/tmp/fitlog-qa3rest/evidence/e9-contrast/2026-12-19/214010Z-phone-CPH2381-android14
+  CT: Daylight contrast: the light theme, five main screens captured and their text measured
+    ct-1-light.yaml: passed
+    lt-train.yaml: passed
+    lt-food.yaml: passed
+    lt-progress.yaml: passed
+    lt-settings.yaml: passed
+PASS: 1 passed, 0 failed; /private/tmp/fitlog-qa3rest/evidence/e9-contrast/2026-12-19/214010Z-phone-CPH2381-android14
+phone settings restored (stay_on 0); app removed; lock released

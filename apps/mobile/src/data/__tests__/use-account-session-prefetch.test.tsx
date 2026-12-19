@@ -72,13 +72,15 @@ describe('the early gym roles and consent read', () => {
 });
 
 describe('what was asked early is dropped when the member leaves', () => {
-  it('a start that finds nobody signed in drops it, and so does a refusal', async () => {
+  it('a refusal drops it, and a start that finds nobody signed in asks for nothing', async () => {
     for (const result of [{ kind: 'signed_out' }, { kind: 'refused', userId: USER }]) {
       jest.mocked(discardShellAccess).mockClear();
+      jest.mocked(prefetchShellAccess).mockClear();
       mockResolve.mockResolvedValue(result);
       const view = start();
       await waitFor(() => expect(view.result.current.state.phase).not.toBe('starting'));
       if (result.kind === 'refused') expect(discardShellAccess).toHaveBeenCalled();
+      expect(prefetchShellAccess).not.toHaveBeenCalled();
       view.unmount();
     }
   });

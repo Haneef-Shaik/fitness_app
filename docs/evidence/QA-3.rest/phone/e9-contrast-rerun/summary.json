@@ -1,0 +1,72 @@
+{
+  "startedAt": "2026-12-19T21:40:10.041Z",
+  "finishedAt": "2026-12-19T21:44:52.133Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 55294263,
+    "sha256": "0dda1a602409652d625eae0c7bf0d583940c971a1fbe1607267181f451b166ea",
+    "commit": "3a472a9e691614b13e1c36f02a8a231aa6470abf",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:63231",
+    "fontScale": null
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 0,
+  "journeys": [
+    {
+      "id": "CT",
+      "title": "Daylight contrast: the light theme, five main screens captured and their text measured",
+      "flows": [
+        {
+          "flow": "ct-1-light.yaml",
+          "status": 0,
+          "ms": 185117
+        },
+        {
+          "flow": "lt-train.yaml",
+          "status": 0,
+          "ms": 14663
+        },
+        {
+          "flow": "lt-food.yaml",
+          "status": 0,
+          "ms": 12770
+        },
+        {
+          "flow": "lt-progress.yaml",
+          "status": 0,
+          "ms": 15912
+        },
+        {
+          "flow": "lt-settings.yaml",
+          "status": 0,
+          "ms": 16171
+        }
+      ],
+      "ms": 275760,
+      "problems": [],
+      "passed": true
+    }
+  ],
+  "passed": [
+    "CT"
+  ],
+  "failed": []
+}

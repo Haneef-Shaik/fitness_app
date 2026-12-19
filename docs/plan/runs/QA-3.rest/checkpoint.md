@@ -14,5 +14,4 @@ Phone: unlocked by the owner; always take `/private/tmp/fitlog-phone.lock` (owne
 - Phone halves not written: AC15 edit after use, AC30 export/erasure screens, AC32 worker kill on the phone, AC29 two clients (replay halves pass; say "not run on the phone" honestly).
 
 ## Next
-1. Wait for chain (check /private/tmp/fitlog-qa3rest/evidence-logs/chain.log), copy results into docs/evidence/QA-3.rest/phone/ (summary.json, actions.json, contrast PNGs, device-settings logs; skip maestro.log if large).
-2. a11y-audit.md dated section; README; handoff; reviewers on the docs/flow diff only; stop replay; confirm lock released and settings restored.
+Nothing runs. All evidence is copied into docs/evidence/QA-3.rest/phone. Remaining (not done): cold start budget work, phone halves of AC15, AC30, AC32, AC29. Replay stopped, lock released.

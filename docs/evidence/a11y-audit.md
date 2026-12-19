@@ -34,7 +34,7 @@ its own Settings screens. Neither touches a lock, security or verification setti
 | Progress | 12 | 5.32:1 | "Finish a workout to establish your first strength records." | 0 |
 | Settings | 21 | 5.04:1 | "workouts logged" | 0 |
 
-The captures are `QA-3.rest/phone/e2-a11y/CT/contrast-*.png` and the per-text numbers (colours and bounds) are in `CT/actions.json`.
+The captures are `QA-3.rest/phone/e9-contrast-rerun/CT/contrast-*.png` and the per-text numbers (colours and bounds) are in `CT/actions.json`. This is a rerun on the final harness (the first run, `e2-a11y/CT`, ran with the step's settle pause and failure switched off by a mutation check that was committed by mistake; it gave the same ratios, and the code is restored and pinned by a test).
 The first harness version reported 1.00:1 on moving screens because the picture and the view tree were taken at different moments; the
 run now repeats until two captures of the screen match, and a screen that never settles is a failure, not a pass.
 

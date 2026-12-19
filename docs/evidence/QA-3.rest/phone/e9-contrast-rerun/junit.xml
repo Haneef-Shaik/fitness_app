@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="0">
+  <testcase name="Daylight contrast: the light theme, five main screens captured and their text measured" classname="journeys" time="275.8" />
+</testsuite>

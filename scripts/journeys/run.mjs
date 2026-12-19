@@ -338,7 +338,8 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
             shot = (deps.screenshot ?? screenshot)(options.serial);
             xml = deps.dumpUi(options.serial);
             settled = sameScreen((deps.screenshot ?? screenshot)(options.serial), shot);
-            if (!settled) await new Promise((done) => setTimeout(done, deps.contrastPauseMs ?? 1000));
+            if (!settled)
+              await new Promise((done) => setTimeout(done, deps.contrastPauseMs ?? 1000));
           }
           const measured = measureScreen(step.contrast.name, shot, xml, {
             density: step.contrast.density ?? 3,

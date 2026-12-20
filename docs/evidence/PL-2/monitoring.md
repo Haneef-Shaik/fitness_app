@@ -16,6 +16,7 @@ flushes, and returns the event id and whether the flush delivered:
 |---|---|---|
 | 1 | `2c2f7f9d9f20417889156134e0f8665a` | true |
 | 2 | `43a854a4ea1c482db30f155ec236bd61` | true |
+| 3 | `957057e267ae45c0a0f9b7f5224b4ff0` | true (after the review round: redeployed with the SDK pinned to `@sentry/deno@8.55.2`) |
 
 ## App (staging APK built with `--test-event`, run on the Android phone, `com.fitlog.app.staging`)
 

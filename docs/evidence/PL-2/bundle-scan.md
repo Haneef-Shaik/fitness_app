@@ -14,6 +14,11 @@ the access token and database password, besides the shape checks (an issued `sb_
 
 The plain APK was built from commit `3a07d056`, the test-event APK from `ef76e811` (before the scanner's key-shape fix; both were scanned with the fixed scanner).
 
+After the review round the plain APK was rebuilt from commit `ec235b70` (sha256
+`9fd0dde8e958e5efc354a042bbda7fc83f85c1718f0b0e454983b8e85429e151`): the same scan line (1271 files, exit 0), the
+test-number scan passed, and a smoke launch on the phone opened straight to the signed-in Today screen (the session survived
+the in-place update). The earlier APKs above carried the logged workout and meal.
+
 `scripts/backend/scan-bundle.mjs` (the test-number and test-code scan) also passed on both. The package name read with
 `aapt2` is `com.fitlog.app.staging`.
 

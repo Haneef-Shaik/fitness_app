@@ -2849,5 +2849,17 @@
     "by": "session:implementer",
     "at": "2026-12-20T18:46:05.366Z",
     "id": "a-1797792365366-vx74yf"
+  },
+  {
+    "kind": "update",
+    "goal": "G18.api",
+    "from": "claimed",
+    "to": "in review",
+    "who": "implementer",
+    "ref": "plan/g18-api@ce043502",
+    "note": "attempt 1 handed back, 4/4 boxes, ready for verification",
+    "by": "session:implementer",
+    "at": "2026-12-20T20:29:28.386Z",
+    "id": "a-1797798568386-rq0wro"
   }
 ]

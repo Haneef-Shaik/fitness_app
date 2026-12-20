@@ -61,6 +61,9 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
         if (!active) return;
         const skippedSetup = skip === true;
         markStartup('gate-ready');
+        // The profile asked when the sign-in became known is the one before any setup: a member who finishes the notices or the
+        // setup now would open the workspace on it. Only a member who is ready for the app keeps it.
+        if (step !== 'home') discardProfile();
         setLoad({ status: 'ready', snapshot, skippedSetup });
         const keep = (write: Promise<void>) => void write.catch(() => undefined);
         // A taken-back account (disabled, deletion pending, or no readable profile on an active one) outranks the cache (D17).

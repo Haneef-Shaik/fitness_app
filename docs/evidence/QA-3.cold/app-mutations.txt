@@ -36,3 +36,4 @@ Review round (after the sub-agent reviews), each mutant run against its test fil
 - freshAfterFailure: never asks afresh -> 4 failed (caught); asks afresh even for a server refusal -> 1 failed (caught)
 - cold-start-session: the early verdict given the 15 s age limit again -> 1 failed (caught; survived until createEarlyRead read the clock when called, not when created)
 - cold-start-run tabTarget: highest instead of lowest node of that name -> 1 failed (caught)
+- gate: `if (step !== 'home') discardProfile()` removed -> 2 failed (caught: the gate test and the real-root-layout language test, where a Hindi sign-up that finishes within 15 s opened the workspace on the profile read before activation, "workspace did not load"). Found by the full jest run, not by the narrower runs before it.

@@ -9,6 +9,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import RootLayout from '@/app/_layout';
+import { takeColdStart } from '@/data/cold-start-session';
 import type { LocalCache, MemberData, Profile } from '@/data/types';
 import type { Operation } from '@fitlog/domain';
 import { getCurrentLocale, languageStorageKey, setCurrentLocale, t } from '..';
@@ -211,6 +212,9 @@ const languageWrites = () =>
     .map(([, value]) => value);
 
 beforeEach(() => {
+  // Importing the layout began the app's cold start, before this test set its session: drop that start (QA-3.cold), so the
+  // layout asks again for the session the test has.
+  void takeColdStart();
   mockApp.session = null;
   mockApp.rpcs = [];
   mockApp.profile = null;

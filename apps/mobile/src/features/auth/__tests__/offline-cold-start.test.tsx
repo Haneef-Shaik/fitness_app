@@ -375,6 +375,31 @@ describe('the account check asked when the sign-in became known (QA-3.cold)', ()
     expect(screen.getByLabelText(t('authRetry'))).toBeTruthy();
   });
 
+  it('a member still in setup does not get the profile asked before the setup: it is dropped, so the workspace reads the finished one', async () => {
+    const dropProfile = jest.spyOn(profilePrefetch, 'discardProfile');
+    try {
+      serverAnswers('active', profileRow('units'));
+      await gate();
+      await pass(50);
+      expect(dropProfile).toHaveBeenCalled();
+    } finally {
+      dropProfile.mockRestore();
+    }
+  });
+
+  it('a member who is ready for the app keeps the profile asked early', async () => {
+    const dropProfile = jest.spyOn(profilePrefetch, 'discardProfile');
+    try {
+      serverAnswers('active', profileRow('done'));
+      await gate();
+      await pass(50);
+      expect(dropProfile).not.toHaveBeenCalled();
+      expect(screen.getByText('The app')).toBeTruthy();
+    } finally {
+      dropProfile.mockRestore();
+    }
+  });
+
   it('a disabled account found by the gate drops the early profile and gym roles too', async () => {
     const dropProfile = jest.spyOn(profilePrefetch, 'discardProfile');
     const dropRoles = jest.spyOn(shellPrefetch, 'discardShellAccess');

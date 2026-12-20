@@ -111,3 +111,15 @@ Method: `sed` on the guard, `node --test scripts/staging/build-apk.test.mjs`, fi
 | B3 | the https check removed | `GUARD: a local, plain-http, secret-key or malformed value is refused` |
 | B4 | the publishable-key check removed | `GUARD: a local, plain-http, secret-key or malformed value is refused` |
 | B5 | the real application id left in place | `patchGradle sets the staging id and a cold Metro cache, once, ...` |
+
+## Staging test account (`scripts/staging/test-user.mjs`)
+
+Method: `sed` on the guard, `node --test scripts/staging/test-user.test.mjs`, file restored.
+
+| # | Mutation | Failing test |
+|---|----------|--------------|
+| T1 | `email_confirm: false` | `createTestUser confirms the account through the admin API, ...` |
+| T2 | credentials file mode 0644 | `createTestUser confirms the account ... keeps the password in a 0600 file` |
+| T3 | the uuid check on the row query removed | `rowCountsSql counts only the one owner, by a validated uuid, and only reads` |
+| T4 | the staging-target check replaced by the bare ref | `GUARD: nothing is sent to a project that is not the staging project` |
+| T5 | the password printed in the result line | `createTestUser confirms the account ...` (the password must not appear in the output) |

@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { database, exec, rows, scalar } from '../../backend/account-harness.mjs';
 import { REPO_ROOT } from '../../backend/local-stack.mjs';
-import { JOURNEY_API_URL } from '../config.mjs';
+import { JOURNEY_API_URL, JOURNEY_PROJECT_ID } from '../config.mjs';
 
 const CLI = join(REPO_ROOT, 'scripts/backend/account-worker-cli.mjs');
 const KINDS = Object.freeze({ export: 'account.export', erasure: 'account.erase' });
@@ -46,11 +46,16 @@ function workspace(state) {
     for (const w of worker.children.values()) if (alive(w)) w.child.kill('SIGKILL');
   };
   // A runner that is interrupted must not leave a worker that holds the replay's key and keeps claiming jobs.
-  process.once('exit', killAll);
+  const removeDir = () => rmSync(dir, { recursive: true, force: true });
+  const onExit = () => {
+    killAll();
+    removeDir();
+  };
+  process.once('exit', onExit);
   state.cleanups.push(() => {
     killAll();
-    process.removeListener('exit', killAll);
-    rmSync(dir, { recursive: true, force: true });
+    process.removeListener('exit', onExit);
+    removeDir();
   });
   return worker;
 }
@@ -94,14 +99,17 @@ const jobOf = (db, accountId, kind) =>
     `select id, status, attempts, lease_owner, last_error_code from private.jobs where user_id = '${accountId}' and kind = '${kind}' order by created_at desc limit 1`,
   )[0] ?? null;
 
-export async function run({ account, keys, args = {}, stackDir, state }) {
+export async function run({ account, keys, args = {}, stackDir, state, open = database }) {
   if (!stackDir)
     throw new Error('the account worker steps need --stack-dir (the replay directory)');
   if (!UUID.test(account.id)) throw new Error('not a member id');
   const kind = KINDS[args.kind];
   if (['kill', 'finish'].includes(args.action) && !kind)
     throw new Error(`kind must be export or erasure, not ${args.kind}`);
-  const db = database({ projectDir: stackDir }, { apiUrl: JOURNEY_API_URL });
+  const db = open({ projectDir: stackDir }, { apiUrl: JOURNEY_API_URL });
+  // The directory's ports are checked by `supabase status`; its container name comes from its config.toml. Both must be the journey replay's.
+  if (db.container !== `supabase_db_${JOURNEY_PROJECT_ID}`)
+    throw new Error(`refusing: ${db.container} is not the journey replay's database`);
   const ws = workspace(state);
   const problems = [];
   const events = [];

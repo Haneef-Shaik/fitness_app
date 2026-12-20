@@ -498,12 +498,20 @@
       "at": "2026-12-20T16:16:50.158Z"
     },
     "G14.hi": {
-      "status": "claimed",
-      "who": "implementer",
+      "status": "on hold",
+      "who": "coordinator",
       "ref": "plan/g14-hi",
-      "note": "claimed 20 Dec, attempt 1",
-      "by": "session:implementer",
-      "at": "2026-12-20T16:26:44.403Z"
+      "note": "owner 20 Dec 2026: skip the Hindi text; do it once the whole app is ready. Partial work kept on branch plan/g14-hi (not merged)",
+      "by": "session:coordinator",
+      "at": "2026-12-20T16:49:36.371Z"
+    },
+    "OW-15": {
+      "status": "on hold",
+      "who": "coordinator",
+      "ref": "",
+      "note": "follows G14.hi; owner 20 Dec 2026: Hindi once the whole app is ready",
+      "by": "session:coordinator",
+      "at": "2026-12-20T16:49:36.414Z"
     }
   }
 }

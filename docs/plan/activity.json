@@ -2729,5 +2729,29 @@
     "by": "session:implementer",
     "at": "2026-12-20T16:26:44.403Z",
     "id": "a-1797784004403-jhu9ql"
+  },
+  {
+    "kind": "update",
+    "goal": "G14.hi",
+    "from": "claimed",
+    "to": "on hold",
+    "who": "coordinator",
+    "ref": "plan/g14-hi",
+    "note": "owner 20 Dec 2026: skip the Hindi text; do it once the whole app is ready. Partial work kept on branch plan/g14-hi (not merged)",
+    "by": "session:coordinator",
+    "at": "2026-12-20T16:49:36.371Z",
+    "id": "a-1797785376371-k0o04d"
+  },
+  {
+    "kind": "update",
+    "goal": "OW-15",
+    "from": "not started",
+    "to": "on hold",
+    "who": "coordinator",
+    "ref": "",
+    "note": "follows G14.hi; owner 20 Dec 2026: Hindi once the whole app is ready",
+    "by": "session:coordinator",
+    "at": "2026-12-20T16:49:36.414Z",
+    "id": "a-1797785376414-qnjhe6"
   }
 ]

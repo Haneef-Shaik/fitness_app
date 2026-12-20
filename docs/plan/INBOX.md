@@ -2,30 +2,34 @@
 
 **DRAFT, for you to review. Not legal or financial advice.**
 
-You are the product owner. You said: never ask you questions, decide for the project. So this page holds one open item (a yes for staging), a list of what was decided for you (you can reverse any of it), and the things only you can do, which stay parked until you choose.
+You are the product owner. You said: never ask you questions, decide for the project. **Nothing is waiting on you right now.** You said yes to staging, and that work is running. This page lists what is running, what was decided for you (you can reverse any of it), and the things only you can do, which stay parked until you choose.
 
-**Where things stand.** Done: 56 of 130 goals. The first three milestones (MS-0, MS-2, MS-3) are declared. The next gates wait on PL-2 (staging), MS-5 and the parked items. Exact counts: `node scripts/plan/status.mjs summary`.
+**Where things stand.** Done: 56 of 131 goals (OW-15 is new). Running: 2 (PL-2 staging, MB-1.google). The first three milestones (MS-0, MS-2, MS-3) are declared. The next gates wait on PL-2, MS-5 and the parked items. Exact counts: `node scripts/plan/status.mjs summary`.
 
-## 1. Waiting for your go-ahead: PL-2, staging end to end
+## 1. Running now, no action needed
 
-Almost every remaining goal sits behind PL-2 or MS-5. The agent launch was blocked by auto mode, so PL-2 waits for a plain yes.
+### PL-2 · Staging end to end (you said yes on 20 Dec)
 
-**What a yes allows**
+Almost every remaining goal sits behind PL-2 or MS-5. An agent started it on 20 Dec, after your yes.
+
+**What your yes allows**
 - Put the app's back end on the staging Supabase project `fitness_log_staging`.
 - Connect Sentry (crash reports) to it.
 - Build a staging version of the app.
 - Use the accounts and the operator token you created in OW-3.
 - Free plans only. Staging only.
 
-**What stays off-limits, yes or no**
+**What stays off-limits**
 - Production.
 - Any paid plan.
-- The deferred accounts (SMS, WhatsApp, stores, domain and email, AI key, Google).
+- The deferred accounts (SMS, WhatsApp, stores, domain and email, AI key).
 - The local test stack on port 55321.
 
-**What to do:** reply "go". Nothing else.
-**When it is done:** the agent ticks PL-2 itself (`node scripts/plan/status.mjs set PL-2 done`).
-**Default if you say nothing:** PL-2 stays parked, and the goals behind it wait.
+**When it is done:** the agent ticks PL-2 itself. It unblocks PL-3, PL-4, PL-6, AI-1 and G13.
+
+### MB-1.google · Sign in with Google on the phone
+
+Built and tried on the phone. The Google button shows, the Google account picker opens, cancelling leaves you signed out, and picking an account signs you in. Three steps cannot be finished yet: reaching the Today screen, signing out, and linking Google to an email account. The reason is that staging does not have the app's database yet, and account linking is switched off there. PL-2 puts the database on staging. Account linking is a staging setting and is covered by your staging yes. Once both are in place, the agent finishes the phone run. Nothing for you to do.
 
 ## 2. Decided for you (you can reverse any)
 
@@ -48,7 +52,7 @@ Only you can do these. They stay parked. Each keeps its short how-to, ready for 
 
 | Goal | What it is | Your one thing, later | Waits on it |
 |---|---|---|---|
-| OW-3.later | Deferred accounts (SMS, stores, domain and email, AI key, Google) | Create them when you choose | The features that need them |
+| OW-3.later | Deferred accounts (SMS, stores, domain and email, AI key). Google sign-in for staging is already set up (20 Dec) | Create the rest when you choose | The features that need them (PL-3, AI-1) |
 | OW-4 (on hold) | Store accounts | Pay for Play Console and Apple Developer | Store release (OW-7, PL-7, PL-8) |
 | OW-5 (on hold) | DLT and Meta registration | Sign in your name | Real SMS and WhatsApp (G13, OW-11) |
 | OW-8 | Beta testers | Send the invite to 12 to 20 adults in India | QA-6, the 14-day beta |
@@ -63,6 +67,7 @@ Nothing has started. These clocks begin only when you act: counsel (2 to 4 weeks
 ## 6. Awareness (no action)
 
 - Agents run every phone test, tracker tick, git step and merge.
-- Hosted checks are green.
+- Hosted checks passed on the last full run on 20 Dec, after QA-10 raised the test-coverage bar. Later runs were replaced by newer ones, which is normal.
+- One small security point from MB-1.google's review: linking a Google account does not ask you to sign in again first. The server already limits linking to a 10-minute request made by the account itself. It is noted for MB-1's next database change, and it is not a decision for you now.
 - iOS is untested.
 - Support contact (K-10) has no channel yet. It will be decided when PL-9 starts.

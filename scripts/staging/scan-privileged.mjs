@@ -1,5 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,19 +63,28 @@ export function base64Fragments(needle) {
 }
 const FRAGMENTS = base64Fragments(CLAIM);
 
-const texts = (buffer) => [buffer.toString('latin1'), buffer.toString('utf16le'), buffer.subarray(1).toString('utf16le')];
+const texts = (buffer) => [
+  buffer.toString('latin1'),
+  buffer.toString('utf16le'),
+  buffer.subarray(1).toString('utf16le'),
+];
 
 /** The kinds of privileged key found in one buffer: 'secret key', 'service-role token', 'known operator secret'. */
 export function scanBuffer(buffer, { known = [] } = {}) {
   for (const value of known) {
-    if (String(value).length < MIN_KNOWN) throw new Error(`a known value is too short to scan for (under ${MIN_KNOWN} characters)`);
+    if (String(value).length < MIN_KNOWN)
+      throw new Error(`a known value is too short to scan for (under ${MIN_KNOWN} characters)`);
   }
   const kinds = [];
   const views = texts(buffer);
   if (views.some((text) => SECRET_KEY.test(text))) kinds.push('secret key');
-  const serviceToken = views.some((text) => [...text.matchAll(TOKEN)].some((match) => jwtRole(match[0]) === 'service_role'));
-  if (serviceToken || views.some((text) => FRAGMENTS.some((fragment) => text.includes(fragment)))) kinds.push('service-role token');
-  if (known.some((value) => views.some((text) => text.includes(value)))) kinds.push('known operator secret');
+  const serviceToken = views.some((text) =>
+    [...text.matchAll(TOKEN)].some((match) => jwtRole(match[0]) === 'service_role'),
+  );
+  if (serviceToken || views.some((text) => FRAGMENTS.some((fragment) => text.includes(fragment))))
+    kinds.push('service-role token');
+  if (known.some((value) => views.some((text) => text.includes(value))))
+    kinds.push('known operator secret');
   return kinds;
 }
 
@@ -87,7 +104,8 @@ export function scanDirectory(dir, options = {}) {
   let files = 0;
   for (const path of walk(dir)) {
     files += 1;
-    for (const kind of scanBuffer(readFileSync(path), options)) problems.push(`${relative(dir, path)} holds a ${kind}`);
+    for (const kind of scanBuffer(readFileSync(path), options))
+      problems.push(`${relative(dir, path)} holds a ${kind}`);
   }
   return { problems, files };
 }
@@ -102,7 +120,8 @@ function knownValues(argv, env) {
   const file = option(argv, '--env-file');
   if (file) return Object.values(readNamed(file, names));
   const missing = names.filter((name) => !env[name]);
-  if (missing.length) throw new Error(`${missing.join(', ')} is not set, so the scan could not look for it`);
+  if (missing.length)
+    throw new Error(`${missing.join(', ')} is not set, so the scan could not look for it`);
   return names.map((name) => env[name]);
 }
 
@@ -114,9 +133,13 @@ export function main(argv, io = {}) {
   const out = io.stdout ?? process.stdout;
   const err = io.stderr ?? process.stderr;
   const env = io.env ?? process.env;
-  const target = argv.find((arg, i) => !arg.startsWith('--') && !['--env-file', '--known-env'].includes(argv[i - 1]));
+  const target = argv.find(
+    (arg, i) => !arg.startsWith('--') && !['--env-file', '--known-env'].includes(argv[i - 1]),
+  );
   if (!target) {
-    err.write('usage: node scripts/staging/scan-privileged.mjs <export directory or .apk> [--env-file <file>] [--known-env NAME[,NAME]]\n');
+    err.write(
+      'usage: node scripts/staging/scan-privileged.mjs <export directory or .apk> [--env-file <file>] [--known-env NAME[,NAME]]\n',
+    );
     return 2;
   }
   let dir = target;
@@ -129,12 +152,16 @@ export function main(argv, io = {}) {
       dir = temp;
     }
     if (!existsSync(dir) || !statSync(dir).isDirectory()) {
-      err.write(`privileged-key scan refused: ${target} is not a directory or an .apk that unpacked\n`);
+      err.write(
+        `privileged-key scan refused: ${target} is not a directory or an .apk that unpacked\n`,
+      );
       return 2;
     }
     const { problems, files } = scanDirectory(dir, { known });
     if (!files) {
-      err.write(`privileged-key scan refused: ${target} holds no files, so the scan would prove nothing\n`);
+      err.write(
+        `privileged-key scan refused: ${target} holds no files, so the scan would prove nothing\n`,
+      );
       return 2;
     }
     if (problems.length) {
@@ -153,4 +180,5 @@ export function main(argv, io = {}) {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2));
+if (process.argv[1] === fileURLToPath(import.meta.url))
+  process.exitCode = main(process.argv.slice(2));

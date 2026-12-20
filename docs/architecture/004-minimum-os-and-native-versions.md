@@ -38,6 +38,7 @@ Expo SDK package `expo` 57.0.34; React Native 0.86.3.
 | `@expo/ui` | 57.0.26 | 16.4 | app |
 | `@react-native-async-storage/async-storage` | 2.2.0 | 9.0 | app |
 | `@react-native-masked-view/masked-view` | 0.3.2 | 9.0 | 16 |
+| `@sentry/react-native` | 7.11.0 | 12.0 | 21 |
 | `expo` | 57.0.34 | 16.4 | app |
 | `expo-application` | 57.0.3 | 16.4 | app |
 | `expo-asset` | 57.0.22 | 16.4 | app |

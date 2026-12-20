@@ -21,14 +21,29 @@ const KEYS = [
 function harness({ failOnboarding = false, name = 'fitness_log_staging' } = {}) {
   const calls = [];
   const api = async (path) =>
-    path.endsWith('reveal=true') ? { ok: true, status: 200, json: async () => KEYS } : { ok: true, status: 200, json: async () => ({ name }) };
+    path.endsWith('reveal=true')
+      ? { ok: true, status: 200, json: async () => KEYS }
+      : { ok: true, status: 200, json: async () => ({ name }) };
   const send = async (url, init) => {
-    calls.push({ url, method: init.method, headers: init.headers, body: init.body ? JSON.parse(init.body) : null });
+    calls.push({
+      url,
+      method: init.method,
+      headers: init.headers,
+      body: init.body ? JSON.parse(init.body) : null,
+    });
     const path = new URL(url).pathname;
-    if (path.endsWith('/admin/users')) return { ok: true, status: 200, text: async () => JSON.stringify({ id: 'user-1' }) };
-    if (path.endsWith('/token')) return { ok: true, status: 200, text: async () => JSON.stringify({ access_token: 'user.access.token' }) };
-    if (path.endsWith('complete_onboarding') && failOnboarding) return { ok: false, status: 400, text: async () => '{}' };
-    if (path.endsWith('save_setup_step_v1')) return { ok: true, status: 200, text: async () => JSON.stringify({ setup_step: 'done' }) };
+    if (path.endsWith('/admin/users'))
+      return { ok: true, status: 200, text: async () => JSON.stringify({ id: 'user-1' }) };
+    if (path.endsWith('/token'))
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ access_token: 'user.access.token' }),
+      };
+    if (path.endsWith('complete_onboarding') && failOnboarding)
+      return { ok: false, status: 400, text: async () => '{}' };
+    if (path.endsWith('save_setup_step_v1'))
+      return { ok: true, status: 200, text: async () => JSON.stringify({ setup_step: 'done' }) };
     return { ok: true, status: 200, text: async () => '{}' };
   };
   return { calls, api, send };
@@ -48,7 +63,14 @@ test('createTestUser confirms the account through the admin API, runs onboarding
   const h = harness();
   const out = [];
   try {
-    const result = await createTestUser({ env: ENV, api: h.api, send: h.send, credentialsFile, run: 'abc', write: (t) => out.push(t) });
+    const result = await createTestUser({
+      env: ENV,
+      api: h.api,
+      send: h.send,
+      credentialsFile,
+      run: 'abc',
+      write: (t) => out.push(t),
+    });
     assert.equal(result.userId, 'user-1');
     const create = h.calls.find((c) => c.url.endsWith('/auth/v1/admin/users'));
     assert.equal(create.url.startsWith(`https://${STAGING}.supabase.co/`), true);
@@ -57,7 +79,8 @@ test('createTestUser confirms the account through the admin API, runs onboarding
     assert.match(create.body.user_metadata.display_name, /STAGING TEST ACCOUNT/);
     const steps = h.calls.filter((c) => c.url.endsWith('/save_setup_step_v1'));
     assert.equal(steps.length, 5);
-    for (const call of h.calls.filter((c) => c.url.includes('/rpc/'))) assert.equal(call.headers.Authorization, 'Bearer user.access.token');
+    for (const call of h.calls.filter((c) => c.url.includes('/rpc/')))
+      assert.equal(call.headers.Authorization, 'Bearer user.access.token');
     assert.equal(statSync(credentialsFile).mode & 0o777, 0o600);
     const saved = readFileSync(credentialsFile, 'utf8');
     assert.match(saved, /^STAGING_TEST_EMAIL=pl2-staging-test-abc@fitlog-staging\.invalid$/m);
@@ -72,7 +95,18 @@ test('createTestUser confirms the account through the admin API, runs onboarding
 
 test('GUARD: nothing is sent to a project that is not the staging project', async () => {
   const h = harness({ name: 'fitness_log_production' });
-  await assert.rejects(() => createTestUser({ env: ENV, api: h.api, send: h.send, credentialsFile: '/nonexistent/x', run: 'abc', write() {} }), /not named/);
+  await assert.rejects(
+    () =>
+      createTestUser({
+        env: ENV,
+        api: h.api,
+        send: h.send,
+        credentialsFile: '/nonexistent/x',
+        run: 'abc',
+        write() {},
+      }),
+    /not named/,
+  );
   assert.equal(h.calls.length, 0);
 });
 
@@ -80,8 +114,18 @@ test('a failing onboarding step is named, without a response body or a key', asy
   const dir = mkdtempSync(join(tmpdir(), 'fitlog-tu-'));
   try {
     await assert.rejects(
-      () => createTestUser({ env: ENV, api: harness({ failOnboarding: true }).api, send: harness({ failOnboarding: true }).send, credentialsFile: join(dir, 'c.env'), run: 'abc', write() {} }),
-      (error) => /complete_onboarding failed with 400/.test(error.message) && !/legacy\.service/.test(error.message),
+      () =>
+        createTestUser({
+          env: ENV,
+          api: harness({ failOnboarding: true }).api,
+          send: harness({ failOnboarding: true }).send,
+          credentialsFile: join(dir, 'c.env'),
+          run: 'abc',
+          write() {},
+        }),
+      (error) =>
+        /complete_onboarding failed with 400/.test(error.message) &&
+        !/legacy\.service/.test(error.message),
     );
   } finally {
     rmSync(dir, { recursive: true, force: true });

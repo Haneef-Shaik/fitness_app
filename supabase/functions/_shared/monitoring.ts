@@ -23,7 +23,10 @@ export function scrubServerEvent<T extends Loose>(event: T): T {
   if (typeof out.message === 'string') out.message = cut(out.message);
   const exception = out.exception as { values?: Loose[] } | undefined;
   if (exception?.values) {
-    out.exception = { ...exception, values: exception.values.map((value) => ({ ...value, value: cut(value.value) })) };
+    out.exception = {
+      ...exception,
+      values: exception.values.map((value) => ({ ...value, value: cut(value.value) })),
+    };
   }
   if (Array.isArray(out.breadcrumbs)) {
     out.breadcrumbs = (out.breadcrumbs as Loose[])
@@ -46,7 +49,13 @@ export function createServerMonitoring({ dsn, environment, load }: ServerMonitor
       if (!dsn || !SENTRY_DSN.test(dsn)) return undefined;
       try {
         const loaded = await load();
-        loaded.init({ dsn, environment, sendDefaultPii: false, tracesSampleRate: 0, beforeSend: scrubServerEvent });
+        loaded.init({
+          dsn,
+          environment,
+          sendDefaultPii: false,
+          tracesSampleRate: 0,
+          beforeSend: scrubServerEvent,
+        });
         return loaded;
       } catch {
         return undefined;
@@ -68,7 +77,8 @@ export function createServerMonitoring({ dsn, environment, load }: ServerMonitor
     /** Reports an unexpected error and waits for it to leave. Returns the event id and whether it was delivered, or undefined when monitoring is off or failed. */
     report: (error: unknown) => send((loaded) => loaded.captureException(error)),
     /** Sends one test message (the monitoring check). */
-    check: () => send((loaded) => loaded.captureMessage('FitLog staging monitoring check (server)', 'info')),
+    check: () =>
+      send((loaded) => loaded.captureMessage('FitLog staging monitoring check (server)', 'info')),
   };
 }
 

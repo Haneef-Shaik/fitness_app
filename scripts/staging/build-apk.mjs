@@ -16,7 +16,11 @@ import { readNamed } from './env-file.mjs';
 export const STAGING_APP_ID = 'com.fitlog.app.staging';
 const REAL_ID_LINE = "applicationId 'com.fitlog.app'";
 const PACKAGER_LINE = '// extraPackagerArgs = []';
-const PUBLIC_NAMES = ['EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'EXPO_PUBLIC_SENTRY_DSN'];
+const PUBLIC_NAMES = [
+  'EXPO_PUBLIC_SUPABASE_URL',
+  'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
+  'EXPO_PUBLIC_SENTRY_DSN',
+];
 const ABIS = ['arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'];
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const MOBILE = join(REPO_ROOT, 'apps/mobile');
@@ -31,7 +35,9 @@ const once = (text, needle, what) => {
 export function patchGradle(text) {
   once(text, REAL_ID_LINE, REAL_ID_LINE);
   once(text, PACKAGER_LINE, 'extraPackagerArgs line');
-  return text.replace(REAL_ID_LINE, `applicationId '${STAGING_APP_ID}'`).replace(PACKAGER_LINE, 'extraPackagerArgs = ["--reset-cache"]');
+  return text
+    .replace(REAL_ID_LINE, `applicationId '${STAGING_APP_ID}'`)
+    .replace(PACKAGER_LINE, 'extraPackagerArgs = ["--reset-cache"]');
 }
 
 /** The build environment: the caller's without any EXPO_PUBLIC_ value or operator credential, plus the checked public values. */
@@ -39,16 +45,26 @@ export function stagingBuildEnv(base, values, { testEvent = false } = {}) {
   const missing = PUBLIC_NAMES.filter((name) => !values[name]);
   if (missing.length) throw new Error(`the staging build needs ${missing.join(', ')}`);
   const url = values.EXPO_PUBLIC_SUPABASE_URL;
-  if (!/^https:\/\//.test(url)) throw new Error('EXPO_PUBLIC_SUPABASE_URL must be an https address, never a local one');
-  if (!/^https:\/\/[a-z]{20}\.supabase\.co\/?$/.test(url)) throw new Error('EXPO_PUBLIC_SUPABASE_URL must be a hosted project address (<ref>.supabase.co)');
+  if (!/^https:\/\//.test(url))
+    throw new Error('EXPO_PUBLIC_SUPABASE_URL must be an https address, never a local one');
+  if (!/^https:\/\/[a-z]{20}\.supabase\.co\/?$/.test(url))
+    throw new Error(
+      'EXPO_PUBLIC_SUPABASE_URL must be a hosted project address (<ref>.supabase.co)',
+    );
   if (!/^sb_publishable_[A-Za-z0-9_-]{16,}$/.test(values.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY)) {
     throw new Error('the staging build takes a publishable key (sb_publishable_...) only');
   }
-  if (!/^https:\/\/[A-Za-z0-9]+@[A-Za-z0-9.-]+\.sentry\.io\/\d+$/.test(values.EXPO_PUBLIC_SENTRY_DSN)) {
+  if (
+    !/^https:\/\/[A-Za-z0-9]+@[A-Za-z0-9.-]+\.sentry\.io\/\d+$/.test(values.EXPO_PUBLIC_SENTRY_DSN)
+  ) {
     throw new Error('EXPO_PUBLIC_SENTRY_DSN must be a Sentry https address');
   }
   const kept = Object.fromEntries(
-    Object.entries(base).filter(([name]) => !name.startsWith('EXPO_PUBLIC_') && !/^(SUPABASE_|SENTRY_AUTH|EXPO_TOKEN|AI_|SMTP_)/.test(name)),
+    Object.entries(base).filter(
+      ([name]) =>
+        !name.startsWith('EXPO_PUBLIC_') &&
+        !/^(SUPABASE_|SENTRY_AUTH|EXPO_TOKEN|AI_|SMTP_)/.test(name),
+    ),
   );
   return {
     ...kept,
@@ -65,29 +81,55 @@ export function stagingBuildEnv(base, values, { testEvent = false } = {}) {
 
 function step(command, args, options) {
   const run = spawnSync(command, args, { stdio: 'inherit', ...options });
-  if (run.status !== 0) throw new Error(`${command} ${args[0]} failed (${run.error?.message ?? `exit ${run.status}`})`);
+  if (run.status !== 0)
+    throw new Error(`${command} ${args[0]} failed (${run.error?.message ?? `exit ${run.status}`})`);
 }
 
 export function build({ out, values, abi = 'arm64-v8a', testEvent = false, env = process.env }) {
   if (!ABIS.includes(abi)) throw new Error(`Unknown ABI ${abi}; use one of ${ABIS.join(', ')}`);
-  if (!env.JAVA_HOME || !env.ANDROID_HOME) throw new Error('JAVA_HOME and ANDROID_HOME must be set for a local Android build');
+  if (!env.JAVA_HOME || !env.ANDROID_HOME)
+    throw new Error('JAVA_HOME and ANDROID_HOME must be set for a local Android build');
   const buildEnvironment = stagingBuildEnv(env, values, { testEvent });
-  const commit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: REPO_ROOT, encoding: 'utf8' }).stdout.trim();
-  const dirty = spawnSync('git', ['status', '--porcelain', '--', 'apps/mobile', 'packages'], { cwd: REPO_ROOT, encoding: 'utf8' }).stdout.trim() !== '';
+  const commit = spawnSync('git', ['rev-parse', 'HEAD'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+  }).stdout.trim();
+  const dirty =
+    spawnSync('git', ['status', '--porcelain', '--', 'apps/mobile', 'packages'], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+    }).stdout.trim() !== '';
   const packageJson = join(MOBILE, 'package.json');
   const original = readFileSync(packageJson);
   try {
-    step('pnpm', ['exec', 'expo', 'prebuild', '--platform', 'android', '--no-install', '--clean'], { cwd: MOBILE, env: buildEnvironment });
+    step('pnpm', ['exec', 'expo', 'prebuild', '--platform', 'android', '--no-install', '--clean'], {
+      cwd: MOBILE,
+      env: buildEnvironment,
+    });
   } finally {
     writeFileSync(packageJson, original);
   }
   const gradleFile = join(MOBILE, 'android/app/build.gradle');
   writeFileSync(gradleFile, patchGradle(readFileSync(gradleFile, 'utf8')));
-  step('./gradlew', ['assembleRelease', `-PreactNativeArchitectures=${abi}`], { cwd: join(MOBILE, 'android'), env: buildEnvironment });
+  step('./gradlew', ['assembleRelease', `-PreactNativeArchitectures=${abi}`], {
+    cwd: join(MOBILE, 'android'),
+    env: buildEnvironment,
+  });
   mkdirSync(resolve(out), { recursive: true });
   const apk = join(resolve(out), `fitlog-staging-${abi}${testEvent ? '-test-event' : ''}.apk`);
   copyFileSync(join(MOBILE, 'android/app/build/outputs/apk/release/app-release.apk'), apk);
-  const meta = { apk, bytes: statSync(apk).size, sha256: sha256(apk), commit, dirty, abi, applicationId: STAGING_APP_ID, variant: 'release', environment: 'staging', testEvent };
+  const meta = {
+    apk,
+    bytes: statSync(apk).size,
+    sha256: sha256(apk),
+    commit,
+    dirty,
+    abi,
+    applicationId: STAGING_APP_ID,
+    variant: 'release',
+    environment: 'staging',
+    testEvent,
+  };
   writeFileSync(`${apk}.json`, `${JSON.stringify(meta, null, 2)}\n`);
   return meta;
 }
@@ -99,12 +141,21 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const out = option(argv, '--out');
   const file = option(argv, '--env-file');
   if (!out || !file) {
-    process.stderr.write('usage: node scripts/staging/build-apk.mjs --out <dir> --env-file <apps/mobile/.env.staging> [--test-event] [--abi <abi>]\n');
+    process.stderr.write(
+      'usage: node scripts/staging/build-apk.mjs --out <dir> --env-file <apps/mobile/.env.staging> [--test-event] [--abi <abi>]\n',
+    );
     process.exitCode = 2;
   } else {
     try {
-      const meta = build({ out, values: readNamed(file, PUBLIC_NAMES), abi: option(argv, '--abi'), testEvent: argv.includes('--test-event') });
-      process.stdout.write(`built ${meta.apk} (${meta.bytes} bytes, ${meta.sha256}) from ${meta.commit}${meta.dirty ? ' (app files differ from it)' : ''}\n`);
+      const meta = build({
+        out,
+        values: readNamed(file, PUBLIC_NAMES),
+        abi: option(argv, '--abi'),
+        testEvent: argv.includes('--test-event'),
+      });
+      process.stdout.write(
+        `built ${meta.apk} (${meta.bytes} bytes, ${meta.sha256}) from ${meta.commit}${meta.dirty ? ' (app files differ from it)' : ''}\n`,
+      );
     } catch (error) {
       process.stderr.write(`${error.message}\n`);
       process.exitCode = 1;

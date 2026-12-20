@@ -15,7 +15,11 @@ import { readNamed } from './env-file.mjs';
 // (default ~/.fitlog/staging-test-account.env, mode 0600) and is never printed. `rows` counts the account's workout and meal
 // rows with a read-only query through the Management API, ids and counts only.
 
-const NAMES = ['SUPABASE_ACCESS_TOKEN', 'SUPABASE_STAGING_PROJECT_REF', 'SUPABASE_STAGING_DB_PASSWORD'];
+const NAMES = [
+  'SUPABASE_ACCESS_TOKEN',
+  'SUPABASE_STAGING_PROJECT_REF',
+  'SUPABASE_STAGING_DB_PASSWORD',
+];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const DEFAULT_CREDENTIALS = join(homedir(), '.fitlog', 'staging-test-account.env');
 /** The setup answers, in the server's step order (private.save_setup_step); the same ones the journey seed uses. */
@@ -32,47 +36,89 @@ export function testAccount(run) {
   if (!/^[a-z0-9-]{1,40}$/.test(run)) throw new Error('the run label must be plain');
   return {
     email: `pl2-staging-test-${run}@fitlog-staging.invalid`,
-    password: randomBytes(21).toString('base64').replace(/[^A-Za-z0-9]/g, '').padEnd(28, 'A').slice(0, 28) + 'a1',
+    password:
+      randomBytes(21)
+        .toString('base64')
+        .replace(/[^A-Za-z0-9]/g, '')
+        .padEnd(28, 'A')
+        .slice(0, 28) + 'a1',
     name: 'STAGING TEST ACCOUNT (PL-2)',
   };
 }
 
-export async function createTestUser({ env, api, send = fetch, credentialsFile = DEFAULT_CREDENTIALS, run = new Date().toISOString().slice(0, 10).replaceAll('-', ''), write = (t) => process.stdout.write(t) }) {
+export async function createTestUser({
+  env,
+  api,
+  send = fetch,
+  credentialsFile = DEFAULT_CREDENTIALS,
+  run = new Date().toISOString().slice(0, 10).replaceAll('-', ''),
+  write = (t) => process.stdout.write(t),
+}) {
   const call = api ?? apiGet(env.SUPABASE_ACCESS_TOKEN);
   const ref = await assertStagingTarget({ env, api: call });
   const keyResponse = await call(`/v1/projects/${ref}/api-keys?reveal=true`);
-  if (!keyResponse.ok) throw new Error(`reading the staging keys failed with status ${keyResponse.status}`);
+  if (!keyResponse.ok)
+    throw new Error(`reading the staging keys failed with status ${keyResponse.status}`);
   const keys = await keyResponse.json();
   const admin = keys.find((key) => key.name === 'service_role')?.api_key;
   const publishable = keys.find((key) => key.type === 'publishable')?.api_key;
-  if (!admin || !publishable) throw new Error('the staging project is missing its service-role or publishable key');
+  if (!admin || !publishable)
+    throw new Error('the staging project is missing its service-role or publishable key');
   const base = `https://${ref}.supabase.co`;
   const request = async (path, { body, token, adminCall = false }) => {
     const response = await send(`${base}${path}`, {
       method: 'POST',
-      headers: { apikey: adminCall ? admin : publishable, Authorization: `Bearer ${token ?? admin}`, 'content-type': 'application/json' },
+      headers: {
+        apikey: adminCall ? admin : publishable,
+        Authorization: `Bearer ${token ?? admin}`,
+        'content-type': 'application/json',
+      },
       body: JSON.stringify(body),
     });
     const text = await response.text();
-    if (!response.ok) throw new Error(`${path.split('/').pop().split('?')[0]} failed with ${response.status}`);
+    if (!response.ok)
+      throw new Error(`${path.split('/').pop().split('?')[0]} failed with ${response.status}`);
     return text ? JSON.parse(text) : null;
   };
   const account = testAccount(run);
   const created = await request('/auth/v1/admin/users', {
     adminCall: true,
-    body: { email: account.email, password: account.password, email_confirm: true, user_metadata: { test_account: true, display_name: account.name } },
+    body: {
+      email: account.email,
+      password: account.password,
+      email_confirm: true,
+      user_metadata: { test_account: true, display_name: account.name },
+    },
   });
-  const login = await request('/auth/v1/token?grant_type=password', { body: { email: account.email, password: account.password } });
+  const login = await request('/auth/v1/token?grant_type=password', {
+    body: { email: account.email, password: account.password },
+  });
   const token = login.access_token;
   await request('/rest/v1/rpc/complete_onboarding', {
     token,
-    body: { p_name: account.name, p_dob: '1995-01-01', p_timezone: 'Asia/Kolkata', p_locale: 'en', p_terms: 'pl2-staging', p_privacy: 'pl2-staging' },
+    body: {
+      p_name: account.name,
+      p_dob: '1995-01-01',
+      p_timezone: 'Asia/Kolkata',
+      p_locale: 'en',
+      p_terms: 'pl2-staging',
+      p_privacy: 'pl2-staging',
+    },
   });
   let profile = null;
-  for (const [step, answers] of SETUP_STEPS) profile = await request('/rest/v1/rpc/save_setup_step_v1', { token, body: { p_step: step, p_answers: answers } });
-  if (profile?.setup_step !== 'done') throw new Error(`setup ended at ${profile?.setup_step ?? 'nothing'}, not done`);
+  for (const [step, answers] of SETUP_STEPS)
+    profile = await request('/rest/v1/rpc/save_setup_step_v1', {
+      token,
+      body: { p_step: step, p_answers: answers },
+    });
+  if (profile?.setup_step !== 'done')
+    throw new Error(`setup ended at ${profile?.setup_step ?? 'nothing'}, not done`);
   mkdirSync(dirname(credentialsFile), { recursive: true, mode: 0o700 });
-  writeFileSync(credentialsFile, `STAGING_TEST_EMAIL=${account.email}\nSTAGING_TEST_PASSWORD=${account.password}\nSTAGING_TEST_USER_ID=${created.id}\n`, { mode: 0o600 });
+  writeFileSync(
+    credentialsFile,
+    `STAGING_TEST_EMAIL=${account.email}\nSTAGING_TEST_PASSWORD=${account.password}\nSTAGING_TEST_USER_ID=${created.id}\n`,
+    { mode: 0o600 },
+  );
   chmodSync(credentialsFile, 0o600);
   write(`staging test account created: user ${created.id}; credentials in ${credentialsFile}\n`);
   return { userId: created.id, email: account.email };
@@ -101,14 +147,21 @@ async function main(argv) {
     const { STAGING_TEST_USER_ID } = readNamed(credentialsFile, ['STAGING_TEST_USER_ID']);
     const response = await fetch(`https://api.supabase.com/v1/projects/${ref}/database/query`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${env.SUPABASE_ACCESS_TOKEN}`, 'content-type': 'application/json' },
+      headers: {
+        Authorization: `Bearer ${env.SUPABASE_ACCESS_TOKEN}`,
+        'content-type': 'application/json',
+      },
       body: JSON.stringify({ query: rowCountsSql(STAGING_TEST_USER_ID), read_only: true }),
     });
     if (!response.ok) throw new Error(`the read-only query failed with status ${response.status}`);
-    process.stdout.write(`staging rows for test user ${STAGING_TEST_USER_ID}: ${JSON.stringify((await response.json())[0])}\n`);
+    process.stdout.write(
+      `staging rows for test user ${STAGING_TEST_USER_ID}: ${JSON.stringify((await response.json())[0])}\n`,
+    );
     return 0;
   }
-  process.stderr.write('usage: test-user.mjs create|rows --env-file <.env.ops> [--credentials <file>]\n');
+  process.stderr.write(
+    'usage: test-user.mjs create|rows --env-file <.env.ops> [--credentials <file>]\n',
+  );
   return 2;
 }
 

@@ -27,7 +27,8 @@ function fakeApi({ name = 'fitness_log_staging', keys = KEYS } = {}) {
     calls,
     api: async (path) => {
       calls.push(path);
-      if (path.endsWith('/api-keys?reveal=true')) return { ok: true, status: 200, json: async () => keys };
+      if (path.endsWith('/api-keys?reveal=true'))
+        return { ok: true, status: 200, json: async () => keys };
       return { ok: true, status: 200, json: async () => ({ name }) };
     },
   };
@@ -42,13 +43,21 @@ const bundle = (files) => {
 };
 const sink = () => {
   let text = '';
-  return { write: (t) => (text += t), get text() { return text; } };
+  return {
+    write: (t) => (text += t),
+    get text() {
+      return text;
+    },
+  };
 };
 
 test('privilegedKeys returns the secret and service-role keys, never the publishable or anon ones', async () => {
   const f = fakeApi();
   assert.deepEqual(await privilegedKeys({ env: ENV, api: f.api }), [LEGACY, SECRET]);
-  assert.ok(f.calls[0].endsWith(`/v1/projects/${STAGING}`), 'the project is checked before any key is fetched');
+  assert.ok(
+    f.calls[0].endsWith(`/v1/projects/${STAGING}`),
+    'the project is checked before any key is fetched',
+  );
 });
 
 test('GUARD: keys are not fetched for a project that is not the staging project', async () => {
@@ -58,15 +67,23 @@ test('GUARD: keys are not fetched for a project that is not the staging project'
 });
 
 test('a project with no secret key at all is refused: the scan would not be looking for anything', async () => {
-  await assert.rejects(() => privilegedKeys({ env: ENV, api: fakeApi({ keys: [KEYS[0], KEYS[2]] }).api }), /no privileged key/);
+  await assert.rejects(
+    () => privilegedKeys({ env: ENV, api: fakeApi({ keys: [KEYS[0], KEYS[2]] }).api }),
+    /no privileged key/,
+  );
 });
 
-test('positive control: a bundle holding the staging project\'s own secret key fails, naming the file and not the key', async () => {
+test("positive control: a bundle holding the staging project's own secret key fails, naming the file and not the key", async () => {
   const dir = bundle({ 'bundles/index.android.bundle': `var k="${SECRET}"` });
   const out = sink();
   const err = sink();
   try {
-    const code = await scanStagingBundle([dir], { env: ENV, api: fakeApi().api, stdout: out, stderr: err });
+    const code = await scanStagingBundle([dir], {
+      env: ENV,
+      api: fakeApi().api,
+      stdout: out,
+      stderr: err,
+    });
     assert.equal(code, 1);
     assert.match(err.text, /index\.android\.bundle holds a secret key/);
     assert.doesNotMatch(err.text + out.text, /REALLOOKING/);
@@ -79,7 +96,10 @@ test('positive control: the legacy service-role key is caught by value even when
   const dir = bundle({ 'a.js': `var k="${LEGACY}"` });
   const err = sink();
   try {
-    assert.equal(await scanStagingBundle([dir], { env: ENV, api: fakeApi().api, stdout: sink(), stderr: err }), 1);
+    assert.equal(
+      await scanStagingBundle([dir], { env: ENV, api: fakeApi().api, stdout: sink(), stderr: err }),
+      1,
+    );
     assert.match(err.text, /known operator secret/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -91,9 +111,25 @@ test('a clean bundle passes, and the operator access token and database password
   const leaky = bundle({ 'a.js': `x=${ENV.SUPABASE_STAGING_DB_PASSWORD}` });
   const out = sink();
   try {
-    assert.equal(await scanStagingBundle([clean], { env: ENV, api: fakeApi().api, stdout: out, stderr: sink() }), 0);
+    assert.equal(
+      await scanStagingBundle([clean], {
+        env: ENV,
+        api: fakeApi().api,
+        stdout: out,
+        stderr: sink(),
+      }),
+      0,
+    );
     assert.match(out.text, /4 named operator value\(s\)/);
-    assert.equal(await scanStagingBundle([leaky], { env: ENV, api: fakeApi().api, stdout: sink(), stderr: sink() }), 1);
+    assert.equal(
+      await scanStagingBundle([leaky], {
+        env: ENV,
+        api: fakeApi().api,
+        stdout: sink(),
+        stderr: sink(),
+      }),
+      1,
+    );
   } finally {
     for (const dir of [clean, leaky]) rmSync(dir, { recursive: true, force: true });
   }

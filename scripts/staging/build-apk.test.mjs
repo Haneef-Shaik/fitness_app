@@ -13,7 +13,9 @@ const GRADLE = `android {\n    defaultConfig {\n        applicationId 'com.fitlo
 
 test('the staging id is its own, under the app id, and neither protected id', () => {
   assert.equal(STAGING_APP_ID, 'com.fitlog.app.staging');
-  assert.ok(!['com.fitlog.app', 'com.fitlog.app.bench', 'com.fitlog.app.journeys'].includes(STAGING_APP_ID));
+  assert.ok(
+    !['com.fitlog.app', 'com.fitlog.app.bench', 'com.fitlog.app.journeys'].includes(STAGING_APP_ID),
+  );
 });
 
 test('patchGradle sets the staging id and a cold Metro cache, once, and refuses a file it does not recognise', () => {
@@ -26,7 +28,16 @@ test('patchGradle sets the staging id and a cold Metro cache, once, and refuses 
 });
 
 test('stagingBuildEnv keeps no EXPO_PUBLIC value of the caller, adds the three public values and the environment name', () => {
-  const env = stagingBuildEnv({ EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'x', EXPO_PUBLIC_GYM_PILOT: '1', PATH: '/bin', SUPABASE_ACCESS_TOKEN: 'sbp_secret_operator_token' }, PUBLIC, {});
+  const env = stagingBuildEnv(
+    {
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'x',
+      EXPO_PUBLIC_GYM_PILOT: '1',
+      PATH: '/bin',
+      SUPABASE_ACCESS_TOKEN: 'sbp_secret_operator_token',
+    },
+    PUBLIC,
+    {},
+  );
   assert.equal(env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID, undefined);
   assert.equal(env.EXPO_PUBLIC_GYM_PILOT, undefined);
   assert.equal(env.EXPO_PUBLIC_APP_ENV, 'staging');
@@ -34,7 +45,11 @@ test('stagingBuildEnv keeps no EXPO_PUBLIC value of the caller, adds the three p
   assert.equal(env.EXPO_NO_DOTENV, '1');
   assert.equal(env.NODE_ENV, 'production');
   assert.equal(env.SENTRY_DISABLE_AUTO_UPLOAD, 'true');
-  assert.equal(env.SUPABASE_ACCESS_TOKEN, undefined, 'no operator credential is in the build environment');
+  assert.equal(
+    env.SUPABASE_ACCESS_TOKEN,
+    undefined,
+    'no operator credential is in the build environment',
+  );
   assert.equal(env.PATH, '/bin');
 });
 
@@ -47,8 +62,14 @@ test('GUARD: a local, plain-http, secret-key or malformed value is refused', () 
   const bad = (change) => () => stagingBuildEnv({}, { ...PUBLIC, ...change }, {});
   assert.throws(bad({ EXPO_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:55321' }), /https/);
   assert.throws(bad({ EXPO_PUBLIC_SUPABASE_URL: 'https://example.com' }), /supabase\.co/);
-  assert.throws(bad({ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_abcdefghij0123456789' }), /publishable/);
-  assert.throws(bad({ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'eyJhbGciOi.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.sig' }), /publishable/);
+  assert.throws(
+    bad({ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_abcdefghij0123456789' }),
+    /publishable/,
+  );
+  assert.throws(
+    bad({ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'eyJhbGciOi.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.sig' }),
+    /publishable/,
+  );
   assert.throws(bad({ EXPO_PUBLIC_SENTRY_DSN: 'https://k@example.com/1' }), /Sentry/);
   assert.throws(bad({ EXPO_PUBLIC_SUPABASE_URL: undefined }), /EXPO_PUBLIC_SUPABASE_URL/);
 });

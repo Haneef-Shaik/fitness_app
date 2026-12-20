@@ -23,13 +23,20 @@ import { readNamed } from './env-file.mjs';
 
 export const STAGING_NAME = 'fitness_log_staging';
 const REF = /^[a-z]{20}$/;
-const NAMES = ['SUPABASE_ACCESS_TOKEN', 'SUPABASE_STAGING_PROJECT_REF', 'SUPABASE_STAGING_DB_PASSWORD'];
+const NAMES = [
+  'SUPABASE_ACCESS_TOKEN',
+  'SUPABASE_STAGING_PROJECT_REF',
+  'SUPABASE_STAGING_DB_PASSWORD',
+];
 const SECRET_NAMES = [...NAMES, 'SENTRY_DSN_SERVER'];
 const MIGRATION = /^(\d{14})_.+\.sql$/;
 
 /** The newest migration version among file names (14-digit prefixes). */
 export function newestMigration(names) {
-  const versions = names.map((name) => MIGRATION.exec(name)?.[1]).filter(Boolean).sort();
+  const versions = names
+    .map((name) => MIGRATION.exec(name)?.[1])
+    .filter(Boolean)
+    .sort();
   if (!versions.length) throw new Error('supabase/migrations holds no migration file');
   return versions.at(-1);
 }
@@ -53,8 +60,13 @@ export function parseMigrationList(text) {
       local: data.migrations.map((entry) => entry.local).filter(Boolean),
     };
   }
-  const rows = [...body.matchAll(/^\s*`?(\d{14})?`?\s*\|\s*`?(\d{14})?\s*`?\s*\|/gm)].filter((row) => row[1] || row[2]);
-  if (!rows.length) throw new Error('migration list printed neither JSON nor a table, so the applied versions cannot be read');
+  const rows = [...body.matchAll(/^\s*`?(\d{14})?`?\s*\|\s*`?(\d{14})?\s*`?\s*\|/gm)].filter(
+    (row) => row[1] || row[2],
+  );
+  if (!rows.length)
+    throw new Error(
+      'migration list printed neither JSON nor a table, so the applied versions cannot be read',
+    );
   return {
     applied: rows.map((row) => row[2]).filter(Boolean),
     local: rows.map((row) => row[1]).filter(Boolean),
@@ -65,15 +77,20 @@ export function parseMigrationList(text) {
 export function targetProblems(env) {
   const problems = NAMES.filter((name) => !env[name]).map((name) => `${name} is not set`);
   const ref = env.SUPABASE_STAGING_PROJECT_REF;
-  if (ref && !REF.test(ref)) problems.push('SUPABASE_STAGING_PROJECT_REF is not a project ref (20 lowercase letters)');
+  if (ref && !REF.test(ref))
+    problems.push('SUPABASE_STAGING_PROJECT_REF is not a project ref (20 lowercase letters)');
   if (ref && env.SUPABASE_PRODUCTION_PROJECT_REF && ref === env.SUPABASE_PRODUCTION_PROJECT_REF) {
-    problems.push('SUPABASE_STAGING_PROJECT_REF is the production project: refusing to deploy there');
+    problems.push(
+      'SUPABASE_STAGING_PROJECT_REF is the production project: refusing to deploy there',
+    );
   }
   return problems;
 }
 
 export function scrubber(env) {
-  const secrets = SECRET_NAMES.map((name) => env[name]).filter((value) => value && value.length >= 6);
+  const secrets = SECRET_NAMES.map((name) => env[name]).filter(
+    (value) => value && value.length >= 6,
+  );
   return (text) => secrets.reduce((out, secret) => out.split(secret).join('***'), String(text));
 }
 
@@ -88,8 +105,15 @@ export function spawnExec(command, args, { env, cwd, envFileText } = {}) {
       writeFileSync(file, envFileText, { mode: 0o600 });
       finalArgs = args.map((arg, i) => (args[i - 1] === '--env-file' ? file : arg));
     }
-    const run = spawnSync(command, finalArgs, { cwd, env: { ...process.env, ...env }, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-    return run.error ? { status: null, stdout: '', stderr: run.error.message } : { status: run.status, stdout: run.stdout, stderr: run.stderr };
+    const run = spawnSync(command, finalArgs, {
+      cwd,
+      env: { ...process.env, ...env },
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    return run.error
+      ? { status: null, stdout: '', stderr: run.error.message }
+      : { status: run.status, stdout: run.stdout, stderr: run.stderr };
   } finally {
     if (dir) rmSync(dir, { recursive: true, force: true });
   }
@@ -109,9 +133,12 @@ export async function assertStagingTarget({ env, api }) {
   const ref = env.SUPABASE_STAGING_PROJECT_REF;
   const response = await (api ?? apiGet(env.SUPABASE_ACCESS_TOKEN))(`/v1/projects/${ref}`);
   const project = response.ok ? await response.json() : null;
-  if (!project) throw new Error('staging deploy refused: the project API did not answer for the staging ref');
+  if (!project)
+    throw new Error('staging deploy refused: the project API did not answer for the staging ref');
   if (project.name !== STAGING_NAME) {
-    throw new Error(`staging deploy refused: the project is not named ${STAGING_NAME}, so it is not the staging project`);
+    throw new Error(
+      `staging deploy refused: the project is not named ${STAGING_NAME}, so it is not the staging project`,
+    );
   }
   return ref;
 }
@@ -120,16 +147,36 @@ export async function assertStagingTarget({ env, api }) {
  * Deploys. `exec(command, args, { env, cwd, envFileText })` and `api(path)` are injected so tests reach no project. Returns the
  * record (written by the caller) and throws, naming the failing step, on any failure.
  */
-export async function deploy({ root, env, exec = spawnExec, api, write = (text) => process.stdout.write(text), now = () => new Date() }) {
+export async function deploy({
+  root,
+  env,
+  exec = spawnExec,
+  api,
+  write = (text) => process.stdout.write(text),
+  now = () => new Date(),
+}) {
   const scrub = scrubber(env);
   const ref = await assertStagingTarget({ env, api });
-  const childEnv = { SUPABASE_ACCESS_TOKEN: env.SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD: env.SUPABASE_STAGING_DB_PASSWORD };
+  const childEnv = {
+    SUPABASE_ACCESS_TOKEN: env.SUPABASE_ACCESS_TOKEN,
+    SUPABASE_DB_PASSWORD: env.SUPABASE_STAGING_DB_PASSWORD,
+  };
   const supabase = (args, extra = {}) => {
     // The installed binary directly: `pnpm exec` would read `--env-file` as its own option.
-    const result = exec(join(root, 'node_modules/.bin/supabase'), args, { env: childEnv, cwd: root, ...extra });
+    const result = exec(join(root, 'node_modules/.bin/supabase'), args, {
+      env: childEnv,
+      cwd: root,
+      ...extra,
+    });
     if (result.status !== 0) {
-      const label = args.filter((arg) => !arg.startsWith('-')).slice(0, 2).join(' ') + (args.includes('--dry-run') ? ' --dry-run' : '');
-      throw new Error(`${label} failed (exit ${result.status}): ${scrub(`${result.stderr}`.trim().split('\n').slice(-6).join(' | '))}`);
+      const label =
+        args
+          .filter((arg) => !arg.startsWith('-'))
+          .slice(0, 2)
+          .join(' ') + (args.includes('--dry-run') ? ' --dry-run' : '');
+      throw new Error(
+        `${label} failed (exit ${result.status}): ${scrub(`${result.stderr}`.trim().split('\n').slice(-6).join(' | '))}`,
+      );
     }
     return result.stdout;
   };
@@ -139,19 +186,25 @@ export async function deploy({ root, env, exec = spawnExec, api, write = (text) 
   write('staging deploy: linking the staging project\n');
   supabase(['link', `--project-ref=${ref}`, '--yes']);
   const before = parseMigrationList(supabase(['migration', 'list', '--linked']));
-  write(`staging deploy: ${before.applied.length} of ${before.local.length} migrations applied before this run\n`);
+  write(
+    `staging deploy: ${before.applied.length} of ${before.local.length} migrations applied before this run\n`,
+  );
   supabase(['db', 'push', '--linked', '--dry-run']);
   supabase(['db', 'push', '--linked', '--yes']);
   supabase(['functions', 'deploy', `--project-ref=${ref}`, '--use-api']);
   if (env.SENTRY_DSN_SERVER) {
-    supabase(['secrets', 'set', `--project-ref=${ref}`, '--env-file', 'PRIVATE'], { envFileText: `SENTRY_DSN_SERVER=${env.SENTRY_DSN_SERVER}\nSENTRY_ENVIRONMENT=staging\n` });
+    supabase(['secrets', 'set', `--project-ref=${ref}`, '--env-file', 'PRIVATE'], {
+      envFileText: `SENTRY_DSN_SERVER=${env.SENTRY_DSN_SERVER}\nSENTRY_ENVIRONMENT=staging\n`,
+    });
   } else {
     write('staging deploy: SENTRY_DSN_SERVER is not set, so no server secret was changed\n');
   }
   const after = parseMigrationList(supabase(['migration', 'list', '--linked']));
   const latest = [...after.applied].sort().at(-1);
   if (latest !== newestLocal) {
-    throw new Error(`staging deploy failed: the newest migration ${newestLocal} is not applied (newest applied: ${latest ?? 'none'})`);
+    throw new Error(
+      `staging deploy failed: the newest migration ${newestLocal} is not applied (newest applied: ${latest ?? 'none'})`,
+    );
   }
   const record = {
     environment: 'staging',
@@ -166,12 +219,21 @@ export async function deploy({ root, env, exec = spawnExec, api, write = (text) 
       .sort(),
     at: now().toISOString(),
   };
-  write(`staging deploy: ok, migration version ${latest} (${record.migrationsApplied} of ${record.migrationsTotal} applied), functions ${record.functions.join(', ')}\n`);
+  write(
+    `staging deploy: ok, migration version ${latest} (${record.migrationsApplied} of ${record.migrationsTotal} applied), functions ${record.functions.join(', ')}\n`,
+  );
   return record;
 }
 
 /** The command line. Returns 0 on success; any failure prints its (scrubbed) message and returns 1. */
-export async function main(argv, { root = fileURLToPath(new URL('../../', import.meta.url)), env = process.env, out = process.stdout } = {}) {
+export async function main(
+  argv,
+  {
+    root = fileURLToPath(new URL('../../', import.meta.url)),
+    env = process.env,
+    out = process.stdout,
+  } = {},
+) {
   const at = argv.indexOf('--env-file');
   const fileValues = at >= 0 ? readNamed(argv[at + 1], NAMES) : {};
   const optional = at >= 0 ? optionalNamed(argv[at + 1]) : {};
@@ -206,4 +268,5 @@ function optionalNamed(file) {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).then((code) => (process.exitCode = code));
+if (process.argv[1] === fileURLToPath(import.meta.url))
+  main(process.argv.slice(2)).then((code) => (process.exitCode = code));

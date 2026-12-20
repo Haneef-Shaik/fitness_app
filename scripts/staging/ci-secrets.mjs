@@ -25,31 +25,55 @@ export const VARIABLE_SOURCES = Object.freeze({
   EXPO_PUBLIC_SENTRY_DSN: 'app',
 });
 
-export function setCiValues({ repo, paths, read = (file) => readFileSync(file, 'utf8'), exec, write = (text) => process.stdout.write(text) }) {
+export function setCiValues({
+  repo,
+  paths,
+  read = (file) => readFileSync(file, 'utf8'),
+  exec,
+  write = (text) => process.stdout.write(text),
+}) {
   const cache = {};
   const values = (source) => (cache[source] ??= parseEnvText(read(paths[source])));
   const jobs = [
     ...Object.entries(SECRET_SOURCES).map(([name, source]) => ({ kind: 'secret', name, source })),
-    ...Object.entries(VARIABLE_SOURCES).map(([name, source]) => ({ kind: 'variable', name, source })),
+    ...Object.entries(VARIABLE_SOURCES).map(([name, source]) => ({
+      kind: 'variable',
+      name,
+      source,
+    })),
   ].map((job) => ({ ...job, value: values(job.source)[job.name] }));
   const missing = jobs.filter((job) => !job.value).map((job) => job.name);
   if (missing.length) throw new Error(`no value for ${missing.join(', ')} in its source file`);
   for (const { kind, name, value } of jobs) {
-    const result = exec('gh', [kind, 'set', name, '--env', 'staging', '--repo', repo], { input: value });
+    const result = exec('gh', [kind, 'set', name, '--env', 'staging', '--repo', repo], {
+      input: value,
+    });
     if (result.status !== 0) throw new Error(`could not set ${name} (gh exit ${result.status})`);
     write(`staging environment: ${kind} ${name} set\n`);
   }
 }
 
-const run = (command, args, { input } = {}) => spawnSync(command, args, { input, encoding: 'utf8' });
+const run = (command, args, { input } = {}) =>
+  spawnSync(command, args, { input, encoding: 'utf8' });
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const main = process.env.FITLOG_MAIN_CHECKOUT ?? '/Users/Adya/personals/fitness_app';
   const at = process.argv.indexOf('--repo');
   try {
     setCiValues({
-      repo: at >= 0 ? process.argv[at + 1] : run('gh', ['repo', 'view', '--json', 'nameWithOwner', '-q', '.nameWithOwner'], {}).stdout.trim(),
-      paths: { ops: join(main, '.env.ops'), functions: join(main, 'supabase/functions/.env'), app: join(main, 'apps/mobile/.env.staging') },
+      repo:
+        at >= 0
+          ? process.argv[at + 1]
+          : run(
+              'gh',
+              ['repo', 'view', '--json', 'nameWithOwner', '-q', '.nameWithOwner'],
+              {},
+            ).stdout.trim(),
+      paths: {
+        ops: join(main, '.env.ops'),
+        functions: join(main, 'supabase/functions/.env'),
+        app: join(main, 'apps/mobile/.env.staging'),
+      },
       exec: run,
     });
   } catch (error) {

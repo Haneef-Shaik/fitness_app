@@ -27,20 +27,32 @@ function fakeSdk({ flushes = true } = {}) {
 }
 const make = (overrides = {}) => {
   const f = fakeSdk(overrides.sdk);
-  const monitoring = createServerMonitoring({ dsn: DSN, environment: 'staging', load: async () => f.sdk, ...overrides.options });
+  const monitoring = createServerMonitoring({
+    dsn: DSN,
+    environment: 'staging',
+    load: async () => f.sdk,
+    ...overrides.options,
+  });
   return { ...f, monitoring };
 };
 
 test('scrubServerEvent drops the request, the user, headers, extras and the server name, and cuts long messages', () => {
   const out = scrubServerEvent({
-    request: { url: 'https://x/functions/v1/personal-image-url-v1', headers: { authorization: 'Bearer abc' }, data: '{"image":"k"}' },
+    request: {
+      url: 'https://x/functions/v1/personal-image-url-v1',
+      headers: { authorization: 'Bearer abc' },
+      data: '{"image":"k"}',
+    },
     user: { id: 'u' },
     extra: { key: 'v' },
     server_name: 'host',
     contexts: { trace: { trace_id: 't' } },
     message: 'm'.repeat(500),
     exception: { values: [{ type: 'Error', value: 'v'.repeat(500) }] },
-    breadcrumbs: [{ category: 'fetch', data: { url: 'https://x' } }, { category: 'custom', timestamp: 1, data: { a: 1 } }],
+    breadcrumbs: [
+      { category: 'fetch', data: { url: 'https://x' } },
+      { category: 'custom', timestamp: 1, data: { a: 1 } },
+    ],
   });
   for (const key of ['request', 'user', 'extra', 'server_name']) assert.ok(!(key in out), key);
   assert.equal(out.message.length, 200);
@@ -53,7 +65,11 @@ test('scrubServerEvent drops the request, the user, headers, extras and the serv
 test('without a DSN, or with one that is not an https Sentry address, nothing is loaded or sent', async () => {
   for (const dsn of ['', undefined, 'http://k@o1.ingest.sentry.io/1', 'https://k@example.com/1']) {
     let loaded = false;
-    const monitoring = createServerMonitoring({ dsn, environment: 'staging', load: async () => ((loaded = true), fakeSdk().sdk) });
+    const monitoring = createServerMonitoring({
+      dsn,
+      environment: 'staging',
+      load: async () => ((loaded = true), fakeSdk().sdk),
+    });
     assert.equal(await monitoring.report(new Error('boom')), undefined);
     assert.equal(await monitoring.check(), undefined);
     assert.equal(loaded, false);
@@ -66,7 +82,12 @@ test('the SDK starts once with no default PII and no tracing, and the scrubber',
   await monitoring.report(new Error('b'));
   assert.equal(calls.init.length, 1);
   assert.deepEqual(
-    { dsn: calls.init[0].dsn, environment: calls.init[0].environment, sendDefaultPii: calls.init[0].sendDefaultPii, tracesSampleRate: calls.init[0].tracesSampleRate },
+    {
+      dsn: calls.init[0].dsn,
+      environment: calls.init[0].environment,
+      sendDefaultPii: calls.init[0].sendDefaultPii,
+      tracesSampleRate: calls.init[0].tracesSampleRate,
+    },
     { dsn: DSN, environment: 'staging', sendDefaultPii: false, tracesSampleRate: 0 },
   );
   assert.equal(calls.init[0].beforeSend, scrubServerEvent);
@@ -82,22 +103,45 @@ test('check sends one test message and waits for it to leave before answering', 
 });
 
 test('a monitoring failure never reaches the function that reported', async () => {
-  const broken = createServerMonitoring({ dsn: DSN, environment: 'staging', load: async () => { throw new Error('no network'); } });
+  const broken = createServerMonitoring({
+    dsn: DSN,
+    environment: 'staging',
+    load: async () => {
+      throw new Error('no network');
+    },
+  });
   assert.equal(await broken.report(new Error('x')), undefined);
   assert.equal(await broken.check(), undefined);
   const f = fakeSdk();
   f.sdk.flush = async () => {
     throw new Error('socket closed');
   };
-  const flaky = createServerMonitoring({ dsn: DSN, environment: 'staging', load: async () => f.sdk });
+  const flaky = createServerMonitoring({
+    dsn: DSN,
+    environment: 'staging',
+    load: async () => f.sdk,
+  });
   assert.equal(await flaky.report(new Error('x')), undefined);
   const { monitoring } = make({ sdk: { flushes: false } });
-  assert.deepEqual(await monitoring.check(), { eventId: 'msg-id', delivered: false }, 'a flush that times out still returns the id, marked not delivered');
+  assert.deepEqual(
+    await monitoring.check(),
+    { eventId: 'msg-id', delivered: false },
+    'a flush that times out still returns the id, marked not delivered',
+  );
 });
 
 test('isServiceRoleBearer accepts only a token whose payload names the service role', () => {
   assert.equal(isServiceRoleBearer(bearer('service_role')), true);
-  for (const header of [bearer('anon'), bearer('authenticated'), null, '', 'Bearer', 'Bearer a.b.c', 'Basic x', `Bearer ${b64({})}.${b64({ role: ['service_role'] })}.sig`]) {
+  for (const header of [
+    bearer('anon'),
+    bearer('authenticated'),
+    null,
+    '',
+    'Bearer',
+    'Bearer a.b.c',
+    'Basic x',
+    `Bearer ${b64({})}.${b64({ role: ['service_role'] })}.sig`,
+  ]) {
     assert.equal(isServiceRoleBearer(header), false, String(header));
   }
 });

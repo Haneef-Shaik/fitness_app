@@ -14,9 +14,12 @@ test('readNamed returns only the named values, so a production value in the same
 
 test('readNamed names every missing or empty name and never a value', () => {
   const read = () => 'A=secretvalue\nB=\n';
-  assert.throws(() => readNamed('f', ['A', 'B', 'C'], read), (error) => {
-    assert.match(error.message, /f has no value for B, C/);
-    assert.doesNotMatch(error.message, /secretvalue/);
-    return true;
-  });
+  assert.throws(
+    () => readNamed('f', ['A', 'B', 'C'], read),
+    (error) => {
+      assert.match(error.message, /f has no value for B, C/);
+      assert.doesNotMatch(error.message, /secretvalue/);
+      return true;
+    },
+  );
 });

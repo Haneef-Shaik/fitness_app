@@ -26,7 +26,10 @@ export function scrubEvent<T extends Loose>(event: T): T {
   if (typeof out.message === 'string') out.message = cut(out.message);
   const exception = out.exception as { values?: Loose[] } | undefined;
   if (exception?.values) {
-    out.exception = { ...exception, values: exception.values.map((value) => ({ ...value, value: cut(value.value) })) };
+    out.exception = {
+      ...exception,
+      values: exception.values.map((value) => ({ ...value, value: cut(value.value) })),
+    };
   }
   const contexts = out.contexts as Record<string, Loose> | undefined;
   if (contexts?.device) {
@@ -59,7 +62,14 @@ export function createMonitoring({ dsn, environment, testEvent, load }: Monitori
       try {
         const sdk = load();
         // The SDK logs whether the monitor accepted an event (read from logcat) only in the one build that asks for the test event.
-        sdk.init({ dsn, environment, sendDefaultPii: false, tracesSampleRate: 0, beforeSend: scrubEvent, debug: testEvent });
+        sdk.init({
+          dsn,
+          environment,
+          sendDefaultPii: false,
+          tracesSampleRate: 0,
+          beforeSend: scrubEvent,
+          debug: testEvent,
+        });
         started = true;
         if (testEvent) sdk.captureMessage('FitLog staging monitoring check (app)', 'info');
         return true;

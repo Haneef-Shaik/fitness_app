@@ -28,10 +28,16 @@ function bundle(files) {
 }
 
 test('the bare sb_secret_ prefix passes: supabase-js holds it in its own refusal of a secret key, so it is in every bundle', () => {
-  assert.deepEqual(kindsOf('if (key.startsWith("sb_secret_")) throw new Error("Forbidden use of secret API key")'), []);
+  assert.deepEqual(
+    kindsOf('if (key.startsWith("sb_secret_")) throw new Error("Forbidden use of secret API key")'),
+    [],
+  );
   assert.deepEqual(kindsOf('sb_secret_short'), []);
   // Hermes writes its string table with no separators, so the prefix is followed by whatever string comes next.
-  assert.deepEqual(kindsOf('listWorkspacesb_secret__unsafe_action__addDisposableResourceSavingVieweekdaysLonget'), []);
+  assert.deepEqual(
+    kindsOf('listWorkspacesb_secret__unsafe_action__addDisposableResourceSavingVieweekdaysLonget'),
+    [],
+  );
   assert.deepEqual(kindsOf(`sb_secret_${'a'.repeat(22)}`), []);
   assert.deepEqual(kindsOf(`sb_secret_${'a'.repeat(22)}_${'b'.repeat(8)}`), ['secret key']);
 });
@@ -44,13 +50,20 @@ test('jwtRole reads the role from the payload and nothing else', () => {
 });
 
 test('a clean bundle passes: a publishable key, an anon token and ordinary text are allowed', () => {
-  assert.deepEqual(kindsOf(`url="https://x.supabase.co" key="${PUBLISHABLE}" legacy="${ANON}"`), []);
+  assert.deepEqual(
+    kindsOf(`url="https://x.supabase.co" key="${PUBLISHABLE}" legacy="${ANON}"`),
+    [],
+  );
   assert.deepEqual(kindsOf('role: service_role is a word in a comment'), []);
 });
 
 for (const [name, content, kind] of [
   ['a service-role token', `k="${SERVICE}"`, 'service-role token'],
-  ['a service-role token as UTF-16 (Hermes strings)', Buffer.concat([Buffer.from([1]), utf16(SERVICE)]), 'service-role token'],
+  [
+    'a service-role token as UTF-16 (Hermes strings)',
+    Buffer.concat([Buffer.from([1]), utf16(SERVICE)]),
+    'service-role token',
+  ],
   ['a secret key (sb_secret_ prefix)', `k="${SECRET}"`, 'secret key'],
   ['a secret key as UTF-16', Buffer.concat([Buffer.from([0]), utf16(SECRET)]), 'secret key'],
 ]) {
@@ -78,16 +91,16 @@ test('positive control: the service-role claim is caught even when the token is 
 test('base64Fragments covers three alignments of the needle in both alphabets', () => {
   const fragments = base64Fragments('"role":"service_role"');
   assert.equal(fragments.length >= 3, true);
-  for (const fragment of fragments) assert.ok(fragment.length >= 12, 'long enough not to match by chance');
+  for (const fragment of fragments)
+    assert.ok(fragment.length >= 12, 'long enough not to match by chance');
 });
 
 test('positive control: a known operator value is caught by value and never printed', () => {
   const known = ['correct-horse-battery-staple-9'];
   assert.deepEqual(kindsOf('pw=correct-horse-battery-staple-9;', known), ['known operator secret']);
-  assert.deepEqual(
-    scanBuffer(utf16('x correct-horse-battery-staple-9 y'), { known }),
-    ['known operator secret'],
-  );
+  assert.deepEqual(scanBuffer(utf16('x correct-horse-battery-staple-9 y'), { known }), [
+    'known operator secret',
+  ]);
   assert.deepEqual(kindsOf('pw=correct-horse-battery-staple-8;', known), []);
 });
 
@@ -111,7 +124,12 @@ test('scanDirectory names the file and the kind, never the value', () => {
 function run(argv, io = {}) {
   let out = '';
   let err = '';
-  const code = main(argv, { stdout: { write: (t) => (out += t) }, stderr: { write: (t) => (err += t) }, env: {}, ...io });
+  const code = main(argv, {
+    stdout: { write: (t) => (out += t) },
+    stderr: { write: (t) => (err += t) },
+    env: {},
+    ...io,
+  });
   return { code, out, err };
 }
 
@@ -140,7 +158,9 @@ test('main: --known-env names environment variables, a missing one is refused, a
     const missing = run([dirty, '--known-env', 'STAGING_SECRET'], { env: {} });
     assert.equal(missing.code, 2);
     assert.match(missing.err, /STAGING_SECRET is not set/);
-    const hit = run([dirty, '--known-env', 'STAGING_SECRET'], { env: { STAGING_SECRET: 'correct-horse-battery-staple-9' } });
+    const hit = run([dirty, '--known-env', 'STAGING_SECRET'], {
+      env: { STAGING_SECRET: 'correct-horse-battery-staple-9' },
+    });
     assert.equal(hit.code, 1);
     assert.match(hit.err, /known operator secret/);
     assert.doesNotMatch(hit.err + hit.out, /correct-horse/);

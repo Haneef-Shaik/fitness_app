@@ -15,7 +15,8 @@ import { readNamed } from './env-file.mjs';
 export const SITE_URL = 'fitlog://auth/callback';
 export const REDIRECT_URLS = ['fitlog://auth/callback', 'fitlog:///auth/callback'];
 /** Keys the body may never carry, whoever asks. */
-export const FORBIDDEN_KEY = /(^|_)(sms|smtp|test_otp|secret|password_hash)|^external_(?!anonymous_users_enabled$)|twilio|auth_token/i;
+export const FORBIDDEN_KEY =
+  /(^|_)(sms|smtp|test_otp|secret|password_hash)|^external_(?!anonymous_users_enabled$)|twilio|auth_token/i;
 const SUBJECT = 'Your FitLog code · आपका FitLog कोड';
 
 const tomlNumber = (config, section, key) => {
@@ -38,7 +39,9 @@ export function stagingAuthSettings({ templates, config, withTemplates = false }
   if (withTemplates) {
     for (const name of ['confirmation', 'magic_link']) {
       if (!String(templates?.[name] ?? '').includes('{{ .Token }}')) {
-        throw new Error(`the ${name} template must carry the code ({{ .Token }}), so email works by code as well as by link`);
+        throw new Error(
+          `the ${name} template must carry the code ({{ .Token }}), so email works by code as well as by link`,
+        );
       }
     }
   }
@@ -72,32 +75,62 @@ export function changedKeys(current, body) {
 }
 
 /** Applies `body` to the staging project. `api(path, init)` is injected. Returns { changed }. */
-export async function applySettings({ env, body, api, write = (text) => process.stdout.write(text), dryRun = false }) {
+export async function applySettings({
+  env,
+  body,
+  api,
+  write = (text) => process.stdout.write(text),
+  dryRun = false,
+}) {
   const forbidden = Object.keys(body).filter((key) => FORBIDDEN_KEY.test(key));
-  if (forbidden.length) throw new Error(`auth settings refused: ${forbidden.join(', ')} may not be set here`);
-  const call = api ?? ((path, init) => fetch(`https://api.supabase.com${path}`, { ...init, headers: { Authorization: `Bearer ${env.SUPABASE_ACCESS_TOKEN}`, 'content-type': 'application/json' } }));
+  if (forbidden.length)
+    throw new Error(`auth settings refused: ${forbidden.join(', ')} may not be set here`);
+  const call =
+    api ??
+    ((path, init) =>
+      fetch(`https://api.supabase.com${path}`, {
+        ...init,
+        headers: {
+          Authorization: `Bearer ${env.SUPABASE_ACCESS_TOKEN}`,
+          'content-type': 'application/json',
+        },
+      }));
   const ref = await assertStagingTarget({ env, api: (path) => call(path) });
   const path = `/v1/projects/${ref}/config/auth`;
   const read = await call(path);
-  if (!read.ok) throw new Error(`reading the staging auth settings failed with status ${read.status}`);
+  if (!read.ok)
+    throw new Error(`reading the staging auth settings failed with status ${read.status}`);
   const changed = changedKeys(await read.json(), body);
-  write(`staging auth settings: ${changed.length ? `will change ${changed.join(', ')}` : 'already as reviewed'}\n`);
+  write(
+    `staging auth settings: ${changed.length ? `will change ${changed.join(', ')}` : 'already as reviewed'}\n`,
+  );
   if (dryRun || !changed.length) return { changed };
   const patch = await call(path, { method: 'PATCH', body: JSON.stringify(body) });
-  if (!patch.ok) throw new Error(`setting the staging auth settings failed with status ${patch.status}`);
+  if (!patch.ok)
+    throw new Error(`setting the staging auth settings failed with status ${patch.status}`);
   write('staging auth settings: applied\n');
   return { changed };
 }
 
-const NAMES = ['SUPABASE_ACCESS_TOKEN', 'SUPABASE_STAGING_PROJECT_REF', 'SUPABASE_STAGING_DB_PASSWORD'];
+const NAMES = [
+  'SUPABASE_ACCESS_TOKEN',
+  'SUPABASE_STAGING_PROJECT_REF',
+  'SUPABASE_STAGING_DB_PASSWORD',
+];
 
-export async function main(argv, { root = fileURLToPath(new URL('../../', import.meta.url)), env = process.env } = {}) {
+export async function main(
+  argv,
+  { root = fileURLToPath(new URL('../../', import.meta.url)), env = process.env } = {},
+) {
   const at = argv.indexOf('--env-file');
   const merged = at >= 0 ? { ...env, ...readNamed(argv[at + 1], NAMES) } : env;
   try {
     const read = (path) => readFileSync(join(root, path), 'utf8');
     const body = stagingAuthSettings({
-      templates: { confirmation: read('supabase/templates/confirmation.html'), magic_link: read('supabase/templates/magic_link.html') },
+      templates: {
+        confirmation: read('supabase/templates/confirmation.html'),
+        magic_link: read('supabase/templates/magic_link.html'),
+      },
       config: read('supabase/config.toml'),
       withTemplates: argv.includes('--with-templates'),
     });
@@ -109,4 +142,5 @@ export async function main(argv, { root = fileURLToPath(new URL('../../', import
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).then((code) => (process.exitCode = code));
+if (process.argv[1] === fileURLToPath(import.meta.url))
+  main(process.argv.slice(2)).then((code) => (process.exitCode = code));

@@ -18,7 +18,8 @@ function* walk(dir) {
     if (entry.name === 'node_modules') continue;
     const path = join(dir, entry.name);
     if (entry.isDirectory()) yield* walk(path);
-    else if (/\.(ts|tsx|js|jsx|mjs)$/.test(entry.name) && !/__tests__|\.test\./.test(path)) yield path;
+    else if (/\.(ts|tsx|js|jsx|mjs)$/.test(entry.name) && !/__tests__|\.test\./.test(path))
+      yield path;
   }
 }
 
@@ -46,7 +47,9 @@ export function unlisted(texts, example) {
 }
 
 const sources = () => [
-  ...SOURCE_DIRS.flatMap((dir) => [...walk(join(ROOT, dir))]).map((path) => readFileSync(path, 'utf8')),
+  ...SOURCE_DIRS.flatMap((dir) => [...walk(join(ROOT, dir))]).map((path) =>
+    readFileSync(path, 'utf8'),
+  ),
   ...SOURCE_FILES.map((path) => readFileSync(join(ROOT, path), 'utf8')),
 ];
 const example = () => readFileSync(join(ROOT, 'apps/mobile/.env.example'), 'utf8');

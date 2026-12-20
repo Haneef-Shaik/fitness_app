@@ -12,5 +12,9 @@ Deno.serve(async (request) => {
     return json(401, { code: 'UNAUTHORIZED', message: 'Operator access only' });
   }
   const sent = await serverMonitoring().check();
-  return json(sent ? 200 : 503, { sent: Boolean(sent), eventId: sent?.eventId ?? null, delivered: sent?.delivered ?? false });
+  return json(sent ? 200 : 503, {
+    sent: Boolean(sent),
+    eventId: sent?.eventId ?? null,
+    delivered: sent?.delivered ?? false,
+  });
 });

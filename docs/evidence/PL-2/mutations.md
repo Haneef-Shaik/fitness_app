@@ -10,7 +10,10 @@ Method: `sed` on the guard in `scripts/staging/scan-privileged.mjs`, then `node 
 | M1 | the base64 claim-fragment search replaced by `false` | `not ok 8 - positive control: the service-role claim is caught even when the token is cut up (payload fragment, all three base64 alignments)` |
 | M2 | the decoded `role === 'service_role'` comparison replaced by `false` | `not ok 8 - positive control: a service-role token whose payload is spaced differently is caught by decoding it` (first run survived: the claim search also caught a compact token, so the spaced-payload test was added) |
 | M3 | UTF-16 views removed | `not ok 4 - ... a service-role token as UTF-16 (Hermes strings) is caught`, `not ok 6 - ... a secret key as UTF-16 is caught`, `not ok 10 - ... a known operator value is caught by value` |
-| M4 | the `sb_secret_` prefix check replaced by `false` | `not ok 5`, `6`, `7` (secret key positive controls) and `not ok 13 - main: clean exports exit 0, a planted key exits 1 ...` |
+| M4 | the secret-key check replaced by `false` (second version, after the hosted run, below) | `not ok 6`, `7` (secret key positive controls), `not ok 14 - main: clean exports exit 0, a planted key exits 1 ...` and `not ok 1 - the bare sb_secret_ prefix passes ...` |
+| M4c | the secret-key pattern loosened to the bare prefix | `not ok 1 - the bare sb_secret_ prefix passes: supabase-js holds it in its own refusal of a secret key, so it is in every bundle` |
+
+The first hosted run (50655569412) failed its scan step with `index...hbc holds a secret key`: supabase-js keeps the literal `sb_secret_` in the code that refuses a secret key, so a bare-prefix check flags every bundle. The scan now needs the prefix and a 16-character random part, as issued, and the bare prefix is a test case that must pass.
 | M5 | any token flagged, whatever its role | `not ok 2 - a clean bundle passes: a publishable key, an anon token and ordinary text are allowed` |
 | M6 | the known-operator-value check disabled | `not ok 10 - ... a known operator value is caught by value`, `not ok 14 - main: --known-env ...` |
 

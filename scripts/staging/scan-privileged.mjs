@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { readNamed } from './env-file.mjs';
 
 // PL-2 box 3: scans a built bundle (an export directory, or an .apk unpacked with the system `unzip`) for a privileged key:
-//   - a Supabase secret key (the `sb_secret_` prefix);
+//   - a Supabase secret key (`sb_secret_` and its random part; the bare prefix is not one, supabase-js holds it to refuse a key);
 //   - a legacy token whose payload names the service role (decoded, so an anon token passes), and the base64 form of the
 //     claim `"role":"service_role"` at all three alignments, in case the token is cut up or re-encoded;
 //   - any named operator value (--known-env NAME), found by value. Values come from the environment or from named keys of
@@ -16,6 +16,8 @@ import { readNamed } from './env-file.mjs';
 
 const MIN_KNOWN = 8;
 const CLAIM = '"role":"service_role"';
+/** A secret key as issued: the prefix and its random part. The bare prefix is not a key: supabase-js checks for it to refuse one. */
+const SECRET_KEY = /sb_secret_[A-Za-z0-9_-]{16,}/;
 const TOKEN = /eyJ[A-Za-z0-9_-]{6,}\.([A-Za-z0-9_-]{6,})\.[A-Za-z0-9_-]{6,}/g;
 
 /** The `role` claim of a three-part token, or null when the middle part is not a JSON object with a string role. */
@@ -57,7 +59,7 @@ export function scanBuffer(buffer, { known = [] } = {}) {
   }
   const kinds = [];
   const views = texts(buffer);
-  if (views.some((text) => text.includes('sb_secret_'))) kinds.push('secret key');
+  if (views.some((text) => SECRET_KEY.test(text))) kinds.push('secret key');
   const serviceToken = views.some((text) => [...text.matchAll(TOKEN)].some((match) => jwtRole(match[0]) === 'service_role'));
   if (serviceToken || views.some((text) => FRAGMENTS.some((fragment) => text.includes(fragment)))) kinds.push('service-role token');
   if (known.some((value) => views.some((text) => text.includes(value)))) kinds.push('known operator secret');

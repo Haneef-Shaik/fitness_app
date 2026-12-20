@@ -27,6 +27,13 @@ function bundle(files) {
   return dir;
 }
 
+test('the bare sb_secret_ prefix passes: supabase-js holds it in its own refusal of a secret key, so it is in every bundle', () => {
+  assert.deepEqual(kindsOf('if (key.startsWith("sb_secret_")) throw new Error("Forbidden use of secret API key")'), []);
+  assert.deepEqual(kindsOf('sb_secret_short'), []);
+  assert.deepEqual(kindsOf(`sb_secret_${'a'.repeat(15)}`), []);
+  assert.deepEqual(kindsOf(`sb_secret_${'a'.repeat(16)}`), ['secret key']);
+});
+
 test('jwtRole reads the role from the payload and nothing else', () => {
   assert.equal(jwtRole(SERVICE), 'service_role');
   assert.equal(jwtRole(ANON), 'anon');
@@ -44,7 +51,6 @@ for (const [name, content, kind] of [
   ['a service-role token as UTF-16 (Hermes strings)', Buffer.concat([Buffer.from([1]), utf16(SERVICE)]), 'service-role token'],
   ['a secret key (sb_secret_ prefix)', `k="${SECRET}"`, 'secret key'],
   ['a secret key as UTF-16', Buffer.concat([Buffer.from([0]), utf16(SECRET)]), 'secret key'],
-  ['the sb_secret_ prefix alone', 'x=sb_secret_', 'secret key'],
 ]) {
   test(`positive control: ${name} is caught`, () => {
     assert.deepEqual(scanBuffer(Buffer.from(content), {}), [kind]);

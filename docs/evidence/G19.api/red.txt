@@ -1,0 +1,55 @@
+=== verify-gym-visits (replay of main, before any G19 migration)
+not ok - poster: owner and manager issue a signed poster that names the gym and a version and no member
+not ok - poster: front desk, a linked member, a stranger and another gym cannot issue or revoke
+not ok - poster: every staff role reads the current poster and the version list, with no secret; a member and a stranger cannot
+not ok - poster: the secret lives in a private table that no signed-in role reads
+not ok - tampered poster: another MAC, another version, another gym, a short or foreign string, and a payload with a member in it are each refused and store nothing
+not ok - revoked poster: a cached poster is accepted only if it is not revoked at sync, while the newer one keeps working
+not ok - self check-in: a valid poster, inside the band, is self verified, counts, is eligible, and answers exactly the decided keys
+not ok - self check-in: outside the radius, location denied or unavailable, or no poster at all each save an UNVERIFIED visit that does not rank
+not ok - self check-in: the valid scan of a lapsed member is kept as an operational visit that cannot rank
+not ok - off-clock and late attendance need review and do not rank: a clock 11 minutes off, or a sync 73 hours late; 9 minutes and 71 hours are fine
+not ok - future times: more than five minutes ahead is refused and stores nothing; four minutes ahead is accepted
+not ok - check-in input is strict: an unknown band, a missing clock, extra keys, a bad time and a bad visit id are each 422
+not ok - dedupe: a second scan the same day returns the existing visit, keeps its own event for audit, and does not inflate the count
+not ok - dedupe: the highest evidence wins, and a weaker later event never displaces it
+not ok - a visit id that belongs to another gym answers 404 and never says it exists; the same id replayed by the same member is idempotent
+not ok - who may check in: an unlinked register row, a stranger, staff who are not linked and another gym member answer 404; an unlinked person who had a link says link_revoked
+not ok - raw coordinates are refused wherever they hide (also nested), and a refused request leaves no trace in any table or container log
+not ok - a visit row, its evidence and every answer carry no coordinate-like column: only the band is stored
+not ok - an attendance failure never blocks a personal workout: after refused, rejected and revoked-link check-ins the same account still starts a workout
+not ok - no function or trigger on a personal logging table reaches the visit tables, so attendance can never sit inside a personal write
+
+20 of 20 gym visits checks failed: poster: owner and manager issue a signed poster that names the gym and a version and no member; poster: front desk, a linked member, a stranger and another gym cannot issue or revoke; poster: every staff role reads the curren
+=== verify-gym-visit-history (replay of main, before any G19 migration)
+not ok - staff visit: owner, manager and front desk record a staff verified visit with the decided answer; a linked member, a stranger, another gym and a health flag are refused
+not ok - staff visit: a replay answers the same and stores nothing new; the same visit id under another command is idempotent; a foreign visit id is 404
+not ok - staff visit evidence: someone who is not linked is retained but cannot rank (not_linked); the original time survives
+not ok - late and off-clock staff visits need review: more than 72 hours late, or a device clock more than ten minutes off; a future time is refused
+not ok - a stale roster cache cannot create a staff visit: more than 24 hours between the roster sync and the visit is refused and stores nothing
+not ok - revoked staff: a queued visit sent after the role was revoked is refused with its own reason, and no visit, command, audit row or receipt is made
+not ok - reconciliation: only an owner or manager reconciles, with a known original actor and a real time; others are refused and nothing is stored
+not ok - reconciliation: an owner accepts once, the visit keeps its ORIGINAL time and the original actor, is made by the owner, and a replay answers the same
+not ok - reconciliation: a second reconciliation of the same original operation, and a later replay of the original, are refused; the revoked user does not regain access
+not ok - reconciliation: a rejection stores the decision and no visit, keeps the original replay out, and an operation that was already applied cannot be reconciled
+not ok - import preview: new rows, rows already imported, a second row on the same day, an unknown member, a bad time and a future time are each named, and nothing is written
+not ok - import commit: valid rows become staff verified device events, the repeat of an external event is skipped, and the same day keeps one counting visit; no payment, receipt, charge or identity is created
+not ok - import dedupe: the same file again under a new batch skips every event, a partial overlap saves only the new events, and the same external id on another device or another gym is its own event
+not ok - import: the dedupe is a database constraint, so a second writer cannot slip a repeated event in
+not ok - review: a manager accepts a questionable time once, the visit then ranks under a new eligibility version; front desk, a member and a stranger cannot, and a second review is refused
+not ok - review: a rejection (revoked evidence) keeps the record, makes it ineligible, and hands the day to the next best event; a verified visit cannot be "accepted", and every decision is audited
+
+16 of 16 gym visit history checks failed: staff visit: owner, manager and front desk record a staff verified visit with the decided answer; a linked member, a stranger, another gym and a health flag are refused; staff visit: a replay answers the same and store
+=== verify-gym-visit-eligibility (replay of main, before any G19 migration)
+not ok - the eligibility decision gives the fixture answer for every case (the same file the TypeScript reference is tested against)
+not ok - historical eligibility survives a later expiry, a renewal, a future freeze, an archive and an unlink: three eligible visits keep version 1
+not ok - a backdated freeze invalidates only the visit it covers: a new version with the reason, the audit, and the history readable by staff and by the member
+not ok - a backdated cancellation and a mistaken age correction each append a version for exactly the visits they cover
+not ok - a renewal never makes a lapsed visit eligible; only an explicit correction over a backdated term does, with a new version and the audit
+not ok - linked at occurrence: a visit from before the link stays not_linked after the claim, a visit after the claim ranks
+not ok - archived at occurrence: a visit before the archive keeps its eligibility, a visit while archived is kept but cannot rank
+not ok - eligibility versions are append-only and carry no name, number or birth date; the rebuild is for owner and manager only
+not ok - parallel scans of one member on one day leave exactly one counting visit and keep every event
+not ok - a member reads their visits through pinned keys only; device ids, external events, actors and the evidence stay staff-side, on every route including the card
+
+10 of 10 gym visit eligibility checks failed: the eligibility decision gives the fixture answer for every case (the same file the TypeScript reference is tested against); historical eligibility survives a later expiry, a renewal, a future freeze, an archive an

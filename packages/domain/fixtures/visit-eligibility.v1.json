@@ -1,0 +1,363 @@
+{
+  "comment": "G19.api: the participation-eligibility decision (PRD 17). One file for the SQL function private.visit_eligibility_decision and the TypeScript reference visitEligibilityDecision. Reasons come in this fixed order.",
+  "reasonOrder": [
+    "not_adult",
+    "not_linked",
+    "archived",
+    "no_active_membership",
+    "frozen",
+    "unverified",
+    "time_review",
+    "rejected"
+  ],
+  "cases": [
+    {
+      "name": "an adult, linked, unfrozen member with a term and a staff mark ranks",
+      "input": {
+        "adult": true,
+        "linked": true,
+        "archived": false,
+        "membership": true,
+        "frozen": false,
+        "verificationClass": "staff_verified",
+        "timeReviewOpen": false,
+        "rejected": false
+      },
+      "expect": {
+        "eligible": true,
+        "reasons": []
+      }
+    },
+    {
+      "name": "self verified evidence ranks",
+      "input": {
+        "adult": true,
+        "linked": true,
+        "archived": false,
+        "membership": true,
+        "frozen": false,
+        "verificationClass": "self_verified",
+        "timeReviewOpen": false,
+        "rejected": false
+      },
+      "expect": {
+        "eligible": true,
+        "reasons": []
+      }
+    },
+    {
+      "name": "unverified evidence never ranks",
+      "input": {
+        "adult": true,
+        "linked": true,
+        "archived": false,
+        "membership": true,
+        "frozen": false,
+        "verificationClass": "unverified",
+        "timeReviewOpen": false,
+        "rejected": false
+      },
+      "expect": {
+        "eligible": false,
+        "reasons": [
+          "unverified"
+        ]
+      }
+    },
+    {
+      "name": "an unknown age never ranks",
+      "input": {
+        "adult": false,
+        "linked": true,
+        "archived": false,
+        "membership": true,
+        "frozen": false,
+        "verificationClass": "staff_verified",
+        "timeReviewOpen": false,
+        "rejected": false
+      },
+      "expect": {
+        "eligible": false,
+        "reasons": [
+          "not_adult"
+        ]
+      }
+    },
+    {
+      "name": "an unlinked person never ranks",
+      "input": {
+        "adult": true,
+        "linked": false,
+        "archived": false,
+        "membership": true,
+        "frozen": false,
+        "verificationClass": "staff_verified",
+        "timeReviewOpen": false,
+        "rejected": false
+      },
+      "expect": {
+        "eligible": false,
+        "reasons": [
+          "not_linked"
+        ]
+      }
+    },
+    {
+      "name": "an archived member never ranks",
+      "input": {
+        "adult": true,
+        "linked": true,
+        "archived": true,
+        "membership": true,
+        "frozen": false,
+        "verificationClass": "staff_verified",
+        "timeReviewOpen": false,
+        "rejected": false
+      },
+      "expect": {
+        "eligible": false,
+        "reasons": [
+          "archived"
+        ]
+      }
+    },
+    {
+      "name": "no term on the day never ranks",
+      "input": {
+        "adult": true,
+        "linked": true,
+        "archived": false,
+        "membership": false,
+        "frozen": false,
+        "verificationClass": "staff_verified",
+        "timeReviewOpen": false,
+        "rejected": false
+      },
+      "expect": {
+        "eligible": false,
+        "reasons": [
+          "no_active_membership"
+        ]
+      }
+    },
+    {
+      "name": "a frozen day never ranks",
+      "input": {
+        "adult": true,
+        "linked": true,
+        "archived": false,
+        "membership": true,
+        "frozen": true,
+        "verificationClass": "staff_verified",
+        "timeReviewOpen": false,
+        "rejected": false
+      },
+      "expect": {
+        "eligible": false,
+        "reasons": [
+          "frozen"
+        ]
+      }
+    },
+    {
+      "name": "an unresolved time review never ranks",
+      "input": {
+        "adult": true,
+        "linked": true,
+        "archived": false,
+        "membership": true,
+        "frozen": false,
+        "verificationClass": "staff_verified",
+        "timeReviewOpen": true,
+        "rejected": false
+      },
+      "expect": {
+        "eligible": false,
+        "reasons": [
+          "time_review"
+        ]
+      }
+    },
+    {
+      "name": "rejected evidence never ranks",
+      "input": {
+        "adult": true,
+        "linked": true,
+        "archived": false,
+        "membership": true,
+        "frozen": false,
+        "verificationClass": "staff_verified",
+        "timeReviewOpen": false,
+        "rejected": true
+      },
+      "expect": {
+        "eligible": false,
+        "reasons": [
+          "rejected"
+        ]
+      }
+    },
+    {
+      "name": "unlinked and without a term lists both reasons in order",
+      "input": {
+        "adult": true,
+        "linked": false,
+        "archived": false,
+        "membership": false,
+        "frozen": false,
+        "verificationClass": "staff_verified",
+        "timeReviewOpen": false,
+        "rejected": false
+      },
+      "expect": {
+        "eligible": false,
+        "reasons": [
+          "not_linked",
+          "no_active_membership"
+        ]
+      }
+    },
+    {
+      "name": "every reason at once is listed in the fixed order",
+      "input": {
+        "adult": false,
+        "linked": false,
+        "archived": true,
+        "membership": false,
+        "frozen": true,
+        "verificationClass": "unverified",
+        "timeReviewOpen": true,
+        "rejected": true
+      },
+      "expect": {
+        "eligible": false,
+        "reasons": [
+          "not_adult",
+          "not_linked",
+          "archived",
+          "no_active_membership",
+          "frozen",
+          "unverified",
+          "time_review",
+          "rejected"
+        ]
+      }
+    },
+    {
+      "name": "unverified and under time review lists both",
+      "input": {
+        "adult": true,
+        "linked": true,
+        "archived": false,
+        "membership": true,
+        "frozen": false,
+        "verificationClass": "unverified",
+        "timeReviewOpen": true,
+        "rejected": false
+      },
+      "expect": {
+        "eligible": false,
+        "reasons": [
+          "unverified",
+          "time_review"
+        ]
+      }
+    },
+    {
+      "name": "a resolved time review leaves a staff mark eligible",
+      "input": {
+        "adult": true,
+        "linked": true,
+        "archived": false,
+        "membership": true,
+        "frozen": false,
+        "verificationClass": "staff_verified",
+        "timeReviewOpen": false,
+        "rejected": false
+      },
+      "expect": {
+        "eligible": true,
+        "reasons": []
+      }
+    },
+    {
+      "name": "unverified evidence on an archived member lists archived first",
+      "input": {
+        "adult": true,
+        "linked": true,
+        "archived": true,
+        "membership": true,
+        "frozen": false,
+        "verificationClass": "unverified",
+        "timeReviewOpen": false,
+        "rejected": false
+      },
+      "expect": {
+        "eligible": false,
+        "reasons": [
+          "archived",
+          "unverified"
+        ]
+      }
+    },
+    {
+      "name": "an unknown age on a frozen day lists both",
+      "input": {
+        "adult": false,
+        "linked": true,
+        "archived": false,
+        "membership": true,
+        "frozen": true,
+        "verificationClass": "staff_verified",
+        "timeReviewOpen": false,
+        "rejected": false
+      },
+      "expect": {
+        "eligible": false,
+        "reasons": [
+          "not_adult",
+          "frozen"
+        ]
+      }
+    },
+    {
+      "name": "a frozen day without a term lists both",
+      "input": {
+        "adult": true,
+        "linked": true,
+        "archived": false,
+        "membership": false,
+        "frozen": true,
+        "verificationClass": "self_verified",
+        "timeReviewOpen": false,
+        "rejected": false
+      },
+      "expect": {
+        "eligible": false,
+        "reasons": [
+          "no_active_membership",
+          "frozen"
+        ]
+      }
+    },
+    {
+      "name": "rejected staff evidence is only rejected",
+      "input": {
+        "adult": true,
+        "linked": true,
+        "archived": false,
+        "membership": true,
+        "frozen": false,
+        "verificationClass": "staff_verified",
+        "timeReviewOpen": false,
+        "rejected": true
+      },
+      "expect": {
+        "eligible": false,
+        "reasons": [
+          "rejected"
+        ]
+      }
+    }
+  ]
+}

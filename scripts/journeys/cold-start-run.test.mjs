@@ -199,3 +199,19 @@ test('the first run keeps a picture when the screen changed a lot, and the trace
   assert.ok(saved.some(([name]) => /cold-start-first-run-1\.png/.test(name)));
   assert.ok(saved.some(([name]) => /today-reference/.test(name)));
 });
+
+test('the trace counts from the start command, the same clock as the drawn time: waiting for `am start -W` is part of it', async () => {
+  const clock = { t: 0 };
+  const device = phone({ boot: [TODAY], clock });
+  const out = await runColdStart(
+    base(clock, device, {
+      runs: 1,
+      appStart: async () => {
+        clock.t += 1000;
+        return device.adb(['shell', 'am', 'start', '-W']);
+      },
+    }),
+  );
+  assert.ok(out.trace[0].ms >= 1400, `first picture at ${out.trace[0].ms} ms`);
+  assert.equal(out.trace[0].ms, out.measured.samples[0].drawnMs);
+});

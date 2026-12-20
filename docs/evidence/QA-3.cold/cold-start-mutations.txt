@@ -51,3 +51,5 @@ not ok 3 - a stage missing from a run is left out of that run and of its median
 not ok 5 - a tap is allowed at a point on the screen and nothing else of `input` (QA-3.cold, the first tab tap)
 == any input subcommand: # fail 1
 not ok 5 - a tap is allowed at a point on the screen and nothing else of `input` (QA-3.cold, the first tab tap)
+== trace clock starts after am start: # fail 1
+not ok 13 - the trace counts from the start command, the same clock as the drawn time: waiting for `am start -W` is part of it

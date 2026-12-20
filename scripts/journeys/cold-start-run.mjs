@@ -92,9 +92,8 @@ export async function runColdStart({
     settle,
     start: async () => {
       starts += 1;
-      const out = await appStart();
       startedAt = now();
-      return out;
+      return appStart();
     },
     probe: async () => {
       const shot = await screenshot();

@@ -221,6 +221,7 @@ test('a coldStart step starts the app through the allowed adb calls, records the
         ...real,
         coldStartRun: async (args) => {
           asked.push(args.runs);
+          await args.settle();
           await args.appStart();
           await args.screenshot();
           return {
@@ -243,7 +244,10 @@ test('a coldStart step starts the app through the allowed adb calls, records the
     assert.deepEqual(asked, [30]);
     assert.ok(journey.steps.some((step) => step.coldStart));
     assert.ok(calls.some((call) => /am start -W -n .*MainActivity/.test(call)));
-    assert.ok(calls.some((call) => /am force-stop/.test(call)));
+    // The force-stop is the set-up of a run, before the clock starts: it comes before the start command and not inside it.
+    const stopAt = calls.findIndex((call) => /am force-stop/.test(call));
+    const startAt = calls.findIndex((call) => /am start -W/.test(call));
+    assert.ok(stopAt >= 0 && stopAt < startAt, 'force-stop is made before the start');
     assert.match(result.problems.join('\n'), /never drew Today/);
     assert.match(result.problems.join('\n'), /2 first tab tap\(s\) did not register/);
   }));

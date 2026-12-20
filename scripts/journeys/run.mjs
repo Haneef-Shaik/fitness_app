@@ -427,19 +427,14 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
           dumpUi: () => deps.dumpUi(options.serial),
           pause: (ms) => new Promise((done) => setTimeout(done, ms)),
           save: (name, bytes) => writeFileSync(join(dir, name), bytes),
-          settle: () => new Promise((done) => setTimeout(done, 3000)),
-          measure: deps.coldStart ?? measureColdStarts,
-          appStart: async () => {
+          // The app is stopped here, before the clock of a run starts: stopping it is set-up, not part of a cold start.
+          settle: async () => {
+            await new Promise((done) => setTimeout(done, 3000));
             await adbOf(['shell', 'am', 'force-stop', APP_ID]);
-            return adbOf([
-              'shell',
-              'am',
-              'start',
-              '-W',
-              '-n',
-              `${APP_ID}/com.fitlog.app.MainActivity`,
-            ]);
           },
+          measure: deps.coldStart ?? measureColdStarts,
+          appStart: () =>
+            adbOf(['shell', 'am', 'start', '-W', '-n', `${APP_ID}/com.fitlog.app.MainActivity`]),
         });
         coldStarts.push({ ...measured, firstStartTrace: trace });
         if (measured.failures)

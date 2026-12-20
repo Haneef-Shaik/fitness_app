@@ -36,7 +36,7 @@ create function private.gym_strip_staff_text(p jsonb) returns jsonb language sql
   'principal',private.gym_strip_list(p->'principal',array['reason','actor_id']),
   'allocations',private.gym_strip_list(p->'allocations',array['actor_id']),
   'visits',private.gym_strip_list(p->'visits',array['reason','actor_id']),
-  'receipts',coalesce((select jsonb_agg(case when e ? 'snapshot' then jsonb_set(e,'{snapshot}',(e->'snapshot')-'reason'-'note') else e end order by o) from jsonb_array_elements(coalesce(p->'receipts','[]'::jsonb)) with ordinality t(e,o)),'[]'::jsonb))
+  'receipts',coalesce((select jsonb_agg(case when jsonb_typeof(e->'snapshot')='object' then jsonb_set(e,'{snapshot}',(e->'snapshot')-'reason'-'note') else e end order by o) from jsonb_array_elements(coalesce(p->'receipts','[]'::jsonb)) with ordinality t(e,o)),'[]'::jsonb))
 $$;
 revoke all on function private.gym_strip_staff_text(jsonb) from public,anon,authenticated;
 

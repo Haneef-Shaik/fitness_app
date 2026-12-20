@@ -1174,6 +1174,61 @@ export async function suite({ h, check, options }) {
       gym_freezes: ['reason', 'decision_reason'],
       gym_visits: ['reason'],
     };
+    const decided = {
+      memberships:
+        'id,gym_id,member_id,plan_id,plan_version,starts_on,ends_on,original_ends_on,snapshot,renewal_of,cancelled_on,revision,created_at,updated_at',
+      charges: 'id,gym_id,member_id,membership_id,amount_paise,due_on,label,created_at,kind',
+      adjustments: 'id,gym_id,member_id,charge_id,delta_paise,created_at',
+      // reference and method are the member's own payment identifiers (for example a UPI reference), decided visible to them.
+      payments: 'id,gym_id,member_id,amount_paise,method,received_at,reference,created_at',
+      principal:
+        'id,gym_id,member_id,payment_id,event_type,start_paise,amount_paise,method,reference,occurred_at,created_at',
+      allocations: 'id,gym_id,member_id,payment_id,charge_id,delta_paise,operation_id,created_at',
+      receipts: 'id,gym_id,member_id,payment_id,number,snapshot,kind,issued_at,status',
+      visits: 'id,gym_id,member_id,occurred_at,local_date,source,verification,eligible,received_at',
+      freezes:
+        'id,gym_id,member_id,membership_id,starts_on,ends_on,status,created_at,revision,requested_ends_on,ended_early_on,updated_at',
+    };
+    const snapshotKeys = new Set(
+      'gym,member,amountPaise,method,reference,receivedAt,balance,allocations,originalPayment'.split(
+        ',',
+      ),
+    );
+    const assertDecidedKeys = (view, label) => {
+      for (const [list, keys] of Object.entries(decided)) {
+        assert.ok(view[list].length >= 1, `${label}: ${list} has rows to pin`);
+        for (const row of view[list])
+          assert.deepEqual(
+            Object.keys(row).sort(),
+            keys.split(',').sort(),
+            `${label}: ${list} keys`,
+          );
+      }
+      for (const row of view.memberships)
+        assert.deepEqual(
+          Object.keys(row.snapshot).sort(),
+          'id,version,code,name,duration_value,duration_unit,fee_paise,freeze_days,archived'
+            .split(',')
+            .sort(),
+          `${label}: membership snapshot keys`,
+        );
+      for (const row of view.receipts)
+        for (const key of Object.keys(row.snapshot))
+          assert.ok(snapshotKeys.has(key), `${label}: receipt snapshot key ${key} is not decided`);
+    };
+    // Plants a sentinel in every staff-typed text column of the member's ledger (triggers off for this statement only: the ledger is immutable).
+    const plantLedger = (m) => {
+      const where = `gym_id='${gym}' and member_id='${m}'`;
+      const statements = ['set session_replication_role=replica'];
+      for (const [table, columns] of Object.entries(planted))
+        statements.push(
+          `update public.${table} set ${columns.map((c) => `${c}='SENTINEL-${table}-${c}-${run}'`).join(',')} where ${where}`,
+        );
+      statements.push(
+        `update public.gym_receipts set snapshot=jsonb_set(jsonb_set(snapshot,'{reason}','"SENTINEL-gym_receipts-reason-${run}"'),'{note}','"SENTINEL-gym_receipts-note-${run}"') where ${where}`,
+      );
+      sql(statements.join('; '));
+    };
     await check(
       'H1 setup: a linked member whose register row carries staff-only notes, tags and an external ID',
       async () => {
@@ -1190,17 +1245,7 @@ export async function suite({ h, check, options }) {
         );
         // A full ledger (membership, payment, refund, waiver, visit, freeze) so the sweeps below read real rows, not empty tables.
         await seedLedger(h, gym, owner, m);
-        // Plant a sentinel in every staff-typed text column of the member's ledger (triggers off for this statement only: the ledger is immutable).
-        const where = `gym_id='${gym}' and member_id='${m}'`;
-        const statements = ['set session_replication_role=replica'];
-        for (const [table, columns] of Object.entries(planted))
-          statements.push(
-            `update public.${table} set ${columns.map((c) => `${c}='SENTINEL-${table}-${c}-${run}'`).join(',')} where ${where}`,
-          );
-        statements.push(
-          `update public.gym_receipts set snapshot=jsonb_set(snapshot,'{reason}','"SENTINEL-gym_receipts-reason-${run}"') where ${where}`,
-        );
-        sql(statements.join('; '));
+        plantLedger(m);
         const sent = await sendInvite(h, sql, owner, gym, m);
         assert.equal(ok(await claim(h, acct, sent.code), 'claim').status, 'linked');
         const staffRow = await memberRow(m);
@@ -1385,6 +1430,7 @@ export async function suite({ h, check, options }) {
           }),
           'payment with a staff note',
         );
+        plantLedger(m);
         const sent = await sendInvite(h, sql, owner, gym, m);
         assert.equal(ok(await claim(h, acct, sent.code), 'claim').status, 'linked');
         const staffView = ok(
@@ -1393,12 +1439,17 @@ export async function suite({ h, check, options }) {
         );
         assert.equal(staffView.member.notes, sentinel.notes, 'control: the manager sees the notes');
         assert.ok(
-          JSON.stringify(staffView).includes(sentinel.note),
+          JSON.stringify(staffView).includes(`SENTINEL-gym_payments-note-${run}`),
           'control: and the payment note',
         );
         assert.ok('requests' in staffView, 'control: and the staff-only parts');
         const card = ok(await h.rpc('my_gym_card_v1', { p_gym: gym }, acct.token), 'card');
         assert.equal(JSON.stringify(card).includes('SENTINEL'), false, 'the card leaks staff text');
+        assert.ok(
+          JSON.stringify(staffView).includes(`SENTINEL-gym_freezes-reason-${run}`),
+          'control: the staff view of the same person sees the freeze reason',
+        );
+        assertDecidedKeys(card, 'dual-role card');
         for (const key of ['notes', 'tags', 'external_id'])
           assert.equal(key in card.member, false, `card.member.${key}`);
         assert.equal('requests' in card || 'creditLabel' in card, false);
@@ -1477,43 +1528,13 @@ export async function suite({ h, check, options }) {
       'H1: every ledger row the card and the account read give a linked member has exactly the decided keys (a new column is not shown to a member until someone decides it), and another member or gym answers 404',
       async () => {
         const { acct, m } = h1;
-        const decided = {
-          memberships:
-            'id,gym_id,member_id,plan_id,plan_version,starts_on,ends_on,original_ends_on,snapshot,renewal_of,cancelled_on,revision,created_at,updated_at',
-          charges: 'id,gym_id,member_id,membership_id,amount_paise,due_on,label,created_at,kind',
-          adjustments: 'id,gym_id,member_id,charge_id,delta_paise,created_at',
-          // reference and method are the member's own payment identifiers (for example a UPI reference), decided visible to them.
-          payments: 'id,gym_id,member_id,amount_paise,method,received_at,reference,created_at',
-          principal:
-            'id,gym_id,member_id,payment_id,event_type,start_paise,amount_paise,method,reference,occurred_at,created_at',
-          allocations:
-            'id,gym_id,member_id,payment_id,charge_id,delta_paise,operation_id,created_at',
-          receipts: 'id,gym_id,member_id,payment_id,number,snapshot,kind,issued_at,status',
-          visits:
-            'id,gym_id,member_id,occurred_at,local_date,source,verification,eligible,received_at',
-          freezes:
-            'id,gym_id,member_id,membership_id,starts_on,ends_on,status,created_at,revision,requested_ends_on,ended_early_on,updated_at',
-        };
-        const snapshotKeys = new Set(
-          'gym,member,amountPaise,method,reference,receivedAt,balance,allocations,originalPayment'.split(
-            ',',
-          ),
-        );
         const card = ok(await h.rpc('my_gym_card_v1', { p_gym: gym }, acct.token), 'card');
         const account = ok(
           await h.rpc('gym_account_v1', { p_gym: gym, p_member: m }, acct.token),
           'account',
         );
-        for (const view of [card, account])
-          for (const [list, keys] of Object.entries(decided)) {
-            assert.ok(view[list].length >= 1, `${list} has rows to pin`);
-            for (const row of view[list])
-              assert.deepEqual(Object.keys(row).sort(), keys.split(',').sort(), `${list} keys`);
-          }
-        for (const view of [card, account])
-          for (const row of view.receipts)
-            for (const key of Object.keys(row.snapshot))
-              assert.ok(snapshotKeys.has(key), `receipt snapshot key ${key} is not decided`);
+        assertDecidedKeys(card, 'card');
+        assertDecidedKeys(account, 'account');
         // Another member of the same gym and a member id of no gym of theirs are not found for a linked member.
         const other = (
           await sql(
@@ -1531,6 +1552,24 @@ export async function suite({ h, check, options }) {
           acct.token,
         );
         assert.equal(foreign.status, 404);
+      },
+    );
+    await check(
+      'H1: a newly linked member with an empty ledger gets a card and an account read with empty lists, not an error or a null',
+      async () => {
+        const phone = nextPhone();
+        const acct = await adminPhoneAccount(h, notices, { phone });
+        const m = await addMember(phone, { name: 'Empty ledger member' });
+        const sent = await sendInvite(h, sql, owner, gym, m);
+        assert.equal(ok(await claim(h, acct, sent.code), 'claim').status, 'linked');
+        const card = ok(await h.rpc('my_gym_card_v1', { p_gym: gym }, acct.token), 'card');
+        const account = ok(
+          await h.rpc('gym_account_v1', { p_gym: gym, p_member: m }, acct.token),
+          'account',
+        );
+        for (const view of [card, account])
+          for (const list of Object.keys(decided))
+            assert.deepEqual(view[list], [], `an empty ${list} is an empty list`);
       },
     );
     await check(

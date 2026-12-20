@@ -227,6 +227,50 @@ export const MUTATIONS = [
       'a member route shows which staff member raised a charge',
     ),
   ),
+  expecting(
+    E_STAFF_MEMBER,
+    fn(
+      'h1-card-freezes-as-staff',
+      'link',
+      CARD,
+      "'freezes',private.gym_freezes_view(p_gym,mid,true),",
+      "'freezes',private.gym_freezes_view(p_gym,mid,false),",
+      'a person who is staff and also the linked member sees the freeze reasons on their member card',
+    ),
+  ),
+  expecting(
+    E_LEDGER,
+    fn(
+      'h1-strip-keeps-receipt-reason',
+      'link',
+      STRIP_TEXT,
+      "(e->'snapshot')-'reason'-'note'",
+      "(e->'snapshot')-'note'",
+      'a member route keeps the staff-typed reason in a refund receipt',
+    ),
+  ),
+  expecting(
+    E_LEDGER,
+    fn(
+      'h1-strip-keeps-receipt-note',
+      'link',
+      STRIP_TEXT,
+      "(e->'snapshot')-'reason'-'note'",
+      "(e->'snapshot')-'reason'",
+      'a member route keeps a note in a receipt snapshot',
+    ),
+  ),
+  expecting(
+    'an empty ledger',
+    fn(
+      'h1-freezes-view-null-when-empty',
+      'link',
+      'private.gym_freezes_view(uuid,uuid,boolean)',
+      "order by f.starts_on,f.id),'[]'::jsonb)",
+      'order by f.starts_on,f.id),null::jsonb)',
+      'a member with no freezes gets null, not an empty list',
+    ),
+  ),
   fn(
     'h1-account-read-keeps-staff-fields-for-member',
     'link',

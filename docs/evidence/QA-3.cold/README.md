@@ -8,7 +8,7 @@ Phone: OnePlus CPH2381 (adb `f24d6dbc`, Android 14), own app id `com.fitlog.app.
 
 | Build                                        | Commit                                            | Clean         | Used for                                 |
 | -------------------------------------------- | ------------------------------------------------- | ------------- | ---------------------------------------- |
-| `apk-base` (no trace)                        | `caa0edcd` (probe and harness on main's app code) | `dirty:false` | baseline, n=30 each                      |
+| `apk-base` (no trace)                        | `3397d646` (probe and harness on main's app code) | `dirty:false` | baseline, n=30 each                      |
 | `apk-trace` / `t1` / `t2` / `t3` (trace on)  | `caa0edcd`, `8ebc318c`, `0b6893a9`, `4b7ceb85`    | `dirty:false` | per-stage profile only, never the budget |
 | `apk-final` (no trace), sha256 `5c46df06...` | `cc72dfaf` (final app code)                       | `dirty:false` | final n=30 each                          |
 | `apk-final-fs2` (200% text)                  | `cc72dfaf`                                        | `dirty:false` | LT, RC, KB (see Journeys)                |
@@ -28,8 +28,8 @@ Commits after `cc72dfaf` change only evidence and the handoff.
 
 | Profile   | Build                | Drawn p50  | Drawn p95  | Max    | First tab tap p50 / p95 (incl. about 1.0 s tooling) | Evidence              |
 | --------- | -------------------- | ---------- | ---------- | ------ | --------------------------------------------------- | --------------------- |
-| Reference | baseline `caa0edcd`  | 4.57 s     | 4.77 s     | 4.80 s | 1.01 / 1.06 s                                       | `baseline/reference/` |
-| Direct    | baseline `caa0edcd`  | 3.88 s     | 4.02 s     | 4.09 s | not recorded                                        | `baseline/direct/`    |
+| Reference | baseline `3397d646`  | 4.57 s     | 4.77 s     | 4.80 s | 1.01 / 1.06 s                                       | `baseline/reference/` |
+| Direct    | baseline `3397d646`  | 3.88 s     | 4.02 s     | 4.09 s | not recorded                                        | `baseline/direct/`    |
 | Reference | **final `cc72dfaf`** | **4.19 s** | **4.41 s** | 4.46 s | 1.04 / 1.08 s                                       | `final/reference/`    |
 | Direct    | **final `cc72dfaf`** | **3.75 s** | **4.01 s** | 4.19 s | 1.03 / 1.08 s                                       | `final/direct/`       |
 
@@ -61,6 +61,7 @@ Run-to-run variation is about 0.1 s: an earlier run on `c9a2d75b` (before the la
 - The device-side floor: the bundle is running at 0.8 s and fonts and splash at 1.1 s before the shell can start; Today is committed about 3.0 s after launch on the phone's own clock. The direct figure barely moved (3.88 to 3.75 s p50) because without the shaped network the time is the device's JavaScript start-up, not requests.
 - On the reference profile the account check still takes about 1.2 s after the sign-in is known, because it is bandwidth and request-count bound on the 256 kbps uplink (the account status, the profile row, the profile read and the gym roles are about six requests). Asking them earlier overlaps them with mounting; it cannot shorten the chain. A single backend call that returns the whole cold-start read (account status, profile, roles) would remove about one round trip and several requests: that is a migration in the backend lane and is out of this goal's scope (see the handoff).
 - About 0.8 s of every figure above is the harness (command to launch, screenshot latency). The budget as written ("Today drawn") is measured here with that included, so the miss on the harness figure is smaller on the phone's own clock (about 3.0 s committed), but it is still a miss on the method that was run.
+- Headroom: the restated drawn limit of 4.5 s leaves only 0.09 s of headroom on the reference profile (p95 4.41 s), and run-to-run variation is about 0.1 s, so a later run can land on either side of the limit.
 
 ## Journeys on the phone (final build `cc72dfaf`, all pass)
 

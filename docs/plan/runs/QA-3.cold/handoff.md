@@ -86,3 +86,9 @@ Edited outside the QA-3.cold lane, each needed for the start-up work and covered
 - Narrow jest runs missed the failing real-root-layout test; run the full suite before building.
 - `build2.sh` passes `$2` as one word, so `--font-scale 2` must go to `build-apk.mjs` directly.
 - `pm clear` is denied: reinstall; the wrapper uninstalls the app after each run.
+
+## Recorded at integration
+
+- Box 3's decision is now recorded on main as tracker row OD20-CS (commit `21e2a9d5`), and the restated budget (Today drawn, p95 at most 4.5 s on the reference profile) is in the card.
+- The restated drawn limit of 4.5 s leaves only 0.09 s of headroom on the reference profile (p95 4.41 s), and run-to-run variation is about 0.1 s.
+- The Builds table in the README names the baseline commit `3397d646`, as `baseline/*/summary.json` records.

@@ -2861,5 +2861,17 @@
     "by": "session:implementer",
     "at": "2026-12-20T20:29:28.386Z",
     "id": "a-1797798568386-rq0wro"
+  },
+  {
+    "kind": "update",
+    "goal": "G18.api",
+    "from": "in review",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/g18-api",
+    "note": "attempt 2: verifier failed box 4 (direct table reads of staff text)",
+    "by": "session:implementer",
+    "at": "2026-12-20T20:43:34.695Z",
+    "id": "a-1797799414695-nljdg3"
   }
 ]

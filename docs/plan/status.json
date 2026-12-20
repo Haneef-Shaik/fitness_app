@@ -522,12 +522,12 @@
       "at": "2026-12-20T18:44:26.740Z"
     },
     "G18.api": {
-      "status": "in review",
+      "status": "claimed",
       "who": "implementer",
-      "ref": "plan/g18-api@ce043502",
-      "note": "attempt 1 handed back, 4/4 boxes, ready for verification",
+      "ref": "plan/g18-api",
+      "note": "attempt 2: verifier failed box 4 (direct table reads of staff text)",
       "by": "session:implementer",
-      "at": "2026-12-20T20:29:28.386Z"
+      "at": "2026-12-20T20:43:34.695Z"
     }
   }
 }

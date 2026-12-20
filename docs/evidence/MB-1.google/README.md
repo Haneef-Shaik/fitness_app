@@ -1,7 +1,7 @@
 # MB-1.google evidence: real Google sign-in on the phone
 
 Run on 20 Dec 2026 on the reference phone (CPH2381, Android 14), with a release build of the
-branch `plan/mb-1-google` at commit `ee3690cb` (the app code is unchanged since; later commits harden the build script and add copy), signed with the owner's dev keystore (the three `ANDROID_DEV_*` names in the
+branch `plan/mb-1-google` at commit `ee3690cb` (later commits change only the welcome screen's failure copy and the build script's hardening), signed with the owner's dev keystore (the three `ANDROID_DEV_*` names in the
 git-ignored `.env.ops`), application id `com.fitlog.app`, pointed at hosted staging. The record of that build is in
 `dev-apk-record.json` (size, sha256, signer certificate SHA-1; the staging host is left out of the public repo).
 

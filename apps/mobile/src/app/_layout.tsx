@@ -20,6 +20,7 @@ import type * as StatesGalleryModule from '@/states/StatesGallery';
 import type * as TapBenchmarkModule from '@/features/training/logger/TapBenchmarkScreen';
 import { useFonts } from 'expo-font';
 import { markStartup } from '@/lib/startup-trace';
+import { initMonitoring } from '@/lib/monitoring';
 import { beginColdStart } from '@/data/cold-start-session';
 import { GoogleSansFlex_400Regular } from '@expo-google-fonts/google-sans-flex/400Regular';
 import { GoogleSansFlex_600SemiBold } from '@expo-google-fonts/google-sans-flex/600SemiBold';
@@ -29,6 +30,8 @@ import { NotoSansDevanagari_400Regular } from '@expo-google-fonts/noto-sans-deva
 import { NotoSansDevanagari_700Bold } from '@expo-google-fonts/noto-sans-devanagari/700Bold';
 import { MaterialSymbolsRounded_400Regular } from '@expo-google-fonts/material-symbols-rounded/400Regular';
 
+// Error monitoring (PL-2): starts only in a build with a Sentry DSN, and as early as any member code can fail.
+initMonitoring();
 markStartup('layout-module');
 // Who is signed in is asked now, while the fonts and the saved settings load, not when the member screens mount (QA-3.cold).
 beginColdStart();

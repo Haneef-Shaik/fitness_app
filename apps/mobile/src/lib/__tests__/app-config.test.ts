@@ -82,4 +82,13 @@ describe('app.config native identity and splash', () => {
     expect(existsSync(join(appRoot, options?.icon ?? 'missing'))).toBe(true);
     expect(options?.color).toBe(momentum.colors.dark.primary);
   });
+
+  it('wires the Sentry config plugin to the FitLog app project, with no token in the config (PL-2)', () => {
+    const plugin = config.plugins?.find(
+      (entry): entry is [string, Record<string, string>] =>
+        Array.isArray(entry) && entry[0] === '@sentry/react-native/expo',
+    );
+    expect(plugin?.[1]).toEqual({ organization: 'fitlog-m6', project: 'fitlog-app' });
+    expect(JSON.stringify(config)).not.toMatch(/authToken|SENTRY_AUTH_TOKEN|sntrys_/);
+  });
 });

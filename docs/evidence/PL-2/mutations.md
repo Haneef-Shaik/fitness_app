@@ -71,3 +71,18 @@ Method as above, with `node --test scripts/staging/staging-keys.test.mjs`.
 | C1 | `--env staging` dropped (values would go to repository level) | `not ok 2 - each value goes to the staging environment on stdin, and no value is on a command line` |
 | C2 | a value added to the command line (`--body`) | `not ok 2 - each value goes to the staging environment on stdin, ...` |
 | C3 | a production secret added to the sources | `not ok 1 - the sources cover exactly the names the workflow guard allows ...`, `not ok 2` |
+
+## App monitoring (`apps/mobile/src/lib/monitoring.ts`)
+
+Method: `sed` on the guard, `pnpm exec jest src/lib/__tests__/monitoring.test.ts` in `apps/mobile`, file restored.
+
+| # | Mutation | Failing test |
+|---|----------|--------------|
+| N1 | `user` no longer dropped | `drops the member, the request, extras and the device name, and keeps the error` |
+| N2 | `sendDefaultPii: true` | `starts the SDK with no default PII, no tracing, the scrubber and the environment` |
+| N3 | any https address accepted as a DSN | `refuses a DSN that is not an https Sentry address, so a typo cannot send events elsewhere` |
+| N4 | the test event always sent | `starts the SDK with no default PII, ...` (messages must stay empty) |
+| N5 | `xhr` and `fetch` breadcrumbs kept | `keeps only the kind and the time of breadcrumbs, drops network and console ones, and strips their data` |
+| N6 | messages not truncated | `truncates a long message so a server error cannot carry rows of data` |
+| N7 | the device name kept | `drops the member, the request, extras and the device name, and keeps the error` |
+| N8 | (metro.config.js) `sentry:` removed from the cache key | `the Metro cache key and EXPO_PUBLIC_SENTRY_DSN differs between a benchmark build and a normal one` |

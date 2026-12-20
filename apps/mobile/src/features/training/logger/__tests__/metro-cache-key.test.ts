@@ -39,6 +39,28 @@ const flags: Record<string, Flag> = {
       else process.env.EXPO_PUBLIC_JOURNEY_FONT_SCALE = value;
     },
   },
+  // PL-2: the monitoring values are inlined into lib/monitoring.ts, so a staging build must not reuse a plain build's transforms.
+  EXPO_PUBLIC_SENTRY_DSN: {
+    read: () => process.env.EXPO_PUBLIC_SENTRY_DSN,
+    write: (value) => {
+      if (value === undefined) delete process.env.EXPO_PUBLIC_SENTRY_DSN;
+      else process.env.EXPO_PUBLIC_SENTRY_DSN = value;
+    },
+  },
+  EXPO_PUBLIC_SENTRY_TEST_EVENT: {
+    read: () => process.env.EXPO_PUBLIC_SENTRY_TEST_EVENT,
+    write: (value) => {
+      if (value === undefined) delete process.env.EXPO_PUBLIC_SENTRY_TEST_EVENT;
+      else process.env.EXPO_PUBLIC_SENTRY_TEST_EVENT = value;
+    },
+  },
+  EXPO_PUBLIC_APP_ENV: {
+    read: () => process.env.EXPO_PUBLIC_APP_ENV,
+    write: (value) => {
+      if (value === undefined) delete process.env.EXPO_PUBLIC_APP_ENV;
+      else process.env.EXPO_PUBLIC_APP_ENV = value;
+    },
+  },
 };
 
 function cacheVersionWith(flag: Flag, value: string | undefined): string | undefined {

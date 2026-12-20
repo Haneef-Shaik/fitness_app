@@ -42,6 +42,9 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-system-ui',
     'expo-secure-store',
+    // Error monitoring (PL-2). The organisation and project are public names; the upload of source maps needs SENTRY_AUTH_TOKEN
+    // at build time and is skipped without it (or with SENTRY_DISABLE_AUTO_UPLOAD=true).
+    ['@sentry/react-native/expo', { organization: 'fitlog-m6', project: 'fitlog-app' }],
     'expo-sharing',
     ['expo-sqlite', { useSQLCipher: true }],
     [

@@ -514,12 +514,12 @@
       "at": "2026-12-20T16:49:36.414Z"
     },
     "PL-2": {
-      "status": "claimed",
-      "who": "implementer",
+      "status": "not started",
+      "who": "coordinator",
       "ref": "plan/pl-2",
-      "note": "claimed 20 Dec, attempt 1; staging only, free plan, owner-provisioned OW-3 accounts",
-      "by": "session:implementer",
-      "at": "2026-12-20T16:50:28.306Z"
+      "note": "claim released 20 Dec: auto mode blocked launching the staging implementer; waits for the owner's go-ahead to use the hosted staging accounts",
+      "by": "session:coordinator",
+      "at": "2026-12-20T16:50:52.564Z"
     }
   }
 }

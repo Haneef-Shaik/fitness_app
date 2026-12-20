@@ -2765,5 +2765,17 @@
     "by": "session:implementer",
     "at": "2026-12-20T16:50:28.306Z",
     "id": "a-1797785428306-y41r59"
+  },
+  {
+    "kind": "update",
+    "goal": "PL-2",
+    "from": "claimed",
+    "to": "not started",
+    "who": "coordinator",
+    "ref": "plan/pl-2",
+    "note": "claim released 20 Dec: auto mode blocked launching the staging implementer; waits for the owner's go-ahead to use the hosted staging accounts",
+    "by": "session:coordinator",
+    "at": "2026-12-20T16:50:52.564Z",
+    "id": "a-1797785452564-hsewgc"
   }
 ]

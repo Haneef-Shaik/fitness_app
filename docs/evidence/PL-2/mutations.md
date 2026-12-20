@@ -63,3 +63,11 @@ Method as above, with `node --test scripts/staging/staging-keys.test.mjs`.
 | W2 | the production-name ban disabled | `not ok 30 - mutant: production named in a step is refused`, `not ok 31 - mutant: a production secret is refused` |
 | W3 | the `environment: staging` check disabled | `not ok 15 - mutant: another environment is refused` |
 | W4 | the job-level `env` exactness check disabled | `not ok 20 - mutant: a secret at job level is refused` |
+
+## CI value copy (`scripts/staging/ci-secrets.mjs`)
+
+| # | Mutation | Failing test(s) |
+|---|----------|-----------------|
+| C1 | `--env staging` dropped (values would go to repository level) | `not ok 2 - each value goes to the staging environment on stdin, and no value is on a command line` |
+| C2 | a value added to the command line (`--body`) | `not ok 2 - each value goes to the staging environment on stdin, ...` |
+| C3 | a production secret added to the sources | `not ok 1 - the sources cover exactly the names the workflow guard allows ...`, `not ok 2` |

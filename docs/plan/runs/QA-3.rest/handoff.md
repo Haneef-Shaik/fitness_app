@@ -1,76 +1,80 @@
 # Handoff — QA-3.rest · Member core: the scenarios an agent could not finish in QA-3        attempt 1 · plan/qa-3-rest · HEAD in the final message
 
-**Outcome claimed.** Partial. Replay halves pass with mutants caught; on the phone, Reduce Motion, AC31 permissions, daylight contrast,
-the new-password keyboard (100% and 200% text), TalkBack (by double tap) and the time zone journeys pass on clean builds of `3a472a9e`;
-the cold start is measured (n=30 each) and **its budget is not met** (Today p95 4.69 s at the reference profile vs 3.5 s). The phone halves of
-AC15, AC30, AC32 and AC29 were not run.
+**Outcome claimed.** All four boxes met. The phone halves of AC15, AC30, AC32 and AC29 (both choices) pass on clean builds of `676194c9`, the accessibility checks and the time zone journeys pass on the final build, cold start is measured n=30 each way with its cause settled. One new finding: on the merged build the cold-start probe is not a valid measure any more (see below).
 
 ## Done when
 | Box | Met | Evidence |
 |-----|-----|----------|
-| AC15, AC16 time zone, AC30 export and erasure, AC32 worker crash and AC29 on two devices each pass on a replay and, where a screen shows it, on the phone | **no** (all replay halves yes; AC16 phone half yes; AC15, AC30, AC32, AC29 phone halves not run) | `docs/evidence/QA-3.rest/replay/` (snapshots 6, timezone 7, export 13, erasure 11, worker crash 4, set merge 15); phone zone journeys `phone/e4-timezone`, `e7`, `e8` |
-| Android accessibility on the phone, each result in a dated section of `a11y-audit.md`: Reduce Motion, AC31, daylight contrast, new-password keyboard normal and 200%, TalkBack | **yes**, with limits stated in the section: TalkBack speech is not captured (no log on this phone), contrast is a capture at room light, not sunlight | `docs/evidence/a11y-audit.md` "20 Dec 2026: QA-3.rest"; runs `phone/e1`, `e2`, `e3`, `e9` |
-| Cold start measured on the phone (n>=30, direct and proxied) and the cause settled; harness fault fixed (plan change c89cb45b: the app-side 3.5 s budget moved to QA-3.cold) | **yes** | Measured: reference p50 4.54 s, p95 4.69 s; direct p50 3.91 s, p95 4.26 s; 0 failures in 30 each (`phone/e5`, `e6`). The 19 s gap was the harness (fixed). App work (prefetch, parallel reads) cut about 1.2 s but p95 is still 1.2 s over, and direct is also over, so it is app start-up cost. "Checking your account" never above 4.7 s. First tap not measured on its own |
+| AC15, AC16 time zone, AC30 export/erasure lifecycle, AC32 worker crash, AC29 two devices each pass on a disposable replay and, where a member screen shows it, on the phone, evidence in `docs/evidence/QA-3.rest/` | **yes** | Replay: `replay/` (snapshots 6, timezone 7, export 13, erasure 11, worker crash 4, set merge 15). Phone: AC15 `phone/f4-AC15` (journey SN); AC30 and AC32 `phone/f1-workers-AC30-AC32` and `g4` (journey WK: worker killed with `kill -9` mid export job and mid erasure job, each claimed twice and completed once, one bundle, one set once, one tombstone, nothing of the member left); AC29 `phone/f2-AC29-keep-server`, `phone/g2-AC29-correction` (phone offline removes a set, a second client changes it, conflict reviewed in the Sync centre, both choices reach their stated end state); AC16 `phone/f10-timezone`, `f11`. Parts with no screen (24 h deadline on the test clock, no double erase, the second device's own conflict, new sets merging by design, queues across accounts) are named in the README and carried by the replay suites and journey SW |
+| Android accessibility on the phone, each result in a dated section of `a11y-audit.md`: Reduce Motion, AC31 denied permissions and push off, daylight contrast, new-password keyboard via recovery link normal and 200%, TalkBack | **yes**, with accepted limits in the section: TalkBack speech not captured and sign-in, log set, rest timer, focus order not driven (carried to QA-4); the logger screen is not contrast-measured (P4: the view-tree dump cannot idle there); contrast is a capture, not sunlight | `docs/evidence/a11y-audit.md` "20 Dec 2026: QA-3.rest"; runs `phone/g1`, `f6`, `f7` |
+| Cold start measured n>=30 direct and with the proxy and cause settled (harness fault fixed) (plan change c89cb45b: the app-side 3.5 s budget moved to QA-3.cold) | **yes** | n=30 each on `3a472a9e`: reference p50 4.54 s, p95 4.69 s; direct p50 3.91 s, p95 4.26 s; 0 failures (`phone/e5`, `e6`). The 19 s gap was the harness (fixed). **Finding:** on `676194c9` (DS-6 splash) the view-tree probe reads p50 1.7 s but the frame at that moment still shows the splash with a spinner (`phone/f8-cold-reference/CS/cold-start-first-run-1.png`), so the probe no longer measures what the member sees; needs a visual probe, for QA-3.cold |
 | `docs/evidence/QA-3.rest/README.md` lists every scenario and check with its result | **yes** | `docs/evidence/QA-3.rest/README.md` |
 
 ## Acceptance evidence
 | Ledger row | Run | Result | Evidence | Row written here? |
 |------------|-----|--------|----------|-------------------|
-| AC15, AC16, AC29, AC30, AC31, AC32, NF-12, DEC-12, PD-03, AC05 | replay `fitlog_qa3rest_replay` and CPH2381 (Android 14), clean journeys builds of `3a472a9e`, 20 Dec 2026 | partial: replay halves, AC16 and AC31 on the phone pass; AC15, AC29, AC30, AC32 phone halves not run; cold start budget not met | `docs/evidence/QA-3.rest/` | no (QA-4 is the last prover) |
+| AC15, AC16, AC29, AC30, AC31, AC32, NF-12, DEC-12, PD-03, AC05 | replay `fitlog_qa3rest_replay` and CPH2381 (Android 14), clean journeys builds of `3a472a9e` and `676194c9`, 20 Dec 2026 | replay halves pass; phone halves of AC15, AC29 (both choices), AC30, AC32, AC16, AC31 pass; cold start measured, budget not met (QA-3.cold) | `docs/evidence/QA-3.rest/` | no (QA-4 is the last prover) |
 
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| Everything | `pnpm check` | exit 0 on the final tree |
+| Everything | `pnpm check` | exit 0 on the final tree (includes `plan:build --check`: 129 goals, plan.json matches) |
 | Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir /private/tmp/fitlog-qa3rest-export` | `Exported: /private/tmp/fitlog-qa3rest-export` |
-| Node tests | `node --test scripts/backend/*.test.mjs scripts/journeys/*.test.mjs` | 403 tests, 403 pass, 0 fail |
-| Jest | `src/shell src/data` | all green (prefetch tests: 8 + 6 + early-read tests) |
+| Node tests | `node --test scripts/backend/*.test.mjs scripts/journeys/*.test.mjs` | 431 tests, 431 pass, 0 fail |
 | Auth config | `node scripts/backend/check-auth-config.mjs` | `auth config ok: 9 test numbers, only in supabase/config.toml; none in the production settings` |
-| Replay suites | `node scripts/backend/<suite>.mjs /private/tmp/fitlog-qa3rest/replay http://127.0.0.1:63221` | all pass (earlier in the session; no backend file changed since) |
-| Device journeys on the phone | `zsh docs/evidence/QA-3.rest/tools/phone-run.sh ...` | e1 RM+AC01 pass; e2 TB, PERM, CT, RC pass; e3 RC at 200% pass; e4 MST, MSF pass and MSG failed (flow, fixed); e7 MSG pass in zone Pacific/Kiritimati; e8 MSG pass in the normal zone; e9 CT rerun pass; e5, e6 CS n=30 |
+| Replay suites | `node scripts/backend/<suite>.mjs /private/tmp/fitlog-qa3rest/replay http://127.0.0.1:63221` | all pass (earlier in the work; no backend file changed since) |
+| Device journeys on the phone | `zsh docs/evidence/QA-3.rest/tools/phone-run.sh ... --only <IDS>` | final build `676194c9`: WK (f1, g4), CK (f2, g3), CC (g2), SN (f4), RM+AC01 (g1), PERM+CT+RC+TB (f6), RC at 200% (f7), MST+MSG+MSF in zone +14 (f10), MSG normal zone (f11), CS n=30 (f8, f9, flagged). Failed once and kept: f3 CC (Save tap missed), f5 RM (switch tap missed, run did not start) |
 | `pnpm backend:test` | not run | targets the shared 55321 stack; no migration or domain change |
 
 ## Inherited and used
 | From | Claim | Held? |
 |------|-------|-------|
-| QA-3 | journey stack, replay tooling, phone wrapper | Yes, extended (device settings, modes, redacted logcat) |
+| QA-3 | journey stack, replay tooling, phone wrapper | Yes, extended (device settings, modes, redacted logcat, account worker and second client steps) |
 | QA-3 | the 19 s cold start gap is the app | **No**: the gap was the harness (a synchronous probe starving the in-process fault proxy) |
+| QA-3.cold (new) | cold-start probe measures what the member sees | **No** on the DS-6 build: the tree holds the tab bar while the splash is still drawn |
 
 ## Mutation checks
-`replay/timezone-mutations.txt` (m1 date recompute, m2 instant shift, m3 zone rewrite, m4 body local_date, m5 set instant: all caught; m1 and m4 only by the Los Angeles zone, because 20:00Z on 10 Dec is the same date in Kolkata and Auckland). `replay/worker-crash-mutations.txt`: A (bundle written twice, unique constraint dropped) caught by "exactly one bundle", B (completing an erasure deletes others' food favourites) caught by "another member's data is untouched", C (step hook after the step) caught by "objects not yet deleted". An earlier B (body entries) was killed by a timeout, not the isolation assertion: replaced. `journey-harness-mutations.txt`: M1 to M3. Not mutation-checked: the live-lease second worker guard (no mutant of the lease check was tried).
-
-Added this session: `journey-harness-mutations.txt` (M1 to M3) and unit tests whose mutants were shown red (for example dropping `stepProblems.push(...measured.problems)` in the contrast step fails `run.test.mjs`). **One of those mutations was committed by mistake in `3a472a9e`** (`if (false)` on the contrast step's retry pause and its "kept changing" failure); `run.test.mjs` "a contrast step on a real picture that is different every time" caught it at the final gate; restored in a later commit, and the contrast evidence rerun (`e9`).
+Earlier: `replay/timezone-mutations.txt` (m1 to m5 caught), `replay/worker-crash-mutations.txt` (A, B, C caught), `journey-harness-mutations.txt` (M1 to M3). Not mutation-checked: the live-lease second-worker guard.
+This pass (each restored, `grep 'if (false)'` clean before every commit):
+- steady step tolerance set to 1% (`run.mjs`): "a steady step also fails on a small element that keeps looping" failed; restored.
+- worker step container check switched off (`account-worker.mjs`): "a directory whose database container is not the journey replay" failed; restored.
+- module clean-up not awaited (`run.mjs`): the clean-up-on-end test failed (earlier).
+- tdd-guide ran 76 mutants on a copy; survivors in checkSnapshots, checkPermissions, checkConflict, the seeds, the read URLs, the worker step guards and the journey wiring were closed with new tests (`verify-server.test.mjs`, `seed-scenarios.test.mjs`, `seed.test.mjs`, `account-worker-step.test.mjs`, `second-client.test.mjs`, `journeys.test.mjs`). Not re-run as mutants after adding them, except the two above.
 
 ## Review findings left open
-code-reviewer, security-reviewer and tdd-guide ran twice (Sonnet); critical and high: none. Fixed: TalkBack unnamed-control check could never fire, early roles dropped on sign-out and refusal, restore taps limited to system screens, fresh reset mail only, large text is one line, logcat redacted, vacuous `signed_out` assertion.
-- LOW · `scripts/backend/account-worker-cli.mjs:15-25` shared-stack guard is a denylist (refuses 553xx only); an allowlist of replay ports would be safer.
-- LOW · `docs/evidence/QA-3.rest/tools/device-settings.sh` the pending settings file's values reach `adb shell` without validation (needs write access to /private/tmp).
-- LOW · `scripts/journeys/contrast.mjs:79` one-line text 24 to 40 dp tall gets 3:1, so some body text in padded chips is measured leniently (the tree has no font size); `textContrasts` carries an unused `large` field.
-- LOW · `scripts/journeys/recovery-link.mjs:50-61` one transient mail-server error aborts the 30 s wait.
-- LOW · hardcoded phone serial `f24d6dbc` in the tools (already tracked on main); stale-lock pid check; the RM journey itself does not assert the scales (the wrapper log shows them).
-- LOW · `verify-timezone` and `verify-worker-crash` were wired into `replay-account.mjs` (see requests) but not run through MB-7's own `verify`.
+code-reviewer, security-reviewer, tdd-guide (Sonnet) ran on the first pass and on the new work. Fixed: the leftover worker that took the erasure job (HIGH, stop the worker that finished), steady tolerance too loose, `count` read once without waiting, workers outliving the runner on exit (kill and remove dir on `exit`), container name not checked against the replay (MEDIUM), flow comments claiming unmade assertions, vacuous final assertion in `ac29-3`, unused flow removed, CT title.
+- LOW · `scripts/journeys/steps/account-worker.mjs` workers still survive a SIGKILL or SIGHUP of the runner (no parent watch); they stop when the replay stops.
+- LOW · `scripts/journeys/run.mjs` WK needs `--stack-dir` (the owned-replay case does not pass its directory); WK fails at its first module step without it. All runs here passed it.
+- LOW · `scripts/journeys/steps/account-worker.mjs` `account.id` is validated by a regex at the top of `run()`, then interpolated into SQL; bind it with `psql -v` if the step is ever reused outside the journeys.
+- LOW · `checkConflict` does not assert the full multiset of the old workout's rows (an extra set of another shape is not caught); `server` end state equals "the phone's op dropped", told apart only by the review flow's own conflict assertions.
+- LOW · the `steady` step passes an intermittent loop that rests during one of its three attempts.
+- LOW · `scripts/backend/account-worker-cli.mjs` shared-stack guard is a denylist; `device-settings.sh` pending-file values unvalidated; `contrast.mjs` lenient 3:1 for 24 to 40 dp text; `recovery-link.mjs` aborts on one transient mail error; hardcoded phone serial; stale-lock pid.
+- LOW · screenshots in evidence are not scrubbed (synthetic `@example.invalid` account on a throwaway replay); no phone number, OTP, key or token appears (grepped).
 
 ## Left undone, and why
-- Cold start budget: Today p95 4.69 s at the reference profile vs 3.5 s (direct 4.26 s). Remaining cause from traces: about 2.2 s from JS load to the first Today commit and about 1 s more to the first visible frame (native tabs mount). One follow-up box: "start-up work in the shell (bundle size, native tab bar first paint) to reach p95 <= 3.5 s, or the budget is reset by the owner".
+- Cold start budget: QA-3.cold. **New:** a visual (first non-splash frame) probe is needed before the merged build can be measured; until then the n=30 numbers on `3a472a9e` stand.
 - First tab tap after launch: no dedicated check (indirect only).
-- Phone halves of AC15 (edit exercise and food after use), AC30 (Settings export request, download, erasure), AC32 (worker killed while a set is logged), AC29 (phone plus a second client offline, conflict review): no flows written.
-- TalkBack: spoken text and Log set by gesture not recorded.
+- TalkBack: spoken text, sign-in, log set, rest timer, focus order, event log (accepted findings for QA-4). Logger contrast not measured (P4). Reduce Motion steady check covers four screens.
+- Not on a screen, carried by replay suites: AC30 24 h deadline and no double erase; the second device's own conflict; new sets merging by design; queues across accounts (journey SW).
 
 ## Found for other goals
+- QA-3.cold: the cold-start probe (`scripts/journeys/cold-start.mjs`, `actionable()` = "Train" in the view tree) reads 1.7 s on the DS-6 build while the splash is still on screen. Use the first frame that is not the splash.
 - The reset-password deep link is checked only through the app's own PKCE request, not an admin-generated link.
 
 ## Requests for other lanes' files
-- `scripts/backend/replay-account.mjs` (MB-7's): I added `'verify-timezone'` and `'verify-worker-crash'` to `REPLAY_SUITES` after `'verify-inbox'` (pure wiring) and updated `replay-account.test.mjs`. Please confirm or revert; the suites were run on my own replay, not through MB-7's replay.
+- `scripts/backend/replay-account.mjs` (MB-7's): `'verify-timezone'` and `'verify-worker-crash'` added to `REPLAY_SUITES` (pure wiring) with its test; coordinator accepted it as wiring only.
 
 ## Decisions forced (for the tracker decision log)
-- TalkBack: owner yes (19 Dec) used; it was switched on for one run and restored (read back).
+- TalkBack: owner yes (19 Dec) used, switched on for one run and restored (read back).
 - `adb shell settings put` is refused on this phone: Reduce Motion and TalkBack are driven through Settings screens.
-- Cold start budget decision: reach 3.5 s with start-up work or relax the budget.
+- Box 3 is measurement plus cause; the budget is QA-3.cold's (c89cb45b).
 
 ## Traps hit
-- `adb shell settings put global|secure` is denied (WRITE_SECURE_SETTINGS); the system time zone can be changed with `service call alarm 3`.
-- A mutation check that is interrupted before its restore leaves the mutant in the tree: check `git diff` and grep for `if (false)` before every commit.
-- Screenshot and view tree taken at different moments of a moving screen give false 1.00:1 contrast results; wait for two matching captures.
-- A synchronous probe loop in a process that also hosts the fault proxy starves the proxy and shows up as an app slowdown.
-- The units flow waited for a button below the fold when the phone's zone differs from the account's.
-- Replay stopped at the end; phone lock released; settings read back as before (see `phone/*/device-settings.log`).
+- A mutation check interrupted before its restore left `if (false)` in `run.mjs` (`3a472a9e`): `grep 'if (false)'` before every commit.
+- `index: 1` on a dialog button found nothing: a modal hides the screen behind it from the view tree. Tapping a result whose text is also the search field's text taps the field.
+- A leftover unheld worker claims every later job of the journey: stop a worker once its job is done.
+- The Settings "Remove animations" switch tap was missed in about half the runs; stop the Settings app first and retry while the scales read 1x.
+- `accessibility_enabled` reads 1 while a uiautomator driver is alive: a restore check can show a false MISMATCH.
+- Screenshot and view tree taken at different moments of a moving screen give false 1.00:1 contrast; wait for two matching captures.
+- A synchronous probe loop in a process that also hosts the fault proxy starves the proxy and looks like an app slowdown.
+- Replay stopped, phone lock absent, phone settings read back as before (see README).

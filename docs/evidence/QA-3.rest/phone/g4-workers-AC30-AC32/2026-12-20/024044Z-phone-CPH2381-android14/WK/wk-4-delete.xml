@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="119.228" timestamp="2026-12-20T08:20:48">
+    <testcase id="AC30 Delete the account" name="AC30 Delete the account" classname="AC30 Delete the account" file="journeys/flows/wk-4-delete.yaml" time="119.216" timestamp="2026-12-20T08:20:48" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

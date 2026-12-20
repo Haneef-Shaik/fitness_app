@@ -1,0 +1,62 @@
+{
+  "startedAt": "2026-12-20T01:01:25.788Z",
+  "finishedAt": "2026-12-20T01:05:17.718Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 55932898,
+    "sha256": "2be15357c0a36621619177b53e5979881d9e1b8afc0f11affa5350b54e685204",
+    "commit": "676194c993bd9a4e9e9aff62ec506bae7696edd6",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:63231",
+    "fontScale": null
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 0,
+  "journeys": [
+    {
+      "id": "CK",
+      "title": "AC29 Two devices change the same set: the member keeps the server version",
+      "flows": [
+        {
+          "flow": "ac29-1-open-editor.yaml",
+          "status": 0,
+          "ms": 152269
+        },
+        {
+          "flow": "ac29-2-remove-offline.yaml",
+          "status": 0,
+          "ms": 19384
+        },
+        {
+          "flow": "ac29-3-review.yaml",
+          "status": 0,
+          "ms": 48348
+        }
+      ],
+      "ms": 225587,
+      "problems": [],
+      "passed": true
+    }
+  ],
+  "passed": [
+    "CK"
+  ],
+  "failed": []
+}

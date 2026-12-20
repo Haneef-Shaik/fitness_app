@@ -1,0 +1,186 @@
+{
+  "actions": [],
+  "keyboard": [],
+  "coldStarts": [
+    {
+      "samples": [
+        {
+          "run": 1,
+          "totalTimeMs": 1106,
+          "actionableMs": 1930
+        },
+        {
+          "run": 2,
+          "totalTimeMs": 1028,
+          "actionableMs": 1672
+        },
+        {
+          "run": 3,
+          "totalTimeMs": 1045,
+          "actionableMs": 1738
+        },
+        {
+          "run": 4,
+          "totalTimeMs": 1022,
+          "actionableMs": 1667
+        },
+        {
+          "run": 5,
+          "totalTimeMs": 1099,
+          "actionableMs": 1782
+        },
+        {
+          "run": 6,
+          "totalTimeMs": 1023,
+          "actionableMs": 1714
+        },
+        {
+          "run": 7,
+          "totalTimeMs": 1051,
+          "actionableMs": 1738
+        },
+        {
+          "run": 8,
+          "totalTimeMs": 993,
+          "actionableMs": 1656
+        },
+        {
+          "run": 9,
+          "totalTimeMs": 1036,
+          "actionableMs": 1699
+        },
+        {
+          "run": 10,
+          "totalTimeMs": 969,
+          "actionableMs": 1600
+        },
+        {
+          "run": 11,
+          "totalTimeMs": 1032,
+          "actionableMs": 1693
+        },
+        {
+          "run": 12,
+          "totalTimeMs": 1058,
+          "actionableMs": 1726
+        },
+        {
+          "run": 13,
+          "totalTimeMs": 1006,
+          "actionableMs": 1718
+        },
+        {
+          "run": 14,
+          "totalTimeMs": 1001,
+          "actionableMs": 1660
+        },
+        {
+          "run": 15,
+          "totalTimeMs": 1028,
+          "actionableMs": 1685
+        },
+        {
+          "run": 16,
+          "totalTimeMs": 1021,
+          "actionableMs": 1667
+        },
+        {
+          "run": 17,
+          "totalTimeMs": 1021,
+          "actionableMs": 1675
+        },
+        {
+          "run": 18,
+          "totalTimeMs": 1047,
+          "actionableMs": 1683
+        },
+        {
+          "run": 19,
+          "totalTimeMs": 1100,
+          "actionableMs": 1809
+        },
+        {
+          "run": 20,
+          "totalTimeMs": 1040,
+          "actionableMs": 1737
+        },
+        {
+          "run": 21,
+          "totalTimeMs": 1020,
+          "actionableMs": 1677
+        },
+        {
+          "run": 22,
+          "totalTimeMs": 986,
+          "actionableMs": 1647
+        },
+        {
+          "run": 23,
+          "totalTimeMs": 1084,
+          "actionableMs": 1768
+        },
+        {
+          "run": 24,
+          "totalTimeMs": 1025,
+          "actionableMs": 1723
+        },
+        {
+          "run": 25,
+          "totalTimeMs": 1000,
+          "actionableMs": 1698
+        },
+        {
+          "run": 26,
+          "totalTimeMs": 1098,
+          "actionableMs": 1787
+        },
+        {
+          "run": 27,
+          "totalTimeMs": 1009,
+          "actionableMs": 1682
+        },
+        {
+          "run": 28,
+          "totalTimeMs": 1051,
+          "actionableMs": 1706
+        },
+        {
+          "run": 29,
+          "totalTimeMs": 1030,
+          "actionableMs": 1665
+        },
+        {
+          "run": 30,
+          "totalTimeMs": 1020,
+          "actionableMs": 1680
+        }
+      ],
+      "failures": 0,
+      "totalTime": {
+        "n": 30,
+        "min": 969,
+        "p50": 1028,
+        "p95": 1100,
+        "max": 1106
+      },
+      "actionable": {
+        "n": 30,
+        "min": 1600,
+        "p50": 1693,
+        "p95": 1809,
+        "max": 1930
+      },
+      "firstStartTrace": [
+        {
+          "ms": 1706,
+          "bytes": 105811,
+          "file": "cold-start-first-run-1.png"
+        }
+      ]
+    }
+  ],
+  "screens": [],
+  "contrasts": [],
+  "steady": [],
+  "modules": []
+}

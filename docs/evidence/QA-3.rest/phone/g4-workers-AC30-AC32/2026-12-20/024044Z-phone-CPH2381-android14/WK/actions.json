@@ -1,0 +1,107 @@
+{
+  "actions": [],
+  "keyboard": [],
+  "coldStarts": [],
+  "screens": [],
+  "contrasts": [],
+  "steady": [],
+  "modules": [
+    {
+      "name": "account-worker",
+      "events": [
+        {
+          "action": "count",
+          "sets": 1,
+          "after": 1
+        }
+      ]
+    },
+    {
+      "name": "account-worker",
+      "events": [
+        {
+          "action": "start",
+          "started": "qa3rest-journey-export-1-1",
+          "hold": "export:claimed"
+        }
+      ]
+    },
+    {
+      "name": "account-worker",
+      "events": [
+        {
+          "action": "kill",
+          "killed": "qa3rest-journey-export-1-1",
+          "at": "export:claimed",
+          "signal": "SIGKILL",
+          "status": "running"
+        }
+      ]
+    },
+    {
+      "name": "account-worker",
+      "events": [
+        {
+          "action": "finish",
+          "finishedBy": "qa3rest-journey-export-2-2",
+          "attempts": 2,
+          "bundles": 1
+        }
+      ]
+    },
+    {
+      "name": "account-worker",
+      "events": [
+        {
+          "action": "backdate",
+          "moved": "the upload-URL wait (7600 s)",
+          "job": "631584ae-7df2-445f-803f-0495b92ff64a"
+        }
+      ]
+    },
+    {
+      "name": "account-worker",
+      "events": [
+        {
+          "action": "start",
+          "started": "qa3rest-journey-erase-1-3",
+          "hold": "erase:objects"
+        }
+      ]
+    },
+    {
+      "name": "account-worker",
+      "events": [
+        {
+          "action": "kill",
+          "killed": "qa3rest-journey-erase-1-3",
+          "at": "erase:objects",
+          "signal": "SIGKILL",
+          "status": "running"
+        }
+      ]
+    },
+    {
+      "name": "account-worker",
+      "events": [
+        {
+          "action": "finish",
+          "finishedBy": "qa3rest-journey-erase-2-4",
+          "attempts": 2
+        }
+      ]
+    },
+    {
+      "name": "account-worker",
+      "events": [
+        {
+          "action": "gone",
+          "profile": 0,
+          "authUser": 0,
+          "sets": 0,
+          "tombstones": 1
+        }
+      ]
+    }
+  ]
+}

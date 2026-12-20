@@ -1,0 +1,55 @@
+{
+  "sessions": [],
+  "sets": [],
+  "occurrences": [],
+  "bodyEntries": [],
+  "goals": [],
+  "mealItems": [
+    {
+      "id": "0f3a99d5-f562-4c87-b7a1-5743b3c3b184",
+      "label": "Journey toast",
+      "kcal": 500,
+      "protein": null,
+      "category": "breakfast",
+      "local_date": "2026-12-20",
+      "source": "member-quick-add:v1",
+      "deleted_at": null,
+      "food_id": null,
+      "food_version": null
+    },
+    {
+      "id": "5f0124c9-3b2a-4ae4-9e3a-27b63c01dd30",
+      "label": "Journey dal",
+      "kcal": 300,
+      "protein": 20,
+      "category": "lunch",
+      "local_date": "2026-12-20",
+      "source": "member-quick-add:v1",
+      "deleted_at": null,
+      "food_id": null,
+      "food_version": null
+    },
+    {
+      "id": "be5a2b74-68a1-4ba7-9f3d-daf1b6169e2b",
+      "label": "Quick add",
+      "kcal": 2000,
+      "protein": null,
+      "category": "breakfast",
+      "local_date": "2026-12-20",
+      "source": "member-quick-add:v1",
+      "deleted_at": null,
+      "food_id": null,
+      "food_version": null
+    }
+  ],
+  "profiles": [
+    {
+      "id": "587106a8-9c8e-4246-a523-c7dd62ea6b13",
+      "weight_unit": "kg",
+      "length_unit": "cm",
+      "timezone": "Asia/Kolkata"
+    }
+  ],
+  "exercises": [],
+  "foods": []
+}

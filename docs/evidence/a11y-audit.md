@@ -5,7 +5,7 @@ example [SC-6](SC-6/a11y-audit.md) (settings paths, 12 Dec 2026, on an emulator)
 
 ## 20 Dec 2026: QA-3.rest, the five checks the phone had left
 
-**Device and build.** OnePlus CPH2381, Android 14, adb `f24d6dbc`. Clean journeys builds of commit `3a472a9e` (`build-apk.mjs`,
+**Device and build.** OnePlus CPH2381, Android 14, adb `f24d6dbc`. Clean journeys builds of commit `3a472a9e` (first pass, runs `e*`) and `676194c9` (final pass with main's DS-6 assets merged, runs `f*` and `g*`) (`build-apk.mjs`,
 `dirty: false`; 200% text from `--font-scale 2`, never a release build), against a disposable replay (`fitlog_qa3rest_replay`, never the
 shared stack). Each run took the phone lock, kept the screen on, and restored every device setting it changed: the run logs
 (`QA-3.rest/phone/*/device-settings.log`) show each setting read before and read back after (`restored ... (saved ...)`), the app
@@ -18,11 +18,11 @@ its own Settings screens. Neither touches a lock, security or verification setti
 
 | Check | Result | What it shows | Limit |
 | --- | --- | --- | --- |
-| Reduce Motion | **Pass** (`e1-reduce-motion`: RM and AC01 passed) | With window, transition and animator scale all read back as 0.0 (`device-settings.log`), the flow `rm-1-tour` walks every tab, Settings and a logged set, and the chest-day journey AC01 plans, logs, finishes and reloads. | The journey does not assert the scales itself; the wrapper log does. A visual comparison of motion was not made: the check is that nothing blocks or breaks with animations off. |
-| AC31 permissions denied and push off | **Pass** (`e2-a11y/PERM`) | The only runtime permission the app asks for is notifications (the APK manifest holds `POST_NOTIFICATIONS`; the storage permissions are capped at Android 12, so no photo or camera prompt exists on Android 14). The flow shows the primer, the system prompt answered "Don't allow", the "Reminders are off" panel, a saved preference, and Today afterwards, with the app carrying on (screens `perm-1` to `perm-6`). | No second device, so "push off" is the denied state, not a server push attempt. |
-| Daylight contrast, light theme | **Pass**, no text under AA | Light theme on the phone, five screens captured at 100% text and every text node measured against the pixels behind it (`scripts/journeys/contrast.mjs`: 4.5:1, or 3:1 for one-line text 24 to 40 dp tall). Lowest ratio per screen is in the table below. | A capture of the screen at the phone's own brightness, not sunlight: glare is not measured. The measurement is of drawn colours, so an image behind text would not be seen as a background change. |
+| Reduce Motion | **Pass** (`g1-reduce-motion`; earlier `e1-reduce-motion`: RM and AC01 passed) | With window, transition and animator scale all read back as 0.0 (`device-settings.log`), the flow `rm-1-tour` walks every tab, Settings and a logged set, and the chest-day journey AC01 plans, logs, finishes and reloads. | Settings, Today, Food and Progress are each captured twice 1.5 s apart and must match (0.05% of sampled pixels may differ; a looping element or a long animation fails, a unit test proves a small spinner is caught). The journey does not assert the scales itself; the wrapper log does. Shimmers or loops that appear only after the first screens, or on other screens, were not looked for. |
+| AC31 permissions denied and push off | **Pass** (`f6-a11y/PERM`; earlier `e2-a11y/PERM`) | The only runtime permission the app asks for is notifications (the APK manifest holds `POST_NOTIFICATIONS`; the storage permissions are capped at Android 12, so no photo or camera prompt exists on Android 14). The flow shows the primer, the system prompt answered "Don't allow", the "Reminders are off" panel, a saved preference, and Today afterwards, with the app carrying on (screens `perm-1` to `perm-6`). The member then logs a set (5 x 60 kg) and a 400 kcal meal, each stored once (server check), so logging still works after the denial. | No second device, so "push off" is the denied state, not a server push attempt. |
+| Daylight contrast, light theme | **Pass**, no text under AA | Light theme on the phone, seven screens (the two signed-out sign-in screens and five main screens) captured at 100% text and every text node measured against the pixels behind it (`scripts/journeys/contrast.mjs`: 4.5:1, or 3:1 for one-line text 24 to 40 dp tall). Lowest ratio per screen is in the table below. | A capture of the screen at the phone's own brightness, not sunlight: glare is not measured. The measurement is of drawn colours, so an image behind text would not be seen as a background change. |
 | New-password keyboard through a recovery link | **Pass**, at 100% and 200% text (`e2-a11y/RC`, `e3-recovery-200/RC`) | The member asks for a reset in the app, the replay's mail holds the link, the flow opens it on the phone, the new-password screen is shown with the keyboard open on the first field, the confirmation field and the action button: in all six checks the focused field and the action are above the keyboard or reachable by scrolling, and the saved password signs in. | The link comes from the replay's mail (the app's own PKCE reset request), not an admin-generated link. |
-| TalkBack | **Pass for navigation by double tap** (`e2-a11y/TB`) | TalkBack was switched on through Settings; the tour opened Today, Train, Food, Progress and Settings by tap then double tap on named controls, each screen arrived and had named controls, no unnamed clickable control was reported, and TalkBack was turned off and the setting read back as before. | **What TalkBack says aloud is not captured**: this phone has no spoken-text log. The evidence is that the app can be operated by the double-tap gesture and that every control has a name in the view tree. TalkBack's own tutorial and its notification prompt appeared on first use; the prompt was answered "Don't allow". Gesture-driven editing of a set (Log set) was not done. |
+| TalkBack | **Pass for navigation by double tap** (`f6-a11y/TB`; earlier `e2-a11y/TB`) | TalkBack was switched on through Settings; the tour opened Today, Train, Food, Progress and Settings by tap then double tap on named controls, each screen arrived and had named controls, no unnamed clickable control was reported, and TalkBack was turned off and the setting read back as before. | **What TalkBack says aloud is not captured**: this phone has no spoken-text log. The evidence is that the app can be operated by the double-tap gesture and that every control has a name in the view tree. TalkBack's own tutorial and its notification prompt appeared on first use; the prompt was answered "Don't allow". Gesture-driven editing of a set (Log set), the rest timer, the sign-in screens and the focus order were not driven by TalkBack. |
 
 ### Daylight contrast: lowest text ratio per screen (light theme, 100% text)
 
@@ -33,8 +33,10 @@ its own Settings screens. Neither touches a lock, security or verification setti
 | Food | 22 | 5.32:1 | "Calories" | 0 |
 | Progress | 12 | 5.32:1 | "Finish a workout to establish your first strength records." | 0 |
 | Settings | 21 | 5.04:1 | "workouts logged" | 0 |
+| Welcome (signed out) | 8 | 5.72:1 | "Log a set in three seconds, a meal from a photo..." | 0 |
+| Log in (signed out) | 16 | 5.72:1 | "Pick up where you left off." | 0 |
 
-The captures are `QA-3.rest/phone/e9-contrast-rerun/CT/contrast-*.png` and the per-text numbers (colours and bounds) are in `CT/actions.json`. This is a rerun on the final harness (the first run, `e2-a11y/CT`, ran with the step's settle pause and failure switched off by a mutation check that was committed by mistake; it gave the same ratios, and the code is restored and pinned by a test).
+The captures are `QA-3.rest/phone/f6-a11y/CT/contrast-*.png` (final build) and `e9-contrast-rerun/CT` (first pass) and the per-text numbers (colours and bounds) are in `CT/actions.json`. This is a rerun on the final harness (the first run, `e2-a11y/CT`, ran with the step's settle pause and failure switched off by a mutation check that was committed by mistake; it gave the same ratios, and the code is restored and pinned by a test).
 The first harness version reported 1.00:1 on moving screens because the picture and the view tree were taken at different moments; the
 run now repeats until two captures of the screen match, and a screen that never settles is a failure, not a pass.
 
@@ -44,8 +46,13 @@ run now repeats until two captures of the screen match, and a screen that never 
 - One flow fragility, fixed in the flow: the units flow waited for "Save preferences" on the Units and language screen, which is below the
   fold when the phone's time zone differs from the account's (the screen then shows a longer "Use this phone's time zone (...)" button).
   The flow now waits for the weight chips.
-- Open: the sound of TalkBack is not recorded, and the phone-only AC15, AC30, AC32 and AC29 screens are listed in
-  `QA-3.rest/README.md`.
+- **Accepted findings carried to QA-4 (not product defects):**
+  - TalkBack: what is spoken is not recorded; sign-in, logging a set by gesture, the rest timer and the focus order were not driven; no event log.
+  - Daylight contrast: the live logger screen was not measured (the view-tree dump cannot idle on it, P4); direct sunlight is not measured.
+  - Reduce Motion: only four screens were checked for steadiness.
+- Tooling: the Settings switch for "Remove animations" was missed in two runs out of five (a tap that did not land); the wrapper now
+  stops the Settings app first and retries up to three times while the scales still read 1x.
+- AC15, AC30, AC32 and AC29 phone results are in `QA-3.rest/README.md`.
 
 ## 19 Dec 2026: QA-3, the member core (sign-in and sign-up, Today, the live logger)
 

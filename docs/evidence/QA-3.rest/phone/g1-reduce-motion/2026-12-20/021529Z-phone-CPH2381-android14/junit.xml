@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="2" failures="0">
+  <testcase name="AC01 Chest day planned, logged, finished and reloaded" classname="journeys" time="757.1" />
+  <testcase name="Reduce Motion: every tab, Settings and a set, with all three animation scales at 0" classname="journeys" time="258.0" />
+</testsuite>

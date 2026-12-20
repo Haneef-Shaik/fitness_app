@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="1">
+  <testcase name="AC29 Two devices change the same set: the member applies theirs as a correction" classname="journeys" time="262.9">
+    <failure message="CC failed">flow ac29-2-remove-offline.yaml exited 1
+server: the second client's edit (6 x 100) was overwritten: the set is 5x100</failure>
+  </testcase>
+</testsuite>

@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="15.699" timestamp="2026-12-20T07:11:33">
+    <testcase id="RC new password, confirmation focused" name="RC new password, confirmation focused" classname="RC new password, confirmation focused" file="journeys/flows/rc-3-confirm-field.yaml" time="15.692" timestamp="2026-12-20T07:11:33" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

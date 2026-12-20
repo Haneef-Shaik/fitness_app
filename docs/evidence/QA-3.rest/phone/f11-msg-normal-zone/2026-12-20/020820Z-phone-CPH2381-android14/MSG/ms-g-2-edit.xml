@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="123.752" timestamp="2026-12-20T07:41:23">
+    <testcase id="AC05 Delete a weight and see every screen agree" name="AC05 Delete a weight and see every screen agree" classname="AC05 Delete a weight and see every screen agree" file="journeys/flows/ms-g-2-edit.yaml" time="123.739" timestamp="2026-12-20T07:41:23" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

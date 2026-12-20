@@ -1,0 +1,274 @@
+{
+  "sessions": [
+    {
+      "id": "88cacaf2-1676-4aa4-9627-8e5c046fa677",
+      "name": "Bench day",
+      "status": "completed",
+      "started_at": "2026-12-11T01:30:00+00:00",
+      "ended_at": "2026-12-11T02:30:00+00:00",
+      "local_date": "2026-12-11",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": null,
+      "revision": 4,
+      "instances": [
+        {
+          "id": "bb975746-7bae-4dc2-a2d6-cc403f741718",
+          "skipped": false,
+          "exercise": {
+            "id": "20000000-0000-4000-8000-000000000001",
+            "name": "Barbell bench press",
+            "type": "resistance",
+            "aliases": [],
+            "ownerId": null,
+            "version": 1,
+            "archived": false,
+            "equipment": "Barbell",
+            "loadBasis": "total",
+            "multiplier": 1,
+            "instructions": "",
+            "primaryMuscles": [
+              "Chest"
+            ],
+            "secondaryMuscles": []
+          },
+          "prescription": null
+        }
+      ]
+    },
+    {
+      "id": "487e448e-8b1c-4332-ac26-5eddfe71eada",
+      "name": "Bench day",
+      "status": "completed",
+      "started_at": "2026-12-08T01:30:00+00:00",
+      "ended_at": "2026-12-08T02:30:00+00:00",
+      "local_date": "2026-12-08",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": null,
+      "revision": 3,
+      "instances": [
+        {
+          "id": "957fc6f6-19d0-41e6-a3fb-b5c4b1b6a454",
+          "skipped": false,
+          "exercise": {
+            "id": "20000000-0000-4000-8000-000000000001",
+            "name": "Barbell bench press",
+            "type": "resistance",
+            "aliases": [],
+            "ownerId": null,
+            "version": 1,
+            "archived": false,
+            "equipment": "Barbell",
+            "loadBasis": "total",
+            "multiplier": 1,
+            "instructions": "",
+            "primaryMuscles": [
+              "Chest"
+            ],
+            "secondaryMuscles": []
+          },
+          "prescription": null
+        }
+      ]
+    },
+    {
+      "id": "120dc194-5f07-44b0-b295-6d8647b2bedc",
+      "name": "Bench day",
+      "status": "completed",
+      "started_at": "2026-12-09T01:30:00+00:00",
+      "ended_at": "2026-12-09T02:30:00+00:00",
+      "local_date": "2026-12-09",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": null,
+      "revision": 3,
+      "instances": [
+        {
+          "id": "30baaaed-dc88-4cdd-9f5d-c2c9a55ce976",
+          "skipped": false,
+          "exercise": {
+            "id": "20000000-0000-4000-8000-000000000001",
+            "name": "Barbell bench press",
+            "type": "resistance",
+            "aliases": [],
+            "ownerId": null,
+            "version": 1,
+            "archived": false,
+            "equipment": "Barbell",
+            "loadBasis": "total",
+            "multiplier": 1,
+            "instructions": "",
+            "primaryMuscles": [
+              "Chest"
+            ],
+            "secondaryMuscles": []
+          },
+          "prescription": null
+        }
+      ]
+    },
+    {
+      "id": "8b41001c-383e-4fb3-91d7-c8c79c7b516d",
+      "name": "Bench day",
+      "status": "completed",
+      "started_at": "2026-12-18T01:30:00+00:00",
+      "ended_at": "2026-12-18T02:30:00+00:00",
+      "local_date": "2026-12-18",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": null,
+      "revision": 3,
+      "instances": [
+        {
+          "id": "27ede71e-48e7-4cd4-9bd1-ec33fe058bd5",
+          "skipped": false,
+          "exercise": {
+            "id": "20000000-0000-4000-8000-000000000001",
+            "name": "Barbell bench press",
+            "type": "resistance",
+            "aliases": [],
+            "ownerId": null,
+            "version": 1,
+            "archived": false,
+            "equipment": "Barbell",
+            "loadBasis": "total",
+            "multiplier": 1,
+            "instructions": "",
+            "primaryMuscles": [
+              "Chest"
+            ],
+            "secondaryMuscles": []
+          },
+          "prescription": null
+        }
+      ]
+    }
+  ],
+  "sets": [
+    {
+      "id": "aca4a260-51f4-428b-b118-49838ad645be",
+      "session_id": "487e448e-8b1c-4332-ac26-5eddfe71eada",
+      "instance_id": "957fc6f6-19d0-41e6-a3fb-b5c4b1b6a454",
+      "mutation_id": "f30e49b1-29a2-4af6-98da-70fc19cbac3f",
+      "reps": 3,
+      "load_kg": 100,
+      "set_type": "working",
+      "deleted_at": null
+    },
+    {
+      "id": "1225f451-f24a-43ee-a198-b3106c83ed9d",
+      "session_id": "120dc194-5f07-44b0-b295-6d8647b2bedc",
+      "instance_id": "30baaaed-dc88-4cdd-9f5d-c2c9a55ce976",
+      "mutation_id": "11662b1e-5d42-464c-abd2-bbd445959dae",
+      "reps": 6,
+      "load_kg": 80,
+      "set_type": "working",
+      "deleted_at": null
+    },
+    {
+      "id": "0bdddc2e-cd42-4c1e-ab39-f1ffc39289b5",
+      "session_id": "88cacaf2-1676-4aa4-9627-8e5c046fa677",
+      "instance_id": "bb975746-7bae-4dc2-a2d6-cc403f741718",
+      "mutation_id": "78984ad2-cbbf-41d9-ad1f-463bed01130a",
+      "reps": 1,
+      "load_kg": 95,
+      "set_type": "warmup",
+      "deleted_at": null
+    },
+    {
+      "id": "95003b3d-b118-44a6-b227-9a73ccfe5869",
+      "session_id": "88cacaf2-1676-4aa4-9627-8e5c046fa677",
+      "instance_id": "bb975746-7bae-4dc2-a2d6-cc403f741718",
+      "mutation_id": "b73e5d5c-95d3-44e7-a525-b0eb5b612de3",
+      "reps": 5,
+      "load_kg": 90,
+      "set_type": "working",
+      "deleted_at": null
+    },
+    {
+      "id": "fe1b4660-13fa-43ab-a698-9e327dc479fa",
+      "session_id": "8b41001c-383e-4fb3-91d7-c8c79c7b516d",
+      "instance_id": "27ede71e-48e7-4cd4-9bd1-ec33fe058bd5",
+      "mutation_id": "cc14b7b4-fea2-4f4a-9898-3b606b890fa0",
+      "reps": 2,
+      "load_kg": 100,
+      "set_type": "working",
+      "deleted_at": null
+    }
+  ],
+  "occurrences": [],
+  "bodyEntries": [
+    {
+      "id": "f4d89c94-2c25-4f79-84d0-55523237eb96",
+      "measured_at": "2026-12-15T01:30:00+00:00",
+      "local_date": "2026-12-15",
+      "timezone": "Asia/Kolkata",
+      "weight_kg": 80,
+      "deleted_at": null,
+      "revision": 1
+    },
+    {
+      "id": "d20fce52-6258-40c3-92e3-ebae0c4da22b",
+      "measured_at": "2026-12-15T15:30:00+00:00",
+      "local_date": "2026-12-15",
+      "timezone": "Asia/Kolkata",
+      "weight_kg": 80.6,
+      "deleted_at": null,
+      "revision": 1
+    },
+    {
+      "id": "ae9c546d-407a-4da8-ac4e-29652f827370",
+      "measured_at": "2026-12-17T01:30:00+00:00",
+      "local_date": "2026-12-17",
+      "timezone": "Asia/Kolkata",
+      "weight_kg": 79,
+      "deleted_at": null,
+      "revision": 1
+    },
+    {
+      "id": "ba950668-51b1-4ef5-8cf2-7693ecc857c5",
+      "measured_at": "2026-12-19T01:30:00+00:00",
+      "local_date": "2026-12-19",
+      "timezone": "Asia/Kolkata",
+      "weight_kg": 78,
+      "deleted_at": "2026-12-20T02:12:40.648726+00:00",
+      "revision": 2
+    }
+  ],
+  "goals": [
+    {
+      "id": "744c3ccb-507f-4a0e-ab4b-454e0f9e2650",
+      "name": "Cut to 75",
+      "goal_type": "loss",
+      "metric": "weight",
+      "baseline": 80,
+      "target": 75,
+      "status": "active",
+      "start_date": "2026-11-30",
+      "deadline": null
+    },
+    {
+      "id": "2e13d2a7-3e9d-455d-81c7-4d134130f3c9",
+      "name": "Bench strength",
+      "goal_type": "strength",
+      "metric": "max_load",
+      "baseline": 80,
+      "target": 100,
+      "status": "active",
+      "start_date": "2026-12-10",
+      "deadline": "2026-12-17"
+    }
+  ],
+  "mealItems": [],
+  "profiles": [
+    {
+      "id": "e25cef9c-b3e6-412b-b1ac-ab67667d72c7",
+      "weight_unit": "lb",
+      "length_unit": "cm",
+      "timezone": "Asia/Kolkata"
+    }
+  ],
+  "exercises": [],
+  "foods": []
+}

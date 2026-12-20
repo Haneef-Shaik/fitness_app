@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="0">
+  <testcase name="AC29 Two devices change the same set: the member keeps the server version" classname="journeys" time="225.6" />
+</testsuite>

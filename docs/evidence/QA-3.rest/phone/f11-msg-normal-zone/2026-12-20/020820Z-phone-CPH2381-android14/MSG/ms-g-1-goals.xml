@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="148.437" timestamp="2026-12-20T07:38:47">
+    <testcase id="AC19 AC42 Body trend and goals" name="AC19 AC42 Body trend and goals" classname="AC19 AC42 Body trend and goals" file="journeys/flows/ms-g-1-goals.yaml" time="148.419" timestamp="2026-12-20T07:38:47" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="0">
+  <testcase name="AC15 An exercise and a food edited after use leave the old workout and the diary as they were" classname="journeys" time="470.4" />
+</testsuite>

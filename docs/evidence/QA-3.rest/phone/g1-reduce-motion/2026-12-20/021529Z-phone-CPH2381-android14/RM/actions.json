@@ -1,0 +1,30 @@
+{
+  "actions": [],
+  "keyboard": [],
+  "coldStarts": [],
+  "screens": [],
+  "contrasts": [],
+  "steady": [
+    {
+      "name": "Settings",
+      "settled": true,
+      "file": "steady-Settings.png"
+    },
+    {
+      "name": "Today",
+      "settled": true,
+      "file": "steady-Today.png"
+    },
+    {
+      "name": "Food",
+      "settled": true,
+      "file": "steady-Food.png"
+    },
+    {
+      "name": "Progress",
+      "settled": true,
+      "file": "steady-Progress.png"
+    }
+  ],
+  "modules": []
+}

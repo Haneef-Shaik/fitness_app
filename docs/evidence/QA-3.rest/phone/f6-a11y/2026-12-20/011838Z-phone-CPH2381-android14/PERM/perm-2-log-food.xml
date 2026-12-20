@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="66.101" timestamp="2026-12-20T07:00:42">
+    <testcase id="PERM Log food with notifications denied" name="PERM Log food with notifications denied" classname="PERM Log food with notifications denied" file="journeys/flows/perm-2-log-food.yaml" time="66.09" timestamp="2026-12-20T07:00:42" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

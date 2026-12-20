@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="155.014" timestamp="2026-12-20T08:03:08">
+    <testcase id="AC29 Open the old workout in the editor while online" name="AC29 Open the old workout in the editor while online" classname="AC29 Open the old workout in the editor while online" file="journeys/flows/ac29-1-open-editor.yaml" time="154.995" timestamp="2026-12-20T08:03:08" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

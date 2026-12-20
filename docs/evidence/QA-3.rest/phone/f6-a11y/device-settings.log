@@ -1,0 +1,18 @@
+2026-12-20T01:18:36Z an earlier run left device settings changed; restoring them first
+2026-12-20T01:18:37Z restored global window_animation_scale = '1.0' (saved '1.0')
+2026-12-20T01:18:37Z restored global transition_animation_scale = '1.0' (saved '1.0')
+2026-12-20T01:18:37Z restored global animator_duration_scale = '1.0' (saved '1.0')
+2026-12-20T01:18:37Z restored global auto_time_zone = '1' (saved '1')
+2026-12-20T01:18:37Z restored secure enabled_accessibility_services = '' (saved '')
+2026-12-20T01:18:38Z MISMATCH secure accessibility_enabled: saved '0', now '1'
+2026-12-20T01:18:38Z restored secure touch_exploration_enabled = '0' (saved '0')
+2026-12-20T01:18:38Z restored tz tz = 'Asia/Kolkata' (saved 'Asia/Kolkata')
+2026-12-20T01:18:38Z watch: nothing changed now; whatever the run switches (TalkBack, animations) is put back and checked at the end
+2026-12-20T01:39:40Z restored global window_animation_scale = '1.0' (saved '1.0')
+2026-12-20T01:39:40Z restored global transition_animation_scale = '1.0' (saved '1.0')
+2026-12-20T01:39:40Z restored global animator_duration_scale = '1.0' (saved '1.0')
+2026-12-20T01:39:40Z restored global auto_time_zone = '1' (saved '1')
+2026-12-20T01:39:40Z restored secure enabled_accessibility_services = '' (saved '')
+2026-12-20T01:39:40Z restored secure accessibility_enabled = '0' (saved '0')
+2026-12-20T01:39:40Z restored secure touch_exploration_enabled = '0' (saved '0')
+2026-12-20T01:39:40Z restored tz tz = 'Asia/Kolkata' (saved 'Asia/Kolkata')

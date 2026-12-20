@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="0">
+  <testcase name="Box 3: cold start of the signed-in release build, 30 runs" classname="journeys" time="297.7" />
+</testsuite>

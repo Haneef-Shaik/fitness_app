@@ -1,0 +1,50 @@
+{
+  "startedAt": "2026-12-20T01:47:41.647Z",
+  "finishedAt": "2026-12-20T01:52:14.521Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 55932898,
+    "sha256": "2be15357c0a36621619177b53e5979881d9e1b8afc0f11affa5350b54e685204",
+    "commit": "676194c993bd9a4e9e9aff62ec506bae7696edd6",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:63231",
+    "fontScale": null
+  },
+  "network": {
+    "name": "direct",
+    "direct": true
+  },
+  "broken": null,
+  "exitCode": 0,
+  "journeys": [
+    {
+      "id": "CS",
+      "title": "Box 3: cold start of the signed-in release build, 30 runs",
+      "flows": [
+        {
+          "flow": "cs-1-sign-in.yaml",
+          "status": 0,
+          "ms": 119232
+        }
+      ],
+      "ms": 266638,
+      "problems": [],
+      "passed": true
+    }
+  ],
+  "passed": [
+    "CS"
+  ],
+  "failed": []
+}

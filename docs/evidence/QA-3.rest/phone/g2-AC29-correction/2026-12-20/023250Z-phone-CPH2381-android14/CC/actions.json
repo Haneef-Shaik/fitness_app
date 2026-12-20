@@ -1,0 +1,23 @@
+{
+  "actions": [],
+  "keyboard": [],
+  "coldStarts": [],
+  "screens": [],
+  "contrasts": [],
+  "steady": [],
+  "modules": [
+    {
+      "name": "second-client",
+      "events": [
+        {
+          "action": "edit-set",
+          "session": "00b3a06f-24cb-426c-9488-24c7fc043eb7",
+          "set": "c19ed8d5-fc41-4a40-9802-4e2fa531fa11",
+          "from": "5x100",
+          "reps": 6,
+          "revision": 5
+        }
+      ]
+    }
+  ]
+}

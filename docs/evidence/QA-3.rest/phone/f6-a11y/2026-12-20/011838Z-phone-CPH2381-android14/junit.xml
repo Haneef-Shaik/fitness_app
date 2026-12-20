@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="4" failures="0">
+  <testcase name="TalkBack: the main screens, operated by double taps on named controls" classname="journeys" time="289.2" />
+  <testcase name="AC31 Notifications denied: the primer, the system prompt, &quot;Reminders are off&quot;, and the app carries on" classname="journeys" time="495.9" />
+  <testcase name="Daylight contrast: the two sign-in screens and the five main screens in the light appearance, captured and their text measured" classname="journeys" time="279.1" />
+  <testcase name="The new-password keyboard: reset link asked for, opened on the phone, both fields typed, and the new password signs in" classname="journeys" time="190.0" />
+</testsuite>

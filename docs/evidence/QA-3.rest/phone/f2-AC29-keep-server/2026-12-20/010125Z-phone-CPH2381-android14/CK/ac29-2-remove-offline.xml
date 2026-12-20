@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="12.155" timestamp="2026-12-20T06:34:15">
+    <testcase id="AC29 Remove the strongest set while offline" name="AC29 Remove the strongest set while offline" classname="AC29 Remove the strongest set while offline" file="journeys/flows/ac29-2-remove-offline.yaml" time="12.147" timestamp="2026-12-20T06:34:15" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

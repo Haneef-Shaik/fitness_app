@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="0">
+  <testcase name="AC30 AC32 Export and erasure from Settings with the worker killed (kill -9) in the middle of each job and started again" classname="journeys" time="674.8" />
+</testsuite>

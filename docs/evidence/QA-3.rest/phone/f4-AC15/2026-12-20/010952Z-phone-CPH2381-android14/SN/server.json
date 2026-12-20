@@ -1,0 +1,107 @@
+{
+  "sessions": [
+    {
+      "id": "2bb07565-c766-4774-8f46-b40f6324b77c",
+      "name": "Cable day",
+      "status": "completed",
+      "started_at": "2026-12-17T12:30:00+00:00",
+      "ended_at": "2026-12-17T13:30:00+00:00",
+      "local_date": "2026-12-17",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": null,
+      "revision": 3,
+      "instances": [
+        {
+          "id": "96450a46-3126-4600-8537-77aeee6d9ebf",
+          "skipped": false,
+          "exercise": {
+            "id": "47f55de4-033d-4fe7-a71d-7598c61bbbf5",
+            "name": "Journey cable press",
+            "type": "resistance",
+            "aliases": [],
+            "ownerId": "bba4d013-4866-4cfd-a504-33a4dcf6aad1",
+            "version": 1,
+            "archived": false,
+            "equipment": "Cable",
+            "loadBasis": "total",
+            "multiplier": 1,
+            "instructions": "",
+            "primaryMuscles": [
+              "Chest"
+            ],
+            "secondaryMuscles": [
+              "Triceps"
+            ]
+          },
+          "prescription": null
+        }
+      ]
+    }
+  ],
+  "sets": [
+    {
+      "id": "2ab55f2a-f6d7-46e2-b544-2f004c3499bc",
+      "session_id": "2bb07565-c766-4774-8f46-b40f6324b77c",
+      "instance_id": "96450a46-3126-4600-8537-77aeee6d9ebf",
+      "mutation_id": "a9a1c361-0020-4137-b147-44b67b417a56",
+      "reps": 10,
+      "load_kg": 30,
+      "set_type": "working",
+      "deleted_at": null
+    }
+  ],
+  "occurrences": [],
+  "bodyEntries": [],
+  "goals": [],
+  "mealItems": [
+    {
+      "id": "6cd17703-5454-47a8-b521-caa519994cb6",
+      "label": "Journey oats",
+      "kcal": 120,
+      "protein": 6,
+      "category": "breakfast",
+      "local_date": "2026-12-20",
+      "source": "QA-3.rest:member:v1",
+      "deleted_at": null,
+      "food_id": "b3363a77-1c87-448e-b0f8-a4433571b9c6",
+      "food_version": 1
+    }
+  ],
+  "profiles": [
+    {
+      "id": "bba4d013-4866-4cfd-a504-33a4dcf6aad1",
+      "weight_unit": "kg",
+      "length_unit": "cm",
+      "timezone": "Asia/Kolkata"
+    }
+  ],
+  "exercises": [
+    {
+      "id": "47f55de4-033d-4fe7-a71d-7598c61bbbf5",
+      "version": 1,
+      "name": "Journey cable press",
+      "multiplier": 1
+    },
+    {
+      "id": "47f55de4-033d-4fe7-a71d-7598c61bbbf5",
+      "version": 2,
+      "name": "Journey cable press 2",
+      "multiplier": 1
+    }
+  ],
+  "foods": [
+    {
+      "id": "b3363a77-1c87-448e-b0f8-a4433571b9c6",
+      "version": 2,
+      "name": "Journey oats",
+      "nutrients": {
+        "fat": 2,
+        "kcal": 200,
+        "carbs": 20,
+        "fibre": null,
+        "protein": 6
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="47.187" timestamp="2026-12-20T08:06:07">
+    <testcase id="AC29 Review the conflict in the Sync centre and choose" name="AC29 Review the conflict in the Sync centre and choose" classname="AC29 Review the conflict in the Sync centre and choose" file="journeys/flows/ac29-3-review.yaml" time="47.177" timestamp="2026-12-20T08:06:07" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

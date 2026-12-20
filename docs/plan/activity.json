@@ -2657,5 +2657,17 @@
     "by": "session:implementer",
     "at": "2026-12-20T15:16:01.082Z",
     "id": "a-1797779761082-ib52sv"
+  },
+  {
+    "kind": "update",
+    "goal": "QA-3.cold",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "d6f2ba79",
+    "note": "Done on the record per box 3: 3.5 s drawn p95 missed (reference p95 4.41 s, direct 4.01 s, n=30); decision OD20-CS, restated budget 4.5 s; journeys 25/25, taps 30/30",
+    "by": "session:integrator",
+    "at": "2026-12-20T15:28:48.516Z",
+    "id": "a-1797780528516-ep4djf"
   }
 ]

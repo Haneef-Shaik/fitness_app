@@ -1,0 +1,5 @@
+G18.api attempt 2, RED: the new H1 ledger check run on the attempt-1 migrations (fresh 644xx replay, 21 Dec 2026). A linked member reads gym_payments directly, so the check fails before any migration of attempt 2 exists.
+
+not ok - H1: staff-typed text in the ledger tables (payment note, adjustment, refund, cancel, freeze and visit reasons, receipt reason) is closed to a direct read by the linked member; staff still read it; the card keeps the rows without it
+  gym_payments: a linked member reads no ledger row directly
+1 of 47 gym link checks failed: H1: staff-typed text in the ledger tables (payment note, adjustment, refund, cancel, freeze and visit reasons, receipt reason) is closed to a direct read by the linked member; staff still read it; the card keeps the rows without it

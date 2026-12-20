@@ -1379,6 +1379,87 @@ export async function suite({ h, check, options }) {
       },
     );
     await check(
+      'H1: staff-typed text in the ledger tables (payment note, adjustment, refund, cancel, freeze and visit reasons, receipt reason) is closed to a direct read by the linked member; staff still read it; the card keeps the rows without it',
+      async () => {
+        const { acct, m } = h1;
+        const where = `gym_id='${gym}' and member_id='${m}'`;
+        const planted = {
+          gym_payments: ['note'],
+          gym_charge_adjustments: ['reason'],
+          gym_principal_events: ['reason'],
+          gym_memberships: ['cancel_reason'],
+          gym_freezes: ['reason', 'decision_reason'],
+          gym_visits: ['reason'],
+        };
+        const statements = ['set session_replication_role=replica'];
+        for (const [table, columns] of Object.entries(planted))
+          statements.push(
+            `update public.${table} set ${columns.map((c) => `${c}='SENTINEL-${table}-${c}-${run}'`).join(',')} where ${where}`,
+          );
+        statements.push(
+          `update public.gym_receipts set snapshot=jsonb_set(snapshot,'{reason}','"SENTINEL-gym_receipts-reason-${run}"') where ${where}`,
+        );
+        sql(statements.join('; '));
+        const ledger = [...Object.keys(planted), 'gym_receipts', 'gym_charges', 'gym_allocations'];
+        for (const table of ledger) {
+          const own = await h.call(`/rest/v1/${table}?select=*&limit=200`, { token: acct.token });
+          assert.equal(own.ok, true, `${table}: ${brief(own)}`);
+          assert.deepEqual(own.data, [], `${table}: a linked member reads no ledger row directly`);
+          const staff = await h.call(
+            `/rest/v1/${table}?gym_id=eq.${gym}&member_id=eq.${m}&select=*&limit=200`,
+            { token: owner.token },
+          );
+          assert.ok(staff.ok && staff.data.length >= 1, `control: staff read ${table}`);
+          if (table in planted || table === 'gym_receipts')
+            assert.ok(
+              JSON.stringify(staff.data).includes(`SENTINEL-${table}-`),
+              `control: staff read the planted text in ${table}`,
+            );
+        }
+        const card = ok(await h.rpc('my_gym_card_v1', { p_gym: gym }, acct.token), 'card');
+        assert.equal(
+          JSON.stringify(card).includes('SENTINEL'),
+          false,
+          'the card carries staff text',
+        );
+        for (const key of [
+          'memberships',
+          'charges',
+          'adjustments',
+          'payments',
+          'receipts',
+          'principal',
+          'allocations',
+          'visits',
+          'freezes',
+        ])
+          assert.ok(card[key]?.length >= 1, `the card still returns the member's ${key}`);
+        const account = ok(
+          await h.rpc('gym_account_v1', { p_gym: gym, p_member: m }, acct.token),
+          'account',
+        );
+        assert.equal(
+          JSON.stringify(account).includes('SENTINEL'),
+          false,
+          'the account read carries staff text',
+        );
+        assert.ok(account.freezes.length >= 1, "the account read still lists the member's freezes");
+        const staffView = JSON.stringify(
+          ok(await h.rpc('gym_account_v1', { p_gym: gym, p_member: m }, owner.token), 'staff'),
+        );
+        for (const [table, columns] of Object.entries(planted))
+          for (const column of columns)
+            assert.ok(
+              staffView.includes(`SENTINEL-${table}-${column}-`),
+              `control: staff see ${table}.${column}`,
+            );
+        assert.ok(
+          staffView.includes('SENTINEL-gym_receipts-reason-'),
+          'control: staff see the receipt reason',
+        );
+      },
+    );
+    await check(
       'H1: the older account read a linked member can still call drops the staff note on a payment; staff still see it',
       async () => {
         const phone = nextPhone();

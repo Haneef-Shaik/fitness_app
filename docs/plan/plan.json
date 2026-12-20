@@ -964,6 +964,18 @@
       "doc": "docs/plan/GOALS.md#g14hi--complete-hindi-for-every-member-flow-new-25-oct"
     },
     {
+      "id": "OW-15",
+      "title": "Hindi reviewer's sign-off for the member flows *(new 20 Dec)*",
+      "owner": "You",
+      "needs": [
+        "G14.hi"
+      ],
+      "size": "S",
+      "track": "M4",
+      "label": "Hindi review",
+      "doc": "docs/plan/GOALS.md#ow-15--hindi-reviewers-sign-off-for-the-member-flows-new-20-dec"
+    },
+    {
       "id": "AI-3",
       "title": "Food AI: uploads, jobs, proposals and confirmation *(new 25 Oct)*",
       "owner": "S6 Food, AI & Pro",
@@ -1022,6 +1034,7 @@
         "G13",
         "G14.data",
         "G14.hi",
+        "OW-15",
         "G15.app",
         "AI-2"
       ],

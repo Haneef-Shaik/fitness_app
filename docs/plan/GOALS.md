@@ -1254,15 +1254,26 @@ and English, Hindi and Hinglish aliases. Aliases do not inflate the count.
 - **Lane:** S4 Member app · **Size:** M · **Milestone:** M4 · **Label:** complete Hindi
 - **Needs:** MS-3, G14.app
 
-**Outcome.** Every shipped member flow is complete and natural in Hindi, reviewed by a qualified
-reader. Gym flows are proved at G23 (AC13).
+**Outcome.** Every shipped member flow is complete and natural in Hindi. A qualified reader's review
+moved to the owner goal OW-15 on 20 Dec 2026, because the owner skipped the Hindi review for now and no
+agent can stand in for a qualified reader. Gym flows are proved at G23 (AC13).
 
 **PRD.** §§2, 5.3, 19.1, 23.1; PROD-02; ID04.
 
 **Done when.**
 - [ ] Catalog parity is 100% for member flows, including exercise and starter-programme content (test)
-- [ ] A qualified Hindi reviewer's sign-off and date are in `docs/evidence/G14.hi/`
 - [ ] Every member screen family is captured in Hindi on an Android release build at 100% and 200% text, without clipping
+
+### OW-15 · Hindi reviewer's sign-off for the member flows *(new 20 Dec)*
+- **Lane:** You · **Size:** S · **Milestone:** M4 · **Label:** Hindi review
+- **Needs:** G14.hi
+
+**Outcome.** A qualified Hindi reader has read every member flow in Hindi once before the public sees
+it. Split out of G14.hi on 20 Dec 2026: the owner chose to skip the Hindi review for now, so the
+translation and the captures go ahead without it and the launch gate still waits for this review.
+
+**Done when.**
+- [ ] A qualified Hindi reviewer's sign-off and date, with their corrections or "no changes", are in `docs/evidence/G14.hi/`
 
 ### AI-3 · Food AI: uploads, jobs, proposals and confirmation *(new 25 Oct)*
 - **Lane:** S6 Food, AI & Pro · **Size:** L · **Milestone:** M4 · **Label:** food AI
@@ -1328,7 +1339,7 @@ verifying states.
 
 ### MS-4 · Launch foundations
 - **Lane:** Milestones · **Size:** S · **Milestone:** M4 · **Label:** M4 phone/Hindi/AI/Pro
-- **Needs:** G13, G14.data, G14.hi, G15.app, AI-2
+- **Needs:** G13, G14.data, G14.hi, OW-15, G15.app, AI-2
 
 **Exit.** Phone sign-in, complete Hindi, Indian food depth, real guarded food AI and Pro are on
 `main`, proven on an Android release build against staging.

@@ -1,0 +1,66 @@
+{
+  "sessions": [
+    {
+      "id": "f6916826-fa87-4c34-9c53-93f10f2d7a65",
+      "name": "Empty workout",
+      "status": "in_progress",
+      "started_at": "2026-12-20T14:53:02.255+00:00",
+      "ended_at": null,
+      "local_date": "2026-12-20",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": null,
+      "revision": 3,
+      "instances": [
+        {
+          "id": "de88edd3-409f-44b8-a5d0-aa405268b67e",
+          "skipped": false,
+          "exercise": {
+            "id": "20000000-0000-4000-8000-000000000001",
+            "name": "Barbell bench press",
+            "type": "resistance",
+            "aliases": [],
+            "ownerId": null,
+            "version": 1,
+            "archived": false,
+            "equipment": "Barbell",
+            "loadBasis": "total",
+            "multiplier": 1,
+            "instructions": "Lie on a bench with feet planted and grip the bar evenly. Lower the bar under control, then press it upward without bouncing.",
+            "primaryMuscles": [
+              "Chest"
+            ],
+            "secondaryMuscles": []
+          },
+          "prescription": null
+        }
+      ]
+    }
+  ],
+  "sets": [
+    {
+      "id": "ba2969e6-c318-4389-b6be-0c16d21bbe7a",
+      "session_id": "f6916826-fa87-4c34-9c53-93f10f2d7a65",
+      "instance_id": "de88edd3-409f-44b8-a5d0-aa405268b67e",
+      "mutation_id": "73b84b14-d530-4a00-a9b5-91368cf1dda0",
+      "reps": 5,
+      "load_kg": 60,
+      "set_type": "working",
+      "deleted_at": null
+    }
+  ],
+  "occurrences": [],
+  "bodyEntries": [],
+  "goals": [],
+  "mealItems": [],
+  "profiles": [
+    {
+      "id": "6e42eabe-629e-4010-889a-a42644cf6975",
+      "weight_unit": "kg",
+      "length_unit": "cm",
+      "timezone": "Asia/Kolkata"
+    }
+  ],
+  "exercises": [],
+  "foods": []
+}

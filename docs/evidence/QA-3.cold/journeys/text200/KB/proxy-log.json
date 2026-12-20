@@ -1,0 +1,10 @@
+[
+  {
+    "at": "2026-12-20T15:02:56.268Z",
+    "method": "POST",
+    "path": "/auth/v1/otp",
+    "operation": null,
+    "status": 200,
+    "outcome": "passed"
+  }
+]

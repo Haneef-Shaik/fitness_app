@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="58.356" timestamp="2026-12-20T20:17:59">
+    <testcase id="RC ask for a reset link" name="RC ask for a reset link" classname="RC ask for a reset link" file="journeys/flows/rc-1-forgot.yaml" time="58.346" timestamp="2026-12-20T20:17:59" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

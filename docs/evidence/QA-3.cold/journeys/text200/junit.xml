@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="3" failures="0">
+  <testcase name="The new-password keyboard: reset link asked for, opened on the phone, both fields typed, and the new password signs in" classname="journeys" time="167.5" />
+  <testcase name="AC31 Large text (200%): a set is logged and every main screen has named, 48 dp controls (the logger itself cannot be dumped: its running clock keeps uiautomator from idling)" classname="journeys" time="452.8" />
+  <testcase name="Box 8: the soft keyboard never covers a sign-in or sign-up input or its action button" classname="journeys" time="379.7" />
+</testsuite>

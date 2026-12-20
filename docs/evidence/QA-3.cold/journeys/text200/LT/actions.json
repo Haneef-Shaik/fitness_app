@@ -1,0 +1,35 @@
+{
+  "actions": [],
+  "keyboard": [],
+  "coldStarts": [],
+  "screens": [
+    {
+      "name": "Today",
+      "controls": 7,
+      "problems": []
+    },
+    {
+      "name": "Train",
+      "controls": 6,
+      "problems": []
+    },
+    {
+      "name": "Food",
+      "controls": 6,
+      "problems": []
+    },
+    {
+      "name": "Progress",
+      "controls": 8,
+      "problems": []
+    },
+    {
+      "name": "Settings",
+      "controls": 2,
+      "problems": []
+    }
+  ],
+  "contrasts": [],
+  "steady": [],
+  "modules": []
+}

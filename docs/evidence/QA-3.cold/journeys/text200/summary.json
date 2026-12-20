@@ -1,0 +1,183 @@
+{
+  "startedAt": "2026-12-20T14:47:33.278Z",
+  "finishedAt": "2026-12-20T15:04:21.838Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 55939646,
+    "sha256": "62d1c1fc9970848af0719cd3e20c2a922816bb488df4a085a7e0df0a6c3ac68d",
+    "commit": "cc72dfaf5bd9c3ce934ea72fc051633b16d2104a",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:64031",
+    "fontScale": "2",
+    "startupTrace": false
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 0,
+  "journeys": [
+    {
+      "id": "RC",
+      "title": "The new-password keyboard: reset link asked for, opened on the phone, both fields typed, and the new password signs in",
+      "flows": [
+        {
+          "flow": "rc-1-forgot.yaml",
+          "status": 0,
+          "ms": 67201
+        },
+        {
+          "flow": "rc-2-new-password-field.yaml",
+          "status": 0,
+          "ms": 21681
+        },
+        {
+          "flow": "rc-3-confirm-field.yaml",
+          "status": 0,
+          "ms": 23158
+        },
+        {
+          "flow": "kb-reach-action.yaml",
+          "status": 0,
+          "ms": 16844
+        },
+        {
+          "flow": "rc-4-save.yaml",
+          "status": 0,
+          "ms": 19450
+        }
+      ],
+      "ms": 167500,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "LT",
+      "title": "AC31 Large text (200%): a set is logged and every main screen has named, 48 dp controls (the logger itself cannot be dumped: its running clock keeps uiautomator from idling)",
+      "flows": [
+        {
+          "flow": "lt-log-set.yaml",
+          "status": 0,
+          "ms": 344697
+        },
+        {
+          "flow": "lt-today.yaml",
+          "status": 0,
+          "ms": 29727
+        },
+        {
+          "flow": "lt-train.yaml",
+          "status": 0,
+          "ms": 13821
+        },
+        {
+          "flow": "lt-food.yaml",
+          "status": 0,
+          "ms": 11839
+        },
+        {
+          "flow": "lt-progress.yaml",
+          "status": 0,
+          "ms": 13525
+        },
+        {
+          "flow": "lt-settings.yaml",
+          "status": 0,
+          "ms": 18134
+        }
+      ],
+      "ms": 452819,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "KB",
+      "title": "Box 8: the soft keyboard never covers a sign-in or sign-up input or its action button",
+      "flows": [
+        {
+          "flow": "kb-1-signin-email.yaml",
+          "status": 0,
+          "ms": 47982
+        },
+        {
+          "flow": "kb-reach-action.yaml",
+          "status": 0,
+          "ms": 15558
+        },
+        {
+          "flow": "kb-2-signin-password.yaml",
+          "status": 0,
+          "ms": 15568
+        },
+        {
+          "flow": "kb-reach-action.yaml",
+          "status": 0,
+          "ms": 16438
+        },
+        {
+          "flow": "kb-3-signup-email.yaml",
+          "status": 0,
+          "ms": 34357
+        },
+        {
+          "flow": "kb-reach-action.yaml",
+          "status": 0,
+          "ms": 15283
+        },
+        {
+          "flow": "kb-4-signup-password.yaml",
+          "status": 0,
+          "ms": 16848
+        },
+        {
+          "flow": "kb-reach-action.yaml",
+          "status": 0,
+          "ms": 15854
+        },
+        {
+          "flow": "kb-5-phone.yaml",
+          "status": 0,
+          "ms": 41924
+        },
+        {
+          "flow": "kb-reach-action.yaml",
+          "status": 0,
+          "ms": 14295
+        },
+        {
+          "flow": "kb-6-code.yaml",
+          "status": 0,
+          "ms": 35300
+        },
+        {
+          "flow": "kb-reach-action.yaml",
+          "status": 0,
+          "ms": 15589
+        }
+      ],
+      "ms": 379690,
+      "problems": [],
+      "passed": true
+    }
+  ],
+  "passed": [
+    "RC",
+    "LT",
+    "KB"
+  ],
+  "failed": []
+}

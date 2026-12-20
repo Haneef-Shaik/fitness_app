@@ -1,0 +1,29 @@
+journeys RC, LT, KB on phone-CPH2381-android14; results in /private/tmp/fitlog-qa3cold/runs/j-text2/2026-12-20/144733Z-phone-CPH2381-android14
+  RC: The new-password keyboard: reset link asked for, opened on the phone, both fields typed, and the new password signs in
+    rc-1-forgot.yaml: passed
+    rc-2-new-password-field.yaml: passed
+    rc-3-confirm-field.yaml: passed
+    kb-reach-action.yaml: passed
+    rc-4-save.yaml: passed
+  LT: AC31 Large text (200%): a set is logged and every main screen has named, 48 dp controls (the logger itself cannot be dumped: its running clock keeps uiautomator from idling)
+    lt-log-set.yaml: passed
+    lt-today.yaml: passed
+    lt-train.yaml: passed
+    lt-food.yaml: passed
+    lt-progress.yaml: passed
+    lt-settings.yaml: passed
+  KB: Box 8: the soft keyboard never covers a sign-in or sign-up input or its action button
+    kb-1-signin-email.yaml: passed
+    kb-reach-action.yaml: passed
+    kb-2-signin-password.yaml: passed
+    kb-reach-action.yaml: passed
+    kb-3-signup-email.yaml: passed
+    kb-reach-action.yaml: passed
+    kb-4-signup-password.yaml: passed
+    kb-reach-action.yaml: passed
+    kb-5-phone.yaml: passed
+    kb-reach-action.yaml: passed
+    kb-6-code.yaml: passed
+    kb-reach-action.yaml: passed
+PASS: 3 passed, 0 failed; /private/tmp/fitlog-qa3cold/runs/j-text2/2026-12-20/144733Z-phone-CPH2381-android14
+phone settings restored (stay_on 0); app removed; lock released

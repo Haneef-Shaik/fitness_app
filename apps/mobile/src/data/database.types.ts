@@ -2812,10 +2812,16 @@ export type Database = {
       gym_exports_purge_v1: { Args: Record<PropertyKey, never>; Returns: number };
       gym_import_command_v1: { Args: { p_command: Json }; Returns: Json };
       gym_import_get_v1: { Args: { p_batch: string; p_gym: string }; Returns: Json };
+      gym_invite_claim_v1: { Args: { p_notice: string; p_token: string }; Returns: Json };
+      gym_invite_command_v1: { Args: { p_command: Json }; Returns: Json };
+      gym_invite_lookup_v1: { Args: { p_token: string }; Returns: Json };
+      gym_invite_preview_staff_v1: { Args: { p_gym: string; p_member: string }; Returns: Json };
+      gym_invites_v1: { Args: { p_gym: string; p_member?: string }; Returns: Json };
       gym_job_enqueue_v1: { Args: { p_command: Json }; Returns: Json };
       gym_job_get_v1: { Args: { p_gym: string; p_job: string }; Returns: Json };
       gym_jobs_v1: { Args: { p_gym: string; p_limit?: number }; Returns: Json };
       gym_lifecycle_command_v1: { Args: { p_command: Json }; Returns: Json };
+      gym_messages_v1: { Args: { p_gym: string; p_limit?: number }; Returns: Json };
       gym_my_invites_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       gym_offboard_preview_v1: { Args: { p_gym: string }; Returns: Json };
       gym_register_v1: { Args: { p_gym: string; p_query?: Json }; Returns: Json };
@@ -2824,6 +2830,8 @@ export type Database = {
       gym_retention_sweep_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       gym_staff_claim_v1: { Args: { p_invite: string }; Returns: Json };
       gym_staff_list_v1: { Args: { p_gym: string }; Returns: Json };
+      gym_unlink_v1: { Args: { p_gym: string }; Returns: Json };
+      gym_utility_set_v1: { Args: { p_enabled: boolean; p_gym: string }; Returns: Json };
       gym_workspaces_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       image_access_v1: { Args: { p_asset_id: string; p_purpose: string }; Returns: Json };
       image_content_checked_v1: { Args: { p_asset_id: string; p_ok: boolean }; Returns: Json };
@@ -2848,6 +2856,49 @@ export type Database = {
       };
       list_favourites_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       list_programmes_v1: { Args: { p_archived?: string }; Returns: Json };
+      message_claim_v1: { Args: { p_limit?: number; p_worker: string }; Returns: Json };
+      message_dispatch_test_v1: {
+        Args: { p_limit?: number; p_scenario?: string; p_worker: string };
+        Returns: Json;
+      };
+      message_enqueue_v1: {
+        Args: {
+          p_gym: string;
+          p_language: string;
+          p_logical_key: string;
+          p_member: string;
+          p_purpose: string;
+          p_variables: Json;
+        };
+        Returns: Json;
+      };
+      message_reconcile_test_v1: {
+        Args: { p_id: string; p_min_age_seconds?: number };
+        Returns: Json;
+      };
+      message_reconcile_v1: {
+        Args: { p_id: string; p_lookup: Json; p_min_age_seconds?: number };
+        Returns: Json;
+      };
+      message_report_v1: {
+        Args: { p_dispatch: string; p_id: string; p_outcome: Json };
+        Returns: Json;
+      };
+      message_status_event_v1: {
+        Args: {
+          p_dispatch: string;
+          p_event_id: string;
+          p_event_time?: string;
+          p_provider: string;
+          p_status: string;
+        };
+        Returns: Json;
+      };
+      message_test_provider_send_v1: {
+        Args: { p_body: string; p_dispatch: string; p_scenario: string; p_to: string };
+        Returns: Json;
+      };
+      my_gym_card_v1: { Args: { p_gym: string }; Returns: Json };
       my_sessions_v1: {
         Args: Record<PropertyKey, never>;
         Returns: {

@@ -394,3 +394,374 @@ CAUGHT invite-list-names-the-claimant (link): the invite list names no claimant
     not ok - invite list: statuses and delivery for staff only, with no token, number, text or claimant
 
 10 of 10 mutations caught; every guard was restored (fingerprint equal)
+
+
+=== G18.api attempt 2 ===
+Replay: disposable fitlog_g18_replay on 644xx, built from the committed migrations (including 20261222090300). Never the shared stack.
+Part A: the 84 link-suite mutations (verify-gym-link, 49 checks), one full pass of the runner at commit 'dual-role card pinned and planted' (verify-gym-link.mjs did not change after it).
+Mutations that carry `expect` are CAUGHT only if a failing check name contains the intended check text; otherwise MISSED. 27 mutations carry one.
+Part B: the 45 messages-suite mutations, run on a fresh replay after the messages suite was made repeatable and extended (see handoff, "Mutation checks"). The first full pass had a MISSED
+invite-follows-message-downgrades-delivered and, on investigation, polluted state in the messages suite (the earlier attempt-1 results for the messages mutations were partly caught for that reason).
+Two mutations were retired or replaced: `report-invite-body-kept` (provably equivalent: the BEFORE UPDATE scrub trigger removes the invite body whenever the report sets sent;
+the trigger itself is mutated by `invite-body-kept-after-final-state`) and the invite-sync mutation, which was equivalent and now removes the delivered guard of the failed branch.
+Final summary line of each part follows its list.
+
+--- Part A: link suite ---
+CAUGHT h1-register-read-member-branch-restored (link): a direct table read of the member's own register row must answer nothing
+    not ok - H1: a direct read of the member's own register row, by any column list, returns no row and no staff-only text
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+CAUGHT h1-register-read-own-row-policy-added (link): a second permissive policy on the register is the same leak and must be noticed
+    not ok - H1: a direct read of the member's own register row, by any column list, returns no row and no staff-only text
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+CAUGHT h1-card-keeps-staff-fields (link): the card drops notes, tags and the external ID
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+CAUGHT h1-card-keeps-requests (link): the card drops staff requests and the credit label
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+CAUGHT h1-ledger-read-member-branch-restored-memberships (link): a member direct read of gym_memberships must answer nothing: staff-typed text lives there
+    not ok - H1: a direct read of the member's own register row, by any column list, returns no row and no staff-only text
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: staff-typed text in the ledger tables (payment note, adjustment, refund, cancel, freeze and visit reasons, receipt reason) is closed to a direct read by the linked member; staff still read it; the card keeps the rows withou
+CAUGHT h1-ledger-read-member-branch-restored-freezes (link): a member direct read of gym_freezes must answer nothing: staff-typed text lives there
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: staff-typed text in the ledger tables (payment note, adjustment, refund, cancel, freeze and visit reasons, receipt reason) is closed to a direct read by the linked member; staff still read it; the card keeps the rows withou
+CAUGHT h1-ledger-read-member-branch-restored-charges (link): a member direct read of gym_charges must answer nothing: staff-typed text lives there
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: staff-typed text in the ledger tables (payment note, adjustment, refund, cancel, freeze and visit reasons, receipt reason) is closed to a direct read by the linked member; staff still read it; the card keeps the rows withou
+CAUGHT h1-ledger-read-member-branch-restored-charge_adjustments (link): a member direct read of gym_charge_adjustments must answer nothing: staff-typed text lives there
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: staff-typed text in the ledger tables (payment note, adjustment, refund, cancel, freeze and visit reasons, receipt reason) is closed to a direct read by the linked member; staff still read it; the card keeps the rows withou
+CAUGHT h1-ledger-read-member-branch-restored-payments (link): a member direct read of gym_payments must answer nothing: staff-typed text lives there
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: staff-typed text in the ledger tables (payment note, adjustment, refund, cancel, freeze and visit reasons, receipt reason) is closed to a direct read by the linked member; staff still read it; the card keeps the rows withou
+CAUGHT h1-ledger-read-member-branch-restored-principal_events (link): a member direct read of gym_principal_events must answer nothing: staff-typed text lives there
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: staff-typed text in the ledger tables (payment note, adjustment, refund, cancel, freeze and visit reasons, receipt reason) is closed to a direct read by the linked member; staff still read it; the card keeps the rows withou
+CAUGHT h1-ledger-read-member-branch-restored-allocations (link): a member direct read of gym_allocations must answer nothing: staff-typed text lives there
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: staff-typed text in the ledger tables (payment note, adjustment, refund, cancel, freeze and visit reasons, receipt reason) is closed to a direct read by the linked member; staff still read it; the card keeps the rows withou
+CAUGHT h1-ledger-read-member-branch-restored-receipts (link): a member direct read of gym_receipts must answer nothing: staff-typed text lives there
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: staff-typed text in the ledger tables (payment note, adjustment, refund, cancel, freeze and visit reasons, receipt reason) is closed to a direct read by the linked member; staff still read it; the card keeps the rows withou
+CAUGHT h1-ledger-read-member-branch-restored-visits (link): a member direct read of gym_visits must answer nothing: staff-typed text lives there
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: staff-typed text in the ledger tables (payment note, adjustment, refund, cancel, freeze and visit reasons, receipt reason) is closed to a direct read by the linked member; staff still read it; the card keeps the rows withou
+CAUGHT h1-ledger-second-policy-added-payments (link): a second permissive policy on the payments is the same leak and must be noticed
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: staff-typed text in the ledger tables (payment note, adjustment, refund, cancel, freeze and visit reasons, receipt reason) is closed to a direct read by the linked member; staff still read it; the card keeps the rows withou
+CAUGHT h1-strip-keeps-payment-note (link): a member route keeps the staff-typed payment-note
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: the member's own card and account read carry none of the staff-only fields (positive control: staff do see them)
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+    ... and 3 more failing checks
+CAUGHT h1-strip-keeps-adjustment-reason (link): a member route keeps the staff-typed adjustment-reason
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: the member's own card and account read carry none of the staff-only fields (positive control: staff do see them)
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+    ... and 2 more failing checks
+CAUGHT h1-strip-keeps-principal-reason (link): a member route keeps the staff-typed principal-reason
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: the member's own card and account read carry none of the staff-only fields (positive control: staff do see them)
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+    ... and 2 more failing checks
+CAUGHT h1-strip-keeps-cancel-reason (link): a member route keeps the staff-typed cancel-reason
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: the member's own card and account read carry none of the staff-only fields (positive control: staff do see them)
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+    ... and 2 more failing checks
+CAUGHT h1-strip-keeps-visit-reason (link): a member route keeps the staff-typed visit-reason
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: the member's own card and account read carry none of the staff-only fields (positive control: staff do see them)
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+    ... and 2 more failing checks
+CAUGHT h1-strip-keeps-receipt-snapshot-text (link): a member route keeps the staff-typed receipt-snapshot-text
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: the member's own card and account read carry none of the staff-only fields (positive control: staff do see them)
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+    ... and 2 more failing checks
+CAUGHT h1-strip-list-removes-nothing (link): the list stripper removes no key
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: the member's own card and account read carry none of the staff-only fields (positive control: staff do see them)
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+    ... and 3 more failing checks
+CAUGHT h1-account-read-skips-strip-for-member (link): the account read a linked member can still call strips nothing
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: the member's own card and account read carry none of the staff-only fields (positive control: staff do see them)
+    not ok - H1: staff-typed text in the ledger tables (payment note, adjustment, refund, cancel, freeze and visit reasons, receipt reason) is closed to a direct read by the linked member; staff still read it; the card keeps the rows withou
+    ... and 2 more failing checks
+CAUGHT h1-card-skips-strip (link): the card carries the staff-typed ledger text
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+CAUGHT h1-freezes-view-shows-reasons-to-member (link): a member sees the freeze reason and the decision reason
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: the member's own card and account read carry none of the staff-only fields (positive control: staff do see them)
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+    ... and 2 more failing checks
+CAUGHT h1-card-drops-freezes (link): the card no longer carries the member own freezes
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+    not ok - H1: staff-typed text in the ledger tables (payment note, adjustment, refund, cancel, freeze and visit reasons, receipt reason) is closed to a direct read by the linked member; staff still read it; the card keeps the rows withou
+    ... and 2 more failing checks
+CAUGHT h1-strip-keeps-allocation-actor (link): a member route shows which staff member recorded an allocation (a key nobody decided)
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+    not ok - H1: every ledger row the card and the account read give a linked member has exactly the decided keys (a new column is not shown to a member until someone decides it), and another member or gym answers 404
+CAUGHT h1-strip-keeps-charge-actor (link): a member route shows which staff member raised a charge
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+    not ok - H1: every ledger row the card and the account read give a linked member has exactly the decided keys (a new column is not shown to a member until someone decides it), and another member or gym answers 404
+CAUGHT h1-card-freezes-as-staff (link): a person who is staff and also the linked member sees the freeze reasons on their member card
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+CAUGHT h1-strip-keeps-receipt-reason (link): a member route keeps the staff-typed reason in a refund receipt
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: the member's own card and account read carry none of the staff-only fields (positive control: staff do see them)
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+    ... and 2 more failing checks
+CAUGHT h1-strip-keeps-receipt-note (link): a member route keeps a note in a receipt snapshot
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: the member's own card and account read carry none of the staff-only fields (positive control: staff do see them)
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+    ... and 2 more failing checks
+CAUGHT h1-freezes-view-null-when-empty (link): a member with no freezes gets null, not an empty list
+    not ok - H1: a newly linked member with an empty ledger gets a card and an account read with empty lists, not an error or a null
+CAUGHT h1-account-read-keeps-staff-fields-for-member (link): the account read that a member can still call strips the staff-only fields
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: the member's own card and account read carry none of the staff-only fields (positive control: staff do see them)
+    not ok - H1: staff-typed text in the ledger tables (payment note, adjustment, refund, cancel, freeze and visit reasons, receipt reason) is closed to a direct read by the linked member; staff still read it; the card keeps the rows withou
+CAUGHT claim-not-adult-accepted (link): a non-adult must be refused
+    not ok - AC07: a non-adult cannot link: a minor profile is refused even with the right verified phone, and so is an account that never onboarded
+    not ok - AC07: the adult line is exact: born 18 years ago today links, born 18 years ago tomorrow does not
+CAUGHT claim-adult-boundary-moved (link): a member who turns 18 tomorrow is refused
+    not ok - AC07: a non-adult cannot link: a minor profile is refused even with the right verified phone, and so is an account that never onboarded
+    not ok - AC07: the adult line is exact: born 18 years ago today links, born 18 years ago tomorrow does not
+CAUGHT claim-unverified-phone-accepted (link): a phone that is not confirmed cannot claim
+    not ok - AC07: an account whose phone is unverified (or that has none) cannot claim
+CAUGHT claim-account-phone-not-compared (link): the verified phone must be the register phone (a wrong phone cannot claim)
+    not ok - AC07: a wrong phone cannot claim; the refusal names no gym, number or member, the row stays unlinked and staff see a phone problem
+    not ok - AC23: refusals of a real code (wrong phone) count toward the limit like guesses do: the eleventh answers 429, and the window is fifteen minutes
+CAUGHT claim-invite-phone-not-compared (link): a changed register phone voids the old invite
+    not ok - AC23: the invite is bound to the number it was sent to: a register phone changed to another verified account's number does not let that account use the old code
+CAUGHT claim-expired-accepted (link): an expired token must be refused
+    not ok - AC23: an expired token is refused and marked expired; the owner can issue a replacement that works, the old one stays dead
+CAUGHT claim-revoked-or-failed-token-accepted (link): a revoked token is dead
+    not ok - resend: inside 24 hours a second invite is refused; after that it revokes the first token and the first code stops working
+    not ok - invite.revoke: revokes a live invite, replays, refuses a claimed one with 409, and another gym's invite is 404
+    not ok - AC23: an expired token is refused and marked expired; the owner can issue a replacement that works, the old one stays dead
+CAUGHT claim-used-code-by-other-account-links (link): another account holding a used code is told to contact the gym, never linked
+    not ok - AC23: another account holding the used code is told to contact the gym, and nothing about the record is disclosed or changed
+CAUGHT claim-same-account-replay-refused (link): the same account sending the same code again is answered idempotently
+    not ok - AC23: the same account sending the same code again opens the same card and writes nothing new
+    not ok - AC23: two claims of one code by the same account at the same moment link once and answer the same card twice
+CAUGHT claim-row-linked-elsewhere-accepted (link): a row linked to another account cannot be claimed
+    not ok - AC23: a row that became linked to another account after the invite cannot be claimed (no identity merge, no disclosure)
+CAUGHT claim-duplicate-identity-accepted (link): an account linked in a gym cannot claim a second row there
+    not ok - AC23: a duplicate identity is refused: an account already linked in a gym cannot claim a second register row there
+CAUGHT claim-offboarded-gym-accepted (link): an offboarded gym answers invalid
+    not ok - AC23: an offboarded or closed gym answers invalid, its live invites are revoked, and no new invite is sent
+CAUGHT claim-archived-member-accepted (link): an archived register row cannot be claimed
+    not ok - AC23: a member archived after the invite was sent cannot be claimed
+CAUGHT claim-notice-not-required (link): a claim without the notice version is refused
+    not ok - claims need a signed-in active account and a notice version; a signed-out caller is refused
+CAUGHT claim-audit-names-the-account (link): the owner's audit shows that a link happened, not which account made it
+    not ok - AC07: an adult verifies the addressed phone by the fixed test code, claims the invite and reaches the right gym card
+    not ok - AC23: the same account sending the same code again opens the same card and writes nothing new
+    not ok - AC23: another account holding the used code is told to contact the gym, and nothing about the record is disclosed or changed
+    ... and 4 more failing checks
+CAUGHT claim-refusal-not-counted (link): a refusal is counted against the account (rate limit, staff phone-problem flag)
+    not ok - AC07: a wrong phone cannot claim; the refusal names no gym, number or member, the row stays unlinked and staff see a phone problem
+    not ok - AC23: refusals of a real code (wrong phone) count toward the limit like guesses do: the eleventh answers 429, and the window is fifteen minutes
+CAUGHT claim-rate-limit-removed (link): the eleventh wrong try in fifteen minutes answers 429
+    not ok - AC23: wrong tries are counted per account: the eleventh in fifteen minutes answers 429 even with a good code; another account is not affected
+    not ok - AC23: refusals of a real code (wrong phone) count toward the limit like guesses do: the eleventh answers 429, and the window is fifteen minutes
+CAUGHT claim-gate-allows-inactive-account (link): claims need an active account
+    not ok - AC07: a non-adult cannot link: a minor profile is refused even with the right verified phone, and so is an account that never onboarded
+CAUGHT unlink-any-member (link): an account unlinks only its own record
+    not ok - permissions: a linked member turns utility messages off and on and can unlink; unlinking leaves them able to be invited again
+CAUGHT utility-set-any-member (link): an account changes only its own message choice
+    not ok - permissions: a linked member turns utility messages off and on and can unlink; unlinking leaves them able to be invited again
+CAUGHT invite-send-ignores-revision (link): a stale register revision is a 409
+    not ok - invite.send guards: stale preview and revision 409, no phone 422, archived 409, another gym 404, health words refused
+CAUGHT invite-send-ignores-preview-hash (link): a stale preview is a 409
+    not ok - invite.send guards: stale preview and revision 409, no phone 422, archived 409, another gym 404, health words refused
+CAUGHT invite-send-ignores-cooldown (link): a second invite inside 24 hours is refused
+    not ok - resend: inside 24 hours a second invite is refused; after that it revokes the first token and the first code stops working
+CAUGHT invite-send-ignores-no-phone (link): a member with no number cannot be invited
+    not ok - invite.send guards: stale preview and revision 409, no phone 422, archived 409, another gym 404, health words refused
+CAUGHT invite-send-ignores-already-linked (link): a linked member cannot be invited again
+    not ok - invite.send: a linked member is refused with already_linked even with a fresh preview, and a linked member cannot list invitations
+    not ok - permissions: a linked member turns utility messages off and on and can unlink; unlinking leaves them able to be invited again
+CAUGHT invite-send-ignores-archived (link): an archived member cannot be invited
+    not ok - invite.send guards: stale preview and revision 409, no phone 422, archived 409, another gym 404, health words refused
+CAUGHT invite-send-open-to-any-role (link): a linked member is not staff
+    not ok - invite roles: owner, manager and front desk may invite; a linked member, a stranger and another gym answer no
+CAUGHT invite-send-resend-keeps-old-token (link): a resend revokes the first token
+    not ok - resend: inside 24 hours a second invite is refused; after that it revokes the first token and the first code stops working
+CAUGHT invite-revoke-claimed-allowed (link): a claimed invitation cannot be revoked
+    not ok - invite.revoke: revokes a live invite, replays, refuses a claimed one with 409, and another gym's invite is 404
+CAUGHT invite-send-health-words-accepted (link): a health-shaped key in an invite command is refused
+    not ok - invite.send guards: stale preview and revision 409, no phone 422, archived 409, another gym 404, health words refused
+CAUGHT invite-command-id-reuse-accepted (link): a command id reused for another command is refused
+    not ok - invite.send: one live invite, queued, no token or number in the result; a replay answers the same and creates nothing new
+CAUGHT invite-preview-open-to-any-role (link): only staff preview an invitation
+    not ok - invite roles: owner, manager and front desk may invite; a linked member, a stranger and another gym answer no
+CAUGHT invite-list-open-to-any-role (link): only staff list invitations
+    not ok - invite.send: a linked member is refused with already_linked even with a fresh preview, and a linked member cannot list invitations
+CAUGHT invite-lookup-leaks-member (link): a looked-up code shows the gym name and the end time only
+    not ok - AC07: an adult verifies the addressed phone by the fixed test code, claims the invite and reaches the right gym card
+    not ok - AC23: the same account sending the same code again opens the same card and writes nothing new
+    not ok - AC23: another account holding the used code is told to contact the gym, and nothing about the record is disclosed or changed
+    ... and 4 more failing checks
+CAUGHT invite-token-stored-plain (link): a token is stored only as a hash
+    not ok - invite.send: one live invite, queued, no token or number in the result; a replay answers the same and creates nothing new
+    not ok - resend: inside 24 hours a second invite is refused; after that it revokes the first token and the first code stops working
+    not ok - invite.revoke: revokes a live invite, replays, refuses a claimed one with 409, and another gym's invite is 404
+    ... and 39 more failing checks
+CAUGHT invite-offboard-keeps-live-invites (link): an offboarded gym keeps no live invitation
+    not ok - AC23: an offboarded or closed gym answers invalid, its live invites are revoked, and no new invite is sent
+CAUGHT gate-counts-only-unknown-tokens (link): refusals of a real code count toward the limit
+    not ok - AC23: refusals of a real code (wrong phone) count toward the limit like guesses do: the eleventh answers 429, and the window is fifteen minutes
+CAUGHT gate-window-is-hours (link): the window is fifteen minutes
+    not ok - AC23: refusals of a real code (wrong phone) count toward the limit like guesses do: the eleventh answers 429, and the window is fifteen minutes
+CAUGHT gate-not-per-account (link): the limit is counted per account
+    not ok - resend: inside 24 hours a second invite is refused; after that it revokes the first token and the first code stops working
+    not ok - invite.revoke: revokes a live invite, replays, refuses a claimed one with 409, and another gym's invite is 404
+    not ok - AC07: an adult verifies the addressed phone by the fixed test code, claims the invite and reaches the right gym card
+    ... and 36 more failing checks
+CAUGHT claim-adult-line-inclusive (link): born 18 years ago today is an adult
+    not ok - AC07: the adult line is exact: born 18 years ago today links, born 18 years ago tomorrow does not
+CAUGHT claim-token-length-unbounded (link): a padded code is invalid, never normalised into a real one
+    not ok - AC23: a code padded past 64 characters is refused as invalid, never normalised into a real one
+CAUGHT lookup-token-length-unbounded (link): a padded code is invalid at lookup too
+    not ok - AC23: a code padded past 64 characters is refused as invalid, never normalised into a real one
+CAUGHT invite-send-revision-cast-unchecked (link): a non-numeric revision is a 422
+    not ok - a non-numeric expected revision is a 422, not a database error
+CAUGHT unlink-bumps-revision (link): a member can withdraw the link from an offboarded gym
+    not ok - AC23: a linked member can always withdraw the link, even from a gym that has been offboarded
+CAUGHT staff-read-personal-rows (link): no staff role reads a linked member's body entries
+    not ok - a link exposes no personal health data to staff: after a real claim every staff role reads none of the member's records or profile
+CAUGHT claim-copies-a-profile-field-into-the-register (link): a claim writes no personal field into the gym's records
+    not ok - H1 setup: a linked member whose register row carries staff-only notes, tags and an external ID
+    not ok - H1: a direct read of the member's own register row, by any column list, returns no row and no staff-only text
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    ... and 7 more failing checks
+CAUGHT invite-list-names-the-claimant (link): the invite list names no claimant
+    not ok - invite list: statuses and delivery for staff only, with no token, number, text or claimant
+CAUGHT worker-claim-open-to-members (link): worker functions are service role only
+    not ok - the worker, provider and enqueue functions refuse every signed-in role
+    not ok - grants: no private table is open to a signed-in or signed-out role, the worker functions are service role only, and the member and staff functions are closed to anon
+CAUGHT enqueue-open-to-members (link): a signed-in account cannot queue a message
+    not ok - grants: no private table is open to a signed-in or signed-out role, the worker functions are service role only, and the member and staff functions are closed to anon
+CAUGHT claim-open-to-anon (link): a claim needs a signed-in account
+    not ok - grants: no private table is open to a signed-in or signed-out role, the worker functions are service role only, and the member and staff functions are closed to anon
+CAUGHT link-tables-readable-by-members (link): no private link or message table is readable by a signed-in role
+    not ok - grants: no private table is open to a signed-in or signed-out role, the worker functions are service role only, and the member and staff functions are closed to anon
+CAUGHT link-events-editable (link): link events are append-only
+    not ok - link events are append-only: no update, delete or truncate by any statement
+
+84 of 84 link-suite mutations caught; every guard was restored (fingerprint equal)
+
+--- Part B: messages suite (fresh replay, repeatable suite) ---
+CAUGHT invite-follows-message-downgrades-delivered (messages): an invite follows its message and never goes backwards
+    not ok - an invite follows its message (queued, sent, delivered), is not downgraded, and a failed send leaves it failed and replaceable at once
+CAUGHT guard-gym-number-rule-removed (messages): no marketing to a number a gym supplied (its own hint)
+    not ok - purpose guard: every row of the shared fixture gives the same answer in SQL (allowed, or refused with its hint), and unknown values fail closed
+    not ok - no marketing to a gym-supplied number through the adapter: the enqueue refuses it and writes nothing, whatever purpose a caller names
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+CAUGHT guard-marketing-unavailable-removed (messages): marketing is not sent without a recorded opt-in
+    not ok - purpose guard: every row of the shared fixture gives the same answer in SQL (allowed, or refused with its hint), and unknown values fail closed
+CAUGHT guard-ignores-template-class (messages): a marketing template under a utility purpose is still marketing
+    not ok - purpose guard: every row of the shared fixture gives the same answer in SQL (allowed, or refused with its hint), and unknown values fail closed
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+CAUGHT guard-unknown-values-fail-open (messages): an unknown or missing value is refused
+    not ok - purpose guard: every row of the shared fixture gives the same answer in SQL (allowed, or refused with its hint), and unknown values fail closed
+    not ok - no marketing to a gym-supplied number through the adapter: the enqueue refuses it and writes nothing, whatever purpose a caller names
+CAUGHT guard-missing-source-accepted (messages): a missing or invented source of the number is refused
+    not ok - purpose guard: every row of the shared fixture gives the same answer in SQL (allowed, or refused with its hint), and unknown values fail closed
+CAUGHT guard-unknown-purpose-accepted (messages): an unknown purpose is refused
+    not ok - purpose guard: every row of the shared fixture gives the same answer in SQL (allowed, or refused with its hint), and unknown values fail closed
+    not ok - no marketing to a gym-supplied number through the adapter: the enqueue refuses it and writes nothing, whatever purpose a caller names
+CAUGHT enqueue-purpose-guard-skipped (messages): the purpose is checked before any lookup
+    not ok - no marketing to a gym-supplied number through the adapter: the enqueue refuses it and writes nothing, whatever purpose a caller names
+CAUGHT enqueue-template-guard-skipped (messages): the purpose is checked again with the template class
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+CAUGHT enqueue-source-always-verified (messages): a gym-supplied number is recorded as gym-supplied
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+CAUGHT enqueue-health-variables-accepted (messages): a health-shaped variable name is refused
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+CAUGHT enqueue-undeclared-variable-accepted (messages): only declared variables
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+CAUGHT enqueue-long-variable-accepted (messages): a variable is 1 to 200 characters
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+CAUGHT enqueue-opt-out-ignored (messages): an opted-out linked member gets no receipt or renewal
+    not ok - a member with no number is suppressed (NO_PHONE) and an opted-out linked member gets no receipt or renewal, at enqueue and at dispatch
+CAUGHT enqueue-offboarded-accepted (messages): an offboarded gym queues no message
+    not ok - an offboarded gym queues no message: a queued one is cancelled, a new enqueue is refused with 423
+CAUGHT enqueue-key-reuse-accepted (messages): a logical key belongs to one message
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+CAUGHT claim-time-guard-skipped (messages): the guard runs again when the worker claims
+    not ok - the dispatch guard runs again when the worker claims: a queued marketing row is failed PURPOSE_REFUSED and never handed to a provider
+CAUGHT claim-time-offboard-skipped (messages): an offboarded gym's queued message is cancelled at dispatch
+    not ok - an offboarded gym queues no message: a queued one is cancelled, a new enqueue is refused with 423
+CAUGHT claim-time-opt-out-skipped (messages): an opt-out made after queueing is honoured at dispatch
+    not ok - a member with no number is suppressed (NO_PHONE) and an opted-out linked member gets no receipt or renewal, at enqueue and at dispatch
+CAUGHT claim-takes-held-messages (messages): a held message is never claimed or resent
+    not ok - ambiguous answer, accepted: the message is held, never claimed or resent, and reconciling by the key marks it sent with exactly one capture
+    not ok - ambiguous answer, lost: held until the minimum age, then requeued under the same key and sent exactly once
+    not ok - a worker that never reported leaves its message held after five minutes, not resent; a lookup that finds it settles it
+    ... and 1 more failing checks
+CAUGHT claim-key-regenerated-on-retry (messages): a retry keeps the provider idempotency key
+    not ok - transient failures retry at 1, 5 and 30 minutes under the same key, at most three attempts, then fail RETRIES_EXHAUSTED
+    not ok - ambiguous answer, lost: held until the minimum age, then requeued under the same key and sent exactly once
+CAUGHT claim-lost-worker-requeues (messages): a dispatch whose worker never reported is held, not resent
+    not ok - a worker that never reported leaves its message held after five minutes, not resent; a lookup that finds it settles it
+    not ok - an outcome the provider adapter does not know is refused and leaves the message dispatching (then held as WORKER_LOST, never resent)
+CAUGHT claim-lost-worker-window-zero (messages): a slow worker is not raced
+    not ok - a worker still inside its five minutes keeps its message dispatching: a second claim neither holds nor resends it
+CAUGHT report-ambiguous-requeues (messages): an ambiguous provider answer is held for reconciliation
+    not ok - ambiguous answer, accepted: the message is held, never claimed or resent, and reconciling by the key marks it sent with exactly one capture
+    not ok - ambiguous answer, lost: held until the minimum age, then requeued under the same key and sent exactly once
+CAUGHT report-retries-unbounded (messages): at most three attempts, then RETRIES_EXHAUSTED
+    not ok - transient failures retry at 1, 5 and 30 minutes under the same key, at most three attempts, then fail RETRIES_EXHAUSTED
+CAUGHT report-no-backoff (messages): retries wait 1, 5 and 30 minutes
+    not ok - transient failures retry at 1, 5 and 30 minutes under the same key, at most three attempts, then fail RETRIES_EXHAUSTED
+CAUGHT report-key-mismatch-accepted (messages): a report names its dispatch key
+    not ok - dispatch: the key and attempt are committed before the provider is called; the provider captures once; a replayed report changes nothing
+CAUGHT report-settled-message-overwritten (messages): a replayed report changes nothing
+    not ok - dispatch: the key and attempt are committed before the provider is called; the provider captures once; a replayed report changes nothing
+CAUGHT reconcile-found-resent (messages): a provider that has the message settles it as sent, with no second send
+    not ok - ambiguous answer, accepted: the message is held, never claimed or resent, and reconciling by the key marks it sent with exactly one capture
+    not ok - a worker that never reported leaves its message held after five minutes, not resent; a lookup that finds it settles it
+CAUGHT reconcile-requeues-before-min-age (messages): a not-found answer waits for the minimum age
+    not ok - ambiguous answer, lost: held until the minimum age, then requeued under the same key and sent exactly once
+CAUGHT reconcile-settled-reprocessed (messages): only a held message is reconciled
+    not ok - an invite follows its message (queued, sent, delivered), is not downgraded, and a failed send leaves it failed and replaceable at once
+CAUGHT status-event-duplicates-applied (messages): a repeated event (provider, event id) does nothing
+    not ok - status events are deduplicated by (provider, event ID) and delivered is never downgraded by a late sent or failed
+CAUGHT status-event-delivered-downgraded (messages): delivered is never downgraded
+    not ok - status events are deduplicated by (provider, event ID) and delivered is never downgraded by a late sent or failed
+CAUGHT status-event-other-provider-accepted (messages): only the test provider is accepted
+    not ok - the dispatch table accepts no provider but the test provider
+CAUGHT status-event-invalid-status-accepted (messages): an unknown status is refused
+    not ok - status events are deduplicated by (provider, event ID) and delivered is never downgraded by a late sent or failed
+CAUGHT message-view-shows-full-number (messages): the owner sees a masked number
+    not ok - owner and manager read message status, reason, time and cost (never the text, the code or a full number); front desk and strangers do not
+CAUGHT messages-list-open-to-front-desk (messages): owner and manager only
+    not ok - owner and manager read message status, reason, time and cost (never the text, the code or a full number); front desk and strangers do not
+CAUGHT claim-ignores-attempt-bound (messages): at most three attempts, also after an ambiguous requeue
+    not ok - the three-attempt bound holds across an ambiguous requeue: a message already at its limit fails RETRIES_EXHAUSTED instead of being sent a fourth time
+CAUGHT report-unknown-outcome-accepted (messages): an unknown provider outcome is refused
+    not ok - an outcome the provider adapter does not know is refused and leaves the message dispatching (then held as WORKER_LOST, never resent)
+CAUGHT reconcile-malformed-lookup-accepted (messages): a malformed lookup answer is refused
+    not ok - a worker that never reported leaves its message held after five minutes, not resent; a lookup that finds it settles it
+CAUGHT invite-body-kept-after-final-state (messages): an invite message drops its code in every final state
+    not ok - an invite message drops its sign-up code when it reaches any final state, including cancelled
+CAUGHT dispatch-accepts-any-provider (messages): the dispatch table accepts no provider but the test provider
+    not ok - the dispatch table accepts no provider but the test provider
+CAUGHT approved-templates-editable (messages): approved copy cannot be edited
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+CAUGHT webhook-events-not-deduplicated (messages): status events are deduplicated by (provider, event id)
+    not ok - status events are deduplicated by (provider, event ID) and delivered is never downgraded by a late sent or failed
+CAUGHT logical-key-not-unique (messages): one dispatch row per logical key
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - a member with no number is suppressed (NO_PHONE) and an opted-out linked member gets no receipt or renewal, at enqueue and at dispatch
+    not ok - dispatch: the key and attempt are committed before the provider is called; the provider captures once; a replayed report changes nothing
+    ... and 13 more failing checks
+
+45 of 45 messages mutations caught; every guard was restored (fingerprint equal)

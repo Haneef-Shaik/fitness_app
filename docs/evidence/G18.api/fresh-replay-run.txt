@@ -1,3 +1,7 @@
+
+> fitlog@ backend:test:replay-g18 /Users/Adya/personals/fitness_app/.claude/worktrees/agent-ac27ba3e464dce819
+> node scripts/backend/replay-g18.mjs verify
+
 ok - a live session reads its own profile
 ok - a guessed ID of another member's profile returns no row
 ok - an unfiltered profile read returns only the caller
@@ -394,39 +398,39 @@ ok - per-role: gym_plans rows visible to member are all
 ok - per-role: gym_memberships rows visible to owner are all
 ok - per-role: gym_memberships rows visible to manager are all
 ok - per-role: gym_memberships rows visible to front_desk are all
-ok - per-role: gym_memberships rows visible to member are own
+ok - per-role: gym_memberships rows visible to member are none
 ok - per-role: gym_freezes rows visible to owner are all
 ok - per-role: gym_freezes rows visible to manager are all
 ok - per-role: gym_freezes rows visible to front_desk are all
-ok - per-role: gym_freezes rows visible to member are own
+ok - per-role: gym_freezes rows visible to member are none
 ok - per-role: gym_charges rows visible to owner are all
 ok - per-role: gym_charges rows visible to manager are all
 ok - per-role: gym_charges rows visible to front_desk are all
-ok - per-role: gym_charges rows visible to member are own
+ok - per-role: gym_charges rows visible to member are none
 ok - per-role: gym_charge_adjustments rows visible to owner are all
 ok - per-role: gym_charge_adjustments rows visible to manager are all
 ok - per-role: gym_charge_adjustments rows visible to front_desk are all
-ok - per-role: gym_charge_adjustments rows visible to member are own
+ok - per-role: gym_charge_adjustments rows visible to member are none
 ok - per-role: gym_payments rows visible to owner are all
 ok - per-role: gym_payments rows visible to manager are all
 ok - per-role: gym_payments rows visible to front_desk are all
-ok - per-role: gym_payments rows visible to member are own
+ok - per-role: gym_payments rows visible to member are none
 ok - per-role: gym_principal_events rows visible to owner are all
 ok - per-role: gym_principal_events rows visible to manager are all
 ok - per-role: gym_principal_events rows visible to front_desk are all
-ok - per-role: gym_principal_events rows visible to member are own
+ok - per-role: gym_principal_events rows visible to member are none
 ok - per-role: gym_allocations rows visible to owner are all
 ok - per-role: gym_allocations rows visible to manager are all
 ok - per-role: gym_allocations rows visible to front_desk are all
-ok - per-role: gym_allocations rows visible to member are own
+ok - per-role: gym_allocations rows visible to member are none
 ok - per-role: gym_receipts rows visible to owner are all
 ok - per-role: gym_receipts rows visible to manager are all
 ok - per-role: gym_receipts rows visible to front_desk are all
-ok - per-role: gym_receipts rows visible to member are own
+ok - per-role: gym_receipts rows visible to member are none
 ok - per-role: gym_visits rows visible to owner are all
 ok - per-role: gym_visits rows visible to manager are all
 ok - per-role: gym_visits rows visible to front_desk are all
-ok - per-role: gym_visits rows visible to member are own
+ok - per-role: gym_visits rows visible to member are none
 ok - per-role: gym_receipt_counters rows visible to owner are none
 ok - per-role: gym_receipt_counters rows visible to manager are none
 ok - per-role: gym_receipt_counters rows visible to front_desk are none
@@ -785,12 +789,15 @@ ok - H1: a direct read of the member's own register row, by any column list, ret
 ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
 ok - H1: the member's own card and account read carry none of the staff-only fields (positive control: staff do see them)
 ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+ok - H1: staff-typed text in the ledger tables (payment note, adjustment, refund, cancel, freeze and visit reasons, receipt reason) is closed to a direct read by the linked member; staff still read it; the card keeps the rows without it
+ok - H1: every ledger row the card and the account read give a linked member has exactly the decided keys (a new column is not shown to a member until someone decides it), and another member or gym answers 404
+ok - H1: a newly linked member with an empty ledger gets a card and an account read with empty lists, not an error or a null
 ok - H1: the older account read a linked member can still call drops the staff note on a payment; staff still see it
-ok - H1: the member still reads their gym, plans and own membership rows after the policy change
+ok - H1: the member still reads their gym and plans after the policy change (their own ledger comes through the card)
 ok - a link exposes no personal health data to staff: after a real claim every staff role reads none of the member's records or profile
 ok - the claim never writes a personal field into the gym's records: the linked row differs from before only in the link, revision and time
 
-gym link passed, 46 checks on http://127.0.0.1:64421
+gym link passed, 49 checks on http://127.0.0.1:64421
 ok - purpose guard: every row of the shared fixture gives the same answer in SQL (allowed, or refused with its hint), and unknown values fail closed
 ok - no marketing to a gym-supplied number through the adapter: the enqueue refuses it and writes nothing, whatever purpose a caller names
 ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
@@ -824,7 +831,7 @@ A new version of Supabase CLI is available: v3.7.0 (currently installed v2.121.0
 We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli
 {"results":[],"message":"db lint"}
 supabase db lint found no warning or error in public, private, in supabase_db_fitlog_g18_replay at http://127.0.0.1:64421
-private.contracts matches the persisted section of contract 0.14.0 (packages/domain/contracts/0.14.0.json, sha256 0a25d5c2387957f8b124fcee248cc7b9bc6287d67599842e88291ebd6512f559, as manifest.json records): 8 schemas (days, exercise, food, goal, instances, measurements, nutrients, set) in supabase_db_fitlog_g18_replay at http://127.0.0.1:64421
+private.contracts matches the persisted section of contract 0.15.0 (packages/domain/contracts/0.15.0.json, sha256 d69a65563091ccc7c9b369a14daa663c5650391536eed3e229a26fe7bd56be44, as manifest.json records): 8 schemas (days, exercise, food, goal, instances, measurements, nutrients, set) in supabase_db_fitlog_g18_replay at http://127.0.0.1:64421
 
 G18.api replay: all 25 suites passed on a fresh fitlog_g18_replay (http://127.0.0.1:64421); the replay was stopped
 exit=0

@@ -1,0 +1,25 @@
+# G18.app (AC07): the preview of the gym, the member's confirmation, the done state, and the gym card behind "Open my gym card" (A-13b, A-14).
+appId: ${APP_ID}
+name: G18 join the gym with the invite
+---
+- runFlow: common/g18-enter-code.yaml
+- extendedWaitUntil:
+    visible: '${T_CONFIRM}'
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: g18-a13b-preview
+- scrollUntilVisible:
+    element: '${T_CONFIRM}'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: '${T_CONFIRM}'
+- extendedWaitUntil:
+    visible: '${T_DONE_TITLE}'
+    timeout: 60000
+- takeScreenshot: g18-done
+- scrollUntilVisible:
+    element: '${T_OPEN_CARD}'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: '${T_OPEN_CARD}'

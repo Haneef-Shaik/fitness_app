@@ -53,7 +53,8 @@ import { readServer } from './verify-server.mjs';
 
 const USAGE = `usage: pnpm journeys --serial <serial> (--build | --apk <path>) [--abi arm64-v8a|x86_64]
   [--only AC01,AC14] [--network reference|none|direct (CS only)] [--results <dir>] [--stack-dir <running replay dir>]
-  [--keep-stack] [--keep-app] [--break ui|server] [--font-scale 1..3 (a build with this text size, with --build)]`;
+  [--keep-stack] [--keep-app] [--break ui|server] [--font-scale 1..3 (a build with this text size, with --build)]
+  [--gym-pilot (a build with the gym pilot on, with --build)]`;
 const FLOWS = join(REPO_ROOT, 'journeys/flows');
 
 /** QA-3.rest: no fault proxy in the path at all, the device reaches the replay's API straight (cold-start measurement only). */
@@ -89,6 +90,7 @@ export function parseOptions(argv) {
       'keep-app': { type: 'boolean', default: false },
       break: { type: 'string' },
       'font-scale': { type: 'string' },
+      'gym-pilot': { type: 'boolean', default: false },
     },
     strict: true,
     allowPositionals: false,
@@ -104,11 +106,14 @@ export function parseOptions(argv) {
     throw new Error('--network direct has no proxy to inject faults, so only --only CS may use it');
   if (values['font-scale'] && !values.build)
     throw new Error('--font-scale is baked into a build, so it needs --build');
+  if (values['gym-pilot'] && !values.build)
+    throw new Error('--gym-pilot is baked into a build, so it needs --build');
   if (values.break && !BREAKS.includes(values.break))
     throw new Error(`--break must be one of ${BREAKS.join(', ')}`);
   if (values.break && !journeys.includes('AC14'))
     throw new Error('--break changes AC14, so AC14 must be selected');
-  return { ...values, journeys };
+  const { 'gym-pilot': gymPilot, ...rest } = values;
+  return { ...rest, journeys, ...(gymPilot ? { gymPilot: true } : {}) };
 }
 
 let maestro = null;
@@ -300,6 +305,12 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
     // A journey that is about text size needs the build that makes the text that size; on any other it would pass by testing nothing.
     if (journey.needsFontScale && !(Number(apk?.fontScale) >= journey.needsFontScale)) {
       const problem = `${id} needs a journey build made with --font-scale ${journey.needsFontScale} or more (this one has ${apk?.fontScale ?? 'none'})`;
+      process.stdout.write(`    server: ${problem}\n`);
+      return result({ problems: [problem] });
+    }
+    // The gym-link journeys (G18.app) are pilot screens: on a build without the pilot flag they would pass by testing nothing.
+    if (journey.needsGymPilot && apk?.gymPilot !== true) {
+      const problem = `${id} needs a journey build made with --gym-pilot (this one has ${apk?.gymPilot === false ? 'none' : 'no record of it'})`;
       process.stdout.write(`    server: ${problem}\n`);
       return result({ problems: [problem] });
     }
@@ -552,6 +563,7 @@ function apkFor(options, keys, out) {
     publishableKey: keys.publishableKey,
     abi: options.abi,
     fontScale: options['font-scale'],
+    gymPilot: options.gymPilot === true,
   });
   return checkApk(built.apk);
 }

@@ -997,3 +997,38 @@ test('the cold-start journey takes 30 starts unless a trial run lowers it; a bad
   for (const bad of ['0', '-3', '2.5', 'abc', ''])
     assert.equal(coldStartRuns({ JOURNEY_CS_RUNS: bad }), bad === '' ? 0 || 30 : 30, bad);
 });
+
+test('a gym-link journey refuses a build without the gym pilot, and runs on one (G18.app)', async () =>
+  inTemp(async (out) => {
+    const calls = [];
+    const run = (apk) =>
+      runJourney(
+        {
+          id: 'G18E',
+          options: { serial: 's' },
+          device: {},
+          keys: { k: 1 },
+          proxy: fakeProxy(),
+          out,
+          apk,
+        },
+        {
+          ...deps(() => 0, calls),
+          prepare: async () => ({ flowEnv: { INVITE_CODE: 'x' }, check: async () => [] }),
+        },
+      );
+    const plain = await run({ apk: '/tmp/a.apk', sha256: 'aa11', gymPilot: false });
+    assert.match(plain.problems.join('\n'), /G18E needs a journey build made with --gym-pilot/);
+    assert.deepEqual(calls, [], 'nothing ran: no seed, no install, no flow');
+    const unknown = await run({ apk: '/tmp/a.apk', sha256: 'aa11' });
+    assert.match(unknown.problems.join('\n'), /needs a journey build/);
+    const pilot = await run({ apk: '/tmp/a.apk', sha256: 'aa11', gymPilot: true });
+    assert.ok(!pilot.problems.some((p) => /needs a journey build/.test(p)));
+    assert.ok(calls.some((c) => /flow g18-/.test(c)));
+  }));
+
+test('--gym-pilot is baked into a build, so it needs --build', () => {
+  assert.throws(() => parseOptions(['--serial', 's', '--apk', 'x.apk', '--gym-pilot']), /--gym-pilot/);
+  assert.equal(parseOptions(['--serial', 's', '--build', '--gym-pilot']).gymPilot, true);
+  assert.equal(parseOptions(['--serial', 's', '--build']).gymPilot, undefined);
+});

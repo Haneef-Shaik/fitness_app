@@ -140,3 +140,44 @@ test('CL measures the live logger through Maestro and is judged by nothing havin
   assert.deepEqual(JOURNEYS.CL.check({ server: { sets: [] } }), []);
   assert.notDeepEqual(JOURNEYS.CL.check({ server: { sets: [{ id: 'a' }] } }), []);
 });
+
+// G18.app (AC07): the gym-link journeys. Each is on request, needs the gym pilot build, signs in by phone code, and ends in its own server state.
+const G18 = ['G18E', 'G18H', 'G18D', 'G18W', 'G18M'];
+
+test('the gym-link journeys are on request, need the gym pilot build and sign in by phone code first', () => {
+  for (const id of G18) {
+    assert.ok(JOURNEYS[id], `${id} is missing`);
+    assert.equal(JOURNEYS[id].onRequest, true, `${id} must not join the default suite`);
+    assert.equal(JOURNEYS[id].needsGymPilot, true, `${id} needs the gym pilot build`);
+    assert.equal(typeof JOURNEYS[id].prepare, 'function');
+    assert.equal(flows(id)[0], 'g18-1-phone-sign-in.yaml');
+  }
+});
+
+test('the happy path runs in English and in Hindi through the same flows, each seeded in its own language', () => {
+  assert.deepEqual(flows('G18E'), flows('G18H'));
+  assert.deepEqual(flows('G18E'), ['g18-1-phone-sign-in.yaml', 'g18-2-join.yaml', 'g18-3-card.yaml']);
+});
+
+test('each journey is judged by its own end state: linked for the join, not linked for decline, wrong phone and minor', async () => {
+  const seen = [];
+  const prepared = { check: async (want) => (seen.push(want), []) };
+  for (const id of G18) await JOURNEYS[id].check({ prepared, server: {} });
+  assert.deepEqual(seen, [
+    { expectLinked: true },
+    { expectLinked: true },
+    { expectLinked: false, setupMayAdvance: true },
+    { expectLinked: false },
+    { expectLinked: false },
+  ]);
+  const failing = { check: async () => ['the register row was linked'] };
+  assert.deepEqual(await JOURNEYS.G18W.check({ prepared: failing, server: {} }), [
+    'the register row was linked',
+  ]);
+});
+
+test('the refusal journeys show the right refusal, and the decline journey returns to the setup step', () => {
+  assert.deepEqual(flows('G18D').slice(1), ['g18-4-decline.yaml']);
+  assert.deepEqual(flows('G18W').slice(1), ['g18-5-refused.yaml']);
+  assert.deepEqual(flows('G18M').slice(1), ['g18-5-refused.yaml']);
+});

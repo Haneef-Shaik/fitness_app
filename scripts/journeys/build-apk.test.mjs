@@ -130,3 +130,13 @@ test('a start-up trace build is made only when asked, and the flag never comes f
   assert.equal('startupTrace' in plain, false);
   assert.equal(parseBuildArgs(['--out', '/o', '--key', key, '--startup-trace']).startupTrace, true);
 });
+
+test('a gym pilot build (G18.app) is made only when asked, and the flag never comes from the caller environment', () => {
+  const key = 'sb_publishable_x';
+  assert.equal(buildEnv({}, key).EXPO_PUBLIC_GYM_PILOT, undefined);
+  assert.equal(buildEnv({}, key, undefined, false, true).EXPO_PUBLIC_GYM_PILOT, '1');
+  assert.equal(buildEnv({ EXPO_PUBLIC_GYM_PILOT: '1' }, key).EXPO_PUBLIC_GYM_PILOT, undefined);
+  const plain = parseBuildArgs(['--out', '/o', '--key', key]);
+  assert.equal('gymPilot' in plain, false);
+  assert.equal(parseBuildArgs(['--out', '/o', '--key', key, '--gym-pilot']).gymPilot, true);
+});

@@ -1,0 +1,78 @@
+# G18.app (AC07): the invited adult signs in with the phone number the gym has, by a one-time code (A-11, A-12). The number and the code are
+# supplied by the runner at run time (TEST_PHONE, OTP_CODE: the replay's own fixed test numbers); none is written in this file. The account was
+# made ready by the journey's seed: phone confirmed, onboarded, personal setup not done, so the first screen after the code is the first setup
+# step, where "I have a gym invite" is offered (the gym pilot build only). T_HAVE_INVITE is that button in the account's language.
+appId: ${APP_ID}
+name: G18 phone sign-in by one-time code
+---
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow: common/dismiss-system-dialog.yaml
+- scrollUntilVisible:
+    element: 'Get started'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Get started'
+- extendedWaitUntil:
+    visible: 'Create your account'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Use phone'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Use phone'
+- scrollUntilVisible:
+    element: 'Use a one-time code'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Use a one-time code'
+- scrollUntilVisible:
+    element: 'Phone number'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Phone number'
+- waitForAnimationToEnd:
+    timeout: 1500
+- eraseText
+- inputText: '${TEST_PHONE}'
+- waitForAnimationToEnd:
+    timeout: 1000
+# A lost keystroke is typed again (the field may show the number grouped).
+- runFlow:
+    when:
+      notVisible: '${TEST_PHONE}|${TEST_PHONE_GROUPED}.*'
+    commands:
+      - eraseText
+      - inputText: '${TEST_PHONE}'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Send me a code'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Send me a code'
+- extendedWaitUntil:
+    visible: 'Enter your code'
+    timeout: 60000
+- scrollUntilVisible:
+    element: 'Code'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Code'
+- waitForAnimationToEnd:
+    timeout: 1500
+- eraseText
+- inputText: '${OTP_CODE}'
+- waitForAnimationToEnd:
+    timeout: 1000
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Verify'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Verify'
+- extendedWaitUntil:
+    visible: '${T_HAVE_INVITE}'
+    timeout: 60000
+- runFlow: common/dismiss-system-dialog.yaml
+- takeScreenshot: g18-setup-step-offers-invite

@@ -1,0 +1,39 @@
+# G18.app (AC07, N-01, N-05): the member lands on the card of the gym they were invited to (its name and their member number), and Gym permissions
+# explains what the gym keeps and what stays private. The captures are the evidence for Done-when 3.
+appId: ${APP_ID}
+name: G18 the gym card and Gym permissions
+---
+- extendedWaitUntil:
+    visible: '${T_CARD_MEMBER}'
+    timeout: 60000
+- extendedWaitUntil:
+    visible: '${GYM_NAME}'
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: g18-n01-card
+- scrollUntilVisible:
+    element: '${T_CARD_PERMISSIONS}'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: '${T_CARD_PERMISSIONS}'
+- extendedWaitUntil:
+    visible: '${T_PERM_GYM_TITLE}'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: g18-n05-records
+- scrollUntilVisible:
+    element: '${T_PERM_PRIVATE_TITLE}'
+    timeout: 60000
+    visibilityPercentage: 60
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: g18-n05-private
+- scrollUntilVisible:
+    element: '${T_PERM_MESSAGES_TITLE}'
+    timeout: 60000
+    visibilityPercentage: 60
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: g18-n05-messages

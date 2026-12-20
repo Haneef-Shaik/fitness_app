@@ -62,7 +62,7 @@ export function patchManifest(text) {
  * (QA-3) bakes a fixed text size into this journey build only, for the 200% text check on a phone whose setting cannot be
  * changed; a build without it follows the phone's text size.
  */
-export function buildEnv(base, publishableKey, fontScale, startupTrace = false) {
+export function buildEnv(base, publishableKey, fontScale, startupTrace = false, gymPilot = false) {
   if (fontScale !== undefined && !(Number(fontScale) >= 1 && Number(fontScale) <= 3))
     throw new Error('The journey font scale must be from 1 to 3');
   if (!/^sb_publishable_/.test(publishableKey ?? ''))
@@ -77,6 +77,8 @@ export function buildEnv(base, publishableKey, fontScale, startupTrace = false) 
     ...(fontScale === undefined ? {} : { EXPO_PUBLIC_JOURNEY_FONT_SCALE: String(fontScale) }),
     // QA-3.cold: a build that writes its start-up stages to the log (`lib/startup-trace.ts`); only when asked.
     ...(startupTrace ? { EXPO_PUBLIC_STARTUP_TRACE: '1' } : {}),
+    // G18.app: a build with the gym pilot on (the join flow and the gym card are pilot screens); only when asked.
+    ...(gymPilot ? { EXPO_PUBLIC_GYM_PILOT: '1' } : {}),
     NODE_ENV: 'production',
     // Expo would otherwise load apps/mobile/.env* files and bring EXPO_PUBLIC_ flags back into the bundle.
     EXPO_NO_DOTENV: '1',
@@ -102,8 +104,9 @@ export function build({
   env = process.env,
   fontScale,
   startupTrace = false,
+  gymPilot = false,
 }) {
-  const buildEnvironment = buildEnv(env, publishableKey, fontScale, startupTrace);
+  const buildEnvironment = buildEnv(env, publishableKey, fontScale, startupTrace, gymPilot);
   // The commit and whether app files differ from it, read before anything is generated or compiled.
   const commit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: REPO_ROOT, encoding: 'utf8' });
   // Any change under the app or the shared packages, untracked files included, marks the build as not of `commit`.
@@ -132,7 +135,7 @@ export function build({
   mkdirSync(resolve(out), { recursive: true });
   const apk = join(
     resolve(out),
-    `fitlog-journeys-${abi}${fontScale ? `-text${fontScale}` : ''}${startupTrace ? '-trace' : ''}.apk`,
+    `fitlog-journeys-${abi}${fontScale ? `-text${fontScale}` : ''}${startupTrace ? '-trace' : ''}${gymPilot ? '-gympilot' : ''}.apk`,
   );
   copyFileSync(join(MOBILE, 'android/app/build/outputs/apk/release/app-release.apk'), apk);
   const meta = {
@@ -147,6 +150,7 @@ export function build({
     apiUrl: APP_API_URL,
     fontScale: fontScale ?? null,
     startupTrace,
+    gymPilot,
   };
   writeFileSync(`${apk}.json`, `${JSON.stringify(meta, null, 2)}\n`);
   return meta;
@@ -166,6 +170,7 @@ export function parseBuildArgs(argv) {
     abi: option(argv, '--abi') ?? 'arm64-v8a',
     ...(fontScale === undefined ? {} : { fontScale }),
     ...(argv.includes('--startup-trace') ? { startupTrace: true } : {}),
+    ...(argv.includes('--gym-pilot') ? { gymPilot: true } : {}),
   };
 }
 
@@ -173,7 +178,7 @@ if (invokedDirectly(import.meta.url)) {
   const args = parseBuildArgs(process.argv.slice(2));
   if (!args.out || !args.publishableKey) {
     process.stderr.write(
-      'usage: node scripts/journeys/build-apk.mjs --out <dir> --key <publishable key> [--abi <abi>] [--font-scale 1..3] [--startup-trace]\n',
+      'usage: node scripts/journeys/build-apk.mjs --out <dir> --key <publishable key> [--abi <abi>] [--font-scale 1..3] [--startup-trace] [--gym-pilot]\n',
     );
     process.exitCode = 2;
   } else {

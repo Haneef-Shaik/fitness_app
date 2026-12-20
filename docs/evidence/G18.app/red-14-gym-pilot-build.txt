@@ -1,0 +1,3 @@
+not ok 9 - a gym pilot build (G18.app) is made only when asked, and the flag never comes from the caller environment
+# pass 8
+# fail 1

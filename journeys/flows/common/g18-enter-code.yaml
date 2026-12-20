@@ -1,0 +1,26 @@
+# G18.app: from the first setup step, opens "I have a gym invite", types the invite code (INVITE_CODE, from the runner; never in a file) and
+# continues to the preview (A-13a to A-13b). Every word is the account's language (T_* variables from scripts/journeys/gym-link-copy.mjs).
+appId: ${APP_ID}
+---
+- scrollUntilVisible:
+    element: '${T_HAVE_INVITE}'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: '${T_HAVE_INVITE}'
+- extendedWaitUntil:
+    visible: '${T_JOIN_TITLE}'
+    timeout: 20000
+- takeScreenshot: g18-a13a-code
+- tapOn: '${T_CODE_LABEL}'
+- waitForAnimationToEnd:
+    timeout: 1500
+- eraseText
+- inputText: '${INVITE_CODE}'
+- waitForAnimationToEnd:
+    timeout: 1000
+- hideKeyboard
+- scrollUntilVisible:
+    element: '${T_CONTINUE}'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: '${T_CONTINUE}'

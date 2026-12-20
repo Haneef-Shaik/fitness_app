@@ -1,0 +1,4 @@
+not ok 42 - a gym-link journey refuses a build without the gym pilot, and runs on one (G18.app)
+not ok 43 - --gym-pilot is baked into a build, so it needs --build
+# pass 41
+# fail 2

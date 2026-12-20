@@ -2561,5 +2561,17 @@
     "by": "session:implementer",
     "at": "2026-12-20T06:06:40.243Z",
     "id": "a-1797746800243-ktax4i"
+  },
+  {
+    "kind": "update",
+    "goal": "QA-3.rest",
+    "from": "in review",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/qa-3-rest",
+    "note": "attempt 3 after verifier fail (verdict-attempt2.md)",
+    "by": "session:implementer",
+    "at": "2026-12-20T06:21:12.450Z",
+    "id": "a-1797747672450-znegh1"
   }
 ]

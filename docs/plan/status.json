@@ -450,12 +450,12 @@
       "at": "2026-12-19T16:03:42.798Z"
     },
     "QA-3.rest": {
-      "status": "in review",
+      "status": "claimed",
       "who": "implementer",
-      "ref": "plan/qa-3-rest@48103bc9",
-      "note": "attempt 2 ready for verification",
+      "ref": "plan/qa-3-rest",
+      "note": "attempt 3 after verifier fail (verdict-attempt2.md)",
       "by": "session:implementer",
-      "at": "2026-12-20T06:06:40.243Z"
+      "at": "2026-12-20T06:21:12.450Z"
     }
   }
 }

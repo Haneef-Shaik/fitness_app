@@ -616,10 +616,14 @@ export async function suite({ h, check, options }) {
             ].map(async (path) => (await h.call(`/rest/v1/${path}&select=*`, { token })).data),
           );
         const live = await rows(second.token);
+        // H1 (003 section 6): a linked member no longer reads the register row at all; the card route replaces it.
+        assert.deepEqual(live[1], [], 'H1: the register is staff-only');
         assert.ok(
-          live.every((list) => Array.isArray(list) && list.length >= 1),
+          live.filter((_, i) => i !== 1).every((list) => Array.isArray(list) && list.length >= 1),
           'control: the live session reads its own rows',
         );
+        const card = await h.rpc('my_gym_card_v1', { p_gym: gym }, second.token);
+        assert.ok(card.ok, `control: the live session reads its own card: ${card.status}`);
         const out = await h.call('/auth/v1/logout?scope=global', {
           method: 'POST',
           token: second.token,
@@ -627,6 +631,7 @@ export async function suite({ h, check, options }) {
         assert.ok(out.status === 204 || out.ok, brief(out));
         for (const list of await rows(second.token)) assert.deepEqual(list, []);
         assert.equal((await h.rpc('gym_workspaces_v1', {}, second.token)).ok, false);
+        assert.equal((await h.rpc('my_gym_card_v1', { p_gym: gym }, second.token)).ok, false);
         member = { ...member, token: await h.token(member) };
       },
     );

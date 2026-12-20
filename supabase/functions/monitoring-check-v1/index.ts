@@ -11,6 +11,6 @@ Deno.serve(async (request) => {
   if (!isServiceRoleBearer(request.headers.get('authorization'))) {
     return json(401, { code: 'UNAUTHORIZED', message: 'Operator access only' });
   }
-  const eventId = await serverMonitoring().check();
-  return json(eventId ? 200 : 503, { sent: Boolean(eventId), eventId: eventId ?? null });
+  const sent = await serverMonitoring().check();
+  return json(sent ? 200 : 503, { sent: Boolean(sent), eventId: sent?.eventId ?? null, delivered: sent?.delivered ?? false });
 });

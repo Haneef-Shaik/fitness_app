@@ -30,7 +30,7 @@ export async function invokeServerCheck({ env, api, fetchImpl = fetch }) {
   if (!result.ok) throw new Error(`monitoring-check-v1 answered with status ${result.status}`);
   const body = await result.json();
   if (!body.eventId) throw new Error('monitoring-check-v1 sent no event');
-  return { eventId: body.eventId };
+  return { eventId: body.eventId, delivered: body.delivered === true };
 }
 
 /** The recent events of a Sentry project whose title contains `title`, polling up to `attempts` times. */
@@ -39,6 +39,9 @@ export async function findEvents({ org, project, title, token, fetchImpl = fetch
     const response = await fetchImpl(`https://sentry.io/api/0/projects/${org}/${project}/events/?statsPeriod=24h`, {
       headers: { Authorization: `Bearer ${token}` },
     });
+    if (response.status === 403) {
+      throw new Error('Sentry answered with status 403: SENTRY_AUTH_TOKEN has no event-read scope (OW-3 made it an org:ci token for source maps), so events cannot be read back through the API; the event id is the handle for the Sentry page');
+    }
     if (!response.ok) throw new Error(`Sentry answered with status ${response.status}`);
     const events = (await response.json())
       .filter((event) => String(event.title ?? event.message ?? '').includes(title))
@@ -55,8 +58,8 @@ async function main(argv) {
   const env = file ? { ...process.env, ...readNamed(file, NAMES) } : process.env;
   const [command, which] = argv;
   if (command === 'server') {
-    const { eventId } = await invokeServerCheck({ env });
-    process.stdout.write(`server test event sent: ${eventId}\n`);
+    const { eventId, delivered } = await invokeServerCheck({ env });
+    process.stdout.write(`server test event sent: ${eventId} (delivered: ${delivered})\n`);
     return 0;
   }
   if (command === 'find' && TITLES[which]) {

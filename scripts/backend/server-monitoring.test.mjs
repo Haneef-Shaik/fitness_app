@@ -76,7 +76,7 @@ test('the SDK starts once with no default PII and no tracing, and the scrubber',
 
 test('check sends one test message and waits for it to leave before answering', async () => {
   const { calls, monitoring } = make();
-  assert.equal(await monitoring.check(), 'msg-id');
+  assert.deepEqual(await monitoring.check(), { eventId: 'msg-id', delivered: true });
   assert.deepEqual(calls.messages, [['FitLog staging monitoring check (server)', 'info']]);
   assert.equal(calls.flush.length, 1);
 });
@@ -92,7 +92,7 @@ test('a monitoring failure never reaches the function that reported', async () =
   const flaky = createServerMonitoring({ dsn: DSN, environment: 'staging', load: async () => f.sdk });
   assert.equal(await flaky.report(new Error('x')), undefined);
   const { monitoring } = make({ sdk: { flushes: false } });
-  assert.equal(await monitoring.check(), 'msg-id', 'a flush that times out still returns the id; the caller sees it in Sentry or not');
+  assert.deepEqual(await monitoring.check(), { eventId: 'msg-id', delivered: false }, 'a flush that times out still returns the id, marked not delivered');
 });
 
 test('isServiceRoleBearer accepts only a token whose payload names the service role', () => {

@@ -88,7 +88,7 @@ describe('createMonitoring', () => {
     const { sdk, calls } = fakeSdk();
     expect(createMonitoring({ dsn: DSN, environment: 'staging', testEvent: false, load: () => sdk }).start()).toBe(true);
     expect(calls.init).toHaveLength(1);
-    expect(calls.init[0]).toMatchObject({ dsn: DSN, environment: 'staging', sendDefaultPii: false, tracesSampleRate: 0, beforeSend: scrubEvent });
+    expect(calls.init[0]).toMatchObject({ dsn: DSN, environment: 'staging', sendDefaultPii: false, tracesSampleRate: 0, beforeSend: scrubEvent, debug: false });
     expect(calls.messages).toEqual([]);
   });
 
@@ -98,6 +98,7 @@ describe('createMonitoring', () => {
     monitoring.start();
     monitoring.start();
     expect(calls.init).toHaveLength(1);
+    expect(calls.init[0]).toMatchObject({ debug: true });
     expect(calls.messages).toEqual([['FitLog staging monitoring check (app)', 'info']]);
   });
 

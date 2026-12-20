@@ -58,7 +58,8 @@ export function createMonitoring({ dsn, environment, testEvent, load }: Monitori
       if (!SENTRY_DSN.test(dsn)) return false;
       try {
         const sdk = load();
-        sdk.init({ dsn, environment, sendDefaultPii: false, tracesSampleRate: 0, beforeSend: scrubEvent });
+        // The SDK logs whether the monitor accepted an event (read from logcat) only in the one build that asks for the test event.
+        sdk.init({ dsn, environment, sendDefaultPii: false, tracesSampleRate: 0, beforeSend: scrubEvent, debug: testEvent });
         started = true;
         if (testEvent) sdk.captureMessage('FitLog staging monitoring check (app)', 'info');
         return true;

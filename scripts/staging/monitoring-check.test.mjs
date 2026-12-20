@@ -24,10 +24,10 @@ test('invokeServerCheck calls the staging function once with the service-role to
   };
   const fetchImpl = async (url, init) => {
     calls.push(['fn', url, init.method, init.headers.Authorization]);
-    return { ok: true, status: 200, json: async () => ({ sent: true, eventId: 'abc123' }) };
+    return { ok: true, status: 200, json: async () => ({ sent: true, eventId: 'abc123', delivered: true }) };
   };
   const result = await invokeServerCheck({ env: ENV, api, fetchImpl });
-  assert.equal(result.eventId, 'abc123');
+  assert.deepEqual(result, { eventId: 'abc123', delivered: true });
   const fn = calls.find((call) => call[0] === 'fn');
   assert.equal(fn[1], `https://${STAGING}.supabase.co/functions/v1/monitoring-check-v1`);
   assert.equal(fn[2], 'POST');

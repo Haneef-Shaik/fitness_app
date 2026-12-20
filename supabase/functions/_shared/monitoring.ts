@@ -56,15 +56,16 @@ export function createServerMonitoring({ dsn, environment, load }: ServerMonitor
     try {
       const loaded = await ready();
       if (!loaded) return undefined;
-      const id = use(loaded);
-      await loaded.flush(FLUSH_MS);
-      return id;
+      const eventId = use(loaded);
+      // True when the SDK's queue emptied inside the wait, which is when the monitor has taken the event.
+      const delivered = await loaded.flush(FLUSH_MS);
+      return eventId ? { eventId, delivered } : undefined;
     } catch {
       return undefined;
     }
   };
   return {
-    /** Reports an unexpected error and waits for it to leave. Returns the event id, or undefined when monitoring is off or failed. */
+    /** Reports an unexpected error and waits for it to leave. Returns the event id and whether it was delivered, or undefined when monitoring is off or failed. */
     report: (error: unknown) => send((loaded) => loaded.captureException(error)),
     /** Sends one test message (the monitoring check). */
     check: () => send((loaded) => loaded.captureMessage('FitLog staging monitoring check (server)', 'info')),

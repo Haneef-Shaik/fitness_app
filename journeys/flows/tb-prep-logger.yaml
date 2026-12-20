@@ -1,0 +1,84 @@
+# Box 2 TalkBack: leave the app on the live logger with 60 kg and 5 reps typed and the Log set button not yet pressed. TalkBack then presses it
+# by double tap (steps/talkback-tour.mjs, part logger). Maestro's taps are plain taps, so this flow runs before TalkBack is switched on.
+appId: ${APP_ID}
+name: TalkBack prep: the logger with 60 kg x 5 typed, Log set not pressed
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 60000
+- runFlow:
+    file: common/open-train.yaml
+    env:
+      WAITFOR: 'Start a workout'
+- scrollUntilVisible:
+    element: 'Start a workout'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Start a workout'
+- scrollUntilVisible:
+    element: 'Start from scratch'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Start from scratch'
+- extendedWaitUntil:
+    visible: 'Add exercise'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Add exercise'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Add exercise'
+- scrollUntilVisible:
+    element: 'Search exercises'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Search exercises'
+- waitForAnimationToEnd:
+    timeout: 1500
+- eraseText
+- inputText: 'Barbell bench'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Barbell bench press'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Barbell bench press'
+- extendedWaitUntil:
+    visible: 'Log set'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Weight \(kg\)'
+    timeout: 60000
+    visibilityPercentage: 50
+- tapOn: 'Weight \(kg\)'
+- waitForAnimationToEnd:
+    timeout: 2000
+- eraseText
+- waitForAnimationToEnd:
+    timeout: 1500
+- inputText: '60'
+- waitForAnimationToEnd:
+    timeout: 1000
+- runFlow:
+    when:
+      notVisible: '60'
+    commands:
+      - eraseText
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - inputText: '60'
+      - waitForAnimationToEnd:
+          timeout: 1000
+- tapOn:
+    id: 'dial-reps'
+- waitForAnimationToEnd:
+    timeout: 2000
+- eraseText
+- waitForAnimationToEnd:
+    timeout: 1500
+- inputText: '5'
+- waitForAnimationToEnd:
+    timeout: 1000
+- hideKeyboard

@@ -224,6 +224,29 @@ export const JOURNEYS = Object.freeze({
     ],
     check: ({ server }) => (server.sessions.length === 0 ? [] : ['the TalkBack tour logged data']),
   },
+  // QA-3.rest attempt 2, TalkBack beyond the five tabs: the signed-out screens and the sign-in by double tap and typed text, then the live
+  // logger: Log set pressed by double tap and the rest timer read. Each records names, roles and the order focus visits the controls.
+  TS: {
+    onRequest: true,
+    title: 'TalkBack: the Welcome and Log in screens, and signing in by double tap',
+    steps: [{ proxy: { mode: 'pass' } }, { module: 'talkback-tour', args: { part: 'signin' } }],
+    check: ({ server }) => (server.sessions.length === 0 ? [] : ['the sign-in tour logged data']),
+  },
+  TL: {
+    onRequest: true,
+    title: 'TalkBack: logging a set by double tap and the rest timer',
+    steps: [
+      { proxy: { mode: 'pass' } },
+      { flow: 'cs-1-sign-in.yaml' },
+      { flow: 'tb-prep-logger.yaml' },
+      { module: 'talkback-tour', args: { part: 'logger' } },
+    ],
+    check: ({ server }) =>
+      server.sets.filter((s) => !s.deleted_at && s.reps === 5 && Number(s.load_kg) === 60)
+        .length === 1
+        ? []
+        : ['TalkBack did not log exactly one 5 x 60 set'],
+  },
   PERM: {
     onRequest: true,
     title:

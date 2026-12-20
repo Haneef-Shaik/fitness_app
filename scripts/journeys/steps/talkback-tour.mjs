@@ -189,53 +189,177 @@ const STAGES = [
   { name: 'Settings (from Today)', go: [/^Today/, 'Settings'], expect: 'Edit profile' },
 ];
 
-/** The journey step: returns { problems, stages } and always puts TalkBack back off. */
-export async function run({ serial, dir }) {
-  const d = driver(serial);
-  const problems = [];
-  const stages = [];
-  let wasOn = false;
+/** The node that has input focus: with TalkBack's smart browse mode on, the keyboard moves TalkBack's focus with it. */
+export const focusedControl = (xml) => describeNodes(xml).find((n) => n.focused) ?? null;
+
+/**
+ * The order in which TalkBack's focus reaches the controls of the screen, from the keyboard: Tab, then read which node has focus. Stops when
+ * the first control comes round again or after `max` presses. Every entry is what TalkBack would read for it (name) and its role.
+ */
+export function focusOrder(d, { max = 30, pauseMs = 700 } = {}) {
+  const order = [];
+  let silent = 0;
+  for (let i = 0; i < max; i += 1) {
+    d.adb('shell', 'input', 'keyevent', 'KEYCODE_TAB');
+    sleep(pauseMs);
+    let found = null;
+    try {
+      found = focusedControl(d.dump());
+    } catch {
+      silent += 1;
+    }
+    if (!found) {
+      silent += 1;
+      if (silent >= 4 && !order.length) break;
+      continue;
+    }
+    const key = `${found.name}|${found.bounds.join(',')}`;
+    if (order.length && order[0].key === key) break;
+    if (order.at(-1)?.key !== key)
+      order.push({ key, name: found.name, role: found.role, clickable: found.clickable });
+  }
+  return order.map(({ key: _key, ...rest }) => rest);
+}
+
+/** Names that hold the member's own sign-in details are not kept in the evidence. */
+const scrubber = (account) => {
+  const secrets = [account?.email, account?.password].filter(Boolean);
+  return (text) => secrets.reduce((out, secret) => out.split(secret).join('<redacted>'), text);
+};
+
+/** One screen: its controls (name, role, state), the order TalkBack's focus visits them, a screenshot (the focus ring is on it). */
+function recordScreen(d, dir, name, { scrub = (t) => t, withOrder = true } = {}) {
+  const file = `talkback-${name.replace(/[^A-Za-z0-9]+/g, '-')}.png`;
+  let xml = null;
+  let error = null;
   try {
-    turnTalkBackOn(d);
-    wasOn = true;
-    // TalkBack's first start shows a tutorial over everything: leave it, then open the app.
-    d.adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
-    sleep(1500);
-    d.adb('shell', 'am', 'start', '-n', `${APP_ID}/com.fitlog.app.MainActivity`);
+    xml = d.dump();
+  } catch (e) {
+    error = e instanceof Error ? e.message : String(e);
+  }
+  writeFileSync(join(dir, file), d.png());
+  if (!xml) return { entry: { name, file, error: `no view tree: ${error}` }, nodes: [] };
+  const nodes = describeNodes(xml).map((n) => ({ ...n, name: scrub(n.name) }));
+  const order = withOrder ? focusOrder(d).map((n) => ({ ...n, name: scrub(n.name) })) : [];
+  return {
+    entry: {
+      name,
+      file,
+      controls: nodes.filter((n) => n.clickable).length,
+      focusOrder: order,
+      nodes,
+    },
+    nodes,
+  };
+}
+
+const startApp = (d) => {
+  d.adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
+  sleep(1500);
+  d.adb('shell', 'am', 'start', '-n', `${APP_ID}/com.fitlog.app.MainActivity`);
+};
+
+/** Touch a control (TalkBack moves focus to it), then double tap: what a TalkBack user does to press a button. */
+function press(d, label, seconds = 30) {
+  const at = d.waitFor(label, seconds);
+  if (!at) return false;
+  d.tap(at);
+  sleep(900);
+  d.doubleTap(at);
+  sleep(2500);
+  return true;
+}
+
+/** Types into the field that has focus: TalkBack's double tap focuses it, the text comes from the keyboard service. */
+function typeInto(d, label, text) {
+  if (!press(d, label, 20)) return false;
+  sleep(1200);
+  d.adb('shell', 'input', 'text', text.replaceAll(' ', '%s'));
+  sleep(1000);
+  d.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
+  sleep(1000);
+  return true;
+}
+
+const PARTS = {
+  // The main screens by double tap, as before, with the order of focus on each.
+  async tour({ d, dir, problems, stages }) {
+    startApp(d);
     for (const stage of STAGES) {
       const gos = stage.go === null ? [] : Array.isArray(stage.go) ? stage.go : [stage.go];
       let navigated = true;
       for (const label of gos) {
-        const at = d.waitFor(label, 30);
-        if (!at) {
+        if (!press(d, label)) {
           navigated = false;
           problems.push(`${stage.name}: no control named ${label} to double tap`);
           break;
         }
-        // TalkBack activates what has its focus: touch the control first, then double tap.
-        d.tap(at);
-        sleep(900);
-        d.doubleTap(at);
-        sleep(3000);
       }
       const arrived = navigated ? d.waitFor(stage.expect, 30) : null;
       if (navigated && !arrived)
         problems.push(`${stage.name}: ${stage.expect} never showed after the double tap`);
       sleep(1500);
-      const xml = d.dump();
-      const file = `talkback-${stage.name.replace(/[^A-Za-z0-9]+/g, '-')}.png`;
-      writeFileSync(join(dir, file), d.png());
-      const nodes = describeNodes(xml);
-      stages.push({
-        name: stage.name,
-        arrived: Boolean(arrived),
-        file,
-        controls: nodes.filter((n) => n.clickable).length,
-        nodes,
-      });
+      const { entry, nodes } = recordScreen(d, dir, stage.name);
+      stages.push({ ...entry, arrived: Boolean(arrived) });
       const unnamed = unnamedControls(nodes);
       if (unnamed.length) problems.push(`${stage.name}: ${unnamed.length} controls have no name`);
     }
+  },
+
+  // The signed-out screens, then the member signs in with double taps and typed text, and lands on Today.
+  async signin({ d, dir, problems, stages, account }) {
+    const scrub = scrubber(account);
+    startApp(d);
+    const welcome = d.waitFor('I already have an account', 60);
+    if (!welcome) return void problems.push('Welcome: the screen never showed');
+    const w = recordScreen(d, dir, 'Welcome', { scrub });
+    stages.push({ ...w.entry, arrived: true });
+    problems.push(...unnamedControls(w.nodes).map(() => 'Welcome: a control has no name'));
+    if (!press(d, 'I already have an account'))
+      return void problems.push('Welcome: no log-in button');
+    if (!d.waitFor('Email', 30)) return void problems.push('Log in: the screen never showed');
+    const l = recordScreen(d, dir, 'Log in', { scrub });
+    stages.push({ ...l.entry, arrived: true });
+    problems.push(...unnamedControls(l.nodes).map(() => 'Log in: a control has no name'));
+    if (!typeInto(d, 'Email', account.email)) return void problems.push('Log in: no Email field');
+    if (!typeInto(d, 'Password', account.password))
+      return void problems.push('Log in: no Password field');
+    if (!press(d, 'Log in')) return void problems.push('Log in: no Log in button');
+    const today = d.waitFor('Train', 60);
+    stages.push({ name: 'After sign-in', arrived: Boolean(today) });
+    if (!today) problems.push('Log in: Today never showed after the double tap');
+  },
+
+  // The live logger and the rest timer. Maestro leaves the app on the logger with 60 kg x 5 typed; TalkBack then logs the set.
+  async logger({ d, dir, problems, stages }) {
+    startApp(d);
+    if (!d.waitFor('Log set', 40)) return void problems.push('Logger: Log set never showed');
+    const before = recordScreen(d, dir, 'Logger (set entry)');
+    stages.push({ ...before.entry, arrived: true });
+    if (before.entry.error) return;
+    problems.push(...unnamedControls(before.nodes).map(() => 'Logger: a control has no name'));
+    if (!press(d, 'Log set')) return void problems.push('Logger: no Log set button');
+    const rest = d.waitFor(/Keep going|End rest · next set/, 20);
+    if (!rest) return void problems.push('Logger: no rest timer after the double tap on Log set');
+    sleep(1000);
+    const after = recordScreen(d, dir, 'Rest timer');
+    stages.push({ ...after.entry, arrived: true });
+    problems.push(...unnamedControls(after.nodes).map(() => 'Rest timer: a control has no name'));
+  },
+};
+
+/** The journey step: returns { problems, stages } and always puts TalkBack back off. */
+export async function run({ serial, dir, account, args = {} }) {
+  const d = driver(serial);
+  const problems = [];
+  const stages = [];
+  let wasOn = false;
+  const part = PARTS[args.part ?? 'tour'];
+  if (!part) throw new Error(`unknown TalkBack part: ${args.part}`);
+  try {
+    turnTalkBackOn(d);
+    wasOn = true;
+    await part({ d, dir, problems, stages, account });
   } catch (error) {
     problems.push(error instanceof Error ? error.message : String(error));
   } finally {

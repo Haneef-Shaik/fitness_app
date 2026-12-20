@@ -4,6 +4,9 @@ import { APP_ID } from './config.mjs';
 import {
   centreOf,
   describeNodes,
+  focusedControl,
+  focusOrder,
+  run,
   SYSTEM_PACKAGES,
   turnTalkBackOff,
   unnamedControls,
@@ -157,4 +160,58 @@ test('describeNodes lists the app nodes TalkBack would read: name, role and stat
   );
   assert.equal(nodes[2].checked, true);
   assert.equal(nodes[0].checked, undefined);
+});
+
+const focusTree = (focusedName) =>
+  tree(
+    ...['Today', 'Train', 'Food'].map((name, i) =>
+      node(
+        `text="${name}" class="android.widget.Button" clickable="true"${name === focusedName ? ' focused="true"' : ''}`,
+        [i * 300, 2200, i * 300 + 200, 2300],
+      ),
+    ),
+  );
+
+test('focusedControl is the node that has focus, with its name and role', () => {
+  assert.equal(focusedControl(focusTree(null)), null);
+  const found = focusedControl(focusTree('Train'));
+  assert.equal(found.name, 'Train');
+  assert.equal(found.role, 'Button');
+});
+
+test('focusOrder presses Tab, reads the focused node each time, and stops when the first control comes round again', () => {
+  const sequence = ['Today', 'Train', 'Food', 'Today', 'Train'];
+  const keys = [];
+  let at = 0;
+  const d = {
+    adb: (...args) => {
+      keys.push(args.at(-1));
+      return '';
+    },
+    dump: () => focusTree(sequence[at++]),
+  };
+  const order = focusOrder(d, { pauseMs: 0 });
+  assert.deepEqual(
+    order.map((n) => n.name),
+    ['Today', 'Train', 'Food'],
+  );
+  assert.ok(keys.every((k) => k === 'KEYCODE_TAB'));
+  assert.equal(keys.length, 4);
+});
+
+test('focusOrder gives up on a screen where Tab never focuses anything, and does not repeat a control that stays focused', () => {
+  const none = { adb: () => '', dump: () => focusTree(null) };
+  assert.deepEqual(focusOrder(none, { pauseMs: 0 }), []);
+  const stuck = { adb: () => '', dump: () => focusTree('Food') };
+  assert.deepEqual(
+    focusOrder(stuck, { max: 5, pauseMs: 0 }).map((n) => n.name),
+    ['Food'],
+  );
+});
+
+test('an unknown TalkBack part is refused before TalkBack is touched', async () => {
+  await assert.rejects(
+    run({ serial: 'x', dir: '/x', args: { part: 'nope' } }),
+    /unknown TalkBack part/,
+  );
 });

@@ -117,3 +117,23 @@ test('the Reduce Motion journey looks at each screen twice and the contrast jour
   const contrasts = JOURNEYS.CT.steps.filter((s) => s.contrast).map((s) => s.contrast.name);
   assert.deepEqual(contrasts.slice(0, 2), ['Welcome', 'Log in']);
 });
+
+test('the TalkBack journeys drive the signed-out screens and the logger, and TL is judged by the set it logged', () => {
+  assert.deepEqual(
+    modules('TS').map((s) => s.args.part),
+    ['signin'],
+  );
+  assert.deepEqual(
+    modules('TL').map((s) => s.args.part),
+    ['logger'],
+  );
+  assert.deepEqual(flows('TL'), ['cs-1-sign-in.yaml', 'tb-prep-logger.yaml']);
+  const set = { reps: 5, load_kg: 60, deleted_at: null };
+  assert.deepEqual(JOURNEYS.TL.check({ server: { sets: [set] } }), []);
+  assert.notDeepEqual(JOURNEYS.TL.check({ server: { sets: [] } }), []);
+  assert.notDeepEqual(JOURNEYS.TL.check({ server: { sets: [set, set] } }), []);
+  assert.notDeepEqual(
+    JOURNEYS.TL.check({ server: { sets: [{ ...set, deleted_at: null, load_kg: 50 }] } }),
+    [],
+  );
+});

@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 import { SetPad } from '@/features/training/logger/SetPad';
 import { draftFrom } from '@/features/training/logger/set-draft';
@@ -30,7 +31,7 @@ describe('the text selection highlight', () => {
     'keeps the selected text at 4.5:1 or better on its highlight in the %s theme',
     (scheme) => {
       const { colors } = createTheme(momentum, scheme, 'android');
-      const highlight = selectionColor(colors);
+      const highlight = selectionColor(colors, 'android');
       expect(contrastRatio(colors.onSurface, highlight)).toBeGreaterThanOrEqual(4.5);
       // the old choice: the primary colour fails in both themes, which is what this test is here to stop coming back
       expect(contrastRatio(colors.onSurface, colors.primary)).toBeLessThan(4.5);
@@ -38,10 +39,16 @@ describe('the text selection highlight', () => {
     },
   );
 
+  it('keeps the primary colour on iOS, where the same prop tints the caret and the handles', () => {
+    const { colors } = createTheme(momentum, 'light', 'ios');
+    expect(selectionColor(colors, 'ios')).toBe(colors.primary);
+  });
+
   it('is the highlight the shared Field and the logger figure actually use', async () => {
     const themes = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
     await themes.hydrate();
-    const expected = selectionColor(createTheme(momentum, 'light', 'android').colors);
+    const expected = selectionColor(createTheme(momentum, 'light', 'android').colors, 'android');
+    jest.replaceProperty(Platform, 'OS', 'android');
     render(
       <ThemeProvider store={themes}>
         <Field label="Notes" value="" onChangeText={() => {}} />

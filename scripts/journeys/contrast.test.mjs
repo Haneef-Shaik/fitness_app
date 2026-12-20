@@ -357,3 +357,94 @@ test('the highlight is found when it fills more of the node than the card does, 
   assert.deepEqual(found.text_rgb, INK);
   assert.ok(found.ratio > 1.9 && found.ratio < 2.2, `ratio ${found.ratio}`);
 });
+
+// Edge cases of the highlight finder (from the tdd-guide audit of attempt 3).
+const BLEND2 = [210, 213, 185];
+const base = (extra) => (x, y) => {
+  if (x >= 40 && x < 80 && y >= 10 && y < 70) {
+    const e = extra?.(x, y);
+    if (e) return e;
+    if (x >= 58 && x < 62 && y >= 20 && y < 60) return INK;
+    if (x >= 50 && x < 70 && y >= 56 && y < 60) return INK;
+    return OLIVE;
+  }
+  return CARD;
+};
+const rowsA = tree(node('5', [10, 5, 110, 75], 'class="android.widget.EditText"'));
+
+test('a faint shade difference in the card (ripple, shadow) is still the card', () => {
+  const shade = [CARD[0] - 6, CARD[1] - 6, CARD[2] - 6];
+  const img = png(120, 80, (x, y) => (x < 40 || x >= 80 ? (x >= 95 ? shade : CARD) : base()(x, y)));
+  const [f] = textContrasts(decodePng(img), rowsA);
+  assert.deepEqual(f.background_rgb, OLIVE);
+});
+
+test('a highlight with rounded (blended) corners is still found', () => {
+  const corner = (x, y) => ((x < 44 || x >= 76) && (y < 14 || y >= 66) ? CARD : undefined);
+  const [f] = textContrasts(decodePng(png(120, 80, base(corner))), rowsA);
+  assert.deepEqual(f.background_rgb, OLIVE);
+});
+
+test('left side not uniform -> not a fill', () => {
+  const [f] = textContrasts(
+    decodePng(
+      png(
+        120,
+        80,
+        base((x) => (x < 46 ? BLEND2 : undefined)),
+      ),
+    ),
+    rowsA,
+  );
+  assert.deepEqual(f.background_rgb, CARD);
+});
+test('bottom side not uniform -> not a fill', () => {
+  const [f] = textContrasts(
+    decodePng(
+      png(
+        120,
+        80,
+        base((x, y) => (y >= 64 ? BLEND2 : undefined)),
+      ),
+    ),
+    rowsA,
+  );
+  assert.deepEqual(f.background_rgb, CARD);
+});
+
+test('a narrow highlight (12 x 24) is found', () => {
+  const img = png(120, 80, (x, y) => {
+    if (x >= 54 && x < 66 && y >= 20 && y < 44)
+      return x >= 59 && x < 61 && y >= 25 && y < 39 ? INK : OLIVE;
+    return CARD;
+  });
+  const [f] = textContrasts(decodePng(img), tree(node('1', [10, 5, 110, 75])));
+  assert.deepEqual(f.background_rgb, OLIVE);
+});
+
+test('dark theme: light figure on a dark highlight', () => {
+  const DCARD = [30, 30, 26],
+    DOL = [60, 72, 20],
+    LINK = [230, 230, 220];
+  const img = png(120, 80, (x, y) => {
+    if (x >= 40 && x < 80 && y >= 10 && y < 70)
+      return x >= 58 && x < 62 && y >= 20 && y < 60 ? LINK : DOL;
+    return DCARD;
+  });
+  const [f] = textContrasts(decodePng(img), rowsA);
+  assert.deepEqual(f.background_rgb, DOL);
+  assert.ok(f.ratio > 4.5, `${f.ratio}`);
+});
+
+test('uniform node, one colour: ratio 1, no throw', () => {
+  const [f] = textContrasts(decodePng(png(60, 40, () => CARD)), tree(node('x', [0, 0, 60, 40])));
+  assert.equal(f.ratio, 1);
+});
+
+test('highlight with a stray pixel on its edge and a blank inside is not a fill', () => {
+  const img = png(120, 80, (x, y) =>
+    x >= 40 && x < 80 && y >= 10 && y < 70 ? (x === 42 && y === 12 ? INK : OLIVE) : CARD,
+  );
+  const [f] = textContrasts(decodePng(img), rowsA);
+  assert.deepEqual(f.background_rgb, CARD);
+});

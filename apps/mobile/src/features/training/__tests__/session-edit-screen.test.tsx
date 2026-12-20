@@ -2,10 +2,12 @@
  * F-04 (AP-2, AC17) on the real member store: a workout from three days ago is edited through the screen, and its start, end and
  * duration stay as they were unless the member uses Change times. The records and totals recompute from what is left.
  */
-import { Modal, StyleSheet } from 'react-native';
+import { Modal, Platform, StyleSheet } from 'react-native';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { sessionSummary } from '@fitlog/domain';
 import { renderKit } from '@/ui/__tests__/kit-harness';
+import { selectionColor } from '@/ui/selection';
+import { createTheme, momentum } from '@/theme';
 import { profile as worldProfile, setInput, world } from '@/data/__tests__/outbox-world';
 import { SessionEditScreen } from '../history/SessionEditScreen';
 import { SessionDetailScreen } from '../history/SessionDetailScreen';
@@ -119,6 +121,20 @@ beforeEach(() => {
   mockBack.mockClear();
   mockPush.mockClear();
   mockReplace.mockClear();
+});
+
+describe('F-04 the number boxes', () => {
+  it('select their text on the readable highlight, not the primary colour (QA-3.rest)', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await pastWorkout();
+    await renderKit(<SessionEditScreen />);
+    // the test kit renders the dark theme
+    const { colors } = createTheme(momentum, 'dark', 'android');
+    expect(screen.getByLabelText('Reps, set 3').props.selectionColor).toBe(
+      selectionColor(colors, 'android'),
+    );
+    expect(screen.getByLabelText('Reps, set 3').props.selectionColor).not.toBe(colors.primary);
+  });
 });
 
 describe('F-04 edit a workout from three days ago', () => {

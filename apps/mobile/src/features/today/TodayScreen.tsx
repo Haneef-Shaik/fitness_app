@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { markStartup } from '@/lib/startup-trace';
 import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { addDays, todaySummary, type TodayInput, type TodaySummary } from '@fitlog/domain';
@@ -312,6 +313,10 @@ function CardBody({ card, input, member }: { card: TodayCard; input: TodayInput;
 }
 
 export function TodayScreen() {
+  markStartup('today-render');
+  useEffect(() => {
+    markStartup('today-committed');
+  }, []);
   const member = useMember();
   const { data, profile, operations } = member;
   const { theme } = useTheme();

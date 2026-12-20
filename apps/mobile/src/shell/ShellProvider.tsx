@@ -9,6 +9,7 @@ import {
   type PropsWithChildren,
 } from 'react';
 import { AppState } from 'react-native';
+import { markStartup } from '@/lib/startup-trace';
 import { useMember } from '@/data/MemberProvider';
 import { isAuthFailure, loadAcceptedConsent, loadGymAccess } from './access';
 import type { GymAccess, Source } from './deep-link';
@@ -78,6 +79,7 @@ export function ShellProvider({
       (value) => {
         if (!active) return;
         gymsVerifiedAt.current = Date.now();
+        markStartup('gyms-ready');
         setGyms({ status: 'ready', value });
       },
       (error: unknown) => {

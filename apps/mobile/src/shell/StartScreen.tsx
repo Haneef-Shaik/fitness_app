@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Redirect } from 'expo-router';
+import { markStartup } from '@/lib/startup-trace';
 import { useStaffSkippedSetup } from '@/features/auth/StaffSetupSkip';
 import { AccessPending } from './AccessPending';
 import { useShell } from './ShellProvider';
@@ -22,6 +23,7 @@ export function StartScreen() {
     return () => clearTimeout(timer);
   }, [staffStart]);
   const target = startTarget(staffStart, gyms);
+  markStartup('start-screen');
   if (target === 'wait' && !gaveUp) return <AccessPending />;
   return <Redirect href={target === 'wait' ? '/today' : target} />;
 }

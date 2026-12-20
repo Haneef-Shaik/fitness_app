@@ -1,4 +1,5 @@
 import { useEffect, useState, type PropsWithChildren } from 'react';
+import { markStartup } from '@/lib/startup-trace';
 import { AccessPending } from './AccessPending';
 import { useShell } from './ShellProvider';
 
@@ -26,5 +27,6 @@ export function WorkspaceReady({ children }: PropsWithChildren) {
     return () => clearTimeout(timer);
   }, []);
   if (gyms.status === 'loading' && !gaveUp) return <AccessPending />;
+  markStartup('navigator-mount');
   return <>{children}</>;
 }

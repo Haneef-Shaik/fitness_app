@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import type { SetupStep } from '@fitlog/domain';
 import { resumeStep } from '@/data/onboarding';
 import { t } from '@/lib/i18n';
+import { markStartup } from '@/lib/startup-trace';
 import { AppButton, Screen, StatePanel } from '@/ui';
 import { AuthFrame } from './AuthParts';
 import { EligibilityScreen } from './EligibilityScreen';
@@ -49,6 +50,7 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
         const skip = await loadStaffSkip(userId, step);
         if (!active) return;
         const skippedSetup = skip === true;
+        markStartup('gate-ready');
         setLoad({ status: 'ready', snapshot, skippedSetup });
         const keep = (write: Promise<void>) => void write.catch(() => undefined);
         // A taken-back account (disabled, deletion pending, or no readable profile on an active one) outranks the cache (D17).

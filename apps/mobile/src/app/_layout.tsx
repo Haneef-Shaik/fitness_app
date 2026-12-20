@@ -18,6 +18,7 @@ import type * as KitGalleryModule from '@/ui/KitGallery';
 import type * as StatesGalleryModule from '@/states/StatesGallery';
 import type * as TapBenchmarkModule from '@/features/training/logger/TapBenchmarkScreen';
 import { useFonts } from 'expo-font';
+import { markStartup } from '@/lib/startup-trace';
 import { GoogleSansFlex_400Regular } from '@expo-google-fonts/google-sans-flex/400Regular';
 import { GoogleSansFlex_600SemiBold } from '@expo-google-fonts/google-sans-flex/600SemiBold';
 import { GoogleSansFlex_700Bold } from '@expo-google-fonts/google-sans-flex/700Bold';
@@ -26,6 +27,7 @@ import { NotoSansDevanagari_400Regular } from '@expo-google-fonts/noto-sans-deva
 import { NotoSansDevanagari_700Bold } from '@expo-google-fonts/noto-sans-devanagari/700Bold';
 import { MaterialSymbolsRounded_400Regular } from '@expo-google-fonts/material-symbols-rounded/400Regular';
 
+markStartup('layout-module');
 void SplashScreen.preventAutoHideAsync();
 
 function AppLayout() {
@@ -88,7 +90,16 @@ function AppLayout() {
   }, [theme.colors.surface]);
 
   useEffect(() => {
-    if (ready) void SplashScreen.hideAsync();
+    if (hydrated) markStartup('theme-hydrated');
+  }, [hydrated]);
+  useEffect(() => {
+    if (fontsLoaded || fontError) markStartup('fonts-ready');
+  }, [fontsLoaded, fontError]);
+  useEffect(() => {
+    if (ready) {
+      markStartup('splash-hide');
+      void SplashScreen.hideAsync();
+    }
   }, [ready]);
 
   const loading = (

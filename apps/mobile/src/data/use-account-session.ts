@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { authStorage } from '@/lib/auth-storage';
+import { markStartup } from '@/lib/startup-trace';
 import { authStorageKey, supabase } from '@/lib/supabase';
 import { signOutIsDeliberate } from '@/lib/sign-out-intent';
 import { takeRefusalDetail } from '@/lib/refusal-evidence';
@@ -107,6 +108,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
     })
       .then((result) => {
         if (!active) return;
+        markStartup(`session-${result.kind}`);
         switch (result.kind) {
           case 'online':
             handled = false;

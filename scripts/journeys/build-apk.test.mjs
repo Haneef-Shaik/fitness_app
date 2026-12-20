@@ -117,3 +117,16 @@ test('the command line carries the font scale to the build, and a build without 
   assert.equal(plain.abi, 'arm64-v8a');
   assert.equal('fontScale' in plain, false);
 });
+
+test('a start-up trace build is made only when asked, and the flag never comes from the caller environment (QA-3.cold)', () => {
+  const key = 'sb_publishable_x';
+  assert.equal(buildEnv({}, key).EXPO_PUBLIC_STARTUP_TRACE, undefined);
+  assert.equal(buildEnv({}, key, undefined, true).EXPO_PUBLIC_STARTUP_TRACE, '1');
+  assert.equal(
+    buildEnv({ EXPO_PUBLIC_STARTUP_TRACE: '1' }, key).EXPO_PUBLIC_STARTUP_TRACE,
+    undefined,
+  );
+  const plain = parseBuildArgs(['--out', '/o', '--key', key]);
+  assert.equal('startupTrace' in plain, false);
+  assert.equal(parseBuildArgs(['--out', '/o', '--key', key, '--startup-trace']).startupTrace, true);
+});

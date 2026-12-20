@@ -12,6 +12,7 @@ import * as Crypto from 'expo-crypto';
 import { supabase } from '@/lib/supabase';
 import { AUTH_CALLBACK_PATH, createAuthCallbackHandler } from '@/lib/auth-callback';
 import { setCurrentLocale, t } from '@/lib/i18n';
+import { markStartup } from '@/lib/startup-trace';
 import { AppButton, AppText, Screen, StatePanel } from '@/ui';
 import { useTheme } from '@/theme';
 import { AccountRefused } from '@/features/auth/AccountRefused';
@@ -133,7 +134,9 @@ function MemberWorkspace({
     let active = true;
     let instance: MemberStore | undefined;
     const opening = (async () => {
+      markStartup('workspace-mount');
       const cache = await openCache(userId);
+      markStartup('cache-open');
       if (!active) {
         await cache.close();
         return;
@@ -157,6 +160,7 @@ function MemberWorkspace({
       // (`openMemberStore` has already closed the cache.) A profile saved on this phone never gets here: it opens offline.
       if (opened.kind === 'onboarding') throw new Error('No profile');
       instance = opened.store;
+      markStartup('store-open');
       setCurrentLocale(opened.profile.locale);
       setStore(opened.store);
     })().catch((failure: unknown) => {

@@ -18,7 +18,7 @@
 ## Gates
 | Gate | Command | Result |
 |------|---------|--------|
-| Everything | `pnpm check` | exit 0 (run before the last test-only review fixes; no app code changed since) (includes `plan:build --check`: 129 goals, plan.json matches) |
+| Everything | `pnpm check` | exit 0 on the final tree (includes `plan:build --check`: 129 goals, plan.json matches) |
 | Native export | `pnpm --filter @fitlog/mobile exec expo export --platform ios --platform android --output-dir /private/tmp/fitlog-qa3rest-export` | `Exported: /private/tmp/fitlog-qa3rest-export` |
 | Node tests | `node --test scripts/backend/*.test.mjs scripts/journeys/*.test.mjs` | 450 tests, 450 pass, 0 fail (run with no `JOURNEY_PORT_BLOCK` in the environment) |
 | Auth config | `node scripts/backend/check-auth-config.mjs` | `auth config ok: 9 test numbers, only in supabase/config.toml; none in the production settings` |

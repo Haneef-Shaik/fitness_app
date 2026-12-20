@@ -22,15 +22,19 @@ beforeEach(() => {
   loadConsent.mockResolvedValue(new Set(['terms']));
 });
 
-describe('early gym roles and consent read (QA-3.rest cold start)', () => {
-  it('asks both questions once, at prefetch time, and hands the same answers to the first taker', async () => {
+describe('early gym roles read (QA-3.rest cold start)', () => {
+  it('asks the gym roles once, at prefetch time, and hands the same answer to the first taker', async () => {
     prefetchShellAccess('user-1', () => 1_000);
     expect(loadGyms).toHaveBeenCalledTimes(1);
-    expect(loadConsent).toHaveBeenCalledTimes(1);
     const taken = takeShellAccess('user-1', () => 1_500);
     await expect(taken?.gyms).resolves.toBe(ACCESS);
-    await expect(taken?.consent).resolves.toEqual(new Set(['terms']));
     expect(loadGyms).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not ask the consent early: it is off the way to Today, and each early request costs the shaped uplink', () => {
+    prefetchShellAccess('user-1', () => 1_000);
+    expect(loadConsent).not.toHaveBeenCalled();
+    expect(takeShellAccess('user-1', () => 1_100)).not.toHaveProperty('consent');
   });
 
   it('is used up by the first taker, so a later look asks the server again', () => {

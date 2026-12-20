@@ -92,7 +92,7 @@ export function ShellProvider({
         if (keep) expiry = setTimeout(() => setGyms(unavailable), STALE_ACCESS_MS - age);
       },
     );
-    void (early?.consent ?? loadAcceptedConsent()).then(
+    void loadAcceptedConsent().then(
       (value) => active && setConsent({ status: 'ready', value }),
       // Consent is never carried across a failure: a withdrawal must not be masked by an old acceptance.
       () => active && setConsent(unavailable),

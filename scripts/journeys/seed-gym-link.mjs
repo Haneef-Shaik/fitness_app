@@ -61,6 +61,18 @@ async function inviteeAccount(h, notices, { phone, locale, name }) {
   return { id: created.data.id, phone };
 }
 
+/** Whether an account on the replay already holds the phone (an earlier run on the same replay used the number). */
+async function phoneHeld(h, phone) {
+  for (let page = 1; page <= 20; page += 1) {
+    const list = await h.call(`/auth/v1/admin/users?page=${page}&per_page=200`, { admin: true });
+    const users = list.data?.users ?? [];
+    if (users.some((user) => user.phone === phone.replace(/^\+/, '') || user.phone === phone))
+      return true;
+    if (users.length < 200) return false;
+  }
+  return false;
+}
+
 const national = (phone) => phone.replace(/^\+91/, '');
 const grouped = (digits) => digits.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1 $2 $3');
 
@@ -78,15 +90,17 @@ export async function seedGymLink({ keys, scenario, stackDir = process.env.JOURN
   const h = harness(keys);
   const sql = sqlOn({ projectDir: stackDir, expectedApiUrl: JOURNEY_API_URL });
   const { numbers, code: otp } = replayNumbers(stackDir);
-  const take = () => {
-    const number = numbers.find((candidate) => !used.has(candidate));
-    if (!number) throw new Error('the replay has no test number left for this journey');
-    used.add(number);
-    return `+${number}`;
+  const take = async () => {
+    for (const number of numbers) {
+      if (used.has(number)) continue;
+      used.add(number);
+      if (!(await phoneHeld(h, number))) return `+${number}`;
+    }
+    throw new Error('the replay has no test number left for this journey');
   };
   const notices = await noticeVersions(h);
-  const accountPhone = take();
-  const registerPhone = spec.wrongPhone ? take() : accountPhone;
+  const accountPhone = await take();
+  const registerPhone = spec.wrongPhone ? await take() : accountPhone;
 
   const owner = await activeAccount(h, 'owner', notices);
   const gyms = [];

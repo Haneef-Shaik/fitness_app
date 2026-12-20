@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="178.763" timestamp="2026-12-20T19:56:34">
+    <testcase id="RM tour with animations removed" name="RM tour with animations removed" classname="RM tour with animations removed" file="journeys/flows/rm-1-tour.yaml" time="178.747" timestamp="2026-12-20T19:56:34" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

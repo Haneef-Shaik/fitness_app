@@ -1,0 +1,10 @@
+2026-12-20T14:30:46Z saved device settings: global window_animation_scale 1.0;global transition_animation_scale 1.0;global animator_duration_scale 1.0;global auto_time_zone 1;secure enabled_accessibility_services ;secure accessibility_enabled 0;secure touch_exploration_enabled 0;tz tz Asia/Kolkata;
+2026-12-20T14:30:46Z timezone: system zone now Pacific/Kiritimati (asked for Pacific/Kiritimati; auto_time_zone stays 1, the shell may not change it)
+2026-12-20T14:47:31Z restored global window_animation_scale = '1.0' (saved '1.0')
+2026-12-20T14:47:31Z restored global transition_animation_scale = '1.0' (saved '1.0')
+2026-12-20T14:47:31Z restored global animator_duration_scale = '1.0' (saved '1.0')
+2026-12-20T14:47:31Z restored global auto_time_zone = '1' (saved '1')
+2026-12-20T14:47:31Z restored secure enabled_accessibility_services = '' (saved '')
+2026-12-20T14:47:31Z restored secure accessibility_enabled = '0' (saved '0')
+2026-12-20T14:47:31Z restored secure touch_exploration_enabled = '0' (saved '0')
+2026-12-20T14:47:31Z restored tz tz = 'Asia/Kolkata' (saved 'Asia/Kolkata')

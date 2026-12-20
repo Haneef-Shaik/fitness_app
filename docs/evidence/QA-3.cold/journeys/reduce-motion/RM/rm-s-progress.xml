@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="4.95" timestamp="2026-12-20T20:00:19">
+    <testcase id="RM Progress tab, at rest" name="RM Progress tab, at rest" classname="RM Progress tab, at rest" file="journeys/flows/rm-s-progress.yaml" time="4.943" timestamp="2026-12-20T20:00:19" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

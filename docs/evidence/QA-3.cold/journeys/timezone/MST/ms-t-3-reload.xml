@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="55.538" timestamp="2026-12-20T20:05:10">
+    <testcase id="AC03 Same numbers after reload" name="AC03 Same numbers after reload" classname="AC03 Same numbers after reload" file="journeys/flows/ms-t-3-reload.yaml" time="55.528" timestamp="2026-12-20T20:05:10" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

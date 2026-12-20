@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="3" failures="0">
+  <testcase name="AC02 AC03 AC17 Previous workout, volume and e1RM, and a past workout edited" classname="journeys" time="386.8" />
+  <testcase name="AC05 AC16 AC19 AC42 Body trend, goals, a deleted weight and a unit change" classname="journeys" time="418.5" />
+  <testcase name="AC04 AC18 A diary with unknown macros and a manual meal over target" classname="journeys" time="187.5" />
+</testsuite>

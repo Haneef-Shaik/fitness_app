@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="173.94" timestamp="2026-12-20T20:14:34">
+    <testcase id="AC18 AC04 Diary with unknown macros and a manual meal" name="AC18 AC04 Diary with unknown macros and a manual meal" classname="AC18 AC04 Diary with unknown macros and a manual meal" file="journeys/flows/ms-f-1-diary.yaml" time="173.921" timestamp="2026-12-20T20:14:34" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

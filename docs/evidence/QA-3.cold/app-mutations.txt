@@ -1,0 +1,21 @@
+# QA-3.cold app-side mutation checks (jest), each mutant applied, tests run, restored. 2026-12-20T09:57:20Z
+== take ignores the key: Tests:       2 failed, 47 passed, 49 total
+== take ignores the age: Tests:       1 failed, 48 passed, 49 total
+== begin always restarts: Tests:       4 failed, 45 passed, 49 total
+== discard does nothing: Tests:       2 failed, 47 passed, 49 total
+== unhandled rejection not silenced: Tests:       13 failed, 36 passed, 49 total
+== no warm on online start: Tests:       1 failed, 48 passed, 49 total
+== warm on any start with a user: Tests:       3 failed, 46 passed, 49 total
+== early profile never used: Tests:       5 failed, 44 passed, 49 total
+== a retry takes the early start: Tests:       1 failed, 48 passed, 49 total
+== sign-out keeps the early profile: Tests:       1 failed, 48 passed, 49 total
+== refusal keeps the early profile: Tests:       1 failed, 48 passed, 49 total
+== online start warms nothing: Tests:       2 failed, 47 passed, 49 total
+== workspace ignores the early profile: Tests:       5 failed, 44 passed, 49 total
+== begin without a backend: Tests:       1 failed, 9 passed, 10 total
+    ✕ begins nothing, and takes nothing, in a build with no backend (1 ms)
+== every screen without animation: Tests:       2 failed, 15 passed, 17 total
+== start route keeps its animation: Tests:       2 failed, 15 passed, 17 total
+== tabs keep their animation: Tests:       2 failed, 15 passed, 17 total
+== header shown: Tests:       2 failed, 15 passed, 17 total
+== layout ignores the options: Tests:       1 failed, 16 passed, 17 total

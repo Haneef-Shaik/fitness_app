@@ -22,7 +22,8 @@ import { NewPasswordScreen } from '@/features/auth/NewPasswordScreen';
 import { OnboardingGate } from '@/features/auth/OnboardingGate';
 import { openCache } from './cache';
 import type { MemberStore } from './member-store';
-import { currentUserId, loadMemberData, loadProfile, sendOperation } from './api';
+import { currentUserId, loadMemberData, sendOperation } from './api';
+import { loadProfileEarly } from './profile-prefetch';
 import { openMemberStore } from './member-session';
 import { syncGymOutbox } from './gym-outbox';
 import { gateSessionDeps, type Renewal } from './renewal';
@@ -143,7 +144,8 @@ function MemberWorkspace({
       }
       setError('');
       const deps = {
-        loadProfile,
+        // The first read may be the one asked for at sign-in, beside the account check (QA-3.cold).
+        loadProfile: () => loadProfileEarly(userId),
         currentUserId,
         load: loadMemberData,
         send: sendOperation,

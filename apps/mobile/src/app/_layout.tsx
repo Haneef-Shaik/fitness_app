@@ -10,6 +10,7 @@ import { LanguageProvider } from '@/lib/i18n/LanguageProvider';
 import { ThemeProvider, useTheme } from '@/theme';
 import { MemberProvider } from '@/data/MemberProvider';
 import { shellScreenLayout } from '@/shell/ShellGate';
+import { rootScreenOptions } from '@/shell/root-screen-options';
 import { ShellProvider } from '@/shell/ShellProvider';
 import { ReminderUpkeep } from '@/features/settings/ReminderUpkeep';
 import { WorkspaceReady } from '@/shell/WorkspaceReady';
@@ -19,6 +20,7 @@ import type * as StatesGalleryModule from '@/states/StatesGallery';
 import type * as TapBenchmarkModule from '@/features/training/logger/TapBenchmarkScreen';
 import { useFonts } from 'expo-font';
 import { markStartup } from '@/lib/startup-trace';
+import { beginColdStart } from '@/data/cold-start-session';
 import { GoogleSansFlex_400Regular } from '@expo-google-fonts/google-sans-flex/400Regular';
 import { GoogleSansFlex_600SemiBold } from '@expo-google-fonts/google-sans-flex/600SemiBold';
 import { GoogleSansFlex_700Bold } from '@expo-google-fonts/google-sans-flex/700Bold';
@@ -28,6 +30,8 @@ import { NotoSansDevanagari_700Bold } from '@expo-google-fonts/noto-sans-devanag
 import { MaterialSymbolsRounded_400Regular } from '@expo-google-fonts/material-symbols-rounded/400Regular';
 
 markStartup('layout-module');
+// Who is signed in is asked now, while the fonts and the saved settings load, not when the member screens mount (QA-3.cold).
+beginColdStart();
 void SplashScreen.preventAutoHideAsync();
 
 function AppLayout() {
@@ -131,10 +135,7 @@ function AppLayout() {
               <WorkspaceReady>
                 <Stack
                   screenLayout={shellScreenLayout}
-                  screenOptions={{
-                    headerShown: false,
-                    contentStyle: { backgroundColor: theme.colors.surface },
-                  }}
+                  screenOptions={({ route }) => rootScreenOptions(route.name, theme.colors.surface)}
                 />
               </WorkspaceReady>
             </ShellProvider>

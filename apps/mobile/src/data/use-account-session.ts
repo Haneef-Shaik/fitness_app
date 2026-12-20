@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { authStorage } from '@/lib/auth-storage';
 import { markStartup } from '@/lib/startup-trace';
-import { authStorageKey, supabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { signOutIsDeliberate } from '@/lib/sign-out-intent';
 import { takeRefusalDetail } from '@/lib/refusal-evidence';
 import { loadAccountSnapshot } from '@/features/auth/onboarding-api';
-import { deviceAdmits, forgetAccount } from '@/features/auth/session-actions';
-import { discardShellAccess, prefetchShellAccess } from '@/shell/access-prefetch';
-import { resolveColdStart } from './cold-start';
+import { forgetAccount } from '@/features/auth/session-actions';
+import { discardShellAccess } from '@/shell/access-prefetch';
+import { startColdStart, takeColdStart, warmOnline } from './cold-start-session';
+import { discardProfile } from './profile-prefetch';
 import { recheckAdmission } from './recheck-admission';
 import { createRenewal, type Renewal } from './renewal';
 import { outcomeOf } from './session-outcome';
-import { readStoredSession } from './stored-session';
 
 export type AccountSession =
   | { phase: 'starting' }
@@ -60,6 +59,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
     const signedOut = () => {
       known.current = null;
       discardShellAccess();
+      discardProfile();
       onRecovery(false);
       // A refusal notice that is already showing stays until the member dismisses it.
       setState((now) => (now.phase === 'refused' ? now : { phase: 'signed_out' }));
@@ -69,6 +69,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       handled = true;
       known.current = null;
       discardShellAccess();
+      discardProfile();
       onRecovery(false);
       setState({ phase: 'refused', userId, ...(erased ? { erased: true } : {}) });
       // The client keeps the refused session until it is told to forget it, and would renew it again.
@@ -99,13 +100,8 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       }
       // Any other event without a session (the initial one, after a retry that found nothing) decides nothing: the start does.
     });
-    void resolveColdStart({
-      readStored: async () =>
-        authStorageKey ? readStoredSession(authStorage, authStorageKey) : null,
-      getSession: () => auth.getSession(),
-      admits: deviceAdmits,
-      now: Date.now,
-    })
+    // The first start may already be under way: `beginColdStart` runs when the app's code loads (QA-3.cold). A retry asks afresh.
+    void (takeEarly(attempt) ?? startColdStart())
       .then((result) => {
         if (!active) return;
         markStartup(`session-${result.kind}`);
@@ -113,7 +109,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
           case 'online':
             handled = false;
             known.current = result.session.user.id;
-            prefetchShellAccess(result.session.user.id);
+            warmOnline(result.session.user.id);
             setState({ phase: 'online', session: result.session });
             break;
           case 'signed_out':
@@ -183,6 +179,8 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
     ),
   };
 }
+
+const takeEarly = (attempt: number) => (attempt === 0 ? takeColdStart() : null);
 
 /** The account's status from the server: only an account that is disabled or being deleted is refused. */
 async function accountCheck(userId: string): Promise<'ok' | 'refused'> {

@@ -9,6 +9,7 @@ import type { Operation } from '@fitlog/domain';
 import { t } from '@/lib/i18n';
 import { ThemeProvider } from '@/theme';
 import { MemberProvider } from '../MemberProvider';
+import { discardProfile, prefetchProfile } from '../profile-prefetch';
 import type { LocalCache, MemberData, Profile } from '../types';
 import { emptyMemberData } from '../types';
 
@@ -126,6 +127,7 @@ async function launch() {
 }
 
 beforeEach(() => {
+  discardProfile();
   mockApp.opened = 0;
   mockApp.cache = memoryCache(null);
   mockApp.loadProfile = async () => null;
@@ -194,5 +196,57 @@ describe('the member workspace opens over the gate (MB-3 with SC-5)', () => {
     });
     expect(screen.getByText('Member home')).toBeTruthy();
     expect(mockApp.opened).toBe(2);
+  });
+});
+
+describe('the profile asked at sign-in is the one the workspace opens with (QA-3.cold)', () => {
+  it('asks the backend once, not again after the account check', async () => {
+    let asked = 0;
+    mockApp.loadProfile = async () => {
+      asked += 1;
+      return savedProfile;
+    };
+    prefetchProfile(owner);
+    await launch();
+    expect(screen.getByText('Member home')).toBeTruthy();
+    expect(asked).toBe(1);
+  });
+
+  it('asks once when nothing was asked early', async () => {
+    let asked = 0;
+    mockApp.loadProfile = async () => {
+      asked += 1;
+      return savedProfile;
+    };
+    await launch();
+    expect(screen.getByText('Member home')).toBeTruthy();
+    expect(asked).toBe(1);
+  });
+
+  it('shows the load-failed state when the early read fails and nothing is saved, and Retry asks afresh', async () => {
+    let asked = 0;
+    mockApp.loadProfile = async () => {
+      asked += 1;
+      throw new Error('Network request failed');
+    };
+    prefetchProfile(owner);
+    await launch();
+    expect(screen.getByText(t('loadFailed'))).toBeTruthy();
+    expect(asked).toBe(1);
+    mockApp.loadProfile = async () => savedProfile;
+    await act(async () => {
+      fireEvent.press(screen.getByText(t('retry')));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.getByText('Member home')).toBeTruthy();
+  });
+
+  it('never opens the workspace of a member with the early read of another', async () => {
+    mockApp.loadProfile = async () => ({ ...savedProfile, displayName: 'Another member' });
+    prefetchProfile('00000000-0000-4000-8000-0000000000ee');
+    mockApp.loadProfile = async () => savedProfile;
+    await launch();
+    expect(screen.getByText('Member home')).toBeTruthy();
+    expect(screen.queryByText('Another member')).toBeNull();
   });
 });

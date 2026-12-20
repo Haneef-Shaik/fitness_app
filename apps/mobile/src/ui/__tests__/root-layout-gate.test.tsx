@@ -22,9 +22,17 @@ jest.mock('expo-splash-screen', () => ({
   hideAsync: jest.fn(async () => {}),
 }));
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: jest.fn(async () => {}) }));
+const mockStack: {
+  screenOptions?: (args: { route: { name: string } }) => Record<string, unknown>;
+} = {};
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
-  return { Stack: () => <Text testID="app-stack">app</Text> };
+  return {
+    Stack: (props: typeof mockStack) => {
+      mockStack.screenOptions = props.screenOptions;
+      return <Text testID="app-stack">app</Text>;
+    },
+  };
 });
 // Expo's real Metro config loads ESM Jest does not transform; its own cache version stands in.
 jest.mock('expo/metro-config', () => ({
@@ -65,6 +73,16 @@ describe('root layout specimen gate', () => {
     render(<Layout />);
     expect(await screen.findByTestId('app-stack')).toBeOnTheScreen();
     expect(screen.queryByTestId('specimen-font-scale')).toBeNull();
+  });
+
+  it('gives the root stack its per-screen options: the start route and the member tabs open without an animation (QA-3.cold)', async () => {
+    const Layout = layoutBuiltWith(undefined);
+    render(<Layout />);
+    await screen.findByTestId('app-stack');
+    expect(mockStack.screenOptions?.({ route: { name: '(member)' } }).animation).toBe('none');
+    expect(mockStack.screenOptions?.({ route: { name: 'index' } }).animation).toBe('none');
+    expect(mockStack.screenOptions?.({ route: { name: 'settings' } }).animation).toBeUndefined();
+    expect(mockStack.screenOptions?.({ route: { name: 'settings' } }).headerShown).toBe(false);
   });
 
   it('renders the app when the flag is anything but exactly 1', async () => {

@@ -2885,5 +2885,17 @@
     "by": "session:implementer",
     "at": "2026-12-20T22:32:20.943Z",
     "id": "a-1797805940943-n4odo4"
+  },
+  {
+    "kind": "update",
+    "goal": "G18.api",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "91ba6997",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-20T23:01:02.313Z",
+    "id": "a-1797807662313-l8akov"
   }
 ]

@@ -1718,7 +1718,7 @@ before the pilot, through MS-4 and MS-5 (changed 21 Dec 2026, the need moved fro
 - **Needs:** G18.api, G17.app
 
 **Outcome.** An invited adult reaches the right gym card after minimal onboarding and controls their
-operational permissions. There are no health-sharing switches.
+operational permissions. There are no health-sharing switches. The app must move off direct `gym_members` reads (now empty for a linked member): `loadGymAccess` in `apps/mobile/src/shell/access.ts`, `apps/mobile/src/data/gym-api.ts` and `WorkspaceScreen.tsx` use `gym_workspaces_v1` and `my_gym_card_v1`; label the payment reference field as member-visible (G18.api handoff).
 
 **PRD.** §§14.1, 16.1, 19.2 (A gym join, N); AC07, AC13. Screens A-13a/b, A-14, N-01, N-04, N-05, N-10.
 

@@ -522,12 +522,12 @@
       "at": "2026-12-20T18:44:26.740Z"
     },
     "G18.api": {
-      "status": "in review",
-      "who": "implementer",
-      "ref": "plan/g18-api@6bfd2106",
+      "status": "done",
+      "who": "integrator",
+      "ref": "91ba6997",
       "note": "attempt 2 handed back, 4/4 boxes, ready for verification",
-      "by": "session:implementer",
-      "at": "2026-12-20T22:32:20.943Z"
+      "by": "session:integrator",
+      "at": "2026-12-20T23:01:02.313Z"
     }
   }
 }

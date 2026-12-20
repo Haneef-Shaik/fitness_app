@@ -949,7 +949,7 @@ export async function suite({ h, check, target, options }) {
           profiles.stdout.trim().split('\n'),
           ['gym_invite_claim', 'gym_role_of', 'gym_staff_list'],
           // gym_invite_claim runs as the claiming member and reads only that caller's own date of birth and time zone (the adult check, AC23); no staff-callable route reaches it.
-          'only the staff list (display names), the worker role check (account status) and the member\'s own claim (their own birth date, for the adult check) read profiles',
+          "only the staff list (display names), the worker role check (account status) and the member's own claim (their own birth date, for the adult check) read profiles",
         );
       },
     );

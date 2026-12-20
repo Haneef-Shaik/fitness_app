@@ -56,14 +56,15 @@ test('the purpose guard never lets marketing reach a gym-supplied number and fai
     for (const templateClass of ['utility', 'marketing'])
       if (purpose === 'marketing' || templateClass === 'marketing')
         assert.equal(messagePurposeDecision(purpose, templateClass, 'gym_supplied').allowed, false);
-  for (const args of [
+  const unknown: [string | null, string | null, string | null][] = [
     [null, 'utility', 'member_verified'],
     ['invite', null, 'member_verified'],
     ['invite', 'utility', null],
     ['promo', 'utility', 'member_verified'],
     ['invite', 'bulk', 'member_verified'],
     ['invite', 'utility', 'scraped'],
-  ] as const)
+  ];
+  for (const args of unknown)
     assert.deepEqual(messagePurposeDecision(...args), {
       allowed: false,
       hint: 'message_purpose_unknown',

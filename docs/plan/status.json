@@ -514,12 +514,12 @@
       "at": "2026-12-20T16:49:36.414Z"
     },
     "PL-2": {
-      "status": "in review",
-      "who": "implementer",
-      "ref": "plan/pl-2@1b8922db",
-      "note": "attempt 2 ready for verification",
-      "by": "session:implementer",
-      "at": "2026-12-20T18:23:51.945Z"
+      "status": "done",
+      "who": "integrator",
+      "ref": "56c52949",
+      "note": "merged by fast-forward; Staging deploy run from main passed (run 50664122972)",
+      "by": "session:integrator",
+      "at": "2026-12-20T18:44:26.740Z"
     }
   }
 }

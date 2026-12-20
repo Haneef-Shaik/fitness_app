@@ -2825,5 +2825,17 @@
     "by": "session:implementer",
     "at": "2026-12-20T18:23:51.945Z",
     "id": "a-1797791031945-2k4f8q"
+  },
+  {
+    "kind": "update",
+    "goal": "PL-2",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "56c52949",
+    "note": "merged by fast-forward; Staging deploy run from main passed (run 50664122972)",
+    "by": "session:integrator",
+    "at": "2026-12-20T18:44:26.740Z",
+    "id": "a-1797792266740-uuh444"
   }
 ]

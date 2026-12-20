@@ -8,7 +8,8 @@ import { readNamed } from './env-file.mjs';
 // PL-2 box 1: deploys the repository to the STAGING Supabase project: applies the migrations that are not applied yet, deploys
 // the Edge Functions, sets the one server secret that staging has, and records which migration version is now applied.
 //   node scripts/staging/deploy.mjs                      (CI: the values come from the job's environment)
-//   node scripts/staging/deploy.mjs --env-file <.env.ops>   (the owner's Mac: only the named staging values are read)
+//   node scripts/staging/deploy.mjs --env-file <.env.ops> [--dsn-from <supabase/functions/.env>]
+//                                                           (the owner's Mac: only the named staging values are read)
 // What it will not do, by construction:
 //   - touch any project but the staging one: the ref must be well formed, must not be the production ref when one is given,
 //     and the project the API names for that ref must be called `fitness_log_staging` (the access token reaches staging only,
@@ -124,7 +125,8 @@ export async function deploy({ root, env, exec = spawnExec, api, write = (text) 
   const ref = await assertStagingTarget({ env, api });
   const childEnv = { SUPABASE_ACCESS_TOKEN: env.SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD: env.SUPABASE_STAGING_DB_PASSWORD };
   const supabase = (args, extra = {}) => {
-    const result = exec('pnpm', ['exec', 'supabase', ...args], { env: childEnv, cwd: root, ...extra });
+    // The installed binary directly: `pnpm exec` would read `--env-file` as its own option.
+    const result = exec(join(root, 'node_modules/.bin/supabase'), args, { env: childEnv, cwd: root, ...extra });
     if (result.status !== 0) {
       const label = args.filter((arg) => !arg.startsWith('-')).slice(0, 2).join(' ') + (args.includes('--dry-run') ? ' --dry-run' : '');
       throw new Error(`${label} failed (exit ${result.status}): ${scrub(`${result.stderr}`.trim().split('\n').slice(-6).join(' | '))}`);
@@ -173,7 +175,9 @@ export async function main(argv, { root = fileURLToPath(new URL('../../', import
   const at = argv.indexOf('--env-file');
   const fileValues = at >= 0 ? readNamed(argv[at + 1], NAMES) : {};
   const optional = at >= 0 ? optionalNamed(argv[at + 1]) : {};
-  const merged = { ...env, ...optional, ...fileValues };
+  const dsnAt = argv.indexOf('--dsn-from');
+  const dsn = dsnAt >= 0 ? readNamed(argv[dsnAt + 1], ['SENTRY_DSN_SERVER']) : {};
+  const merged = { ...env, ...optional, ...fileValues, ...dsn };
   try {
     const record = await deploy({ root, env: merged, write: (text) => out.write(text) });
     const summary = process.env.GITHUB_STEP_SUMMARY;

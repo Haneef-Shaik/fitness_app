@@ -33,7 +33,7 @@ function fixture({ migrations = ['20261001000000_a.sql', '20261002000000_b.sql']
   let listed = 0;
   const exec = (command, args, options = {}) => {
     calls.push({ command, args, env: options.env ?? {}, envFile: options.envFileText });
-    const verb = args.filter((a) => !a.startsWith('-')).slice(2, 4).join(' ');
+    const verb = args.filter((a) => !a.startsWith('-')).slice(0, 2).join(' ');
     if (verb === 'migration list') {
       listed += 1;
       const remote = listed === 1 ? '' : (remoteAfter ?? newest);
@@ -46,7 +46,7 @@ function fixture({ migrations = ['20261001000000_a.sql', '20261002000000_b.sql']
   return { root, calls, exec, api, out, write: (text) => out.push(text), newest };
 }
 const cleanup = (f) => rmSync(f.root, { recursive: true, force: true });
-const verbs = (f) => f.calls.map((c) => c.args.filter((a) => !a.startsWith('-')).slice(2, 4).join(' '));
+const verbs = (f) => f.calls.map((c) => c.args.filter((a) => !a.startsWith('-')).slice(0, 2).join(' '));
 
 test('newestMigration and parseMigrationList read versions, ignoring anything that is not a migration', () => {
   assert.equal(newestMigration(['20261002000000_b.sql', '20261001000000_a.sql', 'README.md']), '20261002000000');

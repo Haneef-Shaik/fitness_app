@@ -2897,5 +2897,29 @@
     "by": "session:integrator",
     "at": "2026-12-20T23:01:02.313Z",
     "id": "a-1797807662313-l8akov"
+  },
+  {
+    "kind": "update",
+    "goal": "G19.api",
+    "from": "not started",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/g19-api",
+    "note": "claimed 21 Dec, attempt 1",
+    "by": "session:implementer",
+    "at": "2026-12-20T23:08:36.982Z",
+    "id": "a-1797808116982-b76fhv"
+  },
+  {
+    "kind": "update",
+    "goal": "G18.app",
+    "from": "not started",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/g18-app",
+    "note": "claimed 21 Dec, attempt 1",
+    "by": "session:implementer",
+    "at": "2026-12-20T23:08:37.031Z",
+    "id": "a-1797808117031-i10pwa"
   }
 ]

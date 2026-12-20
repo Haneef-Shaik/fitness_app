@@ -528,6 +528,22 @@
       "note": "attempt 2 handed back, 4/4 boxes, ready for verification",
       "by": "session:integrator",
       "at": "2026-12-20T23:01:02.313Z"
+    },
+    "G19.api": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/g19-api",
+      "note": "claimed 21 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-20T23:08:36.982Z"
+    },
+    "G18.app": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/g18-app",
+      "note": "claimed 21 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-20T23:08:37.031Z"
     }
   }
 }

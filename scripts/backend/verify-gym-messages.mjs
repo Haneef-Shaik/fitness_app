@@ -182,7 +182,7 @@ export async function suite({ h, check, options }) {
     );
     await check('the dispatch table accepts no provider but the test provider', async () => {
       const err = sql.fails(
-        `do $$ begin insert into private.message_dispatches(gym_id,member_id,purpose,template_language,template_version,logical_key,recipient,recipient_source,body,provider) values('${gym}','${mem}','renewal','en',1,'real-provider-1','${phone}','gym_supplied','x','twilio'); raise exception 'NOT_REFUSED: provider accepted'; end $$`,
+        `do $$ begin insert into private.message_dispatches(gym_id,member_id,purpose,template_language,template_version,logical_key,recipient,recipient_source,body,provider) values('${gym}','${mem}','renewal','en',1,'real-provider-1','${phone}','gym_supplied','x','twilio'); raise exception 'NOT_REFUSED: row accepted'; end $$`,
       );
       assert.match(err, /provider/);
       const event = await adminRpc(h, 'message_status_event_v1', {
@@ -634,6 +634,21 @@ export async function suite({ h, check, options }) {
           ).applied,
           false,
         );
+        for (const bad of ['read', 'bogus', '', null]) {
+          const refusedStatus = await adminRpc(h, 'message_status_event_v1', {
+            p_provider: 'test',
+            p_event_id: `ev-bad-${tag}`,
+            p_dispatch: c.dispatchId,
+            p_status: bad,
+          });
+          assert.equal(refusedStatus.ok, false, `status ${JSON.stringify(bad)} is refused`);
+          assert.match(JSON.stringify(refusedStatus.data), /Invalid status event/);
+        }
+        assert.equal(
+          sql(`select count(*) from private.webhook_events where event_id='ev-bad-${tag}'`),
+          '0',
+          'a refused status event leaves no record',
+        );
         const second = ok(await enqueue(mem, 'renewal'), 'enqueue');
         const [c2] = await claimMine([second.id]);
         ok(await report(second.id, c2.dispatchId, ok(await provider(c2, 'accept'), 'p')), 'report');
@@ -719,6 +734,27 @@ export async function suite({ h, check, options }) {
           'late failed',
         );
         assert.equal(state(), 'delivered');
+        // The invite follows the message alone: even a message row forced backwards (bypassing the status-event rules) never downgrades a delivered invite.
+        sql(
+          `update private.message_dispatches set status='failed' where id='${sent.sent.messageId}'`,
+        );
+        assert.equal(state(), 'delivered', 'a delivered invite is not downgraded by its message');
+        sql(
+          `update private.message_dispatches set status='delivered' where id='${sent.sent.messageId}'`,
+        );
+        // Reconciling a message that is already settled changes nothing (only a held message is looked up).
+        const captured = () => sql(`select count(*) from private.test_provider_messages`);
+        const before = captured();
+        const settled = await adminRpc(h, 'message_reconcile_test_v1', {
+          p_id: sent.sent.messageId,
+          p_min_age_seconds: 0,
+        });
+        assert.equal(
+          sql(`select status from private.message_dispatches where id='${sent.sent.messageId}'`),
+          'delivered',
+          `a settled message is not reconciled again (${JSON.stringify(settled.data).slice(0, 120)})`,
+        );
+        assert.equal(captured(), before, 'reconciling a settled message sends nothing');
         assert.equal(
           sql(`select body from private.message_dispatches where id='${sent.sent.messageId}'`),
           '[removed after dispatch]',
@@ -799,6 +835,37 @@ export async function suite({ h, check, options }) {
           p_logical_key: `off-${randomUUID()}`,
         });
         assert.equal(refused.status, 423);
+        // The claim cancels it too: a message still queued for a gym that went offboarded without the sweep (trigger off) is cancelled, never handed to a provider.
+        const g3 = await createGym(h, owner, gyms);
+        const m3 = randomUUID();
+        ok(
+          await gymCmd(h, owner, g3, 'member.save', {
+            memberId: m3,
+            name: 'Offboard claim fixture',
+            phone: nextPhone(),
+            ageStatus: 'adult',
+            joinedOn: today(-1),
+            noticeVersion: 'dev',
+          }),
+          'member',
+        );
+        const late = ok(
+          await adminRpc(h, 'message_enqueue_v1', {
+            p_gym: g3,
+            p_member: m3,
+            p_purpose: 'renewal',
+            p_language: 'en',
+            p_variables: { gym_name: 'G', end_date: 'd' },
+            p_logical_key: `off-claim-${randomUUID()}`,
+          }),
+          'enqueue',
+        );
+        sql(
+          `set session_replication_role=replica; update public.gyms set offboarded_at=now() where id='${g3}'`,
+        );
+        assert.equal(row(late.id)[0], 'queued', 'control: the sweep did not run');
+        assert.equal((await claimMine([late.id])).length, 0, 'it is not handed to a worker');
+        assert.deepEqual(row(late.id).slice(0, 2), ['cancelled', 'GYM_OFFBOARDED']);
       },
     );
     await check(

@@ -573,8 +573,8 @@ export const MUTATIONS = [
     'invite-follows-message-downgrades-delivered',
     'messages',
     'private.gym_invite_sync()',
-    "((new.status='delivered' and status<>'delivered')",
-    "((new.status='delivered')",
+    "(new.status in ('failed','suppressed') and status in ('queued','sent'))",
+    "(new.status in ('failed','suppressed') and status in ('queued','sent','delivered'))",
     'an invite follows its message and never goes backwards',
   ),
   // ---- messaging purpose guard: fails closed ----
@@ -794,14 +794,6 @@ export const MUTATIONS = [
     "if d.status not in ('dispatching','held') then return private.message_view(d); end if;",
     'null;',
     'a replayed report changes nothing',
-  ),
-  fn(
-    'report-invite-body-kept',
-    'messages',
-    REPORT,
-    "sent_at=now(),body=case when purpose='invite' then '[removed after dispatch]' else body end where id=d.id returning * into d;\n elsif o='rejected'",
-    "sent_at=now() where id=d.id returning * into d;\n elsif o='rejected'",
-    'an invite code is not kept after dispatch',
   ),
   fn(
     'reconcile-found-resent',
@@ -1042,7 +1034,7 @@ export const MUTATIONS = [
     'webhook-events-not-deduplicated',
     'messages',
     'alter table private.webhook_events drop constraint webhook_events_pkey',
-    'alter table private.webhook_events add constraint webhook_events_pkey primary key(provider,event_id)',
+    'delete from private.webhook_events a using private.webhook_events b where a.ctid<b.ctid and a.provider=b.provider and a.event_id=b.event_id; alter table private.webhook_events add constraint webhook_events_pkey primary key(provider,event_id)',
     'status events are deduplicated by (provider, event id)',
   ),
   ddl(

@@ -26,3 +26,7 @@ Updated 20 Dec 2026. Resume from "Next".
 ## Surprises
 - `supabase migration list` prints a table or JSON depending on the environment; `deploy.mjs` reads both.
 - Staging project is Postgres 17.12; all migrations replayed cleanly.
+
+
+## Final (20 Dec 2026)
+All three boxes met; reviews done and fixed (see handoff.md). Nothing left to resume. The remote proof branch is deleted; the phone lock is released and `stayon` restored.

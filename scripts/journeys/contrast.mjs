@@ -81,6 +81,67 @@ const LARGE_PX = 72;
 export const isLargeText = (heightPx, density = 3) =>
   heightPx >= 24 * density && heightPx <= 40 * density;
 
+const RING_PX = 4;
+const mostCommon = (counts) => {
+  const [colour] = [...counts].sort((a, b) => b[1] - a[1])[0];
+  return [(colour >> 16) & 255, (colour >> 8) & 255, colour & 255];
+};
+const tally = (image, boxes) => {
+  const counts = new Map();
+  for (const [l, t, r, b] of boxes)
+    for (let y = Math.max(0, t); y < Math.min(image.height, b); y += 1)
+      for (let x = Math.max(0, l); x < Math.min(image.width, r); x += 1) {
+        const k = key(image.at(x, y));
+        counts.set(k, (counts.get(k) ?? 0) + 1);
+      }
+  return counts;
+};
+
+const FILL_EDGE_SHARE = 0.9;
+const EDGE_INSET = 2;
+const differs = (a, b) =>
+  Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) > 24;
+
+/**
+ * A highlight or fill that is smaller than the text node (the selected figure of the logger: dark text on a selection highlight, the
+ * highlight a box inside a node whose own background is the card): the box round everything that is not the node's background, when
+ * that box's whole edge is one colour and its inside holds something else (the glyphs). Text on it is measured against that colour.
+ * A glyph on its own (a big "I") has no edge of another colour and nothing inside it to read, so it is not taken for a fill.
+ */
+function fillInside(image, [left, top, right, bottom], bg) {
+  let [l, t, r, b] = [right, bottom, left, top];
+  for (let y = top; y < bottom; y += 1)
+    for (let x = left; x < right; x += 1)
+      if (differs(image.at(x, y), bg)) {
+        l = Math.min(l, x);
+        t = Math.min(t, y);
+        r = Math.max(r, x + 1);
+        b = Math.max(b, y + 1);
+      }
+  // A box that reaches the node's own edge is the node's background seen from the other side, not a fill inside it.
+  if (r - l < 8 || b - t < 8 || l <= left || t <= top || r >= right || b >= bottom) return null;
+  // The ring is taken two pixels in from the box: the outermost pixels of a highlight are blended with what is around it.
+  const edge = new Map();
+  let edgePixels = 0;
+  const onEdge = (x, y) => {
+    const k = key(image.at(x, y));
+    edge.set(k, (edge.get(k) ?? 0) + 1);
+    edgePixels += 1;
+  };
+  const [il, it, ir, ib] = [l + EDGE_INSET, t + EDGE_INSET, r - EDGE_INSET, b - EDGE_INSET];
+  if (ir - il < 4 || ib - it < 4) return null;
+  for (let x = il; x < ir; x += 1) (onEdge(x, it), onEdge(x, ib - 1));
+  for (let y = it + 1; y < ib - 1; y += 1) (onEdge(il, y), onEdge(ir - 1, y));
+  const [fillKey, share] = [...edge].sort((a, c) => c[1] - a[1])[0];
+  if (share / edgePixels < FILL_EDGE_SHARE) return null;
+  const fill = [(fillKey >> 16) & 255, (fillKey >> 8) & 255, fillKey & 255];
+  if (!differs(fill, bg)) return null;
+  for (let y = it + 1; y < ib - 1; y += 1)
+    for (let x = il + 1; x < ir - 1; x += 1)
+      if (differs(image.at(x, y), fill)) return { fill, box: [il, it, ir, ib] };
+  return null;
+}
+
 /** The text nodes of a view tree with the contrast of their text against their background, lowest first. */
 export function textContrasts(image, xml) {
   const found = [];
@@ -92,14 +153,23 @@ export function textContrasts(image, xml) {
       const right = Math.min(image.width, n.right);
       const bottom = Math.min(image.height, n.bottom);
       if (text && right - left >= 2 && bottom - top >= 2) {
-        const counts = new Map();
-        for (let y = top; y < bottom; y += 1)
-          for (let x = left; x < right; x += 1) {
-            const k = key(image.at(x, y));
-            counts.set(k, (counts.get(k) ?? 0) + 1);
+        let counts = tally(image, [[left, top, right, bottom]]);
+        let bg = mostCommon(counts);
+        // The node's two commonest colours can each be the card round a highlight (the highlight may fill more of the node than the card).
+        const ranked = [...counts].sort((a, c) => c[1] - a[1]).slice(0, 2);
+        for (const [k] of ranked) {
+          const inside = fillInside(
+            image,
+            [left, top, right, bottom],
+            [(k >> 16) & 255, (k >> 8) & 255, k & 255],
+          );
+          if (inside) {
+            // the text sits on a fill smaller than its node: read only the fill's box, against the fill's colour
+            counts = tally(image, [inside.box]);
+            bg = inside.fill;
+            break;
           }
-        const [background] = [...counts].sort((a, b) => b[1] - a[1])[0];
-        const bg = [(background >> 16) & 255, (background >> 8) & 255, background & 255];
+        }
         let best = { ratio: 1, colour: bg };
         for (const [k] of counts) {
           const colour = [(k >> 16) & 255, (k >> 8) & 255, k & 255];
@@ -121,22 +191,6 @@ export function textContrasts(image, xml) {
   visit(parseTree(xml));
   return found.sort((a, b) => a.ratio - b.ratio);
 }
-
-const RING_PX = 4;
-const mostCommon = (counts) => {
-  const [colour] = [...counts].sort((a, b) => b[1] - a[1])[0];
-  return [(colour >> 16) & 255, (colour >> 8) & 255, colour & 255];
-};
-const tally = (image, boxes) => {
-  const counts = new Map();
-  for (const [l, t, r, b] of boxes)
-    for (let y = Math.max(0, t); y < Math.min(image.height, b); y += 1)
-      for (let x = Math.max(0, l); x < Math.min(image.width, r); x += 1) {
-        const k = key(image.at(x, y));
-        counts.set(k, (counts.get(k) ?? 0) + 1);
-      }
-  return counts;
-};
 
 /**
  * WCAG 1.4.11, the visible edge of each pressable control against what lies around it: the control's fill against the surround

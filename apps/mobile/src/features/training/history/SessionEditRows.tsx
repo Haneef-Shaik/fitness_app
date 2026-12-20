@@ -3,6 +3,7 @@ import type { Exercise, PerformedSet } from '@fitlog/domain';
 import { t, tf, unitLabel } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppText, Icon } from '@/ui';
+import { selectionColor } from '@/ui/selection';
 import { useTextStyle } from '@/ui/text-style';
 import { setValueText } from '../logger/logger-model';
 import { isLifting, type DraftRow } from './session-edit-model';
@@ -52,7 +53,7 @@ function NumberBox({
         allowFontScaling={false}
         accessibilityLabel={label}
         selectTextOnFocus
-        selectionColor={colors.primary}
+        selectionColor={selectionColor(colors)}
         style={[type, { flex: 1, color: colors.onSurface, minWidth: 0, padding: 0 }]}
       />
       <AppText variant="caption" tone="muted">

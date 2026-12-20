@@ -290,3 +290,70 @@ test('controlContrasts skips small controls, measures one flush with the screen 
   assert.ok(Number.isFinite(result.measured[0].ratio) && result.measured[0].ratio > 1.1);
   assert.deepEqual(result.borderless, []);
 });
+
+// QA-3.rest attempt 3: the selected reps figure on the logger is dark text on an olive highlight that is smaller than the text node.
+// The measurer took the card around the highlight as the background and the highlight as the text, and logged 5.04:1 for a real 2.0:1.
+const CARD = [239, 238, 228];
+const OLIVE = [85, 109, 0];
+const INK = [56, 56, 51];
+const selected = (fill, ink) =>
+  png(120, 80, (x, y) => {
+    if (x >= 40 && x < 80 && y >= 10 && y < 70) {
+      // the highlight (40 x 60) inside a node of 100 x 70; the glyph is a 4 px bar with a 4 px foot
+      if (x >= 58 && x < 62 && y >= 20 && y < 60) return ink;
+      if (x >= 50 && x < 70 && y >= 56 && y < 60) return ink;
+      return fill;
+    }
+    return CARD;
+  });
+
+test('text on a selection highlight smaller than its node is measured against the highlight, not the card around it', () => {
+  const rows = tree(node('5', [10, 5, 110, 75], 'class="android.widget.EditText"'));
+  const [found] = textContrasts(decodePng(selected(OLIVE, INK)), rows);
+  assert.deepEqual(found.background_rgb, OLIVE);
+  assert.deepEqual(found.text_rgb, INK);
+  assert.ok(found.ratio > 1.9 && found.ratio < 2.2, `ratio ${found.ratio}`);
+  const measured = measureScreen('Logger', selected(OLIVE, INK), rows);
+  assert.equal(measured.problems.length, 1, 'a 2.0:1 figure is a problem');
+  assert.match(measured.problems[0], /contrast 2\.0\d:1/);
+  // a readable highlight is not a problem
+  const pale = [220, 232, 180];
+  assert.deepEqual(measureScreen('Logger', selected(pale, INK), rows).problems, []);
+});
+
+test('a solid glyph, or a big letter on the card, is not mistaken for a highlight', () => {
+  // a bar 12 px wide and 60 tall alone on the card (the letter I at a large size): its box is all glyph, with nothing inside to read
+  const bar = png(60, 80, (x, y) => (x >= 24 && x < 36 && y >= 10 && y < 70 ? INK : CARD));
+  const [found] = textContrasts(decodePng(bar), tree(node('I', [0, 0, 60, 80])));
+  assert.deepEqual(found.background_rgb, CARD);
+  assert.ok(found.ratio > 8, `ratio ${found.ratio}`);
+});
+
+test('a big letter H on the card (two bars and a crossbar) is read against the card, not a fill', () => {
+  const h = png(60, 80, (x, y) =>
+    (x >= 14 && x < 22 && y >= 10 && y < 70) ||
+    (x >= 38 && x < 46 && y >= 10 && y < 70) ||
+    (x >= 22 && x < 38 && y >= 36 && y < 44)
+      ? INK
+      : CARD,
+  );
+  const [found] = textContrasts(decodePng(h), tree(node('H', [0, 0, 60, 80])));
+  assert.deepEqual(found.background_rgb, CARD);
+  assert.deepEqual(found.text_rgb, INK);
+});
+
+test('the highlight is found when it fills more of the node than the card does, and its blended outer pixel is not read as text', () => {
+  const BLEND = [210, 213, 185];
+  const big = png(80, 80, (x, y) => {
+    if (x >= 4 && x < 76 && y >= 4 && y < 76) {
+      if (x === 4 || x === 75 || y === 4 || y === 75) return BLEND;
+      if (x >= 38 && x < 42 && y >= 14 && y < 66) return INK;
+      return OLIVE;
+    }
+    return CARD;
+  });
+  const [found] = textContrasts(decodePng(big), tree(node('5', [0, 0, 80, 80])));
+  assert.deepEqual(found.background_rgb, OLIVE);
+  assert.deepEqual(found.text_rgb, INK);
+  assert.ok(found.ratio > 1.9 && found.ratio < 2.2, `ratio ${found.ratio}`);
+});

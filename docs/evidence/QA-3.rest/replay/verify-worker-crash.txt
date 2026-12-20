@@ -1,5 +1,7 @@
-# verify-worker-crash on fitlog_qa3rest_replay (http://127.0.0.1:63221), 2026-12-19T16:38:07Z, HEAD 374b2abf
+# verify-worker-crash on fitlog_qa3rest_replay (http://127.0.0.1:63221), 2026-12-20T06:28:51Z, HEAD 09087d8c
 ok - AC32 export: a worker killed (kill -9) while it holds an export job, then restarted, builds exactly one bundle
+ok - AC32 export: a worker killed after the bundle was built but before it reported is not rebuilt: still one bundle and one notice
 ok - AC32 erasure: a worker killed at the object step and again at the last step, then restarted, erases once, in order, and touches nobody else
+ok - AC32 erasure: a worker killed after the tombstone was appended but before it was confirmed leaves one tombstone and erases once
 
-worker-crash passed, 2 checks on http://127.0.0.1:63221
+worker-crash passed, 4 checks on http://127.0.0.1:63221

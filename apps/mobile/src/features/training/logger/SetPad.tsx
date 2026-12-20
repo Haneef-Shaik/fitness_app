@@ -12,6 +12,7 @@ import {
 } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppText, Chip, Choice, Field, ShapeBadge } from '@/ui';
+import { selectionColor } from '@/ui/selection';
 import { useTextStyle } from '@/ui/text-style';
 import { liveSetsOf, setValueText, type WeightUnit } from './logger-model';
 import { stepDraft, type SetDraft, type StepField } from './set-draft';
@@ -195,7 +196,7 @@ function Dial({
           inputMode="decimal"
           allowFontScaling={false}
           selectTextOnFocus
-          selectionColor={theme.colors.primary}
+          selectionColor={selectionColor(theme.colors)}
           style={[
             figure,
             {

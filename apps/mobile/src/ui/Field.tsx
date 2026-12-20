@@ -1,6 +1,7 @@
 import { TextInput, View, type TextInputProps } from 'react-native';
 import { useTheme } from '@/theme';
 import { AppText } from './AppText';
+import { selectionColor } from './selection';
 import { useTextStyle } from './text-style';
 
 export function Field({
@@ -23,7 +24,7 @@ export function Field({
         allowFontScaling={false}
         accessibilityLabel={label}
         placeholderTextColor={colors.onSurfaceVariant}
-        selectionColor={colors.primary}
+        selectionColor={selectionColor(colors)}
         style={[
           type,
           {

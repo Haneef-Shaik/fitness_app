@@ -33,18 +33,30 @@ export function newestMigration(names) {
   return versions.at(-1);
 }
 
-/** `supabase migration list -o json` as the versions it shows applied. */
+/**
+ * `supabase migration list` as the versions it shows applied. The CLI prints JSON when an agent or CI environment is
+ * detected and a table otherwise, so both are read; anything else is refused rather than guessed at.
+ */
 export function parseMigrationList(text) {
-  let data;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    throw new Error('migration list did not print JSON, so the applied versions cannot be read');
+  const body = String(text);
+  if (body.trimStart().startsWith('{')) {
+    let data;
+    try {
+      data = JSON.parse(body);
+    } catch {
+      throw new Error('migration list printed broken JSON, so the applied versions cannot be read');
+    }
+    if (!Array.isArray(data?.migrations)) throw new Error('migration list had no migrations array');
+    return {
+      applied: data.migrations.map((entry) => entry.remote).filter(Boolean),
+      local: data.migrations.map((entry) => entry.local).filter(Boolean),
+    };
   }
-  if (!Array.isArray(data?.migrations)) throw new Error('migration list had no migrations array');
+  const rows = [...body.matchAll(/^\s*`?(\d{14})?`?\s*\|\s*`?(\d{14})?\s*`?\s*\|/gm)].filter((row) => row[1] || row[2]);
+  if (!rows.length) throw new Error('migration list printed neither JSON nor a table, so the applied versions cannot be read');
   return {
-    applied: data.migrations.map((entry) => entry.remote).filter(Boolean),
-    local: data.migrations.map((entry) => entry.local).filter(Boolean),
+    applied: rows.map((row) => row[2]).filter(Boolean),
+    local: rows.map((row) => row[1]).filter(Boolean),
   };
 }
 
@@ -114,7 +126,7 @@ export async function deploy({ root, env, exec = spawnExec, api, write = (text) 
 
   write('staging deploy: linking the staging project\n');
   supabase(['link', `--project-ref=${ref}`, '--yes']);
-  const before = parseMigrationList(supabase(['migration', 'list', '--linked', '-o', 'json']));
+  const before = parseMigrationList(supabase(['migration', 'list', '--linked']));
   write(`staging deploy: ${before.applied.length} of ${before.local.length} migrations applied before this run\n`);
   supabase(['db', 'push', '--linked', '--dry-run']);
   supabase(['db', 'push', '--linked', '--yes']);
@@ -124,7 +136,7 @@ export async function deploy({ root, env, exec = spawnExec, api, write = (text) 
   } else {
     write('staging deploy: SENTRY_DSN_SERVER is not set, so no server secret was changed\n');
   }
-  const after = parseMigrationList(supabase(['migration', 'list', '--linked', '-o', 'json']));
+  const after = parseMigrationList(supabase(['migration', 'list', '--linked']));
   const latest = [...after.applied].sort().at(-1);
   if (latest !== newestLocal) {
     throw new Error(`staging deploy failed: the newest migration ${newestLocal} is not applied (newest applied: ${latest ?? 'none'})`);

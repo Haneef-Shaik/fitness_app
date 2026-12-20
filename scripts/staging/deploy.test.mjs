@@ -51,7 +51,16 @@ const verbs = (f) => f.calls.map((c) => c.args.filter((a) => !a.startsWith('-'))
 test('newestMigration and parseMigrationList read versions, ignoring anything that is not a migration', () => {
   assert.equal(newestMigration(['20261002000000_b.sql', '20261001000000_a.sql', 'README.md']), '20261002000000');
   assert.deepEqual(parseMigrationList(JSON.stringify({ migrations: [{ local: '1', remote: '' }, { local: '2', remote: '2' }] })).applied, ['2']);
-  assert.throws(() => parseMigrationList('not json'), /migration list/);
+  const table = [
+    '   Local            | Remote           | Time (UTC)            ',
+    '  ------------------|------------------|-----------------------',
+    '   `20261001000000` | `20261001000000` | `2026-10-01 00:00:00` ',
+    '   `20261002000000` | ` `              | `2026-10-02 00:00:00` ',
+    '                    | `20260901000000` | `2026-09-01 00:00:00` ',
+  ].join('\n');
+  assert.deepEqual(parseMigrationList(table), { applied: ['20261001000000', '20260901000000'], local: ['20261001000000', '20261002000000'] });
+  assert.throws(() => parseMigrationList('not json'), /neither JSON nor a table/);
+  assert.throws(() => parseMigrationList('{"migrations": nope'), /broken JSON/);
 });
 
 test('targetProblems: the target must be the staging project, never the production one, never malformed', () => {

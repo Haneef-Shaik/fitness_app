@@ -472,6 +472,14 @@
       "note": "",
       "by": "session:S4",
       "at": "2026-12-20T07:20:26.750Z"
+    },
+    "QA-3.cold": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/qa-3-cold",
+      "note": "claimed 20 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-20T08:52:41.665Z"
     }
   }
 }

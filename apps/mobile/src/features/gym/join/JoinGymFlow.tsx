@@ -61,21 +61,21 @@ const FAILURE: Readonly<Record<ReturnType<typeof linkFailureKind>, CopyKey>> = {
 export function JoinGymFlow({ initialCode = '', onLinked, onDecline, onOpenPermissions }: Props) {
   const [code, setCode] = useState(formatInviteCode(initialCode));
   const [stage, setStage] = useState<Stage>({ name: 'code' });
-  const [error, setError] = useState<CopyKey | null>(null);
+  const [error, setProblem] = useState<CopyKey | null>(null);
   const [busy, setBusy] = useState(false);
   const claiming = useRef(false);
 
   async function check() {
     if (busy) return;
-    if (!inviteCodeShapeOk(code)) return setError('joinCodeShape');
+    if (!inviteCodeShapeOk(code)) return setProblem('joinCodeShape');
     setBusy(true);
-    setError(null);
+    setProblem(null);
     try {
       const found = await lookupInvite(code);
       if (found.status === 'valid') setStage({ name: 'preview', gymName: found.gymName });
-      else setError(found.status === 'expired' ? 'joinExpired' : 'joinInvalid');
+      else setProblem(found.status === 'expired' ? 'joinExpired' : 'joinInvalid');
     } catch (failure) {
-      setError(FAILURE[linkFailureKind(failure)]);
+      setProblem(FAILURE[linkFailureKind(failure)]);
     } finally {
       setBusy(false);
     }
@@ -85,7 +85,7 @@ export function JoinGymFlow({ initialCode = '', onLinked, onDecline, onOpenPermi
     if (claiming.current) return;
     claiming.current = true;
     setBusy(true);
-    setError(null);
+    setProblem(null);
     try {
       const result = await claimInvite(code);
       if (result.status === 'rejected')
@@ -96,7 +96,7 @@ export function JoinGymFlow({ initialCode = '', onLinked, onDecline, onOpenPermi
           gym: { gymId: result.gymId, memberId: result.memberId, gymName: result.gymName },
         });
     } catch (failure) {
-      setError(FAILURE[linkFailureKind(failure)]);
+      setProblem(FAILURE[linkFailureKind(failure)]);
     } finally {
       claiming.current = false;
       setBusy(false);
@@ -105,7 +105,7 @@ export function JoinGymFlow({ initialCode = '', onLinked, onDecline, onOpenPermi
 
   const another = () => {
     setStage({ name: 'code' });
-    setError(null);
+    setProblem(null);
   };
 
   if (stage.name === 'done') return <Done gym={stage.gym} {...{ onLinked, onOpenPermissions }} />;
@@ -134,13 +134,13 @@ export function JoinGymFlow({ initialCode = '', onLinked, onDecline, onOpenPermi
         value={code}
         onChangeText={(text) => {
           setCode(formatInviteCode(text));
-          setError(null);
+          setProblem(null);
         }}
         autoCapitalize="characters"
         autoCorrect={false}
         autoComplete="off"
         maxLength={14}
-        placeholder="ABCD-EFGH-JKLM"
+        placeholder={t('joinCodePlaceholder')}
         returnKeyType="go"
         onSubmitEditing={() => void check()}
         {...(error ? { error: t(error) } : {})}

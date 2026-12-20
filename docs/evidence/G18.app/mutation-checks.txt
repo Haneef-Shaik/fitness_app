@@ -1,0 +1,29 @@
+MUTATION H1 card: member row no longer strict | packages/domain/src/gymLink.ts |     updated_at: timestamp,
+  })
+  .strict();
+export const myGymCardPermissionsSchema ->     updated_at: timestamp,
+  })
+  .passthrough();
+export const myGymCardPermissionsSchema
+Tests:       5 failed, 58 passed, 63 total
+
+MUTATION permissions route open to any account (scope gym-linked -> personal) | apps/mobile/src/shell/routes.ts | { pattern: '/gym/[gymId]/permissions', scope: 'gym-linked' } -> { pattern: '/gym/[gymId]/permissions', scope: 'personal' }
+Tests:       6 failed, 501 passed, 507 total
+
+MUTATION staff-skip: a linked member gets full setup again | apps/mobile/src/features/auth/staff-skip.ts | return holdsStaffRole !== linked; -> return holdsStaffRole;
+Tests:       13 failed, 473 passed, 486 total
+
+MUTATION standing: ended membership counted active (endsOn made inclusive) | apps/mobile/src/features/gym/card-standing.ts | today < m.endsOn -> today <= m.endsOn
+Tests:       1 failed, 20 passed, 21 total
+
+MUTATION loadGymAccess reads gym_members again | apps/mobile/src/shell/access.ts | rpc('gym_workspaces_v1') -> rpc('gym_members_legacy')
+Tests:       1 failed, 42 passed, 43 total
+
+
+MUTATION double-claim guard removed | apps/mobile/src/features/gym/join/JoinGymFlow.tsx | if (claiming.current) return; -> 
+    ✕ two presses in the same tick, before the screen redraws, send one claim (7 ms)
+Tests:       1 failed, 24 passed, 25 total
+
+MUTATION decline claims the invite (Not now on the preview calls claimInvite) | apps/mobile/src/features/gym/join/JoinGymFlow.tsx | const { gymName, busy, error, onJoin, onDecline } = props; -> const { gymName, busy, error, onJoin } = props; const onDecline = () => { void claimInvite('ABCD-EFGH-JKLM'); props.onDecline(); };
+Tests:       1 failed, 31 passed, 32 total
+

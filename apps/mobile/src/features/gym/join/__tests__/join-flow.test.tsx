@@ -180,6 +180,22 @@ describe('A-13b and A-14: the gym, the notices, the claim', () => {
     await act(async () => release(LINKED));
   });
 
+  it('two presses in the same tick, before the screen redraws, send one claim', async () => {
+    await toPreview();
+    let release: (value: unknown) => void = () => undefined;
+    jest.mocked(claimInvite).mockReturnValue(new Promise((resolve) => (release = resolve)) as never);
+    // The handler as it was before the first press redrew the screen: a second tap that lands in the same tick calls it again.
+    let node: { props: { onPress?: unknown }; parent: unknown } | null = screen.getByText(tf('joinConfirm', { gym: 'Iron Works' }));
+    while (node && typeof node.props.onPress !== 'function') node = node.parent as typeof node;
+    const onPress = node!.props.onPress as () => void;
+    await act(async () => {
+      onPress();
+      onPress();
+    });
+    expect(claimInvite).toHaveBeenCalledTimes(1);
+    await act(async () => release(LINKED));
+  });
+
   it('declining the preview sends no claim and leaves', async () => {
     await toPreview();
     await press(t('joinNotNow'));

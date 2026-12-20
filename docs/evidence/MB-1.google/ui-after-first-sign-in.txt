@@ -1,0 +1,7 @@
+## after the first Google sign-in (account picker, consent, back in the app)
+com.fitlog.app/com.fitlog.app.MainActivity
+ | 540 278
+Couldn’t load this | 539 404
+Check your connection and try again. | 539 518
+Try again | 540 674
+Try again | 539 674

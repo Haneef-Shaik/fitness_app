@@ -1,0 +1,5 @@
+rpc/account_status_v1 404 {"code":"PGRST202","details":"Searched for the function public.account_status_v1 without parameters or with a single unnamed json/jsonb para
+rpc/complete_onboarding_v1 404 {"code":"PGRST202","details":"Searched for the function public.complete_onboarding_v1 without parameters or with a single unnamed json/jsonb
+rpc/save_setup_step_v1 404 {"code":"PGRST202","details":"Searched for the function public.save_setup_step_v1 without parameters or with a single unnamed json/jsonb par
+rpc/begin_identity_link_v1 404 {"code":"PGRST202","details":"Searched for the function public.begin_identity_link_v1 with parameters p_provider, p_subject or with a single
+notice_versions 404 {"code":"PGRST205","details":null,"message":"Could not find the table 'public.notice_versions' in the schema cache"}

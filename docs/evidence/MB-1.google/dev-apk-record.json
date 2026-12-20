@@ -1,0 +1,11 @@
+{
+  "bytes": 56364833,
+  "sha256": "bfb8262afbcd3defb03771a1d1a6f8a981498c808254007a2bd312b704d4b0b8",
+  "commit": "ee3690cb7e98f6297ce6453abe09714f3c67603b",
+  "dirty": false,
+  "abi": "arm64-v8a",
+  "applicationId": "com.fitlog.app",
+  "variant": "release",
+  "signerSha1": "3d33b84888607a3c197a7c7c3af1f0acca9d0108",
+  "supabaseHost": "<hosted staging project host, not recorded in the public repo>"
+}

@@ -1,0 +1,15 @@
+## after cancelling the Google picker (Back)
+com.fitlog.app/com.fitlog.app.MainActivity
+Train. Eat. Watch it add up. | 540 392
+Log a set in three seconds, a meal from a photo, and see your records  | 540 722
+Change language: हिन्दी | 852 938
+English · हिन्दी | 852 938
+ | 120 1154
+ | 312 1154
+ | 504 1154
+Get started | 540 1382
+Get started | 539 1382
+Continue with Google | 540 1622
+Continue with Google | 539 1622
+I already have an account | 540 1862
+I already have an account | 540 1862

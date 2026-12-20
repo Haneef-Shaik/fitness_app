@@ -17,7 +17,10 @@ export function replayNumbers(projectDir = REPO_ROOT) {
   const entries = testOtps(readFileSync(join(projectDir, 'supabase/config.toml'), 'utf8')).filter(
     (entry) => entry.table === 'auth.sms.test_otp' && /^916000000\d{3}$/.test(entry.number),
   );
-  assert.ok(entries.length >= 4, 'the replay config has no 916000000xxx test numbers: run it through replay-g18.mjs');
+  assert.ok(
+    entries.length >= 4,
+    'the replay config has no 916000000xxx test numbers: run it through replay-g18.mjs',
+  );
   return { numbers: entries.map((e) => e.number), code: entries[0].code };
 }
 
@@ -48,11 +51,23 @@ export const yearsAgo = (years, extraDays = 0) => {
 };
 
 /** An account whose phone was verified by the real sign-in code flow (the replay's fixed test code), then onboarded as an adult. */
-export async function otpAccount(h, number, code, notices, { dob = '1990-05-01', name = 'Link fixture' } = {}) {
+export async function otpAccount(
+  h,
+  number,
+  code,
+  notices,
+  { dob = '1990-05-01', name = 'Link fixture' } = {},
+) {
   const phone = `+${number}`;
-  const asked = await h.call('/auth/v1/otp', { method: 'POST', body: { phone, create_user: true } });
+  const asked = await h.call('/auth/v1/otp', {
+    method: 'POST',
+    body: { phone, create_user: true },
+  });
   assert.equal(asked.status, 200, brief(asked));
-  const done = await h.call('/auth/v1/verify', { method: 'POST', body: { type: 'sms', phone, token: code } });
+  const done = await h.call('/auth/v1/verify', {
+    method: 'POST',
+    body: { type: 'sms', phone, token: code },
+  });
   assert.equal(done.status, 200, brief(done));
   assert.ok(done.data.user.phone_confirmed_at, 'the phone is not marked verified');
   h.track(done.data.user.id);
@@ -60,7 +75,14 @@ export async function otpAccount(h, number, code, notices, { dob = '1990-05-01',
   if (dob) {
     const out = await h.rpc(
       'complete_onboarding_v1',
-      { p_name: name, p_dob: dob, p_timezone: 'Asia/Kolkata', p_locale: 'en', p_terms: notices.terms, p_privacy: notices.privacy },
+      {
+        p_name: name,
+        p_dob: dob,
+        p_timezone: 'Asia/Kolkata',
+        p_locale: 'en',
+        p_terms: notices.terms,
+        p_privacy: notices.privacy,
+      },
       token,
     );
     assert.equal(out.ok, true, `onboarding failed: ${brief(out)}`);
@@ -69,7 +91,11 @@ export async function otpAccount(h, number, code, notices, { dob = '1990-05-01',
 }
 
 /** A phone account made through the admin API (phone confirmed or not), signed in by phone and password, then onboarded. */
-export async function adminPhoneAccount(h, notices, { phone = nextPhone(), confirmed = true, dob = '1990-05-01', onboard = true } = {}) {
+export async function adminPhoneAccount(
+  h,
+  notices,
+  { phone = nextPhone(), confirmed = true, dob = '1990-05-01', onboard = true } = {},
+) {
   const password = `${randomUUID()}aA1!`;
   const created = await h.call('/auth/v1/admin/users', {
     method: 'POST',
@@ -80,13 +106,23 @@ export async function adminPhoneAccount(h, notices, { phone = nextPhone(), confi
   h.track(created.data.id);
   let token = null;
   if (confirmed) {
-    const login = await h.call('/auth/v1/token?grant_type=password', { method: 'POST', body: { phone, password } });
+    const login = await h.call('/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      body: { phone, password },
+    });
     assert.equal(login.ok, true, brief(login));
     token = login.data.access_token;
     if (onboard && dob) {
       const out = await h.rpc(
         'complete_onboarding_v1',
-        { p_name: 'Phone fixture', p_dob: dob, p_timezone: 'Asia/Kolkata', p_locale: 'en', p_terms: notices.terms, p_privacy: notices.privacy },
+        {
+          p_name: 'Phone fixture',
+          p_dob: dob,
+          p_timezone: 'Asia/Kolkata',
+          p_locale: 'en',
+          p_terms: notices.terms,
+          p_privacy: notices.privacy,
+        },
         token,
       );
       assert.equal(out.ok, true, `onboarding failed: ${brief(out)}`);
@@ -104,8 +140,8 @@ export async function minorAccount(h, sql, notices, phone = nextPhone()) {
   return account;
 }
 
-
-export const adminRpc = (h, name, body) => h.call(`/rest/v1/rpc/${name}`, { method: 'POST', admin: true, body });
+export const adminRpc = (h, name, body) =>
+  h.call(`/rest/v1/rpc/${name}`, { method: 'POST', admin: true, body });
 export const invitePreview = (h, user, gymId, memberId) =>
   h.rpc('gym_invite_preview_staff_v1', { p_gym: gymId, p_member: memberId }, user.token);
 export const inviteCmd = (h, user, gymId, kind, payload, id = randomUUID()) =>
@@ -117,7 +153,14 @@ export const claim = (h, user, token, notice = 'dev') =>
  * Previews and sends one invite for a register row, then runs the capturing test provider once and reads the code it captured. The
  * code is returned to the test only; nothing prints it. `scenario` lets a test send through an ambiguous provider.
  */
-export async function sendInvite(h, sql, staff, gymId, memberId, { inviteId = randomUUID(), notice = 'dev', dispatch = true } = {}) {
+export async function sendInvite(
+  h,
+  sql,
+  staff,
+  gymId,
+  memberId,
+  { inviteId = randomUUID(), notice = 'dev', dispatch = true } = {},
+) {
   const preview = ok(await invitePreview(h, staff, gymId, memberId), 'invite preview');
   assert.equal(preview.eligible, true, `not eligible: ${JSON.stringify(preview.blockers)}`);
   const out = await inviteCmd(h, staff, gymId, 'invite.send', {
@@ -130,7 +173,14 @@ export async function sendInvite(h, sql, staff, gymId, memberId, { inviteId = ra
   const sent = ok(out, 'invite.send');
   let code = null;
   if (dispatch) {
-    ok(await adminRpc(h, 'message_dispatch_test_v1', { p_worker: 'g18-suite', p_limit: 50, p_scenario: 'accept' }), 'dispatch');
+    ok(
+      await adminRpc(h, 'message_dispatch_test_v1', {
+        p_worker: 'g18-suite',
+        p_limit: 50,
+        p_scenario: 'accept',
+      }),
+      'dispatch',
+    );
     code = capturedCode(sql, sent.messageId);
   }
   return { inviteId, sent, preview, code };

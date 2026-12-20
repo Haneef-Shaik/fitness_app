@@ -398,7 +398,7 @@ CAUGHT invite-list-names-the-claimant (link): the invite list names no claimant
 
 === G18.api attempt 2 ===
 Replay: disposable fitlog_g18_replay on 644xx, built from the committed migrations (including 20261222090300). Never the shared stack.
-Part A: the 84 link-suite mutations (verify-gym-link, 49 checks), one full pass of the runner at commit 'dual-role card pinned and planted' (verify-gym-link.mjs did not change after it).
+Part A: the 84 link-suite mutations (verify-gym-link, 49 checks), run alone on their own fresh replay at the final suites. An earlier interleaved pass (also 84 of 84 caught) was discarded as evidence because the messages mutations in it polluted the database.
 Mutations that carry `expect` are CAUGHT only if a failing check name contains the intended check text; otherwise MISSED. 27 mutations carry one.
 Part B: the 45 messages-suite mutations, run on a fresh replay after the messages suite was made repeatable and extended (see handoff, "Mutation checks"). The first full pass had a MISSED
 invite-follows-message-downgrades-delivered and, on investigation, polluted state in the messages suite (the earlier attempt-1 results for the messages mutations were partly caught for that reason).
@@ -406,7 +406,7 @@ Two mutations were retired or replaced: `report-invite-body-kept` (provably equi
 the trigger itself is mutated by `invite-body-kept-after-final-state`) and the invite-sync mutation, which was equivalent and now removes the delivered guard of the failed branch.
 Final summary line of each part follows its list.
 
---- Part A: link suite ---
+--- Part A: link suite (its own fresh replay at the final suites, run with only the 84 link mutations; no messages mutation ran before or between) ---
 CAUGHT h1-register-read-member-branch-restored (link): a direct table read of the member's own register row must answer nothing
     not ok - H1: a direct read of the member's own register row, by any column list, returns no row and no staff-only text
     not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
@@ -646,6 +646,7 @@ CAUGHT worker-claim-open-to-members (link): worker functions are service role on
     not ok - the worker, provider and enqueue functions refuse every signed-in role
     not ok - grants: no private table is open to a signed-in or signed-out role, the worker functions are service role only, and the member and staff functions are closed to anon
 CAUGHT enqueue-open-to-members (link): a signed-in account cannot queue a message
+    not ok - the worker, provider and enqueue functions refuse every signed-in role
     not ok - grants: no private table is open to a signed-in or signed-out role, the worker functions are service role only, and the member and staff functions are closed to anon
 CAUGHT claim-open-to-anon (link): a claim needs a signed-in account
     not ok - grants: no private table is open to a signed-in or signed-out role, the worker functions are service role only, and the member and staff functions are closed to anon

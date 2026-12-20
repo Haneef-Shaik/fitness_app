@@ -1,0 +1,37 @@
+# cold-start-run.mjs and cold-start.mjs mutation checks, QA-3.cold, 2026-12-20T09:04:43Z. Each mutant applied, the module's test file run, restored.
+== probe says yes to every picture: # fail 4
+not ok 3 - the time is when Today is drawn, not when a frame as large as the splash appears
+not ok 4 - a start that only ever shows the splash is a failure
+not ok 5 - a run whose Today never draws a header is a failure: the tab bar alone is not Today
+not ok 11 - the first run keeps a picture when the screen changed a lot, and the trace says what each picture was
+== tap counts as registered on any picture: # fail 2
+not ok 6 - the first tab tap is made at the tab, once per run, and registers when the tab bar shows Train selected
+not ok 7 - a tap that changes nothing within the bound is a lost tap
+== Train reference may equal Today: # fail 1
+not ok 10 - a tap that leaves the reference screen unchanged cannot make a Train reference
+== tap aims at the corner of the tab: # fail 2
+not ok 1 - tabTarget is the centre of the named tab in the view tree, and a missing tab is an error
+not ok 6 - the first tab tap is made at the tab, once per run, and registers when the tab bar shows Train selected
+== steady shot accepts any two pictures: # fail 1
+not ok 2 - steadyShot returns the second of two matching pictures and gives up on a screen that keeps changing
+== no tap per run: # fail 2
+not ok 6 - the first tab tap is made at the tab, once per run, and registers when the tab bar shows Train selected
+not ok 8 - a Train screen with a different header still counts as Train: the probe looks at its own reference
+== tap limit ignored (never lost): # fail 1
+not ok 6 - the first tab tap is made at the tab, once per run, and registers when the tab bar shows Train selected
+== blank Today reference accepted: # fail 8
+not ok 3 - the time is when Today is drawn, not when a frame as large as the splash appears
+not ok 4 - a start that only ever shows the splash is a failure
+not ok 5 - a run whose Today never draws a header is a failure: the tab bar alone is not Today
+not ok 6 - the first tab tap is made at the tab, once per run, and registers when the tab bar shows Train selected
+== probe made optional: # fail 1
+not ok 4 - a probe is required: there is no default that a splash could pass
+== tap made on a run that never drew: # fail 1
+not ok 13 - no tap is made on a run whose screen never drew
+== tap failures not counted: # fail 1
+not ok 12 - the first tab tap after the screen draws is made once per run and its outcome is recorded; a lost tap is a tap failure, not a drawn-time failure
+== drawn time measured from the host clock zero: # fail 1
+not ok 10 - the loop yields to the event loop between probes, so a proxy served by this same process can answer the app (QA-3.rest)
+restored:
+# pass 24
+# fail 0

@@ -19,7 +19,8 @@ import {
 import { auditScreen } from './a11y-tree.mjs';
 import { measureScreen, sameScreen } from './contrast.mjs';
 import { fetchRecoveryDeepLink } from './recovery-link.mjs';
-import { DRAWN_MIN_BYTES, measureColdStarts } from './cold-start.mjs';
+import { measureColdStarts } from './cold-start.mjs';
+import { runColdStart } from './cold-start-run.mjs';
 import {
   adb,
   adbAsync,
@@ -28,7 +29,6 @@ import {
   dumpUi,
   imeTop,
   readDevice,
-  screenBytes,
   screenshot,
   screenshotAsync,
 } from './device.mjs';
@@ -420,16 +420,17 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
         // Not blocking: the fault proxy is served by this process, and a blocked loop made the app wait out its own deadline (QA-3.rest).
         const adbOf = (args) =>
           (deps.adbAsync ?? deps.adb)(options.serial, args, { allowFailure: true });
-        // What the first start showed, as (ms after the start, screenshot bytes): it says what the screen was doing while it waited.
-        const trace = [];
-        let starts = 0;
-        let startedAt = 0;
-        const measured = await (deps.coldStart ?? measureColdStarts)({
+        const { measured, trace } = await (deps.coldStartRun ?? runColdStart)({
           runs: step.coldStart.runs,
-          start: async () => {
-            starts += 1;
+          adb: adbOf,
+          screenshot: () => (deps.screenshotAsync ?? screenshot)(options.serial),
+          dumpUi: () => deps.dumpUi(options.serial),
+          pause: (ms) => new Promise((done) => setTimeout(done, ms)),
+          save: (name, bytes) => writeFileSync(join(dir, name), bytes),
+          settle: () => new Promise((done) => setTimeout(done, 3000)),
+          measure: deps.coldStart ?? measureColdStarts,
+          appStart: async () => {
             await adbOf(['shell', 'am', 'force-stop', APP_ID]);
-            startedAt = Date.now();
             return adbOf([
               'shell',
               'am',
@@ -439,29 +440,12 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
               `${APP_ID}/com.fitlog.app.MainActivity`,
             ]);
           },
-          probe: async () => {
-            const shot = deps.screenBytes
-              ? null
-              : await (deps.screenshotAsync ?? screenshot)(options.serial);
-            const bytes = shot ? shot.length : deps.screenBytes(options.serial);
-            if (starts === 1) {
-              const ms = Date.now() - startedAt;
-              // A new picture is kept when the screen changed a lot since the last one kept: what the start was waiting on.
-              const last = trace.filter((t) => t.file).at(-1);
-              const file =
-                shot && (!last || Math.abs(bytes - last.bytes) > last.bytes * 0.25)
-                  ? `cold-start-first-run-${trace.length + 1}.png`
-                  : undefined;
-              if (file) writeFileSync(join(dir, file), shot);
-              trace.push({ ms, bytes, ...(file ? { file } : {}) });
-            }
-            return bytes >= DRAWN_MIN_BYTES;
-          },
-          settle: () => new Promise((done) => setTimeout(done, 3000)),
         });
         coldStarts.push({ ...measured, firstStartTrace: trace });
         if (measured.failures)
-          stepProblems.push(`${measured.failures} cold start(s) never drew the screen`);
+          stepProblems.push(`${measured.failures} cold start(s) never drew Today`);
+        if (measured.tapFailures)
+          stepProblems.push(`${measured.tapFailures} first tab tap(s) did not register`);
       } else if (step.keyboardCheck) {
         let xml;
         try {

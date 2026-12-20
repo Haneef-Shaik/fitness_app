@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  DRAWN_MIN_BYTES,
-  actionable,
-  measureColdStarts,
-  parseTotalTime,
-  percentile,
-} from './cold-start.mjs';
+import * as coldStart from './cold-start.mjs';
+import { measureColdStarts, parseTotalTime, percentile } from './cold-start.mjs';
 
 test('TotalTime is read from am start -W output, and a failed start has none', () => {
   assert.equal(parseTotalTime('Status: ok\nTotalTime: 812\nWaitTime: 820\nComplete'), 812);
@@ -22,28 +17,32 @@ test('percentiles are nearest rank: p95 of 30 samples is the 29th, of 20 the 19t
   assert.equal(percentile([7], 95), 7);
 });
 
-test('the member is ready when the tab bar is drawn, not on a splash or a log-in screen', () => {
-  assert.equal(actionable('<node text="Train" class="android.widget.TextView"/>'), true);
-  assert.equal(actionable('<node content-desc="Train"/>'), true);
-  assert.equal(actionable('<node text="I already have an account"/>'), false);
-  assert.equal(actionable('<node text="Train your best self"/>'), false);
+test('the old size test and the view-tree default are gone: a splash passes both (QA-3.rest finding)', () => {
+  assert.equal(coldStart.DRAWN_MIN_BYTES, undefined);
+  assert.equal(coldStart.actionable, undefined);
 });
 
-test('each run starts the app, polls the tree until the tab bar shows, and reports both figures', async () => {
+test('a probe is required: there is no default that a splash could pass', async () => {
+  await assert.rejects(
+    measureColdStarts({ runs: 1, start: () => 'TotalTime: 1' }),
+    /needs a probe/,
+  );
+});
+
+test('each run starts the app, polls the probe until the screen is drawn, and reports both figures', async () => {
   let clock = 0;
-  const now = () => clock;
   let run = 0;
   const result = await measureColdStarts({
     runs: 3,
-    now,
+    now: () => clock,
     start: () => {
       run += 1;
       clock += 100;
       return `TotalTime: ${700 + run * 10}`;
     },
-    dump: () => {
+    probe: () => {
       clock += 1000;
-      return clock % 3000 < 1000 ? '<node text="Train"/>' : '<node text="splash"/>';
+      return clock % 3000 < 1000;
     },
   });
   assert.deepEqual(
@@ -53,10 +52,10 @@ test('each run starts the app, polls the tree until the tab bar shows, and repor
   assert.equal(result.samples.length, 3);
   assert.equal(result.failures, 0);
   assert.equal(result.totalTime.p95, 730);
-  assert.ok(result.actionable.p95 >= 1000);
+  assert.ok(result.drawn.p95 >= 1000);
 });
 
-test('a run that never shows the tab bar, or never starts, is a failure and not a fast sample', async () => {
+test('a run that never draws the screen, or never starts, is a failure and not a fast sample', async () => {
   let clock = 0;
   const result = await measureColdStarts({
     runs: 2,
@@ -66,15 +65,15 @@ test('a run that never shows the tab bar, or never starts, is a failure and not 
       clock += 10;
       return 'Error type 3';
     },
-    dump: () => {
+    probe: () => {
       clock += 1000;
-      return '<node text="splash"/>';
+      return false;
     },
   });
   assert.equal(result.failures, 2);
   assert.equal(result.totalTime.n, 0);
-  assert.equal(result.actionable.n, 0);
-  assert.equal(result.actionable.p95, null);
+  assert.equal(result.drawn.n, 0);
+  assert.equal(result.drawn.p95, null);
 });
 
 test('p95 is the nearest rank of the sorted samples, however the samples arrive', () => {
@@ -89,8 +88,8 @@ test('p95 is the nearest rank of the sorted samples, however the samples arrive'
   );
 });
 
-test('a start without a TotalTime and a start whose tab bar never shows are told apart, and both count as failures', async () => {
-  const run = async (start, dump) => {
+test('a start without a TotalTime and a start whose screen never draws are told apart, and both count as failures', async () => {
+  const run = async (start, drawn) => {
     let clock = 0;
     return measureColdStarts({
       runs: 1,
@@ -100,23 +99,23 @@ test('a start without a TotalTime and a start whose tab bar never shows are told
         clock += 10;
         return start;
       },
-      dump: () => {
+      probe: () => {
         clock += 1000;
-        return dump;
+        return drawn;
       },
     });
   };
-  const noTotal = await run('Error type 3', '<node text="Train"/>');
+  const noTotal = await run('Error type 3', true);
   assert.equal(noTotal.failures, 1);
   assert.equal(noTotal.totalTime.n, 0);
-  assert.equal(noTotal.actionable.n, 1);
-  const noTabs = await run('TotalTime: 700', '<node text="splash"/>');
-  assert.equal(noTabs.failures, 1);
-  assert.equal(noTabs.totalTime.n, 1);
-  assert.equal(noTabs.actionable.n, 0);
+  assert.equal(noTotal.drawn.n, 1);
+  const neverDrawn = await run('TotalTime: 700', false);
+  assert.equal(neverDrawn.failures, 1);
+  assert.equal(neverDrawn.totalTime.n, 1);
+  assert.equal(neverDrawn.drawn.n, 0);
 });
 
-test('a probe can replace the view-tree read: the start counts as drawn when the probe says so', async () => {
+test('the time is the host clock at the moment the probe says yes, measured from the start command', async () => {
   let clock = 0;
   let calls = 0;
   const result = await measureColdStarts({
@@ -133,8 +132,7 @@ test('a probe can replace the view-tree read: the start counts as drawn when the
     },
   });
   assert.equal(result.failures, 0);
-  assert.equal(result.actionable.p95, 900 + 3 * 400);
-  assert.equal(DRAWN_MIN_BYTES, 100_000);
+  assert.equal(result.drawn.p95, 900 + 3 * 400);
 });
 
 test('the loop yields to the event loop between probes, so a proxy served by this same process can answer the app (QA-3.rest)', async () => {
@@ -151,7 +149,7 @@ test('the loop yields to the event loop between probes, so a proxy served by thi
     probe: () => served,
   });
   assert.equal(result.failures, 0, 'the timer fired while the loop was probing');
-  assert.ok(result.actionable.max < 1500);
+  assert.ok(result.drawn.max < 1500);
 });
 
 test('start and probe may be asynchronous: each is awaited', async () => {
@@ -167,4 +165,58 @@ test('start and probe may be asynchronous: each is awaited', async () => {
   assert.equal(result.totalTime.p50, 800);
   assert.equal(probes, 3);
   assert.equal(result.failures, 0);
+});
+
+test('the first tab tap after the screen draws is made once per run and its outcome is recorded; a lost tap is a tap failure, not a drawn-time failure', async () => {
+  let clock = 0;
+  let run = 0;
+  const taps = [];
+  const result = await measureColdStarts({
+    runs: 3,
+    now: () => clock,
+    start: () => {
+      run += 1;
+      clock += 100;
+      return 'TotalTime: 800';
+    },
+    probe: () => {
+      clock += 400;
+      return true;
+    },
+    afterDrawn: async (n) => {
+      taps.push(n);
+      return n === 2 ? { registered: false, ms: null } : { registered: true, ms: 300 + n };
+    },
+  });
+  assert.deepEqual(taps, [1, 2, 3]);
+  assert.equal(result.failures, 0);
+  assert.equal(result.tapFailures, 1);
+  assert.deepEqual(
+    result.samples.map((s) => s.tap.registered),
+    [true, false, true],
+  );
+  assert.equal(result.tap.n, 2);
+  assert.equal(result.tap.max, 303);
+});
+
+test('no tap is made on a run whose screen never drew', async () => {
+  let clock = 0;
+  let taps = 0;
+  const result = await measureColdStarts({
+    runs: 1,
+    now: () => clock,
+    limitMs: 2000,
+    start: () => 'TotalTime: 800',
+    probe: () => {
+      clock += 500;
+      return false;
+    },
+    afterDrawn: async () => {
+      taps += 1;
+      return { registered: true, ms: 1 };
+    },
+  });
+  assert.equal(taps, 0);
+  assert.equal(result.failures, 1);
+  assert.equal(result.tapFailures, 0);
 });

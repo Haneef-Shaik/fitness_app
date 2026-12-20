@@ -208,7 +208,7 @@ test('what prepare seeds as flowEnv reaches every flow as its own values', async
     assert.deepEqual(seen, [{ OLD_DATE: '4 Nov 2026' }]);
   }));
 
-test('a coldStart step measures through the allowed adb calls and records the samples; a run that never shows the tab bar fails the journey', async () =>
+test('a coldStart step starts the app through the allowed adb calls, records the samples, and fails the journey on a run that never drew Today or a tap that did not register', async () =>
   inTemp(async (out) => {
     const calls = [];
     const proxy = fakeProxy();
@@ -219,14 +219,24 @@ test('a coldStart step measures through the allowed adb calls and records the sa
       { id: 'CS', options: { serial: 's' }, device: {}, keys: { k: 1 }, proxy, out },
       {
         ...real,
-        coldStart: async (args) => {
+        coldStartRun: async (args) => {
           asked.push(args.runs);
-          args.start();
-          args.probe();
-          return { samples: [], failures: 1, totalTime: {}, actionable: {} };
+          await args.appStart();
+          await args.screenshot();
+          return {
+            measured: {
+              samples: [],
+              failures: 1,
+              tapFailures: 2,
+              totalTime: {},
+              drawn: {},
+              tap: {},
+            },
+            trace: [{ ms: 1, bytes: 2, matches: false, problems: ['header'] }],
+          };
         },
+        screenshotAsync: async () => Buffer.alloc(0),
         dumpUi: () => '<node text="Train"/>',
-        screenBytes: () => 150_000,
         readServer: async () => ({ sessions: [], sets: [], occurrences: [] }),
       },
     );
@@ -234,7 +244,8 @@ test('a coldStart step measures through the allowed adb calls and records the sa
     assert.ok(journey.steps.some((step) => step.coldStart));
     assert.ok(calls.some((call) => /am start -W -n .*MainActivity/.test(call)));
     assert.ok(calls.some((call) => /am force-stop/.test(call)));
-    assert.match(result.problems.join('\n'), /never drew the screen/);
+    assert.match(result.problems.join('\n'), /never drew Today/);
+    assert.match(result.problems.join('\n'), /2 first tab tap\(s\) did not register/);
   }));
 
 test('an a11yTree step audits the screen on the phone and fails the journey on an unnamed or small control', async () =>

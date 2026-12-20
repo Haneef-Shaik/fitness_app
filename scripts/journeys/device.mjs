@@ -166,9 +166,6 @@ export function screenshot(serial) {
   return run.status === 0 && run.stdout ? run.stdout : Buffer.alloc(0);
 }
 
-/** The size in bytes of a screenshot: a splash screen compresses to far fewer bytes than a drawn screen. */
-export const screenBytes = (serial) => screenshot(serial).length;
-
 /** The window manager's inset frame of the soft keyboard: its top edge in pixels while it is shown, null when it is hidden. */
 export function parseImeTop(text) {
   const shown = [...text.matchAll(/type=ime frame=\[\d+,(\d+)\]\[\d+,\d+\][^\n]*?visible=true/g)];

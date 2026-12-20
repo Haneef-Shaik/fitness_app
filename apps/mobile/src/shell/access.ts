@@ -1,3 +1,4 @@
+import { parseWorkspaces } from '@/features/gym/workspaces';
 import { requireBackend } from '@/lib/supabase';
 import type { GymAccess } from './deep-link';
 import type { ConsentPurpose } from './routes';
@@ -99,19 +100,22 @@ function failure(response: {
   });
 }
 
-export async function loadGymAccess(userId: string): Promise<GymAccess> {
-  const db = requireBackend();
-  const [roles, links] = await Promise.all([
-    db
-      .from('gym_roles')
-      .select('gym_id,role,user_id,revoked_at')
-      .eq('user_id', userId)
-      .is('revoked_at', null),
-    db.from('gym_members').select('id,gym_id').eq('linked_user_id', userId),
-  ]);
-  if (roles.error) throw failure({ error: roles.error, status: roles.status });
-  if (links.error) throw failure({ error: links.error, status: links.status });
-  return toGymAccess(userId, roles.data, links.data);
+/**
+ * The account's gyms from the server's own list (`gym_workspaces_v1`, G18.api): the roles it holds and the register row it is
+ * linked to. A linked member cannot read `gym_members` directly (H1), so the link can only be known through this list, which
+ * also leaves out a closed gym and an archived row. One read answers both questions, for the signed-in account.
+ */
+export async function loadGymAccess(_userId: string): Promise<GymAccess> {
+  const { data, error, status } = await requireBackend().rpc('gym_workspaces_v1');
+  if (error) throw failure({ error, status });
+  const roles = new Map<string, string>();
+  const linked = new Map<string, string>();
+  for (const workspace of parseWorkspaces(data)) {
+    if (workspace.role !== null) roles.set(workspace.gymId, workspace.role);
+    if (workspace.linkedMemberId !== null && !linked.has(workspace.gymId))
+      linked.set(workspace.gymId, workspace.linkedMemberId);
+  }
+  return { roles, linked };
 }
 
 export async function loadAcceptedConsent(): Promise<ReadonlySet<ConsentPurpose>> {

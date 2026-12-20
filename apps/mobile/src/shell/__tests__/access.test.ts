@@ -7,11 +7,16 @@ import {
 } from '../access';
 
 const mockFrom = jest.fn();
-jest.mock('@/lib/supabase', () => ({ requireBackend: () => ({ from: mockFrom }) }));
+const mockRpc = jest.fn();
+jest.mock('@/lib/supabase', () => ({
+  requireBackend: () => ({ from: mockFrom, rpc: mockRpc }),
+}));
 
 const G1 = 'AAAAAAAA-1111-4111-8111-111111111111';
 const g1 = G1.toLowerCase();
 const G2 = '22222222-2222-4222-8222-222222222222';
+const M1 = '33333333-3333-4333-8333-333333333333';
+const M9 = '99999999-9999-4999-8999-999999999999';
 
 describe('toGymAccess', () => {
   it('keeps only this user’s active roles, keyed by lower-case gym id', () => {
@@ -147,76 +152,75 @@ function query(result: { data: unknown; error: unknown; status?: number }) {
   return chain;
 }
 
+const workspace = (gymId: string, role: string | null, linkedMemberId: string | null) => ({
+  gymId,
+  name: 'Gym',
+  code: 'GYM',
+  timezone: 'Asia/Kolkata',
+  role,
+  linkedMemberId,
+});
+const answer = (data: unknown, error: unknown = null, status = 200) =>
+  mockRpc.mockResolvedValue({ data, error, status });
+
 describe('loaders', () => {
-  it('reads roles and links for the signed-in user', async () => {
-    mockFrom.mockImplementation((table: string) =>
-      table === 'gym_roles'
-        ? query({
-            data: [{ gym_id: G1, role: 'manager', user_id: 'u1', revoked_at: null }],
-            error: null,
-          })
-        : query({ data: [{ id: 'm1', gym_id: G2 }], error: null }),
-    );
-    const access = await loadGymAccess('u1');
-    expect(access.roles.get(g1)).toBe('manager');
-    expect(access.linked.get(G2)).toBe('m1');
+  beforeEach(() => {
+    mockRpc.mockReset();
+    mockFrom.mockReset();
   });
 
-  it('asks only for this user’s active roles and this user’s linked register rows', async () => {
-    const chains: Record<string, ReturnType<typeof query>> = {};
-    const chain = (table: string) => {
-      const found = chains[table];
-      if (!found) throw new Error(`table ${table} was not read`);
-      return found;
-    };
-    mockFrom.mockImplementation((table: string) => {
-      chains[table] = query({ data: [], error: null });
-      return chains[table];
-    });
+  it('reads roles and links from the server list of this account’s gyms (gym_workspaces_v1)', async () => {
+    answer([workspace(G1, 'manager', null), workspace(G2, null, M1)]);
+    const access = await loadGymAccess('u1');
+    expect(mockRpc).toHaveBeenCalledWith('gym_workspaces_v1');
+    expect(access.roles.get(g1)).toBe('manager');
+    expect(access.linked.get(G2)).toBe(M1);
+  });
+
+  it('keeps a person who is staff and also a linked member in both maps', async () => {
+    answer([workspace(G1, 'owner', M9)]);
+    const access = await loadGymAccess('u1');
+    expect(access.roles.get(g1)).toBe('owner');
+    expect(access.linked.get(g1)).toBe(M9);
+  });
+
+  it('never reads gym_members or gym_roles directly: a linked member’s register row is not readable (H1)', async () => {
+    answer([workspace(G2, null, M1)]);
     await loadGymAccess('u1');
-    expect(chain('gym_roles').select).toHaveBeenCalledWith('gym_id,role,user_id,revoked_at');
-    expect(chain('gym_roles').eq).toHaveBeenCalledWith('user_id', 'u1');
-    expect(chain('gym_roles').is).toHaveBeenCalledWith('revoked_at', null);
-    expect(chain('gym_members').select).toHaveBeenCalledWith('id,gym_id');
-    expect(chain('gym_members').eq).toHaveBeenCalledWith('linked_user_id', 'u1');
+    expect(mockFrom).not.toHaveBeenCalledWith('gym_members');
+    expect(mockFrom).not.toHaveBeenCalledWith('gym_roles');
+  });
+
+  it('leaves out an entry that is neither a staff role nor a link, and one that does not parse', async () => {
+    answer([workspace(G1, 'trainer', null), { gymId: 'x' }, workspace(G2, null, M1)]);
+    const access = await loadGymAccess('u1');
+    expect([...access.roles]).toEqual([]);
+    expect([...access.linked]).toEqual([[G2, M1]]);
   });
 
   it('keeps the HTTP status beside the code on a failed read, so an auth failure is seen as one', async () => {
-    mockFrom.mockImplementation(() =>
-      query({ data: null, error: { message: 'jwt expired', code: 'PGRST301' }, status: 401 }),
-    );
+    answer(null, { message: 'jwt expired', code: 'PGRST301' }, 401);
     const failure = await loadGymAccess('u1').catch((error: unknown) => error);
     expect(failure).toMatchObject({ message: 'jwt expired', code: 'PGRST301', status: 401 });
     expect(isAuthFailure(failure)).toBe(true);
+    mockFrom.mockImplementation(() =>
+      query({ data: null, error: { message: 'jwt expired', code: 'PGRST301' }, status: 401 }),
+    );
     const consent = await loadAcceptedConsent().catch((error: unknown) => error);
     expect(isAuthFailure(consent)).toBe(true);
   });
 
   it('does not call a dropped connection an auth failure', async () => {
-    mockFrom.mockImplementation(() =>
-      query({ data: null, error: { message: 'fetch failed', code: '' }, status: 0 }),
-    );
+    answer(null, { message: 'fetch failed', code: '' }, 0);
     expect(isAuthFailure(await loadGymAccess('u1').catch((error: unknown) => error))).toBe(false);
   });
 
-  it('rejects when only one of the two reads fails', async () => {
-    mockFrom.mockImplementation((table: string) =>
-      table === 'gym_roles'
-        ? query({ data: [], error: null })
-        : query({ data: null, error: new Error('links down') }),
-    );
-    await expect(loadGymAccess('u1')).rejects.toThrow('links down');
-    mockFrom.mockImplementation((table: string) =>
-      table === 'gym_roles'
-        ? query({ data: null, error: new Error('roles down') })
-        : query({ data: [], error: null }),
-    );
-    await expect(loadGymAccess('u1')).rejects.toThrow('roles down');
-  });
-
-  it('rejects when a read fails, so the gate fails closed instead of showing nothing is wrong', async () => {
-    mockFrom.mockImplementation(() => query({ data: null, error: new Error('rls') }));
+  it('rejects when the read fails or is not a list, so the gate fails closed', async () => {
+    answer(null, new Error('rls'));
     await expect(loadGymAccess('u1')).rejects.toThrow('rls');
+    answer({ not: 'a list' });
+    await expect(loadGymAccess('u1')).rejects.toThrow(/list/);
+    mockFrom.mockImplementation(() => query({ data: null, error: new Error('rls') }));
     await expect(loadAcceptedConsent()).rejects.toThrow('rls');
   });
 

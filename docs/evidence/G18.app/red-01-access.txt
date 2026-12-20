@@ -1,0 +1,30 @@
+    ✓ compares instants, not text: a later event written with a time-zone offset still wins
+    ✓ does not call a dropped connection an auth failure
+    ✓ drops a purpose that was accepted and later withdrawn
+    ✓ fails closed on a tie in time: an acceptance never beats a withdrawal, in either row order
+    ✓ keeps an acceptance when the only withdrawal has an unreadable time
+    ✓ keeps only this user’s active roles, keyed by lower-case gym id (1 ms)
+    ✓ maps each linked gym to the first register row linked for it (1 ms)
+    ✓ re-adds a purpose accepted again after a withdrawal, whatever the row order
+    ✓ reads the accepted consent purposes
+    ✓ reads the consent events newest first, leaving scoping to the member to row-level security
+    ✓ recognises { code: '42501' } as the session or role being gone
+    ✓ recognises { code: 'PGRST301' } as the session or role being gone
+    ✓ recognises { code: 'PGRST302' } as the session or role being gone
+    ✓ recognises { code: 'PGRST303' } as the session or role being gone
+    ✓ recognises { status: 401 } as the session or role being gone (1 ms)
+    ✓ recognises { status: 403 } as the session or role being gone
+    ✓ treats "offline" as a dropped connection
+    ✓ treats 42 as a dropped connection
+    ✓ treats [Error: Network request failed] as a dropped connection
+    ✓ treats a declined decision as not accepted and ignores unknown purposes
+    ✓ treats an unreadable time as the oldest, so it cannot hide a newer withdrawal (1 ms)
+    ✓ treats null as a dropped connection
+    ✓ treats undefined as a dropped connection
+    ✓ treats {"code": "08006"} as a dropped connection
+    ✓ treats {"code": "PGRST3010"} as a dropped connection
+    ✓ treats {"code": "PGRST304"} as a dropped connection
+    ✓ treats {"status": 404} as a dropped connection
+    ✓ treats {"status": 500} as a dropped connection
+    ✕ keeps a person who is staff and also a linked member in both maps (1 ms)
+    ✕ keeps the HTTP status beside the code on a failed read, so an auth failure is seen as one (1 ms)

@@ -450,12 +450,28 @@
       "at": "2026-12-19T16:03:42.798Z"
     },
     "QA-3.rest": {
-      "status": "claimed",
+      "status": "in review",
       "who": "implementer",
-      "ref": "plan/qa-3-rest",
-      "note": "attempt 3 after verifier fail (verdict-attempt2.md)",
+      "ref": "plan/qa-3-rest@682d1ffc",
+      "note": "attempt 3 ready for verification",
       "by": "session:implementer",
-      "at": "2026-12-20T06:21:12.450Z"
+      "at": "2026-12-20T08:16:17.136Z"
+    },
+    "OW-3": {
+      "status": "done",
+      "who": "You",
+      "ref": "",
+      "note": "",
+      "by": "session:You",
+      "at": "2026-12-20T07:12:45.846Z"
+    },
+    "MB-1.google": {
+      "status": "claimed",
+      "who": "S4",
+      "ref": "plan/mb-1-google",
+      "note": "",
+      "by": "session:S4",
+      "at": "2026-12-20T07:20:26.750Z"
     }
   }
 }

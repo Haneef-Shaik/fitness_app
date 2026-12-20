@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="17" failures="0">
+  <testcase name="AC01 Chest day planned, logged, finished and reloaded" classname="journeys" time="855.9" />
+  <testcase name="AC14 Double tap, lost response and kill after feedback leave exactly one durable set" classname="journeys" time="732.3" />
+  <testcase name="AC38 A finished workout moves to the planned day it belonged to, with the old day reset" classname="journeys" time="163.3" />
+  <testcase name="D17 A set logged offline survives a refused session and is delivered once after sign-in" classname="journeys" time="581.6" />
+  <testcase name="AC29 Queued work stays with its account: sign out is refused, then a second member sees nothing of it" classname="journeys" time="892.2" />
+  <testcase name="AC30 AC32 Export and erasure from Settings with the worker killed (kill -9) in the middle of each job and started again" classname="journeys" time="776.2" />
+  <testcase name="AC15 An exercise and a food edited after use leave the old workout and the diary as they were" classname="journeys" time="451.8" />
+  <testcase name="AC29 Two devices change the same set: the member keeps the server version" classname="journeys" time="253.3" />
+  <testcase name="AC29 Two devices change the same set: the member applies theirs as a correction" classname="journeys" time="224.6" />
+  <testcase name="The new-password link an operator makes (admin generate_link) is refused by the app: no new-password screen, still signed out" classname="journeys" time="41.0" />
+  <testcase name="Daylight contrast of the live logger, read through Maestro (the phone view-tree dump cannot idle on it): text, and the edge of each control" classname="journeys" time="332.7" />
+  <testcase name="AC31 Notifications denied: the primer, the system prompt, &quot;Reminders are off&quot;, and the app carries on" classname="journeys" time="557.0" />
+  <testcase name="Daylight contrast: the two sign-in screens and the five main screens in the light appearance, captured and their text measured" classname="journeys" time="313.4" />
+  <testcase name="Box 8: the soft keyboard never covers a sign-in or sign-up input or its action button" classname="journeys" time="358.8" />
+  <testcase name="AC02 AC03 AC17 Previous workout, volume and e1RM, and a past workout edited" classname="journeys" time="355.5" />
+  <testcase name="AC05 AC16 AC19 AC42 Body trend, goals, a deleted weight and a unit change" classname="journeys" time="340.2" />
+  <testcase name="AC04 AC18 A diary with unknown macros and a manual meal over target" classname="journeys" time="226.9" />
+</testsuite>

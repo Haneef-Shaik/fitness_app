@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="127.24" timestamp="2026-12-20T18:39:59">
+    <testcase id="AC30 The export is ready, opens and is handed to the share sheet" name="AC30 The export is ready, opens and is handed to the share sheet" classname="AC30 The export is ready, opens and is handed to the share sheet" file="journeys/flows/wk-3-export-ready.yaml" time="127.228" timestamp="2026-12-20T18:39:59" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

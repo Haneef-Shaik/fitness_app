@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="134.575" timestamp="2026-12-20T18:49:58">
+    <testcase id="AC15 Edit a food after use; the diary keeps what was logged" name="AC15 Edit a food after use; the diary keeps what was logged" classname="AC15 Edit a food after use; the diary keeps what was logged" file="journeys/flows/sn-3-edit-food.yaml" time="134.561" timestamp="2026-12-20T18:49:58" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="85.68" timestamp="2026-12-20T18:43:46">
+    <testcase id="AC30 After erasure the phone is signed out and the old password is refused" name="AC30 After erasure the phone is signed out and the old password is refused" classname="AC30 After erasure the phone is signed out and the old password is refused" file="journeys/flows/wk-5-refused.yaml" time="85.667" timestamp="2026-12-20T18:43:46" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

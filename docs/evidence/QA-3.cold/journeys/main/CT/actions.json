@@ -1,0 +1,2550 @@
+{
+  "actions": [],
+  "keyboard": [],
+  "coldStarts": [],
+  "screens": [],
+  "contrasts": [
+    {
+      "name": "Welcome",
+      "measured": 8,
+      "lowest": [
+        {
+          "text": "Log a set in three seconds, a meal from a photo, and see your records climb.",
+          "ratio": 5.72,
+          "large": false,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            254,
+            252,
+            244
+          ],
+          "bounds": [
+            48,
+            650,
+            1032,
+            794
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 6.07,
+          "large": true,
+          "text_rgb": [
+            76,
+            86,
+            46
+          ],
+          "background_rgb": [
+            220,
+            232,
+            180
+          ],
+          "bounds": [
+            468,
+            1118,
+            540,
+            1190
+          ]
+        },
+        {
+          "text": "Get started",
+          "ratio": 6.09,
+          "large": false,
+          "text_rgb": [
+            73,
+            94,
+            0
+          ],
+          "background_rgb": [
+            202,
+            253,
+            0
+          ],
+          "bounds": [
+            424,
+            1352,
+            655,
+            1412
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 6.96,
+          "large": true,
+          "text_rgb": [
+            73,
+            94,
+            0
+          ],
+          "background_rgb": [
+            250,
+            252,
+            225
+          ],
+          "bounds": [
+            84,
+            1118,
+            156,
+            1190
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 9.64,
+          "large": true,
+          "text_rgb": [
+            56,
+            56,
+            51
+          ],
+          "background_rgb": [
+            233,
+            233,
+            222
+          ],
+          "bounds": [
+            276,
+            1118,
+            348,
+            1190
+          ]
+        },
+        {
+          "text": "Train. Eat. Watch it add up.",
+          "ratio": 11.48,
+          "large": false,
+          "text_rgb": [
+            56,
+            56,
+            51
+          ],
+          "background_rgb": [
+            254,
+            252,
+            244
+          ],
+          "bounds": [
+            48,
+            158,
+            1032,
+            626
+          ]
+        },
+        {
+          "text": "English · हिन्दी",
+          "ratio": 11.48,
+          "large": false,
+          "text_rgb": [
+            56,
+            56,
+            51
+          ],
+          "background_rgb": [
+            254,
+            252,
+            244
+          ],
+          "bounds": [
+            723,
+            908,
+            981,
+            968
+          ]
+        },
+        {
+          "text": "I already have an account",
+          "ratio": 11.48,
+          "large": false,
+          "text_rgb": [
+            56,
+            56,
+            51
+          ],
+          "background_rgb": [
+            254,
+            252,
+            244
+          ],
+          "bounds": [
+            286,
+            1592,
+            794,
+            1652
+          ]
+        }
+      ],
+      "controls": {
+        "measured": 3,
+        "under3": 1,
+        "borderless": 0,
+        "lowest": [
+          {
+            "name": "Get started",
+            "ratio": 1.16,
+            "fill_rgb": [
+              202,
+              253,
+              0
+            ],
+            "border_rgb": [
+              202,
+              253,
+              0
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              1298,
+              1032,
+              1466
+            ]
+          },
+          {
+            "name": "Change language: हिन्दी",
+            "ratio": 3.82,
+            "fill_rgb": [
+              254,
+              252,
+              244
+            ],
+            "border_rgb": [
+              129,
+              129,
+              122
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              672,
+              866,
+              1032,
+              1010
+            ]
+          },
+          {
+            "name": "I already have an account",
+            "ratio": 3.82,
+            "fill_rgb": [
+              254,
+              252,
+              244
+            ],
+            "border_rgb": [
+              129,
+              129,
+              122
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              1538,
+              1032,
+              1706
+            ]
+          }
+        ]
+      },
+      "problems": [],
+      "file": "contrast-Welcome.png",
+      "settled": true
+    },
+    {
+      "name": "Log in",
+      "measured": 16,
+      "lowest": [
+        {
+          "text": "Pick up where you left off.",
+          "ratio": 5.72,
+          "large": true,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            254,
+            252,
+            244
+          ],
+          "bounds": [
+            48,
+            554,
+            1032,
+            626
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 5.72,
+          "large": true,
+          "text_rgb": [
+            85,
+            109,
+            0
+          ],
+          "background_rgb": [
+            254,
+            252,
+            244
+          ],
+          "bounds": [
+            48,
+            194,
+            120,
+            266
+          ]
+        },
+        {
+          "text": "Back",
+          "ratio": 5.72,
+          "large": true,
+          "text_rgb": [
+            85,
+            109,
+            0
+          ],
+          "background_rgb": [
+            254,
+            252,
+            244
+          ],
+          "bounds": [
+            144,
+            194,
+            250,
+            266
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 6.09,
+          "large": false,
+          "text_rgb": [
+            73,
+            94,
+            0
+          ],
+          "background_rgb": [
+            202,
+            253,
+            0
+          ],
+          "bounds": [
+            96,
+            839,
+            150,
+            893
+          ]
+        },
+        {
+          "text": "Use email",
+          "ratio": 6.09,
+          "large": false,
+          "text_rgb": [
+            73,
+            94,
+            0
+          ],
+          "background_rgb": [
+            202,
+            253,
+            0
+          ],
+          "bounds": [
+            174,
+            836,
+            367,
+            896
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 6.09,
+          "large": false,
+          "text_rgb": [
+            73,
+            94,
+            0
+          ],
+          "background_rgb": [
+            202,
+            253,
+            0
+          ],
+          "bounds": [
+            96,
+            1115,
+            150,
+            1169
+          ]
+        },
+        {
+          "text": "Use a password",
+          "ratio": 6.09,
+          "large": false,
+          "text_rgb": [
+            73,
+            94,
+            0
+          ],
+          "background_rgb": [
+            202,
+            253,
+            0
+          ],
+          "bounds": [
+            174,
+            1112,
+            486,
+            1172
+          ]
+        },
+        {
+          "text": "Log in",
+          "ratio": 6.09,
+          "large": false,
+          "text_rgb": [
+            73,
+            94,
+            0
+          ],
+          "background_rgb": [
+            202,
+            253,
+            0
+          ],
+          "bounds": [
+            479,
+            2330,
+            600,
+            2364
+          ]
+        },
+        {
+          "text": "Use phone",
+          "ratio": 10.11,
+          "large": false,
+          "text_rgb": [
+            56,
+            56,
+            51
+          ],
+          "background_rgb": [
+            239,
+            238,
+            228
+          ],
+          "bounds": [
+            487,
+            836,
+            698,
+            896
+          ]
+        },
+        {
+          "text": "Use a one-time code",
+          "ratio": 10.11,
+          "large": false,
+          "text_rgb": [
+            56,
+            56,
+            51
+          ],
+          "background_rgb": [
+            239,
+            238,
+            228
+          ],
+          "bounds": [
+            96,
+            1280,
+            504,
+            1340
+          ]
+        }
+      ],
+      "controls": {
+        "measured": 9,
+        "under3": 4,
+        "borderless": 0,
+        "lowest": [
+          {
+            "name": "Use phone",
+            "ratio": 1.14,
+            "fill_rgb": [
+              239,
+              238,
+              228
+            ],
+            "border_rgb": [
+              238,
+              237,
+              227
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              439,
+              794,
+              746,
+              938
+            ]
+          },
+          {
+            "name": "Use a one-time code",
+            "ratio": 1.14,
+            "fill_rgb": [
+              239,
+              238,
+              228
+            ],
+            "border_rgb": [
+              238,
+              237,
+              227
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              1238,
+              552,
+              1382
+            ]
+          },
+          {
+            "name": "Use email",
+            "ratio": 1.17,
+            "fill_rgb": [
+              202,
+              253,
+              0
+            ],
+            "border_rgb": [
+              202,
+              252,
+              0
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              794,
+              415,
+              938
+            ]
+          },
+          {
+            "name": "Use a password",
+            "ratio": 1.17,
+            "fill_rgb": [
+              202,
+              253,
+              0
+            ],
+            "border_rgb": [
+              202,
+              252,
+              0
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              1070,
+              534,
+              1214
+            ]
+          },
+          {
+            "name": "Email",
+            "ratio": 3.82,
+            "fill_rgb": [
+              239,
+              238,
+              228
+            ],
+            "border_rgb": [
+              129,
+              129,
+              122
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              1538,
+              1032,
+              1709
+            ]
+          },
+          {
+            "name": "Password",
+            "ratio": 3.82,
+            "fill_rgb": [
+              239,
+              238,
+              228
+            ],
+            "border_rgb": [
+              129,
+              129,
+              122
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              1865,
+              1032,
+              2036
+            ]
+          },
+          {
+            "name": "Show password",
+            "ratio": 3.82,
+            "fill_rgb": [
+              254,
+              252,
+              244
+            ],
+            "border_rgb": [
+              129,
+              129,
+              122
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              2036,
+              1032,
+              2204
+            ]
+          },
+          {
+            "name": "Back",
+            "ratio": 5.72,
+            "fill_rgb": [
+              254,
+              252,
+              244
+            ],
+            "border_rgb": [
+              85,
+              109,
+              0
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              158,
+              250,
+              302
+            ]
+          },
+          {
+            "name": "Log in",
+            "ratio": 7.09,
+            "fill_rgb": [
+              202,
+              253,
+              0
+            ],
+            "border_rgb": [
+              73,
+              94,
+              0
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              2276,
+              1032,
+              2364
+            ]
+          }
+        ]
+      },
+      "problems": [],
+      "file": "contrast-Log-in.png",
+      "settled": true
+    },
+    {
+      "name": "Today",
+      "measured": 15,
+      "lowest": [
+        {
+          "text": "Nothing logged yet today",
+          "ratio": 5.32,
+          "large": true,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            96,
+            1478,
+            984,
+            1550
+          ]
+        },
+        {
+          "text": "Today",
+          "ratio": 5.32,
+          "large": false,
+          "text_rgb": [
+            85,
+            109,
+            0
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            82,
+            2268,
+            187,
+            2316
+          ]
+        },
+        {
+          "text": "Sunday, 20 December",
+          "ratio": 5.72,
+          "large": false,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            254,
+            252,
+            244
+          ],
+          "bounds": [
+            48,
+            158,
+            528,
+            206
+          ]
+        },
+        {
+          "text": "Choose a workout",
+          "ratio": 6.07,
+          "large": false,
+          "text_rgb": [
+            76,
+            86,
+            46
+          ],
+          "background_rgb": [
+            220,
+            232,
+            180
+          ],
+          "bounds": [
+            359,
+            1076,
+            721,
+            1136
+          ]
+        },
+        {
+          "text": "Nothing planned today",
+          "ratio": 6.09,
+          "large": false,
+          "text_rgb": [
+            73,
+            94,
+            0
+          ],
+          "background_rgb": [
+            202,
+            253,
+            0
+          ],
+          "bounds": [
+            120,
+            824,
+            660,
+            884
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 6.09,
+          "large": true,
+          "text_rgb": [
+            73,
+            94,
+            0
+          ],
+          "background_rgb": [
+            202,
+            253,
+            0
+          ],
+          "bounds": [
+            888,
+            1932,
+            960,
+            2004
+          ]
+        },
+        {
+          "text": "Body weight",
+          "ratio": 9.12,
+          "large": true,
+          "text_rgb": [
+            56,
+            56,
+            51
+          ],
+          "background_rgb": [
+            220,
+            232,
+            180
+          ],
+          "bounds": [
+            96,
+            1910,
+            984,
+            1994
+          ]
+        },
+        {
+          "text": "Not measured yet",
+          "ratio": 9.12,
+          "large": true,
+          "text_rgb": [
+            56,
+            56,
+            51
+          ],
+          "background_rgb": [
+            220,
+            232,
+            180
+          ],
+          "bounds": [
+            96,
+            1994,
+            984,
+            2066
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 10.67,
+          "large": true,
+          "text_rgb": [
+            56,
+            56,
+            51
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            588,
+            332,
+            660,
+            404
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 10.67,
+          "large": true,
+          "text_rgb": [
+            56,
+            56,
+            51
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            756,
+            332,
+            828,
+            404
+          ]
+        }
+      ],
+      "controls": {
+        "measured": 7,
+        "under3": 6,
+        "borderless": 3,
+        "lowest": [
+          {
+            "name": "Choose a workout",
+            "ratio": 1.08,
+            "fill_rgb": [
+              220,
+              232,
+              180
+            ],
+            "border_rgb": [
+              220,
+              232,
+              179
+            ],
+            "surround_rgb": [
+              202,
+              253,
+              0
+            ],
+            "bounds": [
+              120,
+              1022,
+              960,
+              1190
+            ]
+          },
+          {
+            "name": "Search",
+            "ratio": 1.08,
+            "fill_rgb": [
+              245,
+              244,
+              234
+            ],
+            "border_rgb": [
+              244,
+              243,
+              233
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              552,
+              296,
+              696,
+              440
+            ]
+          },
+          {
+            "name": "Notifications",
+            "ratio": 1.08,
+            "fill_rgb": [
+              245,
+              244,
+              234
+            ],
+            "border_rgb": [
+              244,
+              243,
+              233
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              720,
+              296,
+              864,
+              440
+            ]
+          },
+          {
+            "name": "Settings",
+            "ratio": 1.08,
+            "fill_rgb": [
+              245,
+              244,
+              234
+            ],
+            "border_rgb": [
+              244,
+              243,
+              233
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              888,
+              296,
+              1032,
+              440
+            ]
+          },
+          {
+            "name": "Body weight, Not measured yet",
+            "ratio": 1.23,
+            "fill_rgb": [
+              220,
+              232,
+              180
+            ],
+            "border_rgb": [
+              199,
+              210,
+              163
+            ],
+            "surround_rgb": [
+              220,
+              232,
+              180
+            ],
+            "bounds": [
+              96,
+              1910,
+              984,
+              2066
+            ]
+          },
+          {
+            "name": "Quick actions",
+            "ratio": 1.26,
+            "fill_rgb": [
+              202,
+              253,
+              0
+            ],
+            "border_rgb": [
+              254,
+              252,
+              244
+            ],
+            "surround_rgb": [
+              220,
+              232,
+              180
+            ],
+            "bounds": [
+              840,
+              1884,
+              1008,
+              2052
+            ]
+          },
+          {
+            "name": "Add food",
+            "ratio": 3.55,
+            "fill_rgb": [
+              245,
+              244,
+              234
+            ],
+            "border_rgb": [
+              129,
+              129,
+              122
+            ],
+            "surround_rgb": [
+              245,
+              244,
+              234
+            ],
+            "bounds": [
+              96,
+              1586,
+              984,
+              1766
+            ]
+          }
+        ]
+      },
+      "problems": [],
+      "file": "contrast-Today.png",
+      "settled": true
+    },
+    {
+      "name": "Train",
+      "measured": 16,
+      "lowest": [
+        {
+          "text": "",
+          "ratio": 5.32,
+          "large": true,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            912,
+            1406,
+            984,
+            1478
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 5.32,
+          "large": true,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            912,
+            1598,
+            984,
+            1670
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 5.32,
+          "large": true,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            912,
+            1790,
+            984,
+            1862
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 5.32,
+          "large": true,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            912,
+            1982,
+            984,
+            2054
+          ]
+        },
+        {
+          "text": "Train",
+          "ratio": 5.32,
+          "large": false,
+          "text_rgb": [
+            85,
+            109,
+            0
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            361,
+            2268,
+            449,
+            2316
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 5.72,
+          "large": true,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            254,
+            252,
+            244
+          ],
+          "bounds": [
+            492,
+            446,
+            588,
+            542
+          ]
+        },
+        {
+          "text": "Build a programme, or just start a workout and log as you go.",
+          "ratio": 5.72,
+          "large": false,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            254,
+            252,
+            244
+          ],
+          "bounds": [
+            96,
+            698,
+            984,
+            842
+          ]
+        },
+        {
+          "text": "History",
+          "ratio": 5.72,
+          "large": false,
+          "text_rgb": [
+            85,
+            109,
+            0
+          ],
+          "background_rgb": [
+            254,
+            252,
+            244
+          ],
+          "bounds": [
+            886,
+            200,
+            1032,
+            260
+          ]
+        },
+        {
+          "text": "Start a workout",
+          "ratio": 6.09,
+          "large": false,
+          "text_rgb": [
+            73,
+            94,
+            0
+          ],
+          "background_rgb": [
+            202,
+            253,
+            0
+          ],
+          "bounds": [
+            385,
+            932,
+            695,
+            992
+          ]
+        },
+        {
+          "text": "Programmes",
+          "ratio": 10.67,
+          "large": true,
+          "text_rgb": [
+            56,
+            56,
+            51
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            96,
+            1406,
+            876,
+            1478
+          ]
+        }
+      ],
+      "controls": {
+        "measured": 7,
+        "under3": 5,
+        "borderless": 3,
+        "lowest": [
+          {
+            "name": "Programmes",
+            "ratio": 1.08,
+            "fill_rgb": [
+              245,
+              244,
+              234
+            ],
+            "border_rgb": [
+              245,
+              244,
+              234
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              1358,
+              1032,
+              1526
+            ]
+          },
+          {
+            "name": "Exercise library",
+            "ratio": 1.08,
+            "fill_rgb": [
+              245,
+              244,
+              234
+            ],
+            "border_rgb": [
+              245,
+              244,
+              234
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              1550,
+              1032,
+              1718
+            ]
+          },
+          {
+            "name": "Schedule",
+            "ratio": 1.08,
+            "fill_rgb": [
+              245,
+              244,
+              234
+            ],
+            "border_rgb": [
+              245,
+              244,
+              234
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              1742,
+              1032,
+              1910
+            ]
+          },
+          {
+            "name": "Workout history",
+            "ratio": 1.08,
+            "fill_rgb": [
+              245,
+              244,
+              234
+            ],
+            "border_rgb": [
+              245,
+              244,
+              234
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              1934,
+              1032,
+              2076
+            ]
+          },
+          {
+            "name": "Start a workout",
+            "ratio": 1.16,
+            "fill_rgb": [
+              202,
+              253,
+              0
+            ],
+            "border_rgb": [
+              202,
+              253,
+              0
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              96,
+              878,
+              984,
+              1046
+            ]
+          },
+          {
+            "name": "New programme",
+            "ratio": 3.82,
+            "fill_rgb": [
+              254,
+              252,
+              244
+            ],
+            "border_rgb": [
+              129,
+              129,
+              122
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              96,
+              1070,
+              984,
+              1238
+            ]
+          },
+          {
+            "name": "History",
+            "ratio": 5.72,
+            "fill_rgb": [
+              254,
+              252,
+              244
+            ],
+            "border_rgb": [
+              85,
+              109,
+              0
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              886,
+              158,
+              1032,
+              302
+            ]
+          }
+        ]
+      },
+      "problems": [],
+      "file": "contrast-Train.png",
+      "settled": true
+    },
+    {
+      "name": "Food",
+      "measured": 22,
+      "lowest": [
+        {
+          "text": "Calories",
+          "ratio": 5.32,
+          "large": false,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            516,
+            980,
+            984,
+            1028
+          ]
+        },
+        {
+          "text": "Protein",
+          "ratio": 5.32,
+          "large": false,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            516,
+            1148,
+            984,
+            1196
+          ]
+        },
+        {
+          "text": "Protein",
+          "ratio": 5.32,
+          "large": false,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            211,
+            1322,
+            328,
+            1370
+          ]
+        },
+        {
+          "text": "Carbs",
+          "ratio": 5.32,
+          "large": false,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            516,
+            1316,
+            984,
+            1364
+          ]
+        },
+        {
+          "text": "Fat",
+          "ratio": 5.32,
+          "large": false,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            516,
+            1484,
+            984,
+            1532
+          ]
+        },
+        {
+          "text": "Food",
+          "ratio": 5.32,
+          "large": false,
+          "text_rgb": [
+            85,
+            109,
+            0
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            631,
+            2268,
+            719,
+            2316
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 5.72,
+          "large": true,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            254,
+            252,
+            244
+          ],
+          "bounds": [
+            492,
+            1772,
+            588,
+            1868
+          ]
+        },
+        {
+          "text": "A day with no entries shows as not logged, never as zero. Add what you ate to see it here.",
+          "ratio": 5.72,
+          "large": false,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            254,
+            252,
+            244
+          ],
+          "bounds": [
+            96,
+            2024,
+            984,
+            2076
+          ]
+        },
+        {
+          "text": "Analytics",
+          "ratio": 5.72,
+          "large": false,
+          "text_rgb": [
+            85,
+            109,
+            0
+          ],
+          "background_rgb": [
+            254,
+            252,
+            244
+          ],
+          "bounds": [
+            847,
+            200,
+            1032,
+            260
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 6.07,
+          "large": false,
+          "text_rgb": [
+            76,
+            86,
+            46
+          ],
+          "background_rgb": [
+            220,
+            232,
+            180
+          ],
+          "bounds": [
+            84,
+            563,
+            138,
+            617
+          ]
+        }
+      ],
+      "controls": {
+        "measured": 3,
+        "under3": 2,
+        "borderless": 3,
+        "lowest": [
+          {
+            "name": "Previous day",
+            "ratio": 1.26,
+            "fill_rgb": [
+              220,
+              232,
+              180
+            ],
+            "border_rgb": [
+              220,
+              232,
+              180
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              518,
+              404,
+              662
+            ]
+          },
+          {
+            "name": "Next day",
+            "ratio": 1.26,
+            "fill_rgb": [
+              220,
+              232,
+              180
+            ],
+            "border_rgb": [
+              220,
+              232,
+              180
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              428,
+              518,
+              717,
+              662
+            ]
+          },
+          {
+            "name": "Analytics",
+            "ratio": 5.72,
+            "fill_rgb": [
+              254,
+              252,
+              244
+            ],
+            "border_rgb": [
+              85,
+              109,
+              0
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              847,
+              158,
+              1032,
+              302
+            ]
+          }
+        ]
+      },
+      "problems": [],
+      "file": "contrast-Food.png",
+      "settled": true
+    },
+    {
+      "name": "Progress",
+      "measured": 12,
+      "lowest": [
+        {
+          "text": "Finish a workout to establish your first strength records.",
+          "ratio": 5.32,
+          "large": false,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            96,
+            842,
+            984,
+            986
+          ]
+        },
+        {
+          "text": "Progress",
+          "ratio": 5.32,
+          "large": false,
+          "text_rgb": [
+            85,
+            109,
+            0
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            866,
+            2268,
+            1023,
+            2316
+          ]
+        },
+        {
+          "text": "Goals",
+          "ratio": 5.72,
+          "large": false,
+          "text_rgb": [
+            85,
+            109,
+            0
+          ],
+          "background_rgb": [
+            254,
+            252,
+            244
+          ],
+          "bounds": [
+            888,
+            200,
+            1032,
+            260
+          ]
+        },
+        {
+          "text": "Workout history",
+          "ratio": 6.07,
+          "large": false,
+          "text_rgb": [
+            76,
+            86,
+            46
+          ],
+          "background_rgb": [
+            220,
+            232,
+            180
+          ],
+          "bounds": [
+            378,
+            1340,
+            701,
+            1400
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 6.09,
+          "large": false,
+          "text_rgb": [
+            73,
+            94,
+            0
+          ],
+          "background_rgb": [
+            202,
+            253,
+            0
+          ],
+          "bounds": [
+            96,
+            419,
+            150,
+            473
+          ]
+        },
+        {
+          "text": "Strength",
+          "ratio": 6.09,
+          "large": false,
+          "text_rgb": [
+            73,
+            94,
+            0
+          ],
+          "background_rgb": [
+            202,
+            253,
+            0
+          ],
+          "bounds": [
+            174,
+            416,
+            350,
+            476
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 6.09,
+          "large": true,
+          "text_rgb": [
+            73,
+            94,
+            0
+          ],
+          "background_rgb": [
+            202,
+            253,
+            0
+          ],
+          "bounds": [
+            399,
+            1124,
+            471,
+            1196
+          ]
+        },
+        {
+          "text": "Analytics",
+          "ratio": 6.09,
+          "large": false,
+          "text_rgb": [
+            73,
+            94,
+            0
+          ],
+          "background_rgb": [
+            202,
+            253,
+            0
+          ],
+          "bounds": [
+            495,
+            1130,
+            680,
+            1190
+          ]
+        },
+        {
+          "text": "Body",
+          "ratio": 10.11,
+          "large": false,
+          "text_rgb": [
+            56,
+            56,
+            51
+          ],
+          "background_rgb": [
+            239,
+            238,
+            228
+          ],
+          "bounds": [
+            470,
+            416,
+            572,
+            476
+          ]
+        },
+        {
+          "text": "Habits",
+          "ratio": 10.11,
+          "large": false,
+          "text_rgb": [
+            56,
+            56,
+            51
+          ],
+          "background_rgb": [
+            239,
+            238,
+            228
+          ],
+          "bounds": [
+            692,
+            416,
+            823,
+            476
+          ]
+        }
+      ],
+      "controls": {
+        "measured": 6,
+        "under3": 5,
+        "borderless": 3,
+        "lowest": [
+          {
+            "name": "Body",
+            "ratio": 1.14,
+            "fill_rgb": [
+              239,
+              238,
+              228
+            ],
+            "border_rgb": [
+              238,
+              237,
+              227
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              422,
+              374,
+              620,
+              518
+            ]
+          },
+          {
+            "name": "Habits",
+            "ratio": 1.14,
+            "fill_rgb": [
+              239,
+              238,
+              228
+            ],
+            "border_rgb": [
+              238,
+              237,
+              227
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              644,
+              374,
+              871,
+              518
+            ]
+          },
+          {
+            "name": "Analytics",
+            "ratio": 1.17,
+            "fill_rgb": [
+              202,
+              253,
+              0
+            ],
+            "border_rgb": [
+              203,
+              252,
+              5
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              1070,
+              1032,
+              1250
+            ]
+          },
+          {
+            "name": "Strength",
+            "ratio": 1.17,
+            "fill_rgb": [
+              202,
+              253,
+              0
+            ],
+            "border_rgb": [
+              202,
+              252,
+              0
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              374,
+              398,
+              518
+            ]
+          },
+          {
+            "name": "Workout history",
+            "ratio": 1.26,
+            "fill_rgb": [
+              220,
+              232,
+              180
+            ],
+            "border_rgb": [
+              220,
+              232,
+              180
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              1286,
+              1032,
+              1454
+            ]
+          },
+          {
+            "name": "Goals",
+            "ratio": 5.72,
+            "fill_rgb": [
+              254,
+              252,
+              244
+            ],
+            "border_rgb": [
+              85,
+              109,
+              0
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              888,
+              158,
+              1032,
+              302
+            ]
+          }
+        ]
+      },
+      "problems": [],
+      "file": "contrast-Progress.png",
+      "settled": true
+    },
+    {
+      "name": "Settings",
+      "measured": 21,
+      "lowest": [
+        {
+          "text": "workouts logged",
+          "ratio": 5.04,
+          "large": false,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            239,
+            238,
+            228
+          ],
+          "bounds": [
+            96,
+            1418,
+            480,
+            1466
+          ]
+        },
+        {
+          "text": "days a week goal",
+          "ratio": 5.04,
+          "large": false,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            239,
+            238,
+            228
+          ],
+          "bounds": [
+            600,
+            1418,
+            984,
+            1466
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 5.04,
+          "large": true,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            239,
+            238,
+            228
+          ],
+          "bounds": [
+            132,
+            1688,
+            204,
+            1760
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 5.04,
+          "large": true,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            239,
+            238,
+            228
+          ],
+          "bounds": [
+            132,
+            1946,
+            204,
+            2018
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 5.04,
+          "large": true,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            239,
+            238,
+            228
+          ],
+          "bounds": [
+            132,
+            2204,
+            204,
+            2276
+          ]
+        },
+        {
+          "text": "Sign-in details, password, signed-in devices",
+          "ratio": 5.32,
+          "large": true,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            276,
+            1706,
+            876,
+            1826
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 5.32,
+          "large": true,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            912,
+            1688,
+            984,
+            1760
+          ]
+        },
+        {
+          "text": "Metric · English · Asia/Kolkata",
+          "ratio": 5.32,
+          "large": false,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            276,
+            1994,
+            876,
+            2054
+          ]
+        },
+        {
+          "text": "",
+          "ratio": 5.32,
+          "large": true,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            912,
+            1946,
+            984,
+            2018
+          ]
+        },
+        {
+          "text": "Effort fields, default rest, sounds, haptics",
+          "ratio": 5.32,
+          "large": true,
+          "text_rgb": [
+            101,
+            101,
+            94
+          ],
+          "background_rgb": [
+            245,
+            244,
+            234
+          ],
+          "bounds": [
+            276,
+            2222,
+            876,
+            2342
+          ]
+        }
+      ],
+      "controls": {
+        "measured": 5,
+        "under3": 4,
+        "borderless": 0,
+        "lowest": [
+          {
+            "name": "Account and security, Sign-in details, p",
+            "ratio": 1.08,
+            "fill_rgb": [
+              245,
+              244,
+              234
+            ],
+            "border_rgb": [
+              245,
+              244,
+              234
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              1586,
+              1032,
+              1862
+            ]
+          },
+          {
+            "name": "Units and language, Metric · English · A",
+            "ratio": 1.08,
+            "fill_rgb": [
+              245,
+              244,
+              234
+            ],
+            "border_rgb": [
+              245,
+              244,
+              234
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              1874,
+              1032,
+              2090
+            ]
+          },
+          {
+            "name": "Logging, Effort fields, default rest, so",
+            "ratio": 1.08,
+            "fill_rgb": [
+              245,
+              244,
+              234
+            ],
+            "border_rgb": [
+              245,
+              244,
+              234
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              2102,
+              1032,
+              2364
+            ]
+          },
+          {
+            "name": "Back",
+            "ratio": 1.21,
+            "fill_rgb": [
+              254,
+              252,
+              244
+            ],
+            "border_rgb": [
+              231,
+              232,
+              211
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              48,
+              158,
+              192,
+              302
+            ]
+          },
+          {
+            "name": "Edit profile",
+            "ratio": 5.72,
+            "fill_rgb": [
+              254,
+              252,
+              244
+            ],
+            "border_rgb": [
+              85,
+              109,
+              0
+            ],
+            "surround_rgb": [
+              254,
+              252,
+              244
+            ],
+            "bounds": [
+              813,
+              338,
+              1032,
+              482
+            ]
+          }
+        ]
+      },
+      "problems": [],
+      "file": "contrast-Settings.png",
+      "settled": true
+    }
+  ],
+  "steady": [],
+  "modules": []
+}

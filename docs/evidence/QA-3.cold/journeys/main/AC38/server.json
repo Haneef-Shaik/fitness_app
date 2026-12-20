@@ -1,0 +1,108 @@
+{
+  "sessions": [
+    {
+      "id": "fc7333c7-b8f3-49c4-a9cd-4ce5a3fe6212",
+      "name": "Journey chest day",
+      "status": "completed",
+      "started_at": "2026-12-18T11:35:00.245+00:00",
+      "ended_at": "2026-12-18T12:05:00.245+00:00",
+      "local_date": "2026-12-18",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": "cc9e251e-ea68-401c-96c2-e515aebdbb05",
+      "revision": 4,
+      "instances": [
+        {
+          "id": "1259c1ca-45ba-4d93-ae20-ad8ea391e83b",
+          "skipped": false,
+          "exercise": {
+            "id": "20000000-0000-4000-8000-000000000001",
+            "name": "Barbell bench press",
+            "type": "resistance",
+            "aliases": [],
+            "ownerId": null,
+            "version": 1,
+            "archived": false,
+            "equipment": "Barbell",
+            "loadBasis": "total",
+            "multiplier": 1,
+            "instructions": "Lie on a bench with feet planted and grip the bar evenly. Lower the bar under control, then press it upward without bouncing.",
+            "primaryMuscles": [
+              "Chest"
+            ],
+            "secondaryMuscles": []
+          },
+          "prescription": {
+            "id": "55c7e766-a81d-4e11-97b4-a84aeab2ca2f",
+            "sets": 3,
+            "loadKg": null,
+            "repsMax": 12,
+            "repsMin": 8,
+            "exercise": {
+              "id": "20000000-0000-4000-8000-000000000001",
+              "name": "Barbell bench press",
+              "type": "resistance",
+              "aliases": [],
+              "ownerId": null,
+              "version": 1,
+              "archived": false,
+              "equipment": "Barbell",
+              "loadBasis": "total",
+              "multiplier": 1,
+              "instructions": "Lie on a bench with feet planted and grip the bar evenly. Lower the bar under control, then press it upward without bouncing.",
+              "primaryMuscles": [
+                "Chest"
+              ],
+              "secondaryMuscles": []
+            },
+            "supersetId": null,
+            "restSeconds": 90,
+            "distanceMetres": null,
+            "durationSeconds": null
+          }
+        }
+      ]
+    }
+  ],
+  "sets": [
+    {
+      "id": "fcea37d7-c923-42d2-b33c-e80f00225779",
+      "session_id": "fc7333c7-b8f3-49c4-a9cd-4ce5a3fe6212",
+      "instance_id": "1259c1ca-45ba-4d93-ae20-ad8ea391e83b",
+      "mutation_id": "200e1e98-88f7-46e2-9e5b-b41c840ac7d7",
+      "reps": 8,
+      "load_kg": 60,
+      "set_type": "working",
+      "deleted_at": null
+    }
+  ],
+  "occurrences": [
+    {
+      "id": "cc9e251e-ea68-401c-96c2-e515aebdbb05",
+      "local_date": "2026-12-15",
+      "status": "completed",
+      "session_id": "fc7333c7-b8f3-49c4-a9cd-4ce5a3fe6212",
+      "revision": 2
+    },
+    {
+      "id": "ad3df5fc-d246-46ea-91b7-fc0aa2283644",
+      "local_date": "2026-12-18",
+      "status": "missed",
+      "session_id": null,
+      "revision": 4
+    }
+  ],
+  "bodyEntries": [],
+  "goals": [],
+  "mealItems": [],
+  "profiles": [
+    {
+      "id": "d3aff3c3-b953-425c-b455-49904393dd5a",
+      "weight_unit": "kg",
+      "length_unit": "cm",
+      "timezone": "Asia/Kolkata"
+    }
+  ],
+  "exercises": [],
+  "foods": []
+}

@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="36.038" timestamp="2026-12-20T18:04:22">
+    <testcase id="AC14 part 4, replay the queue" name="AC14 part 4, replay the queue" classname="AC14 part 4, replay the queue" file="journeys/flows/ac14-4-replay.yaml" time="36.027" timestamp="2026-12-20T18:04:23" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

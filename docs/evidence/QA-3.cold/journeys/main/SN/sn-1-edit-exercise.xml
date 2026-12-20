@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="223.807" timestamp="2026-12-20T18:45:27">
+    <testcase id="AC15 Edit an exercise after use; the old workout keeps its version" name="AC15 Edit an exercise after use; the old workout keeps its version" classname="AC15 Edit an exercise after use; the old workout keeps its version" file="journeys/flows/sn-1-edit-exercise.yaml" time="223.789" timestamp="2026-12-20T18:45:27" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

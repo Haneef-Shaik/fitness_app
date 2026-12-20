@@ -1,0 +1,162 @@
+{
+  "sessions": [
+    {
+      "id": "c65848eb-1af4-429d-9eaa-a8a71f859da7",
+      "name": "Chest day",
+      "status": "completed",
+      "started_at": "2026-12-20T12:13:43.503+00:00",
+      "ended_at": "2026-12-20T12:21:00.166+00:00",
+      "local_date": "2026-12-20",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": null,
+      "revision": 5,
+      "instances": [
+        {
+          "id": "957cd6cd-4584-4e0b-976e-81db88241009",
+          "skipped": false,
+          "exercise": {
+            "id": "20000000-0000-4000-8000-000000000001",
+            "name": "Barbell bench press",
+            "type": "resistance",
+            "aliases": [],
+            "ownerId": null,
+            "version": 1,
+            "archived": false,
+            "equipment": "Barbell",
+            "loadBasis": "total",
+            "multiplier": 1,
+            "instructions": "Lie on a bench with feet planted and grip the bar evenly. Lower the bar under control, then press it upward without bouncing.",
+            "primaryMuscles": [
+              "Chest"
+            ],
+            "secondaryMuscles": []
+          },
+          "prescription": {
+            "id": "cc5be899-051a-429f-af96-0b3742deb7b4",
+            "sets": 3,
+            "loadKg": null,
+            "repsMax": 12,
+            "repsMin": 8,
+            "exercise": {
+              "id": "20000000-0000-4000-8000-000000000001",
+              "name": "Barbell bench press",
+              "type": "resistance",
+              "aliases": [],
+              "ownerId": null,
+              "version": 1,
+              "archived": false,
+              "equipment": "Barbell",
+              "loadBasis": "total",
+              "multiplier": 1,
+              "instructions": "Lie on a bench with feet planted and grip the bar evenly. Lower the bar under control, then press it upward without bouncing.",
+              "primaryMuscles": [
+                "Chest"
+              ],
+              "secondaryMuscles": []
+            },
+            "supersetId": null,
+            "restSeconds": 90,
+            "distanceMetres": null,
+            "durationSeconds": null
+          }
+        },
+        {
+          "id": "148c4d1a-0bbc-4697-aa2a-7079bbbc460d",
+          "skipped": false,
+          "exercise": {
+            "id": "20000000-0000-4000-8000-000000000009",
+            "name": "Dumbbell bench press",
+            "type": "resistance",
+            "aliases": [],
+            "ownerId": null,
+            "version": 1,
+            "archived": false,
+            "equipment": "Dumbbells",
+            "loadBasis": "per_hand",
+            "multiplier": 2,
+            "instructions": "Lie on a bench with a dumbbell in each hand. Lower both weights with control and press them upward together.",
+            "primaryMuscles": [
+              "Chest"
+            ],
+            "secondaryMuscles": []
+          },
+          "prescription": {
+            "id": "9ee832f7-e329-4fcf-89af-04f5a7dcc212",
+            "sets": 3,
+            "loadKg": null,
+            "repsMax": 12,
+            "repsMin": 8,
+            "exercise": {
+              "id": "20000000-0000-4000-8000-000000000009",
+              "name": "Dumbbell bench press",
+              "type": "resistance",
+              "aliases": [],
+              "ownerId": null,
+              "version": 1,
+              "archived": false,
+              "equipment": "Dumbbells",
+              "loadBasis": "per_hand",
+              "multiplier": 2,
+              "instructions": "Lie on a bench with a dumbbell in each hand. Lower both weights with control and press them upward together.",
+              "primaryMuscles": [
+                "Chest"
+              ],
+              "secondaryMuscles": []
+            },
+            "supersetId": null,
+            "restSeconds": 90,
+            "distanceMetres": null,
+            "durationSeconds": null
+          }
+        }
+      ]
+    }
+  ],
+  "sets": [
+    {
+      "id": "ff623545-b0cd-4ebd-838b-ff0dcd6bca4e",
+      "session_id": "c65848eb-1af4-429d-9eaa-a8a71f859da7",
+      "instance_id": "957cd6cd-4584-4e0b-976e-81db88241009",
+      "mutation_id": "a8808d83-0ce1-4f48-b70c-f176c8ab1874",
+      "reps": 8,
+      "load_kg": 60,
+      "set_type": "working",
+      "deleted_at": null
+    },
+    {
+      "id": "a7543ab5-7286-4228-b795-74fdb24f1dd3",
+      "session_id": "c65848eb-1af4-429d-9eaa-a8a71f859da7",
+      "instance_id": "957cd6cd-4584-4e0b-976e-81db88241009",
+      "mutation_id": "f9bfd68e-32f3-42ae-bdc6-e3febe2ce2f8",
+      "reps": 8,
+      "load_kg": 60,
+      "set_type": "working",
+      "deleted_at": null
+    },
+    {
+      "id": "a1d3eaff-2477-4852-89b0-2999a7211d4b",
+      "session_id": "c65848eb-1af4-429d-9eaa-a8a71f859da7",
+      "instance_id": "148c4d1a-0bbc-4697-aa2a-7079bbbc460d",
+      "mutation_id": "3de3535c-2257-446a-b2af-95f9d6e83dfb",
+      "reps": 8,
+      "load_kg": 20,
+      "set_type": "working",
+      "deleted_at": null
+    }
+  ],
+  "occurrences": [],
+  "bodyEntries": [],
+  "goals": [],
+  "mealItems": [],
+  "profiles": [
+    {
+      "id": "784f4937-fab0-481a-85da-300d7072e771",
+      "weight_unit": "kg",
+      "length_unit": "cm",
+      "timezone": "Asia/Kolkata"
+    }
+  ],
+  "exercises": [],
+  "foods": []
+}

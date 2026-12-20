@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="175.123" timestamp="2026-12-20T18:29:20">
+    <testcase id="AC29 part 5, the next member sees nothing of the first" name="AC29 part 5, the next member sees nothing of the first" classname="AC29 part 5, the next member sees nothing of the first" file="journeys/flows/sw-5-other-member.yaml" time="175.106" timestamp="2026-12-20T18:29:20" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

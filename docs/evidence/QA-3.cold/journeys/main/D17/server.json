@@ -1,0 +1,76 @@
+{
+  "sessions": [
+    {
+      "id": "9653da95-03c1-49d2-b3a0-08b18f0cb4c2",
+      "name": "Empty workout",
+      "status": "in_progress",
+      "started_at": "2026-12-20T12:39:46.307+00:00",
+      "ended_at": null,
+      "local_date": "2026-12-20",
+      "timezone": "Asia/Kolkata",
+      "deleted_at": null,
+      "occurrence_id": null,
+      "revision": 4,
+      "instances": [
+        {
+          "id": "967dc861-02a1-42de-b7a9-272832d24e84",
+          "skipped": false,
+          "exercise": {
+            "id": "20000000-0000-4000-8000-000000000001",
+            "name": "Barbell bench press",
+            "type": "resistance",
+            "aliases": [],
+            "ownerId": null,
+            "version": 1,
+            "archived": false,
+            "equipment": "Barbell",
+            "loadBasis": "total",
+            "multiplier": 1,
+            "instructions": "Lie on a bench with feet planted and grip the bar evenly. Lower the bar under control, then press it upward without bouncing.",
+            "primaryMuscles": [
+              "Chest"
+            ],
+            "secondaryMuscles": []
+          },
+          "prescription": null
+        }
+      ]
+    }
+  ],
+  "sets": [
+    {
+      "id": "62dfc138-dc1d-4480-af36-37f46bc9479a",
+      "session_id": "9653da95-03c1-49d2-b3a0-08b18f0cb4c2",
+      "instance_id": "967dc861-02a1-42de-b7a9-272832d24e84",
+      "mutation_id": "7b90d0d2-e430-445e-ad42-59e338ff851d",
+      "reps": 5,
+      "load_kg": 60,
+      "set_type": "working",
+      "deleted_at": null
+    },
+    {
+      "id": "b762710b-eb71-4ed8-b50a-35d08097bab4",
+      "session_id": "9653da95-03c1-49d2-b3a0-08b18f0cb4c2",
+      "instance_id": "967dc861-02a1-42de-b7a9-272832d24e84",
+      "mutation_id": "ff6bc29c-afd3-4d99-9cec-4ed2a2c8f2b6",
+      "reps": 5,
+      "load_kg": 60,
+      "set_type": "working",
+      "deleted_at": null
+    }
+  ],
+  "occurrences": [],
+  "bodyEntries": [],
+  "goals": [],
+  "mealItems": [],
+  "profiles": [
+    {
+      "id": "8787f55f-cffa-4fd0-8bcb-22c2a5100586",
+      "weight_unit": "kg",
+      "length_unit": "cm",
+      "timezone": "Asia/Kolkata"
+    }
+  ],
+  "exercises": [],
+  "foods": []
+}

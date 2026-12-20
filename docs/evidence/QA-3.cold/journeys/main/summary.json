@@ -1,0 +1,528 @@
+{
+  "startedAt": "2026-12-20T12:08:25.604Z",
+  "finishedAt": "2026-12-20T14:12:48.903Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 55939634,
+    "sha256": "5c46df0685b4c3a30c15d743a343970c166960bbc37a9f288905d195fd5cb095",
+    "commit": "cc72dfaf5bd9c3ce934ea72fc051633b16d2104a",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:64031",
+    "fontScale": null,
+    "startupTrace": false
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 0,
+  "journeys": [
+    {
+      "id": "AC01",
+      "title": "AC01 Chest day planned, logged, finished and reloaded",
+      "flows": [
+        {
+          "flow": "ac01-chest-day.yaml",
+          "status": 0,
+          "ms": 848483
+        }
+      ],
+      "ms": 855942,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "AC14",
+      "title": "AC14 Double tap, lost response and kill after feedback leave exactly one durable set",
+      "flows": [
+        {
+          "flow": "ac14-1-lost-response.yaml",
+          "status": 0,
+          "ms": 427580
+        },
+        {
+          "flow": "ac14-2-kill-after-feedback.yaml",
+          "status": 0,
+          "ms": 209833
+        },
+        {
+          "flow": "ac14-3-relaunch-offline.yaml",
+          "status": 0,
+          "ms": 41268
+        },
+        {
+          "flow": "ac14-4-replay.yaml",
+          "status": 0,
+          "ms": 45517
+        }
+      ],
+      "ms": 732322,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "AC38",
+      "title": "AC38 A finished workout moves to the planned day it belonged to, with the old day reset",
+      "flows": [
+        {
+          "flow": "ac38-relink.yaml",
+          "status": 0,
+          "ms": 155830
+        }
+      ],
+      "ms": 163299,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "D17",
+      "title": "D17 A set logged offline survives a refused session and is delivered once after sign-in",
+      "flows": [
+        {
+          "flow": "ac14-1-lost-response.yaml",
+          "status": 0,
+          "ms": 308730
+        },
+        {
+          "flow": "ac14-2-kill-after-feedback.yaml",
+          "status": 0,
+          "ms": 202713
+        },
+        {
+          "flow": "d17-3-refused.yaml",
+          "status": 0,
+          "ms": 24639
+        },
+        {
+          "flow": "d17-4-readmitted.yaml",
+          "status": 0,
+          "ms": 38347
+        }
+      ],
+      "ms": 581590,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "SW",
+      "title": "AC29 Queued work stays with its account: sign out is refused, then a second member sees nothing of it",
+      "flows": [
+        {
+          "flow": "ac14-1-lost-response.yaml",
+          "status": 0,
+          "ms": 365322
+        },
+        {
+          "flow": "ac14-2-kill-after-feedback.yaml",
+          "status": 0,
+          "ms": 214843
+        },
+        {
+          "flow": "sw-3-signout-blocked.yaml",
+          "status": 0,
+          "ms": 47557
+        },
+        {
+          "flow": "sw-4-synced-signout.yaml",
+          "status": 0,
+          "ms": 74357
+        },
+        {
+          "flow": "sw-5-other-member.yaml",
+          "status": 0,
+          "ms": 182910
+        }
+      ],
+      "ms": 892243,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "WK",
+      "title": "AC30 AC32 Export and erasure from Settings with the worker killed (kill -9) in the middle of each job and started again",
+      "flows": [
+        {
+          "flow": "wk-1-request-export.yaml",
+          "status": 0,
+          "ms": 192578
+        },
+        {
+          "flow": "wk-2-log-set.yaml",
+          "status": 0,
+          "ms": 232681
+        },
+        {
+          "flow": "wk-3-export-ready.yaml",
+          "status": 0,
+          "ms": 137726
+        },
+        {
+          "flow": "wk-4-delete.yaml",
+          "status": 0,
+          "ms": 73784
+        },
+        {
+          "flow": "wk-5-refused.yaml",
+          "status": 0,
+          "ms": 93666
+        }
+      ],
+      "ms": 776209,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "SN",
+      "title": "AC15 An exercise and a food edited after use leave the old workout and the diary as they were",
+      "flows": [
+        {
+          "flow": "sn-1-edit-exercise.yaml",
+          "status": 0,
+          "ms": 231528
+        },
+        {
+          "flow": "sn-2-old-workout.yaml",
+          "status": 0,
+          "ms": 39585
+        },
+        {
+          "flow": "sn-3-edit-food.yaml",
+          "status": 0,
+          "ms": 142252
+        },
+        {
+          "flow": "sn-4-diary-after.yaml",
+          "status": 0,
+          "ms": 30626
+        }
+      ],
+      "ms": 451759,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "CK",
+      "title": "AC29 Two devices change the same set: the member keeps the server version",
+      "flows": [
+        {
+          "flow": "ac29-1-open-editor.yaml",
+          "status": 0,
+          "ms": 176057
+        },
+        {
+          "flow": "ac29-2-remove-offline.yaml",
+          "status": 0,
+          "ms": 18548
+        },
+        {
+          "flow": "ac29-3-review.yaml",
+          "status": 0,
+          "ms": 51461
+        }
+      ],
+      "ms": 253281,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "CC",
+      "title": "AC29 Two devices change the same set: the member applies theirs as a correction",
+      "flows": [
+        {
+          "flow": "ac29-1-open-editor.yaml",
+          "status": 0,
+          "ms": 147927
+        },
+        {
+          "flow": "ac29-2-remove-offline.yaml",
+          "status": 0,
+          "ms": 19599
+        },
+        {
+          "flow": "ac29-3-review.yaml",
+          "status": 0,
+          "ms": 49742
+        }
+      ],
+      "ms": 224565,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "RL",
+      "title": "The new-password link an operator makes (admin generate_link) is refused by the app: no new-password screen, still signed out",
+      "flows": [
+        {
+          "flow": "rl-1-welcome.yaml",
+          "status": 0,
+          "ms": 21603
+        },
+        {
+          "flow": "rl-2-refused.yaml",
+          "status": 0,
+          "ms": 11904
+        }
+      ],
+      "ms": 41001,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "CL",
+      "title": "Daylight contrast of the live logger, read through Maestro (the phone view-tree dump cannot idle on it): text, and the edge of each control",
+      "flows": [
+        {
+          "flow": "cs-1-sign-in.yaml",
+          "status": 0,
+          "ms": 88997
+        },
+        {
+          "flow": "ct-2-logger.yaml",
+          "status": 0,
+          "ms": 226559
+        }
+      ],
+      "ms": 332690,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "PERM",
+      "title": "AC31 Notifications denied: the primer, the system prompt, \"Reminders are off\", and the app carries on",
+      "flows": [
+        {
+          "flow": "perm-1-notifications-denied.yaml",
+          "status": 0,
+          "ms": 197414
+        },
+        {
+          "flow": "wk-2-log-set.yaml",
+          "status": 0,
+          "ms": 242669
+        },
+        {
+          "flow": "perm-2-log-food.yaml",
+          "status": 0,
+          "ms": 110281
+        }
+      ],
+      "ms": 556983,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "CT",
+      "title": "Daylight contrast: the two sign-in screens and the five main screens in the light appearance, captured and their text measured",
+      "flows": [
+        {
+          "flow": "ct-0-welcome.yaml",
+          "status": 0,
+          "ms": 26204
+        },
+        {
+          "flow": "ct-0b-login.yaml",
+          "status": 0,
+          "ms": 12372
+        },
+        {
+          "flow": "ct-1-light.yaml",
+          "status": 0,
+          "ms": 174023
+        },
+        {
+          "flow": "lt-train.yaml",
+          "status": 0,
+          "ms": 14406
+        },
+        {
+          "flow": "lt-food.yaml",
+          "status": 0,
+          "ms": 12247
+        },
+        {
+          "flow": "lt-progress.yaml",
+          "status": 0,
+          "ms": 13833
+        },
+        {
+          "flow": "lt-settings.yaml",
+          "status": 0,
+          "ms": 16948
+        }
+      ],
+      "ms": 313368,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "KB",
+      "title": "Box 8: the soft keyboard never covers a sign-in or sign-up input or its action button",
+      "flows": [
+        {
+          "flow": "kb-1-signin-email.yaml",
+          "status": 0,
+          "ms": 30109
+        },
+        {
+          "flow": "kb-reach-action.yaml",
+          "status": 0,
+          "ms": 15685
+        },
+        {
+          "flow": "kb-2-signin-password.yaml",
+          "status": 0,
+          "ms": 16222
+        },
+        {
+          "flow": "kb-reach-action.yaml",
+          "status": 0,
+          "ms": 15717
+        },
+        {
+          "flow": "kb-3-signup-email.yaml",
+          "status": 0,
+          "ms": 31524
+        },
+        {
+          "flow": "kb-reach-action.yaml",
+          "status": 0,
+          "ms": 15201
+        },
+        {
+          "flow": "kb-4-signup-password.yaml",
+          "status": 0,
+          "ms": 16372
+        },
+        {
+          "flow": "kb-reach-action.yaml",
+          "status": 0,
+          "ms": 17191
+        },
+        {
+          "flow": "kb-5-phone.yaml",
+          "status": 0,
+          "ms": 41108
+        },
+        {
+          "flow": "kb-reach-action.yaml",
+          "status": 0,
+          "ms": 14409
+        },
+        {
+          "flow": "kb-6-code.yaml",
+          "status": 0,
+          "ms": 41473
+        },
+        {
+          "flow": "kb-reach-action.yaml",
+          "status": 0,
+          "ms": 15695
+        }
+      ],
+      "ms": 358825,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "MST",
+      "title": "AC02 AC03 AC17 Previous workout, volume and e1RM, and a past workout edited",
+      "flows": [
+        {
+          "flow": "ms-t-1-previous.yaml",
+          "status": 0,
+          "ms": 201468
+        },
+        {
+          "flow": "ms-t-2-analytics.yaml",
+          "status": 0,
+          "ms": 45687
+        },
+        {
+          "flow": "ms-t-3-reload.yaml",
+          "status": 0,
+          "ms": 47715
+        },
+        {
+          "flow": "ms-t-4-edit-strongest.yaml",
+          "status": 0,
+          "ms": 53701
+        }
+      ],
+      "ms": 355475,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "MSG",
+      "title": "AC05 AC16 AC19 AC42 Body trend, goals, a deleted weight and a unit change",
+      "flows": [
+        {
+          "flow": "ms-g-1-goals.yaml",
+          "status": 0,
+          "ms": 148958
+        },
+        {
+          "flow": "ms-g-2-edit.yaml",
+          "status": 0,
+          "ms": 117358
+        },
+        {
+          "flow": "ms-g-3-units.yaml",
+          "status": 0,
+          "ms": 66736
+        }
+      ],
+      "ms": 340215,
+      "problems": [],
+      "passed": true
+    },
+    {
+      "id": "MSF",
+      "title": "AC04 AC18 A diary with unknown macros and a manual meal over target",
+      "flows": [
+        {
+          "flow": "ms-f-1-diary.yaml",
+          "status": 0,
+          "ms": 220015
+        }
+      ],
+      "ms": 226894,
+      "problems": [],
+      "passed": true
+    }
+  ],
+  "passed": [
+    "AC01",
+    "AC14",
+    "AC38",
+    "D17",
+    "SW",
+    "WK",
+    "SN",
+    "CK",
+    "CC",
+    "RL",
+    "CL",
+    "PERM",
+    "CT",
+    "KB",
+    "MST",
+    "MSG",
+    "MSF"
+  ],
+  "failed": []
+}

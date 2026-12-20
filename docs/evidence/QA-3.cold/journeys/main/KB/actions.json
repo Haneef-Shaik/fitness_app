@@ -1,0 +1,106 @@
+{
+  "actions": [],
+  "keyboard": [
+    {
+      "name": "log in, email",
+      "keyboardTop": 1515,
+      "focusedBottom": 1275,
+      "buttonBottom": 2010,
+      "screenBottom": 2412,
+      "problems": []
+    },
+    {
+      "name": "log in, email, action reached",
+      "keyboardTop": 1515,
+      "focusedBottom": 204,
+      "buttonBottom": 939,
+      "screenBottom": 2412,
+      "problems": []
+    },
+    {
+      "name": "log in, password",
+      "keyboardTop": 1428,
+      "focusedBottom": 1188,
+      "buttonBottom": 1596,
+      "screenBottom": 2412,
+      "problems": []
+    },
+    {
+      "name": "log in, password, action reached",
+      "keyboardTop": 1428,
+      "focusedBottom": 444,
+      "buttonBottom": 852,
+      "screenBottom": 2412,
+      "problems": []
+    },
+    {
+      "name": "sign up, email",
+      "keyboardTop": 1515,
+      "focusedBottom": 1275,
+      "buttonBottom": 2346,
+      "screenBottom": 2412,
+      "problems": []
+    },
+    {
+      "name": "sign up, email, action reached",
+      "keyboardTop": 1515,
+      "focusedBottom": 108,
+      "buttonBottom": 1179,
+      "screenBottom": 2412,
+      "problems": []
+    },
+    {
+      "name": "sign up, password",
+      "keyboardTop": 1428,
+      "focusedBottom": 1188,
+      "buttonBottom": 1932,
+      "screenBottom": 2412,
+      "problems": []
+    },
+    {
+      "name": "sign up, password, action reached",
+      "keyboardTop": 1428,
+      "focusedBottom": 348,
+      "buttonBottom": 1092,
+      "screenBottom": 2412,
+      "problems": []
+    },
+    {
+      "name": "A-11 phone number",
+      "keyboardTop": 1515,
+      "focusedBottom": 1275,
+      "buttonBottom": 1803,
+      "screenBottom": 2412,
+      "problems": []
+    },
+    {
+      "name": "A-11 phone number, action reached",
+      "keyboardTop": 1515,
+      "focusedBottom": 483,
+      "buttonBottom": 1011,
+      "screenBottom": 2412,
+      "problems": []
+    },
+    {
+      "name": "A-12 code",
+      "keyboardTop": 1515,
+      "focusedBottom": 1181,
+      "buttonBottom": 1421,
+      "screenBottom": 2412,
+      "problems": []
+    },
+    {
+      "name": "A-12 code, action reached",
+      "keyboardTop": 1515,
+      "focusedBottom": 699,
+      "buttonBottom": 939,
+      "screenBottom": 2412,
+      "problems": []
+    }
+  ],
+  "coldStarts": [],
+  "screens": [],
+  "contrasts": [],
+  "steady": [],
+  "modules": []
+}

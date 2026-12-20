@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="234.794" timestamp="2026-12-20T19:10:27">
+    <testcase id="AC32 A set logged while the worker is down" name="AC32 A set logged while the worker is down" classname="AC32 A set logged while the worker is down" file="journeys/flows/wk-2-log-set.yaml" time="234.78" timestamp="2026-12-20T19:10:27" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

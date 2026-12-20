@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="183.963" timestamp="2026-12-20T18:32:31">
+    <testcase id="AC30 Request an export while the worker is down" name="AC30 Request an export while the worker is down" classname="AC30 Request an export while the worker is down" file="journeys/flows/wk-1-request-export.yaml" time="183.944" timestamp="2026-12-20T18:32:31" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

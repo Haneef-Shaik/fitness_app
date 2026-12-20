@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="190.244" timestamp="2026-12-20T19:07:09">
+    <testcase id="PERM Notifications denied" name="PERM Notifications denied" classname="PERM Notifications denied" file="journeys/flows/perm-1-notifications-denied.yaml" time="190.224" timestamp="2026-12-20T19:07:09" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

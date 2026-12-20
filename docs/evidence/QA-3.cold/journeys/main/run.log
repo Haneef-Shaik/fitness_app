@@ -1,0 +1,85 @@
+journeys AC01, AC14, AC38, D17, SW, WK, SN, CK, CC, RL, CL, PERM, CT, KB, MST, MSG, MSF on phone-CPH2381-android14; results in /private/tmp/fitlog-qa3cold/runs/j-main/2026-12-20/120825Z-phone-CPH2381-android14
+  AC01: AC01 Chest day planned, logged, finished and reloaded
+    ac01-chest-day.yaml: passed
+  AC14: AC14 Double tap, lost response and kill after feedback leave exactly one durable set
+    ac14-1-lost-response.yaml: passed
+    ac14-2-kill-after-feedback.yaml: passed
+    ac14-3-relaunch-offline.yaml: passed
+    ac14-4-replay.yaml: passed
+  AC38: AC38 A finished workout moves to the planned day it belonged to, with the old day reset
+    ac38-relink.yaml: passed
+  D17: D17 A set logged offline survives a refused session and is delivered once after sign-in
+    ac14-1-lost-response.yaml: passed
+    ac14-2-kill-after-feedback.yaml: passed
+    d17-3-refused.yaml: passed
+    d17-4-readmitted.yaml: passed
+  SW: AC29 Queued work stays with its account: sign out is refused, then a second member sees nothing of it
+    ac14-1-lost-response.yaml: passed
+    ac14-2-kill-after-feedback.yaml: passed
+    sw-3-signout-blocked.yaml: passed
+    sw-4-synced-signout.yaml: passed
+    sw-5-other-member.yaml: passed
+  WK: AC30 AC32 Export and erasure from Settings with the worker killed (kill -9) in the middle of each job and started again
+    wk-1-request-export.yaml: passed
+    wk-2-log-set.yaml: passed
+    wk-3-export-ready.yaml: passed
+    wk-4-delete.yaml: passed
+    wk-5-refused.yaml: passed
+  SN: AC15 An exercise and a food edited after use leave the old workout and the diary as they were
+    sn-1-edit-exercise.yaml: passed
+    sn-2-old-workout.yaml: passed
+    sn-3-edit-food.yaml: passed
+    sn-4-diary-after.yaml: passed
+  CK: AC29 Two devices change the same set: the member keeps the server version
+    ac29-1-open-editor.yaml: passed
+    ac29-2-remove-offline.yaml: passed
+    ac29-3-review.yaml: passed
+  CC: AC29 Two devices change the same set: the member applies theirs as a correction
+    ac29-1-open-editor.yaml: passed
+    ac29-2-remove-offline.yaml: passed
+    ac29-3-review.yaml: passed
+  RL: The new-password link an operator makes (admin generate_link) is refused by the app: no new-password screen, still signed out
+    rl-1-welcome.yaml: passed
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+    rl-2-refused.yaml: passed
+  CL: Daylight contrast of the live logger, read through Maestro (the phone view-tree dump cannot idle on it): text, and the edge of each control
+    cs-1-sign-in.yaml: passed
+    ct-2-logger.yaml: passed
+  PERM: AC31 Notifications denied: the primer, the system prompt, "Reminders are off", and the app carries on
+    perm-1-notifications-denied.yaml: passed
+    wk-2-log-set.yaml: passed
+    perm-2-log-food.yaml: passed
+  CT: Daylight contrast: the two sign-in screens and the five main screens in the light appearance, captured and their text measured
+    ct-0-welcome.yaml: passed
+    ct-0b-login.yaml: passed
+    ct-1-light.yaml: passed
+    lt-train.yaml: passed
+    lt-food.yaml: passed
+    lt-progress.yaml: passed
+    lt-settings.yaml: passed
+  KB: Box 8: the soft keyboard never covers a sign-in or sign-up input or its action button
+    kb-1-signin-email.yaml: passed
+    kb-reach-action.yaml: passed
+    kb-2-signin-password.yaml: passed
+    kb-reach-action.yaml: passed
+    kb-3-signup-email.yaml: passed
+    kb-reach-action.yaml: passed
+    kb-4-signup-password.yaml: passed
+    kb-reach-action.yaml: passed
+    kb-5-phone.yaml: passed
+    kb-reach-action.yaml: passed
+    kb-6-code.yaml: passed
+    kb-reach-action.yaml: passed
+  MST: AC02 AC03 AC17 Previous workout, volume and e1RM, and a past workout edited
+    ms-t-1-previous.yaml: passed
+    ms-t-2-analytics.yaml: passed
+    ms-t-3-reload.yaml: passed
+    ms-t-4-edit-strongest.yaml: passed
+  MSG: AC05 AC16 AC19 AC42 Body trend, goals, a deleted weight and a unit change
+    ms-g-1-goals.yaml: passed
+    ms-g-2-edit.yaml: passed
+    ms-g-3-units.yaml: passed
+  MSF: AC04 AC18 A diary with unknown macros and a manual meal over target
+    ms-f-1-diary.yaml: passed
+PASS: 17 passed, 0 failed; /private/tmp/fitlog-qa3cold/runs/j-main/2026-12-20/120825Z-phone-CPH2381-android14
+phone settings restored (stay_on 0); app removed; lock released

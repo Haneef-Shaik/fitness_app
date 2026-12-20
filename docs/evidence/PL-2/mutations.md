@@ -40,3 +40,15 @@ Method as above, with `node --test scripts/staging/auth-settings.test.mjs`.
 | A4 | the dry-run return removed | `not ok 7 - dry run sends no PATCH` |
 | A5 | the password length hard-coded to 6 instead of config.toml's | `not ok 1`, `not ok 2 - the password rule follows config.toml, so the two cannot drift`, `not ok 5` |
 | A6 | the template-must-carry-the-code check disabled | `not ok 3 - a template without the code placeholder is refused ...` |
+
+## Staging key lookup for the bundle scan (`scripts/staging/scan-staging-bundle.mjs`)
+
+Method as above, with `node --test scripts/staging/staging-keys.test.mjs`.
+
+| # | Mutation | Failing test(s) |
+|---|----------|-----------------|
+| S1 | only `service_role` kept (the secret key dropped from the fetched keys) | `not ok 1 - privilegedKeys returns the secret and service-role keys ...`, `not ok 6 - a clean bundle passes, and the operator access token ...` |
+| S2 | only the secret key kept (the legacy service-role key dropped) | `not ok 1`, `not ok 5 - positive control: the legacy service-role key is caught by value ...`, `not ok 6` |
+| S3 | the operator access token and database password not looked for | `not ok 6 - a clean bundle passes, and the operator access token and database password are looked for too` |
+| S4 | "no privileged key reported" refusal removed | `not ok 3 - a project with no secret key at all is refused ...` |
+| S5 | the staging-target check replaced by the bare ref | `not ok 1`, `not ok 2 - GUARD: keys are not fetched for a project that is not the staging project` |

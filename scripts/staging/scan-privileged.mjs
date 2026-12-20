@@ -99,7 +99,10 @@ function knownValues(argv, env) {
   return names.map((name) => env[name]);
 }
 
-/** Returns the exit code: 0 clean, 1 a privileged key found, 2 usage or a scan that could prove nothing. */
+/**
+ * Returns the exit code: 0 clean, 1 a privileged key found, 2 usage or a scan that could prove nothing. `io.extraKnown` adds
+ * values to look for by value (scan-staging-bundle.mjs passes the staging project's own keys, fetched into memory).
+ */
 export function main(argv, io = {}) {
   const out = io.stdout ?? process.stdout;
   const err = io.stderr ?? process.stderr;
@@ -112,7 +115,7 @@ export function main(argv, io = {}) {
   let dir = target;
   let temp;
   try {
-    const known = knownValues(argv, env);
+    const known = [...knownValues(argv, env), ...(io.extraKnown ?? [])];
     if (/\.apk$/i.test(target)) {
       temp = mkdtempSync(join(tmpdir(), 'fitlog-apk-priv-'));
       execFileSync('unzip', ['-q', '-o', target, '-d', temp], { stdio: 'ignore' });

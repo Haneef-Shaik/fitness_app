@@ -13,7 +13,7 @@ const ENV = {
   SUPABASE_STAGING_PROJECT_REF: STAGING,
   SUPABASE_STAGING_DB_PASSWORD: 'fake-db-password-value-123456',
 };
-const SECRET = 'sb_secret_REALLOOKINGsecretvalue0123456789';
+const SECRET = 'sb_secret_REALLOOKINGsecretvalue_0123456789';
 const LEGACY = 'legacyservicetokenvalue-0123456789-abcdefghijklmnop';
 const KEYS = [
   { name: 'anon', type: 'legacy', api_key: 'legacyanontokenvalue-0123456789' },

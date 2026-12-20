@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { readNamed } from './env-file.mjs';
 
 // PL-2 box 3: scans a built bundle (an export directory, or an .apk unpacked with the system `unzip`) for a privileged key:
-//   - a Supabase secret key (`sb_secret_` and its random part; the bare prefix is not one, supabase-js holds it to refuse a key);
+//   - a Supabase secret key (`sb_secret_` and its issued shape; the bare prefix is not one, supabase-js holds it to refuse a key);
 //   - a legacy token whose payload names the service role (decoded, so an anon token passes), and the base64 form of the
 //     claim `"role":"service_role"` at all three alignments, in case the token is cut up or re-encoded;
 //   - any named operator value (--known-env NAME), found by value. Values come from the environment or from named keys of
@@ -16,8 +16,13 @@ import { readNamed } from './env-file.mjs';
 
 const MIN_KNOWN = 8;
 const CLAIM = '"role":"service_role"';
-/** A secret key as issued: the prefix and its random part. The bare prefix is not a key: supabase-js checks for it to refuse one. */
-const SECRET_KEY = /sb_secret_[A-Za-z0-9_-]{16,}/;
+/**
+ * A secret key as issued: the prefix, 22 letters or digits, an underscore and 8 more (read off the staging project's own key).
+ * The bare prefix is not a key: supabase-js holds it to refuse one, and Hermes lays its string table out with no separators,
+ * so `sb_secret_` is followed by whatever string comes next. The by-value check (--known-env, scan-staging-bundle.mjs) catches
+ * the project's real key whatever shape Supabase gives later keys.
+ */
+const SECRET_KEY = /sb_secret_[A-Za-z0-9]{22}_[A-Za-z0-9]{8}/;
 const TOKEN = /eyJ[A-Za-z0-9_-]{6,}\.([A-Za-z0-9_-]{6,})\.[A-Za-z0-9_-]{6,}/g;
 
 /** The `role` claim of a three-part token, or null when the middle part is not a JSON object with a string role. */

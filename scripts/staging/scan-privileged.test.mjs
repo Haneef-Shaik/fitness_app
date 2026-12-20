@@ -13,7 +13,7 @@ const token = (role) =>
   `${b64url({ alg: 'HS256', typ: 'JWT' })}.${b64url({ iss: 'supabase', ref: 'abcdefghijklmnopqrst', role, iat: 1, exp: 2 })}.${'s'.repeat(43)}`;
 const SERVICE = token('service_role');
 const ANON = token('anon');
-const SECRET = `sb_secret_${'A1b2C3d4'.repeat(4)}`;
+const SECRET = `sb_secret_${'A1b2C3d4'.repeat(2)}A1b2C3_${'Zy9Xw8Vu'}`;
 const PUBLISHABLE = `sb_publishable_${'A1b2C3d4'.repeat(4)}`;
 const utf16 = (text) => Buffer.from(text, 'utf16le');
 const kindsOf = (content, known) => scanBuffer(Buffer.from(content), { known });
@@ -30,8 +30,10 @@ function bundle(files) {
 test('the bare sb_secret_ prefix passes: supabase-js holds it in its own refusal of a secret key, so it is in every bundle', () => {
   assert.deepEqual(kindsOf('if (key.startsWith("sb_secret_")) throw new Error("Forbidden use of secret API key")'), []);
   assert.deepEqual(kindsOf('sb_secret_short'), []);
-  assert.deepEqual(kindsOf(`sb_secret_${'a'.repeat(15)}`), []);
-  assert.deepEqual(kindsOf(`sb_secret_${'a'.repeat(16)}`), ['secret key']);
+  // Hermes writes its string table with no separators, so the prefix is followed by whatever string comes next.
+  assert.deepEqual(kindsOf('listWorkspacesb_secret__unsafe_action__addDisposableResourceSavingVieweekdaysLonget'), []);
+  assert.deepEqual(kindsOf(`sb_secret_${'a'.repeat(22)}`), []);
+  assert.deepEqual(kindsOf(`sb_secret_${'a'.repeat(22)}_${'b'.repeat(8)}`), ['secret key']);
 });
 
 test('jwtRole reads the role from the payload and nothing else', () => {

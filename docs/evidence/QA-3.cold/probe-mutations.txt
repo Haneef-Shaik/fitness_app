@@ -28,3 +28,8 @@ not ok 9 - a picture the phone could not take, or one of another size, is not To
 restored run:
 # pass 12
 # fail 0
+== empty band list allowed: # fail 1
+not ok 13 - a probe can look at chosen bands only: a screen whose header is blank can still be told by its tab bar
+== unknown band name allowed: # fail 1
+not ok 13 - a probe can look at chosen bands only: a screen whose header is blank can still be told by its tab bar
+== Train probe compares the header too: # fail 0

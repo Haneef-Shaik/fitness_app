@@ -43,9 +43,9 @@ export async function steadyShot({ screenshot, pause, attempts = 10, gapMs = FRA
   throw new Error('The screen never held still, so it cannot be a reference');
 }
 
-const asProbe = (name, picture) => {
+const asProbe = (name, picture, options) => {
   try {
-    return createScreenProbe(picture);
+    return createScreenProbe(picture, options);
   } catch (error) {
     throw new Error(`The ${name} reference is not usable: ${error.message}`);
   }
@@ -76,10 +76,11 @@ export async function runColdStart({
   const tap = () => adb(['shell', 'input', 'tap', String(target.x), String(target.y)]);
   await tap();
   const trainShot = await steadyShot({ screenshot, pause });
-  const train = asProbe('Train', trainShot);
+  // Train is told by its tab bar (Train selected); its own header is whatever the screen shows and is not compared.
+  save('cold-start-train-reference.png', trainShot);
+  const train = asProbe('Train', trainShot, { bands: ['tab bar'] });
   if (today(trainShot).matches)
     throw new Error('The Train reference is the same as Today: the tap on the tab changed nothing');
-  save('cold-start-train-reference.png', trainShot);
 
   const trace = [];
   let starts = 0;

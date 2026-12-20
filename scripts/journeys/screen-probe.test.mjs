@@ -110,3 +110,19 @@ test('the tab bar of Train is told from the tab bar of Today by its selected tab
   assert.equal(createScreenProbe(moved)(moved).matches, true);
   assert.equal(createScreenProbe(moved)(TODAY).matches, false);
 });
+
+test('a probe can look at chosen bands only: a screen whose header is blank can still be told by its tab bar', () => {
+  const image = TODAY_IMAGE;
+  const blankHeader = png(1080, 2412, (x, y) =>
+    y < REGIONS.header.bottom * 2412 && y > REGIONS.header.top * 2412
+      ? [254, 252, 244]
+      : image.at(x, y),
+  );
+  assert.throws(() => createScreenProbe(blankHeader), /header/);
+  const probe = createScreenProbe(blankHeader, { bands: ['tab bar'] });
+  assert.equal(probe(blankHeader).matches, true);
+  assert.equal(probe(SPLASH).matches, false);
+  assert.deepEqual(probe(SPLASH).problems, ['tab bar']);
+  assert.throws(() => createScreenProbe(TODAY, { bands: ['footer'] }), /no band called footer/);
+  assert.throws(() => createScreenProbe(TODAY, { bands: [] }), /at least one band/);
+});

@@ -167,6 +167,14 @@ test('a Train screen with a different header still counts as Train: the probe lo
   assert.equal(out.measured.tapFailures, 0);
 });
 
+test('a Train screen with no header at all still makes a Train reference: the tab bar is what is compared', async () => {
+  const clock = { t: 0 };
+  const device = phone({ boot: [TODAY], afterTap: [screen({ header: false, tab: 1 })], clock });
+  const out = await runColdStart(base(clock, device, { runs: 1 }));
+  assert.equal(out.measured.tapFailures, 0);
+  assert.equal(out.measured.tap.n, 1);
+});
+
 test('a reference that is not a drawn Today (the flow did not reach it) stops the step with a named error', async () => {
   const clock = { t: 0 };
   const device = phone({ boot: [TODAY], steadyFrames: SPLASH_BIG, clock });

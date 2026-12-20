@@ -254,7 +254,7 @@ export const MUTATIONS = [
     'invite-send-ignores-revision',
     'link',
     SEND,
-    "if body->>'expectedRevision' is null or (body->>'expectedRevision')::integer<>mem.revision then",
+    "if (body->>'expectedRevision')::integer<>mem.revision then",
     'if false then',
     'a stale register revision is a 409',
   ),
@@ -845,11 +845,12 @@ export const MUTATIONS = [
     'drop index private.tmp_g18_logical_key; alter table private.message_dispatches add constraint message_dispatches_logical_key_key unique(logical_key)',
     'one dispatch row per logical key',
   ),
-  ddl(
+  fn(
     'link-events-editable',
     'link',
-    'alter table private.gym_link_events disable trigger gym_link_events_append_only',
-    'alter table private.gym_link_events enable trigger gym_link_events_append_only',
+    'private.guard_gym_link_events()',
+    "raise exception 'Link events are append-only' using errcode='42501';",
+    'return coalesce(new,old);',
     'link events are append-only',
   ),
 ];

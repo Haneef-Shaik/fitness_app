@@ -1,0 +1,364 @@
+CAUGHT h1-register-read-member-branch-restored (link): a direct table read of the member's own register row must answer nothing
+    not ok - H1: a direct read of the member's own register row, by any column list, returns no row and no staff-only text
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+CAUGHT h1-register-read-own-row-policy-added (link): a second permissive policy on the register is the same leak and must be noticed
+    not ok - H1: a direct read of the member's own register row, by any column list, returns no row and no staff-only text
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+CAUGHT h1-card-keeps-staff-fields (link): the card drops notes, tags and the external ID
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+CAUGHT h1-card-keeps-payment-note (link): the card drops the staff note on a payment
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+CAUGHT h1-card-keeps-requests (link): the card drops staff requests and the credit label
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+CAUGHT h1-account-read-keeps-staff-fields-for-member (link): the account read that a member can still call strips the staff-only fields
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: the member's own card and account read carry none of the staff-only fields (positive control: staff do see them)
+CAUGHT claim-not-adult-accepted (link): a non-adult must be refused
+    not ok - AC07: a non-adult cannot link: a minor profile is refused even with the right verified phone, and so is an account that never onboarded
+    not ok - AC07: the adult line is exact: born 18 years ago today links, born 18 years ago tomorrow does not
+CAUGHT claim-adult-boundary-moved (link): a member who turns 18 tomorrow is refused
+    not ok - AC07: a non-adult cannot link: a minor profile is refused even with the right verified phone, and so is an account that never onboarded
+    not ok - AC07: the adult line is exact: born 18 years ago today links, born 18 years ago tomorrow does not
+CAUGHT claim-unverified-phone-accepted (link): a phone that is not confirmed cannot claim
+    not ok - AC07: an account whose phone is unverified (or that has none) cannot claim
+CAUGHT claim-account-phone-not-compared (link): the verified phone must be the register phone (a wrong phone cannot claim)
+    not ok - AC07: a wrong phone cannot claim; the refusal names no gym, number or member, the row stays unlinked and staff see a phone problem
+    not ok - AC23: refusals of a real code (wrong phone) count toward the limit like guesses do: the eleventh answers 429, and the window is fifteen minutes
+CAUGHT claim-invite-phone-not-compared (link): a changed register phone voids the old invite
+    not ok - AC23: the invite is bound to the number it was sent to: a register phone changed to another verified account's number does not let that account use the old code
+CAUGHT claim-expired-accepted (link): an expired token must be refused
+    not ok - AC23: an expired token is refused and marked expired; the owner can issue a replacement that works, the old one stays dead
+CAUGHT claim-revoked-or-failed-token-accepted (link): a revoked token is dead
+    not ok - resend: inside 24 hours a second invite is refused; after that it revokes the first token and the first code stops working
+    not ok - invite.revoke: revokes a live invite, replays, refuses a claimed one with 409, and another gym's invite is 404
+    not ok - AC23: an expired token is refused and marked expired; the owner can issue a replacement that works, the old one stays dead
+CAUGHT claim-used-code-by-other-account-links (link): another account holding a used code is told to contact the gym, never linked
+    not ok - AC23: another account holding the used code is told to contact the gym, and nothing about the record is disclosed or changed
+CAUGHT claim-same-account-replay-refused (link): the same account sending the same code again is answered idempotently
+    not ok - AC23: the same account sending the same code again opens the same card and writes nothing new
+    not ok - AC23: two claims of one code by the same account at the same moment link once and answer the same card twice
+CAUGHT claim-row-linked-elsewhere-accepted (link): a row linked to another account cannot be claimed
+    not ok - AC23: a row that became linked to another account after the invite cannot be claimed (no identity merge, no disclosure)
+CAUGHT claim-duplicate-identity-accepted (link): an account linked in a gym cannot claim a second row there
+    not ok - AC23: a duplicate identity is refused: an account already linked in a gym cannot claim a second register row there
+CAUGHT claim-offboarded-gym-accepted (link): an offboarded gym answers invalid
+    not ok - AC23: an offboarded or closed gym answers invalid, its live invites are revoked, and no new invite is sent
+CAUGHT claim-archived-member-accepted (link): an archived register row cannot be claimed
+    not ok - AC23: a member archived after the invite was sent cannot be claimed
+CAUGHT claim-notice-not-required (link): a claim without the notice version is refused
+    not ok - claims need a signed-in active account and a notice version; a signed-out caller is refused
+CAUGHT claim-audit-names-the-account (link): the owner's audit shows that a link happened, not which account made it
+    not ok - AC07: an adult verifies the addressed phone by the fixed test code, claims the invite and reaches the right gym card
+    not ok - AC23: the same account sending the same code again opens the same card and writes nothing new
+    not ok - AC23: another account holding the used code is told to contact the gym, and nothing about the record is disclosed or changed
+    ... and 4 more failing checks
+CAUGHT claim-refusal-not-counted (link): a refusal is counted against the account (rate limit, staff phone-problem flag)
+    not ok - AC07: a wrong phone cannot claim; the refusal names no gym, number or member, the row stays unlinked and staff see a phone problem
+    not ok - AC23: refusals of a real code (wrong phone) count toward the limit like guesses do: the eleventh answers 429, and the window is fifteen minutes
+CAUGHT claim-rate-limit-removed (link): the eleventh wrong try in fifteen minutes answers 429
+    not ok - AC23: wrong tries are counted per account: the eleventh in fifteen minutes answers 429 even with a good code; another account is not affected
+    not ok - AC23: refusals of a real code (wrong phone) count toward the limit like guesses do: the eleventh answers 429, and the window is fifteen minutes
+CAUGHT claim-gate-allows-inactive-account (link): claims need an active account
+    not ok - AC07: a non-adult cannot link: a minor profile is refused even with the right verified phone, and so is an account that never onboarded
+CAUGHT unlink-any-member (link): an account unlinks only its own record
+    not ok - permissions: a linked member turns utility messages off and on and can unlink; unlinking leaves them able to be invited again
+CAUGHT utility-set-any-member (link): an account changes only its own message choice
+    not ok - permissions: a linked member turns utility messages off and on and can unlink; unlinking leaves them able to be invited again
+CAUGHT invite-send-ignores-revision (link): a stale register revision is a 409
+    not ok - invite.send guards: stale preview and revision 409, no phone 422, archived 409, another gym 404, health words refused
+CAUGHT invite-send-ignores-preview-hash (link): a stale preview is a 409
+    not ok - invite.send guards: stale preview and revision 409, no phone 422, archived 409, another gym 404, health words refused
+CAUGHT invite-send-ignores-cooldown (link): a second invite inside 24 hours is refused
+    not ok - resend: inside 24 hours a second invite is refused; after that it revokes the first token and the first code stops working
+CAUGHT invite-send-ignores-no-phone (link): a member with no number cannot be invited
+    not ok - invite.send guards: stale preview and revision 409, no phone 422, archived 409, another gym 404, health words refused
+CAUGHT invite-send-ignores-already-linked (link): a linked member cannot be invited again
+    not ok - invite.send: a linked member is refused with already_linked even with a fresh preview, and a linked member cannot list invitations
+    not ok - permissions: a linked member turns utility messages off and on and can unlink; unlinking leaves them able to be invited again
+CAUGHT invite-send-ignores-archived (link): an archived member cannot be invited
+    not ok - invite.send guards: stale preview and revision 409, no phone 422, archived 409, another gym 404, health words refused
+CAUGHT invite-send-open-to-any-role (link): a linked member is not staff
+    not ok - invite roles: owner, manager and front desk may invite; a linked member, a stranger and another gym answer no
+CAUGHT invite-send-resend-keeps-old-token (link): a resend revokes the first token
+    not ok - resend: inside 24 hours a second invite is refused; after that it revokes the first token and the first code stops working
+CAUGHT invite-revoke-claimed-allowed (link): a claimed invitation cannot be revoked
+    not ok - invite.revoke: revokes a live invite, replays, refuses a claimed one with 409, and another gym's invite is 404
+CAUGHT invite-send-health-words-accepted (link): a health-shaped key in an invite command is refused
+    not ok - invite.send guards: stale preview and revision 409, no phone 422, archived 409, another gym 404, health words refused
+CAUGHT invite-command-id-reuse-accepted (link): a command id reused for another command is refused
+    not ok - invite.send: one live invite, queued, no token or number in the result; a replay answers the same and creates nothing new
+CAUGHT invite-preview-open-to-any-role (link): only staff preview an invitation
+    not ok - invite roles: owner, manager and front desk may invite; a linked member, a stranger and another gym answer no
+CAUGHT invite-list-open-to-any-role (link): only staff list invitations
+    not ok - invite.send: a linked member is refused with already_linked even with a fresh preview, and a linked member cannot list invitations
+CAUGHT invite-lookup-leaks-member (link): a looked-up code shows the gym name and the end time only
+    not ok - AC07: an adult verifies the addressed phone by the fixed test code, claims the invite and reaches the right gym card
+    not ok - AC23: the same account sending the same code again opens the same card and writes nothing new
+    not ok - AC23: another account holding the used code is told to contact the gym, and nothing about the record is disclosed or changed
+    ... and 4 more failing checks
+CAUGHT invite-token-stored-plain (link): a token is stored only as a hash
+    not ok - invite.send: one live invite, queued, no token or number in the result; a replay answers the same and creates nothing new
+    not ok - resend: inside 24 hours a second invite is refused; after that it revokes the first token and the first code stops working
+    not ok - invite.revoke: revokes a live invite, replays, refuses a claimed one with 409, and another gym's invite is 404
+    ... and 36 more failing checks
+CAUGHT invite-offboard-keeps-live-invites (link): an offboarded gym keeps no live invitation
+    not ok - AC23: an offboarded or closed gym answers invalid, its live invites are revoked, and no new invite is sent
+CAUGHT invite-follows-message-downgrades-delivered (messages): an invite follows its message and never goes backwards
+    not ok - status events are deduplicated by (provider, event ID) and delivered is never downgraded by a late sent or failed
+CAUGHT guard-gym-number-rule-removed (messages): no marketing to a number a gym supplied (its own hint)
+    not ok - purpose guard: every row of the shared fixture gives the same answer in SQL (allowed, or refused with its hint), and unknown values fail closed
+    not ok - no marketing to a gym-supplied number through the adapter: the enqueue refuses it and writes nothing, whatever purpose a caller names
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    ... and 1 more failing checks
+CAUGHT guard-marketing-unavailable-removed (messages): marketing is not sent without a recorded opt-in
+    not ok - purpose guard: every row of the shared fixture gives the same answer in SQL (allowed, or refused with its hint), and unknown values fail closed
+    not ok - status events are deduplicated by (provider, event ID) and delivered is never downgraded by a late sent or failed
+CAUGHT guard-ignores-template-class (messages): a marketing template under a utility purpose is still marketing
+    not ok - purpose guard: every row of the shared fixture gives the same answer in SQL (allowed, or refused with its hint), and unknown values fail closed
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - status events are deduplicated by (provider, event ID) and delivered is never downgraded by a late sent or failed
+CAUGHT guard-unknown-values-fail-open (messages): an unknown or missing value is refused
+    not ok - purpose guard: every row of the shared fixture gives the same answer in SQL (allowed, or refused with its hint), and unknown values fail closed
+    not ok - no marketing to a gym-supplied number through the adapter: the enqueue refuses it and writes nothing, whatever purpose a caller names
+    not ok - status events are deduplicated by (provider, event ID) and delivered is never downgraded by a late sent or failed
+CAUGHT guard-missing-source-accepted (messages): a missing or invented source of the number is refused
+    not ok - purpose guard: every row of the shared fixture gives the same answer in SQL (allowed, or refused with its hint), and unknown values fail closed
+    not ok - status events are deduplicated by (provider, event ID) and delivered is never downgraded by a late sent or failed
+CAUGHT guard-unknown-purpose-accepted (messages): an unknown purpose is refused
+    not ok - purpose guard: every row of the shared fixture gives the same answer in SQL (allowed, or refused with its hint), and unknown values fail closed
+    not ok - no marketing to a gym-supplied number through the adapter: the enqueue refuses it and writes nothing, whatever purpose a caller names
+    not ok - status events are deduplicated by (provider, event ID) and delivered is never downgraded by a late sent or failed
+CAUGHT enqueue-purpose-guard-skipped (messages): the purpose is checked before any lookup
+    not ok - no marketing to a gym-supplied number through the adapter: the enqueue refuses it and writes nothing, whatever purpose a caller names
+    not ok - status events are deduplicated by (provider, event ID) and delivered is never downgraded by a late sent or failed
+CAUGHT enqueue-template-guard-skipped (messages): the purpose is checked again with the template class
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - dispatch: the key and attempt are committed before the provider is called; the provider captures once; a replayed report changes nothing
+    ... and 9 more failing checks
+CAUGHT enqueue-source-always-verified (messages): a gym-supplied number is recorded as gym-supplied
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT enqueue-health-variables-accepted (messages): a health-shaped variable name is refused
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT enqueue-undeclared-variable-accepted (messages): only declared variables
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT enqueue-long-variable-accepted (messages): a variable is 1 to 200 characters
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT enqueue-opt-out-ignored (messages): an opted-out linked member gets no receipt or renewal
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT enqueue-offboarded-accepted (messages): an offboarded gym queues no message
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT enqueue-key-reuse-accepted (messages): a logical key belongs to one message
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT claim-time-guard-skipped (messages): the guard runs again when the worker claims
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - the dispatch guard runs again when the worker claims: a queued marketing row is failed PURPOSE_REFUSED and never handed to a provider
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    ... and 14 more failing checks
+CAUGHT claim-time-offboard-skipped (messages): an offboarded gym's queued message is cancelled at dispatch
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT claim-time-opt-out-skipped (messages): an opt-out made after queueing is honoured at dispatch
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT claim-takes-held-messages (messages): a held message is never claimed or resent
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT claim-key-regenerated-on-retry (messages): a retry keeps the provider idempotency key
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT claim-lost-worker-requeues (messages): a dispatch whose worker never reported is held, not resent
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT claim-lost-worker-window-zero (messages): a slow worker is not raced
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT report-ambiguous-requeues (messages): an ambiguous provider answer is held for reconciliation
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT report-retries-unbounded (messages): at most three attempts, then RETRIES_EXHAUSTED
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT report-no-backoff (messages): retries wait 1, 5 and 30 minutes
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT report-key-mismatch-accepted (messages): a report names its dispatch key
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT report-settled-message-overwritten (messages): a replayed report changes nothing
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT report-invite-body-kept (messages): an invite code is not kept after dispatch
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT reconcile-found-resent (messages): a provider that has the message settles it as sent, with no second send
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT reconcile-requeues-before-min-age (messages): a not-found answer waits for the minimum age
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT reconcile-settled-reprocessed (messages): only a held message is reconciled
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT status-event-duplicates-applied (messages): a repeated event (provider, event id) does nothing
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT status-event-delivered-downgraded (messages): delivered is never downgraded
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT status-event-other-provider-accepted (messages): only the test provider is accepted
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - the dispatch table accepts no provider but the test provider
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    ... and 14 more failing checks
+CAUGHT status-event-invalid-status-accepted (messages): an unknown status is refused
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT message-view-shows-full-number (messages): the owner sees a masked number
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT messages-list-open-to-front-desk (messages): owner and manager only
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT gate-counts-only-unknown-tokens (link): refusals of a real code count toward the limit
+    not ok - AC23: refusals of a real code (wrong phone) count toward the limit like guesses do: the eleventh answers 429, and the window is fifteen minutes
+CAUGHT gate-window-is-hours (link): the window is fifteen minutes
+    not ok - AC23: refusals of a real code (wrong phone) count toward the limit like guesses do: the eleventh answers 429, and the window is fifteen minutes
+CAUGHT gate-not-per-account (link): the limit is counted per account
+    not ok - resend: inside 24 hours a second invite is refused; after that it revokes the first token and the first code stops working
+    not ok - invite.revoke: revokes a live invite, replays, refuses a claimed one with 409, and another gym's invite is 404
+    not ok - AC07: an adult verifies the addressed phone by the fixed test code, claims the invite and reaches the right gym card
+    ... and 33 more failing checks
+CAUGHT claim-adult-line-inclusive (link): born 18 years ago today is an adult
+    not ok - AC07: the adult line is exact: born 18 years ago today links, born 18 years ago tomorrow does not
+CAUGHT claim-token-length-unbounded (link): a padded code is invalid, never normalised into a real one
+    not ok - AC23: a code padded past 64 characters is refused as invalid, never normalised into a real one
+CAUGHT lookup-token-length-unbounded (link): a padded code is invalid at lookup too
+    not ok - AC23: a code padded past 64 characters is refused as invalid, never normalised into a real one
+CAUGHT invite-send-revision-cast-unchecked (link): a non-numeric revision is a 422
+    not ok - a non-numeric expected revision is a 422, not a database error
+CAUGHT unlink-bumps-revision (link): a member can withdraw the link from an offboarded gym
+    not ok - AC23: a linked member can always withdraw the link, even from a gym that has been offboarded
+CAUGHT account-read-keeps-payment-note-for-member (link): the older account read drops the payment note for a member
+    not ok - H1: the older account read a linked member can still call drops the staff note on a payment; staff still see it
+CAUGHT claim-ignores-attempt-bound (messages): at most three attempts, also after an ambiguous requeue
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT report-unknown-outcome-accepted (messages): an unknown provider outcome is refused
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT reconcile-malformed-lookup-accepted (messages): a malformed lookup answer is refused
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT invite-body-kept-after-final-state (messages): an invite message drops its code in every final state
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 14 more failing checks
+CAUGHT worker-claim-open-to-members (link): worker functions are service role only
+    not ok - the worker, provider and enqueue functions refuse every signed-in role
+    not ok - grants: no private table is open to a signed-in or signed-out role, the worker functions are service role only, and the member and staff functions are closed to anon
+CAUGHT enqueue-open-to-members (link): a signed-in account cannot queue a message
+    not ok - grants: no private table is open to a signed-in or signed-out role, the worker functions are service role only, and the member and staff functions are closed to anon
+CAUGHT claim-open-to-anon (link): a claim needs a signed-in account
+    not ok - grants: no private table is open to a signed-in or signed-out role, the worker functions are service role only, and the member and staff functions are closed to anon
+CAUGHT link-tables-readable-by-members (link): no private link or message table is readable by a signed-in role
+    not ok - grants: no private table is open to a signed-in or signed-out role, the worker functions are service role only, and the member and staff functions are closed to anon
+CAUGHT dispatch-accepts-any-provider (messages): the dispatch table accepts no provider but the test provider
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - the dispatch table accepts no provider but the test provider
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    ... and 13 more failing checks
+CAUGHT approved-templates-editable (messages): approved copy cannot be edited
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT webhook-events-not-deduplicated (messages): status events are deduplicated by (provider, event id)
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 13 more failing checks
+CAUGHT logical-key-not-unique (messages): one dispatch row per logical key
+    not ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
+    not ok - enqueue: the recipient and its source come from the register, the copy is the approved template, and a logical key makes it idempotent
+    not ok - enqueue refuses missing, extra and health-shaped variables, an unknown member and a missing key
+    ... and 15 more failing checks
+MISSED link-events-editable (link): link events are append-only
+
+101 of 102 mutations caught; every guard was restored (fingerprint equal)
+
+--- Re-run of one mutation after the run above ---
+The first definition of link-events-editable disabled the append-only trigger; the rate-limit check re-enables that trigger while it ages its own events, which undid the mutation (so MISSED above was the mutation, not a test gap). It now breaks the trigger function instead. Output of that re-run on the same replay:
+
+CAUGHT link-events-editable (link): link events are append-only
+    not ok - link events are append-only: no update, delete or truncate by any statement
+
+1 of 1 mutations caught; every guard was restored (fingerprint equal)

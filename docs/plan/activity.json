@@ -2693,5 +2693,17 @@
     "by": "session:implementer",
     "at": "2026-12-20T15:44:55.326Z",
     "id": "a-1797781495326-rxzdm2"
+  },
+  {
+    "kind": "update",
+    "goal": "QA-10",
+    "from": "claimed",
+    "to": "in review",
+    "who": "implementer",
+    "ref": "plan/qa-10@9f9054e2",
+    "note": "ready for verification",
+    "by": "session:implementer",
+    "at": "2026-12-20T15:57:54.810Z",
+    "id": "a-1797782274810-9e71oe"
   }
 ]

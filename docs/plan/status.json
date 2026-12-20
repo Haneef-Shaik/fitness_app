@@ -490,12 +490,12 @@
       "at": "2026-12-20T15:44:42.145Z"
     },
     "QA-10": {
-      "status": "claimed",
+      "status": "in review",
       "who": "implementer",
-      "ref": "plan/qa-10",
-      "note": "claimed 20 Dec, attempt 1",
+      "ref": "plan/qa-10@9f9054e2",
+      "note": "ready for verification",
       "by": "session:implementer",
-      "at": "2026-12-20T15:44:55.326Z"
+      "at": "2026-12-20T15:57:54.810Z"
     }
   }
 }

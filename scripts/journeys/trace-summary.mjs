@@ -45,7 +45,10 @@ export function summariseTrace(text) {
   const high = Object.fromEntries(
     order.map((stage) => [
       stage,
-      nearestRank(runs.map((run) => run.stages[stage]).filter((v) => v !== undefined), 0.95),
+      nearestRank(
+        runs.map((run) => run.stages[stage]).filter((v) => v !== undefined),
+        0.95,
+      ),
     ]),
   );
   return { runs, median: middles, p95: high, order };

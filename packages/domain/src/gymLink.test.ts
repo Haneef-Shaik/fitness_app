@@ -299,6 +299,7 @@ const card = {
   principal: [],
   allocations: [],
   visits: [],
+  freezes: [],
   balance: {},
 };
 test('H1: the linked member card has no staff-only field and refuses one if it appears', () => {

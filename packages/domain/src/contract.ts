@@ -17,7 +17,7 @@ import * as training from './training.ts';
 import * as units from './units.ts';
 
 /** Semver of the published contract (docs/architecture/003 §8). Changing any schema below needs a bump and a new snapshot. */
-export const CONTRACT_VERSION = '0.14.0';
+export const CONTRACT_VERSION = '0.15.0';
 
 export type ContractJson =
   | null

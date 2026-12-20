@@ -246,6 +246,8 @@ export const myGymCardSchema = z
     principal: z.array(z.record(z.string(), z.unknown())),
     allocations: z.array(z.record(z.string(), z.unknown())),
     visits: z.array(z.record(z.string(), z.unknown())),
+    // Freezes without the staff-typed reason, decision reason or deciding staff (H1, G18.api attempt 2).
+    freezes: z.array(z.record(z.string(), z.unknown())),
     balance: z.record(z.string(), z.unknown()),
   })
   .strict();

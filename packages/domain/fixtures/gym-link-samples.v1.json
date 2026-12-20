@@ -4,19 +4,19 @@
     {
       "rpc": "gym_invite_claim_v1",
       "data": {
-        "gymId": "728a79e1-05fd-4f08-8008-42e2ffa43d3c",
+        "gymId": "cad98471-6aeb-4171-a07b-292ec9fa115a",
         "status": "already_linked",
         "gymName": "Disposable tenancy fixture",
-        "memberId": "a8022112-3f1d-4b35-bb3e-c65144c2e3b9"
+        "memberId": "4cb312f0-f3a6-4ec8-93a6-c8da6d986514"
       }
     },
     {
       "rpc": "gym_invite_claim_v1",
       "data": {
-        "gymId": "728a79e1-05fd-4f08-8008-42e2ffa43d3c",
+        "gymId": "cad98471-6aeb-4171-a07b-292ec9fa115a",
         "status": "linked",
         "gymName": "Disposable tenancy fixture",
-        "memberId": "925e4b77-8e8d-4266-9c40-162f49810b86"
+        "memberId": "cd061d3b-83dd-4d8d-abed-95245e7bf9ec"
       }
     },
     {
@@ -72,17 +72,17 @@
       "rpc": "gym_invite_command_v1",
       "data": {
         "status": "queued",
-        "inviteId": "fd4c69df-7459-4ebe-a896-55252b9dc7a9",
-        "memberId": "aa2080cd-a971-48b9-8ccd-7373bd774e05",
-        "expiresAt": "2026-12-27T20:19:47.315387+00:00",
-        "messageId": "ab2f18b0-ac55-423d-91ea-77ce9c82f3c5"
+        "inviteId": "c0ff443c-21ea-4518-8143-0a1a3999ea93",
+        "memberId": "1ce293d4-e08a-4fa0-a457-ca8fe4b36ed4",
+        "expiresAt": "2026-12-27T20:50:40.077175+00:00",
+        "messageId": "914c0eae-5d57-4235-ba21-b6d9eba9dab8"
       }
     },
     {
       "rpc": "gym_invite_command_v1",
       "data": {
         "status": "revoked",
-        "inviteId": "320af657-f849-49c3-8ba6-55409dc04a54"
+        "inviteId": "ebe1ffa1-8afb-409f-a7b2-0a7c0bfeafea"
       }
     },
     {
@@ -102,7 +102,7 @@
       "data": {
         "status": "valid",
         "gymName": "Disposable tenancy fixture",
-        "expiresAt": "2026-12-27T20:19:48.55443+00:00"
+        "expiresAt": "2026-12-27T20:50:41.308771+00:00"
       }
     },
     {
@@ -141,8 +141,8 @@
         },
         "blockers": [],
         "eligible": true,
-        "recipient": "+91******2167",
-        "previewHash": "d57ceab3ec32d783d9b23e1ba7e56b50",
+        "recipient": "+91******0489",
+        "previewHash": "7b620260d46771dfa2cfd07820a8eb4f",
         "nextAllowedAt": null,
         "expectedRevision": 1
       }
@@ -151,93 +151,93 @@
       "rpc": "gym_invites_v1",
       "data": [
         {
-          "id": "2595e69c-ec74-4178-bed9-1ec6ac7bdad5",
+          "id": "e8d02e8f-26e4-4185-92d6-22f2e4c04a76",
           "status": "claimed",
           "message": {
             "reason": null,
-            "sentAt": "2026-12-20T20:19:48.065425+00:00",
+            "sentAt": "2026-12-20T20:50:40.818122+00:00",
             "status": "sent",
             "failedAt": null,
             "costPaise": 0,
             "deliveredAt": null
           },
-          "memberId": "7ef94204-010b-44d9-99e2-8585640d7fee",
-          "claimedAt": "2026-12-20T20:19:48.103849+00:00",
-          "createdAt": "2026-12-20T20:19:48.060704+00:00",
-          "expiresAt": "2026-12-27T20:19:48.060704+00:00",
+          "memberId": "0e0e1e23-4461-4fe8-9b5c-174231d2055b",
+          "claimedAt": "2026-12-20T20:50:40.86146+00:00",
+          "createdAt": "2026-12-20T20:50:40.814377+00:00",
+          "expiresAt": "2026-12-27T20:50:40.814377+00:00",
           "revokedAt": null,
           "phoneMismatch": false
         },
         {
-          "id": "320af657-f849-49c3-8ba6-55409dc04a54",
+          "id": "ebe1ffa1-8afb-409f-a7b2-0a7c0bfeafea",
           "status": "revoked",
           "message": {
             "reason": null,
-            "sentAt": "2026-12-20T20:19:47.951807+00:00",
+            "sentAt": "2026-12-20T20:50:40.70819+00:00",
             "status": "sent",
             "failedAt": null,
             "costPaise": 0,
             "deliveredAt": null
           },
-          "memberId": "7aa403fb-1780-4d6e-b19e-f9cd270b2c8f",
+          "memberId": "2faa874f-b579-4c1f-9ce8-c505f359a85a",
           "claimedAt": null,
-          "createdAt": "2026-12-20T20:19:47.946732+00:00",
-          "expiresAt": "2026-12-27T20:19:47.946732+00:00",
-          "revokedAt": "2026-12-20T20:19:47.998905+00:00",
+          "createdAt": "2026-12-20T20:50:40.704366+00:00",
+          "expiresAt": "2026-12-27T20:50:40.704366+00:00",
+          "revokedAt": "2026-12-20T20:50:40.755569+00:00",
           "phoneMismatch": false
         },
         {
-          "id": "8a7dc995-f7ff-4e1c-8416-5299fff06b20",
+          "id": "92b59af1-05da-4b04-9985-922bdd7d466e",
           "status": "claimed",
           "message": {
             "reason": null,
-            "sentAt": "2026-12-20T20:19:47.681997+00:00",
+            "sentAt": "2026-12-20T20:50:40.442273+00:00",
             "status": "sent",
             "failedAt": null,
             "costPaise": 0,
             "deliveredAt": null
           },
-          "memberId": "925e4b77-8e8d-4266-9c40-162f49810b86",
-          "claimedAt": "2026-12-20T20:19:47.822225+00:00",
-          "createdAt": "2026-12-20T20:19:47.677754+00:00",
-          "expiresAt": "2026-12-27T20:19:47.677754+00:00",
+          "memberId": "cd061d3b-83dd-4d8d-abed-95245e7bf9ec",
+          "claimedAt": "2026-12-20T20:50:40.581795+00:00",
+          "createdAt": "2026-12-20T20:50:40.436677+00:00",
+          "expiresAt": "2026-12-27T20:50:40.436677+00:00",
           "revokedAt": null,
           "phoneMismatch": false
         },
         {
-          "id": "fd4c69df-7459-4ebe-a896-55252b9dc7a9",
+          "id": "c0ff443c-21ea-4518-8143-0a1a3999ea93",
           "status": "sent",
           "message": {
             "reason": null,
-            "sentAt": "2026-12-20T20:19:47.581244+00:00",
+            "sentAt": "2026-12-20T20:50:40.345084+00:00",
             "status": "sent",
             "failedAt": null,
             "costPaise": 0,
             "deliveredAt": null
           },
-          "memberId": "aa2080cd-a971-48b9-8ccd-7373bd774e05",
+          "memberId": "1ce293d4-e08a-4fa0-a457-ca8fe4b36ed4",
           "claimedAt": null,
-          "createdAt": "2026-12-20T20:19:47.315387+00:00",
-          "expiresAt": "2026-12-27T20:19:47.315387+00:00",
+          "createdAt": "2026-12-20T20:50:40.077175+00:00",
+          "expiresAt": "2026-12-27T20:50:40.077175+00:00",
           "revokedAt": null,
           "phoneMismatch": false
         },
         {
-          "id": "00fec538-72a1-4633-9677-c0938cc66fed",
+          "id": "47b842b9-a76c-44dd-9bf1-ddecaed8883f",
           "status": "revoked",
           "message": {
             "reason": null,
-            "sentAt": "2026-12-20T20:19:47.581244+00:00",
+            "sentAt": "2026-12-20T20:50:40.345084+00:00",
             "status": "sent",
             "failedAt": null,
             "costPaise": 0,
             "deliveredAt": null
           },
-          "memberId": "925e4b77-8e8d-4266-9c40-162f49810b86",
+          "memberId": "cd061d3b-83dd-4d8d-abed-95245e7bf9ec",
           "claimedAt": null,
-          "createdAt": "2026-12-19T19:19:47.666375+00:00",
-          "expiresAt": "2026-12-27T20:19:47.576452+00:00",
-          "revokedAt": "2026-12-20T20:19:47.677754+00:00",
+          "createdAt": "2026-12-19T19:50:40.426543+00:00",
+          "expiresAt": "2026-12-27T20:50:40.340704+00:00",
+          "revokedAt": "2026-12-20T20:50:40.436677+00:00",
           "phoneMismatch": false
         }
       ]
@@ -247,484 +247,484 @@
       "data": {
         "messages": [
           {
-            "id": "d8d94e98-8ddc-46ac-89e5-051c812c8763",
+            "id": "611b2b17-24da-426c-8675-a1cee01f7a9e",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:59.323741+00:00",
+            "sentAt": "2026-12-20T20:50:52.077519+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "d236c4e5-9932-4339-80f9-b54ff7d7213d",
+            "memberId": "ab4a2519-27dd-4e92-9c69-48e9a4da4f02",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:59.320357+00:00",
+            "createdAt": "2026-12-20T20:50:52.074322+00:00",
             "deliveredAt": null,
             "recipientHint": "+********0102"
           },
           {
-            "id": "2351cf24-e8f3-4cfa-8524-82c01f3d1d71",
+            "id": "2bf51762-3859-4303-a36a-ffc7a4e9032b",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:59.168778+00:00",
+            "sentAt": "2026-12-20T20:50:51.922338+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "81318212-0e9f-49b0-862b-2a7aa9143fca",
+            "memberId": "b5829c13-55b6-4f96-9fbf-009eb9abfa5e",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:59.16539+00:00",
+            "createdAt": "2026-12-20T20:50:51.919016+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2209"
+            "recipientHint": "+********0531"
           },
           {
-            "id": "5aa9a7af-615c-4466-acd4-0760e8766685",
+            "id": "dc0af163-ed9b-4928-9a26-e75ea42cc6d6",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:58.950017+00:00",
+            "sentAt": "2026-12-20T20:50:51.639455+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "71098a90-48b9-4066-8788-1f7c8ebdcd99",
+            "memberId": "7664c4e9-e203-4bd0-baaf-db634f407046",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:58.946622+00:00",
+            "createdAt": "2026-12-20T20:50:51.635942+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2208"
+            "recipientHint": "+********0530"
           },
           {
-            "id": "54185ae7-d9a9-4a3f-82b9-374896110b7d",
+            "id": "d1b3e139-7f1d-4b0a-aea4-dff5d9557a5a",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:58.344283+00:00",
+            "sentAt": "2026-12-20T20:50:51.054228+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "bb009c12-027c-4c1f-a2ad-be547034f3b5",
+            "memberId": "496ba828-f7b8-4409-961f-b7a9d37df00e",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:58.34094+00:00",
+            "createdAt": "2026-12-20T20:50:51.050638+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2207"
+            "recipientHint": "+********0529"
           },
           {
-            "id": "1fdcd9a8-8c82-481e-96a4-06c9d772ff0a",
+            "id": "fb9748d5-8867-41be-886c-ca3dc540328a",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:58.139564+00:00",
+            "sentAt": "2026-12-20T20:50:50.810325+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "a8022112-3f1d-4b35-bb3e-c65144c2e3b9",
+            "memberId": "4cb312f0-f3a6-4ec8-93a6-c8da6d986514",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:58.136111+00:00",
+            "createdAt": "2026-12-20T20:50:50.806842+00:00",
             "deliveredAt": null,
             "recipientHint": "+********0101"
           },
           {
-            "id": "573d5c96-a7db-40fe-b7a7-27e8697e73e3",
+            "id": "c9070d79-f9e8-40bb-8b0d-75ad23ce9f33",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:53.278516+00:00",
+            "sentAt": "2026-12-20T20:50:45.970997+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "de119350-6729-4e72-aee7-192bbbf160e5",
+            "memberId": "f212e15e-7ea2-4773-b7f9-e4c318887661",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:53.274959+00:00",
+            "createdAt": "2026-12-20T20:50:45.967531+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2203"
+            "recipientHint": "+********0525"
           },
           {
-            "id": "47566002-0939-434f-880c-08c68dd3e294",
+            "id": "a025e19a-1c5b-4062-b0e2-169257512eb9",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:53.099138+00:00",
+            "sentAt": "2026-12-20T20:50:45.807127+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "0c1a089e-8d7d-4ab9-add5-ebe9a94b6017",
+            "memberId": "67234866-010f-4943-8b06-a08e4c26cd5d",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:53.095784+00:00",
+            "createdAt": "2026-12-20T20:50:45.803843+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2201"
+            "recipientHint": "+********0523"
           },
           {
-            "id": "c0a1e998-5ca7-4bda-8bd5-81c506b4cfdf",
+            "id": "b6de7015-f2df-4de5-9185-d6d35a063b04",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:52.893158+00:00",
+            "sentAt": "2026-12-20T20:50:45.618293+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "145e348c-07de-47b1-af73-9c8eb83d43b0",
+            "memberId": "94150121-e78a-4df0-a104-f66fb62d8a43",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:52.889971+00:00",
+            "createdAt": "2026-12-20T20:50:45.615123+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2200"
+            "recipientHint": "+********0522"
           },
           {
-            "id": "42fee1a1-4faf-4d89-9160-f9f386a08c64",
+            "id": "10729e06-4aba-4ca8-b02a-c8941866ff25",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:52.727103+00:00",
+            "sentAt": "2026-12-20T20:50:45.454775+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "c34bd1e4-2611-4c25-958f-b938271e7e0f",
+            "memberId": "ceacf901-779b-4cc1-a96f-5212217c480d",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:52.723466+00:00",
+            "createdAt": "2026-12-20T20:50:45.452154+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2199"
+            "recipientHint": "+********0521"
           },
           {
-            "id": "69f13c05-eaaf-47a0-93e7-2d5b90cda4e3",
+            "id": "09f6ed17-b27e-402b-a581-8ecac0682da8",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:52.519152+00:00",
+            "sentAt": "2026-12-20T20:50:45.247668+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "3e1e1ab1-fd71-46df-a3d0-4a9473c2e83c",
+            "memberId": "ac99eec3-656c-449b-a9b4-8e670a3bba3a",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:52.517229+00:00",
+            "createdAt": "2026-12-20T20:50:45.243908+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2198"
+            "recipientHint": "+********0520"
           },
           {
-            "id": "14952cb2-2354-49ca-9495-af3bbbaeabaa",
+            "id": "eff391aa-cd5e-4eea-8a61-94b233df704c",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:51.957504+00:00",
+            "sentAt": "2026-12-20T20:50:44.690437+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "113767da-870c-47dc-b72f-d67287c0b68a",
+            "memberId": "5540b9c2-704b-40ce-8b40-ac9e3bb04216",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:51.954014+00:00",
+            "createdAt": "2026-12-20T20:50:44.686499+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2195"
+            "recipientHint": "+********0517"
           },
           {
-            "id": "56a31882-abab-48c6-9304-3916a8300e34",
+            "id": "49b4e1fd-92b7-4bc2-ae55-ecd552dddfbe",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:51.638936+00:00",
+            "sentAt": "2026-12-20T20:50:44.375637+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "5e384fff-2485-4fe0-ab47-d70d9e40a42c",
+            "memberId": "b03d94c2-c9c7-4c1c-b319-60f5ca7d54a8",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:51.635484+00:00",
+            "createdAt": "2026-12-20T20:50:44.372603+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2193"
+            "recipientHint": "+********0515"
           },
           {
-            "id": "3876ad26-d4da-4f46-b176-97b771a1a7f8",
+            "id": "ae42e42a-e4f0-4309-a75d-47fedc06a60a",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:51.459248+00:00",
+            "sentAt": "2026-12-20T20:50:44.197137+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "64f271d2-e5b5-402b-beef-2737951ddcc9",
+            "memberId": "0187b785-5828-4f49-a003-311f328f75f9",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:51.455957+00:00",
+            "createdAt": "2026-12-20T20:50:44.193551+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2192"
+            "recipientHint": "+********0514"
           },
           {
-            "id": "50d3c5c3-e637-40cf-8d96-6de8f016858f",
+            "id": "08190672-08b9-4e47-a5b9-b2f857bda7a6",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:51.099136+00:00",
+            "sentAt": "2026-12-20T20:50:43.833336+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "cf9faa89-e478-4bd0-876b-243264af3620",
+            "memberId": "82dc47ff-9e14-49fe-a468-3c224554420c",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:51.09566+00:00",
+            "createdAt": "2026-12-20T20:50:43.829644+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2189"
+            "recipientHint": "+********0511"
           },
           {
-            "id": "3d46dc7a-fb3e-45a7-86ec-d422e496eed7",
+            "id": "3b065cc8-3114-4fa6-becd-cef3bef69fe0",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:50.860202+00:00",
+            "sentAt": "2026-12-20T20:50:43.597296+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "18bdf3ae-b553-4fbc-85dc-7fb1bffbacd4",
+            "memberId": "ff4a14df-f409-4d97-890f-2327261bcd59",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:50.856811+00:00",
+            "createdAt": "2026-12-20T20:50:43.593645+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2187"
+            "recipientHint": "+********0509"
           },
           {
-            "id": "d07f9607-a361-4558-b3a9-e0028ef63f6b",
+            "id": "507019dd-3ef2-4e22-8210-39d0787f7a70",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:50.582726+00:00",
+            "sentAt": "2026-12-20T20:50:43.321139+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "950d5684-3a1c-456b-a228-143a93997707",
+            "memberId": "399a91a8-a46c-43f8-9657-6b87b9b60594",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:50.578913+00:00",
+            "createdAt": "2026-12-20T20:50:43.317285+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2186"
+            "recipientHint": "+********0508"
           },
           {
-            "id": "beee184c-81bc-4272-b5f6-6b5e25064214",
+            "id": "52fe3e6b-db7a-41f2-95c1-80f3f677c07b",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:50.487587+00:00",
+            "sentAt": "2026-12-20T20:50:43.229515+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "b6c100b8-f730-4a33-8943-5167421ebccb",
+            "memberId": "5a987757-3b6f-47fa-bb0e-e6a82715c6e3",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:50.484033+00:00",
+            "createdAt": "2026-12-20T20:50:43.225366+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2186"
+            "recipientHint": "+********0508"
           },
           {
-            "id": "cb42a367-d63a-4e2c-97e1-b97193c96be0",
+            "id": "7e51c1b5-ebd9-43f0-9361-59709965ea09",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:50.272429+00:00",
+            "sentAt": "2026-12-20T20:50:43.016406+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "d53eb23b-3699-42d2-9e67-50c9c3787f6a",
+            "memberId": "0aa69604-5f18-413f-bac4-0fe002218798",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:50.268845+00:00",
+            "createdAt": "2026-12-20T20:50:43.011958+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2184"
+            "recipientHint": "+********0506"
           },
           {
-            "id": "3a2355ed-c688-46ce-a641-346187cdcb3d",
+            "id": "0f83d685-407a-47e5-bc37-bcca755a35a8",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:50.10241+00:00",
+            "sentAt": "2026-12-20T20:50:42.845235+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "2a336951-eeec-4b2c-bc28-3172bfdde5dc",
+            "memberId": "5dbe8a3a-3e9c-4531-9f07-fca18597fdfd",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:50.098919+00:00",
+            "createdAt": "2026-12-20T20:50:42.841631+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2183"
+            "recipientHint": "+********0505"
           },
           {
-            "id": "75893ae8-35e9-4f40-9a26-9b7346fb6552",
+            "id": "f4aabe76-8d6e-487b-8be4-98581a43ffa3",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:49.975664+00:00",
+            "sentAt": "2026-12-20T20:50:42.722204+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "2a336951-eeec-4b2c-bc28-3172bfdde5dc",
+            "memberId": "5dbe8a3a-3e9c-4531-9f07-fca18597fdfd",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:49.97223+00:00",
+            "createdAt": "2026-12-20T20:50:42.71831+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2183"
+            "recipientHint": "+********0505"
           },
           {
-            "id": "dd6df17d-248a-4457-910c-3a4d5025c276",
+            "id": "74fce000-f1db-4558-9ed6-ec39ed2589c4",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:49.400744+00:00",
+            "sentAt": "2026-12-20T20:50:42.152426+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "677243cb-bab4-4e51-99a1-97d7c0e73899",
+            "memberId": "c4284c3e-849b-4710-a5f3-a3aef7d33e68",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:49.396541+00:00",
+            "createdAt": "2026-12-20T20:50:42.14903+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2180"
+            "recipientHint": "+********0502"
           },
           {
-            "id": "2c377352-c0b7-4c93-bd12-3a4b099f412c",
+            "id": "aaf2c6fe-8f6d-4627-ac57-2c9b5e615320",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:49.0801+00:00",
+            "sentAt": "2026-12-20T20:50:41.830229+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "e0fa42e8-e273-4481-8854-629071658f10",
+            "memberId": "56f9c204-136f-4cc8-a680-66388e1ae5cd",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:49.076097+00:00",
+            "createdAt": "2026-12-20T20:50:41.826478+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2179"
+            "recipientHint": "+********0501"
           },
           {
-            "id": "59fcc59f-4700-41d3-b9eb-16fd51887b50",
+            "id": "21fc1b6e-0b0f-49a3-8284-31bc01cc928e",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:48.976642+00:00",
+            "sentAt": "2026-12-20T20:50:41.726297+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "2c312e26-84df-4b5f-8267-255eeb4193e2",
+            "memberId": "a42bc0a0-f327-4b5f-8dce-a2499bbedd79",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:48.973018+00:00",
+            "createdAt": "2026-12-20T20:50:41.721833+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2178"
+            "recipientHint": "+********0500"
           },
           {
-            "id": "89649d4f-dfda-4c68-8d60-7df7dd40b1c3",
+            "id": "56a2bbaa-cea6-4714-8fba-5ad82aefa9f8",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:48.558675+00:00",
+            "sentAt": "2026-12-20T20:50:41.312323+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "a8022112-3f1d-4b35-bb3e-c65144c2e3b9",
+            "memberId": "4cb312f0-f3a6-4ec8-93a6-c8da6d986514",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:48.55443+00:00",
+            "createdAt": "2026-12-20T20:50:41.308771+00:00",
             "deliveredAt": null,
             "recipientHint": "+********0101"
           },
           {
-            "id": "4211482a-b461-4497-b98c-9e32302348a2",
+            "id": "50cd1dc8-e480-47d6-a240-2d63739827b1",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:48.242699+00:00",
+            "sentAt": "2026-12-20T20:50:40.996336+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "66e9b0d8-5aab-41f9-a955-70904f2a5138",
+            "memberId": "bf45e6b6-3b48-4801-aa2b-f76f06789d2d",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:48.239208+00:00",
+            "createdAt": "2026-12-20T20:50:40.992756+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2174"
+            "recipientHint": "+********0496"
           },
           {
-            "id": "0a3cf0a3-ee7f-4fcc-86bf-7c2fb0a21b1b",
+            "id": "8d6496b5-69d8-4e76-9b0b-63462753bd5e",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:48.065425+00:00",
+            "sentAt": "2026-12-20T20:50:40.818122+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "7ef94204-010b-44d9-99e2-8585640d7fee",
+            "memberId": "0e0e1e23-4461-4fe8-9b5c-174231d2055b",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:48.060704+00:00",
+            "createdAt": "2026-12-20T20:50:40.814377+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2172"
+            "recipientHint": "+********0494"
           },
           {
-            "id": "e5072354-6a06-436b-ada2-dd5555f45d23",
+            "id": "1522de76-7d77-4e82-a98e-a17b5e4a787d",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:47.951807+00:00",
+            "sentAt": "2026-12-20T20:50:40.70819+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "7aa403fb-1780-4d6e-b19e-f9cd270b2c8f",
+            "memberId": "2faa874f-b579-4c1f-9ce8-c505f359a85a",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:47.946732+00:00",
+            "createdAt": "2026-12-20T20:50:40.704366+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2172"
+            "recipientHint": "+********0494"
           },
           {
-            "id": "093d83d6-79ba-4de9-88f8-2a2a8a76125f",
+            "id": "d5aed6dd-b366-4387-a587-46f2a6ee0fd8",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:47.681997+00:00",
+            "sentAt": "2026-12-20T20:50:40.442273+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "925e4b77-8e8d-4266-9c40-162f49810b86",
+            "memberId": "cd061d3b-83dd-4d8d-abed-95245e7bf9ec",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:47.677754+00:00",
+            "createdAt": "2026-12-20T20:50:40.436677+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2171"
+            "recipientHint": "+********0493"
           },
           {
-            "id": "cdd98cda-793d-485f-ac96-b59ff05abeb8",
+            "id": "9a6f9e18-e076-4fdc-af04-025d7d3859da",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:47.581244+00:00",
+            "sentAt": "2026-12-20T20:50:40.345084+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "925e4b77-8e8d-4266-9c40-162f49810b86",
+            "memberId": "cd061d3b-83dd-4d8d-abed-95245e7bf9ec",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:47.576452+00:00",
+            "createdAt": "2026-12-20T20:50:40.340704+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2171"
+            "recipientHint": "+********0493"
           },
           {
-            "id": "ab2f18b0-ac55-423d-91ea-77ce9c82f3c5",
+            "id": "914c0eae-5d57-4235-ba21-b6d9eba9dab8",
             "reason": null,
-            "sentAt": "2026-12-20T20:19:47.581244+00:00",
+            "sentAt": "2026-12-20T20:50:40.345084+00:00",
             "status": "sent",
             "channel": "sms",
             "purpose": "invite",
             "attempts": 1,
             "failedAt": null,
-            "memberId": "aa2080cd-a971-48b9-8ccd-7373bd774e05",
+            "memberId": "1ce293d4-e08a-4fa0-a457-ca8fe4b36ed4",
             "provider": "test",
             "costPaise": 0,
-            "createdAt": "2026-12-20T20:19:47.315387+00:00",
+            "createdAt": "2026-12-20T20:50:40.077175+00:00",
             "deliveredAt": null,
-            "recipientHint": "+********2167"
+            "recipientHint": "+********0489"
           }
         ],
         "spendPaise": 0
@@ -733,14 +733,14 @@
     {
       "rpc": "gym_unlink_v1",
       "data": {
-        "gymId": "112d243e-05e3-4223-88ad-5b3f234dc920",
+        "gymId": "0973b73d-47ad-4dc0-ad84-344f21055438",
         "status": "unlinked"
       }
     },
     {
       "rpc": "gym_utility_set_v1",
       "data": {
-        "gymId": "728a79e1-05fd-4f08-8008-42e2ffa43d3c",
+        "gymId": "cad98471-6aeb-4171-a07b-292ec9fa115a",
         "utilityMessages": false
       }
     },
@@ -748,25 +748,25 @@
       "rpc": "my_gym_card_v1",
       "data": {
         "gym": {
-          "id": "728a79e1-05fd-4f08-8008-42e2ffa43d3c",
-          "code": "G948DC57BE5",
+          "id": "cad98471-6aeb-4171-a07b-292ec9fa115a",
+          "code": "GD18E2FBF54",
           "name": "Disposable tenancy fixture",
           "timezone": "Asia/Kolkata"
         },
         "member": {
-          "id": "a8022112-3f1d-4b35-bb3e-c65144c2e3b9",
+          "id": "4cb312f0-f3a6-4ec8-93a6-c8da6d986514",
           "name": "Link fixture member",
           "email": null,
           "phone": "+916000000101",
-          "gym_id": "728a79e1-05fd-4f08-8008-42e2ffa43d3c",
+          "gym_id": "cad98471-6aeb-4171-a07b-292ec9fa115a",
           "number": 9,
           "archived": false,
           "revision": 2,
           "joined_on": "2026-11-21",
           "age_status": "adult",
-          "created_at": "2026-12-20T20:19:48.544601+00:00",
-          "updated_at": "2026-12-20T20:19:48.602513+00:00",
-          "linked_user_id": "92fe66ba-8950-4e9b-a53a-744269c7202b",
+          "created_at": "2026-12-20T20:50:41.299839+00:00",
+          "updated_at": "2026-12-20T20:50:41.358142+00:00",
+          "linked_user_id": "8b3e6379-7f52-42ec-801c-474d35d8a164",
           "notice_version": "dev"
         },
         "visits": [],
@@ -779,6 +779,7 @@
           "principal": 0
         },
         "charges": [],
+        "freezes": [],
         "payments": [],
         "receipts": [],
         "principal": [],
@@ -788,7 +789,7 @@
         "permissions": {
           "noticeVersion": "dev",
           "utilityMessages": true,
-          "operationalLinkSince": "2026-12-20T20:19:48.602513+00:00"
+          "operationalLinkSince": "2026-12-20T20:50:41.358142+00:00"
         }
       }
     },
@@ -796,39 +797,37 @@
       "rpc": "my_gym_card_v1",
       "data": {
         "gym": {
-          "id": "728a79e1-05fd-4f08-8008-42e2ffa43d3c",
-          "code": "G948DC57BE5",
+          "id": "cad98471-6aeb-4171-a07b-292ec9fa115a",
+          "code": "GD18E2FBF54",
           "name": "Disposable tenancy fixture",
           "timezone": "Asia/Kolkata"
         },
         "member": {
-          "id": "bb009c12-027c-4c1f-a2ad-be547034f3b5",
+          "id": "496ba828-f7b8-4409-961f-b7a9d37df00e",
           "name": "H1 member",
           "email": null,
-          "phone": "+919366052207",
-          "gym_id": "728a79e1-05fd-4f08-8008-42e2ffa43d3c",
+          "phone": "+919194880529",
+          "gym_id": "cad98471-6aeb-4171-a07b-292ec9fa115a",
           "number": 30,
           "archived": false,
           "revision": 6,
           "joined_on": "2026-11-21",
           "age_status": "adult",
-          "created_at": "2026-12-20T20:19:58.289906+00:00",
-          "updated_at": "2026-12-20T20:19:58.391633+00:00",
-          "linked_user_id": "c0c6014d-35db-4008-b4e5-9d80d516084e",
+          "created_at": "2026-12-20T20:50:50.9605+00:00",
+          "updated_at": "2026-12-20T20:50:51.094948+00:00",
+          "linked_user_id": "3e983a7c-dd6a-45ae-906c-083fa90dedb9",
           "notice_version": "dev"
         },
         "visits": [
           {
-            "id": "4b044258-ec6c-4110-b1b6-16eb327221c0",
-            "gym_id": "728a79e1-05fd-4f08-8008-42e2ffa43d3c",
-            "reason": "Active adult membership",
+            "id": "e157ca6a-01ec-4fcc-8714-952296097085",
+            "gym_id": "cad98471-6aeb-4171-a07b-292ec9fa115a",
             "source": "staff",
-            "actor_id": "472d0a61-6911-47f0-a45d-f047cf524599",
             "eligible": true,
-            "member_id": "bb009c12-027c-4c1f-a2ad-be547034f3b5",
+            "member_id": "496ba828-f7b8-4409-961f-b7a9d37df00e",
             "local_date": "2026-12-21",
-            "occurred_at": "2026-12-20T20:19:58.329+00:00",
-            "received_at": "2026-12-20T20:19:58.329876+00:00",
+            "occurred_at": "2026-12-20T20:50:50.996+00:00",
+            "received_at": "2026-12-20T20:50:50.996596+00:00",
             "verification": "staff_verified"
           }
         ],
@@ -842,40 +841,53 @@
         },
         "charges": [
           {
-            "id": "377c23eb-05d2-455f-995f-5a7d9e66ea38",
+            "id": "34661c67-6eaf-477e-8e48-7835289a0c54",
             "kind": "membership",
             "label": "One month",
             "due_on": "2026-12-16",
-            "gym_id": "728a79e1-05fd-4f08-8008-42e2ffa43d3c",
-            "actor_id": "472d0a61-6911-47f0-a45d-f047cf524599",
-            "member_id": "bb009c12-027c-4c1f-a2ad-be547034f3b5",
-            "created_at": "2026-12-20T20:19:58.303192+00:00",
+            "gym_id": "cad98471-6aeb-4171-a07b-292ec9fa115a",
+            "member_id": "496ba828-f7b8-4409-961f-b7a9d37df00e",
+            "created_at": "2026-12-20T20:50:50.972042+00:00",
             "amount_paise": 100000,
-            "membership_id": "8fae9dbf-4f3a-46ad-887e-cee0b6b186e4"
+            "membership_id": "06d2a116-2ea8-4873-92e6-ebb8c39197fd"
+          }
+        ],
+        "freezes": [
+          {
+            "id": "dc9677ab-500f-487b-8df0-0ba7e606da4a",
+            "gym_id": "cad98471-6aeb-4171-a07b-292ec9fa115a",
+            "status": "pending",
+            "ends_on": "2026-12-24",
+            "revision": 1,
+            "member_id": "496ba828-f7b8-4409-961f-b7a9d37df00e",
+            "starts_on": "2026-12-22",
+            "created_at": "2026-12-20T20:50:51.000235+00:00",
+            "updated_at": "2026-12-20T20:50:51.000235+00:00",
+            "membership_id": "06d2a116-2ea8-4873-92e6-ebb8c39197fd",
+            "ended_early_on": null,
+            "requested_ends_on": "2026-12-24"
           }
         ],
         "payments": [
           {
-            "id": "2f18bfac-7610-48a0-9c15-22c0f02a76a4",
-            "gym_id": "728a79e1-05fd-4f08-8008-42e2ffa43d3c",
+            "id": "55ed9e5b-738f-493b-aa24-62fe8a9e2f64",
+            "gym_id": "cad98471-6aeb-4171-a07b-292ec9fa115a",
             "method": "cash",
-            "actor_id": "472d0a61-6911-47f0-a45d-f047cf524599",
-            "member_id": "bb009c12-027c-4c1f-a2ad-be547034f3b5",
+            "member_id": "496ba828-f7b8-4409-961f-b7a9d37df00e",
             "reference": "",
-            "created_at": "2026-12-20T20:19:58.309839+00:00",
-            "received_at": "2026-12-20T20:19:58.309+00:00",
+            "created_at": "2026-12-20T20:50:50.97848+00:00",
+            "received_at": "2026-12-20T20:50:50.978+00:00",
             "amount_paise": 120000
           }
         ],
         "receipts": [
           {
-            "id": "608834be-a87a-45a7-bfd3-1ab53e9970af",
+            "id": "9d77fc37-b82c-4d7c-8d50-257a1ffeb245",
             "kind": "refund",
-            "gym_id": "728a79e1-05fd-4f08-8008-42e2ffa43d3c",
-            "number": "G948DC57BE5/2026/RF/000001",
+            "gym_id": "cad98471-6aeb-4171-a07b-292ec9fa115a",
+            "number": "GD18E2FBF54/2026/RF/000001",
             "status": "issued",
             "snapshot": {
-              "reason": "Fixture refund",
               "balance": {
                 "due": 0,
                 "net": -5000,
@@ -885,17 +897,17 @@
                 "principal": 105000
               },
               "amountPaise": 15000,
-              "originalPayment": "2f18bfac-7610-48a0-9c15-22c0f02a76a4"
+              "originalPayment": "55ed9e5b-738f-493b-aa24-62fe8a9e2f64"
             },
-            "issued_at": "2026-12-20T20:19:58.31782+00:00",
-            "member_id": "bb009c12-027c-4c1f-a2ad-be547034f3b5",
-            "payment_id": "2f18bfac-7610-48a0-9c15-22c0f02a76a4"
+            "issued_at": "2026-12-20T20:50:50.984584+00:00",
+            "member_id": "496ba828-f7b8-4409-961f-b7a9d37df00e",
+            "payment_id": "55ed9e5b-738f-493b-aa24-62fe8a9e2f64"
           },
           {
-            "id": "a6743d6b-c841-46c2-adc6-0fd9ee1fec5b",
+            "id": "3a1eb822-614a-49ab-a2e0-50bcfbc3d658",
             "kind": "payment",
-            "gym_id": "728a79e1-05fd-4f08-8008-42e2ffa43d3c",
-            "number": "G948DC57BE5/2026/000001",
+            "gym_id": "cad98471-6aeb-4171-a07b-292ec9fa115a",
+            "number": "GD18E2FBF54/2026/000001",
             "status": "valid",
             "snapshot": {
               "gym": {
@@ -917,83 +929,76 @@
                 "principal": 120000
               },
               "reference": "",
-              "receivedAt": "2026-12-20T20:19:58.309+00:00",
+              "receivedAt": "2026-12-20T20:50:50.978+00:00",
               "allocations": [
                 {
-                  "chargeId": "377c23eb-05d2-455f-995f-5a7d9e66ea38",
+                  "chargeId": "34661c67-6eaf-477e-8e48-7835289a0c54",
                   "amountPaise": 100000
                 }
               ],
               "amountPaise": 120000
             },
-            "issued_at": "2026-12-20T20:19:58.309839+00:00",
-            "member_id": "bb009c12-027c-4c1f-a2ad-be547034f3b5",
-            "payment_id": "2f18bfac-7610-48a0-9c15-22c0f02a76a4"
+            "issued_at": "2026-12-20T20:50:50.97848+00:00",
+            "member_id": "496ba828-f7b8-4409-961f-b7a9d37df00e",
+            "payment_id": "55ed9e5b-738f-493b-aa24-62fe8a9e2f64"
           }
         ],
         "principal": [
           {
-            "id": "608834be-a87a-45a7-bfd3-1ab53e9970af",
-            "gym_id": "728a79e1-05fd-4f08-8008-42e2ffa43d3c",
+            "id": "9d77fc37-b82c-4d7c-8d50-257a1ffeb245",
+            "gym_id": "cad98471-6aeb-4171-a07b-292ec9fa115a",
             "method": "cash",
-            "reason": "Fixture refund",
-            "actor_id": "472d0a61-6911-47f0-a45d-f047cf524599",
-            "member_id": "bb009c12-027c-4c1f-a2ad-be547034f3b5",
+            "member_id": "496ba828-f7b8-4409-961f-b7a9d37df00e",
             "reference": "TEST",
-            "created_at": "2026-12-20T20:19:58.31782+00:00",
+            "created_at": "2026-12-20T20:50:50.984584+00:00",
             "event_type": "refund",
-            "payment_id": "2f18bfac-7610-48a0-9c15-22c0f02a76a4",
-            "occurred_at": "2026-12-20T20:19:58.316+00:00",
+            "payment_id": "55ed9e5b-738f-493b-aa24-62fe8a9e2f64",
+            "occurred_at": "2026-12-20T20:50:50.984+00:00",
             "start_paise": 105000,
             "amount_paise": 15000
           }
         ],
         "adjustments": [
           {
-            "id": "38a8c964-3097-465b-aad5-7ecbbf42c2e4",
-            "gym_id": "728a79e1-05fd-4f08-8008-42e2ffa43d3c",
-            "reason": "Fixture waiver",
-            "actor_id": "472d0a61-6911-47f0-a45d-f047cf524599",
-            "charge_id": "377c23eb-05d2-455f-995f-5a7d9e66ea38",
-            "member_id": "bb009c12-027c-4c1f-a2ad-be547034f3b5",
-            "created_at": "2026-12-20T20:19:58.325875+00:00",
+            "id": "b5125090-b11c-4136-add5-c8492fcabd38",
+            "gym_id": "cad98471-6aeb-4171-a07b-292ec9fa115a",
+            "charge_id": "34661c67-6eaf-477e-8e48-7835289a0c54",
+            "member_id": "496ba828-f7b8-4409-961f-b7a9d37df00e",
+            "created_at": "2026-12-20T20:50:50.993094+00:00",
             "delta_paise": -20000
           }
         ],
         "allocations": [
           {
-            "id": "15b423a0-7248-4c3c-a348-68714f4875c4",
-            "gym_id": "728a79e1-05fd-4f08-8008-42e2ffa43d3c",
-            "actor_id": "472d0a61-6911-47f0-a45d-f047cf524599",
-            "charge_id": "377c23eb-05d2-455f-995f-5a7d9e66ea38",
-            "member_id": "bb009c12-027c-4c1f-a2ad-be547034f3b5",
-            "created_at": "2026-12-20T20:19:58.309839+00:00",
-            "payment_id": "2f18bfac-7610-48a0-9c15-22c0f02a76a4",
+            "id": "2bfb84ba-7717-4248-b912-5e6c86c56a17",
+            "gym_id": "cad98471-6aeb-4171-a07b-292ec9fa115a",
+            "charge_id": "34661c67-6eaf-477e-8e48-7835289a0c54",
+            "member_id": "496ba828-f7b8-4409-961f-b7a9d37df00e",
+            "created_at": "2026-12-20T20:50:50.97848+00:00",
+            "payment_id": "55ed9e5b-738f-493b-aa24-62fe8a9e2f64",
             "delta_paise": 100000,
-            "operation_id": "a9577b41-169e-4a1f-ad35-ede30f556def"
+            "operation_id": "d9816bbe-5970-485a-a153-f8e20e8222d5"
           },
           {
-            "id": "9e082cf9-1e98-43e0-87bc-68587dd0d203",
-            "gym_id": "728a79e1-05fd-4f08-8008-42e2ffa43d3c",
-            "actor_id": "472d0a61-6911-47f0-a45d-f047cf524599",
-            "charge_id": "377c23eb-05d2-455f-995f-5a7d9e66ea38",
-            "member_id": "bb009c12-027c-4c1f-a2ad-be547034f3b5",
-            "created_at": "2026-12-20T20:19:58.325875+00:00",
-            "payment_id": "2f18bfac-7610-48a0-9c15-22c0f02a76a4",
+            "id": "ae963afa-fa85-4920-836b-2dc8f250f59f",
+            "gym_id": "cad98471-6aeb-4171-a07b-292ec9fa115a",
+            "charge_id": "34661c67-6eaf-477e-8e48-7835289a0c54",
+            "member_id": "496ba828-f7b8-4409-961f-b7a9d37df00e",
+            "created_at": "2026-12-20T20:50:50.993094+00:00",
+            "payment_id": "55ed9e5b-738f-493b-aa24-62fe8a9e2f64",
             "delta_paise": -20000,
-            "operation_id": "ed425ac8-d6e9-4677-bebe-a2fe1cceaa45"
+            "operation_id": "5a8dc3a6-945e-4ed1-988d-3d5390dbc54f"
           }
         ],
         "memberships": [
           {
-            "id": "8fae9dbf-4f3a-46ad-887e-cee0b6b186e4",
-            "gym_id": "728a79e1-05fd-4f08-8008-42e2ffa43d3c",
+            "id": "06d2a116-2ea8-4873-92e6-ebb8c39197fd",
+            "gym_id": "cad98471-6aeb-4171-a07b-292ec9fa115a",
             "ends_on": "2027-01-16",
-            "plan_id": "0463167c-af6e-4281-97ad-e723b0db2d24",
-            "actor_id": "472d0a61-6911-47f0-a45d-f047cf524599",
+            "plan_id": "b25a58e5-a3e4-4f00-96a0-f0d9d3281721",
             "revision": 1,
             "snapshot": {
-              "id": "0463167c-af6e-4281-97ad-e723b0db2d24",
+              "id": "b25a58e5-a3e4-4f00-96a0-f0d9d3281721",
               "code": "MONTH",
               "name": "One month",
               "version": 1,
@@ -1003,21 +1008,20 @@
               "duration_unit": "months",
               "duration_value": 1
             },
-            "member_id": "bb009c12-027c-4c1f-a2ad-be547034f3b5",
+            "member_id": "496ba828-f7b8-4409-961f-b7a9d37df00e",
             "starts_on": "2026-12-16",
-            "created_at": "2026-12-20T20:19:58.303192+00:00",
+            "created_at": "2026-12-20T20:50:50.972042+00:00",
             "renewal_of": null,
-            "updated_at": "2026-12-20T20:19:58.303192+00:00",
+            "updated_at": "2026-12-20T20:50:50.972042+00:00",
             "cancelled_on": null,
             "plan_version": 1,
-            "cancel_reason": null,
             "original_ends_on": "2027-01-16"
           }
         ],
         "permissions": {
           "noticeVersion": "dev",
           "utilityMessages": true,
-          "operationalLinkSince": "2026-12-20T20:19:58.391633+00:00"
+          "operationalLinkSince": "2026-12-20T20:50:51.094948+00:00"
         }
       }
     }

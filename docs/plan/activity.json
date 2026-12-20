@@ -2801,5 +2801,17 @@
     "by": "session:implementer",
     "at": "2026-12-20T18:09:32.673Z",
     "id": "a-1797790172673-6hj17a"
+  },
+  {
+    "kind": "update",
+    "goal": "PL-2",
+    "from": "in review",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/pl-2",
+    "note": "attempt 2 after a fail verdict (URL redaction mutant survives)",
+    "by": "session:implementer",
+    "at": "2026-12-20T18:19:11.448Z",
+    "id": "a-1797790751448-nh6dpp"
   }
 ]

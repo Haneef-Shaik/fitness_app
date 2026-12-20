@@ -127,7 +127,7 @@ export async function suite({ h, check, options }) {
           before,
         );
         const err = sql.fails(
-          `select private.message_enqueue('${gym}','${mem}','marketing','en','{}'::jsonb,'x-marketing-1')`,
+          `do $$ begin perform private.message_enqueue('${gym}','${mem}','marketing','en','{}'::jsonb,'x-marketing-1'); raise exception 'NOT_REFUSED: marketing enqueued'; end $$`,
         );
         assert.match(err, /HINT:\s+marketing_to_gym_number/);
       },
@@ -137,7 +137,8 @@ export async function suite({ h, check, options }) {
       async () => {
         const err = sql.fails(
           `do $$ begin insert into private.message_templates(purpose,language,version,class,provider_template_id,body,variables,authorization_basis) values('renewal','en',2,'marketing','FITLOG_PROMO_EN_V1','Big offer from {gym_name} until {end_date}!',array['gym_name','end_date'],'member_marketing_opt_in');
-          perform private.message_enqueue('${gym}','${mem}','renewal','en','{"gym_name":"G","end_date":"d"}'::jsonb,'tamper-1'); end $$`,
+          perform private.message_enqueue('${gym}','${mem}','renewal','en','{"gym_name":"G","end_date":"d"}'::jsonb,'tamper-1');
+          raise exception 'NOT_REFUSED: the registry row was accepted'; end $$`,
         );
         assert.match(err, /HINT:\s+marketing_to_gym_number/);
         assert.equal(
@@ -147,17 +148,19 @@ export async function suite({ h, check, options }) {
         );
         assert.match(
           sql.fails(
-            `update private.message_templates set body='changed copy that is long enough' where purpose='invite'`,
+            `do $$ begin update private.message_templates set body='changed copy that is long enough' where purpose='invite'; raise exception 'NOT_REFUSED: copy edited'; end $$`,
           ),
           /not edited/,
         );
         assert.match(
-          sql.fails(`delete from private.message_templates where purpose='invite'`),
+          sql.fails(
+            `do $$ begin delete from private.message_templates where purpose='invite'; raise exception 'NOT_REFUSED: copy deleted'; end $$`,
+          ),
           /not edited/,
         );
         assert.match(
           sql.fails(
-            `update private.message_templates set class='marketing',authorization_basis='member_marketing_opt_in' where purpose='renewal'`,
+            `do $$ begin update private.message_templates set class='marketing',authorization_basis='member_marketing_opt_in' where purpose='renewal'; raise exception 'NOT_REFUSED: class edited'; end $$`,
           ),
           /not edited/,
         );
@@ -179,7 +182,7 @@ export async function suite({ h, check, options }) {
     );
     await check('the dispatch table accepts no provider but the test provider', async () => {
       const err = sql.fails(
-        `insert into private.message_dispatches(gym_id,member_id,purpose,template_language,template_version,logical_key,recipient,recipient_source,body,provider) values('${gym}','${mem}','renewal','en',1,'real-provider-1','${phone}','gym_supplied','x','twilio')`,
+        `do $$ begin insert into private.message_dispatches(gym_id,member_id,purpose,template_language,template_version,logical_key,recipient,recipient_source,body,provider) values('${gym}','${mem}','renewal','en',1,'real-provider-1','${phone}','gym_supplied','x','twilio'); raise exception 'NOT_REFUSED: provider accepted'; end $$`,
       );
       assert.match(err, /provider/);
       const event = await adminRpc(h, 'message_status_event_v1', {
@@ -590,6 +593,7 @@ export async function suite({ h, check, options }) {
     await check(
       'status events are deduplicated by (provider, event ID) and delivered is never downgraded by a late sent or failed',
       async () => {
+        const tag = randomUUID().slice(0, 8);
         const queued = ok(await enqueue(mem, 'renewal'), 'enqueue');
         const [c] = await claimMine([queued.id]);
         ok(await report(queued.id, c.dispatchId, ok(await provider(c, 'accept'), 'p')), 'report');
@@ -602,19 +606,19 @@ export async function suite({ h, check, options }) {
             p_event_time: when,
           });
         assert.deepEqual(
-          ok(await event('ev-1', 'delivered', new Date().toISOString()), 'delivered'),
+          ok(await event(`ev-1-${tag}`, 'delivered', new Date().toISOString()), 'delivered'),
           { duplicate: false, applied: true, status: 'delivered' },
         );
-        assert.deepEqual(ok(await event('ev-1', 'delivered'), 'repeat'), {
+        assert.deepEqual(ok(await event(`ev-1-${tag}`, 'delivered'), 'repeat'), {
           duplicate: true,
           applied: false,
         });
-        assert.equal(ok(await event('ev-2', 'sent'), 'late sent').applied, false);
-        assert.equal(ok(await event('ev-3', 'failed'), 'late failed').applied, false);
+        assert.equal(ok(await event(`ev-2-${tag}`, 'sent'), 'late sent').applied, false);
+        assert.equal(ok(await event(`ev-3-${tag}`, 'failed'), 'late failed').applied, false);
         assert.equal(row(queued.id)[0], 'delivered');
         assert.equal(
           sql(
-            `select count(*) from private.webhook_events where provider='test' and event_id in ('ev-1','ev-2','ev-3')`,
+            `select count(*) from private.webhook_events where provider='test' and event_id in ('ev-1-${tag}','ev-2-${tag}','ev-3-${tag}')`,
           ),
           '3',
         );
@@ -622,7 +626,7 @@ export async function suite({ h, check, options }) {
           ok(
             await adminRpc(h, 'message_status_event_v1', {
               p_provider: 'test',
-              p_event_id: 'ev-4',
+              p_event_id: `ev-4-${tag}`,
               p_dispatch: randomUUID(),
               p_status: 'delivered',
             }),
@@ -636,7 +640,7 @@ export async function suite({ h, check, options }) {
         const failed = ok(
           await adminRpc(h, 'message_status_event_v1', {
             p_provider: 'test',
-            p_event_id: 'ev-5',
+            p_event_id: `ev-5-${tag}`,
             p_dispatch: c2.dispatchId,
             p_status: 'failed',
           }),
@@ -648,7 +652,7 @@ export async function suite({ h, check, options }) {
           ok(
             await adminRpc(h, 'message_status_event_v1', {
               p_provider: 'test',
-              p_event_id: 'ev-6',
+              p_event_id: `ev-6-${tag}`,
               p_dispatch: c2.dispatchId,
               p_status: 'sent',
             }),

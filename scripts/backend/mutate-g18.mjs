@@ -28,6 +28,9 @@ const ddl = (name, suite, apply, restore, why) => ({
   restore,
 });
 
+// A mutation may name the check that must be the one to fail: it is MISSED unless a failing check name contains this text.
+const expecting = (expect, mutation) => ({ ...mutation, expect });
+
 const CLAIM = 'private.gym_invite_claim(text,text)';
 const GUARD = 'private.message_purpose_guard(text,text,text)';
 const CLAIMER = 'private.message_claim(text,integer)';
@@ -37,6 +40,12 @@ const STATUS = 'private.message_status_event(text,text,uuid,text,timestamptz)';
 const ENQUEUE = 'private.message_enqueue(uuid,uuid,text,text,jsonb,text)';
 const SEND = 'private.gym_invite_command(jsonb)';
 const CARD = 'private.my_gym_card(uuid)';
+const STRIP_TEXT = 'private.gym_strip_staff_text(jsonb)';
+const E_STAFF_MEMBER = 'a person who is staff and also the linked member';
+const E_KEYS = 'exactly the decided keys';
+const E_LEDGER = 'staff-typed text in the ledger tables';
+const LEDGER_POLICY = (table) =>
+  `create policy gym_record_read on public.${table} for select to authenticated using (private.gym_role(gym_id) is not null)`;
 const REGISTER_READ_ORIGINAL =
   'create policy register_read on public.gym_members for select to authenticated using (private.gym_role(gym_id) is not null)';
 
@@ -65,20 +74,158 @@ export const MUTATIONS = [
     'the card drops notes, tags and the external ID',
   ),
   fn(
-    'h1-card-keeps-payment-note',
-    'link',
-    CARD,
-    "e-'note' order by o",
-    'e order by o',
-    'the card drops the staff note on a payment',
-  ),
-  fn(
     'h1-card-keeps-requests',
     'link',
     CARD,
     "(card-'requests'-'creditLabel')",
     'card',
     'the card drops staff requests and the credit label',
+  ),
+  // ---- H1 attempt 2: staff-typed ledger text is closed to a member's direct read and stripped from every member route ----
+  ...[
+    'gym_memberships',
+    'gym_freezes',
+    'gym_charges',
+    'gym_charge_adjustments',
+    'gym_payments',
+    'gym_principal_events',
+    'gym_allocations',
+    'gym_receipts',
+    'gym_visits',
+  ].map((table) =>
+    expecting(
+      E_LEDGER,
+      ddl(
+        `h1-ledger-read-member-branch-restored-${table.replace('gym_', '')}`,
+        'link',
+        `drop policy gym_record_read on public.${table}; create policy gym_record_read on public.${table} for select to authenticated using (private.gym_role(gym_id) is not null or private.gym_record_access(gym_id,member_id))`,
+        `drop policy gym_record_read on public.${table}; ${LEDGER_POLICY(table)}`,
+        `a member direct read of ${table} must answer nothing: staff-typed text lives there`,
+      ),
+    ),
+  ),
+  expecting(
+    E_LEDGER,
+    ddl(
+      'h1-ledger-second-policy-added-payments',
+      'link',
+      'create policy tmp_member_pay on public.gym_payments for select to authenticated using (private.gym_record_access(gym_id,member_id))',
+      'drop policy tmp_member_pay on public.gym_payments',
+      'a second permissive policy on the payments is the same leak and must be noticed',
+    ),
+  ),
+  ...[
+    [
+      'payment-note',
+      "'payments',private.gym_strip_list(p->'payments',array['note','actor_id'])",
+      "'payments',private.gym_strip_list(p->'payments',array['actor_id'])",
+    ],
+    [
+      'adjustment-reason',
+      "'adjustments',private.gym_strip_list(p->'adjustments',array['reason','actor_id'])",
+      "'adjustments',private.gym_strip_list(p->'adjustments',array['actor_id'])",
+    ],
+    [
+      'principal-reason',
+      "'principal',private.gym_strip_list(p->'principal',array['reason','actor_id'])",
+      "'principal',private.gym_strip_list(p->'principal',array['actor_id'])",
+    ],
+    ['cancel-reason', "array['cancel_reason','actor_id']", "array['actor_id']"],
+    [
+      'visit-reason',
+      "'visits',private.gym_strip_list(p->'visits',array['reason','actor_id'])",
+      "'visits',private.gym_strip_list(p->'visits',array['actor_id'])",
+    ],
+    ['receipt-snapshot-text', "(e->'snapshot')-'reason'-'note'", "(e->'snapshot')"],
+  ].map(([what, from, to]) =>
+    expecting(
+      E_LEDGER,
+      fn(
+        `h1-strip-keeps-${what}`,
+        'link',
+        STRIP_TEXT,
+        from,
+        to,
+        `a member route keeps the staff-typed ${what}`,
+      ),
+    ),
+  ),
+  expecting(
+    E_LEDGER,
+    fn(
+      'h1-strip-list-removes-nothing',
+      'link',
+      'private.gym_strip_list(jsonb,text[])',
+      'e-p_keys order by o',
+      'e order by o',
+      'the list stripper removes no key',
+    ),
+  ),
+  expecting(
+    E_LEDGER,
+    fn(
+      'h1-account-read-skips-strip-for-member',
+      'link',
+      'private.gym_account(uuid,uuid)',
+      'result:=private.gym_strip_staff_text(result);',
+      'null;',
+      'the account read a linked member can still call strips nothing',
+    ),
+  ),
+  expecting(
+    E_STAFF_MEMBER,
+    fn(
+      'h1-card-skips-strip',
+      'link',
+      CARD,
+      'card:=private.gym_strip_staff_text(private.gym_account(p_gym,mid));',
+      'card:=private.gym_account(p_gym,mid);',
+      'the card carries the staff-typed ledger text',
+    ),
+  ),
+  expecting(
+    E_LEDGER,
+    fn(
+      'h1-freezes-view-shows-reasons-to-member',
+      'link',
+      'private.gym_freezes_view(uuid,uuid,boolean)',
+      'case when private.gym_role(p_gym) is not null and not p_as_member then',
+      'case when true then',
+      'a member sees the freeze reason and the decision reason',
+    ),
+  ),
+  expecting(
+    E_LEDGER,
+    fn(
+      'h1-card-drops-freezes',
+      'link',
+      CARD,
+      "'freezes',private.gym_freezes_view(p_gym,mid,true),",
+      '',
+      'the card no longer carries the member own freezes',
+    ),
+  ),
+  expecting(
+    E_KEYS,
+    fn(
+      'h1-strip-keeps-allocation-actor',
+      'link',
+      STRIP_TEXT,
+      "'allocations',private.gym_strip_list(p->'allocations',array['actor_id'])",
+      "'allocations',private.gym_strip_list(p->'allocations',array[]::text[])",
+      'a member route shows which staff member recorded an allocation (a key nobody decided)',
+    ),
+  ),
+  expecting(
+    E_KEYS,
+    fn(
+      'h1-strip-keeps-charge-actor',
+      'link',
+      STRIP_TEXT,
+      "'charges',private.gym_strip_list(p->'charges',array['actor_id'])",
+      "'charges',private.gym_strip_list(p->'charges',array[]::text[])",
+      'a member route shows which staff member raised a charge',
+    ),
   ),
   fn(
     'h1-account-read-keeps-staff-fields-for-member',
@@ -750,14 +897,6 @@ export const MUTATIONS = [
     'a member can withdraw the link from an offboarded gym',
   ),
   fn(
-    'account-read-keeps-payment-note-for-member',
-    'link',
-    'public.gym_account_v1(uuid,uuid)',
-    "jsonb_agg(e-'note' order by o)",
-    'jsonb_agg(e order by o)',
-    'the older account read drops the payment note for a member',
-  ),
-  fn(
     'claim-ignores-attempt-bound',
     'messages',
     CLAIMER,
@@ -935,11 +1074,14 @@ if (invokedDirectly(import.meta.url)) {
       suite: (_script, d) => runSuite(mutation, d),
     });
     const restored = fingerprint(db) === baseline;
-    const caught = out.status !== 0 && out.failed.length > 0;
+    const intended = !mutation.expect || out.failed.some((name) => name.includes(mutation.expect));
+    const caught = out.status !== 0 && out.failed.length > 0 && intended;
     if (!caught) missed += 1;
     process.stdout.write(
       `${caught ? 'CAUGHT' : 'MISSED'} ${out.name} (${mutation.suite}): ${out.why}\n`,
     );
+    if (mutation.expect && !intended)
+      process.stdout.write(`    expected a failing check named "${mutation.expect}"\n`);
     for (const name of out.failed.slice(0, 3)) process.stdout.write(`    not ok - ${name}\n`);
     if (out.failed.length > 3)
       process.stdout.write(`    ... and ${out.failed.length - 3} more failing checks\n`);

@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { Session } from '@supabase/supabase-js';
 import { useAccountSession } from '../use-account-session';
 import { discardProfile } from '../profile-prefetch';
+import { discardAccountSnapshot } from '@/features/auth/snapshot-prefetch';
 import { takeColdStart, warmOnline } from '../cold-start-session';
 
 /**
@@ -31,6 +32,7 @@ jest.mock('@/features/auth/onboarding-api', () => ({ loadAccountSnapshot: jest.f
 jest.mock('@/features/auth/session-actions', () => ({ forgetAccount: jest.fn(async () => {}) }));
 jest.mock('@/shell/access-prefetch', () => ({ discardShellAccess: jest.fn() }));
 jest.mock('../profile-prefetch', () => ({ discardProfile: jest.fn() }));
+jest.mock('@/features/auth/snapshot-prefetch', () => ({ discardAccountSnapshot: jest.fn() }));
 jest.mock('../cold-start-session', () => ({
   startColdStart: () => mockStartCold(),
   takeColdStart: jest.fn(),
@@ -47,6 +49,7 @@ beforeEach(() => {
   jest.mocked(takeColdStart).mockReset();
   jest.mocked(warmOnline).mockClear();
   jest.mocked(discardProfile).mockClear();
+  jest.mocked(discardAccountSnapshot).mockClear();
   emitters.length = 0;
 });
 
@@ -56,7 +59,7 @@ describe('the first screen and the early cold start', () => {
     const view = start();
     await waitFor(() => expect(view.result.current.state.phase).toBe('online'));
     expect(mockStartCold).not.toHaveBeenCalled();
-    expect(warmOnline).toHaveBeenCalledWith(USER);
+    expect(warmOnline).toHaveBeenCalledWith(session);
   });
 
   it('asks itself when no start was begun early', async () => {
@@ -94,6 +97,7 @@ describe('what was asked early is dropped when the member leaves', () => {
     const view = start();
     await waitFor(() => expect(view.result.current.state.phase).toBe('refused'));
     expect(discardProfile).toHaveBeenCalled();
+    expect(discardAccountSnapshot).toHaveBeenCalled();
     expect(warmOnline).not.toHaveBeenCalled();
   });
 
@@ -102,8 +106,10 @@ describe('what was asked early is dropped when the member leaves', () => {
     const view = start();
     await waitFor(() => expect(view.result.current.state.phase).toBe('online'));
     jest.mocked(discardProfile).mockClear();
+    jest.mocked(discardAccountSnapshot).mockClear();
     act(() => emitters.forEach((emit) => emit('SIGNED_OUT', null)));
     await waitFor(() => expect(view.result.current.state.phase).toBe('signed_out'));
     expect(discardProfile).toHaveBeenCalled();
+    expect(discardAccountSnapshot).toHaveBeenCalled();
   });
 });

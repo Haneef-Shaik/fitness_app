@@ -9,6 +9,7 @@ import { AuthFrame } from './AuthParts';
 import { EligibilityScreen } from './EligibilityScreen';
 import { SetupStepScreen, type ActiveSetupStep } from './SetupStepScreen';
 import { loadAccountSnapshot, type AccountSnapshot } from './onboarding-api';
+import { identityOf, loadAccountSnapshotEarly } from './snapshot-prefetch';
 import { isErasure, isServerRefusal } from '@/data/session-outcome';
 import { isNetworkFailure } from './auth-rules';
 import { withDeadline } from './deadline';
@@ -32,8 +33,7 @@ type Load =
  * staff with no register link (D19): they skip the personal setup steps, never the notices or the date of birth.
  */
 export function OnboardingGate({ session, children }: PropsWithChildren<{ session: Session }>) {
-  const userId = session.user.id;
-  const emailVerified = Boolean(session.user.email_confirmed_at ?? session.user.phone_confirmed_at);
+  const { userId, emailVerified } = identityOf(session);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const refresh = useCallback(() => {
@@ -43,7 +43,9 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
 
   useEffect(() => {
     let active = true;
-    withDeadline(loadAccountSnapshot({ userId, emailVerified })).then(
+    // The first look may be the one asked for when the sign-in became known (QA-3.cold); its wait is still this gate's ten seconds.
+    const look = attempt === 0 ? loadAccountSnapshotEarly : loadAccountSnapshot;
+    withDeadline(look({ userId, emailVerified })).then(
       async (snapshot) => {
         const step = resumeStep(snapshot.state);
         // Only for a personal setup step; a failed or slow roles read answers false (the member setup, as before).

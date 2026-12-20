@@ -19,3 +19,11 @@
 == tabs keep their animation: Tests:       2 failed, 15 passed, 17 total
 == header shown: Tests:       2 failed, 15 passed, 17 total
 == layout ignores the options: Tests:       1 failed, 16 passed, 17 total
+== key ignores verification: Tests:       1 failed, 90 passed, 91 total
+== phone confirmation not counted: Tests:       1 failed, 90 passed, 91 total
+== early snapshot never used: Tests:       5 failed, 86 passed, 91 total
+== gate ignores the early read: Tests:       2 failed, 89 passed, 91 total
+== gate deadline dropped for the early read: Tests:       4 failed, 87 passed, 91 total
+== warm skips the account check: Tests:       2 failed, 89 passed, 91 total
+== sign-out keeps the early snapshot: Tests:       1 failed, 90 passed, 91 total
+== refusal keeps the early snapshot: Tests:       1 failed, 90 passed, 91 total

@@ -6,6 +6,7 @@ import { signOutIsDeliberate } from '@/lib/sign-out-intent';
 import { takeRefusalDetail } from '@/lib/refusal-evidence';
 import { loadAccountSnapshot } from '@/features/auth/onboarding-api';
 import { forgetAccount } from '@/features/auth/session-actions';
+import { discardAccountSnapshot } from '@/features/auth/snapshot-prefetch';
 import { discardShellAccess } from '@/shell/access-prefetch';
 import { startColdStart, takeColdStart, warmOnline } from './cold-start-session';
 import { discardProfile } from './profile-prefetch';
@@ -60,6 +61,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       known.current = null;
       discardShellAccess();
       discardProfile();
+      discardAccountSnapshot();
       onRecovery(false);
       // A refusal notice that is already showing stays until the member dismisses it.
       setState((now) => (now.phase === 'refused' ? now : { phase: 'signed_out' }));
@@ -70,6 +72,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
       known.current = null;
       discardShellAccess();
       discardProfile();
+      discardAccountSnapshot();
       onRecovery(false);
       setState({ phase: 'refused', userId, ...(erased ? { erased: true } : {}) });
       // The client keeps the refused session until it is told to forget it, and would renew it again.
@@ -109,7 +112,7 @@ export function useAccountSession(onRecovery: (on: boolean) => void): AccountSes
           case 'online':
             handled = false;
             known.current = result.session.user.id;
-            warmOnline(result.session.user.id);
+            warmOnline(result.session);
             setState({ phase: 'online', session: result.session });
             break;
           case 'signed_out':

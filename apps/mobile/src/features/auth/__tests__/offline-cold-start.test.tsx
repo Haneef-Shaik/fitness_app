@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 import { t } from '@/lib/i18n';
 import { OnboardingGate } from '../OnboardingGate';
+import { discardAccountSnapshot, identityOf, prefetchAccountSnapshot } from '../snapshot-prefetch';
 import { createFirstRun } from '../first-run';
 import { OWNER, memoryStore, renderThemed, settle } from './support';
 import {
@@ -299,6 +300,81 @@ describe('a backend that accepts the connection and never answers', () => {
     );
     await pass(5000);
     expect(screen.getByText(t('authUnitsTitle'))).toBeTruthy();
+  });
+});
+
+describe('the account check asked when the sign-in became known (QA-3.cold)', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    discardAccountSnapshot();
+  });
+  afterEach(() => jest.useRealTimers());
+  const never = () => new Promise(() => {});
+  const pass = (ms: number) =>
+    act(async () => {
+      await jest.advanceTimersByTimeAsync(ms);
+    });
+  const gate = () =>
+    renderThemed(
+      <OnboardingGate session={session}>
+        <Text>The app</Text>
+      </OnboardingGate>,
+    );
+
+  it('is used by the gate and not asked again', async () => {
+    serverAnswers('active', profileRow('done'));
+    prefetchAccountSnapshot(identityOf(session));
+    await gate();
+    await pass(50);
+    expect(screen.getByText('The app')).toBeTruthy();
+    expect(mockClient.rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not used by a gate that asks again after Retry', async () => {
+    mockClient.rpc.mockReturnValue(never());
+    prefetchAccountSnapshot(identityOf(session));
+    await gate();
+    await pass(15_000);
+    expect(mockClient.rpc).toHaveBeenCalledTimes(1);
+    serverAnswers('active', profileRow('done'));
+    fireEvent.press(screen.getByLabelText(t('authRetry')));
+    await pass(50);
+    expect(mockClient.rpc).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('The app')).toBeTruthy();
+  });
+
+  it('never shows "Checking your account" for longer than ten seconds from the moment the gate mounts, whatever the early read does', async () => {
+    mockClient.rpc.mockReturnValue(never());
+    prefetchAccountSnapshot(identityOf(session));
+    await pass(4000);
+    await gate();
+    await pass(9_900);
+    expect(screen.getByText(t('authCheckingAccount'))).toBeTruthy();
+    await pass(200);
+    expect(screen.queryByText(t('authCheckingAccount'))).toBeNull();
+    expect(screen.getByLabelText(t('authRetry'))).toBeTruthy();
+  });
+
+  it('an early read that was refused shows the refusal, never the cached app', async () => {
+    mockCaches.set(OWNER, { __profile: { id: OWNER } });
+    mockClient.rpc.mockResolvedValue(REVOKED_SESSION_401);
+    mockClient.from.mockReturnValue(query({ data: null, error: null, status: 200 }));
+    prefetchAccountSnapshot(identityOf(session));
+    await gate();
+    await pass(50);
+    expect(screen.queryByText('The app')).toBeNull();
+    expect(screen.getByLabelText(t('authRetry'))).toBeTruthy();
+  });
+
+  it('is dropped on sign-out: the gate of the next sign-in asks for itself', async () => {
+    serverAnswers('active', profileRow('done'));
+    prefetchAccountSnapshot(identityOf(session));
+    discardAccountSnapshot();
+    await gate();
+    await pass(50);
+    // The dropped read was asked once; the gate asks again for itself.
+    expect(mockClient.rpc).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('The app')).toBeTruthy();
   });
 });
 

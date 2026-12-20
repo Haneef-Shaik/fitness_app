@@ -1,6 +1,9 @@
+import type { Session } from '@supabase/supabase-js';
 import { authStorage } from '@/lib/auth-storage';
+import { markStartup } from '@/lib/startup-trace';
 import { authStorageKey, supabase } from '@/lib/supabase';
 import { deviceAdmits } from '@/features/auth/session-actions';
+import { identityOf, prefetchAccountSnapshot } from '@/features/auth/snapshot-prefetch';
 import { prefetchShellAccess } from '@/shell/access-prefetch';
 import { resolveColdStart, type ColdStart } from './cold-start';
 import { createEarlyRead } from './early-read';
@@ -24,10 +27,11 @@ export function startColdStart(): Promise<ColdStart> {
   });
 }
 
-/** What a signed-in start asks at once, beside the account check: the gym roles and consent, and the profile. */
-export function warmOnline(userId: string): void {
-  prefetchShellAccess(userId);
-  prefetchProfile(userId);
+/** What a signed-in start asks at once: the account check, the gym roles and consent, and the profile. */
+export function warmOnline(session: Session): void {
+  prefetchAccountSnapshot(identityOf(session));
+  prefetchShellAccess(session.user.id);
+  prefetchProfile(session.user.id);
 }
 
 const early = createEarlyRead<ColdStart>();
@@ -38,7 +42,8 @@ export function beginColdStart(): void {
   if (!supabase) return;
   early.begin(KEY, () =>
     startColdStart().then((result) => {
-      if (result.kind === 'online') warmOnline(result.session.user.id);
+      markStartup(`cold-start-${result.kind}`);
+      if (result.kind === 'online') warmOnline(result.session);
       return result;
     }),
   );

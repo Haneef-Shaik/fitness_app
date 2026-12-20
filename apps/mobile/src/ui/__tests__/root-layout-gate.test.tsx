@@ -23,7 +23,7 @@ jest.mock('expo-splash-screen', () => ({
 }));
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: jest.fn(async () => {}) }));
 const mockStack: {
-  screenOptions?: (args: { route: { name: string } }) => Record<string, unknown>;
+  screenOptions?: ((args: { route: { name: string } }) => Record<string, unknown>) | undefined;
 } = {};
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');

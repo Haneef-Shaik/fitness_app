@@ -5,6 +5,7 @@ const USER = '00000000-0000-4000-8000-000000000001';
 const mockResolve = jest.fn();
 const mockWarmShell = jest.fn();
 const mockWarmProfile = jest.fn();
+const mockWarmSnapshot = jest.fn();
 
 const mockBackend: { current: object | null } = {
   current: { auth: { getSession: async () => ({ data: { session: null }, error: null }) } },
@@ -21,6 +22,10 @@ jest.mock('@/features/auth/session-actions', () => ({ deviceAdmits: async () => 
 jest.mock('@/shell/access-prefetch', () => ({
   prefetchShellAccess: (...args: unknown[]) => mockWarmShell(...args),
 }));
+jest.mock('@/features/auth/snapshot-prefetch', () => ({
+  prefetchAccountSnapshot: (...args: unknown[]) => mockWarmSnapshot(...args),
+  identityOf: (s: { user: { id: string } }) => ({ userId: s.user.id, emailVerified: true }),
+}));
 jest.mock('../profile-prefetch', () => ({
   prefetchProfile: (...args: unknown[]) => mockWarmProfile(...args),
 }));
@@ -34,6 +39,7 @@ beforeEach(() => {
   mockResolve.mockReset();
   mockWarmShell.mockReset();
   mockWarmProfile.mockReset();
+  mockWarmSnapshot.mockReset();
   void takeColdStart();
 });
 
@@ -48,12 +54,13 @@ describe('the cold start begun early', () => {
     expect(takeColdStart()).toBeNull();
   });
 
-  it('warms the gym roles, the consent and the profile the moment a signed-in start is known', async () => {
+  it('warms the account check, the gym roles, the consent and the profile the moment a signed-in start is known', async () => {
     mockResolve.mockResolvedValue({ kind: 'online', session });
     beginColdStart();
     await takeColdStart();
     expect(mockWarmShell).toHaveBeenCalledWith(USER);
     expect(mockWarmProfile).toHaveBeenCalledWith(USER);
+    expect(mockWarmSnapshot).toHaveBeenCalledWith({ userId: USER, emailVerified: true });
   });
 
   it.each([
@@ -67,6 +74,7 @@ describe('the cold start begun early', () => {
     await takeColdStart();
     expect(mockWarmShell).not.toHaveBeenCalled();
     expect(mockWarmProfile).not.toHaveBeenCalled();
+    expect(mockWarmSnapshot).not.toHaveBeenCalled();
   });
 
   it('hands a failure of the start to the screen that takes it', async () => {
@@ -75,10 +83,11 @@ describe('the cold start begun early', () => {
     await expect(takeColdStart()).rejects.toThrow('storage unreadable');
   });
 
-  it('warmOnline asks both reads for the member', () => {
-    warmOnline(USER);
+  it('warmOnline asks all three reads for the member', () => {
+    warmOnline(session);
     expect(mockWarmShell).toHaveBeenCalledWith(USER);
     expect(mockWarmProfile).toHaveBeenCalledWith(USER);
+    expect(mockWarmSnapshot).toHaveBeenCalledWith({ userId: USER, emailVerified: true });
   });
 
   it('startColdStart gives resolveColdStart the device storage, the auth client and the admission check', async () => {

@@ -167,9 +167,9 @@ describe('route table: every staff route is pinned to its action', () => {
     for (const rule of staffRules) expect(rule.action).toBe(EXPECTED[rule.pattern]);
   });
 
-  it('keeps the gym a member came from when they open the switcher or create-gym', () => {
+  it('keeps the gym a member came from when they open the switcher, create-gym or join-gym', () => {
     const keeps = ROUTES.filter((rule) => rule.keepsWorkspace).map((rule) => rule.pattern);
-    expect(keeps.sort()).toEqual(['/gym-new', '/gyms']);
+    expect(keeps.sort()).toEqual(['/gym-join', '/gym-new', '/gyms']);
   });
 });
 

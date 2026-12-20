@@ -21,14 +21,17 @@ export function isPersonalSetupStep(step: OnboardingStep): boolean {
 }
 
 /**
- * True for an account that holds an active staff role and is linked to no register row in any gym, while it is at a
- * personal setup step. An account that is also a gym member (a linked row anywhere) is not staff-only, and gets setup.
- * Roles that could not be read (`null`) never skip.
+ * True, while the account is at a personal setup step, for
+ * - an account that holds an active staff role and is linked to no register row (D19), and
+ * - an invited member: linked to a register row and holding no staff role (G18.app, AC07: the invite lands on the gym card
+ *   "without full fitness setup"; the notices and the date of birth were already done before a claim is possible).
+ * An account that is both staff and a linked member gets the setup, as before. Roles that could not be read (`null`) never skip.
  */
 export function staffSkipsSetup(step: OnboardingStep, access: GymAccess | null): boolean {
   if (access === null || !isPersonalSetupStep(step)) return false;
   const holdsStaffRole = [...access.roles.values()].some((role) => parseStaffRole(role) !== null);
-  return holdsStaffRole && access.linked.size === 0;
+  const linked = access.linked.size > 0;
+  return holdsStaffRole !== linked;
 }
 
 /**

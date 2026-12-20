@@ -63,10 +63,12 @@ interface Props {
   /** Answers already saved, so a step reopened after a kill shows what the member chose. */
   answers: SetupAnswers;
   onSaved: (next: SetupStep) => void;
+  /** G18.app: opens the gym join flow (a code from the gym), offered only while the gym pilot is enabled. */
+  onGymInvite?: (() => void) | undefined;
 }
 
 /** One step of the personal setup (A-07b to A-07f). Each Next is saved on the server before the next step shows. */
-export function SetupStepScreen({ step, answers, onSaved }: Props) {
+export function SetupStepScreen({ step, answers, onSaved, onGymInvite }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function save(payload: Record<string, unknown>) {
@@ -100,6 +102,14 @@ export function SetupStepScreen({ step, answers, onSaved }: Props) {
       />
       {options?.skip && (
         <AppButton label={t('authSkip')} variant="outline" disabled={busy} onPress={options.skip} />
+      )}
+      {onGymInvite && (
+        <AppButton
+          label={t('joinHaveInvite')}
+          variant="secondary"
+          disabled={busy}
+          onPress={onGymInvite}
+        />
       )}
     </AuthFrame>
   );

@@ -1,0 +1,8 @@
+      at Resolver._throwModNotFoundError (../../node_modules/jest-resolve/build/resolver.js:427:11)
+      at Object.require (src/features/gym/join/__tests__/join-flow.test.tsx:5:1)
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        0.598 s
+Ran all test suites matching /src\/features\/gym\/join/i.

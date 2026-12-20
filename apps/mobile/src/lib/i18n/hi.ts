@@ -10,6 +10,7 @@ import { authHi } from './auth-copy';
 import { authCodeHi } from './auth-code-copy';
 import { workspaceHi } from './workspace-copy';
 import { gymOwnerHi } from './gym-owner-copy';
+import { gymJoinHi } from './gym-join-copy';
 import { settingsHi } from './settings-copy';
 import { manageHi } from './manage-copy';
 import { relinkHi } from './relink-copy';
@@ -23,6 +24,7 @@ export const hi = {
   ...authCodeHi,
   ...workspaceHi,
   ...gymOwnerHi,
+  ...gymJoinHi,
   ...foodHi,
   ...loggerHi,
   ...trainingHi,

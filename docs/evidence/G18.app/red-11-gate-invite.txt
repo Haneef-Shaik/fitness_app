@@ -1,0 +1,12 @@
+    ✕ is offered at the units step while the pilot is on (35 ms)
+    ✕ is offered at the experience step while the pilot is on (5 ms)
+    ✕ is offered at the schedule step while the pilot is on (6 ms)
+    ✕ is offered at the goal step while the pilot is on (5 ms)
+    ✕ is offered at the body step while the pilot is on (4 ms)
+    ✓ is not offered with the pilot off, and nothing about gyms shows in the setup (5 ms)
+    ✓ is not offered before the notices and date of birth (the account is not active yet) (9 ms)
+    ✕ declining returns to the same setup step, claims nothing and saves nothing (a declined invite leaves a working personal app) (4 ms)
+    ✕ declining after the preview does the same (5 ms)
+    ✕ joining links the account, and the gate then opens the app on the gym without the fitness setup (AC07) (4 ms)
+    ✕ a refused claim leaves the member in the join flow, not in the app (3 ms)
+Tests:       9 failed, 2 passed, 11 total

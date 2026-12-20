@@ -1,0 +1,14 @@
+    ✕ reads only my_gym_card_v1, for the gym in the route (14 ms)
+    ✕ shows the gym, the member number, the standing and what is due (2 ms)
+    ✕ says nothing is due when nothing is, and that there is no membership when there is none (1 ms)
+    ✕ lists receipts (N-04) and opens one on the shared receipt screen (1 ms)
+    ✕ lists freezes with their state (N-10) and opens the freeze screen (1 ms)
+    ✕ opens Gym permissions (N-05)
+    ✕ has no check-in (G19), no staff action, no trainer, body-sharing or diet control (1 ms)
+    ✕ shows the visits it holds, and says so when there are none
+    ✕ a gym the account is not linked to is not found, and nothing is asked of the server (55 ms)
+    ✕ a failed read is a recoverable error with a support reference, never a stack trace
+    ✕ a card the contract refuses (an unknown member field) is an error, not a card (1 ms)
+    ✕ renders in dark at 200% text
+    ✕ renders in light at 200% text (1 ms)
+Tests:       13 failed, 1 passed, 14 total

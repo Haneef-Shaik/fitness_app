@@ -47,11 +47,26 @@ describe('GymTabView', () => {
         gyms={{ status: 'ready', value: none }}
         onRetry={jest.fn()}
         onOpenCard={jest.fn()}
+        onJoin={jest.fn()}
       />,
     );
     expect(screen.getByRole('header', { name: t('joinGym') })).toBeOnTheScreen();
     expect(screen.getByText(t('joinGymBody'))).toBeOnTheScreen();
-    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('G18.app: the one control on Join gym enters an invite code, and it does what it says', async () => {
+    const onJoin = jest.fn();
+    await renderKit(
+      <GymTabView
+        gyms={{ status: 'ready', value: none }}
+        onRetry={jest.fn()}
+        onOpenCard={jest.fn()}
+        onJoin={onJoin}
+      />,
+    );
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    fireEvent.press(screen.getByRole('button', { name: t('joinEnterCode') }));
+    expect(onJoin).toHaveBeenCalledTimes(1);
   });
 
   it('opens the gym card for a linked member', async () => {
@@ -61,6 +76,7 @@ describe('GymTabView', () => {
         gyms={{ status: 'ready', value: linked('gym-b', 'gym-a') }}
         onRetry={jest.fn()}
         onOpenCard={onOpenCard}
+        onJoin={jest.fn()}
       />,
     );
     fireEvent.press(screen.getByRole('button', { name: t('continue') }));
@@ -70,7 +86,12 @@ describe('GymTabView', () => {
   it('offers a retry when memberships cannot be read', async () => {
     const onRetry = jest.fn();
     await renderKit(
-      <GymTabView gyms={{ status: 'unavailable' }} onRetry={onRetry} onOpenCard={jest.fn()} />,
+      <GymTabView
+        gyms={{ status: 'unavailable' }}
+        onRetry={onRetry}
+        onOpenCard={jest.fn()}
+        onJoin={jest.fn()}
+      />,
     );
     fireEvent.press(screen.getByRole('button', { name: t('retry') }));
     expect(onRetry).toHaveBeenCalledTimes(1);
@@ -78,7 +99,12 @@ describe('GymTabView', () => {
 
   it('shows a loading state while memberships load', async () => {
     await renderKit(
-      <GymTabView gyms={{ status: 'loading' }} onRetry={jest.fn()} onOpenCard={jest.fn()} />,
+      <GymTabView
+        gyms={{ status: 'loading' }}
+        onRetry={jest.fn()}
+        onOpenCard={jest.fn()}
+        onJoin={jest.fn()}
+      />,
     );
     expect(screen.getByText(t('loadingData'))).toBeOnTheScreen();
   });
@@ -93,6 +119,13 @@ describe('GymTabScreen', () => {
       pathname: '/gym/[gymId]/card',
       params: { gymId: 'gym-a' },
     });
+  });
+
+  it('G18.app: Join gym opens the join screen', async () => {
+    mockShell = { gyms: { status: 'ready', value: none }, refresh: jest.fn() };
+    await renderKit(<GymTabScreen />);
+    fireEvent.press(screen.getByRole('button', { name: t('joinEnterCode') }));
+    expect(mockPush).toHaveBeenCalledWith('/gym-join');
   });
 
   it('retries by refreshing the shell', async () => {

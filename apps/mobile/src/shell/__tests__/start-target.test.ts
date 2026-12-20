@@ -58,4 +58,35 @@ describe('startTarget: where a normal start opens (D19)', () => {
   it('answers with the lower-case id the route gate compares, even from an upper-case role key', () => {
     expect(startTarget(true, ready([[MIXED.toUpperCase(), 'owner']]))).toBe(`/gym/${MIXED}/today`);
   });
+
+  describe('G18.app: an invited member who skipped the setup (AC07)', () => {
+    const MEMBER = '33333333-3333-4333-8333-333333333333';
+    it('starts on the card of the one gym they are linked to', () => {
+      expect(startTarget(true, ready([], [[GYM_A, MEMBER]]))).toBe(`/gym/${GYM_A}/card`);
+    });
+    it('starts on the switcher when linked to several gyms', () => {
+      expect(
+        startTarget(
+          true,
+          ready(
+            [],
+            [
+              [GYM_A, MEMBER],
+              [GYM_B, MEMBER],
+            ],
+          ),
+        ),
+      ).toBe('/gyms');
+    });
+    it('a gym they staff comes first', () => {
+      expect(startTarget(true, ready([[GYM_B, 'manager']], [[GYM_A, MEMBER]]))).toBe(
+        `/gym/${GYM_B}/today`,
+      );
+    });
+    it('answers with the lower-case id the route gate compares', () => {
+      expect(startTarget(true, ready([], [[MIXED.toUpperCase(), MEMBER]]))).toBe(
+        `/gym/${MIXED}/card`,
+      );
+    });
+  });
 });

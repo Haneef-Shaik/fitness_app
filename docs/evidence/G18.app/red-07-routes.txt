@@ -1,0 +1,5 @@
+    ✕ is a linked-member route that names no staff action (2 ms)
+    ✕ opens for the member of that gym (3 ms)
+    ✕ is a personal route that keeps the workspace and exists only with the pilot
+    ✕ opens for a signed-in account with the pilot on, and is not found with it off
+Tests:       4 failed, 5 passed, 9 total

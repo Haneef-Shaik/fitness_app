@@ -180,8 +180,16 @@ describe('everyone else still meets the member setup (box 2)', () => {
     expect(screen.queryByText(/The app/)).toBeNull();
   });
 
-  it('a linked member with no staff role gets setup', async () => {
+  it('a linked member with no staff role opens the app without the setup (G18.app, AC07)', async () => {
     mockAccess.read.mockResolvedValue(access({}, { [GYM]: 'row-1' }));
+    mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ setupStep: 'schedule' }));
+    await open();
+    expect(screen.getByText('The app, staff start')).toBeTruthy();
+    expect(screen.queryByText(t('authDaysTitle'))).toBeNull();
+  });
+
+  it('an account that is both staff and a linked member still gets the setup', async () => {
+    mockAccess.read.mockResolvedValue(access({ [GYM]: 'owner' }, { [GYM]: 'row-1' }));
     mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ setupStep: 'schedule' }));
     await open();
     expect(screen.getByText(t('authDaysTitle'))).toBeTruthy();

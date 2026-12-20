@@ -13,14 +13,15 @@ export interface GymTabViewProps {
   readonly gyms: Source<GymAccess>;
   readonly onRetry: () => void;
   readonly onOpenCard: (gymId: string) => void;
+  /** Opens the join screen: enter the invite code the gym sent (G18.app). */
+  readonly onJoin: () => void;
 }
 
 /**
  * The member's Gym tab (PRD 19.1, DEC-01). Linked members open their gym card; unlinked members get Join gym
- * rather than an empty card. The invite and claim flow itself belongs to the gym-join goals: this screen
- * only says what to do, and offers no control that does nothing.
+ * rather than an empty card, with one control: enter the invite code (the join screen, G18.app).
  */
-export function GymTabView({ gyms, onRetry, onOpenCard }: GymTabViewProps) {
+export function GymTabView({ gyms, onRetry, onOpenCard, onJoin }: GymTabViewProps) {
   if (gyms.status === 'loading') {
     return (
       <Screen>
@@ -43,7 +44,12 @@ export function GymTabView({ gyms, onRetry, onOpenCard }: GymTabViewProps) {
   if (gymId === null) {
     return (
       <Screen>
-        <StatePanel kind="empty" title={t('joinGym')} body={t('joinGymBody')} />
+        <StatePanel
+          kind="empty"
+          title={t('joinGym')}
+          body={t('joinGymBody')}
+          action={{ label: t('joinEnterCode'), onPress: onJoin }}
+        />
       </Screen>
     );
   }
@@ -65,6 +71,7 @@ export function GymTabScreen() {
       gyms={gyms}
       onRetry={refresh}
       onOpenCard={(gymId) => router.push({ pathname: '/gym/[gymId]/card', params: { gymId } })}
+      onJoin={() => router.push('/gym-join')}
     />
   );
 }

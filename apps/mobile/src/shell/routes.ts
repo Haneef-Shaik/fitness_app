@@ -135,6 +135,8 @@ export const ROUTES: readonly RouteRule[] = [
   personal('/photos'),
   { pattern: '/gyms', scope: 'personal', keepsWorkspace: true },
   { pattern: '/gym-new', scope: 'personal', keepsWorkspace: true },
+  // G18.app: A-13a/b, join a gym with an invite code. Only while the gym pilot is enabled (PRD 19.1: hide Gym before it).
+  { pattern: '/gym-join', scope: 'personal', pilot: true, keepsWorkspace: true },
   staff('/gym/[gymId]/today'),
   staff('/gym/[gymId]/members', 'member.edit'),
   staff('/gym/[gymId]/money', 'receipt.view'),
@@ -164,6 +166,8 @@ export const ROUTES: readonly RouteRule[] = [
   staff('/gym/[gymId]/correction', 'charge.reverse'),
   staff('/gym/[gymId]/reconcile', 'payment.record'),
   { pattern: '/gym/[gymId]/card', scope: 'gym-linked' },
+  // G18.app: N-05, a linked member's own gym permissions. Never a staff route, and it names no staff action.
+  { pattern: '/gym/[gymId]/permissions', scope: 'gym-linked' },
   either('/gym/[gymId]/member'),
   either('/gym/[gymId]/receipt'),
   either('/gym/[gymId]/freezes'),

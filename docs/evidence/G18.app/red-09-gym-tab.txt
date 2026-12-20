@@ -1,0 +1,3 @@
+    ✕ G18.app: the one control on Join gym enters an invite code, and it does what it says (2 ms)
+    ✕ G18.app: Join gym opens the join screen (1 ms)
+Tests:       2 failed, 10 passed, 12 total

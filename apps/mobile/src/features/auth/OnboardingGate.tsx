@@ -6,6 +6,8 @@ import { discardProfile } from '@/data/profile-prefetch';
 import { discardShellAccess } from '@/shell/access-prefetch';
 import { t } from '@/lib/i18n';
 import { markStartup } from '@/lib/startup-trace';
+import { GYM_PILOT_ENABLED } from '@/shell/gym-pilot';
+import { JoinGymFlow } from '@/features/gym/join/JoinGymFlow';
 import { AppButton, Screen, StatePanel } from '@/ui';
 import { AuthFrame } from './AuthParts';
 import { EligibilityScreen } from './EligibilityScreen';
@@ -44,6 +46,8 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
   const { userId, emailVerified } = identityOf(session);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  /** G18.app: the member is entering a gym invite code at a setup step (A-13). */
+  const [joining, setJoining] = useState(false);
   const refresh = useCallback(() => {
     setLoad({ status: 'loading' });
     setAttempt((n) => n + 1);
@@ -146,12 +150,25 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
     case 'eligibility':
       return <EligibilityScreen userId={userId} onActivated={refresh} />;
     default:
+      // An invited adult enters the gym code before any fitness setup (AC07). A claim links the account, and the gate's next
+      // look at the account's gyms opens the app on the gym; declining returns to the same step and saves nothing.
+      if (joining)
+        return (
+          <JoinGymFlow
+            onLinked={() => {
+              setJoining(false);
+              refresh();
+            }}
+            onDecline={() => setJoining(false)}
+          />
+        );
       return (
         <SetupStepScreen
           key={step}
           step={step as ActiveSetupStep}
           answers={snapshot.answers}
           onSaved={(next) => void saved(next)}
+          onGymInvite={GYM_PILOT_ENABLED ? () => setJoining(true) : undefined}
         />
       );
   }

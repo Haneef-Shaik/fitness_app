@@ -3,8 +3,9 @@ import type { GymAccess } from '@/shell/deep-link';
 import { isPersonalSetupStep, loadStaffSkip, staffSkipsSetup } from '../staff-skip';
 
 // D19 (SC-5.staff): an account whose only role is gym staff skips the member's own setup. Nothing before activation is
-// skipped: the notices, the date of birth and the under-18 refusal stay, and an account that is also a gym member does
-// not skip at all.
+// skipped: the notices, the date of birth and the under-18 refusal stay, and an account that is both staff and a gym member
+// does not skip. G18.app (AC07, "without full fitness setup"): an adult whose only tie to a gym is a link to a register row
+// (an invited member) skips the personal setup too, so the invite lands on their gym card.
 
 const GYM_A = '11111111-1111-4111-8111-111111111111';
 const GYM_B = '22222222-2222-4222-8222-222222222222';
@@ -66,8 +67,17 @@ describe('staffSkipsSetup', () => {
     ).toBe(false);
   });
 
-  it('a linked member with no staff role does not skip', () => {
-    expect(staffSkipsSetup('units', access({}, { [GYM_A]: 'row-1' }))).toBe(false);
+  it.each(SETUP)('a linked member with no staff role skips %s (AC07: the invite lands on the gym card)', (step) => {
+    expect(staffSkipsSetup(step, access({}, { [GYM_A]: 'row-1' }))).toBe(true);
+  });
+
+  it('a linked member is still asked for the notices and the date of birth', () => {
+    expect(staffSkipsSetup('eligibility', access({}, { [GYM_A]: 'row-1' }))).toBe(false);
+    expect(staffSkipsSetup('home', access({}, { [GYM_A]: 'row-1' }))).toBe(false);
+  });
+
+  it('a retired role with a link is a linked member: it skips', () => {
+    expect(staffSkipsSetup('units', access({ [GYM_A]: 'trainer' }, { [GYM_A]: 'row-1' }))).toBe(true);
   });
 
   it('a new member (no role, no link) does not skip', () => {

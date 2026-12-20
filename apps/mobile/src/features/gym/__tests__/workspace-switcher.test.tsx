@@ -30,19 +30,23 @@ const MEMBER = '33333333-3333-4333-8333-333333333333';
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 let mockGymParam = GYM;
-jest.mock('expo-router', () => ({
-  useRouter: () => ({
-    push: mockPush,
-    replace: mockReplace,
-    back: jest.fn(),
-    canGoBack: () => true,
-  }),
-  useLocalSearchParams: () => ({ gymId: mockGymParam }),
-  Redirect: ({ href }: { href: unknown }) => {
-    const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
-    return <Text testID="redirect">{JSON.stringify(href)}</Text>;
-  },
-}));
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  return {
+    useRouter: () => ({
+      push: mockPush,
+      replace: mockReplace,
+      back: jest.fn(),
+      canGoBack: () => true,
+    }),
+    useLocalSearchParams: () => ({ gymId: mockGymParam }),
+    useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
+    Redirect: ({ href }: { href: unknown }) => {
+      const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+      return <Text testID="redirect">{JSON.stringify(href)}</Text>;
+    },
+  };
+});
 
 let mockShell: ShellValue;
 jest.mock('@/shell/ShellProvider', () => ({ useShell: () => mockShell }));
@@ -225,15 +229,26 @@ describe('WorkspaceScreen (O-01b)', () => {
   });
 });
 
+describe('WorkspaceScreen: join with an invite code (G18.app)', () => {
+  it('offers it with the pilot on, and it opens the join screen', async () => {
+    await show(<WorkspaceScreen />);
+    fireEvent.press(screen.getByText(t('joinFromSwitcher')));
+    expect(mockPush).toHaveBeenCalledWith('/gym-join');
+  });
+
+  it('does not offer it when the pilot is off', async () => {
+    mockShell = shell({ gymPilotEnabled: false });
+    await show(<WorkspaceScreen />);
+    expect(screen.queryByText(t('joinFromSwitcher'))).toBeNull();
+  });
+});
+
 describe('GymCardScreen', () => {
-  it('opens the account’s own register row, as the shell knows it, with no second lookup', async () => {
+  it('reads the member’s own card (G18.app: no longer the staff member screen), for the gym the shell links them to', async () => {
     mockShell = shell({ gyms: ready({ roles: new Map(), linked: new Map([[GYM, MEMBER]]) }) });
     await show(<GymCardScreen />);
-    expect(JSON.parse(screen.getByTestId('redirect').props.children as string)).toEqual({
-      pathname: '/gym/[gymId]/member',
-      params: { gymId: GYM, memberId: MEMBER },
-    });
-    expect(mockRpc).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('redirect')).toBeNull();
+    expect(mockRpc).toHaveBeenCalledWith('my_gym_card_v1', { p_gym: GYM });
   });
 
   it('shows not found, never another member’s card, for a gym the account is not linked to', async () => {
@@ -241,6 +256,7 @@ describe('GymCardScreen', () => {
     await show(<GymCardScreen />);
     expect(screen.getByText(t('notFound'))).toBeOnTheScreen();
     expect(screen.queryByTestId('redirect')).toBeNull();
+    expect(mockRpc).not.toHaveBeenCalledWith('my_gym_card_v1', expect.anything());
   });
 
   it('waits while the account’s gyms load', async () => {

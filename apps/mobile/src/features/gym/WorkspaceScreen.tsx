@@ -26,7 +26,7 @@ function roleSummary(workspace: Workspace): string {
  */
 export function WorkspaceScreen() {
   const router = useRouter();
-  const { getCurrentGymId } = useShell();
+  const { getCurrentGymId, gymPilotEnabled } = useShell();
   const { workspaces, failure, reload } = useWorkspaces();
   const currentGymId = getCurrentGymId();
 
@@ -61,6 +61,13 @@ export function WorkspaceScreen() {
             onPress={() => open(workspace)}
           />
         ))
+      )}
+      {gymPilotEnabled && (
+        <AppButton
+          label={t('joinFromSwitcher')}
+          variant="secondary"
+          onPress={() => router.push('/gym-join')}
+        />
       )}
       <AppButton
         label={t('createGym')}

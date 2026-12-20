@@ -1,0 +1,2 @@
+    ✕ offers it with the pilot on, and it opens the join screen (3 ms)
+Tests:       1 failed, 21 passed, 22 total

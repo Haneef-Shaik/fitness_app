@@ -215,7 +215,10 @@ test('GUARD: nothing is rotated on a project that is not the staging project, an
       (error) => {
         assert.match(error.message, /failed with 500/);
         assert.ok(sentPassword.length >= 28);
-        assert.ok(!error.message.includes(sentPassword), 'the error must not carry the new password');
+        assert.ok(
+          !error.message.includes(sentPassword),
+          'the error must not carry the new password',
+        );
         return true;
       },
     );

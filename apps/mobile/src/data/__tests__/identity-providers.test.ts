@@ -169,3 +169,29 @@ test('a credential without a readable subject is never sent', async () => {
   expect(subjectOf(idToken({ sub: 'x'.repeat(256) }))).toBeNull();
   expect(subjectOf(idToken({ sub: 'a-b_c' }))).toBe('a-b_c');
 });
+
+test('a provider with no credential source is unavailable: it never reaches the server and leaves no link request', async () => {
+  const auth = {
+    signInWithIdToken: jest.fn(),
+    linkIdentity: jest.fn(),
+  } as unknown as jest.Mocked<ProviderAuthClient>;
+  const beginLink = jest.fn(async () => ({ error: null }));
+  const credential = jest.fn(async () => null);
+  const adapter = createProviderAdapter(
+    { google: { authProvider: 'google', credential } },
+    auth,
+    beginLink,
+    nonce,
+  );
+  await expect(adapter.signIn('apple')).resolves.toEqual({
+    status: 'failed',
+    reason: 'unavailable',
+  });
+  await expect(adapter.link('apple')).resolves.toEqual({
+    status: 'failed',
+    reason: 'unavailable',
+  });
+  expect(credential).not.toHaveBeenCalled();
+  expect(auth.signInWithIdToken).not.toHaveBeenCalled();
+  expect(beginLink).not.toHaveBeenCalled();
+});

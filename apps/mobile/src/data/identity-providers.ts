@@ -19,6 +19,8 @@ export interface ProviderSlot {
   readonly credential: CredentialSource;
 }
 export type ProviderConfiguration = Readonly<Record<SocialProvider, ProviderSlot>>;
+/** The providers a build can actually offer: a provider with no slot is unavailable, never faked. */
+export type AvailableProviders = Readonly<Partial<Record<SocialProvider, ProviderSlot>>>;
 
 interface AuthFailure {
   readonly message: string;
@@ -101,8 +103,10 @@ async function credentialFor(slot: ProviderSlot, provider: SocialProvider, nonce
   );
 }
 
+const UNAVAILABLE: ProviderOutcome = { status: 'failed', reason: 'unavailable' };
+
 export function createProviderAdapter(
-  configuration: ProviderConfiguration,
+  configuration: AvailableProviders,
   auth: ProviderAuthClient,
   beginLink: BeginLink,
   nonce: NonceTools,
@@ -110,7 +114,9 @@ export function createProviderAdapter(
   return {
     /** Signs in, or creates a new account for a provider identity whose email is not already registered. */
     async signIn(provider: SocialProvider): Promise<ProviderOutcome> {
-      const request = await credentialFor(configuration[provider], provider, nonce);
+      const slot = configuration[provider];
+      if (!slot) return UNAVAILABLE;
+      const request = await credentialFor(slot, provider, nonce);
       if (!request) return { status: 'cancelled' };
       const { data, error } = await auth.signInWithIdToken(request);
       if (error) return classify(error);
@@ -123,6 +129,7 @@ export function createProviderAdapter(
      */
     async link(provider: SocialProvider): Promise<ProviderOutcome> {
       const slot = configuration[provider];
+      if (!slot) return UNAVAILABLE;
       const request = await credentialFor(slot, provider, nonce);
       if (!request) return { status: 'cancelled' };
       const subject = subjectOf(request.token);

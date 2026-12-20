@@ -127,7 +127,9 @@ function Welcome({ onSignUp, onLogin }: { onSignUp: () => void; onLogin: () => v
   const { theme } = useTheme();
   const [busy, setBusy] = useState<SocialProvider | null>(null);
   const [error, setError] = useState('');
-  const providers = providerConfiguration() !== null;
+  const offered = providerConfiguration();
+  const google = offered?.google !== undefined;
+  const apple = offered?.apple !== undefined;
   async function provider(which: SocialProvider) {
     setBusy(which);
     setError('');
@@ -161,23 +163,23 @@ function Welcome({ onSignUp, onLogin }: { onSignUp: () => void; onLogin: () => v
       {!backendConfigured && <ErrorLine message={t('authBackendOff')} />}
       <ErrorLine message={error} />
       <AppButton label={t('authGetStarted')} onPress={onSignUp} disabled={!backendConfigured} />
-      {providers && (
-        <>
-          <AppButton
-            label={t('authContinueGoogle')}
-            variant="secondary"
-            loading={busy === 'google'}
-            disabled={busy !== null || !backendConfigured}
-            onPress={() => void provider('google')}
-          />
-          <AppButton
-            label={t('authContinueApple')}
-            variant="secondary"
-            loading={busy === 'apple'}
-            disabled={busy !== null || !backendConfigured}
-            onPress={() => void provider('apple')}
-          />
-        </>
+      {google && (
+        <AppButton
+          label={t('authContinueGoogle')}
+          variant="secondary"
+          loading={busy === 'google'}
+          disabled={busy !== null || !backendConfigured}
+          onPress={() => void provider('google')}
+        />
+      )}
+      {apple && (
+        <AppButton
+          label={t('authContinueApple')}
+          variant="secondary"
+          loading={busy === 'apple'}
+          disabled={busy !== null || !backendConfigured}
+          onPress={() => void provider('apple')}
+        />
       )}
       <AppButton label={t('authHaveAccount')} variant="outline" onPress={onLogin} />
     </AuthFrame>

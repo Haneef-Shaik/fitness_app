@@ -9,7 +9,10 @@ const mockAuth = {
   resetPasswordForEmail: jest.fn(),
   resend: jest.fn(),
 };
-const mockProviders = { configured: false, outcome: { status: 'signed_in' } as { status: string } };
+const mockProviders = {
+  available: [] as string[],
+  outcome: { status: 'signed_in' } as { status: string },
+};
 
 jest.mock('react-native-reanimated', () =>
   jest.requireActual('@/motion/__tests__/reanimated-fake'),
@@ -29,7 +32,10 @@ jest.mock('@/lib/supabase', () => ({
 }));
 jest.mock('expo-linking', () => ({ createURL: () => 'fitlog://auth/callback' }));
 jest.mock('../provider-sign-in', () => ({
-  providerConfiguration: () => (mockProviders.configured ? {} : null),
+  providerConfiguration: () =>
+    mockProviders.available.length
+      ? Object.fromEntries(mockProviders.available.map((name) => [name, {}]))
+      : null,
   signInWithProvider: jest.fn(async () => mockProviders.outcome),
   providerOutcomeKey: jest.requireActual('../provider-sign-in').providerOutcomeKey,
 }));
@@ -38,7 +44,7 @@ const VALID_PASSWORD = 'a long enough phrase';
 
 beforeEach(() => {
   Object.values(mockAuth).forEach((mock) => mock.mockReset());
-  mockProviders.configured = false;
+  mockProviders.available = [];
   mockProviders.outcome = { status: 'signed_in' };
   setCurrentLocale('en');
 });
@@ -75,7 +81,7 @@ describe('A-02 welcome', () => {
   });
 
   it('with a credential source draws Google and Apple, and signs in through the adapter', async () => {
-    mockProviders.configured = true;
+    mockProviders.available = ['google', 'apple'];
     const { signInWithProvider } = jest.requireMock('../provider-sign-in') as {
       signInWithProvider: jest.Mock;
     };
@@ -89,8 +95,15 @@ describe('A-02 welcome', () => {
     expect(signInWithProvider).toHaveBeenCalledWith('apple');
   });
 
+  it('draws only the providers the build can offer: Google without Apple', async () => {
+    mockProviders.available = ['google'];
+    await renderThemed(<AuthFlow />);
+    expect(screen.getByLabelText(t('authContinueGoogle'))).toBeTruthy();
+    expect(screen.queryByLabelText(t('authContinueApple'))).toBeNull();
+  });
+
   it('shows the account-exists copy, never merging, when the provider email already has an account', async () => {
-    mockProviders.configured = true;
+    mockProviders.available = ['google', 'apple'];
     const { signInWithProvider } = jest.requireMock('../provider-sign-in') as {
       signInWithProvider: jest.Mock;
     };
@@ -102,7 +115,7 @@ describe('A-02 welcome', () => {
   });
 
   it('says nothing when the member cancels the provider sheet', async () => {
-    mockProviders.configured = true;
+    mockProviders.available = ['google', 'apple'];
     const { signInWithProvider } = jest.requireMock('../provider-sign-in') as {
       signInWithProvider: jest.Mock;
     };

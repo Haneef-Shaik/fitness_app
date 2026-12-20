@@ -1,31 +1,38 @@
+import { Platform } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import {
   createProviderAdapter,
+  type AvailableProviders,
+  type BeginLink,
   type NonceTools,
   type ProviderAuthClient,
-  type ProviderConfiguration,
   type ProviderOutcome,
   type SocialProvider,
 } from '@/data/identity-providers';
 import { supabase } from '@/lib/supabase';
 import type { CopyKey } from '@/lib/i18n';
 import type * as FakeCredentialsModule from './fake-credentials';
+import { googleProviderSlot } from './google-credentials';
 
-// Google and Apple sign-in (MB-1's adapter) behind the welcome screen's buttons. The native Google and Apple SDK calls
-// need native dependencies and real provider credentials, which belong to the owner (OW) and the platform lane: until
-// they exist the app has no credential source, `providerConfiguration()` is null and the buttons are not drawn.
+// Google and Apple sign-in (MB-1's adapter) behind the welcome screen's buttons. Google has a real credential source on
+// Android (MB-1.google): the native Credential Manager sheet, used only when EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID is set.
+// Apple has none yet (iOS and OW-4 are out of scope), so its button is never drawn. A build with no source at all has
+// `providerConfiguration()` null and draws no button.
 //
 // A build made with EXPO_PUBLIC_AUTH_FAKE_OIDC_URL=http://<host>:<port> gets a source that asks the local fake OpenID
 // issuer (scripts/backend and docs/evidence/SC-5) for an ID token, mapped to the fake issuer's slot in a disposable local
 // Supabase project. It is for local journeys only. The flag test below is a literal comparison the bundler folds, so a
 // normal build drops the branch and the module inside it: the fake source never ships.
 
-export function providerConfiguration(): ProviderConfiguration | null {
+export function providerConfiguration(): AvailableProviders | null {
   if (process.env.EXPO_PUBLIC_AUTH_FAKE_OIDC_URL) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- required only inside the inline flag test, so normal builds drop the fake source
     const fake = require('./fake-credentials') as typeof FakeCredentialsModule;
     return fake.fakeProviderConfiguration(process.env.EXPO_PUBLIC_AUTH_FAKE_OIDC_URL);
   }
+  // A literal property read, so the bundler inlines the public web client id of the build.
+  const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim();
+  if (Platform.OS === 'android' && webClientId) return { google: googleProviderSlot(webClientId) };
   return null;
 }
 
@@ -38,17 +45,37 @@ const nonceTools: NonceTools = {
   sha256Hex: (text) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text),
 };
 
-/** Signs in (or up) with a provider. Resolves to the adapter's outcome; a missing backend or source is a failure. */
-export async function signInWithProvider(provider: SocialProvider): Promise<ProviderOutcome> {
+/** Records that this live session asked to link this provider account; Auth then accepts only that subject. */
+const beginLink: BeginLink = async (authProvider, subject) => {
+  if (!supabase) return { error: { message: 'unavailable' } };
+  const { error } = await supabase.rpc('begin_identity_link_v1', {
+    p_provider: authProvider,
+    p_subject: subject,
+  });
+  return { error };
+};
+
+function adapter() {
   const configuration = providerConfiguration();
-  if (!configuration || !supabase) return { status: 'failed', reason: 'unavailable' };
-  const adapter = createProviderAdapter(
+  if (!configuration || !supabase) return null;
+    return createProviderAdapter(
     configuration,
     supabase.auth as unknown as ProviderAuthClient,
-    () => Promise.resolve({ error: null }),
+    beginLink,
     nonceTools,
   );
-  return adapter.signIn(provider);
+}
+
+const UNAVAILABLE: ProviderOutcome = { status: 'failed', reason: 'unavailable' };
+
+/** Signs in (or up) with a provider. Resolves to the adapter's outcome; a missing backend or source is a failure. */
+export async function signInWithProvider(provider: SocialProvider): Promise<ProviderOutcome> {
+  return (await adapter()?.signIn(provider)) ?? UNAVAILABLE;
+}
+
+/** Links a provider account to the signed-in account (Security settings). A cancelled sheet links nothing. */
+export async function linkWithProvider(provider: SocialProvider): Promise<ProviderOutcome> {
+  return (await adapter()?.link(provider)) ?? UNAVAILABLE;
 }
 
 /** The copy for a provider outcome that is not a sign-in: null for signed_in and for a cancelled sheet. */

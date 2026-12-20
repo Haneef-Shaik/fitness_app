@@ -47,3 +47,7 @@ not ok 3 - a stage missing from a run is left out of that run and of its median
 not ok 1 - each stage is the phone clock at its mark minus the clock at the launch that began the run
 not ok 2 - marks before the first launch, other apps and unreadable lines are ignored
 not ok 3 - a stage missing from a run is left out of that run and of its median
+== tap digits unchecked: # fail 1
+not ok 5 - a tap is allowed at a point on the screen and nothing else of `input` (QA-3.cold, the first tab tap)
+== any input subcommand: # fail 1
+not ok 5 - a tap is allowed at a point on the screen and nothing else of `input` (QA-3.cold, the first tab tap)

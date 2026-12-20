@@ -57,6 +57,14 @@ const ALLOWED = [
     a[3] === '-W' &&
     a[4] === '-n' &&
     a[5] === `${APP_ID}/com.fitlog.app.MainActivity`,
+  // QA-3.cold: the first tab tap after a cold start, at a point on the screen (digits only, at most four each).
+  (a) =>
+    a.length === 5 &&
+    a[0] === 'shell' &&
+    a[1] === 'input' &&
+    a[2] === 'tap' &&
+    /^\d{1,4}$/.test(a[3]) &&
+    /^\d{1,4}$/.test(a[4]),
   (a) =>
     a.length === 3 && a[0] === 'reverse' && a[1] === PORT && (a[2] === PORT || a[2] === REPLAY_API),
   (a) => a.length === 3 && a[0] === 'reverse' && a[1] === '--remove' && a[2] === PORT,

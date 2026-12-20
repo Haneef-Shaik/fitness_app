@@ -171,6 +171,24 @@ test('a timed cold start is allowed for the suite app and its launch activity on
     assert.throws(() => adbArgs('s1', bad), /refusing/);
 });
 
+test('a tap is allowed at a point on the screen and nothing else of `input` (QA-3.cold, the first tab tap)', () => {
+  const tap = ['shell', 'input', 'tap', '160', '2244'];
+  assert.deepEqual(adbArgs('s1', tap), ['-s', 's1', ...tap]);
+  for (const bad of [
+    ['shell', 'input', 'tap', '160'],
+    ['shell', 'input', 'tap', '160', '2244', '1'],
+    ['shell', 'input', 'tap', '-1', '2244'],
+    ['shell', 'input', 'tap', '160; pm clear x', '2244'],
+    ['shell', 'input', 'tap', '12345', '2244'],
+    ['shell', 'input', 'text', 'x'],
+    ['shell', 'input', 'keyevent', '26'],
+    ['shell', 'input', 'swipe', '1', '2', '3', '4'],
+    ['shell', 'input', 'swipe', '100', '200'],
+    ['shell', 'input', 'keyevent', '26', '27'],
+  ])
+    assert.throws(() => adbArgs('s1', bad), /refusing/);
+});
+
 test('the keyboard top is read from the window manager inset, only while it is shown', () => {
   const shown =
     '  InsetsSource id=3 type=ime frame=[0,1428][1080,2412] visibleFrame=[0,1428][1080,2412] visible=true flags=\n';

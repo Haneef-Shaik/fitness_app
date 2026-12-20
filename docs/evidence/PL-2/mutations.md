@@ -27,3 +27,16 @@ Method as above, with `node --test scripts/staging/deploy.test.mjs`.
 | D5 | the `db push --dry-run` step removed | `not ok 3 - a deploy runs the steps in order ...`, `not ok 8 - a failing dry run stops before the real push` |
 | D6 | `--include-seed` added to the push | `not ok 11 - the seed is never pushed and function JWT checks are never turned off` |
 | D7 | the error scrubber replaced by an identity function | `not ok 10 - a command that fails is named, with its stderr and without any secret` |
+
+## Staging auth settings (`scripts/staging/auth-settings.mjs`)
+
+Method as above, with `node --test scripts/staging/auth-settings.test.mjs`.
+
+| # | Mutation | Failing test(s) |
+|---|----------|-----------------|
+| A1 | the forbidden-key refusal disabled | `not ok 9 - GUARD: a body holding a forbidden key is refused before any request` |
+| A2 | the staging-target check replaced by the bare ref | `not ok 6 - apply sends one PATCH ...`, `not ok 8 - GUARD: a project that is not the staging project gets no request but the name lookup` |
+| A3 | `http://localhost:8081/auth/callback` added to the redirect list | `not ok 1 - the body holds the reviewed keys with the repo values ...`, `not ok 4 - the body never carries a test number, a provider secret or an SMTP value` |
+| A4 | the dry-run return removed | `not ok 7 - dry run sends no PATCH` |
+| A5 | the password length hard-coded to 6 instead of config.toml's | `not ok 1`, `not ok 2 - the password rule follows config.toml, so the two cannot drift`, `not ok 5` |
+| A6 | the template-must-carry-the-code check disabled | `not ok 3 - a template without the code placeholder is refused ...` |

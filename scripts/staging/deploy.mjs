@@ -71,7 +71,7 @@ export function targetProblems(env) {
   return problems;
 }
 
-function scrubber(env) {
+export function scrubber(env) {
   const secrets = SECRET_NAMES.map((name) => env[name]).filter((value) => value && value.length >= 6);
   return (text) => secrets.reduce((out, secret) => out.split(secret).join('***'), String(text));
 }
@@ -94,15 +94,15 @@ export function spawnExec(command, args, { env, cwd, envFileText } = {}) {
   }
 }
 
-const apiGet = (token) => async (path) =>
+export const apiGet = (token) => async (path) =>
   fetch(`https://api.supabase.com${path}`, { headers: { Authorization: `Bearer ${token}` } });
 
 /**
- * Deploys. `exec(command, args, { env, cwd, envFileText })` and `api(path)` are injected so tests reach no project. Returns the
- * record (written by the caller) and throws, naming the failing step, on any failure.
+ * The staging ref, after every check that it is the staging project: the target values are complete and well formed, the ref
+ * is not the production ref, and the project API names that ref `fitness_log_staging`. Throws (naming the problem, never a
+ * value) otherwise, before any command or write runs.
  */
-export async function deploy({ root, env, exec = spawnExec, api, write = (text) => process.stdout.write(text), now = () => new Date() }) {
-  const scrub = scrubber(env);
+export async function assertStagingTarget({ env, api }) {
   const problems = targetProblems(env);
   if (problems.length) throw new Error(`staging deploy refused: ${problems.join('; ')}`);
   const ref = env.SUPABASE_STAGING_PROJECT_REF;
@@ -112,6 +112,16 @@ export async function deploy({ root, env, exec = spawnExec, api, write = (text) 
   if (project.name !== STAGING_NAME) {
     throw new Error(`staging deploy refused: the project is not named ${STAGING_NAME}, so it is not the staging project`);
   }
+  return ref;
+}
+
+/**
+ * Deploys. `exec(command, args, { env, cwd, envFileText })` and `api(path)` are injected so tests reach no project. Returns the
+ * record (written by the caller) and throws, naming the failing step, on any failure.
+ */
+export async function deploy({ root, env, exec = spawnExec, api, write = (text) => process.stdout.write(text), now = () => new Date() }) {
+  const scrub = scrubber(env);
+  const ref = await assertStagingTarget({ env, api });
   const childEnv = { SUPABASE_ACCESS_TOKEN: env.SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD: env.SUPABASE_STAGING_DB_PASSWORD };
   const supabase = (args, extra = {}) => {
     const result = exec('pnpm', ['exec', 'supabase', ...args], { env: childEnv, cwd: root, ...extra });

@@ -2621,5 +2621,17 @@
     "by": "session:implementer",
     "at": "2026-12-20T08:16:17.136Z",
     "id": "a-1797754577136-ycolhc"
+  },
+  {
+    "kind": "update",
+    "goal": "QA-3.rest",
+    "from": "in review",
+    "to": "done",
+    "who": "integrator",
+    "ref": "9d2bae40",
+    "note": "",
+    "by": "session:integrator",
+    "at": "2026-12-20T08:42:44.990Z",
+    "id": "a-1797756164990-163cbp"
   }
 ]

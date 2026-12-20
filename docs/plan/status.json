@@ -480,6 +480,14 @@
       "note": "Done on the record per box 3: 3.5 s drawn p95 missed (reference p95 4.41 s, direct 4.01 s, n=30); decision OD20-CS, restated budget 4.5 s; journeys 25/25, taps 30/30",
       "by": "session:integrator",
       "at": "2026-12-20T15:28:48.516Z"
+    },
+    "MS-3": {
+      "status": "done",
+      "who": "coordinator",
+      "ref": "gatekeeper pass at 95e2668f, 20 Dec 2026; accepted: OD20-CS cold-start budget, TalkBack skip, control-edge contrast. Forward note: QA-4 must re-drive sign-up and onboarding on a release build of the f",
+      "note": "MS-3 declared after a passing gatekeeper verdict",
+      "by": "session:coordinator",
+      "at": "2026-12-20T15:44:42.145Z"
     }
   }
 }

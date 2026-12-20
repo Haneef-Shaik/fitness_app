@@ -2669,5 +2669,17 @@
     "by": "session:integrator",
     "at": "2026-12-20T15:28:48.516Z",
     "id": "a-1797780528516-ep4djf"
+  },
+  {
+    "kind": "update",
+    "goal": "MS-3",
+    "from": "not started",
+    "to": "done",
+    "who": "coordinator",
+    "ref": "gatekeeper pass at 95e2668f, 20 Dec 2026; accepted: OD20-CS cold-start budget, TalkBack skip, control-edge contrast. Forward note: QA-4 must re-drive sign-up and onboarding on a release build of the f",
+    "note": "MS-3 declared after a passing gatekeeper verdict",
+    "by": "session:coordinator",
+    "at": "2026-12-20T15:44:42.145Z",
+    "id": "a-1797781482145-sb0jbj"
   }
 ]

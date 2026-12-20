@@ -336,3 +336,58 @@ test('utility opt-out and unlink results are strict', () => {
   assert.ok(ok(gymUnlinkResultSchema, { gymId: u(1), status: 'unlinked' }));
   assert.equal(ok(gymUnlinkResultSchema, { gymId: u(1), status: 'linked' }), false);
 });
+
+// Real answers captured from the disposable replay by scripts/backend/capture-g18-samples.mjs while the link suite ran (synthetic data).
+// If the server's shape and the published contract ever differ, this is where it shows.
+interface Sample {
+  rpc: string;
+  data: unknown;
+}
+const samples = (
+  JSON.parse(
+    readFileSync(new URL('../fixtures/gym-link-samples.v1.json', import.meta.url), 'utf8'),
+  ) as { samples: Sample[] }
+).samples;
+const sampleSchemas: Record<string, { safeParse(v: unknown): { success: boolean } }[]> = {
+  gym_invite_claim_v1: [inviteClaimResultSchema],
+  gym_invite_lookup_v1: [inviteLookupResultSchema],
+  gym_invite_preview_staff_v1: [invitePreviewSchema],
+  gym_invite_command_v1: [inviteSendResultSchema, inviteRevokeResultSchema],
+  gym_messages_v1: [gymMessagesSchema],
+  my_gym_card_v1: [myGymCardSchema],
+  gym_unlink_v1: [gymUnlinkResultSchema],
+  gym_utility_set_v1: [gymUtilitySetResultSchema],
+};
+test('every real server answer captured from the replay parses under the published schema', () => {
+  assert.ok(samples.length >= 18);
+  for (const { rpc, data } of samples) {
+    if (rpc === 'gym_invites_v1') {
+      assert.ok(Array.isArray(data) && data.length > 0, rpc);
+      for (const item of data)
+        assert.ok(ok(inviteListItemSchema, item), `${rpc}: ${JSON.stringify(item)}`);
+      continue;
+    }
+    const schemas = sampleSchemas[rpc];
+    assert.ok(schemas, `no schema for ${rpc}`);
+    assert.ok(
+      schemas.some((schema) => ok(schema, data)),
+      `${rpc}: ${JSON.stringify(data).slice(0, 200)}`,
+    );
+  }
+  const present = new Set(samples.map((sample) => sample.rpc));
+  for (const rpc of [...Object.keys(sampleSchemas), 'gym_invites_v1'])
+    assert.ok(present.has(rpc), `a captured sample of ${rpc}`);
+  const reasons = samples
+    .filter((s) => s.rpc === 'gym_invite_claim_v1')
+    .map((s) => (s.data as { reason?: string }).reason)
+    .filter(Boolean);
+  for (const reason of GYM_CLAIM_REASONS)
+    assert.ok(reasons.includes(reason), `a real ${reason} answer`);
+  // The staff preview shows the copy with the placeholder code XXXX-XXXX-XXXX, never a real one.
+  const text = JSON.stringify(samples).replaceAll('XXXX-XXXX-XXXX', '');
+  assert.equal(
+    /[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}/.test(text),
+    false,
+    'no invite code in any answer',
+  );
+});

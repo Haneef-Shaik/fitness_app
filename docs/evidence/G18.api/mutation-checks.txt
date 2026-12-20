@@ -362,3 +362,35 @@ CAUGHT link-events-editable (link): link events are append-only
     not ok - link events are append-only: no update, delete or truncate by any statement
 
 1 of 1 mutations caught; every guard was restored (fingerprint equal)
+
+--- Second pass after the review round (fresh replay of the final migrations) ---
+The review added a seeded ledger to the H1 sweep, three box-3 mutations and a payment-note mutation. These ten mutations (the new ones and every h1 one) were re-run against the final suites. The failing check names are the intended ones.
+
+CAUGHT h1-register-read-member-branch-restored (link): a direct table read of the member's own register row must answer nothing
+    not ok - H1: a direct read of the member's own register row, by any column list, returns no row and no staff-only text
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+CAUGHT h1-register-read-own-row-policy-added (link): a second permissive policy on the register is the same leak and must be noticed
+    not ok - H1: a direct read of the member's own register row, by any column list, returns no row and no staff-only text
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+CAUGHT h1-card-keeps-staff-fields (link): the card drops notes, tags and the external ID
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+CAUGHT h1-card-keeps-payment-note (link): the card drops the staff note on a payment
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+CAUGHT h1-card-keeps-requests (link): the card drops staff requests and the credit label
+    not ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+CAUGHT h1-account-read-keeps-staff-fields-for-member (link): the account read that a member can still call strips the staff-only fields
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    not ok - H1: the member's own card and account read carry none of the staff-only fields (positive control: staff do see them)
+CAUGHT account-read-keeps-payment-note-for-member (link): the older account read drops the payment note for a member
+    not ok - H1: the older account read a linked member can still call drops the staff note on a payment; staff still see it
+CAUGHT staff-read-personal-rows (link): no staff role reads a linked member's body entries
+    not ok - a link exposes no personal health data to staff: after a real claim every staff role reads none of the member's records or profile
+CAUGHT claim-copies-a-profile-field-into-the-register (link): a claim writes no personal field into the gym's records
+    not ok - H1 setup: a linked member whose register row carries staff-only notes, tags and an external ID
+    not ok - H1: a direct read of the member's own register row, by any column list, returns no row and no staff-only text
+    not ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
+    ... and 5 more failing checks
+CAUGHT invite-list-names-the-claimant (link): the invite list names no claimant
+    not ok - invite list: statuses and delivery for staff only, with no token, number, text or claimant
+
+10 of 10 mutations caught; every guard was restored (fingerprint equal)

@@ -768,6 +768,12 @@ ok - AC23: a member archived after the invite was sent cannot be claimed
 ok - AC23: a changed register phone voids the old invite: the stale token cannot claim the row
 ok - AC23: wrong tries are counted per account: the eleventh in fifteen minutes answers 429 even with a good code; another account is not affected
 ok - AC23: an offboarded or closed gym answers invalid, its live invites are revoked, and no new invite is sent
+ok - AC07: the adult line is exact: born 18 years ago today links, born 18 years ago tomorrow does not
+ok - AC23: two claims of one code by the same account at the same moment link once and answer the same card twice
+ok - AC23: a code padded past 64 characters is refused as invalid, never normalised into a real one
+ok - AC23: refusals of a real code (wrong phone) count toward the limit like guesses do: the eleventh answers 429, and the window is fifteen minutes
+ok - a non-numeric expected revision is a 422, not a database error
+ok - AC23: a linked member can always withdraw the link, even from a gym that has been offboarded
 ok - claims need a signed-in active account and a notice version; a signed-out caller is refused
 ok - no private link table is reachable through the API by any role, and the claim functions refuse anon
 ok - the worker, provider and enqueue functions refuse every signed-in role
@@ -779,11 +785,12 @@ ok - H1: a direct read of the member's own register row, by any column list, ret
 ok - H1: every readable table and every member-callable read RPC, scanned for the planted text, returns none of it to the linked member
 ok - H1: the member's own card and account read carry none of the staff-only fields (positive control: staff do see them)
 ok - H1: a person who is staff and also the linked member reads the same stripped card; the staff role does not widen the member route
+ok - H1: the older account read a linked member can still call drops the staff note on a payment; staff still see it
 ok - H1: the member still reads their gym, plans and own membership rows after the policy change
 ok - a link exposes no personal health data to staff: after a real claim every staff role reads none of the member's records or profile
 ok - the claim never writes a personal field into the gym's records: the linked row differs from before only in the link, revision and time
 
-gym link passed, 39 checks on http://127.0.0.1:64421
+gym link passed, 46 checks on http://127.0.0.1:64421
 ok - purpose guard: every row of the shared fixture gives the same answer in SQL (allowed, or refused with its hint), and unknown values fail closed
 ok - no marketing to a gym-supplied number through the adapter: the enqueue refuses it and writes nothing, whatever purpose a caller names
 ok - a template whose class is marketing is refused even under a utility purpose (the registry cannot smuggle marketing in), and approved copy cannot be edited
@@ -798,23 +805,26 @@ ok - a permanent rejection fails the message once, with its reason code and no r
 ok - ambiguous answer, accepted: the message is held, never claimed or resent, and reconciling by the key marks it sent with exactly one capture
 ok - ambiguous answer, lost: held until the minimum age, then requeued under the same key and sent exactly once
 ok - a worker that never reported leaves its message held after five minutes, not resent; a lookup that finds it settles it
+ok - a worker still inside its five minutes keeps its message dispatching: a second claim neither holds nor resends it
+ok - an outcome the provider adapter does not know is refused and leaves the message dispatching (then held as WORKER_LOST, never resent)
+ok - the three-attempt bound holds across an ambiguous requeue: a message already at its limit fails RETRIES_EXHAUSTED instead of being sent a fourth time
+ok - an invite message drops its sign-up code when it reaches any final state, including cancelled
 ok - status events are deduplicated by (provider, event ID) and delivered is never downgraded by a late sent or failed
 ok - an invite follows its message (queued, sent, delivered), is not downgraded, and a failed send leaves it failed and replaceable at once
 ok - an offboarded gym queues no message: a queued one is cancelled, a new enqueue is refused with 423
 ok - owner and manager read message status, reason, time and cost (never the text, the code or a full number); front desk and strangers do not
 
-gym messages passed, 18 checks on http://127.0.0.1:64421
+gym messages passed, 22 checks on http://127.0.0.1:64421
 Connecting to local database...
 Linting schema: public
 Linting schema: private
+
+No schema errors found
 A new version of Supabase CLI is available: v3.7.0 (currently installed v2.121.0)
 We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli
-{"results":[{"function":"private.message_status_event","issues":[{"level":"warning","message":"target type is different type than source type","statement":{"lineNumber":"3","text":"statement block"},"hint":"The input expression type does not have an assignment cast to the target type.","detail":"cast \"text\" value to \"jsonb\" type","context":"during statement block local variable \"rank\" initialization on line 2","sqlState":"42804"}]},{"function":"private.gym_invite_token","issues":[{"level":"warning extra","message":"auto variable \"i\" shadows a previously defined variable","statement":{"lineNumber":"4","text":"FOR with integer loop variable"},"hint":"SET plpgsql.extra_warnings TO 'shadowed_variables'","sqlState":"00000"},{"level":"warning","message":"unused variable \"i\"","sqlState":"00000"}]},{"function":"private.gym_invite_preview","issues":[{"level":"warning","message":"target type is different type than source type","statement":{"lineNumber":"3","text":"statement block"},"hint":"The input expression type does not have an assignment cast to the target type.","detail":"cast \"text\" value to \"text[]\" type","context":"during statement block local variable \"blockers\" initialization on line 2","sqlState":"42804"}]}],"message":"db lint"}
-backend-ci lint failed:
-- lint finding: {"function":"private.message_status_event","issues":[{"level":"warning","message":"target type is different type than source type","statement":{"lineNumber":"3","text":"statement block"},"hint":"The input expression type does not have an assignment cast to the target type.","detail":"cast \"text\" value to \"jsonb\" type","context":"during statement block local variable \"rank\" initialization on line 2","sqlState":"42804"}]}
-- lint finding: {"function":"private.gym_invite_token","issues":[{"level":"warning extra","message":"auto variable \"i\" shadows a previously defined variable","statement":{"lineNumber":"4","text":"FOR with integer loop variable"},"hint":"SET plpgsql.extra_warnings TO 'shadowed_variables'","sqlState":"00000"},{"level":"warning","message":"unused variable \"i\"","sqlState":"00000"}]}
-- lint finding: {"function":"private.gym_invite_preview","issues":[{"level":"warning","message":"target type is different type than source type","statement":{"lineNumber":"3","text":"statement block"},"hint":"The input expression type does not have an assignment cast to the target type.","detail":"cast \"text\" value to \"text[]\" type","context":"during statement block local variable \"blockers\" initialization on line 2","sqlState":"42804"}]}
+{"results":[],"message":"db lint"}
+supabase db lint found no warning or error in public, private, in supabase_db_fitlog_g18_replay at http://127.0.0.1:64421
 private.contracts matches the persisted section of contract 0.14.0 (packages/domain/contracts/0.14.0.json, sha256 0a25d5c2387957f8b124fcee248cc7b9bc6287d67599842e88291ebd6512f559, as manifest.json records): 8 schemas (days, exercise, food, goal, instances, measurements, nutrients, set) in supabase_db_fitlog_g18_replay at http://127.0.0.1:64421
 
-G18.api replay: 1 of 25 suites failed: backend:lint
-exit=1
+G18.api replay: all 25 suites passed on a fresh fitlog_g18_replay (http://127.0.0.1:64421); the replay was stopped
+exit=0

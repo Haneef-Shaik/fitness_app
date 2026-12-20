@@ -788,6 +788,30 @@ export const MUTATIONS = [
     'alter table private.message_dispatches enable trigger message_dispatches_scrub',
     'an invite message drops its code in every final state',
   ),
+  // ---- box 3: a link exposes no personal health data to staff ----
+  ddl(
+    'staff-read-personal-rows',
+    'link',
+    'create policy tmp_g18_staff_read on public.body_entries for select to authenticated using (exists(select 1 from public.gym_roles r where r.user_id=auth.uid() and r.revoked_at is null))',
+    'drop policy tmp_g18_staff_read on public.body_entries',
+    "no staff role reads a linked member's body entries",
+  ),
+  fn(
+    'claim-copies-a-profile-field-into-the-register',
+    'link',
+    CLAIM,
+    'update public.gym_members set linked_user_id=uid,revision=revision+1 where id=mem.id and linked_user_id is null;',
+    "update public.gym_members set linked_user_id=uid,revision=revision+1,notes=coalesce((select p.display_name from public.profiles p where p.id=uid),'') where id=mem.id and linked_user_id is null;",
+    "a claim writes no personal field into the gym's records",
+  ),
+  fn(
+    'invite-list-names-the-claimant',
+    'link',
+    'private.gym_invites_list(uuid,uuid)',
+    "'revokedAt',i.revoked_at,",
+    "'revokedAt',i.revoked_at,'claimedBy',i.claimed_by,",
+    'the invite list names no claimant',
+  ),
   // ---- grants and constraints ----
   ddl(
     'worker-claim-open-to-members',

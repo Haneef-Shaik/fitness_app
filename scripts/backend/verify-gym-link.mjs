@@ -1179,6 +1179,8 @@ export async function suite({ h, check, options }) {
           }),
           'plant',
         );
+        // A full ledger (membership, payment, refund, waiver, visit, freeze) so the sweeps below read real rows, not empty tables.
+        await seedLedger(h, gym, owner, m);
         const sent = await sendInvite(h, sql, owner, gym, m);
         assert.equal(ok(await claim(h, acct, sent.code), 'claim').status, 'linked');
         const staffRow = await memberRow(m);
@@ -1229,10 +1231,21 @@ export async function suite({ h, check, options }) {
           tables.includes('gym_members') && tables.length > 15,
           `the sweep covers ${tables.length} tables`,
         );
+        const rows = {};
         for (const table of tables) {
           const out = await h.call(`/rest/v1/${table}?select=*&limit=200`, { token: acct.token });
+          rows[table] = Array.isArray(out.data) ? out.data.length : 0;
           if (JSON.stringify(out.data).includes('SENTINEL')) hits.push(`table ${table}`);
         }
+        for (const table of [
+          'gym_memberships',
+          'gym_charges',
+          'gym_payments',
+          'gym_receipts',
+          'gym_visits',
+          'gym_freezes',
+        ])
+          assert.ok(rows[table] >= 1, `the sweep reads real rows in ${table}, not an empty table`);
         const fns = sql(
           `select p.proname||'|'||coalesce(array_to_string(p.proargnames,','),'') from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and has_function_privilege('authenticated',p.oid,'execute') and p.proname ~ '_v1$' and p.proname !~ '^(gym_invite_claim|gym_invite_lookup|gym_unlink|gym_utility_set|complete_onboarding|apply_|delete_|erase|account_|request_)' order by 1`,
         )

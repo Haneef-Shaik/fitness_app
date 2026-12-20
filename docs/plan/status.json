@@ -514,12 +514,12 @@
       "at": "2026-12-20T16:49:36.414Z"
     },
     "PL-2": {
-      "status": "claimed",
+      "status": "in review",
       "who": "implementer",
-      "ref": "plan/pl-2",
-      "note": "claimed 20 Dec, attempt 1; owner said yes: staging only, free plans",
+      "ref": "plan/pl-2@1fc66b65",
+      "note": "ready for verification; box 1 proven from a throwaway proof branch, first main run at integration",
       "by": "session:implementer",
-      "at": "2026-12-20T16:51:54.793Z"
+      "at": "2026-12-20T18:09:32.673Z"
     }
   }
 }

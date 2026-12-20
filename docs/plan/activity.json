@@ -2789,5 +2789,17 @@
     "by": "session:implementer",
     "at": "2026-12-20T16:51:54.793Z",
     "id": "a-1797785514793-i6m8o8"
+  },
+  {
+    "kind": "update",
+    "goal": "PL-2",
+    "from": "claimed",
+    "to": "in review",
+    "who": "implementer",
+    "ref": "plan/pl-2@1fc66b65",
+    "note": "ready for verification; box 1 proven from a throwaway proof branch, first main run at integration",
+    "by": "session:implementer",
+    "at": "2026-12-20T18:09:32.673Z",
+    "id": "a-1797790172673-6hj17a"
   }
 ]

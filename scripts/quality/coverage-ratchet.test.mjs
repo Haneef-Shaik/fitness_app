@@ -1466,3 +1466,55 @@ test('jest.config.cjs pins prettierPath to null, because the Prettier Jest 29 wo
   save(prettierPath);
   assert.equal(readFileSync(file, 'utf8'), 'expect(42).toMatchInlineSnapshot(`42`);\n');
 });
+
+// QA-10: the 80% coverage target, held where the checks read it. The ratchet stops a threshold from going down; these
+// tests state the level it must already have reached, in the three places that carry it: the mobile thresholds file Jest
+// reads, the domain `test` flags Node reads, and the floor the ratchet compares both with. They only read this repository.
+const COVERAGE_TARGET = 80;
+const readJson = (path) => JSON.parse(readFileSync(join(repoRoot, path), 'utf8'));
+/** The numbers after `--test-coverage-<metric>=` in the domain package's `test` script, by metric. */
+function domainFlags() {
+  const script = readJson(DOMAIN_PACKAGE).scripts.test;
+  return Object.fromEntries(
+    DOMAIN_METRICS.map((metric) => {
+      const found = [
+        ...script.matchAll(new RegExp(`--test-coverage-${metric}=(\\d+(?:\\.\\d+)?)`, 'g')),
+      ];
+      assert.equal(found.length, 1, `the domain test script sets ${metric} exactly once`);
+      return [metric, Number(found[0][1])];
+    }),
+  );
+}
+
+test('every mobile coverage threshold Jest enforces is at least the 80% target', () => {
+  const { global } = readJson(MOBILE_THRESHOLDS);
+  assert.deepEqual(Object.keys(global).sort(), [...MOBILE_METRICS].sort());
+  for (const metric of MOBILE_METRICS)
+    assert.ok(
+      global[metric] >= COVERAGE_TARGET,
+      `mobile ${metric} threshold ${global[metric]} is below ${COVERAGE_TARGET}`,
+    );
+});
+
+test('every domain coverage threshold Node enforces is at least the 80% target', () => {
+  const flags = domainFlags();
+  for (const metric of DOMAIN_METRICS)
+    assert.ok(
+      flags[metric] >= COVERAGE_TARGET,
+      `domain ${metric} threshold ${flags[metric]} is below ${COVERAGE_TARGET}`,
+    );
+});
+
+test('the floor carries the target too, so a threshold lowered back under 80 fails the guard and not only this test', () => {
+  const current = readJson(FLOOR);
+  for (const metric of MOBILE_METRICS)
+    assert.ok(
+      current.mobile.global[metric] >= COVERAGE_TARGET,
+      `floor mobile ${metric} ${current.mobile.global[metric]} is below ${COVERAGE_TARGET}`,
+    );
+  for (const metric of DOMAIN_METRICS)
+    assert.ok(
+      current.domain[metric] >= COVERAGE_TARGET,
+      `floor domain ${metric} ${current.domain[metric]} is below ${COVERAGE_TARGET}`,
+    );
+});

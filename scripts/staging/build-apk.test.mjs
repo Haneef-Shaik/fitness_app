@@ -34,6 +34,10 @@ test('stagingBuildEnv keeps no EXPO_PUBLIC value of the caller, adds the three p
       EXPO_PUBLIC_GYM_PILOT: '1',
       PATH: '/bin',
       SUPABASE_ACCESS_TOKEN: 'sbp_secret_operator_token',
+      SENTRY_AUTH_TOKEN: 'sntrys_operator',
+      EXPO_TOKEN: 'expo_operator',
+      AI_PROVIDER_API_KEY: 'ai_operator',
+      SMTP_PASS: 'smtp_operator',
     },
     PUBLIC,
     {},
@@ -50,6 +54,9 @@ test('stagingBuildEnv keeps no EXPO_PUBLIC value of the caller, adds the three p
     undefined,
     'no operator credential is in the build environment',
   );
+  for (const name of ['SENTRY_AUTH_TOKEN', 'EXPO_TOKEN', 'AI_PROVIDER_API_KEY', 'SMTP_PASS']) {
+    assert.equal(env[name], undefined, `${name} is not in the build environment`);
+  }
   assert.equal(env.PATH, '/bin');
 });
 

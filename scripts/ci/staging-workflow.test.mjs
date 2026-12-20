@@ -332,6 +332,32 @@ const MUTANTS = [
     () => mutate('    timeout-minutes: 30\n', '    timeout-minutes: 30\n   odd: 1\n'),
     /indentation this guard does not read/,
   ],
+  [
+    'the job is not limited to main, so a dispatch from another branch would get the secrets',
+    () => mutate("    if: github.ref == 'refs/heads/main'\n", ''),
+    /if is/,
+  ],
+  [
+    'the job runs on a branch other than main',
+    () => mutate("github.ref == 'refs/heads/main'", "github.ref != 'refs/heads/main'"),
+    /if is/,
+  ],
+  [
+    'a github.token in a step',
+    () => mutate(SECRET_STEP, '        env:\n          TOKEN: ${{ github.token }}'),
+    /github\.token|GITHUB_TOKEN|forbidden|may not/i,
+  ],
+  [
+    'an env value that is an expression',
+    () =>
+      mutate(
+        SECRET_STEP,
+        '        env:\n          SUPABASE_ACCESS_TOKEN: ${{ github.event.head_commit.message }}',
+      ),
+    /SUPABASE_ACCESS_TOKEN/,
+  ],
+  ['a macOS runner', () => mutate('runs-on: ubuntu-latest', 'runs-on: macos-latest'), /runs-on/],
+  ['a zero timeout', () => mutate('timeout-minutes: 30', 'timeout-minutes: 0'), /timeout-minutes/],
 ];
 for (const [name, make, pattern] of MUTANTS) {
   test(`mutant: ${name} is refused`, () => {

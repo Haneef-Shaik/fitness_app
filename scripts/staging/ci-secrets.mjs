@@ -57,9 +57,13 @@ const run = (command, args, { input } = {}) =>
   spawnSync(command, args, { input, encoding: 'utf8' });
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const main = process.env.FITLOG_MAIN_CHECKOUT ?? '/Users/Adya/personals/fitness_app';
+  const main = process.env.FITLOG_MAIN_CHECKOUT;
   const at = process.argv.indexOf('--repo');
   try {
+    if (!main)
+      throw new Error(
+        'set FITLOG_MAIN_CHECKOUT to the checkout that holds the git-ignored env files',
+      );
     setCiValues({
       repo:
         at >= 0

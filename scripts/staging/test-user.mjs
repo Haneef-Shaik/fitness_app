@@ -51,7 +51,8 @@ export async function createTestUser({
   api,
   send = fetch,
   credentialsFile = DEFAULT_CREDENTIALS,
-  run = new Date().toISOString().slice(0, 10).replaceAll('-', ''),
+  // date and time to the minute, so a retry after a half-finished run does not collide with the account it left behind
+  run = new Date().toISOString().slice(0, 16).replace(/\D/g, ''),
   write = (t) => process.stdout.write(t),
 }) {
   const call = api ?? apiGet(env.SUPABASE_ACCESS_TOKEN);

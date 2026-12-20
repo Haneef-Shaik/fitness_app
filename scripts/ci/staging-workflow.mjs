@@ -30,7 +30,8 @@ export const STAGING_PATH = '.github/workflows/staging-deploy.yml';
 export const STAGING_JOB = 'staging';
 export const STAGING_MAX_MINUTES = 45;
 const TOP_KEYS = ['name', 'on', 'permissions', 'concurrency', 'jobs'];
-const JOB_KEYS = ['runs-on', 'timeout-minutes', 'environment', 'env', 'steps'];
+const JOB_KEYS = ['runs-on', 'timeout-minutes', 'if', 'environment', 'env', 'steps'];
+const JOB_IF = "github.ref == 'refs/heads/main'";
 const STEP_KEYS = ['name', 'id', 'uses', 'with', 'run', 'shell', 'if', 'env'];
 const PERMISSIONS = ['  contents: read'];
 const CONCURRENCY = ['  group: staging-deploy', '  cancel-in-progress: false'];
@@ -143,6 +144,9 @@ function runnerProblems(where, keys) {
     problems.push(
       `${where}.timeout-minutes is ${show(minutes)}; it must be a whole number from 1 to ${STAGING_MAX_MINUTES}`,
     );
+  }
+  if (value('if') !== JOB_IF) {
+    problems.push(`${where}.if is ${show(value('if'))}; it must be exactly ${show(JOB_IF)}`);
   }
   if (value('environment') !== 'staging') {
     problems.push(

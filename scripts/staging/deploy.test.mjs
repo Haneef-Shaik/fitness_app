@@ -7,6 +7,7 @@ import {
   deploy,
   newestMigration,
   parseMigrationList,
+  spawnExec,
   targetProblems,
   STAGING_NAME,
 } from './deploy.mjs';
@@ -297,5 +298,21 @@ test('the seed is never pushed and function JWT checks are never turned off', as
     assert.doesNotMatch(all, /include-seed|no-verify-jwt|--local|--db-url/);
   } finally {
     cleanup(f);
+  }
+});
+
+test('spawnExec gives the child only the environment it is handed, not the operator secrets of the caller', () => {
+  process.env.SUPABASE_STAGING_DB_PASSWORD = 'caller-secret-value-1234567';
+  try {
+    const result = spawnExec(
+      process.execPath,
+      ['-e', 'process.stdout.write(Object.keys(process.env).sort().join(","))'],
+      { env: { SUPABASE_ACCESS_TOKEN: 'handed-token-12345678' } },
+    );
+    const names = (result.stdout ?? '').split(',');
+    assert.ok(names.includes('SUPABASE_ACCESS_TOKEN'));
+    assert.ok(!names.includes('SUPABASE_STAGING_DB_PASSWORD'));
+  } finally {
+    delete process.env.SUPABASE_STAGING_DB_PASSWORD;
   }
 });

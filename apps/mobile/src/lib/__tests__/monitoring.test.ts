@@ -1,4 +1,10 @@
-import { createMonitoring, initMonitoring, scrubEvent, type MonitoringSdk } from '../monitoring';
+import {
+  createMonitoring,
+  initMonitoring,
+  scrubBreadcrumb,
+  scrubEvent,
+  type MonitoringSdk,
+} from '../monitoring';
 
 // PL-2: error monitoring in the app. The SDK is a fake here; what the tests hold is what the app sends and does not send. A
 // FitLog event never carries who the member is, what they logged (request bodies, breadcrumb data, extras) or the device's name,
@@ -187,5 +193,59 @@ describe('initMonitoring', () => {
     );
     expect(captureMessage).toHaveBeenCalledTimes(1);
     jest.dontMock('@sentry/react-native');
+  });
+});
+
+describe('what a message may carry (PL-2 review)', () => {
+  const SECRETS = [
+    'https://abc.supabase.co/storage/v1/object/sign/personal-images/0b3b5c1e-6a4d-4b53-9d4f-2f5a3c9e7a10/photo.jpg?token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.sig',
+    'member@example.com',
+    '0b3b5c1e-6a4d-4b53-9d4f-2f5a3c9e7a10',
+    'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnbmF0dXJlLXNpZ25hdHVyZQ',
+  ];
+
+  it('replaces addresses, emails, ids and tokens in the message and in the exception text', () => {
+    const text = `failed for ${SECRETS.join(' and ')} twice`;
+    const out = scrubEvent({
+      message: text,
+      exception: { values: [{ type: 'Error', value: text }] },
+    });
+    for (const secret of SECRETS) {
+      expect(JSON.stringify(out)).not.toContain(secret);
+    }
+    expect(out.message).toContain('failed for');
+    expect(out.exception.values?.[0]?.type).toBe('Error');
+  });
+
+  it('cuts a long message at exactly 200 characters', () => {
+    expect(scrubEvent({ message: 'm'.repeat(500) }).message).toHaveLength(200);
+  });
+
+  it('drops request-like breadcrumbs and keeps only the kind and time of the others, before the native sync', () => {
+    for (const category of ['xhr', 'fetch', 'console']) {
+      expect(scrubBreadcrumb({ category, message: 'x', data: { url: 'https://x' } })).toBeNull();
+    }
+    expect(
+      scrubBreadcrumb({
+        category: 'navigation',
+        timestamp: 1,
+        message: '/body',
+        data: { to: '/body' },
+      }),
+    ).toEqual({ category: 'navigation', timestamp: 1 });
+    expect(
+      scrubBreadcrumb({ category: 'ui.click', timestamp: 7, message: 'Save', data: { a: 1 } }),
+    ).toEqual({ category: 'ui.click', timestamp: 7 });
+  });
+
+  it('hands the SDK the breadcrumb scrubber, so a native crash report is covered too', () => {
+    const { sdk, calls } = fakeSdk();
+    createMonitoring({
+      dsn: DSN,
+      environment: 'staging',
+      testEvent: false,
+      load: () => sdk,
+    }).start();
+    expect(calls.init[0]?.beforeBreadcrumb).toBe(scrubBreadcrumb);
   });
 });

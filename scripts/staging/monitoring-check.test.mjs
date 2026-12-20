@@ -123,3 +123,67 @@ test('findEvents gives up with an empty list, and names a refused token without 
     (error) => /status 401/.test(error.message) && !error.message.includes('sntrys_fake'),
   );
 });
+
+const keysApi = (
+  name = 'fitness_log_staging',
+  keys = [{ name: 'service_role', api_key: SERVICE }],
+) => {
+  const calls = [];
+  const api = async (path) => {
+    calls.push(path);
+    return path.endsWith('reveal=true')
+      ? { ok: true, status: 200, json: async () => keys }
+      : { ok: true, status: 200, json: async () => ({ name }) };
+  };
+  return { api, calls };
+};
+const answer = (body) => async () => ({ ok: true, status: 200, json: async () => body });
+
+test('GUARD: for a project that is not the staging project no key is fetched and no function is called', async () => {
+  const { api, calls } = keysApi('fitness_log_production');
+  let called = false;
+  const fetchImpl = async () => ((called = true), { ok: true, json: async () => ({}) });
+  await assert.rejects(() => invokeServerCheck({ env: ENV, api, fetchImpl }));
+  assert.ok(!calls.some((path) => path.includes('reveal=true')));
+  assert.equal(called, false);
+});
+
+test('invokeServerCheck refuses a key list without the service-role token, and a failed key read', async () => {
+  const none = keysApi(undefined, [{ name: 'anon', api_key: 'a.b.c' }]);
+  await assert.rejects(
+    () => invokeServerCheck({ env: ENV, api: none.api, fetchImpl: answer({}) }),
+    /no legacy service-role token/,
+  );
+  const failing = async (path) =>
+    path.endsWith('reveal=true')
+      ? { ok: false, status: 500, json: async () => [] }
+      : { ok: true, status: 200, json: async () => ({ name: 'fitness_log_staging' }) };
+  await assert.rejects(
+    () => invokeServerCheck({ env: ENV, api: failing, fetchImpl: answer({}) }),
+    /reading the staging keys failed with status 500/,
+  );
+});
+
+test('invokeServerCheck fails on a 200 answer without an event id, and reports delivered only when true', async () => {
+  const { api } = keysApi();
+  await assert.rejects(
+    () => invokeServerCheck({ env: ENV, api, fetchImpl: answer({ sent: false, eventId: null }) }),
+    /sent no event/,
+  );
+  for (const delivered of [false, undefined, 'true']) {
+    const result = await invokeServerCheck({
+      env: ENV,
+      api,
+      fetchImpl: answer({ eventId: 'e1', delivered }),
+    });
+    assert.deepEqual(result, { eventId: 'e1', delivered: false });
+  }
+});
+
+test('findEvents names the missing event-read scope on a 403', async () => {
+  const fetchImpl = async () => ({ ok: false, status: 403, json: async () => ({}) });
+  await assert.rejects(
+    () => findEvents({ org: 'o', project: 'p', title: 't', token: 'x', fetchImpl, waitMs: 0 }),
+    /no event-read scope/,
+  );
+});

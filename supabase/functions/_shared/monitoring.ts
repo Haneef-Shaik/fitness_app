@@ -14,7 +14,20 @@ const MAX_TEXT = 200;
 const FLUSH_MS = 2000;
 const SENTRY_DSN = /^https:\/\/[A-Za-z0-9]+@[A-Za-z0-9.-]+\.sentry\.io\/\d+$/;
 type Loose = Record<string, unknown>;
-const cut = (text: unknown) => (typeof text === 'string' ? text.slice(0, MAX_TEXT) : text);
+/** Addresses, emails, ids and tokens inside an error text: a failed request names the private image it asked for. */
+const REDACTIONS: [RegExp, string][] = [
+  [/https?:\/\/[^\s)'"]+/g, '[url]'],
+  [/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g, '[token]'],
+  [/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]'],
+  [/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '[id]'],
+];
+const cut = (text: unknown) =>
+  typeof text === 'string'
+    ? REDACTIONS.reduce((out, [pattern, label]) => out.replace(pattern, label), text).slice(
+        0,
+        MAX_TEXT,
+      )
+    : text;
 
 /** The event as sent: the error and where it happened, never the request or the member. */
 export function scrubServerEvent<T extends Loose>(event: T): T {
@@ -86,8 +99,8 @@ export function createServerMonitoring({ dsn, environment, load }: ServerMonitor
 export function serverMonitoring() {
   return createServerMonitoring({
     dsn: Deno.env.get('SENTRY_DSN_SERVER'),
-    environment: Deno.env.get('SENTRY_ENVIRONMENT') ?? 'staging',
-    load: async () => (await import('npm:@sentry/deno@8')) as unknown as ServerSdk,
+    environment: Deno.env.get('SENTRY_ENVIRONMENT') ?? 'unknown',
+    load: async () => (await import('npm:@sentry/deno@8.55.2')) as unknown as ServerSdk,
   });
 }
 

@@ -145,3 +145,27 @@ test('isServiceRoleBearer accepts only a token whose payload names the service r
     assert.equal(isServiceRoleBearer(header), false, String(header));
   }
 });
+
+test('a message loses addresses, emails, ids and tokens before it is cut', () => {
+  const secrets = [
+    'https://abc.supabase.co/storage/v1/object/personal-images/0b3b5c1e-6a4d-4b53-9d4f-2f5a3c9e7a10/9a8b7c6d-1111-4222-8333-444455556666',
+    'member@example.com',
+    '0b3b5c1e-6a4d-4b53-9d4f-2f5a3c9e7a10',
+    'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnbmF0dXJlLXNpZ25hdHVyZQ',
+  ];
+  const text = `error sending request for url (${secrets.join(') and (')})`;
+  const out = scrubServerEvent({
+    message: text,
+    exception: { values: [{ type: 'TypeError', value: text }] },
+  });
+  for (const secret of secrets)
+    assert.ok(!JSON.stringify(out).includes(secret), secret.slice(0, 20));
+  assert.match(out.exception.values[0].value, /error sending request/);
+});
+
+test('every request-like breadcrumb kind is dropped on the server', () => {
+  const out = scrubServerEvent({
+    breadcrumbs: ['xhr', 'fetch', 'console'].map((category) => ({ category, data: { a: 1 } })),
+  });
+  assert.deepEqual(out.breadcrumbs, []);
+});

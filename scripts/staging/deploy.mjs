@@ -107,7 +107,14 @@ export function spawnExec(command, args, { env, cwd, envFileText } = {}) {
     }
     const run = spawnSync(command, finalArgs, {
       cwd,
-      env: { ...process.env, ...env },
+      // Only what the CLI needs to run, so the operator's other secrets in the caller's environment never reach it.
+      env: {
+        PATH: process.env.PATH,
+        HOME: process.env.HOME,
+        TMPDIR: process.env.TMPDIR,
+        LANG: process.env.LANG,
+        ...env,
+      },
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
     });

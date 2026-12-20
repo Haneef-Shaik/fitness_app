@@ -15,7 +15,20 @@ const MAX_TEXT = 200;
 const DROPPED_CRUMBS = new Set(['xhr', 'fetch', 'console']);
 const SENTRY_DSN = /^https:\/\/[A-Za-z0-9]+@[A-Za-z0-9.-]+\.sentry\.io\/\d+$/;
 
-const cut = (text: unknown) => (typeof text === 'string' ? text.slice(0, MAX_TEXT) : text);
+/** Addresses, emails, ids and tokens inside an error text: a failed request names the private image it asked for. */
+const REDACTIONS: [RegExp, string][] = [
+  [/https?:\/\/[^\s)'"]+/g, '[url]'],
+  [/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g, '[token]'],
+  [/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]'],
+  [/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '[id]'],
+];
+const cut = (text: unknown) =>
+  typeof text === 'string'
+    ? REDACTIONS.reduce((out, [pattern, label]) => out.replace(pattern, label), text).slice(
+        0,
+        MAX_TEXT,
+      )
+    : text;
 
 type Loose = Record<string, unknown>;
 
@@ -44,6 +57,15 @@ export function scrubEvent<T extends Loose>(event: T): T {
   return out as T;
 }
 
+/**
+ * A breadcrumb as the SDK records it, before it is copied to the native layer (which is what a native crash report carries):
+ * request and console crumbs go, the others keep only their kind and time.
+ */
+export function scrubBreadcrumb<T extends Loose>(crumb: T): Loose | null {
+  if (DROPPED_CRUMBS.has(String(crumb.category))) return null;
+  return { category: crumb.category, timestamp: crumb.timestamp };
+}
+
 export interface MonitoringOptions {
   dsn: string;
   environment: string;
@@ -68,6 +90,7 @@ export function createMonitoring({ dsn, environment, testEvent, load }: Monitori
           sendDefaultPii: false,
           tracesSampleRate: 0,
           beforeSend: scrubEvent,
+          beforeBreadcrumb: scrubBreadcrumb,
           debug: testEvent,
         });
         started = true;

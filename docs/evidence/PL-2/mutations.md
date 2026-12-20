@@ -126,3 +126,17 @@ Method: `sed` on the guard, `node --test scripts/staging/test-user.test.mjs`, fi
 | T3 | the uuid check on the row query removed | `rowCountsSql counts only the one owner, by a validated uuid, and only reads` |
 | T4 | the staging-target check replaced by the bare ref | `GUARD: nothing is sent to a project that is not the staging project` |
 | T5 | the password printed in the result line | `createTestUser confirms the account ...` (the password must not appear in the output) |
+
+## Review round (code, security and test reviews of the diff)
+
+Tests were added for what the three reviewers found, each shown red first or killed by a mutant:
+
+| # | Change | Test | Mutant | Result |
+|---|---|---|---|---|
+| R1 | the workflow job runs only on `refs/heads/main` (a dispatch from another branch would get the staging secrets); the `staging` environment also allows only `main` | `staging-workflow.test.mjs` two mutants (job `if` removed, `!=` main) | red before the guard and workflow edit | killed |
+| R2 | app `beforeBreadcrumb` (the scrub that reaches the native crash report) | `monitoring.test.ts`: request and console crumbs dropped, others keep kind and time; `init` receives the scrubber | red before the edit | killed |
+| R3 | messages lose URLs, emails, ids and tokens before the cut (app and server) | `monitoring.test.ts`, `server-monitoring.test.mjs` | red before the edit | killed |
+| R4 | `spawnExec` hands the CLI only PATH/HOME/TMPDIR/LANG and what the caller names | `deploy.test.mjs` | spread of `process.env` put back | killed |
+| R5 | `monitoring-check.mjs` guards: staging-target refusal before any key read, no service-role key, failed key read, no event id, `delivered` only when true, 403 message | `monitoring-check.test.mjs` | tests only (the code was already correct) | pass; guard test refuses a production-named project |
+| R6 | build environment drops SENTRY_AUTH, EXPO_TOKEN, AI_ and SMTP_ values | `build-apk.test.mjs` | tests only | pass |
+| R7 | extra workflow-guard mutants: `github.token`, an expression in an env value, a macOS runner, a zero timeout | `staging-workflow.test.mjs` | tests only | killed |

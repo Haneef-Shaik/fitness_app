@@ -49,15 +49,12 @@ test('run makes an operator link on the replay, follows it once, opens what it r
   });
   assert.equal(asked.length, 2);
   assert.equal(asked[1][2], 'manual');
-  assert.deepEqual(opened[0].slice(0, 6), [
-    'shell',
-    'am',
-    'start',
-    '-a',
-    'android.intent.action.VIEW',
-    '-d',
-  ]);
-  assert.match(opened[0][6], /access_token=SECRET/, 'the app is given the real link');
+  assert.equal(opened[0][0], 'shell');
+  assert.match(
+    opened[0][1],
+    /^am start -a android\.intent\.action\.VIEW -d 'fitlog:\/\/auth\/callback#access_token=SECRET&type=recovery' -p /,
+    'the app is given the whole real link in one quoted argument',
+  );
   assert.equal(
     result.stages[0].shape,
     'fitlog://auth/callback query[-] fragment[access_token,type]',
@@ -96,4 +93,32 @@ test('RL is a negative journey: the flows assert the new-password screen is abse
   );
   assert.match(flow, /assertNotVisible: 'Set a new password'/);
   assert.equal(JOURNEYS.RL.onRequest, true);
+});
+
+test('run keeps the token out of the error when the phone refuses the link, and refuses a redirect that is not the app', async () => {
+  const to = (location) => async (url) =>
+    String(url).includes('generate_link')
+      ? reply(200, {}, { action_link: `${JOURNEY_API_URL}/auth/v1/verify?token=T` })
+      : reply(303, { location });
+  const failing = () => {
+    throw new Error('Command failed: ... access_token=SECRET');
+  };
+  await assert.rejects(
+    run({
+      serial: 's',
+      account,
+      keys,
+      deps: { fetch: to('fitlog://auth/callback#access_token=SECRET'), adb: failing },
+    }),
+    (error) => /failed/.test(error.message) && !/SECRET/.test(error.message),
+  );
+  await assert.rejects(
+    run({
+      serial: 's',
+      account,
+      keys,
+      deps: { fetch: to("https://evil.example/x'; rm -rf /"), adb: () => {} },
+    }),
+    /somewhere other than the app/,
+  );
 });

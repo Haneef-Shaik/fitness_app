@@ -1,4 +1,4 @@
-# worker crash mutation checks, 2026-12-19T16:44:19Z
+# worker crash mutation checks, 2026-12-20T05:24:51Z
 ## A (database): the one-bundle-per-job constraint is dropped and every bundle is written twice
 not ok - AC32 export: a worker killed (kill -9) while it holds an export job, then restarted, builds exactly one bundle
   exactly one bundle
@@ -21,11 +21,19 @@ not ok - AC32 erasure: a worker killed at the object step and again at the last 
   objects not yet deleted
 ok - AC32 erasure: a worker killed after the tombstone was appended but before it was confirmed leaves one tombstone and erases once
 1 of 4 worker-crash checks failed: AC32 erasure: a worker killed at the object step and again at the last step, then restarted, erases once, in order, and touches nobody else
+## D (database): the claim treats a live lease as expired, so a second worker takes a running job
+not ok - AC32 export: a worker killed (kill -9) while it holds an export job, then restarted, builds exactly one bundle
+  a live lease keeps the job with its worker
+ok - AC32 export: a worker killed after the bundle was built but before it reported is not rebuilt: still one bundle and one notice
+not ok - AC32 erasure: a worker killed at the object step and again at the last step, then restarted, erases once, in order, and touches nobody else
+  objects not yet deleted
+not ok - AC32 erasure: a worker killed after the tombstone was appended but before it was confirmed leaves one tombstone and erases once
+  but the database has not confirmed it
+3 of 4 worker-crash checks failed: AC32 export: a worker killed (kill -9) while it holds an export job, then restarted, builds exactly one bundle; AC32 erasure: a worker killed at the object step and again at the last step, then restarted, erases once, in order, and touches nobody else; AC32 erasure: a worker killed after the tombstone was appended but before it was confirmed leaves one tombstone and erases once
+## D restored: claim function checksum b4ebd58834f653247389677fb698fc29 (before the mutant: b4ebd58834f653247389677fb698fc29)
 ## no mutant (restored)
 ok - AC32 export: a worker killed (kill -9) while it holds an export job, then restarted, builds exactly one bundle
 ok - AC32 export: a worker killed after the bundle was built but before it reported is not rebuilt: still one bundle and one notice
 ok - AC32 erasure: a worker killed at the object step and again at the last step, then restarted, erases once, in order, and touches nobody else
 ok - AC32 erasure: a worker killed after the tombstone was appended but before it was confirmed leaves one tombstone and erases once
 worker-crash passed, 4 checks on http://127.0.0.1:63221
- scripts/backend/account-worker.mjs | 10 ++++++++--
- 1 file changed, 8 insertions(+), 2 deletions(-)

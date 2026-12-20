@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="4.222" timestamp="2026-12-20T10:47:38">
+    <testcase id="RL operator link refused" name="RL operator link refused" classname="RL operator link refused" file="journeys/flows/rl-2-refused.yaml" time="4.216" timestamp="2026-12-20T10:47:38" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

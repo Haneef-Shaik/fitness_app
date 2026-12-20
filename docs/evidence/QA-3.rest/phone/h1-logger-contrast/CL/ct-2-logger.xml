@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="219.174" timestamp="2026-12-20T10:40:52">
+    <testcase id="CL the logger with 60 kg x 5 typed, Log set not pressed" name="CL the logger with 60 kg x 5 typed, Log set not pressed" classname="CL the logger with 60 kg x 5 typed, Log set not pressed" file="journeys/flows/ct-2-logger.yaml" time="219.163" timestamp="2026-12-20T10:40:52" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

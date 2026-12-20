@@ -34,7 +34,15 @@ export async function run({ serial, account, keys, deps = {} }) {
   const location = answer.headers.get('location');
   if (![301, 302, 303, 307, 308].includes(answer.status) || !location)
     throw new Error(`the reset link did not redirect (status ${answer.status})`);
-  adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', location, '-p', APP_ID);
+  // One string for the phone's shell: the link holds `&` and `#`, which the shell would otherwise cut it at. Nothing of the link may be
+  // in an error message (the token in it is a secret of the replay account).
+  if (!/^fitlog:\/\/[A-Za-z0-9/_.\-?=&#%~+]+$/.test(location))
+    throw new Error('the reset link redirects somewhere other than the app');
+  try {
+    adb('shell', `am start -a android.intent.action.VIEW -d '${location}' -p ${APP_ID}`);
+  } catch {
+    throw new Error('opening the reset link on the phone failed');
+  }
   return {
     stages: [
       { name: 'Operator reset link opened', shape: linkShape(location), status: answer.status },

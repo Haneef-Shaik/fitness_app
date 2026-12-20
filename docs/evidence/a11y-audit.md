@@ -13,16 +13,18 @@ uninstalled and the lock released. Results are in `docs/evidence/QA-3.rest/phone
 
 **How a setting is changed on this phone.** `adb shell settings put global|secure ...` is refused here (`WRITE_SECURE_SETTINGS`), so
 nothing below was changed that way. Reduce Motion is the system's own switch (Settings > Accessibility > Vision > "Remove animations"),
-driven through the settings screens, which sets the three animation scales to 0.0 and back to 1.0. TalkBack is turned on and off through
-its own Settings screens. Neither touches a lock, security or verification setting.
+driven through the settings screens, which sets the three animation scales to 0.0 and back to 1.0. It touches no lock, security or
+verification setting. (TalkBack was switched on and off through its own Settings screens in the first runs; see its row. Since the owner's
+decision of 20 Dec 2026 nothing in the repository turns it on.)
 
 | Check | Result | What it shows | Limit |
 | --- | --- | --- | --- |
 | Reduce Motion | **Pass** (`g1-reduce-motion`; earlier `e1-reduce-motion`: RM and AC01 passed) | With window, transition and animator scale all read back as 0.0 (`device-settings.log`), the flow `rm-1-tour` walks every tab, Settings and a logged set, and the chest-day journey AC01 plans, logs, finishes and reloads. | Settings, Today, Food and Progress are each captured twice 1.5 s apart and must match (0.05% of sampled pixels may differ; a looping element or a long animation fails, a unit test proves a small spinner is caught). The journey does not assert the scales itself; the wrapper log does. Shimmers or loops that appear only after the first screens, or on other screens, were not looked for. |
 | AC31 permissions denied and push off | **Pass** (`f6-a11y/PERM`; earlier `e2-a11y/PERM`) | The only runtime permission the app asks for is notifications (the APK manifest holds `POST_NOTIFICATIONS`; the storage permissions are capped at Android 12, so no photo or camera prompt exists on Android 14). The flow shows the primer, the system prompt answered "Don't allow", the "Reminders are off" panel, a saved preference, and Today afterwards, with the app carrying on (screens `perm-1` to `perm-6`). The member then logs a set (5 x 60 kg) and a 400 kcal meal, each stored once (server check), so logging still works after the denial. | No second device, so "push off" is the denied state, not a server push attempt. |
-| Daylight contrast, light theme | **Pass**, no text under AA | Light theme on the phone, seven screens (the two signed-out sign-in screens and five main screens) captured at 100% text and every text node measured against the pixels behind it (`scripts/journeys/contrast.mjs`: 4.5:1, or 3:1 for one-line text 24 to 40 dp tall). Lowest ratio per screen is in the table below. | A capture of the screen at the phone's own brightness, not sunlight: glare is not measured. The measurement is of drawn colours, so an image behind text would not be seen as a background change. |
-| New-password keyboard through a recovery link | **Pass**, at 100% and 200% text (`e2-a11y/RC`, `e3-recovery-200/RC`) | The member asks for a reset in the app, the replay's mail holds the link, the flow opens it on the phone, the new-password screen is shown with the keyboard open on the first field, the confirmation field and the action button: in all six checks the focused field and the action are above the keyboard or reachable by scrolling, and the saved password signs in. | The link comes from the replay's mail (the app's own PKCE reset request), not an admin-generated link. |
-| TalkBack | **Pass for navigation by double tap** (`f6-a11y/TB`; earlier `e2-a11y/TB`) | TalkBack was switched on through Settings; the tour opened Today, Train, Food, Progress and Settings by tap then double tap on named controls, each screen arrived and had named controls, no unnamed clickable control was reported, and TalkBack was turned off and the setting read back as before. | **What TalkBack says aloud is not captured**: this phone has no spoken-text log. The evidence is that the app can be operated by the double-tap gesture and that every control has a name in the view tree. TalkBack's own tutorial and its notification prompt appeared on first use; the prompt was answered "Don't allow". Gesture-driven editing of a set (Log set), the rest timer, the sign-in screens and the focus order were not driven by TalkBack. |
+| Daylight contrast, light theme | **Pass for text** on eight screens, no text under AA; **non-text contrast (3:1) is an accepted finding** (below) | Light theme on the phone, seven screens (the two signed-out sign-in screens and five main screens, `f6-a11y/CT`, rerun `h2-operator-link-contrast/CT`) and **the live logger** (`h1-logger-contrast/CL`), captured at 100% text, every text node measured against the pixels behind it (`scripts/journeys/contrast.mjs`: 4.5:1, or 3:1 for one-line text 24 to 40 dp tall). The logger could not be read by the phone's view-tree dump (its timer keeps it from idling), so it is read through Maestro's own hierarchy (`steps/maestro-contrast.mjs`) with the same measurer: 27 text pieces, lowest 5.04:1, none under AA. The edge of every pressable control against its surround (WCAG 1.4.11) is measured too, lowest first (`controlContrasts`), table below. | A capture of the screen at the phone's own brightness, not sunlight: glare is not measured. The measurement is of drawn colours, so an image behind text would not be seen as a background change. The control measure takes a control's fill or its border, whichever is stronger, against a 4 px ring around its box; a text-only button with no edge is listed as borderless, not as a pass. |
+| New-password keyboard through a recovery link | **Pass**, at 100% and 200% text (`e2-a11y/RC`, `e3-recovery-200/RC`) | The member asks for a reset in the app, the replay's mail holds the link, the flow opens it on the phone, the new-password screen is shown with the keyboard open on the first field, the confirmation field and the action button: in all six checks the focused field and the action are above the keyboard or reachable by scrolling, and the saved password signs in. | The link comes from the replay's mail (the app's own PKCE reset request). **An operator-made link (`generate_link`) is refused by design**: journey `RL` (`h2-operator-link-contrast/RL`) makes a recovery link on the replay with the admin API, follows it, opens what it redirects to (an implicit-flow link whose fragment holds `access_token`, `expires_at`, `expires_in`, `refresh_token`, `sb`, `token_type`, `type`; no code) in the app by an `am start` view intent, and the app stays on Welcome with no new-password screen (`rl-2-refused` screenshot, `assertNotVisible 'Set a new password'`). The reason is `apps/mobile/src/lib/auth-callback.ts` (QA-1 F-1): only `?code=` of a PKCE reset this device started is accepted, and the unit tests refuse fragments, extra parameters and replacements. So the keyboard check through an admin link cannot be done; the keyboard result above stands on the app's own link. |
+
+| TalkBack | **Accepted finding: not done, owner decision 20 Dec 2026 "skip the TalkBack feature"** (not a Pass; not carried to QA-4) | Noted evidence from the earlier runs, kept as a smoke test and not as a result: TalkBack was switched on through Settings and the app's five tabs were opened by tap then double tap on named controls (`f6-a11y/TB`, `e2-a11y/TB`), every control had a name in the view tree, and TalkBack was turned off again. The screen-reader properties (roles, names, targets) stay covered by the jest audits and the view-tree audits above and in the 19 Dec section. | What TalkBack says aloud was never captured (no spoken-text log on this phone). Sign-in, logging a set by gesture, the rest timer and the focus order were not driven by TalkBack, and will not be: after the owner's decision the TalkBack steps were removed from the repository (no journey and no phone-wrapper mode turns it on; only `tools/talkback-off.mjs` remains, to switch it off). |
 
 ### Daylight contrast: lowest text ratio per screen (light theme, 100% text)
 
@@ -36,19 +38,43 @@ its own Settings screens. Neither touches a lock, security or verification setti
 | Welcome (signed out) | 8 | 5.72:1 | "Log a set in three seconds, a meal from a photo..." | 0 |
 | Log in (signed out) | 16 | 5.72:1 | "Pick up where you left off." | 0 |
 
+| Live logger | 27 | 5.04:1 | "WEIGHT", "kg", "REPS" | 0 |
+
+### Non-text contrast: control edges (WCAG 1.4.11, 3:1), lowest first
+
+Measured on the same captures (`CT/actions.json`, `controls.lowest`; the logger in `CL/actions.json`). A control's ratio is its fill or
+border against the colour around it. Controls with no edge at all (text-only buttons) are counted as borderless, not as passes.
+
+| Screen | Controls measured | Under 3:1 | Borderless | Lowest |
+| --- | --- | --- | --- | --- |
+| Welcome | 3 | 1 | 0 | "Get started" (lime fill) 1.16:1; the outlined buttons 3.82:1 |
+| Log in | 9 | 4 | 0 | the unselected choice chips ("Use phone", "Use a one-time code") 1.14:1; "Use email" 1.17:1 |
+| Today | 7 | 6 | 3 | "Choose a workout", "Search", "Notifications" 1.08:1 |
+| Train | 7 | 5 | 3 | "Programmes", "Exercise library", "Schedule" 1.08:1 |
+| Food | 3 | 2 | 3 | "Previous day", "Next day" 1.26:1 |
+| Progress | 6 | 5 | 3 | "Body", "Habits" 1.14:1 |
+| Settings | 5 | 4 | 0 | the settings rows 1.08:1 |
+| Live logger | 4 | 1 | 7 | "Log set" (lime fill) 1.17:1; the reps field, "Set details" and "Finish workout" 5.0:1 or better |
+
+Reading: the app's light theme gives filled controls (the lime primary button, tonal chips, row cards) a fill that is close to the page
+colour, so the control edge is under 3:1 on most screens. In each case the label inside the control passes AA (table above) and the
+control has a text label, which is what identifies it, so this is recorded as an accepted finding for the design owner, not as a text failure.
+The outlined buttons and text fields (3.8:1) pass. Fixing it is a design change (a border or a stronger fill), outside this goal.
+
 The captures are `QA-3.rest/phone/f6-a11y/CT/contrast-*.png` (final build) and `e9-contrast-rerun/CT` (first pass) and the per-text numbers (colours and bounds) are in `CT/actions.json`. This is a rerun on the final harness (the first run, `e2-a11y/CT`, ran with the step's settle pause and failure switched off by a mutation check that was committed by mistake; it gave the same ratios, and the code is restored and pinned by a test).
 The first harness version reported 1.00:1 on moving screens because the picture and the view tree were taken at different moments; the
 run now repeats until two captures of the screen match, and a screen that never settles is a failure, not a pass.
 
 ### Findings from this pass
 
-- **No new product defect** was found by the five checks.
+- **Product findings:** the control-edge contrast above; no text-contrast, motion, permission or keyboard defect.
+- **TalkBack is an accepted finding, not carried forward:** owner decision 20 Dec 2026, "skip the TalkBack feature" (the card's own fallback: the owner records it as not allowed).
 - One flow fragility, fixed in the flow: the units flow waited for "Save preferences" on the Units and language screen, which is below the
   fold when the phone's time zone differs from the account's (the screen then shows a longer "Use this phone's time zone (...)" button).
   The flow now waits for the weight chips.
 - **Accepted findings carried to QA-4 (not product defects):**
-  - TalkBack: what is spoken is not recorded; sign-in, logging a set by gesture, the rest timer and the focus order were not driven; no event log.
-  - Daylight contrast: the live logger screen was not measured (the view-tree dump cannot idle on it, P4); direct sunlight is not measured.
+  - Non-text contrast: control edges are under 3:1 on every screen but the outlined buttons and fields (table above); labels pass. For the design owner.
+  - Daylight contrast: direct sunlight is not measured (the logger is now measured, through Maestro's hierarchy).
   - Reduce Motion: only four screens were checked for steadiness.
 - Tooling: the Settings switch for "Remove animations" was missed in two runs out of five (a tap that did not land); the wrapper now
   stops the Settings app first and retries up to three times while the scales still read 1x.
@@ -107,7 +133,7 @@ label, role or 48 dp size, and text that stops scaling, each fail the tests. The
 
 | Check | State on 20 Dec 2026 | How it is closed |
 | --- | --- | --- |
-| TalkBack walk of sign-in, Today and the logger | Navigation of five screens by double tap passed (see the 20 Dec section); the spoken text and the logger's Log set by gesture are not recorded | An owner listening pass, or a TalkBack speech log if one becomes available |
+| TalkBack walk of sign-in, Today and the logger | Closed by owner decision, 20 Dec 2026: "skip the TalkBack feature". Not a Pass; recorded as an accepted finding in the 20 Dec section | Nothing: the owner skipped it |
 | Reduce Motion on the phone | Done, 20 Dec | |
 | Contrast on the phone (sunlight) | Light-theme captures measured, 20 Dec; direct sunlight not | Eyes-on capture outdoors at full and minimum brightness |
 | The new-password screen with the keyboard open on the phone | Done at 100% and 200% text, 20 Dec | |

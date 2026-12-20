@@ -2645,5 +2645,17 @@
     "by": "session:implementer",
     "at": "2026-12-20T08:52:41.665Z",
     "id": "a-1797756761665-hqrye1"
+  },
+  {
+    "kind": "update",
+    "goal": "QA-3.cold",
+    "from": "claimed",
+    "to": "in review",
+    "who": "implementer",
+    "ref": "plan/qa-3-cold@a29b7d03",
+    "note": "ready for verification; budget missed, restated in OD20-CS",
+    "by": "session:implementer",
+    "at": "2026-12-20T15:16:01.082Z",
+    "id": "a-1797779761082-ib52sv"
   }
 ]

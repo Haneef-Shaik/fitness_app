@@ -1147,6 +1147,11 @@ stack; the phone lock and the device-setting restore rules of QA-3.rest apply.
 - [ ] The first tab tap after launch registers in the same runs, and every QA-3 and QA-3.rest journey still passes on the phone (the flows listed in the evidence)
 - [ ] If the budget cannot be met after the shell work, the measured figures and the remaining cause are recorded and the owner's decision to accept them is recorded in the tracker, with the budget restated in this card; the goal is then Done on that record, not on a claim of success
 
+**Budget restated (20 Dec 2026, tracker row OD20-CS).** The shell work did not reach 3.5 s drawn. The
+budget now reads: Today drawn, as the harness screenshot sees it, p95 at most 4.5 s on the reference
+profile and at most 4.1 s direct; and Today committed on the phone's own clock p95 at most 3.5 s. The
+closer figure needs one backend call for the whole cold-start read, which is not a goal now.
+
 ### MS-3 · Member core
 - **Lane:** Milestones · **Size:** S · **Milestone:** M3 · **Label:** M3 member core
 - **Needs:** QA-3, QA-3.rest, QA-3.cold

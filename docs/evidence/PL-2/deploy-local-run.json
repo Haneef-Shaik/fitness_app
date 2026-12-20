@@ -1,0 +1,13 @@
+{
+  "environment": "staging",
+  "commit": null,
+  "migrationVersion": "20261221090000",
+  "newestLocal": "20261221090000",
+  "migrationsApplied": 49,
+  "migrationsTotal": 49,
+  "functions": [
+    "monitoring-check-v1",
+    "personal-image-url-v1"
+  ],
+  "at": "2026-12-20T17:14:14.642Z"
+}

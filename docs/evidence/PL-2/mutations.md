@@ -99,3 +99,15 @@ Method: `sed` on the guard, `node --test scripts/backend/server-monitoring.test.
 | V4 | any DSN accepted | `without a DSN, or with one that is not an https Sentry address, nothing is loaded or sent` |
 | V5 | no flush before answering | `check sends one test message and waits for it to leave before answering` |
 | V6 | a failure while sending allowed to escape (catch removed) | `a monitoring failure never reaches the function that reported` (first run survived: only a failing SDK load was tested, so a throwing flush was added) |
+
+## Staging APK builder (`scripts/staging/build-apk.mjs`)
+
+Method: `sed` on the guard, `node --test scripts/staging/build-apk.test.mjs`, file restored.
+
+| # | Mutation | Failing test |
+|---|----------|--------------|
+| B1 | the caller's `EXPO_PUBLIC_` values kept | `stagingBuildEnv keeps no EXPO_PUBLIC value of the caller, ...` |
+| B2 | operator credentials kept in the build environment | `stagingBuildEnv keeps no EXPO_PUBLIC value of the caller, ...` |
+| B3 | the https check removed | `GUARD: a local, plain-http, secret-key or malformed value is refused` |
+| B4 | the publishable-key check removed | `GUARD: a local, plain-http, secret-key or malformed value is refused` |
+| B5 | the real application id left in place | `patchGradle sets the staging id and a cold Metro cache, once, ...` |

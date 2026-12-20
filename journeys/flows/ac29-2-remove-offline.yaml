@@ -5,10 +5,11 @@ name: AC29 Remove the strongest set while offline
 ---
 - tapOn: 'Remove set 2'
 - assertVisible: 'Removed when you save'
+# Save sits under the bar until the list is scrolled: wait for it to be fully on the screen (50% counted it as visible without scrolling).
 - scrollUntilVisible:
     element: 'Save'
     timeout: 60000
-    visibilityPercentage: 50
+    visibilityPercentage: 100
 # A tap that lands while the list is still settling under the bar does not save (seen once on the phone): tap again until it is saved.
 - retry:
     maxRetries: 3

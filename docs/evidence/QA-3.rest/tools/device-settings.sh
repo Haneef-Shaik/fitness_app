@@ -81,7 +81,15 @@ ds_apply() {
   for mode in ${(s:,:)modes}; do
     case $mode in
       reduce-motion)
-        ds_remove_animations_toggle
+        # The tap on the switch is sometimes missed (about one run in two on 20 Dec): try again, and only while the scales still read 1x,
+        # so a switch that did flip is never flipped back.
+        local try
+        for try in 1 2 3; do
+          ds_remove_animations_toggle
+          sleep 1
+          [[ $(ds_get global window_animation_scale) == 0* ]] && break
+          ds_log "reduce-motion: attempt $try did not change the scales; trying again"
+        done
         ds_log "reduce-motion: Settings > Accessibility > Vision > Remove animations switched on: $(ds_scales)"
         [[ $(ds_get global window_animation_scale) == 0* ]] || { ds_log "reduce-motion did not take effect"; return 2; } ;;
       timezone=*)

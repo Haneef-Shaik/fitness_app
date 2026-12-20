@@ -11,7 +11,7 @@ Phone: OnePlus CPH2381 (adb `f24d6dbc`, Android 14), own app id `com.fitlog.app.
 | `apk-base` (no trace)                        | `caa0edcd` (probe and harness on main's app code) | `dirty:false` | baseline, n=30 each                      |
 | `apk-trace` / `t1` / `t2` / `t3` (trace on)  | `caa0edcd`, `8ebc318c`, `0b6893a9`, `4b7ceb85`    | `dirty:false` | per-stage profile only, never the budget |
 | `apk-final` (no trace), sha256 `5c46df06...` | `cc72dfaf` (final app code)                       | `dirty:false` | final n=30 each                          |
-| `apk-final-fs2` (200% text)                  | `cc72dfaf`                                        | `dirty:false` | built, **not run** (see Journeys)        |
+| `apk-final-fs2` (200% text)                  | `cc72dfaf`                                        | `dirty:false` | LT, RC, KB (see Journeys)                |
 
 Commits after `cc72dfaf` change only evidence and the handoff.
 
@@ -62,9 +62,16 @@ Run-to-run variation is about 0.1 s: an earlier run on `c9a2d75b` (before the la
 - On the reference profile the account check still takes about 1.2 s after the sign-in is known, because it is bandwidth and request-count bound on the 256 kbps uplink (the account status, the profile row, the profile read and the gym roles are about six requests). Asking them earlier overlaps them with mounting; it cannot shorten the chain. A single backend call that returns the whole cold-start read (account status, profile, roles) would remove about one round trip and several requests: that is a migration in the backend lane and is out of this goal's scope (see the handoff).
 - About 0.8 s of every figure above is the harness (command to launch, screenshot latency). The budget as written ("Today drawn") is measured here with that included, so the miss on the harness figure is smaller on the phone's own clock (about 3.0 s committed), but it is still a miss on the method that was run.
 
-## Journeys on the phone (NOT complete on the final build)
+## Journeys on the phone (final build `cc72dfaf`, all pass)
 
-All journeys passed in earlier QA-3 and QA-3.rest runs on earlier builds (see `docs/evidence/QA-3.rest/README.md`). On this goal's final build `cc72dfaf` only `CS` (above) was completed. The journey suite was started three times and stopped: (1) on build `c9a2d75b` AC01 passed and AC14 had passed its first flow when a late fix changed the app, so that run was stopped as stale; (2) on the final build the suite was in its first journey (AC01) when the session was stopped at its turn limit; the run was stopped cleanly (lock released, settings restored, app removed). The list still to run on `apk-final` (and `apk-final-fs2` for the 200% text journeys) is in the handoff. Each journey that the CS run needs (sign-in, Today, Train tab) works on the final build, and the 30 sign-in launches plus 30 first tab taps per profile are evidence that Today and the tab bar work, but they are not the journey suite.
+| Run                                               | Mode                                | Journeys                                                                       | Result              | Evidence                  |
+| ------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------ | ------------------- | ------------------------- |
+| Normal build                                      | none                                | AC01, AC14, AC38, D17, SW, WK, SN, CK, CC, RL, CL, PERM, CT, MST, MSG, MSF, KB | 17 passed, 0 failed | `journeys/main/`          |
+| Normal build                                      | Remove animations (`reduce-motion`) | RM, AC01                                                                       | 2 passed, 0 failed  | `journeys/reduce-motion/` |
+| Normal build                                      | phone zone Pacific/Kiritimati       | MST, MSG, MSF                                                                  | 3 passed, 0 failed  | `journeys/timezone/`      |
+| 200% text build (`apk-final-fs2`, `fontScale: 2`) | none                                | LT, RC, KB                                                                     | 3 passed, 0 failed  | `journeys/text200/`       |
+
+Each ran under `tools/phone-run.sh` (the phone lock, own app id, the replay `fitlog_qa3cold_replay`), with the settings read back as before (`restored ... (saved ...)` lines in each `run.log`), the app uninstalled and the lock released. TalkBack was not touched (owner decision 20 Dec 2026). An earlier suite run on `c9a2d75b` was stopped when a late fix changed the app and is not evidence. The folders keep each journey's `actions.json`, `server.json`, proxy log and junit, not the screenshots.
 
 ## Files
 

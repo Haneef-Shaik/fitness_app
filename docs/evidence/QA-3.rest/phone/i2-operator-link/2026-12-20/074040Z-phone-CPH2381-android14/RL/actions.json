@@ -1,0 +1,21 @@
+{
+  "actions": [],
+  "keyboard": [],
+  "coldStarts": [],
+  "screens": [],
+  "contrasts": [],
+  "steady": [],
+  "modules": [
+    {
+      "name": "admin-recovery-link",
+      "stages": [
+        {
+          "name": "Operator reset link opened",
+          "shape": "fitlog://auth/callback query[-] fragment[access_token,expires_at,expires_in,refresh_token,sb,token_type,type]",
+          "status": 303,
+          "phone": "Starting: Intent"
+        }
+      ]
+    }
+  ]
+}

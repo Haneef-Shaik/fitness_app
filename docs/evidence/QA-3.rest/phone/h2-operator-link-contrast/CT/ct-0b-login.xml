@@ -1,6 +1,0 @@
-<?xml version='1.0' encoding='UTF-8'?>
-<testsuites>
-  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="5.563" timestamp="2026-12-20T10:48:24">
-    <testcase id="CT log-in screen" name="CT log-in screen" classname="CT log-in screen" file="journeys/flows/ct-0b-login.yaml" time="5.557" timestamp="2026-12-20T10:48:24" status="SUCCESS"/>
-  </testsuite>
-</testsuites>

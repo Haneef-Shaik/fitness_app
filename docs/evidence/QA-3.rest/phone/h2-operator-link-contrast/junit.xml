@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="FitLog journeys" tests="2" failures="0">
-  <testcase name="The new-password link an operator makes (admin generate_link) is refused by the app: no new-password screen, still signed out" classname="journeys" time="41.3" />
-  <testcase name="Daylight contrast: the two sign-in screens and the five main screens in the light appearance, captured and their text measured" classname="journeys" time="290.1" />
-</testsuite>

@@ -45,11 +45,17 @@ export async function run({ serial, account, keys, deps = {} }) {
     throw new Error('opening the reset link on the phone failed');
   }
   // `am start` exits 0 when it could not start anything: without this the refusal below would pass for a link the app never got.
-  if (/^Error/m.test(String(started ?? '')))
+  if (!/^Starting: Intent/m.test(String(started ?? '')) || /^Error/m.test(String(started)))
     throw new Error('the app did not receive the reset link');
   return {
     stages: [
-      { name: 'Operator reset link opened', shape: linkShape(location), status: answer.status },
+      {
+        name: 'Operator reset link opened',
+        shape: linkShape(location),
+        status: answer.status,
+        // Only the fixed first words of the phone's reply: the rest of the line holds the link and its token.
+        phone: 'Starting: Intent',
+      },
     ],
     problems: [],
   };

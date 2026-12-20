@@ -1,0 +1,10 @@
+2026-12-20T07:57:07Z saved device settings: global window_animation_scale 1.0;global transition_animation_scale 1.0;global animator_duration_scale 1.0;global auto_time_zone 1;secure enabled_accessibility_services ;secure accessibility_enabled 0;secure touch_exploration_enabled 0;tz tz Asia/Kolkata;
+2026-12-20T07:57:07Z watch: nothing changed now; whatever the run switches (animations) is put back and checked at the end
+2026-12-20T08:01:53Z restored global window_animation_scale = '1.0' (saved '1.0')
+2026-12-20T08:01:53Z restored global transition_animation_scale = '1.0' (saved '1.0')
+2026-12-20T08:01:53Z restored global animator_duration_scale = '1.0' (saved '1.0')
+2026-12-20T08:01:53Z restored global auto_time_zone = '1' (saved '1')
+2026-12-20T08:01:53Z restored secure enabled_accessibility_services = '' (saved '')
+2026-12-20T08:01:53Z restored secure accessibility_enabled = '0' (saved '0')
+2026-12-20T08:01:54Z restored secure touch_exploration_enabled = '0' (saved '0')
+2026-12-20T08:01:54Z restored tz tz = 'Asia/Kolkata' (saved 'Asia/Kolkata')

@@ -1,0 +1,82 @@
+{
+  "startedAt": "2026-12-20T07:57:08.310Z",
+  "finishedAt": "2026-12-20T08:01:52.540Z",
+  "device": {
+    "kind": "phone",
+    "model": "CPH2381",
+    "brand": "OnePlus",
+    "android": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "ramGb": 5.3
+  },
+  "build": {
+    "bytes": 55933250,
+    "sha256": "aa14bf3e3941511ae5b2e1fb4e2c6fbb037b2dce531c12cd65c0d31569769e44",
+    "commit": "ee44ec0edf88b2b1c2b530f1b452ed8f705f78f9",
+    "dirty": false,
+    "abi": "arm64-v8a",
+    "applicationId": "com.fitlog.app.journeys",
+    "variant": "release",
+    "apiUrl": "http://127.0.0.1:63231",
+    "fontScale": null
+  },
+  "network": {
+    "name": "reference",
+    "downKbps": 1024,
+    "upKbps": 256,
+    "rttMs": 300
+  },
+  "broken": null,
+  "exitCode": 0,
+  "journeys": [
+    {
+      "id": "CT",
+      "title": "Daylight contrast: the two sign-in screens and the five main screens in the light appearance, captured and their text measured",
+      "flows": [
+        {
+          "flow": "ct-0-welcome.yaml",
+          "status": 0,
+          "ms": 28049
+        },
+        {
+          "flow": "ct-0b-login.yaml",
+          "status": 0,
+          "ms": 12998
+        },
+        {
+          "flow": "ct-1-light.yaml",
+          "status": 0,
+          "ms": 135388
+        },
+        {
+          "flow": "lt-train.yaml",
+          "status": 0,
+          "ms": 14959
+        },
+        {
+          "flow": "lt-food.yaml",
+          "status": 0,
+          "ms": 13608
+        },
+        {
+          "flow": "lt-progress.yaml",
+          "status": 0,
+          "ms": 14172
+        },
+        {
+          "flow": "lt-settings.yaml",
+          "status": 0,
+          "ms": 18388
+        }
+      ],
+      "ms": 277152,
+      "problems": [],
+      "passed": true
+    }
+  ],
+  "passed": [
+    "CT"
+  ],
+  "failed": []
+}

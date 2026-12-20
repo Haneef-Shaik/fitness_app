@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="<device>" tests="1" failures="0" time="16.863" timestamp="2026-12-20T13:11:09">
+    <testcase id="RL welcome, signed out" name="RL welcome, signed out" classname="RL welcome, signed out" file="journeys/flows/rl-1-welcome.yaml" time="16.85" timestamp="2026-12-20T13:11:09" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

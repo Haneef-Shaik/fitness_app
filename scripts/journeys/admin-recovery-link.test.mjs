@@ -44,7 +44,10 @@ test('run makes an operator link on the replay, follows it once, opens what it r
             )
           : reply(303, { location: 'fitlog://auth/callback#access_token=SECRET&type=recovery' });
       },
-      adb: (...args) => opened.push(args),
+      adb: (...args) => (
+        opened.push(args),
+        'Starting: Intent { act=android.intent.action.VIEW dat=fitlog://auth/callback#access_token=SECRET&type=recovery pkg=x }'
+      ),
     },
   });
   assert.equal(asked.length, 2);
@@ -58,6 +61,11 @@ test('run makes an operator link on the replay, follows it once, opens what it r
   assert.equal(
     result.stages[0].shape,
     'fitlog://auth/callback query[-] fragment[access_token,type]',
+  );
+  assert.equal(
+    result.stages[0].phone,
+    'Starting: Intent',
+    'the record shows the phone started the intent, without the link it printed',
   );
   assert.ok(!JSON.stringify(result).includes('SECRET'), 'the token is not in what is recorded');
 });
@@ -150,6 +158,13 @@ test('run asks the admin API for a recovery link for this member with the secret
     }),
     (error) => /did not receive/.test(error.message) && !/SECRET/.test(error.message),
   );
+  for (const silent of ['', undefined, 'Warning: something else']) {
+    await assert.rejects(
+      run({ serial: 's', account, keys, deps: { fetch, adb: () => silent } }),
+      (error) => /did not receive/.test(error.message),
+      'a reply that never says the intent started is not a delivered link',
+    );
+  }
 });
 
 test('run refuses a redirect with shell characters in it before adb is called, and a missing link or location', async () => {

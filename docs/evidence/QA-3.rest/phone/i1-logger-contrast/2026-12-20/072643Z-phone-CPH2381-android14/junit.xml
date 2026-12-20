@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FitLog journeys" tests="1" failures="0">
+  <testcase name="Daylight contrast of the live logger, read through Maestro (the phone view-tree dump cannot idle on it): text, and the edge of each control" classname="journeys" time="377.2" />
+</testsuite>

@@ -214,38 +214,32 @@ export const JOURNEYS = Object.freeze({
     check: ({ server }) =>
       server.sessions.length === 0 ? [] : ['the Reduce Motion tour logged workout data'],
   },
-  TB: {
+  // TalkBack is not driven by any journey: owner decision 20 Dec 2026 (skip the TalkBack feature).
+  RL: {
     onRequest: true,
-    title: 'TalkBack: the main screens, operated by double taps on named controls',
+    title:
+      'The new-password link an operator makes (admin generate_link) is refused by the app: no new-password screen, still signed out',
     steps: [
       { proxy: { mode: 'pass' } },
-      { flow: 'cs-1-sign-in.yaml' },
-      { module: 'talkback-tour' },
-    ],
-    check: ({ server }) => (server.sessions.length === 0 ? [] : ['the TalkBack tour logged data']),
-  },
-  // QA-3.rest attempt 2, TalkBack beyond the five tabs: the signed-out screens and the sign-in by double tap and typed text, then the live
-  // logger: Log set pressed by double tap and the rest timer read. Each records names, roles and the order focus visits the controls.
-  TS: {
-    onRequest: true,
-    title: 'TalkBack: the Welcome and Log in screens, and signing in by double tap',
-    steps: [{ proxy: { mode: 'pass' } }, { module: 'talkback-tour', args: { part: 'signin' } }],
-    check: ({ server }) => (server.sessions.length === 0 ? [] : ['the sign-in tour logged data']),
-  },
-  TL: {
-    onRequest: true,
-    title: 'TalkBack: logging a set by double tap and the rest timer',
-    steps: [
-      { proxy: { mode: 'pass' } },
-      { flow: 'cs-1-sign-in.yaml' },
-      { flow: 'tb-prep-logger.yaml' },
-      { module: 'talkback-tour', args: { part: 'logger' } },
+      { flow: 'rl-1-welcome.yaml' },
+      { module: 'admin-recovery-link' },
+      { flow: 'rl-2-refused.yaml' },
     ],
     check: ({ server }) =>
-      server.sets.filter((s) => !s.deleted_at && s.reps === 5 && Number(s.load_kg) === 60)
-        .length === 1
-        ? []
-        : ['TalkBack did not log exactly one 5 x 60 set'],
+      server.sessions.length === 0 ? [] : ['the refused link changed the member data'],
+  },
+  CL: {
+    onRequest: true,
+    title:
+      'Daylight contrast of the live logger, read through Maestro (the phone view-tree dump cannot idle on it): text, and the edge of each control',
+    steps: [
+      { proxy: { mode: 'pass' } },
+      { flow: 'cs-1-sign-in.yaml' },
+      { flow: 'ct-2-logger.yaml' },
+      { module: 'maestro-contrast', args: { name: 'Logger', density: 3 } },
+    ],
+    // Only the measuring: no set is logged (the flow stops before Log set).
+    check: ({ server }) => (server.sets.length === 0 ? [] : ['the contrast capture logged a set']),
   },
   PERM: {
     onRequest: true,

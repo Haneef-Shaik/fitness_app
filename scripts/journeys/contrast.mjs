@@ -122,9 +122,99 @@ export function textContrasts(image, xml) {
   return found.sort((a, b) => a.ratio - b.ratio);
 }
 
+const RING_PX = 4;
+const mostCommon = (counts) => {
+  const [colour] = [...counts].sort((a, b) => b[1] - a[1])[0];
+  return [(colour >> 16) & 255, (colour >> 8) & 255, colour & 255];
+};
+const tally = (image, boxes) => {
+  const counts = new Map();
+  for (const [l, t, r, b] of boxes)
+    for (let y = Math.max(0, t); y < Math.min(image.height, b); y += 1)
+      for (let x = Math.max(0, l); x < Math.min(image.width, r); x += 1) {
+        const k = key(image.at(x, y));
+        counts.set(k, (counts.get(k) ?? 0) + 1);
+      }
+  return counts;
+};
+
+/**
+ * WCAG 1.4.11, the visible edge of each pressable control against what lies around it: the control's fill against the surround
+ * (a ring just outside its box), and its border (the colour furthest from the surround in a thin band on the box's edge). The better of
+ * the two is the control's ratio. A control with neither (a text-only button) has no edge to measure and is listed as `borderless`,
+ * never as a pass. Lowest first.
+ */
+export function controlContrasts(image, xml, { minPx = 24 } = {}) {
+  const measured = [];
+  const borderless = [];
+  const visit = (nodes) => {
+    for (const n of nodes) {
+      const [l, t, r, b] = [n.left, n.top, n.right, n.bottom];
+      if (
+        n.clickable === 'true' &&
+        r - l >= minPx &&
+        b - t >= minPx &&
+        l >= 0 &&
+        t >= 0 &&
+        r <= image.width &&
+        b <= image.height
+      ) {
+        const name = (n.text || n['content-desc'] || '').trim().slice(0, 40);
+        const ring = [
+          [l - RING_PX, t - RING_PX, r + RING_PX, t],
+          [l - RING_PX, b, r + RING_PX, b + RING_PX],
+          [l - RING_PX, t, l, b],
+          [r, t, r + RING_PX, b],
+        ];
+        const band = [
+          [l, t, r, t + RING_PX],
+          [l, b - RING_PX, r, b],
+          [l, t, l + RING_PX, b],
+          [r - RING_PX, t, r, b],
+        ];
+        const around = tally(image, ring);
+        if (around.size) {
+          const surround = mostCommon(around);
+          const inner = tally(image, [[l + RING_PX, t + RING_PX, r - RING_PX, b - RING_PX]]);
+          const fill = inner.size ? mostCommon(inner) : surround;
+          let border = surround;
+          for (const [k] of tally(image, band)) {
+            const colour = [(k >> 16) & 255, (k >> 8) & 255, k & 255];
+            if (contrastRatio(colour, surround) > contrastRatio(border, surround)) border = colour;
+          }
+          const ratio = Math.max(contrastRatio(fill, surround), contrastRatio(border, surround));
+          const entry = {
+            name,
+            ratio,
+            fill_rgb: fill,
+            border_rgb: border,
+            surround_rgb: surround,
+            bounds: [l, t, r, b],
+          };
+          (ratio < 1.05 ? borderless : measured).push(entry);
+        }
+      }
+      visit(n.children);
+    }
+  };
+  visit(parseTree(xml));
+  return { measured: measured.sort((a, b) => a.ratio - b.ratio), borderless };
+}
+
+/** The ten lowest control ratios and how many pressable controls have no visible edge. */
+export function summariseControls({ measured, borderless }) {
+  return {
+    measured: measured.length,
+    under3: measured.filter((m) => m.ratio < 3).length,
+    borderless: borderless.length,
+    lowest: measured.slice(0, 10).map((m) => ({ ...m, ratio: Number(m.ratio.toFixed(2)) })),
+  };
+}
+
 /** One captured screen: the problems (text under its WCAG AA ratio) and the ten lowest ratios for the evidence file. */
 export function measureScreen(name, pngBytes, xml, { density = 3 } = {}) {
-  const found = textContrasts(decodePng(pngBytes), xml).map((f) => ({
+  const image = decodePng(pngBytes);
+  const found = textContrasts(image, xml).map((f) => ({
     ...f,
     large: isLargeText(f.bounds[3] - f.bounds[1], density),
   }));
@@ -138,6 +228,8 @@ export function measureScreen(name, pngBytes, xml, { density = 3 } = {}) {
     name,
     measured: found.length,
     lowest: found.slice(0, 10).map((f) => ({ ...f, ratio: Number(f.ratio.toFixed(2)) })),
+    // Non-text contrast (WCAG 1.4.11) is evidence, not a failing check: it is listed for the accessibility audit to judge.
+    controls: summariseControls(controlContrasts(image, xml)),
     problems,
   };
 }

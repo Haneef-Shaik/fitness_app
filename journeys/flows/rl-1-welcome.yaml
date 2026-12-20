@@ -1,0 +1,11 @@
+# QA-3.rest box 2, the reset link an operator makes (not the app's own request): part 1, the app is signed out on its Welcome screen.
+appId: ${APP_ID}
+name: RL welcome, signed out
+---
+- launchApp
+- runFlow: common/dismiss-system-dialog.yaml
+- scrollUntilVisible:
+    element: 'I already have an account'
+    timeout: 60000
+    visibilityPercentage: 50
+- takeScreenshot: rl-1-welcome

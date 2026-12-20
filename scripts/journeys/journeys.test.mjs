@@ -118,22 +118,25 @@ test('the Reduce Motion journey looks at each screen twice and the contrast jour
   assert.deepEqual(contrasts.slice(0, 2), ['Welcome', 'Log in']);
 });
 
-test('the TalkBack journeys drive the signed-out screens and the logger, and TL is judged by the set it logged', () => {
+test('no journey drives TalkBack (owner decision 20 Dec 2026), and the phone wrapper has no mode that turns it on', async () => {
+  for (const [id, journey] of Object.entries(JOURNEYS))
+    for (const step of journey.steps)
+      assert.ok(!/talkback/i.test(step.module ?? ''), `${id} drives TalkBack`);
+  const { readFileSync } = await import('node:fs');
+  const wrapper = readFileSync(
+    join(import.meta.dirname, '../../docs/evidence/QA-3.rest/tools/device-settings.sh'),
+    'utf8',
+  );
+  assert.ok(!/^\s*talkback\)/m.test(wrapper), 'device-settings.sh still has a talkback mode');
+});
+
+test('CL measures the live logger through Maestro and is judged by nothing having been logged', () => {
+  assert.deepEqual(flows('CL'), ['cs-1-sign-in.yaml', 'ct-2-logger.yaml']);
   assert.deepEqual(
-    modules('TS').map((s) => s.args.part),
-    ['signin'],
+    modules('CL').map((s) => [s.module, s.args.name]),
+    [['maestro-contrast', 'Logger']],
   );
-  assert.deepEqual(
-    modules('TL').map((s) => s.args.part),
-    ['logger'],
-  );
-  assert.deepEqual(flows('TL'), ['cs-1-sign-in.yaml', 'tb-prep-logger.yaml']);
-  const set = { reps: 5, load_kg: 60, deleted_at: null };
-  assert.deepEqual(JOURNEYS.TL.check({ server: { sets: [set] } }), []);
-  assert.notDeepEqual(JOURNEYS.TL.check({ server: { sets: [] } }), []);
-  assert.notDeepEqual(JOURNEYS.TL.check({ server: { sets: [set, set] } }), []);
-  assert.notDeepEqual(
-    JOURNEYS.TL.check({ server: { sets: [{ ...set, deleted_at: null, load_kg: 50 }] } }),
-    [],
-  );
+  assert.equal(JOURNEYS.CL.onRequest, true);
+  assert.deepEqual(JOURNEYS.CL.check({ server: { sets: [] } }), []);
+  assert.notDeepEqual(JOURNEYS.CL.check({ server: { sets: [{ id: 'a' }] } }), []);
 });

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { chunk, png } from './png-fixture.mjs';
 import {
   contrastRatio,
+  controlContrasts,
   decodePng,
   isLargeText,
   measureScreen,
@@ -203,4 +204,50 @@ test('decodePng reads the average and Paeth filters, which a real screenshot use
       for (let x = 0; x < 3; x += 1)
         assert.deepEqual(image.at(x, y), pixels[y][x], `filter ${filter} at ${x},${y}`);
   }
+});
+
+const control = ([l, t, r, b], name) =>
+  `<node index="0" text="${name}" resource-id="" class="android.widget.Button" package="com.fitlog.app.journeys" content-desc="" clickable="true" enabled="true" bounds="[${l},${t}][${r},${b}]" />`;
+
+test('controlContrasts measures a control by its fill or its border against the surround, lowest first, and lists borderless ones apart', () => {
+  const CREAM = [255, 253, 247];
+  const PALE = [238, 238, 232];
+  const BORDER = [120, 120, 112];
+  const LIME = [200, 255, 0];
+  const image = decodePng(
+    png(300, 200, (x, y) => {
+      // a pale chip with no border (about 1.1:1), a bordered outline button (about 4:1), a lime filled button, and a text-only button
+      if (x >= 10 && x < 110 && y >= 10 && y < 50) return PALE;
+      if (x >= 10 && x < 110 && y >= 70 && y < 110)
+        return x < 13 || x >= 107 || y < 73 || y >= 107 ? BORDER : CREAM;
+      if (x >= 10 && x < 110 && y >= 130 && y < 170) return LIME;
+      return CREAM;
+    }),
+  );
+  const xml = tree(
+    control([10, 10, 110, 50], 'Chip'),
+    control([10, 70, 110, 110], 'Outline'),
+    control([10, 130, 110, 170], 'Filled'),
+    control([150, 10, 250, 50], 'Text only'),
+  );
+  const { measured, borderless } = controlContrasts(image, xml);
+  assert.deepEqual(
+    measured.map((m) => m.name),
+    ['Chip', 'Filled', 'Outline'],
+  );
+  assert.ok(measured[0].ratio > 1.05 && measured[0].ratio < 1.3, `chip ${measured[0].ratio}`);
+  assert.ok(measured.at(-1).ratio > 3.5, `outline ${measured.at(-1).ratio}`);
+  assert.deepEqual(
+    borderless.map((m) => m.name),
+    ['Text only'],
+  );
+  // a control that is not pressable, or lies partly off the screen, is not measured
+  assert.deepEqual(controlContrasts(image, tree(node('Label', [10, 10, 110, 50]))), {
+    measured: [],
+    borderless: [],
+  });
+  assert.deepEqual(
+    controlContrasts(image, tree(control([250, 150, 400, 250], 'Off'))).measured,
+    [],
+  );
 });

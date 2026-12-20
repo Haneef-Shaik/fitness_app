@@ -42,21 +42,23 @@ reads 1 while a uiautomator driver process of the wrapper is alive and is not a 
 | New-password keyboard through a recovery link, normal and 200% text | **pass** both; the new password signs in. The link is the replay's reset mail (the app's own PKCE request), not an admin-generated link | `phone/f6-a11y/RC/`, `phone/f7-recovery-200/RC/` |
 | TalkBack | **pass for operation by double tap** over Today, Train, Food, Progress, Settings, every control named; the spoken text is **not captured** (no log on this phone). **Not done, carried to QA-4 as accepted findings:** the sign-in screens, logging a set and the rest timer by gesture, focus order, an event log of what was announced. TalkBack turned off and the setting read back as before | `phone/f6-a11y/TB/` |
 | Cold start, reference profile (1024/256 kbps, 300 ms RTT), n=30 | Build `3a472a9e`: Today usable p50 4.54 s, p95 4.69 s, max 4.72 s, 0 failures (the 3.5 s app budget is QA-3.cold's). Build `676194c9` (DS-6 splash merged): the probe reads p50 1.69 s, p95 1.81 s, but at that moment the screenshot still shows the splash and a spinner (see Cold start): **not a valid usable time** | `phone/e5-cold-start-reference/`, `phone/f8-cold-reference/` |
-| Cold start, direct (no proxy), n=30 | Build `3a472a9e`: p50 3.91 s, p95 4.26 s, max 4.56 s, 0 failures. Build `676194c9`: probe p50 1.70 s, p95 1.82 s, same caveat | `phone/e6-cold-start-direct/`, `phone/f9-cold-direct/` |
+| Cold start, direct (no proxy), n=30 | Build `3a472a9e`: p50 3.91 s, p95 4.26 s, max 4.56 s, 0 failures. Build `676194c9`: screenshot-size probe p50 1.70 s, p95 1.82 s: **invalid**, it fires on the splash (see Cold start) | `phone/e6-cold-start-direct/`, `phone/f9-cold-direct/` |
 | First tab tap after launch registers | not measured on its own; every journey flow launches, waits for the tab bar and taps a tab first, and none lost a tap in the runs above | indirect only |
 
 ## Cold start
 
-**New finding on the merged build (20 Dec).** On `676194c9` (main's DS-6 splash merged) the view-tree probe reads Today usable at p50 1.69 s
-(reference) and 1.70 s (direct), against 4.54 s and 3.91 s on `3a472a9e`. The first-run frame taken just after the probe fired
-(`phone/f8-cold-reference/CS/cold-start-first-run-1.png`) still shows the splash mark with a spinner, so the tree already holds the tab bar
-while the splash is on top. The probe is a view-tree test ("Train" present), which is no longer a test of what the member sees. The honest
-cold start of the merged build needs a visual probe (first frame that is not the splash). That, and the 3.5 s budget, are QA-3.cold's.
-The n=30 numbers below are the valid measurement (build before the splash change), with their cause.
+**New finding on the merged build (20 Dec).** On `676194c9` (main's DS-6 splash merged) the probe fires at p50 1.69 s
+(reference) and 1.70 s (direct), against 4.54 s and 3.91 s on `3a472a9e`. Those two new figures (f8, f9) are **not valid cold starts**. The
+probe is a screenshot-size test (`bytes >= DRAWN_MIN_BYTES`, 100,000, in `scripts/journeys/run.mjs`), not a view-tree test. The first-run
+frame `phone/f8-cold-reference/CS/cold-start-first-run-1.png` is the DS-6 splash mark with its spinner at 1.7 s and 105,811 bytes, so the
+splash alone passes the size test. On the old build the frames before the screen drew were blank spinner frames of 28-47 KB (e5 trace:
+28,924, 46,809, 29,485 bytes) and the drawn Today was 170,381 bytes at 4.59 s. A probe that is not fooled by the splash (the tab bar in the
+view tree and a frame that is not the splash) and the 3.5 s budget are QA-3.cold's. The n=30 numbers below are the valid measurement (build before the splash change), with their cause.
 
 **Method.** The signed-in journeys release build is force-stopped and started 30 times per profile (`CS` journey, `scripts/journeys/cold-start.mjs`).
-"Today usable" is the first view dump in which the tab bar shows "Train", timed from the start command; the probe samples about every 0.4 s, so
-a value is good to about 0.4 s. Reference profile: the fault proxy shapes the traffic to 1024/256 kbps, 300 ms RTT; direct: no proxy.
+"Today usable" is the first screenshot of at least 100,000 bytes (the old build's blank spinner frames are 28-47 KB, a drawn Today over 170 KB),
+timed from the start command; the probe takes a screenshot about every 0.4 s, so a value is good to about 0.4 s. It is a size test, not a
+view-tree test, and it is only valid on a build without the splash (see the finding above). Reference profile: the fault proxy shapes the traffic to 1024/256 kbps, 300 ms RTT; direct: no proxy.
 
 | Profile | n | Today usable p50 | p95 | max | Failures |
 | --- | --- | --- | --- | --- | --- |

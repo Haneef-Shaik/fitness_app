@@ -1,8 +1,10 @@
 // QA-3 box 3: cold start of the release build on the phone. Each run force-stops the app, starts it with `am start -W` (Android's own
-// TotalTime: process start to the first frame of the launched activity) and then reads the view tree until the signed-in member's tab bar
-// ("Train") is drawn, which is the time to something the member can act on. The second figure is bounded below by how often the view
-// tree can be read (about one a second on this phone), so it is an upper bound, never a lower one. Pure parsing and the loop are here;
-// the runner gives it the allowed adb calls.
+// TotalTime: process start to the first frame of the launched activity) and then takes a screenshot about every 0.4 s until one is at
+// least DRAWN_MIN_BYTES, the screenshot-size test the runner passes in as `probe` (scripts/journeys/run.mjs). The second figure is bounded
+// below by how often a screenshot can be taken, so it is an upper bound on the sampling, and it measures "a frame that is not the blank
+// spinner", not "the member can act": on a build with the DS-6 splash (about 105 KB) the splash alone passes the size test (QA-3.rest
+// found this; QA-3.cold owns a better probe). `actionable()` (the tab bar in the view tree) is only this module's default probe.
+// Pure parsing and the loop are here; the runner gives it the allowed adb calls.
 
 /** `am start -W` prints "TotalTime: 812" (milliseconds); a failed start has none. */
 export function parseTotalTime(text) {
@@ -27,10 +29,13 @@ const summary = (values) => ({
   max: values.length ? Math.max(...values) : null,
 });
 
-/** A screen counts as drawn when its screenshot is at least this many bytes: the splash is about 75 KB, a drawn screen over 140 KB. */
+/**
+ * A screen counts as drawn when its screenshot is at least this many bytes. Measured on the phone: the old blank spinner frames were
+ * 28-47 KB and a drawn Today over 170 KB, but the DS-6 splash (mark and spinner) is about 105 KB, so it passes this test too.
+ */
 export const DRAWN_MIN_BYTES = 100_000;
 
-/** True when the view tree shows the member's tab bar. */
+/** True when the view tree shows the member's tab bar (the default probe of `measureColdStarts`; the runner uses the screenshot size). */
 export const actionable = (xml) => /(?:text|content-desc)="Train"/.test(xml);
 
 /**

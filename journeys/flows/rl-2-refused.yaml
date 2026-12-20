@@ -1,0 +1,14 @@
+# Part 2: an operator-made reset link (an implicit-flow link, no code verifier on this device) has been opened in the app. The app must
+# refuse it by design (apps/mobile/src/lib/auth-callback.ts, QA-1 F-1): no new-password screen, the member is still signed out.
+appId: ${APP_ID}
+name: RL operator link refused
+---
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible: 'Set a new password'
+- assertNotVisible: 'New password'
+- scrollUntilVisible:
+    element: 'I already have an account'
+    timeout: 60000
+    visibilityPercentage: 50
+- takeScreenshot: rl-2-refused

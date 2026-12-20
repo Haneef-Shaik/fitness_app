@@ -1,7 +1,7 @@
-# Box 2 TalkBack: leave the app on the live logger with 60 kg and 5 reps typed and the Log set button not yet pressed. TalkBack then presses it
-# by double tap (steps/talkback-tour.mjs, part logger). Maestro's taps are plain taps, so this flow runs before TalkBack is switched on.
+# Box 2 daylight contrast of the live logger: leave the app on the logger with 60 kg and 5 reps typed and the Log set button not yet pressed.
+# The runner then reads the screen through Maestro (steps/maestro-contrast.mjs), because the phone's view-tree dump never idles on the logger.
 appId: ${APP_ID}
-name: TalkBack prep: the logger with 60 kg x 5 typed, Log set not pressed
+name: CL the logger with 60 kg x 5 typed, Log set not pressed
 ---
 - launchApp
 - runFlow: common/dismiss-system-dialog.yaml

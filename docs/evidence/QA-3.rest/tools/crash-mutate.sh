@@ -38,5 +38,21 @@ open(p,'w').write(s)
 PY
 run
 cp "$SAVED" scripts/backend/account-worker.mjs
+echo "## D (database): the claim treats a live lease as expired, so a second worker takes a running job"
+ORIG=$(mktemp -d)/claim.sql
+BEFORE=$(P -At -c "select md5(pg_get_functiondef('private.account_job_claim(text,text[],integer,integer)'::regprocedure))")
+P -At -c "select pg_get_functiondef('private.account_job_claim(text,text[],integer,integer)'::regprocedure)" > "$ORIG"
+python3 - "$ORIG" <<'PY'
+import sys
+s=open(sys.argv[1]).read()
+a="where status='running' and kind=any(p_kinds) and lease_expires_at<=now() order by"
+assert a in s, 'the mutant anchor no longer matches'
+open(sys.argv[1]+'.mut','w').write(s.replace(a,"where status='running' and kind=any(p_kinds) order by",1))
+PY
+P < "$ORIG.mut"
+run
+P < "$ORIG"
+SUM() { P -At -c "select md5(pg_get_functiondef('private.account_job_claim(text,text[],integer,integer)'::regprocedure))"; }
+echo "## D restored: claim function checksum $(SUM) (before the mutant: $BEFORE)"
 echo "## no mutant (restored)"; run
 git diff --stat scripts/backend/account-worker.mjs

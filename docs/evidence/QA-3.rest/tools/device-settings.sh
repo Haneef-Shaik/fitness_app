@@ -98,11 +98,6 @@ ds_apply() {
         ds_log "timezone: system zone now $(ds_tz) (asked for ${mode#timezone=}; auto_time_zone stays $(ds_get global auto_time_zone), the shell may not change it)"
         [[ $(ds_tz) == ${mode#timezone=} ]] || { ds_log "the time zone did not change"; return 2; } ;;
       watch) ds_log "watch: nothing changed now; whatever the run switches (TalkBack, animations) is put back and checked at the end" ;;
-      talkback)
-        node -e "import('$REPO/scripts/journeys/steps/talkback-tour.mjs').then(m=>m.turnTalkBackOn(m.driver('$S')))" >/dev/null 2>&1
-        ds_log "talkback: enabled_accessibility_services now $(ds_get secure enabled_accessibility_services), touch_exploration $(ds_get secure touch_exploration_enabled)"
-        [[ $(ds_get secure enabled_accessibility_services) == *talkback* ]] || { ds_log "TalkBack did not turn on"; return 2; }
-        ds_home ;;
       *) ds_log "unknown device setting mode $mode"; return 2 ;;
     esac
   done

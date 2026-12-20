@@ -142,7 +142,7 @@ export async function deploy({ root, env, exec = spawnExec, api, write = (text) 
   supabase(['db', 'push', '--linked', '--yes']);
   supabase(['functions', 'deploy', `--project-ref=${ref}`, '--use-api']);
   if (env.SENTRY_DSN_SERVER) {
-    supabase(['secrets', 'set', `--project-ref=${ref}`, '--env-file', 'PRIVATE'], { envFileText: `SENTRY_DSN_SERVER=${env.SENTRY_DSN_SERVER}\n` });
+    supabase(['secrets', 'set', `--project-ref=${ref}`, '--env-file', 'PRIVATE'], { envFileText: `SENTRY_DSN_SERVER=${env.SENTRY_DSN_SERVER}\nSENTRY_ENVIRONMENT=staging\n` });
   } else {
     write('staging deploy: SENTRY_DSN_SERVER is not set, so no server secret was changed\n');
   }

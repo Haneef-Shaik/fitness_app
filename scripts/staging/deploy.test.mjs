@@ -110,12 +110,12 @@ test('no secret is ever in a command line, a record or the output; the access to
   }
 });
 
-test('the server DSN is passed to `secrets set` through an env file that holds only that name', async () => {
+test('the server DSN is passed to `secrets set` through an env file that holds only the monitoring names', async () => {
   const f = fixture();
   try {
     await deploy({ root: f.root, env: ENV, exec: f.exec, api: f.api, write: f.write });
     const call = f.calls.find((c) => c.args.includes('secrets'));
-    assert.equal(call.envFile, `SENTRY_DSN_SERVER=${DSN}\n`);
+    assert.equal(call.envFile, `SENTRY_DSN_SERVER=${DSN}\nSENTRY_ENVIRONMENT=staging\n`);
     assert.ok(call.args.includes('--env-file'));
     assert.ok(!call.args.includes(DSN));
   } finally {

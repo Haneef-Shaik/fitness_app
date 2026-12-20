@@ -86,3 +86,16 @@ Method: `sed` on the guard, `pnpm exec jest src/lib/__tests__/monitoring.test.ts
 | N6 | messages not truncated | `truncates a long message so a server error cannot carry rows of data` |
 | N7 | the device name kept | `drops the member, the request, extras and the device name, and keeps the error` |
 | N8 | (metro.config.js) `sentry:` removed from the cache key | `the Metro cache key and EXPO_PUBLIC_SENTRY_DSN differs between a benchmark build and a normal one` |
+
+## Server monitoring (`supabase/functions/_shared/monitoring.ts`)
+
+Method: `sed` on the guard, `node --test scripts/backend/server-monitoring.test.mjs`, file restored.
+
+| # | Mutation | Failing test |
+|---|----------|--------------|
+| V1 | the request no longer dropped from an event | `scrubServerEvent drops the request, the user, headers, extras and the server name, ...` |
+| V2 | the service-role check replaced by `true` | `isServiceRoleBearer accepts only a token whose payload names the service role` |
+| V3 | `sendDefaultPii: true` | `the SDK starts once with no default PII and no tracing, and the scrubber` |
+| V4 | any DSN accepted | `without a DSN, or with one that is not an https Sentry address, nothing is loaded or sent` |
+| V5 | no flush before answering | `check sends one test message and waits for it to leave before answering` |
+| V6 | a failure while sending allowed to escape (catch removed) | `a monitoring failure never reaches the function that reported` (first run survived: only a failing SDK load was tested, so a throwing flush was added) |

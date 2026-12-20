@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  createServerMonitoring,
+  isServiceRoleBearer,
+  scrubServerEvent,
+} from '../../supabase/functions/_shared/monitoring.ts';
+
+// PL-2: error monitoring on the server (Edge Functions), run under Node with a fake SDK. What these hold: a function without a
+// DSN sends nothing and loads nothing; an event never carries the request, the member, headers or extras; and the monitoring
+// check can be asked for only with a service-role token.
+const DSN = 'https://publickey@o123.ingest.us.sentry.io/456';
+const b64 = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+const bearer = (role) => `Bearer ${b64({ alg: 'HS256' })}.${b64({ role })}.${'s'.repeat(40)}`;
+
+function fakeSdk({ flushes = true } = {}) {
+  const calls = { init: [], exceptions: [], messages: [], flush: [] };
+  return {
+    calls,
+    sdk: {
+      init: (options) => calls.init.push(options),
+      captureException: (error) => (calls.exceptions.push(error), 'exc-id'),
+      captureMessage: (message, level) => (calls.messages.push([message, level]), 'msg-id'),
+      flush: async (ms) => (calls.flush.push(ms), flushes),
+    },
+  };
+}
+const make = (overrides = {}) => {
+  const f = fakeSdk(overrides.sdk);
+  const monitoring = createServerMonitoring({ dsn: DSN, environment: 'staging', load: async () => f.sdk, ...overrides.options });
+  return { ...f, monitoring };
+};
+
+test('scrubServerEvent drops the request, the user, headers, extras and the server name, and cuts long messages', () => {
+  const out = scrubServerEvent({
+    request: { url: 'https://x/functions/v1/personal-image-url-v1', headers: { authorization: 'Bearer abc' }, data: '{"image":"k"}' },
+    user: { id: 'u' },
+    extra: { key: 'v' },
+    server_name: 'host',
+    contexts: { trace: { trace_id: 't' } },
+    message: 'm'.repeat(500),
+    exception: { values: [{ type: 'Error', value: 'v'.repeat(500) }] },
+    breadcrumbs: [{ category: 'fetch', data: { url: 'https://x' } }, { category: 'custom', timestamp: 1, data: { a: 1 } }],
+  });
+  for (const key of ['request', 'user', 'extra', 'server_name']) assert.ok(!(key in out), key);
+  assert.equal(out.message.length, 200);
+  assert.equal(out.exception.values[0].value.length, 200);
+  assert.equal(out.exception.values[0].type, 'Error');
+  assert.deepEqual(out.breadcrumbs, [{ category: 'custom', timestamp: 1 }]);
+  assert.deepEqual(out.contexts, { trace: { trace_id: 't' } });
+});
+
+test('without a DSN, or with one that is not an https Sentry address, nothing is loaded or sent', async () => {
+  for (const dsn of ['', undefined, 'http://k@o1.ingest.sentry.io/1', 'https://k@example.com/1']) {
+    let loaded = false;
+    const monitoring = createServerMonitoring({ dsn, environment: 'staging', load: async () => ((loaded = true), fakeSdk().sdk) });
+    assert.equal(await monitoring.report(new Error('boom')), undefined);
+    assert.equal(await monitoring.check(), undefined);
+    assert.equal(loaded, false);
+  }
+});
+
+test('the SDK starts once with no default PII and no tracing, and the scrubber', async () => {
+  const { calls, monitoring } = make();
+  await monitoring.report(new Error('a'));
+  await monitoring.report(new Error('b'));
+  assert.equal(calls.init.length, 1);
+  assert.deepEqual(
+    { dsn: calls.init[0].dsn, environment: calls.init[0].environment, sendDefaultPii: calls.init[0].sendDefaultPii, tracesSampleRate: calls.init[0].tracesSampleRate },
+    { dsn: DSN, environment: 'staging', sendDefaultPii: false, tracesSampleRate: 0 },
+  );
+  assert.equal(calls.init[0].beforeSend, scrubServerEvent);
+  assert.equal(calls.exceptions.length, 2);
+  assert.deepEqual(calls.flush, [2000, 2000]);
+});
+
+test('check sends one test message and waits for it to leave before answering', async () => {
+  const { calls, monitoring } = make();
+  assert.equal(await monitoring.check(), 'msg-id');
+  assert.deepEqual(calls.messages, [['FitLog staging monitoring check (server)', 'info']]);
+  assert.equal(calls.flush.length, 1);
+});
+
+test('a monitoring failure never reaches the function that reported', async () => {
+  const broken = createServerMonitoring({ dsn: DSN, environment: 'staging', load: async () => { throw new Error('no network'); } });
+  assert.equal(await broken.report(new Error('x')), undefined);
+  assert.equal(await broken.check(), undefined);
+  const f = fakeSdk();
+  f.sdk.flush = async () => {
+    throw new Error('socket closed');
+  };
+  const flaky = createServerMonitoring({ dsn: DSN, environment: 'staging', load: async () => f.sdk });
+  assert.equal(await flaky.report(new Error('x')), undefined);
+  const { monitoring } = make({ sdk: { flushes: false } });
+  assert.equal(await monitoring.check(), 'msg-id', 'a flush that times out still returns the id; the caller sees it in Sentry or not');
+});
+
+test('isServiceRoleBearer accepts only a token whose payload names the service role', () => {
+  assert.equal(isServiceRoleBearer(bearer('service_role')), true);
+  for (const header of [bearer('anon'), bearer('authenticated'), null, '', 'Bearer', 'Bearer a.b.c', 'Basic x', `Bearer ${b64({})}.${b64({ role: ['service_role'] })}.sig`]) {
+    assert.equal(isServiceRoleBearer(header), false, String(header));
+  }
+});

@@ -125,6 +125,12 @@ beforeEach(() => {
 });
 
 describe('payment entry online', () => {
+  test('G18.app: the reference is labelled as visible to the member, and the note as staff only', async () => {
+    await show(<PaymentScreen />);
+    expect(screen.getByText(t('paymentReferenceMemberVisible'))).toBeOnTheScreen();
+    expect(screen.getByText(t('paymentNoteStaffOnly'))).toBeOnTheScreen();
+  });
+
   test('owner confirms a payment: the server receipt number replaces the acknowledgement', async () => {
     await show(<PaymentScreen />);
     await enterAndConfirm();

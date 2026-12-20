@@ -227,11 +227,18 @@ export function PaymentScreen() {
           draft.setValue((d) => ({ ...d, reference }));
         }}
       />
+      {/* G18.api: a payment reference is free text a linked member reads on their receipt; the note never reaches them. */}
+      <AppText variant="caption" tone="muted">
+        {t('paymentReferenceMemberVisible')}
+      </AppText>
       <Field
         label={t('notes')}
         value={draft.value.note}
         onChangeText={(note) => draft.setValue((d) => ({ ...d, note }))}
       />
+      <AppText variant="caption" tone="muted">
+        {t('paymentNoteStaffOnly')}
+      </AppText>
       {review && (
         <Card>
           <AppText>{`${t('amount')}: ${formatMoney(amount)}`}</AppText>

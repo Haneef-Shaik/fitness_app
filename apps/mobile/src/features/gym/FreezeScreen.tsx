@@ -28,7 +28,9 @@ export function FreezeScreen() {
     memberId: string;
     membershipId?: string;
   }>();
-  const { gym, can } = useGym();
+  const { gym, can, role } = useGym();
+  // H1: reasons are staff text. The server already withholds them from a linked member; the screen never draws them for one either.
+  const staffText = role !== 'member';
   const { profile } = useMember();
   const router = useRouter();
   const { theme } = useTheme();
@@ -482,8 +484,8 @@ export function FreezeScreen() {
                         : 'freezeCancelled',
                 )}
               </AppText>
-              <AppText tone="muted">{f.reason}</AppText>
-              {f.decision_reason && <AppText>{f.decision_reason}</AppText>}
+              {staffText && <AppText tone="muted">{f.reason}</AppText>}
+              {staffText && f.decision_reason && <AppText>{f.decision_reason}</AppText>}
               {f.status === 'pending' && (
                 <>
                   {manager && (

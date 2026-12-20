@@ -746,6 +746,20 @@
       "doc": "docs/plan/GOALS.md#sc-5staff--gym-staff-skip-member-onboarding-new-18-dec"
     },
     {
+      "id": "MB-1.google",
+      "title": "Real Google sign-in on the phone *(new 20 Dec)*",
+      "owner": "S4 Member app",
+      "needs": [
+        "MB-1",
+        "SC-5",
+        "OW-3"
+      ],
+      "size": "M",
+      "track": "M3",
+      "label": "native Google sign-in",
+      "doc": "docs/plan/GOALS.md#mb-1google--real-google-sign-in-on-the-phone-new-20-dec"
+    },
+    {
       "id": "SC-6",
       "title": "Settings, privacy and account",
       "owner": "S5 Gym app",

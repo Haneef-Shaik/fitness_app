@@ -23,8 +23,12 @@ Read the goal's card in `docs/plan/GOALS.md`, the handoff and checkpoint files u
 - **retry**: the goal is sound and the failures are fixable. Write the guidance the next implementer
   needs: the root cause, the specific change, and the trap to avoid. Allowed only if fewer than 5
   attempts have been made in total.
-- **split**: the goal is too big or mixes concerns. Propose the new cards (id, title, lane, needs,
-  scope, Done-when) in the GOALS.md format. A person approves card changes; you only propose.
+- **split**: a last resort, used only when the goal holds two independent outcomes and each is at
+  least an M (one full session). Propose the new cards (id, title, lane, needs, scope, Done-when)
+  in the GOALS.md format. A person approves card changes; you only propose. Never split off a
+  review follow-up, a perf or device check of the goal's own code, a dependency install or a
+  docs/evidence task. Those are a **retry** whose guidance adds the missing Done-when work to
+  the same goal.
 - **hold**: something outside the goal blocks it: a missing need, a broken environment, an
   unanswered decision. Name the blocker precisely.
 - **escalate**: the owner must decide or act, because the card is wrong, the spec contradicts itself,

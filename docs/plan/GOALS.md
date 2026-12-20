@@ -942,6 +942,31 @@ onboarding, and a deep link does not skip it (`features/auth/`, the gym workspac
 - [ ] A new member, and an account that is both staff and member without a profile, still get member onboarding; the under-18 refusal and the resume-after-kill behaviour are unchanged (tests)
 - [ ] The staff journey passes on an Android release build in English and Hindi, evidence in `docs/evidence/SC-5.staff/`
 
+### MB-1.google · Real Google sign-in on the phone *(new 20 Dec)*
+- **Lane:** S4 Member app · **Size:** M · **Milestone:** M3 · **Label:** native Google sign-in
+- **Needs:** MB-1, SC-5, OW-3
+
+**Outcome.** A member taps "Continue with Google" on an Android build and signs in, or links Google from
+Security settings, with a real Google account against hosted staging. MB-1 built and tested the adapter
+with a local fake issuer; SC-5 draws the buttons only when a credential source exists. This goal writes
+the real credential source (the owner approved Google sign-in on staging on 20 Dec 2026, OW-3.later row 6).
+Apple stays out: iOS is untested and OW-4 is on hold.
+
+**PRD.** §§5.1; ID01–ID03.
+
+**Existing work.** `src/data/identity-providers.ts` (adapter and `CredentialSource`), `features/auth/provider-sign-in.ts`
+and `fake-credentials.ts`; staging has Google enabled with the web client; `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`
+is set in `apps/mobile/.env.staging`. An Android OAuth client for `com.fitlog.app` exists for the owner's
+dev keystore at `~/.fitlog-keys/fitlog-dev.keystore` (alias `fitlogdev`, password only in the owner's
+environment and password manager, never in the repo or a prompt).
+
+**Done when.**
+- [ ] A native Google credential source returns an ID token for the hashed nonce with the web client id from `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`; it is used only when that id is set, a cancel returns `cancelled`, and the buttons stay hidden when it is not set (unit tests, mutation-checked)
+- [ ] The new native dependency is declared, the app config and build still pass `pnpm check`, and no client secret, keystore password or token is read from or written to the repo
+- [ ] A dev build can be signed with the owner's dev keystore from a path and password in the environment (`.env.ops` names, documented in `.env.ops.example`), without changing the journey build's own application id or the generated `android/` folder in git
+- [ ] `supabase/config.toml` gains a Google provider section that reads its client id and secret from env, `skip_nonce_check = false`, and the local provider suite still passes
+- [ ] On the attached phone with a build signed by the dev keystore: sign in with Google against hosted staging and reach Today, sign out, sign in again, and link Google to an email account; a cancelled picker leaves the member signed out (journey, recorded in `docs/evidence/MB-1.google/`, no test account password or token in it)
+
 ### SC-6 · Settings, privacy and account
 - **Lane:** S5 Gym app · **Size:** M · **Milestone:** M3 · **Label:** settings screens
 - **Needs:** MS-2, MB-7

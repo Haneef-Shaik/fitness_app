@@ -100,10 +100,11 @@ These are the rules in `docs/23` §9. In short:
 
 ## 5. Work in steps, with a checkpoint after each
 
-Work through the card's scope in order. After each step:
-1. commit;
-2. update `docs/plan/runs/<ID>/checkpoint.md`: steps done, the next step, anything surprising;
-3. commit it.
+Work through the card's scope in order and commit after each step. Update
+`docs/plan/runs/<ID>/checkpoint.md` (steps done, the next step, anything surprising) only at
+stopping points: when you are near the turn limit, before a long build or device run, and when
+the scope is done. Commit it together with that step's work, not as a separate commit. On an S
+goal that finishes in one sitting, the handoff is enough and no checkpoint is needed.
 
 If you run out of turns, the next session resumes from the checkpoint. If the scope turns out wrong
 (missing something, or partly done already), note it in the checkpoint and the handoff. Do not

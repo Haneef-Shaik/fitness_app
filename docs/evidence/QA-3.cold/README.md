@@ -6,12 +6,12 @@ Phone: OnePlus CPH2381 (adb `f24d6dbc`, Android 14), own app id `com.fitlog.app.
 
 ## Builds
 
-| Build | Commit | Clean | Used for |
-| --- | --- | --- | --- |
-| `apk-base` (no trace) | `caa0edcd` (probe and harness on main's app code) | `dirty:false` | baseline, n=30 each |
-| `apk-trace` / `t1` / `t2` / `t3` (trace on) | `caa0edcd`, `8ebc318c`, `0b6893a9`, `4b7ceb85` | `dirty:false` | per-stage profile only, never the budget |
-| `apk-final` (no trace), sha256 `5c46df06...` | `cc72dfaf` (final app code) | `dirty:false` | final n=30 each |
-| `apk-final-fs2` (200% text) | `cc72dfaf` | `dirty:false` | built, **not run** (see Journeys) |
+| Build                                        | Commit                                            | Clean         | Used for                                 |
+| -------------------------------------------- | ------------------------------------------------- | ------------- | ---------------------------------------- |
+| `apk-base` (no trace)                        | `caa0edcd` (probe and harness on main's app code) | `dirty:false` | baseline, n=30 each                      |
+| `apk-trace` / `t1` / `t2` / `t3` (trace on)  | `caa0edcd`, `8ebc318c`, `0b6893a9`, `4b7ceb85`    | `dirty:false` | per-stage profile only, never the budget |
+| `apk-final` (no trace), sha256 `5c46df06...` | `cc72dfaf` (final app code)                       | `dirty:false` | final n=30 each                          |
+| `apk-final-fs2` (200% text)                  | `cc72dfaf`                                        | `dirty:false` | built, **not run** (see Journeys)        |
 
 Commits after `cc72dfaf` change only evidence and the handoff.
 
@@ -26,12 +26,12 @@ Commits after `cc72dfaf` change only evidence and the handoff.
 
 ## Results (n=30, 0 failures, 0 lost taps in each)
 
-| Profile | Build | Drawn p50 | Drawn p95 | Max | First tab tap p50 / p95 (incl. about 1.0 s tooling) | Evidence |
-| --- | --- | --- | --- | --- | --- | --- |
-| Reference | baseline `caa0edcd` | 4.57 s | 4.77 s | 4.80 s | 1.01 / 1.06 s | `baseline/reference/` |
-| Direct | baseline `caa0edcd` | 3.88 s | 4.02 s | 4.09 s | not recorded | `baseline/direct/` |
-| Reference | **final `cc72dfaf`** | **4.19 s** | **4.41 s** | 4.46 s | 1.04 / 1.08 s | `final/reference/` |
-| Direct | **final `cc72dfaf`** | **3.75 s** | **4.01 s** | 4.19 s | 1.03 / 1.08 s | `final/direct/` |
+| Profile   | Build                | Drawn p50  | Drawn p95  | Max    | First tab tap p50 / p95 (incl. about 1.0 s tooling) | Evidence              |
+| --------- | -------------------- | ---------- | ---------- | ------ | --------------------------------------------------- | --------------------- |
+| Reference | baseline `caa0edcd`  | 4.57 s     | 4.77 s     | 4.80 s | 1.01 / 1.06 s                                       | `baseline/reference/` |
+| Direct    | baseline `caa0edcd`  | 3.88 s     | 4.02 s     | 4.09 s | not recorded                                        | `baseline/direct/`    |
+| Reference | **final `cc72dfaf`** | **4.19 s** | **4.41 s** | 4.46 s | 1.04 / 1.08 s                                       | `final/reference/`    |
+| Direct    | **final `cc72dfaf`** | **3.75 s** | **4.01 s** | 4.19 s | 1.03 / 1.08 s                                       | `final/direct/`       |
 
 Run-to-run variation is about 0.1 s: an earlier run on `c9a2d75b` (before the last fix, which does not touch the normal path) read reference p50 4.21 / p95 4.29 s and direct p50 3.81 / p95 3.89 s. The trace build `4b7ceb85` read p50 4.17 / p95 4.28 s on the reference profile. `am start -W` TotalTime p50 is 0.85 to 0.96 s throughout.
 
@@ -39,14 +39,14 @@ Run-to-run variation is about 0.1 s: an earlier run on `c9a2d75b` (before the la
 
 ## Where the time goes (reference profile, median from launch, `trace/`)
 
-| Stage | Baseline (`trace0`) | Final-code trace (`t3`) |
-| --- | --- | --- |
-| JS bundle running (`layout-module`) | 0.81 s | 0.79 s |
-| Splash hidden (fonts and theme ready) | 0.94 s | 1.11 s |
-| Signed-in start known | 1.55 s | 1.29 s |
-| Account check answered (`gate-ready`) | 2.24 s | 2.42 s |
-| Workspace store open | 3.01 s | 2.74 s |
-| Today committed | 3.24 s | 2.99 s |
+| Stage                                 | Baseline (`trace0`) | Final-code trace (`t3`) |
+| ------------------------------------- | ------------------- | ----------------------- |
+| JS bundle running (`layout-module`)   | 0.81 s              | 0.79 s                  |
+| Splash hidden (fonts and theme ready) | 0.94 s              | 1.11 s                  |
+| Signed-in start known                 | 1.55 s              | 1.29 s                  |
+| Account check answered (`gate-ready`) | 2.24 s              | 2.42 s                  |
+| Workspace store open                  | 3.01 s              | 2.74 s                  |
+| Today committed                       | 3.24 s              | 2.99 s                  |
 
 ## What was changed in the shell (test first, mutation checked, see `*-mutations.txt`)
 

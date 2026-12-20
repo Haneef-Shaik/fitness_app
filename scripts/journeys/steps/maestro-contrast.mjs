@@ -18,9 +18,21 @@ const esc = (v) =>
 
 /** Maestro's `hierarchy` JSON (possibly after a few log lines) as the XML shape of `uiautomator dump`. */
 export function hierarchyToXml(output) {
-  const start = output.indexOf('{');
-  if (start < 0) throw new Error('maestro hierarchy printed no tree');
-  const root = JSON.parse(output.slice(start));
+  // Log lines may come before or after the tree, and may hold braces: the tree is the first `{` that starts a parsable object.
+  const end = output.lastIndexOf('}');
+  let root = null;
+  for (
+    let at = output.indexOf('{');
+    at >= 0 && at < end && !root;
+    at = output.indexOf('{', at + 1)
+  ) {
+    try {
+      root = JSON.parse(output.slice(at, end + 1));
+    } catch {
+      root = null;
+    }
+  }
+  if (!root) throw new Error('maestro hierarchy printed no tree');
   const node = (n) => {
     const a = n.attributes ?? {};
     const text = a.text || a.hintText || '';
@@ -58,6 +70,7 @@ function maestroHierarchy(serial) {
   });
 }
 
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const screenshot = (serial) =>
   execFileSync('adb', ['-s', serial, 'exec-out', 'screencap', '-p'], {
     maxBuffer: 64 * 1024 * 1024,
@@ -75,11 +88,13 @@ export async function run({ serial, dir, args = {}, deps = {} }) {
     shot = take(serial);
     xml = hierarchyToXml(await read(serial));
     settled = sameScreen(take(serial), shot);
+    if (!settled) await (deps.pause ?? sleep)(1000);
   }
   const measured = measureScreen(name, shot, xml, { density: args.density ?? 3 });
   const file = `contrast-${name.replace(/[^A-Za-z0-9]+/g, '-')}.png`;
   writeFileSync(join(dir, file), shot);
-  // A ticking clock changes a few pixels in every picture; the screen is still the one measured, so it is recorded, not failed.
+  // The picture and the hierarchy must show the same screen, or the boxes sit on the wrong pixels: a screen that never settles fails.
+  if (!settled) problems.push(`${name}: the screen kept changing; no steady capture`);
   problems.push(...measured.problems);
   return { stages: [{ ...measured, file, settled, source: 'maestro hierarchy' }], problems };
 }

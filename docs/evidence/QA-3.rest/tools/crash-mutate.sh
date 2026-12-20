@@ -49,10 +49,16 @@ a="where status='running' and kind=any(p_kinds) and lease_expires_at<=now() orde
 assert a in s, 'the mutant anchor no longer matches'
 open(sys.argv[1]+'.mut','w').write(s.replace(a,"where status='running' and kind=any(p_kinds) order by",1))
 PY
+[[ -s "$ORIG.mut" ]] || { echo "mutant D was not made (anchor missing); stopping"; exit 1; }
+# If this script is interrupted while mutant D is installed, the original claim function goes back.
+trap 'P < "$ORIG" >/dev/null 2>&1; cp "$SAVED" scripts/backend/account-worker.mjs 2>/dev/null' INT TERM
 P < "$ORIG.mut"
 run
 P < "$ORIG"
+trap - INT TERM
 SUM() { P -At -c "select md5(pg_get_functiondef('private.account_job_claim(text,text[],integer,integer)'::regprocedure))"; }
-echo "## D restored: claim function checksum $(SUM) (before the mutant: $BEFORE)"
+AFTER=$(SUM)
+echo "## D restored: claim function checksum $AFTER (before the mutant: $BEFORE)"
+[[ "$AFTER" == "$BEFORE" ]] || { echo "the claim function was NOT restored"; exit 1; }
 echo "## no mutant (restored)"; run
 git diff --stat scripts/backend/account-worker.mjs

@@ -122,3 +122,71 @@ test('run keeps the token out of the error when the phone refuses the link, and 
     /somewhere other than the app/,
   );
 });
+
+test('run asks the admin API for a recovery link for this member with the secret key, and fails if the app did not receive the link', async () => {
+  const calls = [];
+  const fetch = async (url, options) => {
+    calls.push([String(url), options]);
+    return String(url).includes('generate_link')
+      ? reply(200, {}, { action_link: `${JOURNEY_API_URL}/auth/v1/verify?token=T` })
+      : reply(307, { location: 'fitlog://auth/callback#access_token=SECRET&type=recovery' });
+  };
+  await run({ serial: 's', account, keys, deps: { fetch, adb: () => 'Starting: Intent' } });
+  const [url, options] = calls[0];
+  assert.match(url, /\/auth\/v1\/admin\/generate_link$/);
+  assert.deepEqual(JSON.parse(options.body), {
+    type: 'recovery',
+    email: account.email,
+    redirect_to: 'fitlog://auth/callback',
+  });
+  assert.equal(options.headers.apikey, keys.secretKey);
+  assert.equal(options.headers.Authorization, `Bearer ${keys.secretKey}`);
+  await assert.rejects(
+    run({
+      serial: 's',
+      account,
+      keys,
+      deps: { fetch, adb: () => 'Error: Activity not started, unable to resolve Intent' },
+    }),
+    (error) => /did not receive/.test(error.message) && !/SECRET/.test(error.message),
+  );
+});
+
+test('run refuses a redirect with shell characters in it before adb is called, and a missing link or location', async () => {
+  for (const location of [
+    "fitlog://auth/callback#a=1'; rm -rf /",
+    'fitlog://x$(id)',
+    'fitlog://x y',
+    'fitlog://x`id`',
+  ]) {
+    let called = false;
+    const fetch = async (url) =>
+      String(url).includes('generate_link')
+        ? reply(200, {}, { action_link: `${JOURNEY_API_URL}/auth/v1/verify?token=T` })
+        : reply(303, { location });
+    await assert.rejects(
+      run({ serial: 's', account, keys, deps: { fetch, adb: () => ((called = true), '') } }),
+      /somewhere other than the app/,
+    );
+    assert.equal(called, false, location);
+  }
+  const none = async () => reply(200, {}, {});
+  await assert.rejects(
+    run({ serial: 's', account, keys, deps: { fetch: none, adb: () => '' } }),
+    /made no reset link/,
+  );
+  const noLocation = async (url) =>
+    String(url).includes('generate_link')
+      ? reply(200, {}, { action_link: `${JOURNEY_API_URL}/auth/v1/verify?token=T` })
+      : reply(303);
+  await assert.rejects(
+    run({ serial: 's', account, keys, deps: { fetch: noLocation, adb: () => '' } }),
+    /did not redirect/,
+  );
+});
+
+test('RL is judged by the member data staying untouched', () => {
+  assert.deepEqual(JOURNEYS.RL.check({ server: { sessions: [] } }), []);
+  assert.notDeepEqual(JOURNEYS.RL.check({ server: { sessions: [{ id: 'a' }] } }), []);
+  assert.equal(JOURNEYS.CL.steps.at(-1).args.density, 3);
+});

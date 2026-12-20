@@ -9,6 +9,7 @@ import {
   isLargeText,
   measureScreen,
   sameScreen,
+  summariseControls,
   textContrasts,
 } from './contrast.mjs';
 
@@ -250,4 +251,42 @@ test('controlContrasts measures a control by its fill or its border against the 
     controlContrasts(image, tree(control([250, 150, 400, 250], 'Off'))).measured,
     [],
   );
+});
+
+test('summariseControls counts, rounds, caps at ten and puts the lowest first; empty gives zeros', () => {
+  const entry = (ratio) => ({ name: 'c', ratio });
+  const measured = [1.234, 2.999, 3, 3.0001, 4, 5, 6, 7, 8, 9, 10, 11].map(entry);
+  const summary = summariseControls({ measured, borderless: [entry(1), entry(1)] });
+  assert.equal(summary.measured, 12);
+  assert.equal(summary.under3, 2, '3.0 and 3.0001 are not under 3:1');
+  assert.equal(summary.borderless, 2);
+  assert.equal(summary.lowest.length, 10);
+  assert.equal(summary.lowest[0].ratio, 1.23);
+  assert.deepEqual(summariseControls({ measured: [], borderless: [] }), {
+    measured: 0,
+    under3: 0,
+    borderless: 0,
+    lowest: [],
+  });
+});
+
+test('controlContrasts skips small controls, measures one flush with the screen edge, and names it from its description', () => {
+  const image = decodePng(
+    png(100, 100, (x, y) => (x < 100 && y < 40 ? [200, 255, 0] : [255, 253, 247])),
+  );
+  const named = (b, extra) =>
+    `<node index="0" text="" content-desc="${extra}" class="android.widget.Button" package="x" clickable="true" bounds="[${b[0]},${b[1]}][${b[2]},${b[3]}]" />`;
+  const result = controlContrasts(
+    image,
+    tree(
+      named([0, 0, 100, 40], 'Flush with the top and sides'),
+      named([10, 60, 30, 80], 'Too small'),
+    ),
+  );
+  assert.deepEqual(
+    result.measured.map((m) => m.name),
+    ['Flush with the top and sides'],
+  );
+  assert.ok(Number.isFinite(result.measured[0].ratio) && result.measured[0].ratio > 1.1);
+  assert.deepEqual(result.borderless, []);
 });

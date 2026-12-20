@@ -98,7 +98,7 @@ export function turnTalkBackOff(d) {
   for (let i = 0; i < 14 && talkbackOn(d); i += 1) {
     const xml = readTree(d);
     const target =
-      centreOf(xml, "Don't allow", SYSTEM_PACKAGES) ??
+      centreOf(xml, /^Don['\u2019]t allow$/, SYSTEM_PACKAGES) ??
       (has(xml, 'Stop TalkBack?') ? centreOf(xml, 'Stop', SYSTEM_PACKAGES) : null) ??
       centreOf(xml, 'Turn off TalkBack', SYSTEM_PACKAGES) ??
       (has(xml, 'Remove animations') ? centreOf(xml, 'TalkBack', SYSTEM_PACKAGES) : null) ??

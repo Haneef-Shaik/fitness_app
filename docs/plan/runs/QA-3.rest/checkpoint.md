@@ -27,3 +27,6 @@ Coordinator: box 3 is now measurement + cause (met); budget is QA-3.cold. Remain
 ## Resume point (20 Dec, after the 300-turn stop)
 All box-1 phone journeys pass on trial builds (WK, SN, CK, CC; PERM chain, CT with sign-in screens, RM steady steps). Clean APKs of 676194c9 are at /private/tmp/fitlog-qa3rest/h-apk and h-apk-fs2 (dirty false). Evidence chain /private/tmp/fitlog-qa3rest/final-chain.sh writes /private/tmp/fitlog-qa3rest/ev2 (+ ev2-logs/chain.log): f1 WK pass, f2 CK pass, f3 CC failed once (Save tap missed; flow fixed, rerun), f4 SN pass, f5 RM failed (toggle missed; retry loop added in device-settings.sh, rerun), then f6 a11y, f7 RC at 200%, f8/f9 cold start, f10/f11 time zone.
 To do: rerun f5 RM+AC01, f3 CC, f2 CK, f1 WK (final code) after the chain; copy ev2 into docs/evidence/QA-3.rest/phone (exclude maestro.log, screen-hierarchy, commands.json); README, a11y-audit, handoff; gates (pnpm check, native export, node tests, check-auth-config); stop replay; release lock.
+
+## Attempt 2 (20 Dec 2026)
+Done: cold-start text, logger contrast (CL), control edges, operator link (RL), mutant D, other-lane files, TalkBack removed (owner skip), gates, reviews. Phone restored, replay stopped, lock released. Nothing left to resume except the final commit and hand-back.

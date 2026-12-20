@@ -118,3 +118,45 @@ test('turnTalkBackOff opens Accessibility settings when no known screen is up, a
   assert.equal(d.taps.length, 0);
   assert.ok(d.calls.some((c) => c.includes('android.settings.ACCESSIBILITY_SETTINGS')));
 });
+
+test('turnTalkBackOff answers the permission prompt whichever apostrophe it uses, and only in a system package', () => {
+  const curly = fakePhone([
+    tree(sys('text="Don\u2019t allow" class="android.widget.Button"', [0, 0, 20, 20])),
+    tree(
+      sys('text="Stop TalkBack?" class="android.widget.TextView"', [0, 0, 10, 10]),
+      sys('text="Stop" class="android.widget.Button"', [0, 0, 14, 14]),
+    ),
+  ]);
+  assert.equal(turnTalkBackOff(curly), true);
+  assert.deepEqual(curly.taps[0], [10, 10]);
+  // the same button in a game is not tapped: the restore never touches an app that is not a system screen
+  const game = fakePhone(
+    [
+      tree(
+        node('text="Don\'t allow" class="android.widget.Button"', [0, 0, 20, 20]).replace(
+          APP_ID,
+          'com.game',
+        ),
+      ),
+    ],
+    { stopWorks: false },
+  );
+  assert.equal(turnTalkBackOff(game), false);
+  assert.ok(!game.taps.some((t) => t[0] === 10 && t[1] === 10));
+});
+
+test('turnTalkBackOff presses the Turn off TalkBack row and does not press a Stop with no Stop TalkBack? title', () => {
+  const row = fakePhone([
+    tree(sys('text="Turn off TalkBack" class="android.widget.Button"', [0, 0, 14, 14])),
+  ]);
+  assert.equal(turnTalkBackOff(row), true);
+  assert.deepEqual(row.taps, [[7, 7]]);
+  const stray = fakePhone(
+    [tree(sys('text="Stop" class="android.widget.Button"', [0, 0, 14, 14]))],
+    {
+      stopWorks: false,
+    },
+  );
+  assert.equal(turnTalkBackOff(stray), false);
+  assert.ok(stray.taps.length === 0, 'a Stop button under no Stop TalkBack? title is not pressed');
+});

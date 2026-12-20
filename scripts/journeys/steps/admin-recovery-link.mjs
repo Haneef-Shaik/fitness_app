@@ -38,11 +38,15 @@ export async function run({ serial, account, keys, deps = {} }) {
   // in an error message (the token in it is a secret of the replay account).
   if (!/^fitlog:\/\/[A-Za-z0-9/_.\-?=&#%~+]+$/.test(location))
     throw new Error('the reset link redirects somewhere other than the app');
+  let started = '';
   try {
-    adb('shell', `am start -a android.intent.action.VIEW -d '${location}' -p ${APP_ID}`);
+    started = adb('shell', `am start -a android.intent.action.VIEW -d '${location}' -p ${APP_ID}`);
   } catch {
     throw new Error('opening the reset link on the phone failed');
   }
+  // `am start` exits 0 when it could not start anything: without this the refusal below would pass for a link the app never got.
+  if (/^Error/m.test(String(started ?? '')))
+    throw new Error('the app did not receive the reset link');
   return {
     stages: [
       { name: 'Operator reset link opened', shape: linkShape(location), status: answer.status },

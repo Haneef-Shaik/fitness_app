@@ -512,6 +512,14 @@
       "note": "follows G14.hi; owner 20 Dec 2026: Hindi once the whole app is ready",
       "by": "session:coordinator",
       "at": "2026-12-20T16:49:36.414Z"
+    },
+    "PL-2": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/pl-2",
+      "note": "claimed 20 Dec, attempt 1; staging only, free plan, owner-provisioned OW-3 accounts",
+      "by": "session:implementer",
+      "at": "2026-12-20T16:50:28.306Z"
     }
   }
 }

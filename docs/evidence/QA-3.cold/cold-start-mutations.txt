@@ -35,3 +35,5 @@ not ok 10 - the loop yields to the event loop between probes, so a proxy served 
 restored:
 # pass 24
 # fail 0
+# build-apk.mjs --startup-trace and startup-trace.ts mutations (QA-3.cold)
+flag always on: build-apk test 4 and 8 fail; flag never on: build-apk test file fails (2nd 'trace on' assertion); startup-trace 'if (false) return' mutant: jest 'writes nothing when it is off' fails

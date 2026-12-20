@@ -1,7 +1,7 @@
 #!/bin/zsh
-# QA-3.cold (copy of QA-3.rest tools/phone-run.sh, own lock owner id, own replay fitlog_qa3cold_replay 637xx): runs the journey suite on the shared phone (OnePlus CPH2381, adb f24d6dbc) under the phone lock, with the suite's own
+# QA-3.cold (copy of QA-3.rest tools/phone-run.sh, own lock owner id, own replay fitlog_qa3cold_replay 640xx): runs the journey suite on the shared phone (OnePlus CPH2381, adb f24d6dbc) under the phone lock, with the suite's own
 # application id (com.fitlog.app.journeys; never com.fitlog.app or com.fitlog.app.bench), against this goal's disposable replay
-# (fitlog_qa3cold_replay, 637xx; never the shared stack on 55321). Google Play Protect's "Send app for a security check?" is answered
+# (fitlog_qa3cold_replay, 640xx; never the shared stack on 55321). Google Play Protect's "Send app for a security check?" is answered
 # "Don't send" while the runner installs. The stay-awake setting is restored afterwards, the app is uninstalled, the lock is released.
 #   zsh phone-run.sh <results dir> <run.mjs arguments...>      (give --apk <apk> --stack-dir <replay dir> and --only ...)
 RESULTS=$1; shift
@@ -11,7 +11,7 @@ ME=qa-3-cold-implementer-aff71cd912f8adfa9
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../../.." && pwd)
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home ANDROID_HOME=$HOME/Library/Android/sdk
-export JOURNEY_PORT_BLOCK=637 JOURNEY_PROJECT_ID=fitlog_qa3cold_replay
+export JOURNEY_PORT_BLOCK=640 JOURNEY_PROJECT_ID=fitlog_qa3cold_replay
 until mkdir /private/tmp/fitlog-phone.lock 2>/dev/null; do echo "phone lock held by $(cat /private/tmp/fitlog-phone.lock/owner 2>/dev/null); retrying in 240 s"; sleep 240; done
 echo $ME > /private/tmp/fitlog-phone.lock/owner
 WATCH=

@@ -248,4 +248,19 @@ describe('what a message may carry (PL-2 review)', () => {
     }).start();
     expect(calls.init[0]?.beforeBreadcrumb).toBe(scrubBreadcrumb);
   });
+
+  it('replaces an address that holds no id and no token, in the message and in the exception text', () => {
+    const text =
+      'GET https://abc.supabase.co/rest/v1/body_entries?weight=81 and http://10.0.0.5:54321/rest/v1/meals?kcal=400 failed';
+    const out = scrubEvent({
+      message: text,
+      exception: { values: [{ type: 'Error', value: text }] },
+    });
+    const sent = JSON.stringify(out);
+    expect(out.message).toBe('GET [url] and [url] failed');
+    expect(out.exception.values?.[0]?.value).toBe('GET [url] and [url] failed');
+    for (const leak of ['abc.supabase.co', 'weight=81', '10.0.0.5', 'kcal=400']) {
+      expect(sent).not.toContain(leak);
+    }
+  });
 });

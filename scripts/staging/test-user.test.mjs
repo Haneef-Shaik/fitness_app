@@ -3,7 +3,8 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createTestUser, rowCountsSql, testAccount } from './test-user.mjs';
+import { createTestUser, rotateTestPassword, rowCountsSql, testAccount } from './test-user.mjs';
+import { writeFileSync } from 'node:fs';
 
 // PL-2 box 2: a clearly named staging test account, confirmed through the auth admin API (so no email is sent), taken through
 // onboarding by the member's own RPCs, with its password kept in a private file outside the repository. The keys are made up.
@@ -140,4 +141,77 @@ test('rowCountsSql counts only the one owner, by a validated uuid, and only read
   assert.match(sql, /meal_items/);
   assert.doesNotMatch(sql, /\b(insert|update|delete|drop|alter|truncate)\b|;/i);
   assert.throws(() => rowCountsSql("x'; drop table profiles; --"), /uuid/);
+});
+
+test('rotateTestPassword sets a new password through the admin API, rewrites the 0600 file, and prints nothing secret', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fitlog-tu-'));
+  const credentialsFile = join(dir, 'staging-test-account.env');
+  const oldPassword = 'OldPasswordValue0123456789abcd1';
+  writeFileSync(
+    credentialsFile,
+    `STAGING_TEST_EMAIL=pl2-staging-test-abc@fitlog-staging.invalid\nSTAGING_TEST_PASSWORD=${oldPassword}\nSTAGING_TEST_USER_ID=479c8167-d255-4888-8aed-2901112ea6bb\n`,
+    { mode: 0o644 },
+  );
+  const h = harness();
+  const out = [];
+  try {
+    const result = await rotateTestPassword({
+      env: ENV,
+      api: h.api,
+      send: h.send,
+      credentialsFile,
+      write: (text) => out.push(text),
+    });
+    const put = h.calls.find((c) => c.url.includes('/auth/v1/admin/users/'));
+    assert.equal(put.method, 'PUT');
+    assert.equal(
+      put.url,
+      `https://${STAGING}.supabase.co/auth/v1/admin/users/479c8167-d255-4888-8aed-2901112ea6bb`,
+    );
+    assert.deepEqual(Object.keys(put.body), ['password']);
+    assert.notEqual(put.body.password, oldPassword);
+    assert.match(put.body.password, /^[A-Za-z0-9]{28,}$/);
+    const saved = readFileSync(credentialsFile, 'utf8');
+    assert.ok(saved.includes(`STAGING_TEST_PASSWORD=${put.body.password}\n`));
+    assert.ok(!saved.includes(oldPassword));
+    assert.match(saved, /^STAGING_TEST_EMAIL=pl2-staging-test-abc@fitlog-staging\.invalid$/m);
+    assert.match(saved, /^STAGING_TEST_USER_ID=479c8167-d255-4888-8aed-2901112ea6bb$/m);
+    assert.equal(statSync(credentialsFile).mode & 0o777, 0o600);
+    const text = out.join('') + JSON.stringify(result);
+    assert.ok(!text.includes(put.body.password) && !text.includes(oldPassword));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('GUARD: nothing is rotated on a project that is not the staging project, and the file is kept if the call fails', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fitlog-tu-'));
+  const credentialsFile = join(dir, 'staging-test-account.env');
+  const original =
+    'STAGING_TEST_EMAIL=a@fitlog-staging.invalid\nSTAGING_TEST_PASSWORD=keepme0123456789abcdefghijk1\nSTAGING_TEST_USER_ID=479c8167-d255-4888-8aed-2901112ea6bb\n';
+  writeFileSync(credentialsFile, original);
+  try {
+    const wrong = harness({ name: 'fitness_log_production' });
+    await assert.rejects(
+      () =>
+        rotateTestPassword({
+          env: ENV,
+          api: wrong.api,
+          send: wrong.send,
+          credentialsFile,
+          write() {},
+        }),
+      /not named/,
+    );
+    assert.equal(wrong.calls.length, 0);
+    const api = harness().api;
+    const send = async () => ({ ok: false, status: 500, text: async () => '{}' });
+    await assert.rejects(
+      () => rotateTestPassword({ env: ENV, api, send, credentialsFile, write() {} }),
+      /failed with 500/,
+    );
+    assert.equal(readFileSync(credentialsFile, 'utf8'), original);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

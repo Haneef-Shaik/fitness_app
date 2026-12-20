@@ -8,6 +8,7 @@ import { readNamed } from './env-file.mjs';
 
 // PL-2 box 2: creates (and later checks the rows of) the clearly named STAGING test account the phone run signs in with.
 //   node scripts/staging/test-user.mjs create --env-file <.env.ops> [--credentials <file>]
+//   node scripts/staging/test-user.mjs rotate --env-file <.env.ops> [--credentials <file>]
 //   node scripts/staging/test-user.mjs rows   --env-file <.env.ops> [--credentials <file>]
 // The account is confirmed through the auth admin API (the staging secret key is fetched into memory and never printed), so
 // no email is sent, then taken through onboarding by the member's own RPCs, the path scripts/backend/verify-onboarding.mjs
@@ -31,17 +32,23 @@ const SETUP_STEPS = [
   ['body', { activity: 'moderate' }],
 ];
 
-/** The account: a reserved address, a letters-and-digits password (adb input mangles symbols), and a name that says what it is. */
+/** A letters-and-digits password (adb input mangles symbols). */
+function newPassword() {
+  return (
+    randomBytes(21)
+      .toString('base64')
+      .replace(/[^A-Za-z0-9]/g, '')
+      .padEnd(28, 'A')
+      .slice(0, 28) + 'a1'
+  );
+}
+
+/** The account: a reserved address, a letters-and-digits password, and a name that says what it is. */
 export function testAccount(run) {
   if (!/^[a-z0-9-]{1,40}$/.test(run)) throw new Error('the run label must be plain');
   return {
     email: `pl2-staging-test-${run}@fitlog-staging.invalid`,
-    password:
-      randomBytes(21)
-        .toString('base64')
-        .replace(/[^A-Za-z0-9]/g, '')
-        .padEnd(28, 'A')
-        .slice(0, 28) + 'a1',
+    password: newPassword(),
     name: 'STAGING TEST ACCOUNT (PL-2)',
   };
 }
@@ -125,6 +132,52 @@ export async function createTestUser({
   return { userId: created.id, email: account.email };
 }
 
+/**
+ * Gives the saved test account a new password through the auth admin API and rewrites the private file. The new value is never
+ * printed or returned; the file keeps its old content if the call fails.
+ */
+export async function rotateTestPassword({
+  env,
+  api,
+  send = fetch,
+  credentialsFile = DEFAULT_CREDENTIALS,
+  write = (text) => process.stdout.write(text),
+}) {
+  const call = api ?? apiGet(env.SUPABASE_ACCESS_TOKEN);
+  const ref = await assertStagingTarget({ env, api: call });
+  const saved = readNamed(credentialsFile, ['STAGING_TEST_EMAIL', 'STAGING_TEST_USER_ID']);
+  if (!UUID.test(saved.STAGING_TEST_USER_ID)) throw new Error('the saved user id is not a uuid');
+  const keyResponse = await call(`/v1/projects/${ref}/api-keys?reveal=true`);
+  if (!keyResponse.ok)
+    throw new Error(`reading the staging keys failed with status ${keyResponse.status}`);
+  const admin = (await keyResponse.json()).find((key) => key.name === 'service_role')?.api_key;
+  if (!admin) throw new Error('the staging project is missing its service-role key');
+  const password = newPassword();
+  const response = await send(
+    `https://${ref}.supabase.co/auth/v1/admin/users/${saved.STAGING_TEST_USER_ID}`,
+    {
+      method: 'PUT',
+      headers: {
+        apikey: admin,
+        Authorization: `Bearer ${admin}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ password }),
+    },
+  );
+  if (!response.ok) throw new Error(`users failed with ${response.status}`);
+  writeFileSync(
+    credentialsFile,
+    `STAGING_TEST_EMAIL=${saved.STAGING_TEST_EMAIL}\nSTAGING_TEST_PASSWORD=${password}\nSTAGING_TEST_USER_ID=${saved.STAGING_TEST_USER_ID}\n`,
+    { mode: 0o600 },
+  );
+  chmodSync(credentialsFile, 0o600);
+  write(
+    `staging test account password rotated for user ${saved.STAGING_TEST_USER_ID}; new value in ${credentialsFile}\n`,
+  );
+  return { userId: saved.STAGING_TEST_USER_ID };
+}
+
 /** Counts of one account's rows, as one read-only query. The id is checked as a uuid before it is put in the text. */
 export function rowCountsSql(userId) {
   if (!UUID.test(userId)) throw new Error('the owner must be a uuid');
@@ -141,6 +194,10 @@ async function main(argv) {
   const credentialsFile = at('--credentials') ?? DEFAULT_CREDENTIALS;
   if (command === 'create') {
     await createTestUser({ env, credentialsFile });
+    return 0;
+  }
+  if (command === 'rotate') {
+    await rotateTestPassword({ env, credentialsFile });
     return 0;
   }
   if (command === 'rows') {
@@ -161,7 +218,7 @@ async function main(argv) {
     return 0;
   }
   process.stderr.write(
-    'usage: test-user.mjs create|rows --env-file <.env.ops> [--credentials <file>]\n',
+    'usage: test-user.mjs create|rotate|rows --env-file <.env.ops> [--credentials <file>]\n',
   );
   return 2;
 }

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   createServerMonitoring,
@@ -168,4 +169,25 @@ test('every request-like breadcrumb kind is dropped on the server', () => {
     breadcrumbs: ['xhr', 'fetch', 'console'].map((category) => ({ category, data: { a: 1 } })),
   });
   assert.deepEqual(out.breadcrumbs, []);
+});
+
+test('an address that holds no id and no token is replaced, in the message and in the exception text', () => {
+  const text =
+    'GET https://abc.supabase.co/rest/v1/body_entries?weight=81 and http://10.0.0.5:54321/rest/v1/meals?kcal=400 failed';
+  const out = scrubServerEvent({
+    message: text,
+    exception: { values: [{ type: 'Error', value: text }] },
+  });
+  assert.equal(out.message, 'GET [url] and [url] failed');
+  assert.equal(out.exception.values[0].value, 'GET [url] and [url] failed');
+  const sent = JSON.stringify(out);
+  for (const leak of ['abc.supabase.co', 'weight=81', '10.0.0.5', 'kcal=400'])
+    assert.ok(!sent.includes(leak), leak);
+});
+
+test('the gateway verifies the token for monitoring-check-v1, and no function turns that off', () => {
+  const config = readFileSync(new URL('../../supabase/config.toml', import.meta.url), 'utf8');
+  // The function trusts the role in a bearer token, which is safe only because the gateway has checked its signature.
+  assert.match(config, /^\[functions\.monitoring-check-v1\]\s*\nverify_jwt = true\s*$/m);
+  assert.ok(!/^\s*verify_jwt\s*=\s*false/m.test(config), 'no function sets verify_jwt = false');
 });

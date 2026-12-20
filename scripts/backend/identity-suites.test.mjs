@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { parseToml } from './auth-config.mjs';
 import { harness, resolveTarget, verifyLink } from './identity-harness.mjs';
 import { LOCAL_API_URL, projectId, REPO_ROOT } from './local-stack.mjs';
 import { REPLAY_PROJECT_ID, REPLAY_SUITES, replayConfig, verify } from './replay-project.mjs';
@@ -182,4 +183,20 @@ test('adult-age dates follow Postgres for 29 February', () => {
   assert.equal(yearsBefore('2026-12-03', 18), '2008-12-03');
   assert.equal(yearsBefore('2044-02-29', 18), '2026-02-28');
   assert.equal(dayAfter('2008-12-31'), '2009-01-01');
+});
+
+test('config.toml carries the Google provider section: id and secret from the environment, nonce always checked', () => {
+  const shared = readFileSync(join(REPO_ROOT, 'supabase/config.toml'), 'utf8');
+  const google = parseToml(shared)['auth.external.google'];
+  assert.ok(google, 'the [auth.external.google] section is missing');
+  assert.equal(google.client_id, 'env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)');
+  assert.equal(google.secret, 'env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)');
+  assert.equal(google.skip_nonce_check, 'false');
+  // Off until a value is supplied, so a stack without the secret still starts; never a literal id or secret.
+  assert.equal(google.enabled, 'false');
+  assert.doesNotMatch(google.client_id, /apps\.googleusercontent\.com/);
+  // The replay still gets its own fake-issuer slot beside it.
+  const replay = replayConfig(shared);
+  assert.match(replay, /\[auth\.external\.google\]/);
+  assert.match(replay, /\[auth\.external\.keycloak\]\nenabled = true/);
 });

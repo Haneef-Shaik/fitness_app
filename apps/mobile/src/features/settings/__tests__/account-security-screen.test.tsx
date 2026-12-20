@@ -293,6 +293,7 @@ describe('linking Google from Security settings (MB-1.google)', () => {
     await press('Link Google');
     expect(screen.getByRole('button', { name: 'Link Google' })).toBeOnTheScreen();
     expect(screen.queryByRole('alert')).toBeNull();
+    expectNoSupportReference();
     expect(screen.queryByText(/is linked/)).toBeNull();
   });
 

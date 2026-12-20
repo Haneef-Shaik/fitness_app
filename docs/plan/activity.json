@@ -2813,5 +2813,17 @@
     "by": "session:implementer",
     "at": "2026-12-20T18:19:11.448Z",
     "id": "a-1797790751448-nh6dpp"
+  },
+  {
+    "kind": "update",
+    "goal": "PL-2",
+    "from": "claimed",
+    "to": "in review",
+    "who": "implementer",
+    "ref": "plan/pl-2@1b8922db",
+    "note": "attempt 2 ready for verification",
+    "by": "session:implementer",
+    "at": "2026-12-20T18:23:51.945Z",
+    "id": "a-1797791031945-2k4f8q"
   }
 ]

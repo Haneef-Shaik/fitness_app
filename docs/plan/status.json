@@ -514,12 +514,12 @@
       "at": "2026-12-20T16:49:36.414Z"
     },
     "PL-2": {
-      "status": "claimed",
+      "status": "in review",
       "who": "implementer",
-      "ref": "plan/pl-2",
-      "note": "attempt 2 after a fail verdict (URL redaction mutant survives)",
+      "ref": "plan/pl-2@1b8922db",
+      "note": "attempt 2 ready for verification",
       "by": "session:implementer",
-      "at": "2026-12-20T18:19:11.448Z"
+      "at": "2026-12-20T18:23:51.945Z"
     }
   }
 }

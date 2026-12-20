@@ -1,0 +1,26 @@
+{
+  "$comment": "G18.api: the messaging purpose guard (PRD 14.2). One row per decision. `allowed` false rows name the refusal `hint`. The SQL guard (private.message_purpose_guard, run by scripts/backend/verify-gym-messages.mjs) and the TypeScript reference (messagePurposeDecision) must agree on every row. A null value is an absent value. No marketing template may target a gym-supplied number, even if a caller names the wrong purpose; an unknown or missing value is refused.",
+  "version": 1,
+  "rows": [
+    { "name": "invite to a gym-supplied number", "purpose": "invite", "templateClass": "utility", "source": "gym_supplied", "allowed": true },
+    { "name": "invite to a verified member number", "purpose": "invite", "templateClass": "utility", "source": "member_verified", "allowed": true },
+    { "name": "receipt to a gym-supplied number", "purpose": "receipt", "templateClass": "utility", "source": "gym_supplied", "allowed": true },
+    { "name": "renewal reminder to a gym-supplied number", "purpose": "renewal", "templateClass": "utility", "source": "gym_supplied", "allowed": true },
+    { "name": "exit follow-up to a verified member number", "purpose": "exit_followup", "templateClass": "utility", "source": "member_verified", "allowed": true },
+    { "name": "marketing to a gym-supplied number", "purpose": "marketing", "templateClass": "marketing", "source": "gym_supplied", "allowed": false, "hint": "marketing_to_gym_number" },
+    { "name": "marketing purpose with a utility template class to a gym-supplied number (wrong enum)", "purpose": "marketing", "templateClass": "utility", "source": "gym_supplied", "allowed": false, "hint": "marketing_to_gym_number" },
+    { "name": "invite purpose but a marketing template to a gym-supplied number (wrong enum)", "purpose": "invite", "templateClass": "marketing", "source": "gym_supplied", "allowed": false, "hint": "marketing_to_gym_number" },
+    { "name": "renewal purpose but a marketing template to a gym-supplied number (wrong enum)", "purpose": "renewal", "templateClass": "marketing", "source": "gym_supplied", "allowed": false, "hint": "marketing_to_gym_number" },
+    { "name": "marketing to a verified member number: no opt-in is recorded anywhere", "purpose": "marketing", "templateClass": "marketing", "source": "member_verified", "allowed": false, "hint": "marketing_unavailable" },
+    { "name": "marketing to an opted-in number: the opt-in registry does not exist yet", "purpose": "marketing", "templateClass": "marketing", "source": "member_marketing_opt_in", "allowed": false, "hint": "marketing_unavailable" },
+    { "name": "invite template marked marketing, opted-in source", "purpose": "invite", "templateClass": "marketing", "source": "member_marketing_opt_in", "allowed": false, "hint": "marketing_unavailable" },
+    { "name": "unknown purpose", "purpose": "promo", "templateClass": "utility", "source": "gym_supplied", "allowed": false, "hint": "message_purpose_unknown" },
+    { "name": "missing purpose", "purpose": null, "templateClass": "utility", "source": "gym_supplied", "allowed": false, "hint": "message_purpose_unknown" },
+    { "name": "purpose in the wrong case", "purpose": "INVITE", "templateClass": "utility", "source": "gym_supplied", "allowed": false, "hint": "message_purpose_unknown" },
+    { "name": "unknown template class", "purpose": "invite", "templateClass": "promo", "source": "gym_supplied", "allowed": false, "hint": "message_purpose_unknown" },
+    { "name": "missing template class", "purpose": "invite", "templateClass": null, "source": "gym_supplied", "allowed": false, "hint": "message_purpose_unknown" },
+    { "name": "missing source", "purpose": "invite", "templateClass": "utility", "source": null, "allowed": false, "hint": "message_purpose_unknown" },
+    { "name": "unknown source (an imported list)", "purpose": "invite", "templateClass": "utility", "source": "imported_list", "allowed": false, "hint": "message_purpose_unknown" },
+    { "name": "source in the wrong case", "purpose": "invite", "templateClass": "utility", "source": "GYM_SUPPLIED", "allowed": false, "hint": "message_purpose_unknown" }
+  ]
+}

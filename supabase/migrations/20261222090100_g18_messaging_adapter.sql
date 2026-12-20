@@ -301,7 +301,7 @@ end $$;
 -- A provider's status callback, after its signature has been checked by the webhook function. Deduplicated on (provider, event id);
 -- delivered is never downgraded, and a late `sent` or `failed` after `delivered` changes nothing.
 create function private.message_status_event(p_provider text,p_event_id text,p_dispatch uuid,p_status text,p_event_time timestamptz default null) returns jsonb language plpgsql security definer set search_path='' as $$
-declare d private.message_dispatches;fresh integer;cur integer;nxt integer;rank jsonb:='{"queued":0,"dispatching":1,"held":1,"sent":2,"failed":2,"delivered":3}';applied boolean:=false;
+declare d private.message_dispatches;fresh integer;cur integer;nxt integer;rank jsonb:='{"queued":0,"dispatching":1,"held":1,"sent":2,"failed":2,"delivered":3}';did boolean:=false;
 begin
  if p_provider is distinct from 'test' or p_event_id is null or length(p_event_id) not between 1 and 200 or p_status is null or p_status not in ('sent','delivered','failed') then raise exception 'Invalid status event' using errcode='22023'; end if;
  insert into private.webhook_events(provider,event_id,dispatch_id,status,event_time) values(p_provider,p_event_id,p_dispatch,p_status,p_event_time) on conflict do nothing;
@@ -316,10 +316,10 @@ begin
    delivered_at=case when p_status='delivered' then coalesce(p_event_time,now()) else delivered_at end,
    failed_at=case when p_status='failed' then coalesce(p_event_time,now()) else failed_at end,
    body=case when purpose='invite' then '[removed after dispatch]' else body end where id=d.id returning * into d;
-  applied:=true;
+  did:=true;
  end if;
- update private.webhook_events set applied=applied where provider=p_provider and event_id=p_event_id;
- return jsonb_build_object('duplicate',false,'applied',applied,'status',d.status);
+ update private.webhook_events set applied=did where provider=p_provider and event_id=p_event_id;
+ return jsonb_build_object('duplicate',false,'applied',did,'status',d.status);
 end $$;
 
 -- Test-provider conveniences: claim, call the capturing provider and report in one go.

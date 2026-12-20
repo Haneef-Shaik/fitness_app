@@ -52,3 +52,14 @@ Method as above, with `node --test scripts/staging/staging-keys.test.mjs`.
 | S3 | the operator access token and database password not looked for | `not ok 6 - a clean bundle passes, and the operator access token and database password are looked for too` |
 | S4 | "no privileged key reported" refusal removed | `not ok 3 - a project with no secret key at all is refused ...` |
 | S5 | the staging-target check replaced by the bare ref | `not ok 1`, `not ok 2 - GUARD: keys are not fetched for a project that is not the staging project` |
+
+## Staging deploy workflow guard (`scripts/ci/staging-workflow.mjs`, wired into `scripts/ci/workflow-guard.mjs`)
+
+`node --test scripts/ci/staging-workflow.test.mjs` holds 37 mutants of the reviewed workflow (a pull_request trigger, write permissions, a secret at job level, a secret handed to the install step or to an action, an unreviewed secret, `toJSON(secrets)`, a production name, an unpinned action, and so on), each refused with a named message. The guard itself was broken on purpose:
+
+| # | Mutation of the guard | Failing test(s) |
+|---|-----------------------|-----------------|
+| W1 | the "a step with a secret runs only a reviewed script" check disabled | `not ok 24 - mutant: a secret in the install step is refused`, `not ok 25 - ... a secret step running another command ...`, `not ok 26 - ... a secret step running inline script ...` |
+| W2 | the production-name ban disabled | `not ok 30 - mutant: production named in a step is refused`, `not ok 31 - mutant: a production secret is refused` |
+| W3 | the `environment: staging` check disabled | `not ok 15 - mutant: another environment is refused` |
+| W4 | the job-level `env` exactness check disabled | `not ok 20 - mutant: a secret at job level is refused` |

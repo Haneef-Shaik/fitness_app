@@ -1,0 +1,76 @@
+name: Staging deploy
+
+# PL-2: deploys main to the STAGING Supabase project (migrations, Edge Functions, auth settings), records the migration version
+# it applied, then builds the staging app bundle and scans it for a privileged key. Not a required check, and it never runs on
+# a pull request. scripts/ci/workflow-guard.mjs admits this file as the one optional deploy workflow: it may run only on a push
+# to main that touches the backend, or on demand; its permissions are read-only; the only secrets it may read are the four
+# staging ones, each only in a step that runs one reviewed script from scripts/staging; every action is one reviewed commit;
+# and it never names the production project. The staging values are in the repository's "staging" environment.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/**'
+      - 'scripts/staging/**'
+      - '.github/workflows/staging-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-deploy
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: staging
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - run: pnpm install --frozen-lockfile --strict-peer-dependencies
+      - name: Apply the migrations and deploy the functions to staging, and record the migration version
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_STAGING_PROJECT_REF: ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
+          SUPABASE_STAGING_DB_PASSWORD: ${{ secrets.SUPABASE_STAGING_DB_PASSWORD }}
+          SENTRY_DSN_SERVER: ${{ secrets.SENTRY_DSN_SERVER }}
+        run: node scripts/staging/deploy.mjs --record staging-deploy.json
+      - name: Set the staging auth settings (redirect URLs, password rule)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_STAGING_PROJECT_REF: ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
+          SUPABASE_STAGING_DB_PASSWORD: ${{ secrets.SUPABASE_STAGING_DB_PASSWORD }}
+        run: node scripts/staging/auth-settings.mjs
+      - name: Build the staging app bundle (public values only)
+        env:
+          EXPO_NO_DOTENV: '1'
+          SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          EXPO_PUBLIC_SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
+        run: pnpm --filter @fitlog/mobile exec expo export --platform android --output-dir dist/staging-bundle
+      - name: Scan the staging bundle for a privileged key
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_STAGING_PROJECT_REF: ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
+          SUPABASE_STAGING_DB_PASSWORD: ${{ secrets.SUPABASE_STAGING_DB_PASSWORD }}
+        run: node scripts/staging/scan-staging-bundle.mjs apps/mobile/dist/staging-bundle
+      - name: Keep the deploy record
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: staging-deploy-record
+          path: staging-deploy.json
+          if-no-files-found: error

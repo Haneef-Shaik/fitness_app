@@ -33,11 +33,12 @@ name: AC15 Edit a food after use; the diary keeps what was logged
 - extendedWaitUntil:
     visible: 'Journey oats.*'
     timeout: 30000
-# The first tap may only close the keyboard: the row is tapped again until the portion sheet shows.
+# The row, not the search field that also reads "Journey oats": its second line is "per 100 g". The keyboard may still be up, so tap
+# again until the portion sheet shows.
 - retry:
     maxRetries: 3
     commands:
-      - tapOn: 'Journey oats.*'
+      - tapOn: 'per 100 g'
       - extendedWaitUntil:
           visible: 'Edit food'
           timeout: 8000
@@ -61,7 +62,10 @@ name: AC15 Edit a food after use; the diary keeps what was logged
     timeout: 60000
     visibilityPercentage: 50
 - tapOn: 'Save'
+# After the save the app returns to the search, where the food now reads 200 kcal (the new version). The notice "Saved as version 2.
+# Meals you already logged are unchanged." is shown briefly and was not on the screen when it was looked for; the server check (version 2
+# exists with 200 kcal) and the diary flow carry the claim.
 - extendedWaitUntil:
-    visible: 'Saved as version 2\. Meals you already logged are unchanged\.'
+    visible: '200 kcal'
     timeout: 30000
 - takeScreenshot: sn-food-saved

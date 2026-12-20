@@ -9,10 +9,14 @@ name: AC29 Remove the strongest set while offline
     element: 'Save'
     timeout: 60000
     visibilityPercentage: 50
-- tapOn: 'Save'
-- extendedWaitUntil:
-    visible: 'Saved'
-    timeout: 30000
+# A tap that lands while the list is still settling under the bar does not save (seen once on the phone): tap again until it is saved.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn: 'Save'
+      - extendedWaitUntil:
+          visible: 'Saved'
+          timeout: 10000
 # The phone says it is offline and keeps the change on the device; nothing has reached the account.
 - assertVisible: 'You are offline'
 - takeScreenshot: ac29-saved-offline

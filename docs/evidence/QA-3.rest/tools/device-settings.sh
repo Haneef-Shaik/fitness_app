@@ -26,7 +26,8 @@ DTAP="node $REPO/docs/evidence/QA-3.rest/tools/double-tap.mjs"
 ds_home() { adb -s $S shell input keyevent KEYCODE_HOME; sleep 1; }
 ds_scales() { local k; for k in window_animation_scale transition_animation_scale animator_duration_scale; do print -rn -- "$k=$(ds_get global $k) "; done; }
 # Settings > Accessibility > Vision, then the named row (a plain tap: it is used while TalkBack is off).
-ds_vision() { adb -s $S shell am start -a android.settings.ACCESSIBILITY_SETTINGS >/dev/null 2>&1; sleep 2; ${=DRIVE} tap "Vision" >/dev/null 2>&1; sleep 2; }
+# The Settings app is stopped first: a task left on another tab or page made the toggle miss in two runs on 20 Dec.
+ds_vision() { adb -s $S shell am force-stop com.android.settings >/dev/null 2>&1; sleep 1; adb -s $S shell am start -a android.settings.ACCESSIBILITY_SETTINGS >/dev/null 2>&1; sleep 3; ${=DRIVE} tap "Vision" >/dev/null 2>&1; sleep 2; }
 ds_remove_animations_toggle() { ds_vision; ${=DRIVE} tap "Remove animations" >/dev/null 2>&1; sleep 2; ds_home; }
 # TalkBack is turned off the way a TalkBack user does it (see talkback-off.mjs); it reads the screen each time.
 ds_talkback_off() {

@@ -2,6 +2,11 @@
 appId: ${APP_ID}
 name: RM Today tab, at rest
 ---
+# The tour ends on Settings, a screen of its own without the tab bar: go back to it first.
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible: 'Train'
+    timeout: 15000
 - tapOn: 'Today'
 - waitForAnimationToEnd:
     timeout: 5000

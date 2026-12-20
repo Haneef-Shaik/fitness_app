@@ -520,6 +520,14 @@
       "note": "merged by fast-forward; Staging deploy run from main passed (run 50664122972)",
       "by": "session:integrator",
       "at": "2026-12-20T18:44:26.740Z"
+    },
+    "G18.api": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/g18-api",
+      "note": "claimed 21 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-20T18:46:05.366Z"
     }
   }
 }

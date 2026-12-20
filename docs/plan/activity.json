@@ -2837,5 +2837,17 @@
     "by": "session:integrator",
     "at": "2026-12-20T18:44:26.740Z",
     "id": "a-1797792266740-uuh444"
+  },
+  {
+    "kind": "update",
+    "goal": "G18.api",
+    "from": "not started",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/g18-api",
+    "note": "claimed 21 Dec, attempt 1",
+    "by": "session:implementer",
+    "at": "2026-12-20T18:46:05.366Z",
+    "id": "a-1797792365366-vx74yf"
   }
 ]

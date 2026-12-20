@@ -1,0 +1,9 @@
+host load too high; waiting
+host load too high; waiting
+host load too high; waiting
+host load too high; waiting
+journeys CS on phone-CPH2381-android14; results in /private/tmp/fitlog-qa3cold/runs/c-reference/2026-12-20/114244Z-phone-CPH2381-android14
+  CS: Box 3: cold start of the signed-in release build, 30 runs
+    cs-1-sign-in.yaml: passed
+PASS: 1 passed, 0 failed; /private/tmp/fitlog-qa3cold/runs/c-reference/2026-12-20/114244Z-phone-CPH2381-android14
+phone settings restored (stay_on 0); app removed; lock released

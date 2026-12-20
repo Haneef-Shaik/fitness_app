@@ -1,9 +1,5 @@
-# Checkpoint QA-3.cold (attempt 1)
+# Checkpoint QA-3.cold (attempt 1): stopped at the turn limit
 
-Done so far (commits on plan/qa-3-cold):
-- Probe replaced test-first and mutation-checked: `scripts/journeys/screen-probe.mjs` (header + tab bar bands vs a Today reference), `cold-start-run.mjs` (references, probe, first tab tap timed), `cold-start.mjs` (no default probe, tap summary), wired in `run.mjs`. Mutations: `docs/evidence/QA-3.cold/probe-mutations.txt`, `cold-start-mutations.txt`.
-- `lib/startup-trace.ts` (EXPO_PUBLIC_STARTUP_TRACE) and `build-apk.mjs --startup-trace`.
-- Own replay `fitlog_qa3cold_replay` ports 640xx (`/private/tmp/fitlog-qa3cold/replay`, keys in `/private/tmp/fitlog-qa3cold/keys.json`), start with `node docs/evidence/QA-3.cold/tools/replay.mjs start <dir>`.
-- Builds: `/private/tmp/fitlog-qa3cold/apk-base` (caa0edcd, no trace), `apk-trace` (same commit, trace on).
+Done: probe replaced (visual, mutation-checked); shell start-up work (early cold start, early account check, profile and gym roles, no early consent, no slide, drops on sign-out and refusal); reviews done and fixed; gates green (`pnpm check`, native export, node tests 494/494, check-auth-config); final build `cc72dfaf` CS n=30 reference p95 4.41 s, direct p95 4.01 s (budget 3.5 s not met); evidence and handoff written.
 
-Next: baseline n=30 reference + direct on apk-base (`zsh docs/evidence/QA-3.cold/tools/phone-run.sh <results> --apk <apk> --stack-dir <replay> --only CS [--network direct]`), trace run on apk-trace with PHONE_LOGCAT, profile, then shell optimisation (test first), then final clean build + n>=30 x2 + QA-3/QA-3.rest journeys.
+Not done: the QA-3 and QA-3.rest journeys on the final build (list and commands in the handoff, "Left undone"). The replay is stopped; restart it with `node docs/evidence/QA-3.cold/tools/replay.mjs start /private/tmp/fitlog-qa3cold/replay`. Phone lock released, settings restored, app removed.

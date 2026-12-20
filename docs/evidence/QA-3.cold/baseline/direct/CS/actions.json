@@ -1,0 +1,366 @@
+{
+  "actions": [],
+  "keyboard": [],
+  "coldStarts": [
+    {
+      "samples": [
+        {
+          "run": 1,
+          "totalTimeMs": 962,
+          "drawnMs": 3800,
+          "tap": {
+            "registered": true,
+            "ms": 1063
+          }
+        },
+        {
+          "run": 2,
+          "totalTimeMs": 1011,
+          "drawnMs": 3893,
+          "tap": {
+            "registered": true,
+            "ms": 1044
+          }
+        },
+        {
+          "run": 3,
+          "totalTimeMs": 1006,
+          "drawnMs": 3925,
+          "tap": {
+            "registered": true,
+            "ms": 1032
+          }
+        },
+        {
+          "run": 4,
+          "totalTimeMs": 976,
+          "drawnMs": 3944,
+          "tap": {
+            "registered": true,
+            "ms": 1001
+          }
+        },
+        {
+          "run": 5,
+          "totalTimeMs": 957,
+          "drawnMs": 3923,
+          "tap": {
+            "registered": true,
+            "ms": 1012
+          }
+        },
+        {
+          "run": 6,
+          "totalTimeMs": 968,
+          "drawnMs": 3918,
+          "tap": {
+            "registered": true,
+            "ms": 1001
+          }
+        },
+        {
+          "run": 7,
+          "totalTimeMs": 939,
+          "drawnMs": 3846,
+          "tap": {
+            "registered": true,
+            "ms": 1027
+          }
+        },
+        {
+          "run": 8,
+          "totalTimeMs": 907,
+          "drawnMs": 3819,
+          "tap": {
+            "registered": true,
+            "ms": 1039
+          }
+        },
+        {
+          "run": 9,
+          "totalTimeMs": 992,
+          "drawnMs": 4087,
+          "tap": {
+            "registered": true,
+            "ms": 971
+          }
+        },
+        {
+          "run": 10,
+          "totalTimeMs": 968,
+          "drawnMs": 3888,
+          "tap": {
+            "registered": true,
+            "ms": 1006
+          }
+        },
+        {
+          "run": 11,
+          "totalTimeMs": 943,
+          "drawnMs": 4023,
+          "tap": {
+            "registered": true,
+            "ms": 976
+          }
+        },
+        {
+          "run": 12,
+          "totalTimeMs": 997,
+          "drawnMs": 3967,
+          "tap": {
+            "registered": true,
+            "ms": 1009
+          }
+        },
+        {
+          "run": 13,
+          "totalTimeMs": 1015,
+          "drawnMs": 3913,
+          "tap": {
+            "registered": true,
+            "ms": 1016
+          }
+        },
+        {
+          "run": 14,
+          "totalTimeMs": 945,
+          "drawnMs": 3788,
+          "tap": {
+            "registered": true,
+            "ms": 1015
+          }
+        },
+        {
+          "run": 15,
+          "totalTimeMs": 959,
+          "drawnMs": 3883,
+          "tap": {
+            "registered": true,
+            "ms": 1034
+          }
+        },
+        {
+          "run": 16,
+          "totalTimeMs": 925,
+          "drawnMs": 3957,
+          "tap": {
+            "registered": true,
+            "ms": 977
+          }
+        },
+        {
+          "run": 17,
+          "totalTimeMs": 1012,
+          "drawnMs": 3873,
+          "tap": {
+            "registered": true,
+            "ms": 1017
+          }
+        },
+        {
+          "run": 18,
+          "totalTimeMs": 954,
+          "drawnMs": 3737,
+          "tap": {
+            "registered": true,
+            "ms": 1037
+          }
+        },
+        {
+          "run": 19,
+          "totalTimeMs": 960,
+          "drawnMs": 3818,
+          "tap": {
+            "registered": true,
+            "ms": 983
+          }
+        },
+        {
+          "run": 20,
+          "totalTimeMs": 1062,
+          "drawnMs": 3939,
+          "tap": {
+            "registered": true,
+            "ms": 943
+          }
+        },
+        {
+          "run": 21,
+          "totalTimeMs": 956,
+          "drawnMs": 3843,
+          "tap": {
+            "registered": true,
+            "ms": 980
+          }
+        },
+        {
+          "run": 22,
+          "totalTimeMs": 901,
+          "drawnMs": 3787,
+          "tap": {
+            "registered": true,
+            "ms": 1031
+          }
+        },
+        {
+          "run": 23,
+          "totalTimeMs": 968,
+          "drawnMs": 3883,
+          "tap": {
+            "registered": true,
+            "ms": 996
+          }
+        },
+        {
+          "run": 24,
+          "totalTimeMs": 981,
+          "drawnMs": 3928,
+          "tap": {
+            "registered": true,
+            "ms": 966
+          }
+        },
+        {
+          "run": 25,
+          "totalTimeMs": 1037,
+          "drawnMs": 4019,
+          "tap": {
+            "registered": true,
+            "ms": 1009
+          }
+        },
+        {
+          "run": 26,
+          "totalTimeMs": 944,
+          "drawnMs": 3958,
+          "tap": {
+            "registered": true,
+            "ms": 989
+          }
+        },
+        {
+          "run": 27,
+          "totalTimeMs": 906,
+          "drawnMs": 3690,
+          "tap": {
+            "registered": true,
+            "ms": 1067
+          }
+        },
+        {
+          "run": 28,
+          "totalTimeMs": 935,
+          "drawnMs": 3875,
+          "tap": {
+            "registered": true,
+            "ms": 1031
+          }
+        },
+        {
+          "run": 29,
+          "totalTimeMs": 982,
+          "drawnMs": 3861,
+          "tap": {
+            "registered": true,
+            "ms": 1013
+          }
+        },
+        {
+          "run": 30,
+          "totalTimeMs": 937,
+          "drawnMs": 3883,
+          "tap": {
+            "registered": true,
+            "ms": 1031
+          }
+        }
+      ],
+      "failures": 0,
+      "tapFailures": 0,
+      "totalTime": {
+        "n": 30,
+        "min": 901,
+        "p50": 960,
+        "p95": 1037,
+        "max": 1062
+      },
+      "drawn": {
+        "n": 30,
+        "min": 3690,
+        "p50": 3883,
+        "p95": 4023,
+        "max": 4087
+      },
+      "tap": {
+        "n": 30,
+        "min": 943,
+        "p50": 1012,
+        "p95": 1063,
+        "max": 1067
+      },
+      "firstStartTrace": [
+        {
+          "ms": 1545,
+          "bytes": 107709,
+          "matches": false,
+          "problems": [
+            "header",
+            "tab bar"
+          ],
+          "file": "cold-start-first-run-1.png"
+        },
+        {
+          "ms": 1980,
+          "bytes": 47704,
+          "matches": false,
+          "problems": [
+            "header",
+            "tab bar"
+          ],
+          "file": "cold-start-first-run-2.png"
+        },
+        {
+          "ms": 2419,
+          "bytes": 29232,
+          "matches": false,
+          "problems": [
+            "header",
+            "tab bar"
+          ],
+          "file": "cold-start-first-run-3.png"
+        },
+        {
+          "ms": 2880,
+          "bytes": 44056,
+          "matches": false,
+          "problems": [
+            "header",
+            "tab bar"
+          ],
+          "file": "cold-start-first-run-4.png"
+        },
+        {
+          "ms": 3335,
+          "bytes": 29232,
+          "matches": false,
+          "problems": [
+            "header",
+            "tab bar"
+          ],
+          "file": "cold-start-first-run-5.png"
+        },
+        {
+          "ms": 3800,
+          "bytes": 166256,
+          "matches": true,
+          "problems": [],
+          "file": "cold-start-first-run-6.png"
+        }
+      ]
+    }
+  ],
+  "screens": [],
+  "contrasts": [],
+  "steady": [],
+  "modules": []
+}

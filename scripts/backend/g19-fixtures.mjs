@@ -79,7 +79,11 @@ export const staffVisits = (h, user, gymId, args = {}) =>
     user.token,
   );
 export const importPreview = (h, user, gymId, device, rows) =>
-  h.rpc('gym_visit_import_preview_v1', { p_gym: gymId, p_device: device, p_rows: rows }, user.token);
+  h.rpc(
+    'gym_visit_import_preview_v1',
+    { p_gym: gymId, p_device: device, p_rows: rows },
+    user.token,
+  );
 
 /** The body of a self check-in that should count: a valid poster, inside the band, now. */
 export const goodCheckin = (poster, extra = {}) => ({

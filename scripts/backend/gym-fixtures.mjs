@@ -228,10 +228,11 @@ export async function seedLedger(h, gymId, owner, memberId, planId = null) {
     }),
     'charge.waive',
   );
+  out.visitId = randomUUID();
   ok(
     await gymCmd(h, owner, gymId, 'visit.record', {
       memberId,
-      visitId: randomUUID(),
+      visitId: out.visitId,
       occurredAt: new Date().toISOString(),
     }),
     'visit.record',
@@ -278,6 +279,10 @@ export function rpcArgs(name) {
     gym_invite_claim_v1: { p_token: 'ABCD-EFGH-JKLM', p_notice: 'v1' },
     gym_unlink_v1: { p_gym: uuid() },
     gym_utility_set_v1: { p_gym: uuid(), p_enabled: false },
+    gym_poster_v1: { p_gym: uuid() },
+    gym_visits_v1: { p_gym: uuid() },
+    gym_my_visits_v1: { p_gym: uuid() },
+    gym_visit_import_preview_v1: { p_gym: uuid(), p_device: 'suite', p_rows: [] },
     job_claim_v1: { p_worker: 'suite' },
     job_complete_v1: { p_job: uuid(), p_worker: 'suite' },
     job_fail_v1: { p_job: uuid(), p_worker: 'suite', p_error_code: 'SUITE' },

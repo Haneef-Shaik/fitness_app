@@ -265,6 +265,17 @@ function stub(surface, kind, ctx) {
         visitId: randomUUID(),
         occurredAt: new Date(Date.now() + 86_400_000).toISOString(),
       },
+      'visit.review': { visitId: ledger.visitId, decision: 'accept' },
+      'visit.rebuild': { memberId: mid, cause: 'age_correction' },
+      'visit.reconcile': {
+        visitId: randomUUID(),
+        memberId: mid,
+        originalOperationId: randomUUID(),
+        originalActorId: randomUUID(),
+        occurredAt: new Date().toISOString(),
+        decision: 'accept',
+      },
+      'visit.import': { deviceId: 'stub-device', rows: [] },
       'finance.group': { groupId: randomUUID(), reason: 'stub', members: [], steps: [] },
       'request.prepare': { ...base, type: 'membership.issue', reason: 'stub' },
       'request.approve': { requestId: randomUUID(), previewHash: 'stub' },
@@ -495,6 +506,10 @@ export async function suite({ h, check, target, options }) {
             ['gym_export_get_v1', { p_gym: gymA, p_export: randomUUID() }],
             ['gym_export_file_v1', { p_gym: gymA, p_export: randomUUID(), p_file: 'gyms.csv' }],
             ['gym_offboard_preview_v1', { p_gym: gymA }],
+            ['gym_poster_v1', { p_gym: gymA }],
+            ['gym_visits_v1', { p_gym: gymA }],
+            ['gym_my_visits_v1', { p_gym: gymA }],
+            ['gym_visit_import_preview_v1', { p_gym: gymA, p_device: 'stub', p_rows: [] }],
           ];
           for (const [name, args] of reads) {
             const out = await h.rpc(name, args, user.token);
@@ -651,6 +666,13 @@ export async function suite({ h, check, target, options }) {
         ...surfaces,
         ...PERMISSIONS.anyActiveAccount,
         ...PERMISSIONS.serviceRoleOnly,
+        // G19.api: the poster, check-in and visit routes also refuse a caller with no session.
+        'gym_poster_command_v1',
+        'gym_poster_v1',
+        'gym_checkin_v1',
+        'gym_visits_v1',
+        'gym_my_visits_v1',
+        'gym_visit_import_preview_v1',
       ];
       for (const name of names) {
         const out = await h.rpc(name, rpcArgs(name));
@@ -1035,6 +1057,13 @@ export async function suite({ h, check, target, options }) {
           'gym_invite_preview_staff_v1',
           'gym_invites_v1',
           'gym_messages_v1',
+          // G19.api: covered by their own per-role, tenant and privacy checks in verify-gym-visits.mjs and verify-gym-visit-history.mjs.
+          'gym_poster_command_v1',
+          'gym_poster_v1',
+          'gym_checkin_v1',
+          'gym_visits_v1',
+          'gym_my_visits_v1',
+          'gym_visit_import_preview_v1',
         ];
         assert.deepEqual(
           functions.stdout.trim().split('\n').sort(),

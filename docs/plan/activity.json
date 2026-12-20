@@ -2525,5 +2525,17 @@
     "by": "session:integrator",
     "at": "2026-12-19T17:33:06.184Z",
     "id": "a-1797701586184-5rm3fs"
+  },
+  {
+    "kind": "update",
+    "goal": "QA-3.rest",
+    "from": "claimed",
+    "to": "in review",
+    "who": "implementer",
+    "ref": "plan/qa-3-rest@c33229e8",
+    "note": "attempt 1 ready for verification",
+    "by": "session:implementer",
+    "at": "2026-12-20T03:03:50.889Z",
+    "id": "a-1797735830889-hqzax5"
   }
 ]

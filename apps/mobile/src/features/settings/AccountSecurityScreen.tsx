@@ -6,6 +6,7 @@ import { passwordProblem } from '@/features/auth/auth-rules';
 import { formatDateTime, t, tf, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Chip, Field, Header, ListRow, Screen } from '@/ui';
+import { LinkGoogleCard } from './LinkGoogleCard';
 import {
   changePassword,
   currentIdentity,
@@ -242,6 +243,7 @@ function AccountBody({
           </AppText>
         )}
       </Card>
+      <LinkGoogleCard linked={identity.providers.includes('google')} />
       <AppText variant="titleMedium" accessibilityRole="header">
         {t('setSignedInOn')}
       </AppText>

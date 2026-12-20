@@ -341,6 +341,8 @@ export interface Identity {
   /** An email identity means the account has a password (PRD 5.1). */
   readonly hasPassword: boolean;
   readonly provider: string;
+  /** Every sign-in method linked to the account (email, phone, google, apple), in Auth's order. */
+  readonly providers: readonly string[];
 }
 
 interface AuthUser {
@@ -366,6 +368,9 @@ export async function currentIdentity(backend: Backend = requireBackend()): Prom
     phoneVerified: Boolean(phone && user.phone_confirmed_at),
     hasPassword: (user.identities ?? []).some((identity) => identity.provider === 'email'),
     provider: user.app_metadata?.provider ?? 'email',
+    providers: (user.identities ?? []).flatMap((identity) =>
+      typeof identity.provider === 'string' ? [identity.provider] : [],
+    ),
   };
 }
 

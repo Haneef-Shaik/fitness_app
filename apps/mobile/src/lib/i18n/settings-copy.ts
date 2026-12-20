@@ -56,6 +56,13 @@ export const settingsEn = {
   setPasswordChanged: 'Password changed.',
   setNoPassword: 'This account signs in with {provider}. It has no password.',
   setProviderGoogle: 'Google',
+  setLinkGoogle: 'Link Google',
+  setLinkGoogleSub:
+    'Choose a Google account to sign in with next time. Your data stays on this account.',
+  setLinkGoogleDone: 'Google is linked. You can sign in with it.',
+  setLinkGoogleTaken: 'That Google account is already linked to another FitLog account.',
+  setLinkGoogleNoAccount:
+    'No Google account was found on this phone. Add one in the phone settings, then try again.',
   setProviderApple: 'Apple',
   setProviderPhone: 'a phone code',
   setProviderOther: 'another sign-in method',
@@ -287,6 +294,12 @@ export const settingsHi = {
   setPasswordChanged: 'पासवर्ड बदल गया।',
   setNoPassword: 'यह खाता {provider} से साइन इन करता है। इसका कोई पासवर्ड नहीं है।',
   setProviderGoogle: 'Google',
+  setLinkGoogle: 'Google जोड़ें',
+  setLinkGoogleSub: 'अगली बार साइन इन के लिए एक Google खाता चुनें। आपका डेटा इसी खाते में रहेगा।',
+  setLinkGoogleDone: 'Google जुड़ गया है। अब आप उससे साइन इन कर सकते हैं।',
+  setLinkGoogleTaken: 'वह Google खाता पहले से किसी दूसरे FitLog खाते से जुड़ा है।',
+  setLinkGoogleNoAccount:
+    'इस फ़ोन पर कोई Google खाता नहीं मिला। फ़ोन की सेटिंग में एक जोड़ें, फिर दोबारा कोशिश करें।',
   setProviderApple: 'Apple',
   setProviderPhone: 'फ़ोन कोड',
   setProviderOther: 'दूसरे साइन-इन तरीके',

@@ -45,6 +45,12 @@ jest.mock('../account-api', () => ({
   changePassword: (...args: unknown[]) => mockPassword(...args),
   reauthenticate: (...args: unknown[]) => mockReauth(...args),
 }));
+const mockLink = jest.fn();
+const mockOffered: { google: boolean } = { google: true };
+jest.mock('@/features/auth/provider-sign-in', () => ({
+  providerConfiguration: () => (mockOffered.google ? { google: {} } : null),
+  linkWithProvider: (...args: unknown[]) => mockLink(...args),
+}));
 let mockMember = memberFixture();
 jest.mock('@/data/MemberProvider', () => ({ useMember: () => mockMember }));
 
@@ -55,6 +61,7 @@ const identity = {
   phoneVerified: false,
   hasPassword: true,
   provider: 'email',
+  providers: ['email'],
 };
 const session = (n: number, over: Partial<MemberSession> = {}): MemberSession => ({
   id: uuid(n),
@@ -67,9 +74,10 @@ const session = (n: number, over: Partial<MemberSession> = {}): MemberSession =>
 
 beforeEach(() => {
   mockMember = memberFixture();
-  [mockIdentity, mockSessions, mockRevoke, mockOthers, mockPassword, mockReauth].forEach((m) =>
-    m.mockReset(),
+  [mockIdentity, mockSessions, mockRevoke, mockOthers, mockPassword, mockReauth, mockLink].forEach(
+    (m) => m.mockReset(),
   );
+  mockOffered.google = true;
   mockIdentity.mockResolvedValue(identity);
 });
 
@@ -246,5 +254,69 @@ describe('AccountSecurityScreen (K-02)', () => {
     await renderKit(<AccountSecurityScreen />);
     await flush();
     expect(screen.getByText(/Support reference/)).toBeOnTheScreen();
+  });
+});
+
+describe('linking Google from Security settings (MB-1.google)', () => {
+  beforeEach(() => mockSessions.mockResolvedValue([session(2, { current: true })]));
+
+  it('offers to link Google to an account that has not linked it, and links it', async () => {
+    mockLink.mockResolvedValue({ status: 'linked' });
+    await renderKit(<AccountSecurityScreen />);
+    await flush();
+    await press('Link Google');
+    expect(mockLink).toHaveBeenCalledWith('google');
+    expect(screen.getByText('Google is linked. You can sign in with it.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Link Google' })).toBeNull();
+  });
+
+  it('shows no link button when Google is already linked, or when this build offers no Google', async () => {
+    mockIdentity.mockResolvedValue({ ...identity, providers: ['email', 'google'] });
+    await renderKit(<AccountSecurityScreen />);
+    await flush();
+    expect(screen.queryByRole('button', { name: 'Link Google' })).toBeNull();
+    expect(screen.getByText('Google is linked. You can sign in with it.')).toBeOnTheScreen();
+  });
+
+  it('draws nothing about Google when the build has no Google source', async () => {
+    mockOffered.google = false;
+    await renderKit(<AccountSecurityScreen />);
+    await flush();
+    expect(screen.queryByRole('button', { name: 'Link Google' })).toBeNull();
+    expect(screen.queryByText('Google is linked. You can sign in with it.')).toBeNull();
+  });
+
+  it('a cancelled picker leaves the account as it was and says nothing', async () => {
+    mockLink.mockResolvedValue({ status: 'cancelled' });
+    await renderKit(<AccountSecurityScreen />);
+    await flush();
+    await press('Link Google');
+    expect(screen.getByRole('button', { name: 'Link Google' })).toBeOnTheScreen();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(/is linked/)).toBeNull();
+  });
+
+  it('says so when that Google account belongs to another FitLog account', async () => {
+    mockLink.mockResolvedValue({ status: 'already_linked', reason: 'identity_already_exists' });
+    await renderKit(<AccountSecurityScreen />);
+    await flush();
+    await press('Link Google');
+    expect(
+      screen.getByText('That Google account is already linked to another FitLog account.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Link Google' })).toBeOnTheScreen();
+  });
+
+  it('a failure, or a phone with no Google account, gets fixed words and no raw error', async () => {
+    mockLink.mockResolvedValueOnce({ status: 'failed', reason: 'unexpected_failure' });
+    await renderKit(<AccountSecurityScreen />);
+    await flush();
+    await press('Link Google');
+    expectSupportReference();
+    expect(screen.queryByText(/unexpected_failure/)).toBeNull();
+    mockLink.mockRejectedValueOnce(Object.assign(new Error('raw'), { code: 'ERR_NO_ACCOUNT' }));
+    await press('Link Google');
+    expect(screen.getByText(/No Google account was found on this phone/)).toBeOnTheScreen();
+    expect(screen.queryByText('raw')).toBeNull();
   });
 });

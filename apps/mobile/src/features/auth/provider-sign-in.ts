@@ -58,7 +58,7 @@ const beginLink: BeginLink = async (authProvider, subject) => {
 function adapter() {
   const configuration = providerConfiguration();
   if (!configuration || !supabase) return null;
-    return createProviderAdapter(
+  return createProviderAdapter(
     configuration,
     supabase.auth as unknown as ProviderAuthClient,
     beginLink,

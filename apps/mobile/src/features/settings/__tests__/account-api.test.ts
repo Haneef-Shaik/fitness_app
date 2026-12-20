@@ -419,6 +419,7 @@ describe('currentIdentity', () => {
       phoneVerified: false,
       hasPassword: true,
       provider: 'email',
+      providers: ['email', 'google'],
     });
   });
 

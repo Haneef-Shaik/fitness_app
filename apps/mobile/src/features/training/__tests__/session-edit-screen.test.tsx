@@ -124,8 +124,11 @@ beforeEach(() => {
 });
 
 describe('F-04 the number boxes', () => {
+  let restorePlatform: (() => void) | null = null;
+  afterEach(() => restorePlatform?.());
   it('select their text on the readable highlight, not the primary colour (QA-3.rest)', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
+    const replaced = jest.replaceProperty(Platform, 'OS', 'android');
+    restorePlatform = () => replaced.restore();
     await pastWorkout();
     await renderKit(<SessionEditScreen />);
     // the test kit renders the dark theme

@@ -194,8 +194,8 @@ export const JOURNEYS = Object.freeze({
     steps: conflictSteps(),
     check: ({ server }) => checkConflict({ ...server, choice: 'correction' }),
   },
-  // QA-3.rest box 2: accessibility on the phone. Reduce Motion and TalkBack are device settings the wrapper switches (DS_MODES in
-  // docs/evidence/QA-3.rest/tools/phone-run.sh) and puts back; these journeys are what runs while they are on.
+  // QA-3.rest box 2: accessibility on the phone. Reduce Motion is a device setting the wrapper switches (DS_MODES in
+  // docs/evidence/QA-3.rest/tools/phone-run.sh) and puts back; these journeys are what runs while it is on.
   RM: {
     onRequest: true,
     title: 'Reduce Motion: every tab, Settings and a set, with all three animation scales at 0',

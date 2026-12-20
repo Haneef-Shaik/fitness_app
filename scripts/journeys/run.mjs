@@ -387,7 +387,7 @@ export async function runJourney({ id, options, device, keys, proxy, out, apk },
           stepProblems.push(`${step.steady.name}: ${message}`);
         }
       } else if (step.module) {
-        // A step that is code instead of a flow (TalkBack cannot be driven by Maestro's plain taps): a module of scripts/journeys/steps.
+        // A step that is code instead of a flow (work Maestro's plain taps cannot do): a module of scripts/journeys/steps.
         try {
           const mod = await (deps.stepModule ?? loadStepModule)(step.module);
           const { problems: found = [], ...rest } = await mod.run({

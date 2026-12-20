@@ -30,3 +30,6 @@ To do: rerun f5 RM+AC01, f3 CC, f2 CK, f1 WK (final code) after the chain; copy 
 
 ## Attempt 2 (20 Dec 2026)
 Done: cold-start text, logger contrast (CL), control edges, operator link (RL), mutant D, other-lane files, TalkBack removed (owner skip), gates, reviews. Phone restored, replay stopped, lock released. Nothing left to resume except the final commit and hand-back.
+
+## Attempt 3 (20 Dec 2026)
+Done: logger contrast fixed in the app (`ui/selection.ts`) and re-measured on the phone (9.12:1), measurer reads highlight glyph pixels, final-build runs i1 CL, i2 RL, i3 CT under the wrapper, generate_link accepted finding, TalkBack tools removed, README and audit hygiene, reviews. Phone restored, lock released, replay stopped. Nothing left to resume except the hand-back.

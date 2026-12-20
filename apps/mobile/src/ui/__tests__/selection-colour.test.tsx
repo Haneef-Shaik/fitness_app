@@ -44,29 +44,40 @@ describe('the text selection highlight', () => {
     expect(selectionColor(colors, 'ios')).toBe(colors.primary);
   });
 
-  it('is the highlight the shared Field and the logger figure actually use', async () => {
-    const themes = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
-    await themes.hydrate();
-    const expected = selectionColor(createTheme(momentum, 'light', 'android').colors, 'android');
-    jest.replaceProperty(Platform, 'OS', 'android');
-    render(
-      <ThemeProvider store={themes}>
-        <Field label="Notes" value="" onChangeText={() => {}} />
-        <SetPad
-          instance={{ id: 'i1', exercise: bench, prescription: null, skipped: false }}
-          draft={draftFrom(
-            { loadKg: 60, reps: 5, durationSeconds: null, distanceMetres: null },
-            'kg',
-          )}
-          onEdit={() => {}}
-          unit="kg"
-          prior={null}
-          recordPace={null}
-        />
-      </ThemeProvider>,
-    );
-    expect(screen.getByLabelText('Notes').props.selectionColor).toBe(expected);
-    expect(screen.getByLabelText('Weight (kg)').props.selectionColor).toBe(expected);
-    expect(screen.getByLabelText('Reps').props.selectionColor).toBe(expected);
-  });
+  it.each(['android', 'ios', 'web'] as const)(
+    'is the highlight the shared Field and the logger figure actually use on %s',
+    async (os) => {
+      const themes = createPreferenceStore({ getItem: async () => null, setItem: async () => {} });
+      await themes.hydrate();
+      const expected = selectionColor(createTheme(momentum, 'light', os).colors, os);
+      const { colors } = createTheme(momentum, 'light', os);
+      const primary = colors.primary;
+      const restore = jest.replaceProperty(Platform, 'OS', os);
+      try {
+        render(
+          <ThemeProvider store={themes}>
+            <Field label="Notes" value="" onChangeText={() => {}} />
+            <SetPad
+              instance={{ id: 'i1', exercise: bench, prescription: null, skipped: false }}
+              draft={draftFrom(
+                { loadKg: 60, reps: 5, durationSeconds: null, distanceMetres: null },
+                'kg',
+              )}
+              onEdit={() => {}}
+              unit="kg"
+              prior={null}
+              recordPace={null}
+            />
+          </ThemeProvider>,
+        );
+        expect(screen.getByLabelText('Notes').props.selectionColor).toBe(expected);
+        expect(screen.getByLabelText('Weight (kg)').props.selectionColor).toBe(expected);
+        expect(screen.getByLabelText('Reps').props.selectionColor).toBe(expected);
+        // only Android takes the pale highlight; elsewhere the prop also tints the caret, so it stays the primary
+        expect(expected).toBe(os === 'android' ? colors.secondaryContainer : primary);
+      } finally {
+        restore.restore();
+      }
+    },
+  );
 });

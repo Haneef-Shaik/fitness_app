@@ -422,6 +422,17 @@ test('a narrow highlight (12 x 24) is found', () => {
   assert.deepEqual(f.background_rgb, OLIVE);
 });
 
+test('a highlight only a little apart from the card (45 over three channels) is still found (a pale or dark-theme highlight)', () => {
+  const near = [224, 223, 213]; // 15 below the card on each channel
+  const img = png(120, 80, (x, y) => {
+    if (x >= 40 && x < 80 && y >= 10 && y < 70)
+      return x >= 58 && x < 62 && y >= 20 && y < 60 ? INK : near;
+    return CARD;
+  });
+  const [f] = textContrasts(decodePng(img), tree(node('5', [10, 5, 110, 75])));
+  assert.deepEqual(f.background_rgb, near);
+});
+
 test('dark theme: light figure on a dark highlight', () => {
   const DCARD = [30, 30, 26],
     DOL = [60, 72, 20],

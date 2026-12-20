@@ -17,7 +17,7 @@ used a clean build of `ee44ec0e` (the final app code; `dirty: false`, sha256 `aa
 The device settings the runs changed (Remove animations, TalkBack in the early runs, system time zone, stay-awake) were each read back as before:
 `restored ... (saved ...)` lines in every `phone/*/device-settings.log` (and `run.log`), the app was uninstalled and the phone lock released.
 
-Two `device-settings.log` files (`f6-a11y`, `g1-reduce-motion`) show `MISMATCH secure accessibility_enabled` (saved 1 now 0, or saved 0 now 1). That key
+Three `device-settings.log` files (`f6-a11y`, `g1-reduce-motion`, `i2-operator-link`) show `MISMATCH secure accessibility_enabled` (saved 1 now 0, or saved 0 now 1). That key
 reads 1 while a uiautomator driver process of the wrapper is alive and is not a setting a run changed: the live read after the last run was
 `accessibility_enabled 0`, `enabled_accessibility_services` empty, the three animation scales 1.0, zone Asia/Kolkata, stay-awake 0, no journeys app installed, lock absent.
 

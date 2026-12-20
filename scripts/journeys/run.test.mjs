@@ -663,7 +663,7 @@ test('a contrast step that sees the screen still changing reads it again, and sa
 test('a module step runs a file of scripts/journeys/steps and reports its problems and data under its name', async () =>
   inTemp(async (out) => {
     const original = JOURNEYS.CS.steps;
-    JOURNEYS.CS.steps = [{ module: 'talkback-tour' }, { module: 'broken-one' }];
+    JOURNEYS.CS.steps = [{ module: 'screen-tour' }, { module: 'broken-one' }];
     try {
       const seen = [];
       const result = await runJourney(
@@ -682,10 +682,10 @@ test('a module step runs a file of scripts/journeys/steps and reports its proble
         },
       );
       assert.equal(seen[0].serial, 's');
-      assert.match(result.problems.join('\n'), /talkback-tour: a control has no name/);
+      assert.match(result.problems.join('\n'), /screen-tour: a control has no name/);
       assert.match(result.problems.join('\n'), /broken-one: cannot load/);
       const actions = JSON.parse(readFileSync(join(out, 'CS', 'actions.json'), 'utf8'));
-      assert.deepEqual(actions.modules[0], { name: 'talkback-tour', stages: [{ name: 'Today' }] });
+      assert.deepEqual(actions.modules[0], { name: 'screen-tour', stages: [{ name: 'Today' }] });
     } finally {
       JOURNEYS.CS.steps = original;
     }

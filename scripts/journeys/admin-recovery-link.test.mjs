@@ -158,6 +158,20 @@ test('run asks the admin API for a recovery link for this member with the secret
     }),
     (error) => /did not receive/.test(error.message) && !/SECRET/.test(error.message),
   );
+  await assert.rejects(
+    run({
+      serial: 's',
+      account,
+      keys,
+      deps: {
+        fetch,
+        adb: () =>
+          'Starting: Intent { dat=fitlog://x pkg=p }\nError: Activity not started, unable to resolve Intent { dat=fitlog://x }',
+      },
+    }),
+    (error) => /did not receive/.test(error.message) && !/fitlog:/.test(error.message),
+    'a start line followed by an Error line is not a delivered link',
+  );
   for (const silent of ['', undefined, 'Warning: something else']) {
     await assert.rejects(
       run({ serial: 's', account, keys, deps: { fetch, adb: () => silent } }),

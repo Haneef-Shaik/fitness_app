@@ -2717,5 +2717,17 @@
     "by": "session:integrator",
     "at": "2026-12-20T16:16:50.158Z",
     "id": "a-1797783410158-hdvjup"
+  },
+  {
+    "kind": "update",
+    "goal": "G14.hi",
+    "from": "not started",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/g14-hi",
+    "note": "claimed 20 Dec, attempt 1",
+    "by": "session:implementer",
+    "at": "2026-12-20T16:26:44.403Z",
+    "id": "a-1797784004403-jhu9ql"
   }
 ]

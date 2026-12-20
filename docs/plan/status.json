@@ -496,6 +496,14 @@
       "note": "Merged by fast-forward; coverage thresholds raised; gates green on the rebased tree",
       "by": "session:integrator",
       "at": "2026-12-20T16:16:50.158Z"
+    },
+    "G14.hi": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/g14-hi",
+      "note": "claimed 20 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-20T16:26:44.403Z"
     }
   }
 }

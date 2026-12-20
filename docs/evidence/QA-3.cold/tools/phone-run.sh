@@ -33,6 +33,6 @@ adb -s $S shell svc power stayon usb; adb -s $S shell input keyevent KEYCODE_WAK
 adb -s $S shell dumpsys window | grep -q "mDreamingLockscreen=true\|isKeyguardShowing=true" && { echo "phone is locked: not ready"; exit 3; }
 ( until adb -s $S shell pm list packages com.fitlog.app.journeys 2>/dev/null | grep -q 'package:com.fitlog.app.journeys'; do node $HERE/../../AP-2/tools/drive.mjs tap "Don’t send" >/dev/null 2>&1 || node $HERE/../../AP-2/tools/drive.mjs tap "Don't send" >/dev/null 2>&1; sleep 4; done ) &
 WATCH=$!
-[[ -n $PHONE_LOGCAT ]] && { adb -s $S logcat -c; adb -s $S logcat -v epoch ReactNativeJS:V ActivityTaskManager:I '*:S' | sed -E 's/(code|token|token_hash|access_token|refresh_token)([=]|"?:"?)[A-Za-z0-9_.-]+/\1\2REDACTED/g' > $PHONE_LOGCAT & LOGCAT=$!; }
+[[ -n $PHONE_LOGCAT ]] && { adb -s $S logcat -c; adb -s $S logcat -v epoch ReactNativeJS:V ActivityTaskManager:I '*:S' | grep --line-buffered -E 'FLTRACE |ActivityTaskManager.*START u' | sed -E 's/(code|token|token_hash|access_token|refresh_token)([=]|"?:"?)[A-Za-z0-9_.-]+/\1\2REDACTED/g' > $PHONE_LOGCAT & LOGCAT=$!; }
 ds_recover; ds_apply "$DS_MODES" || exit 2
 cd $REPO && node scripts/journeys/run.mjs --serial $S --results $RESULTS "$@"

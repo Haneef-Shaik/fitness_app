@@ -232,13 +232,27 @@ describe('the profile asked at sign-in is the one the workspace opens with (QA-3
     prefetchProfile(owner);
     await launch();
     expect(screen.getByText(t('loadFailed'))).toBeTruthy();
-    expect(asked).toBe(1);
+    // the early read failed, so the workspace looked once more itself before it gave up
+    expect(asked).toBe(2);
     mockApp.loadProfile = async () => savedProfile;
     await act(async () => {
       fireEvent.press(screen.getByText(t('retry')));
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(screen.getByText('Member home')).toBeTruthy();
+  });
+
+  it('looks once more when the early read failed to reach the server, and opens with what that finds', async () => {
+    let asked = 0;
+    mockApp.loadProfile = async () => {
+      asked += 1;
+      if (asked === 1) throw new Error('Network request failed');
+      return savedProfile;
+    };
+    prefetchProfile(owner);
+    await launch();
+    expect(screen.getByText('Member home')).toBeTruthy();
+    expect(asked).toBe(2);
   });
 
   it('never opens the workspace of a member with the early read of another', async () => {

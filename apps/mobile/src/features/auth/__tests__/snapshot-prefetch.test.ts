@@ -52,10 +52,18 @@ describe('the early account snapshot', () => {
   });
 
   it('hands a refusal of the early read to the gate as the refusal it is', async () => {
-    const refused = Object.assign(new Error('banned'), { status: 403 });
+    const refused = Object.assign(new Error('banned'), { status: 403, code: '42501' });
     mockLoad.mockRejectedValue(refused);
     prefetchAccountSnapshot(identity);
     await expect(loadAccountSnapshotEarly(identity)).rejects.toBe(refused);
+  });
+
+  it('asks afresh, once, when the early read could not reach the server', async () => {
+    mockLoad.mockRejectedValueOnce(new Error('Network request failed'));
+    mockLoad.mockResolvedValueOnce({ answers: { fresh: true } });
+    prefetchAccountSnapshot(identity);
+    await expect(loadAccountSnapshotEarly(identity)).resolves.toEqual({ answers: { fresh: true } });
+    expect(mockLoad).toHaveBeenCalledTimes(2);
   });
 
   it('identityOf reads the account and its verification the way the gate does: an email or a phone confirmation counts', () => {

@@ -87,6 +87,12 @@ test('tabTarget is the centre of the named tab in the view tree, and a missing t
   );
 });
 
+test('tabTarget takes the lowest node of that name, so a card on Today labelled the same is not tapped', () => {
+  const tree =
+    '<hierarchy><node text="Train" bounds="[20,300][300,400]"/><node text="Train" bounds="[100,2200][220,2300]"/><node text="Train" bounds="[20,900][300,1000]"/></hierarchy>';
+  assert.deepEqual(tabTarget(tree, 'Train'), { x: 160, y: 2250 });
+});
+
 test('steadyShot returns the second of two matching pictures and gives up on a screen that keeps changing', async () => {
   const frames = [TODAY, TRAIN, TRAIN];
   const got = await steadyShot({ screenshot: async () => frames.shift(), pause: async () => {} });

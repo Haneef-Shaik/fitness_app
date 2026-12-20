@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
-import { createEarlyRead } from '@/data/early-read';
+import { createEarlyRead, freshAfterFailure } from '@/data/early-read';
 import { loadAccountSnapshot, type AccountSnapshot } from './onboarding-api';
 
 /** The part of a session the account check needs: who, and whether the sign-in is verified. */
@@ -33,7 +33,10 @@ export function prefetchAccountSnapshot(identity: AccountIdentity): void {
 
 /** The early read for this account if there is one, otherwise a fresh read. */
 export function loadAccountSnapshotEarly(identity: AccountIdentity): Promise<AccountSnapshot> {
-  return early.take(keyOf(identity)) ?? loadAccountSnapshot(identity);
+  const taken = early.take(keyOf(identity));
+  return taken
+    ? freshAfterFailure(taken, () => loadAccountSnapshot(identity))
+    : loadAccountSnapshot(identity);
 }
 
 export function discardAccountSnapshot(): void {

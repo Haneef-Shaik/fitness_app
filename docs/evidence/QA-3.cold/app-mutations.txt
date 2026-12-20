@@ -28,3 +28,11 @@
 == sign-out keeps the early snapshot: Tests:       1 failed, 90 passed, 91 total
 == refusal keeps the early snapshot: Tests:       1 failed, 90 passed, 91 total
 trace-summary p95 (nearest rank): mutants 'no -1', '-2' and 'floor instead of ceil' all fail the tests (floor survived the 20-value test and was closed by the 21-value test); restored, 0 fail
+
+Review round (after the sub-agent reviews), each mutant run against its test file, then restored:
+- gate: drop the early profile/gym roles on a disabled account (unavailable branch) removed -> 1 failed (caught)
+- gate: drop the early profile/gym roles on a server refusal removed -> 1 failed (caught)
+- use-account-session: discardShellAccess removed from the sign-out path -> 1 failed (caught; it survived before the sign-out test asserted it)
+- freshAfterFailure: never asks afresh -> 4 failed (caught); asks afresh even for a server refusal -> 1 failed (caught)
+- cold-start-session: the early verdict given the 15 s age limit again -> 1 failed (caught; survived until createEarlyRead read the clock when called, not when created)
+- cold-start-run tabTarget: highest instead of lowest node of that name -> 1 failed (caught)

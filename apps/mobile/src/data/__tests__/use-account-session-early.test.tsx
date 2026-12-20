@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { Session } from '@supabase/supabase-js';
 import { useAccountSession } from '../use-account-session';
 import { discardProfile } from '../profile-prefetch';
+import { discardShellAccess } from '@/shell/access-prefetch';
 import { discardAccountSnapshot } from '@/features/auth/snapshot-prefetch';
 import { takeColdStart, warmOnline } from '../cold-start-session';
 
@@ -107,9 +108,11 @@ describe('what was asked early is dropped when the member leaves', () => {
     await waitFor(() => expect(view.result.current.state.phase).toBe('online'));
     jest.mocked(discardProfile).mockClear();
     jest.mocked(discardAccountSnapshot).mockClear();
+    jest.mocked(discardShellAccess).mockClear();
     act(() => emitters.forEach((emit) => emit('SIGNED_OUT', null)));
     await waitFor(() => expect(view.result.current.state.phase).toBe('signed_out'));
     expect(discardProfile).toHaveBeenCalled();
     expect(discardAccountSnapshot).toHaveBeenCalled();
+    expect(discardShellAccess).toHaveBeenCalled();
   });
 });

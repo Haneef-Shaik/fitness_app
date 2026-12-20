@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 import { t } from '@/lib/i18n';
 import { OnboardingGate } from '../OnboardingGate';
+import * as profilePrefetch from '@/data/profile-prefetch';
+import * as shellPrefetch from '@/shell/access-prefetch';
 import { discardAccountSnapshot, identityOf, prefetchAccountSnapshot } from '../snapshot-prefetch';
 import { createFirstRun } from '../first-run';
 import { OWNER, memoryStore, renderThemed, settle } from './support';
@@ -20,6 +22,7 @@ import {
 // owns: the supabase client (a fake answering with the shapes supabase-js really returns), the encrypted device store and
 // the member cache. SC-5's gate tests mocked the API and `deviceAdmits` themselves, so the real wiring was never run.
 
+const BANNED_403 = { message: 'banned', code: '42501', status: 403 } as const;
 const OTHER = '00000000-0000-4000-8000-000000000002';
 const mockClient = { rpc: jest.fn(), from: jest.fn() };
 const mockDevice = memoryStore();
@@ -357,13 +360,56 @@ describe('the account check asked when the sign-in became known (QA-3.cold)', ()
 
   it('an early read that was refused shows the refusal, never the cached app', async () => {
     mockCaches.set(OWNER, { __profile: { id: OWNER } });
-    mockClient.rpc.mockResolvedValue(REVOKED_SESSION_401);
+    mockClient.rpc.mockResolvedValue({
+      data: null,
+      error: { ...BANNED_403 },
+      count: null,
+      status: 403,
+      statusText: '',
+    });
     mockClient.from.mockReturnValue(query({ data: null, error: null, status: 200 }));
     prefetchAccountSnapshot(identityOf(session));
     await gate();
     await pass(50);
     expect(screen.queryByText('The app')).toBeNull();
     expect(screen.getByLabelText(t('authRetry'))).toBeTruthy();
+  });
+
+  it('a disabled account found by the gate drops the early profile and gym roles too', async () => {
+    const dropProfile = jest.spyOn(profilePrefetch, 'discardProfile');
+    const dropRoles = jest.spyOn(shellPrefetch, 'discardShellAccess');
+    try {
+      serverAnswers('disabled', profileRow('done'));
+      await gate();
+      await pass(50);
+      expect(dropProfile).toHaveBeenCalled();
+      expect(dropRoles).toHaveBeenCalled();
+    } finally {
+      dropProfile.mockRestore();
+      dropRoles.mockRestore();
+    }
+  });
+
+  it('a refusal found by the gate drops the early profile and gym roles too, not only the cache', async () => {
+    const dropProfile = jest.spyOn(profilePrefetch, 'discardProfile');
+    const dropRoles = jest.spyOn(shellPrefetch, 'discardShellAccess');
+    try {
+      mockClient.rpc.mockResolvedValue({
+        data: null,
+        error: { ...BANNED_403 },
+        count: null,
+        status: 403,
+        statusText: '',
+      });
+      mockClient.from.mockReturnValue(query({ data: null, error: null, status: 200 }));
+      await gate();
+      await pass(50);
+      expect(dropProfile).toHaveBeenCalled();
+      expect(dropRoles).toHaveBeenCalled();
+    } finally {
+      dropProfile.mockRestore();
+      dropRoles.mockRestore();
+    }
   });
 
   it('is dropped on sign-out: the gate of the next sign-in asks for itself', async () => {

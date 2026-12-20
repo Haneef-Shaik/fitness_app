@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState, type PropsWithChildren } from 'react'
 import type { Session } from '@supabase/supabase-js';
 import type { SetupStep } from '@fitlog/domain';
 import { resumeStep } from '@/data/onboarding';
+import { discardProfile } from '@/data/profile-prefetch';
+import { discardShellAccess } from '@/shell/access-prefetch';
 import { t } from '@/lib/i18n';
 import { markStartup } from '@/lib/startup-trace';
 import { AppButton, Screen, StatePanel } from '@/ui';
@@ -16,6 +18,12 @@ import { withDeadline } from './deadline';
 import { deviceAdmits, firstRun, forgetAccount, signOutAndForget } from './session-actions';
 import { StaffSetupSkipProvider } from './StaffSetupSkip';
 import { loadStaffSkip } from './staff-skip';
+
+/** What was asked early for the member (QA-3.cold) goes with a refused account, the same as in `useAccountSession`. */
+function dropEarlyReads(): void {
+  discardProfile();
+  discardShellAccess();
+}
 
 type Load =
   | { status: 'loading' }
@@ -56,7 +64,10 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
         setLoad({ status: 'ready', snapshot, skippedSetup });
         const keep = (write: Promise<void>) => void write.catch(() => undefined);
         // A taken-back account (disabled, deletion pending, or no readable profile on an active one) outranks the cache (D17).
-        if (step === 'unavailable') return keep(forgetAccount(userId));
+        if (step === 'unavailable') {
+          dropEarlyReads();
+          return keep(forgetAccount(userId));
+        }
         // Roles that could not be read (`null`) show the member setup, but change nothing the device remembers.
         if (skip === null) return;
         // Admitted only while the server says `home` or the account skips setup as staff; any other answer takes the
@@ -71,8 +82,10 @@ export function OnboardingGate({ session, children }: PropsWithChildren<{ sessio
         // A superseded attempt (a Retry, a sign-out, another account) must not open that account's cache or its timer's result.
         if (!active) return;
         // A session the server refused (revoked, banned, deleted) takes the account's cache with it; the error panel stays.
-        if (isServerRefusal(failure))
+        if (isServerRefusal(failure)) {
+          dropEarlyReads();
           await forgetAccount(userId, { erased: isErasure(failure) }).catch(() => undefined);
+        }
         const admitted = isNetworkFailure(failure) && (await deviceAdmits(userId));
         const staffStart = admitted && (await firstRun.wasStaffSkip(userId).catch(() => false));
         if (active)

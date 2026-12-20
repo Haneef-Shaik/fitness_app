@@ -1,5 +1,5 @@
 import { loadProfile } from './api';
-import { createEarlyRead } from './early-read';
+import { createEarlyRead, freshAfterFailure } from './early-read';
 import type { Profile } from './types';
 
 /**
@@ -16,7 +16,8 @@ export function prefetchProfile(userId: string): void {
 
 /** The early read for this member if there is one, otherwise a fresh read. */
 export function loadProfileEarly(userId: string): Promise<Profile | null> {
-  return early.take(userId) ?? loadProfile();
+  const taken = early.take(userId);
+  return taken ? freshAfterFailure(taken, loadProfile) : loadProfile();
 }
 
 export function discardProfile(): void {

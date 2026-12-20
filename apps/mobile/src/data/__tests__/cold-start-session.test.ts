@@ -54,7 +54,20 @@ describe('the cold start begun early', () => {
     expect(takeColdStart()).toBeNull();
   });
 
-  it('warms the account check, the gym roles, the consent and the profile the moment a signed-in start is known', async () => {
+  it('hands a refusal over however long the first screen takes to mount: a refused account outranks the cache (D17)', async () => {
+    jest.useFakeTimers();
+    try {
+      mockResolve.mockResolvedValue({ kind: 'refused', userId: USER });
+      beginColdStart();
+      await Promise.resolve();
+      jest.setSystemTime(Date.now() + 10 * 60_000);
+      await expect(takeColdStart()).resolves.toEqual({ kind: 'refused', userId: USER });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('warms the account check, the gym roles and the profile the moment a signed-in start is known', async () => {
     mockResolve.mockResolvedValue({ kind: 'online', session });
     beginColdStart();
     await takeColdStart();

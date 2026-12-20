@@ -46,7 +46,7 @@ const ALLOWED = [
     a[4] === '/dev/tty',
   // QA-3: the window manager's state, read only to find where the soft keyboard starts (its inset frame).
   (a) => a.length === 3 && a[0] === 'shell' && a[1] === 'dumpsys' && a[2] === 'window',
-  // QA-3: one screenshot, only to see how much is drawn (its size), for the cold start timing; nothing is stored.
+  // QA-3: one screenshot. The cold start timing compares it with a reference picture of Today (QA-3.cold); the first one of a run is kept as evidence.
   (a) => a.length === 3 && a[0] === 'exec-out' && a[1] === 'screencap' && a[2] === '-p',
   // QA-3: a timed cold start of the suite's own app only (`am start -W` waits for the first frame and prints TotalTime).
   (a) =>

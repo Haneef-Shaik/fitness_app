@@ -30,7 +30,7 @@ const summary = (values) => ({
 });
 
 /**
- * `runs` cold starts. `start()` performs one force-stop and `am start -W` and returns its text; `probe()` says whether Today is drawn
+ * `runs` cold starts. `settle()` stops the app before the clock starts; `start()` performs `am start -W` and returns its text; `probe()` says whether Today is drawn
  * now; `afterDrawn(run)` makes the first tab tap and returns `{ registered, ms }`; `now()` is the host clock in ms. A run whose screen
  * never draws within `limitMs` records null (a failure, not a slow run), and no tap is made for it.
  */

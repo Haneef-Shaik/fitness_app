@@ -77,3 +77,12 @@ test('the 95th percentile rounds the rank up, so with 21 starts it is the slowes
   // values 1000 ... 1200; 21 * 0.95 = 19.95, rounded up to the 20th value, 1190
   assert.equal(out.p95.a, 1190);
 });
+
+test('an empty log, or a log of a build without the trace, gives no runs and no figures instead of an error', () => {
+  for (const log of ['', 'garbage\nmore garbage', START('5.000')]) {
+    const out = summariseTrace(log);
+    assert.deepEqual(out.median, {});
+    assert.deepEqual(out.p95, {});
+    assert.deepEqual(out.order, []);
+  }
+});

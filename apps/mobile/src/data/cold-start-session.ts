@@ -27,14 +27,17 @@ export function startColdStart(): Promise<ColdStart> {
   });
 }
 
-/** What a signed-in start asks at once: the account check, the gym roles and consent, and the profile. */
+/** What a signed-in start asks at once: the account check, the gym roles and the profile. */
 export function warmOnline(session: Session): void {
   prefetchAccountSnapshot(identityOf(session));
   prefetchShellAccess(session.user.id);
   prefetchProfile(session.user.id);
 }
 
-const early = createEarlyRead<ColdStart>();
+// A verdict is not data that can go stale: a refused start has already removed the session, so asking again would say signed out and
+// leave the refused account's cache standing (D17). It waits, without an age limit, for the first screen to take it; the reads it
+// warms keep their own limit.
+const early = createEarlyRead<ColdStart>(Number.POSITIVE_INFINITY);
 const KEY = 'cold-start';
 
 /** Begins the cold start now (once), and warms what a signed-in start needs the moment it is known. */

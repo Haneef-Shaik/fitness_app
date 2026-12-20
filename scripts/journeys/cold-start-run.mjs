@@ -12,18 +12,18 @@ import { createScreenProbe } from './screen-probe.mjs';
 export const TAP_LIMIT_MS = 5000;
 const FRAME_GAP_MS = 700;
 
-/** The centre of the tab named `label` in a view tree, as the point a tap goes to. */
+/** The centre of the tab named `label` in a view tree, as the point a tap goes to. The tab bar is the lowest thing on the screen, so a card of the same name higher up is not it. */
 export function tabTarget(xml, label) {
-  const find = (nodes) => {
+  const found = [];
+  const walk = (nodes) => {
     for (const node of nodes) {
       const named = node.text === label || node['content-desc'] === label;
-      if (named && node.right > node.left && node.bottom > node.top) return node;
-      const inner = find(node.children);
-      if (inner) return inner;
+      if (named && node.right > node.left && node.bottom > node.top) found.push(node);
+      walk(node.children);
     }
-    return null;
   };
-  const node = find(parseTree(xml));
+  walk(parseTree(xml));
+  const node = found.reduce((low, next) => (low === null || next.top > low.top ? next : low), null);
   if (!node) throw new Error(`The view tree has no "${label}" tab to tap`);
   return {
     x: Math.round((node.left + node.right) / 2),

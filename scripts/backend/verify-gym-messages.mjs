@@ -517,6 +517,77 @@ export async function suite({ h, check, options }) {
 
     // ---------------------------------------------------------------- status callbacks and the invite that follows its message
     await check(
+      'a worker still inside its five minutes keeps its message dispatching: a second claim neither holds nor resends it',
+      async () => {
+        const queued = ok(await enqueue(mem, 'renewal'), 'enqueue');
+        const [c] = await claimMine([queued.id]);
+        sql(
+          `update private.message_dispatches set dispatched_at=now()-interval '4 minutes' where id='${queued.id}'`,
+        );
+        assert.deepEqual(await claimMine([queued.id]), []);
+        const now = row(queued.id);
+        assert.deepEqual([now[0], now[1], now[2], now[3]], ['dispatching', '', '1', c.dispatchId]);
+      },
+    );
+    await check(
+      'an outcome the provider adapter does not know is refused and leaves the message dispatching (then held as WORKER_LOST, never resent)',
+      async () => {
+        const queued = ok(await enqueue(mem, 'renewal'), 'enqueue');
+        const [c] = await claimMine([queued.id]);
+        assert.equal((await report(queued.id, c.dispatchId, { outcome: 'maybe' })).status, 400);
+        assert.equal(row(queued.id)[0], 'dispatching');
+        sql(
+          `update private.message_dispatches set dispatched_at=now()-interval '6 minutes' where id='${queued.id}'`,
+        );
+        assert.deepEqual(await claimMine([queued.id]), []);
+        assert.deepEqual(row(queued.id).slice(0, 2), ['held', 'WORKER_LOST']);
+      },
+    );
+    await check(
+      'the three-attempt bound holds across an ambiguous requeue: a message already at its limit fails RETRIES_EXHAUSTED instead of being sent a fourth time',
+      async () => {
+        const queued = ok(await enqueue(mem, 'renewal'), 'enqueue');
+        const [c] = await claimMine([queued.id]);
+        ok(await report(queued.id, c.dispatchId, { outcome: 'unknown' }), 'ambiguous');
+        sql(
+          `update private.message_dispatches set attempts=3,held_at=now()-interval '10 minutes' where id='${queued.id}'`,
+        );
+        const back = ok(
+          await adminRpc(h, 'message_reconcile_v1', {
+            p_id: queued.id,
+            p_lookup: { found: false },
+            p_min_age_seconds: 300,
+          }),
+          'reconcile',
+        );
+        assert.equal(back.status, 'queued');
+        assert.deepEqual(await claimMine([queued.id]), []);
+        assert.deepEqual(row(queued.id).slice(0, 3), ['failed', 'RETRIES_EXHAUSTED', '3']);
+        assert.equal(captures(queued.id), 0);
+      },
+    );
+    await check(
+      'an invite message drops its sign-up code when it reaches any final state, including cancelled',
+      async () => {
+        const invite = ok(
+          await enqueue(mem, 'invite', `invite-${randomUUID()}`, {
+            gym_name: 'Fixture Gym',
+            code: 'ABCD-EFGH-JKLM',
+          }),
+          'enqueue invite',
+        );
+        assert.match(
+          sql(`select body from private.message_dispatches where id='${invite.id}'`),
+          /ABCD-EFGH-JKLM/,
+        );
+        sql(`update private.message_dispatches set status='cancelled' where id='${invite.id}'`);
+        assert.equal(
+          sql(`select body from private.message_dispatches where id='${invite.id}'`),
+          '[removed after dispatch]',
+        );
+      },
+    );
+    await check(
       'status events are deduplicated by (provider, event ID) and delivered is never downgraded by a late sent or failed',
       async () => {
         const queued = ok(await enqueue(mem, 'renewal'), 'enqueue');

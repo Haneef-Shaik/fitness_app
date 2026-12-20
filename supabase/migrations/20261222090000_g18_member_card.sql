@@ -41,3 +41,12 @@ grant execute on function private.my_gym_card(uuid) to authenticated;
 create function public.my_gym_card_v1(p_gym uuid) returns jsonb language sql security invoker set search_path='' as $$select private.my_gym_card(p_gym)$$;
 revoke all on function public.my_gym_card_v1(uuid) from public,anon;
 grant execute on function public.my_gym_card_v1(uuid) to authenticated;
+
+-- 3. The older account read a linked member can still call. It already drops notes, tags and the external ID for a caller with no
+-- staff role; the staff-typed note on a payment is staff-internal too, so it is dropped for that caller as well. Staff see it unchanged.
+create or replace function public.gym_account_v1(p_gym uuid,p_member uuid) returns jsonb language sql set search_path='' as $$
+ with account as (select private.gym_account(p_gym,p_member)||jsonb_build_object('freezes',(select coalesce(jsonb_agg(to_jsonb(f) order by starts_on,id),'[]') from public.gym_freezes f where gym_id=p_gym and member_id=p_member)) as a)
+ select case when private.gym_role(p_gym) is not null then a
+  else jsonb_set(a,'{payments}',coalesce((select jsonb_agg(e-'note' order by o) from jsonb_array_elements(a->'payments') with ordinality t(e,o)),'[]'::jsonb)) end
+ from account
+$$;

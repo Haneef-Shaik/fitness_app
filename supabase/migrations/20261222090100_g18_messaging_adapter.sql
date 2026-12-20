@@ -96,6 +96,14 @@ create index message_dispatches_member on private.message_dispatches(gym_id,memb
 alter table private.message_dispatches enable row level security;
 revoke all on private.message_dispatches from public,anon,authenticated;
 create trigger message_dispatches_touch before update on private.message_dispatches for each row execute function private.touch_updated_at();
+-- An invite message carries the sign-up code. It is dropped from the row the moment the message reaches any final state.
+create function private.message_scrub_invite() returns trigger language plpgsql set search_path='' as $$
+begin
+ if new.purpose='invite' and new.status in ('sent','delivered','failed','suppressed','cancelled') then new.body:='[removed after dispatch]'; end if;
+ return new;
+end $$;
+revoke all on function private.message_scrub_invite() from public,anon,authenticated;
+create trigger message_dispatches_scrub before update on private.message_dispatches for each row execute function private.message_scrub_invite();
 
 -- Provider callbacks, deduplicated on (provider, event id): a repeated delivery of the same event does nothing (PRD 14.2; 003 4.11).
 create table private.webhook_events (
@@ -239,6 +247,10 @@ begin
    update private.message_dispatches set status='suppressed',reason='OPTED_OUT' where id=d.id;
    continue;
   end if;
+  if d.attempts>=d.max_attempts then
+   update private.message_dispatches set status='failed',reason='RETRIES_EXHAUSTED',failed_at=now() where id=d.id;
+   continue;
+  end if;
   update private.message_dispatches set status='dispatching',attempts=attempts+1,dispatch_id=coalesce(dispatch_id,gen_random_uuid()),dispatched_at=now() where id=d.id returning * into d;
   claimed:=claimed||jsonb_build_array(jsonb_build_object('id',d.id,'dispatchId',d.dispatch_id,'to',d.recipient,'body',d.body,'channel',d.channel,'providerTemplateId',t.provider_template_id,'attempt',d.attempts));
  end loop;
@@ -301,7 +313,7 @@ end $$;
 -- A provider's status callback, after its signature has been checked by the webhook function. Deduplicated on (provider, event id);
 -- delivered is never downgraded, and a late `sent` or `failed` after `delivered` changes nothing.
 create function private.message_status_event(p_provider text,p_event_id text,p_dispatch uuid,p_status text,p_event_time timestamptz default null) returns jsonb language plpgsql security definer set search_path='' as $$
-declare d private.message_dispatches;fresh integer;cur integer;nxt integer;rank jsonb:='{"queued":0,"dispatching":1,"held":1,"sent":2,"failed":2,"delivered":3}';did boolean:=false;
+declare d private.message_dispatches;fresh integer;cur integer;nxt integer;rank jsonb:='{"queued":0,"dispatching":1,"held":1,"sent":2,"failed":2,"delivered":3}'::jsonb;did boolean:=false;
 begin
  if p_provider is distinct from 'test' or p_event_id is null or length(p_event_id) not between 1 and 200 or p_status is null or p_status not in ('sent','delivered','failed') then raise exception 'Invalid status event' using errcode='22023'; end if;
  insert into private.webhook_events(provider,event_id,dispatch_id,status,event_time) values(p_provider,p_event_id,p_dispatch,p_status,p_event_time) on conflict do nothing;
@@ -365,3 +377,10 @@ grant execute on function private.gym_messages(uuid,integer) to authenticated;
 create function public.gym_messages_v1(p_gym uuid,p_limit integer default 50) returns jsonb language sql security invoker set search_path='' as $$select private.gym_messages(p_gym,p_limit)$$;
 revoke all on function public.gym_messages_v1(uuid,integer) from public,anon;
 grant execute on function public.gym_messages_v1(uuid,integer) to authenticated;
+
+-- 8. Registered for export and erasure (MB-7). Each holds a register phone number, so each is listed with what it keeps and why; none
+-- holds a fitness field. They stay with the gym's records (the gym owns the register) and leave with the gym's own retention.
+insert into private.personal_entities(entity,relation,owner_column,disposition,erase,purge_order,columns,omit_columns,reason) values
+ ('message_dispatches','private.message_dispatches',null,'exclude','keep',null,null,'{}','Gym utility messages: the register phone number, status and cost; an invite body is dropped when the message is final. Kept with the gym record.'),
+ ('gym_member_prefs','private.gym_member_prefs',null,'exclude','keep',null,null,'{}','A linked member''s utility-message on or off choice for one gym; holds no name, number or health field.'),
+ ('test_provider_messages','private.test_provider_messages',null,'exclude','keep',null,null,'{}','Capture table of the local TEST provider only: what a provider would have been sent. Never holds real traffic.');

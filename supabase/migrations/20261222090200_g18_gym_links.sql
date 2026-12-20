@@ -65,12 +65,12 @@ create trigger gym_link_events_no_truncate before truncate on private.gym_link_e
 
 -- Registered for export and erasure (MB-7): both tables hold the actor key only, no name, number or health field.
 insert into private.personal_entities(entity,relation,owner_column,disposition,erase,purge_order,columns,omit_columns,reason) values
- ('gym_invites','private.gym_invites',null,'exclude','keep',null,null,'{}','Gym invitations: token hash, status and actor keys only; no name, number or health field.'),
+ ('gym_invites','private.gym_invites',null,'exclude','keep',null,null,'{}','Gym invitations: token hash, status, actor keys and the invited phone number (recipient_phone, the register number the invite was sent to); no name or health field. Kept with the gym record.'),
  ('gym_link_events','private.gym_link_events',null,'exclude','keep',null,null,'{}','Gym link and claim events: actor key, reason code and notice version only.');
 
 -- 2. Tokens. Twelve characters of a 32-letter alphabet without look-alikes (60 bits), shown as ABCD-EFGH-JKLM and typed without the hyphens.
 create function private.gym_invite_token() returns text language plpgsql volatile security definer set search_path='' as $$
-declare alphabet constant text:='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';raw bytea:=extensions.gen_random_bytes(12);out text:='';i integer;
+declare alphabet constant text:='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';raw bytea:=extensions.gen_random_bytes(12);out text:='';
 begin
  for i in 0..11 loop out:=out||substr(alphabet,(get_byte(raw,i)&31)+1,1); end loop;
  return out;
@@ -93,7 +93,7 @@ $$;
 revoke all on function private.gym_invite_hash(uuid,uuid) from public,anon,authenticated;
 
 create function private.gym_invite_preview(p_gym uuid,p_member uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
-declare scope text:=private.gym_scope(p_gym);mem public.gym_members;g public.gyms;t private.message_templates;live private.gym_invites;blockers text[]:='{}';nextAt timestamptz;
+declare scope text:=private.gym_scope(p_gym);mem public.gym_members;g public.gyms;t private.message_templates;live private.gym_invites;blockers text[]:='{}'::text[];nextAt timestamptz;
 begin
  if scope is null then raise exception 'Gym record not found' using errcode='PT404'; end if;
  if scope not in ('owner','manager','front_desk') then raise exception 'A staff role is required' using errcode='42501'; end if;
@@ -152,11 +152,14 @@ begin
   if exists(select 1 from private.gym_invites where id=iid) then raise exception 'This invitation ID is already used' using errcode='PT409'; end if;
   select * into mem from public.gym_members where id=mid and gym_id=gid for update;
   if not found then raise exception 'Gym record not found' using errcode='PT404'; end if;
-  if body->>'expectedRevision' is null or (body->>'expectedRevision')::integer<>mem.revision then raise exception 'The register row changed; preview the invitation again' using errcode='PT409',hint='register_changed'; end if;
+  if body->>'expectedRevision' is null or body->>'expectedRevision' !~ '^[0-9]{1,9}$' then raise exception 'The expected revision must be a whole number' using errcode='PT422'; end if;
+  if (body->>'expectedRevision')::integer<>mem.revision then raise exception 'The register row changed; preview the invitation again' using errcode='PT409',hint='register_changed'; end if;
   if mem.archived then raise exception 'An archived member cannot be invited' using errcode='PT409',hint='member_archived'; end if;
   if mem.linked_user_id is not null then raise exception 'This member is already linked to an account' using errcode='PT409',hint='already_linked'; end if;
   if mem.phone is null then raise exception 'The member has no phone number to invite' using errcode='PT422',hint='no_phone'; end if;
   if body->>'previewHash' is distinct from private.gym_invite_hash(gid,mid) then raise exception 'The invitation changed since the preview; review it again' using errcode='PT409',hint='preview_changed'; end if;
+  -- Lock order everywhere: the message row, then the invite row (the worker and the sync trigger take them in that order).
+  perform 1 from private.message_dispatches x where x.id=(select i.dispatch_id from private.gym_invites i where i.member_id=mid and i.status in ('queued','sent','delivered','failed')) for update;
   select * into live from private.gym_invites where member_id=mid and status in ('queued','sent','delivered','failed') for update;
   if found then
    if live.expires_at>now() and live.status<>'failed' and live.created_at>now()-interval '24 hours' then raise exception 'An invitation was sent less than 24 hours ago' using errcode='PT409',hint='resend_cooldown'; end if;
@@ -175,6 +178,7 @@ begin
   detail:=jsonb_build_object('inviteId',iid,'memberId',mid);
  else
   begin iid:=(body->>'inviteId')::uuid; exception when invalid_text_representation then raise exception 'An invitation ID is required' using errcode='PT422'; end;
+  perform 1 from private.message_dispatches x where x.id=(select i.dispatch_id from private.gym_invites i where i.id=iid and i.gym_id=gid) for update;
   select * into live from private.gym_invites where id=iid and gym_id=gid for update;
   if not found then raise exception 'Invitation not found' using errcode='PT404'; end if;
   if live.status='claimed' then raise exception 'This invitation was already claimed' using errcode='PT409',hint='already_claimed'; end if;
@@ -254,6 +258,8 @@ create trigger gym_invites_offboard after update of offboarded_at on public.gyms
 create function private.gym_claim_gate(p_uid uuid) returns void language plpgsql security definer set search_path='' as $$
 begin
  if p_uid is null or not private.member_active() then raise exception 'Active account required' using errcode='42501'; end if;
+ -- One caller at a time per account, so parallel requests cannot all read a count below the limit.
+ perform pg_advisory_xact_lock(hashtextextended(p_uid::text,2));
  if (select count(*) from private.gym_link_events e where e.actor_id=p_uid and e.kind in ('claim_rejected','token_unknown') and e.created_at>now()-interval '15 minutes')>=10 then
   raise exception 'Too many wrong attempts; try again in a few minutes' using errcode='PT429',hint='claim_rate_limited';
  end if;
@@ -264,7 +270,7 @@ create function private.gym_invite_lookup(p_token text) returns jsonb language p
 declare uid uuid:=auth.uid();inv private.gym_invites;g public.gyms;
 begin
  perform private.gym_claim_gate(uid);
- select * into inv from private.gym_invites where token_hash=private.gym_token_hash(p_token);
+ select * into inv from private.gym_invites where length(coalesce(p_token,''))<=64 and token_hash=private.gym_token_hash(p_token);
  if not found then
   insert into private.gym_link_events(actor_id,kind) values(uid,'token_unknown');
   return jsonb_build_object('status','invalid');
@@ -294,7 +300,7 @@ begin
  perform private.gym_claim_gate(uid);
  if length(notice) not between 1 and 40 then raise exception 'The notice version is required' using errcode='PT422'; end if;
  h:=private.gym_token_hash(p_token);
- select * into inv from private.gym_invites where token_hash=h;
+ select * into inv from private.gym_invites where length(coalesce(p_token,''))<=64 and token_hash=h;
  if not found then
   insert into private.gym_link_events(actor_id,kind) values(uid,'token_unknown');
   return jsonb_build_object('status','rejected','reason','invalid');
@@ -362,7 +368,8 @@ create function private.gym_unlink(p_gym uuid) returns jsonb language plpgsql se
 declare uid uuid:=auth.uid();mid uuid;
 begin
  if not private.member_active() then raise exception 'Active account required' using errcode='42501'; end if;
- update public.gym_members set linked_user_id=null,revision=revision+1 where gym_id=p_gym and linked_user_id=uid returning id into mid;
+ -- The link alone changes (no revision bump): the read-only guard of an offboarded gym lets that one change through, so a member can always withdraw.
+ update public.gym_members set linked_user_id=null where gym_id=p_gym and linked_user_id=uid returning id into mid;
  if mid is null then raise exception 'Gym record not found' using errcode='PT404'; end if;
  insert into private.gym_link_events(gym_id,member_id,actor_id,kind) values(p_gym,mid,uid,'unlinked');
  return jsonb_build_object('gymId',p_gym,'status','unlinked');

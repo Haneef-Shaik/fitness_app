@@ -813,6 +813,121 @@ export async function suite({ h, check, options }) {
       },
     );
     await check(
+      'AC07: the adult line is exact: born 18 years ago today links, born 18 years ago tomorrow does not',
+      async () => {
+        const today18 = `((now() at time zone coalesce(timezone,'Asia/Kolkata'))::date - interval '18 years')::date`;
+        for (const [label, dob, expected] of [
+          ['today', today18, 'linked'],
+          ['tomorrow', `(${today18} + 1)`, 'not_adult'],
+        ]) {
+          const phone = nextPhone();
+          const acct = await adminPhoneAccount(h, notices, { phone });
+          sql(`update public.profiles set date_of_birth=${dob} where id='${acct.id}'`);
+          const m = await addMember(phone);
+          const sent = await sendInvite(h, sql, owner, gym, m);
+          const out = ok(await claim(h, acct, sent.code), `claim ${label}`);
+          assert.equal(out.status === 'linked' ? 'linked' : out.reason, expected, label);
+        }
+      },
+    );
+    await check(
+      'AC23: two claims of one code by the same account at the same moment link once and answer the same card twice',
+      async () => {
+        const phone = nextPhone();
+        const acct = await adminPhoneAccount(h, notices, { phone });
+        const m = await addMember(phone);
+        const sent = await sendInvite(h, sql, owner, gym, m);
+        const both = await Promise.all([claim(h, acct, sent.code), claim(h, acct, sent.code)]);
+        assert.deepEqual(both.map((out) => ok(out, 'claim').status).sort(), [
+          'already_linked',
+          'linked',
+        ]);
+        assert.equal(eventCount('invite_claimed', sent.inviteId), 1);
+        assert.equal((await memberRow(m)).linked_user_id, acct.id);
+      },
+    );
+    await check(
+      'AC23: a code padded past 64 characters is refused as invalid, never normalised into a real one',
+      async () => {
+        const phone = nextPhone();
+        const acct = await adminPhoneAccount(h, notices, { phone });
+        const m = await addMember(phone);
+        const sent = await sendInvite(h, sql, owner, gym, m);
+        assert.deepEqual(ok(await claim(h, acct, `${sent.code}${' '.repeat(80)}`), 'padded'), {
+          status: 'rejected',
+          reason: 'invalid',
+        });
+        assert.equal(
+          ok(
+            await h.rpc(
+              'gym_invite_lookup_v1',
+              { p_token: `${sent.code}${' '.repeat(80)}` },
+              acct.token,
+            ),
+            'lookup',
+          ).status,
+          'invalid',
+        );
+        assert.equal(ok(await claim(h, acct, sent.code), 'claim').status, 'linked');
+      },
+    );
+    await check(
+      'AC23: refusals of a real code (wrong phone) count toward the limit like guesses do: the eleventh answers 429, and the window is fifteen minutes',
+      async () => {
+        const acct = await adminPhoneAccount(h, notices);
+        const m = await addMember(nextPhone());
+        const sent = await sendInvite(h, sql, owner, gym, m);
+        for (let i = 0; i < 10; i += 1)
+          assert.equal(ok(await claim(h, acct, sent.code), `try ${i}`).reason, 'phone_mismatch');
+        const blocked = await claim(h, acct, sent.code);
+        assert.equal(blocked.status, 429, brief(blocked));
+        assert.equal(blocked.data.hint, 'claim_rate_limited');
+        const age = (minutes) =>
+          sql(
+            `alter table private.gym_link_events disable trigger gym_link_events_append_only; update private.gym_link_events set created_at=now()-interval '${minutes} minutes' where actor_id='${acct.id}'; alter table private.gym_link_events enable trigger gym_link_events_append_only`,
+          );
+        age(14);
+        assert.equal((await claim(h, acct, sent.code)).status, 429, 'still inside the window');
+        age(16);
+        assert.equal(
+          ok(await claim(h, acct, sent.code), 'after the window').reason,
+          'phone_mismatch',
+          'the window has passed',
+        );
+      },
+    );
+    await check('a non-numeric expected revision is a 422, not a database error', async () => {
+      const m = await addMember(nextPhone());
+      const fresh = ok(await invitePreview(h, owner, gym, m), 'preview');
+      for (const bad of ['abc', '1.5', '-1', '99999999999', {}]) {
+        const out = await inviteCmd(h, owner, gym, 'invite.send', {
+          memberId: m,
+          inviteId: randomUUID(),
+          expectedRevision: bad,
+          previewHash: fresh.previewHash,
+          noticeVersion: 'dev',
+        });
+        assert.equal(out.status, 422, `${JSON.stringify(bad)}: ${brief(out)}`);
+      }
+    });
+    await check(
+      'AC23: a linked member can always withdraw the link, even from a gym that has been offboarded',
+      async () => {
+        const phone = nextPhone();
+        const acct = await adminPhoneAccount(h, notices, { phone });
+        const g = await createGym(h, otherOwner, gyms);
+        const m = await addMember(phone, { gymId: g, by: otherOwner });
+        const sent = await sendInvite(h, sql, otherOwner, g, m);
+        assert.equal(ok(await claim(h, acct, sent.code), 'claim').status, 'linked');
+        sql(`update public.gyms set offboarded_at=now() where id='${g}'`);
+        assert.equal(
+          ok(await h.rpc('gym_unlink_v1', { p_gym: g }, acct.token), 'unlink').status,
+          'unlinked',
+        );
+        assert.equal((await memberRow(m)).linked_user_id, null);
+      },
+    );
+    await check(
       'claims need a signed-in active account and a notice version; a signed-out caller is refused',
       async () => {
         const anon = await h.call('/rest/v1/rpc/gym_invite_claim_v1', {
@@ -1248,6 +1363,45 @@ export async function suite({ h, check, options }) {
           false,
           'no payment note on the card',
         );
+      },
+    );
+    await check(
+      'H1: the older account read a linked member can still call drops the staff note on a payment; staff still see it',
+      async () => {
+        const phone = nextPhone();
+        const acct = await adminPhoneAccount(h, notices, { phone });
+        const m = await addMember(phone, { name: 'Payment note member' });
+        await seedLedger(h, gym, owner, m);
+        ok(
+          await gymCmd(h, owner, gym, 'payment.record', {
+            memberId: m,
+            expectedRevision: await revision(h, m),
+            paymentId: randomUUID(),
+            amountPaise: 1000,
+            method: 'cash',
+            receivedAt: new Date().toISOString(),
+            reference: '',
+            note: sentinel.note,
+          }),
+          'payment with a staff note',
+        );
+        const sent = await sendInvite(h, sql, owner, gym, m);
+        assert.equal(ok(await claim(h, acct, sent.code), 'claim').status, 'linked');
+        const own = ok(
+          await h.rpc('gym_account_v1', { p_gym: gym, p_member: m }, acct.token),
+          'own',
+        );
+        assert.ok(own.payments.length >= 2, 'the member still sees their payments');
+        assert.equal(
+          JSON.stringify(own).includes(sentinel.note),
+          false,
+          'the note reached the member',
+        );
+        const staff = ok(
+          await h.rpc('gym_account_v1', { p_gym: gym, p_member: m }, owner.token),
+          'staff',
+        );
+        assert.ok(JSON.stringify(staff).includes(sentinel.note), 'control: staff see the note');
       },
     );
     await check(

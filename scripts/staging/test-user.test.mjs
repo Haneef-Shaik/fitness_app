@@ -205,10 +205,19 @@ test('GUARD: nothing is rotated on a project that is not the staging project, an
     );
     assert.equal(wrong.calls.length, 0);
     const api = harness().api;
-    const send = async () => ({ ok: false, status: 500, text: async () => '{}' });
+    let sentPassword = '';
+    const send = async (_url, init) => {
+      sentPassword = JSON.parse(init.body).password;
+      return { ok: false, status: 500, text: async () => '{}' };
+    };
     await assert.rejects(
       () => rotateTestPassword({ env: ENV, api, send, credentialsFile, write() {} }),
-      /failed with 500/,
+      (error) => {
+        assert.match(error.message, /failed with 500/);
+        assert.ok(sentPassword.length >= 28);
+        assert.ok(!error.message.includes(sentPassword), 'the error must not carry the new password');
+        return true;
+      },
     );
     assert.equal(readFileSync(credentialsFile, 'utf8'), original);
   } finally {

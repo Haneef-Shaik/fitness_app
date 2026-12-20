@@ -1,4 +1,4 @@
-# Handoff — PL-2 · Staging environment end to end attempt 1 · plan/pl-2 · HEAD in the result block
+# Handoff — PL-2 · Staging environment end to end attempt 2 · plan/pl-2 · HEAD in the result block
 
 **Outcome claimed.** A free-plan staging stack exists and is proven: a CI workflow applies the migrations and deploys the Edge Functions to the staging Supabase project and records the migration version; a staging Android build (own application id `com.fitlog.app.staging`) signed in, logged a workout and a meal, and the rows are in staging; a scan of the built bundle finds no service-role or secret key; and Sentry received an app test event and a server test event (acknowledged by the sender; see box 3 for what could not be read back).
 

@@ -166,12 +166,12 @@ export async function rotateTestPassword({
     },
   );
   if (!response.ok) throw new Error(`users failed with ${response.status}`);
+  chmodSync(credentialsFile, 0o600);
   writeFileSync(
     credentialsFile,
     `STAGING_TEST_EMAIL=${saved.STAGING_TEST_EMAIL}\nSTAGING_TEST_PASSWORD=${password}\nSTAGING_TEST_USER_ID=${saved.STAGING_TEST_USER_ID}\n`,
     { mode: 0o600 },
   );
-  chmodSync(credentialsFile, 0o600);
   write(
     `staging test account password rotated for user ${saved.STAGING_TEST_USER_ID}; new value in ${credentialsFile}\n`,
   );

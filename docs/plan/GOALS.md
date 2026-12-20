@@ -1698,10 +1698,12 @@ id. Normal screens cannot trigger the window, because sign-out is blocked while 
 
 ### G18.api · Adult gym linking and purpose-aware utility messages
 - **Lane:** S2 Backend · **Size:** L · **Milestone:** M6 · **Label:** join + messages API
-- **Needs:** G17.api, G13
+- **Needs:** G17.api, G13.test
 
 **Outcome.** Invites, phone-bound claims and gym-branded utility messages through the messaging
 adapter. Development uses a test provider; real sends wait for OW-11 at G23.
+Phone claims are built and tested on G13.test's fixed test codes; the real-SMS goal G13 is still needed
+before the pilot, through MS-4 and MS-5 (changed 21 Dec 2026, the need moved from G13 to G13.test).
 
 **PRD.** §§14.1–14.2, 16.1, 22; GE01–GE03; AC07, AC10 (dispatch adapter), AC23.
 

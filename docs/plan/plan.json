@@ -1352,7 +1352,7 @@
       "owner": "S2 Backend",
       "needs": [
         "G17.api",
-        "G13"
+        "G13.test"
       ],
       "size": "L",
       "track": "M6",

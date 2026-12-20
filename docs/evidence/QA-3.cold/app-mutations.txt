@@ -27,3 +27,4 @@
 == warm skips the account check: Tests:       2 failed, 89 passed, 91 total
 == sign-out keeps the early snapshot: Tests:       1 failed, 90 passed, 91 total
 == refusal keeps the early snapshot: Tests:       1 failed, 90 passed, 91 total
+trace-summary p95 (nearest rank): mutants 'no -1', '-2' and 'floor instead of ceil' all fail the tests (floor survived the 20-value test and was closed by the 21-value test); restored, 0 fail

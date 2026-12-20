@@ -54,3 +54,26 @@ test('a stage missing from a run is left out of that run and of its median', () 
   const out = summariseTrace(log);
   assert.deepEqual(out.median, { a: 450, b: 1000 });
 });
+
+test('the 95th percentile of a stage is the nearest-rank value, so one slow start does not hide', () => {
+  const lines = [];
+  for (let i = 0; i < 20; i += 1) {
+    const base = 100 + i * 10;
+    lines.push(START(`${base}.000`), MARK(`${base + 1}.000`, 'a', 0, (base + 1) * 1000 + i * 10));
+  }
+  const out = summariseTrace(lines.join('\n'));
+  // stage values are 1000, 1010 ... 1190; nearest rank 95% of 20 is the 19th, 1180
+  assert.equal(out.p95.a, 1180);
+  assert.equal(out.median.a, 1095);
+});
+
+test('the 95th percentile rounds the rank up, so with 21 starts it is the slowest but one rank above the 19th', () => {
+  const lines = [];
+  for (let i = 0; i < 21; i += 1) {
+    const base = 100 + i * 10;
+    lines.push(START(`${base}.000`), MARK(`${base + 1}.000`, 'a', 0, (base + 1) * 1000 + i * 10));
+  }
+  const out = summariseTrace(lines.join('\n'));
+  // values 1000 ... 1200; 21 * 0.95 = 19.95, rounded up to the 20th value, 1190
+  assert.equal(out.p95.a, 1190);
+});

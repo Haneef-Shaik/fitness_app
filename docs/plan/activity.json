@@ -2777,5 +2777,17 @@
     "by": "session:coordinator",
     "at": "2026-12-20T16:50:52.564Z",
     "id": "a-1797785452564-hsewgc"
+  },
+  {
+    "kind": "update",
+    "goal": "PL-2",
+    "from": "not started",
+    "to": "claimed",
+    "who": "implementer",
+    "ref": "plan/pl-2",
+    "note": "claimed 20 Dec, attempt 1; owner said yes: staging only, free plans",
+    "by": "session:implementer",
+    "at": "2026-12-20T16:51:54.793Z",
+    "id": "a-1797785514793-i6m8o8"
   }
 ]

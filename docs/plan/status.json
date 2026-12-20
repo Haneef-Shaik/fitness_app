@@ -490,12 +490,12 @@
       "at": "2026-12-20T15:44:42.145Z"
     },
     "QA-10": {
-      "status": "in review",
-      "who": "implementer",
-      "ref": "plan/qa-10@9f9054e2",
-      "note": "ready for verification",
-      "by": "session:implementer",
-      "at": "2026-12-20T15:57:54.810Z"
+      "status": "done",
+      "who": "integrator",
+      "ref": "aed2e659",
+      "note": "Merged by fast-forward; coverage thresholds raised; gates green on the rebased tree",
+      "by": "session:integrator",
+      "at": "2026-12-20T16:16:50.158Z"
     }
   }
 }

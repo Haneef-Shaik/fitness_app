@@ -311,7 +311,7 @@ export async function purgeGyms(h, gyms, options = {}) {
   const jobs = db.psql([
     '-q',
     '-c',
-    `delete from private.gym_export_downloads where gym_id in (${list}); delete from private.gym_exports where gym_id in (${list}); delete from private.gym_erasure_requests where gym_id in (${list}); delete from private.job_operations where gym_id in (${list}); delete from private.job_attempts where job_id in (select id from private.jobs where gym_id in (${list})); delete from private.jobs where gym_id in (${list})`,
+    `delete from private.gym_link_events where gym_id in (${list}); delete from private.gym_export_downloads where gym_id in (${list}); delete from private.gym_exports where gym_id in (${list}); delete from private.gym_erasure_requests where gym_id in (${list}); delete from private.job_operations where gym_id in (${list}); delete from private.job_attempts where job_id in (select id from private.jobs where gym_id in (${list})); delete from private.jobs where gym_id in (${list})`,
   ]);
   if (jobs.status !== 0) problems.push(`jobs (${psqlFailure(jobs)})`);
   // The seeded retention schedule keeps every ledger row (DEC-04 is open). The fixture gyms were closed two years ago above, so

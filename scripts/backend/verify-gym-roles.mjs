@@ -618,12 +618,19 @@ export async function suite({ h, check, options }) {
         const live = await rows(second.token);
         // H1 (003 section 6): a linked member no longer reads the register row at all; the card route replaces it.
         assert.deepEqual(live[1], [], 'H1: the register is staff-only');
+        // G18.api attempt 2: the ledger tables are closed to a member's direct read as well (staff-typed
+        // text lives in them); the member's own ledger comes only through the card route.
+        assert.deepEqual(live[3], [], 'H1: the member ledger is staff-only by direct read');
         assert.ok(
-          live.filter((_, i) => i !== 1).every((list) => Array.isArray(list) && list.length >= 1),
-          'control: the live session reads its own rows',
+          [live[0], live[2]].every((list) => Array.isArray(list) && list.length >= 1),
+          'control: the live session reads its gym and plans',
         );
         const card = await h.rpc('my_gym_card_v1', { p_gym: gym }, second.token);
         assert.ok(card.ok, `control: the live session reads its own card: ${card.status}`);
+        assert.ok(
+          Array.isArray(card.data?.memberships) && card.data.memberships.length >= 1,
+          'control: the card carries the member ledger the direct read no longer gives',
+        );
         const out = await h.call('/auth/v1/logout?scope=global', {
           method: 'POST',
           token: second.token,

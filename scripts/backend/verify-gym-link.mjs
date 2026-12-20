@@ -1165,6 +1165,15 @@ export async function suite({ h, check, options }) {
       note: `SENTINEL-PAYNOTE-${run}`,
     };
     const h1 = {};
+    // Every staff-typed text column of the ledger tables, planted with a sentinel in the H1 setup.
+    const planted = {
+      gym_payments: ['note'],
+      gym_charge_adjustments: ['reason'],
+      gym_principal_events: ['reason'],
+      gym_memberships: ['cancel_reason'],
+      gym_freezes: ['reason', 'decision_reason'],
+      gym_visits: ['reason'],
+    };
     await check(
       'H1 setup: a linked member whose register row carries staff-only notes, tags and an external ID',
       async () => {
@@ -1181,6 +1190,17 @@ export async function suite({ h, check, options }) {
         );
         // A full ledger (membership, payment, refund, waiver, visit, freeze) so the sweeps below read real rows, not empty tables.
         await seedLedger(h, gym, owner, m);
+        // Plant a sentinel in every staff-typed text column of the member's ledger (triggers off for this statement only: the ledger is immutable).
+        const where = `gym_id='${gym}' and member_id='${m}'`;
+        const statements = ['set session_replication_role=replica'];
+        for (const [table, columns] of Object.entries(planted))
+          statements.push(
+            `update public.${table} set ${columns.map((c) => `${c}='SENTINEL-${table}-${c}-${run}'`).join(',')} where ${where}`,
+          );
+        statements.push(
+          `update public.gym_receipts set snapshot=jsonb_set(snapshot,'{reason}','"SENTINEL-gym_receipts-reason-${run}"') where ${where}`,
+        );
+        sql(statements.join('; '));
         const sent = await sendInvite(h, sql, owner, gym, m);
         assert.equal(ok(await claim(h, acct, sent.code), 'claim').status, 'linked');
         const staffRow = await memberRow(m);
@@ -1237,15 +1257,27 @@ export async function suite({ h, check, options }) {
           rows[table] = Array.isArray(out.data) ? out.data.length : 0;
           if (JSON.stringify(out.data).includes('SENTINEL')) hits.push(`table ${table}`);
         }
+        // The ledger tables are closed to the member's direct read (the card carries them); the gym and its plans are the gym's own facts.
         for (const table of [
           'gym_memberships',
           'gym_charges',
+          'gym_charge_adjustments',
           'gym_payments',
+          'gym_principal_events',
+          'gym_allocations',
           'gym_receipts',
           'gym_visits',
           'gym_freezes',
         ])
-          assert.ok(rows[table] >= 1, `the sweep reads real rows in ${table}, not an empty table`);
+          assert.equal(rows[table] ?? 0, 0, `${table} is closed to a direct read by the member`);
+        for (const table of ['gyms', 'gym_plans'])
+          assert.ok(rows[table] >= 1, `the sweep reads real rows in ${table}`);
+        const planCard = ok(await h.rpc('my_gym_card_v1', { p_gym: gym }, acct.token), 'card');
+        for (const key of ['memberships', 'charges', 'payments', 'receipts', 'visits', 'freezes'])
+          assert.ok(
+            planCard[key].length >= 1,
+            `the card holds real rows in ${key}, not an empty list`,
+          );
         const fns = sql(
           `select p.proname||'|'||coalesce(array_to_string(p.proargnames,','),'') from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and has_function_privilege('authenticated',p.oid,'execute') and p.proname ~ '_v1$' and p.proname !~ '^(gym_invite_claim|gym_invite_lookup|gym_unlink|gym_utility_set|complete_onboarding|apply_|delete_|erase|account_|request_)' order by 1`,
         )
@@ -1382,24 +1414,6 @@ export async function suite({ h, check, options }) {
       'H1: staff-typed text in the ledger tables (payment note, adjustment, refund, cancel, freeze and visit reasons, receipt reason) is closed to a direct read by the linked member; staff still read it; the card keeps the rows without it',
       async () => {
         const { acct, m } = h1;
-        const where = `gym_id='${gym}' and member_id='${m}'`;
-        const planted = {
-          gym_payments: ['note'],
-          gym_charge_adjustments: ['reason'],
-          gym_principal_events: ['reason'],
-          gym_memberships: ['cancel_reason'],
-          gym_freezes: ['reason', 'decision_reason'],
-          gym_visits: ['reason'],
-        };
-        const statements = ['set session_replication_role=replica'];
-        for (const [table, columns] of Object.entries(planted))
-          statements.push(
-            `update public.${table} set ${columns.map((c) => `${c}='SENTINEL-${table}-${c}-${run}'`).join(',')} where ${where}`,
-          );
-        statements.push(
-          `update public.gym_receipts set snapshot=jsonb_set(snapshot,'{reason}','"SENTINEL-gym_receipts-reason-${run}"') where ${where}`,
-        );
-        sql(statements.join('; '));
         const ledger = [...Object.keys(planted), 'gym_receipts', 'gym_charges', 'gym_allocations'];
         for (const table of ledger) {
           const own = await h.call(`/rest/v1/${table}?select=*&limit=200`, { token: acct.token });
@@ -1499,7 +1513,7 @@ export async function suite({ h, check, options }) {
       },
     );
     await check(
-      'H1: the member still reads their gym, plans and own membership rows after the policy change',
+      'H1: the member still reads their gym and plans after the policy change (their own ledger comes through the card)',
       async () => {
         const { acct } = h1;
         const gymRow = await h.call(`/rest/v1/gyms?id=eq.${gym}&select=id,name`, {

@@ -59,6 +59,8 @@ export const authEn = {
   authErrProviderExists:
     'That email already has a FitLog account. Log in with your email and password instead.',
   authErrProviderFailed: 'We could not sign you in with that account. Try again.',
+  authErrGoogleNoAccount:
+    'No Google account was found on this phone. Add one in the phone settings, then try again.',
   authErrNoticesChanged:
     'The Terms or the Privacy Policy were just updated. Read them again and accept to continue.',
   authErrPasswordsDiffer: 'The two passwords must match.',
@@ -233,6 +235,8 @@ export const authHi = {
   authErrProviderExists:
     'उस ईमेल पर पहले से FitLog खाता है। उसके बजाय अपने ईमेल और पासवर्ड से लॉग इन करें।',
   authErrProviderFailed: 'हम उस खाते से साइन इन नहीं कर पाए। फिर कोशिश करें।',
+  authErrGoogleNoAccount:
+    'इस फ़ोन पर कोई Google खाता नहीं मिला। फ़ोन की सेटिंग में एक जोड़ें, फिर दोबारा कोशिश करें।',
   authErrNoticesChanged:
     'शर्तें या गोपनीयता नीति अभी अपडेट हुई हैं। उन्हें फिर से पढ़ें और आगे बढ़ने के लिए स्वीकार करें।',
   authErrPasswordsDiffer: 'दोनों पासवर्ड एक जैसे होने चाहिए।',

@@ -270,7 +270,7 @@ describe('linking Google from Security settings (MB-1.google)', () => {
     expect(screen.queryByRole('button', { name: 'Link Google' })).toBeNull();
   });
 
-  it('shows no link button when Google is already linked, or when this build offers no Google', async () => {
+  it('shows no link button, and says Google is linked, when Google is already linked', async () => {
     mockIdentity.mockResolvedValue({ ...identity, providers: ['email', 'google'] });
     await renderKit(<AccountSecurityScreen />);
     await flush();
@@ -319,5 +319,11 @@ describe('linking Google from Security settings (MB-1.google)', () => {
     await press('Link Google');
     expect(screen.getByText(/No Google account was found on this phone/)).toBeOnTheScreen();
     expect(screen.queryByText('raw')).toBeNull();
+    mockLink.mockRejectedValueOnce(
+      Object.assign(new Error('raw play text'), { code: 'ERR_PLAY_SERVICES' }),
+    );
+    await press('Link Google');
+    expect(screen.getByText(/That didn’t work/)).toBeOnTheScreen();
+    expect(screen.queryByText(/raw play text|ERR_PLAY_SERVICES/)).toBeNull();
   });
 });

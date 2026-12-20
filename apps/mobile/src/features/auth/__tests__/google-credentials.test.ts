@@ -1,8 +1,13 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   googleProviderSlot,
   loadNativeGoogle,
   type NativeGoogleCredential,
 } from '../google-credentials';
+
+const mockRequire = jest.fn();
+jest.mock('expo', () => ({ requireNativeModule: (name: string) => mockRequire(name) }));
 
 const WEB_CLIENT = '1234567890-web.apps.googleusercontent.com';
 const request = { provider: 'google' as const, hashedNonce: 'hash-of-raw-nonce' };
@@ -72,7 +77,46 @@ describe('the native Google credential source', () => {
       );
   });
 
-  it('the real loader fails clearly where the native module is not built in, rather than crashing at import', () => {
-    expect(() => loadNativeGoogle()).toThrow();
+  it('a missing native module surfaces as the loader failing at use, never at import', () => {
+    mockRequire.mockImplementation(() => {
+      throw new Error('Cannot find native module');
+    });
+    expect(() => loadNativeGoogle()).toThrow('Cannot find native module');
+  });
+
+  it('trims the web client id and refuses a non-string answer from a misbehaving module', async () => {
+    const { native, signIn } = nativeReturning('t.t.t');
+    await googleProviderSlot(`  ${WEB_CLIENT}  `, () => native).credential(request);
+    expect(signIn).toHaveBeenCalledWith(WEB_CLIENT, request.hashedNonce);
+    const odd = { signIn: async () => undefined as unknown as string };
+    await expect(googleProviderSlot(WEB_CLIENT, () => odd).credential(request)).rejects.toThrow(
+      'no token',
+    );
+  });
+
+  it('asks for the native module by the name the Kotlin module and its config declare', () => {
+    mockRequire.mockReturnValue({ signIn: jest.fn() });
+    loadNativeGoogle();
+    expect(mockRequire).toHaveBeenCalledWith('FitlogGoogleCredential');
+    const root = join(__dirname, '../../../../modules/fitlog-google-credential');
+    const kotlin = readFileSync(
+      join(
+        root,
+        'android/src/main/java/expo/modules/fitlogglecredential/FitlogGoogleCredentialModule.kt',
+      ),
+      'utf8',
+    );
+    const config = JSON.parse(readFileSync(join(root, 'expo-module.config.json'), 'utf8')) as {
+      android: { modules: string[] };
+    };
+    expect(kotlin).toContain('Name("FitlogGoogleCredential")');
+    expect(kotlin).toContain('package expo.modules.fitlogglecredential');
+    expect(kotlin).toContain(
+      'AsyncFunction("signIn") Coroutine { webClientId: String, hashedNonce: String ->',
+    );
+    expect(config.android.modules).toEqual([
+      'expo.modules.fitlogglecredential.FitlogGoogleCredentialModule',
+    ]);
+    expect(kotlin).toContain('"ERR_NO_ACCOUNT"');
   });
 });

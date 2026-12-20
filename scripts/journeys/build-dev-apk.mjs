@@ -24,7 +24,7 @@ import { PROTECTED_APP_ID } from './config.mjs';
 // owner has removed that one, and the journey suite still refuses it (it will not install com.fitlog.app).
 //
 // The keystore password is read from the environment or the ops file, handed to the Gradle child through ITS environment
-// only, and never put in an argument list, a file or a message: errors name variables, not values.
+// only (prebuild and apksigner get an environment without it), and never put in an argument list, a file or a message: errors name variables, not values.
 //   node scripts/journeys/build-dev-apk.mjs --out <dir> [--app-env apps/mobile/.env.staging] [--ops-file .env.ops] [--abi arm64-v8a]
 
 const MOBILE = join(REPO_ROOT, 'apps/mobile');
@@ -34,6 +34,14 @@ export const DEV_KEYSTORE_NAMES = Object.freeze([
   'ANDROID_DEV_KEY_ALIAS',
   'ANDROID_DEV_KEYSTORE_PASSWORD',
 ]);
+const ALLOWED_PUBLIC = [
+  'EXPO_PUBLIC_SUPABASE_URL',
+  'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
+  'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID',
+  'EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID',
+  'EXPO_PUBLIC_SENTRY_DSN',
+  'EXPO_PUBLIC_EAS_PROJECT_ID',
+];
 const REQUIRED_PUBLIC = [
   'EXPO_PUBLIC_SUPABASE_URL',
   'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
@@ -119,10 +127,13 @@ function publicValues(app) {
   if (!/^sb_publishable_/.test(app.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY))
     throw new Error('The dev build takes a publishable key only');
   const publics = Object.entries(app).filter(([name]) => name.startsWith('EXPO_PUBLIC_'));
-  // A test-only flag (the fake issuer, the journey font scale) must never reach a build for a real account.
-  const testOnly = publics.map(([name]) => name).filter((name) => /FAKE|JOURNEY/.test(name));
-  if (testOnly.length)
-    throw new Error(`The dev build refuses test-only flag(s): ${testOnly.join(', ')}`);
+  // An allowlist: a test or probe flag (the fake issuer, the journey font scale, a benchmark, the kit gallery) must never
+  // reach a build for a real account, whatever the env file holds.
+  const unknown = publics.map(([name]) => name).filter((name) => !ALLOWED_PUBLIC.includes(name));
+  if (unknown.length)
+    throw new Error(
+      `The dev build refuses EXPO_PUBLIC_ name(s) outside its allowlist: ${unknown.join(', ')}`,
+    );
   return Object.fromEntries(publics);
 }
 
@@ -146,6 +157,25 @@ export function devBuildEnv(base, app, signing) {
     FITLOG_DEV_KEYSTORE_PASSWORD: signing.storePassword,
     FITLOG_DEV_KEY_PASSWORD: signing.keyPassword,
   };
+}
+
+/** The environments of the build's steps. Only Gradle gets the keystore: prebuild runs package config plugins and apksigner needs none. */
+export function buildEnvs(base, app, signing) {
+  const gradle = devBuildEnv(base, app, signing);
+  const prebuild = Object.fromEntries(
+    Object.entries(gradle).filter(([name]) => !name.startsWith('FITLOG_DEV_')),
+  );
+  return { prebuild, gradle };
+}
+
+/** Problems in the built JS bundle: the local fake issuer must have been dropped by the bundler. */
+export function bundleProblems(text) {
+  const found = [];
+  if (text.includes('EXPO_PUBLIC_AUTH_FAKE_OIDC_URL'))
+    found.push('the bundle holds the fake issuer flag');
+  if (text.includes('The fake issuer must be a local http'))
+    found.push('the bundle holds the fake issuer source');
+  return found;
 }
 
 /** Java and the Android SDK from the usual Homebrew places when the caller has not set them. */
@@ -173,6 +203,7 @@ function step(command, args, options) {
 /** The signing certificate's SHA-1 of an APK, read with apksigner (no password needed). */
 export function signerSha1(apk, env) {
   const sdk = env.ANDROID_HOME ?? env.ANDROID_SDK_ROOT;
+  if (!sdk) throw new Error('Set ANDROID_HOME so apksigner can be found');
   const tools = join(sdk, 'build-tools');
   const newest = readdirSync(tools)
     .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
@@ -199,7 +230,9 @@ export function build({ out, appEnv, opsFile, abi = 'arm64-v8a', env = process.e
   const signing = devSigning(operatorEnv);
   gradleArgs(abi);
   const app = Object.fromEntries(parseEnvFile(readFileSync(appEnv, 'utf8')));
-  const buildEnvironment = withToolchain(devBuildEnv(env, app, signing));
+  const { prebuild, gradle } = buildEnvs(env, app, signing);
+  const prebuildEnv = withToolchain(prebuild);
+  const gradleEnv = withToolchain(gradle);
 
   const commit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: REPO_ROOT, encoding: 'utf8' });
   const dirty = spawnSync('git', ['status', '--porcelain', '--', 'apps/mobile', 'packages'], {
@@ -211,17 +244,25 @@ export function build({ out, appEnv, opsFile, abi = 'arm64-v8a', env = process.e
   try {
     step('pnpm', ['exec', 'expo', 'prebuild', '--platform', 'android', '--no-install', '--clean'], {
       cwd: MOBILE,
-      env: buildEnvironment,
+      env: prebuildEnv,
     });
   } finally {
     writeFileSync(packageJson, original);
   }
   const gradleFile = join(MOBILE, 'android/app/build.gradle');
   writeFileSync(gradleFile, patchSigning(readFileSync(gradleFile, 'utf8')));
-  step('./gradlew', gradleArgs(abi), { cwd: join(MOBILE, 'android'), env: buildEnvironment });
+  step('./gradlew', gradleArgs(abi), { cwd: join(MOBILE, 'android'), env: gradleEnv });
   mkdirSync(resolve(out), { recursive: true });
   const apk = join(resolve(out), `fitlog-dev-${abi}.apk`);
   copyFileSync(join(MOBILE, 'android/app/build/outputs/apk/release/app-release.apk'), apk);
+  const bundle = spawnSync('unzip', ['-p', apk, 'assets/index.android.bundle'], {
+    maxBuffer: 256 * 1024 * 1024,
+  });
+  const problems = bundleProblems((bundle.stdout ?? Buffer.alloc(0)).toString('latin1'));
+  if (bundle.status !== 0 || problems.length)
+    throw new Error(
+      `The built bundle failed its check: ${problems.join('; ') || 'could not read it'}`,
+    );
   const meta = {
     apk,
     bytes: statSync(apk).size,
@@ -231,7 +272,7 @@ export function build({ out, appEnv, opsFile, abi = 'arm64-v8a', env = process.e
     abi,
     applicationId: PROTECTED_APP_ID,
     variant: 'release',
-    signerSha1: signerSha1(apk, buildEnvironment),
+    signerSha1: signerSha1(apk, prebuildEnv),
     supabaseHost: new URL(app.EXPO_PUBLIC_SUPABASE_URL).host,
   };
   writeFileSync(`${apk}.json`, `${JSON.stringify(meta, null, 2)}\n`);

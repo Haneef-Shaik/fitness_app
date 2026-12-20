@@ -103,7 +103,7 @@ async function credentialFor(slot: ProviderSlot, provider: SocialProvider, nonce
   );
 }
 
-const UNAVAILABLE: ProviderOutcome = { status: 'failed', reason: 'unavailable' };
+export const UNAVAILABLE: ProviderOutcome = { status: 'failed', reason: 'unavailable' };
 
 export function createProviderAdapter(
   configuration: AvailableProviders,

@@ -9,7 +9,12 @@ import { AppButton, AppText, Field, Icon, ShapeBadge } from '@/ui';
 import { AuthFrame, ErrorLine, NoteCard, PasswordField } from './AuthParts';
 import { authFailureKey, emailProblem, passwordProblem } from './auth-rules';
 import { RESEND_SECONDS } from './code-rules';
-import { providerConfiguration, providerOutcomeKey, signInWithProvider } from './provider-sign-in';
+import {
+  providerConfiguration,
+  providerFailureKey,
+  providerOutcomeKey,
+  signInWithProvider,
+} from './provider-sign-in';
 import type { CodeTarget } from './auth-requests';
 import { CodeEntry, type CodeNotice } from './CodeEntry';
 import { DEFAULT_METHOD, MethodChoice, type Method } from './MethodChoice';
@@ -137,7 +142,7 @@ function Welcome({ onSignUp, onLogin }: { onSignUp: () => void; onLogin: () => v
       const key = providerOutcomeKey(await signInWithProvider(which));
       if (key) setError(t(key));
     } catch (failure) {
-      setError(t(authFailureKey(failure)));
+      setError(t(providerFailureKey(failure)));
     } finally {
       setBusy(null);
     }

@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import {
   createProviderAdapter,
+  UNAVAILABLE,
   type AvailableProviders,
   type BeginLink,
   type NonceTools,
@@ -11,6 +12,7 @@ import {
 } from '@/data/identity-providers';
 import { supabase } from '@/lib/supabase';
 import type { CopyKey } from '@/lib/i18n';
+import { authFailureKey } from './auth-rules';
 import type * as FakeCredentialsModule from './fake-credentials';
 import { googleProviderSlot } from './google-credentials';
 
@@ -66,8 +68,6 @@ function adapter() {
   );
 }
 
-const UNAVAILABLE: ProviderOutcome = { status: 'failed', reason: 'unavailable' };
-
 /** Signs in (or up) with a provider. Resolves to the adapter's outcome; a missing backend or source is a failure. */
 export async function signInWithProvider(provider: SocialProvider): Promise<ProviderOutcome> {
   return (await adapter()?.signIn(provider)) ?? UNAVAILABLE;
@@ -76,6 +76,12 @@ export async function signInWithProvider(provider: SocialProvider): Promise<Prov
 /** Links a provider account to the signed-in account (Security settings). A cancelled sheet links nothing. */
 export async function linkWithProvider(provider: SocialProvider): Promise<ProviderOutcome> {
   return (await adapter()?.link(provider)) ?? UNAVAILABLE;
+}
+
+/** The copy for a sign-in that threw: the native Google module's "no account on this phone" code, otherwise the common failure copy. */
+export function providerFailureKey(failure: unknown): CopyKey {
+  const code = (failure as { code?: unknown } | null)?.code;
+  return code === 'ERR_NO_ACCOUNT' ? 'authErrGoogleNoAccount' : authFailureKey(failure);
 }
 
 /** The copy for a provider outcome that is not a sign-in: null for signed_in and for a cancelled sheet. */

@@ -3,8 +3,10 @@ import { test } from 'node:test';
 import { APP_ID, PROTECTED_APP_ID } from './config.mjs';
 import {
   DEV_KEYSTORE_NAMES,
+  buildEnvs,
   devBuildEnv,
   devSigning,
+  bundleProblems,
   gradleArgs,
   parseDevArgs,
   parseEnvFile,
@@ -77,11 +79,10 @@ test('a missing name is refused by name, never by value, and no debug key is the
     assert.throws(() => devSigning(rest, { exists }), new RegExp(name));
     assert.throws(() => devSigning({ ...ops, [name]: '  ' }, { exists }), new RegExp(name));
   }
-  try {
-    devSigning({ ...ops, ANDROID_DEV_KEY_ALIAS: '' }, { exists });
-  } catch (error) {
-    assert.ok(!String(error.message).includes(SECRET));
-  }
+  assert.throws(
+    () => devSigning({ ...ops, ANDROID_DEV_KEY_ALIAS: '' }, { exists }),
+    (error) => !String(error.message).includes(SECRET),
+  );
 });
 
 test('a keystore that is not a file outside the repo is refused', () => {
@@ -214,4 +215,32 @@ test('the command line takes an output folder, the app env file and the ops file
       abi: 'x86_64',
     },
   );
+});
+
+test('any EXPO_PUBLIC_ name outside the allowlist is refused, so a probe or gallery flag cannot ship in a real-account build', () => {
+  const signing = devSigning(ops, { exists });
+  for (const name of [
+    'EXPO_PUBLIC_KIT_GALLERY',
+    'EXPO_PUBLIC_TAP_PROBE',
+    'EXPO_PUBLIC_COMMIT_BENCHMARK',
+    'EXPO_PUBLIC_GYM_PILOT',
+  ])
+    assert.throws(() => devBuildEnv({}, { ...app, [name]: '1' }, signing), new RegExp(name));
+  assert.doesNotThrow(() => devBuildEnv({}, app, signing));
+});
+
+test('the keystore reaches the Gradle child only: prebuild and apksigner get an environment without it', () => {
+  const signing = devSigning(ops, { exists });
+  const { prebuild, gradle } = buildEnvs({ PATH: '/bin' }, app, signing);
+  assert.equal(gradle.FITLOG_DEV_KEYSTORE_PASSWORD, SECRET);
+  assert.equal(gradle.FITLOG_DEV_KEY_ALIAS, 'fitlogdev');
+  for (const name of Object.keys(prebuild)) assert.ok(!name.startsWith('FITLOG_DEV_'), name);
+  assert.ok(!Object.values(prebuild).includes(SECRET));
+  assert.equal(prebuild.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID, app.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID);
+});
+
+test('the built bundle is checked: the fake issuer source or its flag in the JS fails the build', () => {
+  assert.deepEqual(bundleProblems('clean bundle text'), []);
+  assert.match(bundleProblems('x EXPO_PUBLIC_AUTH_FAKE_OIDC_URL y')[0], /fake/i);
+  assert.match(bundleProblems('The fake issuer must be a local http://host:port URL')[0], /fake/i);
 });

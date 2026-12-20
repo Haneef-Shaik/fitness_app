@@ -1,7 +1,7 @@
 # MB-1.google evidence: real Google sign-in on the phone
 
-Run on 20 Dec 2026 on the reference phone (CPH2381, Android 14, adb serial `f24d6dbc`), with a release build of the
-branch `plan/mb-1-google` at commit `ee3690cb`, signed with the owner's dev keystore (the three `ANDROID_DEV_*` names in the
+Run on 20 Dec 2026 on the reference phone (CPH2381, Android 14), with a release build of the
+branch `plan/mb-1-google` at commit `ee3690cb` (the app code is unchanged since; later commits harden the build script and add copy), signed with the owner's dev keystore (the three `ANDROID_DEV_*` names in the
 git-ignored `.env.ops`), application id `com.fitlog.app`, pointed at hosted staging. The record of that build is in
 `dev-apk-record.json` (size, sha256, signer certificate SHA-1; the staging host is left out of the public repo).
 
@@ -13,7 +13,7 @@ captures were **not** kept. Every file here was checked for the name and the ema
 ```bash
 # once: add the three lines to .env.ops (names in .env.ops.example), the keystore stays outside the repo
 node scripts/journeys/build-dev-apk.mjs --out <dir>          # staging public values, dev keystore, ~3 minutes
-adb -s <serial> install <dir>/fitlog-dev-arm64-v8a.apk       # only after removing any com.fitlog.app signed by another key
+adb install <dir>/fitlog-dev-arm64-v8a.apk       # only after removing any com.fitlog.app signed by another key
 ```
 
 The journey suite refuses `com.fitlog.app` on purpose (it must never touch a member's real app), so this APK is installed

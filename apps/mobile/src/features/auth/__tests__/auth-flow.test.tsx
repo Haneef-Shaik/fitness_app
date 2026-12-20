@@ -38,6 +38,7 @@ jest.mock('../provider-sign-in', () => ({
       : null,
   signInWithProvider: jest.fn(async () => mockProviders.outcome),
   providerOutcomeKey: jest.requireActual('../provider-sign-in').providerOutcomeKey,
+  providerFailureKey: jest.requireActual('../provider-sign-in').providerFailureKey,
 }));
 
 const VALID_PASSWORD = 'a long enough phrase';
@@ -112,6 +113,31 @@ describe('A-02 welcome', () => {
     press(t('authContinueGoogle'));
     await settle();
     expect(screen.getByText(t('authErrProviderExists'))).toBeTruthy();
+  });
+
+  it('a phone with no Google account is told to add one, and any other native failure gets fixed words only', async () => {
+    mockProviders.available = ['google'];
+    const { signInWithProvider } = jest.requireMock('../provider-sign-in') as {
+      signInWithProvider: jest.Mock;
+    };
+    signInWithProvider.mockRejectedValueOnce(
+      Object.assign(new Error('raw native text'), { code: 'ERR_NO_ACCOUNT' }),
+    );
+    await renderThemed(<AuthFlow />);
+    press(t('authContinueGoogle'));
+    await settle();
+    expect(screen.getByText(t('authErrGoogleNoAccount'))).toBeTruthy();
+    expect(screen.queryByText(/raw native text|ERR_NO_ACCOUNT/)).toBeNull();
+    signInWithProvider.mockRejectedValueOnce(
+      Object.assign(new Error('raw play services text'), { code: 'ERR_PLAY_SERVICES' }),
+    );
+    press(t('authContinueGoogle'));
+    await settle();
+    expect(screen.queryByText(t('authErrGoogleNoAccount'))).toBeNull();
+    expect(screen.getByText(t('authErrGeneric'))).toBeTruthy();
+    expect(screen.queryByText(/raw play services text|ERR_PLAY_SERVICES/)).toBeNull();
+    // The button is usable again after a failure.
+    expect(screen.getByLabelText(t('authContinueGoogle'))).toBeEnabled();
   });
 
   it('says nothing when the member cancels the provider sheet', async () => {

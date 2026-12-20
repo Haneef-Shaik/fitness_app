@@ -488,6 +488,14 @@
       "note": "MS-3 declared after a passing gatekeeper verdict",
       "by": "session:coordinator",
       "at": "2026-12-20T15:44:42.145Z"
+    },
+    "QA-10": {
+      "status": "claimed",
+      "who": "implementer",
+      "ref": "plan/qa-10",
+      "note": "claimed 20 Dec, attempt 1",
+      "by": "session:implementer",
+      "at": "2026-12-20T15:44:55.326Z"
     }
   }
 }

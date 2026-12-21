@@ -94,7 +94,15 @@ async function waitFor(serial, label, limitMs = 30_000) {
 const tap = ({ x, y }, serial) => adbAsync(serial, ['shell', 'input', 'tap', String(x), String(y)]);
 
 /** Opens the member's card by its link in the suite app (the card's scroll position and any screen in the way are left behind). */
-const openCard = (serial, gymId) =>
+async function openCard(serial, gymId) {
+  // A card scrolled past its Check in button stays scrolled when its own link is opened again (the same screen), so the app is stopped first.
+  await adbAsync(serial, ['shell', 'am', 'force-stop', APP_ID], { allowFailure: true });
+  await sleep(1500);
+  await openCardLink(serial, gymId);
+  await waitFor(serial, 'Check in', 60_000);
+}
+
+const openCardLink = (serial, gymId) =>
   adbAsync(
     serial,
     [

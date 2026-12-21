@@ -187,7 +187,7 @@ test('the refusal journeys show the right refusal, and the decline journey retur
 });
 
 test('the G19.app check-in journeys need the pilot and probe builds, and each is judged by its own want', async () => {
-  for (const id of ['G19A', 'G19B', 'G19T']) {
+  for (const id of ['G19A', 'G19B', 'G19C', 'G19T']) {
     assert.equal(JOURNEYS[id].needsGymPilot, true, id);
     assert.equal(JOURNEYS[id].needsCheckinProbe, true, id);
     assert.equal(JOURNEYS[id].onRequest, true, id);

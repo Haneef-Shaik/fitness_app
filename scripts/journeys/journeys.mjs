@@ -113,6 +113,12 @@ export const JOURNEYS = Object.freeze({
     ],
     { count: 1, minDelayMs: 12_000 },
   ),
+  // The check-in timings alone (the same step as G19T's second half), for a run that repeats them without the cold starts.
+  G19C: checkinJourney(
+    'NF-03: scan to durable result on the phone, 30 check-ins',
+    [{ module: 'g19-timing', args: { checkins: g19Runs() } }],
+    { count: null },
+  ),
   G19T: checkinJourney(
     'NF-03 and NF-04: scan to durable result and the cold start to the cached gym card, on the phone',
     [

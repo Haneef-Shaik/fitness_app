@@ -19,6 +19,7 @@ import {
   alertCmd,
   callsOf,
   coverageOf,
+  instantAt,
   lastOpenDates,
   memberWith,
   precisionOf,
@@ -92,9 +93,9 @@ export async function suite({ h, check, options }) {
     const U = await memberWith(h, owner, gym, { name: 'Unlinked privacy fixture' });
     await termOf(h, owner, gym, U.memberId, plan, today(-40));
     await visits(U.memberId, [today(-12), today(-10)]);
-    // A term that ends in a week, so a reminder is due: the member row also carries staff-typed text that must never travel.
+    // A term valid through seven days from today, so its D-7 reminder is due today at 10:00 gym time: the member row also carries staff-typed text that must never travel.
     const R = await memberWith(h, owner, gym, { name: 'Reminder privacy fixture' });
-    const RT = await termOf(h, owner, gym, R.memberId, plan, addDays(today(0), -53));
+    const RT = await termOf(h, owner, gym, R.memberId, plan, addDays(today(0), -52));
     sql(
       `update public.gym_members set notes='${SENTINELS.notes}', tags=array['${SENTINELS.tag}'] where id in ('${L.memberId}','${U.memberId}','${R.memberId}');
        update public.gym_members set external_id='${SENTINELS.external}' where id='${L.memberId}'`,
@@ -113,7 +114,7 @@ export async function suite({ h, check, options }) {
       for (const d of lastOpenDates(today(0), [0, 1, 2, 3, 4, 5, 6], 7))
         ok(await alertCmd(h, owner, gym, 'coverage.mark', { date: d, state: 'complete' }), 'mark');
       ok(await sweepAlerts(h, gym), 'alert sweep');
-      ok(await sweepRenewals(h, gym, new Date().toISOString()), 'renewal sweep');
+      ok(await sweepRenewals(h, gym, instantAt(sql, today(0), '11:00', 'Asia/Kolkata')), 'renewal sweep');
     } catch (error) {
       setupProblem = error;
     }
@@ -227,7 +228,8 @@ export async function suite({ h, check, options }) {
         const visits = ok(await h.rpc('gym_my_visits_v1', { p_gym: gym, p_limit: 50 }, L.user.token), 'my visits');
         const text = JSON.stringify([card, visits]);
         assert.ok(text.length > 100, 'control: the member reads their own card');
-        for (const word of ['alert', 'absence', 'praise', 'coverage', 'confidence', 'renewal', 'reminder', 'outcome', 'snooze'])
+        // ('renewal' is not on the list: a card legitimately names the term a renewal continues, renewalOf, which G17 owns.)
+        for (const word of ['alert', 'absence', 'praise', 'coverage', 'confidence', 'reminder', 'outcome', 'snooze'])
           assert.equal(text.toLowerCase().includes(word), false, `the member's card carries "${word}"`);
         for (const needle of [SENTINELS.notes, SENTINELS.tag, SENTINELS.external])
           assert.equal(text.includes(needle), false, 'staff-only text never reaches the member');

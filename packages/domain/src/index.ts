@@ -6,6 +6,7 @@ export * from './food.ts';
 export * from './gym.ts';
 export * from './gymLink.ts';
 export * from './gymVisits.ts';
+export * from './gymRetention.ts';
 export * from './gymRegister.ts';
 export * from './gymLedger.ts';
 export * from './diary.ts';

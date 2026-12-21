@@ -8,6 +8,7 @@ import * as food from './food.ts';
 import * as gym from './gym.ts';
 import * as gymLink from './gymLink.ts';
 import * as gymRegister from './gymRegister.ts';
+import * as gymRetention from './gymRetention.ts';
 import * as gymVisits from './gymVisits.ts';
 import * as identity from './identity.ts';
 import * as models from './models.ts';
@@ -18,7 +19,7 @@ import * as training from './training.ts';
 import * as units from './units.ts';
 
 /** Semver of the published contract (docs/architecture/003 §8). Changing any schema below needs a bump and a new snapshot. */
-export const CONTRACT_VERSION = '0.16.0';
+export const CONTRACT_VERSION = '0.17.0';
 
 export type ContractJson =
   | null
@@ -60,6 +61,7 @@ export const contractSchemas = exportedSchemas([
   gym,
   gymLink,
   gymRegister,
+  gymRetention,
   gymVisits,
   identity,
   plans,

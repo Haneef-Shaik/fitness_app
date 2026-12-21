@@ -196,9 +196,16 @@ export async function suite({ h, check, options }) {
           'gym/member/membership/purpose/offset, no date and no version in the key',
         );
         const list = byOffset(await reminders(gymFin, jan.memberId));
+        // Nothing claimed them (their run times are in 2027), so each earlier reminder was suppressed by the next day's sweep rather than left to
+        // be sent late; only the reminder of the last sweep day is still queued.
         assert.deepEqual(
-          [-7, -3, 0, 3].map((o) => list[o].status),
-          ['queued', 'queued', 'queued', 'queued'],
+          [-7, -3, 0, 3].map((o) => [list[o].status, list[o].reason]),
+          [
+            ['suppressed', 'PAST_DUE'],
+            ['suppressed', 'PAST_DUE'],
+            ['suppressed', 'PAST_DUE'],
+            ['queued', null],
+          ],
         );
         const renewal = await termOf(h, owner, gymFin, jan.memberId, planMonth, '2027-03-01');
         assert.equal(

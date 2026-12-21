@@ -346,9 +346,11 @@ export async function suite({ h, check, options }) {
         assert.equal(Number(sql(`select count(*) from private.gym_alerts where gym_id='${gym}' and member_id='${s.memberId}'`)), 1, 'resolved: the same period raises no duplicate');
         assert.equal((await alertCmd(h, owner, gym, 'alert.snooze', { alertId: a.id })).status, 422, 'a resolved alert cannot be snoozed');
         const v = await withHistory(gym, 'Visits later');
-        await sweep(gym);
+        // Raised as of yesterday (its evidence period ends the day before yesterday); a counting visit yesterday, which has passed, closes it.
+        await sweep(gym, new Date(Date.now() - 86_400_000).toISOString());
         const av = alertOf(await calls(), v.memberId);
-        await visits(gym, [{ memberId: v.memberId, date: day(0) }]);
+        assert.ok(av, 'the alert was raised as of yesterday');
+        await visits(gym, [{ memberId: v.memberId, date: day(-1) }]);
         await sweep(gym);
         assert.equal(alertOf(await calls(), v.memberId), undefined);
         assert.deepEqual(
@@ -482,11 +484,14 @@ export async function suite({ h, check, options }) {
         }
         assert.equal(Number(sql(`select count(*) from private.gym_alert_outcomes where gym_id='${gym}'`)), before);
         const pAlert = alertOf(c, P.memberId);
+        // Capture is read live: P's evidence period has one day nobody marked (it was marked complete later), so it is unmarked again here.
+        sql(`delete from private.gym_coverage_days where gym_id='${gym}' and local_date='${window7[3]}'`);
         assert.deepEqual(
           refusal(await alertCmd(h, owner, gym, 'alert.outcome', { alertId: pAlert.id, disposition: 'no_response', verification: 'verified_absence', basis: 'complete_capture' })),
           { status: 422, hint: 'capture_not_complete' },
           'coverage was not complete for P',
         );
+        ok(await mark(gym, window7[3], 'complete'), 'mark the day again');
         const noVisit = alertOf(c, H[7].memberId);
         assert.deepEqual(
           refusal(await alertCmd(h, owner, gym, 'alert.outcome', { alertId: noVisit.id, disposition: 'contacted', verification: 'verified_false_alarm', basis: 'verified_visit' })),

@@ -52,6 +52,8 @@ export function GymCheckinScreen() {
       markCheckinProbe('durable');
       setProblem(null);
       setShown(entry.id);
+      // Held after a success: the camera goes on delivering frames of the same poster until the result replaces it, and each would queue a second visit.
+      return;
     } catch (error) {
       if (poster !== undefined) lastBad.current = { data: poster, at: Date.now() };
       setProblem(
@@ -59,9 +61,8 @@ export function GymCheckinScreen() {
           ? 'checkinWrongGym'
           : 'checkinBadPoster',
       );
-    } finally {
-      busy.current = false;
     }
+    busy.current = false;
   }
 
   const entry = shown === null ? undefined : entries.find((e) => e.id === shown);

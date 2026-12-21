@@ -207,6 +207,18 @@ describe('N-03: a scan is saved on the phone before anything is asked of the net
     expect(checkinEntries(mockStore, GYM)).toHaveLength(1);
   });
 
+  it('a further detection after the check-in was saved is not a second check-in', async () => {
+    await show();
+    await scan(POSTER);
+    await act(async () => {
+      mockCameraProps?.onBarcodeScanned?.({ data: POSTER });
+    });
+    await act(async () => {
+      mockCameraProps?.onBarcodeScanned?.({ data: `FLP1.${GYM}.3.${MAC}` });
+    });
+    expect(checkinEntries(mockStore, GYM)).toHaveLength(1);
+  });
+
   it('a poster of another gym is told apart from a QR that is not a poster, and neither is stored', async () => {
     await show();
     await scan(`FLP1.${OTHER}.3.${MAC}`);

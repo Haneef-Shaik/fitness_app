@@ -217,7 +217,8 @@ test('G19.app: the gym card link, the poster text, Back, and a read of the app l
     ],
     ['shell', 'input', 'text', `FLP1.${gym}.1.${'a'.repeat(32)}`],
     ['shell', 'input', 'keyevent', '4'],
-    ['logcat', '-d', '-v', 'epoch', 'ReactNativeJS:I'],
+    ['logcat', '-d', '-v', 'epoch', 'ReactNativeJS:I', '*:S'],
+    ['logcat', '-d', '-v', 'epoch', 'ActivityTaskManager:I', 'ReactNativeJS:I', '*:S'],
   ];
   for (const args of good) assert.deepEqual(adbArgs('s1', args), ['-s', 's1', ...args]);
   const bad = [
@@ -261,6 +262,8 @@ test('G19.app: the gym card link, the poster text, Back, and a read of the app l
     ['shell', 'input', 'text', 'hello world'],
     ['shell', 'input', 'keyevent', '3'],
     ['shell', 'input', 'keyevent', '4', '5'],
+    ['logcat', '-d', '-v', 'epoch', 'ReactNativeJS:I'],
+    ['logcat', '-d', '-v', 'epoch', 'ActivityTaskManager:I', '*:S'],
     ['logcat', '-c'],
     ['logcat', '-d'],
     ['logcat', '-d', '-v', 'epoch', '*:V'],

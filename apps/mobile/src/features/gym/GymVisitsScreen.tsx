@@ -51,7 +51,11 @@ export function GymVisitsScreen() {
   const [now] = useState(() => Date.now());
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [reviewFailed, setReviewFailed] = useState(false);
-  const reviewOperation = useRef<{ visit: string; id: string } | null>(null);
+  const reviewOperation = useRef<{
+    visit: string;
+    decision: 'accept' | 'reject';
+    id: string;
+  } | null>(null);
   useSyncExternalStore(store.subscribe, store.getSnapshot);
 
   useFocusEffect(
@@ -84,9 +88,13 @@ export function GymVisitsScreen() {
     if (reviewing !== null) return;
     setReviewing(visit.id);
     setReviewFailed(false);
-    // One operation id per visit while it is being decided, so a retry of the same press replays on the server.
-    if (reviewOperation.current?.visit !== visit.id)
-      reviewOperation.current = { visit: visit.id, id: Crypto.randomUUID() };
+    // One operation id per visit and decision while it is being decided, so a retry of the same press replays on the server and the other
+    // decision is a new command (the same id with other contents is refused as reused).
+    if (
+      reviewOperation.current?.visit !== visit.id ||
+      reviewOperation.current.decision !== decision
+    )
+      reviewOperation.current = { visit: visit.id, decision, id: Crypto.randomUUID() };
     try {
       await gymCommand(
         gym.id,

@@ -36,3 +36,14 @@ test('the summary uses the nearest rank for p95 and says nothing for no samples'
   assert.deepEqual(summarise(values), { n: 30, min: 10, p50: 150, p95: 290, max: 300 });
   assert.deepEqual(summarise([]), { n: 0, min: null, p50: null, p95: null, max: null });
 });
+
+test('a result over its budget, or from fewer than 30 runs, is a problem; one inside both is not', async () => {
+  const { budgetProblems, BUDGETS } = await import('./steps/g19-timing.mjs');
+  assert.deepEqual(BUDGETS, { checkinMs: 3000, coldCardMs: 3500, minRuns: 30 });
+  assert.deepEqual(budgetProblems('checkins', { p95: 2999, n: 30 }), []);
+  assert.match(budgetProblems('checkins', { p95: 3000, n: 30 }).join(), /budget is under 3000/);
+  assert.deepEqual(budgetProblems('coldCards', { p95: 3499, n: 40 }), []);
+  assert.match(budgetProblems('coldCards', { p95: 4410, n: 30 }).join(), /4410 ms.*under 3500/);
+  assert.match(budgetProblems('coldCards', { p95: 1000, n: 29 }).join(), /only 29/);
+  assert.match(budgetProblems('checkins', { p95: null, n: 0 }).join(), /no samples/);
+});

@@ -205,6 +205,17 @@ describe('the card comes from this phone first (NF-04)', () => {
     expect(screen.getByText(t('cardCheckIn'))).toBeOnTheScreen();
   });
 
+  it.each(['PT404', '42501'])(
+    'when the server says this account is not linked (%s) the kept copy is removed and no longer drawn',
+    async (code) => {
+      await saveCachedCard(mockStore, cachedCard, () => Date.parse('2026-12-21T05:00:00.000Z'));
+      mockRpc.mockResolvedValue({ data: null, error: { message: 'no', code } });
+      await show();
+      expect(loadCachedCard(mockStore, GYM)).toBeNull();
+      expect(screen.queryByText(/Showing what this phone saved/)).toBeNull();
+    },
+  );
+
   it('keeps what the server just said for the next start', async () => {
     mockRpc.mockResolvedValue({ data: serverCard(), error: null });
     await show();

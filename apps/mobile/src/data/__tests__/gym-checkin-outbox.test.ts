@@ -1,3 +1,4 @@
+import * as Crypto from 'expo-crypto';
 import { createMemberStore } from '../member-store';
 import { emptyMemberData, type LocalCache, type Profile } from '../types';
 import { gymCheckin } from '../gym-visits-api';
@@ -356,5 +357,69 @@ describe('dismissing', () => {
     await dismissCheckin(store, CMD);
     expect(checkinEntries(store)).toHaveLength(0);
     expect(stored()).not.toContain(MAC);
+  });
+});
+
+describe('a retry whose first answer was lost (the clock sent with it changes, so the server refuses the reused command id)', () => {
+  test('22023 is answered by asking again under a new command id with the same visit, and the check-in ends synced, not Needs attention', async () => {
+    const { store } = fixture();
+    jest
+      .mocked(gymCheckin)
+      .mockRejectedValueOnce(new Error('Network request failed'))
+      .mockRejectedValueOnce(refusal('22023'))
+      .mockResolvedValue(answer());
+    await queueOne(store);
+    jest.spyOn(Crypto, 'randomUUID').mockReturnValueOnce('00000000-0000-4000-8000-000000000015');
+    await syncCheckins(store, { now: () => Date.parse(T0) + 1000 });
+    await syncCheckins(store, { now: () => Date.parse(T0) + 60_000 });
+    const sent = jest
+      .mocked(gymCheckin)
+      .mock.calls.map(([c]) => c as { id: string; payload: { visitId: string } });
+    expect(sent).toHaveLength(3);
+    expect(sent[1]!.id).toBe(CMD);
+    expect(sent[2]!.id).not.toBe(CMD);
+    expect(sent[2]!.payload.visitId).toBe(VISIT);
+    expect(checkinEntries(store)[0]).toMatchObject({ id: CMD, status: 'synced', retries: 1 });
+  });
+
+  test('a command id that keeps being refused as reused stops after three new ids and needs attention', async () => {
+    const { store } = fixture();
+    jest.mocked(gymCheckin).mockRejectedValue(refusal('22023'));
+    await queueOne(store);
+    await syncCheckins(store);
+    expect(jest.mocked(gymCheckin)).toHaveBeenCalledTimes(4);
+    expect(checkinEntries(store)[0]).toMatchObject({ status: 'needs_attention', hint: 'other' });
+  });
+});
+
+describe('a check-in queued after a pass has ended is sent by the next pass', () => {
+  test('the second check-in is sent, whichever pass picks it up', async () => {
+    const { store } = fixture();
+    jest.mocked(gymCheckin).mockResolvedValue(answer());
+    await queueOne(store);
+    const first = syncCheckins(store);
+    await first;
+    await queueOne(store, {
+      id: '00000000-0000-4000-8000-000000000013',
+      visitId: '00000000-0000-4000-8000-000000000014',
+    });
+    await syncCheckins(store);
+    expect(checkinEntries(store).map((e) => e.status)).toEqual(['synced', 'synced']);
+  });
+});
+
+describe('a stored check-in that can no longer be built is not retried for ever', () => {
+  test('a command the schema refuses becomes Needs attention with invalid_input, and nothing is sent', async () => {
+    const { store } = fixture();
+    await queueOne(store);
+    await store.mutateDraft('gym-checkin:v1', (raw) =>
+      (raw as Record<string, unknown>[]).map((e) => ({ ...e, poster: 'not a poster' })),
+    );
+    await syncCheckins(store);
+    expect(jest.mocked(gymCheckin)).not.toHaveBeenCalled();
+    expect(checkinEntries(store)[0]).toMatchObject({
+      status: 'needs_attention',
+      hint: 'invalid_input',
+    });
   });
 });

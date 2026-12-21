@@ -16,6 +16,7 @@ import { adbAsync, screenshotAsync } from '../device.mjs';
 import { decodePng } from '../contrast.mjs';
 import { measureColdStarts, percentile } from '../cold-start.mjs';
 import { steadyShot, tabTarget } from '../cold-start-run.mjs';
+import { summariseTrace } from '../trace-summary.mjs';
 import { createScreenProbe } from '../screen-probe.mjs';
 
 const LINE = /ReactNativeJS.*FLCHECKIN (scan|durable|drawn) (\d+) (\d+)/;
@@ -43,6 +44,23 @@ export function summarise(values) {
     p95: percentile(values, 95),
     max: Math.max(...values),
   };
+}
+
+/** AC08/NF-03 and NF-04: the budgets, and the sample a result needs to count as evidence. */
+export const BUDGETS = Object.freeze({ checkinMs: 3000, coldCardMs: 3500, minRuns: 30 });
+
+/** What a timing result says against its budget: a miss, or a sample too small to be evidence, is a problem (the result is still written). */
+export function budgetProblems(kind, { p95, n }) {
+  const [what, limit] =
+    kind === 'checkins'
+      ? ['scan to result p95', BUDGETS.checkinMs]
+      : ['cold start to the card p95', BUDGETS.coldCardMs];
+  const problems = [];
+  if (n < BUDGETS.minRuns)
+    problems.push(`only ${n} sample(s): at least ${BUDGETS.minRuns} are evidence`);
+  if (p95 === null) problems.push(`${what}: no samples`);
+  else if (!(p95 < limit)) problems.push(`${what} is ${p95} ms, the budget is under ${limit} ms`);
+  return problems;
 }
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -98,7 +116,9 @@ async function oneCheckin(serial, poster, labels) {
 }
 
 const logText = (serial) =>
-  adbAsync(serial, ['logcat', '-d', '-v', 'epoch', 'ReactNativeJS:I'], { allowFailure: true });
+  adbAsync(serial, ['logcat', '-d', '-v', 'epoch', 'ReactNativeJS:I', '*:S'], {
+    allowFailure: true,
+  });
 
 async function checkins({ serial, dir, poster, runs }) {
   const labels = { field: 'G19 test poster text', button: 'G19 test scan' };
@@ -161,20 +181,46 @@ async function coldCards({ serial, dir, gymId, runs }) {
   const button = await waitFor(serial, 'Check in');
   const { height } = decodePng(reference);
   const region = {
-    top: Math.max(0, (button.y - 60) / height),
-    bottom: Math.min(1, (button.y + 60) / height),
+    top: Math.max(0, (button.y - 250) / height),
+    bottom: Math.min(1, (button.y + 250) / height),
   };
   const probe = createScreenProbe(reference, {
     bands: ['header', 'check-in'],
     extraRegions: { 'check-in': region },
   });
+  // On the phone's own clock (a build with the start-up trace): from the activity manager's launch line to the card's Check in button.
+  const traceLog = () =>
+    adbAsync(
+      serial,
+      ['logcat', '-d', '-v', 'epoch', 'ActivityTaskManager:I', 'ReactNativeJS:I', '*:S'],
+      { allowFailure: true },
+    );
+  const onPhone = [];
+  let lastStart = 0;
+  const readTrace = async () => {
+    const last = summariseTrace(await traceLog()).runs.at(-1);
+    if (last && last.startedAt > lastStart && last.stages['gym-card-committed'] !== undefined) {
+      lastStart = last.startedAt;
+      onPhone.push(last.stages['gym-card-committed']);
+    }
+  };
   const measured = await measureColdStarts({
     runs,
-    settle: stop,
+    settle: async () => {
+      await readTrace();
+      await stop();
+    },
     start,
     probe: async () => probe(await picture()).matches,
   });
-  const result = { kind: 'cold-cards', link: 'fitlog://gym/<gym>/card', ...measured };
+  await sleep(1500);
+  await readTrace();
+  const result = {
+    kind: 'cold-cards',
+    link: 'fitlog://gym/<gym>/card',
+    ...measured,
+    phoneClock: summarise(onPhone),
+  };
   writeFileSync(join(dir, 'g19-cold-card-timing.json'), `${JSON.stringify(result, null, 2)}\n`);
   return result;
 }
@@ -187,11 +233,15 @@ export async function run({ serial, dir, state, args }) {
     if (!poster) throw new Error('the journey seeded no poster text');
     const result = await checkins({ serial, dir, poster, runs: args.checkins });
     if (result.failures > 0) problems.push(`${result.failures} check-in run(s) gave no timing`);
+    // The result on screen (drawn) is the later of the two stages, so it is the one held to the budget; durable is earlier and is reported too.
+    problems.push(...budgetProblems('checkins', result.drawn));
     return { problems, ...result, samples: undefined };
   }
   if (args.coldCards) {
     const result = await coldCards({ serial, dir, gymId: prepared.gymId, runs: args.coldCards });
     if (result.failures > 0) problems.push(`${result.failures} cold start(s) never drew the card`);
+    problems.push(...budgetProblems('coldCards', result.drawn));
+    // The phone's own clock is reported beside it; the budget it is held to is stated in the evidence, not here.
     return { problems, ...result, samples: undefined };
   }
   throw new Error('g19-timing needs checkins or coldCards');

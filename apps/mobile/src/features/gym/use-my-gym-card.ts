@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect } from 'expo-router';
-import { loadCachedCard, saveCachedCard } from '@/data/gym-card-cache';
+import { clearCachedCard, loadCachedCard, saveCachedCard } from '@/data/gym-card-cache';
 import { loadMyGymCard, type MyGymCard } from '@/data/gym-link-api';
 import type { MemberStore } from '@/data/member-store';
 
@@ -39,6 +39,7 @@ export function useMyGymCard(
     [store, gymId],
   );
   const [held, setHeld] = useState<Held>({ gymId, card: null, failure: null });
+  const [dropped, setDropped] = useState(false);
   const latest = useRef(0);
   const run = useCallback(() => {
     if (gymId === null) return;
@@ -51,6 +52,12 @@ export function useMyGymCard(
       },
       (error: unknown) => {
         if (latest.current !== mine) return;
+        // The server says this account is no longer linked to the gym: the kept copy (balance, receipts) must not go on showing.
+        const code = (error as { code?: unknown } | null)?.code;
+        if (store !== null && (code === 'PT404' || code === '42501')) {
+          void clearCachedCard(store, gymId).catch(() => undefined);
+          setDropped(true);
+        }
         const failure = { error, referenceId: Crypto.randomUUID() };
         setHeld((previous) => ({
           gymId,
@@ -75,10 +82,10 @@ export function useMyGymCard(
   const current = held.gymId === gymId;
   const live = current ? held.card : null;
   return {
-    card: live ?? cached?.card ?? null,
+    card: live ?? (dropped ? null : (cached?.card ?? null)),
     failure: current ? held.failure : null,
     reload,
-    fromCache: live === null && cached !== null,
-    cachedAt: live === null ? (cached?.cachedAt ?? null) : null,
+    fromCache: live === null && !dropped && cached !== null,
+    cachedAt: live === null && !dropped ? (cached?.cachedAt ?? null) : null,
   };
 }

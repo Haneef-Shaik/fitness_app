@@ -29,6 +29,7 @@ export const CHECKIN_HINTS = [
 export type CheckinHint = (typeof CHECKIN_HINTS)[number];
 
 const key = 'gym-checkin:v1';
+const MAX_RETRIES = 3;
 const entrySchema = z
   .object({
     /** The command id: what the server replays on. */
@@ -44,6 +45,13 @@ const entrySchema = z
     status: z.enum(['pending', 'synced', 'needs_attention']),
     result: checkinResultSchema.nullable(),
     hint: z.enum(CHECKIN_HINTS).optional(),
+    /**
+     * A command id to send under in place of `id`, minted when the server said the first one was already used with other contents. The
+     * clock sent with a check-in changes on every attempt, so an attempt whose answer was lost differs from its retry; the visit id is
+     * what the server de-duplicates a check-in on, so a retry under a new command id still records one visit.
+     */
+    retryId: z.uuid().optional(),
+    retries: z.number().int().min(0).max(MAX_RETRIES).optional(),
   })
   .strict();
 const listSchema = z.array(entrySchema);
@@ -131,6 +139,9 @@ function hintOf(error: unknown): CheckinHint {
   const hint = (error as { hint?: unknown } | null)?.hint;
   return CHECKIN_HINTS.find((known) => known !== 'other' && known === hint) ?? 'other';
 }
+function isIdReused(error: unknown): boolean {
+  return (error as { code?: unknown } | null)?.code === '22023';
+}
 function isOwnerMismatch(error: unknown): boolean {
   const { code, hint } = (error ?? {}) as { code?: unknown; hint?: unknown };
   return code === 'PT412' && hint === 'owner_mismatch';
@@ -160,15 +171,18 @@ export function syncCheckins(
     do {
       state.again = false;
       if (!(await pass(store, now))) return;
+      // Checked and left in one step: a caller that arrives after this line finds no pass running and starts its own.
+      if (!state.again) inFlight.delete(store);
     } while (state.again);
   })().finally(() => {
-    inFlight.delete(store);
+    if (inFlight.get(store) === state) inFlight.delete(store);
   });
   return state.promise;
 }
 
 /** One pass over the waiting entries. False when the account could not be confirmed as signed in: nothing more is tried. */
 async function pass(store: MemberStore, now: () => number): Promise<boolean> {
+  let retried = false;
   for (const entry of checkinEntries(store).filter((e) => e.status === 'pending')) {
     if (entry.ownerId !== store.profile.id) {
       await settle(store, entry.id, { status: 'needs_attention', hint: 'other' });
@@ -179,9 +193,10 @@ async function pass(store: MemberStore, now: () => number): Promise<boolean> {
     } catch {
       return false;
     }
+    let command: z.infer<typeof checkinCommandSchema>;
     try {
-      const command = checkinCommandSchema.parse({
-        id: entry.id,
+      command = checkinCommandSchema.parse({
+        id: entry.retryId ?? entry.id,
         gymId: entry.gymId,
         kind: 'visit.checkin',
         payload: {
@@ -192,10 +207,25 @@ async function pass(store: MemberStore, now: () => number): Promise<boolean> {
           locationBand: entry.locationBand,
         },
       });
+    } catch {
+      // What was stored can no longer be built into a command: it can never be sent, so it is not left waiting for ever.
+      await settle(store, entry.id, { status: 'needs_attention', hint: 'invalid_input' });
+      continue;
+    }
+    try {
       const result = checkinResultSchema.parse(await gymCheckin(command));
       await settle(store, entry.id, { status: 'synced', result });
     } catch (error) {
       if (isOwnerMismatch(error)) return false;
+      if (isIdReused(error) && (entry.retries ?? 0) < MAX_RETRIES) {
+        // The first answer was lost, so the server holds this check-in under the first attempt's clock: ask again under a new command id.
+        await settle(store, entry.id, {
+          retryId: Crypto.randomUUID(),
+          retries: (entry.retries ?? 0) + 1,
+        });
+        retried = true;
+        continue;
+      }
       if (!isFinal(error)) continue;
       try {
         await store.assertSignedIn();
@@ -205,13 +235,14 @@ async function pass(store: MemberStore, now: () => number): Promise<boolean> {
       await settle(store, entry.id, { status: 'needs_attention', hint: hintOf(error) });
     }
   }
+  if (retried) return pass(store, now);
   return true;
 }
 
 async function settle(
   store: MemberStore,
   id: string,
-  patch: Partial<Pick<CheckinEntry, 'status' | 'result' | 'hint'>>,
+  patch: Partial<Pick<CheckinEntry, 'status' | 'result' | 'hint' | 'retryId' | 'retries'>>,
 ) {
   await store.mutateDraft(key, (raw) =>
     listSchema.parse(raw).map((e) => (e.id === id ? { ...e, ...patch } : e)),

@@ -36,7 +36,10 @@ jest.mock('react-native-svg', () => {
     Path: Nothing,
   };
 });
-jest.mock('expo-crypto', () => ({ randomUUID: () => 'fixed-reference-id' }));
+jest.mock('expo-crypto', () => {
+  let n = 0;
+  return { randomUUID: () => `operation-${(n += 1)}` };
+});
 const mockPush = jest.fn();
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
@@ -293,6 +296,23 @@ describe('reviewing a time (owner and manager only)', () => {
       );
     },
   );
+
+  it('the same decision retried keeps its operation id, and the other decision is a new command', async () => {
+    serve([needsReview()]);
+    jest.mocked(gymCommand).mockReset();
+    jest.mocked(gymCommand).mockRejectedValue(Object.assign(new Error('x'), { code: 'PT422' }));
+    await show();
+    fireEvent.press(screen.getByText(t('visitDetailOpen')));
+    for (const label of ['visitReviewAccept', 'visitReviewAccept', 'visitReviewReject'] as const) {
+      await act(async () => {
+        fireEvent.press(screen.getByText(t(label)));
+      });
+    }
+    const ids = jest.mocked(gymCommand).mock.calls.map((call) => call[3]);
+    expect(ids).toHaveLength(3);
+    expect(ids[1]).toBe(ids[0]);
+    expect(ids[2]).not.toBe(ids[0]);
+  });
 
   it('front desk sees the evidence but no review control', async () => {
     mockRole = 'front_desk';

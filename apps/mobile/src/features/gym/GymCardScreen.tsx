@@ -1,8 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { localDateAt } from '@fitlog/domain';
 import { useMember } from '@/data/MemberProvider';
 import type { CardFreeze, CardVisit, MyGymCard } from '@/data/gym-link-api';
+import { markStartup } from '@/lib/startup-trace';
 import { formatDate, formatDateTime, formatMoney, t, tf, type CopyKey } from '@/lib/i18n';
 import { useShell } from '@/shell/ShellProvider';
 import { ErrorState } from '@/states/ErrorState';
@@ -122,6 +124,8 @@ export function GymCardScreen() {
 /** The way in to a check-in: large, and on the card whether or not the card could be read. */
 function CheckInAction({ open }: { readonly open: () => void }) {
   const { theme } = useTheme();
+  // NF-04: the card is actionable once its Check in button is on the screen (a start-up trace build logs it; no other build does).
+  useEffect(() => markStartup('gym-card-committed'), []);
   return (
     <View style={{ gap: theme.spacing.sm }}>
       <AppButton label={t('cardCheckIn')} icon="photo_camera" size="logger" onPress={open} />

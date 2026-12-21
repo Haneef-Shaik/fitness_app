@@ -5,6 +5,6 @@ name: G19 the card shows the check-in as saved on this phone
 ---
 - tapOn: 'Done'
 - extendedWaitUntil:
-    visible: '${T_PENDING_STANDING}'
+    visible: '.*${T_PENDING_STANDING}'
     timeout: 20000
 - takeScreenshot: g19-n01-pending

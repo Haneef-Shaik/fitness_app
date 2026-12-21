@@ -117,6 +117,35 @@ export const gymVisitEn = {
   visitMarkAction: 'Mark visit',
   visitMarkNone: 'No members match.',
   visitMarkAnother: 'Mark another',
+  visitMemberFallback: 'Member',
+  visitImportOpen: 'Import device visits',
+  visitImportTitle: 'Import device visits',
+  visitImportIntro:
+    'Choose the CSV your door or fingerprint device exported. It needs three columns: event id, member number and time. Imported visits count as staff verified.',
+  visitImportDeviceLabel: 'Device name',
+  visitImportDeviceHint:
+    'Letters, digits, dot, dash or underscore. Using the same name each time lets the gym skip events it already has.',
+  visitImportDeviceBad:
+    'A device name is letters, digits, dot, dash or underscore, up to 60 characters.',
+  visitImportPick: 'Choose a file',
+  visitImportPreviewTitle: 'What this file would do',
+  visitImportNew: 'New visits: {count}',
+  visitImportSameDay: 'Another visit the same day, kept as a record: {count}',
+  visitImportDuplicate: 'Already imported: {count}',
+  visitImportUnknown: 'No member with that number: {count}',
+  visitImportInvalid: 'Rows the gym cannot use: {count}',
+  visitImportSetAside: 'Rows this phone set aside: {count}',
+  visitImportConfirm: 'Import {count} visits',
+  visitImportDone: 'Imported {created} visits. {counted} count for their day.',
+  visitImportProblemUnsupported: 'This file type is not supported. Save it as a CSV file.',
+  visitImportProblemEmpty: 'The file has no rows.',
+  visitImportProblemTooLarge: 'The file is too large.',
+  visitImportProblemUnreadable: 'The file could not be read.',
+  visitImportProblemMissing: 'The file needs these columns: event id, member number and time.',
+  visitImportProblemRows: 'A file can hold at most 500 rows. Split it and import it in parts.',
+  visitImportProblemCoordinates:
+    'This file has a location column. FitLog never takes locations, so the file was not used.',
+  visitImportFailed: 'The import could not be sent. Try again.',
 } as const;
 
 export const gymVisitHi = {
@@ -232,4 +261,35 @@ export const gymVisitHi = {
   visitMarkAction: 'विज़िट दर्ज करें',
   visitMarkNone: 'कोई सदस्य नहीं मिला।',
   visitMarkAnother: 'एक और दर्ज करें',
+  visitMemberFallback: 'सदस्य',
+  visitImportOpen: 'डिवाइस की विज़िट इम्पोर्ट करें',
+  visitImportTitle: 'डिवाइस की विज़िट इम्पोर्ट करें',
+  visitImportIntro:
+    'आपके दरवाज़े या फ़िंगरप्रिंट डिवाइस की CSV फ़ाइल चुनें। इसमें तीन कॉलम चाहिए: इवेंट आईडी, सदस्य नंबर और समय। इम्पोर्ट की गई विज़िट स्टाफ़ द्वारा सत्यापित गिनी जाती हैं।',
+  visitImportDeviceLabel: 'डिवाइस का नाम',
+  visitImportDeviceHint:
+    'अक्षर, अंक, बिंदु, डैश या अंडरस्कोर। हर बार वही नाम रखने से जिम पहले से मौजूद इवेंट छोड़ देता है।',
+  visitImportDeviceBad:
+    'डिवाइस के नाम में अक्षर, अंक, बिंदु, डैश या अंडरस्कोर हो सकते हैं, अधिकतम 60 वर्ण।',
+  visitImportPick: 'फ़ाइल चुनें',
+  visitImportPreviewTitle: 'यह फ़ाइल क्या करेगी',
+  visitImportNew: 'नई विज़िट: {count}',
+  visitImportSameDay: 'उसी दिन की दूसरी विज़िट, रिकॉर्ड के रूप में रखी जाएगी: {count}',
+  visitImportDuplicate: 'पहले से इम्पोर्ट: {count}',
+  visitImportUnknown: 'इस नंबर का कोई सदस्य नहीं: {count}',
+  visitImportInvalid: 'जिम जिन पंक्तियों का उपयोग नहीं कर सकता: {count}',
+  visitImportSetAside: 'फ़ोन ने जो पंक्तियाँ अलग रखीं: {count}',
+  visitImportConfirm: '{count} विज़िट इम्पोर्ट करें',
+  visitImportDone: '{created} विज़िट इम्पोर्ट हुईं। इनमें से {counted} अपने दिन में गिनी जाती हैं।',
+  visitImportProblemUnsupported:
+    'यह फ़ाइल प्रकार समर्थित नहीं है। इसे CSV फ़ाइल के रूप में सेव करें।',
+  visitImportProblemEmpty: 'फ़ाइल में कोई पंक्ति नहीं है।',
+  visitImportProblemTooLarge: 'फ़ाइल बहुत बड़ी है।',
+  visitImportProblemUnreadable: 'फ़ाइल पढ़ी नहीं जा सकी।',
+  visitImportProblemMissing: 'फ़ाइल में ये कॉलम चाहिए: इवेंट आईडी, सदस्य नंबर और समय।',
+  visitImportProblemRows:
+    'एक फ़ाइल में अधिकतम 500 पंक्तियाँ हो सकती हैं। इसे बाँटकर हिस्सों में इम्पोर्ट करें।',
+  visitImportProblemCoordinates:
+    'इस फ़ाइल में लोकेशन का कॉलम है। FitLog कभी लोकेशन नहीं लेता, इसलिए फ़ाइल का उपयोग नहीं हुआ।',
+  visitImportFailed: 'इम्पोर्ट भेजा नहीं जा सका। फिर कोशिश करें।',
 } as const;

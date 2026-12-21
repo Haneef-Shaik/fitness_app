@@ -141,6 +141,9 @@ export const ROUTES: readonly RouteRule[] = [
   staff('/gym/[gymId]/members', 'member.edit'),
   staff('/gym/[gymId]/money', 'receipt.view'),
   staff('/gym/[gymId]/visits', 'visit.view'),
+  // G19.app: marking a visit from the downloaded list, and O-13, the device-file import.
+  staff('/gym/[gymId]/mark-visit', 'visit.mark'),
+  staff('/gym/[gymId]/device-visits', 'visit.import'),
   staff('/gym/[gymId]/more'),
   staff('/gym/[gymId]/plans', 'plan.manage'),
   {

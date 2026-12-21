@@ -1,5 +1,4 @@
-import { instantAtLocalTime, VISIT_RULES } from '@fitlog/domain';
-import { GYM_IMPORT_BYTES_MAX } from '@fitlog/domain';
+import { GYM_IMPORT_BYTES_MAX, instantAtLocalTime, VISIT_RULES } from '@fitlog/domain';
 import { parseCsvRows, sniffDelimiter } from '../import/csv';
 import { decodeText, sniffContainer } from '../import/file-decode';
 import { hasUnsupportedName } from '../import/read-import-file';
@@ -72,17 +71,15 @@ function instantOf(text: string, zone: string): string | null {
   }
 }
 
-export function visitRowsFromBytes(
-  bytes: Uint8Array,
-  name: string,
-  zone: string,
-): VisitFileResult {
-  if (hasUnsupportedName(name)) return { ok: false, problem: 'unsupportedType' };
+export function visitRowsFromBytes(bytes: Uint8Array, name: string, zone: string): VisitFileResult {
+  if (hasUnsupportedName(name) || /\.xlsx$/i.test(name))
+    return { ok: false, problem: 'unsupportedType' };
   if (bytes.length === 0) return { ok: false, problem: 'empty' };
   if (bytes.length > GYM_IMPORT_BYTES_MAX) return { ok: false, problem: 'tooLarge' };
   if (sniffContainer(bytes) !== null) return { ok: false, problem: 'unsupportedType' };
   const decoded = decodeText(bytes);
-  if (!decoded.ok) return { ok: false, problem: decoded.problem === 'empty' ? 'empty' : 'unreadable' };
+  if (!decoded.ok)
+    return { ok: false, problem: decoded.problem === 'empty' ? 'empty' : 'unreadable' };
   let table;
   try {
     table = parseCsvRows(decoded.text, sniffDelimiter(decoded.text));
@@ -93,13 +90,15 @@ export function visitRowsFromBytes(
   if (!header || body.length === 0) return { ok: false, problem: 'empty' };
   const names = header.cells.map(key);
   if (names.some((n) => COORDINATE.test(n))) return { ok: false, problem: 'coordinates' };
-  const at = (field: keyof typeof NAMES) => names.findIndex((n) => NAMES[field].some((alias) => alias === n));
+  const at = (field: keyof typeof NAMES) =>
+    names.findIndex((n) => NAMES[field].some((alias) => alias === n));
   const cols = {
     externalEventId: at('externalEventId'),
     memberNumber: at('memberNumber'),
     occurredAt: at('occurredAt'),
   };
-  if (Object.values(cols).some((index) => index < 0)) return { ok: false, problem: 'missingColumns' };
+  if (Object.values(cols).some((index) => index < 0))
+    return { ok: false, problem: 'missingColumns' };
   if (body.length > VISIT_RULES.importMaxRows) return { ok: false, problem: 'tooManyRows' };
   const rows: VisitFileRow[] = [];
   const issues: VisitFileIssue[] = [];
@@ -111,7 +110,10 @@ export function visitRowsFromBytes(
       issues.push({ file: line.row });
       continue;
     }
-    rows.push({ file: line.row, row: { externalEventId, memberNumber: Number(number), occurredAt } });
+    rows.push({
+      file: line.row,
+      row: { externalEventId, memberNumber: Number(number), occurredAt },
+    });
   }
   return { ok: true, rows, issues };
 }

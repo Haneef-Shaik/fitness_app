@@ -35,9 +35,20 @@ jest.mock('expo-router', () => {
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };
 });
+// One snapshot, so the screen's subscription to the store does not see a new value on every read.
+const mockVisitsStore = {
+  profile: { id: '00000000-0000-4000-8000-0000000000aa' },
+  getSnapshot: (() => {
+    const snapshot = { drafts: {} };
+    return () => snapshot;
+  })(),
+  subscribe: () => () => undefined,
+  saveDraft: jest.fn(),
+  mutateDraft: jest.fn(),
+};
 jest.mock('@/data/MemberProvider', () => ({
   useMember: () => ({
-    store: { getSnapshot: () => ({ drafts: {} }), saveDraft: jest.fn(), mutateDraft: jest.fn() },
+    store: mockVisitsStore,
     profile: { id: '00000000-0000-4000-8000-0000000000aa' },
   }),
 }));
@@ -66,6 +77,11 @@ jest.mock('@/lib/supabase', () => ({
       const chain: Record<string, unknown> = {};
       for (const name of ['select', 'eq', 'order']) chain[name] = () => chain;
       chain.range = (...args: unknown[]) => mockVisitsRange(...args);
+      // G19.app: the visits screen names the members of a page of visits.
+      chain.in = async () => ({
+        data: [{ id: '33333333-3333-4333-8333-333333333333', name: 'Asha', number: 12 }],
+        error: null,
+      });
       return chain;
     },
   }),
@@ -95,12 +111,19 @@ const FRONT_DESK_DASHBOARD = { date: '2026-12-06', visitsToday: 7, activeMembers
 beforeEach(() => {
   setCurrentLocale('en');
   mockRole = 'owner';
-  mockRpc.mockResolvedValue({ data: OWNER_DASHBOARD, error: null });
-  mockVisitsRange.mockResolvedValue({ data: [], error: null });
+  // G19.app: the visits screen reads gym_visits_v1; every other call answers with the dashboard, as before.
+  mockRpc.mockImplementation(async (name: string, ...rest: unknown[]) =>
+    name === 'gym_visits_v1'
+      ? mockVisitsRange(name, ...rest)
+      : { data: OWNER_DASHBOARD, error: null },
+  );
+  mockVisitsRange.mockResolvedValue({ data: { visits: [] }, error: null });
 });
 
 async function show(element: React.ReactElement, scheme: 'dark' | 'light' = 'dark') {
   const view = await renderKit(element, { scheme });
+  await act(async () => {});
+  // The visits screen asks twice in a row (the visits, then the members' names).
   await act(async () => {});
   return view;
 }
@@ -234,15 +257,31 @@ describe('Visits', () => {
 
   it('shows a visit with the time in the gym’s own zone, not an engine default', async () => {
     mockVisitsRange.mockResolvedValue({
-      data: [
-        {
-          id: 'v1',
-          member_id: MEMBER,
-          occurred_at: '2026-12-06T08:30:00Z',
-          verification: 'staff_verified',
-          gym_members: { name: 'Asha', number: 12 },
-        },
-      ],
+      data: {
+        visits: [
+          {
+            id: '55555555-5555-4555-8555-555555555555',
+            memberId: MEMBER,
+            occurredAt: '2026-12-06T08:30:00.000Z',
+            localDate: '2026-12-06',
+            receivedAt: '2026-12-06T08:30:00.000Z',
+            source: 'staff',
+            verification: 'staff_verified',
+            counted: true,
+            eligible: true,
+            eligibilityVersion: 1,
+            reasons: [],
+            review: null,
+            locationBand: null,
+            posterVersion: null,
+            deviceId: null,
+            externalEventId: null,
+            actorId: null,
+            reconciledFrom: null,
+            versions: [],
+          },
+        ],
+      },
       error: null,
     });
     await show(<GymVisitsScreen />);

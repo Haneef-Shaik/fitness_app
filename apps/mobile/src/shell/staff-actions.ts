@@ -39,7 +39,9 @@ const ACTION_ROLES = {
   // Visits.
   'visit.view': ['owner', 'manager', 'front_desk'],
   'visit.mark': ['owner', 'manager', 'front_desk'],
-  'visit.import': ['owner', 'manager', 'front_desk'],
+  // G19.api: the device-file import and the review of a time are owner and manager only (the server refuses front desk).
+  'visit.import': ['owner', 'manager'],
+  'visit.review': ['owner', 'manager'],
   // Gym programme templates and offers; challenges (front desk: attendance only).
   'programme.offer': ['owner', 'manager'],
   'challenge.setup': ['owner', 'manager'],

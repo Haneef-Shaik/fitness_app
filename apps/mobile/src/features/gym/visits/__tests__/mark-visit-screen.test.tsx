@@ -28,14 +28,26 @@ jest.mock(
 );
 jest.mock('react-native-svg', () => {
   const Nothing = () => null;
-  return { __esModule: true, default: Nothing, SvgXml: Nothing, Circle: Nothing, Line: Nothing, Path: Nothing };
+  return {
+    __esModule: true,
+    default: Nothing,
+    SvgXml: Nothing,
+    Circle: Nothing,
+    Line: Nothing,
+    Path: Nothing,
+  };
 });
 let mockUuid = 0;
 jest.mock('expo-crypto', () => ({
   randomUUID: () => `00000000-0000-4000-8000-${String(++mockUuid).padStart(12, '5')}`,
 }));
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+    canGoBack: () => true,
+  }),
 }));
 jest.mock('@/data/gym-api', () => ({ gymCommand: jest.fn(() => new Promise(() => {})) }));
 jest.mock('@/data/gym-register-api', () => ({ loadRegister: jest.fn() }));
@@ -43,11 +55,18 @@ const GYM = '11111111-1111-4111-8111-111111111111';
 const USER = '00000000-0000-4000-8000-0000000000aa';
 let mockStore: ReturnType<typeof newStore>;
 jest.mock('@/data/MemberProvider', () => ({
-  useMember: () => ({ store: mockStore, profile: { id: USER, locale: 'en', timezone: 'Asia/Kolkata' } }),
+  useMember: () => ({
+    store: mockStore,
+    profile: { id: USER, locale: 'en', timezone: 'Asia/Kolkata' },
+  }),
 }));
 jest.mock('../../GymProvider', () => ({
   useGym: () => ({
-    gym: { id: '11111111-1111-4111-8111-111111111111', name: 'Iron Works', timezone: 'Asia/Kolkata' },
+    gym: {
+      id: '11111111-1111-4111-8111-111111111111',
+      name: 'Iron Works',
+      timezone: 'Asia/Kolkata',
+    },
     plans: [],
     role: 'front_desk',
     can: () => true,
@@ -115,7 +134,11 @@ async function seedRoster(ageMs: number) {
     now: () => now - ageMs,
     load: async () =>
       ({
-        rows: [row(ASHA, 12, 'Asha Rao'), row(RAVI, 13, 'Ravi Kumar'), row(OLD, 14, 'Old Member', true)],
+        rows: [
+          row(ASHA, 12, 'Asha Rao'),
+          row(RAVI, 13, 'Ravi Kumar'),
+          row(OLD, 14, 'Old Member', true),
+        ],
         limit: 100,
         nextCursor: null,
         today: '2026-12-21',

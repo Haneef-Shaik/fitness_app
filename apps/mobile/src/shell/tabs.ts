@@ -130,7 +130,7 @@ const STAFF_TABS: readonly TabDefinition[] = [
     sf: 'qrcode.viewfinder',
     md: 'qr_code_scanner',
     asset: 'imgGymVisits',
-    actions: ['visit.view', 'visit.mark', 'visit.import'],
+    actions: ['visit.view', 'visit.mark', 'visit.import', 'visit.review'],
   },
   {
     id: 'more',

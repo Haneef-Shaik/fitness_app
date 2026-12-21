@@ -10,18 +10,29 @@ test('reads the three columns by any of their usual names, in any order', () => 
   const result = read('Time,Member No,Event ID\n2026-12-20T18:30:00+05:30,12,e-1\n');
   expect(result).toMatchObject({
     ok: true,
-    rows: [{ file: 2, row: { externalEventId: 'e-1', memberNumber: 12, occurredAt: '2026-12-20T13:00:00.000Z' } }],
+    rows: [
+      {
+        file: 2,
+        row: { externalEventId: 'e-1', memberNumber: 12, occurredAt: '2026-12-20T13:00:00.000Z' },
+      },
+    ],
   });
 });
 
 test('a time with no zone is the gym’s clock; seconds are kept', () => {
   const result = read('eventId,memberNumber,occurredAt\ne1,5,2026-12-20 18:30:15\n');
-  expect(result).toMatchObject({ ok: true, rows: [{ row: { occurredAt: '2026-12-20T13:00:15.000Z' } }] });
+  expect(result).toMatchObject({
+    ok: true,
+    rows: [{ row: { occurredAt: '2026-12-20T13:00:15.000Z' } }],
+  });
 });
 
 test('a Z time is read as UTC', () => {
   const result = read('eventId,memberNumber,occurredAt\ne1,5,2026-12-20T13:00:00Z\n');
-  expect(result).toMatchObject({ ok: true, rows: [{ row: { occurredAt: '2026-12-20T13:00:00.000Z' } }] });
+  expect(result).toMatchObject({
+    ok: true,
+    rows: [{ row: { occurredAt: '2026-12-20T13:00:00.000Z' } }],
+  });
 });
 
 test.each([
@@ -35,7 +46,11 @@ test.each([
   ['a date that does not exist', 'e1,5,2026-02-31 10:00'],
 ])('a row with %s is set aside with its row number, and not sent', (_name, row) => {
   const result = read(`eventId,memberNumber,occurredAt\n${row}\ne2,6,2026-12-20 11:00\n`);
-  expect(result).toMatchObject({ ok: true, issues: [{ file: 2 }], rows: [{ file: 3, row: { externalEventId: 'e2' } }] });
+  expect(result).toMatchObject({
+    ok: true,
+    issues: [{ file: 2 }],
+    rows: [{ file: 3, row: { externalEventId: 'e2' } }],
+  });
 });
 
 test('a coordinate column is refused outright; the file never leaves the phone', () => {
@@ -60,14 +75,20 @@ test.each([
 test('more than 500 rows is refused, and exactly 500 is allowed', () => {
   const rows = (n: number) =>
     Array.from({ length: n }, (_, i) => `e${i},5,2026-12-20 10:00`).join('\n');
-  expect(read(`eventId,memberNumber,occurredAt\n${rows(501)}\n`)).toMatchObject({ ok: false, problem: 'tooManyRows' });
+  expect(read(`eventId,memberNumber,occurredAt\n${rows(501)}\n`)).toMatchObject({
+    ok: false,
+    problem: 'tooManyRows',
+  });
   expect(read(`eventId,memberNumber,occurredAt\n${rows(500)}\n`)).toMatchObject({ ok: true });
 });
 
-test('a file type the phone cannot read is said so before it is opened', () => {
+test('a file type the phone cannot read is said so before it is opened (a spreadsheet keeps only the day, so it is not read)', () => {
   expect(read('x', 'door.pdf')).toMatchObject({ ok: false, problem: 'unsupportedType' });
+  expect(read('x', 'door.XLSX')).toMatchObject({ ok: false, problem: 'unsupportedType' });
 });
 
 test('a semicolon-separated file works', () => {
-  expect(read('eventId;memberNumber;occurredAt\ne1;5;2026-12-20 10:00\n')).toMatchObject({ ok: true });
+  expect(read('eventId;memberNumber;occurredAt\ne1;5;2026-12-20 10:00\n')).toMatchObject({
+    ok: true,
+  });
 });

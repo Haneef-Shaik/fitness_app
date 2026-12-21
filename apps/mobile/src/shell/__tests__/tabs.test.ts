@@ -171,7 +171,9 @@ describe('staff action matrix (PRD 9, permission matrix), row by row', () => {
     ['report.view', true, true, false],
     ['visit.view', true, true, true],
     ['visit.mark', true, true, true],
-    ['visit.import', true, true, true],
+    // G19.api: the server refuses front desk for the device-file import and for a time review.
+    ['visit.import', true, true, false],
+    ['visit.review', true, true, false],
     ['programme.offer', true, true, false],
     ['challenge.setup', true, true, false],
     ['challenge.attendance', true, true, true],

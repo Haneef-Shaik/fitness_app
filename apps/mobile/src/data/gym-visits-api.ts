@@ -98,3 +98,24 @@ export async function previewVisitImport(
   if (error) throw failure({ error, status });
   return visitImportPreviewSchema.parse(data);
 }
+
+export interface MemberLabel {
+  readonly id: string;
+  readonly name: string;
+  readonly number: number;
+}
+
+/** The names and numbers of the members a page of visits is about. Nothing else of the register row is read. */
+export async function loadMemberLabels(
+  gymId: string,
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, MemberLabel>> {
+  if (ids.length === 0) return new Map();
+  const { data, error } = await requireBackend()
+    .from('gym_members')
+    .select('id,name,number')
+    .eq('gym_id', gymId)
+    .in('id', [...new Set(ids)]);
+  if (error) throw error;
+  return new Map((data ?? []).map((row) => [row.id, row] as const));
+}

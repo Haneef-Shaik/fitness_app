@@ -36,12 +36,15 @@ const STAFF_ROUTES = [
   'members',
   'money',
   'visits',
+  'mark-visit',
+  'device-visits',
   'more',
   'plans',
   'payment',
   'membership',
 ] as const;
-const FRONT_DESK_DENIED = ['plans', 'membership'];
+// G19.app: the device-file import is owner and manager only, as it is on the server.
+const FRONT_DESK_DENIED = ['plans', 'membership', 'device-visits'];
 
 describe('route permissions: owner and manager', () => {
   it.each(['owner', 'manager'])('%s reaches every staff route', (role) => {
@@ -143,6 +146,8 @@ describe('route table: every staff route is pinned to its action', () => {
     '/gym/[gymId]/members': 'member.edit',
     '/gym/[gymId]/money': 'receipt.view',
     '/gym/[gymId]/visits': 'visit.view',
+    '/gym/[gymId]/mark-visit': 'visit.mark',
+    '/gym/[gymId]/device-visits': 'visit.import',
     '/gym/[gymId]/plans': 'plan.manage',
     '/gym/[gymId]/member-edit': 'member.edit',
     '/gym/[gymId]/payment': 'payment.record',

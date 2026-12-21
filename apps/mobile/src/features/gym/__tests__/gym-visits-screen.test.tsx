@@ -27,14 +27,26 @@ jest.mock(
 );
 jest.mock('react-native-svg', () => {
   const Nothing = () => null;
-  return { __esModule: true, default: Nothing, SvgXml: Nothing, Circle: Nothing, Line: Nothing, Path: Nothing };
+  return {
+    __esModule: true,
+    default: Nothing,
+    SvgXml: Nothing,
+    Circle: Nothing,
+    Line: Nothing,
+    Path: Nothing,
+  };
 });
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'fixed-reference-id' }));
 const mockPush = jest.fn();
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
-    useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
+    useRouter: () => ({
+      push: mockPush,
+      replace: jest.fn(),
+      back: jest.fn(),
+      canGoBack: () => true,
+    }),
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };
 });
@@ -106,21 +118,39 @@ const visit = (over: Record<string, unknown> = {}) => ({
   actorId: null,
   reconciledFrom: null,
   versions: [
-    { version: 1, eligible: false, reasons: ['unverified'], cause: 'occurrence', at: '2026-12-06T08:30:00.000Z' },
-    { version: 2, eligible: false, reasons: ['unverified', 'time_review'], cause: 'membership_correction', at: '2026-12-09T09:00:00.000Z' },
+    {
+      version: 1,
+      eligible: false,
+      reasons: ['unverified'],
+      cause: 'occurrence',
+      at: '2026-12-06T08:30:00.000Z',
+    },
+    {
+      version: 2,
+      eligible: false,
+      reasons: ['unverified', 'time_review'],
+      cause: 'membership_correction',
+      at: '2026-12-09T09:00:00.000Z',
+    },
   ],
   ...over,
 });
 function serve(visits: unknown[]) {
   mockRpc.mockImplementation(async (name: string) =>
-    name === 'gym_visits_v1' ? { data: { visits }, error: null } : { data: null, error: new Error('no') },
+    name === 'gym_visits_v1'
+      ? { data: { visits }, error: null }
+      : { data: null, error: new Error('no') },
   );
 }
 const op = (over: Partial<GymOperation>): GymOperation => ({
   id: '66666666-6666-4666-8666-666666666666',
   gymId: GYM,
   kind: 'visit.record',
-  payload: { memberId: MEMBER, visitId: '77777777-7777-4777-8777-777777777777', occurredAt: '2026-12-06T08:00:00.000Z' },
+  payload: {
+    memberId: MEMBER,
+    visitId: '77777777-7777-4777-8777-777777777777',
+    occurredAt: '2026-12-06T08:00:00.000Z',
+  },
   createdAt: '2026-12-06T08:00:00.000Z',
   status: 'pending',
   result: null,
@@ -151,7 +181,9 @@ describe('the list', () => {
   });
 
   it('shows the member, the time in the gym’s own zone, and what the visit is', async () => {
-    serve([visit({ source: 'staff', verification: 'staff_verified', eligible: true, reasons: [] })]);
+    serve([
+      visit({ source: 'staff', verification: 'staff_verified', eligible: true, reasons: [] }),
+    ]);
     await show();
     expect(screen.getByText(/Asha · #12/)).toBeOnTheScreen();
     expect(screen.getByText(/6 Dec 2026, 2:00 pm/)).toBeOnTheScreen();
@@ -186,8 +218,8 @@ describe('the evidence of one visit can be inspected', () => {
     serve([visit()]);
     await show();
     fireEvent.press(screen.getByText(t('visitDetailOpen')));
-    expect(screen.getByText(/6 Dec 2026, 2:00 pm/, { exact: false })).toBeOnTheScreen();
-    expect(screen.getByText(/9 Dec 2026, 2:30 pm/)).toBeOnTheScreen();
+    expect(screen.getByText(`${t('visitDetailHappened')}: 6 Dec 2026, 2:00 pm`)).toBeOnTheScreen();
+    expect(screen.getByText(`${t('visitDetailReceived')}: 9 Dec 2026, 2:30 pm`)).toBeOnTheScreen();
     expect(screen.getByText(t('visitSourceSelf'))).toBeOnTheScreen();
     expect(screen.getByText(t('visitBandUnknown'))).toBeOnTheScreen();
     expect(screen.getByText(tf('visitDetailPoster', { version: 3 }))).toBeOnTheScreen();
@@ -205,7 +237,9 @@ describe('the evidence of one visit can be inspected', () => {
     await show();
     fireEvent.press(screen.getByText(t('visitDetailOpen')));
     expect(screen.getByText(t('visitDetailHistory'))).toBeOnTheScreen();
-    expect(screen.getByText(new RegExp(`Version 1 · ${t('visitCauseOccurrence')}`))).toBeOnTheScreen();
+    expect(
+      screen.getByText(new RegExp(`Version 1 · ${t('visitCauseOccurrence')}`)),
+    ).toBeOnTheScreen();
     expect(
       screen.getByText(new RegExp(`Version 2 · ${t('visitCauseMembershipCorrection')}`)),
     ).toBeOnTheScreen();
@@ -239,23 +273,26 @@ describe('the evidence of one visit can be inspected', () => {
 describe('reviewing a time (owner and manager only)', () => {
   const needsReview = () => visit({ verification: 'needs_review', reasons: ['time_review'] });
 
-  it.each(['owner', 'manager'] as const)('%s can accept or reject, and an accept sends visit.review', async (role) => {
-    mockRole = role;
-    serve([needsReview()]);
-    jest.mocked(gymCommand).mockResolvedValue({} as never);
-    await show();
-    fireEvent.press(screen.getByText(t('visitDetailOpen')));
-    expect(screen.getByText(t('visitReviewReject'))).toBeOnTheScreen();
-    await act(async () => {
-      fireEvent.press(screen.getByText(t('visitReviewAccept')));
-    });
-    expect(gymCommand).toHaveBeenCalledWith(
-      GYM,
-      'visit.review',
-      { visitId: '55555555-5555-4555-8555-555555555555', decision: 'accept' },
-      expect.any(String),
-    );
-  });
+  it.each(['owner', 'manager'] as const)(
+    '%s can accept or reject, and an accept sends visit.review',
+    async (role) => {
+      mockRole = role;
+      serve([needsReview()]);
+      jest.mocked(gymCommand).mockResolvedValue({} as never);
+      await show();
+      fireEvent.press(screen.getByText(t('visitDetailOpen')));
+      expect(screen.getByText(t('visitReviewReject'))).toBeOnTheScreen();
+      await act(async () => {
+        fireEvent.press(screen.getByText(t('visitReviewAccept')));
+      });
+      expect(gymCommand).toHaveBeenCalledWith(
+        GYM,
+        'visit.review',
+        { visitId: '55555555-5555-4555-8555-555555555555', decision: 'accept' },
+        expect.any(String),
+      );
+    },
+  );
 
   it('front desk sees the evidence but no review control', async () => {
     mockRole = 'front_desk';
@@ -275,7 +312,9 @@ describe('reviewing a time (owner and manager only)', () => {
 
   it('a review that fails says so in the app’s words', async () => {
     serve([needsReview()]);
-    jest.mocked(gymCommand).mockRejectedValue(Object.assign(new Error('raw server words'), { code: 'PT422' }));
+    jest
+      .mocked(gymCommand)
+      .mockRejectedValue(Object.assign(new Error('raw server words'), { code: 'PT422' }));
     await show();
     fireEvent.press(screen.getByText(t('visitDetailOpen')));
     await act(async () => {
@@ -290,7 +329,12 @@ describe('what is on this phone', () => {
   it('a queued mark is listed as waiting, and a refused one as Needs attention with its reason and a way to remove it', async () => {
     jest.mocked(gymOperations).mockReturnValue([
       op({ id: '66666666-6666-4666-8666-666666666601' }),
-      op({ id: '66666666-6666-4666-8666-666666666602', status: 'rejected', error: 'raw words', reason: 'role_revoked' }),
+      op({
+        id: '66666666-6666-4666-8666-666666666602',
+        status: 'rejected',
+        error: 'raw words',
+        reason: 'role_revoked',
+      }),
     ]);
     await show();
     expect(screen.getByText(t('visitQueuedNote'))).toBeOnTheScreen();
@@ -299,14 +343,19 @@ describe('what is on this phone', () => {
     await act(async () => {
       fireEvent.press(screen.getByText(t('visitRemoveRefused')));
     });
-    expect(discardOperation).toHaveBeenCalledWith(expect.anything(), '66666666-6666-4666-8666-666666666602');
+    expect(discardOperation).toHaveBeenCalledWith(
+      expect.anything(),
+      '66666666-6666-4666-8666-666666666602',
+    );
   });
 
   it('an operation of another kind or another gym is not listed', async () => {
-    jest.mocked(gymOperations).mockReturnValue([
-      op({ kind: 'payment.record' }),
-      op({ gymId: '99999999-9999-4999-8999-999999999999' }),
-    ]);
+    jest
+      .mocked(gymOperations)
+      .mockReturnValue([
+        op({ kind: 'payment.record' }),
+        op({ gymId: '99999999-9999-4999-8999-999999999999' }),
+      ]);
     await show();
     expect(screen.queryByText(t('visitQueuedNote'))).toBeNull();
   });
@@ -326,7 +375,10 @@ describe('who may do what', () => {
   it('marking opens the mark screen; import is owner and manager only', async () => {
     await show();
     fireEvent.press(screen.getByText(t('markVisit')));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/gym/[gymId]/mark-visit', params: { gymId: GYM } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/gym/[gymId]/mark-visit',
+      params: { gymId: GYM },
+    });
     expect(screen.getByText(t('visitImportOpen'))).toBeOnTheScreen();
   });
 

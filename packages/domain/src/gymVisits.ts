@@ -71,7 +71,11 @@ export const ELIGIBILITY_CAUSES = [
   'review_accepted',
   'review_rejected',
 ] as const;
-export const REBUILD_CAUSES = ['membership_correction', 'link_correction', 'age_correction'] as const;
+export const REBUILD_CAUSES = [
+  'membership_correction',
+  'link_correction',
+  'age_correction',
+] as const;
 export const IMPORT_ROW_STATUSES = [
   'new',
   'same_day',
@@ -92,7 +96,8 @@ export function classifyLocationBand(
   const { distanceMetres, accuracyMetres, readingAgeSeconds } = reading;
   const usable = (n: number | undefined): n is number =>
     typeof n === 'number' && Number.isFinite(n) && n >= 0;
-  if (!usable(distanceMetres) || !usable(accuracyMetres) || !usable(readingAgeSeconds)) return 'unknown';
+  if (!usable(distanceMetres) || !usable(accuracyMetres) || !usable(readingAgeSeconds))
+    return 'unknown';
   if (accuracyMetres > VISIT_RULES.accuracyMaxMetres) return 'unknown';
   if (readingAgeSeconds > VISIT_RULES.readingMaxAgeSeconds) return 'unknown';
   return distanceMetres <= radiusMetres ? 'inside' : 'outside';
@@ -225,7 +230,11 @@ export const posterReadSchema = z
   .object({
     gymId,
     current: z
-      .object({ version: z.number().int().min(1), payload: posterPayloadSchema, issuedAt: timestamp })
+      .object({
+        version: z.number().int().min(1),
+        payload: posterPayloadSchema,
+        issuedAt: timestamp,
+      })
       .strict()
       .nullable(),
     versions: z.array(
@@ -289,9 +298,7 @@ export const visitReconcileResultSchema = z.union([
       originalOperationId: id,
     })
     .strict(),
-  z
-    .object({ id: z.null(), decision: z.literal('reject'), originalOperationId: id })
-    .strict(),
+  z.object({ id: z.null(), decision: z.literal('reject'), originalOperationId: id }).strict(),
 ]);
 
 const importRow = z
@@ -309,9 +316,7 @@ export const visitImportPayloadSchema = z
   .strict();
 export const visitImportPreviewSchema = z
   .object({
-    rows: z.array(
-      z.object({ index: count, status: z.enum(IMPORT_ROW_STATUSES) }).strict(),
-    ),
+    rows: z.array(z.object({ index: count, status: z.enum(IMPORT_ROW_STATUSES) }).strict()),
     counts: z
       .object({
         new: count,

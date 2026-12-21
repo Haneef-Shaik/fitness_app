@@ -5,7 +5,7 @@ name: G18 the invite is refused
 ---
 - runFlow: common/g18-enter-code.yaml
 - extendedWaitUntil:
-    visible: '${T_CONFIRM}'
+    visible: '${T_PREVIEW_TITLE}'
     timeout: 60000
 - waitForAnimationToEnd:
     timeout: 2000

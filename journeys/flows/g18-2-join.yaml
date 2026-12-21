@@ -4,7 +4,7 @@ name: G18 join the gym with the invite
 ---
 - runFlow: common/g18-enter-code.yaml
 - extendedWaitUntil:
-    visible: '${T_CONFIRM}'
+    visible: '${T_PREVIEW_TITLE}'
     timeout: 60000
 - waitForAnimationToEnd:
     timeout: 2000

@@ -11,7 +11,7 @@ appId: ${APP_ID}
     visible: '${T_JOIN_TITLE}'
     timeout: 20000
 - takeScreenshot: g18-a13a-code
-- tapOn: '${T_CODE_LABEL}'
+- tapOn: '${T_INVITE_LABEL}'
 - waitForAnimationToEnd:
     timeout: 1500
 - eraseText

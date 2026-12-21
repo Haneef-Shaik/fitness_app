@@ -134,6 +134,8 @@ export async function seedGymLink({ keys, scenario, stackDir = process.env.JOURN
     ...words,
     // The refusal the journey must see: the wrong phone and the minor are told apart.
     REFUSED_TITLE: spec.wrongPhone ? words.T_REFUSED_MISMATCH : words.T_REFUSED_ADULT,
+    // Hindi is chosen with the language chip on the welcome screen before signing in; English needs no choice.
+    CHOOSE_HINDI: String(spec.locale === 'hi'),
     TEST_PHONE: digits,
     TEST_PHONE_GROUPED: grouped(digits),
     OTP_CODE: otp,

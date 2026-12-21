@@ -1,0 +1,3 @@
+not ok 10 - the journey build never uploads source maps: no Sentry token gets in and the upload step is switched off (G18.app)
+# pass 9
+# fail 1

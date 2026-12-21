@@ -67,8 +67,12 @@ export function buildEnv(base, publishableKey, fontScale, startupTrace = false, 
     throw new Error('The journey font scale must be from 1 to 3');
   if (!/^sb_publishable_/.test(publishableKey ?? ''))
     throw new Error('The journey build takes a publishable key only');
+  // No Sentry token reaches a journey build: it points at the local replay and uploads nothing anywhere (the source-map upload step of the
+  // generated android project would otherwise stop the build asking for a token).
   const env = Object.fromEntries(
-    Object.entries(base).filter(([name]) => !name.startsWith('EXPO_PUBLIC_')),
+    Object.entries(base).filter(
+      ([name]) => !name.startsWith('EXPO_PUBLIC_') && !name.startsWith('SENTRY_AUTH'),
+    ),
   );
   return {
     ...env,
@@ -79,6 +83,7 @@ export function buildEnv(base, publishableKey, fontScale, startupTrace = false, 
     ...(startupTrace ? { EXPO_PUBLIC_STARTUP_TRACE: '1' } : {}),
     // G18.app: a build with the gym pilot on (the join flow and the gym card are pilot screens); only when asked.
     ...(gymPilot ? { EXPO_PUBLIC_GYM_PILOT: '1' } : {}),
+    SENTRY_DISABLE_AUTO_UPLOAD: 'true',
     NODE_ENV: 'production',
     // Expo would otherwise load apps/mobile/.env* files and bring EXPO_PUBLIC_ flags back into the bundle.
     EXPO_NO_DOTENV: '1',

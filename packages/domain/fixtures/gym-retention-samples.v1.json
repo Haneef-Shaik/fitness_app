@@ -1,0 +1,2554 @@
+{
+  "version": 1,
+  "samples": [
+    {
+      "rpc": "gym_alert_command_v1",
+      "kind": "alert.outcome",
+      "data": {
+        "at": "2026-12-21T02:54:45.671684+00:00",
+        "basis": "member_confirmed_attendance",
+        "alertId": "e9f6b255-a214-4a90-901e-254c20db81fd",
+        "outcomeId": "b42abbf6-d901-4ece-9577-eb0ad91717f9",
+        "disposition": "already_attending",
+        "verification": "verified_false_alarm"
+      }
+    },
+    {
+      "rpc": "gym_alert_command_v1",
+      "kind": "alert.outcome",
+      "data": {
+        "at": "2026-12-21T02:54:45.677635+00:00",
+        "basis": "none",
+        "alertId": "ed085e7f-b84f-46c1-85c2-9ddea8019f94",
+        "outcomeId": "aeaac5df-8f29-4a9b-ac7b-40d321182e79",
+        "disposition": "contacted",
+        "verification": "unknown"
+      }
+    },
+    {
+      "rpc": "gym_alert_command_v1",
+      "kind": "alert.outcome",
+      "data": {
+        "at": "2026-12-21T02:54:45.656769+00:00",
+        "basis": "member_confirmed_absence",
+        "alertId": "da1d7689-aed0-45cc-ba10-9383dc4b6ed0",
+        "outcomeId": "c6da1a78-c668-48f6-af84-565adcbd051d",
+        "disposition": "contacted",
+        "verification": "verified_absence"
+      }
+    },
+    {
+      "rpc": "gym_alert_command_v1",
+      "kind": "alert.outcome",
+      "data": {
+        "at": "2026-12-21T02:54:45.674592+00:00",
+        "basis": "verified_visit",
+        "alertId": "121faccd-aa91-4aa0-bdeb-65298491a5bf",
+        "outcomeId": "c65a89f4-0cd8-454d-9467-c27c218eb42d",
+        "disposition": "contacted",
+        "verification": "verified_false_alarm"
+      }
+    },
+    {
+      "rpc": "gym_alert_command_v1",
+      "kind": "alert.outcome",
+      "data": {
+        "at": "2026-12-21T02:54:45.68516+00:00",
+        "basis": "none",
+        "alertId": "ffe21d78-bffb-425e-9e18-42f7c6f9c323",
+        "outcomeId": "355495ca-c5bb-432a-81fa-f14123415fc4",
+        "disposition": "declined",
+        "verification": "unknown"
+      }
+    },
+    {
+      "rpc": "gym_alert_command_v1",
+      "kind": "alert.outcome",
+      "data": {
+        "at": "2026-12-21T02:54:45.679654+00:00",
+        "basis": "none",
+        "alertId": "f0c16fa8-2e0d-4c5d-b19b-aa901d9ce9d6",
+        "outcomeId": "6a436142-c2d8-499d-8d55-0cefd2398a78",
+        "disposition": "no_response",
+        "verification": "unknown"
+      }
+    },
+    {
+      "rpc": "gym_alert_command_v1",
+      "kind": "alert.outcome",
+      "data": {
+        "at": "2026-12-21T02:54:45.665379+00:00",
+        "basis": "complete_capture",
+        "alertId": "9d86a996-9432-4e9b-a941-6e73c4dc652e",
+        "outcomeId": "405a8c71-3ff7-49d6-866f-94a17c4e03d2",
+        "disposition": "no_response",
+        "verification": "verified_absence"
+      }
+    },
+    {
+      "rpc": "gym_alert_command_v1",
+      "kind": "alert.outcome",
+      "data": {
+        "at": "2026-12-21T02:54:45.698978+00:00",
+        "basis": "none",
+        "alertId": "b9d9aa3c-3706-41fa-89f3-425064d54a3b",
+        "outcomeId": "2f4d84ca-ca60-42a2-a5f7-56a25aa63f1e",
+        "disposition": "not_contacted",
+        "verification": "unknown"
+      }
+    },
+    {
+      "rpc": "gym_alert_command_v1",
+      "kind": "alert.outcome",
+      "data": {
+        "at": "2026-12-21T02:54:45.682347+00:00",
+        "basis": "none",
+        "alertId": "76bb489c-9dd1-419b-8311-2c5b199c6ac3",
+        "outcomeId": "c8ac0edb-1f0b-489c-8aff-961a9b3dc411",
+        "disposition": "wrong_number",
+        "verification": "unknown"
+      }
+    },
+    {
+      "rpc": "gym_alert_command_v1",
+      "kind": "alert.resolve",
+      "data": {
+        "status": "resolved",
+        "alertId": "e8f27a0d-1923-4b37-8363-a710464e34bc"
+      }
+    },
+    {
+      "rpc": "gym_alert_command_v1",
+      "kind": "alert.snooze",
+      "data": {
+        "alertId": "e8f27a0d-1923-4b37-8363-a710464e34bc",
+        "snoozedUntil": "2026-12-28T02:54:42.211586+00:00"
+      }
+    },
+    {
+      "rpc": "gym_alert_command_v1",
+      "kind": "coverage.mark",
+      "data": {
+        "date": "2026-12-14",
+        "state": "partial",
+        "previous": null
+      }
+    },
+    {
+      "rpc": "gym_alert_precision_v1",
+      "data": {
+        "to": null,
+        "low": {
+          "alerts": 3,
+          "unknown": 0,
+          "coverage": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "resolved": 1,
+          "precision": {
+            "numerator": 1,
+            "denominator": 1,
+            "percentTenths": 1000
+          },
+          "verifiedAbsence": 1,
+          "verifiedFalseAlarm": 0
+        },
+        "from": null,
+        "high": {
+          "alerts": 12,
+          "unknown": 4,
+          "coverage": {
+            "numerator": 6,
+            "denominator": 10
+          },
+          "resolved": 10,
+          "precision": {
+            "numerator": 4,
+            "denominator": 6,
+            "percentTenths": 667
+          },
+          "verifiedAbsence": 4,
+          "verifiedFalseAlarm": 2
+        }
+      }
+    },
+    {
+      "rpc": "gym_alert_precision_v1",
+      "data": {
+        "to": null,
+        "low": {
+          "alerts": 3,
+          "unknown": 0,
+          "coverage": null,
+          "resolved": 0,
+          "precision": null,
+          "verifiedAbsence": 0,
+          "verifiedFalseAlarm": 0
+        },
+        "from": null,
+        "high": {
+          "alerts": 12,
+          "unknown": 4,
+          "coverage": {
+            "numerator": 6,
+            "denominator": 10
+          },
+          "resolved": 10,
+          "precision": {
+            "numerator": 4,
+            "denominator": 6,
+            "percentTenths": 667
+          },
+          "verifiedAbsence": 4,
+          "verifiedFalseAlarm": 2
+        }
+      }
+    },
+    {
+      "rpc": "gym_alert_precision_v1",
+      "data": {
+        "to": null,
+        "low": {
+          "alerts": 1,
+          "unknown": 0,
+          "coverage": null,
+          "resolved": 0,
+          "precision": null,
+          "verifiedAbsence": 0,
+          "verifiedFalseAlarm": 0
+        },
+        "from": null,
+        "high": {
+          "alerts": 0,
+          "unknown": 0,
+          "coverage": null,
+          "resolved": 0,
+          "precision": null,
+          "verifiedAbsence": 0,
+          "verifiedFalseAlarm": 0
+        }
+      }
+    },
+    {
+      "rpc": "gym_calls_v1",
+      "data": {
+        "asOf": "2026-12-21",
+        "praise": [],
+        "coverage": {
+          "days": [
+            {
+              "date": "2026-12-14",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-15",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-16",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-17",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-18",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-19",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-20",
+              "state": "complete"
+            }
+          ],
+          "mode": "complete"
+        },
+        "absenceLow": [
+          {
+            "id": "bf7ad558-0d98-4a02-8db8-5ccf0de3eeef",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "2eff0666-8430-4ed3-a0a5-2293f67c8e1c",
+            "createdAt": "2026-12-21T02:54:40.790978+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "low",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_unknown",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "f85cf0c0-22ef-4173-88e8-345c50a825c3",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "838aba9d-56c1-4db3-8ca9-5db83bdd39b2",
+            "createdAt": "2026-12-21T02:54:40.938571+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "low",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_few"
+            ]
+          }
+        ],
+        "absenceHigh": [
+          {
+            "id": "121faccd-aa91-4aa0-bdeb-65298491a5bf",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "09cd0805-ff91-4283-8024-163a4ad78776",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "3355d9e8-69db-4d9a-8008-703c2ca060a5",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "d576d9fa-81a1-4dad-895d-69df55268898",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "66eed6fe-3a32-4660-94d9-df5e51f24d38",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "34fb28df-7cbd-4497-b5c2-8863b750492e",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "76bb489c-9dd1-419b-8311-2c5b199c6ac3",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "34e8760b-7fee-41c1-a122-4b4c70c9b32f",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "9d86a996-9432-4e9b-a941-6e73c4dc652e",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "a76f76a5-32ad-4230-a83f-69758d88eebc",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "b9d9aa3c-3706-41fa-89f3-425064d54a3b",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "b09d845b-0fee-48f9-a1e4-db1e19ef2eee",
+            "createdAt": "2026-12-21T02:54:40.938571+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "da1d7689-aed0-45cc-ba10-9383dc4b6ed0",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "ad3c1cc4-ff01-41e2-a73f-3153735b505d",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "e9f6b255-a214-4a90-901e-254c20db81fd",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "330f1b39-4020-4a44-b8ae-a06276fefdc5",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "ed085e7f-b84f-46c1-85c2-9ddea8019f94",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "c5ea7ad1-9cce-464e-9fa3-b7a0c9c07364",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "f0c16fa8-2e0d-4c5d-b19b-aa901d9ce9d6",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "f045d61c-4704-4881-a49c-1b1e18f8caa4",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "ffe21d78-bffb-425e-9e18-42f7c6f9c323",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "d17b321f-6d61-445b-becd-4b4222352e4d",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          }
+        ],
+        "overdueRenewals": [
+          {
+            "memberId": "64ecad54-b635-40a2-aebe-f369cdfe9e8a",
+            "daysOverdue": 31,
+            "lastIncluded": "2026-11-20",
+            "membershipId": "2730d369-6371-4c13-be13-295df4468c16"
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_calls_v1",
+      "data": {
+        "asOf": "2026-12-21",
+        "praise": [],
+        "coverage": {
+          "days": [
+            {
+              "date": "2026-12-14",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-15",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-16",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-17",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-18",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-19",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-20",
+              "state": "complete"
+            }
+          ],
+          "mode": "complete"
+        },
+        "absenceLow": [
+          {
+            "id": "bf7ad558-0d98-4a02-8db8-5ccf0de3eeef",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "2eff0666-8430-4ed3-a0a5-2293f67c8e1c",
+            "createdAt": "2026-12-21T02:54:40.790978+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "low",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_unknown",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "f85cf0c0-22ef-4173-88e8-345c50a825c3",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "838aba9d-56c1-4db3-8ca9-5db83bdd39b2",
+            "createdAt": "2026-12-21T02:54:40.938571+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "low",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_few"
+            ]
+          }
+        ],
+        "absenceHigh": [
+          {
+            "id": "b9d9aa3c-3706-41fa-89f3-425064d54a3b",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "b09d845b-0fee-48f9-a1e4-db1e19ef2eee",
+            "createdAt": "2026-12-21T02:54:40.938571+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "e8f27a0d-1923-4b37-8363-a710464e34bc",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "c6b2cf6e-43bd-4f60-8119-4cf4e8070df7",
+            "createdAt": "2026-12-21T02:54:42.168115+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          }
+        ],
+        "overdueRenewals": [
+          {
+            "memberId": "64ecad54-b635-40a2-aebe-f369cdfe9e8a",
+            "daysOverdue": 31,
+            "lastIncluded": "2026-11-20",
+            "membershipId": "2730d369-6371-4c13-be13-295df4468c16"
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_calls_v1",
+      "data": {
+        "asOf": "2026-12-21",
+        "praise": [],
+        "coverage": {
+          "days": [
+            {
+              "date": "2026-12-14",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-15",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-16",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-17",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-18",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-19",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-20",
+              "state": "complete"
+            }
+          ],
+          "mode": "complete"
+        },
+        "absenceLow": [
+          {
+            "id": "bf7ad558-0d98-4a02-8db8-5ccf0de3eeef",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "2eff0666-8430-4ed3-a0a5-2293f67c8e1c",
+            "createdAt": "2026-12-21T02:54:40.790978+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "low",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_unknown",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "f85cf0c0-22ef-4173-88e8-345c50a825c3",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "838aba9d-56c1-4db3-8ca9-5db83bdd39b2",
+            "createdAt": "2026-12-21T02:54:40.938571+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "low",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_few"
+            ]
+          }
+        ],
+        "absenceHigh": [
+          {
+            "id": "121faccd-aa91-4aa0-bdeb-65298491a5bf",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "09cd0805-ff91-4283-8024-163a4ad78776",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.674592+00:00",
+              "basis": "verified_visit",
+              "disposition": "contacted",
+              "verification": "verified_false_alarm"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "3355d9e8-69db-4d9a-8008-703c2ca060a5",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "d576d9fa-81a1-4dad-895d-69df55268898",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.668607+00:00",
+              "basis": "complete_capture",
+              "disposition": "no_response",
+              "verification": "verified_absence"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "66eed6fe-3a32-4660-94d9-df5e51f24d38",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "34fb28df-7cbd-4497-b5c2-8863b750492e",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.660504+00:00",
+              "basis": "member_confirmed_absence",
+              "disposition": "contacted",
+              "verification": "verified_absence"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "76bb489c-9dd1-419b-8311-2c5b199c6ac3",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "34e8760b-7fee-41c1-a122-4b4c70c9b32f",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.682347+00:00",
+              "basis": "none",
+              "disposition": "wrong_number",
+              "verification": "unknown"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "9d86a996-9432-4e9b-a941-6e73c4dc652e",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "a76f76a5-32ad-4230-a83f-69758d88eebc",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.665379+00:00",
+              "basis": "complete_capture",
+              "disposition": "no_response",
+              "verification": "verified_absence"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "b9d9aa3c-3706-41fa-89f3-425064d54a3b",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "b09d845b-0fee-48f9-a1e4-db1e19ef2eee",
+            "createdAt": "2026-12-21T02:54:40.938571+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "da1d7689-aed0-45cc-ba10-9383dc4b6ed0",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "ad3c1cc4-ff01-41e2-a73f-3153735b505d",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.656769+00:00",
+              "basis": "member_confirmed_absence",
+              "disposition": "contacted",
+              "verification": "verified_absence"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "e9f6b255-a214-4a90-901e-254c20db81fd",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "330f1b39-4020-4a44-b8ae-a06276fefdc5",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.671684+00:00",
+              "basis": "member_confirmed_attendance",
+              "disposition": "already_attending",
+              "verification": "verified_false_alarm"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "ed085e7f-b84f-46c1-85c2-9ddea8019f94",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "c5ea7ad1-9cce-464e-9fa3-b7a0c9c07364",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.677635+00:00",
+              "basis": "none",
+              "disposition": "contacted",
+              "verification": "unknown"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "f0c16fa8-2e0d-4c5d-b19b-aa901d9ce9d6",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "f045d61c-4704-4881-a49c-1b1e18f8caa4",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.679654+00:00",
+              "basis": "none",
+              "disposition": "no_response",
+              "verification": "unknown"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "ffe21d78-bffb-425e-9e18-42f7c6f9c323",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "d17b321f-6d61-445b-becd-4b4222352e4d",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.68516+00:00",
+              "basis": "none",
+              "disposition": "declined",
+              "verification": "unknown"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          }
+        ],
+        "overdueRenewals": [
+          {
+            "memberId": "64ecad54-b635-40a2-aebe-f369cdfe9e8a",
+            "daysOverdue": 31,
+            "lastIncluded": "2026-11-20",
+            "membershipId": "2730d369-6371-4c13-be13-295df4468c16"
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_calls_v1",
+      "data": {
+        "asOf": "2026-12-21",
+        "praise": [],
+        "coverage": {
+          "days": [
+            {
+              "date": "2026-12-14",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-15",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-16",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-17",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-18",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-19",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-20",
+              "state": "complete"
+            }
+          ],
+          "mode": "complete"
+        },
+        "absenceLow": [
+          {
+            "id": "bf7ad558-0d98-4a02-8db8-5ccf0de3eeef",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "2eff0666-8430-4ed3-a0a5-2293f67c8e1c",
+            "createdAt": "2026-12-21T02:54:40.790978+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "low",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_unknown",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "f85cf0c0-22ef-4173-88e8-345c50a825c3",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "838aba9d-56c1-4db3-8ca9-5db83bdd39b2",
+            "createdAt": "2026-12-21T02:54:40.938571+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "low",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_few"
+            ]
+          },
+          {
+            "id": "5e9435ae-2049-40a1-8b53-69056a97d204",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "b1fb2fdc-de85-4f99-80ca-5a77ef9fe98b",
+            "createdAt": "2026-12-20T02:54:42.461+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-19",
+            "confidence": "low",
+            "periodStart": "2026-12-13",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [
+              "2026-12-13"
+            ],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_unknown",
+              "prior_visits_ok"
+            ]
+          }
+        ],
+        "absenceHigh": [
+          {
+            "id": "b9d9aa3c-3706-41fa-89f3-425064d54a3b",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "b09d845b-0fee-48f9-a1e4-db1e19ef2eee",
+            "createdAt": "2026-12-21T02:54:40.938571+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          }
+        ],
+        "overdueRenewals": [
+          {
+            "memberId": "64ecad54-b635-40a2-aebe-f369cdfe9e8a",
+            "daysOverdue": 31,
+            "lastIncluded": "2026-11-20",
+            "membershipId": "2730d369-6371-4c13-be13-295df4468c16"
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_calls_v1",
+      "data": {
+        "asOf": "2026-12-21",
+        "praise": [],
+        "coverage": {
+          "days": [
+            {
+              "date": "2026-12-14",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-15",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-16",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-17",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-18",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-19",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-20",
+              "state": "complete"
+            }
+          ],
+          "mode": "complete"
+        },
+        "absenceLow": [
+          {
+            "id": "bf7ad558-0d98-4a02-8db8-5ccf0de3eeef",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "2eff0666-8430-4ed3-a0a5-2293f67c8e1c",
+            "createdAt": "2026-12-21T02:54:40.790978+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "low",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_unknown",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "f85cf0c0-22ef-4173-88e8-345c50a825c3",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "838aba9d-56c1-4db3-8ca9-5db83bdd39b2",
+            "createdAt": "2026-12-21T02:54:40.938571+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "low",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_few"
+            ]
+          }
+        ],
+        "absenceHigh": [
+          {
+            "id": "b9d9aa3c-3706-41fa-89f3-425064d54a3b",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "b09d845b-0fee-48f9-a1e4-db1e19ef2eee",
+            "createdAt": "2026-12-21T02:54:40.938571+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          }
+        ],
+        "overdueRenewals": [
+          {
+            "memberId": "64ecad54-b635-40a2-aebe-f369cdfe9e8a",
+            "daysOverdue": 31,
+            "lastIncluded": "2026-11-20",
+            "membershipId": "2730d369-6371-4c13-be13-295df4468c16"
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_calls_v1",
+      "data": {
+        "asOf": "2026-12-21",
+        "praise": [],
+        "coverage": {
+          "days": [
+            {
+              "date": "2026-12-14",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-15",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-16",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-17",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-18",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-19",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-20",
+              "state": "complete"
+            }
+          ],
+          "mode": "complete"
+        },
+        "absenceLow": [
+          {
+            "id": "bf7ad558-0d98-4a02-8db8-5ccf0de3eeef",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "2eff0666-8430-4ed3-a0a5-2293f67c8e1c",
+            "createdAt": "2026-12-21T02:54:40.790978+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "low",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_unknown",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "f85cf0c0-22ef-4173-88e8-345c50a825c3",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "838aba9d-56c1-4db3-8ca9-5db83bdd39b2",
+            "createdAt": "2026-12-21T02:54:40.938571+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "low",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.697055+00:00",
+              "basis": "member_confirmed_absence",
+              "disposition": "contacted",
+              "verification": "verified_absence"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_few"
+            ]
+          }
+        ],
+        "absenceHigh": [
+          {
+            "id": "121faccd-aa91-4aa0-bdeb-65298491a5bf",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "09cd0805-ff91-4283-8024-163a4ad78776",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.674592+00:00",
+              "basis": "verified_visit",
+              "disposition": "contacted",
+              "verification": "verified_false_alarm"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "3355d9e8-69db-4d9a-8008-703c2ca060a5",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "d576d9fa-81a1-4dad-895d-69df55268898",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.668607+00:00",
+              "basis": "complete_capture",
+              "disposition": "no_response",
+              "verification": "verified_absence"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "66eed6fe-3a32-4660-94d9-df5e51f24d38",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "34fb28df-7cbd-4497-b5c2-8863b750492e",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.660504+00:00",
+              "basis": "member_confirmed_absence",
+              "disposition": "contacted",
+              "verification": "verified_absence"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "76bb489c-9dd1-419b-8311-2c5b199c6ac3",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "34e8760b-7fee-41c1-a122-4b4c70c9b32f",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.682347+00:00",
+              "basis": "none",
+              "disposition": "wrong_number",
+              "verification": "unknown"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "9d86a996-9432-4e9b-a941-6e73c4dc652e",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "a76f76a5-32ad-4230-a83f-69758d88eebc",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.665379+00:00",
+              "basis": "complete_capture",
+              "disposition": "no_response",
+              "verification": "verified_absence"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "b9d9aa3c-3706-41fa-89f3-425064d54a3b",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "b09d845b-0fee-48f9-a1e4-db1e19ef2eee",
+            "createdAt": "2026-12-21T02:54:40.938571+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.698978+00:00",
+              "basis": "none",
+              "disposition": "not_contacted",
+              "verification": "unknown"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "da1d7689-aed0-45cc-ba10-9383dc4b6ed0",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "ad3c1cc4-ff01-41e2-a73f-3153735b505d",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.656769+00:00",
+              "basis": "member_confirmed_absence",
+              "disposition": "contacted",
+              "verification": "verified_absence"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "e9f6b255-a214-4a90-901e-254c20db81fd",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "330f1b39-4020-4a44-b8ae-a06276fefdc5",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.671684+00:00",
+              "basis": "member_confirmed_attendance",
+              "disposition": "already_attending",
+              "verification": "verified_false_alarm"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "ed085e7f-b84f-46c1-85c2-9ddea8019f94",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "c5ea7ad1-9cce-464e-9fa3-b7a0c9c07364",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.712341+00:00",
+              "basis": "member_confirmed_absence",
+              "disposition": "contacted",
+              "verification": "verified_absence"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "f0c16fa8-2e0d-4c5d-b19b-aa901d9ce9d6",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "f045d61c-4704-4881-a49c-1b1e18f8caa4",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.679654+00:00",
+              "basis": "none",
+              "disposition": "no_response",
+              "verification": "unknown"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "ffe21d78-bffb-425e-9e18-42f7c6f9c323",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "d17b321f-6d61-445b-becd-4b4222352e4d",
+            "createdAt": "2026-12-21T02:54:45.613923+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": {
+              "at": "2026-12-21T02:54:45.68516+00:00",
+              "basis": "none",
+              "disposition": "declined",
+              "verification": "unknown"
+            },
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          }
+        ],
+        "overdueRenewals": [
+          {
+            "memberId": "64ecad54-b635-40a2-aebe-f369cdfe9e8a",
+            "daysOverdue": 31,
+            "lastIncluded": "2026-11-20",
+            "membershipId": "2730d369-6371-4c13-be13-295df4468c16"
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_calls_v1",
+      "data": {
+        "asOf": "2026-12-21",
+        "praise": [],
+        "coverage": {
+          "days": [
+            {
+              "date": "2026-12-14",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-15",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-16",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-17",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-18",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-19",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-20",
+              "state": "complete"
+            }
+          ],
+          "mode": "complete"
+        },
+        "absenceLow": [
+          {
+            "id": "4a0e5505-2438-4972-9066-73cfe870e6d1",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "8047f7c8-1961-4196-bf39-2570711e1c1b",
+            "createdAt": "2026-12-21T02:54:49.194398+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "low",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_few"
+            ]
+          }
+        ],
+        "absenceHigh": [
+          {
+            "id": "072cfeb7-acf0-4e19-943e-da08b70489d5",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "61022403-ccc7-4fa2-a708-8ac679bee87b",
+            "createdAt": "2026-12-21T02:54:49.194398+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "fb29e882-4d35-44cc-88b0-55b9006601ad",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "b32637e2-5735-4a31-a069-a4e35d93efcd",
+            "createdAt": "2026-12-21T02:54:49.194398+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          }
+        ],
+        "overdueRenewals": []
+      }
+    },
+    {
+      "rpc": "gym_calls_v1",
+      "data": {
+        "asOf": "2026-12-21",
+        "praise": [],
+        "coverage": {
+          "days": [
+            {
+              "date": "2026-12-14",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-15",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-16",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-17",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-18",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-19",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-20",
+              "state": "complete"
+            }
+          ],
+          "mode": "complete"
+        },
+        "absenceLow": [
+          {
+            "id": "bf7ad558-0d98-4a02-8db8-5ccf0de3eeef",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "2eff0666-8430-4ed3-a0a5-2293f67c8e1c",
+            "createdAt": "2026-12-21T02:54:40.790978+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "low",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_unknown",
+              "prior_visits_ok"
+            ]
+          },
+          {
+            "id": "f85cf0c0-22ef-4173-88e8-345c50a825c3",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "838aba9d-56c1-4db3-8ca9-5db83bdd39b2",
+            "createdAt": "2026-12-21T02:54:40.938571+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "low",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_few"
+            ]
+          }
+        ],
+        "absenceHigh": [
+          {
+            "id": "b9d9aa3c-3706-41fa-89f3-425064d54a3b",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "b09d845b-0fee-48f9-a1e4-db1e19ef2eee",
+            "createdAt": "2026-12-21T02:54:40.938571+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "high",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_complete",
+              "prior_visits_ok"
+            ]
+          }
+        ],
+        "overdueRenewals": []
+      }
+    },
+    {
+      "rpc": "gym_calls_v1",
+      "data": {
+        "asOf": "2026-12-21",
+        "praise": [
+          {
+            "id": "54e3bbd8-10c9-411f-be41-58e84c788315",
+            "rule": "praise_streak",
+            "status": "open",
+            "memberId": "551830ae-08c0-48e5-b2ca-c8bfc0fee604",
+            "createdAt": "2026-12-23T06:30:00+00:00",
+            "milestone": 2,
+            "periodEnd": "2026-12-20",
+            "confidence": "not_applicable",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": []
+          },
+          {
+            "id": "53b725bb-73f9-463f-ac5f-532e09dead59",
+            "rule": "praise_weekly",
+            "status": "open",
+            "memberId": "1ceffeef-0e8f-49f8-8c62-970c3e6f0587",
+            "createdAt": "2026-11-27T06:30:00+00:00",
+            "milestone": null,
+            "periodEnd": "2026-11-29",
+            "confidence": "not_applicable",
+            "periodStart": "2026-11-23",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": []
+          }
+        ],
+        "coverage": {
+          "days": [
+            {
+              "date": "2026-12-14",
+              "state": null
+            },
+            {
+              "date": "2026-12-15",
+              "state": null
+            },
+            {
+              "date": "2026-12-16",
+              "state": null
+            },
+            {
+              "date": "2026-12-17",
+              "state": null
+            },
+            {
+              "date": "2026-12-18",
+              "state": null
+            },
+            {
+              "date": "2026-12-19",
+              "state": null
+            },
+            {
+              "date": "2026-12-20",
+              "state": null
+            }
+          ],
+          "mode": "complete"
+        },
+        "absenceLow": [
+          {
+            "id": "6325cc63-db12-4bc9-8918-9521b5c8f627",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "1ceffeef-0e8f-49f8-8c62-970c3e6f0587",
+            "createdAt": "2026-12-23T06:30:00+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-22",
+            "confidence": "low",
+            "periodStart": "2026-12-16",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [
+              "2026-12-16",
+              "2026-12-17",
+              "2026-12-18",
+              "2026-12-19",
+              "2026-12-20",
+              "2026-12-21",
+              "2026-12-22"
+            ],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_unknown",
+              "prior_visits_few"
+            ]
+          },
+          {
+            "id": "caee61d8-78d5-47ad-8108-526ec9da2648",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "bad074bd-bef9-4681-b3a9-a5c2a8221be8",
+            "createdAt": "2026-12-23T06:30:00+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-22",
+            "confidence": "low",
+            "periodStart": "2026-12-16",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [
+              "2026-12-16",
+              "2026-12-17",
+              "2026-12-18",
+              "2026-12-19",
+              "2026-12-20",
+              "2026-12-21",
+              "2026-12-22"
+            ],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_unknown",
+              "prior_visits_few"
+            ]
+          },
+          {
+            "id": "dc7063ce-ed14-462a-bcb9-ac285482038c",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "d572f17b-eee0-4e14-8763-fbe63d65aad7",
+            "createdAt": "2026-12-23T06:30:00+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-22",
+            "confidence": "low",
+            "periodStart": "2026-12-16",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [
+              "2026-12-16",
+              "2026-12-17",
+              "2026-12-18",
+              "2026-12-19",
+              "2026-12-20",
+              "2026-12-21",
+              "2026-12-22"
+            ],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_unknown",
+              "prior_visits_few"
+            ]
+          }
+        ],
+        "absenceHigh": [],
+        "overdueRenewals": []
+      }
+    },
+    {
+      "rpc": "gym_calls_v1",
+      "data": {
+        "asOf": "2026-12-21",
+        "praise": [
+          {
+            "id": "53b725bb-73f9-463f-ac5f-532e09dead59",
+            "rule": "praise_weekly",
+            "status": "open",
+            "memberId": "1ceffeef-0e8f-49f8-8c62-970c3e6f0587",
+            "createdAt": "2026-11-27T06:30:00+00:00",
+            "milestone": null,
+            "periodEnd": "2026-11-29",
+            "confidence": "not_applicable",
+            "periodStart": "2026-11-23",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": []
+          }
+        ],
+        "coverage": {
+          "days": [
+            {
+              "date": "2026-12-14",
+              "state": null
+            },
+            {
+              "date": "2026-12-15",
+              "state": null
+            },
+            {
+              "date": "2026-12-16",
+              "state": null
+            },
+            {
+              "date": "2026-12-17",
+              "state": null
+            },
+            {
+              "date": "2026-12-18",
+              "state": null
+            },
+            {
+              "date": "2026-12-19",
+              "state": null
+            },
+            {
+              "date": "2026-12-20",
+              "state": null
+            }
+          ],
+          "mode": "complete"
+        },
+        "absenceLow": [
+          {
+            "id": "bec1818b-14b5-43a2-a2bf-98d99f16ceb7",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "c7334866-2089-4738-9a07-dd1a08c17811",
+            "createdAt": "2026-11-27T06:30:00+00:00",
+            "milestone": null,
+            "periodEnd": "2026-11-26",
+            "confidence": "low",
+            "periodStart": "2026-11-20",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [
+              "2026-11-20",
+              "2026-11-21",
+              "2026-11-22",
+              "2026-11-23",
+              "2026-11-24",
+              "2026-11-25",
+              "2026-11-26"
+            ],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_unknown",
+              "prior_visits_few"
+            ]
+          },
+          {
+            "id": "c7068a56-149f-4524-8bfd-24086b8ca830",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "551830ae-08c0-48e5-b2ca-c8bfc0fee604",
+            "createdAt": "2026-11-27T06:30:00+00:00",
+            "milestone": null,
+            "periodEnd": "2026-11-26",
+            "confidence": "low",
+            "periodStart": "2026-11-20",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [
+              "2026-11-20",
+              "2026-11-21",
+              "2026-11-22",
+              "2026-11-23",
+              "2026-11-24",
+              "2026-11-25",
+              "2026-11-26"
+            ],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_unknown",
+              "prior_visits_few"
+            ]
+          }
+        ],
+        "absenceHigh": [],
+        "overdueRenewals": []
+      }
+    },
+    {
+      "rpc": "gym_calls_v1",
+      "data": {
+        "asOf": "2026-12-21",
+        "praise": [],
+        "coverage": {
+          "days": [
+            {
+              "date": "2026-12-14",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-15",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-16",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-17",
+              "state": null
+            },
+            {
+              "date": "2026-12-18",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-19",
+              "state": "complete"
+            },
+            {
+              "date": "2026-12-20",
+              "state": "complete"
+            }
+          ],
+          "mode": "complete"
+        },
+        "absenceLow": [
+          {
+            "id": "bf7ad558-0d98-4a02-8db8-5ccf0de3eeef",
+            "rule": "absence",
+            "status": "open",
+            "memberId": "2eff0666-8430-4ed3-a0a5-2293f67c8e1c",
+            "createdAt": "2026-12-21T02:54:40.790978+00:00",
+            "milestone": null,
+            "periodEnd": "2026-12-20",
+            "confidence": "low",
+            "periodStart": "2026-12-14",
+            "ruleVersion": 1,
+            "closedReason": null,
+            "coverageGaps": [
+              "2026-12-17"
+            ],
+            "snoozedUntil": null,
+            "latestOutcome": null,
+            "confidenceReasons": [
+              "capture_unknown",
+              "prior_visits_ok"
+            ]
+          }
+        ],
+        "absenceHigh": [],
+        "overdueRenewals": []
+      }
+    },
+    {
+      "rpc": "gym_coverage_v1",
+      "data": {
+        "days": [
+          {
+            "date": "2026-12-07",
+            "open": true,
+            "state": null
+          },
+          {
+            "date": "2026-12-08",
+            "open": true,
+            "state": null
+          },
+          {
+            "date": "2026-12-09",
+            "open": true,
+            "state": null
+          },
+          {
+            "date": "2026-12-10",
+            "open": true,
+            "state": null
+          },
+          {
+            "date": "2026-12-11",
+            "open": true,
+            "state": null
+          },
+          {
+            "date": "2026-12-12",
+            "open": true,
+            "state": null
+          },
+          {
+            "date": "2026-12-13",
+            "open": true,
+            "state": null
+          },
+          {
+            "date": "2026-12-14",
+            "open": true,
+            "state": "complete"
+          },
+          {
+            "date": "2026-12-15",
+            "open": true,
+            "state": null
+          },
+          {
+            "date": "2026-12-16",
+            "open": true,
+            "state": null
+          },
+          {
+            "date": "2026-12-17",
+            "open": true,
+            "state": null
+          },
+          {
+            "date": "2026-12-18",
+            "open": true,
+            "state": null
+          },
+          {
+            "date": "2026-12-19",
+            "open": true,
+            "state": null
+          },
+          {
+            "date": "2026-12-20",
+            "open": true,
+            "state": null
+          }
+        ],
+        "mode": "complete"
+      }
+    },
+    {
+      "rpc": "gym_renewal_reminders_v1",
+      "data": {
+        "reminders": []
+      }
+    },
+    {
+      "rpc": "gym_renewal_reminders_v1",
+      "data": {
+        "reminders": [
+          {
+            "reason": null,
+            "status": "planned",
+            "dueDate": "2027-04-25",
+            "memberId": "ba5ea074-37b0-4d5b-a9ac-3b74948add72",
+            "runAfter": "2027-04-25T04:30:00+00:00",
+            "offsetDays": -7,
+            "lastIncluded": "2027-05-02",
+            "membershipId": "5c185850-cde3-498a-89c7-daa5f71bfce1",
+            "scheduleVersion": 1
+          },
+          {
+            "reason": null,
+            "status": "planned",
+            "dueDate": "2027-04-29",
+            "memberId": "ba5ea074-37b0-4d5b-a9ac-3b74948add72",
+            "runAfter": "2027-04-29T04:30:00+00:00",
+            "offsetDays": -3,
+            "lastIncluded": "2027-05-02",
+            "membershipId": "5c185850-cde3-498a-89c7-daa5f71bfce1",
+            "scheduleVersion": 1
+          },
+          {
+            "reason": null,
+            "status": "planned",
+            "dueDate": "2027-05-02",
+            "memberId": "ba5ea074-37b0-4d5b-a9ac-3b74948add72",
+            "runAfter": "2027-05-02T04:30:00+00:00",
+            "offsetDays": 0,
+            "lastIncluded": "2027-05-02",
+            "membershipId": "5c185850-cde3-498a-89c7-daa5f71bfce1",
+            "scheduleVersion": 1
+          },
+          {
+            "reason": null,
+            "status": "planned",
+            "dueDate": "2027-05-05",
+            "memberId": "ba5ea074-37b0-4d5b-a9ac-3b74948add72",
+            "runAfter": "2027-05-05T04:30:00+00:00",
+            "offsetDays": 3,
+            "lastIncluded": "2027-05-02",
+            "membershipId": "5c185850-cde3-498a-89c7-daa5f71bfce1",
+            "scheduleVersion": 1
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_renewal_reminders_v1",
+      "data": {
+        "reminders": [
+          {
+            "reason": null,
+            "status": "queued",
+            "dueDate": "2027-02-21",
+            "memberId": "4307e5f2-ec67-455e-a40b-78e7ba1b5c50",
+            "runAfter": "2027-02-21T04:30:00+00:00",
+            "offsetDays": -7,
+            "lastIncluded": "2027-02-28",
+            "membershipId": "24e520d5-21c1-4ed3-9969-a67884848f56",
+            "scheduleVersion": 1
+          },
+          {
+            "reason": null,
+            "status": "planned",
+            "dueDate": "2027-02-25",
+            "memberId": "4307e5f2-ec67-455e-a40b-78e7ba1b5c50",
+            "runAfter": "2027-02-25T04:30:00+00:00",
+            "offsetDays": -3,
+            "lastIncluded": "2027-02-28",
+            "membershipId": "24e520d5-21c1-4ed3-9969-a67884848f56",
+            "scheduleVersion": 1
+          },
+          {
+            "reason": null,
+            "status": "planned",
+            "dueDate": "2027-02-28",
+            "memberId": "4307e5f2-ec67-455e-a40b-78e7ba1b5c50",
+            "runAfter": "2027-02-28T04:30:00+00:00",
+            "offsetDays": 0,
+            "lastIncluded": "2027-02-28",
+            "membershipId": "24e520d5-21c1-4ed3-9969-a67884848f56",
+            "scheduleVersion": 1
+          },
+          {
+            "reason": null,
+            "status": "planned",
+            "dueDate": "2027-03-03",
+            "memberId": "4307e5f2-ec67-455e-a40b-78e7ba1b5c50",
+            "runAfter": "2027-03-03T04:30:00+00:00",
+            "offsetDays": 3,
+            "lastIncluded": "2027-02-28",
+            "membershipId": "24e520d5-21c1-4ed3-9969-a67884848f56",
+            "scheduleVersion": 1
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_renewal_reminders_v1",
+      "data": {
+        "reminders": [
+          {
+            "reason": null,
+            "status": "sent",
+            "dueDate": "2026-12-20",
+            "memberId": "7134bd5d-7c3c-462a-bb6c-920fbea24697",
+            "runAfter": "2026-12-20T20:00:00+00:00",
+            "offsetDays": -7,
+            "lastIncluded": "2026-12-27",
+            "membershipId": "2623ee5e-8d26-4feb-822a-ef7db239264d",
+            "scheduleVersion": 1
+          },
+          {
+            "reason": null,
+            "status": "planned",
+            "dueDate": "2026-12-24",
+            "memberId": "7134bd5d-7c3c-462a-bb6c-920fbea24697",
+            "runAfter": "2026-12-24T20:00:00+00:00",
+            "offsetDays": -3,
+            "lastIncluded": "2026-12-27",
+            "membershipId": "2623ee5e-8d26-4feb-822a-ef7db239264d",
+            "scheduleVersion": 1
+          },
+          {
+            "reason": null,
+            "status": "planned",
+            "dueDate": "2026-12-27",
+            "memberId": "7134bd5d-7c3c-462a-bb6c-920fbea24697",
+            "runAfter": "2026-12-27T20:00:00+00:00",
+            "offsetDays": 0,
+            "lastIncluded": "2026-12-27",
+            "membershipId": "2623ee5e-8d26-4feb-822a-ef7db239264d",
+            "scheduleVersion": 1
+          },
+          {
+            "reason": null,
+            "status": "planned",
+            "dueDate": "2026-12-30",
+            "memberId": "7134bd5d-7c3c-462a-bb6c-920fbea24697",
+            "runAfter": "2026-12-30T20:00:00+00:00",
+            "offsetDays": 3,
+            "lastIncluded": "2026-12-27",
+            "membershipId": "2623ee5e-8d26-4feb-822a-ef7db239264d",
+            "scheduleVersion": 1
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_renewal_reminders_v1",
+      "data": {
+        "reminders": [
+          {
+            "reason": "PAST_DUE",
+            "status": "skipped",
+            "dueDate": "2027-04-25",
+            "memberId": "ba5ea074-37b0-4d5b-a9ac-3b74948add72",
+            "runAfter": "2027-04-25T04:30:00+00:00",
+            "offsetDays": -7,
+            "lastIncluded": "2027-05-02",
+            "membershipId": "5c185850-cde3-498a-89c7-daa5f71bfce1",
+            "scheduleVersion": 1
+          },
+          {
+            "reason": null,
+            "status": "planned",
+            "dueDate": "2027-04-29",
+            "memberId": "ba5ea074-37b0-4d5b-a9ac-3b74948add72",
+            "runAfter": "2027-04-29T04:30:00+00:00",
+            "offsetDays": -3,
+            "lastIncluded": "2027-05-02",
+            "membershipId": "5c185850-cde3-498a-89c7-daa5f71bfce1",
+            "scheduleVersion": 1
+          },
+          {
+            "reason": null,
+            "status": "planned",
+            "dueDate": "2027-05-02",
+            "memberId": "ba5ea074-37b0-4d5b-a9ac-3b74948add72",
+            "runAfter": "2027-05-02T04:30:00+00:00",
+            "offsetDays": 0,
+            "lastIncluded": "2027-05-02",
+            "membershipId": "5c185850-cde3-498a-89c7-daa5f71bfce1",
+            "scheduleVersion": 1
+          },
+          {
+            "reason": null,
+            "status": "planned",
+            "dueDate": "2027-05-05",
+            "memberId": "ba5ea074-37b0-4d5b-a9ac-3b74948add72",
+            "runAfter": "2027-05-05T04:30:00+00:00",
+            "offsetDays": 3,
+            "lastIncluded": "2027-05-02",
+            "membershipId": "5c185850-cde3-498a-89c7-daa5f71bfce1",
+            "scheduleVersion": 1
+          }
+        ]
+      }
+    },
+    {
+      "rpc": "gym_renewal_reminders_v1",
+      "data": {
+        "reminders": [
+          {
+            "reason": "PAST_DUE",
+            "status": "suppressed",
+            "dueDate": "2027-02-21",
+            "memberId": "4307e5f2-ec67-455e-a40b-78e7ba1b5c50",
+            "runAfter": "2027-02-21T04:30:00+00:00",
+            "offsetDays": -7,
+            "lastIncluded": "2027-02-28",
+            "membershipId": "24e520d5-21c1-4ed3-9969-a67884848f56",
+            "scheduleVersion": 1
+          },
+          {
+            "reason": "PAST_DUE",
+            "status": "suppressed",
+            "dueDate": "2027-02-25",
+            "memberId": "4307e5f2-ec67-455e-a40b-78e7ba1b5c50",
+            "runAfter": "2027-02-25T04:30:00+00:00",
+            "offsetDays": -3,
+            "lastIncluded": "2027-02-28",
+            "membershipId": "24e520d5-21c1-4ed3-9969-a67884848f56",
+            "scheduleVersion": 1
+          },
+          {
+            "reason": "PAST_DUE",
+            "status": "suppressed",
+            "dueDate": "2027-02-28",
+            "memberId": "4307e5f2-ec67-455e-a40b-78e7ba1b5c50",
+            "runAfter": "2027-02-28T04:30:00+00:00",
+            "offsetDays": 0,
+            "lastIncluded": "2027-02-28",
+            "membershipId": "24e520d5-21c1-4ed3-9969-a67884848f56",
+            "scheduleVersion": 1
+          },
+          {
+            "reason": null,
+            "status": "queued",
+            "dueDate": "2027-03-03",
+            "memberId": "4307e5f2-ec67-455e-a40b-78e7ba1b5c50",
+            "runAfter": "2027-03-03T04:30:00+00:00",
+            "offsetDays": 3,
+            "lastIncluded": "2027-02-28",
+            "membershipId": "24e520d5-21c1-4ed3-9969-a67884848f56",
+            "scheduleVersion": 1
+          }
+        ]
+      }
+    }
+  ]
+}

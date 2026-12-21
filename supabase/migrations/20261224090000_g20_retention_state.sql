@@ -144,7 +144,7 @@ revoke all on function private.renewal_due(date,integer),private.renewal_window_
 -- 5. Absence confidence (PRD 15.2). Input: the gym's coverage mode, whether the member is linked, how many of the seven open dates are marked
 -- complete, partial or not marked at all, and the counting visits of the 14 days before the window. An app-only gym never considers an
 -- unlinked member (no app visits proves nothing) and never gives high confidence.
-create function private.absence_confidence(p_mode text,p_linked boolean,p_complete integer,p_partial integer,p_unknown integer,p_prior integer) returns jsonb language plpgsql immutable set search_path='' as $$
+create function private.absence_confidence(p_mode text,p_linked boolean,p_complete integer,p_partial integer,p_unknown integer,p_prior integer) returns jsonb language plpgsql stable set search_path='' as $$
 declare reasons text[]:=array[]::text[];high boolean;
 begin
  if p_mode is null or p_mode not in ('partial','complete') or p_complete is null or p_partial is null or p_unknown is null or p_prior is null
@@ -166,7 +166,7 @@ revoke all on function private.absence_confidence(text,boolean,integer,integer,i
 
 -- Evidence-based precision (PRD 15.2, 23.3; AC41): verified absence over verified absence plus verified false alarm. Unknown and unresolved
 -- are excluded and counted; with no verified outcome there is no precision (never an invented 0%).
-create function private.absence_precision(p_absence integer,p_false_alarm integer,p_unknown integer) returns jsonb language plpgsql immutable set search_path='' as $$
+create function private.absence_precision(p_absence integer,p_false_alarm integer,p_unknown integer) returns jsonb language plpgsql stable set search_path='' as $$
 declare resolved integer;verified integer;
 begin
  if p_absence is null or p_false_alarm is null or p_unknown is null or p_absence<0 or p_false_alarm<0 or p_unknown<0 then

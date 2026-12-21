@@ -11,9 +11,11 @@ import {
   RETENTION_RULES,
   absenceConfidence,
   absencePrecision,
+  alertCommandResultSchema,
   alertCommandSchema,
   alertOutcomeRefusal,
   callsSchema,
+  coverageReadSchema,
   lastOpenDates,
   membershipLastIncluded,
   precisionReadSchema,
@@ -340,4 +342,50 @@ test('the read answers are strict and carry no name, number or note', () => {
     }).success,
     false,
   );
+});
+
+// Real answers captured from the disposable replay by scripts/backend/capture-g20-samples.mjs while the three retention suites ran
+// (synthetic data: ids, dates, counts and fixed codes only). If the server's shape and the published contract ever differ, this is where it shows.
+interface Sample {
+  rpc: string;
+  kind?: string;
+  data: unknown;
+}
+const samples = (
+  JSON.parse(
+    readFileSync(new URL('../fixtures/gym-retention-samples.v1.json', import.meta.url), 'utf8'),
+  ) as { samples: Sample[] }
+).samples;
+const sampleSchemas: Record<string, { safeParse(v: unknown): { success: boolean } }[]> = {
+  'gym_calls_v1|': [callsSchema],
+  'gym_coverage_v1|': [coverageReadSchema],
+  'gym_alert_precision_v1|': [precisionReadSchema],
+  'gym_renewal_reminders_v1|': [renewalRemindersSchema],
+  'gym_alert_command_v1|coverage.mark': [alertCommandResultSchema],
+  'gym_alert_command_v1|alert.outcome': [alertCommandResultSchema],
+  'gym_alert_command_v1|alert.snooze': [alertCommandResultSchema],
+  'gym_alert_command_v1|alert.resolve': [alertCommandResultSchema],
+};
+test('every real server answer captured from the replay parses under the published schema', () => {
+  assert.ok(samples.length >= 12);
+  const seen = new Set<string>();
+  for (const { rpc, kind, data } of samples) {
+    const key = `${rpc}|${kind ?? ''}`;
+    seen.add(key);
+    const schemas = sampleSchemas[key];
+    assert.ok(schemas, `no schema for ${key}`);
+    assert.ok(
+      schemas.some((schema) => schema.safeParse(data).success),
+      `${key}: ${JSON.stringify(data).slice(0, 200)}`,
+    );
+  }
+  assert.deepEqual([...seen].sort(), Object.keys(sampleSchemas).sort(), 'every route is sampled');
+  const text = JSON.stringify(samples);
+  for (const word of ['"name"', '"phone"', '"notes"', '"body"', '"tags"', '"email"'])
+    assert.equal(text.includes(word), false, `no ${word} in a sample`);
+  const calls = samples.filter((x) => x.rpc === 'gym_calls_v1').map((x) => x.data as Record<string, unknown[]>);
+  assert.ok(calls.some((d) => (d.absenceHigh ?? []).length > 0), 'a high-confidence absence is sampled');
+  assert.ok(calls.some((d) => (d.absenceLow ?? []).length > 0), 'a low-confidence absence is sampled');
+  assert.ok(calls.some((d) => (d.praise ?? []).length > 0), 'praise is sampled');
+  assert.ok(calls.some((d) => (d.overdueRenewals ?? []).length > 0), 'an overdue renewal is sampled');
 });

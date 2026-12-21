@@ -378,11 +378,14 @@ export async function suite({ h, check, options }) {
         const two = await fresh('Praise two');
         const outside = await fresh('Praise third outside the term', addDays(wa, 1));
         const streak = await fresh('Praise streak');
+        const streak3 = await fresh('Praise three weeks');
         await visits(gymPraise, [0, 1, 2].map((n) => ({ memberId: three.memberId, date: addDays(wa, n) })));
         await visits(gymPraise, [0, 1].map((n) => ({ memberId: two.memberId, date: addDays(wa, n) })));
         await visits(gymPraise, [0, 1, 2].map((n) => ({ memberId: outside.memberId, date: addDays(wa, n) })));
         for (const w of [w1, w2])
           await visits(gymPraise, [0, 2, 4].map((n) => ({ memberId: streak.memberId, date: addDays(w, n) })));
+        for (const w of [addDays(w1, -7), w1, w2])
+          await visits(gymPraise, [0, 2, 4].map((n) => ({ memberId: streak3.memberId, date: addDays(w, n) })));
         await sweep(gymPraise, instantAt(sql, addDays(wa, 4), '12:00', 'Asia/Kolkata'));
         let c = await calls(gymPraise);
         const p = alertOf(c, three.memberId);
@@ -397,6 +400,11 @@ export async function suite({ h, check, options }) {
         await sweep(gymPraise, instantAt(sql, addDays(w3, 2), '12:00', 'Asia/Kolkata'));
         assert.equal(Number(sql(`select count(*) from private.gym_alerts where gym_id='${gymPraise}' and member_id='${streak.memberId}' and rule='praise_streak'`)), 1);
         assert.equal(c.absenceHigh.concat(c.absenceLow).some((x) => x.rule !== 'absence'), false);
+        assert.equal(
+          Number(sql(`select count(*) from private.gym_alerts where gym_id='${gymPraise}' and member_id='${streak3.memberId}' and rule='praise_streak'`)),
+          0,
+          'three closed weeks is not a milestone week (2, 4, 8, 12, 26, 52): no streak alert',
+        );
       },
     );
 

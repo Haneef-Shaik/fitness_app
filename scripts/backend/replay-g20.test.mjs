@@ -12,6 +12,13 @@ import {
   verify,
 } from './replay-g20.mjs';
 import { REPO_ROOT } from './local-stack.mjs';
+import {
+  assertEveryMutationExpects,
+  assertExpectsExistInSuites,
+  FINGERPRINT,
+  MUTATIONS,
+  SUITES,
+} from './mutate-g20.mjs';
 
 // No test here reaches Docker, Supabase or a database: it checks the replay's config rewrite, its suite list and the mutation list.
 const shared = readFileSync(`${REPO_ROOT}/supabase/config.toml`, 'utf8');
@@ -118,4 +125,69 @@ test('the replay stops even when a suite throws', () => {
     /suite crashed/,
   );
   assert.deepEqual(calls, ['start', 'stop']);
+});
+
+test('every guard mutation names a real suite, the function it breaks, and the check that must fail', () => {
+  assert.ok(MUTATIONS.length >= 55);
+  assert.equal(new Set(MUTATIONS.map((m) => m.name)).size, MUTATIONS.length);
+  assertEveryMutationExpects();
+  assertExpectsExistInSuites();
+  for (const m of MUTATIONS) {
+    assert.ok(Object.keys(SUITES).includes(m.suite) && m.why && m.name, m.name);
+    if (m.kind === 'function') assert.ok(m.signature && m.from !== m.to, m.name);
+    else assert.ok(m.apply && m.restore, m.name);
+  }
+  for (const guard of [
+    'renewal-due-from-exclusive-end',
+    'window-closes-at-2100',
+    'claim-gate-not-called',
+    'gate-past-due-sent',
+    'sweep-key-has-date',
+    'invalid-renewed-ignored',
+    'sweep-sent-offset-moved',
+    'confidence-complete-not-required',
+    'precision-counts-unknown',
+    'rule-contradiction-allowed',
+    'outcome-capture-not-verified',
+    'command-health-flag-ignored',
+    'alert-json-carries-name',
+    'alerts-table-granted',
+    'outcome-note-column',
+  ])
+    assert.ok(
+      MUTATIONS.some((m) => m.name === guard),
+      guard,
+    );
+  // The three suites between them are what every mutation runs.
+  for (const suite of Object.keys(SUITES)) assert.ok(MUTATIONS.some((m) => m.suite === suite), suite);
+});
+
+test('every function mutation breaks text that really is in the G20 migrations', () => {
+  const source = ['20261224090000_g20_retention_state.sql', '20261224090100_g20_retention_engine.sql']
+    .map((file) => readFileSync(`${REPO_ROOT}/supabase/migrations/${file}`, 'utf8'))
+    .join('\n');
+  for (const m of MUTATIONS.filter((x) => x.kind === 'function'))
+    assert.ok(source.includes(m.from), `${m.name}: the text to break is not in the migrations`);
+});
+
+test('a mutation that does not name the check that must fail is refused, so no stray failure can pass for a guard', () => {
+  const ok = { name: 'a', suite: 'renewals', expect: 'a reminder is not sent before 09:00' };
+  assert.doesNotThrow(() => assertEveryMutationExpects([ok]));
+  assert.throws(() => assertEveryMutationExpects([{ ...ok, expect: undefined }]), /expect/);
+  assert.throws(() => assertEveryMutationExpects([{ ...ok, expect: '' }]), /expect/);
+  assert.throws(() => assertEveryMutationExpects([{ ...ok, expect: 'x' }]), /expect/);
+  assert.throws(() => assertEveryMutationExpects([ok, ok]), /duplicate/);
+  assert.throws(() => assertEveryMutationExpects([{ ...ok, suite: 'nope' }]), /unknown suite/);
+  // A check name that no suite has (a renamed or mistyped one) is refused too.
+  assert.throws(
+    () => assertExpectsExistInSuites([{ ...ok, expect: 'a check that is in no suite at all' }]),
+    /no check/,
+  );
+});
+
+test('the restore fingerprint covers the functions, triggers, constraints, columns and grants of every G20 table and route', () => {
+  for (const part of ['pg_get_functiondef', 'pg_get_triggerdef', 'pg_get_constraintdef', 'relacl', 'proacl', 'attname'])
+    assert.ok(FINGERPRINT.includes(part), part);
+  for (const table of ['gym_coverage_days', 'gym_alerts', 'gym_alert_outcomes', 'renewal_reminders'])
+    assert.ok(FINGERPRINT.includes(table), table);
 });

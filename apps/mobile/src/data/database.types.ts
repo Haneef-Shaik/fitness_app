@@ -2801,8 +2801,16 @@ export type Database = {
       goal_progress_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       gym_account_v1: { Args: { p_gym: string; p_member: string }; Returns: Json };
       gym_admin_command_v1: { Args: { p_command: Json }; Returns: Json };
+      gym_alert_command_v1: { Args: { p_command: Json }; Returns: Json };
+      gym_alert_precision_v1: {
+        Args: { p_from?: string; p_gym: string; p_to?: string };
+        Returns: Json;
+      };
+      gym_alert_sweep_v1: { Args: { p_gym?: string; p_now?: string }; Returns: Json };
+      gym_calls_v1: { Args: { p_gym: string }; Returns: Json };
       gym_checkin_v1: { Args: { p_command: Json }; Returns: Json };
       gym_command_v1: { Args: { p_command: Json }; Returns: Json };
+      gym_coverage_v1: { Args: { p_days?: number; p_gym: string }; Returns: Json };
       gym_dashboard_v1: { Args: { p_gym: string }; Returns: Json };
       gym_export_file_v1: {
         Args: { p_export: string; p_file: string; p_gym: string };
@@ -2829,6 +2837,8 @@ export type Database = {
       gym_poster_command_v1: { Args: { p_command: Json }; Returns: Json };
       gym_poster_v1: { Args: { p_gym: string }; Returns: Json };
       gym_register_v1: { Args: { p_gym: string; p_query?: Json }; Returns: Json };
+      gym_renewal_reminders_v1: { Args: { p_gym: string; p_member?: string }; Returns: Json };
+      gym_renewal_sweep_v1: { Args: { p_gym?: string; p_now?: string }; Returns: Json };
       gym_request_preview_v1: { Args: { p_gym: string; p_request: string }; Returns: Json };
       gym_retention_run_v1: { Args: { p_gym: string }; Returns: Json };
       gym_retention_sweep_v1: { Args: Record<PropertyKey, never>; Returns: Json };

@@ -673,6 +673,14 @@ export async function suite({ h, check, target, options }) {
         'gym_visits_v1',
         'gym_my_visits_v1',
         'gym_visit_import_preview_v1',
+        // G20.api: the retention routes and the two service-role sweeps also refuse a caller with no session.
+        'gym_alert_command_v1',
+        'gym_alert_precision_v1',
+        'gym_calls_v1',
+        'gym_coverage_v1',
+        'gym_renewal_reminders_v1',
+        'gym_alert_sweep_v1',
+        'gym_renewal_sweep_v1',
       ];
       for (const name of names) {
         const out = await h.rpc(name, rpcArgs(name));
@@ -1064,6 +1072,14 @@ export async function suite({ h, check, target, options }) {
           'gym_visits_v1',
           'gym_my_visits_v1',
           'gym_visit_import_preview_v1',
+          // G20.api: covered by their own per-role, tenant and privacy checks in verify-gym-retention.mjs, verify-gym-renewals.mjs and verify-gym-retention-privacy.mjs.
+          'gym_alert_command_v1',
+          'gym_alert_precision_v1',
+          'gym_alert_sweep_v1',
+          'gym_calls_v1',
+          'gym_coverage_v1',
+          'gym_renewal_reminders_v1',
+          'gym_renewal_sweep_v1',
         ];
         assert.deepEqual(
           functions.stdout.trim().split('\n').sort(),

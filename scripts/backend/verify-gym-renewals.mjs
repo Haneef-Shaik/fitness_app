@@ -418,6 +418,23 @@ export async function suite({ h, check, options }) {
       },
     );
 
+    await check(
+      'AC10: a reminder nobody claimed on its day is suppressed at the claim of a later day (PAST_DUE), even inside the window, and nothing is sent',
+      async () => {
+        // The term is valid through five days from today, so its D-7 reminder was due two days ago. It was queued then; the scheduler was down since.
+        const x = await endingOn(gymIn, addDays(localToday(zoneIn), 5), 'Missed claim');
+        const k = key(gymIn, x, -7);
+        const then = instantAt(sql, addDays(localToday(zoneIn), -2), '12:00', zoneIn);
+        assert.equal((await sweep(gymIn, then)).queued >= 1, true);
+        assert.equal(dispatchOf(sql, k)[0].status, 'queued');
+        sql(`update private.message_dispatches set run_after=now()-interval '1 hour' where logical_key='${k}'`);
+        await claimAll();
+        const row = dispatchOf(sql, k)[0];
+        assert.deepEqual([row.status, row.reason], ['suppressed', 'PAST_DUE']);
+        assert.equal(captures(sql, k), 0);
+      },
+    );
+
     // ---------------------------------------------------------------- invalidated reminders are suppressed
     const queued = async (label, after = async () => {}) => {
       const x = await endingOn(gymIn, addDays(localToday(zoneIn), 7), label);

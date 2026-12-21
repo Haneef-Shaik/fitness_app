@@ -25,7 +25,7 @@ import type { MemberStore } from './member-store';
 import { currentUserId, loadMemberData, sendOperation } from './api';
 import { loadProfileEarly } from './profile-prefetch';
 import { openMemberStore } from './member-session';
-import { syncGymOutbox } from './gym-outbox';
+import { startGymSync } from './gym-sync-loop';
 import { gateSessionDeps, type Renewal } from './renewal';
 import { trackClose } from './store-closing';
 import { isErasure, isServerRefusal } from './session-outcome';
@@ -185,14 +185,23 @@ function MemberWorkspace({
     if (!store) return;
     const timer = setInterval(() => {
       void store.sync({ respectBackoff: true });
-      void syncGymOutbox(store).catch(() => {});
     }, 15_000);
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') void store.sync();
     });
+    // G19.app: queued gym work (staff commands and the member's own check-ins) goes out on the same beat, and at once on open.
+    const stopGym = startGymSync(store, {
+      onForeground: (listener) => {
+        const gymSub = AppState.addEventListener('change', (state) => {
+          if (state === 'active') listener();
+        });
+        return () => gymSub.remove();
+      },
+    });
     return () => {
       clearInterval(timer);
       sub.remove();
+      stopGym();
     };
   }, [store]);
   if (error)

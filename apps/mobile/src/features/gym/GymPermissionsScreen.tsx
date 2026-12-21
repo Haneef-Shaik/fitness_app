@@ -7,6 +7,8 @@ import {
   unlinkGym,
   type MyGymCard,
 } from '@/data/gym-link-api';
+import { clearCachedCard } from '@/data/gym-card-cache';
+import { useMember } from '@/data/MemberProvider';
 import { formatDate, t, tf, type CopyKey } from '@/lib/i18n';
 import { SwitchRow } from '@/features/settings/parts';
 import { useShell } from '@/shell/ShellProvider';
@@ -70,6 +72,7 @@ export function GymPermissionsScreen() {
 function Permissions({ card, gymId }: { card: MyGymCard; gymId: string }) {
   const router = useRouter();
   const { refresh } = useShell();
+  const { store } = useMember();
   const gym = card.gym.name;
   // What the server answered to a change made here; until then, what the card held.
   const [answered, setAnswered] = useState<boolean | null>(null);
@@ -102,6 +105,8 @@ function Permissions({ card, gymId }: { card: MyGymCard; gymId: string }) {
     setAsking(false);
     try {
       await unlinkGym(gymId);
+      // The kept copy of the card goes with the link (G19.app); a check-in still waiting is the gym's to refuse, not the phone's to hide.
+      await clearCachedCard(store, gymId).catch(() => undefined);
       refresh();
       router.replace('/today');
     } catch (failure) {

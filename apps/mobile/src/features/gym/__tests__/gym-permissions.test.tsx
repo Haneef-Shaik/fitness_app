@@ -22,6 +22,20 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'fixed-reference-id' }));
+jest.mock('@/data/MemberProvider', () => {
+  const store = {
+    profile: { id: '00000000-0000-4000-8000-0000000000aa' },
+    snapshot: { drafts: { 'gym-card:v1:11111111-1111-4111-8111-111111111111': { kept: true } } },
+    getSnapshot() {
+      return store.snapshot;
+    },
+    subscribe: () => () => undefined,
+    saveDraft: async () => undefined,
+    mutateDraft: jest.fn(async () => undefined),
+  };
+  return { useMember: () => ({ store }) };
+});
+
 const GYM = '11111111-1111-4111-8111-111111111111';
 const MEMBER = '33333333-3333-4333-8333-333333333333';
 const mockReplace = jest.fn();
@@ -200,6 +214,22 @@ describe('leaving the gym', () => {
     expect(mockRpc).toHaveBeenCalledWith('gym_unlink_v1', { p_gym: GYM });
     expect(refresh).toHaveBeenCalled();
     expect(mockReplace).toHaveBeenCalledWith('/today');
+  });
+
+  it('leaving removes the copy of the card kept on this phone, and a refused unlink keeps it', async () => {
+    const { useMember } = jest.requireMock('@/data/MemberProvider');
+    const kept = useMember().store.mutateDraft as jest.Mock;
+    kept.mockClear();
+    answers({ gym_unlink_v1: { data: null, error: { message: 'no' }, status: 500 } });
+    await show();
+    await press(tf('permLeave', { gym: 'Iron Works' }));
+    await press(t('permLeaveConfirm'));
+    expect(kept).not.toHaveBeenCalled();
+    answers({});
+    await show();
+    await press(tf('permLeave', { gym: 'Iron Works' }));
+    await press(t('permLeaveConfirm'));
+    expect(kept).toHaveBeenCalledWith(`gym-card:v1:${GYM}`, expect.any(Function));
   });
 
   it('a refused unlink keeps the member linked, on this screen, with the reason in words', async () => {

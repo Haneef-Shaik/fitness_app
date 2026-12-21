@@ -32,7 +32,14 @@ jest.mock(
 );
 jest.mock('react-native-svg', () => {
   const Nothing = () => null;
-  return { __esModule: true, default: Nothing, SvgXml: Nothing, Circle: Nothing, Line: Nothing, Path: Nothing };
+  return {
+    __esModule: true,
+    default: Nothing,
+    SvgXml: Nothing,
+    Circle: Nothing,
+    Line: Nothing,
+    Path: Nothing,
+  };
 });
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'generated-id' }));
 jest.mock('expo-print', () => ({}));
@@ -49,7 +56,12 @@ const SENTINELS = [NOTES, TAGS, EXTERNAL, REASON];
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
-    useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
+    useRouter: () => ({
+      push: jest.fn(),
+      replace: jest.fn(),
+      back: jest.fn(),
+      canGoBack: () => true,
+    }),
     useLocalSearchParams: () => ({
       gymId: '11111111-1111-4111-8111-111111111111',
       memberId: '33333333-3333-4333-8333-333333333333',
@@ -59,7 +71,10 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('@/data/MemberProvider', () => ({
-  useMember: () => ({ store: {}, profile: { id: 'user-1', locale: 'en', timezone: 'Asia/Kolkata' } }),
+  useMember: () => ({
+    store: {},
+    profile: { id: 'user-1', locale: 'en', timezone: 'Asia/Kolkata' },
+  }),
 }));
 jest.mock('@/data/gym-outbox', () => ({ queueGymCommand: jest.fn(), gymOperations: () => [] }));
 jest.mock('@/data/useDraft', () => {
@@ -67,7 +82,12 @@ jest.mock('@/data/useDraft', () => {
   return {
     useDraft: <T,>(_key: string, initial: T) => {
       const [value, set] = useState(initial);
-      return { value, setValue: (u: (d: T) => T) => set(u), clear: jest.fn(async () => {}), resume: jest.fn() };
+      return {
+        value,
+        setValue: (u: (d: T) => T) => set(u),
+        clear: jest.fn(async () => {}),
+        resume: jest.fn(),
+      };
     },
   };
 });
@@ -79,7 +99,11 @@ jest.mock('../freeze-api', () => ({
 }));
 jest.mock('../GymProvider', () => ({
   useGym: () => ({
-    gym: { id: '11111111-1111-4111-8111-111111111111', name: 'Iron Works', timezone: 'Asia/Kolkata' },
+    gym: {
+      id: '11111111-1111-4111-8111-111111111111',
+      name: 'Iron Works',
+      timezone: 'Asia/Kolkata',
+    },
     plans: [],
     role: 'member',
     can: () => false,
@@ -90,21 +114,68 @@ const at = '2026-12-20T20:50:50.996+00:00';
 // An account as a hostile or buggy response could carry it: staff-only fields on the member row, reasons on the ledger.
 const mockAccount = {
   member: {
-    id: MEMBER, gym_id: GYM, name: 'Asha', number: 12, phone: '+916000000101', age_status: 'adult',
-    archived: false, revision: 1, notes: NOTES, tags: [TAGS], external_id: EXTERNAL,
+    id: MEMBER,
+    gym_id: GYM,
+    name: 'Asha',
+    number: 12,
+    phone: '+916000000101',
+    age_status: 'adult',
+    archived: false,
+    revision: 1,
+    notes: NOTES,
+    tags: [TAGS],
+    external_id: EXTERNAL,
   },
-  memberships: [{ id: 'ms1', starts_on: '2026-12-01', ends_on: '2027-01-01', cancelled_on: null, cancel_reason: REASON, snapshot: {} }],
-  freezes: [{ id: 'f1', status: 'pending', starts_on: '2026-12-10', ends_on: '2026-12-12', decision_reason: REASON, membership_id: 'ms1', revision: 1 }],
-  charges: [], adjustments: [], payments: [], principal: [], allocations: [],
-  receipts: [{
-    id: 'rc-1', number: 'IW/1', kind: 'payment', issued_at: at,
-    snapshot: { amountPaise: 100000, balance: { due: 0, credit: 0 }, note: REASON, reason: REASON },
-  }],
+  memberships: [
+    {
+      id: 'ms1',
+      starts_on: '2026-12-01',
+      ends_on: '2027-01-01',
+      cancelled_on: null,
+      cancel_reason: REASON,
+      snapshot: {},
+    },
+  ],
+  freezes: [
+    {
+      id: 'f1',
+      status: 'pending',
+      starts_on: '2026-12-10',
+      ends_on: '2026-12-12',
+      decision_reason: REASON,
+      membership_id: 'ms1',
+      revision: 1,
+    },
+  ],
+  charges: [],
+  adjustments: [],
+  payments: [],
+  principal: [],
+  allocations: [],
+  receipts: [
+    {
+      id: 'rc-1',
+      number: 'IW/1',
+      kind: 'payment',
+      issued_at: at,
+      snapshot: {
+        amountPaise: 100000,
+        balance: { due: 0, credit: 0 },
+        note: REASON,
+        reason: REASON,
+      },
+    },
+  ],
   visits: [{ id: 'v1', local_date: '2026-12-21', verification: 'staff_verified', reason: REASON }],
 };
 jest.mock('../hooks', () => ({
   ...jest.requireActual<typeof import('../hooks')>('../hooks'),
-  useGymAccount: () => ({ account: mockAccount, error: '', setError: jest.fn(), refresh: jest.fn() }),
+  useGymAccount: () => ({
+    account: mockAccount,
+    error: '',
+    setError: jest.fn(),
+    refresh: jest.fn(),
+  }),
 }));
 
 let mockShell: ShellValue;
@@ -115,20 +186,57 @@ jest.mock('@/lib/supabase', () => ({ requireBackend: () => ({ rpc: mockRpc }) })
 const cardWithStaffText = () => ({
   gym: { id: GYM, code: 'IRON', name: 'Iron Works', timezone: 'Asia/Kolkata' },
   member: {
-    id: MEMBER, gym_id: GYM, name: 'Asha Rao', number: 30, email: null, phone: null, age_status: 'adult',
-    joined_on: '2026-11-21', notice_version: 'dev', linked_user_id: null, archived: false, revision: 3,
-    created_at: at, updated_at: at,
+    id: MEMBER,
+    gym_id: GYM,
+    name: 'Asha Rao',
+    number: 30,
+    email: null,
+    phone: null,
+    age_status: 'adult',
+    joined_on: '2026-11-21',
+    notice_version: 'dev',
+    linked_user_id: null,
+    archived: false,
+    revision: 3,
+    created_at: at,
+    updated_at: at,
   },
   permissions: { noticeVersion: 'dev', utilityMessages: true, operationalLinkSince: at },
-  memberships: [{ id: 'ms1', starts_on: '2020-01-01', ends_on: '2999-01-01', cancelled_on: null, cancel_reason: REASON, snapshot: { name: 'One month', notes: REASON } }],
+  memberships: [
+    {
+      id: 'ms1',
+      starts_on: '2020-01-01',
+      ends_on: '2999-01-01',
+      cancelled_on: null,
+      cancel_reason: REASON,
+      snapshot: { name: 'One month', notes: REASON },
+    },
+  ],
   charges: [{ id: 'c1', label: 'One month', reason: REASON }],
   adjustments: [{ id: 'a1', delta_paise: -100, reason: REASON }],
   payments: [{ id: 'p1', amount_paise: 100, note: REASON, reference: 'UPI-1', method: 'upi' }],
-  receipts: [{ id: 'rc-1', number: 'IW/1', kind: 'payment', issued_at: at, snapshot: { amountPaise: 100000, note: REASON, reason: REASON } }],
+  receipts: [
+    {
+      id: 'rc-1',
+      number: 'IW/1',
+      kind: 'payment',
+      issued_at: at,
+      snapshot: { amountPaise: 100000, note: REASON, reason: REASON },
+    },
+  ],
   principal: [{ id: 'pe1', reason: REASON }],
   allocations: [],
   visits: [{ id: 'v1', local_date: '2026-12-21', verification: 'staff_verified', reason: REASON }],
-  freezes: [{ id: 'f1', status: 'pending', starts_on: '2026-12-22', ends_on: '2026-12-24', reason: REASON, decision_reason: REASON }],
+  freezes: [
+    {
+      id: 'f1',
+      status: 'pending',
+      starts_on: '2026-12-22',
+      ends_on: '2026-12-24',
+      reason: REASON,
+      decision_reason: REASON,
+    },
+  ],
   balance: { due: 100, credit: 0 },
 });
 

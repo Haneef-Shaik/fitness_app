@@ -2,12 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import {
-  GYM_LINK_COPY,
-  GYM_LINK_WORDS,
-  escapeForMaestro,
-  gymLinkWords,
-} from './gym-link-copy.mjs';
+import { GYM_LINK_COPY, GYM_LINK_WORDS, escapeForMaestro, gymLinkWords } from './gym-link-copy.mjs';
 
 const I18N = join(import.meta.dirname, '../../apps/mobile/src/lib/i18n');
 /** The copy files the flows' words come from: [file, English object, Hindi object]. */
@@ -32,7 +27,10 @@ function copyOf(file, name) {
 }
 
 test('every word a gym-link flow selects on is the text the app shows, in English and in Hindi', () => {
-  for (const [locale, index] of [['en', 1], ['hi', 2]]) {
+  for (const [locale, index] of [
+    ['en', 1],
+    ['hi', 2],
+  ]) {
     const app = {};
     for (const source of SOURCES) {
       const found = copyOf(source[0], source[index]);

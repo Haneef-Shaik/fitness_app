@@ -1,12 +1,7 @@
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { formatInviteCode, inviteCodeShapeOk } from '@fitlog/domain';
-import {
-  claimInvite,
-  linkFailureKind,
-  lookupInvite,
-  type InviteClaim,
-} from '@/data/gym-link-api';
+import { claimInvite, linkFailureKind, lookupInvite, type InviteClaim } from '@/data/gym-link-api';
 import { t, tf, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Card, Field, Screen, ShapeBadge } from '@/ui';

@@ -1,7 +1,12 @@
 import { useRef, useState } from 'react';
 import { localDateAt } from '@fitlog/domain';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { linkFailureKind, setUtilityMessages, unlinkGym, type MyGymCard } from '@/data/gym-link-api';
+import {
+  linkFailureKind,
+  setUtilityMessages,
+  unlinkGym,
+  type MyGymCard,
+} from '@/data/gym-link-api';
 import { formatDate, t, tf, type CopyKey } from '@/lib/i18n';
 import { SwitchRow } from '@/features/settings/parts';
 import { useShell } from '@/shell/ShellProvider';
@@ -117,7 +122,11 @@ function Permissions({ card, gymId }: { card: MyGymCard; gymId: string }) {
         </AppText>
         {card.permissions.linkedSince !== null && (
           <AppText>
-            {tf('permSince', { date: formatDate(localDateAt(new Date(card.permissions.linkedSince), card.gym.timezone)) })}
+            {tf('permSince', {
+              date: formatDate(
+                localDateAt(new Date(card.permissions.linkedSince), card.gym.timezone),
+              ),
+            })}
           </AppText>
         )}
       </Card>

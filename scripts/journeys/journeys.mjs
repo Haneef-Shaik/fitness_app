@@ -60,7 +60,9 @@ function gymLinkJourney(title, scenario, linked, flowNames, { setupMayAdvance = 
       ...flowNames.map((flow) => ({ flow })),
     ],
     check: ({ prepared }) =>
-      prepared.check(setupMayAdvance ? { expectLinked: linked, setupMayAdvance } : { expectLinked: linked }),
+      prepared.check(
+        setupMayAdvance ? { expectLinked: linked, setupMayAdvance } : { expectLinked: linked },
+      ),
   };
 }
 
@@ -475,22 +477,35 @@ export const JOURNEYS = Object.freeze({
     check: ({ server, proxyLog }) => checkBody({ ...server, proxyLog }),
   },
   // G18.app (AC07, MS-6): an invited adult signs in by phone code, enters the gym's invite and reaches the gym card; the same in Hindi; a declined
-// invite, a wrong phone and a minor each leave the register row unlinked. Needs a build with the gym pilot (--gym-pilot) and the replay of
+  // invite, a wrong phone and a minor each leave the register row unlinked. Needs a build with the gym pilot (--gym-pilot) and the replay of
   // docs/evidence/G18.app/tools/replay.mjs (its phone block), whose directory the wrapper gives as JOURNEY_STACK_DIR.
-  G18E: gymLinkJourney('AC07 An invited adult verifies a phone and reaches the right gym card (English)', 'link', true, [
-    'g18-2-join.yaml',
-    'g18-3-card.yaml',
-  ]),
-  G18H: gymLinkJourney('AC07 An invited adult verifies a phone and reaches the right gym card (Hindi)', 'linkHindi', true, [
-    'g18-2-join.yaml',
-    'g18-3-card.yaml',
-  ]),
-  G18D: gymLinkJourney('AC07 A declined invite leaves a working personal app and no link', 'decline', false, ['g18-4-decline.yaml'], {
-    setupMayAdvance: true,
-  }),
-  G18W: gymLinkJourney('AC07 An invite for another phone is refused and nothing is linked', 'wrongPhone', false, [
-    'g18-5-refused.yaml',
-  ]),
+  G18E: gymLinkJourney(
+    'AC07 An invited adult verifies a phone and reaches the right gym card (English)',
+    'link',
+    true,
+    ['g18-2-join.yaml', 'g18-3-card.yaml'],
+  ),
+  G18H: gymLinkJourney(
+    'AC07 An invited adult verifies a phone and reaches the right gym card (Hindi)',
+    'linkHindi',
+    true,
+    ['g18-2-join.yaml', 'g18-3-card.yaml'],
+  ),
+  G18D: gymLinkJourney(
+    'AC07 A declined invite leaves a working personal app and no link',
+    'decline',
+    false,
+    ['g18-4-decline.yaml'],
+    {
+      setupMayAdvance: true,
+    },
+  ),
+  G18W: gymLinkJourney(
+    'AC07 An invite for another phone is refused and nothing is linked',
+    'wrongPhone',
+    false,
+    ['g18-5-refused.yaml'],
+  ),
   G18M: gymLinkJourney('AC07 A minor is refused the invite and nothing is linked', 'minor', false, [
     'g18-5-refused.yaml',
   ]),

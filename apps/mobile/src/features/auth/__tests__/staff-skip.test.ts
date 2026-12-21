@@ -67,9 +67,12 @@ describe('staffSkipsSetup', () => {
     ).toBe(false);
   });
 
-  it.each(SETUP)('a linked member with no staff role skips %s (AC07: the invite lands on the gym card)', (step) => {
-    expect(staffSkipsSetup(step, access({}, { [GYM_A]: 'row-1' }))).toBe(true);
-  });
+  it.each(SETUP)(
+    'a linked member with no staff role skips %s (AC07: the invite lands on the gym card)',
+    (step) => {
+      expect(staffSkipsSetup(step, access({}, { [GYM_A]: 'row-1' }))).toBe(true);
+    },
+  );
 
   it('a linked member is still asked for the notices and the date of birth', () => {
     expect(staffSkipsSetup('eligibility', access({}, { [GYM_A]: 'row-1' }))).toBe(false);
@@ -77,7 +80,9 @@ describe('staffSkipsSetup', () => {
   });
 
   it('a retired role with a link is a linked member: it skips', () => {
-    expect(staffSkipsSetup('units', access({ [GYM_A]: 'trainer' }, { [GYM_A]: 'row-1' }))).toBe(true);
+    expect(staffSkipsSetup('units', access({ [GYM_A]: 'trainer' }, { [GYM_A]: 'row-1' }))).toBe(
+      true,
+    );
   });
 
   it('a new member (no role, no link) does not skip', () => {

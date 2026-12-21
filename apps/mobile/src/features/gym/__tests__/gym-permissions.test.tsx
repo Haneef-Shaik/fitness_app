@@ -47,14 +47,32 @@ const at = '2026-12-20T20:50:50.996+00:00';
 const card = (utilityMessages = true) => ({
   gym: { id: GYM, code: 'IRON', name: 'Iron Works', timezone: 'Asia/Kolkata' },
   member: {
-    id: MEMBER, gym_id: GYM, name: 'Asha Rao', number: 30, email: null, phone: null,
-    age_status: 'adult', joined_on: '2026-11-21', notice_version: 'dev',
-    linked_user_id: '44444444-4444-4444-8444-444444444444', archived: false, revision: 3,
-    created_at: at, updated_at: at,
+    id: MEMBER,
+    gym_id: GYM,
+    name: 'Asha Rao',
+    number: 30,
+    email: null,
+    phone: null,
+    age_status: 'adult',
+    joined_on: '2026-11-21',
+    notice_version: 'dev',
+    linked_user_id: '44444444-4444-4444-8444-444444444444',
+    archived: false,
+    revision: 3,
+    created_at: at,
+    updated_at: at,
   },
   permissions: { noticeVersion: 'dev', utilityMessages, operationalLinkSince: at },
-  memberships: [], charges: [], adjustments: [], payments: [], receipts: [], principal: [],
-  allocations: [], visits: [], freezes: [], balance: { due: 0, credit: 0 },
+  memberships: [],
+  charges: [],
+  adjustments: [],
+  payments: [],
+  receipts: [],
+  principal: [],
+  allocations: [],
+  visits: [],
+  freezes: [],
+  balance: { due: 0, credit: 0 },
 });
 const answers = (extra: Record<string, unknown> = {}) =>
   mockRpc.mockImplementation(async (name: string, args: Record<string, unknown>) => {
@@ -119,7 +137,10 @@ describe('the one operational choice: gym messages', () => {
     await show();
     const switches = screen.getAllByRole('switch');
     expect(switches).toHaveLength(1);
-    expect(switches[0]).toHaveProp('accessibilityState', expect.objectContaining({ checked: true }));
+    expect(switches[0]).toHaveProp(
+      'accessibilityState',
+      expect.objectContaining({ checked: true }),
+    );
   });
 
   it('turning it off sends the choice for this gym and shows what comes back', async () => {

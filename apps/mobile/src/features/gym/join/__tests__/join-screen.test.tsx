@@ -146,7 +146,10 @@ describe('GymJoinScreen', () => {
     expect(screen.getByText(t('loadingData'))).toBeOnTheScreen();
     await setShell(shell([[GYM, MEMBER]]));
     expect(mockReplace).toHaveBeenCalledTimes(1);
-    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/gym/[gymId]/card', params: { gymId: GYM } });
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: '/gym/[gymId]/card',
+      params: { gymId: GYM },
+    });
   });
 
   it('Gym permissions opens the same way, on its own route', async () => {
@@ -172,6 +175,9 @@ describe('GymJoinScreen', () => {
     mockShell = shell([[GYM, MEMBER]]);
     await joined();
     await press(t('joinOpenCard'));
-    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/gym/[gymId]/card', params: { gymId: GYM } });
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: '/gym/[gymId]/card',
+      params: { gymId: GYM },
+    });
   });
 });

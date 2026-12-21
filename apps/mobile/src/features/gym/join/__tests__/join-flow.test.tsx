@@ -22,7 +22,12 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+    canGoBack: () => true,
+  }),
 }));
 jest.mock('@/data/gym-link-api', () => ({
   ...jest.requireActual('@/data/gym-link-api'),
@@ -40,7 +45,9 @@ const onLinked = jest.fn();
 const onDecline = jest.fn();
 const onOpenPermissions = jest.fn();
 
-async function open(props: { initialCode?: string; scheme?: 'dark' | 'light'; fontScale?: number } = {}) {
+async function open(
+  props: { initialCode?: string; scheme?: 'dark' | 'light'; fontScale?: number } = {},
+) {
   const { scheme, fontScale, ...rest } = props;
   const view = await renderKit(
     <JoinGymFlow
@@ -123,7 +130,9 @@ describe('A-13a: the code', () => {
     jest.mocked(lookupInvite).mockRejectedValueOnce(Object.assign(new Error('x'), { status: 500 }));
     await press(t('joinContinue'));
     expect(screen.getByText(t('gymLinkErrGeneral'))).toBeOnTheScreen();
-    jest.mocked(lookupInvite).mockRejectedValueOnce(Object.assign(new Error('x'), { code: '42501' }));
+    jest
+      .mocked(lookupInvite)
+      .mockRejectedValueOnce(Object.assign(new Error('x'), { code: '42501' }));
     await press(t('joinContinue'));
     expect(screen.getByText(t('joinNotActive'))).toBeOnTheScreen();
   });
@@ -171,7 +180,9 @@ describe('A-13b and A-14: the gym, the notices, the claim', () => {
   it('a second press while joining sends no second claim', async () => {
     await toPreview();
     let release: (value: unknown) => void = () => undefined;
-    jest.mocked(claimInvite).mockReturnValue(new Promise((resolve) => (release = resolve)) as never);
+    jest
+      .mocked(claimInvite)
+      .mockReturnValue(new Promise((resolve) => (release = resolve)) as never);
     const button = screen.getByText(tf('joinConfirm', { gym: 'Iron Works' }));
     fireEvent.press(button);
     fireEvent.press(button);
@@ -183,9 +194,13 @@ describe('A-13b and A-14: the gym, the notices, the claim', () => {
   it('two presses in the same tick, before the screen redraws, send one claim', async () => {
     await toPreview();
     let release: (value: unknown) => void = () => undefined;
-    jest.mocked(claimInvite).mockReturnValue(new Promise((resolve) => (release = resolve)) as never);
+    jest
+      .mocked(claimInvite)
+      .mockReturnValue(new Promise((resolve) => (release = resolve)) as never);
     // The handler as it was before the first press redrew the screen: a second tap that lands in the same tick calls it again.
-    let node: { props: { onPress?: unknown }; parent: unknown } | null = screen.getByText(tf('joinConfirm', { gym: 'Iron Works' }));
+    let node: { props: { onPress?: unknown }; parent: unknown } | null = screen.getByText(
+      tf('joinConfirm', { gym: 'Iron Works' }),
+    );
     while (node && typeof node.props.onPress !== 'function') node = node.parent as typeof node;
     const onPress = node!.props.onPress as () => void;
     await act(async () => {
@@ -227,7 +242,9 @@ describe('A-13b and A-14: the gym, the notices, the claim', () => {
 
   it('after a refusal another code can be tried', async () => {
     await toPreview();
-    jest.mocked(claimInvite).mockResolvedValue({ status: 'rejected', reason: 'phone_mismatch' } as never);
+    jest
+      .mocked(claimInvite)
+      .mockResolvedValue({ status: 'rejected', reason: 'phone_mismatch' } as never);
     await press(tf('joinConfirm', { gym: 'Iron Works' }));
     await press(t('joinTryAnother'));
     expect(screen.getByLabelText(t('joinCodeLabel'))).toBeOnTheScreen();
@@ -248,26 +265,34 @@ describe('A-13b and A-14: the gym, the notices, the claim', () => {
     jest.mocked(claimInvite).mockResolvedValue(LINKED as never);
     await press(tf('joinConfirm', { gym: 'Iron Works' }));
     await press(t('permTitle'));
-    expect(onOpenPermissions).toHaveBeenCalledWith({ gymId: GYM, memberId: MEMBER, gymName: 'Iron Works' });
+    expect(onOpenPermissions).toHaveBeenCalledWith({
+      gymId: GYM,
+      memberId: MEMBER,
+      gymName: 'Iron Works',
+    });
   });
 });
 
 describe('no trainer, body-sharing or diet control, in either theme and at 200% text', () => {
-  it.each(schemes)('the code, preview and done screens (%s) carry no switch and no health words', async (scheme) => {
-    jest.mocked(lookupInvite).mockResolvedValue(VALID as never);
-    jest.mocked(claimInvite).mockResolvedValue(LINKED as never);
-    await open({ scheme, fontScale: 2 });
-    const seen: string[] = [];
-    const sweep = () => {
-      expect(screen.queryAllByRole('switch')).toHaveLength(0);
-      seen.push(JSON.stringify(screen.toJSON()));
-    };
-    sweep();
-    typeCode(CODE);
-    await press(t('joinContinue'));
-    sweep();
-    await press(tf('joinConfirm', { gym: 'Iron Works' }));
-    sweep();
-    for (const text of seen) expect(text).not.toMatch(/trainer|coach|diet|nutrition plan|share (my|your)/i);
-  });
+  it.each(schemes)(
+    'the code, preview and done screens (%s) carry no switch and no health words',
+    async (scheme) => {
+      jest.mocked(lookupInvite).mockResolvedValue(VALID as never);
+      jest.mocked(claimInvite).mockResolvedValue(LINKED as never);
+      await open({ scheme, fontScale: 2 });
+      const seen: string[] = [];
+      const sweep = () => {
+        expect(screen.queryAllByRole('switch')).toHaveLength(0);
+        seen.push(JSON.stringify(screen.toJSON()));
+      };
+      sweep();
+      typeCode(CODE);
+      await press(t('joinContinue'));
+      sweep();
+      await press(tf('joinConfirm', { gym: 'Iron Works' }));
+      sweep();
+      for (const text of seen)
+        expect(text).not.toMatch(/trainer|coach|diet|nutrition plan|share (my|your)/i);
+    },
+  );
 });

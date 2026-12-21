@@ -181,7 +181,13 @@ describe('the member’s gym card', () => {
     await show();
     const all = JSON.stringify(screen.toJSON());
     expect(screen.queryAllByRole('switch')).toHaveLength(0);
-    for (const label of ['recordPayment', 'issueMembership', 'markVisit', 'edit', 'archive'] as const)
+    for (const label of [
+      'recordPayment',
+      'issueMembership',
+      'markVisit',
+      'edit',
+      'archive',
+    ] as const)
       expect(screen.queryByText(t(label))).toBeNull();
     expect(all).not.toMatch(/trainer|coach|diet|share (my|your)/i);
   });
@@ -212,7 +218,11 @@ describe('the member’s gym card', () => {
   });
 
   it('a failed read is a recoverable error with a support reference, never a stack trace', async () => {
-    mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'secret internals', code: 'XX000' }, status: 500 });
+    mockRpc.mockResolvedValueOnce({
+      data: null,
+      error: { message: 'secret internals', code: 'XX000' },
+      status: 500,
+    });
     await show();
     expect(screen.getByText(t('errorTitle'))).toBeOnTheScreen();
     expect(screen.queryByText(/secret internals/)).toBeNull();

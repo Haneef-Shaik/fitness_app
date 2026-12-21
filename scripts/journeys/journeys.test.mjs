@@ -156,7 +156,11 @@ test('the gym-link journeys are on request, need the gym pilot build and sign in
 
 test('the happy path runs in English and in Hindi through the same flows, each seeded in its own language', () => {
   assert.deepEqual(flows('G18E'), flows('G18H'));
-  assert.deepEqual(flows('G18E'), ['g18-1-phone-sign-in.yaml', 'g18-2-join.yaml', 'g18-3-card.yaml']);
+  assert.deepEqual(flows('G18E'), [
+    'g18-1-phone-sign-in.yaml',
+    'g18-2-join.yaml',
+    'g18-3-card.yaml',
+  ]);
 });
 
 test('each journey is judged by its own end state: linked for the join, not linked for decline, wrong phone and minor', async () => {

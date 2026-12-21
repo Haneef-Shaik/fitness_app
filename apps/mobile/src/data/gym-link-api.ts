@@ -55,11 +55,11 @@ export function linkFailureKind(error: unknown): LinkFailureKind {
   return 'general';
 }
 
-async function call(name: 'gym_invite_lookup_v1' | 'gym_invite_claim_v1', args: Record<string, string>) {
-  const { data, error, status } = await requireBackend().rpc(
-    name,
-    args as never,
-  );
+async function call(
+  name: 'gym_invite_lookup_v1' | 'gym_invite_claim_v1',
+  args: Record<string, string>,
+) {
+  const { data, error, status } = await requireBackend().rpc(name, args as never);
   if (error) throw failure({ error, status });
   return data;
 }
@@ -164,31 +164,43 @@ export async function loadMyGymCard(gymId: string): Promise<MyGymCard> {
       linkedSince: card.permissions.operationalLinkSince,
       utilityMessages: card.permissions.utilityMessages,
     },
-    memberships: z.array(membershipRow).parse(card.memberships).map((m) => ({
-      id: m.id,
-      startsOn: m.starts_on,
-      endsOn: m.ends_on,
-      cancelledOn: m.cancelled_on ?? null,
-      planName: m.snapshot?.name ?? null,
-    })),
-    receipts: z.array(receiptRow).parse(card.receipts).map((r) => ({
-      id: r.id,
-      number: r.number,
-      kind: r.kind,
-      issuedAt: r.issued_at,
-      amountPaise: r.snapshot?.amountPaise ?? null,
-    })),
-    visits: z.array(visitRow).parse(card.visits).map((v) => ({
-      id: v.id,
-      localDate: v.local_date,
-      verification: v.verification,
-    })),
-    freezes: z.array(freezeRow).parse(card.freezes).map((f) => ({
-      id: f.id,
-      status: f.status,
-      startsOn: f.starts_on,
-      endsOn: f.ends_on,
-    })),
+    memberships: z
+      .array(membershipRow)
+      .parse(card.memberships)
+      .map((m) => ({
+        id: m.id,
+        startsOn: m.starts_on,
+        endsOn: m.ends_on,
+        cancelledOn: m.cancelled_on ?? null,
+        planName: m.snapshot?.name ?? null,
+      })),
+    receipts: z
+      .array(receiptRow)
+      .parse(card.receipts)
+      .map((r) => ({
+        id: r.id,
+        number: r.number,
+        kind: r.kind,
+        issuedAt: r.issued_at,
+        amountPaise: r.snapshot?.amountPaise ?? null,
+      })),
+    visits: z
+      .array(visitRow)
+      .parse(card.visits)
+      .map((v) => ({
+        id: v.id,
+        localDate: v.local_date,
+        verification: v.verification,
+      })),
+    freezes: z
+      .array(freezeRow)
+      .parse(card.freezes)
+      .map((f) => ({
+        id: f.id,
+        status: f.status,
+        startsOn: f.starts_on,
+        endsOn: f.ends_on,
+      })),
     balance: { duePaise: balance.due, creditPaise: balance.credit },
   };
 }

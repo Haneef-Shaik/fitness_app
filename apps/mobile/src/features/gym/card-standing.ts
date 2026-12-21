@@ -13,7 +13,10 @@ export type Standing =
  * so a membership is valid through the day before it. A cancelled membership is never active. An active one wins, then the
  * next one to start, then the one that ended last.
  */
-export function membershipStanding(memberships: readonly CardMembership[], today: string): Standing {
+export function membershipStanding(
+  memberships: readonly CardMembership[],
+  today: string,
+): Standing {
   if (memberships.length === 0) return { kind: 'none' };
   const live = memberships.filter((m) => m.cancelledOn === null);
   if (live.length === 0) return { kind: 'cancelled' };
@@ -23,7 +26,8 @@ export function membershipStanding(memberships: readonly CardMembership[], today
   const upcoming = live
     .filter((m) => m.startsOn > today)
     .sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0];
-  if (upcoming) return { kind: 'upcoming', startsOn: upcoming.startsOn, planName: upcoming.planName };
+  if (upcoming)
+    return { kind: 'upcoming', startsOn: upcoming.startsOn, planName: upcoming.planName };
   const ended = [...live].sort((a, b) => b.endsOn.localeCompare(a.endsOn))[0];
   return ended
     ? { kind: 'ended', validThrough: through(ended), planName: ended.planName }

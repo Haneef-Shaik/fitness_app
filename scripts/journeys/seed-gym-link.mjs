@@ -85,8 +85,10 @@ const used = new Set();
 export async function seedGymLink({ keys, scenario, stackDir = process.env.JOURNEY_STACK_DIR }) {
   const spec = SCENARIOS[scenario];
   if (!spec) throw new Error(`unknown gym-link scenario ${scenario}`);
-  if (!stackDir) throw new Error('JOURNEY_STACK_DIR names the replay directory; the wrapper sets it');
-  if (keys.apiUrl !== JOURNEY_API_URL) throw new Error(`Seeding only on ${JOURNEY_API_URL}; refusing`);
+  if (!stackDir)
+    throw new Error('JOURNEY_STACK_DIR names the replay directory; the wrapper sets it');
+  if (keys.apiUrl !== JOURNEY_API_URL)
+    throw new Error(`Seeding only on ${JOURNEY_API_URL}; refusing`);
   const h = harness(keys);
   const sql = sqlOn({ projectDir: stackDir, expectedApiUrl: JOURNEY_API_URL });
   const { numbers, code: otp } = replayNumbers(stackDir);

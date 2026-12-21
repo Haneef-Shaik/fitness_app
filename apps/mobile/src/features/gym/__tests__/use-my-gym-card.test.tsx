@@ -66,7 +66,9 @@ describe('useMyGymCard', () => {
 
   it('a late answer to an old read never overwrites a newer one', async () => {
     let releaseOld: (card: MyGymCard) => void = () => undefined;
-    jest.mocked(loadMyGymCard).mockReturnValueOnce(new Promise((resolve) => (releaseOld = resolve)));
+    jest
+      .mocked(loadMyGymCard)
+      .mockReturnValueOnce(new Promise((resolve) => (releaseOld = resolve)));
     const { result } = renderHook(() => useMyGymCard(A));
     await flush();
     jest.mocked(loadMyGymCard).mockResolvedValueOnce({ ...cardOf(A), memberNumber: 2 });

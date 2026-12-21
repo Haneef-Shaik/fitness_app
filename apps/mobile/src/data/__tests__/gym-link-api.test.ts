@@ -13,7 +13,9 @@ import {
  * 0.15.0). The card is read into a view model made of named fields only, so a column nobody decided on is never shown (H1).
  */
 const mockRpc = jest.fn();
-jest.mock('@/lib/supabase', () => ({ requireBackend: () => ({ rpc: (...a: unknown[]) => mockRpc(...a) }) }));
+jest.mock('@/lib/supabase', () => ({
+  requireBackend: () => ({ rpc: (...a: unknown[]) => mockRpc(...a) }),
+}));
 
 const GYM = 'cad98471-6aeb-4171-a07b-292ec9fa115a';
 const MEMBER = '496ba828-f7b8-4409-961f-b7a9d37df00e';
@@ -79,7 +81,14 @@ const baseCard = () => ({
       ends_on: '2026-12-24',
     },
   ],
-  balance: { due: 25000, net: 25000, credit: 0, charges: 100000, allocated: 75000, principal: 75000 },
+  balance: {
+    due: 25000,
+    net: 25000,
+    credit: 0,
+    charges: 100000,
+    allocated: 75000,
+    principal: 75000,
+  },
 });
 
 beforeEach(() => {
@@ -164,7 +173,10 @@ describe('claimInvite', () => {
   });
 
   test('an unknown refusal reason fails the contract', async () => {
-    mockRpc.mockResolvedValue({ data: { status: 'rejected', reason: 'trainer_review' }, error: null });
+    mockRpc.mockResolvedValue({
+      data: { status: 'rejected', reason: 'trainer_review' },
+      error: null,
+    });
     await expect(claimInvite('ABCD-EFGH-JKLM')).rejects.toThrow();
   });
 });
@@ -246,7 +258,11 @@ describe('loadMyGymCard', () => {
   });
 
   test('the server’s error reaches the caller', async () => {
-    mockRpc.mockResolvedValue({ data: null, error: { message: 'not found', code: 'PT404' }, status: 404 });
+    mockRpc.mockResolvedValue({
+      data: null,
+      error: { message: 'not found', code: 'PT404' },
+      status: 404,
+    });
     await expect(loadMyGymCard(GYM)).rejects.toMatchObject({ code: 'PT404', status: 404 });
   });
 });

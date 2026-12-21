@@ -119,7 +119,6 @@ async function open() {
   await settle();
 }
 
-
 const LINKED = { status: 'linked', gymId: GYM, memberId: 'row-1', gymName: 'Iron Works' };
 const press = async (label: string) => {
   fireEvent.press(screen.getByText(label));
@@ -211,7 +210,9 @@ describe('"I have a gym invite" at the first setup step', () => {
   });
 
   it('a refused claim leaves the member in the join flow, not in the app', async () => {
-    jest.mocked(claimInvite).mockResolvedValue({ status: 'rejected', reason: 'phone_mismatch' } as never);
+    jest
+      .mocked(claimInvite)
+      .mockResolvedValue({ status: 'rejected', reason: 'phone_mismatch' } as never);
     mockApi.loadAccountSnapshot.mockResolvedValue(snapshot({ setupStep: 'units' }));
     await open();
     await press(t('joinHaveInvite'));

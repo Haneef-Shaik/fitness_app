@@ -1028,7 +1028,10 @@ test('a gym-link journey refuses a build without the gym pilot, and runs on one 
   }));
 
 test('--gym-pilot is baked into a build, so it needs --build', () => {
-  assert.throws(() => parseOptions(['--serial', 's', '--apk', 'x.apk', '--gym-pilot']), /--gym-pilot/);
+  assert.throws(
+    () => parseOptions(['--serial', 's', '--apk', 'x.apk', '--gym-pilot']),
+    /--gym-pilot/,
+  );
   assert.equal(parseOptions(['--serial', 's', '--build', '--gym-pilot']).gymPilot, true);
   assert.equal(parseOptions(['--serial', 's', '--build']).gymPilot, undefined);
 });

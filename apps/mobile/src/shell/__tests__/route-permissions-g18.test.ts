@@ -9,11 +9,7 @@ const GYM = '11111111-1111-4111-8111-111111111111';
 const OTHER_GYM = '99999999-9999-4999-8999-999999999999';
 const MEMBER = '33333333-3333-4333-8333-333333333333';
 const ready = <T>(value: T): Source<T> => ({ status: 'ready', value });
-function ctx(
-  roles: Map<string, string>,
-  linked: Map<string, string>,
-  pilot = true,
-): AccessContext {
+function ctx(roles: Map<string, string>, linked: Map<string, string>, pilot = true): AccessContext {
   return {
     identity: { userId: 'user-1' },
     current: { kind: 'personal', gym: 'unlinked' },

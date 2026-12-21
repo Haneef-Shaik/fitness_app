@@ -142,7 +142,10 @@ test('a gym pilot build (G18.app) is made only when asked, and the flag never co
 });
 
 test('the journey build never uploads source maps: no Sentry token gets in and the upload step is switched off (G18.app)', () => {
-  const env = buildEnv({ SENTRY_AUTH_TOKEN: 'sntrys_x', SENTRY_ORG: 'o', PATH: '/bin' }, 'sb_publishable_x');
+  const env = buildEnv(
+    { SENTRY_AUTH_TOKEN: 'sntrys_x', SENTRY_ORG: 'o', PATH: '/bin' },
+    'sb_publishable_x',
+  );
   assert.equal(env.SENTRY_DISABLE_AUTO_UPLOAD, 'true');
   assert.equal(env.SENTRY_AUTH_TOKEN, undefined);
   assert.equal(env.PATH, '/bin');

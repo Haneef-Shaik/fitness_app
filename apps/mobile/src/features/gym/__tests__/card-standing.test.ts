@@ -53,7 +53,10 @@ describe('membershipStanding', () => {
     const ended = m({ id: 'old', startsOn: '2026-01-01', endsOn: '2026-02-01' });
     const older = m({ id: 'older', startsOn: '2025-01-01', endsOn: '2025-02-01' });
     const next = m({ id: 'next', startsOn: '2027-03-01', endsOn: '2027-04-01' });
-    expect(membershipStanding([ended, next], '2026-12-21')).toMatchObject({ kind: 'upcoming', startsOn: '2027-03-01' });
+    expect(membershipStanding([ended, next], '2026-12-21')).toMatchObject({
+      kind: 'upcoming',
+      startsOn: '2027-03-01',
+    });
     expect(membershipStanding([older, ended], '2026-12-21')).toEqual({
       kind: 'ended',
       validThrough: '2026-01-31',

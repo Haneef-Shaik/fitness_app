@@ -1,0 +1,6 @@
+Re-run of the 2 mutations that the full pass (mutation-checks.txt) reported MISSED. Both missed because their own new test was wrong, not the guard: the FK test used a member of the wrong gym (another FK refused it first), and the REST insert read the row back (a select policy failed the write). Both tests were fixed, then:
+CAUGHT offer-version-reference-loses-gym (offers): an offer cannot name another gym's template version
+    not ok - database guards: a decided offer and an offer identity cannot change, versions, events and provenance are append-only, and a second live offer is refused by an index
+CAUGHT staff-insert-policy-on-body-entries (privacy): staff cannot record a member's measurement
+    not ok - AC09: staff cannot record or change measurements, goals, photos or sessions for a member, and a measurement or trainer key is refused at the gym API
+2 of 2 mutations caught; every guard was restored (fingerprint equal)

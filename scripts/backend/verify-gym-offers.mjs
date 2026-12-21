@@ -446,11 +446,6 @@ export async function suite({ h, check, options }) {
         const sent = ok(await progCmd(h, owner, gym, 'offer.send', body, id), 'send');
         assert.equal(sent.status, 'pending');
         assert.deepEqual(ok(await progCmd(h, owner, gym, 'offer.send', body, id), 'replay'), sent);
-        // An offer cannot name another gym's version, even by a direct write: the offer's gym is part of the reference.
-        failsWith(
-          `insert into private.gym_programme_offers(id,gym_id,member_id,recipient,template_id,template_version,offered_by) select gen_random_uuid(),'${gymB}',member_id,recipient,template_id,template_version,offered_by from private.gym_programme_offers where id='${pending}'`,
-          /foreign key|violates/,
-        );
         assert.equal(count('private.gym_programme_offers', `member_id='${m.memberId}'`), 1);
         assert.deepEqual(
           refusal(await progCmd(h, owner, gym, 'offer.send', { ...body, offerId: randomUUID() })),
@@ -1035,6 +1030,13 @@ export async function suite({ h, check, options }) {
         failsWith(
           `insert into private.gym_programme_offers(id,gym_id,member_id,recipient,template_id,template_version,offered_by) select gen_random_uuid(),gym_id,member_id,recipient,template_id,template_version,offered_by from private.gym_programme_offers where id='${pending}'`,
           /one_pending|duplicate key/,
+        );
+        // An offer cannot name another gym's version, even by a direct write: the offer's gym is part of the reference. The member
+        // below is registered in that other gym, so only the version reference can refuse it.
+        const otherMember = await adult('Other gym member', gymB, otherOwner);
+        failsWith(
+          `insert into private.gym_programme_offers(id,gym_id,member_id,recipient,template_id,template_version,offered_by) select gen_random_uuid(),'${gymB}','${otherMember.memberId}',recipient,template_id,template_version,offered_by from private.gym_programme_offers where id='${pending}'`,
+          /gym_programme_offers_gym_id_template_id_template_version_fkey/,
         );
         assert.equal(count('private.gym_programme_offers', `member_id='${m.memberId}'`), 1);
         assert.equal(

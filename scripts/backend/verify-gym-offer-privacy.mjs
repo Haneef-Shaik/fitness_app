@@ -421,6 +421,8 @@ export async function suite({ h, check, options }) {
             const out = await h.call(`/rest/v1/${table}`, {
               method: 'POST',
               token: user.token,
+              // Without this the API reads the row back, and a read policy that hides it fails a write that was allowed.
+              headers: { Prefer: 'return=minimal' },
               body,
             });
             assert.equal(out.ok, false, `${who} wrote ${table}`);

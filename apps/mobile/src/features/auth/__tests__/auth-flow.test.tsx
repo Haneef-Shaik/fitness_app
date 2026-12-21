@@ -75,6 +75,19 @@ describe('A-02 welcome', () => {
     expect(screen.queryByLabelText(t('authContinueApple'))).toBeNull();
   });
 
+  it('opens on the hero art, with the one-line promise under the headline', async () => {
+    await renderThemed(<AuthFlow />);
+    expect(screen.getByTestId('welcome-hero', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText(t('authWelcomeBody'))).toBeTruthy();
+  });
+
+  it('with Google offered, puts an "or" between Google and the email route', async () => {
+    mockProviders.available = ['google'];
+    await renderThemed(<AuthFlow />);
+    expect(screen.getByLabelText(t('authContinueGoogle'))).toBeTruthy();
+    expect(screen.getByText(t('authOr'))).toBeTruthy();
+  });
+
   it('switches the language from the chip, so a signed-out Hindi reader is not stuck in English', async () => {
     await renderThemed(<AuthFlow />);
     press(`${t('authLanguageToggle')}: हिन्दी`);

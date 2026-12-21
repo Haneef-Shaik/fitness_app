@@ -81,3 +81,17 @@ describe('Field typography', () => {
     expect(fixed.native).toBe(false);
   });
 });
+
+describe('Field leading icon', () => {
+  it('draws the leading node inside the left end and keeps the typed text clear of it', async () => {
+    const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+    const { flat } = await renderInput({ leading: <Text testID="lead">@</Text> });
+    expect(screen.getByTestId('lead', { includeHiddenElements: true })).toBeTruthy();
+    expect(flat.paddingLeft).toBe(theme.spacing.lg + theme.dimensions.icon + theme.spacing.md);
+  });
+
+  it('keeps the visible label, so the field is still named when it has a leading icon', async () => {
+    await renderInput({ leading: null });
+    expect(screen.getByText('Name')).toBeTruthy();
+  });
+});

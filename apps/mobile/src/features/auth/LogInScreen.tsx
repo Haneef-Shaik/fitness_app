@@ -4,7 +4,7 @@ import { requireBackend } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, Field } from '@/ui';
-import { AuthFrame, ErrorLine, PasswordField, TextLink } from './AuthParts';
+import { AuthFrame, ErrorLine, FieldIcon, PasswordField, TextLink } from './AuthParts';
 import { authFailureKey, emailProblem } from './auth-rules';
 import { emailAndPassword, type ChoiceProps, type EmailProps } from './auth-screen-props';
 import { MethodChoice } from './MethodChoice';
@@ -89,6 +89,7 @@ function EmailPasswordLogIn({
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="email"
+        leading={<FieldIcon name="mail" />}
       />
       <View style={{ gap: theme.spacing.xs }}>
         <PasswordField label={t('authPassword')} value={password} onChangeText={setPassword} />

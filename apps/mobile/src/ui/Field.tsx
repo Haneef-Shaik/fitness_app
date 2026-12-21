@@ -11,12 +11,15 @@ export function Field({
   allowFontScaling,
   maxFontSizeMultiplier,
   trailing,
+  leading,
   ...props
 }: TextInputProps & {
   label: string;
   error?: string;
   /** A control drawn inside the field's right end, such as a show-password button; the text keeps clear of it. */
   trailing?: ReactNode;
+  /** A decorative icon drawn inside the field's left end, such as a mail glyph; the visible label still names the field. */
+  leading?: ReactNode;
 }) {
   const {
     theme: { colors, spacing, radius, dimensions },
@@ -45,9 +48,28 @@ export function Field({
               padding: spacing.lg,
             },
             trailing ? { paddingRight: dimensions.touchTarget + spacing.sm } : null,
+            leading !== undefined
+              ? { paddingLeft: spacing.lg + dimensions.icon + spacing.md }
+              : null,
             props.style,
           ]}
         />
+        {leading !== undefined && (
+          <View
+            pointerEvents="none"
+            importantForAccessibility="no-hide-descendants"
+            accessibilityElementsHidden
+            style={{
+              position: 'absolute',
+              left: spacing.lg,
+              top: 0,
+              bottom: 0,
+              justifyContent: 'center',
+            }}
+          >
+            {leading}
+          </View>
+        )}
         {trailing && (
           <View
             style={{

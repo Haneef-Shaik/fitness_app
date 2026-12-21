@@ -8,7 +8,17 @@ import { sendOperation } from '@/data/api';
 import { submitFoodOperation } from '@/features/food/food-commands';
 import { formatMeasure, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Card, Choice, Field, Screen, ShapeBadge, StatePanel } from '@/ui';
+import {
+  AppButton,
+  AppText,
+  Card,
+  Choice,
+  Field,
+  Icon,
+  Screen,
+  ShapeBadge,
+  StatePanel,
+} from '@/ui';
 import { ErrorLine, NoteCard } from './AuthParts';
 import { ageOn, authFailureKey } from './auth-rules';
 import type { FirstRunStep } from './first-run';
@@ -309,42 +319,76 @@ function EstimateInputs({
 }
 
 function PlanOffer({ onBuild, onLater }: { onBuild: () => void; onLater: () => void }) {
+  const { theme } = useTheme();
   return (
-    <Screen>
-      <AppText variant="display" accessibilityRole="header">
+    <Screen fill>
+      <AppText variant="headline" accessibilityRole="header">
         {t('authPlanTitle')}
       </AppText>
       <AppText tone="muted">{t('authPlanBody')}</AppText>
       <NoteCard body={t('authPlanStarters')} />
-      <AppButton label={t('authPlanBuild')} onPress={onBuild} />
-      <AppButton label={t('authPlanLater')} variant="outline" onPress={onLater} />
+      <View style={{ flexGrow: 1 }} />
+      <View style={{ gap: theme.spacing.md }}>
+        <AppButton label={t('authPlanBuild')} onPress={onBuild} />
+        <AppButton label={t('authPlanLater')} variant="outline" onPress={onLater} />
+      </View>
     </Screen>
   );
 }
 
+/** The last setup screen (owner reference): a check in a soft circle ringed by dots, centred, the button at the foot. */
 function FirstRunDone({ name, onOpen }: { name: string; onOpen: () => void }) {
   const { theme } = useTheme();
+  const { sm, md, lg, xl, section } = theme.spacing;
+  const circle = theme.dimensions.heroArt * 1.5;
+  const dot = (size: number, role: 'primaryContainer' | 'secondaryContainer', at: object) => (
+    <View
+      style={{
+        position: 'absolute',
+        width: size,
+        height: size,
+        borderRadius: theme.radius.full,
+        backgroundColor: theme.colors[role],
+        ...at,
+      }}
+    />
+  );
   return (
-    <Screen>
-      <View
-        style={{
-          alignItems: 'flex-start',
-          gap: theme.spacing.lg,
-          paddingTop: theme.spacing.section,
-        }}
-      >
-        <ShapeBadge
-          icon="check"
-          shape="cookie12"
-          tone="accent"
-          size={theme.dimensions.badge * 2}
-          label={tf('authDoneTitle', { name })}
-        />
-        <AppText variant="display" accessibilityRole="header">
+    <Screen fill>
+      <View style={{ flexGrow: 1 }} />
+      <View style={{ alignItems: 'center', gap: lg }}>
+        <View style={{ width: circle + section, height: circle + xl }}>
+          {dot(md, 'primaryContainer', { left: 0, top: xl })}
+          {dot(sm, 'secondaryContainer', { right: sm, top: 0 })}
+          {dot(lg, 'secondaryContainer', { right: 0, bottom: lg })}
+          {dot(sm, 'primaryContainer', { left: md, bottom: 0 })}
+          <View
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel={tf('authDoneTitle', { name })}
+            style={{
+              position: 'absolute',
+              left: section / 2,
+              top: xl / 2,
+              width: circle,
+              height: circle,
+              borderRadius: theme.radius.full,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: theme.colors.secondaryContainer,
+            }}
+          >
+            <Icon name="check" role="onSecondaryContainer" size={theme.dimensions.iconLarge * 2} />
+          </View>
+        </View>
+        <AppText variant="display" accessibilityRole="header" style={{ textAlign: 'center' }}>
           {tf('authDoneTitle', { name })}
         </AppText>
-        <AppText tone="muted">{t('authDoneBody')}</AppText>
+        <AppText tone="muted" style={{ textAlign: 'center' }}>
+          {t('authDoneBody')}
+        </AppText>
       </View>
+      <View style={{ flexGrow: 1 }} />
       <AppButton label={t('authDoneAction')} onPress={onOpen} />
     </Screen>
   );

@@ -1,7 +1,10 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
 import type { SetupAnswers } from '@fitlog/domain';
 import { setCurrentLocale, t, tf } from '@/lib/i18n';
+import { createTheme } from '@/theme/theme';
+import { momentum } from '@/theme/themes/momentum';
 import { SetupStepScreen, type ActiveSetupStep } from '../SetupStepScreen';
 import { renderThemed, settle } from './support';
 
@@ -169,5 +172,61 @@ describe('a step that cannot be saved', () => {
     expect(screen.getByText(t('authSaveFailed'))).toBeTruthy();
     expect(screen.queryByText(/internal host detail/)).toBeNull();
     expect(onSaved).not.toHaveBeenCalled();
+  });
+});
+
+describe('the setup look (owner reference, 21 Dec)', () => {
+  const flat = (node: ReactTestInstance) => StyleSheet.flatten(node.props.style) ?? {};
+
+  it.each([
+    ['units', 'authUnitsSub'],
+    ['experience', 'authExpSub'],
+    ['schedule', 'authDaysSub'],
+    ['goal', 'authGoalSub'],
+    ['body', 'authBodyBody'],
+  ] as const)('%s says in one line what to do', async (step, key) => {
+    await open(step);
+    expect(screen.getByText(t(key))).toBeTruthy();
+  });
+
+  it.each(['experience', 'goal'] as const)('%s cards lead with an icon badge', async (step) => {
+    await open(step);
+    expect(screen.getAllByTestId('option-icon').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('marks a chosen card with a soft tint, a strong border and a check, not a lime block', async () => {
+    const theme = createTheme(momentum, 'dark', 'ios');
+    await open('experience', { experience: { experience: 'returning' } });
+    const chosen = flat(
+      screen.getByLabelText(`${t('authExpReturning')}. ${t('authExpReturningBody')}`),
+    );
+    expect(chosen.backgroundColor).toBe(theme.colors.secondaryContainer);
+    expect(chosen.borderColor).toBe(theme.colors.primary);
+    expect(chosen.backgroundColor).not.toBe(theme.colors.primaryContainer);
+  });
+
+  it('draws the day counts as round buttons, the chosen one ringed so colour is not the only sign', async () => {
+    const theme = createTheme(momentum, 'dark', 'ios');
+    await open('schedule', { schedule: { trainingDays: 4, equipment: ['full_gym'] } });
+    const four = flat(screen.getByLabelText('4'));
+    const two = flat(screen.getByLabelText('2'));
+    expect(four.width).toBe(four.height);
+    expect(four.borderRadius).toBe(theme.radius.full);
+    expect(four.borderColor).toBe(theme.colors.primary);
+    expect(two.borderColor).not.toBe(theme.colors.primary);
+  });
+
+  it('sums up the weekly goal in a card with a calendar icon once a count is chosen', async () => {
+    await open('schedule');
+    expect(screen.queryByTestId('days-summary')).toBeNull();
+    press('3');
+    expect(screen.getByTestId('days-summary')).toBeTruthy();
+    expect(screen.getByText(tf('authDaysCount', { count: 3 }))).toBeTruthy();
+  });
+
+  it('offers metric and imperial as cards, still one radio group', async () => {
+    await open('units');
+    expect(screen.getByLabelText(t('authMetric')).props.accessibilityRole).toBe('radio');
+    expect(screen.getByLabelText(t('authImperial')).props.accessibilityRole).toBe('radio');
   });
 });

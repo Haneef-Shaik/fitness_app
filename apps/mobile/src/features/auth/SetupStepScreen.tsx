@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import type { SetupAnswers, SetupStep } from '@fitlog/domain';
 import { t, tf, type CopyKey } from '@/lib/i18n';
 import { useTheme } from '@/theme';
-import { AppButton, AppText, Choice, Field } from '@/ui';
+import { AppButton, AppText, Field, Icon } from '@/ui';
+import type { IconName } from '@/ui/icon-glyphs';
 import { AuthFrame, ErrorLine, OptionCard, ProgressBar } from './AuthParts';
 import { authFailureKey } from './auth-rules';
 import { saveSetupStep } from './onboarding-api';
@@ -23,10 +24,10 @@ type Equipment = NonNullable<SetupAnswers['schedule']>['equipment'][number];
 type Goal = NonNullable<SetupAnswers['goal']>['goal'];
 type Activity = NonNullable<NonNullable<SetupAnswers['body']>['activity']>;
 
-const EXPERIENCES: readonly [Experience, CopyKey, CopyKey][] = [
-  ['new', 'authExpNew', 'authExpNewBody'],
-  ['returning', 'authExpReturning', 'authExpReturningBody'],
-  ['experienced', 'authExpExperienced', 'authExpExperiencedBody'],
+const EXPERIENCES: readonly [Experience, CopyKey, CopyKey, IconName][] = [
+  ['new', 'authExpNew', 'authExpNewBody', 'fitness_center'],
+  ['returning', 'authExpReturning', 'authExpReturningBody', 'trophy'],
+  ['experienced', 'authExpExperienced', 'authExpExperiencedBody', 'star'],
 ];
 const EQUIPMENT: readonly [Equipment, CopyKey][] = [
   ['bodyweight', 'authEquipBodyweight'],
@@ -35,18 +36,27 @@ const EQUIPMENT: readonly [Equipment, CopyKey][] = [
   ['machines', 'authEquipMachines'],
   ['full_gym', 'authEquipFull'],
 ];
-const GOALS: readonly [Goal, CopyKey][] = [
-  ['muscle', 'authGoalMuscle'],
-  ['fat_loss', 'authGoalFatLoss'],
-  ['strength', 'authGoalStrength'],
-  ['fitness', 'authGoalFitness'],
-  ['consistency', 'authGoalConsistency'],
+const GOALS: readonly [Goal, CopyKey, IconName][] = [
+  ['muscle', 'authGoalMuscle', 'fitness_center'],
+  ['fat_loss', 'authGoalFatLoss', 'local_fire_department'],
+  ['strength', 'authGoalStrength', 'bolt'],
+  ['fitness', 'authGoalFitness', 'monitoring'],
+  ['consistency', 'authGoalConsistency', 'calendar_month'],
 ];
 const ACTIVITIES: readonly [Activity, CopyKey, CopyKey][] = [
   ['low', 'authActLow', 'authActLowBody'],
   ['moderate', 'authActModerate', 'authActModerateBody'],
   ['high', 'authActHigh', 'authActHighBody'],
 ];
+
+/** The one line under each step's title that says what to do. */
+const SUBTITLE: Readonly<Record<ActiveSetupStep, CopyKey>> = {
+  units: 'authUnitsSub',
+  experience: 'authExpSub',
+  schedule: 'authDaysSub',
+  goal: 'authGoalSub',
+  body: 'authBodyBody',
+};
 
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 const validZone = (zone: string) => {
@@ -69,6 +79,7 @@ interface Props {
 
 /** One step of the personal setup (A-07b to A-07f). Each Next is saved on the server before the next step shows. */
 export function SetupStepScreen({ step, answers, onSaved, onGymInvite }: Props) {
+  const { theme } = useTheme();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function save(payload: Record<string, unknown>) {
@@ -90,27 +101,40 @@ export function SetupStepScreen({ step, answers, onSaved, onGymInvite }: Props) 
     ready: boolean,
     options?: { skip?: () => void },
   ) => (
-    <AuthFrame title={t(title)}>
-      <ProgressBar step={POSITION[step]} total={6} />
+    <AuthFrame
+      title={t(title)}
+      subtitle={t(SUBTITLE[step])}
+      compact
+      above={<ProgressBar step={POSITION[step]} total={6} />}
+      footer={
+        <View style={{ gap: theme.spacing.md }}>
+          <ErrorLine message={error} />
+          <AppButton
+            label={t(step === 'body' ? 'authFinish' : 'authNext')}
+            loading={busy}
+            disabled={!ready || busy}
+            onPress={next}
+          />
+          {options?.skip && (
+            <AppButton
+              label={t('authSkip')}
+              variant="outline"
+              disabled={busy}
+              onPress={options.skip}
+            />
+          )}
+          {onGymInvite && (
+            <AppButton
+              label={t('joinHaveInvite')}
+              variant="secondary"
+              disabled={busy}
+              onPress={onGymInvite}
+            />
+          )}
+        </View>
+      }
+    >
       {body}
-      <ErrorLine message={error} />
-      <AppButton
-        label={t(step === 'body' ? 'authFinish' : 'authNext')}
-        loading={busy}
-        disabled={!ready || busy}
-        onPress={next}
-      />
-      {options?.skip && (
-        <AppButton label={t('authSkip')} variant="outline" disabled={busy} onPress={options.skip} />
-      )}
-      {onGymInvite && (
-        <AppButton
-          label={t('joinHaveInvite')}
-          variant="secondary"
-          disabled={busy}
-          onPress={onGymInvite}
-        />
-      )}
     </AuthFrame>
   );
   switch (step) {
@@ -148,9 +172,9 @@ function UnitsStep({ answers, frame, save }: StepProps) {
   return frame(
     'authUnitsTitle',
     <>
-      <View accessibilityRole="radiogroup" style={{ gap: theme.spacing.sm }}>
-        <Choice label={t('authMetric')} selected={metric} onPress={() => setMetric(true)} />
-        <Choice label={t('authImperial')} selected={!metric} onPress={() => setMetric(false)} />
+      <View accessibilityRole="radiogroup" style={{ gap: theme.spacing.md }}>
+        <OptionCard title={t('authMetric')} selected={metric} onPress={() => setMetric(true)} />
+        <OptionCard title={t('authImperial')} selected={!metric} onPress={() => setMetric(false)} />
       </View>
       <Field
         label={t('authTimezone')}
@@ -180,9 +204,10 @@ function ExperienceStep({ answers, frame, save }: StepProps) {
   return frame(
     'authExpTitle',
     <View accessibilityRole="radiogroup" style={{ gap: theme.spacing.md }}>
-      {EXPERIENCES.map(([id, title, body]) => (
+      {EXPERIENCES.map(([id, title, body, icon]) => (
         <OptionCard
           key={id}
+          icon={icon}
           title={t(title)}
           body={t(body)}
           selected={value === id}
@@ -214,15 +239,15 @@ function ScheduleStep({ answers, frame, save }: StepProps) {
         style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}
       >
         {[1, 2, 3, 4, 5, 6, 7].map((count) => (
-          <Choice
+          <DayCount
             key={count}
-            label={String(count)}
+            count={count}
             selected={days === count}
             onPress={() => setDays(count)}
           />
         ))}
       </View>
-      {days !== null && <AppText tone="accent">{tf('authDaysCount', { count: days })}</AppText>}
+      {days !== null && <DaysSummary days={days} />}
       <AppText variant="label">{t('authEquipTitle')}</AppText>
       <View style={{ gap: theme.spacing.md }}>
         {EQUIPMENT.map(([id, title]) => (
@@ -247,9 +272,10 @@ function GoalStep({ answers, frame, save }: StepProps) {
   return frame(
     'authGoalTitle',
     <View accessibilityRole="radiogroup" style={{ gap: theme.spacing.md }}>
-      {GOALS.map(([id, title]) => (
+      {GOALS.map(([id, title, icon]) => (
         <OptionCard
           key={id}
+          icon={icon}
           title={t(title)}
           selected={value === id}
           onPress={() => setValue(id)}
@@ -272,7 +298,6 @@ function BodyStep({ answers, frame, save }: StepProps) {
   return frame(
     'authBodyTitle',
     <>
-      <AppText tone="muted">{t('authBodyBody')}</AppText>
       <Field
         label={t('authHeightCm')}
         value={height}
@@ -301,5 +326,69 @@ function BodyStep({ answers, frame, save }: StepProps) {
     heightOk,
     // Skip saves no answers: the server marks the optional step done and moves on (save_setup_step_v1).
     { skip: () => void save({}) },
+  );
+}
+
+/** One count of training days, drawn as a round button. The chosen one is lime and ringed, so colour is not the only sign. */
+function DayCount({
+  count,
+  selected,
+  onPress,
+}: {
+  count: number;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const { theme } = useTheme();
+  const side = theme.dimensions.buttonHeight;
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={String(count)}
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        width: side,
+        height: side,
+        borderRadius: theme.radius.full,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth: theme.dimensions.focusRing,
+        borderColor: selected ? theme.colors.primary : 'transparent',
+        backgroundColor: selected
+          ? theme.colors.primaryContainer
+          : theme.colors[pressed ? 'surfaceHighest' : 'surfaceHigh'],
+      })}
+    >
+      <AppText
+        variant="label"
+        style={{ color: theme.colors[selected ? 'onPrimaryContainer' : 'onSurface'] }}
+      >
+        {String(count)}
+      </AppText>
+    </Pressable>
+  );
+}
+
+/** The weekly goal the chosen count makes, in a soft card with a calendar glyph. */
+function DaysSummary({ days }: { days: number }) {
+  const { theme } = useTheme();
+  return (
+    <View
+      testID="days-summary"
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.spacing.md,
+        padding: theme.spacing.lg,
+        borderRadius: theme.radius.list,
+        backgroundColor: theme.colors.secondaryContainer,
+      }}
+    >
+      <Icon name="calendar_month" role="onSecondaryContainer" />
+      <AppText variant="label" style={{ flex: 1, color: theme.colors.onSecondaryContainer }}>
+        {tf('authDaysCount', { count: days })}
+      </AppText>
+    </View>
   );
 }

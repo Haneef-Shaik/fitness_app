@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AppButton, AppText, Field } from '@/ui';
 import { t } from '@/lib/i18n';
-import { ErrorLine, PasswordField } from './AuthParts';
+import { ErrorLine, FieldIcon, PasswordField } from './AuthParts';
 import type { CodeNotice } from './CodeEntry';
 import { authFailureKey, emailProblem, passwordProblem } from './auth-rules';
 import { sendCode, signInWithPhone, signUpWithPhone, type CodeTarget } from './auth-requests';
@@ -95,6 +95,7 @@ export function PhoneCodeForm({ purpose, method, email, onEmail, phone, onPhone,
             textContentType="telephoneNumber"
             autoCorrect={false}
             placeholder="+91"
+            leading={<FieldIcon name="smartphone" />}
           />
           <AppText tone="muted" variant="caption">
             {t('authPhoneHelp')}
@@ -109,6 +110,7 @@ export function PhoneCodeForm({ purpose, method, email, onEmail, phone, onPhone,
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="email"
+          leading={<FieldIcon name="mail" />}
         />
       )}
       {!byCode && (

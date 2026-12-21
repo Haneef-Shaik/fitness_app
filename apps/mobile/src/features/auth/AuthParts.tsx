@@ -10,6 +10,7 @@ import {
 } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppText, Card, Field, Icon, Screen } from '@/ui';
+import type { IconName } from '@/ui/icon-glyphs';
 import { passwordMeter } from './auth-rules';
 
 /** A text button that goes one screen back. The auth flow runs above the router, so it never uses the router's back. */
@@ -45,10 +46,13 @@ export function AuthFrame({
   onBack,
   corner,
   footer,
+  above,
   compact = false,
   children,
 }: PropsWithChildren<{
   title: string;
+  /** Drawn over the title, such as the setup's step bar. */
+  above?: ReactNode;
   /** A smaller title, for the form screens, so the form starts higher. */
   compact?: boolean;
   subtitle?: string;
@@ -72,6 +76,7 @@ export function AuthFrame({
           {corner}
         </View>
       )}
+      {above}
       <View style={{ gap: theme.spacing.sm }}>
         <AppText variant={compact ? 'headline' : 'display'} accessibilityRole="header">
           {title}
@@ -174,6 +179,11 @@ export function ErrorLine({ message }: { message: string }) {
   ) : null;
 }
 
+/** The quiet glyph drawn in a field's left end (Field `leading`): mail, lock, phone, person, calendar. */
+export function FieldIcon({ name }: { name: IconName }) {
+  return <Icon name={name} role="onSurfaceVariant" />;
+}
+
 /**
  * A password field with an eye button inside its right end that shows or hides what was typed. Paste is allowed (PRD 5.1);
  * the platform's password manager fills it.
@@ -204,6 +214,7 @@ export function PasswordField({
       autoComplete={newPassword ? 'new-password' : 'current-password'}
       textContentType={newPassword ? 'newPassword' : 'password'}
       {...(error ? { error } : {})}
+      leading={<FieldIcon name="lock" />}
       trailing={
         <Pressable
           onPress={() => setShown((current) => !current)}
@@ -278,9 +289,9 @@ export function ProgressBar({ step, total }: StepProgress) {
             key={index}
             style={{
               flex: 1,
-              height: theme.spacing.sm,
+              height: theme.spacing.xs + theme.dimensions.border,
               borderRadius: theme.radius.full,
-              backgroundColor: index < step ? theme.colors.primary : theme.colors.outline,
+              backgroundColor: index < step ? theme.colors.primary : theme.colors.surfaceHighest,
             }}
           />
         ))}
@@ -292,40 +303,66 @@ export function ProgressBar({ step, total }: StepProgress) {
   );
 }
 
-/** A choice drawn as a card: a title and a line under it. A check shows the chosen card, so colour is never the only signal. */
+/**
+ * A choice drawn as a card: an optional icon badge, a title and a line under it. The chosen card takes a soft tint, a
+ * strong border and a check, so colour is never the only signal and the screen's one lime thing stays its button.
+ */
 export function OptionCard({
   title,
   body,
+  icon,
   selected,
   onPress,
   multiple = false,
 }: {
   title: string;
   body?: string;
+  icon?: IconName;
   selected: boolean;
   onPress: () => void;
   multiple?: boolean;
 }) {
   const { theme } = useTheme();
-  const ink = selected ? 'onPrimaryContainer' : 'onSurface';
+  const ink = selected ? 'onSecondaryContainer' : 'onSurface';
+  const border = selected ? theme.dimensions.focusRing : theme.dimensions.border;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole={multiple ? 'checkbox' : 'radio'}
       accessibilityLabel={body ? `${title}. ${body}` : title}
       accessibilityState={{ checked: selected }}
-      style={{
+      style={({ pressed }) => ({
         minHeight: theme.dimensions.touchTarget,
-        padding: theme.spacing.lg,
-        borderRadius: theme.radius.lg,
-        borderWidth: theme.dimensions.border,
+        // The thicker chosen border eats into the padding, so choosing never shifts the text.
+        padding: theme.spacing.lg - border + theme.dimensions.border,
+        borderRadius: theme.radius.list,
+        borderWidth: border,
         borderColor: selected ? theme.colors.primary : theme.colors.outline,
-        backgroundColor: selected ? theme.colors.primaryContainer : theme.colors.surfaceHigh,
+        backgroundColor: selected
+          ? theme.colors.secondaryContainer
+          : pressed
+            ? theme.colors.surfaceHigh
+            : theme.colors.surface,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: theme.spacing.md,
-      }}
+        gap: theme.spacing.lg,
+      })}
     >
+      {icon && (
+        <View
+          testID="option-icon"
+          style={{
+            width: theme.dimensions.touchTarget,
+            height: theme.dimensions.touchTarget,
+            borderRadius: theme.radius.full,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: selected ? theme.colors.surface : theme.colors.surfaceHigh,
+          }}
+        >
+          <Icon name={icon} role="onSurface" />
+        </View>
+      )}
       <View style={{ flex: 1, gap: theme.spacing.xs }}>
         <AppText variant="label" style={{ color: theme.colors[ink] }}>
           {title}
@@ -333,13 +370,13 @@ export function OptionCard({
         {!!body && (
           <AppText
             variant="caption"
-            style={{ color: theme.colors[selected ? 'onPrimaryContainer' : 'onSurfaceVariant'] }}
+            style={{ color: theme.colors[selected ? 'onSecondaryContainer' : 'onSurfaceVariant'] }}
           >
             {body}
           </AppText>
         )}
       </View>
-      {selected && <Icon name="check_circle" role={ink} />}
+      {selected && <Icon name="check_circle" role="primary" />}
     </Pressable>
   );
 }

@@ -5,7 +5,7 @@ import type { EligibilityDraft } from '@/data/onboarding';
 import { getCurrentLocale, t, tf } from '@/lib/i18n';
 import { useTheme } from '@/theme';
 import { AppButton, AppText, Field, StatePanel } from '@/ui';
-import { AuthFrame, ErrorLine, NoteCard, ProgressBar } from './AuthParts';
+import { AuthFrame, ErrorLine, FieldIcon, NoteCard, ProgressBar } from './AuthParts';
 import { ageCheck, authFailureKey } from './auth-rules';
 import { activateMember, loadCurrentNotices, type CurrentNotices } from './onboarding-api';
 import { eligibilityDrafts, signOutAndForget } from './session-actions';
@@ -179,13 +179,35 @@ export function EligibilityScreen({
 
   const ready = loaded && notices !== null;
   return (
-    <AuthFrame title={t('authEligTitle')} subtitle={t('authEligSub')}>
-      <ProgressBar step={1} total={6} />
+    <AuthFrame
+      title={t('authEligTitle')}
+      subtitle={t('authEligSub')}
+      compact
+      above={<ProgressBar step={1} total={6} />}
+      footer={
+        <View style={{ gap: theme.spacing.md }}>
+          <ErrorLine message={error} />
+          <AppButton
+            label={t('continue')}
+            loading={busy}
+            disabled={!ready || !accepted || !name.trim() || !dob}
+            onPress={() => void submit()}
+          />
+          <AppButton
+            label={t('authDecline')}
+            variant="outline"
+            disabled={!ready}
+            onPress={() => void decline()}
+          />
+        </View>
+      }
+    >
       <Field
         label={t('authName')}
         value={name}
         maxLength={100}
         autoComplete="name"
+        leading={<FieldIcon name="person" />}
         onChangeText={(text) => {
           setName(text);
           persist({ name: text, dob, accepted });
@@ -197,6 +219,7 @@ export function EligibilityScreen({
         value={dob}
         inputMode="numeric"
         maxLength={10}
+        leading={<FieldIcon name="calendar_month" />}
         onChangeText={(text) => {
           setDob(text);
           persist({ name, dob: text, accepted });
@@ -224,19 +247,6 @@ export function EligibilityScreen({
           </AppText>
         </View>
       )}
-      <ErrorLine message={error} />
-      <AppButton
-        label={t('continue')}
-        loading={busy}
-        disabled={!ready || !accepted || !name.trim() || !dob}
-        onPress={() => void submit()}
-      />
-      <AppButton
-        label={t('authDecline')}
-        variant="outline"
-        disabled={!ready}
-        onPress={() => void decline()}
-      />
     </AuthFrame>
   );
 }

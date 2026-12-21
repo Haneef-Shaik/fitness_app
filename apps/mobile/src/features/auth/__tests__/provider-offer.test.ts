@@ -37,7 +37,13 @@ afterEach(() => {
 });
 
 describe('Google sign-in is Supabase’s own OAuth flow', () => {
-  it.each(['android', 'ios', 'web'] as const)(
+  it('is not offered on the web, whose callback the hosted allow-list does not hold yet', () => {
+    setOs('web');
+    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = WEB_CLIENT;
+    expect(offeredSignIns()).toEqual([]);
+  });
+
+  it.each(['android', 'ios'] as const)(
     'is offered on %s once the environment has Google set up, and Apple is not',
     (os) => {
       setOs(os);

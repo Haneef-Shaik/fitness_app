@@ -84,6 +84,9 @@ export function offeredSignIns(): readonly SocialProvider[] {
     const fake = providerConfiguration();
     return (['google', 'apple'] as const).filter((name) => fake?.[name] !== undefined);
   }
+  // Not on the web yet: the hosted redirect allow-list holds only the app's fitlog:// callback, so a web page could never
+  // come back. Add the web origin's /auth/callback to the allow-list before offering it there.
+  if (Platform.OS === 'web') return [];
   // A literal property read, so the bundler inlines the environment's value.
   return googleOAuthOffered(backendConfigured, process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID)
     ? ['google']

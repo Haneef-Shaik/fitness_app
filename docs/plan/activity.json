@@ -3017,5 +3017,17 @@
     "by": "session:implementer",
     "at": "2026-12-21T03:51:33.541Z",
     "id": "a-1797825093541-n577j9"
+  },
+  {
+    "kind": "update",
+    "goal": "G20.api",
+    "from": "claimed",
+    "to": "in review",
+    "who": "implementer",
+    "ref": "plan/g20-api@dd4f654e",
+    "note": "attempt 1 handed back, 3/3 boxes, not yet verified (owner asked to stop after running agents finish)",
+    "by": "session:implementer",
+    "at": "2026-12-21T04:38:59.616Z",
+    "id": "a-1797827939616-r4oy7c"
   }
 ]

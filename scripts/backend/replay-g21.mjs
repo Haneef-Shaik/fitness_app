@@ -37,8 +37,8 @@ const PORTS = {
 const SHARED_PORT = /^\s*\w*port\s*=\s*553\d\d\b/m;
 /** A port in another disposable replay's range: 564xx up to 619xx, or 644xx up to 649xx (the G18.api to G20.api replays). */
 const OTHER_REPLAY_PORT = /^\s*\w*port\s*=\s*(?:(?:56[4-9]|5[7-9]\d|60\d|61\d)\d\d|64[4-9]\d\d)\b/m;
-const EXCLUDED =
-  'imgproxy,edge-runtime,studio,logflare,vector,supavisor,realtime,storage-api,postgres-meta';
+/** Storage and the Edge runtime stay on, as in the MB-7 account replay: the account and erasure suites upload and delete objects. */
+const EXCLUDED = 'imgproxy,studio,logflare,vector,supavisor,realtime,postgres-meta';
 
 /** The replay's config.toml text from the repository's. Throws if any shared-stack port or the shared project_id survives. */
 export function g21Config(text) {

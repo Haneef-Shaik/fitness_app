@@ -54,7 +54,8 @@ async function graph({ h, check, ids, gyms, db }) {
             select unnest(array['exercises','programmes','workout_sessions','foods','meal_items','nutrition_targets','body_entries',
               'goals','mutation_outcomes','workout_revisions','consent_events','programme_revisions','food_revisions','recipes',
               'recipe_revisions','food_favourites','body_entry_revisions','goal_revisions','assets','progress_photos',
-              'notifications','private.push_outbox','private.account_exports','private.account_job_operations'])) order by 1`,
+              'notifications','private.push_outbox','private.account_exports','private.account_job_operations',
+              'private.gym_programme_copies'])) order by 1`,
       );
       assert.deepEqual(
         kept.map((row) => row.ref),
@@ -71,8 +72,8 @@ async function graph({ h, check, ids, gyms, db }) {
       );
       assert.equal(
         actorRefs.length,
-        27,
-        'the 25 gym and job actor references, plus the export download audit and the erasure record',
+        43,
+        "the 38 gym, visit, link and job actor references already on main (G18.api and G19.api added 11 to MB-7's 27), plus five G21.api offer references (template and version authors, offer recipient and sender, event actor)",
       );
       assert.ok(
         actorRefs.every((row) => row.action === 'r'),
@@ -194,6 +195,8 @@ const PRD_EXPORT_LIST = {
   'goals: Goal/GoalRevision': ['goals', 'goal_revisions'],
   'Asset (private assets)': ['assets'],
   'notification inbox': ['notifications'],
+  // G21.api: where each accepted gym programme came from (the copy itself is in programmes). The member's own record, so exported.
+  'gym programme provenance': ['gym_programme_copies'],
 };
 const WORKER = 'mb7-verify-worker';
 
@@ -202,6 +205,19 @@ async function exportChecks({ h, check, ids, db, target }) {
   const b = await activeMember(h, 'export-b', ids);
   const seeded = await seedMember(h, a, target);
   const theirs = await seedMember(h, b, target);
+  // G21.api: one provenance row for each seeded programme, as accepting a gym offer would leave (the copy itself is the programme).
+  for (const [member, ids] of [
+    [a, seeded],
+    [b, theirs],
+  ])
+    assert.equal(
+      db.psql([
+        '-c',
+        `insert into private.gym_programme_copies(offer_id, owner_id, programme_id, gym_id, gym_name, template_id, template_name, template_version) values ('${randomUUID()}', '${member.id}', '${ids.programmeId}', '${randomUUID()}', 'Export test gym', '${randomUUID()}', 'Export test template', 1)`,
+      ]).status,
+      0,
+      'a provenance row is seeded',
+    );
   const run = () => runAccountJobs(h.call, { worker: WORKER, kinds: ['account.export'] });
   let exportId;
   let job;

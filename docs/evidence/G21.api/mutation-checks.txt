@@ -1,142 +1,104 @@
 CAUGHT accept-copies-latest-version (offers): accepting must copy the offered version, not the template head
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - AC26: a v1 offer stays v1 after a v2 edit, and acceptance copies exactly version 1 into a private programme that is not current
     not ok - AC26: accepting twice yields one owned copy (a repeat returns the same programme and adds no row)
-    ... and 1 more failing checks
+    not ok - AC26: the copy survives member edits, unlink and template archive; edits never change the template; a repeat accept still answers with the same copy
 CAUGHT offer-follows-latest-version (offers): the preview must show the offered version, not the template head
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - AC26: a v1 offer stays v1 after a v2 edit, and acceptance copies exactly version 1 into a private programme that is not current
     not ok - AC26: accepting twice yields one owned copy (a repeat returns the same programme and adds no row)
-    ... and 1 more failing checks
+    not ok - AC26: the copy survives member edits, unlink and template archive; edits never change the template; a repeat accept still answers with the same copy
 CAUGHT accept-repeat-not-idempotent (offers): a repeated accept must answer from the stored copy
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - AC26: accepting twice yields one owned copy (a repeat returns the same programme and adds no row)
     not ok - AC26: six concurrent accepts of one offer make exactly one copy and one first answer
-    ... and 3 more failing checks
+    not ok - the offer state machine matches the shared transition table (packages/domain/fixtures/offer-transitions.v1.json) for every state and action
+    ... and 2 more failing checks
 CAUGHT accept-unlocked (offers): concurrent accepts of one offer are serialised
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - AC26: six concurrent accepts of one offer make exactly one copy and one first answer
     not ok - accept and withdraw race: whichever wins, the offer is either accepted with one copy or withdrawn with none
 CAUGHT accept-not-bound-to-recipient (offers): only the addressee can accept an offer
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - the member reads offers addressed to them through pinned keys, with the offered version's content and no staff-only field
 CAUGHT decline-not-bound-to-recipient (offers): only the addressee can decline an offer
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - the member reads offers addressed to them through pinned keys, with the offered version's content and no staff-only field
 CAUGHT accept-ignores-register-state (offers): an unlinked or archived register row cannot accept
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - a pending offer is not accepted for an archived register row or a closed gym, even if no sweep has run
 CAUGHT accept-ignores-gym-state (offers): a closed or offboarded gym cannot be accepted from
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - a pending offer is not accepted for an archived register row or a closed gym, even if no sweep has run
 CAUGHT accept-flips-after-decline (offers): a declined offer cannot be accepted
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - decline, withdraw and the state rules: a decision is final, a withdrawal cancels only a pending offer, and an accepted copy cannot be revoked by the gym
     not ok - the offer state machine matches the shared transition table (packages/domain/fixtures/offer-transitions.v1.json) for every state and action
 CAUGHT decline-after-accept-allowed (offers): a member cannot decline an accepted offer (the copy is theirs)
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - decline, withdraw and the state rules: a decision is final, a withdrawal cancels only a pending offer, and an accepted copy cannot be revoked by the gym
     not ok - the offer state machine matches the shared transition table (packages/domain/fixtures/offer-transitions.v1.json) for every state and action
 CAUGHT withdraw-accepted-allowed (offers): the gym can never withdraw an accepted copy
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - accept and withdraw race: whichever wins, the offer is either accepted with one copy or withdrawn with none
     not ok - decline, withdraw and the state rules: a decision is final, a withdrawal cancels only a pending offer, and an accepted copy cannot be revoked by the gym
-    ... and 2 more failing checks
+    not ok - the offer state machine matches the shared transition table (packages/domain/fixtures/offer-transitions.v1.json) for every state and action
+    ... and 1 more failing checks
 CAUGHT withdraw-declined-allowed (offers): the shared transition table: withdraw after decline is refused
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - decline, withdraw and the state rules: a decision is final, a withdrawal cancels only a pending offer, and an accepted copy cannot be revoked by the gym
     not ok - the offer state machine matches the shared transition table (packages/domain/fixtures/offer-transitions.v1.json) for every state and action
 CAUGHT withdraw-not-bound-to-gym (offers): another gym's owner cannot withdraw an offer
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - decline, withdraw and the state rules: a decision is final, a withdrawal cancels only a pending offer, and an accepted copy cannot be revoked by the gym
 CAUGHT unlink-sweep-also-takes-accepted (offers): unlinking must never touch an accepted copy
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - AC26: the copy survives member edits, unlink and template archive; edits never change the template; a repeat accept still answers with the same copy
 CAUGHT offboard-sweep-also-takes-accepted (offers): offboarding must never touch an accepted copy
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - AC26: the copy survives gym offboarding, and offboarding withdraws only the pending offers
 CAUGHT unlink-sweep-dropped (offers): unlinking withdraws the pending offers
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - unlinking withdraws the member's pending offers (status only), and the person cannot accept afterwards
 CAUGHT offboard-sweep-dropped (offers): offboarding withdraws the pending offers
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - AC26: the copy survives gym offboarding, and offboarding withdraws only the pending offers
 CAUGHT withdrawn-content-shown (offers): a withdrawn offer shows no content
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - decline, withdraw and the state rules: a decision is final, a withdrawal cancels only a pending offer, and an accepted copy cannot be revoked by the gym
     not ok - unlinking withdraws the member's pending offers (status only), and the person cannot accept afterwards
-    ... and 1 more failing checks
+    not ok - a pending offer is not accepted for an archived register row or a closed gym, even if no sweep has run
 CAUGHT copy-primary-key-dropped (offers): one copy per offer is a primary key
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - AC26: the database itself refuses a second copy for one offer
 CAUGHT offer-guard-dropped (offers): a decided offer and an offer identity cannot change
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - database guards: a decided offer and an offer identity cannot change, versions, events and provenance are append-only, and a second live offer is refused by an index
-MISSED offer-version-reference-loses-gym (offers): an offer cannot name another gym's template version
-    expected a failing check named "database guards:"
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
+CAUGHT offer-version-reference-loses-gym (offers): an offer cannot name another gym's template version
+    not ok - database guards: a decided offer and an offer identity cannot change, versions, events and provenance are append-only, and a second live offer is refused by an index
 CAUGHT versions-append-only-dropped (offers): template versions are immutable
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - database guards: a decided offer and an offer identity cannot change, versions, events and provenance are append-only, and a second live offer is refused by an index
 CAUGHT events-append-only-dropped (offers): offer events are append-only
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - database guards: a decided offer and an offer identity cannot change, versions, events and provenance are append-only, and a second live offer is refused by an index
 CAUGHT events-truncate-guard-dropped (offers): offer events cannot be truncated
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - database guards: a decided offer and an offer identity cannot change, versions, events and provenance are append-only, and a second live offer is refused by an index
 CAUGHT copy-guard-dropped (offers): provenance never changes
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - database guards: a decided offer and an offer identity cannot change, versions, events and provenance are append-only, and a second live offer is refused by an index
 CAUGHT one-pending-index-dropped (offers): one live offer per member and template, by an index
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - database guards: a decided offer and an offer identity cannot change, versions, events and provenance are append-only, and a second live offer is refused by an index
 CAUGHT template-uses-custom-exercises (offers): an owner's private exercise must never reach a member
     not ok - template.save: a template uses catalogue exercises only; the owner's own custom exercise is refused and leaks nothing
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
 CAUGHT template-unknown-day-key-allowed (offers): unknown day keys are refused
     not ok - template.save validation: an invalid template is 422 and stores nothing
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
 CAUGHT template-unknown-prescription-key-allowed (offers): unknown prescription keys are refused
     not ok - template.save validation: an invalid template is 422 and stores nothing
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
 CAUGHT template-empty-allowed (offers): a template needs an exercise
     not ok - template.save validation: an invalid template is 422 and stores nothing
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
 CAUGHT template-reps-order-unchecked (offers): minimum reps must not exceed maximum
     not ok - template.save validation: an invalid template is 422 and stores nothing
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
 CAUGHT template-duplicate-ids-allowed (offers): duplicate day or prescription ids are refused
     not ok - template.save validation: an invalid template is 422 and stores nothing
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
 CAUGHT template-stale-base-allowed (offers): a stale base version is a conflict
     not ok - template versions: a second save is version 2 and version 1 is unchanged; a stale base version is 409 version_changed
     not ok - template reads: the list carries pinned keys, an archived filter works and positions are in order
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
 CAUGHT template-archived-editable (offers): an archived template cannot be edited
     not ok - template archive, restore and move: idempotent, an archived template cannot be edited or newly offered, positions stay a clean sequence
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
 CAUGHT template-create-over-existing (offers): creating over an existing template id is a conflict
     not ok - template versions: a second save is version 2 and version 1 is unchanged; a stale base version is 409 version_changed
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
 CAUGHT template-move-not-resequenced (offers): moving puts the template at the position
     not ok - template archive, restore and move: idempotent, an archived template cannot be edited or newly offered, positions stay a clean sequence
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
 CAUGHT template-archive-filter-ignored (offers): the archived filter works
     not ok - template reads: the list carries pinned keys, an archived filter works and positions are in order
     not ok - template archive, restore and move: idempotent, an archived template cannot be edited or newly offered, positions stay a clean sequence
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
 CAUGHT template-note-leaks-into-version (offers): the staff-only note never enters a version
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - the member reads offers addressed to them through pinned keys, with the offered version's content and no staff-only field
 CAUGHT command-replay-ignored (offers): a replayed command id answers the stored result
     not ok - template.save: a first save is version 1, a replay by command id adds nothing, and a reused command id with other input is refused
     not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
 CAUGHT offboarded-gym-accepts-commands (offers): an offboarded gym is read-only
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - AC26: the copy survives gym offboarding, and offboarding withdraws only the pending offers
 CAUGHT front-desk-may-offer (offers): front desk cannot offer or edit templates
     not ok - roles: owner and manager manage templates and offers; front desk, a linked member, a stranger and another gym may not
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
 CAUGHT member-may-use-staff-routes (privacy): a linked member is not staff
     not ok - AC09: staff cannot record or change measurements, goals, photos or sessions for a member, and a measurement or trainer key is refused at the gym API
     not ok - sweep: every new route answers each persona as intended (owner and manager yes; front desk and a linked member 403; a stranger and another gym 404; no session 401), and the member routes give others nothing
@@ -144,7 +106,6 @@ CAUGHT stranger-gets-403-not-404 (privacy): a stranger and another gym learn not
     not ok - sweep: every new route answers each persona as intended (owner and manager yes; front desk and a linked member 403; a stranger and another gym 404; no session 401), and the member routes give others nothing
 CAUGHT health-scope-tripwire-removed (offers): a retired role, health or measurement key is refused
     not ok - a retired role, health or measurement key in an offer command is refused (403) at any depth
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
 CAUGHT send-allows-foreign-template (offers): another gym's template is 404
     not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
 CAUGHT send-allows-foreign-member (offers): another gym's member is 404
@@ -159,7 +120,6 @@ CAUGHT blocker-member-archived-removed (offers): an archived row cannot be offer
     not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
 CAUGHT blocker-template-archived-removed (offers): an archived template cannot be newly offered
     not ok - template archive, restore and move: idempotent, an archived template cannot be edited or newly offered, positions stay a clean sequence
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
 CAUGHT blocker-pending-removed (offers): one live offer per member and template
     not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
 CAUGHT staff-offers-show-copy-id (privacy): the gym never learns the copy id
@@ -168,16 +128,13 @@ CAUGHT staff-offers-show-copy-id (privacy): the gym never learns the copy id
     not ok - sweep: every new route answers each persona as intended (owner and manager yes; front desk and a linked member 403; a stranger and another gym 404; no session 401), and the member routes give others nothing
     ... and 1 more failing checks
 CAUGHT member-detail-shows-staff-note (offers): the staff-only note never reaches a member
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - the member reads offers addressed to them through pinned keys, with the offered version's content and no staff-only field
 CAUGHT member-list-shows-offering-actor (offers): no staff actor key reaches a member
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - the member reads offers addressed to them through pinned keys, with the offered version's content and no staff-only field
 CAUGHT member-list-not-bound-to-recipient (privacy): a member lists only their own offers
     not ok - sweep: every new route answers each persona as intended (owner and manager yes; front desk and a linked member 403; a stranger and another gym 404; no session 401), and the member routes give others nothing
     not ok - template text typed by staff reaches a member only inside an offer to that member: another member's offer and an unoffered template give nothing
 CAUGHT member-detail-not-bound-to-recipient (offers): a member reads only their own offer
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - the member reads offers addressed to them through pinned keys, with the offered version's content and no staff-only field
 CAUGHT sources-not-bound-to-owner (privacy): a member reads only their own provenance
     not ok - sweep: every new route answers each persona as intended (owner and manager yes; front desk and a linked member 403; a stranger and another gym 404; no session 401), and the member routes give others nothing
@@ -200,14 +157,13 @@ CAUGHT staff-peek-policy-on-programmes (privacy): staff cannot read a member's p
     not ok - every staff role, a stranger and another gym's owner read none of the member's rows, filtered or not
 CAUGHT staff-peek-policy-on-sessions (privacy): staff cannot read a member's workouts
     not ok - every staff role, a stranger and another gym's owner read none of the member's rows, filtered or not
-MISSED staff-insert-policy-on-body-entries (privacy): staff cannot record a member's measurement
-    expected a failing check named "AC09: staff cannot record or change measurements"
+CAUGHT staff-insert-policy-on-body-entries (privacy): staff cannot record a member's measurement
+    not ok - AC09: staff cannot record or change measurements, goals, photos or sessions for a member, and a measurement or trainer key is refused at the gym API
 CAUGHT trainer-role-allowed (privacy): the trainer role value is invalid in the table
     not ok - AC09: the trainer role is invalid everywhere: the staff API, the table constraint, the invite table, and no trainer, coaching or assignment function or column exists
     not ok - sweep: every new route answers each persona as intended (owner and manager yes; front desk and a linked member 403; a stranger and another gym 404; no session 401), and the member routes give others nothing
 CAUGHT registry-row-removed (offers): every new table is registered for export and erasure
-    not ok - offer preview and send: only a linked, adult, current register row is eligible, each blocker is named, and one live offer per member and template
     not ok - MB-7 registry: every new table is registered, the completeness check reports no gap, and a copy is exported and erased with its owner
 
-68 of 70 mutations caught; every guard was restored (fingerprint equal)
-exit 1
+70 of 70 mutations caught; every guard was restored (fingerprint equal)
+exit 0

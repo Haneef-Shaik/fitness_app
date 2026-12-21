@@ -4,3 +4,6 @@ gym offers passed, 25 checks on http://127.0.0.1:65041
 gym offer privacy passed, 13 checks on http://127.0.0.1:65041
 gym offers passed, 25 checks on http://127.0.0.1:65041
 gym offer privacy passed, 13 checks on http://127.0.0.1:65041
+--- after the full mutation pass, on the same replay (final HEAD)
+gym offers passed, 25 checks on http://127.0.0.1:65041
+gym offer privacy passed, 13 checks on http://127.0.0.1:65041

@@ -2921,5 +2921,17 @@
     "by": "session:implementer",
     "at": "2026-12-20T23:08:37.031Z",
     "id": "a-1797808117031-i10pwa"
+  },
+  {
+    "kind": "update",
+    "goal": "G18.app",
+    "from": "claimed",
+    "to": "in review",
+    "who": "implementer",
+    "ref": "plan/g18-app@8c569878",
+    "note": "attempt 1 handed back, 4/4 boxes, ready for verification",
+    "by": "session:implementer",
+    "at": "2026-12-21T01:09:00.398Z",
+    "id": "a-1797815340398-3t8bo9"
   }
 ]

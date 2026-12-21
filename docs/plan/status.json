@@ -538,12 +538,12 @@
       "at": "2026-12-20T23:08:36.982Z"
     },
     "G18.app": {
-      "status": "claimed",
+      "status": "in review",
       "who": "implementer",
-      "ref": "plan/g18-app",
-      "note": "claimed 21 Dec, attempt 1",
+      "ref": "plan/g18-app@8c569878",
+      "note": "attempt 1 handed back, 4/4 boxes, ready for verification",
       "by": "session:implementer",
-      "at": "2026-12-20T23:08:37.031Z"
+      "at": "2026-12-21T01:09:00.398Z"
     }
   }
 }

@@ -188,7 +188,10 @@ describe('linkFailureKind', () => {
     [{ code: '42501', status: 403 }, 'not_active'],
     [new Error('Network request failed'), 'offline'],
     // The shape the app really gets for a dropped line: supabase-js reports a fetch failure as status 0 (code-review finding, G18.app).
-    [Object.assign(new Error('TypeError: Network request failed'), { status: 0, code: '' }), 'offline'],
+    [
+      Object.assign(new Error('TypeError: Network request failed'), { status: 0, code: '' }),
+      'offline',
+    ],
     [{ message: 'TypeError: Network request failed', status: 0, code: '' }, 'offline'],
     [{ message: 'boom', status: 500 }, 'general'],
     [null, 'general'],

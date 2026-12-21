@@ -13,7 +13,7 @@ const ROOM_UNDER = theme.spacing.section + theme.dimensions.touchTarget;
 
 /**
  * QA-3, found by MB-1.offline: on the OnePlus CPH2381 the soft keyboard covered the Password field on the log-in and sign-up
- * screens. On every sign-in and sign-up screen (email and password, A-11 the phone number, A-12 the code, and the new-password
+ * screens. On every sign-in and sign-up screen (email and password, A-12 the address for a code, A-12 the code, and the new-password
  * screen) the lower input and the button under it must be reachable above the open keyboard, at normal and at 200% text.
  */
 const mockWindow = { fontScale: 1 };
@@ -90,7 +90,6 @@ afterEach(() => {
 const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
 const type = (label: string, text: string) =>
   fireEvent.changeText(screen.getByLabelText(label), text);
-const pick = (...labels: string[]) => labels.forEach(press);
 const settle = async () => {
   for (let round = 0; round < 3; round++) await act(async () => {});
 };
@@ -110,12 +109,12 @@ const screens: Record<string, { lowest: string; open: () => Promise<void> }> = {
       press(t('authGetStarted'));
     },
   },
-  'A-11 the phone number': {
-    lowest: 'authPhone',
+  'the address for a code': {
+    lowest: 'authEmail',
     open: async () => {
       await renderThemed(<AuthFlow />);
       press(t('authGetStarted'));
-      pick(t('authMethodPhone'), t('authMethodCode'));
+      press(t('authMethodCode'));
     },
   },
   'A-12 the code': {
@@ -123,8 +122,8 @@ const screens: Record<string, { lowest: string; open: () => Promise<void> }> = {
     open: async () => {
       await renderThemed(<AuthFlow />);
       press(t('authGetStarted'));
-      pick(t('authMethodPhone'), t('authMethodCode'));
-      type(t('authPhone'), '98765 43210');
+      press(t('authMethodCode'));
+      type(t('authEmail'), 'arjun@example.com');
       press(t('authSendCode'));
       await settle();
     },

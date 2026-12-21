@@ -13,7 +13,7 @@ import {
   type EmailProps,
 } from './auth-screen-props';
 import { MethodChoice } from './MethodChoice';
-import { PhoneCodeForm } from './PhoneCodeForm';
+import { EmailCodeForm } from './EmailCodeForm';
 import { ProviderButtons } from './ProviderButtons';
 
 /**
@@ -25,7 +25,7 @@ export function SignUpScreen({
   onLogin,
   ...props
 }: EmailProps & ChoiceProps & { onSent: () => void; onLogin: () => void }) {
-  const { method, onMethod, email, onEmail, phone, onPhone, onCode, onBack } = props;
+  const { method, onMethod, email, onEmail, onCode, onBack } = props;
   const { theme } = useTheme();
   const byCode = method.credential === 'code';
   return (
@@ -42,7 +42,7 @@ export function SignUpScreen({
         {emailAndPassword(method) ? (
           <EmailPasswordSignUp email={email} onEmail={onEmail} onSent={onSent} />
         ) : (
-          <PhoneCodeForm purpose="signup" {...{ method, email, onEmail, phone, onPhone, onCode }} />
+          <EmailCodeForm email={email} onEmail={onEmail} onCode={onCode} />
         )}
       </View>
       <AppText tone="muted" variant="caption">

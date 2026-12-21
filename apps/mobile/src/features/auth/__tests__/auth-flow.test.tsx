@@ -251,10 +251,12 @@ describe('Google on the sign-up and log-in screens', () => {
 });
 
 describe('the sign-in form, redesigned', () => {
-  it('asks email-or-phone and password-or-code as two named single-choice groups', async () => {
+  it('asks password-or-code as one named single-choice group, and offers no phone sign-in', async () => {
     await openSignUp();
-    for (const key of ['authMethodIdentityTitle', 'authMethodCredentialTitle'] as const)
-      expect(screen.getByLabelText(t(key)).props.accessibilityRole).toBe('radiogroup');
+    expect(screen.getByLabelText(t('authMethodCredentialTitle')).props.accessibilityRole).toBe(
+      'radiogroup',
+    );
+    expect(screen.queryByLabelText(t('authMethodPhone'))).toBeNull();
   });
 
   it('shows and hides the password from an eye button inside the field, and says which it will do', async () => {

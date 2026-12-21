@@ -4,18 +4,17 @@ import { useTheme } from '@/theme';
 import { AppText, Icon } from '@/ui';
 import type { IconName } from '@/ui/icon-glyphs';
 
-export type Identity = 'email' | 'phone';
 export type Credential = 'password' | 'code';
+/** How the member proves the email address is theirs. Sign-in is by email only (owner, 21 Dec 2026: no phone sign-in). */
 export interface Method {
-  readonly identity: Identity;
   readonly credential: Credential;
 }
-export const DEFAULT_METHOD: Method = { identity: 'email', credential: 'password' };
+export const DEFAULT_METHOD: Method = { credential: 'password' };
 
 /**
- * The two questions of sign-in (D24), each a quiet segmented control: email or phone, then a password or a one-time code.
- * They stay neutral so the screen's one lime action stays the loud thing. The questions name the groups for a screen
- * reader; a chosen segment shows a check and a raised fill, not only a colour.
+ * The one question of email sign-in: a password, or a one-time code sent to the address. It is a quiet segmented control, so
+ * the screen's one lime action stays the loud thing. The question names the group for a screen reader; the chosen segment shows
+ * a check and a raised fill, not only a colour.
  */
 export function MethodChoice({
   method,
@@ -24,28 +23,8 @@ export function MethodChoice({
   method: Method;
   onMethod: (next: Method) => void;
 }) {
-  const { theme } = useTheme();
   return (
-    <View style={{ gap: theme.spacing.sm }}>
-      <Segmented
-        label={t('authMethodIdentityTitle')}
-        items={[
-          {
-            key: 'email',
-            label: t('authMethodEmail'),
-            icon: 'mail',
-            selected: method.identity === 'email',
-            onPress: () => onMethod({ ...method, identity: 'email' }),
-          },
-          {
-            key: 'phone',
-            label: t('authMethodPhone'),
-            icon: 'smartphone',
-            selected: method.identity === 'phone',
-            onPress: () => onMethod({ ...method, identity: 'phone' }),
-          },
-        ]}
-      />
+    <View>
       <Segmented
         label={t('authMethodCredentialTitle')}
         items={[
@@ -54,14 +33,14 @@ export function MethodChoice({
             label: t('authMethodPassword'),
             icon: 'password',
             selected: method.credential === 'password',
-            onPress: () => onMethod({ ...method, credential: 'password' }),
+            onPress: () => onMethod({ credential: 'password' }),
           },
           {
             key: 'code',
             label: t('authMethodCode'),
             icon: 'pin',
             selected: method.credential === 'code',
-            onPress: () => onMethod({ ...method, credential: 'code' }),
+            onPress: () => onMethod({ credential: 'code' }),
           },
         ]}
       />

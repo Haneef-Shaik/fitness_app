@@ -4,8 +4,8 @@ import { AuthFlow } from '../AuthFlow';
 import { CODE_LIFE_SECONDS, MAX_CODE_ATTEMPTS, RESEND_SECONDS } from '../code-rules';
 import { renderThemed } from './support';
 
-// G13.test (D24): sign-in by email or phone, by password or by a one-time code: the method choice, A-11 (phone) and A-12 (code),
-// in English and Hindi, with every error state. The server is a double; its answers are the real ones (codes seen on the replay).
+// G13.test (D24): sign-in by email, by password or by a one-time code: the method choice and A-12 (code), in English and Hindi,
+// with every error state. Phone sign-in was removed on 21 Dec 2026 (owner). The server is a double; its answers are the real ones.
 const mockAuth = {
   signUp: jest.fn(),
   signInWithPassword: jest.fn(),
@@ -39,10 +39,8 @@ jest.mock('../provider-sign-in', () => ({
   providerOutcomeKey: jest.requireActual('../provider-sign-in').providerOutcomeKey,
 }));
 
-const PHONE = '98765 43210';
-const E164 = '+919876543210';
+const EMAIL = 'arjun@example.com';
 const CODE = '654321';
-const PASSWORD = 'a long enough phrase';
 const ok = { data: {}, error: null };
 const fail = (code: string, status = 400) => ({
   data: {},
@@ -70,20 +68,15 @@ const settle = async () => {
 const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
 const type = (label: string, text: string) =>
   fireEvent.changeText(screen.getByLabelText(label), text);
-const pick = (...labels: string[]) => labels.forEach(press);
 
 async function open(screenLabel: 'authGetStarted' | 'authHaveAccount') {
   await renderThemed(<AuthFlow />);
   press(t(screenLabel));
 }
-async function toCodeScreen(
-  identity: 'phone' | 'email' = 'phone',
-  flow: 'authGetStarted' | 'authHaveAccount' = 'authGetStarted',
-) {
+async function toCodeScreen(flow: 'authGetStarted' | 'authHaveAccount' = 'authGetStarted') {
   await open(flow);
-  pick(t(identity === 'phone' ? 'authMethodPhone' : 'authMethodEmail'), t('authMethodCode'));
-  if (identity === 'phone') type(t('authPhone'), PHONE);
-  else type(t('authEmail'), 'arjun@example.com');
+  press(t('authMethodCode'));
+  type(t('authEmail'), EMAIL);
   press(t('authSendCode'));
   await settle();
 }
@@ -95,65 +88,54 @@ async function submitCode(code = CODE) {
 
 describe('the method choice on the sign-up and log-in screens', () => {
   it.each(['authGetStarted', 'authHaveAccount'] as const)(
-    '%s: offers email or phone and password or code, email and password first',
+    '%s: offers a password or a code, password first, and no phone route',
     async (flow) => {
       await open(flow);
-      for (const key of [
-        'authMethodEmail',
-        'authMethodPhone',
-        'authMethodPassword',
-        'authMethodCode',
-      ] as const)
-        expect(screen.getByLabelText(t(key))).toBeTruthy();
-      expect(screen.getByLabelText(t('authMethodEmail')).props.accessibilityState.checked).toBe(
-        true,
-      );
       expect(screen.getByLabelText(t('authMethodPassword')).props.accessibilityState.checked).toBe(
         true,
       );
+      expect(screen.getByLabelText(t('authMethodCode')).props.accessibilityState.checked).toBe(
+        false,
+      );
       expect(screen.getByLabelText(t('authEmail'))).toBeTruthy();
+      expect(screen.queryByLabelText(t('authMethodPhone'))).toBeNull();
+      expect(screen.queryByLabelText(t('authPhone'))).toBeNull();
     },
   );
 
-  it('shows the fields of the chosen method: a phone number with a password, or only the number for a code', async () => {
+  it('a code needs only the address: no password field, and the send button', async () => {
     await open('authGetStarted');
-    press(t('authMethodPhone'));
-    expect(screen.getByLabelText(t('authPhone'))).toBeTruthy();
-    expect(screen.getByLabelText(t('authPassword'))).toBeTruthy();
-    expect(screen.queryByLabelText(t('authEmail'))).toBeNull();
     press(t('authMethodCode'));
+    expect(screen.getByLabelText(t('authEmail'))).toBeTruthy();
     expect(screen.queryByLabelText(t('authPassword'))).toBeNull();
     expect(screen.getByLabelText(t('authSendCode'))).toBeTruthy();
-    expect(screen.getByText(t('authPhoneHelp'))).toBeTruthy();
   });
 
-  it('keeps the chosen method when moving between sign up and log in, and the typed email', async () => {
+  it('keeps the chosen method when moving between sign up and log in', async () => {
     await open('authGetStarted');
-    pick(t('authMethodPhone'), t('authMethodCode'));
+    press(t('authMethodCode'));
     press(t('authHaveAccount'));
-    expect(screen.getByLabelText(t('authMethodPhone')).props.accessibilityState.checked).toBe(true);
     expect(screen.getByLabelText(t('authMethodCode')).props.accessibilityState.checked).toBe(true);
   });
 });
 
-describe('phone and code (A-11, A-12): sign up and sign in are one call, as the server creates the account when the number is new', () => {
+describe('email and code (A-12): sign up and sign in are one call, as the server creates the account when the address is new', () => {
   it.each(['authGetStarted', 'authHaveAccount'] as const)(
-    '%s: sends a code to the number as E.164 and opens the code screen with the number masked',
+    '%s: sends a code to the address and opens the code screen naming it',
     async (flow) => {
-      await toCodeScreen('phone', flow);
+      await toCodeScreen(flow);
       expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({
-        phone: E164,
-        options: { shouldCreateUser: true },
+        email: EMAIL,
+        options: { shouldCreateUser: true, emailRedirectTo: 'fitlog://auth/callback' },
       });
-      expect(screen.getByText(tf('authCodeBodyPhone', { target: '+91 ••••••3210' }))).toBeTruthy();
-      expect(screen.queryByText(/98765/)).toBeNull();
+      expect(screen.getByText(tf('authCodeBodyEmail', { target: EMAIL }))).toBeTruthy();
     },
   );
 
-  it('verifies the code as an SMS code for that number and shows no error when the server accepts it', async () => {
+  it('verifies the code as an email code and shows no error when the server accepts it', async () => {
     await toCodeScreen();
     await submitCode();
-    expect(mockAuth.verifyOtp).toHaveBeenCalledWith({ phone: E164, token: CODE, type: 'sms' });
+    expect(mockAuth.verifyOtp).toHaveBeenCalledWith({ email: EMAIL, token: CODE, type: 'email' });
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -169,20 +151,20 @@ describe('phone and code (A-11, A-12): sign up and sign in are one call, as the 
     expect(screen.getByText(t('authErrCodeFormat'))).toBeTruthy();
   });
 
-  it('refuses a malformed number without asking the server', async () => {
-    await open('authGetStarted');
-    pick(t('authMethodPhone'), t('authMethodCode'));
-    type(t('authPhone'), '12345');
+  it('refuses a malformed address without asking the server', async () => {
+    await open('authHaveAccount');
+    press(t('authMethodCode'));
+    type(t('authEmail'), 'nope');
     press(t('authSendCode'));
     await settle();
-    expect(screen.getByText(t('authErrInvalidPhone'))).toBeTruthy();
+    expect(screen.getByText(t('authErrInvalidEmail'))).toBeTruthy();
     expect(mockAuth.signInWithOtp).not.toHaveBeenCalled();
   });
 
-  it('goes back to the number with the change button, keeping what was typed', async () => {
+  it('change email goes back to the address, keeping what was typed', async () => {
     await toCodeScreen();
-    press(t('authChangePhone'));
-    expect((screen.getByLabelText(t('authPhone')).props as { value: string }).value).toBe(PHONE);
+    press(t('authChangeEmail'));
+    expect((screen.getByLabelText(t('authEmail')).props as { value: string }).value).toBe(EMAIL);
   });
 });
 
@@ -222,8 +204,8 @@ describe('every error state of the code screen', () => {
     press(t('authCodeResend'));
     await settle();
     expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({
-      phone: E164,
-      options: { shouldCreateUser: true },
+      email: EMAIL,
+      options: { shouldCreateUser: true, emailRedirectTo: 'fitlog://auth/callback' },
     });
     expect(screen.getByText(t('authCodeResent'))).toBeTruthy();
     expect(screen.queryByText(t('authErrCodeLocked'))).toBeNull();
@@ -261,20 +243,19 @@ describe('every error state of the code screen', () => {
   });
 
   it.each([
-    ['sms_send_failed', 422, 'authErrSmsFailed'],
-    ['over_sms_send_rate_limit', 429, 'authErrRateLimited'],
-    ['phone_provider_disabled', 400, 'authErrPhoneOff'],
+    ['over_email_send_rate_limit', 429, 'authErrRateLimited'],
+    ['unexpected_failure', 500, 'authErrGeneric'],
   ] as const)(
-    'sending the first code fails with %s: shows %s and stays on the number',
+    'sending the first code fails with %s: shows %s and stays on the address',
     async (code, status, key) => {
       mockAuth.signInWithOtp.mockResolvedValue(fail(code, status));
       await open('authGetStarted');
-      pick(t('authMethodPhone'), t('authMethodCode'));
-      type(t('authPhone'), PHONE);
+      press(t('authMethodCode'));
+      type(t('authEmail'), EMAIL);
       press(t('authSendCode'));
       await settle();
       expect(screen.getByText(t(key))).toBeTruthy();
-      expect(screen.getByLabelText(t('authPhone'))).toBeTruthy();
+      expect(screen.getByLabelText(t('authEmail'))).toBeTruthy();
       expect(screen.queryByText(/raw server text/)).toBeNull();
     },
   );
@@ -298,7 +279,7 @@ describe('every error state of the code screen', () => {
     await act(async () => {
       jest.advanceTimersByTime(RESEND_SECONDS * 1000);
     });
-    mockAuth.signInWithOtp.mockResolvedValue(fail('over_sms_send_rate_limit', 429));
+    mockAuth.signInWithOtp.mockResolvedValue(fail('over_email_send_rate_limit', 429));
     press(t('authCodeResend'));
     await settle();
     expect(screen.getByText(t('authErrRateLimited'))).toBeTruthy();
@@ -313,117 +294,13 @@ describe('every error state of the code screen', () => {
   });
 });
 
-describe('email and code', () => {
-  it('asks for a code by email, shows the address, and verifies it as an email code', async () => {
-    await toCodeScreen('email');
-    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({
-      email: 'arjun@example.com',
-      options: { shouldCreateUser: true, emailRedirectTo: 'fitlog://auth/callback' },
-    });
-    expect(screen.getByText(tf('authCodeBodyEmail', { target: 'arjun@example.com' }))).toBeTruthy();
-    await submitCode();
-    expect(mockAuth.verifyOtp).toHaveBeenCalledWith({
-      email: 'arjun@example.com',
-      token: CODE,
-      type: 'email',
-    });
-  });
-
-  it('refuses a malformed address without asking the server', async () => {
-    await open('authHaveAccount');
-    press(t('authMethodCode'));
-    type(t('authEmail'), 'nope');
-    press(t('authSendCode'));
-    await settle();
-    expect(screen.getByText(t('authErrInvalidEmail'))).toBeTruthy();
-    expect(mockAuth.signInWithOtp).not.toHaveBeenCalled();
-  });
-
-  it('change email goes back to the address', async () => {
-    await toCodeScreen('email');
-    press(t('authChangeEmail'));
-    expect((screen.getByLabelText(t('authEmail')).props as { value: string }).value).toBe(
-      'arjun@example.com',
-    );
-  });
-});
-
-describe('phone and password', () => {
-  it('sign up: sends the number and password, then opens the code screen to confirm the phone', async () => {
-    await open('authGetStarted');
-    press(t('authMethodPhone'));
-    type(t('authPhone'), PHONE);
-    type(t('authPassword'), PASSWORD);
-    press(t('authCreateAction'));
-    await settle();
-    expect(mockAuth.signUp).toHaveBeenCalledWith({ phone: E164, password: PASSWORD });
-    expect(screen.getByLabelText(t('authCodeLabel'))).toBeTruthy();
-    await submitCode();
-    expect(mockAuth.verifyOtp).toHaveBeenCalledWith({ phone: E164, token: CODE, type: 'sms' });
-  });
-
-  it('sign up: a short password is refused before the server is asked', async () => {
-    await open('authGetStarted');
-    press(t('authMethodPhone'));
-    type(t('authPhone'), PHONE);
-    type(t('authPassword'), 'short');
-    press(t('authCreateAction'));
-    await settle();
-    expect(screen.getByText(t('authErrPasswordShort'))).toBeTruthy();
-    expect(mockAuth.signUp).not.toHaveBeenCalled();
-  });
-
-  it('log in: signs in with the number and password', async () => {
-    await open('authHaveAccount');
-    press(t('authMethodPhone'));
-    type(t('authPhone'), PHONE);
-    type(t('authPassword'), PASSWORD);
-    press(t('authLoginAction'));
-    await settle();
-    expect(mockAuth.signInWithPassword).toHaveBeenCalledWith({ phone: E164, password: PASSWORD });
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('log in: a wrong password is worded for a number, and an unverified phone is sent a code to verify', async () => {
-    mockAuth.signInWithPassword.mockResolvedValue(fail('invalid_credentials'));
-    await open('authHaveAccount');
-    press(t('authMethodPhone'));
-    type(t('authPhone'), PHONE);
-    type(t('authPassword'), PASSWORD);
-    press(t('authLoginAction'));
-    await settle();
-    expect(screen.getByText(t('authErrBadPhoneLogin'))).toBeTruthy();
-    mockAuth.signInWithPassword.mockResolvedValue(fail('phone_not_confirmed'));
-    press(t('authLoginAction'));
-    await settle();
-    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({
-      phone: E164,
-      options: { shouldCreateUser: true },
-    });
-    expect(screen.getByLabelText(t('authCodeLabel'))).toBeTruthy();
-  });
-
-  it('log in: a blank number or password is refused without asking the server', async () => {
-    await open('authHaveAccount');
-    press(t('authMethodPhone'));
-    press(t('authLoginAction'));
-    await settle();
-    expect(screen.getByText(t('authErrInvalidPhone'))).toBeTruthy();
-    type(t('authPhone'), PHONE);
-    press(t('authLoginAction'));
-    await settle();
-    expect(screen.getByText(t('authErrBadPhoneLogin'))).toBeTruthy();
-    expect(mockAuth.signInWithPassword).not.toHaveBeenCalled();
-  });
-});
-
 describe('in Hindi', () => {
-  it('draws the method choice, the number screen and every code-screen state from the Hindi copy', async () => {
+  it('draws the method choice and every code-screen state from the Hindi copy', async () => {
     setCurrentLocale('hi');
     mockAuth.verifyOtp.mockResolvedValue(fail('otp_expired', 403));
     await toCodeScreen();
     expect(screen.getByText('अपना कोड डालें')).toBeTruthy();
-    expect(screen.getByText(tf('authCodeBodyPhone', { target: '+91 ••••••3210' }))).toBeTruthy();
+    expect(screen.getByText(tf('authCodeBodyEmail', { target: EMAIL }))).toBeTruthy();
     await submitCode();
     expect(screen.getByText(t('authErrCodeWrong'))).toBeTruthy();
     expect(screen.getByText(tf('authCodeTriesLeft', { count: 4 }))).toBeTruthy();
@@ -431,20 +308,15 @@ describe('in Hindi', () => {
 });
 
 describe('what is never logged or shown', () => {
-  it('writes neither the code, the password nor the full number to the console, and shows no server text', async () => {
+  it('writes the code to no console, and shows no server text', async () => {
     const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) =>
       jest.spyOn(console, level).mockImplementation(() => {}),
     );
     mockAuth.verifyOtp.mockResolvedValue(fail('otp_expired', 403));
-    await open('authGetStarted');
-    press(t('authMethodPhone'));
-    type(t('authPhone'), PHONE);
-    type(t('authPassword'), PASSWORD);
-    press(t('authCreateAction'));
-    await settle();
+    await toCodeScreen();
     await submitCode();
     const written = JSON.stringify(spies.flatMap((spy) => spy.mock.calls));
-    for (const secret of [CODE, PASSWORD, '9876543210']) expect(written).not.toContain(secret);
+    expect(written).not.toContain(CODE);
     expect(screen.queryByText(/raw server text/)).toBeNull();
     spies.forEach((spy) => spy.mockRestore());
   });

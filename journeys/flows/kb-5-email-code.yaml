@@ -1,6 +1,7 @@
-# Part 5 (A-11): sign up by phone with a one-time code, Phone number focused.
+# Part 5 (A-12 by email): sign up with a one-time code sent to the address, Email focused. Sign-in is by email only
+# (owner, 21 Dec 2026: no phone sign-in).
 appId: ${APP_ID}
-name: KB part 5, A-11 phone number focused
+name: KB part 5, email code address focused
 ---
 - launchApp
 - runFlow: common/dismiss-system-dialog.yaml
@@ -14,20 +15,15 @@ name: KB part 5, A-11 phone number focused
     visible: 'Create your account'
     timeout: 15000
 - scrollUntilVisible:
-    element: 'Use phone'
-    timeout: 60000
-    visibilityPercentage: 50
-- tapOn: 'Use phone'
-- scrollUntilVisible:
     element: 'Use a code'
     timeout: 60000
     visibilityPercentage: 50
 - tapOn: 'Use a code'
 - scrollUntilVisible:
-    element: 'Phone number'
+    element: 'Email'
     timeout: 60000
     visibilityPercentage: 50
-- tapOn: 'Phone number'
+- tapOn: 'Email'
 - waitForAnimationToEnd:
     timeout: 3000
-- takeScreenshot: kb-a11-phone
+- takeScreenshot: kb-a12-email

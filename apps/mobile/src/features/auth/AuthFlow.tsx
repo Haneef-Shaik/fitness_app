@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocale } from '@/lib/i18n';
 import type { CodeTarget } from './auth-requests';
-import { CodeEntry, type CodeNotice } from './CodeEntry';
+import { CodeEntry } from './CodeEntry';
 import { RESEND_SECONDS } from './code-rules';
 import { ResetRequest, VerifyEmail } from './EmailLinkScreens';
 import { LogInScreen } from './LogInScreen';
@@ -14,24 +14,21 @@ export { RESEND_SECONDS };
 
 /**
  * The signed-out screens: welcome (A-02), sign up (A-03), log in (A-04), reset request (A-05a), verify email (A-06) and, for
- * the other methods of D24, the phone number (A-11) and the code (A-12). The chosen method, the email and the phone survive moving
- * between sign up, log in and the code screen.
+ * an emailed one-time code (A-12). Sign-in is by email only: Google, a password or a code. The chosen method and the email survive
+ * moving between sign up, log in and the code screen.
  */
 export function AuthFlow() {
   useLocale();
   const [mode, setMode] = useState<Mode>('welcome');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
   const [method, setMethod] = useState<Method>(DEFAULT_METHOD);
   const [target, setTarget] = useState<CodeTarget | null>(null);
   const [origin, setOrigin] = useState<'signup' | 'login'>('signup');
-  const [notice, setNotice] = useState<CodeNotice | undefined>();
   const go = (next: Mode) => setMode(next);
-  const choice = { method, onMethod: setMethod, phone, onPhone: setPhone };
-  const openCode = (from: 'signup' | 'login') => (next: CodeTarget, why?: CodeNotice) => {
+  const choice = { method, onMethod: setMethod };
+  const openCode = (from: 'signup' | 'login') => (next: CodeTarget) => {
     setOrigin(from);
     setTarget(next);
-    setNotice(why);
     go('code');
   };
   switch (mode) {
@@ -76,17 +73,6 @@ export function AuthFlow() {
     case 'verify':
       return <VerifyEmail email={email} onChangeEmail={() => go('signup')} />;
     case 'code':
-      return (
-        target && (
-          <CodeEntry
-            key={targetKey(target)}
-            target={target}
-            notice={notice}
-            onChange={() => go(origin)}
-          />
-        )
-      );
+      return target && <CodeEntry key={target.email} target={target} onChange={() => go(origin)} />;
   }
 }
-
-const targetKey = (target: CodeTarget) => (target.kind === 'phone' ? target.phone : target.email);

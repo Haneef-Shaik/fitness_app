@@ -4,7 +4,7 @@ import { AuthFlow } from '../AuthFlow';
 import { CODE_LIFE_SECONDS, MAX_CODE_ATTEMPTS } from '../code-rules';
 import { renderThemed } from './support';
 
-// G13.test (D24): every A-11 and A-12 error state, drawn from the real screens, asserted against the literal English and Hindi text
+// G13.test (D24): every A-12 error state of the emailed code (no phone sign-in since 21 Dec 2026), drawn from the real screens, asserted against the literal English and Hindi text
 // (not against t(), which could not tell a missing translation from a right one). The server is a double with the real answers.
 const mockAuth = {
   signUp: jest.fn(),
@@ -39,10 +39,8 @@ jest.mock('../provider-sign-in', () => ({
   providerOutcomeKey: jest.requireActual('../provider-sign-in').providerOutcomeKey,
 }));
 
-const PHONE = '98765 43210';
-const E164 = '+919876543210';
+const EMAIL = 'arjun@example.com';
 const CODE = '654321';
-const PASSWORD = 'a long enough phrase';
 const ok = { data: {}, error: null };
 const fail = (code: string, status = 400) => ({
   data: {},
@@ -70,7 +68,6 @@ const settle = async () => {
 const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
 const type = (label: string, text: string) =>
   fireEvent.changeText(screen.getByLabelText(label), text);
-const pick = (...labels: string[]) => labels.forEach(press);
 
 async function open(screenLabel: 'authGetStarted' | 'authHaveAccount') {
   await renderThemed(<AuthFlow />);
@@ -83,44 +80,26 @@ async function submitCode(code = CODE) {
 }
 
 type Text = Record<
-  | 'invalidPhone'
-  | 'smsFailed'
-  | 'rateLimited'
-  | 'phoneOff'
-  | 'codeFormat'
-  | 'wrong'
-  | 'expired'
-  | 'locked'
-  | 'notVerified'
-  | 'badLogin'
-  | 'network',
+  'invalidEmail' | 'rateLimited' | 'codeFormat' | 'wrong' | 'expired' | 'locked' | 'network',
   string
 >;
 const TEXT: Record<'en' | 'hi', Text> = {
   en: {
-    invalidPhone: 'Enter your 10-digit mobile number.',
-    smsFailed: 'We could not send a code to that number. Check the number, or sign in with email.',
+    invalidEmail: 'Enter an email address like name@example.com.',
     rateLimited: 'Too many tries. Wait a few minutes and try again.',
-    phoneOff: 'Phone sign-in is not available right now. Use email instead.',
     codeFormat: 'Enter the 6 digits of the code.',
     wrong: 'That code is wrong or has expired. Check it, or send a new code.',
     expired: 'This code has expired. Send a new one.',
     locked: 'Too many wrong codes. Send a new code to try again.',
-    notVerified: 'Verify your phone first. We are sending you a code.',
-    badLogin: 'That number and password do not match. Check them and try again.',
     network: 'No connection. Check your internet and try again.',
   },
   hi: {
-    invalidPhone: 'अपना 10 अंकों का मोबाइल नंबर लिखें।',
-    smsFailed: 'हम उस नंबर पर कोड नहीं भेज सके। नंबर जाँचें, या ईमेल से साइन इन करें।',
+    invalidEmail: 'name@example.com जैसा ईमेल पता लिखें।',
     rateLimited: 'बहुत ज़्यादा कोशिशें हुईं। कुछ मिनट रुककर फिर कोशिश करें।',
-    phoneOff: 'फ़ोन से साइन-इन अभी उपलब्ध नहीं है। ईमेल इस्तेमाल करें।',
     codeFormat: 'कोड के 6 अंक लिखें।',
     wrong: 'वह कोड ग़लत है या पुराना हो गया है। जाँचें, या नया कोड भेजें।',
     expired: 'इस कोड का समय पूरा हो गया। नया कोड भेजें।',
     locked: 'बहुत ग़लत कोड डाले गए। दोबारा कोशिश के लिए नया कोड भेजें।',
-    notVerified: 'पहले अपना फ़ोन पक्का करें। हम आपको कोड भेज रहे हैं।',
-    badLogin: 'वह नंबर और पासवर्ड मेल नहीं खाते। जाँचकर फिर कोशिश करें।',
     network: 'कनेक्शन नहीं है। इंटरनेट जाँचें और फिर कोशिश करें।',
   },
 };
@@ -129,38 +108,31 @@ describe.each(['en', 'hi'] as const)('every error state, rendered, in %s', (loca
   const text = TEXT[locale];
   beforeEach(() => setCurrentLocale(locale));
 
-  async function sendToNumber(number = PHONE) {
+  async function sendToAddress(address = EMAIL) {
     await open('authGetStarted');
-    pick(t('authMethodPhone'), t('authMethodCode'));
-    type(t('authPhone'), number);
+    press(t('authMethodCode'));
+    type(t('authEmail'), address);
     press(t('authSendCode'));
     await settle();
   }
   const shows = (message: string) => expect(screen.getByText(message)).toBeTruthy();
 
-  it('a malformed number is refused with its own line and nothing is sent', async () => {
-    await sendToNumber('12345');
-    shows(text.invalidPhone);
+  it('a malformed address is refused with its own line and nothing is sent', async () => {
+    await sendToAddress('nope');
+    shows(text.invalidEmail);
     expect(mockAuth.signInWithOtp).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['sms_send_failed', 422, 'smsFailed'],
-    ['over_sms_send_rate_limit', 429, 'rateLimited'],
-    ['phone_provider_disabled', 400, 'phoneOff'],
-  ] as const)(
-    'sending the code fails with %s: the line is shown and the number stays',
-    async (code, status, state) => {
-      mockAuth.signInWithOtp.mockResolvedValue(fail(code, status));
-      await sendToNumber();
-      shows(text[state]);
-      expect(screen.getByLabelText(t('authPhone'))).toBeTruthy();
-      expect(screen.queryByText(/raw server text/)).toBeNull();
-    },
-  );
+  it('sending the code is rate limited: the line is shown and the address stays', async () => {
+    mockAuth.signInWithOtp.mockResolvedValue(fail('over_email_send_rate_limit', 429));
+    await sendToAddress();
+    shows(text.rateLimited);
+    expect(screen.getByLabelText(t('authEmail'))).toBeTruthy();
+    expect(screen.queryByText(/raw server text/)).toBeNull();
+  });
 
   it('a code of the wrong length is refused on the screen, without asking the server', async () => {
-    await sendToNumber();
+    await sendToAddress();
     await submitCode('123');
     shows(text.codeFormat);
     expect(mockAuth.verifyOtp).not.toHaveBeenCalled();
@@ -168,7 +140,7 @@ describe.each(['en', 'hi'] as const)('every error state, rendered, in %s', (loca
 
   it('a wrong code says so; five wrong codes lock the screen', async () => {
     mockAuth.verifyOtp.mockResolvedValue(fail('otp_expired', 403));
-    await sendToNumber();
+    await sendToAddress();
     await submitCode();
     shows(text.wrong);
     for (let i = 1; i < MAX_CODE_ATTEMPTS; i++) await submitCode();
@@ -177,7 +149,7 @@ describe.each(['en', 'hi'] as const)('every error state, rendered, in %s', (loca
 
   it('a code left for five minutes is shown as expired', async () => {
     jest.useFakeTimers();
-    await sendToNumber();
+    await sendToAddress();
     await act(async () => {
       jest.advanceTimersByTime((CODE_LIFE_SECONDS + 1) * 1000);
     });
@@ -185,38 +157,12 @@ describe.each(['en', 'hi'] as const)('every error state, rendered, in %s', (loca
   });
 
   it('a lost connection while verifying is said in words', async () => {
-    await sendToNumber();
+    await sendToAddress();
     mockAuth.verifyOtp.mockResolvedValue({
       data: {},
       error: { status: 0, message: 'fetch failed' },
     });
     await submitCode();
     shows(text.network);
-  });
-
-  async function logInByPhone() {
-    await open('authHaveAccount');
-    press(t('authMethodPhone'));
-    type(t('authPhone'), PHONE);
-    type(t('authPassword'), PASSWORD);
-    press(t('authLoginAction'));
-    await settle();
-  }
-
-  it('log in by phone and password: a wrong password is worded for a number', async () => {
-    mockAuth.signInWithPassword.mockResolvedValue(fail('invalid_credentials'));
-    await logInByPhone();
-    shows(text.badLogin);
-  });
-
-  it('log in by phone and password with an unverified phone: a code is sent and A-12 says why', async () => {
-    mockAuth.signInWithPassword.mockResolvedValue(fail('phone_not_confirmed'));
-    await logInByPhone();
-    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({
-      phone: E164,
-      options: { shouldCreateUser: true },
-    });
-    expect(screen.getByLabelText(t('authCodeLabel'))).toBeTruthy();
-    shows(text.notVerified);
   });
 });

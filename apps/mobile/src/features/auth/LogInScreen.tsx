@@ -8,7 +8,7 @@ import { AuthFrame, ErrorLine, FieldIcon, PasswordField, TextLink } from './Auth
 import { authFailureKey, emailProblem } from './auth-rules';
 import { emailAndPassword, type ChoiceProps, type EmailProps } from './auth-screen-props';
 import { MethodChoice } from './MethodChoice';
-import { PhoneCodeForm } from './PhoneCodeForm';
+import { EmailCodeForm } from './EmailCodeForm';
 import { ProviderButtons } from './ProviderButtons';
 
 /**
@@ -22,7 +22,7 @@ export function LogInScreen({
   ...props
 }: EmailProps &
   ChoiceProps & { onForgot: () => void; onUnverified: () => void; onSignUp: () => void }) {
-  const { method, onMethod, email, onEmail, phone, onPhone, onCode, onBack } = props;
+  const { method, onMethod, email, onEmail, onCode, onBack } = props;
   const { theme } = useTheme();
   const byCode = method.credential === 'code';
   return (
@@ -44,7 +44,7 @@ export function LogInScreen({
             onUnverified={onUnverified}
           />
         ) : (
-          <PhoneCodeForm purpose="login" {...{ method, email, onEmail, phone, onPhone, onCode }} />
+          <EmailCodeForm email={email} onEmail={onEmail} onCode={onCode} />
         )}
       </View>
     </AuthFrame>

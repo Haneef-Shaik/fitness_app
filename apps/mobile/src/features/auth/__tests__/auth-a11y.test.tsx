@@ -15,7 +15,7 @@ import { renderThemed } from './support';
 const TOUCH_TARGET = createTheme(momentum, 'light', 'android').dimensions.touchTarget;
 
 /**
- * QA-3 box 2: every sign-in and sign-up screen (log in, sign up, A-11 the phone number, A-12 the code, the new-password
+ * QA-3 box 2: every sign-in and sign-up screen (log in, sign up, A-12 the address for a code, A-12 the code, the new-password
  * screen) gives a screen reader a role and a name on every control and 48 dp to press, at normal and at 200% text, in English
  * and in Hindi. Device notes are in docs/evidence/a11y-audit.md.
  */
@@ -77,7 +77,6 @@ afterEach(() => setCurrentLocale(undefined));
 const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
 const type = (label: string, text: string) =>
   fireEvent.changeText(screen.getByLabelText(label), text);
-const pick = (...labels: string[]) => labels.forEach(press);
 const settle = async () => {
   for (let round = 0; round < 3; round++) await act(async () => {});
 };
@@ -91,16 +90,16 @@ const screens: Record<string, () => Promise<void>> = {
     await renderThemed(<AuthFlow />);
     press(t('authGetStarted'));
   },
-  'A-11 the phone number': async () => {
+  'the address for a code': async () => {
     await renderThemed(<AuthFlow />);
     press(t('authGetStarted'));
-    pick(t('authMethodPhone'), t('authMethodCode'));
+    press(t('authMethodCode'));
   },
   'A-12 the code': async () => {
     await renderThemed(<AuthFlow />);
     press(t('authGetStarted'));
-    pick(t('authMethodPhone'), t('authMethodCode'));
-    type(t('authPhone'), '98765 43210');
+    press(t('authMethodCode'));
+    type(t('authEmail'), 'arjun@example.com');
     press(t('authSendCode'));
     await settle();
   },

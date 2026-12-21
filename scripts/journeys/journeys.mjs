@@ -432,12 +432,14 @@ export const JOURNEYS = Object.freeze({
           check: 'action',
         },
       },
-      { flow: 'kb-5-phone.yaml' },
-      { keyboardCheck: { name: 'A-11 phone number', action: 'Send me a code', check: 'input' } },
+      { flow: 'kb-5-email-code.yaml' },
+      {
+        keyboardCheck: { name: 'A-12 email for a code', action: 'Send me a code', check: 'input' },
+      },
       { flow: 'kb-reach-action.yaml' },
       {
         keyboardCheck: {
-          name: 'A-11 phone number, action reached',
+          name: 'A-12 email for a code, action reached',
           action: 'Send me a code',
           check: 'action',
         },

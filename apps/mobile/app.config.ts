@@ -46,6 +46,16 @@ const config: ExpoConfig = {
     // at build time and is skipped without it (or with SENTRY_DISABLE_AUTO_UPLOAD=true).
     ['@sentry/react-native/expo', { organization: 'fitlog-m6', project: 'fitlog-app' }],
     'expo-sharing',
+    // G19.app: the camera reads the gym's poster QR code and nothing else. No microphone, and no location permission anywhere:
+    // the app sends no coordinate (PRD 15.1), so it never asks for one.
+    [
+      'expo-camera',
+      {
+        cameraPermission: 'FitLog uses the camera only to read your gym’s poster QR code when you check in.',
+        microphonePermission: false,
+        recordAudioAndroid: false,
+      },
+    ],
     ['expo-sqlite', { useSQLCipher: true }],
     [
       'expo-splash-screen',

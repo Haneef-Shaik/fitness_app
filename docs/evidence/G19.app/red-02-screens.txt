@@ -1,0 +1,7 @@
+FAIL src/features/gym/checkin/__tests__/checkin-screen.test.tsx
+    Cannot find module '../GymCheckinScreen' from 'src/features/gym/checkin/__tests__/checkin-screen.test.tsx'
+FAIL src/features/gym/__tests__/card-checkin.test.tsx
+Tests:       12 failed, 4 passed, 16 total
+app-config camera test (before the plugin was added):
+  FAIL: asks for the camera only to read the gym poster, and for no microphone and no location
+  Tests: 1 failed, 7 passed, 8 total

@@ -91,4 +91,17 @@ describe('app.config native identity and splash', () => {
     expect(plugin?.[1]).toEqual({ organization: 'fitlog-m6', project: 'fitlog-app' });
     expect(JSON.stringify(config)).not.toMatch(/authToken|SENTRY_AUTH_TOKEN|sntrys_/);
   });
+
+  it('asks for the camera only to read the gym poster, and for no microphone and no location (G19.app, PRD 15.1)', () => {
+    const plugin = config.plugins?.find(
+      (entry): entry is [string, Record<string, unknown>] =>
+        Array.isArray(entry) && entry[0] === 'expo-camera',
+    );
+    expect(plugin?.[1]?.recordAudioAndroid).toBe(false);
+    expect(plugin?.[1]?.microphonePermission).toBe(false);
+    expect(String(plugin?.[1]?.cameraPermission)).toMatch(/poster/i);
+    const names = (config.plugins ?? []).map((entry) => (Array.isArray(entry) ? entry[0] : entry));
+    expect(names).not.toContain('expo-location');
+    expect(JSON.stringify(config)).not.toMatch(/ACCESS_(FINE|COARSE)_LOCATION|NSLocation/);
+  });
 });

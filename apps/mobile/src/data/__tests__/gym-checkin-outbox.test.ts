@@ -82,6 +82,8 @@ const queueOne = (store: ReturnType<typeof fixture>['store'], over = {}) =>
     now: () => Date.parse(T0),
     id: CMD,
     visitId: VISIT,
+    // The tests below send by hand so each pass is theirs; the one that checks the automatic send says so.
+    autoSync: false,
     ...over,
   });
 
@@ -91,7 +93,7 @@ describe('the durable local record comes first', () => {
   test('queueing finishes without the network, and the entry is already stored as pending', async () => {
     const { store, stored } = fixture();
     jest.mocked(gymCheckin).mockReturnValue(new Promise(() => {}));
-    const entry = await queueOne(store);
+    const entry = await queueOne(store, { autoSync: true });
     expect(entry).toMatchObject({ id: CMD, visitId: VISIT, gymId: GYM, status: 'pending' });
     expect(checkinEntries(store)).toHaveLength(1);
     expect(stored()).toContain(VISIT);
@@ -110,6 +112,18 @@ describe('the durable local record comes first', () => {
     jest.mocked(gymCheckin).mockReturnValue(new Promise(() => {}));
     const { poster } = await queueOne(store, { poster: undefined });
     expect(poster).toBeUndefined();
+  });
+});
+
+describe('sending starts by itself', () => {
+  test('queueing starts a send, and a check-in queued while a send is running is still sent', async () => {
+    const { store } = fixture();
+    const second = '00000000-0000-4000-8000-0000000000a2';
+    jest.mocked(gymCheckin).mockResolvedValue(answer());
+    await queueOne(store, { autoSync: true });
+    await queueOne(store, { autoSync: true, id: second, visitId: second });
+    await syncCheckins(store, { now: () => Date.parse(T0) });
+    expect(checkinEntries(store).map((e) => e.status)).toEqual(['synced', 'synced']);
   });
 });
 

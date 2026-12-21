@@ -9,6 +9,10 @@ import { markVisit } from '../mark-visit';
 // G19.app: a staff visit mark made offline. Box 3: a stale cache cannot grant staff writes; the original time is the moment of the
 // mark, not of the sync; a revoked role at sync ends the work and removes the cached list.
 jest.mock('@/data/gym-api', () => ({ gymCommand: jest.fn() }));
+let mockCounter = 0;
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => `00000000-0000-4000-8000-${String(++mockCounter).padStart(12, '1')}`,
+}));
 
 const USER = '00000000-0000-4000-8000-000000000001';
 const GYM = '00000000-0000-4000-8000-000000000002';
